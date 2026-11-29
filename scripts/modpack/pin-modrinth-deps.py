@@ -67,6 +67,33 @@ def wanted_pins(config: dict) -> dict[str, str]:
     return pins
 
 
+def optional_projects(config: dict) -> set[str]:
+    """Modrinth slugs/ids the config marks ``dependency_type: optional`` (the default).
+
+    A published DT version that lists one of these as *required* is corrected to optional: the
+    Modrinth app installs every required dependency and its own required ones, so e.g. a required
+    Ragdoll Patch dragged in Ragdoll Corpse (a corpse per mob, two bodies per player death).
+    """
+    return {
+        opt["modrinth_project"] for opt in config.get("optional_mods", [])
+        if opt.get("modrinth_project") and not opt.get("curseforge_only")
+        and opt.get("dependency_type", "optional") == "optional"
+    }
+
+
+def relax_dependencies(current: list[dict], optional_ids: set[str]) -> tuple[list[dict], list[str]]:
+    """Return ``(new list, project ids changed)``: required deps in ``optional_ids`` become optional."""
+    relaxed: list[dict] = []
+    changed: list[str] = []
+    for dep in current:
+        if dep.get("dependency_type") == "required" and dep.get("project_id") in optional_ids:
+            relaxed.append({**dep, "dependency_type": "optional", "version_id": None})
+            changed.append(dep["project_id"])
+        else:
+            relaxed.append(dict(dep))
+    return relaxed, changed
+
+
 def check_pins(pins: dict[str, str], projects: dict[str, str], versions: dict[str, str]) -> dict[str, str]:
     """Turn slug pins into ``{project_id: version_id}``, checking each version belongs to its project.
 
@@ -227,7 +254,12 @@ def run(version_id: str, config_path: Path, dry_run: bool, unpin: bool = False) 
         if version.get("project_id") != dt["id"]:
             raise PinError(f"version {version_id} belongs to project {version.get('project_id')}, "
                            f"not Dungeon Train ({dt_project} = {dt['id']}); refusing to touch it")
-    current = version.get("dependencies", [])
+    original = version.get("dependencies", [])
+    opt_slugs = optional_projects(config)
+    opt_to_id, opt_titles = project_ids(opt_slugs)
+    current, relaxed = relax_dependencies(original, set(opt_to_id.values()))
+    for pid in relaxed:
+        print(f"Required -> optional (modpack.config.json says optional): {opt_titles.get(pid, pid)}")
     required = {d["project_id"] for d in current
                 if d.get("dependency_type") == "required" and d.get("project_id")}
 
@@ -242,7 +274,8 @@ def run(version_id: str, config_path: Path, dry_run: bool, unpin: bool = False) 
 
     _, more = project_ids(required - set(titles))
     titles.update(more)
-    merged, changed = merge_dependencies(current, pins, unpin=unpin)
+    merged, pinned = merge_dependencies(current, pins, unpin=unpin)
+    changed = pinned + relaxed
     table = summarize(merged, {} if unpin else pins, titles, changed)
     action = "unpin" if unpin else "pin"
     heading = f"### Modrinth dependency {action}s for {version.get('version_number', version_id)}"
@@ -260,9 +293,14 @@ def run(version_id: str, config_path: Path, dry_run: bool, unpin: bool = False) 
 
     # The list before the change, so any run can be undone by hand from the log.
     print("Dependencies before this change:")
-    print(json.dumps(current, separators=(",", ":")))
+    print(json.dumps(original, separators=(",", ":")))
     request("PATCH", path, token, {"dependencies": merged})
     after = request("GET", path, token).get("dependencies", [])
+    still = [d["project_id"] for d in after
+             if d.get("project_id") in relaxed and d.get("dependency_type") == "required"]
+    if still:
+        raise PinError("PATCH accepted but these are still required: "
+                       + ", ".join(opt_titles.get(m, m) for m in still))
     if unpin:
         left = [d["project_id"] for d in after if d.get("project_id") in pins and d.get("version_id")]
         if left:

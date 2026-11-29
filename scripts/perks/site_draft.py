@@ -32,8 +32,9 @@ import relay_sync  # noqa: E402
 TREE = relay_sync.TREE
 DRAFT_ID = re.compile(r"^[0-9a-f]{24}$")
 PR_URL = re.compile(r"^https://github\.com/[\w.-]+/[\w.-]+/pull/\d{1,7}$")
-# The converter's key order for a perk; anything else a perk carries goes after, sorted.
-PERK_KEYS = ("id", "cls", "name", "desc", "x", "y", "tier", "point")
+# The converter's key order for a perk (the 3D editor's lift and at3d right after y); anything else a perk
+# carries goes after, sorted.
+PERK_KEYS = ("id", "cls", "name", "desc", "x", "y", "lift", "at3d", "tier", "point")
 
 _spec = importlib.util.spec_from_file_location("tree_from_editor", HERE / "tree-from-editor.py")
 CONVERTER = importlib.util.module_from_spec(_spec)
@@ -106,9 +107,13 @@ def apply(draft: dict, theirs: dict) -> dict:
     """The tree.json to commit for a relay draft {tree, base} against main's tree."""
     base = draft.get("base") or theirs
     known = frozenset(p["id"] for p in base["perks"]) | frozenset(p["id"] for p in theirs["perks"])
-    mine = CONVERTER.convert(draft["tree"], known)
+    # The site doesn't know the 3D Engine Star's lift / at3d: carried over from the tree it was shown, so a
+    # site edit leaves them as they are (and one the site does send still wins).
+    lifts = {p["id"]: float(p["lift"]) for p in base["perks"] if p.get("lift")}
+    at3d = {p["id"]: p["at3d"] for p in base["perks"] if p.get("at3d") is not None}
+    mine = CONVERTER.convert(draft["tree"], known, lifts, at3d)
     # The site keeps `v` from the tree it showed; the converter's REMOVED/OVERRIDES already applied.
-    return three_way(CONVERTER.convert(base, known), mine, theirs)
+    return three_way(CONVERTER.convert(base, known, lifts, at3d), mine, theirs)
 
 
 def dump(tree: dict) -> str:

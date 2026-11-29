@@ -91,6 +91,67 @@ public final class RandomFramePhotos {
         }
     }
 
+    /**
+     * {@link #resolveIn} for a dimensional room's own blocks: the frames its template hung, not a
+     * contents stamp's.
+     *
+     * <p>Walks the block entities of the chunks the box overlaps rather than every cell, because a
+     * room is tiled into many copies and each copy stamps through here. {@code spend} is true only
+     * for the arrival room: a spent photo leaves this server's pool, and the copies re-stamp as the
+     * tiling window slides, so they show a pool pick ({@link SharedPhotos#pickFound}) instead.</p>
+     *
+     * <p>Only placeholders are touched, so a restored copy keeps the photos it already shows. No flip:
+     * rooms are stamped as authored.</p>
+     */
+    public static void resolveInRoom(ServerLevel level, BlockPos origin, Vec3i size, long seed, int pairKey,
+                                     PortalCorridorMask mask, boolean spend) {
+        if (size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0) return;
+        List<PhotographFrameBlockEntity> frames = placeholderFramesIn(level, origin, size, mask);
+        if (frames.isEmpty()) return;
+        ServerPlayer near = spend ? nearestPlayer(level, origin, size) : null;
+        int pending = 0;
+        for (PhotographFrameBlockEntity frame : frames) {
+            BlockPos local = frame.getBlockPos().subtract(origin);
+            long cellSeed = seedFor(seed, pairKey, local);
+            ItemStack found = spend ? SharedPhotos.rollFound(cellSeed, near) : SharedPhotos.pickFound(cellSeed);
+            if (found.isEmpty()) {
+                frame.markPendingRandomPhoto();
+                pending++;
+            } else {
+                frame.setPhoto(found);
+            }
+        }
+        LOGGER.debug("[DungeonTrain] room frames at {} pair={} spend={}: {} placeholders, {} photos, {} pending",
+            origin, pairKey, spend, frames.size(), frames.size() - pending, pending);
+    }
+
+    /** Placeholder frames standing in the box, outside {@code mask}, from the loaded chunks' block entities. */
+    private static List<PhotographFrameBlockEntity> placeholderFramesIn(ServerLevel level, BlockPos origin,
+                                                                        Vec3i size, PortalCorridorMask mask) {
+        BlockPos max = origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1);
+        List<PhotographFrameBlockEntity> out = new ArrayList<>();
+        for (int cx = origin.getX() >> 4; cx <= max.getX() >> 4; cx++) {
+            for (int cz = origin.getZ() >> 4; cz <= max.getZ() >> 4; cz++) {
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                for (net.minecraft.world.level.block.entity.BlockEntity be : chunk.getBlockEntities().values()) {
+                    if (!(be instanceof PhotographFrameBlockEntity frame)) continue;
+                    BlockPos pos = frame.getBlockPos();
+                    if (!insideBox(pos, origin, max) || mask.covers(pos)) continue;
+                    if (frame.hasRandomPlaceholder()) out.add(frame);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** True when {@code pos} lies in the inclusive box {@code min}..{@code max}. Pure, for the test. */
+    static boolean insideBox(BlockPos pos, BlockPos min, BlockPos max) {
+        return pos.getX() >= min.getX() && pos.getX() <= max.getX()
+            && pos.getY() >= min.getY() && pos.getY() <= max.getY()
+            && pos.getZ() >= min.getZ() && pos.getZ() <= max.getZ();
+    }
+
     /** Server ticker for every frame master; only a pending frame does any work. */
     public static void tickPending(Level level, BlockPos pos, BlockState state, PhotographFrameBlockEntity frame) {
         if (!frame.pendingRandomPhoto() || frame.hasPhoto()) return;

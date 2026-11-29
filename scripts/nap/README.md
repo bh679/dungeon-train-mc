@@ -9,14 +9,13 @@ without showing a perk.
 - `lines`: `[a, b]` star indices joined by a requirement line, plus every Engine line (a dashed Engine
   line opens once its class is revealed, `PerkTree#classRevealed`).
 
-When the perks map changes on `dev/perks` (or main, once perks land), regenerate it:
+When the perks map changes, regenerate it (`regen_sky.py`; the local 3D Engine Star editor runs it on
+every Save that moves a star):
 
 ```bash
-git show origin/dev/perks:src/main/resources/data/dungeontrain/perks/tree.json | python3 -c "
-import json,sys;t=json.load(sys.stdin);ps=t['perks'];idx={p['id']:i for i,p in enumerate(ps)}
-assert ps[0]['id']=='root'
-out={'source':'dev/perks data/dungeontrain/perks/tree.json v%d (geometry only)'%t['v'],'stars':[[round(p['x'],1),round(p['y'],1),p.get('tier') or 0] for p in ps],'lines':[[idx[l['a']],idx[l['b']]] for l in t['links'] if (l['kind']=='req' or 'root' in (l['a'],l['b'])) and l['a'] in idx and l['b'] in idx]}
-print(json.dumps(out,separators=(',',':')))" > src/main/resources/assets/dungeontrain/nap/sky.json
+python3 scripts/nap/regen_sky.py                     # from this checkout's tree.json
+git show origin/dev/perks:src/main/resources/data/dungeontrain/perks/tree.json > /tmp/tree.json
+python3 scripts/nap/regen_sky.py --tree /tmp/tree.json   # from another branch's tree
 ```
 
 Where perks are on, a past life with a perk record draws the perks it activated, and this life draws the

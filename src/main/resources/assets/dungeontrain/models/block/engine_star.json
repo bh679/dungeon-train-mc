@@ -2,7 +2,7 @@
   "parent": "minecraft:block/block",
   "ambientocclusion": false,
   "textures": {
-    "particle": "minecraft:block/amethyst_block",
+    "particle": "minecraft:block/purple_stained_glass",
     "plate": "minecraft:block/amethyst_block",
     "rim": "minecraft:block/gold_block"
   },

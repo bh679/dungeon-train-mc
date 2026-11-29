@@ -2,11 +2,13 @@ package games.brennan.dungeontrain.client.enginestar;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.perks.EngineStarDetails;
+import games.brennan.dungeontrain.client.perks.PathDenial;
 import games.brennan.dungeontrain.client.perks.PerkMenuSnapshot;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.PerkSpendPacket;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkTreeLoader;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.HitResult;
@@ -20,7 +22,8 @@ import net.neoforged.neoforge.client.event.InputEvent;
  * crosshair, either button's first click selects it (it stays in the details bar), and a second click on
  * the selected star puts a point in ({@link PerkSpendPacket}, judged by the server again). Why a point
  * can't go in shows in the bar. A click on a class's name selects the whole class (lit, and shown in the
- * bar), a second lets it go. A left click on empty sky lets the kept star or class go. Holding a button repeats
+ * bar), a second lets it go. A left click on empty sky lets the kept star or class go; walking more than 4
+ * blocks away or looking away only hides its bar ({@link EngineStarKeep}, judged by the renderer). Holding a button repeats
  * the click every few ticks: only a fresh press counts, and the repeats are swallowed.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
@@ -81,6 +84,10 @@ public final class EngineStarInput {
     public static void onServerRefused(String perkId, String reasonKey) {
         if (EngineStarIndex.isEmpty()) return;
         EngineStarDetails.refused(perkId, reasonKey);
+        if (PathDenial.isPathKey(reasonKey)) {
+            PathDenial.deny(PerkTreeLoader.get(), PerkMenuSnapshot.current(), perkId, PathDenial.isActiveKey(reasonKey),
+                Util.getMillis());
+        }
     }
 
     private static void spend(Minecraft mc, EngineStarClient.Target t) {
@@ -90,7 +97,9 @@ public final class EngineStarInput {
         String refusal = EngineStarSpendCheck.refusal(tree, PerkMenuSnapshot.current(), p);
         if (refusal != null) {
             EngineStarDetails.refused(p.id(), refusal);
-            mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F);
+            // a shut path: the stars it still needs flash, the way back goes red, and a "no"
+            if (PathDenial.isPathKey(refusal)) PathDenial.deny(tree, PerkMenuSnapshot.current(), p.id(), true, Util.getMillis());
+            else mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F);
             return;
         }
         DungeonTrainNet.sendToServer(new PerkSpendPacket(p.id()));
