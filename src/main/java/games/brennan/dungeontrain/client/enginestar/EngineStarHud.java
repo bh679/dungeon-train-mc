@@ -27,8 +27,9 @@ public final class EngineStarHud {
 
     private static double fade;
     private static long lastMs = -1;
-    /** The star the bar last showed, kept through the fade-out. */
+    /** The star (or, with none, the class) the bar last showed, kept through the fade-out. */
     private static String shown;
+    private static String shownClass;
     private static boolean shownKept;
 
     private EngineStarHud() {}
@@ -40,20 +41,27 @@ public final class EngineStarHud {
 
     private static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
+        // as the menu: a looked-at star, else a looked-at class, else the kept star, else the kept class
         EngineStarClient.Target hovered = EngineStarClient.hovered(), selected = EngineStarClient.selected();
-        EngineStarClient.Target t = hovered != null ? hovered : selected;
-        boolean show = mc.screen == null && t != null && EngineStarDetails.shows(t.perkId());
+        EngineStarClient.ClassTarget hoveredClass = EngineStarClient.hoveredClass(), keptClass = EngineStarClient.selectedClass();
+        EngineStarClient.Target t = hovered;
+        String cls = null;
+        if (t == null && hoveredClass != null) cls = hoveredClass.classId();
+        else if (t == null && selected != null) t = selected;
+        else if (t == null && keptClass != null) cls = keptClass.classId();
+        boolean show = mc.screen == null && (t != null && EngineStarDetails.shows(t.perkId()) || cls != null);
         if (show) {
-            shown = t.perkId();
-            shownKept = t.equals(selected);
+            shown = t == null ? null : t.perkId();
+            shownClass = t == null ? cls : null;
+            shownKept = t != null && t.equals(selected);
         }
         long now = Util.getMillis();
         long dt = lastMs < 0 ? 0 : Math.min(250, now - lastMs);
         lastMs = now;
         double d = dt / (double) FADE_MS;
         fade = show ? Math.min(1.0, fade + d) : Math.max(0.0, fade - d);
-        if (fade <= 0.0 || shown == null || mc.options.hideGui) return;
-        EngineStarDetails.render(g, g.guiWidth(), g.guiHeight(), shown, shownKept, fade,
+        if (fade <= 0.0 || shown == null && shownClass == null || mc.options.hideGui) return;
+        EngineStarDetails.render(g, g.guiWidth(), g.guiHeight(), shown, shownKept, shownClass, fade,
             delta.getGameTimeDeltaPartialTick(false));
     }
 }

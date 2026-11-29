@@ -44,17 +44,19 @@ public final class EngineStarDetails {
     }
 
     /**
-     * Draw the bar along the foot of the {@code w} by {@code h} GUI for {@code perkId}; {@code kept} when it
-     * is the selected star (the menu's pinned look).
+     * Draw the bar along the foot of the {@code w} by {@code h} GUI for {@code perkId}, or with no perk for
+     * {@code classId}; {@code kept} when it is the selected star (the menu's pinned look).
      */
-    public static void render(GuiGraphics g, int w, int h, String perkId, boolean kept, double fade, float partialTick) {
+    public static void render(GuiGraphics g, int w, int h, String perkId, boolean kept, String classId, double fade,
+                              float partialTick) {
         if (fade <= 0.03) return;
         PerkTree tree = PerkTreeLoader.get();
         PerkTree.Perk p = perkId == null ? null : tree.perk(perkId).orElse(null);
-        if (p == null || p.isRoot()) return;
+        if (p != null && p.isRoot()) p = null;
+        if (p == null && classId == null) return;
         PerkMenuSnapshot snap = PerkMenuSnapshot.current();
         PerkDetailsBar b = bar(tree);
-        b.update(w, h, p, kept, null, snap);
+        b.update(w, h, p, p != null && kept, p == null ? classId : null, snap);
         b.render(g, snap, fade);
         for (Button button : b.buttons()) button.render(g, -10_000, -10_000, partialTick);
         renderPointsChip(g, w, h - PerkDetailsBar.HEIGHT, snap.activePoints(), fade);

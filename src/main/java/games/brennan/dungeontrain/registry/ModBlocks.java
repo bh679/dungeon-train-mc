@@ -233,7 +233,7 @@ public final class ModBlocks {
         "drifting_engine_block", () -> new BlockItem(ENGINE_BLOCK.get(), new Item.Properties()));
 
     /**
-     * The Engine Star a cosmic apple puts at the player's feet — see
+     * The Engine Star a cosmic apple puts at the player's feet, a carpet-thin night-sky window — see
      * {@link games.brennan.dungeontrain.block.EngineStarBlock}. No {@link BlockItem}, no loot, no
      * collision, unbreakable: {@code perks/EngineStarPlacement} places and removes it.
      */
@@ -243,6 +243,7 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_PURPLE)
                 .strength(-1.0F, 3600000.0F)
+                .noTerrainParticles()
                 .noCollission()
                 .noOcclusion()
                 .noLootTable()

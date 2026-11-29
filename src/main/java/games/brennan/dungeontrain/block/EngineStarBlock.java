@@ -12,22 +12,26 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The Engine Star: a thin plate a cosmic apple puts at the player's feet
+ * The Engine Star: a carpet-thin window onto the night sky ({@link SkyboxSky#ENGINE_STAR}, as the cosmic
+ * carpet is a window onto its sky) that a cosmic apple puts at the player's feet
  * ({@link games.brennan.dungeontrain.perks.EngineStarPlacement}), over which the client hangs the perk
- * constellation in 3D ({@code client/enginestar}). No item, no loot, no collision, cannot be broken: it
- * goes when its placement says so.
+ * constellation in 3D ({@code client/enginestar}). No item, no loot, cannot be broken: it goes when its
+ * placement says so.
+ *
+ * <p>A {@link SkyboxBlock} so the skybox punch draws the window, with every solid trait the base class
+ * gives taken back off: no outline (it can't be targeted, mined or picked), no collision (you stand in
+ * it), no occlusion (the camera can be over it, and an occluding cell culls the neighbours it should show).</p>
  */
-public class EngineStarBlock extends Block implements EntityBlock {
+public class EngineStarBlock extends SkyboxBlock implements EntityBlock {
 
     public static final MapCodec<EngineStarBlock> CODEC = simpleCodec(EngineStarBlock::new);
 
-    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);
-
     public EngineStarBlock(Properties properties) {
-        super(properties);
+        super(SkyboxSky.ENGINE_STAR, properties);
     }
 
     @Override
@@ -37,7 +41,17 @@ public class EngineStarBlock extends Block implements EntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return Shapes.empty();
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return Shapes.empty();
+    }
+
+    @Override
+    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return Shapes.empty();
     }
 
     @Override

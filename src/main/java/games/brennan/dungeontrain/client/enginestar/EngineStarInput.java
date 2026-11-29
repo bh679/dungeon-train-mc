@@ -19,7 +19,8 @@ import net.neoforged.neoforge.client.event.InputEvent;
  * Clicks on an Engine Star's stars, as the constellation carpet takes them: with a star under the
  * crosshair, either button's first click selects it (it stays in the details bar), and a second click on
  * the selected star puts a point in ({@link PerkSpendPacket}, judged by the server again). Why a point
- * can't go in shows in the bar. A left click on empty sky lets the kept star go. Holding a button repeats
+ * can't go in shows in the bar. A click on a class's name selects the whole class (lit, and shown in the
+ * bar), a second lets it go. A left click on empty sky lets the kept star or class go. Holding a button repeats
  * the click every few ticks: only a fresh press counts, and the repeats are swallowed.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
@@ -44,25 +45,34 @@ public final class EngineStarInput {
         if (!event.isUseItem() && !event.isAttack()) return;
         boolean fresh = event.isAttack() ? attackReleased : useReleased;
         EngineStarClient.Target star = EngineStarClient.hovered();
-        if (star != null && !fresh) {
+        EngineStarClient.ClassTarget cls = star == null ? EngineStarClient.hoveredClass() : null;
+        if ((star != null || cls != null) && !fresh) {
             event.setSwingHand(false);
             event.setCanceled(true);
             return;
         }
         if (event.isAttack()) attackReleased = false;
         else useReleased = false;
-        if (star == null) {
-            // empty sky (nothing in the world under the crosshair) lets the kept star go
+        if (star == null && cls == null) {
+            // empty sky (nothing in the world under the crosshair) lets the kept star or class go
             if (event.isAttack() && (mc.hitResult == null || mc.hitResult.getType() == HitResult.Type.MISS)) {
                 EngineStarClient.select(null);
+                EngineStarClient.selectClass(null);
             }
             return;
         }
         event.setSwingHand(false);
         event.setCanceled(true);
+        if (cls != null) {
+            EngineStarClient.selectClass(cls.equals(EngineStarClient.selectedClass()) ? null : cls);
+            EngineStarClient.select(null);
+            mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.25F, 1.3F);
+            return;
+        }
         if (star.equals(EngineStarClient.selected())) spend(mc, star);
         else {
             EngineStarClient.select(star);
+            EngineStarClient.selectClass(null);
             mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.25F, 1.6F);
         }
     }

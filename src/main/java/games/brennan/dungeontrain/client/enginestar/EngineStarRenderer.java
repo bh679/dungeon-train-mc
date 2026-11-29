@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import games.brennan.dungeontrain.DungeonTrain;
@@ -18,6 +19,9 @@ import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -77,6 +81,13 @@ public final class EngineStarRenderer {
     static final double STAR_LONG = 0.22, STAR_SHORT = 0.12, STAR_WIDTH = 0.02;
     static final double STAR_TURN_MS = 25_000;
     static final double LINE_WIDTH = 0.008;
+    /** How far off a class name the crosshair may be and still be on it, blocks at the name. */
+    static final double CLASS_PICK = 0.2;
+    static final int TEXT = 0xFFE8E4D6;
+    static final int TEXT_BG = 0x66070B16;
+    /** Star names; class names are bigger. */
+    static final float STAR_TEXT_SCALE = 0.010F, CLASS_TEXT_SCALE = 0.016F;
+    static final int CLASS_DIM_ALPHA = 0x99;
     static final double DASH = 0.06;
     static final int SEGMENTS = 10;
 
@@ -115,7 +126,14 @@ public final class EngineStarRenderer {
             EngineStarScene scene = EngineStarScene.build(pos, tree, layout, spin, partial);
             if (scene.centre().distanceTo(cam) <= DRAW_RANGE) scenes.add(scene);
         }
-        EngineStarClient.hover(pick(scenes, cam, camera, tree, pickable));
+        EngineStarClient.Target star = pick(scenes, cam, camera, tree, pickable);
+        EngineStarClient.hover(star);
+        Set<String> titled = new HashSet<>();
+        for (PerkTree.PerkClass c : tree.classes()) if (vis.titleShown(c.id())) titled.add(c.id());
+        EngineStarClient.hoverClass(star != null ? null : pickClass(scenes, cam, camera, titled));
+        EngineStarClient.ClassTarget keptClass = EngineStarClient.selectedClass();
+        if (keptClass != null && (!titled.contains(keptClass.classId())
+                || scenes.stream().noneMatch(sc -> sc.block().equals(keptClass.block())))) EngineStarClient.selectClass(null);
         EngineStarClient.Target kept = EngineStarClient.selected();
         if (kept != null && scenes.stream().noneMatch(sc -> sc.block().equals(kept.block()))) EngineStarClient.select(null);
         if (scenes.isEmpty()) return;
@@ -126,6 +144,7 @@ public final class EngineStarRenderer {
         RenderSystem.applyModelViewMatrix();
         try {
             drawStars(scenes, tree, snap, shown, cam, camera);
+            drawLabels(mc, scenes, tree, titled, cam, camera);
         } finally {
             modelView.popMatrix();
             RenderSystem.applyModelViewMatrix();
@@ -156,6 +175,24 @@ public final class EngineStarRenderer {
         return best;
     }
 
+    private static EngineStarClient.ClassTarget pickClass(List<EngineStarScene> scenes, Vec3 cam, Camera camera,
+                                                          Set<String> titled) {
+        Vector3f lf = camera.getLookVector();
+        Vec3 look = new Vec3(lf.x(), lf.y(), lf.z());
+        EngineStarClient.ClassTarget best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (EngineStarScene s : scenes) {
+            String id = EngineStarPicker.pick(cam, look, s.classes(), titled, c -> CLASS_PICK);
+            if (id == null) continue;
+            double d = s.classes().get(id).distanceTo(cam);
+            if (d < bestDist) {
+                bestDist = d;
+                best = new EngineStarClient.ClassTarget(s.block(), id);
+            }
+        }
+        return best;
+    }
+
     static double core(PerkTree tree, String perkId) {
         if (PerkTree.ROOT.equals(perkId)) return ROOT_CORE;
         int tier = tree.perk(perkId).map(PerkTree.Perk::tier).orElse(1);
@@ -177,6 +214,7 @@ public final class EngineStarRenderer {
             BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             Matrix4f m = new Matrix4f();
             EngineStarClient.Target hovered = EngineStarClient.hovered(), selected = EngineStarClient.selected();
+            String litClass = EngineStarClient.focusClass();
             for (EngineStarScene s : scenes) {
                 for (PerkTree.Link l : tree.links()) {
                     if (!shown.contains(l.a()) || !shown.contains(l.b())) continue;
@@ -200,7 +238,8 @@ public final class EngineStarRenderer {
                     double core = core(tree, p.id());
                     boolean active = snap.points(p.id()) > 0;
                     EngineStarClient.Target me = new EngineStarClient.Target(s.block(), p.id());
-                    boolean focus = me.equals(hovered) || me.equals(selected);
+                    boolean focus = me.equals(hovered) || me.equals(selected)
+                        || litClass != null && litClass.equals(p.cls());
                     double halo = core * HALO * (active ? ACTIVE_HALO : 1.0) * (focus ? 1.3 : 1.0);
                     disc(bb, m, rel, left, up, halo, rgb, lit ? (active ? 110 : 60) : 25, 0);
                     if (me.equals(selected)) disc(bb, m, rel, left, up, core * 1.6, 0xFFFFFF, 200, 200);
@@ -291,5 +330,50 @@ public final class EngineStarRenderer {
 
     private static void vertex(BufferBuilder bb, Matrix4f m, Vec3 p, int r, int g, int b, int a) {
         bb.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, a);
+    }
+
+    /**
+     * The names, through walls: every shown class's over its lobe (in its colour, brighter when looked at
+     * or kept), and the looked-at and kept star's above it.
+     */
+    private static void drawLabels(Minecraft mc, List<EngineStarScene> scenes, PerkTree tree, Set<String> titled,
+                                   Vec3 cam, Camera camera) {
+        Font font = mc.font;
+        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
+        PoseStack ps = new PoseStack();
+        EngineStarClient.Target hovered = EngineStarClient.hovered(), selected = EngineStarClient.selected();
+        String litClass = EngineStarClient.focusClass();
+        for (EngineStarScene s : scenes) {
+            for (PerkTree.PerkClass c : tree.classes()) {
+                Vec3 at = s.classes().get(c.id());
+                if (at == null || !titled.contains(c.id())) continue;
+                int rgb = CLASS_COLOURS.getOrDefault(c.id(), c.colour() & 0xFFFFFF);
+                int alpha = c.id().equals(litClass) ? 0xFF : CLASS_DIM_ALPHA;
+                label(font, buffer, ps, camera, at.subtract(cam), games.brennan.dungeontrain.client.perks.PerkNames.cls(c),
+                    (alpha << 24) | rgb, 0, CLASS_TEXT_SCALE, 0);
+            }
+            for (EngineStarClient.Target t : new EngineStarClient.Target[] {hovered, selected}) {
+                if (t == null || !t.block().equals(s.block())) continue;
+                if (t == selected && selected.equals(hovered)) continue; // drawn once
+                PerkTree.Perk p = tree.perk(t.perkId()).orElse(null);
+                Vec3 at = s.stars().get(t.perkId());
+                if (p == null || at == null) continue;
+                label(font, buffer, ps, camera, at.subtract(cam), games.brennan.dungeontrain.client.perks.PerkNames.perk(p),
+                    TEXT, TEXT_BG, STAR_TEXT_SCALE, STAR_LONG * 1.1);
+            }
+        }
+        buffer.endBatch();
+    }
+
+    /** One camera-facing line of text at {@code rel} (camera-relative), {@code lift} blocks above it. */
+    private static void label(Font font, MultiBufferSource buffer, PoseStack ps, Camera camera, Vec3 rel, String text,
+                              int argb, int background, float scale, double lift) {
+        ps.pushPose();
+        ps.translate(rel.x, rel.y + lift, rel.z);
+        ps.mulPose(camera.rotation());
+        ps.scale(-scale, -scale, scale);
+        font.drawInBatch(text, -font.width(text) / 2f, -font.lineHeight / 2f, argb, false, ps.last().pose(), buffer,
+            Font.DisplayMode.SEE_THROUGH, background, LightTexture.FULL_BRIGHT);
+        ps.popPose();
     }
 }

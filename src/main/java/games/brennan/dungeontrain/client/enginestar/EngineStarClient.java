@@ -17,10 +17,15 @@ public final class EngineStarClient {
     /** A star of one Engine Star. */
     public record Target(BlockPos block, String perkId) {}
 
+    /** A class name of one Engine Star. */
+    public record ClassTarget(BlockPos block, String classId) {}
+
     private static double spin;
     private static long spinAt;
     private static Target hovered;
     private static Target selected;
+    private static ClassTarget hoveredClass;
+    private static ClassTarget selectedClass;
     private static PerkTree layoutTree;
     private static EngineStarLayout layout;
 
@@ -29,7 +34,7 @@ public final class EngineStarClient {
     static double advanceSpin(long now) {
         long step = spinAt == 0 ? 0 : Math.min(MAX_STEP_MS, Math.max(0, now - spinAt));
         spinAt = now;
-        if (hovered == null) spin = (spin + step / TURN_MS * Math.PI * 2.0) % (Math.PI * 2.0);
+        if (hovered == null && hoveredClass == null) spin = (spin + step / TURN_MS * Math.PI * 2.0) % (Math.PI * 2.0);
         return spin;
     }
 
@@ -57,9 +62,32 @@ public final class EngineStarClient {
         selected = t;
     }
 
+    static ClassTarget hoveredClass() {
+        return hoveredClass;
+    }
+
+    static void hoverClass(ClassTarget t) {
+        hoveredClass = t;
+    }
+
+    static ClassTarget selectedClass() {
+        return selectedClass;
+    }
+
+    static void selectClass(ClassTarget t) {
+        selectedClass = t;
+    }
+
+    /** The class shown lit: the one looked at, else the one kept by a click. */
+    static String focusClass() {
+        return hoveredClass != null ? hoveredClass.classId() : selectedClass != null ? selectedClass.classId() : null;
+    }
+
     static void reset() {
         hovered = null;
         selected = null;
+        hoveredClass = null;
+        selectedClass = null;
         spinAt = 0;
     }
 }
