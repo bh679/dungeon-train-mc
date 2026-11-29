@@ -2751,6 +2751,7 @@
   "block.dungeontrain.flag_7": "Dungeon Train-vlag 7",
   "block.dungeontrain.flag_8": "Dungeon Train-vlag 8",
   "block.dungeontrain.drifting_engine_block": "Zwervend motorblok",
+  "block.dungeontrain.engine_star": "Locomotiefster",
   "gui.dungeontrain.engine_block.worlds.one": "Brandstof voor nog %s wereld",
   "gui.dungeontrain.engine_block.worlds.other": "Brandstof voor nog %s werelden",
   "gui.dungeontrain.engine_block.empty": "Geen brandstof, eindstation",

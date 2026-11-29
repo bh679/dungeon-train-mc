@@ -2701,6 +2701,7 @@
   "block.dungeontrain.flag_7": "Bendera Dungeon Train 7",
   "block.dungeontrain.flag_8": "Bendera Dungeon Train 8",
   "block.dungeontrain.drifting_engine_block": "Blok Enjin Hanyut",
+  "block.dungeontrain.engine_star": "Bintang Enjin",
   "gui.dungeontrain.engine_block.worlds.other": "Bahan api untuk %s dunia lagi",
   "gui.dungeontrain.engine_block.empty": "Tiada bahan api, hujung perjalanan",
   "gui.dungeontrain.engine_block.carriage": "%s merentas semua enjin",

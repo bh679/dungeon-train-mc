@@ -169,13 +169,17 @@ public final class SkyboxPunchRenderer {
         boolean blocksOn = ClientDisplayConfig.areSkyboxBlocksOn()
             || games.brennan.dungeontrain.client.PortalTestSessionState.active();
         boolean lidPlane = SunkLidSkyPlane.planeY(cam, SunkLidSkyPlane.reach()) != Integer.MIN_VALUE;
-        if (!blocksOn && !lidPlane) return;
+        // The Engine Star's floor is no author's sky wall: it shows with the switch off too (alone).
+        SkyboxBlockIndex.Snapshot all = SkyboxBlockIndex.snapshot();
+        boolean starsOnly = !blocksOn && all.has(SkyboxSky.ENGINE_STAR);
+        if (!blocksOn && !lidPlane && !starsOnly) return;
         if (!ClientDisplayConfig.isSkyboxPunchEnabled()) return;
 
         // Read before the shader gate — it is a volatile field read, and taking it here is what
         // lets the diagnostics panel tell "no skybox blocks near the camera" apart from "blocks
         // are right here and the pack has the effect switched off".
-        SkyboxBlockIndex.Snapshot snapshot = blocksOn ? SkyboxBlockIndex.snapshot() : SkyboxBlockIndex.Snapshot.EMPTY;
+        SkyboxBlockIndex.Snapshot snapshot = blocksOn ? all
+            : starsOnly ? all.only(SkyboxSky.ENGINE_STAR) : SkyboxBlockIndex.Snapshot.EMPTY;
         if (afterSky && ShaderDiagnostics.recording()) {
             ShaderDiagnostics.recordSkybox(countCubes(snapshot), describeVariants(snapshot),
                 SkyboxStencil.isAvailable(), false);
@@ -484,8 +488,9 @@ public final class SkyboxPunchRenderer {
         BufferBuilder builder = Tesselator.getInstance()
             .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
 
-        int quads = emitMainWorld(builder, frustumMatrix, frustum, cam, snapshot.main().get(sky));
-        quads += emitSubLevels(builder, frustumMatrix, frustum, cam, snapshot, subLevels, sky, partialTick);
+        double height = heightOf(sky);
+        int quads = emitMainWorld(builder, frustumMatrix, frustum, cam, snapshot.main().get(sky), height);
+        quads += emitSubLevels(builder, frustumMatrix, frustum, cam, snapshot, subLevels, sky, partialTick, height);
         // The sunk zone's lid reveals the live sky over the attic; it gates itself per frame.
         if (sky == SkyboxSky.LIVE) quads += SunkLidSkyPlane.emit(builder, frustumMatrix, frustum, cam);
 
@@ -511,8 +516,13 @@ public final class SkyboxPunchRenderer {
         return byUuid;
     }
 
+    /** How tall a variant's hole is, in blocks: the Engine Star's floor is carpet-thin. */
+    static double heightOf(SkyboxSky sky) {
+        return sky == SkyboxSky.ENGINE_STAR ? SkyboxSky.ENGINE_STAR_HEIGHT : 1.0;
+    }
+
     private static int emitMainWorld(BufferBuilder builder, Matrix4f frustumMatrix, Frustum frustum,
-                                     Vec3 cam, SkyboxBlockIndex.CubeSet cubes) {
+                                     Vec3 cam, SkyboxBlockIndex.CubeSet cubes, double height) {
         if (cubes == null) return 0;
         long[] positions = cubes.positions();
         byte[] masks = cubes.faceMasks();
@@ -531,7 +541,7 @@ public final class SkyboxPunchRenderer {
 
             for (int corner = 0; corner < 8; corner++) {
                 cx[corner] = bx + SkyboxGeometry.cornerDx(corner);
-                cy[corner] = by + SkyboxGeometry.cornerDy(corner);
+                cy[corner] = by + SkyboxGeometry.cornerDy(corner) * height;
                 cz[corner] = bz + SkyboxGeometry.cornerDz(corner);
             }
             quads += SkyboxGeometry.emitCube(builder, frustumMatrix, cx, cy, cz, cam.x, cam.y, cam.z, mask);
@@ -548,7 +558,8 @@ public final class SkyboxPunchRenderer {
      */
     private static int emitSubLevels(BufferBuilder builder, Matrix4f frustumMatrix, Frustum frustum,
                                      Vec3 cam, SkyboxBlockIndex.Snapshot snapshot,
-                                     Map<UUID, ClientSubLevel> subLevels, SkyboxSky sky, float partialTick) {
+                                     Map<UUID, ClientSubLevel> subLevels, SkyboxSky sky, float partialTick,
+                                     double height) {
         if (subLevels.isEmpty()) return 0;
 
         Vector3d local = new Vector3d();
@@ -579,7 +590,7 @@ public final class SkyboxPunchRenderer {
                 double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
                 for (int corner = 0; corner < 8; corner++) {
                     local.set(bx + SkyboxGeometry.cornerDx(corner),
-                              by + SkyboxGeometry.cornerDy(corner),
+                              by + SkyboxGeometry.cornerDy(corner) * height,
                               bz + SkyboxGeometry.cornerDz(corner));
                     // Two-arg form: the single-arg overload mutates its input.
                     pose.transformPosition(local, world);

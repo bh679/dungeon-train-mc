@@ -2751,6 +2751,7 @@
   "block.dungeontrain.flag_7": "Dungeon-Train-Flagge 7",
   "block.dungeontrain.flag_8": "Dungeon-Train-Flagge 8",
   "block.dungeontrain.drifting_engine_block": "Treibwagen-Motorblock",
+  "block.dungeontrain.engine_star": "Lokomotivstern",
   "gui.dungeontrain.engine_block.worlds.one": "Brennstoff für %s weitere Welt",
   "gui.dungeontrain.engine_block.worlds.other": "Brennstoff für %s weitere Welten",
   "gui.dungeontrain.engine_block.empty": "Kein Brennstoff, Endstation",

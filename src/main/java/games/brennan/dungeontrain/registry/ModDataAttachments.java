@@ -164,6 +164,18 @@ public final class ModDataAttachments {
         );
 
     /**
+     * The Engine Star a cosmic apple put at this player's feet, until it is removed
+     * ({@code perks/EngineStarPlacement}). Saved so a restart can still clear it; not {@code copyOnDeath}:
+     * death removes the star.
+     */
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.perks.EngineStarSpot>> ENGINE_STAR =
+        TYPES.register("engine_star",
+            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.perks.EngineStarSpot.NONE)
+                .serialize(games.brennan.dungeontrain.perks.EngineStarSpot.CODEC)
+                .build()
+        );
+
+    /**
      * Unlimited active perk points ({@code /dungeontrain perks points <targets> unlimited}, Free Play only):
      * spending never lowers the balance and respawn refills it. {@code copyOnDeath} so it lasts past death.
      */

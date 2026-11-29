@@ -2806,6 +2806,7 @@
   "block.dungeontrain.flag_7": "Флаг Dungeon Train 7",
   "block.dungeontrain.flag_8": "Флаг Dungeon Train 8",
   "block.dungeontrain.drifting_engine_block": "Блок двигателя катящегося вагона",
+  "block.dungeontrain.engine_star": "Звезда Локомотива",
   "gui.dungeontrain.engine_block.worlds.one": "Топлива ещё на %s мир",
   "gui.dungeontrain.engine_block.worlds.few": "Топлива ещё на %s мира",
   "gui.dungeontrain.engine_block.worlds.many": "Топлива ещё на %s миров",
