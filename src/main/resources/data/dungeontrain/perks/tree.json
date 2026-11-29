@@ -70,7 +70,7 @@
    "id": "stackable-book-quill",
    "cls": "c0",
    "name": "Stackable Book and Quill",
-   "desc": "+1 to stack per teir",
+   "desc": "Blank book and quills stack 1 higher per rank (2 at rank 1), up to 99.",
    "x": 390.1,
    "y": 295.5,
    "tier": 1
@@ -79,7 +79,7 @@
    "id": "extra-cam-shots",
    "cls": "c0",
    "name": "Extra Cam-Shots",
-   "desc": "50% a cameras can take 1 extra shots per teir \n+ 50% with each point.",
+   "desc": "Each rank adds half an extra photo per camera: rank 1 gives every second camera +1, rank 2 every camera, and so on.",
    "x": 330.9,
    "y": 121.8,
    "tier": 3
@@ -88,7 +88,7 @@
    "id": "live-eye-safe-duration",
    "cls": "c0",
    "name": "Live Eye Safe Duration",
-   "desc": "Your Live Eye cant be forcably taken for extra 5min with every point (half goes to first10min, half to second 10min)",
+   "desc": "Your Live Eye can't be taken for longer: +5 min at rank 1, then +4, +3, +2, +1.5, smaller after (about +22 min at rank 10). Half goes to each 10 min vote window.",
    "x": 388.7,
    "y": 192.8,
    "tier": 2
@@ -97,7 +97,7 @@
    "id": "vote-weight",
    "cls": "c0",
    "name": "Vote Weight",
-   "desc": "Your votes in Live Eyes and books count for +1 for every rank.",
+   "desc": "Your votes in Live Eye takeovers and book votes count 1 more per rank.",
    "x": 426.5,
    "y": 120.4,
    "tier": 3
@@ -106,7 +106,7 @@
    "id": "chest-sense",
    "cls": "c5",
    "name": "Chest Sense",
-   "desc": "Every 3 min (down to 10 s), sense unopened chests within 4+X blocks for 15 s",
+   "desc": "Every 3 min (40 s at rank 10, 10 s at rank 40), unopened loot containers within 4 + rank blocks glow through walls for 15 s.",
    "x": 231.4,
    "y": 335.0,
    "tier": 2
@@ -115,7 +115,7 @@
    "id": "pet-health",
    "cls": "c3",
    "name": "Pet Health",
-   "desc": "Increase health of pets by 1 heart per teir",
+   "desc": "Your pets get half a heart more max health per rank.",
    "x": 519.1,
    "y": 208.0,
    "tier": 2
@@ -124,7 +124,7 @@
    "id": "good-gifter",
    "cls": "c3",
    "name": "Good Gifter",
-   "desc": "Animals are less picky about food. At max level, you can tame them without food\n\nPlayermob like gifts more",
+   "desc": "Animals take more kinds of food as you rank (similar food at 1, other animals' food at 5, any food at 10, any item at 20, empty hand at 30) and tame more easily. PlayerMobs like your gifts more.",
    "x": 453.7,
    "y": 246.2,
    "tier": 2
@@ -133,7 +133,7 @@
    "id": "friendliness",
    "cls": "c3",
    "name": "Friendliness",
-   "desc": "Playermobs like you more, and animals are easier to tame",
+   "desc": "Each rank adds a tame roll (wolves 33% to 56% at rank 1). PlayerMobs like you more (6% of the way to max at rank 1, 46% at rank 10).",
    "x": 448.2,
    "y": 306.7,
    "tier": 1
@@ -142,7 +142,7 @@
    "id": "share-hearts",
    "cls": "c3",
    "name": "Share Hearts",
-   "desc": "Right-click a player or tame with food to feed and heal them; rank 2 also gives Regeneration I for 5 s",
+   "desc": "Shift + right click a friend (player, pet, friendly PlayerMob) without food in hand to give them health: half a heart at rank 1, more every 2 ranks. Costs 1 heart, half a heart from rank 7.",
    "x": 529.5,
    "y": 290.5,
    "tier": 2
@@ -151,7 +151,7 @@
    "id": "spare-enemies",
    "cls": "c3",
    "name": "Spare Enemies",
-   "desc": "Hostiles you drop under 20% health flee and pay the XP a kill would have; rank 2 raises it to 35%",
+   "desc": "Hostiles you leave under 20% health (35% at rank 2, 45% at rank 8) flee and pay the XP a kill would have, no loot. Not bosses or PlayerMobs.",
    "x": 489.6,
    "y": 158.3,
    "tier": 3
@@ -160,7 +160,7 @@
    "id": "save-ally",
    "cls": "c3",
    "name": "Save Ally",
-   "desc": "Once per tier, a player who dies within 12 blocks of you is left at one heart beside  you; in singleplayer your tames respawn next tier",
+   "desc": "A friend who takes a killing hit within 6 blocks (more with rank) is saved like a totem. Cooldown 30 min at rank 1, 16 min at rank 7, easing to 8 min.",
    "x": 593.2,
    "y": 202.9,
    "tier": 3
@@ -169,7 +169,7 @@
    "id": "see-trade-values",
    "cls": "c4",
    "name": "See Trade Values",
-   "desc": "Hovering any item shows what it trades for; rank 2 also shows the best nearby buyer",
+   "desc": "Hovering an item shows what it trades for: items up to 1 emerald at rank 1, 13 at rank 5, 46 at rank 10.",
    "x": 335.1,
    "y": 317.4,
    "tier": 1
@@ -187,7 +187,7 @@
    "id": "restock-villager",
    "cls": "c4",
    "name": "Restock Villager",
-   "desc": "Restock a villager X times per villager",
+   "desc": "Restock a villager's sold-out trades, once per rank per villager each life.",
    "x": 273.8,
    "y": 156.8,
    "tier": 3
@@ -196,7 +196,7 @@
    "id": "bigger-backpacks",
    "cls": "c5",
    "name": "Bigger Backpacks",
-   "desc": "Apples have a 25% chance to be worth 2.\n+ 25% chance with each level",
+   "desc": "25% chance per rank that a backpack apple counts twice (always at rank 4, always three times at rank 8).",
    "x": 300.8,
    "y": 365.6,
    "tier": 1
@@ -205,7 +205,7 @@
    "id": "luck",
    "cls": "c5",
    "name": "Luck",
-   "desc": "1 in 20 containers rolls with Luck per rank (2 in 20, 3 in 20, ...)",
+   "desc": "Lucky chests and vases roll with Luck I 5% of the time per rank (always at rank 20, then a chance of Luck II).",
    "x": 118.2,
    "y": 363.7,
    "tier": 3
@@ -214,7 +214,7 @@
    "id": "looting",
    "cls": "c5",
    "name": "Looting",
-   "desc": "Mobs drop 1 extra item 1% of the time for each point",
+   "desc": "10% chance per rank a kill counts as one more Looting level (always at rank 10, then a chance of +2).",
    "x": 141.1,
    "y": 270.8,
    "tier": 3
@@ -223,7 +223,7 @@
    "id": "craft-level-stats",
    "cls": "c6",
    "name": "Craft Level Stats",
-   "desc": "Items you craft get the stats of the level you are in, as if looted there. (Randomized - but higher teirs get higher chance of max for that level).",
+   "desc": "Gear you craft gets stats as if looted at part of this level's tier: up to 50% at rank 1, 81% at rank 10, with better rolls each rank.",
    "x": 380.1,
    "y": 503.1,
    "tier": 1
@@ -232,7 +232,7 @@
    "id": "enchant-cost",
    "cls": "c6",
    "name": "Enchant Cost",
-   "desc": "Enchanting requires 1 level less per rank",
+   "desc": "Enchanting and anvil work cost 1 level less per rank (minimum 1), and can bring an anvil job under Too Expensive.",
    "x": 370.7,
    "y": 606.4,
    "tier": 2
@@ -241,7 +241,7 @@
    "id": "re-enchant",
    "cls": "c6",
    "name": "Re-enchant",
-   "desc": "Already-enchanted items can go back on the table and keep what they have",
+   "desc": "Enchanted items can go back on the table and keep what they have: 1 re-enchant per item, +1 every 5 ranks.",
    "x": 408.0,
    "y": 647.4,
    "tier": 3
@@ -250,7 +250,7 @@
    "id": "enchant-max",
    "cls": "c6",
    "name": "Enchant Max",
-   "desc": "Enchantments can roll X level past their normal max",
+   "desc": "Enchantments can roll past their max: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, each step opening more enchantment groups.",
    "x": 323.3,
    "y": 682.7,
    "tier": 3
@@ -259,7 +259,7 @@
    "id": "enchant-bonus",
    "cls": "c6",
    "name": "Enchant Bonus",
-   "desc": "Worn armour and held weapons act one enchantment level higher on everything they already have",
+   "desc": "Worn and held gear acts higher on enchantments it has: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, across more enchantment groups.",
    "x": 480.1,
    "y": 677.5,
    "tier": 3
@@ -268,7 +268,7 @@
    "id": "health",
    "cls": "c7",
    "name": "Health",
-   "desc": "+1 hearts per rank",
+   "desc": "Half a heart more max health per rank.",
    "x": 439.0,
    "y": 497.5,
    "tier": 1
@@ -277,7 +277,7 @@
    "id": "armour",
    "cls": "c7",
    "name": "Armour",
-   "desc": "+2 armour per rank, ignores the diamond-over-leather penalty",
+   "desc": "+2 armour per rank.",
    "x": 479.1,
    "y": 599.5,
    "tier": 2
@@ -286,7 +286,7 @@
    "id": "totem",
    "cls": "c7",
    "name": "Totem",
-   "desc": "Totem of Undying effect without the item, X(10-20?) min cooldown; less cooldown each rank",
+   "desc": "Totem of Undying save without the item. Cooldown 28 min at rank 1, 21 at rank 5, 14.5 at rank 10.",
    "x": 541.4,
    "y": 639.0,
    "tier": 3
@@ -295,7 +295,7 @@
    "id": "hunger",
    "cls": "c7",
    "name": "Stack Stew",
-   "desc": "Identical stews stack together; +2 per stack each rank",
+   "desc": "Identical stews and soups stack to 1 + 2 per rank (3, 5 ... 21 at rank 10), up to 99.",
    "x": 522.4,
    "y": 545.6,
    "tier": 2
@@ -322,7 +322,7 @@
    "id": "sprint-jump",
    "cls": "c8",
    "name": "Sprint Jump",
-   "desc": "Sprint-jumps carry 0,1 block further per rank",
+   "desc": "Sprint jumps carry 0.1 block further per rank.",
    "x": 196.7,
    "y": 575.8,
    "tier": 3
@@ -331,7 +331,7 @@
    "id": "sprint-hunger",
    "cls": "c8",
    "name": "Sprint Hunger",
-   "desc": "Sprint uses less 10% hunger. +5% for each point.",
+   "desc": "Sprinting costs 10% less hunger per rank, compounding (65% less at rank 10).",
    "x": 267.5,
    "y": 532.4,
    "tier": 2
@@ -340,7 +340,7 @@
    "id": "wind-resistance",
    "cls": "c8",
    "name": "Wind Resistance",
-   "desc": "Wind Resistance +10% per rank",
+   "desc": "Wind pushes you 10% less per rank, compounding.",
    "x": 298.6,
    "y": 652.2,
    "tier": 3
@@ -349,7 +349,7 @@
    "id": "haste",
    "cls": "c8",
    "name": "Haste",
-   "desc": "Increased mining speed per rank",
+   "desc": "+20% mining speed per rank.",
    "x": 313.3,
    "y": 566.0,
    "tier": 2
@@ -358,7 +358,7 @@
    "id": "damage",
    "cls": "c9",
    "name": "Damage",
-   "desc": "+0.5 attack damage per rank",
+   "desc": "+0.1 attack damage per rank.",
    "x": 485.5,
    "y": 461.0,
    "tier": 1
@@ -367,7 +367,7 @@
    "id": "debuff-aura",
    "cls": "c9",
    "name": "Debuff Aura",
-   "desc": "Hostiles within 8 blocks get Weakness 1+Rank/2; rank 2 adds Slowness Rank/2\n\nActive for 20s\nCooldown 30s",
+   "desc": "Hostiles near you get debuffs drawn each life (Weakness, Slowness, Poison, Wither, Glowing): one at 1 block growing to 4 by rank 4, a second from rank 5, more debuffs and range with rank.",
    "x": 597.7,
    "y": 432.6,
    "tier": 2
@@ -376,7 +376,7 @@
    "id": "crits",
    "cls": "c9",
    "name": "Crits",
-   "desc": "1% chance of crit on every hit",
+   "desc": "1% chance per rank that a hit becomes a crit without jumping; past 100%, harder crits.",
    "x": 588.6,
    "y": 487.2,
    "tier": 2
@@ -385,7 +385,7 @@
    "id": "kill-buff",
    "cls": "c9",
    "name": "Kill Buff",
-   "desc": "Kills grant 2 s of Strength I and heal half a heart",
+   "desc": "Kills give Strength I for 3 s at rank 1, up to 6 s; Strength II from rank 11.",
    "x": 669.5,
    "y": 445.4,
    "tier": 3
@@ -394,7 +394,7 @@
    "id": "vampirism",
    "cls": "c9",
    "name": "Vampirism",
-   "desc": "Half a heart per kill, per point",
+   "desc": "20% chance per rank that a kill heals half a heart (always at rank 5, a full heart at rank 10).",
    "x": 647.4,
    "y": 517.0,
    "tier": 3
@@ -421,7 +421,7 @@
    "id": "bonus-blocks",
    "cls": "cbuilder",
    "name": "Bonus Blocks",
-   "desc": "A chest of building blocks in every drifting carriage you find. (once per carraige per life)",
+   "desc": "A chest of building blocks in every drifting carriage you find. (once per carriage per life)",
    "x": 201.5,
    "y": 454.8,
    "tier": 2
@@ -448,7 +448,7 @@
    "id": "drift-gift-repaid",
    "cls": "cbuilder",
    "name": "Drift Gift Repaid",
-   "desc": "Get rapid in emeralds of gifts you leave in drifting carraiges",
+   "desc": "Items you leave in other players' drifting carriages pay you 35% of their trade value in emeralds, +5% per rank (up to 90%).",
    "x": 200.5,
    "y": 404.3,
    "tier": 2
@@ -457,7 +457,7 @@
    "id": "reduced-reduction",
    "cls": "c4",
    "name": "Reduced Reduction",
-   "desc": "Items reduce their worth slower in the trade anything slot",
+   "desc": "Items sold in the Trade Anything slot lose value slower: 85% of the drop at rank 1, 50% at 5, 33% at 10, never under 25%.",
    "x": 235.1,
    "y": 293.9,
    "tier": 2
@@ -466,7 +466,7 @@
    "id": "healing",
    "cls": "c7",
    "name": "Healing",
-   "desc": "You gain half a heart every 1min - X*5s",
+   "desc": "Heal half a heart every 2 min at rank 1, 15% faster each rank (about 28 s at rank 10).",
    "x": 601.0,
    "y": 582.6,
    "tier": 3
@@ -475,7 +475,7 @@
    "id": "cooking-time",
    "cls": "c6",
    "name": "Cooking Time",
-   "desc": "Reduces cooking /smelting time",
+   "desc": "Furnaces, smokers, blast furnaces and campfires you use cook in 80% of the time at rank 1, 25% at rank 10.",
    "x": 421.7,
    "y": 578.0,
    "tier": 2
@@ -484,7 +484,7 @@
    "id": "aura",
    "cls": "c3",
    "name": "Aura",
-   "desc": "Allies get buffs",
+   "desc": "Friends and pets near you get buffs drawn each life (the first is Strength, Resistance or Absorption): one at 2 blocks, more buffs and range with rank.",
    "x": 584.1,
    "y": 262.9,
    "tier": 2
@@ -493,7 +493,7 @@
    "id": "throwables",
    "cls": "cwarlock",
    "name": "Throwables",
-   "desc": "Any throwable does damage or an effect: slimeballs slow and hurt, snowballs frostbite and hurt, fire charges work, wind charges hurt too",
+   "desc": "Snowballs, eggs and wind charges hurt; slimeballs, magma cream and fire charges can be thrown. Snowballs freeze, slimeballs slow, magma cream burns, fire charges explode, eggs can turn mobs into chickens. Half a heart at rank 1, 2 hearts at rank 10.",
    "x": 504.9,
    "y": 405.1,
    "tier": 1
@@ -502,7 +502,7 @@
    "id": "teleport-player",
    "cls": "cwarlock",
    "name": "Teleport Player",
-   "desc": "Teleport a player to you",
+   "desc": "Call an online player (they accept) or a PlayerMob you met this life to you. Cooldown 5 min, 10% shorter per rank.",
    "x": 581.1,
    "y": 365.0,
    "tier": 2
@@ -511,7 +511,7 @@
    "id": "stack-potions",
    "cls": "calchemist",
    "name": "Stack Potions",
-   "desc": "Identical potions stack together",
+   "desc": "Identical potions stack 1 higher per rank (2 at rank 1), up to 99.",
    "x": 491.0,
    "y": 347.6,
    "tier": 1
@@ -520,7 +520,7 @@
    "id": "standless-brewing",
    "cls": "calchemist",
    "name": "Standless Brewing",
-   "desc": "Your own brewing stand, opened from your inventory",
+   "desc": "Your own brewing stand, opened from your inventory, brewing while you play. More bottle slots every 5 ranks, faster brews and free fuel.",
    "x": 559.2,
    "y": 318.1,
    "tier": 2
@@ -529,7 +529,7 @@
    "id": "brewmaster",
    "cls": "calchemist",
    "name": "Brewmaster",
-   "desc": "Potions you brew come out stronger",
+   "desc": "Potions you brew gain levels: 33% chance per rank of +1, each full 100% a sure level.",
    "x": 657.2,
    "y": 245.5,
    "tier": 3
@@ -537,8 +537,8 @@
   {
    "id": "summon-lightning",
    "cls": "cwarlock",
-   "name": "Summon Lightning",
-   "desc": "Call down lightning",
+   "name": "Sacrificial Lightning",
+   "desc": "Look at a mob and punch with an empty hand to strike it for 5 hearts, costing you 4. More damage and less cost with rank.",
    "x": 717.8,
    "y": 361.8,
    "tier": 3
@@ -547,7 +547,7 @@
    "id": "convert-mob",
    "cls": "cwarlock",
    "name": "Convert Mob",
-   "desc": "Turn a mob to your side",
+   "desc": "Sneak and use an empty hand on a hostile mob: it fights for you for 15 s (47 s at rank 10). One at a time; 2 min cooldown, 10% shorter per rank.",
    "x": 653.4,
    "y": 288.4,
    "tier": 3
@@ -556,7 +556,7 @@
    "id": "fav-author",
    "cls": "c0",
    "name": "Favourite Author",
-   "desc": "Follow players to find more of their books and photos.",
+   "desc": "Follow one more author per rank; their unread books and photos turn up more often (15% + 2% per followed author).",
    "x": 431.3,
    "y": 194.2,
    "tier": 2
@@ -564,8 +564,8 @@
   {
    "id": "reroll-trades",
    "cls": "c4",
-   "name": "ReRoll Trades",
-   "desc": "Reroll a villagers trades once per level per vilalgeer",
+   "name": "Reroll Trades",
+   "desc": "Reroll a villager's trades once per rank each life, costing 1, 2, 4, 8 emeralds per villager; one free reroll every 10 ranks.",
    "x": 215.2,
    "y": 197.6,
    "tier": 3
