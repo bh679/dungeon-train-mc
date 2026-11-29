@@ -1,0 +1,18 @@
+{
+  "id": "perk-ring-moons-and-stars",
+  "version": "0.2115.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui",
+    "balance"
+  ],
+  "title": "Perk stars count in moons and stars, and unlock limits step by 5",
+  "summary": "A perk raised many times no longer turns into a ring of tiny boxes. Its ring holds at most five levels; every full five before them becomes a gold moon beside it, and once there would be more than ten moons, each ten of them becomes a gold star worth fifty. Points fill the stars first, then the moons, then the ring, and a part-filled moon or star fills from the bottom. The details bar under the sky and the Engine Star show it the same way. Unlock limits now come in steps of five: a perk can go past 5 unlocks once you have spent 50 Advancement Points across the tree, past 10 at 100, and so on. Perks already past their limit keep what they have.",
+  "highlights": [],
+  "pr": 2986,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
