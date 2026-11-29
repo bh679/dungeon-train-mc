@@ -90,5 +90,25 @@ class ApplyTest(unittest.TestCase):
                 P.apply(self.raw, self.base, changes)
 
 
+class PresetTest(unittest.TestCase):
+    """Every 3D editor preset (engine-star/presets, made by gen-presets.mjs) must save cleanly onto tree.json."""
+
+    def test_every_preset_saves(self) -> None:
+        raw = TREE.read_bytes()
+        names = [p for p in json.loads((HERE / "engine-star/presets/index.json").read_text())]
+        self.assertEqual(len(names), 18)
+        ids = {p["id"] for p in json.loads(raw)["perks"]}
+        for info in names:
+            with self.subTest(preset=info["name"]):
+                preset = json.loads((HERE / f"engine-star/presets/{info['name']}.json").read_text())
+                self.assertEqual(set(preset["perks"]) | {P.ROOT}, ids,
+                                 "preset is out of step with tree.json: rerun gen-presets.mjs")
+                text, _ = P.apply(raw, P.tree_hash(raw), preset["perks"])
+                self.assertEqual(info["problems"], [])
+                for perk in json.loads(text)["perks"]:
+                    if perk["id"] in preset["perks"] and info["family"] == "own3d":
+                        self.assertIn("at3d", perk)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

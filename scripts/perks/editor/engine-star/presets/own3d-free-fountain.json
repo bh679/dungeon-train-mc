@@ -1,0 +1,413 @@
+{
+ "family": "own3d",
+ "name": "own3d-free-fountain",
+ "title": "Free: fountain",
+ "description": "Tier 1 low and close round The Engine; each class arcs up and out as it gets deeper, like water from a fountain, so the tier 3s crown the sky above you. Climbing a class is climbing. 2D map unchanged.",
+ "notes": [],
+ "problems": [],
+ "gaps": {
+  "flat": 39.2,
+  "solid": 17
+ },
+ "perks": {
+  "stackable-book-quill": {
+   "at3d": [
+    -7.8,
+    -20.6,
+    -82.1
+   ]
+  },
+  "extra-journal": {
+   "at3d": [
+    -0.7,
+    30.1,
+    -139.8
+   ]
+  },
+  "extra-cam-shots": {
+   "at3d": [
+    -0.8,
+    112.9,
+    -166.3
+   ]
+  },
+  "fav-author": {
+   "at3d": [
+    -25.6,
+    30.1,
+    -137.4
+   ]
+  },
+  "vote-weight": {
+   "at3d": [
+    -30.5,
+    112.9,
+    -163.5
+   ]
+  },
+  "live-eye-safe-duration": {
+   "at3d": [
+    -31.3,
+    194.9,
+    -167.7
+   ]
+  },
+  "friendliness": {
+   "at3d": [
+    37.8,
+    -20.6,
+    -73.3
+   ]
+  },
+  "good-gifter": {
+   "at3d": [
+    85.3,
+    30.5,
+    -110.7
+   ]
+  },
+  "spare-enemies": {
+   "at3d": [
+    101.4,
+    113.2,
+    -131.6
+   ]
+  },
+  "share-hearts": {
+   "at3d": [
+    52.7,
+    30.1,
+    -129.5
+   ]
+  },
+  "pet-health": {
+   "at3d": [
+    76.3,
+    112.8,
+    -147.8
+   ]
+  },
+  "aura": {
+   "at3d": [
+    48.6,
+    113.2,
+    -158.8
+   ]
+  },
+  "save-ally": {
+   "at3d": [
+    49.8,
+    195.1,
+    -162.9
+   ]
+  },
+  "see-trade-values": {
+   "at3d": [
+    -50.9,
+    -20.6,
+    -64.9
+   ]
+  },
+  "reduced-reduction": {
+   "at3d": [
+    -65.3,
+    30.5,
+    -123.5
+   ]
+  },
+  "persuade-enemy": {
+   "at3d": [
+    -95.9,
+    30.1,
+    -101.7
+   ]
+  },
+  "reroll-trades": {
+   "at3d": [
+    -102.8,
+    112.8,
+    -130.8
+   ]
+  },
+  "restock-villager": {
+   "at3d": [
+    -124.3,
+    113.2,
+    -110.2
+   ]
+  },
+  "bigger-backpacks": {
+   "at3d": [
+    -77.9,
+    -20.6,
+    -27
+   ]
+  },
+  "chest-sense": {
+   "at3d": [
+    -132.1,
+    30,
+    -45.8
+   ]
+  },
+  "luck": {
+   "at3d": [
+    -151.6,
+    112.9,
+    -68.4
+   ]
+  },
+  "looting": {
+   "at3d": [
+    -161.4,
+    112.9,
+    -40.2
+   ]
+  },
+  "craft-level-stats": {
+   "at3d": [
+    -15.7,
+    -20.6,
+    81
+   ]
+  },
+  "cooking-time": {
+   "at3d": [
+    -50.6,
+    30.5,
+    130.2
+   ]
+  },
+  "enchant-cost": {
+   "at3d": [
+    -14.1,
+    30.1,
+    139.1
+   ]
+  },
+  "re-enchant": {
+   "at3d": [
+    -31.6,
+    112.8,
+    163.3
+   ]
+  },
+  "enchant-bonus": {
+   "at3d": [
+    -32.4,
+    194.9,
+    167.5
+   ]
+  },
+  "enchant-max": {
+   "at3d": [
+    -1.9,
+    113.2,
+    166.1
+   ]
+  },
+  "health": {
+   "at3d": [
+    30.6,
+    -20.6,
+    76.6
+   ]
+  },
+  "hunger": {
+   "at3d": [
+    40,
+    30.1,
+    133.9
+   ]
+  },
+  "healing": {
+   "at3d": [
+    47.6,
+    112.9,
+    159.3
+   ]
+  },
+  "armour": {
+   "at3d": [
+    63.3,
+    30.1,
+    124.6
+   ]
+  },
+  "totem": {
+   "at3d": [
+    75.3,
+    112.9,
+    148.2
+   ]
+  },
+  "speed": {
+   "at3d": [
+    -57,
+    -20.6,
+    59.7
+   ]
+  },
+  "haste": {
+   "at3d": [
+    -113,
+    30.5,
+    82.2
+   ]
+  },
+  "wind-resistance": {
+   "at3d": [
+    -134.3,
+    113.2,
+    97.7
+   ]
+  },
+  "sprint-hunger": {
+   "at3d": [
+    -87.1,
+    30.1,
+    109.4
+   ]
+  },
+  "sprint-speed": {
+   "at3d": [
+    -114.9,
+    112.8,
+    120.3
+   ]
+  },
+  "sprint-jump": {
+   "at3d": [
+    -91.4,
+    113.2,
+    138.7
+   ]
+  },
+  "damage": {
+   "at3d": [
+    67.2,
+    -20.6,
+    47.9
+   ]
+  },
+  "debuff-aura": {
+   "at3d": [
+    106.1,
+    30.1,
+    91.1
+   ]
+  },
+  "kill-buff": {
+   "at3d": [
+    126.2,
+    112.9,
+    108.3
+   ]
+  },
+  "crits": {
+   "at3d": [
+    120.7,
+    30.1,
+    70.6
+   ]
+  },
+  "vampirism": {
+   "at3d": [
+    143.5,
+    112.9,
+    84
+   ]
+  },
+  "drift-chance": {
+   "at3d": [
+    -80.2,
+    -20.6,
+    19.4
+   ]
+  },
+  "own-carriage-return": {
+   "at3d": [
+    -139.5,
+    30.5,
+    8
+   ]
+  },
+  "drift-reach": {
+   "at3d": [
+    -165.7,
+    113.6,
+    -5.3
+   ]
+  },
+  "keep-carriage": {
+   "at3d": [
+    -164.5,
+    112.9,
+    24.4
+   ]
+  },
+  "bonus-blocks": {
+   "at3d": [
+    -132.4,
+    30.1,
+    44.9
+   ]
+  },
+  "drift-gift-repaid": {
+   "at3d": [
+    -122,
+    31.1,
+    67.8
+   ]
+  },
+  "stack-potions": {
+   "at3d": [
+    71.5,
+    -20.6,
+    -41.2
+   ]
+  },
+  "standless-brewing": {
+   "at3d": [
+    121.1,
+    30,
+    -69.8
+   ]
+  },
+  "brewmaster": {
+   "at3d": [
+    144.1,
+    112.8,
+    -83.1
+   ]
+  },
+  "throwables": {
+   "at3d": [
+    82.4,
+    -20.6,
+    4
+   ]
+  },
+  "teleport-player": {
+   "at3d": [
+    139.7,
+    30,
+    6.7
+   ]
+  },
+  "convert-mob": {
+   "at3d": [
+    166.2,
+    112.8,
+    8
+   ]
+  },
+  "summon-lightning": {
+   "at3d": [
+    170.4,
+    194.9,
+    8.2
+   ]
+  }
+ }
+}

@@ -319,6 +319,59 @@ $('vEye').onclick = () => { view = { ...view, mode: 'eye', pitch: 0, pan: [0, 0,
 $('centre').onclick = () => { view = { ...view, pan: [0, 0, 0] }; };
 $('spinAngle').oninput = e => { $('spin').checked = false; spin = Number(e.target.value) * Math.PI / 180; };
 $('save').onclick = save;
+
+// ---------- presets (presets/*.json, made by gen-presets.mjs) ----------
+const FAMILY = { linked: 'Linked: the 2D map follows', own3d: 'Own 3D: the 2D map stays as it is' };
+let presetList = [];
+
+async function loadPresetList() {
+  try {
+    const r = await fetch('presets/index.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.statusText);
+    presetList = await r.json();
+    for (const fam of Object.keys(FAMILY)) {
+      const group = document.createElement('optgroup');
+      group.label = FAMILY[fam];
+      for (const p of presetList.filter(q => q.family === fam)) group.append(new Option(p.title, p.name));
+      $('preset').append(group);
+    }
+  } catch (e) {
+    $('presetAbout').textContent = `No presets found (${e.message}). Make them with gen-presets.mjs.`;
+  }
+}
+
+/** Load a preset over the saved tree (so presets never stack), as unsaved moves you can undo. */
+async function usePreset(name) {
+  const info = presetList.find(p => p.name === name);
+  if (!info || !tree) return;
+  try {
+    const r = await fetch(`presets/${name}.json`, { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.statusText);
+    const preset = await r.json();
+    const known = Object.fromEntries(Object.entries(preset.perks).filter(([id]) => saved.perks.some(p => p.id === id)));
+    undo = [...undo.slice(-99), tree];
+    tree = saved; ringBase = null; $('ringDone').hidden = true;
+    setMany(known, false);
+    const extra = [...info.notes, ...info.problems.map(x => `Check: ${x}`)];
+    $('presetAbout').textContent = `${FAMILY[info.family]}. ${info.description}${extra.length ? ` (${extra.join('; ')})` : ''}`;
+    message(`Loaded preset "${info.title}" as unsaved moves. Save to keep it, Undo or Revert to drop it.`);
+  } catch (e) {
+    message(`Couldn't load preset ${name} (${e.message})`, 'bad');
+  }
+}
+
+function stepPreset(by) {
+  if (!presetList.length) return;
+  const at = presetList.findIndex(p => p.name === $('preset').value);
+  const next = presetList[((at < 0 ? (by > 0 ? -1 : 0) : at) + by + presetList.length) % presetList.length];
+  $('preset').value = next.name;
+  usePreset(next.name);
+}
+
+$('preset').onchange = e => usePreset(e.target.value);
+$('presetPrev').onclick = () => stepPreset(-1);
+$('presetNext').onclick = () => stepPreset(1);
+loadPresetList();
 $('own3d').onchange = e => {
   if (!selected) return;
   const p = perk(selected);

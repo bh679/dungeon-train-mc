@@ -1,0 +1,413 @@
+{
+ "family": "own3d",
+ "name": "own3d-ring-20-crown",
+ "title": "Ring 20°: crown",
+ "description": "Tier 1 on an 85-unit ring tilted 20°; each class fans upwards and outwards, so the whole map is a crown above and round you. 2D map unchanged.",
+ "notes": [],
+ "problems": [],
+ "gaps": {
+  "flat": 39.2,
+  "solid": 20.3
+ },
+ "perks": {
+  "stackable-book-quill": {
+   "at3d": [
+    -7.9,
+    13.1,
+    -83.6
+   ]
+  },
+  "extra-journal": {
+   "at3d": [
+    -13.2,
+    41.6,
+    -139.2
+   ]
+  },
+  "extra-cam-shots": {
+   "at3d": [
+    -17.3,
+    95.1,
+    -182.8
+   ]
+  },
+  "fav-author": {
+   "at3d": [
+    -12.5,
+    61.4,
+    -131.8
+   ]
+  },
+  "vote-weight": {
+   "at3d": [
+    -16.1,
+    117.5,
+    -169.4
+   ]
+  },
+  "live-eye-safe-duration": {
+   "at3d": [
+    -18.6,
+    180.8,
+    -196.5
+   ]
+  },
+  "friendliness": {
+   "at3d": [
+    39,
+    -3.9,
+    -75.4
+   ]
+  },
+  "good-gifter": {
+   "at3d": [
+    66.9,
+    2.7,
+    -129.6
+   ]
+  },
+  "spare-enemies": {
+   "at3d": [
+    92.2,
+    48.8,
+    -178.6
+   ]
+  },
+  "share-hearts": {
+   "at3d": [
+    64.9,
+    35.7,
+    -125.7
+   ]
+  },
+  "pet-health": {
+   "at3d": [
+    88.3,
+    75.8,
+    -171
+   ]
+  },
+  "aura": {
+   "at3d": [
+    83,
+    100.2,
+    -160.7
+   ]
+  },
+  "save-ally": {
+   "at3d": [
+    97.1,
+    164,
+    -188
+   ]
+  },
+  "see-trade-values": {
+   "at3d": [
+    -50.2,
+    25.1,
+    -63.9
+   ]
+  },
+  "reduced-reduction": {
+   "at3d": [
+    -84.6,
+    50.1,
+    -107.7
+   ]
+  },
+  "persuade-enemy": {
+   "at3d": [
+    -76.1,
+    78.1,
+    -96.9
+   ]
+  },
+  "reroll-trades": {
+   "at3d": [
+    -101.2,
+    126.1,
+    -128.9
+   ]
+  },
+  "restock-villager": {
+   "at3d": [
+    -91.1,
+    144.9,
+    -116
+   ]
+  },
+  "bigger-backpacks": {
+   "at3d": [
+    -75.5,
+    29.1,
+    -26.2
+   ]
+  },
+  "chest-sense": {
+   "at3d": [
+    -118.3,
+    74.9,
+    -41
+   ]
+  },
+  "luck": {
+   "at3d": [
+    -157.5,
+    122.4,
+    -54.6
+   ]
+  },
+  "looting": {
+   "at3d": [
+    -142.4,
+    141.6,
+    -49.4
+   ]
+  },
+  "craft-level-stats": {
+   "at3d": [
+    -16.1,
+    -4.9,
+    83.3
+   ]
+  },
+  "cooking-time": {
+   "at3d": [
+    -27.7,
+    1.1,
+    143.2
+   ]
+  },
+  "enchant-cost": {
+   "at3d": [
+    -26.9,
+    34.2,
+    139.2
+   ]
+  },
+  "re-enchant": {
+   "at3d": [
+    -36.7,
+    74,
+    189.6
+   ]
+  },
+  "enchant-bonus": {
+   "at3d": [
+    -43.5,
+    138.4,
+    225
+   ]
+  },
+  "enchant-max": {
+   "at3d": [
+    -34.5,
+    98.6,
+    178.5
+   ]
+  },
+  "health": {
+   "at3d": [
+    30.7,
+    -20,
+    76.7
+   ]
+  },
+  "hunger": {
+   "at3d": [
+    53.9,
+    -13.9,
+    134.9
+   ]
+  },
+  "healing": {
+   "at3d": [
+    76,
+    27.8,
+    190.3
+   ]
+  },
+  "armour": {
+   "at3d": [
+    54,
+    9,
+    135.2
+   ]
+  },
+  "totem": {
+   "at3d": [
+    73.8,
+    56.7,
+    184.7
+   ]
+  },
+  "speed": {
+   "at3d": [
+    -58.1,
+    12.3,
+    60.8
+   ]
+  },
+  "haste": {
+   "at3d": [
+    -98.6,
+    29.7,
+    103.3
+   ]
+  },
+  "wind-resistance": {
+   "at3d": [
+    -131.3,
+    81.4,
+    137.5
+   ]
+  },
+  "sprint-hunger": {
+   "at3d": [
+    -91.8,
+    60.2,
+    96.1
+   ]
+  },
+  "sprint-speed": {
+   "at3d": [
+    -122.9,
+    105.2,
+    128.8
+   ]
+  },
+  "sprint-jump": {
+   "at3d": [
+    -113,
+    126.4,
+    118.4
+   ]
+  },
+  "damage": {
+   "at3d": [
+    65.3,
+    -28.1,
+    46.6
+   ]
+  },
+  "debuff-aura": {
+   "at3d": [
+    116.5,
+    -28.8,
+    83
+   ]
+  },
+  "kill-buff": {
+   "at3d": [
+    168.3,
+    8.1,
+    120
+   ]
+  },
+  "crits": {
+   "at3d": [
+    118.7,
+    -5.4,
+    84.6
+   ]
+  },
+  "vampirism": {
+   "at3d": [
+    165.4,
+    38.7,
+    117.9
+   ]
+  },
+  "drift-chance": {
+   "at3d": [
+    -79.1,
+    24.7,
+    19.1
+   ]
+  },
+  "own-carriage-return": {
+   "at3d": [
+    -133.4,
+    49.4,
+    32.3
+   ]
+  },
+  "drift-reach": {
+   "at3d": [
+    -179.8,
+    92.4,
+    43.5
+   ]
+  },
+  "keep-carriage": {
+   "at3d": [
+    -167,
+    115.1,
+    40.4
+   ]
+  },
+  "bonus-blocks": {
+   "at3d": [
+    -120.1,
+    77.5,
+    29.1
+   ]
+  },
+  "drift-gift-repaid": {
+   "at3d": [
+    -108.5,
+    93.9,
+    26.3
+   ]
+  },
+  "stack-potions": {
+   "at3d": [
+    71.7,
+    -19.4,
+    -41.3
+   ]
+  },
+  "standless-brewing": {
+   "at3d": [
+    126.4,
+    -1.2,
+    -72.9
+   ]
+  },
+  "brewmaster": {
+   "at3d": [
+    175.1,
+    44,
+    -100.9
+   ]
+  },
+  "throwables": {
+   "at3d": [
+    80.2,
+    -27.9,
+    3.9
+   ]
+  },
+  "teleport-player": {
+   "at3d": [
+    144.8,
+    -16.6,
+    7
+   ]
+  },
+  "convert-mob": {
+   "at3d": [
+    205.1,
+    24.3,
+    9.9
+   ]
+  },
+  "summon-lightning": {
+   "at3d": [
+    252.3,
+    88.7,
+    12.2
+   ]
+  }
+ }
+}
