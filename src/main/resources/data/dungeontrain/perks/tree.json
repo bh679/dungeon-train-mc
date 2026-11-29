@@ -294,8 +294,8 @@
   {
    "id": "hunger",
    "cls": "c7",
-   "name": "Stack Soups",
-   "desc": "Identical soups stack together; +2 per stack each rank",
+   "name": "Stack Stew",
+   "desc": "Identical stews stack together; +2 per stack each rank",
    "x": 522.4,
    "y": 545.6,
    "tier": 2
@@ -903,12 +903,6 @@
    "a": "live-eye-safe-duration",
    "b": "vote-weight",
    "kind": "req",
-   "oneWay": false
-  },
-  {
-   "a": "friendliness",
-   "b": "speed",
-   "kind": "cross",
    "oneWay": false
   },
   {
