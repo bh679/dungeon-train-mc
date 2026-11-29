@@ -1210,6 +1210,12 @@
    "b": "summon-lightning",
    "kind": "cross",
    "oneWay": false
+  },
+  {
+   "a": "speed",
+   "b": "cooking-time",
+   "kind": "cross",
+   "oneWay": false
   }
  ]
 }
