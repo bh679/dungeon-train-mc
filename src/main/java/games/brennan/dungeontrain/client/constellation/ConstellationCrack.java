@@ -33,17 +33,18 @@ final class ConstellationCrack {
     /** A spark's side, in radii. */
     static final float SPARK = 0.012f;
     /** Spark spots to a cell each way. */
-    static final int SUB = 3;
+    static final int SUB = 5;
     /** How many times a second each spark spot rolls again (on or off, and a nudge). */
     static final float TWINKLE = 6f;
     /** How far a spark is nudged off its spot, at most, in radii. */
     static final float JITTER = 0.008f;
-    /** How far into the sky from the night's edge the sparks reach, in radii (two cells). */
-    static final float GLOW_WIDTH = 0.12f;
-    /** Sparks sit at least this far from the night, clear of the line, out to {@link #GLOW_WIDTH}. */
-    static final float BARRIER = LINE + JITTER;
-    /** How many spots carry a spark right at the line; fewer further out (see {@link #sparks}). */
-    static final float GLOW_KEEP = 0.9f;
+    /**
+     * How far the sparks spread from the middle of the line, each way (into the night and into the
+     * sky), in radii: about half a cell. Densest on the line, thinning to {@link #SPARSEST} at the ends.
+     */
+    static final float SPREAD = 0.027f;
+    /** The thinnest the band gets, at the ends of {@link #SPREAD}: this share of spots lit. */
+    static final float SPARSEST = 0.12f;
 
     private static final int BRANCHES = 7, HOPS = 6;
     private static final float HOP = 0.25f, TWIST = 0.9f, FILL_REACH = 2.0f;
@@ -123,27 +124,31 @@ final class ConstellationCrack {
     }
 
     /**
-     * The sparks outside the line at {@code time} seconds, as {@code {x, y}} in radii: on spots
-     * {@link #SUB} to a cell each way, from {@link #BARRIER} to {@link #GLOW_WIDTH} into the sky, most
-     * of them lit at the line and fewer further out. Each spot rolls again {@link #TWINKLE} times a
-     * second, on its own beat, to light or not and to shift a little, so the band never stands still.
-     * Worked out afresh each frame, so it moves out with the edge.
+     * The sparks over the line at {@code time} seconds, as {@code {x, y}} in radii: on spots
+     * {@link #SUB} to a cell each way, within {@link #SPREAD} of the line's middle on both sides, over
+     * the night as well as the sky. Nearly every spot on the line is lit, fewer further off it. Each
+     * spot rolls again {@link #TWINKLE} times a second, on its own beat, to light or not and to shift a
+     * little, so the band never stands still. Worked out afresh each frame, so it follows the edge.
      */
     static List<float[]> sparks(boolean[][] night, int n, float cell, int seed, double time) {
         List<float[]> out = new ArrayList<>();
         int size = night.length;
-        float step = cell / SUB;
+        float step = cell / SUB, middle = LINE / 2f;
         for (int ci = 0; ci < size; ci++) {
             for (int cj = 0; cj < size; cj++) {
-                if (night[ci][cj] || !nearNight(night, ci, cj)) continue;
+                boolean me = night[ci][cj];
+                if (!onEdge(night, ci, cj)) continue;
                 for (int a = 0; a < SUB; a++) {
                     for (int b = 0; b < SUB; b++) {
                         int fi = SUB * (ci - n) + a, fj = SUB * (cj - n) + b;
                         float x = (fi + 0.5f) * step, y = (fj + 0.5f) * step;
-                        float d = toNight(night, ci, cj, n, cell, x, y);
-                        if (d < BARRIER || d > GLOW_WIDTH) continue;
+                        // From the night's edge: + out into the sky, - in over the night.
+                        float edge = me ? -distanceTo(night, ci, cj, n, cell, x, y, false)
+                            : distanceTo(night, ci, cj, n, cell, x, y, true);
+                        float f = Math.abs(edge - middle) / SPREAD;
+                        if (f > 1f) continue;
+                        float keep = Math.max(SPARSEST, 1f - f * f);
                         int beat = (int) Math.floor(time * TWINKLE + hash(fi, fj, seed + 31) * 8.0);
-                        float keep = GLOW_KEEP * (1f - 0.8f * (d - BARRIER) / (GLOW_WIDTH - BARRIER));
                         if (hash(fi, fj, seed + 131 * beat) >= keep) continue;
                         float jx = (hash(fi, fj, seed + 131 * beat + 1) - 0.5f) * 2f * JITTER;
                         float jy = (hash(fi, fj, seed + 131 * beat + 2) - 0.5f) * 2f * JITTER;
@@ -159,26 +164,27 @@ final class ConstellationCrack {
         return i >= 0 && j >= 0 && i < night.length && j < night.length && night[i][j];
     }
 
-    /** Is there night within {@link #REACH} cells of cell {@code (ci, cj)}? */
-    private static boolean nearNight(boolean[][] night, int ci, int cj) {
-        for (int di = -REACH; di <= REACH; di++) {
-            for (int dj = -REACH; dj <= REACH; dj++) {
-                if (isNight(night, ci + di, cj + dj)) return true;
+    /** Does cell {@code (ci, cj)} touch a cell of the other kind (night next to sky, or sky next to night)? */
+    private static boolean onEdge(boolean[][] night, int ci, int cj) {
+        boolean me = night[ci][cj];
+        for (int di = -1; di <= 1; di++) {
+            for (int dj = -1; dj <= 1; dj++) {
+                if (isNight(night, ci + di, cj + dj) != me) return true;
             }
         }
         return false;
     }
 
-    /** How many cells out the sparks look for night: enough to cover {@link #GLOW_WIDTH}. */
-    private static final int REACH = 2;
-
-    /** Distance from {@code (x, y)} to the nearest night cell within {@link #REACH} of cell {@code (ci, cj)}. */
-    private static float toNight(boolean[][] night, int ci, int cj, int n, float cell, float x, float y) {
+    /**
+     * Distance from {@code (x, y)} to the nearest cell next to {@code (ci, cj)} that is night
+     * ({@code toNight}) or sky (not). Past the grid's edge counts as sky.
+     */
+    private static float distanceTo(boolean[][] night, int ci, int cj, int n, float cell, float x, float y, boolean toNight) {
         float best = Float.MAX_VALUE;
-        for (int di = -REACH; di <= REACH; di++) {
-            for (int dj = -REACH; dj <= REACH; dj++) {
+        for (int di = -1; di <= 1; di++) {
+            for (int dj = -1; dj <= 1; dj++) {
                 int i = ci + di, j = cj + dj;
-                if (i < 0 || j < 0 || i >= night.length || j >= night.length || !night[i][j]) continue;
+                if (isNight(night, i, j) != toNight) continue;
                 float x0 = (i - n) * cell, y0 = (j - n) * cell;
                 float dx = Math.max(0f, Math.max(x0 - x, x - (x0 + cell)));
                 float dy = Math.max(0f, Math.max(y0 - y, y - (y0 + cell)));

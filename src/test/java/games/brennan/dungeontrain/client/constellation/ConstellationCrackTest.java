@@ -84,18 +84,29 @@ class ConstellationCrackTest {
     }
 
     @Test
-    void sparksSitJustOutsideTheNightOnly() {
+    void sparksStraddleTheLineAndStayCloseToIt() {
         int n = 10;
         float cell = ConstellationCrumble.CELL;
         boolean[][] night = disc(n, 5);
+        float reach = ConstellationCrack.LINE / 2f + ConstellationCrack.SPREAD + ConstellationCrack.JITTER * 1.5f;
+        int over = 0, outside = 0;
         for (double t = 0; t < 2; t += 0.1) {
-            List<float[]> sparks = ConstellationCrack.sparks(night, n, cell, SEED, t);
-            assertFalse(sparks.isEmpty());
-            for (float[] b : sparks) {
+            for (float[] b : ConstellationCrack.sparks(night, n, cell, SEED, t)) {
                 int ci = (int) Math.floor(b[0] / cell) + n, cj = (int) Math.floor(b[1] / cell) + n;
-                assertFalse(night[ci][cj], "a spark inside the night");
+                if (night[ci][cj]) over++; else outside++;
+                // near some edge between a night cell and a sky cell
+                boolean near = false;
+                for (int di = -1; di <= 1 && !near; di++) for (int dj = -1; dj <= 1; dj++) {
+                    int a = ci + di, c = cj + dj;
+                    boolean other = a >= 0 && c >= 0 && a < 2 * n && c < 2 * n && night[a][c];
+                    if (other != night[ci][cj]) { near = true; break; }
+                }
+                assertTrue(near, "a spark away from the edge");
             }
         }
+        assertTrue(over > 0, "some sparks over the night");
+        assertTrue(outside > 0, "some sparks over the sky");
+        assertTrue(reach < cell, "the band stays within a cell of the line");
     }
 
     @Test
