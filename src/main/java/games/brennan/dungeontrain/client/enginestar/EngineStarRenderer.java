@@ -162,7 +162,7 @@ public final class EngineStarRenderer {
                 || scenes.stream().noneMatch(sc -> sc.block().equals(keptBefore.block())))) {
             EngineStarClient.selectClass(null);
         }
-        Set<String> labelled = labelledClasses(titled, EngineStarClient.selected(), EngineStarClient.selectedClass());
+        Set<String> labelled = EngineStarLabels.labelledClasses(titled, EngineStarClient.selected(), EngineStarClient.selectedClass());
         EngineStarClient.hoverClass(star != null ? null : pickClass(scenes, cam, camera, labelled));
         EngineStarClient.Target kept = EngineStarClient.selected();
         if (kept != null && scenes.stream().noneMatch(sc -> sc.block().equals(kept.block()))) EngineStarClient.select(null);
@@ -228,17 +228,6 @@ public final class EngineStarRenderer {
             }
         }
         return best;
-    }
-
-    /**
-     * Which class names hang in the cluster: every shown class's while nothing is selected; only the kept
-     * class's own while a class is kept (click it again to let go); none while a star is kept.
-     */
-    static Set<String> labelledClasses(Set<String> titled, EngineStarClient.Target keptStar,
-                                       EngineStarClient.ClassTarget keptClass) {
-        if (keptStar != null) return Set.of();
-        if (keptClass != null) return titled.contains(keptClass.classId()) ? Set.of(keptClass.classId()) : Set.of();
-        return titled;
     }
 
     private static EngineStarClient.ClassTarget pickClass(List<EngineStarScene> scenes, Vec3 cam, Camera camera,
@@ -313,7 +302,7 @@ public final class EngineStarRenderer {
                 }
             }
             for (EngineStarScene s : scenes) {
-                Set<String> named = namedStars(s, tree, shown);
+                Set<String> named = EngineStarLabels.namedStars(s, tree, shown);
                 for (PerkTree.Perk p : tree.perks()) {
                     if (!shown.contains(p.id())) continue;
                     Vec3 at = s.stars().get(p.id());
@@ -356,19 +345,6 @@ public final class EngineStarRenderer {
     /** One thing to draw, at its squared distance from the eye: a star (with its name or not) or a class name. */
     private record Item(double distanceSqr, EngineStarScene scene, PerkTree.Perk perk, PerkTree.PerkClass cls, Vec3 rel,
                         boolean named, double alpha) {}
-
-    /** The stars that show their names: the looked-at one, the kept one, and every shown star of a kept class. */
-    private static Set<String> namedStars(EngineStarScene s, PerkTree tree, Set<String> shown) {
-        Set<String> out = new java.util.HashSet<>();
-        EngineStarClient.Target hovered = EngineStarClient.hovered(), selected = EngineStarClient.selected();
-        if (hovered != null && hovered.block().equals(s.block())) out.add(hovered.perkId());
-        if (selected != null && selected.block().equals(s.block())) out.add(selected.perkId());
-        EngineStarClient.ClassTarget keptClass = EngineStarClient.selectedClass();
-        if (keptClass != null && keptClass.block().equals(s.block())) {
-            for (PerkTree.Perk p : tree.perksOf(keptClass.classId())) if (shown.contains(p.id())) out.add(p.id());
-        }
-        return out;
-    }
 
     /** Set the drawing state for a star or path draw: no depth (through walls), blending added on or normal. */
     private static void begin(boolean additive) {
