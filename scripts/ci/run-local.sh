@@ -120,6 +120,7 @@ if want_job modpack-checks; then
     scripts/modpack/test_check_mod_ids.py \
     scripts/modpack/test_build_manifest.py \
     scripts/modpack/test_check_relations.py \
+    scripts/modpack/test_pin_modrinth_deps.py \
     scripts/modpack/test_check_overrides.py \
     scripts/modpack/test_build_mrpack.py \
     scripts/modpack/test_check_pins.py \

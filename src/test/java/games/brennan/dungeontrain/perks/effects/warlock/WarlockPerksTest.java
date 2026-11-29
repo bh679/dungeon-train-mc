@@ -13,8 +13,7 @@ class WarlockPerksTest {
         assertEquals(0f, WarlockPerks.throwDamage(0));
         assertEquals(0, WarlockPerks.throwEffectTicks(0));
         assertEquals(0f, WarlockPerks.throwBlastPower(0));
-        assertEquals(0.0, WarlockPerks.eggChancePercent(0));
-        assertEquals(0, WarlockPerks.eggTicks(0));
+        assertEquals(0.0, WarlockPerks.eggChancePercent(0, 20f));
         assertEquals(0, WarlockPerks.teleportCooldownTicks(0));
         assertEquals(0f, WarlockPerks.lightningDamage(0));
         assertEquals(0f, WarlockPerks.lightningCost(0));
@@ -43,7 +42,7 @@ class WarlockPerksTest {
     }
 
     @Test
-    void fireChargeBlastGrowsHalfOnTriangularPointsUpToTnt() {
+    void fireChargeBlastGrowsHalfOnTriangularPointsWithNoCap() {
         assertEquals(1.0f, WarlockPerks.throwBlastPower(1));
         assertEquals(1.0f, WarlockPerks.throwBlastPower(2));
         assertEquals(1.5f, WarlockPerks.throwBlastPower(3));
@@ -51,24 +50,23 @@ class WarlockPerksTest {
         assertEquals(2.5f, WarlockPerks.throwBlastPower(10));
         assertEquals(3.0f, WarlockPerks.throwBlastPower(15));
         assertEquals(4.0f, WarlockPerks.throwBlastPower(28));
-        assertEquals(4.0f, WarlockPerks.throwBlastPower(1000));
+        assertEquals(4.5f, WarlockPerks.throwBlastPower(36));
+        assertEquals(5.5f, WarlockPerks.throwBlastPower(55));
+        assertEquals(7.5f, WarlockPerks.throwBlastPower(105));
     }
 
     @Test
-    void eggChanceIsTenPercentAPointUpToAlways() {
-        assertEquals(10.0, WarlockPerks.eggChancePercent(1));
-        assertEquals(40.0, WarlockPerks.eggChancePercent(4));
-        assertEquals(100.0, WarlockPerks.eggChancePercent(10));
-        assertEquals(100.0, WarlockPerks.eggChancePercent(50));
-    }
-
-    @Test
-    void eggChickenLastsTenRootPointsSeconds() {
-        assertEquals(200, WarlockPerks.eggTicks(1));  // 10 s
-        assertEquals(282, WarlockPerks.eggTicks(2));  // 14.1 s
-        assertEquals(400, WarlockPerks.eggTicks(4));  // 20 s
-        assertEquals(600, WarlockPerks.eggTicks(9));  // 30 s
-        assertEquals(632, WarlockPerks.eggTicks(10)); // 31.6 s
+    void eggChickenChanceIsFourHundredOverHealthLeftRaisedATenthPerPoint() {
+        assertEquals(20.0, WarlockPerks.eggChancePercent(1, 20f), 1e-9);  // full zombie
+        assertEquals(24.0, WarlockPerks.eggChancePercent(3, 20f), 1e-9);
+        assertEquals(38.0, WarlockPerks.eggChancePercent(10, 20f), 1e-9);
+        assertEquals(78.0, WarlockPerks.eggChancePercent(30, 20f), 1e-9);
+        assertEquals(4.0, WarlockPerks.eggChancePercent(1, 100f), 1e-9);  // iron golem
+        assertEquals(40.0, WarlockPerks.eggChancePercent(1, 10f), 1e-9);
+        assertEquals(100.0, WarlockPerks.eggChancePercent(1, 4f), 1e-9);  // capped
+        assertEquals(100.0, WarlockPerks.eggChancePercent(1, 1f), 1e-9);
+        assertEquals(100.0, WarlockPerks.eggChancePercent(20, 10f), 1e-9);
+        assertEquals(100.0, WarlockPerks.eggChancePercent(5, 0f), 1e-9);
     }
 
     @Test
@@ -89,8 +87,7 @@ class WarlockPerksTest {
         assertEquals(2.5f, fire.blastPower());
         var egg = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.EGG, 3);
         assertEquals(WarlockPerks.ThrowEffect.CHICKEN, egg.effect());
-        assertEquals(30.0, egg.chancePercent());
-        assertEquals(WarlockPerks.eggTicks(3), egg.ticks());
+        assertEquals(WarlockPerks.throwEffectTicks(3), egg.ticks());
         assertEquals(WarlockPerks.ThrowEffect.PUSH, WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.WIND_CHARGE, r).effect());
         for (var kind : WarlockPerks.ThrowKind.values()) {
             assertEquals(WarlockPerks.throwDamage(r), WarlockPerks.throwOutcome(kind, r).damageHp(), kind.name());

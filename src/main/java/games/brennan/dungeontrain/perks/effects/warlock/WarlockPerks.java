@@ -21,10 +21,14 @@ public final class WarlockPerks {
     public static final String CONVERT_MOB = "convert-mob";
 
     static final double THROW_EFFECT_SECONDS = 2.0;
-    static final double EGG_SECONDS = 10.0;
-    static final double EGG_CHANCE_PER_POINT = 10.0;
-    /** A thrown fire charge's blast at 1 point (a ghast's small fireball), and its cap (TNT). */
-    static final float MIN_BLAST = 1.0f, MAX_BLAST = 4.0f, BLAST_STEP = 0.5f;
+    /** A thrown fire charge's blast at 1 point (a ghast's small fireball), and what each step adds. */
+    static final float MIN_BLAST = 1.0f, BLAST_STEP = 0.5f;
+    /** An egg's chicken chance at 1 point is this over the health left (20% on a full zombie)... */
+    static final double EGG_CHANCE_HEALTH = 400.0;
+    /** ...and each point past the first adds this much of it. */
+    static final double EGG_CHANCE_PER_POINT = 0.1;
+    /** The health the menu's chicken chance is shown against: a full zombie. */
+    static final float EGG_CHANCE_SHOWN_HEALTH = 20f;
     static final int TELEPORT_COOLDOWN_SECONDS = 300;
     static final double COOLDOWN_FALLOFF = 0.9;
     static final double CONVERT_SECONDS = 15.0;
@@ -56,8 +60,8 @@ public final class WarlockPerks {
         PerkStats.registerStepped(THROWABLES, "damage", r -> PerkStats.num(throwDamage(r), Unit.HEARTS));
         PerkStats.register(THROWABLES, "duration", r -> PerkStats.num(throwEffectTicks(r) / 20.0, Unit.SECONDS));
         PerkStats.registerStepped(THROWABLES, "blast", r -> PerkStats.num(throwBlastPower(r), Unit.PLAIN));
-        PerkStats.register(THROWABLES, "egg_chance", r -> PerkStats.num(eggChancePercent(r), Unit.PERCENT));
-        PerkStats.register(THROWABLES, "egg_duration", r -> PerkStats.num(eggTicks(r) / 20.0, Unit.SECONDS));
+        PerkStats.register(THROWABLES, "egg_chance",
+            r -> PerkStats.num(eggChancePercent(r, EGG_CHANCE_SHOWN_HEALTH), Unit.PERCENT));
         PerkStats.registerIcons(THROWABLES, java.util.stream.Stream.of(
                 "snowball", "egg", "wind_charge", "slime_ball", "fire_charge", "magma_cream")
             .map(net.minecraft.resources.ResourceLocation::withDefaultNamespace)
@@ -91,22 +95,22 @@ public final class WarlockPerks {
         return (int) Math.round(oneDecimal(THROW_EFFECT_SECONDS * Math.sqrt(rank)) * 20.0);
     }
 
-    /** A thrown fire charge's explosion power: 1, then ½ more at 3, 6, 10, 15 ... points, never over 4. */
+    /** A thrown fire charge's explosion power: 1, then ½ more at 3, 6, 10, 15 ... points, with no cap (TNT's 4 at 28). */
     public static float throwBlastPower(int rank) {
         if (rank <= 0) return 0f;
-        return Math.min(MAX_BLAST, MIN_BLAST + BLAST_STEP * (triangularSteps(rank) - 1));
+        return MIN_BLAST + BLAST_STEP * (triangularSteps(rank) - 1);
     }
 
-    /** The chance, in percent, that a thrown egg turns what it hits into a chicken: 10% a point, up to always. */
-    public static double eggChancePercent(int rank) {
+
+    /**
+     * The chance, in percent, that an egg turns what it hit into a chicken: 400 over the health it has
+     * left after the hit, raised by a tenth of itself per point past the first, up to 100.
+     */
+    public static double eggChancePercent(int rank, float healthLeft) {
         if (rank <= 0) return 0.0;
-        return Math.min(100.0, EGG_CHANCE_PER_POINT * rank);
-    }
-
-    /** How long an egg's chicken lasts, in ticks: 10·√points seconds to one decimal. */
-    public static int eggTicks(int rank) {
-        if (rank <= 0) return 0;
-        return (int) Math.round(oneDecimal(EGG_SECONDS * Math.sqrt(rank)) * 20.0);
+        if (healthLeft <= 0f) return 100.0;
+        double chance = EGG_CHANCE_HEALTH / healthLeft * (1.0 + EGG_CHANCE_PER_POINT * (rank - 1));
+        return Math.min(100.0, chance);
     }
 
     /** What a thrower with the perk can throw. Slimeballs, magma cream and fire charges are new throws. */
@@ -122,7 +126,7 @@ public final class WarlockPerks {
         IGNITE,
         /** An explosion of {@link ThrowOutcome#blastPower} where it lands; breaks blocks. */
         EXPLODE,
-        /** At {@link ThrowOutcome#chancePercent}: a mob becomes a baby chicken, a player a chicken, for the time. */
+        /** On a chance from the health left: a mob becomes a baby chicken, a player a chicken, for the time. */
         CHICKEN,
         /** Vanilla's push only. */
         PUSH
@@ -130,20 +134,20 @@ public final class WarlockPerks {
 
     /**
      * Everything a throw of {@code kind} does at {@code rank} points, in one place: the effect, its time
-     * in ticks (0 when it has none), its Slowness level (0 none, 1 is I), blast power and chance.
+     * in ticks (0 when it has none), its Slowness level (0 none, 1 is I) and blast power.
      */
-    public record ThrowOutcome(ThrowEffect effect, float damageHp, int ticks, int slowness, float blastPower, double chancePercent) {}
+    public record ThrowOutcome(ThrowEffect effect, float damageHp, int ticks, int slowness, float blastPower) {}
 
     public static ThrowOutcome throwOutcome(ThrowKind kind, int rank) {
         float damage = throwDamage(rank);
         int ticks = throwEffectTicks(rank);
         return switch (kind) {
-            case SNOWBALL -> new ThrowOutcome(ThrowEffect.FREEZE, damage, ticks, 1, 0f, 100.0);
-            case SLIMEBALL -> new ThrowOutcome(ThrowEffect.SLOW, damage, ticks, 2, 0f, 100.0);
-            case MAGMA_CREAM -> new ThrowOutcome(ThrowEffect.IGNITE, damage, ticks, 0, 0f, 100.0);
-            case FIRE_CHARGE -> new ThrowOutcome(ThrowEffect.EXPLODE, damage, 0, 0, throwBlastPower(rank), 100.0);
-            case EGG -> new ThrowOutcome(ThrowEffect.CHICKEN, damage, eggTicks(rank), 0, 0f, eggChancePercent(rank));
-            case WIND_CHARGE -> new ThrowOutcome(ThrowEffect.PUSH, damage, 0, 0, 0f, 100.0);
+            case SNOWBALL -> new ThrowOutcome(ThrowEffect.FREEZE, damage, ticks, 1, 0f);
+            case SLIMEBALL -> new ThrowOutcome(ThrowEffect.SLOW, damage, ticks, 2, 0f);
+            case MAGMA_CREAM -> new ThrowOutcome(ThrowEffect.IGNITE, damage, ticks, 0, 0f);
+            case FIRE_CHARGE -> new ThrowOutcome(ThrowEffect.EXPLODE, damage, 0, 0, throwBlastPower(rank));
+            case EGG -> new ThrowOutcome(ThrowEffect.CHICKEN, damage, ticks, 0, 0f);
+            case WIND_CHARGE -> new ThrowOutcome(ThrowEffect.PUSH, damage, 0, 0, 0f);
         };
     }
 

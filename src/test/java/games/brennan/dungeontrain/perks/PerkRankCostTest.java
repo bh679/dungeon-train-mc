@@ -25,12 +25,13 @@ final class PerkRankCostTest {
     }
 
     @Test
-    @DisplayName("after the runs each rank jumps by one more than the last")
-    void growingJumps() {
+    @DisplayName("after the runs each rank costs one more than the last")
+    void onePerRankAfterRuns() {
         assertEquals(11, PerkRankCost.nextCost(55));
-        assertEquals(13, PerkRankCost.nextCost(56));
-        assertEquals(16, PerkRankCost.nextCost(57));
-        assertEquals(20, PerkRankCost.nextCost(58));
+        assertEquals(12, PerkRankCost.nextCost(56));
+        assertEquals(13, PerkRankCost.nextCost(57));
+        assertEquals(14, PerkRankCost.nextCost(58));
+        assertEquals(25, PerkRankCost.nextCost(69));
     }
 
     @Test
@@ -42,6 +43,7 @@ final class PerkRankCostTest {
         assertEquals(31, total(20));
         assertEquals(176, total(50));
         assertEquals(220, total(55));
+        assertEquals(490, total(70), "220 + 11 to 25");
     }
 
     @Test
@@ -55,6 +57,6 @@ final class PerkRankCostTest {
     @Test
     @DisplayName("never overflows on absurd counts")
     void clamps() {
-        assertEquals(Integer.MAX_VALUE, PerkRankCost.nextCost(Integer.MAX_VALUE));
+        assertEquals(Integer.MAX_VALUE - 44, PerkRankCost.nextCost(Integer.MAX_VALUE), "10 + (MAX - 54), no wrap");
     }
 }

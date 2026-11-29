@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.enginestar;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.perks.EngineStarDetails;
+import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -49,7 +50,7 @@ public final class EngineStarHud {
         if (t == null && hoveredClass != null) cls = hoveredClass.classId();
         else if (t == null && selected != null) t = selected;
         else if (t == null && keptClass != null) cls = keptClass.classId();
-        boolean show = mc.screen == null && (t != null && EngineStarDetails.shows(t.perkId()) || cls != null);
+        boolean show = mc.screen == null && !EngineStarIndex.isEmpty() && PerksGate.isOnClient() && (t != null && EngineStarDetails.shows(t.perkId()) || cls != null);
         if (show) {
             shown = t == null ? null : t.perkId();
             shownClass = t == null ? cls : null;

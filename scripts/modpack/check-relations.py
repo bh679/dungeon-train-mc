@@ -169,6 +169,43 @@ def find_modrinth_drift(config: dict, modrinth_relations: dict[str, str]) -> lis
     return errors
 
 
+def find_unpinned_modrinth(config: dict, modrinth_relations: dict[str, str]) -> list[str]:
+    """Return errors for required Modrinth dependencies the config has no version pin for.
+
+    ``pin-modrinth-deps.py`` (run by release.yml) gives each required Modrinth dependency the
+    config's ``modrinth_version``, so adding the DT mod in the Modrinth app installs tested versions
+    rather than the newest. A required dependency without a pin would ship as "newest" again, the
+    Nov 2026 Sable 2.0.6 / Vista 5.6.12 breakage. Entries marked ``"modrinth_pin": false`` (our own
+    siblings) are deliberately left unpinned.
+    """
+    entries: dict[str, dict] = {}
+    sable = config.get("sable") or {}
+    if sable.get("modrinth_project"):
+        entries[sable["modrinth_project"]] = sable
+    for opt in config.get("optional_mods", []):
+        if opt.get("modrinth_project"):
+            entries.setdefault(opt["modrinth_project"], opt)
+
+    errors: list[str] = []
+    for project, dep_type in modrinth_relations.items():
+        if dep_type != "required":
+            continue
+        entry = entries.get(project)
+        if entry is None:
+            errors.append(
+                f"{project}: required in release.yml Modrinth dependencies but has no "
+                f"modpack.config.json entry, so pin-modrinth-deps.py can't pin its version. Add one "
+                f"with modrinth_project '{project}' + modrinth_version."
+            )
+        elif entry.get("modrinth_pin") is not False and not entry.get("modrinth_version"):
+            errors.append(
+                f"{project}: required on Modrinth but its modpack.config.json entry has no "
+                f"modrinth_version, so mod-page installs would get its newest version. Add the "
+                f"tested version id (or \"modrinth_pin\": false for one of our own siblings)."
+            )
+    return errors
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -187,6 +224,7 @@ def main(argv: list[str] | None = None) -> int:
     if any(needs_modrinth_relation(o) for o in config.get("optional_mods", [])):
         modrinth_relations = parse_relations(extract_block_scalar(release_text, "dependencies"))
         errors += find_modrinth_drift(config, modrinth_relations)
+        errors += find_unpinned_modrinth(config, modrinth_relations)
     if errors:
         print(
             "Modpack/mod dependency drift — every Include must be a mod optional dependency:",

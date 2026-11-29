@@ -128,7 +128,9 @@ public final class ThrowablesEvents {
                 if (!living.fireImmune()) living.igniteForTicks(Math.max(ticks, living.getRemainingFireTicks()));
             }
             case CHICKEN -> {
-                if (thrower.getRandom().nextDouble() * 100.0 < outcome.chancePercent()) chicken(level, thrower, living, ticks);
+                if (living.getRandom().nextDouble() * 100.0 < WarlockPerks.eggChancePercent(rank, living.getHealth())) {
+                    chicken(level, thrower, living, ticks);
+                }
             }
             case EXPLODE, PUSH -> { }
         }

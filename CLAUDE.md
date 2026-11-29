@@ -392,6 +392,12 @@ loads (Advancement Plaques needs Iceberg).
 - **Sable-pin coupling:** when you bump `sable_version` in `gradle.properties`, also update
   `modpack/modpack.config.json` → `sable.file_id` (CurseForge) **and** `sable.modrinth_version`
   (Modrinth) — both modpacks pin Sable to the tested version. Flagged in `gradle.properties`.
+- **Modrinth mod-page installs follow the pack's pins:** after every upload `release.yml` runs
+  `scripts/modpack/pin-modrinth-deps.py`, which sets each required third-party Modrinth dependency of
+  the new DT version to its `modrinth_version` here (siblings are `"modrinth_pin": false`). Without it the
+  Modrinth app installed the newest of everything (Nov 2026: Sable 2.0.6, Vista 5.6.12 broke DT). So a pin
+  bump changes mod-page installs too. Repair a release whose pin step warned with
+  `gh workflow run pin-modrinth-deps.yml -f version_id=<id>`. See `modpack/README.md` §"The same pins apply".
 - **Hybrid siblings (KT/DB/SFF = Keep Trim, Dungeon Backup, Sable Fence & Trapdoor Fix; also Stream Detect, DPI Bypass Detect, Pigman Villagers, Lost City Terrain Fit — CF project 1717775, Discord Presence — CF project 1573749, Dungeon Train Mod Verification — CF project 1738856, Dungeon Totems — CF project 1800270, MC Java Safety Check — CF project 1817670):** jarJar'd inside the DT jar
   (so Modrinth + manual installs have them built in) AND declared `<slug>(required)` on **CurseForge
   only** + shipped as CurseForge modpack Includes (`curseforge_only: true` in `modpack.config.json`,
