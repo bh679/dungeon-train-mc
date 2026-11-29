@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.perks.PerkStats;
 import games.brennan.dungeontrain.perks.PerkStats.Unit;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -68,6 +69,16 @@ public final class CrafterPerks {
         PerkStats.register(ENCHANT_MAX, "works_on", r -> new PerkStats.Text(worksOn(r)));
         PerkStats.registerStepped(ENCHANT_BONUS, "bonus_level", r -> PerkStats.plus(topLevel(r), Unit.PLAIN));
         PerkStats.register(ENCHANT_BONUS, "works_on", r -> new PerkStats.Text(worksOn(r)));
+        PerkStats.registerIcons(ENCHANT_MAX, items("enchanting_table", "anvil"));
+        PerkStats.registerIcons(ENCHANT_COST, items("enchanting_table", "anvil"));
+        PerkStats.registerIcons(ENCHANT_BONUS, items("diamond_helmet", "diamond_chestplate", "diamond_leggings",
+            "diamond_boots", "diamond_sword", "diamond_pickaxe", "diamond_axe", "diamond_shovel", "diamond_hoe"));
+    }
+
+    private static ResourceLocation[] items(String... paths) {
+        ResourceLocation[] out = new ResourceLocation[paths.length];
+        for (int i = 0; i < paths.length; i++) out[i] = ResourceLocation.withDefaultNamespace(paths[i]);
+        return out;
     }
 
     /** The groups at {@link #topLevel} for the menu chip: one or two by name, then a count, then all. */

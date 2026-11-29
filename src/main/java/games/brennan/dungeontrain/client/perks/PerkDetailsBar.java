@@ -534,8 +534,9 @@ final class PerkDetailsBar {
         // the chips stop short of the centred "why not" line at the foot of the bar, shrinking to fit
         int chipRight = unlockReason == null ? contentRight
             : Math.min(contentRight, (width - font.width(unlockReason)) / 2 - CHIP_GAP);
-        int chipsEnd = stats.isEmpty() ? x
-            : renderStats(g, stats, statPoints, unlockPreview(p, snap), x, chipY, chipRight, a);
+        List<net.minecraft.world.item.ItemStack> icons = StatChips.stacks(PerkStats.icons(p.id()));
+        int chipsEnd = stats.isEmpty() && icons.isEmpty() ? x
+            : renderStats(g, stats, icons, statPoints, unlockPreview(p, snap), x, chipY, chipRight, a);
         followingHit = null;
         if (FollowingChip.shows(p.id(), snap.unlockLevel(p.id()))) {
             // on the free line under the description when there is one, else after the chips
@@ -563,11 +564,14 @@ final class PerkDetailsBar {
      * The stat chips at the perk's points now; with a graph block or the Unlock tab hovered, each previews
      * that value in gold ({@link StatChips}).
      */
-    private int renderStats(GuiGraphics g, List<PerkStats.Stat> stats, int points, int unlockPreview, int x, int y, int right,
-                            int a) {
+    private int renderStats(GuiGraphics g, List<PerkStats.Stat> stats, List<net.minecraft.world.item.ItemStack> icons,
+                            int points, int unlockPreview, int x, int y, int right, int a) {
         int preview = previewPoints(unlockPreview);
-        return StatChips.render(g, font, stats, points, preview, x, y, right, CHIP_H, CHIP_PAD, CHIP_GAP, CHIP_BG,
-            SkyPalette.FG, SkyPalette.GOLD, a);
+        // the icon chip opens to its whole list once the perk is kept, or while the mouse is on it
+        StatChips.Bounds was = StatChips.lastIconChip();
+        boolean expanded = locked || (was != null && was.contains(mouseX, mouseY));
+        return StatChips.render(g, font, stats, icons, expanded, net.minecraft.Util.getMillis(), points, preview,
+            x, y, right, CHIP_H, CHIP_PAD, CHIP_GAP, CHIP_BG, SkyPalette.FG, SkyPalette.GOLD, a);
     }
 
     /** The points a hovered Unlock tab or graph block would give, or -1. */

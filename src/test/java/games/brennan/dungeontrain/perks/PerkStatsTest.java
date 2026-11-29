@@ -35,6 +35,22 @@ class PerkStatsTest {
     }
 
     @Test
+    @DisplayName("icon chips: crafter enchant perks list their items in order; a perk without a list has none")
+    void iconLists() {
+        assertEquals(List.of("minecraft:enchanting_table", "minecraft:anvil"),
+            PerkStats.icons("enchant-max").stream().map(Object::toString).toList());
+        assertEquals(PerkStats.icons("enchant-max"), PerkStats.icons("enchant-cost"));
+        List<String> bonus = PerkStats.icons("enchant-bonus").stream().map(Object::toString).toList();
+        assertEquals(9, bonus.size());
+        assertEquals("minecraft:diamond_helmet", bonus.get(0));
+        assertTrue(bonus.contains("minecraft:diamond_hoe"));
+        assertEquals(List.of("minecraft:snowball", "minecraft:egg", "minecraft:wind_charge", "minecraft:slime_ball",
+                "minecraft:fire_charge", "minecraft:magma_cream"),
+            PerkStats.icons("throwables").stream().map(Object::toString).toList());
+        assertTrue(PerkStats.icons("test-no-such-perk").isEmpty());
+    }
+
+    @Test
     @DisplayName("Live Eye Safe Duration starts both windows at the relay's 10 minutes")
     void liveEyeWindowsHaveBase() {
         assertEquals(10.0, at("live-eye-safe-duration", "protected", 0), 1e-9);
