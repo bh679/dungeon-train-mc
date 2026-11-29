@@ -65,6 +65,13 @@ public enum SkyboxSky implements StringRepresentable {
     SUNRISE("skybox_sunrise", 7, true),
 
     /**
+     * The constellation sky: night, with the perks constellation hung 45 degrees up — from
+     * {@link games.brennan.dungeontrain.client.constellation.ConstellationSky}. Shown only by
+     * {@link ConstellationWindowBlock}, which you walk into rather than against.
+     */
+    CONSTELLATION("constellation_window", 8, true),
+
+    /**
      * The Engine Star's floor: a carpet-thin hole onto the night sky
      * ({@link games.brennan.dungeontrain.client.NightSkyRenderer}) under the perk constellation a cosmic
      * apple hangs round the player ({@link games.brennan.dungeontrain.block.EngineStarBlock}). Shown
