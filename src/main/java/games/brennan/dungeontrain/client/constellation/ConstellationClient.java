@@ -50,6 +50,12 @@ public final class ConstellationClient {
         return false;
     }
 
+    /** A block the patch hides is sky to the player: no selection box on it. */
+    @SubscribeEvent
+    public static void onHighlight(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block event) {
+        if (isHiddenBlock(event.getTarget().getBlockPos().asLong())) event.setCanceled(true);
+    }
+
     /** Is the player standing in a constellation block right now? */
     public static boolean inside() {
         return inside;
