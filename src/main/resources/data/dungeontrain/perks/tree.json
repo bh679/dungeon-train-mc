@@ -121,9 +121,9 @@
    "cls": "c3",
    "name": "Pet Health",
    "desc": "Your pets get half a heart more max health per rank.",
-   "x": 601.5,
-   "y": 469.9,
-   "lift": 85.2,
+   "x": 589.8,
+   "y": 427.9,
+   "lift": 38.1,
    "tier": 2
   },
   {
@@ -151,9 +151,9 @@
    "cls": "c3",
    "name": "Share Hearts",
    "desc": "Shift + right click a friend (player, pet, friendly PlayerMob) without food in hand to give them health: half a heart at rank 1, more every 2 ranks. Costs 1 heart, half a heart from rank 7.",
-   "x": 582.7,
-   "y": 419.4,
-   "lift": -18.5,
+   "x": 559.4,
+   "y": 499.3,
+   "lift": -127.0,
    "tier": 2
   },
   {
@@ -161,9 +161,9 @@
    "cls": "c3",
    "name": "Spare Enemies",
    "desc": "Hostiles you leave under 20% health (35% at rank 2, 45% at rank 8) flee and pay the XP a kill would have, no loot. Not bosses or PlayerMobs.",
-   "x": 593.2,
-   "y": 591.4,
-   "lift": -22.5,
+   "x": 572.7,
+   "y": 475.4,
+   "lift": 91.5,
    "tier": 3
   },
   {
@@ -171,9 +171,9 @@
    "cls": "c3",
    "name": "Save Ally",
    "desc": "A friend who takes a killing hit within 6 blocks (more with rank) is saved like a totem. Cooldown 30 min at rank 1, 16 min at rank 7, easing to 8 min.",
-   "x": 738.5,
-   "y": 361.5,
-   "lift": 5.9,
+   "x": 638.4,
+   "y": 329.2,
+   "lift": 30.6,
    "tier": 3
   },
   {
@@ -221,9 +221,9 @@
    "cls": "c5",
    "name": "Luck",
    "desc": "Lucky chests and vases roll with Luck I 5% of the time per rank (always at rank 20, then a chance of Luck II).",
-   "x": 117.5,
-   "y": 328.5,
-   "lift": -135.8,
+   "x": 121.6,
+   "y": 329.5,
+   "lift": -90.3,
    "tier": 3
   },
   {
@@ -251,9 +251,9 @@
    "cls": "c6",
    "name": "Enchant Cost",
    "desc": "Enchanting and anvil work cost 1 level less per rank (minimum 1), and can bring an anvil job under Too Expensive.",
-   "x": 470.3,
-   "y": 242.5,
-   "lift": 19.0,
+   "x": 468.4,
+   "y": 246.7,
+   "lift": 57.7,
    "tier": 2
   },
   {
@@ -261,9 +261,9 @@
    "cls": "c6",
    "name": "Re-enchant",
    "desc": "Enchanted items can go back on the table and keep what they have: 1 re-enchant per item, +1 every 5 ranks.",
-   "x": 554.7,
-   "y": 171.7,
-   "lift": 98.0,
+   "x": 568.5,
+   "y": 182.1,
+   "lift": 85.3,
    "tier": 3
   },
   {
@@ -281,9 +281,9 @@
    "cls": "c6",
    "name": "Enchant Bonus",
    "desc": "Worn and held gear acts higher on enchantments it has: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, across more enchantment groups.",
-   "x": 593.2,
-   "y": 114.9,
-   "lift": -10.5,
+   "x": 524.0,
+   "y": 146.9,
+   "lift": -87.1,
    "tier": 3
   },
   {
@@ -303,7 +303,7 @@
    "desc": "+2 armour per rank.",
    "x": 306.1,
    "y": 281.0,
-   "lift": -40.6,
+   "lift": -18.7,
    "tier": 2
   },
   {
@@ -311,9 +311,9 @@
    "cls": "c7",
    "name": "Totem",
    "desc": "Totem of Undying save without the item. Cooldown 28 min at rank 1, 21 at rank 5, 14.5 at rank 10.",
-   "x": 265.4,
-   "y": 229.4,
-   "lift": -94.1,
+   "x": 251.0,
+   "y": 224.6,
+   "lift": -22.8,
    "tier": 3
   },
   {
@@ -341,9 +341,9 @@
    "cls": "c8",
    "name": "Sprint Speed",
    "desc": "Sprinting is 5% faster per rank",
-   "x": 669.7,
-   "y": 269.2,
-   "lift": -368.8,
+   "x": 657.7,
+   "y": 282.8,
+   "lift": -389.5,
    "tier": 3
   },
   {
@@ -351,9 +351,9 @@
    "cls": "c8",
    "name": "Sprint Jump",
    "desc": "Sprint jumps carry 0.1 block further per rank.",
-   "x": 599.6,
-   "y": 159.7,
-   "lift": -374.0,
+   "x": 600.6,
+   "y": 147.4,
+   "lift": -400.0,
    "tier": 3
   },
   {
@@ -363,7 +363,7 @@
    "desc": "Sprinting costs 10% less hunger per rank, compounding (65% less at rank 10).",
    "x": 514.3,
    "y": 309.9,
-   "lift": -172.7,
+   "lift": -197.1,
    "tier": 2
   },
   {
@@ -371,9 +371,9 @@
    "cls": "c8",
    "name": "Wind Resistance",
    "desc": "Wind pushes you 10% less per rank, compounding.",
-   "x": 684.7,
-   "y": 392.7,
-   "lift": -341.4,
+   "x": 730.2,
+   "y": 391.5,
+   "lift": -323.1,
    "tier": 3
   },
   {
@@ -381,9 +381,9 @@
    "cls": "c8",
    "name": "Haste",
    "desc": "+20% mining speed per rank.",
-   "x": 546.7,
-   "y": 396.2,
-   "lift": -167.8,
+   "x": 556.1,
+   "y": 396.0,
+   "lift": -161.3,
    "tier": 2
   },
   {
@@ -402,8 +402,8 @@
    "name": "Debuff Aura",
    "desc": "Hostiles near you get debuffs drawn each life (Weakness, Slowness, Poison, Wither, Glowing): one at 1 block growing to 4 by rank 4, a second from rank 5, more debuffs and range with rank.",
    "x": 218.1,
-   "y": 443.6,
-   "lift": 25.1,
+   "y": 409.4,
+   "lift": 19.9,
    "tier": 2
   },
   {
@@ -412,8 +412,8 @@
    "name": "Crits",
    "desc": "1% chance per rank that a hit becomes a crit without jumping; past 100%, harder crits.",
    "x": 230.9,
-   "y": 533.4,
-   "lift": 64.6,
+   "y": 568.1,
+   "lift": 97.7,
    "tier": 2
   },
   {
@@ -423,7 +423,7 @@
    "desc": "Kills give Strength I for 3 s at rank 1, up to 6 s; Strength II from rank 11.",
    "x": 57.2,
    "y": 482.2,
-   "lift": 133.8,
+   "lift": 181.3,
    "tier": 3
   },
   {
@@ -431,9 +431,9 @@
    "cls": "c9",
    "name": "Vampirism",
    "desc": "20% chance per rank that a kill heals half a heart (always at rank 5, a full heart at rank 10).",
-   "x": 200.7,
-   "y": 557.2,
-   "lift": -7.0,
+   "x": 229.9,
+   "y": 538.9,
+   "lift": -26.2,
    "tier": 3
   },
   {
@@ -451,9 +451,9 @@
    "cls": "cbuilder",
    "name": "Own Carriage Return",
    "desc": "Carriages you built come back around to you more often",
-   "x": 419.4,
-   "y": 593.5,
-   "lift": -91.9,
+   "x": 418.7,
+   "y": 586.0,
+   "lift": -135.7,
    "tier": 2
   },
   {
@@ -461,9 +461,9 @@
    "cls": "cbuilder",
    "name": "Bonus Blocks",
    "desc": "A chest of building blocks in every drifting carriage you find. (once per carriage per life)",
-   "x": 516.3,
-   "y": 560.3,
-   "lift": -99.3,
+   "x": 397.9,
+   "y": 587.8,
+   "lift": -39.5,
    "tier": 2
   },
   {
@@ -471,8 +471,8 @@
    "cls": "cbuilder",
    "name": "Drift Reach",
    "desc": "Your builds travel to more players' trains",
-   "x": 380.0,
-   "y": 661.4,
+   "x": 414.6,
+   "y": 661.8,
    "lift": -47.6,
    "tier": 3
   },
@@ -481,8 +481,8 @@
    "cls": "cbuilder",
    "name": "Keep Carriage",
    "desc": "X drifting carriages you have edited is pinned and follows you into your next run",
-   "x": 474.6,
-   "y": 663.6,
+   "x": 328.9,
+   "y": 664.6,
    "lift": -92.6,
    "tier": 3
   },
@@ -491,9 +491,9 @@
    "cls": "cbuilder",
    "name": "Drift Gift Repaid",
    "desc": "Items you leave in other players' drifting carriages pay you 35% of their trade value in emeralds, +5% per rank (up to 90%).",
-   "x": 565.0,
-   "y": 510.8,
-   "lift": -100.7,
+   "x": 274.3,
+   "y": 576.0,
+   "lift": -109.6,
    "tier": 2
   },
   {
@@ -512,8 +512,8 @@
    "name": "Healing",
    "desc": "Heal half a heart every 2 min at rank 1, 15% faster each rank (about 28 s at rank 10).",
    "x": 357.0,
-   "y": 203.3,
-   "lift": -123.8,
+   "y": 260.3,
+   "lift": -138.0,
    "tier": 3
   },
   {
@@ -521,9 +521,9 @@
    "cls": "c6",
    "name": "Cooking Time",
    "desc": "Furnaces, smokers, blast furnaces and campfires you use cook in 80% of the time at rank 1, 25% at rank 10.",
-   "x": 544.9,
-   "y": 295.8,
-   "lift": 49.8,
+   "x": 526.1,
+   "y": 309.3,
+   "lift": 43.3,
    "tier": 2
   },
   {
@@ -531,9 +531,9 @@
    "cls": "c3",
    "name": "Aura",
    "desc": "Friends and pets near you get buffs drawn each life (the first is Strength, Resistance or Absorption): one at 2 blocks, more buffs and range with rank.",
-   "x": 680.6,
-   "y": 368.1,
-   "lift": -38.0,
+   "x": 460.2,
+   "y": 414.2,
+   "lift": 95.1,
    "tier": 2
   },
   {
@@ -551,9 +551,9 @@
    "cls": "cwarlock",
    "name": "Teleport Player",
    "desc": "Call an online player (they accept) or a PlayerMob you met this life to you. Cooldown 5 min, 10% shorter per rank.",
-   "x": 458.1,
-   "y": 633.2,
-   "lift": 111.9,
+   "x": 444.9,
+   "y": 580.4,
+   "lift": 47.9,
    "tier": 2
   },
   {
@@ -581,9 +581,9 @@
    "cls": "calchemist",
    "name": "Brewmaster",
    "desc": "Potions you brew gain levels: 33% chance per rank of +1, each full 100% a sure level.",
-   "x": 332.0,
-   "y": 596.0,
-   "lift": 102.2,
+   "x": 261.9,
+   "y": 529.2,
+   "lift": 76.8,
    "tier": 3
   },
   {
@@ -591,9 +591,9 @@
    "cls": "cwarlock",
    "name": "Sacrificial Lightning",
    "desc": "Look at a mob and punch with an empty hand to strike it for 5 hearts, costing you 4. More damage and less cost with rank.",
-   "x": 463.1,
-   "y": 701.3,
-   "lift": 46.4,
+   "x": 372.1,
+   "y": 651.8,
+   "lift": 38.1,
    "tier": 3
   },
   {
@@ -601,9 +601,9 @@
    "cls": "cwarlock",
    "name": "Convert Mob",
    "desc": "Sneak and use an empty hand on a hostile mob: it fights for you for 15 s (47 s at rank 10). One at a time; 2 min cooldown, 10% shorter per rank.",
-   "x": 616.9,
-   "y": 665.0,
-   "lift": 166.0,
+   "x": 562.9,
+   "y": 646.3,
+   "lift": 128.8,
    "tier": 3
   },
   {
