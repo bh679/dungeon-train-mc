@@ -56,6 +56,12 @@ public record PathDenial(PerkBlockingPath path, long at) {
         if (was == null || now - was.at >= SAY_NO_ONCE_MS) playNo();
     }
 
+    /** The stars on the path of the refusal showing now, for {@link ClassVisibility#showing}; empty when none. */
+    public static java.util.List<String> pathNow(long now) {
+        PathDenial d = current(now);
+        return d == null ? java.util.List.of() : d.path.path();
+    }
+
     /** Whether a refusal's lang key means the path is shut, for unlock or active points. */
     public static boolean isPathKey(String reasonKey) {
         return reasonKey != null && (reasonKey.endsWith(".needs_path") || reasonKey.endsWith(".needs_active_path"));

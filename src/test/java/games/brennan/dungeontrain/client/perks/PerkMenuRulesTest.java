@@ -200,4 +200,19 @@ class PerkMenuRulesTest {
         assertEquals(0, EngineClock.progress(10).done(), "a new run starts empty");
         assertEquals(PerkRankCost.nextCost(55), EngineClock.progress(55).price());
     }
+
+    @Test
+    @DisplayName("a refused point's path shows its hidden stars, but only in a class already on the circle")
+    void refusedPathShows() {
+        PerkTree t = tree();
+        // tank hidden, health unlocked: armour (locked, no points held) is hidden, tank is on the circle
+        ClassVisibility v = vis(ALL_OFF, null, Map.of("health", 1), Map.of(), 0);
+        PerkTree.Perk armour = t.perk("armour").orElseThrow(), haste = t.perk("haste").orElseThrow();
+        assertTrue(v.hidden(armour));
+        ClassVisibility shown = v.showing(java.util.List.of("armour", "health", "root", "haste"));
+        assertFalse(shown.hidden(armour), "the blocker shows");
+        assertTrue(shown.hidden(haste), "speedster has nothing drawn, so it isn't swung onto the circle");
+        assertEquals(v.onCircle("speed"), shown.onCircle("speed"));
+        assertTrue(v.showing(java.util.List.of()) == v, "nothing to show changes nothing");
+    }
 }

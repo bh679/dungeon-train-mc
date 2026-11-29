@@ -593,7 +593,8 @@ public final class PerksScreen extends Screen {
         preview = !skyOnly && classHover != null && off.contains(classHover) ? classHover : null;
 
         // held unlock points only open up the sky on death, where they can be spent
-        vis = new ClassVisibility(tree, off, preview, snap.unlocks(), snap.active(), death != null ? snap.unlockPoints() : 0);
+        vis = new ClassVisibility(tree, off, preview, snap.unlocks(), snap.active(), death != null ? snap.unlockPoints() : 0)
+            .showing(PathDenial.pathNow(now));
         drawn = tree.withPositions(layout.positions(tree, vis, now));
         boolean overChrome = !skyOnly && (card.contains(mouseX, mouseY) || bar.tabContains(mouseX, mouseY)
             || classesList.rowHover(mouseX, mouseY) != null || headEyeHover);
@@ -875,17 +876,11 @@ public final class PerksScreen extends Screen {
         }
         if (super.mouseClicked(mx, my, button)) return true;
         // a greyed Unlock or Activate whose path is shut: show what it needs on the stars
-        if (DETAILS == DetailsMode.BAR && button == 0) {
-            PerkTree.Perk shut = bar.shutPathAt(mx, my, last, false);
-            if (shut != null) {
-                unlockAction(shut);
-                return true;
-            }
-            shut = bar.shutPathAt(mx, my, last, true);
-            if (shut != null) {
-                activateAction(shut);
-                return true;
-            }
+        PerkDetailsBar.ShutPath shut = DETAILS == DetailsMode.BAR && button == 0 ? bar.shutPathAt(mx, my, last) : null;
+        if (shut != null) {
+            if (shut.activate()) activateAction(shut.perk());
+            else unlockAction(shut.perk());
+            return true;
         }
         if (bar.tabContains(mx, my)) return true; // a greyed or outlined tab: nothing behind it takes the click
         if (button == 0 && overNext(mx, my)) {

@@ -171,24 +171,31 @@ final class PerkDetailsBar {
         return unlockOnly || activeOnly ? 0 : 1;
     }
 
+    /** A greyed control under the mouse whose perk's path is shut, and whether it puts in an active point. */
+    record ShutPath(PerkTree.Perk perk, boolean activate) {}
+
     /**
-     * Under the mouse, a greyed Unlock tab or Activate button that is greyed because its perk's path is shut:
-     * the perk, so the click can say why on the stars ({@link PathDenial}); null for anything else, which a
-     * greyed button still swallows silently. Unlock is the tab, Activate the button: {@code activate} says which.
+     * Under the mouse, the greyed tab (Unlock on death, Activate in play) or the greyed Activate button,
+     * greyed because its perk's path is shut: the perk and which rule, so the click can say why on the stars
+     * ({@link PathDenial}). Null for anything else, which a greyed control still swallows silently.
      */
-    PerkTree.Perk shutPathAt(double mx, double my, PerkMenuSnapshot snap, boolean activate) {
+    ShutPath shutPathAt(double mx, double my, PerkMenuSnapshot snap) {
         PerkTree.Perk p = perk;
         if (p == null || p.isRoot()) return null;
-        Button b = activate ? activateButton : unlockButton;
-        if (b == null || b.active || mx < b.getX() || mx >= b.getX() + b.getWidth() || my < b.getY() || my >= b.getY() + b.getHeight()) {
-            return null;
-        }
+        boolean onTab = greyedUnder(unlockButton, mx, my), onButton = greyedUnder(activateButton, mx, my);
+        if (!onTab && !onButton) return null;
+        boolean activate = onButton || activeOnly;
         PerkRegistry.bootstrap();
         if (!PerkRegistry.isBuilt(p.id())) return null;
-        if (!activate) return tree.reachableNow(p.id(), snap::isUnlocked) ? null : p;
+        if (!activate) return tree.reachableNow(p.id(), snap::isUnlocked) ? null : new ShutPath(p, false);
         int level = snap.unlockLevel(p.id());
         if (level <= 0 || snap.points(p.id()) >= level) return null;
-        return tree.activeReachable(p.id(), other -> snap.points(other) > 0) ? null : p;
+        return tree.activeReachable(p.id(), other -> snap.points(other) > 0) ? null : new ShutPath(p, true);
+    }
+
+    private static boolean greyedUnder(Button b, double mx, double my) {
+        return b != null && !b.active && mx >= b.getX() && mx < b.getX() + b.getWidth() && my >= b.getY()
+            && my < b.getY() + b.getHeight();
     }
 
     /** Over the Unlock tab standing on the bar's top edge. */
