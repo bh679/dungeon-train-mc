@@ -33,7 +33,7 @@ public final class KnightPerks {
     static final int STRENGTH_BASE_TICKS = 60;
     static final int RANKS_PER_STRENGTH_LEVEL = 10;
 
-    static final int VAMPIRISM_PERCENT_PER_RANK = 5;
+    static final int VAMPIRISM_PERCENT_PER_RANK = 20;
     static final float HALF_HEART = 1.0f;
 
     private KnightPerks() {}
@@ -99,7 +99,7 @@ public final class KnightPerks {
         return newAmplifier == currentAmplifier && newTicks > remainingTicks;
     }
 
-    /** Vampirism percentage at {@code rank}: 5% per rank, uncapped (past 100% it overflows into extra halves). */
+    /** Vampirism percentage at {@code rank}: 20% per rank, uncapped (every full 100% is a sure half heart, the rest the chance of one more). */
     public static int vampirismPercent(int rank) {
         if (rank <= 0) return 0;
         return rank * VAMPIRISM_PERCENT_PER_RANK;

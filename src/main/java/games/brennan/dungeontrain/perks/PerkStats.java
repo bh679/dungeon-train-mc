@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.perks;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -96,6 +97,7 @@ public final class PerkStats {
     public static final int LOOK_AHEAD = 100;
 
     private static final Map<String, List<Stat>> STATS = Collections.synchronizedMap(new LinkedHashMap<>());
+    private static final Map<String, List<ResourceLocation>> ICONS = Collections.synchronizedMap(new LinkedHashMap<>());
 
     private PerkStats() {}
 
@@ -129,6 +131,21 @@ public final class PerkStats {
             list.add(stat);
             STATS.put(perkId, List.copyOf(list));
         }
+    }
+
+    /**
+     * The items a perk works through, drawn as their own chip at the front of the stat row: one at a time
+     * while the perk is only hovered, all of them once it is kept or the chip is pointed at. Item ids, so
+     * nothing here loads an item; the client resolves them. Registering again replaces the list.
+     */
+    public static void registerIcons(String perkId, ResourceLocation... itemIds) {
+        ICONS.put(perkId, List.of(itemIds));
+    }
+
+    /** A perk's icon items in order; empty when it has none. */
+    public static List<ResourceLocation> icons(String perkId) {
+        BuiltPerks.bootstrap();
+        return ICONS.getOrDefault(perkId, List.of());
     }
 
     /** A perk's stats; empty when it has none. */

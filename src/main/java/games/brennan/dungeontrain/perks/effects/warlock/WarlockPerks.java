@@ -51,6 +51,10 @@ public final class WarlockPerks {
         BuiltPerks.markBuilt(THROWABLES, TELEPORT_PLAYER, SUMMON_LIGHTNING, CONVERT_MOB);
         PerkStats.registerStepped(THROWABLES, "damage", r -> PerkStats.num(throwDamage(r), Unit.HEARTS));
         PerkStats.register(THROWABLES, "duration", r -> PerkStats.num(throwEffectTicks(r) / 20.0, Unit.SECONDS));
+        PerkStats.registerIcons(THROWABLES, java.util.stream.Stream.of(
+                "snowball", "egg", "wind_charge", "slime_ball", "fire_charge", "magma_cream")
+            .map(net.minecraft.resources.ResourceLocation::withDefaultNamespace)
+            .toArray(net.minecraft.resources.ResourceLocation[]::new));
         PerkStats.register(TELEPORT_PLAYER, "cooldown", r -> PerkStats.num(teleportCooldownTicks(r) / 20.0, Unit.SECONDS));
         PerkStats.register(SUMMON_LIGHTNING, "damage", r -> PerkStats.num(lightningDamage(r), Unit.HEARTS));
         PerkStats.registerStepped(SUMMON_LIGHTNING, "cost", r -> PerkStats.num(lightningCost(r), Unit.HEARTS));

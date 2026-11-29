@@ -1,0 +1,17 @@
+{
+  "id": "perks-first-apple-extras-cleared",
+  "version": "0.2090.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "loot"
+  ],
+  "title": "First apple: leftovers gone at once",
+  "summary": "Once the first Cosmic Apple is taken, the extra apples left in other chests and pots disappear straight away, so hovering over a chest no longer shows them.",
+  "highlights": [],
+  "pr": 2961,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

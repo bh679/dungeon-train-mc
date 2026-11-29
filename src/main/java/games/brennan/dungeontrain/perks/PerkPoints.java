@@ -15,7 +15,20 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class PerkPoints {
 
+    /** The balance an unlimited player is kept at: enough to show, never run out. */
+    public static final int UNLIMITED_BALANCE = 999;
+
     private PerkPoints() {}
+
+    public static boolean isUnlimited(ServerPlayer player) {
+        return player.getData(ModDataAttachments.PERK_UNLIMITED_POINTS.get());
+    }
+
+    /** Free Play test aid: on fills the balance and keeps it full; off empties it. */
+    public static void setUnlimited(ServerPlayer player, boolean unlimited) {
+        player.setData(ModDataAttachments.PERK_UNLIMITED_POINTS.get(), unlimited);
+        setActive(player, unlimited ? UNLIMITED_BALANCE : 0);
+    }
 
     public static int unlockEarned(ServerPlayer player) {
         return player.getData(ModDataAttachments.PERK_UNLOCK_EARNED.get());
@@ -42,12 +55,21 @@ public final class PerkPoints {
     public static boolean spendActive(ServerPlayer player, int amount) {
         int have = active(player);
         if (amount < 0 || have < amount) return false;
-        player.setData(ModDataAttachments.PERK_ACTIVE_POINTS.get(), have - amount);
+        player.setData(ModDataAttachments.PERK_ACTIVE_POINTS.get(), afterSpend(have, amount, isUnlimited(player)));
         return true;
     }
 
     /** A new life: active points (and the ranks they bought, once the foundation lands) are gone. */
     public static void resetForNewLife(ServerPlayer player) {
-        player.setData(ModDataAttachments.PERK_ACTIVE_POINTS.get(), 0);
+        player.setData(ModDataAttachments.PERK_ACTIVE_POINTS.get(), newLifeBalance(isUnlimited(player)));
+    }
+
+    /** The balance after a spend that {@code have} covers. */
+    static int afterSpend(int have, int amount, boolean unlimited) {
+        return unlimited ? Math.max(have, UNLIMITED_BALANCE) : have - amount;
+    }
+
+    static int newLifeBalance(boolean unlimited) {
+        return unlimited ? UNLIMITED_BALANCE : 0;
     }
 }
