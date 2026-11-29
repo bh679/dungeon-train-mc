@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
@@ -32,6 +33,18 @@ public final class PocketBrewButton {
     static final int Y = 61;
     static final int WIDTH = 20;
     static final int HEIGHT = 18;
+    /** Nemo's Inventory Sorting's three 11 by 11 buttons on the survival inventory, all at window y 65. */
+    static final int NEMO_Y = 65;
+    static final int NEMO_SIZE = 11;
+    static final int NEMO_DROP_ALL_X = 127;
+    static final int NEMO_SORT_X = 142;
+    static final int NEMO_SORT_DESC_X = 157;
+    /** While the Brew button shows, Nemo's buttons keep an even gap to it and to each other: the two sort
+     *  buttons in a row right of Brew, Drop All just above the first of them. */
+    static final int NEMO_GAP = 2;
+    static final int NEMO_SORT_SHOWN_X = X + WIDTH + NEMO_GAP;
+    static final int NEMO_SORT_DESC_SHOWN_X = NEMO_SORT_SHOWN_X + NEMO_SIZE + NEMO_GAP;
+    static final int NEMO_DROP_ALL_SHOWN_Y = NEMO_Y - NEMO_SIZE - NEMO_GAP;
 
     private PocketBrewButton() {}
 
@@ -51,6 +64,32 @@ public final class PocketBrewButton {
         }
     }
 
+    /** True while the Brew button shows: the player has Standless Brewing. */
+    public static boolean shown(Player player) {
+        return player != null && Perks.rank(player, AlchemistPerks.STANDLESS_BREWING) > 0;
+    }
+
+    /** Nemo's inventory buttons, by class simple name. */
+    public enum NemoButton { DROP_ALL, SORT, SORT_DESC }
+
+    /**
+     * Where Nemo's button, drawn at screen {@code (x, y)}, goes while the Brew button shows, so the two don't
+     * overlap. Null when the Brew button is hidden, or the button isn't at Nemo's own spot (a player who moved
+     * it in Nemo's config keeps their layout), so it stays where Nemo put it.
+     */
+    public static int[] nemoSpot(InventoryScreen screen, Player player, NemoButton button, int x, int y) {
+        if (!shown(player)) return null;
+        int left = screen.getGuiLeft();
+        int top = screen.getGuiTop();
+        if (y - top != NEMO_Y) return null;
+        return switch (button) {
+            case DROP_ALL -> x - left == NEMO_DROP_ALL_X
+                ? new int[] {left + NEMO_SORT_SHOWN_X, top + NEMO_DROP_ALL_SHOWN_Y} : null;
+            case SORT -> x - left == NEMO_SORT_X ? new int[] {left + NEMO_SORT_SHOWN_X, y} : null;
+            case SORT_DESC -> x - left == NEMO_SORT_DESC_X ? new int[] {left + NEMO_SORT_DESC_SHOWN_X, y} : null;
+        };
+    }
+
     private static final class BrewButton extends Button {
         private static final ItemStack ICON = new ItemStack(Items.BREWING_STAND);
         private final InventoryScreen screen;
@@ -65,7 +104,7 @@ public final class PocketBrewButton {
         /** Shown only with the perk; placed every frame, since the recipe book moves the window. */
         void refresh() {
             Minecraft mc = Minecraft.getInstance();
-            visible = mc.player != null && Perks.rank(mc.player, AlchemistPerks.STANDLESS_BREWING) > 0;
+            visible = shown(mc.player);
             setPosition(screen.getGuiLeft() + X, screen.getGuiTop() + Y);
         }
 

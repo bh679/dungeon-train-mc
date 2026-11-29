@@ -81,7 +81,8 @@
     2989,
     2990,
     2991,
-    2992
+    2992,
+    2994
   ],
   "entries": [
     "alchemist-perks",
@@ -162,6 +163,7 @@
     "unlock-tab-before-perk-full",
     "warlock-perks",
     "perks-star-layouts",
-    "engine-star-in-front-rises"
+    "engine-star-in-front-rises",
+    "brew-button-clear-of-sorting-buttons"
   ]
 }
