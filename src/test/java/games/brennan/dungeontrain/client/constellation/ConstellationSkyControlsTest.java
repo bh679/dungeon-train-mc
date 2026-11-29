@@ -26,4 +26,11 @@ class ConstellationSkyControlsTest {
         assertEquals(0.0, ConstellationCarpetSink.sinkFor(1.0), 1e-9);
         assertEquals(0.0, ConstellationCarpetSink.sinkFor(0.0), 1e-9);
     }
+
+    @Test
+    void glowCornersStayOneBlockApartOutInACarriagePlot() {
+        int x = 20_481_049; // a carriage's plot sits about 2e7 out, past where a float holds every integer
+        assertEquals(1.0, ConstellationWindowGlow.at(x, 1) - ConstellationWindowGlow.at(x, 0), 1e-9);
+        assertEquals(0.5, ConstellationWindowGlow.at(x, 0.5) - ConstellationWindowGlow.at(x, 0), 1e-9);
+    }
 }

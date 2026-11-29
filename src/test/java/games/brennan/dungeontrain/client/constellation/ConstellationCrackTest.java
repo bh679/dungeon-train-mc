@@ -38,19 +38,27 @@ class ConstellationCrackTest {
     }
 
     @Test
-    void bitsLeaveAfterTheSnapAndFlyToTheirStar() {
-        List<float[]> stars = List.of(new float[] {0.2f, 0.1f}, new float[] {-0.3f, -0.2f});
-        List<ConstellationCrack.Bit> bits = ConstellationCrack.bits(BRANCHES, SEED, stars);
+    void bitsFadeAwayAfterTheSnap() {
+        List<ConstellationCrack.Bit> bits = ConstellationCrack.bits(BRANCHES, SEED);
         assertFalse(bits.isEmpty());
         for (ConstellationCrack.Bit b : bits) {
             assertTrue(b.leaves() >= ConstellationCrack.SNAP * ConstellationCrack.OPEN_SECONDS);
-            float[] star = stars.get(b.star());
-            float[] end = ConstellationCrack.leaving(ConstellationCrack.Exit.STARS, b, 1f, star);
-            assertEquals(star[0], end[0], 1e-5);
-            assertEquals(star[1], end[1], 1e-5);
-            float[] dust = ConstellationCrack.leaving(ConstellationCrack.Exit.DUST, b, 1f, star);
-            assertTrue(dust[1] < b.y());
-            assertEquals(0f, dust[2], 1e-5);
+        }
+        assertEquals(1f, ConstellationCrack.fading(0f));
+        assertEquals(0f, ConstellationCrack.fading(1f));
+        assertTrue(ConstellationCrack.fading(0.5f) < 1f);
+    }
+
+    @Test
+    void speedScalesTheOpening() {
+        ConstellationCrack.Opening o = new ConstellationCrack.Opening();
+        o.advance(0f, false, false);
+        ConstellationCrack.setSpeed(2f);
+        try {
+            o.advance(0.5f, true, true);
+            assertEquals(0.5f, o.progress(), 1e-5);
+        } finally {
+            ConstellationCrack.setSpeed(1f);
         }
     }
 
@@ -68,11 +76,5 @@ class ConstellationCrackTest {
         o.advance(0f, false, false);
         assertTrue(o.active());
         assertEquals(0f, o.progress());
-    }
-
-    @Test
-    void exitParses() {
-        assertEquals(ConstellationCrack.Exit.STARS, ConstellationCrack.Exit.parse("Stars"));
-        assertEquals(null, ConstellationCrack.Exit.parse("nope"));
     }
 }

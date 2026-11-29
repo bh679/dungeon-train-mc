@@ -13,8 +13,8 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 
 /**
  * Dev builds only: {@code /dungeontrain-debug-constellation-speed <x>} sets how fast the constellation
- * patch's arms and edge waves change (1 is the designed pace, 0 freezes them); with no number it says
- * the current speed. Client-side, this client's drawing only. Not persisted; a restart is back on 1.
+ * patch's arms and edge waves change (3 is the default, 0 freezes them); with no number it says
+ * the current speed. Client-side, this client's drawing only. Not persisted; a restart is back on 3.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class ConstellationSpeedCommand {

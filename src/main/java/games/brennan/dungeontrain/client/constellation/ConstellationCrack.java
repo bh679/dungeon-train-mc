@@ -2,12 +2,11 @@ package games.brennan.dungeontrain.client.constellation;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * The patch opening like a crack into another dimension: glowing cracks branch out from the middle
- * over the sky, the space between them falls away into night, and the glowing crack bits then leave
- * ({@link Exit}) as the opening sweeps past them.
+ * over the sky, the space between them falls away into night, and the glowing crack bits then fade
+ * away where they are as the opening sweeps past them.
  *
  * <p>Plays once each time the patch opens from closed; closing is the plain fade. Coordinates are
  * patch radii, the same grid as {@link ConstellationCrumble}. Pure maths, unit-tested; the one
@@ -19,41 +18,27 @@ final class ConstellationCrack {
     static final float OPEN_SECONDS = 2.0f;
     /** How far open (0..1) the cracks are when their glowing bits stop being cracks and start to leave. */
     static final float SNAP = 0.6f;
-    /** How long one glowing bit takes to leave, in seconds. */
+    /** How long one glowing bit takes to fade away, in seconds. */
     static final float LIFE = 1.4f;
     /** A bit leaves up to this much later than the opening reaches it, so they don't go in lockstep. */
     static final float STAGGER = 0.25f;
     /** The crack's glow: the pink-violet of the menu's lit links. */
     static final int GLOW_RGB = 0xC9B8FF;
+    /** A glowing bit's side, as a fraction of a cell. */
+    static final float BIT_SIZE = 0.5f;
 
     private static final int BRANCHES = 7, HOPS = 6;
     private static final float HOP = 0.25f, TWIST = 0.9f, FILL_REACH = 2.0f;
 
-    /** How the glowing crack bits leave once the patch is open. Set by the dev command. */
-    enum Exit {
-        /** They fall away like dust, swaying, and fade. */
-        DUST,
-        /** Each flies into the nearest star, which lights up as its bits arrive. */
-        STARS;
+    /** How fast the opening plays: 1 is the designed pace. Set by the dev command. */
+    private static volatile float speed = 1f;
 
-        static Exit parse(String name) {
-            if (name == null) return null;
-            try {
-                return valueOf(name.trim().toUpperCase(Locale.ROOT));
-            } catch (IllegalArgumentException e) {
-                return null;
-            }
-        }
+    static float speed() {
+        return speed;
     }
 
-    private static volatile Exit exit = Exit.DUST;
-
-    static Exit exit() {
-        return exit;
-    }
-
-    static void setExit(Exit e) {
-        exit = e == null ? Exit.DUST : e;
+    static void setSpeed(float v) {
+        speed = Math.max(0.05f, Math.min(20f, v));
     }
 
     private ConstellationCrack() {}
@@ -105,14 +90,11 @@ final class ConstellationCrack {
 
     // ---- the glowing bits leaving -------------------------------------------------------------------
 
-    /** One glowing bit: where it was a crack, when it leaves (seconds into the opening), its star. */
-    record Bit(float x, float y, float r, float roll, float leaves, int star) {}
+    /** One glowing bit: where it was a crack, and when it starts to fade (seconds into the opening). */
+    record Bit(float x, float y, float leaves) {}
 
-    /**
-     * The glowing bits at {@link #SNAP}, each leaving as the opening reaches it. {@code stars} are the
-     * menu's stars as {@code {x, y}} in patch radii (may be empty); a bit's star is the nearest.
-     */
-    static List<Bit> bits(float[][][] branches, int seed, List<float[]> stars) {
+    /** The glowing bits at {@link #SNAP}, each fading as the opening reaches it. */
+    static List<Bit> bits(float[][][] branches, int seed) {
         float cell = ConstellationCrumble.CELL;
         int n = (int) Math.ceil(2.2f / cell);
         List<Bit> out = new ArrayList<>();
@@ -122,34 +104,15 @@ final class ConstellationCrack {
                 float x = (i + 0.5f) * cell, y = (j + 0.5f) * cell, r = (float) Math.hypot(x, y);
                 float reached = Math.max(SNAP, 0.45f + 0.55f * invEase(Math.min(1f, r / FILL_REACH)));
                 float roll = hash(i, j, seed + 11);
-                int star = -1;
-                float best = Float.MAX_VALUE;
-                for (int k = 0; k < stars.size(); k++) {
-                    float d = (float) Math.hypot(x - stars.get(k)[0], y - stars.get(k)[1]);
-                    if (d < best) {
-                        best = d;
-                        star = k;
-                    }
-                }
-                out.add(new Bit(x, y, r, roll, reached * OPEN_SECONDS + roll * STAGGER, star));
+                out.add(new Bit(x, y, reached * OPEN_SECONDS + roll * STAGGER));
             }
         }
         return out;
     }
 
-    /**
-     * Where a bit is {@code u} (0..1) of the way through leaving, as {@code {x, y, alpha, size}} (size a
-     * fraction of a cell); {@code star} is its star's {@code {x, y}}, or null.
-     */
-    static float[] leaving(Exit how, Bit b, float u, float[] star) {
-        u = clamp01(u);
-        if (how == Exit.STARS && star != null) {
-            float e = ease(u);
-            return new float[] {b.x + (star[0] - b.x) * e, b.y + (star[1] - b.y) * e, u < 1f ? 1f : 0f, 1f - 0.5f * e};
-        }
-        float x = b.x + (float) Math.sin(u * 7f + b.roll * 6f) * 0.05f;
-        float y = b.y - u * u * 0.9f;
-        return new float[] {x, y, 1f - u * u, 1f};
+    /** How strongly a bit still glows {@code u} (0..1) of the way through fading. */
+    static float fading(float u) {
+        return 1f - ease(u);
     }
 
     /** The last moment anything of the opening still moves, in seconds. */
@@ -181,7 +144,7 @@ final class ConstellationCrack {
                 }
                 return;
             }
-            seconds = inside ? seconds + Math.max(0f, dt) : Float.MAX_VALUE;
+            seconds = inside ? seconds + Math.max(0f, dt) * speed : Float.MAX_VALUE;
         }
 
         /** Is it still playing? Once done the patch is drawn as it always was. */
@@ -207,9 +170,9 @@ final class ConstellationCrack {
             return branches;
         }
 
-        /** The bits, worked out once per opening against {@code stars} (patch radii). */
-        List<Bit> bits(List<float[]> stars) {
-            if (bits == null) bits = ConstellationCrack.bits(branches(), seed, stars);
+        /** The bits, worked out once per opening. */
+        List<Bit> bits() {
+            if (bits == null) bits = ConstellationCrack.bits(branches(), seed);
             return bits;
         }
     }

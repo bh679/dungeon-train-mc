@@ -50,8 +50,9 @@ final class ConstellationCrumble {
 
     // ---- the clock ----------------------------------------------------------------------------------
 
-    /** How fast the shape changes: 1 is the designed pace. Set by the dev command. */
-    private static volatile double speed = 1.0;
+    /** How fast the shape changes: 1 is the slowest designed pace, 3 the default. Set by the dev command. */
+    static final double DEFAULT_SPEED = 3.0;
+    private static volatile double speed = DEFAULT_SPEED;
     private static double clock = 1500.0;
     private static long lastMs = -1;
 

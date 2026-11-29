@@ -117,20 +117,28 @@ public final class ConstellationWindowGlow {
      */
     private static int column(BufferBuilder bb, Matrix4f view, Vec3 cam, long packed, Pose3dc pose, ClientSubLevel sub) {
         int bx = BlockPos.getX(packed), by = BlockPos.getY(packed), bz = BlockPos.getZ(packed);
-        float sink = (float) ConstellationCarpetSink.sink(packed, sub);
-        float y0 = (float) ConstellationBlocks.WINDOW_HEIGHT - sink, y1 = y0 + HEIGHT;
-        float[][] base = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
-        float[][] top = {{LEAN, LEAN}, {1 - LEAN, LEAN}, {1 - LEAN, 1 - LEAN}, {LEAN, 1 - LEAN}};
+        double sink = ConstellationCarpetSink.sink(packed, sub);
+        double y0 = ConstellationBlocks.WINDOW_HEIGHT - sink, y1 = y0 + HEIGHT;
+        double[][] base = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+        double[][] top = {{LEAN, LEAN}, {1 - LEAN, LEAN}, {1 - LEAN, 1 - LEAN}, {LEAN, 1 - LEAN}};
         Vector3d local = new Vector3d(), world = new Vector3d();
         int strong = colour(BASE_ALPHA), clear = colour(0f);
         for (int i = 0; i < 4; i++) {
             int j = (i + 1) % 4;
-            put(bb, view, cam, pose, local, world, bx + base[i][0], by + y0, bz + base[i][1], strong);
-            put(bb, view, cam, pose, local, world, bx + base[j][0], by + y0, bz + base[j][1], strong);
-            put(bb, view, cam, pose, local, world, bx + top[j][0], by + y1, bz + top[j][1], clear);
-            put(bb, view, cam, pose, local, world, bx + top[i][0], by + y1, bz + top[i][1], clear);
+            put(bb, view, cam, pose, local, world, at(bx, base[i][0]), at(by, y0), at(bz, base[i][1]), strong);
+            put(bb, view, cam, pose, local, world, at(bx, base[j][0]), at(by, y0), at(bz, base[j][1]), strong);
+            put(bb, view, cam, pose, local, world, at(bx, top[j][0]), at(by, y1), at(bz, top[j][1]), clear);
+            put(bb, view, cam, pose, local, world, at(bx, top[i][0]), at(by, y1), at(bz, top[i][1]), clear);
         }
         return 4;
+    }
+
+    /**
+     * Block coordinate {@code b} plus {@code offset}, in double: a carriage's blocks sit in its plot,
+     * some 2e7 out, where a float can't tell one block from the next.
+     */
+    static double at(int b, double offset) {
+        return b + offset;
     }
 
     private static void put(BufferBuilder bb, Matrix4f view, Vec3 cam, Pose3dc pose, Vector3d local, Vector3d world,
