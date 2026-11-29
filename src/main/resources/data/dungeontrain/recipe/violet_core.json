@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "dungeontrain:cosmic_apple"
+    },
+    {
+      "item": "dungeontrain:cosmic_apple"
+    },
+    {
+      "item": "dungeontrain:cosmic_apple"
+    },
+    {
+      "item": "dungeontrain:cosmic_apple"
+    },
+    {
+      "item": "dungeontrain:cosmic_apple"
+    },
+    {
+      "item": "dungeontrain:cosmic_apple"
+    },
+    {
+      "item": "dungeontrain:cosmic_apple"
+    },
+    {
+      "item": "minecraft:diamond_block"
+    },
+    {
+      "item": "minecraft:diamond_block"
+    }
+  ],
+  "result": {
+    "id": "dungeontrain:violet_core",
+    "count": 1
+  }
+}
