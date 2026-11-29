@@ -118,7 +118,8 @@ public final class EngineStarRenderer {
     public static void onRender(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
         Minecraft mc = Minecraft.getInstance();
-        if (EngineStarIndex.isEmpty() || mc.level == null || mc.player == null || !PerksGate.isOnClient()) {
+        if (EngineStarIndex.isEmpty() && EngineStarCollapseClient.isEmpty()
+                || mc.level == null || mc.player == null || !PerksGate.isOnClient()) {
             // no star left to look at: let the kept star or class go too, or its details bar stays up
             EngineStarClient.reset();
             return;
@@ -163,14 +164,18 @@ public final class EngineStarRenderer {
         EngineStarClient.Target kept = EngineStarClient.selected();
         if (kept != null && scenes.stream().noneMatch(sc -> sc.block().equals(kept.block()))) EngineStarClient.select(null);
         judgeKeptInView(scenes, cam, camera);
-        if (scenes.isEmpty()) return;
+        // mined ones falling apart: drawn with the rest, never picked
+        List<EngineStarScene> falling = new ArrayList<>();
+        List<Double> fallAges = new ArrayList<>();
+        EngineStarCollapseClient.scenes(Util.getMillis(), tree, layout, partial, cam, DRAW_RANGE, falling, fallAges);
+        if (scenes.isEmpty() && falling.isEmpty()) return;
 
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
         modelView.pushMatrix();
         modelView.mul(event.getModelViewMatrix());
         RenderSystem.applyModelViewMatrix();
         try {
-            drawAll(mc, scenes, tree, snap, shown, labelled, cam, camera);
+            drawAll(mc, scenes, falling, fallAges, tree, snap, shown, labelled, cam, camera);
         } finally {
             modelView.popMatrix();
             RenderSystem.applyModelViewMatrix();
@@ -180,6 +185,7 @@ public final class EngineStarRenderer {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         EngineStarIndex.clear();
+        EngineStarCollapseClient.clear();
         EngineStarClient.reset();
     }
 
@@ -266,7 +272,8 @@ public final class EngineStarRenderer {
      * night: a dark shadow behind it (only once it holds points), its glow (added on), then its solid
      * parts in their true colours (blended normally, so a bright sky can't wash them out).</p>
      */
-    private static void drawAll(Minecraft mc, List<EngineStarScene> scenes, PerkTree tree, PerkMenuSnapshot snap,
+    private static void drawAll(Minecraft mc, List<EngineStarScene> scenes, List<EngineStarScene> falling,
+                                List<Double> fallAges, PerkTree tree, PerkMenuSnapshot snap,
                                 Set<String> shown, Set<String> labelled, Vec3 cam, Camera camera) {
         Vector3f left = camera.getLeftVector(), up = camera.getUpVector();
         EngineStarStyle style = EngineStarClient.style();
@@ -285,9 +292,23 @@ public final class EngineStarRenderer {
                 drawPaths(paths, m, s, tree, snap, shown, cam,
                     hovered != null && hovered.block().equals(s.block()) ? preview : Set.of());
             }
+            for (int i = 0; i < falling.size(); i++) {
+                fade = EngineStarCollapse.pathAlpha(fallAges.get(i));
+                if (fade > 0) drawPaths(paths, m, falling.get(i), tree, snap, shown, cam, Set.of());
+            }
+            fade = 1.0;
             upload(paths);
 
             List<Item> items = new ArrayList<>();
+            for (int i = 0; i < falling.size(); i++) {
+                double alpha = EngineStarCollapse.starAlpha(fallAges.get(i));
+                for (PerkTree.Perk p : tree.perks()) {
+                    Vec3 at = falling.get(i).stars().get(p.id());
+                    if (!shown.contains(p.id()) || at == null) continue;
+                    Vec3 rel = at.subtract(cam);
+                    if (rel.length() >= EngineStarPicker.TOO_CLOSE) items.add(new Item(rel.lengthSqr(), falling.get(i), p, null, rel, false, alpha));
+                }
+            }
             for (EngineStarScene s : scenes) {
                 Set<String> named = namedStars(s, tree, shown);
                 for (PerkTree.Perk p : tree.perks()) {
@@ -296,20 +317,20 @@ public final class EngineStarRenderer {
                     if (at == null) continue;
                     Vec3 rel = at.subtract(cam);
                     if (rel.length() < EngineStarPicker.TOO_CLOSE) continue; // the star you stand in
-                    items.add(new Item(rel.lengthSqr(), s, p, null, rel, named.contains(p.id())));
+                    items.add(new Item(rel.lengthSqr(), s, p, null, rel, named.contains(p.id()), 1.0));
                 }
                 for (PerkTree.PerkClass c : tree.classes()) {
                     Vec3 at = s.classes().get(c.id());
                     if (at == null || !labelled.contains(c.id())) continue;
                     Vec3 rel = at.subtract(cam);
-                    items.add(new Item(rel.lengthSqr(), s, null, c, rel, true));
+                    items.add(new Item(rel.lengthSqr(), s, null, c, rel, true, 1.0));
                 }
             }
             items.sort((a, b) -> Double.compare(b.distanceSqr(), a.distanceSqr()));
             for (Item it : items) {
                 if (it.perk() != null) {
-                    fade = it.perk().isRoot() ? 1.0 // The Engine is always drawn whole
-                        : starFade(active(snap, it.perk().id()), nextToActive(tree, snap, shown, it.perk().id()));
+                    fade = it.alpha() * (it.perk().isRoot() ? 1.0 // The Engine is always drawn whole
+                        : starFade(active(snap, it.perk().id()), nextToActive(tree, snap, shown, it.perk().id())));
                     try {
                         drawStar(it.scene(), tree, snap, style, it.perk(), it.rel(), left, up, m);
                     } finally {
@@ -331,7 +352,7 @@ public final class EngineStarRenderer {
 
     /** One thing to draw, at its squared distance from the eye: a star (with its name or not) or a class name. */
     private record Item(double distanceSqr, EngineStarScene scene, PerkTree.Perk perk, PerkTree.PerkClass cls, Vec3 rel,
-                        boolean named) {}
+                        boolean named, double alpha) {}
 
     /** The stars that show their names: the looked-at one, the kept one, and every shown star of a kept class. */
     private static Set<String> namedStars(EngineStarScene s, PerkTree tree, Set<String> shown) {
