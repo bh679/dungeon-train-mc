@@ -281,7 +281,12 @@ public final class EngineStarRenderer {
             items.sort((a, b) -> Double.compare(b.distanceSqr(), a.distanceSqr()));
             for (Item it : items) {
                 if (it.perk() != null) {
-                    drawStar(it.scene(), tree, snap, style, it.perk(), it.rel(), left, up, m);
+                    fade = starFade(active(snap, it.perk().id()), nextToActive(tree, snap, shown, it.perk().id()));
+                    try {
+                        drawStar(it.scene(), tree, snap, style, it.perk(), it.rel(), left, up, m);
+                    } finally {
+                        fade = 1.0;
+                    }
                     if (it.named()) starLabel(font, buffer, ps, camera, snap, it.perk(), it.rel());
                 } else {
                     classLabel(font, buffer, ps, camera, it.cls(), it.rel());
@@ -332,6 +337,30 @@ public final class EngineStarRenderer {
     private static void upload(BufferBuilder bb) {
         MeshData mesh = bb.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
+    }
+
+    /**
+     * How strongly a star is drawn: full while it holds points this life (or is The Engine), slightly
+     * faded when it doesn't but a line joins it to one that does (the next step is open), more faded
+     * again when none does (no activated perk leads to it yet).
+     */
+    static final double FADE_OPEN = 0.7, FADE_CLOSED = 0.4;
+
+    /** Multiplies every alpha {@link #vertex} writes: the star being drawn's fade. 1 for anything else. */
+    private static double fade = 1.0;
+
+    static double starFade(boolean active, boolean nextToActive) {
+        if (active) return 1.0;
+        return nextToActive ? FADE_OPEN : FADE_CLOSED;
+    }
+
+    /** Is {@code id} joined by a line to The Engine or a perk holding points, among the drawn stars? */
+    static boolean nextToActive(PerkTree tree, PerkMenuSnapshot snap, Set<String> shown, String id) {
+        for (PerkTree.Link l : tree.linksOf(id)) {
+            String other = l.other(id);
+            if (shown.contains(other) && active(snap, other)) return true;
+        }
+        return false;
     }
 
     /** How dark, and how far round the core, the shadow behind each active star reaches. */
@@ -532,7 +561,7 @@ public final class EngineStarRenderer {
     }
 
     private static void vertex(BufferBuilder bb, Matrix4f m, Vec3 p, int r, int g, int b, int a) {
-        bb.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, a);
+        bb.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, (int) Math.round(a * fade));
     }
 
     /** A star's name above its rays, and its points just under the name once it is unlocked. */

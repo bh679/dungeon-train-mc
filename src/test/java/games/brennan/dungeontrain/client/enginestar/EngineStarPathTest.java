@@ -17,6 +17,14 @@ class EngineStarPathTest {
     }
 
     @Test
+    void inactiveStarsFadeAndUnreachableOnesFadeMore() {
+        assertEquals(1.0, EngineStarRenderer.starFade(true, false));
+        assertEquals(1.0, EngineStarRenderer.starFade(true, true));
+        double open = EngineStarRenderer.starFade(false, true), closed = EngineStarRenderer.starFade(false, false);
+        org.junit.jupiter.api.Assertions.assertTrue(open < 1.0 && closed < open);
+    }
+
+    @Test
     void classNamesShowOnlyWithNothingKept() {
         Set<String> titled = Set.of("c0", "c3");
         assertEquals(titled, EngineStarRenderer.labelledClasses(titled, null, null));
