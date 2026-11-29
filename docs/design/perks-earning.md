@@ -96,7 +96,7 @@ Advancement Points, to unlock.
 | 9 | 2 | 53 to 54 | 210 |
 | 10 | 1 | 55 | 220 |
 
-After rank 55 each rank costs more than the last by a jump one bigger each time: 11, 13, 16, 20 …
+After rank 55 each rank costs one more than the last: 11, 12, 13 … (rank 70 costs 25).
 The run at each price shrinks so each price rise still bites (1 to 2 doubles, 9 to 10 would not
 if it lasted as long). Death clears every rank, so the next life starts at 1 again. Active points
 too few for the next rank stay in the balance until another apple is eaten, or are lost on death.
