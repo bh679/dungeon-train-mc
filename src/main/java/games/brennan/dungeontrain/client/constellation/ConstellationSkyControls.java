@@ -44,7 +44,7 @@ public final class ConstellationSkyControls {
     @SubscribeEvent
     public static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null || !ConstellationClient.patchOpen()) return;
+        if (mc.screen != null || !usable()) return;
         PerksScreen sky = ConstellationSky.screen();
         if (sky == null) return;
         if (!event.isUseItem() && !event.isAttack()) return;
@@ -88,8 +88,8 @@ public final class ConstellationSkyControls {
     private static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         PerksScreen sky = ConstellationSky.screen();
-        boolean open = ConstellationClient.patchOpen();
-        if (!open && sky != null) sky.skyDeselect(); // stepping out lets the kept star go
+        boolean open = usable();
+        if (!open && sky != null) sky.skyDeselect(); // closing lets the kept star go
         boolean show = open && mc.screen == null && sky != null && sky.skyBarHasPerk();
         long now = net.minecraft.Util.getMillis();
         long dt = lastMs < 0 ? 0 : Math.min(250, now - lastMs);
@@ -97,6 +97,14 @@ public final class ConstellationSkyControls {
         barFade = step(barFade, show, dt);
         if (barFade <= 0.0 || sky == null || mc.options.hideGui) return;
         sky.renderSkyBar(g, g.guiWidth(), g.guiHeight(), barFade, delta.getGameTimeDeltaPartialTick(false));
+    }
+
+    /**
+     * Can stars be picked, and the details bar show? Only while the player stands in a carpet: once they
+     * step out the constellation closes (the crack plays backwards) and the bar closes with it.
+     */
+    static boolean usable() {
+        return ConstellationClient.patchOpen() && ConstellationClient.inside();
     }
 
     /** The bar's fade, one frame on: toward 1 while shown, toward 0 after. */

@@ -42,7 +42,7 @@ class ConstellationCrackTest {
         assertEquals(1f, ConstellationCrack.glow(0.5f));
         assertEquals(1f, ConstellationCrack.glow(ConstellationCrack.OPEN_SECONDS));
         assertEquals(ConstellationCrack.HELD, ConstellationCrack.glow(ConstellationCrack.endSeconds()), 1e-6);
-        assertEquals(0.5f, ConstellationCrack.HELD);
+        assertEquals(0.7f, ConstellationCrack.HELD);
     }
 
     @Test

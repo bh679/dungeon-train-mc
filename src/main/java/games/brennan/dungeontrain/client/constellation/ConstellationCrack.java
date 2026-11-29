@@ -7,7 +7,7 @@ import java.util.List;
  * The patch opening like a crack into another dimension: glowing cracks branch out from the middle
  * over the sky, the space between them falls away into night. A thin white line marks the tear,
  * always between sky and night so the two never touch, with white sparks just outside it; once the
- * patch is fully open it dims to half and stays. Stepping out plays it backwards: the night shrinks
+ * patch is fully open it dims to 70% and stays. Stepping out plays it backwards: the night shrinks
  * back into the cracks and they close up.
  *
  * <p>Plays once each time the patch opens from closed; closing is the plain fade. Coordinates are
@@ -25,7 +25,7 @@ final class ConstellationCrack {
     /** The tear's glow: white. */
     static final int GLOW_RGB = 0xFFFFFF;
     /** How strongly the tear's line shows once the patch is open: it dims to this and stays. */
-    static final float HELD = 0.5f;
+    static final float HELD = 0.7f;
     /** How much faster the crack closes than it opens. */
     static final float CLOSE_RATE = 1.5f;
     /** The tear's line: how wide, in radii, just outside the night's edge. */
@@ -33,7 +33,7 @@ final class ConstellationCrack {
     /** A spark's side, in radii. */
     static final float SPARK = 0.012f;
     /** Spark spots to a cell each way. */
-    static final int SUB = 5;
+    static final int SUB = 6;
     /** How many times a second each spark spot rolls again (on or off, and a nudge). */
     static final float TWINKLE = 3f;
     /** How far a spark is nudged off its spot, at most, in radii. */
