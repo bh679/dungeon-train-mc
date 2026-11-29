@@ -2718,6 +2718,8 @@
   "block.dungeontrain.skybox_upside_down": "뒤집힌 세계 스카이박스 블록",
   "block.dungeontrain.skybox_night": "밤 스카이박스 블록",
   "block.dungeontrain.skybox_sunrise": "일출 스카이박스 블록",
+  "block.dungeontrain.constellation_window": "우주 카펫",
+  "block.dungeontrain.constellation_haze": "별자리 안개",
   "block.dungeontrain.stage_block_1": "스테이지 블록 1",
   "block.dungeontrain.stage_block_2": "스테이지 블록 2",
   "block.dungeontrain.stage_block_3": "스테이지 블록 3",
