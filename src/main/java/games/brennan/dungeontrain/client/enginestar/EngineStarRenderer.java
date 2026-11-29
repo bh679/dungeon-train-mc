@@ -6,7 +6,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import games.brennan.dungeontrain.DungeonTrain;
@@ -19,10 +18,7 @@ import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -44,7 +40,7 @@ import java.util.Set;
  * on it ({@link EngineStarScene}), in the Perks menu's colours. Drawn after the level with the depth test
  * off, so the stars show through carriage walls and roofs at full strength. Each viewer sees their own
  * perks, by the menu's visibility rules ({@link EngineStarView}). Also finds the star under the crosshair
- * for {@link EngineStarInput}.
+ * for {@link EngineStarInput}; its details show in the bar over the hotbar ({@link EngineStarHud}).
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class EngineStarRenderer {
@@ -65,9 +61,6 @@ public final class EngineStarRenderer {
     static final int LOCKED = 0x4A5068;
     static final int LINE_LIT = 0xE4B95A;
     static final int LINE_DIM = 0x46527A;
-    static final int TEXT = 0xFFE8E4D6;
-    static final int TEXT_BG = 0x66070B16;
-    static final float TEXT_SCALE = 0.012F;
 
     private EngineStarRenderer() {}
 
@@ -100,6 +93,8 @@ public final class EngineStarRenderer {
             if (scene.centre().distanceTo(cam) <= DRAW_RANGE) scenes.add(scene);
         }
         EngineStarClient.hover(pick(scenes, cam, camera, tree, pickable));
+        EngineStarClient.Target kept = EngineStarClient.selected();
+        if (kept != null && scenes.stream().noneMatch(sc -> sc.block().equals(kept.block()))) EngineStarClient.select(null);
         if (scenes.isEmpty()) return;
 
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
@@ -108,7 +103,6 @@ public final class EngineStarRenderer {
         RenderSystem.applyModelViewMatrix();
         try {
             drawStars(scenes, tree, snap, shown, cam, camera);
-            drawLabels(mc, scenes, tree, snap, cam, camera);
         } finally {
             modelView.popMatrix();
             RenderSystem.applyModelViewMatrix();
@@ -247,35 +241,5 @@ public final class EngineStarRenderer {
 
     private static void vertex(BufferBuilder bb, Matrix4f m, Vec3 p, int r, int g, int b, int a) {
         bb.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, a);
-    }
-
-    /** The hovered and the selected star's name and points, beside the star, through walls. */
-    private static void drawLabels(Minecraft mc, List<EngineStarScene> scenes, PerkTree tree, PerkMenuSnapshot snap,
-                                   Vec3 cam, Camera camera) {
-        EngineStarClient.Target hovered = EngineStarClient.hovered(), selected = EngineStarClient.selected();
-        if (hovered == null && selected == null) return;
-        Font font = mc.font;
-        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
-        PoseStack ps = new PoseStack();
-        for (EngineStarScene s : scenes) {
-            for (EngineStarClient.Target t : new EngineStarClient.Target[] {hovered, selected}) {
-                if (t == null || !t.block().equals(s.block())) continue;
-                if (t == selected && selected.equals(hovered)) continue; // drawn once
-                PerkTree.Perk p = tree.perk(t.perkId()).orElse(null);
-                Vec3 at = s.stars().get(t.perkId());
-                if (p == null || at == null) continue;
-                String text = games.brennan.dungeontrain.client.perks.PerkNames.perk(p)
-                    + "  " + snap.points(p.id()) + "/" + snap.unlockLevel(p.id());
-                Vec3 rel = at.subtract(cam);
-                ps.pushPose();
-                ps.translate(rel.x, rel.y + core(tree, p.id()) * 2.5, rel.z);
-                ps.mulPose(camera.rotation());
-                ps.scale(-TEXT_SCALE, -TEXT_SCALE, TEXT_SCALE);
-                font.drawInBatch(text, -font.width(text) / 2f, -font.lineHeight, TEXT, false, ps.last().pose(), buffer,
-                    Font.DisplayMode.SEE_THROUGH, TEXT_BG, LightTexture.FULL_BRIGHT);
-                ps.popPose();
-            }
-        }
-        buffer.endBatch();
     }
 }
