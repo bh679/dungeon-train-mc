@@ -27,10 +27,10 @@ class EngineStarPathTest {
     @Test
     void classNamesShowOnlyWithNothingKept() {
         Set<String> titled = Set.of("c0", "c3");
-        assertEquals(titled, EngineStarRenderer.labelledClasses(titled, null, null));
-        assertEquals(Set.of(), EngineStarRenderer.labelledClasses(titled,
+        assertEquals(titled, EngineStarLabels.labelledClasses(titled, null, null));
+        assertEquals(Set.of(), EngineStarLabels.labelledClasses(titled,
             new EngineStarClient.Target(net.minecraft.core.BlockPos.ZERO, "health"), null));
-        assertEquals(Set.of("c3"), EngineStarRenderer.labelledClasses(titled, null,
+        assertEquals(Set.of("c3"), EngineStarLabels.labelledClasses(titled, null,
             new EngineStarClient.ClassTarget(net.minecraft.core.BlockPos.ZERO, "c3")));
     }
 }

@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Eating a cosmic apple puts an Engine Star at the player's feet, over which their perk constellation
+ * Eating a cosmic apple puts an Engine Star a few blocks in front of the player, over which their perk constellation
  * hangs in 3D (drawn by {@code client/enginestar}). It goes once the player has no perk points left and
  * walks {@link EngineStarSpot#LEAVE_DISTANCE} blocks off it, and on death or logout. On a carriage it goes
  * into the carriage's plot, so it rides with the train. One per player: a new apple moves it.
@@ -42,6 +42,12 @@ public final class EngineStarPlacement {
     /** How far from the feet the star may go when the feet cell will not take it. */
     static final int SEARCH = 2;
 
+    /**
+     * Blocks in front of the player the star goes, its sky (about four across) then seen whole rather than
+     * stood in; nearer when that cell will not take it.
+     */
+    static final int AHEAD = 3;
+
     /** How tall a block you walk through may be and still take the star on top: flat things only. */
     static final double FLAT = 0.25;
 
@@ -50,8 +56,9 @@ public final class EngineStarPlacement {
     private EngineStarPlacement() {}
 
     /**
-     * Put the star at the player's feet: the feet cell when it is free; else on top of a block there less
-     * than a block tall (a slab, a pressure plate); else the nearest free floor within {@link #SEARCH}.
+     * Put the star {@link #AHEAD} blocks in front of the player (nearer when that cell won't take it), so
+     * its sky is seen whole; with no room ahead, the feet cell when it is free; else on top of a block there
+     * less than a block tall (a slab, a pressure plate); else the nearest free floor within {@link #SEARCH}.
      * False when none of those work, or when the player has nothing unlocked (the star would hold only The
      * Engine), and the caller opens the Perks menu instead.
      */
@@ -71,7 +78,9 @@ public final class EngineStarPlacement {
             tagOwner(level, cell, player);
             return true;
         }
-        BlockPos target = chooseCell(level, cell, here);
+        // in front, where its sky is seen whole; under the feet only when nothing ahead will take it
+        BlockPos target = aheadCell(level, cell, facing(frame, player));
+        if (target == null) target = chooseCell(level, cell, here);
         if (target == null) {
             LOGGER.info("[DungeonTrain] No room for an Engine Star near {}'s feet ({} in {}): {}",
                 player.getGameProfile().getName(), cell, frameId == null ? "the world" : "carriage " + frameId, here);
@@ -85,6 +94,59 @@ public final class EngineStarPlacement {
         remember(player, level, frameId, target);
         tagOwner(level, target, player);
         return true;
+    }
+
+    /**
+     * The first cell {@link #AHEAD}, then fewer, blocks along {@code side} from the feet that takes the star
+     * on a floor (or on top of a flat block there), with nothing solid between; null when none does.
+     */
+    private static BlockPos aheadCell(ServerLevel level, BlockPos feet, int[] side) {
+        for (int[] o : aheadOffsets(side, AHEAD)) {
+            BlockPos at = feet.offset(o[0], 0, o[1]);
+            if (!clearBetween(level, feet, side, Math.abs(o[0] + o[1]))) continue;
+            BlockPos below = at.below();
+            if (fits(level, at) && level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) return at;
+            BlockState there = level.getBlockState(at);
+            if (sitsOnTop(level, at, there) && fits(level, at.above())) return at.above();
+        }
+        return null;
+    }
+
+    /** Nothing to bump into on the way: the cells from the feet up to (not including) {@code steps} along. */
+    private static boolean clearBetween(ServerLevel level, BlockPos feet, int[] side, int steps) {
+        for (int i = 1; i < steps; i++) {
+            BlockPos c = feet.offset(side[0] * i, 0, side[1] * i);
+            if (!level.getBlockState(c).getCollisionShape(level, c).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    /** The side the player faces, in the carriage's frame when on one: a unit step along x or z. */
+    private static int[] facing(SubLevel frame, ServerPlayer player) {
+        net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+        double dx = look.x, dz = look.z;
+        if (frame != null) {
+            Vector3d at = new Vector3d(player.getX(), player.getY(), player.getZ());
+            Vector3d ahead = new Vector3d(at).add(dx, 0, dz);
+            at = frame.logicalPose().transformPositionInverse(at);
+            ahead = frame.logicalPose().transformPositionInverse(ahead);
+            dx = ahead.x - at.x;
+            dz = ahead.z - at.z;
+        }
+        return snap(dx, dz);
+    }
+
+    /** {@code (dx, dz)} snapped to the nearest of the four sides. */
+    static int[] snap(double dx, double dz) {
+        if (Math.abs(dx) >= Math.abs(dz)) return new int[] {dx >= 0 ? 1 : -1, 0};
+        return new int[] {0, dz >= 0 ? 1 : -1};
+    }
+
+    /** Offsets {@code reach}, then fewer, steps along {@code side}: farthest first, down to one. */
+    static int[][] aheadOffsets(int[] side, int reach) {
+        int[][] out = new int[reach][];
+        for (int i = 0; i < reach; i++) out[i] = new int[] {side[0] * (reach - i), side[1] * (reach - i)};
+        return out;
     }
 
     private static BlockPos chooseCell(ServerLevel level, BlockPos cell, BlockState here) {

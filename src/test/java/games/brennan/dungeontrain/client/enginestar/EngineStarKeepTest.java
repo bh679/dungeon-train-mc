@@ -21,9 +21,16 @@ class EngineStarKeepTest {
     }
 
     @Test
-    void hidesBeyondFourBlocksEvenWhenLookingStraightAtIt() {
-        assertTrue(EngineStarKeep.keeps(EYE, off(0), northAt(3.9)));
-        assertFalse(EngineStarKeep.keeps(EYE, off(0), northAt(4.1)));
+    void hidesBeyondKeepDistanceEvenWhenLookingStraightAtIt() {
+        assertTrue(EngineStarKeep.keeps(EYE, off(0), northAt(EngineStarKeep.KEEP_DISTANCE - 0.1)));
+        assertFalse(EngineStarKeep.keeps(EYE, off(0), northAt(EngineStarKeep.KEEP_DISTANCE + 0.1)));
+    }
+
+    @Test
+    void keepsWhereTheStarPutsThePlayerAndAStepBack() {
+        // it goes three blocks in front, so its centre starts about three off at eye height
+        assertTrue(EngineStarKeep.keeps(EYE, off(0), northAt(3.0)));
+        assertTrue(EngineStarKeep.keeps(EYE, off(10), northAt(4.5)));
     }
 
     @Test

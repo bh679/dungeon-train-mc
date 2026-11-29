@@ -1,0 +1,17 @@
+{
+  "id": "engine-star-in-front-rises",
+  "version": "0.2120.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "The Engine Star rises up in front of you",
+  "summary": "Eating a cosmic apple now puts the Engine Star a few steps in front of you instead of under your feet, so you see the whole constellation at once. The Engine climbs up out of the window on a golden thread, bigger than before, and the perk stars spin out around it into place. Once you have spent your points, walk a little further away and it goes.",
+  "highlights": [],
+  "pr": 2991,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
