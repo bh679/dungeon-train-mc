@@ -1,0 +1,18 @@
+{
+  "id": "perks-vampirism-20-per-point",
+  "version": "0.2090.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "balance"
+  ],
+  "title": "Vampirism heals far sooner",
+  "summary": "Vampirism now gains a 20% chance per point to heal half a heart on a kill. At 5 points every kill heals half a heart, past that each point adds a chance of another half, and at 10 points every kill heals a whole heart.",
+  "highlights": [],
+  "pr": 2962,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
