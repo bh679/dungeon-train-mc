@@ -40145,8 +40145,8 @@
       "tags": [
         "fix"
       ],
-      "title": "Back-end changes",
-      "summary": "Back-end changes.",
+      "title": "A quiet improvement",
+      "summary": "Something behind the curtain works a little better now.",
       "highlights": [],
       "pr": 2933,
       "date": "2026-11-28",
@@ -40178,8 +40178,8 @@
       "tags": [
         "fix"
       ],
-      "title": "Back-end changes",
-      "summary": "Back-end changes.",
+      "title": "Within limits",
+      "summary": "Something secret learned where its edges are.",
       "highlights": [],
       "pr": 2940,
       "date": "2026-11-28",
@@ -40194,8 +40194,8 @@
       "tags": [
         "fix"
       ],
-      "title": "Back-end changes",
-      "summary": "Back-end changes.",
+      "title": "A brighter glimmer",
+      "summary": "Something hidden shines differently now.",
       "highlights": [],
       "pr": 2944,
       "date": "2026-11-28",
@@ -40210,8 +40210,8 @@
       "tags": [
         "fix"
       ],
-      "title": "Back-end changes",
-      "summary": "Back-end changes.",
+      "title": "Sooner than before",
+      "summary": "Something secret now comes around much more often.",
       "highlights": [],
       "pr": 2945,
       "date": "2026-11-28",
@@ -40226,8 +40226,8 @@
       "tags": [
         "fix"
       ],
-      "title": "Back-end changes",
-      "summary": "Back-end changes.",
+      "title": "Noted, quietly",
+      "summary": "The train is keeping a closer eye on something. That's all for now.",
       "highlights": [],
       "pr": 2937,
       "date": "2026-11-28",
@@ -40242,8 +40242,8 @@
       "tags": [
         "fix"
       ],
-      "title": "Back-end changes",
-      "summary": "Back-end changes.",
+      "title": "Found in translation",
+      "summary": "A few hidden words now read the way they should, in more languages.",
       "highlights": [],
       "pr": 2942,
       "date": "2026-11-28",
@@ -40258,8 +40258,8 @@
       "tags": [
         "fix"
       ],
-      "title": "Back-end changes",
-      "summary": "Back-end changes.",
+      "title": "A gentle nudge",
+      "summary": "Something now speaks up a little more clearly, for those who know where to look.",
       "highlights": [],
       "pr": 2939,
       "date": "2026-11-28",
@@ -40274,8 +40274,8 @@
       "tags": [
         "fix"
       ],
-      "title": "Back-end changes",
-      "summary": "Back-end changes.",
+      "title": "Nothing lost in the shuffle",
+      "summary": "A secret no longer misplaces something when it is asked twice.",
       "highlights": [],
       "pr": 2941,
       "date": "2026-11-28",
@@ -40290,8 +40290,8 @@
       "tags": [
         "feature"
       ],
-      "title": "Back-end changes",
-      "summary": "Back-end changes.",
+      "title": "Room to grow",
+      "summary": "Something of yours has a little more room for you in it.",
       "highlights": [],
       "date": "2026-11-28",
       "released": true,
@@ -40345,8 +40345,8 @@
       "tags": [
         "fix"
       ],
-      "title": "Back-end changes",
-      "summary": "Back-end changes.",
+      "title": "Calmer company",
+      "summary": "A hidden force has learned to leave the peaceful alone.",
       "highlights": [],
       "date": "2026-11-28",
       "released": true,
@@ -40394,8 +40394,8 @@
       "tags": [
         "fix"
       ],
-      "title": "Something secret",
-      "summary": "The developer fixed something secret.",
+      "title": "One at a time",
+      "summary": "Something hidden now listens to you once, not twice.",
       "highlights": [],
       "pr": 2949,
       "date": "2026-11-28",
@@ -40437,6 +40437,70 @@
       "released": true,
       "released_in": "v0.2081.0",
       "released_at": "2026-11-28T16:07:31Z"
+    },
+    {
+      "id": "cosmic-apple-drop-rework",
+      "version": "0.2082.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Ripening differently",
+      "summary": "Something rare has changed where, and when, it turns up.",
+      "highlights": [],
+      "pr": 2953,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2087.0",
+      "released_at": "2026-11-29T04:00:51Z"
+    },
+    {
+      "id": "something-secret-2954",
+      "version": "0.2082.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Swapped out",
+      "summary": "One secret made way for another, and nothing put into the first was lost.",
+      "highlights": [],
+      "pr": 2954,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2087.0",
+      "released_at": "2026-11-29T04:00:51Z"
+    },
+    {
+      "id": "something-secret-2956",
+      "version": "0.2085.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Greater than the sum",
+      "summary": "Something small can now become something bigger, for a price.",
+      "highlights": [],
+      "pr": 2956,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2087.0",
+      "released_at": "2026-11-29T04:00:51Z"
+    },
+    {
+      "id": "zombified-backpack-slots-over-effects",
+      "version": "0.2085.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Backpack slots over status effects",
+      "summary": "Locked backpack slots no longer cover your status effects while Zombified.",
+      "highlights": [],
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2087.0",
+      "released_at": "2026-11-29T04:00:51Z"
     }
   ]
 }

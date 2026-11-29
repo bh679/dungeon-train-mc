@@ -73,4 +73,18 @@ class FirstAppleBoostTest {
             assertEquals(pick, CosmicAppleDrops.potIndex(12345L, pIdx, 3));
         }
     }
+
+    @Test
+    void sweepClearsOnceTakenAndEmptiesWhileWaiting() {
+        assertEquals(FirstAppleBoost.SweepAction.CLEAR,
+            FirstAppleBoost.sweepAction(FirstAppleBoost.Owed.NONE, false, false), "taken: apple and marker go");
+        assertEquals(FirstAppleBoost.SweepAction.CLEAR,
+            FirstAppleBoost.sweepAction(FirstAppleBoost.Owed.NONE, true, false), "taken while still waiting");
+        assertEquals(FirstAppleBoost.SweepAction.EMPTY,
+            FirstAppleBoost.sweepAction(FirstAppleBoost.Owed.MARKERS, true, false), "waiting: apple goes, marker stays");
+        assertEquals(FirstAppleBoost.SweepAction.KEEP,
+            FirstAppleBoost.sweepAction(FirstAppleBoost.Owed.EXTRAS, false, false), "still seeking");
+        assertEquals(FirstAppleBoost.SweepAction.KEEP,
+            FirstAppleBoost.sweepAction(FirstAppleBoost.Owed.NONE, true, true), "never the open chest itself");
+    }
 }

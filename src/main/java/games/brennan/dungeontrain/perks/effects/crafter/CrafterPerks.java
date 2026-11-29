@@ -21,11 +21,12 @@ import java.util.function.BiPredicate;
  *   <li>Cooking Time: rank 1 cooks in {@value #COOK_FIRST_RANK_SHARE} of the recipe time and each rank
  *       after keeps {@value #COOK_PER_RANK_KEEP} of the last (80, 70, 62, 55, 48 ... 25% at rank 10):
  *       no floor, it never stops shrinking and never reaches 0.</li>
- *   <li>Enchant Max and Enchant Bonus: {@link #groupBonus}. Levels come in bands of {@value #GROUPS}
- *       points: each point in a band opens one more {@link EnchantGroups enchantment group} at the
- *       band's level (+1 for points 1 to 10, +2 for 11 to 20 ...), the rest stay at the band below.
- *       Enchant Max lets a max-level roll and the anvil climb that far past the normal max; Enchant
- *       Bonus makes worn and held gear act that many levels higher.</li>
+ *   <li>Enchant Max and Enchant Bonus: {@link #groupBonus}. Level +L takes L points: its first point
+ *       opens a 1/L share of the {@value #GROUPS} {@link EnchantGroups enchantment groups} at +L, each
+ *       point after opens the next share, and its last opens them all (+1 at 1 point, +2 at 3, +3 at
+ *       6, +4 at 10 ...). Groups not yet opened stay at +L-1. Enchant Max lets a max-level roll and
+ *       the anvil climb that far past the normal max; Enchant Bonus makes worn and held gear act that
+ *       many levels higher.</li>
  * </ul>
  */
 public final class CrafterPerks {
@@ -45,7 +46,7 @@ public final class CrafterPerks {
     /** Vanilla's anvil "Too Expensive!" threshold: a price at or above this is refused outside creative. */
     public static final int ANVIL_CAP = 40;
     /** Enchantment groups a band of points opens, one per point ({@link EnchantGroups}). */
-    public static final int GROUPS = 10;
+    public static final int GROUPS = 11;
 
     private CrafterPerks() {}
 
@@ -63,9 +64,9 @@ public final class CrafterPerks {
         PerkStats.register(RE_ENCHANT, "extra_cost", r -> PerkStats.plus(Math.round(reenchantExtra(Math.max(1, r)) * 100.0), Unit.PERCENT));
         PerkStats.register(ENCHANT_COST, "level_cost", r -> PerkStats.num(-Math.max(0, r), Unit.PLAIN));
         PerkStats.register(COOKING_TIME, "cook_time", r -> PerkStats.num(cookShare(r) * 100.0, Unit.PERCENT));
-        PerkStats.register(ENCHANT_MAX, "past_max", r -> PerkStats.plus(topLevel(r), Unit.PLAIN));
+        PerkStats.registerStepped(ENCHANT_MAX, "past_max", r -> PerkStats.plus(topLevel(r), Unit.PLAIN));
         PerkStats.register(ENCHANT_MAX, "works_on", r -> new PerkStats.Text(worksOn(r)));
-        PerkStats.register(ENCHANT_BONUS, "bonus_level", r -> PerkStats.plus(topLevel(r), Unit.PLAIN));
+        PerkStats.registerStepped(ENCHANT_BONUS, "bonus_level", r -> PerkStats.plus(topLevel(r), Unit.PLAIN));
         PerkStats.register(ENCHANT_BONUS, "works_on", r -> new PerkStats.Text(worksOn(r)));
     }
 
@@ -115,24 +116,41 @@ public final class CrafterPerks {
 
     /**
      * Enchant Max and Enchant Bonus: the levels an enchantment in group {@code group} (0 = first, -1 =
-     * none) gets at {@code rank}. Point {@code n} of a band opens group {@code n} at the band's level;
-     * the groups it hasn't reached yet stay a level lower. 0 at rank 0 and for an enchantment in no group.
+     * none) gets at {@code rank}. The first {@link #groupsAtTop} groups are at {@link #topLevel}, the
+     * rest one level lower. 0 at rank 0 and for an enchantment in no group.
      */
     public static int groupBonus(int rank, int group) {
         if (rank <= 0 || group < 0) return 0;
-        int band = (rank - 1) / GROUPS;
-        int opened = (rank - 1) % GROUPS;
-        return group <= opened ? band + 1 : band;
+        int level = topLevel(rank);
+        return group < groupsAtTop(rank) ? level : level - 1;
     }
 
-    /** The highest level {@link #groupBonus} gives at {@code rank}: +1 for ranks 1 to 10, +2 for 11 to 20 ... */
+    /**
+     * The highest level {@link #groupBonus} gives at {@code rank}: level L takes L points, so +1 at 1
+     * point, +2 from 2, +3 from 4, +4 from 7 (the smallest L with L(L+1)/2 at least {@code rank}).
+     */
     public static int topLevel(int rank) {
-        return rank <= 0 ? 0 : (rank - 1) / GROUPS + 1;
+        if (rank <= 0) return 0;
+        int level = (int) Math.ceil((Math.sqrt(8.0 * rank + 1.0) - 1.0) / 2.0);
+        while (triangle(level) < rank) level++;
+        while (level > 1 && triangle(level - 1) >= rank) level--;
+        return level;
     }
 
-    /** How many groups are at {@link #topLevel} at {@code rank} (1 to {@value #GROUPS}). */
+    /**
+     * How many groups are at {@link #topLevel} at {@code rank} (1 to {@value #GROUPS}): point j of level
+     * L opens {@code GROUPS * j / L} of them, rounded down, and never fewer than one.
+     */
     public static int groupsAtTop(int rank) {
-        return rank <= 0 ? 0 : (rank - 1) % GROUPS + 1;
+        if (rank <= 0) return 0;
+        int level = topLevel(rank);
+        long step = rank - triangle(level - 1);
+        return (int) Math.max(1, GROUPS * step / level);
+    }
+
+    /** L(L+1)/2: the points that finish level L. */
+    private static long triangle(int level) {
+        return (long) level * (level + 1) / 2;
     }
 
     /**

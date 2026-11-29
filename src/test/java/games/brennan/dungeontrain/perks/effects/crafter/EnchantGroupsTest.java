@@ -29,14 +29,20 @@ class EnchantGroupsTest {
     }
 
     @Test
-    @DisplayName("ten groups, protection first and melee damage second, no enchantment in two groups")
+    @DisplayName("eleven groups in the curve's order, no enchantment in two groups")
     void groupsInOrder() throws Exception {
         assertEquals(CrafterPerks.GROUPS, EnchantGroups.TAGS.size());
         assertTrue(group(1).contains("minecraft:protection"));
-        assertTrue(group(2).contains("minecraft:sharpness"));
-        assertEquals(List.of("minecraft:efficiency"), group(3));
-        assertEquals(List.of("minecraft:unbreaking"), group(4));
+        assertEquals(List.of("minecraft:efficiency"), group(2));
+        assertTrue(group(3).contains("minecraft:fortune"));
+        assertTrue(group(4).contains("minecraft:feather_falling"));
+        assertTrue(group(5).contains("minecraft:power"));
+        assertTrue(group(6).contains("minecraft:knockback"));
+        assertEquals(List.of("minecraft:unbreaking"), group(7));
+        assertTrue(group(8).contains("minecraft:sharpness"));
+        assertEquals(List.of("minecraft:thorns"), group(9));
         assertTrue(group(10).contains("minecraft:riptide"));
+        assertTrue(group(11).contains("minecraft:fire_aspect"));
         Set<String> seen = new HashSet<>();
         for (int n = 1; n <= CrafterPerks.GROUPS; n++) {
             for (String id : group(n)) assertTrue(seen.add(id), id + " is in two groups");

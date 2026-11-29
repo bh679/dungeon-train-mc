@@ -1,0 +1,17 @@
+{
+  "id": "perks-chest-sense-rarity-glow",
+  "version": "0.2073.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Chest Sense glows by rarity",
+  "summary": "Sensed containers glow with an outline through walls, coloured by the rarest item inside, from wood up to green.",
+  "highlights": [],
+  "pr": 2944,
+  "date": "2026-11-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
