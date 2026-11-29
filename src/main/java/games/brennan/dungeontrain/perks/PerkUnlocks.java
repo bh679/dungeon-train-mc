@@ -10,9 +10,9 @@ package games.brennan.dungeontrain.perks;
 public final class PerkUnlocks {
 
     /** Unlock levels a perk can reach before the spent gate applies, and per step after it. */
-    static final int STEP = 10;
+    static final int STEP = 5;
     /** Advancement Points spent across the tree that open each further step. */
-    static final int SPENT_PER_STEP = 100;
+    static final int SPENT_PER_STEP = 50;
 
     private PerkUnlocks() {}
 
