@@ -10,8 +10,9 @@ taken from ``modpack/modpack.config.json`` (``sable`` + ``optional_mods[].modrin
 same versions the Modrinth modpack ships.
 
 Left as they are:
-  * our own sibling mods (``OWN_SIBLINGS``): DT dev-runs against their newest release, which is
-    usually well past the pack's pin, so pinning them would be a step back;
+  * entries marked ``"modrinth_pin": false``: our own sibling mods (AIN, AIS, PMOB, ECP, TE). DT
+    dev-runs against their newest release, usually well past the pack's pin, so pinning them
+    would be a step back;
   * optional/incompatible/embedded dependencies, and any project the config has no pin for.
 
 Modrinth's PATCH replaces the whole dependency list, so the script always starts from the
@@ -37,15 +38,6 @@ DEFAULT_CONFIG = REPO_ROOT / "modpack" / "modpack.config.json"
 API = "https://api.modrinth.com/v2"
 USER_AGENT = "bh679/dungeon-train-mc (pin-modrinth-deps)"
 
-# Modrinth project slugs of DT's own sibling mods, whose dev version moves every cascade tick.
-OWN_SIBLINGS = frozenset({
-    "adventureitemnames",
-    "adventure-items-stats",
-    "interactive-player-mobs",
-    "ender-chest-persistence",
-    "trade-everything",
-})
-
 RETRY_ATTEMPTS = int(os.environ.get("UPLOAD_RETRY_ATTEMPTS", "3"))
 RETRY_DELAYS = [int(d) for d in os.environ.get("UPLOAD_RETRY_DELAYS", "15 45").split()]
 
@@ -68,7 +60,7 @@ def wanted_pins(config: dict) -> dict[str, str]:
         project, version = opt.get("modrinth_project"), opt.get("modrinth_version")
         if not project or not version or opt.get("curseforge_only"):
             continue
-        if project in OWN_SIBLINGS:
+        if opt.get("modrinth_pin") is False:
             continue
         pins[project] = version
     return pins
@@ -200,7 +192,7 @@ def summarize(deps: list[dict], pins: dict[str, str], titles: dict[str, str], ch
         if pid in pins:
             lines.append(f"| {name} | `{pins[pid]}` | {'pinned now' if pid in changed else 'already pinned'} |")
         else:
-            lines.append(f"| {name} | newest | not pinned (own sibling or no config pin) |")
+            lines.append(f"| {name} | newest | not pinned (modrinth_pin false, or no config pin) |")
     return "\n".join(lines)
 
 

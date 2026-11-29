@@ -29,7 +29,7 @@ CONFIG = {
     "optional_mods": [
         {"slug": "vista", "modrinth_project": "vista_tv", "modrinth_version": "VISTA557"},
         {"slug": "adventure-item-names", "modrinth_project": "adventureitemnames",
-         "modrinth_version": "AIN053"},
+         "modrinth_version": "AIN053", "modrinth_pin": False},
         {"slug": "keep-trim", "curseforge_only": True},
         {"slug": "jei", "modrinth_project": "jei", "modrinth_version": "JEI1"},
         {"slug": "windy-configurable", "modrinth_project": None, "modrinth_version": None},
@@ -104,7 +104,10 @@ def test_real_config_pins_sable_and_vista_but_not_siblings():
     pins = pin.wanted_pins(config)
     assert pins["sable"] == config["sable"]["modrinth_version"]
     assert "vista_tv" in pins
-    assert not (pin.OWN_SIBLINGS & pins.keys())
+    siblings = {o["modrinth_project"] for o in config["optional_mods"] if o.get("modrinth_pin") is False}
+    assert siblings == {"adventureitemnames", "adventure-items-stats", "interactive-player-mobs",
+                        "ender-chest-persistence", "trade-everything"}
+    assert not (siblings & pins.keys())
 
 
 if __name__ == "__main__":
