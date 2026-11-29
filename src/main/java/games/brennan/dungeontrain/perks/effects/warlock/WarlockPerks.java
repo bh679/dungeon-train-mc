@@ -23,8 +23,8 @@ public final class WarlockPerks {
     static final double THROW_EFFECT_SECONDS = 2.0;
     static final double EGG_SECONDS = 10.0;
     static final double EGG_CHANCE_PER_POINT = 10.0;
-    /** A thrown fire charge's blast at 1 point (a ghast's small fireball), and its cap (TNT). */
-    static final float MIN_BLAST = 1.0f, MAX_BLAST = 4.0f, BLAST_STEP = 0.5f;
+    /** A thrown fire charge's blast at 1 point (a ghast's small fireball), and what each step adds. */
+    static final float MIN_BLAST = 1.0f, BLAST_STEP = 0.5f;
     static final int TELEPORT_COOLDOWN_SECONDS = 300;
     static final double COOLDOWN_FALLOFF = 0.9;
     static final double CONVERT_SECONDS = 15.0;
@@ -91,10 +91,10 @@ public final class WarlockPerks {
         return (int) Math.round(oneDecimal(THROW_EFFECT_SECONDS * Math.sqrt(rank)) * 20.0);
     }
 
-    /** A thrown fire charge's explosion power: 1, then ½ more at 3, 6, 10, 15 ... points, never over 4. */
+    /** A thrown fire charge's explosion power: 1, then ½ more at 3, 6, 10, 15 ... points, with no cap (TNT's 4 at 28). */
     public static float throwBlastPower(int rank) {
         if (rank <= 0) return 0f;
-        return Math.min(MAX_BLAST, MIN_BLAST + BLAST_STEP * (triangularSteps(rank) - 1));
+        return MIN_BLAST + BLAST_STEP * (triangularSteps(rank) - 1);
     }
 
     /** The chance, in percent, that a thrown egg turns what it hits into a chicken: 10% a point, up to always. */

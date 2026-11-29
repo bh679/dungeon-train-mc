@@ -43,7 +43,7 @@ class WarlockPerksTest {
     }
 
     @Test
-    void fireChargeBlastGrowsHalfOnTriangularPointsUpToTnt() {
+    void fireChargeBlastGrowsHalfOnTriangularPointsWithNoCap() {
         assertEquals(1.0f, WarlockPerks.throwBlastPower(1));
         assertEquals(1.0f, WarlockPerks.throwBlastPower(2));
         assertEquals(1.5f, WarlockPerks.throwBlastPower(3));
@@ -51,7 +51,9 @@ class WarlockPerksTest {
         assertEquals(2.5f, WarlockPerks.throwBlastPower(10));
         assertEquals(3.0f, WarlockPerks.throwBlastPower(15));
         assertEquals(4.0f, WarlockPerks.throwBlastPower(28));
-        assertEquals(4.0f, WarlockPerks.throwBlastPower(1000));
+        assertEquals(4.5f, WarlockPerks.throwBlastPower(36));
+        assertEquals(5.5f, WarlockPerks.throwBlastPower(55));
+        assertEquals(7.5f, WarlockPerks.throwBlastPower(105));
     }
 
     @Test
