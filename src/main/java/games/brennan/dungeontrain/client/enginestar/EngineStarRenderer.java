@@ -405,7 +405,15 @@ public final class EngineStarRenderer {
         }
         if (style.glow <= 0 && !p.isRoot()) rays(bb, m, rel, left, up, p.tier(), rgb, lit ? 255 : 120, focus);
         disc(bb, m, rel, left, up, core, coreRgb, 255, 255);
-        if (lit && !p.isRoot()) disc(bb, m, rel, left, up, core * 0.45, 0xFFFFFF, 210, 210); // bright heart
+        if (lit && !p.isRoot()) {
+            // the bright heart: a faded star one line from an active one keeps its heart whole, so the next
+            // step stands out while the rest of it stays faint
+            double starFade = fade;
+            if (starFade == FADE_OPEN) fade = 1.0;
+            disc(bb, m, rel, left, up, core * 0.45, 0xFFFFFF, fade == 1.0 && starFade == FADE_OPEN ? 255 : 210,
+                fade == 1.0 && starFade == FADE_OPEN ? 255 : 210);
+            fade = starFade;
+        }
         if (!p.isRoot()) pointsRing(bb, m, rel, left, up, core, rgb, snap.points(p.id()), snap.unlockLevel(p.id()));
         upload(bb);
     }
