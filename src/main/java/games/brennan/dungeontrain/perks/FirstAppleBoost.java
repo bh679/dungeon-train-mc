@@ -277,6 +277,52 @@ public final class FirstAppleBoost {
         }
     }
 
+    /** What the sweep does to a marked container. */
+    enum SweepAction { KEEP, EMPTY, CLEAR }
+
+    /**
+     * Over (the first apple taken): the extra and its marker go for good. A chest open and waiting: every other extra goes, the
+     * markers stay. Seeking, and always the waiting chest itself: left alone.
+     */
+    static SweepAction sweepAction(Owed owed, boolean pending, boolean isPendingChest) {
+        if (isPendingChest) return SweepAction.KEEP;
+        if (owed == Owed.NONE) return SweepAction.CLEAR;
+        return pending ? SweepAction.EMPTY : SweepAction.KEEP;
+    }
+
+    /**
+     * Keep the extras that will never be found out of every loaded marked container, so nothing that reads
+     * a container's contents without opening it (Jade's hover box) shows one. Groups out of range when the
+     * apple was taken are caught here once they load.
+     */
+    private static void sweep(MinecraftServer server, FirstAppleState state) {
+        java.util.Set<FirstAppleState.Spot> marked = state.marked();
+        if (marked.isEmpty()) return;
+        // Nobody online, or perks shut, reads as "nothing owed" without the apple being taken: leave them.
+        if (server.getPlayerCount() == 0 || !CosmicAppleDrops.open(server)) return;
+        Owed owed = owed(server);
+        FirstAppleState.Pending pending = state.pending();
+        int cleared = 0;
+        for (FirstAppleState.Spot spot : marked) {
+            ServerLevel level = server.getLevel(spot.dim());
+            if (level == null || !level.isLoaded(spot.pos())) continue;
+            BlockEntity be = level.getBlockEntity(spot.pos());
+            if (be == null || marker(be) == null) {
+                state.removeMarked(spot);
+                continue;
+            }
+            boolean here = pending != null && isPendingChest(level, pending, List.of(be));
+            SweepAction action = sweepAction(owed, pending != null, here);
+            if (action == SweepAction.KEEP) continue;
+            removeExtra(be);
+            if (action == SweepAction.CLEAR) {
+                forget(level, be, state);
+                cleared++;
+            }
+        }
+        if (cleared > 0) LOGGER.info("[DT-FirstApple] first apple taken: cleared {} leftover extras", cleared);
+    }
+
     // ---- break ----
 
     /** A marked container is about to break: an extra that is not up for grabs must not drop. */
@@ -318,6 +364,7 @@ public final class FirstAppleBoost {
     /** About once a second: settle the open chest as taken or left behind. */
     public static void tick(MinecraftServer server) {
         FirstAppleState state = FirstAppleState.get(server);
+        sweep(server, state);
         FirstAppleState.Pending pending = state.pending();
         if (pending == null) return;
         ServerLevel level = server.getLevel(pending.spot().dim());
@@ -364,6 +411,7 @@ public final class FirstAppleBoost {
             state.addFound(id);
             PerkProfiles.markFirstAppleFound(id);
         }
+        sweep(server, state); // the others go now, not when each is opened
     }
 
     /**
