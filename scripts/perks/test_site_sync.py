@@ -153,9 +153,19 @@ class RelayTest(unittest.TestCase):
     def test_check_compares_health_with_the_file(self) -> None:
         raw = b"tree"
         health = lambda sha: (lambda *a, **k: (200, json.dumps({"perks": {"perks": {"sourceSha": sha}}}).encode()))
-        self.assertTrue(relay_sync.check(raw, request=health(hashlib.sha256(raw).hexdigest())))
-        self.assertFalse(relay_sync.check(raw, request=health("stale")))
-        self.assertFalse(relay_sync.check(raw, request=health(None)))
+        self.assertTrue(relay_sync.check(raw, request=health(hashlib.sha256(raw).hexdigest()))[0])
+        self.assertFalse(relay_sync.check(raw, request=health("stale"))[0])
+        self.assertIn("no source", relay_sync.check(raw, request=health(None))[1])
+
+    def test_a_push_waits_out_the_health_cache(self) -> None:
+        raw = b"tree"
+        answers = iter(["old", "old", hashlib.sha256(raw).hexdigest()])
+        fake = lambda *a, **k: (200, json.dumps({"perks": {"perks": {"sourceSha": next(answers)}}}).encode())
+        slept = []
+        self.assertTrue(relay_sync.settled_check(raw, request=fake, sleep=slept.append)[0])
+        self.assertEqual(len(slept), 2)
+        stale = lambda *a, **k: (200, json.dumps({"perks": {"perks": {"sourceSha": "old"}}}).encode())
+        self.assertFalse(relay_sync.settled_check(raw, request=stale, sleep=lambda s: None, settle_s=10)[0])
 
     def test_draft_ids_and_pr_urls_are_checked_before_any_request(self) -> None:
         with self.assertRaises(SystemExit):

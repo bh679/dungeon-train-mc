@@ -21,6 +21,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -30,6 +31,10 @@ TREE = REPO / "src/main/resources/data/dungeontrain/perks/tree.json"
 DEFAULT_RELAY = "https://brennan.games/api/dp-relay"
 USER_AGENT = "dt-perks-sync/1.0"
 TIMEOUT_S = 60
+# The relay builds /health at most every few seconds (health-cache.js), so a check right after a push
+# can read the old sha: wait for it this long before calling it drift.
+SETTLE_S = 60
+SETTLE_STEP_S = 5
 
 
 def relay_base() -> str:
@@ -78,15 +83,31 @@ def push(raw: bytes, token: str, pr: str | None, request=_request) -> str:
     return got
 
 
-def check(raw: bytes, request=_request) -> bool:
+def check(raw: bytes, request=_request) -> tuple[bool, str]:
+    """(in sync, message). The caller prints it, so tests stay quiet."""
     want = sha256(raw)
     got = relay_sha(request)
     if got == want:
-        print(f"perks page is on tree.json ({want[:12]})")
-        return True
-    print(f"::error::perks page drifted: relay serves {got or 'no source'}, main's tree.json is {want}. "
-          "Run the perks-tree-sync workflow (workflow_dispatch) to push it.", file=sys.stderr)
-    return False
+        return True, f"perks page is on tree.json ({want[:12]})"
+    return False, (f"::error::perks page drifted: relay serves {got or 'no source'}, main's tree.json is {want}. "
+                   "Run the perks-tree-sync workflow (workflow_dispatch) to push it.")
+
+
+def settled_check(raw: bytes, request=_request, sleep=time.sleep, settle_s: float = SETTLE_S) -> tuple[bool, str]:
+    """check(), retried while /health may still be serving its cached body from before a push."""
+    waited = 0.0
+    while True:
+        result = check(raw, request)
+        if result[0] or waited >= settle_s:
+            return result
+        sleep(SETTLE_STEP_S)
+        waited += SETTLE_STEP_S
+
+
+def _report(result: tuple[bool, str]) -> int:
+    ok, message = result
+    print(message, file=sys.stdout if ok else sys.stderr)
+    return 0 if ok else 1
 
 
 def main() -> int:
@@ -97,11 +118,11 @@ def main() -> int:
     a = ap.parse_args()
     raw = a.tree.read_bytes()
     if a.action == "check":
-        return 0 if check(raw) else 1
+        return _report(check(raw))
     pr = a.pr or pr_from_commit_message(os.environ.get("COMMIT_MESSAGE", ""))
     sha = push(raw, os.environ.get("PERKS_SYNC_TOKEN", "").strip(), pr)
     print(f"pushed tree.json ({sha[:12]}){f' for PR #{pr}' if pr else ''}")
-    return 0 if check(raw) else 1
+    return _report(settled_check(raw))
 
 
 if __name__ == "__main__":
