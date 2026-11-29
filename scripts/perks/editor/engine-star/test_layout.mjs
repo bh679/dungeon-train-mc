@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { layout, classAnchor, classIndex, place, unplace, jitter } from './layout.js';
+import { layout, classAnchor, classIndex, moveTo, place, unplace, jitter } from './layout.js';
 
 const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('./layout-fixture.json', import.meta.url)), 'utf8'));
 const tree = fixture.tree;
@@ -47,6 +47,18 @@ test('moving along one axis leaves the other two still', () => {
     const moved = { ...p, ...unplace(p, index, q) };
     close(place(moved, index), q, `axis ${axis}`, 1e-9);
   }
+});
+
+test('a 3D move saves only at3d, so the 2D map never moves', () => {
+  const index = classIndex(tree);
+  const p = tree.perks.find(q => q.id === 'own-carriage-return');
+  const q = place(p, index).map(v => v + 0.21);
+  const fields = moveTo(q);
+  assert.deepEqual(Object.keys(fields), ['at3d']);
+  const moved = { ...p, ...fields };
+  assert.equal(moved.x, p.x);
+  assert.equal(moved.y, p.y);
+  close(place(moved, index), q, 'lands where dropped', 1e-9);
 });
 
 console.log(`${n} passed`);
