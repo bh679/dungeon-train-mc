@@ -511,7 +511,7 @@ public final class EngineStarRenderer {
     private static void drawRootLine(BufferBuilder bb, Matrix4f m, EngineStarScene s, Vec3 cam) {
         Vec3 top = s.stars().get(PerkTree.ROOT), surface = s.surface();
         if (top == null || surface == null || rootTooClose(top, cam)) return;
-        line(bb, m, surface.subtract(cam), top.subtract(cam), cam, LINE_ACTIVE, PATH_ACTIVE_ALPHA, false,
+        line(bb, m, surface.subtract(cam), top.subtract(cam), cam, LINE_ACTIVE, PATH_ACTIVE_ALPHA,
             LINE_WIDTH * ACTIVE_LINE_SCALE);
     }
 
@@ -533,7 +533,7 @@ public final class EngineStarRenderer {
         Vec3 a = surface.subtract(cam), step = deep.subtract(surface).scale(1.0 / ROOT_LINE_STEPS);
         for (int i = 0; i < ROOT_LINE_STEPS; i++) {
             int alpha = (int) Math.round(PATH_ACTIVE_ALPHA * (ROOT_LINE_STEPS - i) / (double) (ROOT_LINE_STEPS + 1));
-            line(bb, m, a.add(step.scale(i)), a.add(step.scale(i + 1)), cam, LINE_ACTIVE, alpha, false, width);
+            line(bb, m, a.add(step.scale(i)), a.add(step.scale(i + 1)), cam, LINE_ACTIVE, alpha, width);
         }
     }
 
