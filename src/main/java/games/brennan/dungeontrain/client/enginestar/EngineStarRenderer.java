@@ -86,7 +86,10 @@ public final class EngineStarRenderer {
     static final int TEXT = 0xFFE8E4D6;
     static final int TEXT_BG = 0x66070B16;
     /** Star names; class names are bigger. */
-    static final float STAR_TEXT_SCALE = 0.010F, CLASS_TEXT_SCALE = 0.016F;
+    static final float STAR_TEXT_SCALE = 0.014F, CLASS_TEXT_SCALE = 0.016F;
+    /** The points line under a star's name: smaller, in gold. */
+    static final float POINTS_TEXT_SCALE = 0.010F;
+    static final int POINTS_TEXT = 0xFFE4B95A;
     static final int CLASS_DIM_ALPHA = 0x99;
     static final double DASH = 0.06;
     static final int SEGMENTS = 10;
@@ -144,7 +147,7 @@ public final class EngineStarRenderer {
         RenderSystem.applyModelViewMatrix();
         try {
             drawStars(scenes, tree, snap, shown, cam, camera);
-            drawLabels(mc, scenes, tree, titled, cam, camera);
+            drawLabels(mc, scenes, tree, snap, titled, cam, camera);
         } finally {
             modelView.popMatrix();
             RenderSystem.applyModelViewMatrix();
@@ -336,8 +339,8 @@ public final class EngineStarRenderer {
      * The names, through walls: every shown class's over its lobe (in its colour, brighter when looked at
      * or kept), and the looked-at and kept star's above it.
      */
-    private static void drawLabels(Minecraft mc, List<EngineStarScene> scenes, PerkTree tree, Set<String> titled,
-                                   Vec3 cam, Camera camera) {
+    private static void drawLabels(Minecraft mc, List<EngineStarScene> scenes, PerkTree tree, PerkMenuSnapshot snap,
+                                   Set<String> titled, Vec3 cam, Camera camera) {
         Font font = mc.font;
         MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
         PoseStack ps = new PoseStack();
@@ -352,14 +355,24 @@ public final class EngineStarRenderer {
                 label(font, buffer, ps, camera, at.subtract(cam), games.brennan.dungeontrain.client.perks.PerkNames.cls(c),
                     (alpha << 24) | rgb, 0, CLASS_TEXT_SCALE, 0);
             }
-            for (EngineStarClient.Target t : new EngineStarClient.Target[] {hovered, selected}) {
-                if (t == null || !t.block().equals(s.block())) continue;
-                if (t == selected && selected.equals(hovered)) continue; // drawn once
+            java.util.Set<EngineStarClient.Target> named = new java.util.LinkedHashSet<>();
+            if (hovered != null) named.add(hovered);
+            if (selected != null) named.add(selected); // the same star looked at and kept: one label
+            for (EngineStarClient.Target t : named) {
+                if (!t.block().equals(s.block())) continue;
                 PerkTree.Perk p = tree.perk(t.perkId()).orElse(null);
                 Vec3 at = s.stars().get(t.perkId());
                 if (p == null || at == null) continue;
-                label(font, buffer, ps, camera, at.subtract(cam), games.brennan.dungeontrain.client.perks.PerkNames.perk(p),
-                    TEXT, TEXT_BG, STAR_TEXT_SCALE, STAR_LONG * 1.1);
+                Vec3 rel = at.subtract(cam);
+                // name above the star's rays, and its points just under the name once it is unlocked
+                double nameLift = STAR_LONG * 0.9 + 0.09;
+                label(font, buffer, ps, camera, rel, games.brennan.dungeontrain.client.perks.PerkNames.perk(p),
+                    TEXT, TEXT_BG, STAR_TEXT_SCALE, nameLift);
+                int level = snap.unlockLevel(p.id());
+                if (level > 0) {
+                    label(font, buffer, ps, camera, rel, snap.points(p.id()) + " / " + level, POINTS_TEXT, TEXT_BG,
+                        POINTS_TEXT_SCALE, nameLift - 0.11);
+                }
             }
         }
         buffer.endBatch();
