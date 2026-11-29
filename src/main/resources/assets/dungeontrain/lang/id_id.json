@@ -6547,7 +6547,6 @@
   "gui.dungeontrain.perks.stat.strength": "Kekuatan",
   "gui.dungeontrain.perks.stat.duration": "Durasi",
   "gui.dungeontrain.perks.stat.blast": "Ledakan",
-  "gui.dungeontrain.perks.stat.egg_chance": "Peluang ayam",
   "gui.dungeontrain.perks.stat.egg_duration": "Durasi ayam",
   "gui.dungeontrain.perks.stat.heal_chance": "Peluang pulih {half_heart}",
   "gui.dungeontrain.perks.stat.pet_health": "Nyawa peliharaan",

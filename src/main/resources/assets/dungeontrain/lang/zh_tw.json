@@ -6561,7 +6561,6 @@
   "gui.dungeontrain.perks.stat.strength": "力量",
   "gui.dungeontrain.perks.stat.duration": "持續時間",
   "gui.dungeontrain.perks.stat.blast": "爆炸",
-  "gui.dungeontrain.perks.stat.egg_chance": "變雞機率",
   "gui.dungeontrain.perks.stat.egg_duration": "變雞時長",
   "gui.dungeontrain.perks.stat.heal_chance": "回復 {half_heart} 機率",
   "gui.dungeontrain.perks.stat.pet_health": "寵物生命值",

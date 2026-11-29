@@ -68,7 +68,10 @@
     2966,
     2967,
     2968,
-    2969
+    2969,
+    2970,
+    2973,
+    2975
   ],
   "entries": [
     "alchemist-perks",
@@ -78,6 +81,7 @@
     "crafter-enchanting-perks",
     "death-kit-arrives-equipped",
     "death-perks-next-after-last-point",
+    "engine-star-details-bar-clears",
     "favourite-author-perk",
     "hidden-perk-classes",
     "knight-combat-perks",
@@ -88,6 +92,7 @@
     "perk-damage-tooltip",
     "perk-menu-clarity",
     "perk-points",
+    "perk-points-cost-one-more-after-55",
     "perk-points-need-path",
     "perk-tester-after-link",
     "perks-apples-hidden-challenge",
@@ -120,6 +125,7 @@
     "perks-stat-chip-icons",
     "perks-stats-and-descriptions",
     "perks-test-world-naps",
+    "perks-throwables-blast-no-cap",
     "perks-throwables-rework",
     "perks-tier-one",
     "perks-tree-v18",

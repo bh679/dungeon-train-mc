@@ -6547,7 +6547,6 @@
   "gui.dungeontrain.perks.stat.strength": "Sức mạnh",
   "gui.dungeontrain.perks.stat.duration": "Thời lượng",
   "gui.dungeontrain.perks.stat.blast": "Vụ nổ",
-  "gui.dungeontrain.perks.stat.egg_chance": "Tỉ lệ hóa gà",
   "gui.dungeontrain.perks.stat.egg_duration": "Thời gian hóa gà",
   "gui.dungeontrain.perks.stat.heal_chance": "Tỉ lệ hồi {half_heart}",
   "gui.dungeontrain.perks.stat.pet_health": "Máu thú cưng",

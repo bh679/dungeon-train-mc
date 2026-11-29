@@ -1,0 +1,17 @@
+{
+  "id": "perk-points-cost-one-more-after-55",
+  "version": "0.2100.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Late perk ranks cost less",
+  "summary": "Once you have bought 55 perk ranks in a life, each rank after that now costs just one perk point more than the last: 11, 12, 13 and on. Before, the price climbed faster and faster (11, 13, 16, 20 and on), so a 70th rank cost 130 points and now costs 25. The first 55 ranks cost the same as before.",
+  "highlights": [],
+  "pr": 2973,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
