@@ -47,12 +47,35 @@ public final class EngineStarRenderer {
 
     /** Engine Stars further than this (blocks, to the cluster's centre) are not drawn. */
     static final double DRAW_RANGE = 32.0;
-    /** Core radius by tier (index 1..3), blocks; The Engine uses tier 1. */
+    /** Core radius by tier (index 1..3), blocks. */
     static final double[] CORE = {0, 0.035, 0.05, 0.06};
+    /** The Engine's core: a small mark at the centre, since it can't be picked or take a point. */
+    static final double ROOT_CORE = 0.014;
+    /**
+     * Each class's colour in the cluster: brighter and further apart round the colour wheel than the
+     * menu's pastels, so neighbouring lobes read apart at a glance. A class missing here keeps the tree's.
+     */
+    static final java.util.Map<String, Integer> CLASS_COLOURS = java.util.Map.ofEntries(
+        java.util.Map.entry("c0", 0xE04BFF),         // Archivist
+        java.util.Map.entry("c3", 0xFF5FA8),         // Lover
+        java.util.Map.entry("c4", 0xFFD21F),         // Trader
+        java.util.Map.entry("c5", 0x9BE22D),         // Hoarder
+        java.util.Map.entry("c6", 0x1FD18A),         // Crafter
+        java.util.Map.entry("c7", 0xFF8A1F),         // Tank
+        java.util.Map.entry("c8", 0x3B7BFF),         // Speedster
+        java.util.Map.entry("c9", 0xFF3B3B),         // Knight
+        java.util.Map.entry("cbuilder", 0xF2F2F2),   // Builder
+        java.util.Map.entry("calchemist", 0x19D3FF), // Alchemist
+        java.util.Map.entry("cwarlock", 0x8A4BFF));  // Warlock
     /** Halo radius as a multiple of the core. */
     static final double HALO = 2.6;
     /** A perk holding a point this life: its halo this much bigger. */
     static final double ACTIVE_HALO = 1.5;
+    /** Tier 2's spark: 4 rays this long and wide at the root, blocks, set at 45 degrees. */
+    static final double SPARK_LENGTH = 0.13, SPARK_WIDTH = 0.016;
+    /** Tier 3's star: 8 rays, long and short in turn, turning once per {@link #STAR_TURN_MS}. */
+    static final double STAR_LONG = 0.22, STAR_SHORT = 0.12, STAR_WIDTH = 0.02;
+    static final double STAR_TURN_MS = 25_000;
     static final double LINE_WIDTH = 0.008;
     static final double DASH = 0.06;
     static final int SEGMENTS = 10;
@@ -134,7 +157,8 @@ public final class EngineStarRenderer {
     }
 
     static double core(PerkTree tree, String perkId) {
-        int tier = tree.perk(perkId).map(p -> p.isRoot() ? 1 : p.tier()).orElse(1);
+        if (PerkTree.ROOT.equals(perkId)) return ROOT_CORE;
+        int tier = tree.perk(perkId).map(PerkTree.Perk::tier).orElse(1);
         return CORE[Math.max(1, Math.min(3, tier))];
     }
 
@@ -180,7 +204,9 @@ public final class EngineStarRenderer {
                     double halo = core * HALO * (active ? ACTIVE_HALO : 1.0) * (focus ? 1.3 : 1.0);
                     disc(bb, m, rel, left, up, halo, rgb, lit ? (active ? 110 : 60) : 25, 0);
                     if (me.equals(selected)) disc(bb, m, rel, left, up, core * 1.6, 0xFFFFFF, 200, 200);
+                    if (!p.isRoot()) rays(bb, m, rel, left, up, p.tier(), rgb, lit ? 240 : 90, focus);
                     disc(bb, m, rel, left, up, core, rgb, 255, lit ? 255 : 200);
+                    if (lit) disc(bb, m, rel, left, up, core * 0.45, 0xFFFFFF, 190, 190); // bright heart
                 }
             }
             MeshData mesh = bb.build();
@@ -196,6 +222,8 @@ public final class EngineStarRenderer {
 
     private static int classColour(PerkTree tree, PerkTree.Perk p) {
         if (p.cls() == null) return GOLD;
+        Integer own = CLASS_COLOURS.get(p.cls());
+        if (own != null) return own;
         return tree.perkClass(p.cls()).map(c -> c.colour() & 0xFFFFFF).orElse(0x888888);
     }
 
@@ -208,6 +236,28 @@ public final class EngineStarRenderer {
             vertex(bb, m, c, red, green, blue, centreAlpha);
             vertex(bb, m, rim(c, left, up, r, a0), red, green, blue, rimAlpha);
             vertex(bb, m, rim(c, left, up, r, a1), red, green, blue, rimAlpha);
+        }
+    }
+
+    /**
+     * The tier's rays (design B): none for tier 1, a 4-point spark for tier 2, an 8-point star of long
+     * and short rays turning slowly for tier 3. Each ray fades from {@code alpha} at the star to nothing
+     * at its tip. A looked-at or kept star's rays reach a little further.
+     */
+    private static void rays(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, int tier, int rgb,
+                             int alpha, boolean focus) {
+        if (tier < 2) return;
+        int n = tier == 2 ? 4 : 8;
+        double turn = tier == 2 ? Math.PI / 4 : Util.getMillis() / STAR_TURN_MS * Math.PI * 2 % (Math.PI * 2);
+        double width = tier == 2 ? SPARK_WIDTH : STAR_WIDTH;
+        double reach = focus ? 1.25 : 1.0;
+        int red = rgb >> 16 & 255, green = rgb >> 8 & 255, blue = rgb & 255;
+        for (int i = 0; i < n; i++) {
+            double a = turn + i * Math.PI * 2 / n;
+            double length = (tier == 2 ? SPARK_LENGTH : i % 2 == 0 ? STAR_LONG : STAR_SHORT) * reach;
+            vertex(bb, m, rim(c, left, up, width, a + Math.PI / 2), red, green, blue, alpha);
+            vertex(bb, m, rim(c, left, up, length, a), red, green, blue, 0);
+            vertex(bb, m, rim(c, left, up, width, a - Math.PI / 2), red, green, blue, alpha);
         }
     }
 
