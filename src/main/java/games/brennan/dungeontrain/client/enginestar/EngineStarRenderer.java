@@ -384,7 +384,9 @@ public final class EngineStarRenderer {
         ps.pushPose();
         ps.translate(rel.x, rel.y + lift, rel.z);
         ps.mulPose(camera.rotation());
-        ps.scale(-scale, -scale, scale);
+        // as vanilla's name tags: flipped on Y only. Flipping X too turns the text's face away from the
+        // camera, and the text render types cull back faces, so it would never show.
+        ps.scale(scale, -scale, scale);
         font.drawInBatch(text, -font.width(text) / 2f, -font.lineHeight / 2f, argb, false, ps.last().pose(), buffer,
             Font.DisplayMode.SEE_THROUGH, background, LightTexture.FULL_BRIGHT);
         ps.popPose();
