@@ -38,15 +38,10 @@ class ConstellationCrackTest {
     }
 
     @Test
-    void bitsFadeAwayAfterTheSnap() {
-        List<ConstellationCrack.Bit> bits = ConstellationCrack.bits(BRANCHES, SEED);
-        assertFalse(bits.isEmpty());
-        for (ConstellationCrack.Bit b : bits) {
-            assertTrue(b.leaves() >= ConstellationCrack.SNAP * ConstellationCrack.OPEN_SECONDS);
-        }
-        assertEquals(1f, ConstellationCrack.fading(0f));
-        assertEquals(0f, ConstellationCrack.fading(1f));
-        assertTrue(ConstellationCrack.fading(0.5f) < 1f);
+    void glowFadesOnlyOnceFullyOpen() {
+        assertEquals(1f, ConstellationCrack.glow(0.5f));
+        assertEquals(1f, ConstellationCrack.glow(ConstellationCrack.OPEN_SECONDS));
+        assertEquals(0f, ConstellationCrack.glow(ConstellationCrack.endSeconds()), 1e-6);
     }
 
     @Test
@@ -79,10 +74,18 @@ class ConstellationCrackTest {
     }
 
     @Test
-    void glowBitsAreManyAndSitOutsideTheOpening() {
-        int cells = count(0.3f, ConstellationCrack.GLOW);
-        List<float[]> fine = ConstellationCrack.glowPoints(0.3f, BRANCHES, SEED);
-        assertTrue(fine.size() > 2 * cells, "fine bits " + fine.size() + " vs cells " + cells);
-        assertTrue(ConstellationCrack.glowPoints(1f, BRANCHES, SEED).isEmpty());
+    void edgeBitsSitOnTheSkySideOfTheNightEdgeOnly() {
+        int n = 10;
+        float cell = ConstellationCrumble.CELL;
+        boolean[][] night = new boolean[2 * n][2 * n];
+        for (int i = 0; i < 2 * n; i++) for (int j = 0; j < 2 * n; j++) night[i][j] = Math.hypot(i - n + 0.5, j - n + 0.5) < 5;
+        List<float[]> bits = ConstellationCrack.edgePoints(night, n, cell, SEED);
+        assertFalse(bits.isEmpty());
+        for (float[] b : bits) {
+            int ci = (int) Math.floor(b[0] / cell) + n, cj = (int) Math.floor(b[1] / cell) + n;
+            assertFalse(night[ci][cj], "a bit inside the night");
+            double r = Math.hypot(b[0], b[1]) / cell;
+            assertTrue(r > 4 && r < 7.5, "a bit off the edge at " + r);
+        }
     }
 }

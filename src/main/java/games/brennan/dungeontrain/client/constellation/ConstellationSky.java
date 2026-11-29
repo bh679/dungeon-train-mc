@@ -418,9 +418,9 @@ public final class ConstellationSky {
         ConstellationCrack.Opening op = crackPlaying() ? ConstellationClient.OPENING : null;
         float p = op == null ? 1f : op.progress();
         float[][][] branches = op == null ? null : op.branches();
-        boolean bitsLeaving = op != null && p >= ConstellationCrack.SNAP;
         int n = (int) Math.ceil(Math.max(ConstellationCrumble.extent(core), op == null ? 0f : 2.3f) / cell);
-        java.util.List<float[]> glow = new java.util.ArrayList<>();
+        // Which cells are night now: the tear's glow sits just outside them.
+        boolean[][] nightCells = op == null ? null : new boolean[2 * n][2 * n];
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -437,6 +437,7 @@ public final class ConstellationSky {
                     if (c != ConstellationCrack.OPEN) continue;
                 }
                 if (!ConstellationCrumble.on(i, j, core, arms, seconds)) continue;
+                if (nightCells != null) nightCells[i + n][j + n] = true;
                 boolean pic = onPicture(x0, y0, sq, gw, gh) && onPicture(x0 + cell, y0 + cell, sq, gw, gh);
                 (pic ? onPic : offPic).add(new float[] {x0, y0});
                 // The picture fades in over night while the crack opens: night under it too.
@@ -467,7 +468,8 @@ public final class ConstellationSky {
             RenderSystem.setShaderTexture(0, texture.location());
             BufferUploader.drawWithShader(pic.buildOrThrow());
         }
-        if (op != null) drawCrackGlow(view, alpha, op, bitsLeaving, glow);
+        if (op != null) drawCrackGlow(view, alpha * ConstellationCrack.glow(op.seconds()),
+            ConstellationCrack.edgePoints(nightCells, n, cell, op.seed()));
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
     }
@@ -485,30 +487,13 @@ public final class ConstellationSky {
         return crackPlaying() ? ConstellationCrack.reveal(ConstellationClient.OPENING.progress()) : 1f;
     }
 
-    /**
-     * The crack's glow over the opening patch: the cracks themselves while they spread, then each
-     * glowing bit fading away where it is as the opening reaches it.
-     */
-    private static void drawCrackGlow(Matrix4f view, float alpha, ConstellationCrack.Opening op,
-                                      boolean bitsLeaving, java.util.List<float[]> glow) {
-        if (!bitsLeaving) {
-            for (float[] g : ConstellationCrack.glowPoints(op.progress(), op.branches(), op.seed())) {
-                glow.add(new float[] {g[0], g[1], 1f});
-            }
-        } else {
-            for (ConstellationCrack.Bit b : op.bits()) {
-                float u = (op.seconds() - b.leaves()) / ConstellationCrack.LIFE;
-                if (u >= 1f) continue;
-                glow.add(new float[] {b.x(), b.y(), ConstellationCrack.fading(u)});
-            }
-        }
-        if (glow.isEmpty()) return;
+    /** The tear's pink bits, each a small square, at {@code alpha}. */
+    private static void drawCrackGlow(Matrix4f view, float alpha, java.util.List<float[]> bits) {
+        if (bits.isEmpty() || alpha <= 0f) return;
         float half = ConstellationCrumble.CELL * ConstellationCrack.BIT_SIZE / 2f;
+        int argb = SkyDomeDraw.argb(alpha, ConstellationCrack.GLOW_RGB);
         BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        for (float[] g : glow) {
-            if (g[2] <= 0f) continue;
-            square(bb, view, g[0], g[1], half, SkyDomeDraw.argb(alpha * g[2], ConstellationCrack.GLOW_RGB));
-        }
+        for (float[] b : bits) square(bb, view, b[0], b[1], half, argb);
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferUploader.drawWithShader(bb.buildOrThrow());
     }
