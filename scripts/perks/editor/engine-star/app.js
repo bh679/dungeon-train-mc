@@ -1,7 +1,7 @@
 // The 3D Engine Star editor page: loads tree.json from the local server (serve.py), draws it with render.js,
 // moves the selected star with the gizmo, and saves only the moved stars (PUT /perks/positions).
 
-import { EDGE, RADIUS, ROOT, classIndex, place, unplace } from './layout.js';
+import { EDGE, RADIUS, ROOT, classIndex, moveTo, place } from './layout.js';
 import { CORE, STYLES, camera, draw, fromWorld, project, toWorld } from './render.js';
 import { beginDrag, drawGizmo, dragTo, layoutGizmo, pickHandle } from './gizmo.js';
 import { branchOf, turnBetween } from './branch.js';
@@ -29,11 +29,8 @@ const changedIds = () => tree.perks.filter((p, i) => {
 /** A perk's position fields, as Save sends them (at3d null = placed from the flat map). */
 const fieldsOf = p => ({ x: p.x, y: p.y, lift: p.lift || 0, at3d: p.at3d ?? null });
 
-/**
- * The fields that put {@code p} at unit position {@code u}: its own 3D place when it has one (the flat map
- * stays put), else flat-map x/y plus lift.
- */
-const fieldsAt = (p, u) => (p.at3d ? { at3d: u.map(v => v * EDGE) } : unplace(p, index, u));
+/** The fields that put {@code p} at unit position {@code u}: its own 3D place; the flat (2D) map never moves. */
+const fieldsAt = (p, u) => moveTo(u);
 
 function message(text, kind = '') {
   $('msg').textContent = text;
