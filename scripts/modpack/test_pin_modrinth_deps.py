@@ -109,6 +109,36 @@ def test_unpinned_required_reports_only_misses():
     assert pin.unpinned_required(deps, pins) == ["P2"]
 
 
+def test_optional_projects_skips_required_and_curseforge_only():
+    config = {"optional_mods": [
+        {"modrinth_project": "patch", "dependency_type": "optional"},
+        {"modrinth_project": "jei"},
+        {"modrinth_project": "ragdolls", "dependency_type": "required"},
+        {"modrinth_project": "kt", "curseforge_only": True},
+        {"modrinth_project": None},
+    ]}
+    assert pin.optional_projects(config) == {"patch", "jei"}
+
+
+def test_relax_dependencies_makes_only_required_listed_ones_optional():
+    current = [dep("PATCH", version_id="V1"), dep("RAG", version_id="V2"), dep("JEI", "optional")]
+    before = json.dumps(current)
+    relaxed, changed = pin.relax_dependencies(current, {"PATCH", "JEI"})
+    assert changed == ["PATCH"]
+    assert relaxed[0] == dep("PATCH", "optional")
+    assert relaxed[1:] == current[1:]
+    assert json.dumps(current) == before  # input untouched
+    assert pin.relax_dependencies(relaxed, {"PATCH", "JEI"})[1] == []  # idempotent
+
+
+def test_real_config_ragdoll_patch_is_optional_and_ragdolls_required():
+    with open(os.path.join(REPO_ROOT, "modpack", "modpack.config.json")) as f:
+        config = json.load(f)
+    optional = pin.optional_projects(config)
+    assert "sableragdoll-patch" in optional  # else the Modrinth app installs Ragdoll Corpse with DT
+    assert "sable-ragdolls" not in optional  # DT's own death body
+
+
 def test_real_config_pins_sable_and_vista_but_not_siblings():
     with open(os.path.join(REPO_ROOT, "modpack", "modpack.config.json")) as f:
         config = json.load(f)

@@ -650,6 +650,10 @@ dependency of that version the `modrinth_version` from this file. The Modrinth a
 that version.
 
 - **A pin bump here also changes what mod-page installs get**, from the next release on.
+- **Optional here means optional there.** The same step turns a *required* dependency into an
+  optional one when this file gives it `dependency_type: optional`. The app installs required deps
+  of required deps, and Ragdoll Patch requires Ragdoll Corpse on Modrinth, so a required Patch gave
+  every mob a corpse and players two bodies (#2988). Patch is optional; the pack still ships it.
 - **Our own siblings are left unpinned** (`"modrinth_pin": false` on AIN/AIS/PMOB/ECP/TE): DT dev-runs
   against their newest release, usually well past the pack's pin.
 - **A pin step that warns** leaves that release on "newest". Repair it with
