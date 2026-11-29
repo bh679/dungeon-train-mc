@@ -1,0 +1,17 @@
+{
+  "id": "perk-path-shows-what-it-needs",
+  "version": "0.2117.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "A perk you can't reach yet shows you why",
+  "summary": "Try to unlock or activate a perk whose path isn't open yet and you now see what's missing: the perks you need first flash red, the line back to them turns red, and a villager grumbles no. It works in the Perks menu, in the constellation sky and at the Engine Star. A locked perk the menu would normally hide shows up for a moment so you can see it.",
+  "highlights": [],
+  "pr": 2989,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

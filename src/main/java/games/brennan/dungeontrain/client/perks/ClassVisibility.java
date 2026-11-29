@@ -29,13 +29,39 @@ import java.util.Set;
  * @param unlockPoints Advancement Points held
  * @param only         when set, the only perks drawn (besides the Engine), whatever else holds; null for the
  *                     usual rules. The death screen's points page draws just the perks that held points.
+ * @param shownAnyway  perks drawn whatever the rules above say, so long as their class is on the circle
+ *                     anyway: a refused point's path ({@link #showing}). Empty for none.
  */
 public record ClassVisibility(PerkTree tree, Set<String> off, String preview, Map<String, Integer> unlocks,
-                              Map<String, Integer> active, int unlockPoints, Set<String> only) {
+                              Map<String, Integer> active, int unlockPoints, Set<String> only, Set<String> shownAnyway) {
 
     public ClassVisibility(PerkTree tree, Set<String> off, String preview, Map<String, Integer> unlocks,
                            Map<String, Integer> active, int unlockPoints) {
         this(tree, off, preview, unlocks, active, unlockPoints, null);
+    }
+
+    public ClassVisibility(PerkTree tree, Set<String> off, String preview, Map<String, Integer> unlocks,
+                           Map<String, Integer> active, int unlockPoints, Set<String> only) {
+        this(tree, off, preview, unlocks, active, unlockPoints, only, Set.of());
+    }
+
+    public ClassVisibility {
+        shownAnyway = shownAnyway == null ? Set.of() : Set.copyOf(shownAnyway);
+    }
+
+    /**
+     * The same, also drawing {@code ids} (a refused point's path, {@link PathDenial}) where their class is
+     * already on the circle, so a locked star the path needs shows without swinging the sky to a new layout.
+     */
+    public ClassVisibility showing(java.util.Collection<String> ids) {
+        if (ids.isEmpty()) return this;
+        Set<String> add = new java.util.HashSet<>();
+        for (String id : ids) {
+            tree.perk(id).ifPresent(p -> {
+                if (p.cls() != null && hidden(p) && onCircle(p.cls())) add.add(id);
+            });
+        }
+        return add.isEmpty() ? this : new ClassVisibility(tree, off, preview, unlocks, active, unlockPoints, only, add);
     }
 
     /** Hidden classes take this share of the circle when shown only because points are held. */
@@ -63,6 +89,7 @@ public record ClassVisibility(PerkTree tree, Set<String> off, String preview, Ma
         if (p.isRoot() || p.cls() == null) return false;
         if (only != null) return !only.contains(p.id());
         if (!revealed(p.cls())) return true;
+        if (shownAnyway.contains(p.id())) return false;
         if (!off.contains(p.cls()) || p.cls().equals(preview)) return false;
         if (unlocks.getOrDefault(p.id(), 0) > 0) return false;
         return !(unlockPoints > 0 && nextToUnlocked(p));

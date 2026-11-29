@@ -254,6 +254,19 @@ public final class PerkTree {
     public boolean pathOpen(String id, Predicate<String> hold, Predicate<String> passThrough, boolean dashesCount) {
         Perk p = byId.get(id);
         if (p == null || p.isRoot()) return false;
+        for (String open : openSet(hold, passThrough, dashesCount)) {
+            for (Link l : linksOf(open)) {
+                if (l.other(open).equals(id) && steps(l, open, hold, dashesCount)) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The flooded set behind {@link #pathOpen}: the Engine and every perk a path reaches through perks that
+     * {@code hold} points or are {@code passThrough}. A perk joined by a carrying line to one of these is open.
+     */
+    Set<String> openSet(Predicate<String> hold, Predicate<String> passThrough, boolean dashesCount) {
         Set<String> carried = new HashSet<>();
         Deque<String> queue = new ArrayDeque<>();
         carried.add(ROOT);
@@ -261,9 +274,8 @@ public final class PerkTree {
         while (!queue.isEmpty()) {
             String cur = queue.poll();
             for (Link l : linksOf(cur)) {
-                if (!carries(l, dashesCount) && !(ROOT.equals(cur) && openGate(l, hold))) continue;
+                if (!steps(l, cur, hold, dashesCount)) continue;
                 String other = l.other(cur);
-                if (other.equals(id)) return true;
                 if (!byId.containsKey(other) || carried.contains(other)) continue;
                 if (hold.test(other) || passThrough.test(other)) {
                     carried.add(other);
@@ -271,7 +283,17 @@ public final class PerkTree {
                 }
             }
         }
-        return false;
+        return carried;
+    }
+
+    /** Whether a path may cross {@code l} from {@code from}: a carrying line, or the Engine's open gate. */
+    boolean steps(Link l, String from, Predicate<String> hold, boolean dashesCount) {
+        return carries(l, dashesCount) || (ROOT.equals(from) && openGate(l, hold));
+    }
+
+    /** Whether {@code id} is a perk of this tree (the Engine included). */
+    boolean has(String id) {
+        return byId.containsKey(id);
     }
 
     private static boolean carries(Link l, boolean dashesCount) {
