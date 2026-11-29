@@ -84,7 +84,10 @@ public final class EngineStarRenderer {
     /** A path's look: both ends hold points; one end does (you could go on along it); neither. */
     enum Path { ACTIVE, OPEN, CLOSED }
     /** Path alpha by {@link Path}, solid lines; dashed (cross) lines take half. */
-    static final int PATH_ACTIVE_ALPHA = 170, PATH_OPEN_ALPHA = 70, PATH_CLOSED_ALPHA = 28;
+    static final int PATH_ACTIVE_ALPHA = 240, PATH_OPEN_ALPHA = 70, PATH_CLOSED_ALPHA = 28;
+    /** A walked path is this much wider than the others, and in a brighter gold. */
+    static final double ACTIVE_LINE_SCALE = 1.8;
+    static final int LINE_ACTIVE = 0xFFD98A;
     /** Points ring (design A): one arc per unlocked slot round the star, gold once it holds a point. */
     static final double RING_GAP = 0.006, RING_OUT = 0.03, RING_FULL_WIDTH = 0.014, RING_EMPTY_WIDTH = 0.004;
     static final int RING_SEGMENTS = 40;
@@ -92,8 +95,8 @@ public final class EngineStarRenderer {
     static final int RING_SLOTS = 10;
     /** How far off a class name the crosshair may be and still be on it, blocks at the name. */
     static final double CLASS_PICK = 0.2;
-    static final int TEXT = 0xFFE8E4D6;
-    static final int TEXT_BG = 0xB0070B16;
+    static final int TEXT = 0xFFFFFFFF;
+    static final int TEXT_BG = 0xD0070B16;
     /**
      * Letters drawn only for their background box: alpha 0 would be read as "no alpha" and drawn opaque, so
      * a tiny alpha the text shader throws away instead.
@@ -103,7 +106,7 @@ public final class EngineStarRenderer {
     static final float STAR_TEXT_SCALE = 0.014F, CLASS_TEXT_SCALE = 0.016F;
     /** The points line under a star's name: smaller, in gold. */
     static final float POINTS_TEXT_SCALE = 0.010F;
-    static final int POINTS_TEXT = 0xFFE4B95A;
+    static final int POINTS_TEXT = 0xFFFFD46B;
     static final double DASH = 0.06;
     static final int SEGMENTS = 10;
 
@@ -162,8 +165,7 @@ public final class EngineStarRenderer {
         modelView.mul(event.getModelViewMatrix());
         RenderSystem.applyModelViewMatrix();
         try {
-            drawStars(scenes, tree, snap, shown, cam, camera);
-            drawLabels(mc, scenes, tree, snap, labelled, shown, cam, camera);
+            drawAll(mc, scenes, tree, snap, shown, labelled, cam, camera);
         } finally {
             modelView.popMatrix();
             RenderSystem.applyModelViewMatrix();
@@ -230,45 +232,62 @@ public final class EngineStarRenderer {
     }
 
     /**
-     * Three passes, so the colours hold against a bright day sky as well as the night: a dark shadow behind
-     * each star (blended normally), then the glow (halos and rays, added on), then the solid parts in their
-     * true colours (paths, cores, points rings), blended normally so a bright sky can't wash them out.
+     * Everything, nearest on top: the paths first (they run behind the stars), then every star and every
+     * name sorted far to near and drawn whole, a star's own name straight after it. The world's depth
+     * plays no part (the cluster shows through walls), so this order is what puts a near star or name
+     * over a far one.
+     *
+     * <p>Each star is three small draws so its colours hold against a bright day sky as well as the
+     * night: a dark shadow behind it (only once it holds points), its glow (added on), then its solid
+     * parts in their true colours (blended normally, so a bright sky can't wash them out).</p>
      */
-    private static void drawStars(List<EngineStarScene> scenes, PerkTree tree, PerkMenuSnapshot snap, Set<String> shown,
-                                  Vec3 cam, Camera camera) {
+    private static void drawAll(Minecraft mc, List<EngineStarScene> scenes, PerkTree tree, PerkMenuSnapshot snap,
+                                Set<String> shown, Set<String> labelled, Vec3 cam, Camera camera) {
         Vector3f left = camera.getLeftVector(), up = camera.getUpVector();
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();
-        RenderSystem.disableCull();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        EngineStarStyle style = EngineStarClient.style();
+        Matrix4f m = new Matrix4f();
+        Font font = mc.font;
+        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
+        PoseStack ps = new PoseStack();
+        EngineStarClient.Target hovered = EngineStarClient.hovered();
         try {
-            EngineStarStyle style = EngineStarClient.style();
-            for (Pass pass : Pass.values()) {
-                if (pass == Pass.SHADOW && style.shadowAlpha <= 0) continue;
-                if (pass == Pass.GLOW && style.glow <= 0) continue;
-                if (pass == Pass.GLOW && style.glowAdditive) {
-                    RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
-                        GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+            // the paths, and a looked-at star's way in drawn as if walked
+            Set<PerkTree.Link> preview = hovered == null ? Set.of()
+                : EngineStarRoute.to(tree, hovered.perkId(), id -> active(snap, id), shown::contains);
+            begin(false);
+            BufferBuilder paths = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            for (EngineStarScene s : scenes) {
+                drawPaths(paths, m, s, tree, snap, shown, cam,
+                    hovered != null && hovered.block().equals(s.block()) ? preview : Set.of());
+            }
+            upload(paths);
+
+            List<Item> items = new ArrayList<>();
+            for (EngineStarScene s : scenes) {
+                Set<String> named = namedStars(s, tree, shown);
+                for (PerkTree.Perk p : tree.perks()) {
+                    if (!shown.contains(p.id())) continue;
+                    Vec3 at = s.stars().get(p.id());
+                    if (at == null) continue;
+                    Vec3 rel = at.subtract(cam);
+                    if (rel.length() < EngineStarPicker.TOO_CLOSE) continue; // the star you stand in
+                    items.add(new Item(rel.lengthSqr(), s, p, null, rel, named.contains(p.id())));
+                }
+                for (PerkTree.PerkClass c : tree.classes()) {
+                    Vec3 at = s.classes().get(c.id());
+                    if (at == null || !labelled.contains(c.id())) continue;
+                    Vec3 rel = at.subtract(cam);
+                    items.add(new Item(rel.lengthSqr(), s, null, c, rel, true));
+                }
+            }
+            items.sort((a, b) -> Double.compare(b.distanceSqr(), a.distanceSqr()));
+            for (Item it : items) {
+                if (it.perk() != null) {
+                    drawStar(it.scene(), tree, snap, style, it.perk(), it.rel(), left, up, m);
+                    if (it.named()) starLabel(font, buffer, ps, camera, snap, it.perk(), it.rel());
                 } else {
-                    RenderSystem.defaultBlendFunc();
+                    classLabel(font, buffer, ps, camera, it.cls(), it.rel());
                 }
-                BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-                Matrix4f m = new Matrix4f();
-                for (EngineStarScene s : scenes) {
-                    if (pass == Pass.SOLID) drawPaths(bb, m, s, tree, snap, shown, cam);
-                    for (PerkTree.Perk p : tree.perks()) {
-                        if (!shown.contains(p.id())) continue;
-                        Vec3 at = s.stars().get(p.id());
-                        if (at == null) continue;
-                        Vec3 rel = at.subtract(cam);
-                        if (rel.length() < EngineStarPicker.TOO_CLOSE) continue; // the star you stand in
-                        drawStar(bb, m, pass, style, s, tree, snap, p, rel, left, up);
-                    }
-                }
-                MeshData mesh = bb.build();
-                if (mesh != null) BufferUploader.drawWithShader(mesh);
             }
         } finally {
             RenderSystem.enableCull();
@@ -279,56 +298,99 @@ public final class EngineStarRenderer {
         }
     }
 
-    /** The order stars are drawn in: see {@link #drawStars}. */
-    enum Pass { SHADOW, GLOW, SOLID }
+    /** One thing to draw, at its squared distance from the eye: a star (with its name or not) or a class name. */
+    private record Item(double distanceSqr, EngineStarScene scene, PerkTree.Perk perk, PerkTree.PerkClass cls, Vec3 rel,
+                        boolean named) {}
 
-    /** How dark, and how far round the core, the shadow behind each star reaches. */
-    static final int SHADOW_RGB = 0x070B16, SHADOW_ALPHA = 150;
-    static final double SHADOW_SCALE = 2.6;
+    /** The stars that show their names: the looked-at one, the kept one, and every shown star of a kept class. */
+    private static Set<String> namedStars(EngineStarScene s, PerkTree tree, Set<String> shown) {
+        Set<String> out = new java.util.HashSet<>();
+        EngineStarClient.Target hovered = EngineStarClient.hovered(), selected = EngineStarClient.selected();
+        if (hovered != null && hovered.block().equals(s.block())) out.add(hovered.perkId());
+        if (selected != null && selected.block().equals(s.block())) out.add(selected.perkId());
+        EngineStarClient.ClassTarget keptClass = EngineStarClient.selectedClass();
+        if (keptClass != null && keptClass.block().equals(s.block())) {
+            for (PerkTree.Perk p : tree.perksOf(keptClass.classId())) if (shown.contains(p.id())) out.add(p.id());
+        }
+        return out;
+    }
 
-    private static void drawStar(BufferBuilder bb, Matrix4f m, Pass pass, EngineStarStyle style, EngineStarScene s,
-                                 PerkTree tree, PerkMenuSnapshot snap, PerkTree.Perk p, Vec3 rel, Vector3f left,
-                                 Vector3f up) {
+    /** Set the drawing state for a star or path draw: no depth (through walls), blending added on or normal. */
+    private static void begin(boolean additive) {
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.disableCull();
+        if (additive) {
+            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        } else {
+            RenderSystem.defaultBlendFunc();
+        }
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    private static void upload(BufferBuilder bb) {
+        MeshData mesh = bb.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
+    }
+
+    /** How dark, and how far round the core, the shadow behind each active star reaches. */
+    static final int SHADOW_RGB = 0x070B16;
+
+    /** One star whole: shadow, glow, then its solid parts. A name drawn since resets the state, so each sets its own. */
+    private static void drawStar(EngineStarScene s, PerkTree tree, PerkMenuSnapshot snap, EngineStarStyle style,
+                                 PerkTree.Perk p, Vec3 rel, Vector3f left, Vector3f up, Matrix4f m) {
         boolean lit = snap.isUnlocked(p.id());
+        boolean active = snap.points(p.id()) > 0;
         int rgb = p.isRoot() ? GOLD : lit ? classColour(tree, p, style) : LOCKED;
         int coreRgb = style.palette == EngineStarStyle.Palette.WHITE_CORE && lit && !p.isRoot() ? 0xFFFFFF : rgb;
         double core = core(tree, p.id());
-        boolean active = snap.points(p.id()) > 0;
         EngineStarClient.Target me = new EngineStarClient.Target(s.block(), p.id());
         EngineStarClient.Target hovered = EngineStarClient.hovered(), selected = EngineStarClient.selected();
         String litClass = EngineStarClient.focusClass();
         boolean focus = me.equals(hovered) || me.equals(selected) || litClass != null && litClass.equals(p.cls());
-        switch (pass) {
-            case SHADOW -> disc(bb, m, rel, left, up, core * style.shadowScale, SHADOW_RGB, style.shadowAlpha, 0);
-            case GLOW -> {
-                double halo = core * HALO * (active ? ACTIVE_HALO : 1.0) * (focus ? 1.3 : 1.0);
-                int haloAlpha = (int) Math.min(255, (lit ? (active ? 110 : 60) : 25) * style.glow);
-                disc(bb, m, rel, left, up, halo, rgb, haloAlpha, 0);
-                if (!p.isRoot()) rays(bb, m, rel, left, up, p.tier(), rgb, (int) Math.min(255, (lit ? 240 : 90) * Math.min(1.0, style.glow)), focus);
-            }
-            case SOLID -> {
-                if (me.equals(selected)) disc(bb, m, rel, left, up, core * 1.6, 0xFFFFFF, 220, 220);
-                if (style.outline != EngineStarStyle.Outline.NONE) {
-                    int edge = style.outline == EngineStarStyle.Outline.DARK ? SHADOW_RGB : 0xFFFFFF;
-                    disc(bb, m, rel, left, up, core * 1.35, edge, 255, 255);
-                }
-                if (style.glow <= 0 && !p.isRoot()) rays(bb, m, rel, left, up, p.tier(), rgb, lit ? 255 : 120, focus);
-                disc(bb, m, rel, left, up, core, coreRgb, 255, 255);
-                if (lit) disc(bb, m, rel, left, up, core * 0.45, 0xFFFFFF, 210, 210); // bright heart
-                if (!p.isRoot()) pointsRing(bb, m, rel, left, up, core, rgb, snap.points(p.id()), snap.unlockLevel(p.id()));
-            }
+        // the dark shadow and outline only behind a star that holds points
+        if (style.shadowAlpha > 0 && active) {
+            begin(false);
+            BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            disc(bb, m, rel, left, up, core * style.shadowScale, SHADOW_RGB, style.shadowAlpha, 0);
+            upload(bb);
         }
+        if (style.glow > 0) {
+            begin(style.glowAdditive);
+            BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            double halo = core * HALO * (active ? ACTIVE_HALO : 1.0) * (focus ? 1.3 : 1.0);
+            int haloAlpha = (int) Math.min(255, (lit ? (active ? 110 : 60) : 25) * style.glow);
+            disc(bb, m, rel, left, up, halo, rgb, haloAlpha, 0);
+            if (!p.isRoot()) rays(bb, m, rel, left, up, p.tier(), rgb, (int) Math.min(255, (lit ? 240 : 90) * Math.min(1.0, style.glow)), focus);
+            upload(bb);
+        }
+        begin(false);
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        if (me.equals(selected)) disc(bb, m, rel, left, up, core * 1.6, 0xFFFFFF, 220, 220);
+        if (style.outline == EngineStarStyle.Outline.WHITE || style.outline == EngineStarStyle.Outline.DARK && active) {
+            int edge = style.outline == EngineStarStyle.Outline.DARK ? SHADOW_RGB : 0xFFFFFF;
+            disc(bb, m, rel, left, up, core * 1.35, edge, 255, 255);
+        }
+        if (style.glow <= 0 && !p.isRoot()) rays(bb, m, rel, left, up, p.tier(), rgb, lit ? 255 : 120, focus);
+        disc(bb, m, rel, left, up, core, coreRgb, 255, 255);
+        if (lit) disc(bb, m, rel, left, up, core * 0.45, 0xFFFFFF, 210, 210); // bright heart
+        if (!p.isRoot()) pointsRing(bb, m, rel, left, up, core, rgb, snap.points(p.id()), snap.unlockLevel(p.id()));
+        upload(bb);
     }
 
+    /** The paths: walked ones (and {@code preview}, a looked-at star's way in) bolder and brighter. */
     private static void drawPaths(BufferBuilder bb, Matrix4f m, EngineStarScene s, PerkTree tree, PerkMenuSnapshot snap,
-                                  Set<String> shown, Vec3 cam) {
+                                  Set<String> shown, Vec3 cam, Set<PerkTree.Link> preview) {
         for (PerkTree.Link l : tree.links()) {
             if (!shown.contains(l.a()) || !shown.contains(l.b())) continue;
             Vec3 a = s.stars().get(l.a()), b = s.stars().get(l.b());
             if (a == null || b == null) continue;
             // a line from the star you stand in would streak across your eyes
             if (a.distanceTo(cam) < EngineStarPicker.TOO_CLOSE || b.distanceTo(cam) < EngineStarPicker.TOO_CLOSE) continue;
-            Path path = path(active(snap, l.a()), active(snap, l.b()));
+            Path path = preview.contains(l) ? Path.ACTIVE : path(active(snap, l.a()), active(snap, l.b()));
             int alpha = switch (path) {
                 case ACTIVE -> PATH_ACTIVE_ALPHA;
                 case OPEN -> PATH_OPEN_ALPHA;
@@ -336,7 +398,9 @@ public final class EngineStarRenderer {
             };
             boolean dashed = l.kind() == PerkTree.LinkKind.CROSS;
             if (dashed) alpha /= 2;
-            line(bb, m, a.subtract(cam), b.subtract(cam), cam, path == Path.CLOSED ? LINE_DIM : LINE_LIT, alpha, dashed);
+            int rgb = path == Path.ACTIVE ? LINE_ACTIVE : path == Path.OPEN ? LINE_LIT : LINE_DIM;
+            double width = path == Path.ACTIVE ? LINE_WIDTH * ACTIVE_LINE_SCALE : LINE_WIDTH;
+            line(bb, m, a.subtract(cam), b.subtract(cam), cam, rgb, alpha, dashed, width);
         }
     }
 
@@ -446,12 +510,13 @@ public final class EngineStarRenderer {
     }
 
     /** A thin quad from a to b (camera-relative), turned to face the camera; dashed for cross links. */
-    private static void line(BufferBuilder bb, Matrix4f m, Vec3 a, Vec3 b, Vec3 cam, int rgb, int alpha, boolean dashed) {
+    private static void line(BufferBuilder bb, Matrix4f m, Vec3 a, Vec3 b, Vec3 cam, int rgb, int alpha, boolean dashed,
+                             double width) {
         Vec3 dir = b.subtract(a);
         double len = dir.length();
         if (len < 1.0e-4) return;
         Vec3 mid = a.add(b).scale(0.5);
-        Vec3 side = dir.cross(mid).normalize().scale(LINE_WIDTH * 0.5);
+        Vec3 side = dir.cross(mid).normalize().scale(width * 0.5);
         if (!Double.isFinite(side.x)) return;
         int red = rgb >> 16 & 255, green = rgb >> 8 & 255, blue = rgb & 255;
         Vec3 unit = dir.scale(1 / len);
@@ -472,54 +537,28 @@ public final class EngineStarRenderer {
         bb.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, a);
     }
 
-    /**
-     * The names, through walls: every shown class's over its lobe (in its colour, brighter when looked at
-     * or kept), and the looked-at and kept star's above it.
-     */
-    private static void drawLabels(Minecraft mc, List<EngineStarScene> scenes, PerkTree tree, PerkMenuSnapshot snap,
-                                   Set<String> titled, Set<String> shown, Vec3 cam, Camera camera) {
-        Font font = mc.font;
-        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
-        PoseStack ps = new PoseStack();
-        EngineStarClient.Target hovered = EngineStarClient.hovered(), selected = EngineStarClient.selected();
-        String litClass = EngineStarClient.focusClass();
-        for (EngineStarScene s : scenes) {
-            for (PerkTree.PerkClass c : tree.classes()) {
-                Vec3 at = s.classes().get(c.id());
-                if (at == null || !titled.contains(c.id())) continue;
-                int rgb = EngineStarClient.style().palette == EngineStarStyle.Palette.MENU
-                    ? c.colour() & 0xFFFFFF : CLASS_COLOURS.getOrDefault(c.id(), c.colour() & 0xFFFFFF);
-                float scale = c.id().equals(litClass) ? CLASS_TEXT_SCALE * 1.2F : CLASS_TEXT_SCALE;
-                label(font, buffer, ps, camera, at.subtract(cam), games.brennan.dungeontrain.client.perks.PerkNames.cls(c),
-                    0xFF000000 | rgb, TEXT_BG, scale, 0);
-            }
-            java.util.Set<EngineStarClient.Target> named = new java.util.LinkedHashSet<>();
-            if (hovered != null) named.add(hovered);
-            if (selected != null) named.add(selected); // the same star looked at and kept: one label
-            // a kept class names every one of its shown perks
-            EngineStarClient.ClassTarget keptClass = EngineStarClient.selectedClass();
-            if (keptClass != null && keptClass.block().equals(s.block())) {
-                for (PerkTree.Perk p : tree.perksOf(keptClass.classId())) {
-                    if (shown.contains(p.id())) named.add(new EngineStarClient.Target(s.block(), p.id()));
-                }
-            }
-            for (EngineStarClient.Target t : named) {
-                if (!t.block().equals(s.block())) continue;
-                PerkTree.Perk p = tree.perk(t.perkId()).orElse(null);
-                Vec3 at = s.stars().get(t.perkId());
-                if (p == null || at == null) continue;
-                Vec3 rel = at.subtract(cam);
-                // name above the star's rays, and its points just under the name once it is unlocked
-                double nameLift = STAR_LONG + 0.08;
-                label(font, buffer, ps, camera, rel, games.brennan.dungeontrain.client.perks.PerkNames.perk(p),
-                    TEXT, TEXT_BG, STAR_TEXT_SCALE, nameLift);
-                int level = snap.unlockLevel(p.id());
-                if (level > 0) {
-                    label(font, buffer, ps, camera, rel, snap.points(p.id()) + " / " + level, POINTS_TEXT, TEXT_BG,
-                        POINTS_TEXT_SCALE, nameLift - 0.1);
-                }
-            }
+    /** A star's name above its rays, and its points just under the name once it is unlocked. */
+    private static void starLabel(Font font, MultiBufferSource.BufferSource buffer, PoseStack ps, Camera camera,
+                                  PerkMenuSnapshot snap, PerkTree.Perk p, Vec3 rel) {
+        double nameLift = STAR_LONG + 0.08;
+        label(font, buffer, ps, camera, rel, games.brennan.dungeontrain.client.perks.PerkNames.perk(p),
+            TEXT, TEXT_BG, STAR_TEXT_SCALE, nameLift);
+        int level = snap.unlockLevel(p.id());
+        if (level > 0) {
+            label(font, buffer, ps, camera, rel, snap.points(p.id()) + " / " + level, POINTS_TEXT, TEXT_BG,
+                POINTS_TEXT_SCALE, nameLift - 0.1);
         }
+        buffer.endBatch();
+    }
+
+    /** A class's name over its lobe, in its colour; bigger while looked at or kept. */
+    private static void classLabel(Font font, MultiBufferSource.BufferSource buffer, PoseStack ps, Camera camera,
+                                   PerkTree.PerkClass c, Vec3 rel) {
+        int rgb = EngineStarClient.style().palette == EngineStarStyle.Palette.MENU
+            ? c.colour() & 0xFFFFFF : CLASS_COLOURS.getOrDefault(c.id(), c.colour() & 0xFFFFFF);
+        float scale = c.id().equals(EngineStarClient.focusClass()) ? CLASS_TEXT_SCALE * 1.2F : CLASS_TEXT_SCALE;
+        label(font, buffer, ps, camera, rel, games.brennan.dungeontrain.client.perks.PerkNames.cls(c),
+            0xFF000000 | rgb, TEXT_BG, scale, 0);
         buffer.endBatch();
     }
 
