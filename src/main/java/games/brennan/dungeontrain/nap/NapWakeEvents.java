@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.nap;
 
+import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.net.NapWokePacket;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.ProfileIntegrity;
@@ -68,6 +70,8 @@ public final class NapWakeEvents {
                 RunIntegrity.markCheated(player, Component.translatable("gui.dungeontrain.nap.free_play_cause"));
             }
             if (nap.direction() < 0) TURNING.add(player.getUUID());
+            // The ride photos the client kept from before the nap come back into its gallery.
+            DungeonTrainNet.sendTo(player, new NapWokePacket(nap.levelId()));
             LOGGER.info("[DungeonTrain] Nap {} woke {} at x={} carriage={}", nap.napId(),
                 player.getName().getString(), Math.round(nap.x()), nap.carriage());
         });

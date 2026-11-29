@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.client.snapshot.NapRideSnapshots;
 import com.mojang.logging.LogUtils;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
@@ -542,6 +543,8 @@ public final class DeathScreenLayoutHandler {
      */
     public static void leaveNappedRun(String levelId, boolean quitGame) {
         PendingInventory.clear();
+        // Before the world leave clears the gallery: the life's ride photos wait for its wake.
+        NapRideSnapshots.stash(levelId);
         Minecraft mc = Minecraft.getInstance();
         MinecraftServer server = mc.getSingleplayerServer();
         String current = server == null ? null : currentLevelId(server);
