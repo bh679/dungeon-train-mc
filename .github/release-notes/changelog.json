@@ -40809,6 +40809,39 @@
       "released": true,
       "released_in": "v0.2108.0",
       "released_at": "2026-11-29T12:50:21Z"
+    },
+    {
+      "id": "something-secret-2981",
+      "version": "0.2109.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Renamed under the stars",
+      "summary": "Something secret was quietly renamed and rearranged.",
+      "highlights": [],
+      "pr": 2981,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2110.0",
+      "released_at": "2026-11-29T13:44:46Z"
+    },
+    {
+      "id": "vista-56-ffmpeg-crash",
+      "version": "0.2110.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "Crash fix for newer Vista versions",
+      "summary": "Fixed a crash a few seconds after launch for players with a newer version of Vista installed.",
+      "highlights": [],
+      "pr": 2983,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2110.0",
+      "released_at": "2026-11-29T13:44:46Z"
     }
   ]
 }

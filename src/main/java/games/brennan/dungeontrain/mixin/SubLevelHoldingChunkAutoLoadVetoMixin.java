@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Keeps Sable from waking a held carriage group the train does not want right now. See
  * {@link HeldGroupWakeVeto} for the loop this closes.
  *
- * <p><b>Why this method.</b> Bytecode-verified against {@code sable-2.0.5+mc1.21.1}:
+ * <p><b>Why this method.</b> Bytecode-verified against {@code sable-2.0.6+mc1.21.1}:
  * {@code canLoadSubLevel} is the private static gate {@code collectReadySubLevels} consults
  * before it takes a held sub-level out of its holding chunk — "is every chunk under its stored
  * bounds loaded enough". It is that method's only caller, and {@code collectReadySubLevels} is

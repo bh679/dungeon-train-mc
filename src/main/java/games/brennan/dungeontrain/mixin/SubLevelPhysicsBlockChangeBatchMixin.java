@@ -34,7 +34,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * <p>{@code remap = false}: Sable's own class and names; the vanilla types in the target descriptors
  * are the runtime (Mojang-mapped) names Sable's bytecode itself references. Bytecode-verified against
- * {@code sable-2.0.5+mc1.21.1}: {@code handleBlockChange} contains exactly one call to each target.
+ * {@code sable-2.0.6+mc1.21.1}: {@code handleBlockChange} contains exactly one call to each target.
  * <b>Re-verify on any {@code sable_version} bump.</b></p>
  */
 @Mixin(value = SubLevelPhysicsSystem.class, remap = false)

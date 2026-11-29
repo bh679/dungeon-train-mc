@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * {@code handleBlockChange}'s parameters include {@code SectionPos}/{@code LevelChunkSection}/
  * {@code BlockState}, all vanilla, so the handler compiles; it takes no arguments here because the
  * probe only counts. <b>Re-audit both targets on any {@code sable_version} bump</b> — both were
- * byte-identical 2.0.2→2.0.5.</p>
+ * byte-identical 2.0.2→2.0.6.</p>
  */
 @Mixin(targets = "dev.ryanhcode.sable.physics.impl.rapier.RapierPhysicsPipeline", remap = false)
 public abstract class RapierPipelineTimingMixin {

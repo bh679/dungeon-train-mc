@@ -37,14 +37,14 @@ import java.util.ArrayList;
  *       async load lands. Until then a force-loaded group on that chunk has no terrain collider —
  *       harmless for kinematic train groups and parked frozen ones. The returned ticket is only
  *       read when {@code SubLevelPhysicsSystem.USE_TICKETS_FOR_QUERIES} is set ({@code false} in
- *       2.0.5), and gets a real resident set so that path stays safe too.</li>
+ *       2.0.6), and gets a real resident set so that path stays safe too.</li>
  * </ul>
  *
  * <p>Plot chunks and already-loaded chunks keep the original path (both resolve instantly).</p>
  *
  * <p>{@code remap = false}: target and methods are Sable's own names; the wrapped calls are
  * Mojang-mapped, as in the Sable NeoForge jar. Bytecode-verified against
- * {@code sable-2.0.5+mc1.21.1}: {@code inhabitChunk} has exactly one
+ * {@code sable-2.0.6+mc1.21.1}: {@code inhabitChunk} has exactly one
  * {@code ServerLevel.getChunk(IILChunkStatus;Z)} site, and {@code addTicket(Level, PhysicsPipeline,
  * SectionPos, int, int, int, int, long)} opens with the {@code physicsChunks.get(sectionPos)} lookup
  * guarding its {@code Level.getChunk(II)} call. <b>Re-verify on any {@code sable_version} bump.</b></p>
