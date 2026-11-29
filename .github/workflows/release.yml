@@ -315,7 +315,10 @@ jobs:
             exposure(required)
             exposure-polaroid(required)
             sable-ragdolls(required)
-            sableragdoll-patch(required)
+            # OPTIONAL, not required: Patch lists Sable: Ragdoll Corpse as required on Modrinth, so
+            # a required Patch made the app install Corpse with DT, which gave every mob a corpse
+            # and players a second body. The pack still ships Patch (modpack.config.json).
+            sableragdoll-patch(optional)
             vista_tv(required)
             wwoo(required)
             cristel-lib(required)
