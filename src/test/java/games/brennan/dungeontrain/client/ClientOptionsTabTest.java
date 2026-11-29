@@ -258,12 +258,12 @@ final class ClientOptionsTabTest {
     void allConditions_surfaceEveryRow() {
         List<ClientOptionsTab.Row> rows = new ArrayList<>();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
-            rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true));
+            rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true));
         }
 
-        // 87 rows (section titles included), five (the Live Feed's frame-rate costs) listed on
+        // 91 rows (section titles and the perks-only Star layout included), five (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(95, rows.size());
+        assertEquals(96, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
@@ -513,5 +513,25 @@ final class ClientOptionsTabTest {
         assertEquals(480, ClientOptionsTab.pinnedListHeight(800, 830), "long list: 40% of 800 stays the preview's");
         assertEquals(40, ClientOptionsTab.pinnedListHeight(100, 830), "tiny tab: the preview keeps its 60 px floor");
         assertEquals(0, ClientOptionsTab.pinnedListHeight(50, 830), "never negative");
+    }
+
+    // ---- Star layout: perks-on worlds only, last on the Train tab ----
+
+    @Test
+    @DisplayName("Star layout shows only where perks are on, last on the Train tab, and nowhere else")
+    void starLayoutOnlyWithPerks() {
+        for (boolean chinese : BOOLS) for (boolean translate : BOOLS) for (boolean writable : BOOLS) for (boolean dev : BOOLS) {
+            for (ClientOptionsTab tab : ClientOptionsTab.values()) {
+                List<ClientOptionsTab.Row> off = ClientOptionsTab.rowsFor(tab, chinese, translate, writable, dev, false);
+                List<ClientOptionsTab.Row> on = ClientOptionsTab.rowsFor(tab, chinese, translate, writable, dev, true);
+                assertFalse(off.contains(ClientOptionsTab.Row.STAR_LAYOUT), tab + ": shown with perks off");
+                if (tab != ClientOptionsTab.TRAIN) {
+                    assertEquals(off, on, tab + ": perks change a tab they shouldn't");
+                    continue;
+                }
+                assertEquals(ClientOptionsTab.Row.STAR_LAYOUT, on.get(on.size() - 1), "Star layout is the Train tab's last row");
+                assertEquals(off, on.subList(0, on.size() - 1), "and changes nothing before it");
+            }
+        }
     }
 }

@@ -23,8 +23,8 @@ public final class EngineStarClient {
     private static double spin;
     /** The player was within {@link #STILL_DISTANCE} of an Engine Star's floor last frame. */
     private static boolean nearFloor;
-    /** Blocks from an Engine Star's floor inside which the cluster holds still. */
-    static final double STILL_DISTANCE = 2.0;
+    /** Blocks from an Engine Star's floor inside which the cluster holds still: it puts the player about three off. */
+    static final double STILL_DISTANCE = 4.0;
     private static long spinAt;
     private static Target hovered;
     private static Target selected;
@@ -35,6 +35,7 @@ public final class EngineStarClient {
     private static EngineStarStyle style = EngineStarStyle.DUSK;
     private static PerkTree layoutTree;
     private static EngineStarLayout layout;
+    private static String layoutChoice;
 
     private EngineStarClient() {}
 
@@ -57,10 +58,13 @@ public final class EngineStarClient {
         style = next == null ? EngineStarStyle.DUSK : next;
     }
 
+    /** The layout for {@code tree} in the player's chosen arrangement (Options > Star layout), rebuilt when either changes. */
     static EngineStarLayout layout(PerkTree tree) {
-        if (tree != layoutTree) {
-            layout = EngineStarLayout.of(tree);
+        String choice = games.brennan.dungeontrain.config.ClientDisplayConfig.getStarLayout();
+        if (tree != layoutTree || !choice.equals(layoutChoice)) {
+            layout = EngineStarLayout.of(tree, EngineStarLayouts.points(choice));
             layoutTree = tree;
+            layoutChoice = choice;
         }
         return layout;
     }

@@ -54,8 +54,11 @@ public final class EngineStarRenderer {
     static final double DRAW_RANGE = 32.0;
     /** Core radius by tier (index 1..3), blocks. */
     static final double[] CORE = {0, 0.035, 0.05, 0.06};
-    /** The Engine's core: a small mark at the centre, since it can't be picked or take a point. */
-    static final double ROOT_CORE = 0.014;
+    /**
+     * The Engine's core: smaller than a perk's, since it can't be picked or take a point, but big enough to
+     * read as the star the line from the window rises to.
+     */
+    static final double ROOT_CORE = 0.028;
     /**
      * Each class's colour in the cluster: brighter and further apart round the colour wheel than the
      * menu's pastels, so neighbouring lobes read apart at a glance. A class missing here keeps the tree's.
@@ -84,11 +87,16 @@ public final class EngineStarRenderer {
     static final double LINE_WIDTH = 0.008;
     /** A path's look: both ends hold points; one end does (you could go on along it); neither. */
     enum Path { ACTIVE, OPEN, CLOSED }
-    /** Path alpha by {@link Path}, solid lines; dashed (cross) lines take half. */
+    /**
+     * Path alpha by {@link Path}. Solid and dashed (cross) lines look the same here: both carry cosmic (active)
+     * points ({@code PerkTree#activeReachable}); the dash only matters to unlock points, which the 2D menu shows.
+     */
     static final int PATH_ACTIVE_ALPHA = 240, PATH_OPEN_ALPHA = 70, PATH_CLOSED_ALPHA = 28;
     /** A walked path is this much wider than the others, and in a brighter gold. */
     static final double ACTIVE_LINE_SCALE = 1.8;
     static final int LINE_ACTIVE = 0xFFD98A;
+    /** Pieces the line up to The Engine fades away over, inside the window. */
+    static final int ROOT_LINE_STEPS = 8;
     /** Points ring (design A): one arc per unlocked slot round the star, gold once it holds a point. */
     static final double RING_GAP = 0.006, RING_OUT = 0.03, RING_FULL_WIDTH = 0.014, RING_EMPTY_WIDTH = 0.004;
     static final int RING_SEGMENTS = 40;
@@ -105,7 +113,6 @@ public final class EngineStarRenderer {
     /** The points line under a star's name: smaller, in gold. */
     static final float POINTS_TEXT_SCALE = 0.010F;
     static final int POINTS_TEXT = 0xFFFFD46B;
-    static final double DASH = 0.06;
     static final int SEGMENTS = 10;
 
     static final int GOLD = 0xE4B95A;
@@ -142,15 +149,22 @@ public final class EngineStarRenderer {
         pickable.remove(PerkTree.ROOT);
 
         List<EngineStarScene> scenes = new ArrayList<>();
-        for (BlockPos pos : EngineStarIndex.snapshot()) {
+        List<BlockPos> loaded = EngineStarIndex.snapshot();
+        RISES.keySet().retainAll(new HashSet<>(loaded));
+        long now = Util.getMillis();
+        for (BlockPos pos : loaded) {
             if (!(mc.level.getBlockEntity(pos) instanceof games.brennan.dungeontrain.block.entity.EngineStarBlockEntity)) continue;
-            EngineStarScene scene = EngineStarScene.build(pos, tree, layout, spin, partial);
+            EngineStarScene scene = EngineStarScene.build(pos, tree, layout, spin, partial, riseOf(pos, now, tree, layout,
+                spin, partial, cam));
             if (scene.centre().distanceTo(cam) <= DRAW_RANGE) scenes.add(scene);
         }
-        // within reach of a floor the cluster holds still (read next frame, when the spin is turned)
+        // within reach of a floor, or while one is still rising, the cluster holds still (read next frame, when
+        // the spin is turned)
         EngineStarClient.nearFloor(scenes.stream().anyMatch(sc ->
-            sc.centre().distanceTo(cam) <= EngineStarClient.STILL_DISTANCE));
-        EngineStarClient.Target star = pick(scenes, cam, camera, tree, pickable);
+            sc.centre().distanceTo(cam) <= EngineStarClient.STILL_DISTANCE || !sc.rise().settled));
+        // a star still rising can't be picked: nothing selects a star on its way to its place
+        List<EngineStarScene> settled = scenes.stream().filter(sc -> sc.rise().settled).toList();
+        EngineStarClient.Target star = pick(settled, cam, camera, tree, pickable);
         EngineStarClient.hover(star);
         Set<String> titled = new HashSet<>();
         for (PerkTree.PerkClass c : tree.classes()) if (vis.titleShown(c.id())) titled.add(c.id());
@@ -160,7 +174,7 @@ public final class EngineStarRenderer {
             EngineStarClient.selectClass(null);
         }
         Set<String> labelled = labelledClasses(titled, EngineStarClient.selected(), EngineStarClient.selectedClass());
-        EngineStarClient.hoverClass(star != null ? null : pickClass(scenes, cam, camera, labelled));
+        EngineStarClient.hoverClass(star != null ? null : pickClass(settled, cam, camera, labelled));
         EngineStarClient.Target kept = EngineStarClient.selected();
         if (kept != null && scenes.stream().noneMatch(sc -> sc.block().equals(kept.block()))) EngineStarClient.select(null);
         judgeKeptInView(scenes, cam, camera);
@@ -176,6 +190,26 @@ public final class EngineStarRenderer {
             modelView.popMatrix();
             RenderSystem.applyModelViewMatrix();
         }
+    }
+
+    /**
+     * Each loaded star's rise: when it loaded, and whether it plays (decided once, when first seen: just
+     * loaded and near the player, so one put in front of them, not a far chunk loading in).
+     */
+    private static final java.util.Map<BlockPos, long[]> RISES = new java.util.HashMap<>();
+
+    private static EngineStarRise riseOf(BlockPos pos, long now, PerkTree tree, EngineStarLayout layout, double spin,
+                                         float partial, Vec3 cam) {
+        long loadedAt = EngineStarIndex.loadedAt(pos);
+        long[] r = RISES.get(pos);
+        if (r == null || r[0] != loadedAt) {
+            // where it will stand, in the world (a carriage's plot cell is nowhere near the player's coords)
+            Vec3 centre = EngineStarScene.build(pos, tree, layout, spin, partial, EngineStarRise.SETTLED).centre();
+            boolean plays = EngineStarRise.plays(now - loadedAt, centre.distanceTo(cam));
+            r = new long[] {loadedAt, plays ? 1 : 0};
+            RISES.put(pos, r);
+        }
+        return r[1] == 1 ? EngineStarRise.at(now - loadedAt) : EngineStarRise.SETTLED;
     }
 
     @SubscribeEvent
@@ -283,8 +317,15 @@ public final class EngineStarRenderer {
             begin(false);
             BufferBuilder paths = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             for (EngineStarScene s : scenes) {
-                drawPaths(paths, m, s, tree, snap, shown, cam,
-                    hovered != null && hovered.block().equals(s.block()) ? preview : Set.of());
+                drawRootLine(paths, m, s, cam);
+                drawRootSink(paths, m, s, cam);
+                appear = s.rise().bloom;
+                try {
+                    drawPaths(paths, m, s, tree, snap, shown, cam,
+                        hovered != null && hovered.block().equals(s.block()) ? preview : Set.of());
+                } finally {
+                    appear = 1.0;
+                }
             }
             upload(paths);
 
@@ -311,13 +352,17 @@ public final class EngineStarRenderer {
                 if (it.perk() != null) {
                     fade = it.perk().isRoot() ? 1.0 // The Engine is always drawn whole
                         : starFade(active(snap, it.perk().id()), nextToActive(tree, snap, shown, it.perk().id()));
+                    // The Engine comes up whole; the rest fade in as they spread out from it
+                    appear = it.perk().isRoot() ? 1.0 : it.scene().rise().bloom;
                     try {
                         drawStar(it.scene(), tree, snap, style, it.perk(), it.rel(), left, up, m);
                     } finally {
                         fade = 1.0;
+                        appear = 1.0;
                     }
-                    if (it.named()) starLabel(font, buffer, ps, camera, snap, it.perk(), it.rel());
-                } else {
+                    // names wait until the stars are in place, so no text flies about
+                    if (it.named() && it.scene().rise().settled) starLabel(font, buffer, ps, camera, snap, it.perk(), it.rel());
+                } else if (it.scene().rise().settled) {
                     classLabel(font, buffer, ps, camera, it.cls(), it.rel());
                 }
             }
@@ -377,6 +422,8 @@ public final class EngineStarRenderer {
 
     /** Multiplies every alpha {@link #vertex} writes: the star being drawn's fade. 1 for anything else. */
     private static double fade = 1.0;
+    /** How far a star or path has come in as its Engine Star rises ({@link EngineStarRise#bloom}); 1 once settled. */
+    private static double appear = 1.0;
 
     static double starFade(boolean active, boolean nextToActive) {
         if (active) return 1.0;
@@ -457,7 +504,41 @@ public final class EngineStarRenderer {
         upload(bb);
     }
 
+    /**
+     * The line from The Engine down to the window: a walked path's gold and width, whole down to the window's
+     * carpet-thin top ({@link #drawRootSink} carries it on inside).
+     */
+    private static void drawRootLine(BufferBuilder bb, Matrix4f m, EngineStarScene s, Vec3 cam) {
+        Vec3 top = s.stars().get(PerkTree.ROOT), surface = s.surface();
+        if (top == null || surface == null || rootTooClose(top, cam)) return;
+        line(bb, m, surface.subtract(cam), top.subtract(cam), cam, LINE_ACTIVE, PATH_ACTIVE_ALPHA,
+            LINE_WIDTH * ACTIVE_LINE_SCALE);
+    }
+
+    /** Standing in The Engine (a star with no room ahead): the line would run up through your eyes. */
+    private static boolean rootTooClose(Vec3 top, Vec3 cam) {
+        return top.distanceTo(cam) < EngineStarPicker.TOO_CLOSE;
+    }
+
+    /**
+     * The line's end, under the window's top: fading away over {@link EngineStarScene#DEPTH}, so it sinks into
+     * the sky. Kept that shallow because it draws through blocks (the window writes depth at its top, so a
+     * depth-tested end would stop dead at the surface): from where the star puts the player, it ends inside
+     * the window's edge, never out over the floor beside it.
+     */
+    private static void drawRootSink(BufferBuilder bb, Matrix4f m, EngineStarScene s, Vec3 cam) {
+        Vec3 top = s.stars().get(PerkTree.ROOT), surface = s.surface(), deep = s.deep();
+        if (top == null || surface == null || deep == null || rootTooClose(top, cam)) return;
+        double width = LINE_WIDTH * ACTIVE_LINE_SCALE;
+        Vec3 a = surface.subtract(cam), step = deep.subtract(surface).scale(1.0 / ROOT_LINE_STEPS);
+        for (int i = 0; i < ROOT_LINE_STEPS; i++) {
+            int alpha = (int) Math.round(PATH_ACTIVE_ALPHA * (ROOT_LINE_STEPS - i) / (double) (ROOT_LINE_STEPS + 1));
+            line(bb, m, a.add(step.scale(i)), a.add(step.scale(i + 1)), cam, LINE_ACTIVE, alpha, width);
+        }
+    }
+
     /** The paths: walked ones (and {@code preview}, a looked-at star's way in) bolder and brighter. */
+
     private static void drawPaths(BufferBuilder bb, Matrix4f m, EngineStarScene s, PerkTree tree, PerkMenuSnapshot snap,
                                   Set<String> shown, Vec3 cam, Set<PerkTree.Link> preview) {
         long now = Util.getMillis();
@@ -474,9 +555,6 @@ public final class EngineStarRenderer {
                 case OPEN -> PATH_OPEN_ALPHA;
                 case CLOSED -> PATH_CLOSED_ALPHA;
             };
-            // a walked line is always solid and full, whichever kind it is; the others keep their dashes
-            boolean dashed = l.kind() == PerkTree.LinkKind.CROSS && path != Path.ACTIVE;
-            if (dashed) alpha /= 2;
             int rgb = path == Path.ACTIVE ? LINE_ACTIVE : path == Path.OPEN ? LINE_LIT : LINE_DIM;
             double width = path == Path.ACTIVE ? LINE_WIDTH * ACTIVE_LINE_SCALE : LINE_WIDTH;
             // a refused point's way back: red, solid and bold, easing back to its own look
@@ -485,9 +563,8 @@ public final class EngineStarRenderer {
                 rgb = mixRgb(rgb, PathDenial.RED, red);
                 alpha = (int) Math.round(alpha + (PATH_ACTIVE_ALPHA - alpha) * red);
                 width = width + (LINE_WIDTH * ACTIVE_LINE_SCALE - width) * red;
-                dashed = dashed && red < 0.5;
             }
-            line(bb, m, a.subtract(cam), b.subtract(cam), cam, rgb, alpha, dashed, width);
+            line(bb, m, a.subtract(cam), b.subtract(cam), cam, rgb, alpha, width);
         }
     }
 
@@ -713,9 +790,8 @@ public final class EngineStarRenderer {
         return c.add(left.x() * x + up.x() * y, left.y() * x + up.y() * y, left.z() * x + up.z() * y);
     }
 
-    /** A thin quad from a to b (camera-relative), turned to face the camera; dashed for cross links. */
-    private static void line(BufferBuilder bb, Matrix4f m, Vec3 a, Vec3 b, Vec3 cam, int rgb, int alpha, boolean dashed,
-                             double width) {
+    /** A thin quad from a to b (camera-relative), turned to face the camera. */
+    private static void line(BufferBuilder bb, Matrix4f m, Vec3 a, Vec3 b, Vec3 cam, int rgb, int alpha, double width) {
         Vec3 dir = b.subtract(a);
         double len = dir.length();
         if (len < 1.0e-4) return;
@@ -723,22 +799,17 @@ public final class EngineStarRenderer {
         Vec3 side = dir.cross(mid).normalize().scale(width * 0.5);
         if (!Double.isFinite(side.x)) return;
         int red = rgb >> 16 & 255, green = rgb >> 8 & 255, blue = rgb & 255;
-        Vec3 unit = dir.scale(1 / len);
-        double step = dashed ? DASH * 2 : len;
-        for (double t = 0; t < len; t += step) {
-            Vec3 p0 = a.add(unit.scale(t)), p1 = a.add(unit.scale(Math.min(len, t + (dashed ? DASH : len))));
-            Vec3 q0 = p0.add(side), q1 = p0.subtract(side), q2 = p1.subtract(side), q3 = p1.add(side);
-            vertex(bb, m, q0, red, green, blue, alpha);
-            vertex(bb, m, q1, red, green, blue, alpha);
-            vertex(bb, m, q2, red, green, blue, alpha);
-            vertex(bb, m, q0, red, green, blue, alpha);
-            vertex(bb, m, q2, red, green, blue, alpha);
-            vertex(bb, m, q3, red, green, blue, alpha);
-        }
+        Vec3 q0 = a.add(side), q1 = a.subtract(side), q2 = b.subtract(side), q3 = b.add(side);
+        vertex(bb, m, q0, red, green, blue, alpha);
+        vertex(bb, m, q1, red, green, blue, alpha);
+        vertex(bb, m, q2, red, green, blue, alpha);
+        vertex(bb, m, q0, red, green, blue, alpha);
+        vertex(bb, m, q2, red, green, blue, alpha);
+        vertex(bb, m, q3, red, green, blue, alpha);
     }
 
     private static void vertex(BufferBuilder bb, Matrix4f m, Vec3 p, int r, int g, int b, int a) {
-        bb.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, (int) Math.round(a * fade));
+        bb.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, (int) Math.round(a * fade * appear));
     }
 
     /** A star's name above its rays, and its points just under the name once it is unlocked. */

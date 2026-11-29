@@ -40895,6 +40895,71 @@
       "released": true,
       "released_in": "v0.2114.0",
       "released_at": "2026-11-29T16:02:13Z"
+    },
+    {
+      "id": "modrinth-no-corpse-mod",
+      "version": "0.2115.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "One body per death on Modrinth installs",
+      "summary": "Adding Dungeon Train on its own to an instance in the Modrinth app no longer installs an extra corpse mod that left a body behind for every mob and gave players two bodies when they died. If you already have Sable: Ragdoll Corpse in your instance, remove it.",
+      "highlights": [],
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2118.0",
+      "released_at": "2026-11-29T16:57:32Z",
+      "pr": 2988
+    },
+    {
+      "id": "something-secret-2986",
+      "version": "0.2115.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Easier to tally",
+      "summary": "Something secret keeps a neater count now.",
+      "highlights": [],
+      "pr": 2986,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2118.0",
+      "released_at": "2026-11-29T16:57:32Z"
+    },
+    {
+      "id": "something-secret-2987",
+      "version": "0.2115.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A small courtesy",
+      "summary": "Something the developer is keeping quiet about now knows when to step back.",
+      "highlights": [],
+      "pr": 2987,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2118.0",
+      "released_at": "2026-11-29T16:57:32Z"
+    },
+    {
+      "id": "something-secret-2989",
+      "version": "0.2117.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Points the way",
+      "summary": "Something secret now shows you where you went wrong.",
+      "highlights": [],
+      "pr": 2989,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2118.0",
+      "released_at": "2026-11-29T16:57:32Z"
     }
   ]
 }

@@ -1,0 +1,17 @@
+{
+  "id": "perks-star-layouts",
+  "version": "0.2117.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Choose how your stars are laid out",
+  "summary": "The Engine Star has a new shape: the classes sit in bands round you, thinkers and talkers up top, makers round the middle, fighters below, and the perks menu and the night sky follow it. Prefer another? Options > Dungeon Train > Train > Star layout picks from five more (Petals, Even sphere, Dome, Steps, Wave), with a little turning preview, and only changes your own view. Dashed lines in the Engine Star now look like the rest, since cosmic points travel along both, and Share Hearts and Health are now joined by a dashed line.",
+  "highlights": [],
+  "pr": 2990,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
