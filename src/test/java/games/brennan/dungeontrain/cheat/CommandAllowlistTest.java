@@ -48,6 +48,38 @@ class CommandAllowlistTest {
     }
 
     @Test
+    @DisplayName("choosing how perks show never taints: /perks and /dt perks with 2d, 3d, sky, auto or nothing")
+    void perkDisplayIsClean() {
+        assertFalse(CommandAllowlist.taints("perks"));
+        assertFalse(CommandAllowlist.taints("/perks sky"));
+        assertFalse(CommandAllowlist.taints("perks 2D"));
+        assertFalse(CommandAllowlist.taints("perks auto"));
+        assertFalse(CommandAllowlist.taints("dt perks 3d"));
+        assertFalse(CommandAllowlist.taints("/dungeontrain perks auto"));
+        assertFalse(CommandAllowlist.taints("dungeontrain perks"));
+    }
+
+    @Test
+    @DisplayName("any other /perks form taints, and so does a display word with more after it")
+    void otherPerksFormsTaint() {
+        assertTrue(CommandAllowlist.taints("perks grant @s everything"));
+        assertTrue(CommandAllowlist.taints("perks 4d"));
+        assertTrue(CommandAllowlist.taints("perks sky extra"));
+        assertTrue(CommandAllowlist.taints("dt perks sky @a"));
+        assertTrue(CommandAllowlist.taints("dt perks points @s unlimited"));
+    }
+
+    @Test
+    @DisplayName("the clean display words are exactly the PerkDisplayMode ids")
+    void displayWordsMatchModes() {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (games.brennan.dungeontrain.perks.PerkDisplayMode m : games.brennan.dungeontrain.perks.PerkDisplayMode.values()) {
+            ids.add(m.id());
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(ids, CommandAllowlist.PERK_DISPLAY_WORDS);
+    }
+
+    @Test
     @DisplayName("Leading slash and explicit minecraft: namespace still taint")
     void slashAndNamespace() {
         assertTrue(CommandAllowlist.taints("/give @s diamond"));

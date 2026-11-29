@@ -52,6 +52,14 @@ public final class CommandAllowlist {
      */
     private static final Set<String> DT_ALLOWED_SUBS = Set.of("cinematic", "debug");
 
+    /**
+     * The words of {@code /perks} and {@code /dungeontrain perks} that only pick how a cosmic apple shows
+     * the perks ({@code perks/PerkDisplayMode} ids; {@code CommandAllowlistTest} keeps them in step).
+     * Choosing a view gives nothing, so these never taint; every other {@code perks} form does
+     * ({@code grant}, {@code revoke}, {@code points}).
+     */
+    static final Set<String> PERK_DISPLAY_WORDS = Set.of("2d", "3d", "sky", "auto");
+
     /** Read-only {@code narrative} subcommands (the rest of the tree taints). */
     private static final Set<String> NARRATIVE_READONLY = Set.of("list", "progress");
 
@@ -138,12 +146,20 @@ public final class CommandAllowlist {
                 String n = parts.length > 2 ? parts[2].toLowerCase(Locale.ROOT) : "";
                 return NARRATIVE_READONLY.contains(n);
             }
+            if (sub.equals("perks")) return isPerkDisplayForm(parts, 2);
             return false; // editor/save/reset/package, cinematographer, spawn, speed, carriages, tracks, narrative give/reset/…
         }
         if (root.equals("kill")) return sub.isEmpty(); // bare /kill (self) only; /kill @e taints
+        if (root.equals("perks")) return isPerkDisplayForm(parts, 1);
         // Exactly "/advancement revoke @s everything" — see isSelfRevokeEverything.
         if (root.equals("advancement")) return isSelfRevokeEverything(root, parts);
         return ALLOWED_ROOTS.contains(root) || CLIENT_ONLY_ROOTS.contains(root);
+    }
+
+    /** {@code parts} ends at {@code perks} (index {@code at - 1}), or has exactly one display word after it. */
+    private static boolean isPerkDisplayForm(String[] parts, int at) {
+        if (parts.length == at) return true;
+        return parts.length == at + 1 && PERK_DISPLAY_WORDS.contains(parts[at].toLowerCase(Locale.ROOT));
     }
 
     /**

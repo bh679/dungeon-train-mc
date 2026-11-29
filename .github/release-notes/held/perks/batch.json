@@ -71,7 +71,8 @@
     2969,
     2970,
     2973,
-    2975
+    2975,
+    2976
   ],
   "entries": [
     "alchemist-perks",
@@ -106,6 +107,7 @@
     "perks-craft-better-apples",
     "perks-craft-level-stats-floor",
     "perks-debuff-aura-spares-calm-mobs",
+    "perks-display-choice",
     "perks-effect-rework",
     "perks-enchant-max-curve",
     "perks-engine-star",
