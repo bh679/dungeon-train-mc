@@ -40,7 +40,7 @@ import java.nio.file.OpenOption;
  * <p>Also times {@code write(int, CompoundTag)} (gzip + file writes) and the {@code force()}
  * itself for the {@code [DT-SableSave]} breakdown.</p>
  *
- * <p>Bytecode-verified against {@code sable-2.0.5+mc1.21.1}: the 3-arg constructor has the only
+ * <p>Bytecode-verified against {@code sable-2.0.6+mc1.21.1}: the 3-arg constructor has the only
  * {@code FileChannel.open} with {@code DSYNC} ({@code writeToExternalFile} opens its own channel
  * without it); {@code writeHeader}, {@code write(int, ByteBuffer)} and
  * {@code padOrTruncateToFullSector} are the only methods that write to or truncate the channel

@@ -27,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * bottom entry, and what Sable itself uses for a level without the extension. A rebuild-order
  * distance has no use for the frame-interpolated render pose. On the render thread nothing changes.</p>
  *
- * <p>{@code remap = false}: Sable's own names. Bytecode-verified against {@code sable-2.0.5+mc1.21.1}
+ * <p>{@code remap = false}: Sable's own names. Bytecode-verified against {@code sable-2.0.6+mc1.21.1}
  * — both {@code projectOutOfSubLevel(Level, Vector3dc, Vector3d)} and
  * {@code projectOutOfSubLevel(Level, Position)} {@code INVOKEINTERFACE
  * LevelPoseProviderExtension.sable$getPose(SubLevel)}. <b>Re-verify on any {@code sable_version}

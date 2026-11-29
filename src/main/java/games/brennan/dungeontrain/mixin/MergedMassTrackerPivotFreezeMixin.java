@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * one per block broken — visible as jitter while building.
  *
  * <p><b>The single writer.</b> {@code MergedMassTracker.uploadData()} (bytecode-verified against
- * {@code sable-2.0.5+mc1.21.1}) is where that chain starts: when the centre of mass or inertia
+ * {@code sable-2.0.6+mc1.21.1}) is where that chain starts: when the centre of mass or inertia
  * differs from the last upload it stamps {@code lastCenterOfMass}/{@code lastInertiaTensor}, calls
  * {@code SubLevelPhysicsSystem.updatePose}, reads {@code logicalPose()} and issues a compensating
  * body teleport through the pipeline. Cancelling it for a DT carriage means the pivot simply never

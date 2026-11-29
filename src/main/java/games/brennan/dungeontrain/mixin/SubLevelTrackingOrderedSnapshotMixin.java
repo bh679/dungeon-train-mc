@@ -37,7 +37,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Sable Replay Compat addon, which forces the same 'not connected' answer from inside
  * {@code isConnectedTo}.</p>
  *
- * <p>Bytecode-verified against {@code sable-2.0.5+mc1.21.1}: {@code sendFullSync} is the only
+ * <p>Bytecode-verified against {@code sable-2.0.6+mc1.21.1}: {@code sendFullSync} is the only
  * start-tracking send, and {@code isConnectedTo} is called once, in {@code sendMovementUpdates}.
  * <b>Re-verify on any {@code sable_version} bump.</b> Left {@code required} so a Sable change
  * fails loudly instead of silently bringing the error back.</p>

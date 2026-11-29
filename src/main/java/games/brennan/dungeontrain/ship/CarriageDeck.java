@@ -174,7 +174,7 @@ public final class CarriageDeck {
      * <p>O(1): a keyed read of the plot's own chunk array. Until DT 0.1416 this scanned
      * {@code getLoadedChunks()} for the matching chunk key because nobody had confirmed which
      * coordinate space {@link LevelPlot#getChunk} bounds-checks; a wrong guess returns {@code null},
-     * which reads as air and silently disables every caller. Read from Sable 2.0.5's bytecode:
+     * which reads as air and silently disables every caller. Read from Sable 2.0.6's bytecode:
      * {@code getChunkHolder(local)} range-checks {@code 0 <= x,z < 1 << logSize} and indexes
      * {@code chunks[z << logSize | x]}, i.e. it takes <b>plot-local</b> chunk coordinates;
      * {@code toLocal(global)} is {@code global - (plotPos << logSize)}; and {@code newChunk} stores every

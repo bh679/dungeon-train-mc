@@ -15,7 +15,7 @@ import java.util.Map;
  * removing a section the native scene never had is an unverified path.
  *
  * <p>Read-only; never mutate the map through this. Bytecode-verified against
- * {@code sable-2.0.5+mc1.21.1}: {@code private final Map<SectionPos, PhysicsChunkTicket> physicsChunks}.
+ * {@code sable-2.0.6+mc1.21.1}: {@code private final Map<SectionPos, PhysicsChunkTicket> physicsChunks}.
  * <b>Re-verify on any {@code sable_version} bump.</b></p>
  */
 @Mixin(value = PhysicsChunkTicketManager.class, remap = false)

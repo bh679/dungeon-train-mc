@@ -30,7 +30,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * chunk-load path adds their voxels when it arrives. Loaded neighbours are read exactly as before.</p>
  *
  * <p>String target + {@code remap = false}: {@code RapierPhysicsPipeline} ships in Sable's
- * jar-in-jar ({@code sable_rapier}). Bytecode-verified against {@code sable_rapier-1.21.1-2.0.5}:
+ * jar-in-jar ({@code sable_rapier}). Bytecode-verified against {@code sable_rapier-1.21.1-2.0.6}:
  * {@code handleBlockChange} contains exactly one {@code ServerLevel.getBlockState(BlockPos)} call
  * (offset 103, line 395, inside the {@code Direction.values()} loop); the second
  * {@code getPhysicsDataForBlock} at line 403 takes the changed block's own {@code BlockState}

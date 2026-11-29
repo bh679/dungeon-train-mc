@@ -33,7 +33,7 @@ import org.spongepowered.asm.mixin.injection.At;
  *
  * <p>String target + {@code remap = false}: {@code RapierPhysicsPipeline} ships in Sable's
  * jar-in-jar ({@code sable_rapier}), as with {@link RapierPipelineFreezeMixin}. Bytecode-verified
- * against {@code sable_rapier-1.21.1-2.0.5}: the constructor has exactly one
+ * against {@code sable_rapier-1.21.1-2.0.6}: the constructor has exactly one
  * {@code new LevelAccelerator(Level)} site, stored into the {@code accelerator} field.
  * <b>Re-verify on any {@code sable_version} bump.</b></p>
  */

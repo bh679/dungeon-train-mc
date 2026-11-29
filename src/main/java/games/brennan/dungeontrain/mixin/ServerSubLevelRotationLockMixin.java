@@ -38,7 +38,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * method for it and the body is at rest anyway, so there is nothing to read.</p>
  *
  * <p>{@code remap = false}: Sable's own names. Injection point bytecode-verified against
- * {@code sable-2.0.5+mc1.21.1}: {@code SubLevelPhysicsSystem.tickPipelinePhysics} calls
+ * {@code sable-2.0.6+mc1.21.1}: {@code SubLevelPhysicsSystem.tickPipelinePhysics} calls
  * {@code prePhysicsTick} → {@code applyQueuedForces} → {@code pipeline.physicsTick(dt)} inside its
  * {@code substepsPerTick} loop. <b>Re-audit on any {@code sable_version} bump.</b></p>
  */

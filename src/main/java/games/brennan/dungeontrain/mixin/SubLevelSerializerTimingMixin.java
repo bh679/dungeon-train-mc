@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * every loaded sub-level on every save, and the cull path ({@code processUnload},
  * {@code moveToUnloaded}) serialises inside the save too, so this timer covers the whole hitch.
  *
- * <p>Bytecode-verified against {@code sable-2.0.5+mc1.21.1}: {@code toData} is the single
+ * <p>Bytecode-verified against {@code sable-2.0.6+mc1.21.1}: {@code toData} is the single
  * {@code public static SubLevelData toData(ServerSubLevel, List<UUID>)}. <b>Re-verify on any
  * {@code sable_version} bump.</b> {@code remap = false}: Sable's own names.</p>
  */

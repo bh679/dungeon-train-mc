@@ -27,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * before the next substep. A substep that changes no block costs one small scope object.</p>
  *
  * <p>{@code remap = false}: Sable's own class and names. Bytecode-verified against
- * {@code sable-2.0.5+mc1.21.1}: {@code tickPipelinePhysics} contains exactly one call to the target.
+ * {@code sable-2.0.6+mc1.21.1}: {@code tickPipelinePhysics} contains exactly one call to the target.
  * <b>Re-verify on any {@code sable_version} bump.</b></p>
  */
 @Mixin(value = SubLevelPhysicsSystem.class, remap = false)

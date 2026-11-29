@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * {@code collectReadySubLevels} (Sable's own chunk-load path) both end there.</p>
  *
  * <p><b>The entry is dropped whether or not the load succeeded.</b> Bytecode-verified against
- * {@code sable-2.0.5+mc1.21.1}: {@code loadHoldingSubLevel} ends with
+ * {@code sable-2.0.6+mc1.21.1}: {@code loadHoldingSubLevel} ends with
  * {@code allHoldingSubLevels.remove(uuid)} outside the {@code fullyLoad != null} branch, so after
  * a failed deserialize the data is unreachable through Sable's holding store and nothing will
  * retry it. DT must agree, or it would tell the spawn lanes to keep waiting for a group that can

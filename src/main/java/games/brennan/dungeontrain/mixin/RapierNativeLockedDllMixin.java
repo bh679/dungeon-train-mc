@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.At;
  *
  * <p>String target + {@code remap = false}: {@code Rapier3D} ships in Sable's jar-in-jar
  * ({@code sable_rapier}), as with {@link RapierPipelineNoSyncLoadMixin}. Bytecode-verified against
- * {@code sable_rapier-1.21.1-2.0.5}: {@code loadLibrary} has exactly one
+ * {@code sable_rapier-1.21.1-2.0.6}: {@code loadLibrary} has exactly one
  * {@code Path.resolve(String)} call, {@code NATIVE_DIR.resolve(NATIVE_NAME)}.
  * <b>Re-verify on any {@code sable_version} bump.</b></p>
  */

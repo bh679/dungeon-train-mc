@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * the server-side player never carries a sub-level push and stays on the vanilla path.</p>
  *
  * <p>Verified against MC 1.21.1 / NeoForge 21.1.228 (exactly one {@code horizontalCollision}
- * read in the method) and Sable {@code 2.0.5+mc1.21.1} ({@code CollisionInfo} fields).
+ * read in the method) and Sable {@code 2.0.6+mc1.21.1} ({@code CollisionInfo} fields).
  * <b>Re-verify on any MC, NeoForge or {@code sable_version} bump.</b> {@code require = 1} so a
  * mis-target fails the game load rather than silently reviving the bug.</p>
  */
