@@ -62,7 +62,8 @@
     2956,
     2960,
     2961,
-    2962
+    2962,
+    2963
   ],
   "entries": [
     "alchemist-perks",
@@ -98,6 +99,7 @@
     "perks-effect-rework",
     "perks-enchant-max-curve",
     "perks-favourite-author-follow-limit",
+    "perks-first-apple-extras-cleared",
     "perks-grant-command",
     "perks-lover-pet-health-good-gifter",
     "perks-menu-constellation",
@@ -107,6 +109,7 @@
     "perks-per-difficulty",
     "perks-reroll-keeps-trade-anything",
     "perks-stack-soups",
+    "perks-stat-chip-icons",
     "perks-stats-and-descriptions",
     "perks-test-world-naps",
     "perks-tier-one",
@@ -123,7 +126,6 @@
     "tribute-rooms",
     "tribute-tv-button",
     "unlock-tab-before-perk-full",
-    "warlock-perks",
-    "perks-first-apple-extras-cleared"
+    "warlock-perks"
   ]
 }
