@@ -6172,6 +6172,8 @@
   "commands.dungeontrain.perks.revoked": "Perk dikunci untuk %s: %s",
   "commands.dungeontrain.perks.players": "%s pemain",
   "commands.dungeontrain.perks.none": "Tiada perk yang berubah.",
+  "commands.dungeontrain.perks.points.unlimited": "Mata perk tanpa had untuk %s.",
+  "commands.dungeontrain.perks.points.normal": "Mata perk %s kembali normal.",
   "commands.dungeontrain.customcontent.none": "Tiada kandungan kereta api tersuai dipasang.",
   "commands.dungeontrain.customcontent.status.on": "Kandungan kereta api tersuai DIHIDUPKAN bagi dunia ini, daripada: %s",
   "commands.dungeontrain.customcontent.status.off": "Kandungan kereta api tersuai DIMATIKAN bagi dunia ini. Dipasang tetapi tidak dimuatkan: %s",

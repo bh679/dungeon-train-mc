@@ -1,0 +1,17 @@
+{
+  "id": "perks-stat-chip-icons",
+  "version": "0.2092.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Perks show what they work on",
+  "summary": "The perks menu now shows the items a perk works with in a small chip beside its stats, one at a time while you hover it and all of them once you pick it: the enchanting table and anvil for Enchant Max and Enchant Cost, diamond gear for Enchant Bonus, and everything Throwables can throw.",
+  "highlights": [],
+  "pr": 2963,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

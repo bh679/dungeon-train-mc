@@ -5339,6 +5339,8 @@
       "commands.dungeontrain.perks.revoked",
       "commands.dungeontrain.perks.players",
       "commands.dungeontrain.perks.none",
+      "commands.dungeontrain.perks.points.unlimited",
+      "commands.dungeontrain.perks.points.normal",
       "commands.dungeontrain.customcontent.status.dev_ignored",
       "dungeontrain.requirement.hours.single",
       "dungeontrain.requirement.hours.some",

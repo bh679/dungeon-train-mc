@@ -451,6 +451,24 @@ public final class PlayerRunState {
         }
     }
 
+    /**
+     * Swap in re-pointed copies of this run's camera frames, order kept (a nap keeps their pictures
+     * outside the world, {@code CarriedPhotos}); at most {@link #CAMERA_FRAMES_CAP} are kept.
+     */
+    public void replaceCameraFrames(List<Frame> frames) {
+        cameraFrames.clear();
+        for (Frame frame : frames) {
+            if (frame != null && cameraFrames.size() < CAMERA_FRAMES_CAP) cameraFrames.add(frame);
+        }
+    }
+
+    /** Drop the camera frames {@code keep} rejects (a nap woke without their pictures). Returns how many went. */
+    public int retainCameraFrames(java.util.function.Predicate<Frame> keep) {
+        int before = cameraFrames.size();
+        cameraFrames.removeIf(keep.negate());
+        return before - cameraFrames.size();
+    }
+
     /** Disposable-camera frames taken this run, oldest first — at most {@link #CAMERA_FRAMES_CAP}. */
     public List<Frame> cameraFrames() {
         return List.copyOf(cameraFrames);

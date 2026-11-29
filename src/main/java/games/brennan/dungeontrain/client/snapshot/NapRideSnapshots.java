@@ -1,0 +1,120 @@
+package games.brennan.dungeontrain.client.snapshot;
+
+import com.mojang.logging.LogUtils;
+import net.minecraft.client.Minecraft;
+import org.slf4j.Logger;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * A life's ride photos carried through a nap. Leaving a world clears the gallery and its run folder,
+ * and a nap leaves the world, so the woken life's death screen only showed photos taken since waking.
+ *
+ * <p>When the napped run is left ({@code DeathScreenLayoutHandler#leaveNappedRun}), {@link #stash}
+ * copies every photo with an {@code index.json} into
+ * {@code <gameDir>/dungeontrain/nap-ride-snapshots/<levelId>/}. When the woken world tells the client
+ * which world it woke from ({@code NapWokePacket}), {@link #adopt} puts them back in the gallery ahead
+ * of the new photos and deletes the folder. Folders no wake asked for are dropped after
+ * {@link NapRideIndex#MAX_AGE_MS}, or beyond the newest {@link NapRideIndex#MAX_FOLDERS}.</p>
+ *
+ * <p>Client main thread. Every failure only logs: the worst case is the photos staying behind.</p>
+ */
+public final class NapRideSnapshots {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final String INDEX = "index.json";
+
+    private NapRideSnapshots() {}
+
+    /** Keep this run's ride photos for the life that wakes from the nap of {@code levelId}. */
+    public static void stash(String levelId) {
+        Path root = root();
+        if (root == null || !NapRideIndex.isSafeFolder(levelId)) return;
+        prune(root);
+        List<RideSnapshot> shots = RideSnapshotGallery.all();
+        if (shots.isEmpty()) return;
+        Path dir = root.resolve(levelId);
+        try {
+            deleteTree(dir);
+            Files.createDirectories(dir);
+            List<NapRideIndex.Entry> entries = new ArrayList<>();
+            for (RideSnapshot shot : shots) {
+                if (!shot.isFlushed() && !shot.flush()) continue;
+                String name = NapRideIndex.fileName(entries.size());
+                Files.copy(shot.diskPath(), dir.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+                entries.add(NapRideIndex.Entry.of(name, shot));
+            }
+            Files.writeString(dir.resolve(INDEX), NapRideIndex.toJson(entries), StandardCharsets.UTF_8);
+            LOGGER.info("[DungeonTrain] Nap: {} ride photo(s) kept for the next life", entries.size());
+        } catch (Exception e) {
+            LOGGER.warn("[DungeonTrain] Nap: ride photos not kept", e);
+        }
+    }
+
+    /** The woken life: its ride photos from before the nap of {@code levelId}, back in the gallery. */
+    public static void adopt(String levelId) {
+        Path root = root();
+        if (root == null || !NapRideIndex.isSafeFolder(levelId)) return;
+        Path dir = root.resolve(levelId);
+        Path index = dir.resolve(INDEX);
+        if (!Files.isRegularFile(index)) return;
+        try {
+            List<RideSnapshot> carried = new ArrayList<>();
+            for (NapRideIndex.Entry e : NapRideIndex.fromJson(Files.readString(index, StandardCharsets.UTF_8))) {
+                Path source = dir.resolve(e.file());
+                if (!Files.isRegularFile(source)) continue;
+                Path adopted = RideSnapshotDisk.adopt(source);
+                if (adopted == null) continue;
+                carried.add(RideSnapshot.onDisk(adopted, e.snapshotTag(), e.meta(), e.width(), e.height(), 0L));
+            }
+            RideSnapshotGallery.addCarried(carried);
+            LOGGER.info("[DungeonTrain] Nap: {} ride photo(s) carried into this life", carried.size());
+        } catch (Exception e) {
+            LOGGER.warn("[DungeonTrain] Nap: ride photos not carried", e);
+        } finally {
+            deleteTree(dir);
+        }
+    }
+
+    private static Path root() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.gameDirectory == null) return null;
+        return mc.gameDirectory.toPath().resolve("dungeontrain").resolve("nap-ride-snapshots");
+    }
+
+    /** Drop folders no wake will come for (see {@link NapRideIndex#toPrune}). */
+    private static void prune(Path root) {
+        if (!Files.isDirectory(root)) return;
+        try (Stream<Path> dirs = Files.list(root)) {
+            List<NapRideIndex.Folder> folders = new ArrayList<>();
+            for (Path d : dirs.filter(Files::isDirectory).toList()) {
+                folders.add(new NapRideIndex.Folder(d.getFileName().toString(), Files.getLastModifiedTime(d).toMillis()));
+            }
+            for (String name : NapRideIndex.toPrune(folders, System.currentTimeMillis())) deleteTree(root.resolve(name));
+        } catch (Exception e) {
+            LOGGER.warn("[DungeonTrain] Nap: old ride photo folders not pruned", e);
+        }
+    }
+
+    private static void deleteTree(Path dir) {
+        if (!Files.exists(dir)) return;
+        try (Stream<Path> walk = Files.walk(dir)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(p -> {
+                try {
+                    Files.deleteIfExists(p);
+                } catch (Exception ignored) {
+                    // a leftover file is pruned with its folder later
+                }
+            });
+        } catch (Exception e) {
+            LOGGER.warn("[DungeonTrain] Nap: ride photo folder {} not removed", dir, e);
+        }
+    }
+}

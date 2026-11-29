@@ -42,6 +42,14 @@ public final class RideSnapshotGallery {
     }
 
     /**
+     * Put photos carried from before a nap ahead of this run's own, oldest first. Caps are applied on
+     * the next {@link #add}, which drops the oldest (carried) ones first.
+     */
+    public static synchronized void addCarried(List<RideSnapshot> carried) {
+        for (int i = carried.size() - 1; i >= 0; i--) SHOTS.addFirst(carried.get(i));
+    }
+
+    /**
      * Offload up to {@code budget} of the oldest in-memory photos to disk, releasing their
      * textures. No-op while frozen (death screen open). Returns how many were flushed.
      */

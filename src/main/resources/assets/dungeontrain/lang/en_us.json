@@ -4683,6 +4683,8 @@
   "commands.dungeontrain.perks.revoked": "Perks locked for %s: %s",
   "commands.dungeontrain.perks.players": "%s players",
   "commands.dungeontrain.perks.none": "No perks changed.",
+  "commands.dungeontrain.perks.points.unlimited": "Unlimited perk points for %s.",
+  "commands.dungeontrain.perks.points.normal": "Perk points back to normal for %s.",
   "commands.dungeontrain.customcontent.none": "There's no custom train content installed.",
   "commands.dungeontrain.customcontent.status.on": "Custom train content is ON for this world, from: %s",
   "commands.dungeontrain.customcontent.status.off": "Custom train content is OFF for this world. Installed but not loading: %s",

@@ -61,6 +61,13 @@ public final class RideSnapshot {
         this.createdTick = createdTick;
     }
 
+    /** A photo already on disk (carried through a nap): no texture until {@link #texture()} loads it. */
+    public static RideSnapshot onDisk(Path diskPath, SnapshotTag tag, SnapshotMeta meta, int width, int height, long createdTick) {
+        RideSnapshot shot = new RideSnapshot(null, null, tag, meta, width, height, createdTick);
+        shot.diskPath = diskPath;
+        return shot;
+    }
+
     /** Id-only capture (no live texture handle) — used by tests and any caller that won't flush. */
     public RideSnapshot(ResourceLocation textureId, SnapshotTag tag, int width, int height, long createdTick) {
         this(null, textureId, tag, SnapshotMeta.EMPTY, width, height, createdTick);
