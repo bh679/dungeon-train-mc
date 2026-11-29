@@ -160,6 +160,7 @@ public final class EngineStarRenderer {
         EngineStarClient.hoverClass(star != null ? null : pickClass(scenes, cam, camera, labelled));
         EngineStarClient.Target kept = EngineStarClient.selected();
         if (kept != null && scenes.stream().noneMatch(sc -> sc.block().equals(kept.block()))) EngineStarClient.select(null);
+        letGoWhenAway(scenes, cam, camera);
         if (scenes.isEmpty()) return;
 
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
@@ -178,6 +179,23 @@ public final class EngineStarRenderer {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         EngineStarIndex.clear();
         EngineStarClient.reset();
+    }
+
+    /** A kept star or class lets go once the player walks away from its Engine Star or looks away ({@link EngineStarKeep}). */
+    private static void letGoWhenAway(List<EngineStarScene> scenes, Vec3 cam, Camera camera) {
+        Vector3f lf = camera.getLookVector();
+        Vec3 look = new Vec3(lf.x(), lf.y(), lf.z());
+        EngineStarClient.Target kept = EngineStarClient.selected();
+        if (kept != null && !keptAt(scenes, kept.block(), cam, look)) EngineStarClient.select(null);
+        EngineStarClient.ClassTarget keptClass = EngineStarClient.selectedClass();
+        if (keptClass != null && !keptAt(scenes, keptClass.block(), cam, look)) EngineStarClient.selectClass(null);
+    }
+
+    private static boolean keptAt(List<EngineStarScene> scenes, BlockPos block, Vec3 cam, Vec3 look) {
+        for (EngineStarScene s : scenes) {
+            if (s.block().equals(block)) return EngineStarKeep.keeps(cam, look, s.centre());
+        }
+        return false;
     }
 
     private static EngineStarClient.Target pick(List<EngineStarScene> scenes, Vec3 cam, Camera camera, PerkTree tree,

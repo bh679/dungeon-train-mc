@@ -20,7 +20,8 @@ import net.neoforged.neoforge.client.event.InputEvent;
  * crosshair, either button's first click selects it (it stays in the details bar), and a second click on
  * the selected star puts a point in ({@link PerkSpendPacket}, judged by the server again). Why a point
  * can't go in shows in the bar. A click on a class's name selects the whole class (lit, and shown in the
- * bar), a second lets it go. A left click on empty sky lets the kept star or class go. Holding a button repeats
+ * bar), a second lets it go. A left click on empty sky lets the kept star or class go, and so does walking
+ * more than 4 blocks away or looking away ({@link EngineStarKeep}, judged by the renderer). Holding a button repeats
  * the click every few ticks: only a fresh press counts, and the repeats are swallowed.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
