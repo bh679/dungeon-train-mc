@@ -173,7 +173,8 @@ def main() -> int:
         return 0
 
     files, heading = pick_files(args)
-    entries = [e for e in (load_entry(p) for p in files) if e]
+    entries = sorted((e for e in (load_entry(p) for p in files) if e),
+                     key=lambda e: (str(e.get("date") or ""), str(e.get("id") or "")))
     for p in files:
         print(f"  {p}")
     if not entries:
