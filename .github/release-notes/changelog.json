@@ -40437,6 +40437,70 @@
       "released": true,
       "released_in": "v0.2081.0",
       "released_at": "2026-11-28T16:07:31Z"
+    },
+    {
+      "id": "cosmic-apple-drop-rework",
+      "version": "0.2082.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Something secret",
+      "summary": "The developer added something secret.",
+      "highlights": [],
+      "pr": 2953,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2087.0",
+      "released_at": "2026-11-29T04:00:51Z"
+    },
+    {
+      "id": "something-secret-2954",
+      "version": "0.2082.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Something secret",
+      "summary": "The developer added something secret.",
+      "highlights": [],
+      "pr": 2954,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2087.0",
+      "released_at": "2026-11-29T04:00:51Z"
+    },
+    {
+      "id": "something-secret-2956",
+      "version": "0.2085.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Something secret",
+      "summary": "The developer added something secret.",
+      "highlights": [],
+      "pr": 2956,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2087.0",
+      "released_at": "2026-11-29T04:00:51Z"
+    },
+    {
+      "id": "zombified-backpack-slots-over-effects",
+      "version": "0.2085.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Backpack slots over status effects",
+      "summary": "Locked backpack slots no longer cover your status effects while Zombified.",
+      "highlights": [],
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2087.0",
+      "released_at": "2026-11-29T04:00:51Z"
     }
   ]
 }
