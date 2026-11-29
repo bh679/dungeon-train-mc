@@ -61,6 +61,7 @@
     2954,
     2956,
     2960,
+    2961,
     2962
   ],
   "entries": [
@@ -122,6 +123,7 @@
     "tribute-rooms",
     "tribute-tv-button",
     "unlock-tab-before-perk-full",
-    "warlock-perks"
+    "warlock-perks",
+    "perks-first-apple-extras-cleared"
   ]
 }
