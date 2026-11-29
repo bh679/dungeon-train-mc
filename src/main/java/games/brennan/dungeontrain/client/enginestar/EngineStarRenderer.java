@@ -344,7 +344,7 @@ public final class EngineStarRenderer {
      * faded when it doesn't but a line joins it to one that does (the next step is open), more faded
      * again when none does (no activated perk leads to it yet).
      */
-    static final double FADE_OPEN = 0.7, FADE_CLOSED = 0.4;
+    static final double FADE_OPEN = 0.5, FADE_CLOSED = 0.25;
 
     /** Multiplies every alpha {@link #vertex} writes: the star being drawn's fade. 1 for anything else. */
     private static double fade = 1.0;
