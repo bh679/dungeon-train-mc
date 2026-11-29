@@ -1,0 +1,20 @@
+{
+  "id": "cosmic-carpets-break-like-glass",
+  "version": "0.2120.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Cosmic carpets break like glass",
+  "summary": "You can now break a cosmic carpet. Both kinds shatter like glass and leave nothing behind, and if one was covering a flower or a torch, that comes back. Break the one under your star view and the constellation falls apart: its lines snap, and its stars tumble to the floor and fade away.",
+  "highlights": [
+    "Both cosmic carpets can be broken, quickly, like glass",
+    "Breaking one gives you nothing",
+    "Break the carpet under your star view and its stars fall apart"
+  ],
+  "pr": 2992,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

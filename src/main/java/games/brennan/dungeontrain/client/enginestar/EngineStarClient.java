@@ -39,6 +39,11 @@ public final class EngineStarClient {
 
     private EngineStarClient() {}
 
+    /** The cluster's turn as last drawn. */
+    static double spin() {
+        return spin;
+    }
+
     static double advanceSpin(long now) {
         long step = spinAt == 0 ? 0 : Math.min(MAX_STEP_MS, Math.max(0, now - spinAt));
         spinAt = now;
