@@ -9,7 +9,9 @@ button gives and the site's publish box takes) ids perks by generated slugs ("c7
 everything by hand-written kebab ids (perks/PerkRegistry). A perk whose id is already in the tree at
 `--out` keeps it (so a rename in the editor never cuts a perk off from its code and lang keys); any other
 perk gets `id` = kebab of its name, with OVERRIDES for the spellings the registry chose. Links are
-rewritten to those ids. Editor-only fields
+rewritten to those ids. A perk's Engine Star `lift` (set in the 3D editor, scripts/perks/editor/engine-star/)
+is kept: the 2D editor doesn't know it, so it is carried over from the tree at `--out` unless the editor sent
+one. Editor-only fields
 (`work`, `dev`, `reviewed`, `cost` prose, `savedAt`) are dropped; `point` (the per-point effect line) is
 kept. `--check` exits 1 when the committed tree differs from what this run would write.
 
@@ -67,7 +69,15 @@ def known_ids(tree_path: Path) -> frozenset[str]:
     return frozenset(p["id"] for p in json.loads(tree_path.read_text())["perks"])
 
 
-def convert(editor: dict, known: frozenset[str] = frozenset()) -> dict:
+def known_lifts(tree_path: Path) -> dict[str, float]:
+    """Each perk's Engine Star lift in the tree already on disk (perks without one are left out)."""
+    if not tree_path.exists():
+        return {}
+    return {p["id"]: float(p["lift"]) for p in json.loads(tree_path.read_text())["perks"] if p.get("lift")}
+
+
+def convert(editor: dict, known: frozenset[str] = frozenset(), lifts: dict[str, float] | None = None) -> dict:
+    lifts = lifts or {}
     model = json.loads(editor["json"]) if isinstance(editor.get("json"), str) else editor
     ids: dict[str, str] = {}
     perks = []
@@ -82,6 +92,9 @@ def convert(editor: dict, known: frozenset[str] = frozenset()) -> dict:
         name = p["name"].strip() if p["id"] in known else NAMES.get(pid, p["name"].strip())
         out = {"id": pid, "cls": p.get("cls"), "name": name, "desc": (p.get("desc") or "").strip(),
                "x": float(p["x"]), "y": float(p["y"])}
+        lift = float(p["lift"]) if p.get("lift") is not None else lifts.get(pid, 0.0)
+        if lift and pid != ROOT:
+            out["lift"] = lift
         if pid != ROOT:
             out["tier"] = int(p.get("tier") or (3 if p.get("cap") else 1))
         if p.get("point"):
@@ -126,7 +139,7 @@ def main() -> int:
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     out = Path(a.out)
-    tree = convert(json.loads(Path(a.editor_json).read_text()), known_ids(out))
+    tree = convert(json.loads(Path(a.editor_json).read_text()), known_ids(out), known_lifts(out))
     text = json.dumps(tree, indent=1, ensure_ascii=False) + "\n"
     if a.check:
         if not out.exists() or out.read_text() != text:
