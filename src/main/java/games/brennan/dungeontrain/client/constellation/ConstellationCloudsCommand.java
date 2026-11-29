@@ -13,9 +13,9 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import java.util.Locale;
 
 /**
- * Dev builds only: {@code /dungeontrain-debug-constellation-clouds <day|night|off|fade>} picks how clouds over
+ * Dev builds only: {@code /dungeontrain-debug-constellation-clouds <day|night|off|fade|night_fade>} picks how clouds over
  * the constellation look ({@link ConstellationClouds.Look}); with no argument it says the current one.
- * Client-side, not persisted; a restart is back on day.
+ * Client-side, not persisted; a restart is back on night_fade.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class ConstellationCloudsCommand {

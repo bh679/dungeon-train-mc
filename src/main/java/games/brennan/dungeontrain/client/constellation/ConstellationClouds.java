@@ -28,7 +28,17 @@ public final class ConstellationClouds {
         /** None over the patch: the night goes over them, as over the sky. */
         OFF,
         /** Gone at a star, coming back gradually further from it, over {@link #FADE_REACH}. */
-        FADE
+        FADE,
+        /** {@link #NIGHT} and {@link #FADE} together: darkened, and fading out toward the stars. The default. */
+        NIGHT_FADE;
+
+        boolean tinted() {
+            return this == NIGHT || this == NIGHT_FADE;
+        }
+
+        boolean fades() {
+            return this == FADE || this == NIGHT_FADE;
+        }
     }
 
     /** With {@link Look#FADE}: how far past a star's clear disc the clouds take to come fully back, in patch radii. */
@@ -37,14 +47,14 @@ public final class ConstellationClouds {
     /** How far {@link Look#NIGHT} clouds are tinted toward the night. */
     static final float NIGHT_TINT = 0.75f;
 
-    private static volatile Look look = Look.DAY;
+    private static volatile Look look = Look.NIGHT_FADE;
 
     public static Look look() {
         return look;
     }
 
     public static void setLook(Look l) {
-        look = l == null ? Look.DAY : l;
+        look = l == null ? Look.NIGHT_FADE : l;
     }
 
     private static boolean marked;

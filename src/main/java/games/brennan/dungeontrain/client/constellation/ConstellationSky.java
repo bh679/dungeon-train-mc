@@ -208,19 +208,19 @@ public final class ConstellationSky {
                     RenderSystem.stencilMask(0x00);
                     drawDisc(view, alpha, edge.soft());
                 } else {
+                    // Night clouds: the patch part way over them first, leaving them marked, so the
+                    // stars' cover below lands on top of the tint.
+                    RenderSystem.stencilMask(0x00);
+                    if (look.tinted()) drawDisc(view, alpha * ConstellationClouds.NIGHT_TINT, edge.soft());
                     java.util.List<float[]> discs = starDiscs();
                     if (!discs.isEmpty()) {
                         RenderSystem.stencilMask(ConstellationClouds.BIT);
                         RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_ZERO);
                         drawStarDiscs(view, alpha * crackReveal(), discs);
-                        if (look == ConstellationClouds.Look.FADE) {
-                            drawStarHalos(view, alpha * crackReveal(), discs, ConstellationClouds.FADE_REACH);
-                        }
+                        if (look.fades()) drawStarHalos(view, alpha * crackReveal(), discs, ConstellationClouds.FADE_REACH);
                         RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
+                        RenderSystem.stencilMask(0x00);
                     }
-                    RenderSystem.stencilMask(0x00);
-                    // Night clouds: the patch part way over what is left of them.
-                    if (look == ConstellationClouds.Look.NIGHT) drawDisc(view, alpha * ConstellationClouds.NIGHT_TINT, edge.soft());
                 }
             }
 
