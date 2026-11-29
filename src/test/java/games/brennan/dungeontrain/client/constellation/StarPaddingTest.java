@@ -34,4 +34,37 @@ class StarPaddingTest {
             }
         }
     }
+
+    @Test
+    void boxCoversALabelAndItsPaddingAndNoFurther() {
+        List<float[]> out = new ArrayList<>();
+        StarPadding.box(10f, 20f, 60f, 26f, 2f, 4f, out);
+        double minX = out.stream().mapToDouble(p -> p[0]).min().orElse(0);
+        double maxX = out.stream().mapToDouble(p -> p[0]).max().orElse(0);
+        double minY = out.stream().mapToDouble(p -> p[1]).min().orElse(0);
+        double maxY = out.stream().mapToDouble(p -> p[1]).max().orElse(0);
+        assertEquals(8.0, minX, 1e-4);
+        assertEquals(62.0, maxX, 1e-4);
+        assertEquals(18.0, minY, 1e-4);
+        assertEquals(28.0, maxY, 1e-4);
+        // every point of the grown box is within a spacing of a sample
+        for (float x = 8; x <= 62; x += 1.3f) {
+            for (float y = 18; y <= 28; y += 1.1f) {
+                final float fx = x, fy = y;
+                double near = out.stream().mapToDouble(p -> Math.hypot(p[0] - fx, p[1] - fy)).min().orElse(99);
+                assertTrue(near <= 4.0, "gap at " + x + "," + y);
+            }
+        }
+    }
+
+    @Test
+    void emptyBoxStillGetsItsPadding() {
+        List<float[]> out = new ArrayList<>();
+        StarPadding.box(5f, 5f, 5f, 5f, 0f, 4f, out);
+        assertTrue(!out.isEmpty());
+        for (float[] p : out) {
+            assertEquals(5.0, p[0], 1e-4);
+            assertEquals(5.0, p[1], 1e-4);
+        }
+    }
 }

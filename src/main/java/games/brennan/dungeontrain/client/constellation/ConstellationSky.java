@@ -122,10 +122,16 @@ public final class ConstellationSky {
      */
     private static final float HIDDEN_REACH = 10f;
 
+    /** How far past a class title or perk name blocks clear, GUI px. */
+    private static final float LABEL_PADDING = 2f;
+    /** The widest gap between a label's rays, GUI px: under a line of its text. */
+    private static final float LABEL_SPACING = 4f;
+
     /**
      * Directions from the eye across everything blocks must clear for: each star and a padding round it
-     * twice its size, and round the Engine a disc twice as wide as the tier 1 ring, so the middle of the
-     * constellation is clear too. A block any of these rays meets is hidden whole. Empty with no picture.
+     * twice its size, round the Engine a disc twice as wide as the tier 1 ring, so the middle of the
+     * constellation is clear too, and every class title and perk name drawn. A block any of these rays
+     * meets is hidden whole. Empty with no picture.
      */
     static java.util.List<Vector3f> starDirections() {
         if (texture == null || !(texture.screen() instanceof PerksScreen screen)) return java.util.List.of();
@@ -141,6 +147,9 @@ public final class ConstellationSky {
                 if (star.length > 3 && star[3] == 1) tierOne = Math.max(tierOne, (float) Math.hypot(star[0] - engine[0], star[1] - engine[1]));
             }
             if (tierOne > 0) StarPadding.disc(engine[0], engine[1], 2f * tierOne, engine[2], samples);
+        }
+        for (float[] label : screen.drawnLabels()) {
+            StarPadding.box(label[0], label[1], label[2], label[3], LABEL_PADDING, LABEL_SPACING, samples);
         }
         java.util.List<Vector3f> out = new java.util.ArrayList<>();
         for (float[] at : samples) {
