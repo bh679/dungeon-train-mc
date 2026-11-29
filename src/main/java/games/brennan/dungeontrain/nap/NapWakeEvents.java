@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.nap;
 
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.NapWokePacket;
+import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.ProfileIntegrity;
@@ -72,6 +73,13 @@ public final class NapWakeEvents {
             if (nap.direction() < 0) TURNING.add(player.getUUID());
             // The ride photos the client kept from before the nap come back into its gallery.
             DungeonTrainNet.sendTo(player, new NapWokePacket(nap.levelId()));
+            // Carried photos get their pictures back first; a camera shot whose picture still didn't
+            // come (a nap saved before photos were carried) would only show as "photo lost".
+            int dropped = CarriedPhotos.dropLostRunFrames(player);
+            if (dropped > 0) {
+                LOGGER.info("[DungeonTrain] Nap {}: {} camera frame(s) left behind, their photo did not come",
+                    nap.napId(), dropped);
+            }
             LOGGER.info("[DungeonTrain] Nap {} woke {} at x={} carriage={}", nap.napId(),
                 player.getName().getString(), Math.round(nap.x()), nap.carriage());
         });

@@ -17,7 +17,12 @@ import org.slf4j.Logger;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -182,6 +187,26 @@ public final class LoadoutStore {
         player.experienceLevel = level;
         player.experienceProgress = progress;
         player.totalExperience = total;
+    }
+
+    /**
+     * Every locker file on disk, read as stored (both the current folder and the pre-move one). For
+     * looking up what lockers still hold; throws when one can't be read, so a caller never takes a
+     * partial list for the whole.
+     */
+    public static List<CompoundTag> allLockers() throws IOException {
+        List<CompoundTag> out = new ArrayList<>();
+        Set<Path> seen = new HashSet<>();
+        for (Path dir : PlayerDataPaths.locateDir(PlayerDataPaths.LOADOUTS, DIR + "/" + SUBDIR).all()) {
+            if (dir == null || !Files.isDirectory(dir)) continue;
+            try (Stream<Path> files = Files.list(dir)) {
+                for (Path f : (Iterable<Path>) files::iterator) {
+                    if (!f.getFileName().toString().endsWith(".dat") || !seen.add(f.toAbsolutePath().normalize())) continue;
+                    out.add(NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()));
+                }
+            }
+        }
+        return out;
     }
 
     private static CompoundTag loadFromDisk(UUID uuid) {
