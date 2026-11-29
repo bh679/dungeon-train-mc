@@ -1,0 +1,17 @@
+{
+  "id": "perks-throwables-egg-health-chance",
+  "version": "0.2106.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Throwables: egg chicken chance depends on health left",
+  "summary": "A thrown egg now has a chance to turn what it hits into a chicken: the less health the target has left, the better the odds, and more points in Throwables raise them further. A full-health zombie is a 1 in 5 chance at 1 point. The chicken lasts as long as the other throwables' effects.",
+  "highlights": [],
+  "pr": 2978,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

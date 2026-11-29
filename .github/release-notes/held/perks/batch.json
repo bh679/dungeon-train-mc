@@ -72,7 +72,8 @@
     2970,
     2973,
     2975,
-    2976
+    2976,
+    2978
   ],
   "entries": [
     "alchemist-perks",
@@ -128,6 +129,7 @@
     "perks-stats-and-descriptions",
     "perks-test-world-naps",
     "perks-throwables-blast-no-cap",
+    "perks-throwables-egg-health-chance",
     "perks-throwables-rework",
     "perks-tier-one",
     "perks-tree-v18",
