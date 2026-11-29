@@ -28,14 +28,23 @@ final class AlbumPageImages {
 
     /** The Exposure id a photograph stack shows, or blank for an empty page / a projected image. */
     static String exposureId(ItemStack photograph) {
-        Frame frame = photograph.get(Exposure.DataComponents.PHOTOGRAPH_FRAME);
+        return exposureId(photograph.get(Exposure.DataComponents.PHOTOGRAPH_FRAME));
+    }
+
+    /** The Exposure id a frame shows, or blank for no frame / a projected image. */
+    static String exposureId(Frame frame) {
         if (frame == null || frame.isProjected() || !frame.identifier().isId()) return "";
         return frame.identifier().id();
     }
 
     /** Server thread: copy a page's picture out of the store, if this world holds it. */
     static Optional<Picture> read(MinecraftServer server, ItemStack photograph) {
-        String id = exposureId(photograph);
+        return read(server, photograph.get(Exposure.DataComponents.PHOTOGRAPH_FRAME));
+    }
+
+    /** Server thread: copy a frame's picture out of the store, if this world holds it. */
+    static Optional<Picture> read(MinecraftServer server, Frame frame) {
+        String id = exposureId(frame);
         if (id.isEmpty()) return Optional.empty();
         Optional<ExposureData> data = ExposureServer.exposureRepository().load(id).getData();
         return data.map(d -> new Picture(d.getWidth(), d.getHeight(), d.getPixels().clone(),
@@ -44,7 +53,12 @@ final class AlbumPageImages {
 
     /** The hash an album picture already goes by, when it came from an album (no need to re-hash it). */
     static Optional<String> knownHash(ItemStack photograph) {
-        String id = exposureId(photograph);
+        return knownHash(photograph.get(Exposure.DataComponents.PHOTOGRAPH_FRAME));
+    }
+
+    /** The hash a frame's picture already goes by, when it was kept outside a world before. */
+    static Optional<String> knownHash(Frame frame) {
+        String id = exposureId(frame);
         if (!id.startsWith(AlbumImageHash.EXPOSURE_ID_PREFIX)) return Optional.empty();
         String hash = id.substring(AlbumImageHash.EXPOSURE_ID_PREFIX.length());
         return AlbumImageHash.isHash(hash) ? Optional.of(hash) : Optional.empty();
