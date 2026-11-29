@@ -1,0 +1,16 @@
+{
+  "id": "modrinth-dependency-pins",
+  "version": "0.2105.0",
+  "type": "ci",
+  "tags": [
+    "compatibility",
+    "internal"
+  ],
+  "title": "Modrinth installs pick working versions",
+  "summary": "Adding Dungeon Train on its own to an instance in the Modrinth app now installs versions of its required mods that are known to work with it, not just the newest ones. For the smoothest setup, the Dungeon Train Pack is still the easiest way to play.",
+  "highlights": [],
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
