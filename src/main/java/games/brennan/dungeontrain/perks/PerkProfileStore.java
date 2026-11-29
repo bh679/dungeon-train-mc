@@ -40,6 +40,10 @@ final class PerkProfileStore {
     static final String TAG_PAST_LIVES = "PastLives";
     /** Set once the player has taken a Cosmic Apple from a chest, in any life ({@link FirstAppleBoost}). */
     static final String TAG_FIRST_APPLE_FOUND = "FirstAppleFound";
+    /** How apples show the perks ({@link PerkDisplay}): {@code Mode} and {@code Lives}, at the root. */
+    static final String TAG_PERK_DISPLAY = "PerkDisplay";
+    static final String TAG_DISPLAY_MODE = "Mode";
+    static final String TAG_DISPLAY_LIVES = "Lives";
 
     private PerkProfileStore() {}
 
@@ -105,7 +109,51 @@ final class PerkProfileStore {
         write(uuid, withFirstAppleFound(root));
     }
 
+    /** How this player's apples show the perks, and how many lives have ended ({@link PerkDisplay}). */
+    static Display display(UUID uuid) {
+        return displayIn(read(uuid));
+    }
+
+    static void setDisplayMode(UUID uuid, PerkDisplayMode mode) {
+        write(uuid, withDisplayMode(read(uuid), mode));
+    }
+
+    /** One more life ended, for the 3D / sky turn-taking; returns the new count. */
+    static int countLifeEnded(UUID uuid) {
+        CompoundTag next = withLifeEnded(read(uuid));
+        write(uuid, next);
+        return displayIn(next).lives();
+    }
+
     // ---- tag logic (pure: each write returns a new root) ----
+
+    /** The {@link #TAG_PERK_DISPLAY} tag: the picked mode and the count of ended lives. */
+    record Display(PerkDisplayMode mode, int lives) {
+        static final Display DEFAULT = new Display(PerkDisplayMode.AUTO, 0);
+    }
+
+    static Display displayIn(CompoundTag root) {
+        CompoundTag tag = root.getCompound(TAG_PERK_DISPLAY);
+        PerkDisplayMode mode = PerkDisplayMode.parse(tag.getString(TAG_DISPLAY_MODE)).orElse(PerkDisplayMode.AUTO);
+        return new Display(mode, Math.max(0, tag.getInt(TAG_DISPLAY_LIVES)));
+    }
+
+    static CompoundTag withDisplayMode(CompoundTag root, PerkDisplayMode mode) {
+        CompoundTag next = root.copy();
+        CompoundTag tag = next.getCompound(TAG_PERK_DISPLAY);
+        tag.putString(TAG_DISPLAY_MODE, (mode == null ? PerkDisplayMode.AUTO : mode).id());
+        next.put(TAG_PERK_DISPLAY, tag);
+        return next;
+    }
+
+    static CompoundTag withLifeEnded(CompoundTag root) {
+        CompoundTag next = root.copy();
+        CompoundTag tag = next.getCompound(TAG_PERK_DISPLAY);
+        int lives = Math.max(0, tag.getInt(TAG_DISPLAY_LIVES));
+        tag.putInt(TAG_DISPLAY_LIVES, lives == Integer.MAX_VALUE ? lives : lives + 1);
+        next.put(TAG_PERK_DISPLAY, tag);
+        return next;
+    }
 
     static boolean firstAppleFoundIn(CompoundTag root) {
         return root.getBoolean(TAG_FIRST_APPLE_FOUND);
