@@ -36,11 +36,11 @@ class EnchantGroupsTest {
         assertEquals(List.of("minecraft:efficiency"), group(2));
         assertTrue(group(3).contains("minecraft:fortune"));
         assertTrue(group(4).contains("minecraft:feather_falling"));
-        assertEquals(List.of("minecraft:thorns"), group(5));
+        assertTrue(group(5).contains("minecraft:power"));
         assertTrue(group(6).contains("minecraft:knockback"));
         assertEquals(List.of("minecraft:unbreaking"), group(7));
         assertTrue(group(8).contains("minecraft:sharpness"));
-        assertTrue(group(9).contains("minecraft:power"));
+        assertEquals(List.of("minecraft:thorns"), group(9));
         assertTrue(group(10).contains("minecraft:riptide"));
         assertTrue(group(11).contains("minecraft:fire_aspect"));
         Set<String> seen = new HashSet<>();

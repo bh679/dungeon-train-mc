@@ -73,14 +73,14 @@ class CrafterPerksTest {
     @Test
     @DisplayName("Enchant Max/Bonus: level +L takes L points, each opening a 1/L share of the groups")
     void groupBonus() {
-        // Groups in order: Protection, Efficiency, Luck, Movement, Thorns, Knockback, Unbreaking,
-        // Melee, Ranged, Tridents, Fire. Each row is Brennan's design table, points 1 to 10.
+        // Groups in order: Protection, Efficiency, Luck, Movement, Ranged, Knockback, Unbreaking,
+        // Melee, Thorns, Tridents, Fire. Each row is Brennan's design table, points 1 to 10.
         int[][] expected = {
             {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},   // 1: everything +1
-            {2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1},   // 2: half +2 (Prot, Eff, Luck, Movement, Thorns)
+            {2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1},   // 2: half +2 (Prot, Eff, Luck, Movement, Ranged)
             {2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2},   // 3: everything +2
             {3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2},   // 4: a third +3 (Prot, Eff, Luck)
-            {3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2},   // 5: + Movement, Thorns, Knockback, Unbreaking
+            {3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2},   // 5: + Movement, Ranged, Knockback, Unbreaking
             {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   // 6: everything +3
             {4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3},   // 7: a quarter +4
             {4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3},   // 8
