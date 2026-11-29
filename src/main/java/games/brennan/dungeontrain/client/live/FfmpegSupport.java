@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.live;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.mixin.vista.VistaModClientAccessor;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.minecraft.Util;
 import net.mehvahdjukaar.vista.client.web.ffmpeg.FFmpeg;
@@ -16,13 +17,18 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
  * Vista's downloaded ffmpeg, as the Live Feed uses it. Vista fetches a static build per client the
- * first time its welcome screen is accepted ({@code VistaModClient.getFFmpegFuture()}). When that
+ * first time its welcome screen is accepted, into its private {@code ffmpegFuture}, which DT reads
+ * through {@link VistaModClientAccessor}: Vista 5.6.6 removed the public {@code getFFmpegFuture()}
+ * and {@code getFFmpeg()}, and its replacement {@code awaitFFmpeg()} blocks. When that download
  * fails, or the player declined it, {@link FfmpegInstaller} fetches DT's own copy and hands it to
- * Vista. {@link State} tells the UI what to say while waiting.
+ * Vista. {@link State} tells the UI what to say while waiting. Any Vista call that no longer links
+ * reads as {@link State#OFF}: the Live Feed stays off rather than crashing the client.
  */
 public final class FfmpegSupport {
 
@@ -40,6 +46,16 @@ public final class FfmpegSupport {
     @Nullable private static volatile CompletableFuture<FFmpeg> watched;
     private static volatile long watchedSinceMs;
     private static volatile long lastProgressLogMs;
+    /**
+     * Where Vista's future comes from; a test swaps it. Lambdas, not method references: a reference
+     * links when this class initialises, so a missing Vista method would crash there, outside the guard.
+     */
+    static volatile Supplier<CompletableFuture<FFmpeg>> futureSource = () -> VistaModClientAccessor.dungeontrain$getFfmpegFuture();
+    /** Vista's own download percentage; a test swaps it. */
+    static volatile IntSupplier vistaProgressSource = () -> VistaModClient.getFFmpegDownloadProgress();
+    /** Set once a Vista call fails to link, so the warning is written once and Vista is not asked again. */
+    private static volatile boolean vistaUnlinked;
+    private static volatile boolean progressUnlinked;
 
     public enum State {
         /** Vista has not been asked to fetch ffmpeg (its welcome screen was declined or not yet shown). */
@@ -53,8 +69,46 @@ public final class FfmpegSupport {
 
     private FfmpegSupport() {}
 
+    /** Vista's ffmpeg future, or null when it has none or this Vista no longer has the seam. Never blocks. */
+    @Nullable
+    static CompletableFuture<FFmpeg> vistaFuture() {
+        if (vistaUnlinked) return null;
+        try {
+            return futureSource.get();
+        } catch (LinkageError | AssertionError | RuntimeException e) {
+            unlinked(e);
+            return null;
+        }
+    }
+
+    private static int vistaProgress() {
+        if (progressUnlinked) return -1;
+        try {
+            return vistaProgressSource.getAsInt();
+        } catch (LinkageError | AssertionError | RuntimeException e) {
+            // Only the bars lose their percentage; the feed itself does not depend on it.
+            progressUnlinked = true;
+            LOGGER.warn("[DungeonTrain] this Vista version reports no ffmpeg download progress DT can read: {}", e.toString());
+            return -1;
+        }
+    }
+
+    private static void unlinked(Throwable e) {
+        if (vistaUnlinked) return;
+        vistaUnlinked = true;
+        LOGGER.warn("[DungeonTrain] this Vista version's ffmpeg seam is not one DT knows; the Live Feed stays off: {}", e.toString());
+    }
+
+    /** Test hook: puts the Vista seams and the once-only flag back. */
+    static void resetVistaSeams() {
+        futureSource = () -> VistaModClientAccessor.dungeontrain$getFfmpegFuture();
+        vistaProgressSource = () -> VistaModClient.getFFmpegDownloadProgress();
+        vistaUnlinked = false;
+        progressUnlinked = false;
+    }
+
     public static State state() {
-        CompletableFuture<FFmpeg> f = VistaModClient.getFFmpegFuture();
+        CompletableFuture<FFmpeg> f = vistaFuture();
         if (FfmpegInstaller.running() && (f == null || f.isCompletedExceptionally())) return State.DOWNLOADING;
         if (f == null) return State.OFF;
         if (!f.isDone()) return State.DOWNLOADING;
@@ -63,12 +117,14 @@ public final class FfmpegSupport {
 
     @Nullable
     public static FFmpeg get() {
-        return state() == State.READY ? VistaModClient.getFFmpeg() : null;
+        if (state() != State.READY) return null;
+        CompletableFuture<FFmpeg> f = vistaFuture();
+        return f == null ? null : f.getNow(null);
     }
 
     /** Download percentage for the TV's bars: DT's own install while it runs, else Vista's; -1 when unknown. */
     public static int downloadProgress() {
-        return FfmpegInstaller.running() ? FfmpegInstaller.progress() : VistaModClient.getFFmpegDownloadProgress();
+        return FfmpegInstaller.running() ? FfmpegInstaller.progress() : vistaProgress();
     }
 
     /**
@@ -76,7 +132,7 @@ public final class FfmpegSupport {
      * download that never ends writes nothing at all. Any thread; safe to call every frame.
      */
     public static void watch() {
-        CompletableFuture<FFmpeg> f = VistaModClient.getFFmpegFuture();
+        CompletableFuture<FFmpeg> f = vistaFuture();
         if (f == null || f == watched) return;
         synchronized (FfmpegSupport.class) {
             if (f == watched) return;
@@ -115,7 +171,7 @@ public final class FfmpegSupport {
 
     /** Resolves to Vista's ffmpeg once ready; fails if Vista's download failed or is off. */
     public static CompletableFuture<FFmpeg> whenReady() {
-        CompletableFuture<FFmpeg> f = VistaModClient.getFFmpegFuture();
+        CompletableFuture<FFmpeg> f = vistaFuture();
         if (f == null) return CompletableFuture.failedFuture(new IllegalStateException("vista ffmpeg off"));
         return f;
     }
@@ -129,7 +185,7 @@ public final class FfmpegSupport {
         CompletableFuture<Boolean> known = aac;
         if (known != null) return known;
         // Vista not asked yet: answer no for now, and ask again once it has been.
-        if (VistaModClient.getFFmpegFuture() == null) return CompletableFuture.completedFuture(false);
+        if (vistaFuture() == null) return CompletableFuture.completedFuture(false);
         CompletableFuture<Boolean> probe = whenReady()
             .thenApplyAsync(FfmpegSupport::probeAac, Util.ioPool())
             .exceptionally(e -> false);
