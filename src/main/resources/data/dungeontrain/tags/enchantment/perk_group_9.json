@@ -1,8 +1,9 @@
 {
   "replace": false,
   "values": [
-    "minecraft:knockback",
-    "minecraft:sweeping_edge",
-    "minecraft:wind_burst"
+    "minecraft:power",
+    "minecraft:punch",
+    "minecraft:piercing",
+    "minecraft:quick_charge"
   ]
 }
