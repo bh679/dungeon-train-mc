@@ -1,0 +1,16 @@
+{
+  "id": "perks-craft-better-apples",
+  "version": "0.2085.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Craft better perk apples",
+  "summary": "4 Cosmic Apples and a diamond block craft a Celestial Bite. 7 Cosmic Apples and 2 diamond blocks craft a Violet Core.",
+  "highlights": [],
+  "pr": 2956,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
