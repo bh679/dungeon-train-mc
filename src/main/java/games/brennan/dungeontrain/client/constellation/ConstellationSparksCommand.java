@@ -15,7 +15,7 @@ import java.util.Locale;
 /**
  * Dev builds only: {@code /dungeontrain-debug-constellation-sparks <still|inward|outward>} picks how
  * the sparks along the constellation's tear move ({@link ConstellationCrack.Flow}); with no argument
- * it says the current one. Client-side, not persisted; a restart is back on still.
+ * it says the current one. Client-side, not persisted; a restart is back on outward.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class ConstellationSparksCommand {

@@ -58,14 +58,14 @@ final class ConstellationCrack {
         OUTWARD
     }
 
-    private static volatile Flow flow = Flow.STILL;
+    private static volatile Flow flow = Flow.OUTWARD;
 
     static Flow flow() {
         return flow;
     }
 
     static void setFlow(Flow f) {
-        flow = f == null ? Flow.STILL : f;
+        flow = f == null ? Flow.OUTWARD : f;
     }
 
     /** The thinnest the band gets, at the ends of {@link #SPREAD}: this share of spots lit. */
