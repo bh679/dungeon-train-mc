@@ -273,22 +273,25 @@ public final class ModBlocks {
     /**
      * The Engine Star a cosmic apple puts at the player's feet, a carpet-thin night-sky window — see
      * {@link games.brennan.dungeontrain.block.EngineStarBlock}. No {@link BlockItem}, no loot, no
-     * collision, unbreakable: {@code perks/EngineStarPlacement} places and removes it.
+     * collision: {@code perks/EngineStarPlacement} places and removes it. It can also be mined, as
+     * quickly as glass and with glass's sound and shatter, and is destroyed by it: you get nothing.
      */
+    /** Glass's hardness: the Engine Star breaks as quickly as a glass pane, by hand or any tool. */
+    static final float ENGINE_STAR_HARDNESS = 0.3F;
+
     public static final DeferredBlock<games.brennan.dungeontrain.block.EngineStarBlock> ENGINE_STAR = BLOCKS.register(
         "engine_star",
         () -> new games.brennan.dungeontrain.block.EngineStarBlock(
             BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_PURPLE)
-                .strength(-1.0F, 3600000.0F)
-                .noTerrainParticles()
+                .strength(ENGINE_STAR_HARDNESS)
                 .noCollission()
                 .noOcclusion()
                 .noLootTable()
                 .lightLevel(state -> 7)
                 .isValidSpawn((state, level, pos, type) -> false)
                 .pushReaction(PushReaction.BLOCK)
-                .sound(SoundType.AMETHYST)
+                .sound(SoundType.GLASS)
         )
     );
 
