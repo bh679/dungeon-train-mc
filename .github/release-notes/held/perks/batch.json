@@ -74,7 +74,8 @@
     2975,
     2976,
     2978,
-    2981
+    2981,
+    2985
   ],
   "entries": [
     "alchemist-perks",
@@ -97,6 +98,7 @@
     "perk-points",
     "perk-points-cost-one-more-after-55",
     "perk-points-need-path",
+    "perk-progression-tables",
     "perk-tester-after-link",
     "perks-apples-hidden-challenge",
     "perks-archivist",

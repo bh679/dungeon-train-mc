@@ -13,6 +13,7 @@ import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.compat.TradeEverythingBridge;
 import games.brennan.dungeontrain.compat.PlayerMobCameraBridge;
 import games.brennan.dungeontrain.compat.DungeonTotemsBridge;
+import games.brennan.dungeontrain.compat.PlayerMobTotemBridge;
 import games.brennan.dungeontrain.compat.PlayerMobSocialBridge;
 import games.brennan.dungeontrain.compat.DiscordInboundBridge;
 import games.brennan.dungeontrain.compat.PlayerMobSpawnBridge;
@@ -716,6 +717,17 @@ public class DungeonTrain {
             } catch (Throwable t) {
                 LOGGER.warn("Dungeon Totems present but its rescue seam is unavailable ({}); "
                         + "Void Totems will land on last safe ground.", t.toString());
+            }
+        }
+
+        // Player mobs use Dungeon Totems: PlayerMob keeps the best one in its offhand by DT's tiers,
+        // Dungeon Totems saves and curses it. Needs PlayerMob's totem seam and Dungeon Totems' mob API.
+        if (ModList.get().isLoaded("dungeontotems") && ModList.get().isLoaded("playermob")) {
+            try {
+                PlayerMobTotemBridge.install();
+            } catch (Throwable t) {
+                LOGGER.warn("Player mob totem seams unavailable ({}); player mobs keep only the vanilla "
+                        + "totem's rules.", t.toString());
             }
         }
 
