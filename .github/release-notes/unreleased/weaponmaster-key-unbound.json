@@ -1,0 +1,18 @@
+{
+  "id": "weaponmaster-key-unbound",
+  "version": "0.2102.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "compatibility",
+    "ui"
+  ],
+  "title": "Weapon Master key unbound",
+  "summary": "The Weapon Master settings screen no longer opens when you press V. Its key now starts unbound; you can set one in Controls if you want it.",
+  "highlights": [],
+  "pr": 2974,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
