@@ -281,7 +281,8 @@ public final class EngineStarRenderer {
             items.sort((a, b) -> Double.compare(b.distanceSqr(), a.distanceSqr()));
             for (Item it : items) {
                 if (it.perk() != null) {
-                    fade = starFade(active(snap, it.perk().id()), nextToActive(tree, snap, shown, it.perk().id()));
+                    fade = it.perk().isRoot() ? 1.0 // The Engine is always drawn whole
+                        : starFade(active(snap, it.perk().id()), nextToActive(tree, snap, shown, it.perk().id()));
                     try {
                         drawStar(it.scene(), tree, snap, style, it.perk(), it.rel(), left, up, m);
                     } finally {
@@ -385,7 +386,8 @@ public final class EngineStarRenderer {
             disc(bb, m, rel, left, up, core * style.shadowScale, SHADOW_RGB, style.shadowAlpha, 0);
             upload(bb);
         }
-        if (style.glow > 0) {
+        // The Engine has no soft glow: a crisp, fully solid gold dot at the centre
+        if (style.glow > 0 && !p.isRoot()) {
             begin(style.glowAdditive);
             BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             double halo = core * HALO * (active ? ACTIVE_HALO : 1.0) * (focus ? 1.3 : 1.0);
@@ -403,7 +405,7 @@ public final class EngineStarRenderer {
         }
         if (style.glow <= 0 && !p.isRoot()) rays(bb, m, rel, left, up, p.tier(), rgb, lit ? 255 : 120, focus);
         disc(bb, m, rel, left, up, core, coreRgb, 255, 255);
-        if (lit) disc(bb, m, rel, left, up, core * 0.45, 0xFFFFFF, 210, 210); // bright heart
+        if (lit && !p.isRoot()) disc(bb, m, rel, left, up, core * 0.45, 0xFFFFFF, 210, 210); // bright heart
         if (!p.isRoot()) pointsRing(bb, m, rel, left, up, core, rgb, snap.points(p.id()), snap.unlockLevel(p.id()));
         upload(bb);
     }
