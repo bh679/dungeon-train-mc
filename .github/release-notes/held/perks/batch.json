@@ -80,14 +80,16 @@
     2987,
     2989,
     2990,
+    2991,
+    2992,
     2994
   ],
   "entries": [
     "alchemist-perks",
-    "brew-button-clear-of-sorting-buttons",
     "chest-sense-debuff-aura-reroll-trades",
     "cosmic-apple-every-level",
     "cosmic-apples",
+    "cosmic-carpets-break-like-glass",
     "crafter-enchanting-perks",
     "death-kit-arrives-equipped",
     "death-perks-next-after-last-point",
@@ -138,7 +140,6 @@
     "perks-sky-constellation",
     "perks-stack-soups",
     "perks-stack-stew-map-reshape",
-    "perks-star-layouts",
     "perks-stat-chip-icons",
     "perks-stats-and-descriptions",
     "perks-test-world-naps",
@@ -160,6 +161,9 @@
     "tribute-rooms",
     "tribute-tv-button",
     "unlock-tab-before-perk-full",
-    "warlock-perks"
+    "warlock-perks",
+    "perks-star-layouts",
+    "engine-star-in-front-rises",
+    "brew-button-clear-of-sorting-buttons"
   ]
 }
