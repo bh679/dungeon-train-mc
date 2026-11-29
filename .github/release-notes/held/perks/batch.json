@@ -64,7 +64,8 @@
     2961,
     2962,
     2963,
-    2964
+    2964,
+    2967
   ],
   "entries": [
     "alchemist-perks",
@@ -99,6 +100,7 @@
     "perks-debuff-aura-spares-calm-mobs",
     "perks-effect-rework",
     "perks-enchant-max-curve",
+    "perks-engine-star",
     "perks-favourite-author-follow-limit",
     "perks-first-apple-extras-cleared",
     "perks-grant-command",
