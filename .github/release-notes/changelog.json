@@ -40645,6 +40645,119 @@
       "released": true,
       "released_in": "v0.2098.0",
       "released_at": "2026-11-29T10:37:35Z"
+    },
+    {
+      "id": "perks-channel-release-step",
+      "version": "0.2100.0",
+      "type": "ci",
+      "tags": [
+        "internal"
+      ],
+      "title": "Release tooling tweak",
+      "summary": "A small behind-the-scenes change to how releases are announced.",
+      "highlights": [],
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "something-secret-2968",
+      "version": "0.2097.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Emptied and refilled",
+      "summary": "Something secret can be poured back out and filled again.",
+      "highlights": [],
+      "pr": 2968,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "something-secret-2970",
+      "version": "0.2097.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Louder still",
+      "summary": "Something secret keeps getting louder the more you give it.",
+      "highlights": [],
+      "pr": 2970,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "something-secret-2973",
+      "version": "0.2100.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Easier going",
+      "summary": "Something secret now asks a little less of the patient.",
+      "highlights": [],
+      "pr": 2973,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "something-secret-2975",
+      "version": "0.2104.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Knows when to go",
+      "summary": "Something secret now tidies itself away when you leave it behind.",
+      "highlights": [],
+      "pr": 2975,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "something-secret-2976",
+      "version": "0.2105.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Seen your way",
+      "summary": "Something secret can now be seen in more than one way.",
+      "highlights": [],
+      "pr": 2976,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "weaponmaster-key-unbound",
+      "version": "0.2102.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "compatibility",
+        "ui"
+      ],
+      "title": "Weapon Master key unbound",
+      "summary": "The Weapon Master settings screen no longer opens when you press V. Its key now starts unbound; you can set one in Controls if you want it.",
+      "highlights": [],
+      "pr": 2974,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
     }
   ]
 }
