@@ -476,8 +476,8 @@
    "cls": "c6",
    "name": "Cooking Time",
    "desc": "Reduces cooking /smelting time",
-   "x": 422.1,
-   "y": 559.1,
+   "x": 421.7,
+   "y": 578.0,
    "tier": 2
   },
   {
@@ -1178,6 +1178,12 @@
   {
    "a": "stack-potions",
    "b": "throwables",
+   "kind": "cross",
+   "oneWay": false
+  },
+  {
+   "a": "cooking-time",
+   "b": "haste",
    "kind": "cross",
    "oneWay": false
   }
