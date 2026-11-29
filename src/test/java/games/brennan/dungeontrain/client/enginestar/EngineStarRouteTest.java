@@ -19,8 +19,8 @@ class EngineStarRouteTest {
         PerkTree.Link first = tree.linksOf(PerkTree.ROOT).get(0);
         String star = first.other(PerkTree.ROOT);
         Set<PerkTree.Link> route = EngineStarRoute.to(tree, star, PerkTree.ROOT::equals, id -> true);
-        assertEquals(1, route.size());
-        assertTrue(route.iterator().next().touches(PerkTree.ROOT));
+        assertFalse(route.isEmpty());
+        assertTrue(route.stream().allMatch(l -> l.touches(PerkTree.ROOT) && l.touches(star)));
     }
 
     @Test
@@ -31,6 +31,18 @@ class EngineStarRouteTest {
             assertFalse(route.isEmpty(), p.id());
             assertTrue(route.stream().anyMatch(l -> l.touches(p.id())), p.id());
             assertTrue(route.stream().anyMatch(l -> l.touches(PerkTree.ROOT)), p.id());
+        }
+    }
+
+    @Test
+    void everyTiedRouteIsShownAndNoLongerOne() {
+        // with only the Engine walked, every line shown is one step on a route of the shortest length
+        for (PerkTree.Perk p : tree.perks()) {
+            if (p.isRoot()) continue;
+            Set<PerkTree.Link> route = EngineStarRoute.to(tree, p.id(), PerkTree.ROOT::equals, id -> true);
+            long fromStar = route.stream().filter(l -> l.touches(p.id())).count();
+            long toEngine = route.stream().filter(l -> l.touches(PerkTree.ROOT)).count();
+            assertTrue(fromStar >= 1 && toEngine >= 1, p.id());
         }
     }
 

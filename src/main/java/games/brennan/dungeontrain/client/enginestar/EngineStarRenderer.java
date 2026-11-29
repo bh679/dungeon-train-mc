@@ -140,6 +140,9 @@ public final class EngineStarRenderer {
             EngineStarScene scene = EngineStarScene.build(pos, tree, layout, spin, partial);
             if (scene.centre().distanceTo(cam) <= DRAW_RANGE) scenes.add(scene);
         }
+        // within reach of a floor the cluster holds still (read next frame, when the spin is turned)
+        EngineStarClient.nearFloor(scenes.stream().anyMatch(sc ->
+            sc.centre().distanceTo(cam) <= EngineStarClient.STILL_DISTANCE));
         EngineStarClient.Target star = pick(scenes, cam, camera, tree, pickable);
         EngineStarClient.hover(star);
         Set<String> titled = new HashSet<>();
