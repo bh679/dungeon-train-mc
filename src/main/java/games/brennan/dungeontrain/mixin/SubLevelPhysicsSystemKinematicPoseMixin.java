@@ -25,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * cancels {@code updatePose} at {@code HEAD}. {@code latestLinearVelocity} is re-derived from the
  * corrected position with Sable's own formula so the networked velocity agrees with the pose.</p>
  *
- * <p>{@code remap = false}: Sable's own names. Verified against {@code sable-2.0.5+mc1.21.1}
+ * <p>{@code remap = false}: Sable's own names. Verified against {@code sable-2.0.6+mc1.21.1}
  * ({@code updatePose}, {@code getPartialPhysicsTick}, {@code ServerSubLevel.getLevel}).
  * <b>Re-audit on any {@code sable_version} bump</b>, alongside the rotation-lock and freeze mixins.</p>
  */

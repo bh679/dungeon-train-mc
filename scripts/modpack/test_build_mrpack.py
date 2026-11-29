@@ -365,7 +365,7 @@ def test_real_config_every_mod_has_modrinth_pins():
         assert not {"modrinth_version", "modrinth_pending_url"} & opt.keys(), opt
     # Hard pins mirrored from the CurseForge pack.
     sable = cfg["sable"]
-    assert sable["modrinth_version"] == "U678xqle", sable  # Sable 2.0.5+mc1.21.1
+    assert sable["modrinth_version"] == "fg9dTRz9", sable  # Sable 2.0.6+mc1.21.1
     by_slug = {o["slug"]: o for o in cfg["optional_mods"]}
     assert by_slug["jade"]["modrinth_version"] == "yd8FKCmx"            # Jade 15.10.5 (Sable compat)
     assert by_slug["distant-horizons"]["modrinth_version"] == "9w34y8ai"  # DH 3.3.3 (Vista needs 3.3.1+)
