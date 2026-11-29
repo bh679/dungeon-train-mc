@@ -48,6 +48,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.primitives.AABBdc;
@@ -669,7 +670,10 @@ public final class TributeRoomVisitService {
     }
 
     private static TributeRoomCamera.Pose arrivalPose(ServerLevel level, BoundingBox room, List<BlockPos> screen, Direction facing) {
-        return standable(level, TributeRoomCamera.facing(screen, facing, room.minY() + 1), room);
+        TributeRoomCamera.Pose flat = TributeRoomCamera.facing(screen, facing, room.minY() + 1);
+        double feet = standY(level, flat.x(), flat.z(), room);
+        // Aimed from where the eyes really are, so the picture is in the middle of the view.
+        return Double.isNaN(feet) ? flat : TributeRoomCamera.facing(screen, facing, feet);
     }
 
     public static BoundingBox boxOf(List<BlockPos> blocks) {
@@ -689,22 +693,27 @@ public final class TributeRoomVisitService {
         }
     }
 
+    /** Half a standing player's width, and their height: the box that has to fit where they arrive. */
+    private static final double HALF_WIDTH = 0.3;
+    private static final double HEIGHT = 1.8;
+
     /**
-     * {@code pose} lifted or dropped to a cell the player can stand in: the lowest row in its column with
-     * two air cells over something solid, searched from the room floor up. A room whose owner built a
-     * table where they stand still has somewhere to stand.
+     * The height a player at {@code x,z} stands at in {@code room}: the lowest top of anything solid in
+     * the column (the floor, or a carpet, slab or table the owner built there) with a player's height of
+     * room above it. Feet land on that top exactly, never a block above a carpet, so nobody arrives in
+     * mid-air. NaN when the column has nowhere to stand.
      */
-    private static TributeRoomCamera.Pose standable(ServerLevel level, TributeRoomCamera.Pose pose, BoundingBox room) {
-        int x = (int) Math.floor(pose.x()), z = (int) Math.floor(pose.z());
-        for (int y = room.minY() + 1; y < room.maxY() - 1; y++) {
-            BlockPos feet = new BlockPos(x, y, z);
-            if (!level.getBlockState(feet.below()).getCollisionShape(level, feet.below()).isEmpty()
-                    && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
-                    && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
-                return new TributeRoomCamera.Pose(pose.x(), y, pose.z(), pose.yaw(), pose.pitch());
-            }
+    static double standY(ServerLevel level, double x, double z, BoundingBox room) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        for (int y = room.minY() - 1; y < room.maxY() - 1; y++) {
+            BlockPos cell = new BlockPos(bx, y, bz);
+            net.minecraft.world.phys.shapes.VoxelShape shape = level.getBlockState(cell).getCollisionShape(level, cell);
+            if (shape.isEmpty()) continue;
+            double feet = y + shape.max(Direction.Axis.Y);
+            AABB body = new AABB(x - HALF_WIDTH, feet, z - HALF_WIDTH, x + HALF_WIDTH, feet + HEIGHT, z + HALF_WIDTH).deflate(1.0E-4);
+            if (level.noCollision(body)) return feet;
         }
-        return pose;
+        return Double.NaN;
     }
 
     /** The train nearest where they died, or null when none is within reach — {@code DeathSceneTargets}' own rule. */
