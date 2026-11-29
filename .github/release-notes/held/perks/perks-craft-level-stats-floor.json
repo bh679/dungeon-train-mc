@@ -1,0 +1,16 @@
+{
+  "id": "perks-craft-level-stats-floor",
+  "version": "0.2063.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Craft Level Stats never worse than vanilla",
+  "summary": "Gear crafted with Craft Level Stats never rolls below the item's normal stats, and the crafting slot shows the range each stat can roll. Shift-click crafting gets the perk too.",
+  "highlights": [],
+  "pr": 2933,
+  "date": "2026-11-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
