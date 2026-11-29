@@ -53,8 +53,11 @@ public final class EngineStarRenderer {
     static final double DRAW_RANGE = 32.0;
     /** Core radius by tier (index 1..3), blocks. */
     static final double[] CORE = {0, 0.035, 0.05, 0.06};
-    /** The Engine's core: a small mark at the centre, since it can't be picked or take a point. */
-    static final double ROOT_CORE = 0.014;
+    /**
+     * The Engine's core: smaller than a perk's, since it can't be picked or take a point, but big enough to
+     * read as the star the line from the window rises to.
+     */
+    static final double ROOT_CORE = 0.028;
     /**
      * Each class's colour in the cluster: brighter and further apart round the colour wheel than the
      * menu's pastels, so neighbouring lobes read apart at a glance. A class missing here keeps the tree's.
@@ -88,7 +91,7 @@ public final class EngineStarRenderer {
     /** A walked path is this much wider than the others, and in a brighter gold. */
     static final double ACTIVE_LINE_SCALE = 1.8;
     static final int LINE_ACTIVE = 0xFFD98A;
-    /** Pieces the line up to The Engine fades in over, clear at the bottom. */
+    /** Pieces the line up to The Engine fades away over, inside the window. */
     static final int ROOT_LINE_STEPS = 8;
     /** Points ring (design A): one arc per unlocked slot round the star, gold once it holds a point. */
     static final double RING_GAP = 0.006, RING_OUT = 0.03, RING_FULL_WIDTH = 0.014, RING_EMPTY_WIDTH = 0.004;
@@ -262,6 +265,7 @@ public final class EngineStarRenderer {
             BufferBuilder paths = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             for (EngineStarScene s : scenes) {
                 drawRootLine(paths, m, s, cam);
+                drawRootSink(paths, m, s, cam);
                 drawPaths(paths, m, s, tree, snap, shown, cam,
                     hovered != null && hovered.block().equals(s.block()) ? preview : Set.of());
             }
@@ -425,23 +429,40 @@ public final class EngineStarRenderer {
         upload(bb);
     }
 
-    /** The paths: walked ones (and {@code preview}, a looked-at star's way in) bolder and brighter. */
     /**
-     * The line up to The Engine from deep in the block's sky: a walked path's gold and width, clear where it
-     * starts under the floor and full at the star, so the cluster reads as rising out of the window.
+     * The line from The Engine down to the window: a walked path's gold and width, whole down to the window's
+     * carpet-thin top ({@link #drawRootSink} carries it on inside).
      */
     private static void drawRootLine(BufferBuilder bb, Matrix4f m, EngineStarScene s, Vec3 cam) {
-        Vec3 top = s.stars().get(PerkTree.ROOT), bottom = s.deep();
-        if (top == null || bottom == null) return;
-        // standing in The Engine (a star with no room ahead): the line would run up through your eyes
-        if (top.distanceTo(cam) < EngineStarPicker.TOO_CLOSE) return;
-        Vec3 a = bottom.subtract(cam), step = top.subtract(bottom).scale(1.0 / ROOT_LINE_STEPS);
+        Vec3 top = s.stars().get(PerkTree.ROOT), surface = s.surface();
+        if (top == null || surface == null || rootTooClose(top, cam)) return;
+        line(bb, m, surface.subtract(cam), top.subtract(cam), cam, LINE_ACTIVE, PATH_ACTIVE_ALPHA, false,
+            LINE_WIDTH * ACTIVE_LINE_SCALE);
+    }
+
+    /** Standing in The Engine (a star with no room ahead): the line would run up through your eyes. */
+    private static boolean rootTooClose(Vec3 top, Vec3 cam) {
+        return top.distanceTo(cam) < EngineStarPicker.TOO_CLOSE;
+    }
+
+    /**
+     * The line's end, under the window's top: fading away over {@link EngineStarScene#DEPTH}, so it sinks into
+     * the sky. Kept that shallow because it draws through blocks (the window writes depth at its top, so a
+     * depth-tested end would stop dead at the surface): from where the star puts the player, it ends inside
+     * the window's edge, never out over the floor beside it.
+     */
+    private static void drawRootSink(BufferBuilder bb, Matrix4f m, EngineStarScene s, Vec3 cam) {
+        Vec3 top = s.stars().get(PerkTree.ROOT), surface = s.surface(), deep = s.deep();
+        if (top == null || surface == null || deep == null || rootTooClose(top, cam)) return;
+        double width = LINE_WIDTH * ACTIVE_LINE_SCALE;
+        Vec3 a = surface.subtract(cam), step = deep.subtract(surface).scale(1.0 / ROOT_LINE_STEPS);
         for (int i = 0; i < ROOT_LINE_STEPS; i++) {
-            int alpha = (int) Math.round(PATH_ACTIVE_ALPHA * (i + 1) / (double) ROOT_LINE_STEPS);
-            line(bb, m, a.add(step.scale(i)), a.add(step.scale(i + 1)), cam, LINE_ACTIVE, alpha, false,
-                LINE_WIDTH * ACTIVE_LINE_SCALE);
+            int alpha = (int) Math.round(PATH_ACTIVE_ALPHA * (ROOT_LINE_STEPS - i) / (double) (ROOT_LINE_STEPS + 1));
+            line(bb, m, a.add(step.scale(i)), a.add(step.scale(i + 1)), cam, LINE_ACTIVE, alpha, false, width);
         }
     }
+
+    /** The paths: walked ones (and {@code preview}, a looked-at star's way in) bolder and brighter. */
 
     private static void drawPaths(BufferBuilder bb, Matrix4f m, EngineStarScene s, PerkTree tree, PerkMenuSnapshot snap,
                                   Set<String> shown, Vec3 cam, Set<PerkTree.Link> preview) {
