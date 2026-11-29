@@ -112,9 +112,20 @@ public final class PerksScreen extends Screen {
     private boolean titleEyeHover;
     private long spentAt;
     private boolean firstSnapshot = true;
+    /**
+     * The sky alone, for the constellation blocks' patch of sky ({@link #forSky()}): no header, lists,
+     * counters, bar, card or tooltips, and no sounds or HUD lines of its own. The real menu, open at the
+     * same time, makes those.
+     */
+    private final boolean skyOnly;
 
     private PerksScreen(boolean fromApple, DeathPerksPhase death) {
+        this(fromApple, death, false);
+    }
+
+    private PerksScreen(boolean fromApple, DeathPerksPhase death, boolean skyOnly) {
         super(Component.translatable("gui.dungeontrain.perks.title"));
+        this.skyOnly = skyOnly;
         this.death = death;
         Minecraft mc = Minecraft.getInstance();
         this.tree = PerkTreeLoader.get();
@@ -139,9 +150,37 @@ public final class PerksScreen extends Screen {
         card.activeOnly(death == null);
     }
 
-    /** The height the sky gets: the screen, less the details bar when it is on. */
+    /** The height the sky gets: the screen, less the details bar when it is on (never in {@link #skyOnly}). */
     private int skyH() {
-        return DETAILS == DetailsMode.BAR ? height - PerkDetailsBar.HEIGHT : height;
+        return DETAILS == DetailsMode.BAR && !skyOnly ? height - PerkDetailsBar.HEIGHT : height;
+    }
+
+    /**
+     * The constellation as the menu draws it, and nothing else of the menu: for drawing into a texture
+     * ({@code tributeroom.ScreenToTexture}) hung in the sky by the constellation blocks. Never shown as
+     * {@code mc.screen}. Hover it by passing the crosshair's point on the sky as the mouse.
+     */
+    /**
+     * Every star drawn last frame, as {@code {x, y, radius}} in GUI units on this screen: what the
+     * constellation patch clears blocks in front of. Empty before the first frame.
+     */
+    /** Sky copy: every visible star as {@code {x, y, hitRadius, tier}} in GUI units (the Engine is tier 0). */
+    public java.util.List<float[]> drawnStars() {
+        PerkTree d = drawn;
+        ClassVisibility v = vis;
+        SkyView sv = view;
+        if (d == null || v == null || sv == null) return List.of();
+        java.util.List<float[]> out = new java.util.ArrayList<>();
+        for (PerkTree.Perk p : d.perks()) {
+            if (v.hidden(p)) continue;
+            out.add(new float[] {(float) sv.toScreenX(p.x(), width), (float) sv.toScreenY(p.y(), skyH()),
+                (float) SkyPalette.hitRadius(p, sv.zoom()), p.isRoot() ? 0 : p.tier()});
+        }
+        return java.util.List.copyOf(out);
+    }
+
+    public static PerksScreen forSky() {
+        return new PerksScreen(false, null, true);
     }
 
     private Set<String> allClasses() {
@@ -182,7 +221,10 @@ public final class PerksScreen extends Screen {
     /** A refusal from the server for the open menu, if any. */
     public static void onRefused(String perkId, String reasonKey) {
         if (Minecraft.getInstance().screen instanceof PerksScreen s) s.refused(perkId, reasonKey);
-        else games.brennan.dungeontrain.client.enginestar.EngineStarInput.onServerRefused(perkId, reasonKey);
+        else {
+            games.brennan.dungeontrain.client.constellation.ConstellationSky.onRefused(perkId, reasonKey);
+            games.brennan.dungeontrain.client.enginestar.EngineStarInput.onServerRefused(perkId, reasonKey);
+        }
     }
 
     @Override
@@ -256,6 +298,116 @@ public final class PerksScreen extends Screen {
 
     // ---- state -----------------------------------------------------------------------------------------
 
+    /**
+     * The sky copy's share of a point landing: the star's flash and the menu's chime, only while no
+     * screen is open over the world (an open menu chimes for itself).
+     */
+    private void spentInSky(PerkMenuSnapshot now, long ms) {
+        if (Minecraft.getInstance().screen != null) return;
+        for (Map.Entry<String, Integer> e : now.active().entrySet()) {
+            int before = last.points(e.getKey());
+            if (e.getValue() <= before) continue;
+            pointAt.put(e.getKey(), ms);
+            play(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.2F + 0.05F * before);
+        }
+    }
+
+    // ---- the sky copy, driven from the world (crosshair, clicks, the bar over the hotbar) ----------------
+
+    /** Sky copy: the perk star under the crosshair, or null. Never the Engine. */
+    public String hoveredPerk() {
+        return skyOnly && hovered != null && !PerkTree.ROOT.equals(hovered) ? hovered : null;
+    }
+
+    /** Sky copy: keep the hovered star in the bar, or let go when the crosshair is on empty sky. */
+    public void skySelect() {
+        if (skyOnly) selected = hoveredPerk();
+    }
+
+    /** Sky copy: the star kept in the bar, or null. */
+    public String selectedPerk() {
+        return skyOnly ? selected : null;
+    }
+
+    /** Sky copy: let the kept star go (stepping out of the patch). */
+    public void skyDeselect() {
+        if (skyOnly) selected = null;
+    }
+
+    /**
+     * Sky copy: put a point into the hovered star, as the menu's Activate does. Saying why not when it
+     * can't take one. False when no star is under the crosshair (the click is the world's).
+     */
+    public boolean skySpend() {
+        String id = hoveredPerk();
+        PerkTree.Perk p = id == null ? null : tree.perk(id).orElse(null);
+        if (p == null) return false;
+        selected = id;
+        PerkMenuSnapshot s = last;
+        int level = s.unlockLevel(id);
+        if (level <= 0) refused(id, "gui.dungeontrain.perks.refused.locked");
+        else if (s.points(id) >= level) refused(id, "gui.dungeontrain.perks.refused.full");
+        else activateAction(p);
+        return true;
+    }
+
+    /** Sky copy: the server's refusal, in the bar. */
+    public void skyRefused(String perkId, String reasonKey) {
+        if (skyOnly) refused(perkId, reasonKey);
+    }
+
+    /** Sky copy: is there a star for the bar (hovered or kept)? */
+    public boolean skyBarHasPerk() {
+        return skyBarPerk() != null;
+    }
+
+    private PerkTree.Perk skyBarPerk() {
+        if (!skyOnly) return null;
+        String id = hoveredPerk() != null ? hoveredPerk() : selected;
+        PerkTree.Perk p = id == null ? null : tree.perk(id).orElse(null);
+        return p != null && vis != null && vis.hidden(p) ? null : p;
+    }
+
+    /**
+     * Sky copy: the details bar along the foot of the real screen ({@code w} by {@code h} GUI units),
+     * over the hotbar. Its buttons are drawn but cannot be pressed: there is no pointer in the world.
+     */
+    public void renderSkyBar(GuiGraphics g, int w, int h, double fade, float partialTick) {
+        if (!skyOnly || fade <= 0.03) return;
+        PerkTree.Perk p = skyBarPerk();
+        bar.update(w, h, p, p != null && p.id().equals(selected), null, last);
+        bar.render(g, last, fade);
+        for (net.minecraft.client.gui.components.Button b : bar.buttons()) b.render(g, -10_000, -10_000, partialTick);
+        renderActivePointsChip(g, w, h - PerkDetailsBar.HEIGHT, last.activePoints(), fade);
+    }
+
+    private static final int CHIP_H = 18, CHIP_PAD = 6, CHIP_ICON = 12, CHIP_GAP = 4, CHIP_MARGIN = 8;
+    private static final int CHIP_BG = 0x1B1F36, CHIP_EDGE = 0xE4B95A;
+
+    /**
+     * The cosmic active points to spend, in a tab at the bar's right end (the apple and the count),
+     * since the sky has no counters of its own.
+     */
+    private void renderActivePointsChip(GuiGraphics g, int screenW, int barTop, int points, double fade) {
+        int a = (int) Math.round(Math.max(0, Math.min(1, fade)) * 255);
+        if (a <= 8) return;
+        String n = Integer.toString(points);
+        int w = CHIP_PAD + CHIP_ICON + CHIP_GAP + font.width(n) + CHIP_PAD;
+        int x = screenW - CHIP_MARGIN - w, y = barTop - CHIP_H;
+        int edge = (a << 24) | CHIP_EDGE, body = (Math.min(a, 0xF2) << 24) | CHIP_BG;
+        // a tab like the Activate one: rounded top corners, open at the bottom where it meets the bar
+        g.fill(x + 1, y, x + w - 1, y + 1, edge);
+        g.fill(x, y + 1, x + 1, barTop, edge);
+        g.fill(x + w - 1, y + 1, x + w, barTop, edge);
+        g.fill(x + 1, y + 1, x + w - 1, barTop, body);
+        g.pose().pushPose();
+        g.pose().translate(x + CHIP_PAD, y + 1 + (CHIP_H - 1 - CHIP_ICON) / 2f, 0);
+        g.pose().scale(CHIP_ICON / 16F, CHIP_ICON / 16F, 1F);
+        g.renderItem(new net.minecraft.world.item.ItemStack(games.brennan.dungeontrain.registry.ModItems.COSMIC_APPLE.get()), 0, 0);
+        g.pose().popPose();
+        g.drawString(font, n, x + CHIP_PAD + CHIP_ICON + CHIP_GAP, y + (CHIP_H - 8) / 2 + 1, (a << 24) | 0xFFFFFF, false);
+    }
+
     private PerkMenuSnapshot snapshot() {
         long ms = Util.getMillis();
         PerkMenuSnapshot now = death == null ? PerkMenuSnapshot.current() : death.view(PerkMenuSnapshot.current(), ms);
@@ -263,7 +415,8 @@ public final class PerksScreen extends Screen {
         if (!firstSnapshot && death != null && now.ranksBought() < last.ranksBought()) {
             play(SoundEvents.AMETHYST_BLOCK_CHIME, 0.5F, 0.6F + 0.04F * Math.min(now.ranksBought(), 20));
         }
-        if (!firstSnapshot) {
+        if (!firstSnapshot && skyOnly) spentInSky(now, ms);
+        if (!firstSnapshot && !skyOnly) {
             for (String id : now.unlocked()) {
                 int before = last.unlockLevel(id), after = now.unlockLevel(id);
                 if (after <= before) continue;
@@ -287,9 +440,30 @@ public final class PerksScreen extends Screen {
                 }
             }
         }
+        if (skyOnly) followMenuChoice(now, ms);
         firstSnapshot = false;
         last = now;
         return now;
+    }
+
+    private long choiceReadAt = Long.MIN_VALUE;
+
+    /**
+     * The sky-only copy shows the classes the real menu shows. The menu keeps the player's shown and
+     * hidden classes in {@link ClassChoiceStore} (and reveals a class there when its first tier 1 perk is
+     * unlocked); read it about once a second. With nothing saved yet (the menu never opened), show the
+     * classes that have an unlocked tier 1 perk, as the menu would on first opening.
+     */
+    private void followMenuChoice(PerkMenuSnapshot now, long ms) {
+        if (ms - choiceReadAt < 1000) return;
+        choiceReadAt = ms;
+        off = ClassChoiceStore.load(player).orElseGet(() -> {
+            Set<String> hidden = new HashSet<>(allClasses());
+            for (PerkTree.Perk p : tree.perks()) {
+                if (p.tier() == 1 && p.cls() != null && now.isUnlocked(p.id())) hidden.remove(p.cls());
+            }
+            return Set.copyOf(hidden);
+        });
     }
 
     private static Set<String> without(Set<String> set, String id) {
@@ -391,7 +565,7 @@ public final class PerksScreen extends Screen {
     public void render(GuiGraphics g, int rawX, int rawY, float partialTick) {
         // over the Unlock tab or the Next taking its place, nothing behind it is hovered: the sky, titles,
         // names and lists see no mouse
-        boolean onTab = bar.tabContains(rawX, rawY) || (nextCentred(last) && overNext(rawX, rawY));
+        boolean onTab = !skyOnly && (bar.tabContains(rawX, rawY) || (nextCentred(last) && overNext(rawX, rawY)));
         int mouseX = onTab ? -10_000 : rawX, mouseY = onTab ? -10_000 : rawY;
         frameAt = Util.getMillis();
         PerkMenuSnapshot snap = snapshot();
@@ -402,27 +576,32 @@ public final class PerksScreen extends Screen {
         classesList.reveal(snap.unlocks());
         int cardRight = classesList.layout(width);
         int countersTop = counters.layout(width, skyH(), snap.unlockPoints(), snap.activePoints());
-        String listHover = classesList.classAt(mouseX, mouseY);
-        eyeHover = classesList.eyeAt(mouseX, mouseY, off);
-        headEyeHover = classesList.headEyeAt(mouseX, mouseY, off);
+        String listHover = skyOnly ? null : classesList.classAt(mouseX, mouseY);
+        eyeHover = skyOnly ? null : classesList.eyeAt(mouseX, mouseY, off);
+        headEyeHover = !skyOnly && classesList.headEyeAt(mouseX, mouseY, off);
         ClassTitlePainter.Title onTitle = titleAt(mouseX, mouseY);
         titleHover = onTitle == null ? null : onTitle.cls();
         titleEyeHover = onTitle != null && onTitle.eyeHits(mouseX, mouseY) && !off.contains(onTitle.cls());
         if (selectedClass != null && off.contains(selectedClass)) selectedClass = null;
         zoomHover = zoomControl.at(mouseX, mouseY);
         String classHover = listHover != null ? listHover : titleHover;
-        preview = classHover != null && off.contains(classHover) ? classHover : null;
+        // The sky copy hovers but never previews: a preview swings the stars and labels to a new
+        // layout, which slides the title out from under a crosshair that cannot follow it, ends the
+        // hover, swings back, and so on. Labels there stay put whatever is hovered.
+        preview = !skyOnly && classHover != null && off.contains(classHover) ? classHover : null;
 
         // held unlock points only open up the sky on death, where they can be spent
         vis = new ClassVisibility(tree, off, preview, snap.unlocks(), snap.active(), death != null ? snap.unlockPoints() : 0);
         drawn = tree.withPositions(layout.positions(tree, vis, now));
-        hovered = card.contains(mouseX, mouseY) || bar.tabContains(mouseX, mouseY) || classesList.rowHover(mouseX, mouseY) != null || headEyeHover
-            || titleHover != null ? null : starAt(mouseX, mouseY);
+        boolean overChrome = !skyOnly && (card.contains(mouseX, mouseY) || bar.tabContains(mouseX, mouseY)
+            || classesList.rowHover(mouseX, mouseY) != null || headEyeHover);
+        hovered = overChrome || titleHover != null ? null : starAt(mouseX, mouseY);
         if (hovered != null && !PerkTree.ROOT.equals(hovered)) reveal.onHover(now); // a perk, not the Engine
         // a hovered class (in the list or its title) shows, else a hovered star, else the class clicked to stay
         String classShown = classHover != null ? classHover : hovered == null ? selectedClass : null;
         glow = classShown;
-        if (DETAILS == DetailsMode.BAR) updateBar(snap, deathPage() ? null : classShown);
+        if (skyOnly) { /* no bar or card */ }
+        else if (DETAILS == DetailsMode.BAR) updateBar(snap, deathPage() ? null : classShown);
         else updateCard(snap, now, mouseX, mouseY, cardRight, countersTop);
 
         g.fill(0, 0, width, height, SkyPalette.BG);
@@ -473,6 +652,10 @@ public final class PerksScreen extends Screen {
             StarPainter.renderName(g, font, drawn, p, snap, at, glow != null && glow.equals(p.cls()), vis.ghost(p), nameFade);
         }
 
+        if (skyOnly) {
+            g.flush();
+            return;
+        }
         if (skyFade > 0.03) renderHeader(g, snap, now, skyFade, layer(MenuReveal.Stage.POINTS, fade), mouseX, mouseY);
         // only a class clicked to stay gets the pill; a hovered title or perk, or the kept perk, outlines its class
         String keptPerkClass = selected == null ? null : tree.perk(selected).map(PerkTree.Perk::cls).orElse(null);
