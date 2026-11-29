@@ -63,7 +63,8 @@
     2960,
     2961,
     2962,
-    2963
+    2963,
+    2964
   ],
   "entries": [
     "alchemist-perks",
@@ -116,6 +117,7 @@
     "perks-tree-v18",
     "perks-tribute-room-build-on-train",
     "perks-tribute-tv-single-click",
+    "perks-unlimited-points-command",
     "perks-unlock-after-death",
     "perks-vampirism-20-per-point",
     "re-enchant-perk",

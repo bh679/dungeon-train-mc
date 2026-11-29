@@ -20,6 +20,12 @@
   "commands.dungeontrain.perks.players": {
     "1": { "label": "how many players", "examples": ["2", "5"] }
   },
+  "commands.dungeontrain.perks.points.unlimited": {
+    "1": { "label": "a player name, or how many players", "examples": ["Steve", "3 players"] }
+  },
+  "commands.dungeontrain.perks.points.normal": {
+    "1": { "label": "a player name, or how many players", "examples": ["Steve", "3 players"] }
+  },
   "gui.dungeontrain.editor_menu.dates.title": {
     "1": { "label": "the build's name", "examples": ["taschristmascarriage", "Spooky fall carriage"] }
   },

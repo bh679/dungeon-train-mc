@@ -164,6 +164,18 @@ public final class ModDataAttachments {
         );
 
     /**
+     * Unlimited active perk points ({@code /dungeontrain perks points <targets> unlimited}, Free Play only):
+     * spending never lowers the balance and respawn refills it. {@code copyOnDeath} so it lasts past death.
+     */
+    public static final Supplier<AttachmentType<Boolean>> PERK_UNLIMITED_POINTS =
+        TYPES.register("perk_unlimited_points",
+            () -> AttachmentType.<Boolean>builder(() -> Boolean.FALSE)
+                .serialize(Codec.BOOL)
+                .copyOnDeath()
+                .build()
+        );
+
+    /**
      * Disposable cameras this player has shot with this life, for Extra Cam-Shots' "every second camera"
      * ({@code perks/effects/archivist/ArchivistCamera}). Per life: not {@code copyOnDeath}.
      */

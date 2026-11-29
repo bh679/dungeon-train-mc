@@ -6310,6 +6310,8 @@
   "commands.dungeontrain.perks.revoked": "Закрыто перков для %s: %s",
   "commands.dungeontrain.perks.players": "Игроков: %s",
   "commands.dungeontrain.perks.none": "Ни один перк не изменился.",
+  "commands.dungeontrain.perks.points.unlimited": "Безлимитные очки перков для %s.",
+  "commands.dungeontrain.perks.points.normal": "Очки перков %s снова как обычно.",
   "commands.dungeontrain.customcontent.none": "Пользовательского контента не установлено.",
   "commands.dungeontrain.customcontent.status.on": "Пользовательский контент включён для мира, из: %s",
   "commands.dungeontrain.customcontent.status.off": "Пользовательский контент выключен для мира. Установлено, но не загружено: %s",

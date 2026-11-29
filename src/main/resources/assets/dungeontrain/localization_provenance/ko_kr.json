@@ -6175,6 +6175,8 @@
       "commands.dungeontrain.perks.revoked",
       "commands.dungeontrain.perks.players",
       "commands.dungeontrain.perks.none",
+      "commands.dungeontrain.perks.points.unlimited",
+      "commands.dungeontrain.perks.points.normal",
       "commands.dungeontrain.customcontent.none",
       "commands.dungeontrain.customcontent.status.on",
       "commands.dungeontrain.customcontent.status.off",
