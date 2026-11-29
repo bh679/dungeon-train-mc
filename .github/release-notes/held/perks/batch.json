@@ -66,7 +66,8 @@
     2963,
     2964,
     2966,
-    2967
+    2967,
+    2968
   ],
   "entries": [
     "alchemist-perks",
@@ -111,6 +112,7 @@
     "perks-menu-quicker-steps",
     "perks-names-in-your-language",
     "perks-per-difficulty",
+    "perks-points-reset-command",
     "perks-reroll-keeps-trade-anything",
     "perks-stack-soups",
     "perks-stat-chip-icons",
