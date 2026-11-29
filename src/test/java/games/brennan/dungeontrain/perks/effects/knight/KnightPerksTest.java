@@ -88,15 +88,22 @@ class KnightPerksTest {
     @Test
     void vampirismChanceClimbsAndOverflows() {
         assertEquals(0, KnightPerks.vampirismPercent(0));
-        assertEquals(5, KnightPerks.vampirismPercent(1));
-        assertEquals(10, KnightPerks.vampirismPercent(2));
-        assertEquals(50, KnightPerks.vampirismPercent(10));
-        assertEquals(100, KnightPerks.vampirismPercent(20));
-        assertEquals(105, KnightPerks.vampirismPercent(21));
+        assertEquals(20, KnightPerks.vampirismPercent(1));
+        assertEquals(40, KnightPerks.vampirismPercent(2));
+        assertEquals(80, KnightPerks.vampirismPercent(4));
+        assertEquals(100, KnightPerks.vampirismPercent(5));
+        assertEquals(120, KnightPerks.vampirismPercent(6));
+        assertEquals(200, KnightPerks.vampirismPercent(10));
         RandomSource random = RandomSource.create(3L);
+        int extra = 0;
         for (int i = 0; i < 1000; i++) {
-            assertEquals(1f, KnightPerks.rollVampirismHeal(20, random));
+            assertEquals(1f, KnightPerks.rollVampirismHeal(5, random), "5 points: always half a heart");
+            assertEquals(2f, KnightPerks.rollVampirismHeal(10, random), "10 points: always a whole heart");
+            float six = KnightPerks.rollVampirismHeal(6, random);
+            assertTrue(six == 1f || six == 2f, "6 points: half a heart, sometimes one more");
+            if (six == 2f) extra++;
             assertFalse(KnightPerks.rollVampirismHeal(0, random) > 0f);
         }
+        assertTrue(extra > 120 && extra < 280, "6 points: about 20% roll the extra half heart, got " + extra);
     }
 }
