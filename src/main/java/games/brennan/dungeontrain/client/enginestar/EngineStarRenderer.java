@@ -76,11 +76,19 @@ public final class EngineStarRenderer {
     /** A perk holding a point this life: its halo this much bigger. */
     static final double ACTIVE_HALO = 1.5;
     /** Tier 2's spark: 4 rays this long and wide at the root, blocks, set at 45 degrees. */
-    static final double SPARK_LENGTH = 0.13, SPARK_WIDTH = 0.016;
+    static final double SPARK_LENGTH = 0.08, SPARK_WIDTH = 0.012;
     /** Tier 3's star: 8 rays, long and short in turn, turning once per {@link #STAR_TURN_MS}. */
-    static final double STAR_LONG = 0.22, STAR_SHORT = 0.12, STAR_WIDTH = 0.02;
+    static final double STAR_LONG = 0.13, STAR_SHORT = 0.075, STAR_WIDTH = 0.014;
     static final double STAR_TURN_MS = 25_000;
     static final double LINE_WIDTH = 0.008;
+    /** A path's look: both ends hold points; one end does (you could go on along it); neither. */
+    enum Path { ACTIVE, OPEN, CLOSED }
+    /** Path alpha by {@link Path}, solid lines; dashed (cross) lines take half. */
+    static final int PATH_ACTIVE_ALPHA = 170, PATH_OPEN_ALPHA = 70, PATH_CLOSED_ALPHA = 28;
+    /** Points ring (design A): one arc per unlocked slot round the star, gold once it holds a point. */
+    static final double RING_GAP = 0.012, RING_OUT = 0.028, RING_FULL_WIDTH = 0.012, RING_EMPTY_WIDTH = 0.006;
+    static final int RING_SEGMENTS = 24;
+    static final int RING_FULL = 0xE4B95A, RING_EMPTY = 0x8E94A8;
     /** How far off a class name the crosshair may be and still be on it, blocks at the name. */
     static final double CLASS_PICK = 0.2;
     static final int TEXT = 0xFFE8E4D6;
@@ -133,10 +141,13 @@ public final class EngineStarRenderer {
         EngineStarClient.hover(star);
         Set<String> titled = new HashSet<>();
         for (PerkTree.PerkClass c : tree.classes()) if (vis.titleShown(c.id())) titled.add(c.id());
-        EngineStarClient.hoverClass(star != null ? null : pickClass(scenes, cam, camera, titled));
-        EngineStarClient.ClassTarget keptClass = EngineStarClient.selectedClass();
-        if (keptClass != null && (!titled.contains(keptClass.classId())
-                || scenes.stream().noneMatch(sc -> sc.block().equals(keptClass.block())))) EngineStarClient.selectClass(null);
+        EngineStarClient.ClassTarget keptBefore = EngineStarClient.selectedClass();
+        if (keptBefore != null && (!titled.contains(keptBefore.classId())
+                || scenes.stream().noneMatch(sc -> sc.block().equals(keptBefore.block())))) {
+            EngineStarClient.selectClass(null);
+        }
+        Set<String> labelled = labelledClasses(titled, EngineStarClient.selected(), EngineStarClient.selectedClass());
+        EngineStarClient.hoverClass(star != null ? null : pickClass(scenes, cam, camera, labelled));
         EngineStarClient.Target kept = EngineStarClient.selected();
         if (kept != null && scenes.stream().noneMatch(sc -> sc.block().equals(kept.block()))) EngineStarClient.select(null);
         if (scenes.isEmpty()) return;
@@ -147,7 +158,7 @@ public final class EngineStarRenderer {
         RenderSystem.applyModelViewMatrix();
         try {
             drawStars(scenes, tree, snap, shown, cam, camera);
-            drawLabels(mc, scenes, tree, snap, titled, cam, camera);
+            drawLabels(mc, scenes, tree, snap, labelled, shown, cam, camera);
         } finally {
             modelView.popMatrix();
             RenderSystem.applyModelViewMatrix();
@@ -176,6 +187,17 @@ public final class EngineStarRenderer {
             }
         }
         return best;
+    }
+
+    /**
+     * Which class names hang in the cluster: every shown class's while nothing is selected; only the kept
+     * class's own while a class is kept (click it again to let go); none while a star is kept.
+     */
+    static Set<String> labelledClasses(Set<String> titled, EngineStarClient.Target keptStar,
+                                       EngineStarClient.ClassTarget keptClass) {
+        if (keptStar != null) return Set.of();
+        if (keptClass != null) return titled.contains(keptClass.classId()) ? Set.of(keptClass.classId()) : Set.of();
+        return titled;
     }
 
     private static EngineStarClient.ClassTarget pickClass(List<EngineStarScene> scenes, Vec3 cam, Camera camera,
@@ -225,10 +247,16 @@ public final class EngineStarRenderer {
                     if (a == null || b == null) continue;
                     // a line from the star you stand in would streak across your eyes
                     if (a.distanceTo(cam) < EngineStarPicker.TOO_CLOSE || b.distanceTo(cam) < EngineStarPicker.TOO_CLOSE) continue;
-                    boolean lit = snap.isUnlocked(l.a()) && snap.isUnlocked(l.b());
-                    int alpha = l.kind() == PerkTree.LinkKind.REQ ? (lit ? 140 : 90) : (lit ? 70 : 45);
-                    line(bb, m, a.subtract(cam), b.subtract(cam), cam, lit ? LINE_LIT : LINE_DIM, alpha,
-                        l.kind() == PerkTree.LinkKind.CROSS);
+                    Path path = path(active(snap, l.a()), active(snap, l.b()));
+                    int alpha = switch (path) {
+                        case ACTIVE -> PATH_ACTIVE_ALPHA;
+                        case OPEN -> PATH_OPEN_ALPHA;
+                        case CLOSED -> PATH_CLOSED_ALPHA;
+                    };
+                    boolean dashed = l.kind() == PerkTree.LinkKind.CROSS;
+                    if (dashed) alpha /= 2;
+                    line(bb, m, a.subtract(cam), b.subtract(cam), cam, path == Path.CLOSED ? LINE_DIM : LINE_LIT, alpha,
+                        dashed);
                 }
                 for (PerkTree.Perk p : tree.perks()) {
                     if (!shown.contains(p.id())) continue;
@@ -249,6 +277,7 @@ public final class EngineStarRenderer {
                     if (!p.isRoot()) rays(bb, m, rel, left, up, p.tier(), rgb, lit ? 240 : 90, focus);
                     disc(bb, m, rel, left, up, core, rgb, 255, lit ? 255 : 200);
                     if (lit) disc(bb, m, rel, left, up, core * 0.45, 0xFFFFFF, 190, 190); // bright heart
+                    if (!p.isRoot()) pointsRing(bb, m, rel, left, up, core, snap.points(p.id()), snap.unlockLevel(p.id()));
                 }
             }
             MeshData mesh = bb.build();
@@ -303,6 +332,57 @@ public final class EngineStarRenderer {
         }
     }
 
+    /** The Engine, or a perk holding a point this life: a path from it is walked. */
+    static boolean active(PerkMenuSnapshot snap, String id) {
+        return PerkTree.ROOT.equals(id) || snap.points(id) > 0;
+    }
+
+    /**
+     * A path's look: bright when both its ends hold points, lighter when only one does (the next step
+     * along it is open), lighter again when neither does (no activated perk leads to it yet).
+     */
+    static Path path(boolean aActive, boolean bActive) {
+        if (aActive && bActive) return Path.ACTIVE;
+        return aActive || bActive ? Path.OPEN : Path.CLOSED;
+    }
+
+    /**
+     * Design A: one arc per unlocked slot round the star, gaps between, clockwise from the top; the first
+     * {@code points} gold and thick, the rest thin and grey. Nothing for a perk not unlocked.
+     */
+    private static void pointsRing(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double core,
+                                   int points, int level) {
+        if (level <= 0) return;
+        double radius = core + RING_OUT;
+        double gap = level == 1 ? RING_GAP / radius * 2 : RING_GAP / radius;
+        double slot = Math.PI * 2 / level;
+        for (int i = 0; i < level; i++) {
+            boolean full = i < points;
+            double width = full ? RING_FULL_WIDTH : RING_EMPTY_WIDTH;
+            int rgb = full ? RING_FULL : RING_EMPTY, alpha = full ? 230 : 130;
+            // from the top, going round: the arc's angles on the disc (cos = left, sin = up)
+            double start = Math.PI / 2 - i * slot - gap / 2, end = start - slot + gap;
+            arc(bb, m, c, left, up, radius - width / 2, radius + width / 2, start, end, rgb, alpha);
+        }
+    }
+
+    private static void arc(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double inner, double outer,
+                            double from, double to, int rgb, int alpha) {
+        int red = rgb >> 16 & 255, green = rgb >> 8 & 255, blue = rgb & 255;
+        int steps = Math.max(2, (int) Math.ceil(Math.abs(to - from) / (Math.PI * 2) * RING_SEGMENTS));
+        for (int k = 0; k < steps; k++) {
+            double a0 = from + (to - from) * k / steps, a1 = from + (to - from) * (k + 1) / steps;
+            Vec3 i0 = rim(c, left, up, inner, a0), o0 = rim(c, left, up, outer, a0);
+            Vec3 i1 = rim(c, left, up, inner, a1), o1 = rim(c, left, up, outer, a1);
+            vertex(bb, m, i0, red, green, blue, alpha);
+            vertex(bb, m, o0, red, green, blue, alpha);
+            vertex(bb, m, o1, red, green, blue, alpha);
+            vertex(bb, m, i0, red, green, blue, alpha);
+            vertex(bb, m, o1, red, green, blue, alpha);
+            vertex(bb, m, i1, red, green, blue, alpha);
+        }
+    }
+
     private static Vec3 rim(Vec3 c, Vector3f left, Vector3f up, double r, double angle) {
         double x = Math.cos(angle) * r, y = Math.sin(angle) * r;
         return c.add(left.x() * x + up.x() * y, left.y() * x + up.y() * y, left.z() * x + up.z() * y);
@@ -340,7 +420,7 @@ public final class EngineStarRenderer {
      * or kept), and the looked-at and kept star's above it.
      */
     private static void drawLabels(Minecraft mc, List<EngineStarScene> scenes, PerkTree tree, PerkMenuSnapshot snap,
-                                   Set<String> titled, Vec3 cam, Camera camera) {
+                                   Set<String> titled, Set<String> shown, Vec3 cam, Camera camera) {
         Font font = mc.font;
         MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
         PoseStack ps = new PoseStack();
@@ -358,6 +438,13 @@ public final class EngineStarRenderer {
             java.util.Set<EngineStarClient.Target> named = new java.util.LinkedHashSet<>();
             if (hovered != null) named.add(hovered);
             if (selected != null) named.add(selected); // the same star looked at and kept: one label
+            // a kept class names every one of its shown perks
+            EngineStarClient.ClassTarget keptClass = EngineStarClient.selectedClass();
+            if (keptClass != null && keptClass.block().equals(s.block())) {
+                for (PerkTree.Perk p : tree.perksOf(keptClass.classId())) {
+                    if (shown.contains(p.id())) named.add(new EngineStarClient.Target(s.block(), p.id()));
+                }
+            }
             for (EngineStarClient.Target t : named) {
                 if (!t.block().equals(s.block())) continue;
                 PerkTree.Perk p = tree.perk(t.perkId()).orElse(null);
@@ -365,13 +452,13 @@ public final class EngineStarRenderer {
                 if (p == null || at == null) continue;
                 Vec3 rel = at.subtract(cam);
                 // name above the star's rays, and its points just under the name once it is unlocked
-                double nameLift = STAR_LONG * 0.9 + 0.09;
+                double nameLift = STAR_LONG + 0.08;
                 label(font, buffer, ps, camera, rel, games.brennan.dungeontrain.client.perks.PerkNames.perk(p),
                     TEXT, TEXT_BG, STAR_TEXT_SCALE, nameLift);
                 int level = snap.unlockLevel(p.id());
                 if (level > 0) {
                     label(font, buffer, ps, camera, rel, snap.points(p.id()) + " / " + level, POINTS_TEXT, TEXT_BG,
-                        POINTS_TEXT_SCALE, nameLift - 0.11);
+                        POINTS_TEXT_SCALE, nameLift - 0.1);
                 }
             }
         }
