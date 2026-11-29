@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Engine Star 3D editor (local)</title>
+<style>
+  :root { color-scheme: dark; --bg: #0e1220; --panel: #161b2e; --line: #2a3150; --text: #e8ebf5; --muted: #9aa3c0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 1fr 280px; grid-template-rows: auto 1fr;
+         background: var(--bg); color: var(--text); font: 13px/1.5 system-ui, sans-serif; }
+  header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 12px;
+           border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0 8px 0 0; }
+  label { color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  button, select, input { font: inherit; color: var(--text); background: #232a45; border: 1px solid var(--line);
+                          border-radius: 6px; padding: 4px 9px; }
+  button:hover { border-color: #4a5580; }
+  button.primary { background: #3a4fa8; border-color: #5268c8; }
+  #cv { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  aside { background: var(--panel); border-left: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .card h2 { font-size: 13px; margin: 0 0 6px; }
+  .fields { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; }
+  .fields input { width: 100%; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .key span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  #msg.bad { color: #ff8080; } #msg.good { color: #7fe39a; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Engine Star</h1>
+  <div class="row"><button id="vOrbit">Orbit</button><button id="vEye">Player's eye</button></div>
+  <label>State <select id="state">
+    <option value="all">All points in</option><option value="some">Some points</option>
+    <option value="unlocked">Unlocked, no points</option><option value="fresh">Fresh life</option></select></label>
+  <label>Style <select id="style"></select></label>
+  <label>Sky <select id="sky"><option value="night">Night</option><option value="day">Day</option></select></label>
+  <label><input type="checkbox" id="spin"> Spin</label>
+  <label>Turn <input type="range" id="spinAngle" min="0" max="359" value="0"></label>
+  <label><input type="checkbox" id="snap"> Snap 5</label>
+</header>
+<canvas id="cv"></canvas>
+<aside>
+  <div class="card" id="panel" hidden>
+    <h2 id="selName"></h2>
+    <div class="muted" id="selCls"></div>
+    <div class="fields" style="margin-top:8px">
+      <span>x</span><input id="in-x" type="number" step="1" min="0" max="800">
+      <span>y</span><input id="in-y" type="number" step="1" min="0" max="800">
+      <span>lift</span><input id="in-lift" type="number" step="1" min="-400" max="400">
+    </div>
+    <div class="muted" id="selWorld" style="margin-top:6px"></div>
+  </div>
+  <div class="card key">
+    <h2>Move gizmo</h2>
+    <div><span style="background:#ff4d4d"></span>X arrow</div>
+    <div><span style="background:#3fdc6a"></span>Y arrow (up and down)</div>
+    <div><span style="background:#4d8dff"></span>Z arrow</div>
+    <div><span style="background:#ffd21f"></span>XZ square</div>
+    <p class="muted">x and y are the star's place on the flat map (2D menu, sky, nap). Lift only raises it in the 3D Engine Star.
+      Click a star to select it. Drag empty space to orbit, scroll to zoom. Esc deselects, Ctrl+Z undoes, Ctrl+S saves.</p>
+  </div>
+  <div class="card">
+    <div id="changes" class="muted">No unsaved moves</div>
+    <div class="row" style="margin-top:8px">
+      <button class="primary" id="save">Save</button><button id="undo">Undo</button>
+      <button id="revert">Revert</button><button id="reload">Reload</button>
+    </div>
+    <p id="msg" class="muted"></p>
+  </div>
+</aside>
+<script type="module" src="app.js"></script>
+</body>
+</html>

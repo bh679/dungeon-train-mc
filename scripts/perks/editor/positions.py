@@ -64,7 +64,7 @@ def _moved(perk: dict, change: dict) -> dict:
 def apply(raw: bytes, base: str, changes: dict) -> tuple[str, bool]:
     """The new tree.json text, and whether any star's x/y changed (then the nap sky needs regenerating)."""
     if not isinstance(base, str) or base != tree_hash(raw):
-        raise Refused("tree.json changed since this page loaded it; reload to get the new tree (your moves are lost)")
+        raise Refused("tree.json changed since this page loaded it; press Reload to load it (moves not yet saved here are dropped)")
     if not isinstance(changes, dict) or not changes:
         raise Refused("nothing to save")
     tree = json.loads(raw)
