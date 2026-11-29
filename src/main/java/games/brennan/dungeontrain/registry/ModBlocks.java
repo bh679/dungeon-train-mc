@@ -127,32 +127,51 @@ public final class ModBlocks {
     /**
      * Shared properties for the two constellation blocks: walk-in, never stand-on. {@code noCollission}
      * also clears occlusion, and the pair are never suffocating or view-blocking, so a camera inside
-     * one sees the world as before. Unmineable in survival and no loot: for now they only reach a
-     * world through {@code /give} or {@code /setblock}, and only do anything where perks are on.
+     * one sees the world as before. No loot, and only do anything where perks are on. How hard each
+     * is to break is the block's own: see {@link #constellationWindowProperties()} and
+     * {@link #constellationHazeProperties()}.
      */
     private static BlockBehaviour.Properties constellationProperties() {
         return BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_BLUE)
-            .strength(-1.0F, 3600000.8F)
             .noCollission()
             .noOcclusion()
             .noLootTable()
-            .noTerrainParticles()
             .isValidSpawn((state, level, pos, type) -> false)
             .isSuffocating((state, level, pos) -> false)
             .isViewBlocking((state, level, pos) -> false)
             .isRedstoneConductor((state, level, pos) -> false)
-            .pushReaction(PushReaction.BLOCK)
+            .pushReaction(PushReaction.BLOCK);
+    }
+
+    /** Glass's hardness: the cosmic carpet breaks as quickly as a glass pane, by hand or any tool. */
+    static final float CONSTELLATION_WINDOW_HARDNESS = 0.3F;
+
+    /**
+     * The cosmic carpet: mined like glass, with glass's sound and shatter (its particle is blue stained
+     * glass), and destroyed by it: no loot, you get nothing back.
+     */
+    private static BlockBehaviour.Properties constellationWindowProperties() {
+        return constellationProperties()
+            .strength(CONSTELLATION_WINDOW_HARDNESS)
+            .sound(SoundType.GLASS);
+    }
+
+    /** The haze: unmineable in survival; it only reaches a world through {@code /give} or {@code /setblock}. */
+    private static BlockBehaviour.Properties constellationHazeProperties() {
+        return constellationProperties()
+            .strength(-1.0F, 3600000.8F)
+            .noTerrainParticles()
             .sound(SoundType.AMETHYST);
     }
 
     /** Constellation block, look 1: a skybox window onto the constellation sky. */
     public static final DeferredBlock<ConstellationWindowBlock> CONSTELLATION_WINDOW = BLOCKS.register(
-        SkyboxSky.CONSTELLATION.blockName(), () -> new ConstellationWindowBlock(constellationProperties()));
+        SkyboxSky.CONSTELLATION.blockName(), () -> new ConstellationWindowBlock(constellationWindowProperties()));
 
     /** Constellation block, look 2: a translucent starry haze. */
     public static final DeferredBlock<ConstellationHazeBlock> CONSTELLATION_HAZE = BLOCKS.register(
-        "constellation_haze", () -> new ConstellationHazeBlock(constellationProperties()));
+        "constellation_haze", () -> new ConstellationHazeBlock(constellationHazeProperties()));
 
     /** Block items for {@code /give}; deliberately in no creative tab. */
     public static final DeferredItem<BlockItem> CONSTELLATION_WINDOW_ITEM = BLOCK_ITEMS.register(
