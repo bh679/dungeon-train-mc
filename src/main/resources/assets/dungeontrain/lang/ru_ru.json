@@ -6679,7 +6679,6 @@
   "gui.dungeontrain.perks.stat.strength": "Сила",
   "gui.dungeontrain.perks.stat.duration": "Длительность",
   "gui.dungeontrain.perks.stat.blast": "Взрыв",
-  "gui.dungeontrain.perks.stat.egg_chance": "Шанс курицы",
   "gui.dungeontrain.perks.stat.egg_duration": "Время курицы",
   "gui.dungeontrain.perks.stat.heal_chance": "Шанс лечения {half_heart}",
   "gui.dungeontrain.perks.stat.pet_health": "Здоровье питомцев",
