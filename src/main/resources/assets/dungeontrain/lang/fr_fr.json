@@ -2751,6 +2751,7 @@
   "block.dungeontrain.flag_7": "Drapeau Dungeon Train 7",
   "block.dungeontrain.flag_8": "Drapeau Dungeon Train 8",
   "block.dungeontrain.drifting_engine_block": "Bloc moteur à la dérive",
+  "block.dungeontrain.engine_star": "Étoile de la Locomotive",
   "gui.dungeontrain.engine_block.worlds.one": "Combustible pour %s monde de plus",
   "gui.dungeontrain.engine_block.worlds.other": "Combustible pour %s mondes de plus",
   "gui.dungeontrain.engine_block.empty": "Plus de combustible, terminus",

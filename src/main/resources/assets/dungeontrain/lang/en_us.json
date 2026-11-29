@@ -3312,6 +3312,7 @@
   "block.dungeontrain.flag_7": "Dungeon Train Flag 7",
   "block.dungeontrain.flag_8": "Dungeon Train Flag 8",
   "block.dungeontrain.drifting_engine_block": "Drifting Engine Block",
+  "block.dungeontrain.engine_star": "Engine Star",
   "gui.dungeontrain.engine_block.worlds.one": "Fuel for %s more world",
   "gui.dungeontrain.engine_block.worlds.other": "Fuel for %s more worlds",
   "gui.dungeontrain.engine_block.empty": "No fuel, end of the line",
