@@ -4745,6 +4745,7 @@
   "commands.dungeontrain.perks.none": "Жоден перк не змінився.",
   "commands.dungeontrain.perks.points.unlimited": "Необмежені очки перків для %s.",
   "commands.dungeontrain.perks.points.normal": "Очки перків %s знову як зазвичай.",
+  "commands.dungeontrain.perks.points.reset": "З перків гравця %2$s повернуто очок: %1$s.",
   "commands.dungeontrain.customcontent.none": "Користувацького контенту потяга не встановлено.",
   "commands.dungeontrain.customcontent.status.on": "Користувацький контент потяга УВІМКНЕНО для цього світу, з: %s",
   "commands.dungeontrain.customcontent.status.off": "Користувацький контент потяга ВИМКНЕНО для цього світу. Встановлено, але не завантажується: %s",

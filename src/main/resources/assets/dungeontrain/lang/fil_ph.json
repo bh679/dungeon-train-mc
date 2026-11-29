@@ -6174,6 +6174,7 @@
   "commands.dungeontrain.perks.none": "Walang perk na nabago.",
   "commands.dungeontrain.perks.points.unlimited": "Walang limitasyong perk point para kay %s.",
   "commands.dungeontrain.perks.points.normal": "Normal na ulit ang perk point ni %s.",
+  "commands.dungeontrain.perks.points.reset": "Inalis ang %1$s puntos mula sa mga perk ni %2$s.",
   "commands.dungeontrain.customcontent.none": "Walang naka-install na sariling nilalaman ng tren.",
   "commands.dungeontrain.customcontent.status.on": "NAKA-ON ang sariling nilalaman ng tren para sa mundong ito, mula sa: %s",
   "commands.dungeontrain.customcontent.status.off": "NAKA-OFF ang sariling nilalaman ng tren para sa mundong ito. Naka-install pero hindi nilo-load: %s",

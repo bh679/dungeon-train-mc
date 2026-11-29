@@ -6174,6 +6174,7 @@
   "commands.dungeontrain.perks.none": "Không có đặc quyền nào thay đổi.",
   "commands.dungeontrain.perks.points.unlimited": "Điểm đặc quyền không giới hạn cho %s.",
   "commands.dungeontrain.perks.points.normal": "Điểm đặc quyền của %s đã trở lại bình thường.",
+  "commands.dungeontrain.perks.points.reset": "Đã lấy %1$s điểm ra khỏi đặc quyền của %2$s.",
   "commands.dungeontrain.customcontent.none": "Không có nội dung đoàn tàu tùy chỉnh nào được cài.",
   "commands.dungeontrain.customcontent.status.on": "Nội dung đoàn tàu tùy chỉnh đang BẬT ở thế giới này, từ: %s",
   "commands.dungeontrain.customcontent.status.off": "Nội dung đoàn tàu tùy chỉnh đang TẮT ở thế giới này. Đã cài nhưng không nạp: %s",

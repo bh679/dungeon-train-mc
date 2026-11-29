@@ -6174,6 +6174,7 @@
   "commands.dungeontrain.perks.none": "ไม่มีพลังพิเศษที่เปลี่ยน",
   "commands.dungeontrain.perks.points.unlimited": "แต้มพลังพิเศษไม่จำกัดสำหรับ %s",
   "commands.dungeontrain.perks.points.normal": "แต้มพลังพิเศษของ %s กลับเป็นปกติแล้ว",
+  "commands.dungeontrain.perks.points.reset": "นำ %1$s แต้มออกจากพลังพิเศษของ %2$s แล้ว",
   "commands.dungeontrain.customcontent.none": "ไม่มีเนื้อหาขบวนรถแบบกำหนดเองติดตั้งอยู่",
   "commands.dungeontrain.customcontent.status.on": "เนื้อหาขบวนรถแบบกำหนดเองในโลกนี้เปิดอยู่ จาก: %s",
   "commands.dungeontrain.customcontent.status.off": "เนื้อหาขบวนรถแบบกำหนดเองในโลกนี้ปิดอยู่ ติดตั้งไว้แต่ไม่ได้โหลด: %s",

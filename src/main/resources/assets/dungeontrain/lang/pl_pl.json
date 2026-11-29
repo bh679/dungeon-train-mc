@@ -6312,6 +6312,7 @@
   "commands.dungeontrain.perks.none": "Żaden perk się nie zmienił.",
   "commands.dungeontrain.perks.points.unlimited": "Nielimitowane punkty perków dla %s.",
   "commands.dungeontrain.perks.points.normal": "Punkty perków %s wróciły do normy.",
+  "commands.dungeontrain.perks.points.reset": "Zabrano %1$s pkt z perków gracza %2$s.",
   "commands.dungeontrain.customcontent.none": "Nie zainstalowano żadnych własnych treści pociągu.",
   "commands.dungeontrain.customcontent.status.on": "Własne treści pociągu są w tym świecie WŁĄCZONE, z: %s",
   "commands.dungeontrain.customcontent.status.off": "Własne treści pociągu są w tym świecie WYŁĄCZONE. Zainstalowane, ale niewczytane: %s",

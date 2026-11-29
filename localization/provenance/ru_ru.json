@@ -6312,6 +6312,7 @@
   "commands.dungeontrain.perks.none": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "31aba89bb260af23"},
   "commands.dungeontrain.perks.points.unlimited": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "ac9fabe4e9165608"},
   "commands.dungeontrain.perks.points.normal": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "f0c952c77b3715a0"},
+  "commands.dungeontrain.perks.points.reset": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "644e942020f4ed77"},
   "commands.dungeontrain.customcontent.none": {"author": "helluvaboy", "reviewer": "helluvaboy", "source_hash": "5770d7125f775eb4"},
   "commands.dungeontrain.customcontent.status.on": {"author": "helluvaboy", "reviewer": "helluvaboy", "source_hash": "3975b4bdf6e3f297"},
   "commands.dungeontrain.customcontent.status.off": {"author": "helluvaboy", "reviewer": "helluvaboy", "source_hash": "e68a4ea759670a81"},
