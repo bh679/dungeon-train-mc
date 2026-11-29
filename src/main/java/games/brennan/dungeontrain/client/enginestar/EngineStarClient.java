@@ -35,6 +35,7 @@ public final class EngineStarClient {
     private static EngineStarStyle style = EngineStarStyle.DUSK;
     private static PerkTree layoutTree;
     private static EngineStarLayout layout;
+    private static String layoutChoice;
 
     private EngineStarClient() {}
 
@@ -57,10 +58,13 @@ public final class EngineStarClient {
         style = next == null ? EngineStarStyle.DUSK : next;
     }
 
+    /** The layout for {@code tree} in the player's chosen arrangement (Options > Star layout), rebuilt when either changes. */
     static EngineStarLayout layout(PerkTree tree) {
-        if (tree != layoutTree) {
-            layout = EngineStarLayout.of(tree);
+        String choice = games.brennan.dungeontrain.config.ClientDisplayConfig.getStarLayout();
+        if (tree != layoutTree || !choice.equals(layoutChoice)) {
+            layout = EngineStarLayout.of(tree, EngineStarLayouts.points(choice));
             layoutTree = tree;
+            layoutChoice = choice;
         }
         return layout;
     }

@@ -1,0 +1,73 @@
+[
+ {
+  "family": "linked",
+  "name": "linked-sphere-bands",
+  "title": "Default (bands by playstyle)",
+  "description": "Tier 1 on an 85-unit sphere in three bands: thinkers and talkers on top (Archivist, Lover, Trader, Alchemist), makers round the middle (Hoarder, Builder, Crafter), fighters below (Tank, Knight, Speedster, Warlock), each band turned so none sits over another on the flat map.",
+  "notes": [
+   "Trader lobe shrunk to 81% to fit the map",
+   "Speedster lobe shrunk to 60% to fit the map",
+   "siblings spread 200%",
+   "steps 140% long"
+  ],
+  "problems": [],
+  "choice": "bands"
+ },
+ {
+  "family": "linked",
+  "name": "linked-ring-33-petals",
+  "title": "Ring 33°: petals",
+  "description": "Tier 1 on an 85-unit ring tilted 33°. The lobes fan out in the plane, each tipped a little above or below it in turn, like the petals of a flower: neighbours separate at a glance.",
+  "notes": [
+   "Speedster lobe shrunk to 77% to fit the map",
+   "Warlock lobe shrunk to 90% to fit the map",
+   "siblings spread 130%",
+   "steps 120% long"
+  ],
+  "problems": [],
+  "choice": "petals"
+ },
+ {
+  "family": "linked",
+  "name": "linked-sphere-even",
+  "title": "Sphere: perfectly even",
+  "description": "Tier 1 spread perfectly evenly over an 85-unit sphere (11 points as far apart as they can be), the whole sphere turned to the angle that keeps the flat map roomiest. Each lobe fans straight out, flat to the ground.",
+  "notes": [
+   "Warlock lobe shrunk to 77% to fit the map",
+   "siblings spread 200%",
+   "steps 140% long"
+  ],
+  "problems": [],
+  "choice": "even"
+ },
+ {
+  "family": "linked",
+  "name": "linked-sphere-dome",
+  "title": "Sphere: dome overhead",
+  "description": "Tier 1 on the upper half of an 85-unit sphere only, heights alternating so neighbours don't line up. Lobes fan out flat. Nothing under the floor: standing at The Engine, every class is in view.",
+  "notes": [
+   "Warlock lobe shrunk to 86% to fit the map",
+   "steps 120% long"
+  ],
+  "problems": [],
+  "choice": "dome"
+ },
+ {
+  "family": "linked",
+  "name": "linked-free-bowl",
+  "title": "Free: today's map as steps",
+  "description": "Today's 2D map exactly (menu, sky and nap don't move); only heights change: tier 1 just below eye level, tier 2 above it, tier 3 higher again. Like standing on the bottom step of an amphitheatre.",
+  "notes": [],
+  "problems": [],
+  "choice": "steps"
+ },
+ {
+  "family": "linked",
+  "name": "linked-free-wave",
+  "title": "Free: today's map as a wave",
+  "description": "Today's 2D map exactly; heights rise and fall twice round the compass, so alternating halves of the map lift and dip and each class sits on its own swell.",
+  "notes": [],
+  "problems": [],
+  "choice": "wave"
+ }
+]

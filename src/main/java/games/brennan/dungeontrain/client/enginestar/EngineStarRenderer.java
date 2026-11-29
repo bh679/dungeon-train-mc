@@ -84,7 +84,10 @@ public final class EngineStarRenderer {
     static final double LINE_WIDTH = 0.008;
     /** A path's look: both ends hold points; one end does (you could go on along it); neither. */
     enum Path { ACTIVE, OPEN, CLOSED }
-    /** Path alpha by {@link Path}, solid lines; dashed (cross) lines take half. */
+    /**
+     * Path alpha by {@link Path}. Solid and dashed (cross) lines look the same here: both carry cosmic (active)
+     * points ({@code PerkTree#activeReachable}); the dash only matters to unlock points, which the 2D menu shows.
+     */
     static final int PATH_ACTIVE_ALPHA = 240, PATH_OPEN_ALPHA = 70, PATH_CLOSED_ALPHA = 28;
     /** A walked path is this much wider than the others, and in a brighter gold. */
     static final double ACTIVE_LINE_SCALE = 1.8;
@@ -105,7 +108,6 @@ public final class EngineStarRenderer {
     /** The points line under a star's name: smaller, in gold. */
     static final float POINTS_TEXT_SCALE = 0.010F;
     static final int POINTS_TEXT = 0xFFFFD46B;
-    static final double DASH = 0.06;
     static final int SEGMENTS = 10;
 
     static final int GOLD = 0xE4B95A;
@@ -474,9 +476,6 @@ public final class EngineStarRenderer {
                 case OPEN -> PATH_OPEN_ALPHA;
                 case CLOSED -> PATH_CLOSED_ALPHA;
             };
-            // a walked line is always solid and full, whichever kind it is; the others keep their dashes
-            boolean dashed = l.kind() == PerkTree.LinkKind.CROSS && path != Path.ACTIVE;
-            if (dashed) alpha /= 2;
             int rgb = path == Path.ACTIVE ? LINE_ACTIVE : path == Path.OPEN ? LINE_LIT : LINE_DIM;
             double width = path == Path.ACTIVE ? LINE_WIDTH * ACTIVE_LINE_SCALE : LINE_WIDTH;
             // a refused point's way back: red, solid and bold, easing back to its own look
@@ -485,9 +484,8 @@ public final class EngineStarRenderer {
                 rgb = mixRgb(rgb, PathDenial.RED, red);
                 alpha = (int) Math.round(alpha + (PATH_ACTIVE_ALPHA - alpha) * red);
                 width = width + (LINE_WIDTH * ACTIVE_LINE_SCALE - width) * red;
-                dashed = dashed && red < 0.5;
             }
-            line(bb, m, a.subtract(cam), b.subtract(cam), cam, rgb, alpha, dashed, width);
+            line(bb, m, a.subtract(cam), b.subtract(cam), cam, rgb, alpha, width);
         }
     }
 
@@ -713,9 +711,8 @@ public final class EngineStarRenderer {
         return c.add(left.x() * x + up.x() * y, left.y() * x + up.y() * y, left.z() * x + up.z() * y);
     }
 
-    /** A thin quad from a to b (camera-relative), turned to face the camera; dashed for cross links. */
-    private static void line(BufferBuilder bb, Matrix4f m, Vec3 a, Vec3 b, Vec3 cam, int rgb, int alpha, boolean dashed,
-                             double width) {
+    /** A thin quad from a to b (camera-relative), turned to face the camera. */
+    private static void line(BufferBuilder bb, Matrix4f m, Vec3 a, Vec3 b, Vec3 cam, int rgb, int alpha, double width) {
         Vec3 dir = b.subtract(a);
         double len = dir.length();
         if (len < 1.0e-4) return;
@@ -723,18 +720,13 @@ public final class EngineStarRenderer {
         Vec3 side = dir.cross(mid).normalize().scale(width * 0.5);
         if (!Double.isFinite(side.x)) return;
         int red = rgb >> 16 & 255, green = rgb >> 8 & 255, blue = rgb & 255;
-        Vec3 unit = dir.scale(1 / len);
-        double step = dashed ? DASH * 2 : len;
-        for (double t = 0; t < len; t += step) {
-            Vec3 p0 = a.add(unit.scale(t)), p1 = a.add(unit.scale(Math.min(len, t + (dashed ? DASH : len))));
-            Vec3 q0 = p0.add(side), q1 = p0.subtract(side), q2 = p1.subtract(side), q3 = p1.add(side);
-            vertex(bb, m, q0, red, green, blue, alpha);
-            vertex(bb, m, q1, red, green, blue, alpha);
-            vertex(bb, m, q2, red, green, blue, alpha);
-            vertex(bb, m, q0, red, green, blue, alpha);
-            vertex(bb, m, q2, red, green, blue, alpha);
-            vertex(bb, m, q3, red, green, blue, alpha);
-        }
+        Vec3 q0 = a.add(side), q1 = a.subtract(side), q2 = b.subtract(side), q3 = b.add(side);
+        vertex(bb, m, q0, red, green, blue, alpha);
+        vertex(bb, m, q1, red, green, blue, alpha);
+        vertex(bb, m, q2, red, green, blue, alpha);
+        vertex(bb, m, q0, red, green, blue, alpha);
+        vertex(bb, m, q2, red, green, blue, alpha);
+        vertex(bb, m, q3, red, green, blue, alpha);
     }
 
     private static void vertex(BufferBuilder bb, Matrix4f m, Vec3 p, int r, int g, int b, int a) {
