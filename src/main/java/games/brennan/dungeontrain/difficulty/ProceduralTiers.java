@@ -229,6 +229,12 @@ public final class ProceduralTiers {
         return out;
     }
 
+    /**
+     * A mob-gear spear's weight is its sword's divided by this. 2 = half as common as swords,
+     * level with axes. Package-private for {@code ProceduralTiersSpearTest}.
+     */
+    static final int SPEAR_DIVISOR = 2;
+
     private static DifficultyTier.WeaponSet weaponSet(int level) {
         List<DifficultyTier.WeightedItem> pool = new ArrayList<>();
         // Swords carry the full material weight.
@@ -239,15 +245,16 @@ public final class ProceduralTiers {
         addIfPositive(pool, "minecraft:diamond_sword",   DIAMOND_W.weight(level));
         addIfPositive(pool, "minecraft:netherite_sword", NETHERITE_W.weight(level));
         addIfPositive(pool, "minecraft:golden_sword",    GOLDEN_WEIGHT);
-        // Spears (VanillaBackport, a hard dependency) sit beside each sword at the same weight —
-        // the same rule the bundled loot pools follow (scripts/loot/add-spears-and-copper.py).
-        addIfPositive(pool, "minecraft:wooden_spear",    WOOD_W.weight(level));
-        addIfPositive(pool, "minecraft:stone_spear",     STONE_W.weight(level));
-        addIfPositive(pool, "minecraft:copper_spear",    COPPER_W.weight(level));
-        addIfPositive(pool, "minecraft:iron_spear",      IRON_W.weight(level));
-        addIfPositive(pool, "minecraft:diamond_spear",   DIAMOND_W.weight(level));
-        addIfPositive(pool, "minecraft:netherite_spear", NETHERITE_W.weight(level));
-        addIfPositive(pool, "minecraft:golden_spear",    GOLDEN_WEIGHT);
+        // Spears (VanillaBackport, a hard dependency) sit beside each sword at a fraction of its
+        // weight, so mobs hold them less often than swords. Chest and vault loot keeps spears at
+        // the sword's weight (scripts/loot/add-spears-and-copper.py); only mob gear is thinned.
+        addIfPositive(pool, "minecraft:wooden_spear",    WOOD_W.weight(level)      / SPEAR_DIVISOR);
+        addIfPositive(pool, "minecraft:stone_spear",     STONE_W.weight(level)     / SPEAR_DIVISOR);
+        addIfPositive(pool, "minecraft:copper_spear",    COPPER_W.weight(level)    / SPEAR_DIVISOR);
+        addIfPositive(pool, "minecraft:iron_spear",      IRON_W.weight(level)      / SPEAR_DIVISOR);
+        addIfPositive(pool, "minecraft:diamond_spear",   DIAMOND_W.weight(level)   / SPEAR_DIVISOR);
+        addIfPositive(pool, "minecraft:netherite_spear", NETHERITE_W.weight(level) / SPEAR_DIVISOR);
+        addIfPositive(pool, "minecraft:golden_spear",    GOLDEN_WEIGHT             / SPEAR_DIVISOR);
         // Axes carry half weight — present but less common than swords.
         addIfPositive(pool, "minecraft:wooden_axe",    WOOD_W.weight(level)      / 2);
         addIfPositive(pool, "minecraft:stone_axe",     STONE_W.weight(level)     / 2);

@@ -12,6 +12,7 @@ mode (PUT /perks/tree) runs the tree through ``scripts/perks/tree-from-editor.py
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import mimetypes
 import subprocess
@@ -74,7 +75,11 @@ class Handler(BaseHTTPRequestHandler):
         if sub == "me":
             return self._json(ME)
         if sub == "tree":
-            tree = json.loads(TREE.read_text())
+            raw = TREE.read_bytes()
+            # savedAt is what the page keys its browser draft on (perks-edit.js baseKey): a hash of the file,
+            # so any change to tree.json (Save, git pull, a hand edit) starts a fresh draft instead of
+            # restoring one made from an older tree. The converter drops it again on Save.
+            tree = {**json.loads(raw), "savedAt": hashlib.sha256(raw).hexdigest()[:16]}
             return self._json({"ok": True, "tree": tree, "updatedAt": int(TREE.stat().st_mtime * 1000)})
         self._json({"ok": False, "error": "not_found"}, 404)
 
