@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.item;
 
 import games.brennan.dungeontrain.perks.PerkBalances;
-import games.brennan.dungeontrain.perks.PerkMenu;
 import games.brennan.dungeontrain.perks.PerkPoints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -17,7 +16,8 @@ import java.util.List;
 
 /**
  * Edible find in three tiers (Cosmic Apple, Celestial Bite, Violet Core): {@link #points} active perk
- * points for this life, then the perks menu opens to spend them. Eating a stack eats all of it.
+ * points for this life, then the perks open to spend them, as the player picked ({@code perks/PerkDisplay}).
+ * Eating a stack eats all of it.
  */
 public class CosmicAppleItem extends Item {
 
@@ -53,10 +53,8 @@ public class CosmicAppleItem extends Item {
             player.sendSystemMessage(Component.translatable(KEY_GAINED, stack.getHoverName(), gained,
                     PerkPoints.active(player))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
-            // The Engine Star at their feet is where the point gets spent; the menu only when it won't fit.
-            boolean starred = games.brennan.dungeontrain.perks.PerksGate.isOn()
-                && games.brennan.dungeontrain.perks.EngineStarPlacement.place(player);
-            if (!starred) PerkMenu.openPerksMenu(player);
+            // The view the player picked (by default 3D and sky in turn, a life each); the menu when it won't fit.
+            games.brennan.dungeontrain.perks.PerkDisplay.show(player);
             games.brennan.dungeontrain.perks.FirstAppleBoost.onEaten(player);
         }
         if (!level.isClientSide && eaten > 1) {

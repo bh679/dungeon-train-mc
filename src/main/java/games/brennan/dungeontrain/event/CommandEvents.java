@@ -53,6 +53,8 @@ public final class CommandEvents {
         // /reportcarriage [reason] — player-facing report of the shared carriage underfoot (also a
         // subcommand of the op-gated /dungeontrain root). Any player, any game mode.
         ReportCarriageCommand.register(event.getDispatcher());
+        // /perks [2d|3d|sky|auto] — how a cosmic apple shows the perks (also under /dungeontrain perks).
+        games.brennan.dungeontrain.command.PerkDisplayCommand.register(event.getDispatcher());
         // /liveappeal <reason> — a player banned from the Live Eye by the text filter asks for review.
         games.brennan.dungeontrain.command.LiveAppealCommand.register(event.getDispatcher());
         // /livereport [reason] — any player reports a Live Eye streamer for review.

@@ -89,6 +89,11 @@ public final class PerkLifecycle {
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] could not record the perks of {}'s life: {}", player.getScoreboardName(), e.toString());
         }
+        try {
+            PerkDisplay.onLifeEnded(player);
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] could not count {}'s life for the perk display: {}", player.getScoreboardName(), e.toString());
+        }
     }
 
     /** Send the past lives' perks; nothing while perks are off (the client then keeps the plain sky). */
