@@ -1,5 +1,5 @@
 // Draws the Engine Star on a canvas the way client/enginestar/EngineStarRenderer.java draws it in game:
-// camera-facing discs, tier rays, points rings, path ribbons and class names, far to near, no depth test.
+// camera-facing discs, tier rays, points rings, path ribbons (solid and dashed links alike) and class names, far to near, no depth test.
 // Sizes are in blocks, so they scale with distance exactly as in game. Constants mirror the Java ones.
 
 import { RADIUS, ROOT, place, classAnchor } from './layout.js';
@@ -7,7 +7,7 @@ import { RADIUS, ROOT, place, classAnchor } from './layout.js';
 export const CORE = [0, 0.035, 0.05, 0.06];
 const ROOT_CORE = 0.014, HALO = 2.6, ACTIVE_HALO = 1.5;
 const SPARK_LENGTH = 0.08, SPARK_WIDTH = 0.012, STAR_LONG = 0.13, STAR_SHORT = 0.075, STAR_WIDTH = 0.014;
-const STAR_TURN_MS = 25000, LINE_WIDTH = 0.008, ACTIVE_LINE_SCALE = 1.8, DASH = 0.06;
+const STAR_TURN_MS = 25000, LINE_WIDTH = 0.008, ACTIVE_LINE_SCALE = 1.8;
 const PATH_ALPHA = { active: 240, open: 70, closed: 28 };
 const RING_GAP = 0.006, RING_OUT = 0.03, RING_FULL_WIDTH = 0.014, RING_EMPTY_WIDTH = 0.004, RING_SLOTS = 10;
 const FADE_OPEN = 0.3, FADE_CLOSED = 0.1;
@@ -205,12 +205,11 @@ export function draw(g, tree, opts) {
     if (!a || !b || inEye(l.a) || inEye(l.b)) continue;
     const aOn = isActive(state, perks.get(l.a)), bOn = isActive(state, perks.get(l.b));
     const path = aOn && bOn ? 'active' : aOn || bOn ? 'open' : 'closed';
-    const dashed = l.kind === 'cross' && path !== 'active';
-    const alpha = PATH_ALPHA[path] / (dashed ? 2 : 1);
+    // solid and dashed lines look the same in 3D: both carry cosmic points (the dash is only for unlock points)
+    const alpha = PATH_ALPHA[path];
     const s = (a.s + b.s) / 2;
     g.strokeStyle = rgba(LINE[path], alpha / 255);
     g.lineWidth = Math.max(0.6, LINE_WIDTH * (path === 'active' ? ACTIVE_LINE_SCALE : 1) * s);
-    g.setLineDash(dashed ? [DASH * s, DASH * s] : []);
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
   }
   g.setLineDash([]);
