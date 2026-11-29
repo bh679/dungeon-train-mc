@@ -221,7 +221,10 @@ public final class PerksScreen extends Screen {
     /** A refusal from the server for the open menu, if any. */
     public static void onRefused(String perkId, String reasonKey) {
         if (Minecraft.getInstance().screen instanceof PerksScreen s) s.refused(perkId, reasonKey);
-        else games.brennan.dungeontrain.client.constellation.ConstellationSky.onRefused(perkId, reasonKey);
+        else {
+            games.brennan.dungeontrain.client.constellation.ConstellationSky.onRefused(perkId, reasonKey);
+            games.brennan.dungeontrain.client.enginestar.EngineStarInput.onServerRefused(perkId, reasonKey);
+        }
     }
 
     @Override

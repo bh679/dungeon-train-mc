@@ -1,0 +1,16 @@
+{
+  "id": "perks-unlimited-points-command",
+  "version": "0.2092.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Unlimited cosmic apple points in Free Play",
+  "summary": "A new Free Play command gives a player unlimited cosmic apple points: /dungeontrain perks points <player> unlimited. Spending never runs the balance down, and it stays full after you die. Use normal to put it back. Like the other perks commands, it puts the run into Free Play.",
+  "highlights": [],
+  "pr": 2964,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

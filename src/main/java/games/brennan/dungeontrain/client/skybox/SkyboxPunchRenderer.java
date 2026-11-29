@@ -169,13 +169,17 @@ public final class SkyboxPunchRenderer {
         boolean blocksOn = ClientDisplayConfig.areSkyboxBlocksOn()
             || games.brennan.dungeontrain.client.PortalTestSessionState.active();
         boolean lidPlane = SunkLidSkyPlane.planeY(cam, SunkLidSkyPlane.reach()) != Integer.MIN_VALUE;
-        if (!blocksOn && !lidPlane) return;
+        // The Engine Star's floor is no author's sky wall: it shows with the switch off too (alone).
+        SkyboxBlockIndex.Snapshot all = SkyboxBlockIndex.snapshot();
+        boolean starsOnly = !blocksOn && all.has(SkyboxSky.ENGINE_STAR);
+        if (!blocksOn && !lidPlane && !starsOnly) return;
         if (!ClientDisplayConfig.isSkyboxPunchEnabled()) return;
 
         // Read before the shader gate — it is a volatile field read, and taking it here is what
         // lets the diagnostics panel tell "no skybox blocks near the camera" apart from "blocks
         // are right here and the pack has the effect switched off".
-        SkyboxBlockIndex.Snapshot snapshot = blocksOn ? SkyboxBlockIndex.snapshot() : SkyboxBlockIndex.Snapshot.EMPTY;
+        SkyboxBlockIndex.Snapshot snapshot = blocksOn ? all
+            : starsOnly ? all.only(SkyboxSky.ENGINE_STAR) : SkyboxBlockIndex.Snapshot.EMPTY;
         if (afterSky && ShaderDiagnostics.recording()) {
             ShaderDiagnostics.recordSkybox(countCubes(snapshot), describeVariants(snapshot),
                 SkyboxStencil.isAvailable(), false);
@@ -518,6 +522,11 @@ public final class SkyboxPunchRenderer {
             byUuid.put(sub.getUniqueId(), sub);
         }
         return byUuid;
+    }
+
+    /** How tall a variant's hole is, in blocks: the Engine Star's floor is carpet-thin. */
+    static double heightOf(SkyboxSky sky) {
+        return sky == SkyboxSky.ENGINE_STAR ? SkyboxSky.ENGINE_STAR_HEIGHT : 1.0;
     }
 
     private static int emitMainWorld(BufferBuilder builder, Matrix4f frustumMatrix, Frustum frustum,

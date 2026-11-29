@@ -3,8 +3,10 @@ package games.brennan.dungeontrain.client.perks;
 import games.brennan.dungeontrain.perks.PerkStats;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
@@ -51,6 +53,47 @@ final class StatChips {
 
     private StatChips() {}
 
+    /** How long the icon chip shows each item while collapsed. */
+    static final long ICON_CYCLE_MS = 1000L;
+
+    /**
+     * Which icons a chip of {@code count} shows: all of them when {@code expanded}, else just the one for
+     * this moment, changing every {@value #ICON_CYCLE_MS} ms. Empty for none.
+     */
+    static int[] iconsShown(int count, boolean expanded, long now) {
+        if (count <= 0) return new int[0];
+        if (expanded) {
+            int[] all = new int[count];
+            for (int i = 0; i < count; i++) all[i] = i;
+            return all;
+        }
+        return new int[]{(int) Math.floorMod(now / ICON_CYCLE_MS, (long) count)};
+    }
+
+    /** The items a perk's icon chip draws, from {@link PerkStats#icons}; unknown ids are skipped. */
+    static List<ItemStack> stacks(List<ResourceLocation> ids) {
+        List<ItemStack> out = new ArrayList<>(ids.size());
+        for (ResourceLocation id : ids) {
+            Item item = BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+            if (item != null) out.add(new ItemStack(item));
+        }
+        return out;
+    }
+
+    /** Where the icon chip was last drawn, on screen; null when there was none. */
+    record Bounds(int x0, int y0, int x1, int y1) {
+        boolean contains(double mx, double my) {
+            return mx >= x0 && mx < x1 && my >= y0 && my < y1;
+        }
+    }
+
+    private static Bounds lastIconChip;
+
+    /** The icon chip's bounds from the last {@link #render}, or null. */
+    static Bounds lastIconChip() {
+        return lastIconChip;
+    }
+
     /**
      * One chip per stat from {@code x} along {@code y}, within {@code right}. {@code preview} is the points
      * a hovered block would give, or -1. Every chip is always shown: when the row is too wide the previews
@@ -59,6 +102,18 @@ final class StatChips {
      */
     static int render(GuiGraphics g, Font font, List<PerkStats.Stat> stats, int points, int preview,
                       int x, int y, int right, int chipH, int pad, int gap, int bg, int fg, int gold, int a) {
+        return render(g, font, stats, List.of(), false, 0L, points, preview, x, y, right, chipH, pad, gap, bg, fg, gold, a);
+    }
+
+    /**
+     * As above, led by the perk's icon chip when it has {@code icons}: one icon at a time, or all of them
+     * when {@code expanded} ({@link #iconsShown}). Its on-screen bounds are kept for {@link #lastIconChip}.
+     */
+    static int render(GuiGraphics g, Font font, List<PerkStats.Stat> stats, List<ItemStack> icons, boolean expanded,
+                      long nowMs, int points, int preview,
+                      int x, int y, int right, int chipH, int pad, int gap, int bg, int fg, int gold, int a) {
+        int[] shown = iconsShown(icons.size(), expanded, nowMs);
+        int iconsW = shown.length == 0 ? 0 : pad * 2 + shown.length * (ICON + ICON_GAP) - ICON_GAP + gap;
         List<List<Piece>> now = new ArrayList<>(), then = new ArrayList<>();
         List<Boolean> onlyThen = new ArrayList<>();
         boolean previewing = preview >= 0 && preview != points;
@@ -89,7 +144,7 @@ final class StatChips {
             then.add(t);
             onlyThen.add(false);
         }
-        int room = right - x;
+        int room = right - x - iconsW;
         // the preview is what hovering is for: shrink a little to keep it before giving it up
         boolean previews = rowWidth(font, now, then, true, pad, gap) * PREVIEW_MIN_SCALE <= room;
         if (!previews) {
@@ -99,11 +154,24 @@ final class StatChips {
             }
         }
         int width = rowWidth(font, now, then, previews, pad, gap);
-        float scale = width <= room ? 1F : Math.max(MIN_SCALE, room / (float) width);
+        float scale = width + iconsW <= right - x ? 1F : Math.max(MIN_SCALE, (right - x) / (float) (width + iconsW));
         g.pose().pushPose();
         g.pose().translate(x, y + chipH * (1F - scale), 0);
         g.pose().scale(scale, scale, 1F);
         int cx = 0;
+        lastIconChip = null;
+        if (shown.length > 0) {
+            int w = iconsW - gap;
+            g.fill(cx, 0, cx + w, chipH, ((int) (a * 0.9) << 24) | (bg & 0xFFFFFF));
+            int ix = cx + pad, iy = (chipH - ICON) / 2;
+            for (int i : shown) {
+                item(g, icons.get(i), ix, iy);
+                ix += ICON + ICON_GAP;
+            }
+            lastIconChip = new Bounds(x, Math.round(y + chipH * (1F - scale)),
+                x + Math.round(w * scale), Math.round(y + chipH * (1F - scale) + chipH * scale));
+            cx += iconsW;
+        }
         for (int i = 0; i < now.size(); i++) {
             List<Piece> t = previews ? then.get(i) : List.of();
             int w = pad * 2 + width(font, now.get(i)) + width(font, t);
@@ -288,13 +356,16 @@ final class StatChips {
             }
             case ARMOUR -> g.blitSprite(ARMOUR_FULL, x, y, ICON, ICON);
             case HALF_ARMOUR -> g.blitSprite(ARMOUR_HALF, x, y, ICON, ICON);
-            case EMERALD -> {
-                g.pose().pushPose();
-                g.pose().translate(x, y, 0);
-                g.pose().scale(ICON / 16F, ICON / 16F, 1F);
-                g.renderItem(new ItemStack(Items.EMERALD), 0, 0);
-                g.pose().popPose();
-            }
+            case EMERALD -> item(g, new ItemStack(Items.EMERALD), x, y);
         }
+    }
+
+    /** An item drawn at the chips' icon size. */
+    private static void item(GuiGraphics g, ItemStack stack, int x, int y) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(ICON / 16F, ICON / 16F, 1F);
+        g.renderItem(stack, 0, 0);
+        g.pose().popPose();
     }
 }

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "dungeontrain:cosmic_apple"
+    },
+    {
+      "item": "dungeontrain:cosmic_apple"
+    },
+    {
+      "item": "dungeontrain:cosmic_apple"
+    },
+    {
+      "item": "dungeontrain:cosmic_apple"
+    },
+    {
+      "item": "minecraft:diamond_block"
+    }
+  ],
+  "result": {
+    "id": "dungeontrain:celestial_bite",
+    "count": 1
+  }
+}

@@ -69,7 +69,18 @@ public enum SkyboxSky implements StringRepresentable {
      * {@link games.brennan.dungeontrain.client.constellation.ConstellationSky}. Shown only by
      * {@link ConstellationWindowBlock}, which you walk into rather than against.
      */
-    CONSTELLATION("constellation_window", 8, true);
+    CONSTELLATION("constellation_window", 8, true),
+
+    /**
+     * The Engine Star's floor: a carpet-thin hole onto the night sky
+     * ({@link games.brennan.dungeontrain.client.NightSkyRenderer}) under the perk constellation a cosmic
+     * apple hangs round the player ({@link games.brennan.dungeontrain.block.EngineStarBlock}). Shown
+     * wherever perks are on, whatever the author's skybox switch says.
+     */
+    ENGINE_STAR("engine_star", 9, true);
+
+    /** How tall the Engine Star's hole is, in blocks: carpet-thin. */
+    public static final double ENGINE_STAR_HEIGHT = 1.0 / 16.0;
 
     public static final Codec<SkyboxSky> CODEC = StringRepresentable.fromEnum(SkyboxSky::values);
 

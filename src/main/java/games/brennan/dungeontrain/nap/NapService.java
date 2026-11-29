@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.discordpresence.survey.SurveyManager;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
 import games.brennan.dungeontrain.event.RunStatsEvents;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
@@ -195,8 +196,23 @@ public final class NapService {
         }
     }
 
+    /**
+     * This world is deleted once the nap is taken, and an Exposure photo's picture lives in it, so the
+     * photos the player carries, and the run's camera shots, are kept outside any world first
+     * ({@link CarriedPhotos#keep});
+     * without it they wake as blank paper. A failure only costs the pictures, never the nap.
+     */
+    private static void keepCarriedPhotos(ServerPlayer player) {
+        try {
+            CarriedPhotos.keep(player);
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Nap: photos carried by {} not kept", player.getName().getString(), e);
+        }
+    }
+
     static NapSnapshot capture(ServerPlayer player, String levelId, BlockPos bedPos) {
         MinecraftServer server = player.getServer();
+        keepCarriedPhotos(player);
         CompoundTag playerTag = player.saveWithoutId(new CompoundTag());
         // The train's X (the bed's, as the carriage stands now), not wherever the player happens to be.
         double x = NapEligibility.trainWorldX(player.serverLevel(), bedPos, player.getX());

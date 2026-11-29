@@ -243,6 +243,7 @@ public final class SkyboxStencil {
             case NIGHT -> NightSkyRenderer.renderAsSkySource(frustumMatrix, partialTick);
             case SUNRISE -> SunriseSkyRenderer.renderAsSkySource(frustumMatrix, partialTick);
             case CONSTELLATION -> games.brennan.dungeontrain.client.constellation.ConstellationSky.renderAsSkySource(frustumMatrix);
+            case ENGINE_STAR -> NightSkyRenderer.renderAsSkySource(frustumMatrix, partialTick);
         }
 
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);

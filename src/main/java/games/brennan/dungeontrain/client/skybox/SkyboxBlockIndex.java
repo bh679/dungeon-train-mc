@@ -112,6 +112,25 @@ public final class SkyboxBlockIndex {
         public boolean isEmpty() {
             return main.isEmpty() && subLevels.isEmpty();
         }
+
+        /** Just {@code sky}'s holes (for drawing the Engine Star's while the author's switch is off). */
+        public Snapshot only(SkyboxSky sky) {
+            CubeSet m = main.get(sky);
+            Map<SkyboxSky, CubeSet> mainOnly = m == null ? Map.of() : Map.of(sky, m);
+            List<SubLevelCubes> subs = new ArrayList<>();
+            for (SubLevelCubes s : subLevels) {
+                CubeSet c = s.byVariant().get(sky);
+                if (c != null) subs.add(new SubLevelCubes(s.subLevelId(), Map.of(sky, c)));
+            }
+            return new Snapshot(mainOnly, List.copyOf(subs));
+        }
+
+        /** Does this frame hold any of {@code sky}'s holes? */
+        public boolean has(SkyboxSky sky) {
+            if (main.containsKey(sky)) return true;
+            for (SubLevelCubes s : subLevels) if (s.byVariant().containsKey(sky)) return true;
+            return false;
+        }
     }
 
     private static volatile Snapshot snapshot = Snapshot.EMPTY;
@@ -278,7 +297,9 @@ public final class SkyboxBlockIndex {
                     for (int x = 0; x < 16; x++) {
                         if (section.getBlockState(x, y, z).getBlock() instanceof SkyboxBlock block
                             && (block.sky() != SkyboxSky.CONSTELLATION
-                                || games.brennan.dungeontrain.block.ConstellationBlocks.active())) {
+                                || games.brennan.dungeontrain.block.ConstellationBlocks.active())
+                            && (block.sky() != SkyboxSky.ENGINE_STAR
+                                || games.brennan.dungeontrain.perks.PerksGate.isOnClient())) {
                             out.computeIfAbsent(block.sky(), k -> new ArrayList<>())
                                 .add(BlockPos.asLong(baseX + x, baseY + y, baseZ + z));
                         }

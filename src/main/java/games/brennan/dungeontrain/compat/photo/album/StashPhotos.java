@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 /**
@@ -52,6 +53,10 @@ import java.util.stream.Stream;
  *
  * <p>Photos stashed before this existed are recovered from any other world in {@code saves/} that
  * still holds their picture (singleplayer only). A photo whose picture is nowhere stays as it is.</p>
+ *
+ * <p>A nap, a keep-inventory death or a locker carries the player's own photos into a new world;
+ * {@link CarriedPhotos} keeps those with the same walk over boxes and bundles, but leaves each photo
+ * its own id.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class StashPhotos {
@@ -134,8 +139,16 @@ public final class StashPhotos {
      * and bundles too — a photo stashed in a box in the chest crosses worlds just the same.
      */
     private static ItemStack settleStack(MinecraftServer server, ItemStack stack, int depth) {
+        return mapStack(stack, depth, frame -> settleFrame(server, frame));
+    }
+
+    /**
+     * {@code stack} with every photograph frame in it (its own, a stack's pages, a box's or bundle's
+     * contents) passed through {@code settle}: itself when no frame changed, else a copy.
+     */
+    static ItemStack mapStack(ItemStack stack, int depth, UnaryOperator<Frame> settle) {
         if (stack.isEmpty() || depth > MAX_DEPTH) return stack;
-        ItemStack out = settleBox(server, settleBundle(server, stack, depth), depth);
+        ItemStack out = mapBox(mapBundle(stack, depth, settle), depth, settle);
         if (out != stack) return out;
         StackedPhotographs stacked = stack.get(Exposure.DataComponents.STACKED_PHOTOGRAPHS);
         if (stacked != null && !stacked.isEmpty()) {
@@ -143,7 +156,7 @@ public final class StashPhotos {
             List<ItemStack> settled = new ArrayList<>(photos.size());
             boolean changed = false;
             for (ItemStack photo : photos) {
-                ItemStack s = settlePhoto(server, photo);
+                ItemStack s = mapPhoto(photo, settle);
                 changed |= s != photo;
                 settled.add(s);
             }
@@ -152,17 +165,17 @@ public final class StashPhotos {
             copy.set(Exposure.DataComponents.STACKED_PHOTOGRAPHS, new StackedPhotographs(settled));
             return copy;
         }
-        return stack.has(Exposure.DataComponents.PHOTOGRAPH_FRAME) ? settlePhoto(server, stack) : stack;
+        return stack.has(Exposure.DataComponents.PHOTOGRAPH_FRAME) ? mapPhoto(stack, settle) : stack;
     }
 
     /** A shulker box's contents settled, slot order kept. */
-    private static ItemStack settleBox(MinecraftServer server, ItemStack stack, int depth) {
+    private static ItemStack mapBox(ItemStack stack, int depth, UnaryOperator<Frame> settle) {
         ItemContainerContents box = stack.get(DataComponents.CONTAINER);
         if (box == null) return stack;
         List<ItemStack> items = new ArrayList<>();
         boolean changed = false;
         for (ItemStack inner : box.stream().toList()) {
-            ItemStack next = settleStack(server, inner, depth + 1);
+            ItemStack next = mapStack(inner, depth + 1, settle);
             changed |= next != inner;
             items.add(next == inner ? inner.copy() : next);
         }
@@ -173,13 +186,13 @@ public final class StashPhotos {
     }
 
     /** A bundle's contents settled, order kept. */
-    private static ItemStack settleBundle(MinecraftServer server, ItemStack stack, int depth) {
+    private static ItemStack mapBundle(ItemStack stack, int depth, UnaryOperator<Frame> settle) {
         BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
         if (bundle == null) return stack;
         List<ItemStack> items = new ArrayList<>();
         boolean changed = false;
         for (ItemStack inner : bundle.items()) {
-            ItemStack next = settleStack(server, inner, depth + 1);
+            ItemStack next = mapStack(inner, depth + 1, settle);
             changed |= next != inner;
             items.add(next == inner ? inner.copy() : next);
         }
@@ -189,24 +202,39 @@ public final class StashPhotos {
         return copy;
     }
 
-    private static ItemStack settlePhoto(MinecraftServer server, ItemStack photo) {
-        Optional<String> known = AlbumPageImages.knownHash(photo);
+    private static ItemStack mapPhoto(ItemStack photo, UnaryOperator<Frame> settle) {
+        Frame frame = photo.get(Exposure.DataComponents.PHOTOGRAPH_FRAME);
+        if (frame == null) return photo;
+        Frame settled = settle.apply(frame);
+        if (settled == frame) return photo;
+        ItemStack copy = photo.copy();
+        copy.set(Exposure.DataComponents.PHOTOGRAPH_FRAME, settled);
+        copy.set(Exposure.DataComponents.PHOTOGRAPH_TYPE, settled.type());
+        return copy;
+    }
+
+    /**
+     * {@code frame} itself when its picture is already kept (lent to this world) or can't be had,
+     * else a copy re-pointed at the kept picture. Photographer and capture details are kept.
+     */
+    private static Frame settleFrame(MinecraftServer server, Frame frame) {
+        Optional<String> known = AlbumPageImages.knownHash(frame);
         if (known.isPresent()) {
             lend(server, known.get());
-            return photo;
+            return frame;
         }
-        String id = AlbumPageImages.exposureId(photo);
-        if (id.isEmpty()) return photo;
+        String id = AlbumPageImages.exposureId(frame);
+        if (id.isEmpty()) return frame;
         if (searched.add(id)) recover(server, id);
-        Optional<AlbumPageImages.Picture> read = AlbumPageImages.read(server, photo);
-        if (read.isEmpty()) return photo;
+        Optional<AlbumPageImages.Picture> read = AlbumPageImages.read(server, frame);
+        if (read.isEmpty()) return frame;
         AlbumPageImages.Picture picture = read.get();
         String hash = picture.hash();
-        if (!keep(hash, picture)) return photo;
+        if (!keep(hash, picture)) return frame;
         PhotoPngCodec.Decoded decoded = new PhotoPngCodec.Decoded(picture.width(), picture.height(), picture.pixels());
         AlbumPictureCache.get().put(hash, decoded);
-        if (!AlbumWorldBridge.lend(server, hash, () -> Optional.of(decoded))) return photo;
-        return repointed(photo, hash);
+        if (!AlbumWorldBridge.lend(server, hash, () -> Optional.of(decoded))) return frame;
+        return frame.toMutable().setIdentifier(ExposureIdentifier.id(AlbumImageHash.exposureId(hash))).toImmutable();
     }
 
     private static boolean keep(String hash, AlbumPageImages.Picture picture) {
@@ -220,19 +248,10 @@ public final class StashPhotos {
         }
     }
 
-    private static ItemStack repointed(ItemStack photo, String hash) {
-        ItemStack copy = photo.copy();
-        Frame frame = copy.getOrDefault(Exposure.DataComponents.PHOTOGRAPH_FRAME, Frame.EMPTY);
-        Frame pointed = frame.toMutable().setIdentifier(ExposureIdentifier.id(AlbumImageHash.exposureId(hash))).toImmutable();
-        copy.set(Exposure.DataComponents.PHOTOGRAPH_FRAME, pointed);
-        copy.set(Exposure.DataComponents.PHOTOGRAPH_TYPE, pointed.type());
-        return copy;
-    }
-
     // ---- pictures in and out of worlds ---------------------------------------------
 
     /** Lend a kept picture to this world: from memory, the stash store, or an album. */
-    private static void lend(MinecraftServer server, String hash) {
+    static void lend(MinecraftServer server, String hash) {
         AlbumWorldBridge.lend(server, hash, () -> AlbumPictureCache.get().picture(hash).or(() ->
                 StashPhotoStore.get().image(hash).or(() -> AlbumStore.get().image(hash)).flatMap(png -> {
                     try {

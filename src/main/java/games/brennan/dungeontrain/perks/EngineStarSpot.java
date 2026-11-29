@@ -1,0 +1,59 @@
+package games.brennan.dungeontrain.perks;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Where a player's Engine Star stands ({@link EngineStarPlacement}): in {@code dimension}, with
+ * {@code subLevel} empty for the main world, else the carriage whose plot holds {@code pos}. {@code spent}
+ * once a perk point has gone in since it was placed.
+ */
+public record EngineStarSpot(boolean placed, ResourceKey<Level> dimension, Optional<UUID> subLevel, long pos,
+                             boolean spent) {
+
+    public static final EngineStarSpot NONE = new EngineStarSpot(false, Level.OVERWORLD, Optional.empty(), 0L, false);
+
+    /** Blocks (world space) the player may go from an unspent star before it goes anyway. */
+    public static final double EXPIRE_DISTANCE = 48.0;
+
+    /** How far (blocks, from the cell's centre) the player walks off a star, with no points left, before it goes. */
+    public static final double LEAVE_DISTANCE = 3.0;
+
+    public static final Codec<EngineStarSpot> CODEC = RecordCodecBuilder.create(i -> i.group(
+        Codec.BOOL.fieldOf("placed").forGetter(EngineStarSpot::placed),
+        Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension", Level.OVERWORLD).forGetter(EngineStarSpot::dimension),
+        UUIDUtil.CODEC.optionalFieldOf("sub_level").forGetter(EngineStarSpot::subLevel),
+        Codec.LONG.fieldOf("pos").forGetter(EngineStarSpot::pos),
+        Codec.BOOL.fieldOf("spent").forGetter(EngineStarSpot::spent)
+    ).apply(i, EngineStarSpot::new));
+
+    public static EngineStarSpot at(ResourceKey<Level> dimension, UUID subLevel, long pos) {
+        return new EngineStarSpot(true, dimension, Optional.ofNullable(subLevel), pos, false);
+    }
+
+    public EngineStarSpot withSpent() {
+        return new EngineStarSpot(placed, dimension, subLevel, pos, true);
+    }
+
+    /**
+     * Gone once the player has no perk points left to spend and is {@link #LEAVE_DISTANCE} or more from it
+     * (in the carriage's frame); while points are left it waits for them. Whatever is left, it goes once
+     * they are {@link #EXPIRE_DISTANCE} away in the world.
+     */
+    public static boolean shouldRemove(EngineStarSpot spot, double distanceFromCell, double worldDistance,
+                                       int pointsLeft) {
+        if (!spot.placed()) return false;
+        return worldDistance >= EXPIRE_DISTANCE || pointsLeft <= 0 && distanceFromCell >= LEAVE_DISTANCE;
+    }
+
+    /** Is this the spot of the star at {@code pos} in {@code dimension}? */
+    public boolean isAt(ResourceKey<Level> dim, long at) {
+        return placed && pos == at && dimension.equals(dim);
+    }
+}

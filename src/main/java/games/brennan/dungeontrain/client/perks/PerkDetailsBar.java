@@ -320,8 +320,8 @@ final class PerkDetailsBar {
         List<PerkTree.Perk> perks = tree.perksOf(c.id());
         g.fill(0, top + 1, STRIPE, top + HEIGHT, (a << 24) | (c.colour() & 0xFFFFFF));
         int x = PAD + STRIPE, y = top + PAD;
-        g.drawString(font, c.name(), x, y, (a << 24) | (c.colour() & 0xFFFFFF), true);
-        int column = leftColumn(c.name());
+        g.drawString(font, PerkNames.cls(c), x, y, (a << 24) | (c.colour() & 0xFFFFFF), true);
+        int column = leftColumn(PerkNames.cls(c));
         renderSegments(g, snap, perks, c.colour(), x, y + LINE + 4, column - 12, a);
         int split = x + column;
         divider(g, split, a);
@@ -442,8 +442,15 @@ final class PerkDetailsBar {
         if (perk == null) {
             // Opened with P before anything is unlocked: nothing here can be used yet, so say so
             // instead of inviting a click. The death screen's menu (where unlocking happens) keeps the hint.
+            // In game with perks unlocked and an apple point to spend: count what's unlocked and active.
             boolean notReady = activeOnly && snap.unlocked().isEmpty();
-            Component hint = Component.translatable(KEY + (notReady ? "not_ready" : "hint"));
+            boolean canActivate = activeOnly && !notReady && snap.activePoints() > 0;
+            int unlocked = snap.unlocked().size();
+            int active = snap.active().size();
+            Component hint = notReady ? Component.translatable(KEY + "not_ready")
+                : canActivate && active == 0 ? Component.translatable(KEY + "no_active", unlocked)
+                : canActivate ? Component.translatable(KEY + "some_active", unlocked, active)
+                : Component.translatable(KEY + "hint");
             int colour = ((int) (a * 0.8) << 24) | (SkyPalette.MUTED & 0xFFFFFF);
             java.util.List<net.minecraft.util.FormattedCharSequence> lines = font.split(hint, Math.max(40, width - 2 * STRIPE - 24));
             int lineH = font.lineHeight + 2;
@@ -473,7 +480,7 @@ final class PerkDetailsBar {
         int contentRight = width - PAD - (BUTTON_W + GAP) * buttonCount() - (callButton != null ? CALL_W + GAP : 0) - 6;
         String name = text.name(p);
         g.drawString(font, name, x, y, (a << 24) | (colour & 0xFFFFFF), true);
-        String cls = tree.perkClass(p.cls()).map(PerkTree.PerkClass::name).orElse("").toUpperCase(Locale.ROOT)
+        String cls = tree.perkClass(p.cls()).map(PerkNames::cls).orElse("").toUpperCase(Locale.ROOT)
             + " · " + Component.translatable(KEY + "tier", p.tier()).getString().toUpperCase(Locale.ROOT) + (locked ? "  •" : "");
         int clsW = (int) Math.ceil(font.width(cls) * CLASS_SCALE);
         g.pose().pushPose();
@@ -527,8 +534,9 @@ final class PerkDetailsBar {
         // the chips stop short of the centred "why not" line at the foot of the bar, shrinking to fit
         int chipRight = unlockReason == null ? contentRight
             : Math.min(contentRight, (width - font.width(unlockReason)) / 2 - CHIP_GAP);
-        int chipsEnd = stats.isEmpty() ? x
-            : renderStats(g, stats, statPoints, unlockPreview(p, snap), x, chipY, chipRight, a);
+        List<net.minecraft.world.item.ItemStack> icons = StatChips.stacks(PerkStats.icons(p.id()));
+        int chipsEnd = stats.isEmpty() && icons.isEmpty() ? x
+            : renderStats(g, stats, icons, statPoints, unlockPreview(p, snap), x, chipY, chipRight, a);
         followingHit = null;
         if (FollowingChip.shows(p.id(), snap.unlockLevel(p.id()))) {
             // on the free line under the description when there is one, else after the chips
@@ -556,11 +564,14 @@ final class PerkDetailsBar {
      * The stat chips at the perk's points now; with a graph block or the Unlock tab hovered, each previews
      * that value in gold ({@link StatChips}).
      */
-    private int renderStats(GuiGraphics g, List<PerkStats.Stat> stats, int points, int unlockPreview, int x, int y, int right,
-                            int a) {
+    private int renderStats(GuiGraphics g, List<PerkStats.Stat> stats, List<net.minecraft.world.item.ItemStack> icons,
+                            int points, int unlockPreview, int x, int y, int right, int a) {
         int preview = previewPoints(unlockPreview);
-        return StatChips.render(g, font, stats, points, preview, x, y, right, CHIP_H, CHIP_PAD, CHIP_GAP, CHIP_BG,
-            SkyPalette.FG, SkyPalette.GOLD, a);
+        // the icon chip opens to its whole list once the perk is kept, or while the mouse is on it
+        StatChips.Bounds was = StatChips.lastIconChip();
+        boolean expanded = locked || (was != null && was.contains(mouseX, mouseY));
+        return StatChips.render(g, font, stats, icons, expanded, net.minecraft.Util.getMillis(), points, preview,
+            x, y, right, CHIP_H, CHIP_PAD, CHIP_GAP, CHIP_BG, SkyPalette.FG, SkyPalette.GOLD, a);
     }
 
     /** The points a hovered Unlock tab or graph block would give, or -1. */
