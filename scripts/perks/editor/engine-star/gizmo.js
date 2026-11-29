@@ -1,12 +1,18 @@
-// The move gizmo on the selected star, Unity-style: X (red), Y (green) and Z (blue) arrows and an XZ plane
-// square, in the cluster's own frame (X and Z turn with the cluster's spin; Y is up). A drag along an arrow
-// follows the point on that axis nearest the mouse ray, so the star tracks the cursor in true 3D.
+// The move gizmo on the selected star, Unity-style: X (red), Y (green) and Z (blue) arrows, and three plane
+// squares (XY, XZ, YZ) in the corner between their two axes, coloured by the axis they're square to and
+// flipped to the camera's side, so each sits in the corner you can see. Axes are the cluster's own frame
+// (X and Z turn with its spin; Y is up). A drag along an arrow follows the point on that axis nearest the
+// mouse ray; a drag on a square follows where the mouse ray meets that plane, so the star tracks the cursor
+// in true 3D.
 
 import { project, ray } from './render.js';
 
 export const HANDLE_PX = 90;
-const PLANE_FRACTION = 0.3, PICK_PX = 8;
-export const COLOURS = { x: '#ff4d4d', y: '#3fdc6a', z: '#4d8dff', xz: '#ffd21f' };
+/** A plane square runs from this far along each of its axes to {@link #PLANE_TO} (fractions of an arrow). */
+const PLANE_FROM = 0.12, PLANE_TO = 0.38, PICK_PX = 8;
+export const COLOURS = { x: '#ff4d4d', y: '#3fdc6a', z: '#4d8dff' };
+/** Each plane square: its two axes and the axis it's square to (its colour, as in Unity). */
+export const PLANES = { xy: ['x', 'y', 'z'], xz: ['x', 'z', 'y'], yz: ['y', 'z', 'x'] };
 
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -24,9 +30,16 @@ export function layoutGizmo(at, spin, cam, px = 1) {
   const len = HANDLE_PX * px / origin.s, ax = axes(spin);
   const tips = {};
   for (const k of ['x', 'y', 'z']) tips[k] = project(add(at, ax[k], len), cam);
-  const q = len * PLANE_FRACTION;
-  const corners = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => project(add(add(at, ax.x, q * i), ax.z, q * j), cam));
-  return { at, origin, len, px, axes: ax, tips, plane: corners.every(Boolean) ? corners : null };
+  // each square leans into the camera's side of its axes, like Unity's
+  const toEye = sub(cam.eye, at), side = {};
+  for (const k of ['x', 'y', 'z']) side[k] = dot(ax[k], toEye) < 0 ? -1 : 1;
+  const planes = {};
+  for (const [name, [a, b]] of Object.entries(PLANES)) {
+    const corner = (i, j) => project(add(add(at, ax[a], len * side[a] * i), ax[b], len * side[b] * j), cam);
+    const quad = [corner(PLANE_FROM, PLANE_FROM), corner(PLANE_TO, PLANE_FROM), corner(PLANE_TO, PLANE_TO), corner(PLANE_FROM, PLANE_TO)];
+    if (quad.every(Boolean)) planes[name] = quad;
+  }
+  return { at, origin, len, px, axes: ax, tips, planes };
 }
 
 function segmentDistance(m, a, b) {
@@ -44,9 +57,10 @@ function inside(m, poly) {
   return hit;
 }
 
-/** Which handle is under screen point m: 'x' | 'y' | 'z' | 'xz' | null. Arrows win over the square. */
+/** Which handle is under screen point m: 'x' | 'y' | 'z' | 'xy' | 'xz' | 'yz' | null. Squares win over arrows. */
 export function pickHandle(gizmo, m) {
   if (!gizmo) return null;
+  for (const [name, quad] of Object.entries(gizmo.planes)) if (inside(m, quad)) return name;
   let best = null, bestD = PICK_PX * gizmo.px;
   for (const k of ['x', 'y', 'z']) {
     const tip = gizmo.tips[k];
@@ -54,8 +68,7 @@ export function pickHandle(gizmo, m) {
     const d = segmentDistance(m, gizmo.origin, tip);
     if (d < bestD) { bestD = d; best = k; }
   }
-  if (best) return best;
-  return gizmo.plane && inside(m, gizmo.plane) ? 'xz' : null;
+  return best;
 }
 
 /** Parameter along the axis line (origin + t·dir) nearest the mouse ray; null when they're parallel. */
@@ -67,45 +80,54 @@ function alongAxis(origin, dir, cam, m) {
   return (b * e - c * dd) / den;
 }
 
-/** Where the mouse ray meets the horizontal plane through {@code at}; null when it can't. */
-function onPlane(at, cam, m) {
-  const d = ray(cam, m[0], m[1]);
-  if (Math.abs(d[1]) < 1.0e-6) return null;
-  const t = (at[1] - cam.eye[1]) / d[1];
+/** Where the mouse ray meets the plane through {@code at} square to {@code normal}; null when it can't. */
+function onPlane(at, normal, cam, m) {
+  const d = ray(cam, m[0], m[1]), den = dot(d, normal);
+  if (Math.abs(den) < 1.0e-6) return null;
+  const t = dot(sub(at, cam.eye), normal) / den;
   return t > 0 ? add(cam.eye, d, t) : null;
 }
 
 /** Start a drag on {@code handle}: remembers where on the handle it was grabbed. */
 export function beginDrag(gizmo, handle, cam, m) {
-  const grab = handle === 'xz' ? onPlane(gizmo.at, cam, m) : alongAxis(gizmo.at, gizmo.axes[handle], cam, m);
+  const plane = PLANES[handle];
+  const grab = plane ? onPlane(gizmo.at, gizmo.axes[plane[2]], cam, m) : alongAxis(gizmo.at, gizmo.axes[handle], cam, m);
   return grab == null ? null : { handle, start: gizmo.at, axes: gizmo.axes, grab };
 }
 
 /**
  * The star's new world position for the mouse at m. {@code step} (blocks, 0 = free) snaps the move along
- * each axis, so a snapped move stays on its axis.
+ * each axis, so a snapped move stays on its axes.
  */
 export function dragTo(drag, cam, m, step) {
   const snap = v => (step > 0 ? Math.round(v / step) * step : v);
-  if (drag.handle === 'xz') {
-    const hit = onPlane(drag.start, cam, m);
+  const plane = PLANES[drag.handle];
+  if (plane) {
+    const [a, b, normal] = plane;
+    const hit = onPlane(drag.start, drag.axes[normal], cam, m);
     if (!hit) return null;
     const delta = sub(hit, drag.grab);
-    return add(add(drag.start, drag.axes.x, snap(dot(delta, drag.axes.x))), drag.axes.z, snap(dot(delta, drag.axes.z)));
+    return add(add(drag.start, drag.axes[a], snap(dot(delta, drag.axes[a]))), drag.axes[b], snap(dot(delta, drag.axes[b])));
   }
   const t = alongAxis(drag.start, drag.axes[drag.handle], cam, m);
   return t == null ? null : add(drag.start, drag.axes[drag.handle], snap(t - drag.grab));
 }
 
+const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+
 export function drawGizmo(g, gizmo, hot) {
   if (!gizmo) return;
   const o = gizmo.origin, px = gizmo.px;
-  if (gizmo.plane) {
-    g.fillStyle = hot === 'xz' ? 'rgba(255,210,31,0.8)' : 'rgba(255,210,31,0.35)';
+  for (const [name, quad] of Object.entries(gizmo.planes)) {
+    const colour = COLOURS[PLANES[name][2]], lit = hot === name;
+    g.fillStyle = lit ? 'rgba(255,255,255,0.75)' : rgba(colour, 0.35);
+    g.strokeStyle = lit ? '#ffffff' : rgba(colour, 0.9);
+    g.lineWidth = 1.5 * px;
     g.beginPath();
-    gizmo.plane.forEach((v, i) => (i ? g.lineTo(v.x, v.y) : g.moveTo(v.x, v.y)));
+    quad.forEach((v, i) => (i ? g.lineTo(v.x, v.y) : g.moveTo(v.x, v.y)));
     g.closePath();
     g.fill();
+    g.stroke();
   }
   for (const k of ['x', 'z', 'y']) {
     const tip = gizmo.tips[k];
