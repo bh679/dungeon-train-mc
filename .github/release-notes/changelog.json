@@ -40581,6 +40581,22 @@
       "released": true,
       "released_in": "v0.2093.0",
       "released_at": "2026-11-29T08:09:10Z"
+    },
+    {
+      "id": "photos-keep-pictures-through-nap",
+      "version": "0.2092.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Photos keep their pictures after a nap",
+      "summary": "Photos you carry when you nap at a bed no longer turn blank when you wake, and the photos from your run before the nap still show when it ends.",
+      "highlights": [],
+      "pr": 2965,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2094.0",
+      "released_at": "2026-11-29T08:14:32Z"
     }
   ]
 }
