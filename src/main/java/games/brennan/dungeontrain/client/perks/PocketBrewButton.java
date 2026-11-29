@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
@@ -32,6 +33,10 @@ public final class PocketBrewButton {
     static final int Y = 61;
     static final int WIDTH = 20;
     static final int HEIGHT = 18;
+    /** Where another mod's small button that would sit under this one moves to: above Nemo's Sort A-Z
+     *  button (window x 142, y 65, 11 by 11), with Nemo's 4 pixel gap. */
+    static final int CLEAR_X = 142;
+    static final int CLEAR_GAP = 4;
 
     private PocketBrewButton() {}
 
@@ -51,6 +56,25 @@ public final class PocketBrewButton {
         }
     }
 
+    /** True while the Brew button shows: the player has Standless Brewing. */
+    public static boolean shown(Player player) {
+        return player != null && Perks.rank(player, AlchemistPerks.STANDLESS_BREWING) > 0;
+    }
+
+    /**
+     * Where a small button another mod draws at screen {@code (x, y)}, {@code w} by {@code h}, should go so the
+     * Brew button doesn't cover it: above x 142 of the window, clear of the Brew button's top. Null when the
+     * Brew button is hidden or the two don't overlap, so it stays where its mod put it.
+     */
+    public static int[] clearSpot(InventoryScreen screen, Player player, int x, int y, int w, int h) {
+        if (!shown(player)) return null;
+        int bx = screen.getGuiLeft() + X;
+        int by = screen.getGuiTop() + Y;
+        boolean overlaps = x < bx + WIDTH && x + w > bx && y < by + HEIGHT && y + h > by;
+        if (!overlaps) return null;
+        return new int[] {screen.getGuiLeft() + CLEAR_X, by - CLEAR_GAP - h};
+    }
+
     private static final class BrewButton extends Button {
         private static final ItemStack ICON = new ItemStack(Items.BREWING_STAND);
         private final InventoryScreen screen;
@@ -65,7 +89,7 @@ public final class PocketBrewButton {
         /** Shown only with the perk; placed every frame, since the recipe book moves the window. */
         void refresh() {
             Minecraft mc = Minecraft.getInstance();
-            visible = mc.player != null && Perks.rank(mc.player, AlchemistPerks.STANDLESS_BREWING) > 0;
+            visible = shown(mc.player);
             setPosition(screen.getGuiLeft() + X, screen.getGuiTop() + Y);
         }
 
