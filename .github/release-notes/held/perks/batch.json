@@ -66,7 +66,8 @@
     2963,
     2964,
     2966,
-    2967
+    2967,
+    2970
   ],
   "entries": [
     "alchemist-perks",
@@ -116,6 +117,7 @@
     "perks-stat-chip-icons",
     "perks-stats-and-descriptions",
     "perks-test-world-naps",
+    "perks-throwables-blast-no-cap",
     "perks-throwables-rework",
     "perks-tier-one",
     "perks-tree-v18",

@@ -1,0 +1,17 @@
+{
+  "id": "perks-throwables-blast-no-cap",
+  "version": "0.2097.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Throwables: fire charge blasts keep growing",
+  "summary": "A thrown fire charge's blast no longer stops at TNT size. It keeps growing as you put more points into Throwables.",
+  "highlights": [],
+  "pr": 2970,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
