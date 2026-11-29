@@ -2769,6 +2769,8 @@
   "block.dungeontrain.skybox_upside_down": "Umgedrehter Skybox-Block",
   "block.dungeontrain.skybox_night": "Nacht-Skybox-Block",
   "block.dungeontrain.skybox_sunrise": "Sonnenaufgangs-Skybox-Block",
+  "block.dungeontrain.constellation_window": "Kosmischer Teppich",
+  "block.dungeontrain.constellation_haze": "Sternbilddunst",
   "block.dungeontrain.stage_block_1": "Etappenblock 1",
   "block.dungeontrain.stage_block_2": "Etappenblock 2",
   "block.dungeontrain.stage_block_3": "Etappenblock 3",

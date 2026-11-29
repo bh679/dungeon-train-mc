@@ -2769,6 +2769,8 @@
   "block.dungeontrain.skybox_upside_down": "Bloque de cielo del revés",
   "block.dungeontrain.skybox_night": "Bloque de cielo nocturno",
   "block.dungeontrain.skybox_sunrise": "Bloque de cielo del amanecer",
+  "block.dungeontrain.constellation_window": "Alfombra Cósmica",
+  "block.dungeontrain.constellation_haze": "Bruma de Constelación",
   "block.dungeontrain.stage_block_1": "Bloque de etapa 1",
   "block.dungeontrain.stage_block_2": "Bloque de etapa 2",
   "block.dungeontrain.stage_block_3": "Bloque de etapa 3",

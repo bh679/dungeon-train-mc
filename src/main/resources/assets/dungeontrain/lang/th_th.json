@@ -2718,6 +2718,8 @@
   "block.dungeontrain.skybox_upside_down": "บล็อกท้องฟ้าโลกกลับหัว",
   "block.dungeontrain.skybox_night": "บล็อกท้องฟ้ากลางคืน",
   "block.dungeontrain.skybox_sunrise": "บล็อกท้องฟ้ายามอรุณ",
+  "block.dungeontrain.constellation_window": "พรมจักรวาล",
+  "block.dungeontrain.constellation_haze": "หมอกกลุ่มดาว",
   "block.dungeontrain.stage_block_1": "บล็อกด่าน 1",
   "block.dungeontrain.stage_block_2": "บล็อกด่าน 2",
   "block.dungeontrain.stage_block_3": "บล็อกด่าน 3",

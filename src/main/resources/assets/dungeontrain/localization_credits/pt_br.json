@@ -2,8 +2,15 @@
   "locale": "pt_br",
   "name": "IA sem revisão humana",
   "human_reviewed": false,
+<<<<<<< HEAD
   "total_keys": 6745,
   "ai_authored": 6745,
   "ai_unreviewed": 6745,
   "counted_keys": 4687
+=======
+  "total_keys": 6746,
+  "ai_authored": 6746,
+  "ai_unreviewed": 6746,
+  "counted_keys": 4688
+>>>>>>> origin/main
 }

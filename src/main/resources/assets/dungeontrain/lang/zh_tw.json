@@ -2718,6 +2718,8 @@
   "block.dungeontrain.skybox_upside_down": "顛倒天空盒方塊",
   "block.dungeontrain.skybox_night": "夜空天空盒方塊",
   "block.dungeontrain.skybox_sunrise": "日出天空盒方塊",
+  "block.dungeontrain.constellation_window": "宇宙地毯",
+  "block.dungeontrain.constellation_haze": "星座薄霧",
   "block.dungeontrain.stage_block_1": "階段方塊 1",
   "block.dungeontrain.stage_block_2": "階段方塊 2",
   "block.dungeontrain.stage_block_3": "階段方塊 3",

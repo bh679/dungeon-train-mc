@@ -2769,6 +2769,8 @@
   "block.dungeontrain.skybox_upside_down": "Ondersteboven-skyboxblok",
   "block.dungeontrain.skybox_night": "Nachtskyboxblok",
   "block.dungeontrain.skybox_sunrise": "Zonsopgangskyboxblok",
+  "block.dungeontrain.constellation_window": "Kosmisch Tapijt",
+  "block.dungeontrain.constellation_haze": "Sterrenbeeldnevel",
   "block.dungeontrain.stage_block_1": "Etappeblok 1",
   "block.dungeontrain.stage_block_2": "Etappeblok 2",
   "block.dungeontrain.stage_block_3": "Etappeblok 3",
