@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.perks.ClassVisibility;
 import games.brennan.dungeontrain.client.perks.EngineStarView;
+import games.brennan.dungeontrain.client.perks.PathDenial;
 import games.brennan.dungeontrain.client.perks.PerkMenuSnapshot;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkTreeLoader;
@@ -425,6 +426,17 @@ public final class EngineStarRenderer {
         }
         begin(false);
         BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        // a star a refused point still needs: a red glow blinking round it, bright even while it is faded
+        long now = Util.getMillis();
+        PathDenial denial = PathDenial.current(now);
+        double flash = denial == null ? 0 : denial.flash(p.id(), now);
+        if (flash > 0) {
+            double starFade = fade;
+            fade = 1.0;
+            disc(bb, m, rel, left, up, core * (2.2 + 0.8 * flash), PathDenial.RED, (int) (230 * flash), 0);
+            disc(bb, m, rel, left, up, core * 1.5, PathDenial.RED, (int) (255 * flash), (int) (255 * flash));
+            fade = starFade;
+        }
         if (me.equals(selected)) disc(bb, m, rel, left, up, core * 1.6, 0xFFFFFF, 220, 220);
         if (style.outline == EngineStarStyle.Outline.WHITE || style.outline == EngineStarStyle.Outline.DARK && active) {
             int edge = style.outline == EngineStarStyle.Outline.DARK ? SHADOW_RGB : 0xFFFFFF;
@@ -448,6 +460,8 @@ public final class EngineStarRenderer {
     /** The paths: walked ones (and {@code preview}, a looked-at star's way in) bolder and brighter. */
     private static void drawPaths(BufferBuilder bb, Matrix4f m, EngineStarScene s, PerkTree tree, PerkMenuSnapshot snap,
                                   Set<String> shown, Vec3 cam, Set<PerkTree.Link> preview) {
+        long now = Util.getMillis();
+        PathDenial denial = PathDenial.current(now);
         for (PerkTree.Link l : tree.links()) {
             if (!shown.contains(l.a()) || !shown.contains(l.b())) continue;
             Vec3 a = s.stars().get(l.a()), b = s.stars().get(l.b());
@@ -465,8 +479,24 @@ public final class EngineStarRenderer {
             if (dashed) alpha /= 2;
             int rgb = path == Path.ACTIVE ? LINE_ACTIVE : path == Path.OPEN ? LINE_LIT : LINE_DIM;
             double width = path == Path.ACTIVE ? LINE_WIDTH * ACTIVE_LINE_SCALE : LINE_WIDTH;
+            // a refused point's way back: red, solid and bold, easing back to its own look
+            double red = denial == null ? 0 : denial.red(l.a(), l.b(), now);
+            if (red > 0) {
+                rgb = mixRgb(rgb, PathDenial.RED, red);
+                alpha = (int) Math.round(alpha + (PATH_ACTIVE_ALPHA - alpha) * red);
+                width = width + (LINE_WIDTH * ACTIVE_LINE_SCALE - width) * red;
+                dashed = dashed && red < 0.5;
+            }
             line(bb, m, a.subtract(cam), b.subtract(cam), cam, rgb, alpha, dashed, width);
         }
+    }
+
+    /** {@code a} to {@code b} (RGB) by {@code t}, 0..1. */
+    private static int mixRgb(int a, int b, double t) {
+        int r = (int) Math.round((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t);
+        int g = (int) Math.round((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t);
+        int bl = (int) Math.round((a & 255) + ((b & 255) - (a & 255)) * t);
+        return r << 16 | g << 8 | bl;
     }
 
     private static int classColour(PerkTree tree, PerkTree.Perk p, EngineStarStyle style) {

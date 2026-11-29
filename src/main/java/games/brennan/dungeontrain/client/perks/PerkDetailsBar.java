@@ -171,6 +171,33 @@ final class PerkDetailsBar {
         return unlockOnly || activeOnly ? 0 : 1;
     }
 
+    /** A greyed control under the mouse whose perk's path is shut, and whether it puts in an active point. */
+    record ShutPath(PerkTree.Perk perk, boolean activate) {}
+
+    /**
+     * Under the mouse, the greyed tab (Unlock on death, Activate in play) or the greyed Activate button,
+     * greyed because its perk's path is shut: the perk and which rule, so the click can say why on the stars
+     * ({@link PathDenial}). Null for anything else, which a greyed control still swallows silently.
+     */
+    ShutPath shutPathAt(double mx, double my, PerkMenuSnapshot snap) {
+        PerkTree.Perk p = perk;
+        if (p == null || p.isRoot()) return null;
+        boolean onTab = greyedUnder(unlockButton, mx, my), onButton = greyedUnder(activateButton, mx, my);
+        if (!onTab && !onButton) return null;
+        boolean activate = onButton || activeOnly;
+        PerkRegistry.bootstrap();
+        if (!PerkRegistry.isBuilt(p.id())) return null;
+        if (!activate) return tree.reachableNow(p.id(), snap::isUnlocked) ? null : new ShutPath(p, false);
+        int level = snap.unlockLevel(p.id());
+        if (level <= 0 || snap.points(p.id()) >= level) return null;
+        return tree.activeReachable(p.id(), other -> snap.points(other) > 0) ? null : new ShutPath(p, true);
+    }
+
+    private static boolean greyedUnder(Button b, double mx, double my) {
+        return b != null && !b.active && mx >= b.getX() && mx < b.getX() + b.getWidth() && my >= b.getY()
+            && my < b.getY() + b.getHeight();
+    }
+
     /** Over the Unlock tab standing on the bar's top edge. */
     boolean tabContains(double mx, double my) {
         // by bounds, not isMouseOver, which ignores a greyed tab

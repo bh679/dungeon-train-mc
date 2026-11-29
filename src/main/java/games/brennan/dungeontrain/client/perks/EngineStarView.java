@@ -24,7 +24,8 @@ public final class EngineStarView {
     private EngineStarView() {}
 
     public static ClassVisibility visibility(Player player, PerkTree tree, PerkMenuSnapshot snap) {
-        return new ClassVisibility(tree, hiddenClasses(player, tree, snap), null, snap.unlocks(), snap.active(), 0);
+        return new ClassVisibility(tree, hiddenClasses(player, tree, snap), null, snap.unlocks(), snap.active(), 0)
+            .showing(PathDenial.pathNow(Util.getMillis()));
     }
 
     private static Set<String> hiddenClasses(Player player, PerkTree tree, PerkMenuSnapshot snap) {

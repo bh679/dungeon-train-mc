@@ -77,7 +77,8 @@
     2981,
     2985,
     2986,
-    2987
+    2987,
+    2989
   ],
   "entries": [
     "alchemist-perks",
@@ -88,6 +89,7 @@
     "death-kit-arrives-equipped",
     "death-perks-next-after-last-point",
     "engine-star-details-bar-clears",
+    "engine-star-details-bar-hides-when-away",
     "favourite-author-perk",
     "hidden-perk-classes",
     "knight-combat-perks",
@@ -97,6 +99,7 @@
     "perk-aura-apple-tooltips",
     "perk-damage-tooltip",
     "perk-menu-clarity",
+    "perk-path-shows-what-it-needs",
     "perk-points",
     "perk-points-cost-one-more-after-55",
     "perk-points-need-path",
@@ -153,7 +156,6 @@
     "tribute-rooms",
     "tribute-tv-button",
     "unlock-tab-before-perk-full",
-    "warlock-perks",
-    "engine-star-details-bar-hides-when-away"
+    "warlock-perks"
   ]
 }
