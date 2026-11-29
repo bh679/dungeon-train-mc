@@ -157,7 +157,8 @@ public final class ConstellationSky {
      *
      * <ol>
      *   <li>The real sky (depth still at the far plane) gets the rim ({@link ConstellationEdge}).</li>
-     *   <li>Clouds ({@link ConstellationClouds}) count as sky and get the same rim.</li>
+     *   <li>Clouds ({@link ConstellationClouds}) draw over the patch, except close to a star
+     *       ({@link #starDiscs}), where the constellation goes over them.</li>
      *   <li>Blocks in front of a star ({@link ConstellationOcclusion}) are hidden whole: every pixel of
      *       them gets the patch at full strength, with no rim fade: the crossfade happens over open sky
      *       only. Every other block draws as normal.</li>
@@ -195,13 +196,20 @@ public final class ConstellationSky {
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             drawDisc(view, alpha, edge.soft());
 
-            // 2. Clouds are sky to the patch: wherever they stamped their bit, the same rim.
+            // 2. Clouds draw over the patch like over any sky, except too close to a star: there (the
+            //    padding blocks clear for) the picture goes over the cloud, each pixel once.
             if (clouds) {
-                GL11.glEnable(GL11.GL_STENCIL_TEST);
-                RenderSystem.stencilMask(0x00);
-                RenderSystem.stencilFunc(GL11.GL_EQUAL, ConstellationClouds.BIT, ConstellationClouds.BIT);
-                RenderSystem.depthFunc(GL11.GL_ALWAYS);
-                drawDisc(view, alpha, edge.soft());
+                java.util.List<float[]> discs = starDiscs();
+                if (!discs.isEmpty()) {
+                    GL11.glEnable(GL11.GL_STENCIL_TEST);
+                    RenderSystem.stencilMask(ConstellationClouds.BIT);
+                    RenderSystem.stencilFunc(GL11.GL_EQUAL, ConstellationClouds.BIT, ConstellationClouds.BIT);
+                    RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_ZERO);
+                    RenderSystem.depthFunc(GL11.GL_ALWAYS);
+                    drawStarDiscs(view, alpha * crackReveal(), discs);
+                    RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
+                    RenderSystem.stencilMask(0x00);
+                }
             }
 
             // 3. Blocks in a star's way: hidden whole, the patch solid over them (the rim's fade belongs
@@ -512,6 +520,57 @@ public final class ConstellationSky {
             Vector3f v = ConstellationGeometry.point(c[0], c[1]);
             bb.addVertex(view, v.x, v.y, v.z).setColor(argb);
         }
+    }
+
+    /**
+     * Where clouds give way to the constellation, as discs {@code {x, y, radius}} in patch radii: each
+     * star's padding ({@link StarPadding#STAR_PADDING} times its size), and round the Engine a disc
+     * twice as wide as the tier 1 ring. The same places blocks are cleared from. Empty with no picture.
+     */
+    static java.util.List<float[]> starDiscs() {
+        if (texture == null || !(texture.screen() instanceof PerksScreen screen)) return java.util.List.of();
+        float[] sq = SkyViewAccess.skySquare(texture.guiWidth(), texture.guiHeight());
+        java.util.List<float[]> stars = screen.drawnStars();
+        java.util.List<float[]> out = new java.util.ArrayList<>();
+        float[] engine = null;
+        for (float[] star : stars) {
+            out.add(new float[] {(star[0] - sq[0]) / sq[2], -(star[1] - sq[1]) / sq[2],
+                star[2] * StarPadding.STAR_PADDING / sq[2]});
+            if (star.length > 3 && star[3] == 0) engine = star;
+        }
+        if (engine != null) {
+            float tierOne = 0f;
+            for (float[] star : stars) {
+                if (star.length > 3 && star[3] == 1) tierOne = Math.max(tierOne, (float) Math.hypot(star[0] - engine[0], star[1] - engine[1]));
+            }
+            if (tierOne > 0) out.add(new float[] {(engine[0] - sq[0]) / sq[2], -(engine[1] - sq[1]) / sq[2], 2f * tierOne / sq[2]});
+        }
+        return out;
+    }
+
+    /** The picture over each of {@code discs} ({@code {x, y, radius}} in patch radii), solid, at {@code alpha}. */
+    private static void drawStarDiscs(Matrix4f view, float alpha, java.util.List<float[]> discs) {
+        if (alpha <= 0f) return;
+        float[] sq = SkyViewAccess.skySquare(texture.guiWidth(), texture.guiHeight());
+        float gw = texture.guiWidth(), gh = texture.guiHeight();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, texture.location());
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
+        int segments = 24;
+        for (float[] d : discs) {
+            for (int s = 0; s < segments; s++) {
+                double t0 = 2 * Math.PI * s / segments, t1 = 2 * Math.PI * (s + 1) / segments;
+                vertex(bb, view, d[0], d[1], sq, gw, gh, alpha);
+                vertex(bb, view, d[0] + d[2] * (float) Math.cos(t0), d[1] + d[2] * (float) Math.sin(t0), sq, gw, gh, alpha);
+                vertex(bb, view, d[0] + d[2] * (float) Math.cos(t1), d[1] + d[2] * (float) Math.sin(t1), sq, gw, gh, alpha);
+            }
+        }
+        BufferUploader.drawWithShader(bb.buildOrThrow());
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
     }
 
     /** The menu's picture alone, solid, as far as it reaches; no night past it. */

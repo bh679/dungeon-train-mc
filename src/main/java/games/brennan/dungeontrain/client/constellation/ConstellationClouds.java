@@ -6,8 +6,9 @@ import games.brennan.dungeontrain.client.skybox.SkyboxStencil;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Which pixels are cloud, for the constellation patch: clouds are sky to it, so they vanish behind it
- * the way the sky does, instead of being cut like blocks.
+ * Which pixels are cloud, for the constellation patch: clouds float over the night like over any sky,
+ * but close to a star (the padding blocks are cleared from) the constellation goes over them, so they
+ * never cover a star.
  *
  * <p>Clouds write depth, so depth alone cannot tell them from blocks. While the patch is open, the cloud
  * pass ({@code LevelRendererConstellationCloudMixin}) stamps {@link #BIT} wherever a cloud fragment is
