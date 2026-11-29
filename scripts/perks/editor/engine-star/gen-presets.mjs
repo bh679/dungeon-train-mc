@@ -336,18 +336,12 @@ function bandPoints(offsets) {
   let best = null;
   for (let mid = 0; mid < 360; mid += 15) for (let down = 0; down < 360; down += 15) {
     const at = bandPoints({ up: 0, mid: deg(mid), down: deg(down) });
-    const p = build('linked', 'linked-sphere-bands', 'Sphere: bands by playstyle',
+    const p = build('linked', 'linked-sphere-bands', 'Default (bands by playstyle)',
       'Tier 1 on an 85-unit sphere in three bands: thinkers and talkers on top (Archivist, Lover, Trader, Alchemist), makers round the middle (Hoarder, Builder, Crafter), fighters below (Tank, Knight, Speedster, Warlock), each band turned so none sits over another on the flat map.',
       (cls, k) => fan(cls, at.get(cls), tangentOf(at.get(cls)), { step: 0.19 * k, perLeaf: deg(9) }), BANDS_GROW);
     if (better(p, best)) best = p;
   }
   presets.push(best);
-}
-if (false) {
-  const at = bandPoints({ up: 0, mid: deg(60), down: deg(45) });
-  presets.push(build('linked', 'linked-sphere-bands', 'Sphere: bands by playstyle',
-    'Tier 1 on an 85-unit sphere in three bands: thinkers and talkers on top (Archivist, Lover, Trader, Alchemist), makers round the middle (Hoarder, Builder, Crafter), fighters below (Tank, Knight, Speedster, Warlock), staggered so no band sits over another.',
-    (cls, k) => fan(cls, at.get(cls), tangentOf(at.get(cls)), { step: 0.19 * k, perLeaf: deg(9) })));
 }
 // Free (linked): today's 2D map kept exactly; only heights change, so the menu, sky and nap don't move.
 function heightsOnly(name, title, description, height) {
@@ -442,17 +436,6 @@ presets.push(heightsOnly('linked-free-wave', 'Free: today\'s map as a wave',
   }
   presets.push(best);
 }
-if (false) {
-  const az = evenAzimuths();
-  presets.push(build('own3d', 'own3d-free-orbits', 'Free: orbits',
-    'Each class follows its own tilted orbit round The Engine, deeper perks further round the circle and a little further out, like electrons round an atom. Each path is one smooth curve. 2D map unchanged.',
-    cls => {
-      const i = byCompass.indexOf(cls), a = fromAngles(az.get(cls), deg(i % 2 ? 10 : -10));
-      const normal = unit(rotate(tangentOf(a), a, deg(-60 + i * 11)));
-      return orbit(cls, a, normal, { step: 0.15, arc: deg(26) });
-    }));
-}
-
 // ---------- the alternatives the game ships (Options → Star layout) ----------
 // 3D points only (map units round The Engine): they change the 3D Engine Star and nothing else.
 const SHIPPED = { petals: 'linked-ring-33-petals', even: 'linked-sphere-even', dome: 'linked-sphere-dome',

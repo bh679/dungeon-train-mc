@@ -2420,7 +2420,7 @@
   "gui.dungeontrain.options.star_layout": "Bố cục ngôi sao",
   "gui.dungeontrain.options.star_layout.hint": "Cách sắp xếp các sao đặc quyền trong 3D",
   "gui.dungeontrain.options.star_layout.tip": "Cách sắp xếp các sao đặc quyền của bạn khi bạn xem chúng ở chế độ 3D. Chỉ thay đổi góc nhìn của riêng bạn.",
-  "gui.dungeontrain.options.star_layout.bands": "Dải",
+  "gui.dungeontrain.options.star_layout.bands": "Mặc định",
   "gui.dungeontrain.options.star_layout.petals": "Cánh hoa",
   "gui.dungeontrain.options.star_layout.even": "Khối cầu đều",
   "gui.dungeontrain.options.star_layout.dome": "Mái vòm",

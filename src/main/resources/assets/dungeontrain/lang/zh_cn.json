@@ -2420,7 +2420,7 @@
   "gui.dungeontrain.options.star_layout": "星星布局",
   "gui.dungeontrain.options.star_layout.hint": "你的天赋星在 3D 中如何排列",
   "gui.dungeontrain.options.star_layout.tip": "你在 3D 中查看天赋星时它们的排列方式。只改变你自己的视图。",
-  "gui.dungeontrain.options.star_layout.bands": "条带",
+  "gui.dungeontrain.options.star_layout.bands": "默认",
   "gui.dungeontrain.options.star_layout.petals": "花瓣",
   "gui.dungeontrain.options.star_layout.even": "均匀球",
   "gui.dungeontrain.options.star_layout.dome": "穹顶",

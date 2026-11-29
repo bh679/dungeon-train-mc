@@ -2420,7 +2420,7 @@
   "gui.dungeontrain.options.star_layout": "星の配置",
   "gui.dungeontrain.options.star_layout.hint": "パークの星の3Dでの並び方",
   "gui.dungeontrain.options.star_layout.tip": "パークの星を3Dで見るときの並び方。自分の表示だけが変わります。",
-  "gui.dungeontrain.options.star_layout.bands": "帯",
+  "gui.dungeontrain.options.star_layout.bands": "標準",
   "gui.dungeontrain.options.star_layout.petals": "花びら",
   "gui.dungeontrain.options.star_layout.even": "均等な球",
   "gui.dungeontrain.options.star_layout.dome": "ドーム",

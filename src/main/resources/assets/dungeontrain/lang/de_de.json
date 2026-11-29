@@ -2470,7 +2470,7 @@
   "gui.dungeontrain.options.star_layout": "Sternanordnung",
   "gui.dungeontrain.options.star_layout.hint": "Wie deine Perk-Sterne in 3D angeordnet sind",
   "gui.dungeontrain.options.star_layout.tip": "Wie deine Perk-Sterne angeordnet sind, wenn du sie in 3D siehst. Ändert nur deine eigene Ansicht.",
-  "gui.dungeontrain.options.star_layout.bands": "Bänder",
+  "gui.dungeontrain.options.star_layout.bands": "Standard",
   "gui.dungeontrain.options.star_layout.petals": "Blütenblätter",
   "gui.dungeontrain.options.star_layout.even": "Gleichmäßige Kugel",
   "gui.dungeontrain.options.star_layout.dome": "Kuppel",

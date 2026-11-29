@@ -347,7 +347,7 @@ async function loadPresetList() {
     presetList = await r.json();
     $('preset').innerHTML = '';
     for (const p of presetList) {
-      $('preset').append(new Option(p.choice === 'bands' ? `${p.title} (default: the saved tree)` : `${p.title} (Options alternative, view only)`, p.name));
+      $('preset').append(new Option(p.choice === 'bands' ? `${p.title}: the saved tree` : `${p.title} (Options alternative, view only)`, p.name));
     }
     $('preset').value = presetList.find(p => p.choice === 'bands')?.name ?? '';
   } catch (e) {

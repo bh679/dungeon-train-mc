@@ -3009,7 +3009,7 @@
   "gui.dungeontrain.options.star_layout": "Star layout",
   "gui.dungeontrain.options.star_layout.hint": "How your perk stars are arranged in 3D",
   "gui.dungeontrain.options.star_layout.tip": "How your perk stars are arranged when you see them in 3D. Only changes your own view.",
-  "gui.dungeontrain.options.star_layout.bands": "Bands",
+  "gui.dungeontrain.options.star_layout.bands": "Default",
   "gui.dungeontrain.options.star_layout.petals": "Petals",
   "gui.dungeontrain.options.star_layout.even": "Even sphere",
   "gui.dungeontrain.options.star_layout.dome": "Dome",

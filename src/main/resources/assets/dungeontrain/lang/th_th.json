@@ -2420,7 +2420,7 @@
   "gui.dungeontrain.options.star_layout": "การจัดวางดาว",
   "gui.dungeontrain.options.star_layout.hint": "ดาวเพิร์กของคุณถูกจัดวางอย่างไรในแบบ 3D",
   "gui.dungeontrain.options.star_layout.tip": "ดาวเพิร์กของคุณถูกจัดวางอย่างไรเมื่อคุณมองแบบ 3D เปลี่ยนเฉพาะมุมมองของคุณเอง",
-  "gui.dungeontrain.options.star_layout.bands": "แถบ",
+  "gui.dungeontrain.options.star_layout.bands": "ค่าเริ่มต้น",
   "gui.dungeontrain.options.star_layout.petals": "กลีบดอก",
   "gui.dungeontrain.options.star_layout.even": "ทรงกลมสม่ำเสมอ",
   "gui.dungeontrain.options.star_layout.dome": "โดม",

@@ -2525,7 +2525,7 @@
   "gui.dungeontrain.options.star_layout": "Расположение звёзд",
   "gui.dungeontrain.options.star_layout.hint": "Как расположены звёзды перков в 3D",
   "gui.dungeontrain.options.star_layout.tip": "Как расположены звёзды твоих перков, когда ты видишь их в 3D. Меняет только твой вид.",
-  "gui.dungeontrain.options.star_layout.bands": "Пояса",
+  "gui.dungeontrain.options.star_layout.bands": "По умолчанию",
   "gui.dungeontrain.options.star_layout.petals": "Лепестки",
   "gui.dungeontrain.options.star_layout.even": "Ровная сфера",
   "gui.dungeontrain.options.star_layout.dome": "Купол",

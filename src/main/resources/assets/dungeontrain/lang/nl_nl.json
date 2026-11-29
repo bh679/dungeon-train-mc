@@ -2470,7 +2470,7 @@
   "gui.dungeontrain.options.star_layout": "Sterrenindeling",
   "gui.dungeontrain.options.star_layout.hint": "Hoe je perk-sterren in 3D zijn geordend",
   "gui.dungeontrain.options.star_layout.tip": "Hoe je perk-sterren zijn geordend als je ze in 3D ziet. Verandert alleen je eigen weergave.",
-  "gui.dungeontrain.options.star_layout.bands": "Banden",
+  "gui.dungeontrain.options.star_layout.bands": "Standaard",
   "gui.dungeontrain.options.star_layout.petals": "Bloemblaadjes",
   "gui.dungeontrain.options.star_layout.even": "Gelijkmatige bol",
   "gui.dungeontrain.options.star_layout.dome": "Koepel",

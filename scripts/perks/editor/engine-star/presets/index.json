@@ -2,7 +2,7 @@
  {
   "family": "linked",
   "name": "linked-sphere-bands",
-  "title": "Sphere: bands by playstyle",
+  "title": "Default (bands by playstyle)",
   "description": "Tier 1 on an 85-unit sphere in three bands: thinkers and talkers on top (Archivist, Lover, Trader, Alchemist), makers round the middle (Hoarder, Builder, Crafter), fighters below (Tank, Knight, Speedster, Warlock), each band turned so none sits over another on the flat map.",
   "notes": [
    "Trader lobe shrunk to 81% to fit the map",

@@ -2470,7 +2470,7 @@
   "gui.dungeontrain.options.star_layout": "Disposizione delle stelle",
   "gui.dungeontrain.options.star_layout.hint": "Come sono disposte le tue stelle dei perk in 3D",
   "gui.dungeontrain.options.star_layout.tip": "Come sono disposte le tue stelle dei perk quando le vedi in 3D. Cambia solo la tua vista.",
-  "gui.dungeontrain.options.star_layout.bands": "Fasce",
+  "gui.dungeontrain.options.star_layout.bands": "Predefinito",
   "gui.dungeontrain.options.star_layout.petals": "Petali",
   "gui.dungeontrain.options.star_layout.even": "Sfera uniforme",
   "gui.dungeontrain.options.star_layout.dome": "Cupola",

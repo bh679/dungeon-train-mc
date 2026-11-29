@@ -3068,7 +3068,7 @@
   "gui.dungeontrain.options.star_layout": "Aranjarea stelelor",
   "gui.dungeontrain.options.star_layout.hint": "Cum sunt aranjate stelele avantajelor tale în 3D",
   "gui.dungeontrain.options.star_layout.tip": "Cum sunt aranjate stelele avantajelor tale când le vezi în 3D. Schimbă doar propria ta vedere.",
-  "gui.dungeontrain.options.star_layout.bands": "Benzi",
+  "gui.dungeontrain.options.star_layout.bands": "Implicit",
   "gui.dungeontrain.options.star_layout.petals": "Petale",
   "gui.dungeontrain.options.star_layout.even": "Sferă uniformă",
   "gui.dungeontrain.options.star_layout.dome": "Cupolă",

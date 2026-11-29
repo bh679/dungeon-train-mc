@@ -2470,7 +2470,7 @@
   "gui.dungeontrain.options.star_layout": "Disposición de estrellas",
   "gui.dungeontrain.options.star_layout.hint": "Cómo se ordenan tus estrellas de ventajas en 3D",
   "gui.dungeontrain.options.star_layout.tip": "Cómo se ordenan tus estrellas de ventajas cuando las ves en 3D. Solo cambia tu propia vista.",
-  "gui.dungeontrain.options.star_layout.bands": "Franjas",
+  "gui.dungeontrain.options.star_layout.bands": "Predeterminado",
   "gui.dungeontrain.options.star_layout.petals": "Pétalos",
   "gui.dungeontrain.options.star_layout.even": "Esfera uniforme",
   "gui.dungeontrain.options.star_layout.dome": "Cúpula",

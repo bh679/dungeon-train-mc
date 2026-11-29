@@ -2420,7 +2420,7 @@
   "gui.dungeontrain.options.star_layout": "Ayos ng mga bituin",
   "gui.dungeontrain.options.star_layout.hint": "Paano nakaayos ang mga bituin ng perk mo sa 3D",
   "gui.dungeontrain.options.star_layout.tip": "Paano nakaayos ang mga bituin ng perk mo kapag nakikita mo sila sa 3D. Ang sarili mong tanaw lang ang nagbabago.",
-  "gui.dungeontrain.options.star_layout.bands": "Mga banda",
+  "gui.dungeontrain.options.star_layout.bands": "Default",
   "gui.dungeontrain.options.star_layout.petals": "Mga talulot",
   "gui.dungeontrain.options.star_layout.even": "Pantay na globo",
   "gui.dungeontrain.options.star_layout.dome": "Simboryo",

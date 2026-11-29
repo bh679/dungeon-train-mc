@@ -3065,7 +3065,7 @@
   "gui.dungeontrain.options.star_layout": "Розташування зірок",
   "gui.dungeontrain.options.star_layout.hint": "Як розташовані зірки перків у 3D",
   "gui.dungeontrain.options.star_layout.tip": "Як розташовані зірки твоїх перків, коли ти бачиш їх у 3D. Змінює лише твій власний вигляд.",
-  "gui.dungeontrain.options.star_layout.bands": "Пояси",
+  "gui.dungeontrain.options.star_layout.bands": "За замовчуванням",
   "gui.dungeontrain.options.star_layout.petals": "Пелюстки",
   "gui.dungeontrain.options.star_layout.even": "Рівна сфера",
   "gui.dungeontrain.options.star_layout.dome": "Купол",

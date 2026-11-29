@@ -2470,7 +2470,7 @@
   "gui.dungeontrain.options.star_layout": "Disposition des étoiles",
   "gui.dungeontrain.options.star_layout.hint": "Disposition de tes étoiles d'atouts en 3D",
   "gui.dungeontrain.options.star_layout.tip": "Comment tes étoiles d'atouts sont disposées quand tu les vois en 3D. Ne change que ta propre vue.",
-  "gui.dungeontrain.options.star_layout.bands": "Bandes",
+  "gui.dungeontrain.options.star_layout.bands": "Par défaut",
   "gui.dungeontrain.options.star_layout.petals": "Pétales",
   "gui.dungeontrain.options.star_layout.even": "Sphère régulière",
   "gui.dungeontrain.options.star_layout.dome": "Dôme",

@@ -2520,7 +2520,7 @@
   "gui.dungeontrain.options.star_layout": "Układ gwiazd",
   "gui.dungeontrain.options.star_layout.hint": "Jak ułożone są twoje gwiazdy atutów w 3D",
   "gui.dungeontrain.options.star_layout.tip": "Jak ułożone są twoje gwiazdy atutów, gdy widzisz je w 3D. Zmienia tylko twój własny widok.",
-  "gui.dungeontrain.options.star_layout.bands": "Pasy",
+  "gui.dungeontrain.options.star_layout.bands": "Domyślny",
   "gui.dungeontrain.options.star_layout.petals": "Płatki",
   "gui.dungeontrain.options.star_layout.even": "Równa kula",
   "gui.dungeontrain.options.star_layout.dome": "Kopuła",
