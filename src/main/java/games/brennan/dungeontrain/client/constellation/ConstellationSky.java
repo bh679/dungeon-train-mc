@@ -199,16 +199,28 @@ public final class ConstellationSky {
             // 2. Clouds draw over the patch like over any sky, except too close to a star: there (the
             //    padding blocks clear for) the picture goes over the cloud, each pixel once.
             if (clouds) {
-                java.util.List<float[]> discs = starDiscs();
-                if (!discs.isEmpty()) {
-                    GL11.glEnable(GL11.GL_STENCIL_TEST);
-                    RenderSystem.stencilMask(ConstellationClouds.BIT);
-                    RenderSystem.stencilFunc(GL11.GL_EQUAL, ConstellationClouds.BIT, ConstellationClouds.BIT);
-                    RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_ZERO);
-                    RenderSystem.depthFunc(GL11.GL_ALWAYS);
-                    drawStarDiscs(view, alpha * crackReveal(), discs);
-                    RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
+                ConstellationClouds.Look look = ConstellationClouds.look();
+                GL11.glEnable(GL11.GL_STENCIL_TEST);
+                RenderSystem.stencilFunc(GL11.GL_EQUAL, ConstellationClouds.BIT, ConstellationClouds.BIT);
+                RenderSystem.depthFunc(GL11.GL_ALWAYS);
+                if (look == ConstellationClouds.Look.OFF) {
+                    // No clouds over the patch at all: the patch over every cloud pixel.
                     RenderSystem.stencilMask(0x00);
+                    drawDisc(view, alpha, edge.soft());
+                } else {
+                    java.util.List<float[]> discs = starDiscs();
+                    if (!discs.isEmpty()) {
+                        RenderSystem.stencilMask(ConstellationClouds.BIT);
+                        RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_ZERO);
+                        drawStarDiscs(view, alpha * crackReveal(), discs);
+                        if (look == ConstellationClouds.Look.FADE) {
+                            drawStarHalos(view, alpha * crackReveal(), discs, ConstellationClouds.FADE_REACH);
+                        }
+                        RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
+                    }
+                    RenderSystem.stencilMask(0x00);
+                    // Night clouds: the patch part way over what is left of them.
+                    if (look == ConstellationClouds.Look.NIGHT) drawDisc(view, alpha * ConstellationClouds.NIGHT_TINT, edge.soft());
                 }
             }
 
@@ -566,6 +578,45 @@ public final class ConstellationSky {
                 vertex(bb, view, d[0], d[1], sq, gw, gh, alpha);
                 vertex(bb, view, d[0] + d[2] * (float) Math.cos(t0), d[1] + d[2] * (float) Math.sin(t0), sq, gw, gh, alpha);
                 vertex(bb, view, d[0] + d[2] * (float) Math.cos(t1), d[1] + d[2] * (float) Math.sin(t1), sq, gw, gh, alpha);
+            }
+        }
+        BufferUploader.drawWithShader(bb.buildOrThrow());
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+    }
+
+    /**
+     * Round each of {@code discs}, a ring {@code reach} wide of the picture, solid at the disc and gone at
+     * the ring's outside: clouds come back gradually away from a star. Each pixel once (the caller's
+     * stencil), so where rings overlap the first one drawn wins.
+     */
+    private static void drawStarHalos(Matrix4f view, float alpha, java.util.List<float[]> discs, float reach) {
+        if (alpha <= 0f) return;
+        float[] sq = SkyViewAccess.skySquare(texture.guiWidth(), texture.guiHeight());
+        float gw = texture.guiWidth(), gh = texture.guiHeight();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, texture.location());
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
+        int segments = 32, rings = 6;
+        for (float[] d : discs) {
+            for (int r = 0; r < rings; r++) {
+                float f0 = r / (float) rings, f1 = (r + 1) / (float) rings;
+                float r0 = d[2] + reach * f0, r1 = d[2] + reach * f1;
+                // smoothstep down to nothing at the outside
+                float a0 = alpha * (1f - f0 * f0 * (3f - 2f * f0)), a1 = alpha * (1f - f1 * f1 * (3f - 2f * f1));
+                for (int s = 0; s < segments; s++) {
+                    double t0 = 2 * Math.PI * s / segments, t1 = 2 * Math.PI * (s + 1) / segments;
+                    float c0 = (float) Math.cos(t0), s0 = (float) Math.sin(t0), c1 = (float) Math.cos(t1), s1 = (float) Math.sin(t1);
+                    vertex(bb, view, d[0] + r0 * c0, d[1] + r0 * s0, sq, gw, gh, a0);
+                    vertex(bb, view, d[0] + r1 * c0, d[1] + r1 * s0, sq, gw, gh, a1);
+                    vertex(bb, view, d[0] + r1 * c1, d[1] + r1 * s1, sq, gw, gh, a1);
+                    vertex(bb, view, d[0] + r0 * c0, d[1] + r0 * s0, sq, gw, gh, a0);
+                    vertex(bb, view, d[0] + r1 * c1, d[1] + r1 * s1, sq, gw, gh, a1);
+                    vertex(bb, view, d[0] + r0 * c1, d[1] + r0 * s1, sq, gw, gh, a0);
+                }
             }
         }
         BufferUploader.drawWithShader(bb.buildOrThrow());

@@ -19,6 +19,34 @@ public final class ConstellationClouds {
 
     public static final int BIT = 0x40;
 
+    /** How clouds over the patch look. Close to a star they give way whichever it is. Set by the dev command. */
+    public enum Look {
+        /** Ordinary clouds, floating over the night. */
+        DAY,
+        /** Darkened toward the night ({@link #NIGHT_TINT}), the constellation faint through them. */
+        NIGHT,
+        /** None over the patch: the night goes over them, as over the sky. */
+        OFF,
+        /** Gone at a star, coming back gradually further from it, over {@link #FADE_REACH}. */
+        FADE
+    }
+
+    /** With {@link Look#FADE}: how far past a star's clear disc the clouds take to come fully back, in patch radii. */
+    static final float FADE_REACH = 0.25f;
+
+    /** How far {@link Look#NIGHT} clouds are tinted toward the night. */
+    static final float NIGHT_TINT = 0.75f;
+
+    private static volatile Look look = Look.DAY;
+
+    public static Look look() {
+        return look;
+    }
+
+    public static void setLook(Look l) {
+        look = l == null ? Look.DAY : l;
+    }
+
     private static boolean marked;
 
     private ConstellationClouds() {}
