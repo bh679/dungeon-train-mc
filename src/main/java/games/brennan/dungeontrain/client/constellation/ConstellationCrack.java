@@ -21,12 +21,17 @@ final class ConstellationCrack {
     static final float SNAP = 0.6f;
     /** How long the tear's glow takes to fade once the patch is fully open, in seconds. */
     static final float LIFE = 1.4f;
-    /** The crack's glow: the pink-violet of the menu's lit links. */
-    static final int GLOW_RGB = 0xC9B8FF;
+    /** The tear's glow: white. */
+    static final int GLOW_RGB = 0xFFFFFF;
     /** A glowing bit's side, as a fraction of a cell. */
     static final float BIT_SIZE = 0.5f;
     /** How far into the sky from the night's edge the bits reach, in radii (about one cell). */
     static final float GLOW_WIDTH = 0.05f;
+    /**
+     * Bits this close to the night are always lit: an unbroken row, corners included, so the sky
+     * never touches the night directly. Past it, out to {@link #GLOW_WIDTH}, they are scattered.
+     */
+    static final float BARRIER = 0.025f;
     /** How many of the edge's points carry a bit, so they read as scattered sparks. */
     static final float GLOW_KEEP = 0.55f;
 
@@ -88,7 +93,8 @@ final class ConstellationCrack {
 
     /**
      * The tear's glowing bits, as {@code {x, y}} in radii: points on the sky side of the night's edge,
-     * two to a cell each way, about half of them lit. {@code night[i + n][j + n]} says whether cell
+     * two to a cell each way. The row against the night is solid ({@link #BARRIER}); the row past it
+     * is about half lit. {@code night[i + n][j + n]} says whether cell
      * {@code (i, j)} is night now. Worked out afresh each frame, so the bits are always on the edge.
      */
     static List<float[]> edgePoints(boolean[][] night, int n, float cell, int seed) {
@@ -100,9 +106,11 @@ final class ConstellationCrack {
                 for (int a = 0; a < 2; a++) {
                     for (int b = 0; b < 2; b++) {
                         int fi = 2 * (ci - n) + a, fj = 2 * (cj - n) + b;
-                        if (hash(fi, fj, seed + 21) >= GLOW_KEEP) continue;
                         float x = (fi + 0.5f) * cell / 2f, y = (fj + 0.5f) * cell / 2f;
-                        if (toNight(night, ci, cj, n, cell, x, y) <= GLOW_WIDTH) out.add(new float[] {x, y});
+                        float d = toNight(night, ci, cj, n, cell, x, y);
+                        if (d > GLOW_WIDTH) continue;
+                        if (d > BARRIER && hash(fi, fj, seed + 21) >= GLOW_KEEP) continue;
+                        out.add(new float[] {x, y});
                     }
                 }
             }
