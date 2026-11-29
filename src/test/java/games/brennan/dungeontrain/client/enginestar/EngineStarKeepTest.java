@@ -21,27 +21,34 @@ class EngineStarKeepTest {
     }
 
     @Test
-    void letsGoBeyondFourBlocksEvenWhenLookingStraightAtIt() {
+    void hidesBeyondFourBlocksEvenWhenLookingStraightAtIt() {
         assertTrue(EngineStarKeep.keeps(EYE, off(0), northAt(3.9)));
         assertFalse(EngineStarKeep.keeps(EYE, off(0), northAt(4.1)));
     }
 
     @Test
-    void insideTheClusterEveryWayIsFacing() {
-        assertTrue(EngineStarKeep.keeps(EYE, off(180), northAt(1.0)));
-        assertTrue(EngineStarKeep.keeps(EYE, off(90), northAt(2.4)));
+    void twoBlocksAwayAndNinetyOffHides() {
+        assertFalse(EngineStarKeep.keeps(EYE, off(90), northAt(2.0)));
+        assertTrue(EngineStarKeep.keeps(EYE, off(40), northAt(2.0)));
+        assertFalse(EngineStarKeep.keeps(EYE, off(50), northAt(2.0)));
     }
 
     @Test
     void closerIsMoreForgiving() {
-        // at 3.5 blocks the cone is ~46°, at 2.8 blocks ~63°
-        assertTrue(EngineStarKeep.keeps(EYE, off(30), northAt(3.5)));
-        assertFalse(EngineStarKeep.keeps(EYE, off(60), northAt(3.5)));
-        assertTrue(EngineStarKeep.keeps(EYE, off(60), northAt(2.8)));
+        // 1 block: ~63°; 2 blocks: 45°; 3.5 blocks: ~30°
+        assertTrue(EngineStarKeep.keeps(EYE, off(55), northAt(1.0)));
+        assertFalse(EngineStarKeep.keeps(EYE, off(55), northAt(2.0)));
+        assertTrue(EngineStarKeep.keeps(EYE, off(25), northAt(3.5)));
+        assertFalse(EngineStarKeep.keeps(EYE, off(35), northAt(3.5)));
     }
 
     @Test
-    void letsGoWhenTheClusterIsBehind() {
-        assertFalse(EngineStarKeep.keeps(EYE, off(180), northAt(3.0)));
+    void hidesWhenTheClusterIsBehind() {
+        assertFalse(EngineStarKeep.keeps(EYE, off(180), northAt(1.0)));
+    }
+
+    @Test
+    void standingInTheEngineAlwaysFaces() {
+        assertTrue(EngineStarKeep.keeps(EYE, off(180), northAt(0.05)));
     }
 }
