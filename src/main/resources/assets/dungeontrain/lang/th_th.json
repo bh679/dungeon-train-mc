@@ -6547,7 +6547,7 @@
   "gui.dungeontrain.perks.stat.strength": "ความแข็งแกร่ง",
   "gui.dungeontrain.perks.stat.duration": "ระยะเวลา",
   "gui.dungeontrain.perks.stat.blast": "ระเบิด",
-  "gui.dungeontrain.perks.stat.egg_duration": "เวลาเป็นไก่",
+  "gui.dungeontrain.perks.stat.egg_chance": "โอกาสกลายเป็นไก่",
   "gui.dungeontrain.perks.stat.heal_chance": "โอกาสฟื้น {half_heart}",
   "gui.dungeontrain.perks.stat.pet_health": "พลังชีวิตสัตว์เลี้ยง",
   "gui.dungeontrain.perks.stat.gift_strength": "พลังของขวัญ",

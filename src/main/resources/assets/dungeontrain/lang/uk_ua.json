@@ -6684,7 +6684,7 @@
   "gui.dungeontrain.perks.stat.strength": "Сила",
   "gui.dungeontrain.perks.stat.duration": "Тривалість",
   "gui.dungeontrain.perks.stat.blast": "Вибух",
-  "gui.dungeontrain.perks.stat.egg_duration": "Час курки",
+  "gui.dungeontrain.perks.stat.egg_chance": "Шанс курки",
   "gui.dungeontrain.perks.stat.heal_chance": "Шанс зцілення {half_heart}",
   "gui.dungeontrain.perks.stat.pet_health": "Здоров'я улюбленців",
   "gui.dungeontrain.perks.stat.gift_strength": "Сила подарунка",
