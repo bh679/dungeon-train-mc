@@ -13,7 +13,7 @@ const $ = id => document.getElementById(id);
 
 let tree = null, saved = null, base = null, index = new Map();
 let undo = [];
-let view = { mode: 'orbit', yaw: 0.6, pitch: 0.45, dist: 5 };
+let view = { mode: 'orbit', yaw: 0.6, pitch: 0.45, dist: 5, pan: [0, 0, 0] };
 let spin = 0, selected = null, hovered = null, hotHandle = null;
 let drag = null, frame = { screen: new Map() }, gizmo = null, lastTime = 0;
 
@@ -45,7 +45,7 @@ async function load() {
 
 /** Replace some perks' position fields, {id: {x, y, lift}} (a new tree; the old one goes on the undo stack). */
 function setMany(changes, pushUndo = true) {
-  const clamp = (v, lo, hi) => Math.round(Math.min(hi, Math.max(lo, v)) * 100) / 100;
+  const clamp = (v, lo, hi) => Math.round(Math.min(hi, Math.max(lo, v)) * 10) / 10;
   const next = tree.perks.map(p => {
     const f = changes[p.id];
     if (!f) return p;
@@ -150,6 +150,13 @@ canvas.addEventListener('pointerdown', e => {
   if (!tree) return;
   const m = mouse(e);
   canvas.setPointerCapture(e.pointerId);
+  if (e.button === 1) {
+    e.preventDefault();
+    drag = { pan: true, m, start: view.pan, cam: camera(view, canvas) };
+    canvas.style.cursor = 'move';
+    return;
+  }
+  if (e.button !== 0) return;
   const handle = pickHandle(gizmo, m);
   if (handle) {
     const d = beginDrag(gizmo, handle, camera(view, canvas), m);
@@ -173,6 +180,13 @@ canvas.addEventListener('pointermove', e => {
     canvas.style.cursor = hotHandle ? 'move' : hovered ? 'pointer' : 'grab';
     return;
   }
+  if (drag.pan) {
+    // slide in the plane the camera faces, so the point under the cursor stays under it (at the pan point's depth)
+    const c = drag.cam, depth = view.mode === 'eye' ? 2 : view.dist;
+    const dx = -(m[0] - drag.m[0]) * depth / c.focal, dy = (m[1] - drag.m[1]) * depth / c.focal;
+    view = { ...view, pan: [0, 1, 2].map(i => drag.start[i] + c.r[i] * dx + c.u[i] * dy) };
+    return;
+  }
   if (drag.orbit) {
     const k = view.mode === 'eye' ? -0.004 : 0.008;
     view = { ...view, yaw: drag.yaw - (m[0] - drag.m[0]) * k, pitch: Math.max(-1.55, Math.min(1.55, drag.pitch + (m[1] - drag.m[1]) * k)) };
@@ -188,6 +202,8 @@ canvas.addEventListener('pointermove', e => {
   setMany(changes, false);
 });
 
+canvas.addEventListener('auxclick', e => e.preventDefault());
+canvas.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); }); // no autoscroll
 canvas.addEventListener('pointerup', () => {
   if (drag && drag.gizmo && drag.before !== tree) undo = [...undo.slice(-99), drag.before];
   drag = null;
@@ -207,7 +223,8 @@ for (const k of ['x', 'y', 'lift']) {
 }
 
 $('vOrbit').onclick = () => { view = { ...view, mode: 'orbit', pitch: 0.45 }; };
-$('vEye').onclick = () => { view = { ...view, mode: 'eye', pitch: 0 }; };
+$('vEye').onclick = () => { view = { ...view, mode: 'eye', pitch: 0, pan: [0, 0, 0] }; };
+$('centre').onclick = () => { view = { ...view, pan: [0, 0, 0] }; };
 $('spinAngle').oninput = e => { $('spin').checked = false; spin = Number(e.target.value) * Math.PI / 180; };
 $('save').onclick = save;
 $('undo').onclick = () => { if (undo.length) { tree = undo[undo.length - 1]; undo = undo.slice(0, -1); refresh(); } };
@@ -220,6 +237,7 @@ window.addEventListener('keydown', e => {
   if (mod && e.key === 's') { e.preventDefault(); save(); }
   else if (mod && e.key === 'z') { e.preventDefault(); $('undo').click(); }
   else if (e.key === 'Escape') { selected = null; refresh(); }
+  else if (e.key === 'f' || e.key === 'F') $('centre').click();
 });
 window.addEventListener('beforeunload', e => { if (tree && changedIds().length) e.preventDefault(); });
 window.addEventListener('resize', resize);

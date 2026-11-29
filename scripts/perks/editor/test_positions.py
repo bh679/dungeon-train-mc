@@ -22,7 +22,7 @@ class ApplyTest(unittest.TestCase):
         self.raw = TREE.read_bytes()
         self.base = P.tree_hash(self.raw)
         self.tree = json.loads(self.raw)
-        self.pid = next(p["id"] for p in self.tree["perks"] if p["id"] != P.ROOT)
+        self.pid = next(p["id"] for p in self.tree["perks"] if p["id"] != P.ROOT and not p.get("lift"))
 
     def perk(self, text: str, pid: str) -> dict:
         return next(p for p in json.loads(text)["perks"] if p["id"] == pid)
@@ -34,7 +34,7 @@ class ApplyTest(unittest.TestCase):
         text, xy = P.apply(self.raw, self.base, {self.pid: {"x": 123.456, "y": 654.321, "lift": -20}})
         self.assertTrue(xy)
         moved = self.perk(text, self.pid)
-        self.assertEqual((moved["x"], moved["y"], moved["lift"]), (123.46, 654.32, -20.0))
+        self.assertEqual((moved["x"], moved["y"], moved["lift"]), (123.5, 654.3, -20.0))
         old = next(p for p in self.tree["perks"] if p["id"] == self.pid)
         self.assertEqual({k: v for k, v in moved.items() if k not in P.FIELDS}, {k: v for k, v in old.items() if k not in P.FIELDS})
         self.assertEqual(list(moved)[:7], ["id", "cls", "name", "desc", "x", "y", "lift"])

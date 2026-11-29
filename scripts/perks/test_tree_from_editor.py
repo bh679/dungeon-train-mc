@@ -61,7 +61,10 @@ class LiftTest(unittest.TestCase):
     """The 2D editor doesn't know a perk's Engine Star lift; its Save must not wipe the one on disk."""
 
     def setUp(self) -> None:
+        # as the 2D editor sends it: no lifts (it doesn't know them)
         self.tree = json.loads(TREE.read_text())
+        for p in self.tree["perks"]:
+            p.pop("lift", None)
         self.known = MOD.known_ids(TREE)
         self.pid = next(p["id"] for p in self.tree["perks"] if p["id"] != MOD.ROOT)
 

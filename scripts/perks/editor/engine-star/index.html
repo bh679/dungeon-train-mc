@@ -31,7 +31,7 @@
 <body>
 <header>
   <h1>Engine Star</h1>
-  <div class="row"><button id="vOrbit">Orbit</button><button id="vEye">Player's eye</button></div>
+  <div class="row"><button id="vOrbit">Orbit</button><button id="vEye">Player's eye</button><button id="centre" title="Back to The Engine (F)">Centre</button></div>
   <label>State <select id="state">
     <option value="all">All points in</option><option value="some">Some points</option>
     <option value="unlocked">Unlocked, no points</option><option value="fresh">Fresh life</option></select></label>
@@ -64,7 +64,7 @@
     <p class="muted">With Move branch on, the stars further out in the selected star's class (dashed rings) turn round
       The Engine with it, keeping their distances. Typed x / y / lift move the star alone.</p>
     <p class="muted">x and y are the star's place on the flat map (2D menu, sky, nap). Lift only raises it in the 3D Engine Star.
-      Click a star to select it. Drag empty space to orbit, scroll to zoom. Esc deselects, Ctrl+Z undoes, Ctrl+S saves.</p>
+      Click a star to select it. Drag empty space to orbit, middle-drag to pan, scroll to zoom, F (or Centre) to come back to The Engine. Esc deselects, Ctrl+Z undoes, Ctrl+S saves.</p>
   </div>
   <div class="card">
     <div id="changes" class="muted">No unsaved moves</div>

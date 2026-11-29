@@ -39,7 +39,7 @@ def _number(value, what: str, low: float, high: float) -> float:
         raise Refused(f"{what} is not a number")
     if not low <= value <= high:
         raise Refused(f"{what} is outside {low:g}..{high:g}")
-    return round(float(value), 2)
+    return round(float(value), 1)  # tree.json's own precision
 
 
 def _moved(perk: dict, change: dict) -> dict:

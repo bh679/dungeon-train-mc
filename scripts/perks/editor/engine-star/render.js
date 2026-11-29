@@ -50,11 +50,15 @@ export function fromWorld(w, spin) {
   return [x * c - z * s, w[1] / RADIUS, x * s + z * c];
 }
 
-/** The camera: orbit round the Engine, or standing in it (the player's eye, as in game). */
+/**
+ * The camera: orbiting a point (The Engine until panned), or standing at it (the player's eye, as in game).
+ * {@code view.pan} shifts that point in world blocks.
+ */
 export function camera(view, canvas) {
   const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
   const f = [-sy * cp, -sp, -cy * cp];
-  const eye = view.mode === 'eye' ? [0, 0, 0] : [-f[0] * view.dist, -f[1] * view.dist, -f[2] * view.dist];
+  const pan = view.pan || [0, 0, 0], back = view.mode === 'eye' ? 0 : view.dist;
+  const eye = [pan[0] - f[0] * back, pan[1] - f[1] * back, pan[2] - f[2] * back];
   const r = [cy, 0, -sy];
   const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
   const focal = canvas.height / 2 / Math.tan(FOV_DEG / 2 * Math.PI / 180);

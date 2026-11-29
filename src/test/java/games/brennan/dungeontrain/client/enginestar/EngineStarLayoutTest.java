@@ -30,7 +30,8 @@ class EngineStarLayoutTest {
         for (PerkTree.Perk p : tree.perks()) {
             double flat = Math.hypot(p.x() - PerkTree.CENTRE, p.y() - PerkTree.CENTRE) / EngineStarLayout.EDGE;
             double[] u = layout.position(p.id());
-            assertEquals(flat, Math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]), 1e-9, p.id());
+            double y = u[1] - p.lift() / EngineStarLayout.EDGE; // a lift (3D editor) raises it on top of the tilt
+            assertEquals(flat, Math.sqrt(u[0] * u[0] + y * y + u[2] * u[2]), 1e-9, p.id());
         }
     }
 
