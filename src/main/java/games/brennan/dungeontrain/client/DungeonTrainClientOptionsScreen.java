@@ -195,7 +195,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         this.tabs.clear();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
             List<ClientOptionsTab.Row> rows = ClientOptionsTab.rowsFor(tab, chinese, !this.translateTarget.isEmpty(),
-                    trainSettingsWritable, DungeonTrain.isDevBuild());
+                    trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeontrain.perks.PerksGate.isOnClient());
             // No FFmpeg, no stream: its button leads the Stream tab until it is installed.
             if (tab == ClientOptionsTab.STREAM && FfmpegSetupButton.needed()) rows = ClientOptionsTab.ffmpegFirst(rows);
             this.tabs.add(new OptionsTab(tab, rows));
@@ -1124,6 +1124,16 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                             .displayOnlyValue()
                             .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
                                     (btn, mode) -> DungeonTrainCommonConfig.setCatchUpBurstMode(mode)),
+                    key + ".tip");
+
+            // The 3D Engine Star's arrangement: this client's view only, applied the next frame it draws.
+            case STAR_LAYOUT -> Setting.of(
+                    CycleButton.<String>builder(id -> Component.translatable(key + "." + id))
+                            .withValues(ClientDisplayConfig.STAR_LAYOUT_IDS)
+                            .withInitialValue(ClientDisplayConfig.getStarLayout())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, id) -> ClientDisplayConfig.setStarLayout(id)),
                     key + ".tip");
 
             // Smaller saves: one global value like CATCH_UP_BURST; the next chunk saved reads it.

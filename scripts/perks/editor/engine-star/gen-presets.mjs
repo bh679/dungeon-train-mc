@@ -1,5 +1,6 @@
 // Builds the 3D editor's layout presets (presets/*.json + presets/index.json) from this checkout's tree.json.
-//   node scripts/perks/editor/engine-star/gen-presets.mjs
+//   node scripts/perks/editor/engine-star/gen-presets.mjs            (write)
+//   node scripts/perks/editor/engine-star/gen-presets.mjs --check    (CI: fail if the committed files differ)
 //
 // Two families, nine each (three tier-1 rings, three tier-1 spheres, three freeform):
 // - linked: the 3D shape comes from the flat map (x/y + class tilt + lift), so the 2D menu, sky and nap
@@ -8,7 +9,15 @@
 // A preset is star fields only ({id: {x, y, lift, at3d}}). The editor's Presets list loads one as unsaved
 // moves; nothing reaches tree.json until it's saved there. Every layout is built with layout.js's own maths.
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync as writeFile } from 'node:fs';
+
+const CHECK = process.argv.includes('--check');
+const stale = [];
+/** Write a generated file, or with --check note it when the committed copy differs. */
+function writeFileSync(path, text) {
+  if (!CHECK) return writeFile(path, text);
+  if (!existsSync(path) || readFileSync(path, 'utf8') !== text) stale.push(path.replace(/.*?(scripts|src)\//, '$1/'));
+}
 import { fileURLToPath } from 'node:url';
 import { CENTRE, EDGE, ROOT, classIndex, place, unplace } from './layout.js';
 import { onRing, planeNormal } from './ring.js';
@@ -16,7 +25,13 @@ import { onRing, planeNormal } from './ring.js';
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const TREE = `${HERE}../../../../src/main/resources/data/dungeontrain/perks/tree.json`;
 const OUT = `${HERE}presets/`;
-const tree = JSON.parse(readFileSync(TREE, 'utf8'));
+// The design base: tree.json's perks, classes and links, with today's flat map frozen in layout-basis.json
+// (tree.json itself now holds the bands layout, which would otherwise feed back into every design).
+const BASIS = JSON.parse(readFileSync(`${HERE}layout-basis.json`, 'utf8')).perks;
+const live = JSON.parse(readFileSync(TREE, 'utf8'));
+const unknown = live.perks.filter(p => !BASIS[p.id]).map(p => p.id);
+if (unknown.length) throw new Error(`no basis position for ${unknown.join(', ')}: add them to layout-basis.json`);
+const tree = { ...live, perks: live.perks.map(({ lift, at3d, ...p }) => ({ ...p, x: BASIS[p.id][0], y: BASIS[p.id][1] })) };
 const index = classIndex(tree);
 const perkById = new Map(tree.perks.map(p => [p.id, p]));
 const deg = d => d * Math.PI / 180;
@@ -182,11 +197,11 @@ function gaps(perks) {
  * A preset from a design (cls, shrink) → {id: unit position}. Linked: x/y/lift from the 3D place, and a
  * class's lobe (not its tier-1 distance) shrinks until it fits the map square. Own 3D: at3d only.
  */
-function build(family, name, title, description, design) {
+function build(family, name, title, description, design, grow = 1) {
   let best = null;
   search: for (const step of [1, 1.2, 1.4]) {
     for (const spread of [1, 1.15, 1.3, 1.5, 1.75, 2]) {
-      SPREAD = spread; STEP = step;
+      SPREAD = spread * grow; STEP = step * grow;
       let p;
       try { p = buildOnce(family, name, title, description, design); } catch { continue; }
       if (spread > 1) p.notes = [...p.notes, `siblings spread ${Math.round(spread * 100)}%`];
@@ -305,6 +320,8 @@ presets.push(bestTurn(turn => {
     (cls, k) => fan(cls, at.get(cls), tangentOf(at.get(cls)), { step: 0.2 * k, perLeaf: deg(9) })));
 }
 // Sphere: bands by playstyle, bands staggered round the compass so they never sit over each other.
+/** The bands layout (the game's default) has each class spread a little wider than the search alone gives. */
+const BANDS_GROW = 1.12;
 const BANDS = { c0: 'up', c3: 'up', c4: 'up', calchemist: 'up', c5: 'mid', cbuilder: 'mid', c6: 'mid', c7: 'down', c9: 'down', c8: 'down', cwarlock: 'down' };
 const bandAngles = { up: 40, mid: 0, down: -36 };
 function bandPoints(offsets) {
@@ -321,7 +338,7 @@ function bandPoints(offsets) {
     const at = bandPoints({ up: 0, mid: deg(mid), down: deg(down) });
     const p = build('linked', 'linked-sphere-bands', 'Sphere: bands by playstyle',
       'Tier 1 on an 85-unit sphere in three bands: thinkers and talkers on top (Archivist, Lover, Trader, Alchemist), makers round the middle (Hoarder, Builder, Crafter), fighters below (Tank, Knight, Speedster, Warlock), each band turned so none sits over another on the flat map.',
-      (cls, k) => fan(cls, at.get(cls), tangentOf(at.get(cls)), { step: 0.19 * k, perLeaf: deg(9) }));
+      (cls, k) => fan(cls, at.get(cls), tangentOf(at.get(cls)), { step: 0.19 * k, perLeaf: deg(9) }), BANDS_GROW);
     if (better(p, best)) best = p;
   }
   presets.push(best);
@@ -436,10 +453,35 @@ if (false) {
     }));
 }
 
+// ---------- the alternatives the game ships (Options → Star layout) ----------
+// 3D points only (map units round The Engine): they change the 3D Engine Star and nothing else.
+const SHIPPED = { petals: 'linked-ring-33-petals', even: 'linked-sphere-even', dome: 'linked-sphere-dome',
+  steps: 'linked-free-bowl', wave: 'linked-free-wave' };
+const LAYOUTS = `${HERE}../../../../src/main/resources/assets/dungeontrain/engine_star/layouts.json`;
+{
+  const out = { about: 'Engine Star layouts players can pick in Options (client/enginestar/EngineStarLayouts). Each perk\'s 3D place, [east, up, south] in tree.json map units round The Engine. Made by scripts/perks/editor/engine-star/gen-presets.mjs; a perk missing here falls back to its tree.json place.', layouts: {} };
+  for (const [id, name] of Object.entries(SHIPPED)) {
+    const preset = presets.find(p => p.name === name);
+    out.layouts[id] = Object.fromEntries(Object.entries(preset.perks).map(([pid, f]) => {
+      const u = place({ ...perkById.get(pid), ...f, at3d: f.at3d ?? undefined }, index);
+      return [pid, u.map(v => r1(v * EDGE))];
+    }));
+  }
+  if (!CHECK) mkdirSync(`${HERE}../../../../src/main/resources/assets/dungeontrain/engine_star`, { recursive: true });
+  writeFileSync(LAYOUTS, JSON.stringify(out) + '\n');
+}
+
 // ---------- write ----------
-mkdirSync(OUT, { recursive: true });
+if (!CHECK) mkdirSync(OUT, { recursive: true });
 for (const p of presets) writeFileSync(`${OUT}${p.name}.json`, JSON.stringify(p, null, 1) + '\n');
 writeFileSync(`${OUT}index.json`, JSON.stringify(presets.map(({ family, name, title, description, notes, problems }) => ({ family, name, title, description, notes, problems })), null, 1) + '\n');
 for (const p of presets) {
   console.log(`${p.name.padEnd(24)} flat gap ${String(p.gaps.flat).padStart(5)}  3D gap ${String(p.gaps.solid).padStart(5)}${p.problems.length ? '  !! ' + p.problems.join('; ') : ''}${p.notes.length ? '  (' + p.notes.join('; ') + ')' : ''}`);
+}
+if (CHECK) {
+  if (stale.length) {
+    console.error(`out of date (rerun gen-presets.mjs): ${stale.join(', ')}`);
+    process.exit(1);
+  }
+  console.log('presets and layouts.json up to date');
 }

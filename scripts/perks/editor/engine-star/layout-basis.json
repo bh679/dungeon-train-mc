@@ -1,0 +1,237 @@
+{
+ "about": "Today's flat map (tree.json v17, 2026-11-29) frozen as the base every preset is designed from: the class order round The Engine, each lobe's sibling order, and the 'today's map' presets. tree.json itself moved to the bands layout after this; a perk added later needs a line here.",
+ "perks": {
+  "root": [
+   400.0,
+   400.0
+  ],
+  "stackable-book-quill": [
+   390.1,
+   295.5
+  ],
+  "extra-cam-shots": [
+   330.9,
+   121.8
+  ],
+  "live-eye-safe-duration": [
+   378.0,
+   192.9
+  ],
+  "vote-weight": [
+   426.5,
+   120.4
+  ],
+  "chest-sense": [
+   231.4,
+   335.0
+  ],
+  "pet-health": [
+   519.1,
+   208.0
+  ],
+  "good-gifter": [
+   453.7,
+   246.2
+  ],
+  "friendliness": [
+   448.2,
+   306.7
+  ],
+  "share-hearts": [
+   529.5,
+   290.5
+  ],
+  "spare-enemies": [
+   489.6,
+   158.3
+  ],
+  "save-ally": [
+   593.2,
+   202.9
+  ],
+  "see-trade-values": [
+   335.1,
+   317.4
+  ],
+  "persuade-enemy": [
+   292.7,
+   244.0
+  ],
+  "restock-villager": [
+   273.8,
+   156.8
+  ],
+  "bigger-backpacks": [
+   300.8,
+   365.6
+  ],
+  "luck": [
+   118.2,
+   363.7
+  ],
+  "looting": [
+   141.1,
+   270.8
+  ],
+  "craft-level-stats": [
+   380.1,
+   503.1
+  ],
+  "enchant-cost": [
+   370.7,
+   606.4
+  ],
+  "re-enchant": [
+   408.0,
+   647.4
+  ],
+  "enchant-max": [
+   323.3,
+   682.7
+  ],
+  "enchant-bonus": [
+   480.1,
+   677.5
+  ],
+  "health": [
+   439.0,
+   497.5
+  ],
+  "armour": [
+   479.1,
+   599.5
+  ],
+  "totem": [
+   541.4,
+   639.0
+  ],
+  "hunger": [
+   522.4,
+   545.6
+  ],
+  "speed": [
+   327.5,
+   475.9
+  ],
+  "sprint-speed": [
+   215.4,
+   646.1
+  ],
+  "sprint-jump": [
+   196.7,
+   575.8
+  ],
+  "sprint-hunger": [
+   267.5,
+   532.4
+  ],
+  "wind-resistance": [
+   298.6,
+   652.2
+  ],
+  "haste": [
+   313.3,
+   566.0
+  ],
+  "damage": [
+   485.5,
+   461.0
+  ],
+  "debuff-aura": [
+   597.7,
+   432.6
+  ],
+  "crits": [
+   588.6,
+   487.2
+  ],
+  "kill-buff": [
+   669.5,
+   445.4
+  ],
+  "vampirism": [
+   647.4,
+   517.0
+  ],
+  "drift-chance": [
+   297.9,
+   424.7
+  ],
+  "own-carriage-return": [
+   237.3,
+   491.9
+  ],
+  "bonus-blocks": [
+   201.5,
+   454.8
+  ],
+  "drift-reach": [
+   149.4,
+   537.2
+  ],
+  "keep-carriage": [
+   116.3,
+   442.2
+  ],
+  "drift-gift-repaid": [
+   200.5,
+   404.3
+  ],
+  "reduced-reduction": [
+   235.1,
+   293.9
+  ],
+  "healing": [
+   601.0,
+   582.6
+  ],
+  "cooking-time": [
+   420.9,
+   588.1
+  ],
+  "aura": [
+   584.1,
+   262.9
+  ],
+  "throwables": [
+   504.9,
+   405.1
+  ],
+  "teleport-player": [
+   581.1,
+   365.0
+  ],
+  "stack-potions": [
+   491.0,
+   347.6
+  ],
+  "standless-brewing": [
+   559.2,
+   318.1
+  ],
+  "brewmaster": [
+   657.2,
+   245.5
+  ],
+  "summon-lightning": [
+   717.8,
+   361.8
+  ],
+  "convert-mob": [
+   653.4,
+   288.4
+  ],
+  "fav-author": [
+   431.3,
+   194.2
+  ],
+  "reroll-trades": [
+   215.2,
+   197.6
+  ],
+  "extra-journal": [
+   328.9,
+   218.3
+  ]
+ }
+}

@@ -19,16 +19,22 @@ TREE = HERE.parents[2] / "src/main/resources/data/dungeontrain/perks/tree.json"
 
 class ApplyTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.raw = TREE.read_bytes()
+        # the live tree with its lifts and 3D places taken off, so each test starts from plain x/y stars
+        tree = json.loads(TREE.read_bytes())
+        for p in tree["perks"]:
+            p.pop("lift", None)
+            p.pop("at3d", None)
+        self.raw = P.dump(tree).encode()
         self.base = P.tree_hash(self.raw)
         self.tree = json.loads(self.raw)
-        self.pid = next(p["id"] for p in self.tree["perks"] if p["id"] != P.ROOT and not p.get("lift"))
+        self.pid = next(p["id"] for p in self.tree["perks"] if p["id"] != P.ROOT)
 
     def perk(self, text: str, pid: str) -> dict:
         return next(p for p in json.loads(text)["perks"] if p["id"] == pid)
 
     def test_committed_tree_is_in_tree_json_format(self) -> None:
-        self.assertEqual(P.dump(self.tree), self.raw.decode())
+        raw = TREE.read_bytes()
+        self.assertEqual(P.dump(json.loads(raw)), raw.decode())
 
     def test_moves_only_the_named_star(self) -> None:
         text, xy = P.apply(self.raw, self.base, {self.pid: {"x": 123.456, "y": 654.321, "lift": -20}})

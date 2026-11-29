@@ -36,11 +36,23 @@ public final class EngineStarLayout {
     }
 
     public static EngineStarLayout of(PerkTree tree) {
+        return of(tree, Map.of());
+    }
+
+    /**
+     * The tree's layout with some stars placed elsewhere: {@code points} (a player's chosen layout,
+     * {@link EngineStarLayouts}) gives perk id to {@code [east, up, south]} in map units; every other perk, and
+     * The Engine always, keeps the tree's own place.
+     */
+    public static EngineStarLayout of(PerkTree tree, Map<String, double[]> points) {
         Map<String, Integer> classIndex = new HashMap<>();
         List<PerkTree.PerkClass> classes = tree.classes();
         for (int i = 0; i < classes.size(); i++) classIndex.put(classes.get(i).id(), i);
         Map<String, double[]> out = new HashMap<>();
-        for (PerkTree.Perk p : tree.perks()) out.put(p.id(), place(p, classIndex));
+        for (PerkTree.Perk p : tree.perks()) {
+            double[] own = p.isRoot() ? null : points.get(p.id());
+            out.put(p.id(), own != null ? new double[] {own[0] / EDGE, own[1] / EDGE, own[2] / EDGE} : place(p, classIndex));
+        }
         return new EngineStarLayout(Map.copyOf(out));
     }
 
