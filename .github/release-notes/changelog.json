@@ -40758,6 +40758,208 @@
       "released": true,
       "released_in": "v0.2105.0",
       "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "mob-spears-rarer",
+      "version": "0.2106.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Fewer spears on mobs",
+      "summary": "Mobs now carry spears half as often as swords.",
+      "highlights": [],
+      "pr": 2979,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2108.0",
+      "released_at": "2026-11-29T12:50:21Z"
+    },
+    {
+      "id": "modrinth-dependency-pins",
+      "version": "0.2105.0",
+      "type": "ci",
+      "tags": [
+        "compatibility",
+        "internal"
+      ],
+      "title": "Modrinth installs pick working versions",
+      "summary": "Adding Dungeon Train on its own to an instance in the Modrinth app now installs versions of its required mods that are known to work with it, not just the newest ones. For the smoothest setup, the Dungeon Train Pack is still the easiest way to play.",
+      "highlights": [],
+      "pr": 2977,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2108.0",
+      "released_at": "2026-11-29T12:50:21Z"
+    },
+    {
+      "id": "something-secret-2978",
+      "version": "0.2106.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Mind the odds",
+      "summary": "Something secret now weighs how much fight is left in you.",
+      "highlights": [],
+      "pr": 2978,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2108.0",
+      "released_at": "2026-11-29T12:50:21Z"
+    },
+    {
+      "id": "something-secret-2981",
+      "version": "0.2109.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Renamed under the stars",
+      "summary": "Something secret was quietly renamed and rearranged.",
+      "highlights": [],
+      "pr": 2981,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2110.0",
+      "released_at": "2026-11-29T13:44:46Z"
+    },
+    {
+      "id": "vista-56-ffmpeg-crash",
+      "version": "0.2110.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "Crash fix for newer Vista versions",
+      "summary": "Fixed a crash a few seconds after launch for players with a newer version of Vista installed.",
+      "highlights": [],
+      "pr": 2983,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2110.0",
+      "released_at": "2026-11-29T13:44:46Z"
+    },
+    {
+      "id": "player-mobs-use-dungeon-totems",
+      "version": "0.2110.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Player mobs use their totems",
+      "summary": "Player mobs now hold their best totem when a fight turns against them, and Dungeon Totems work on them just as they do on you, curse and all. They always reach for the kindest totem they carry, and keep its rule while they hold it.",
+      "highlights": [
+        "A Totem of Undying always comes first",
+        "A mob on a diet eats only melon, a restrained one leaves chests alone, and a peaceful one stops fighting",
+        "A mob holding a Totem of Breathlessness puts it away when its air runs out"
+      ],
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2114.0",
+      "released_at": "2026-11-29T16:02:13Z"
+    },
+    {
+      "id": "sable-2-0-6-support",
+      "version": "0.2111.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "Works with the latest Sable",
+      "summary": "Dungeon Train runs on Sable 2.0.6. If your launcher updated Sable and Dungeon Train stopped loading, it loads again. The modpack also moves to the newest Sable: Ragdolls.",
+      "highlights": [],
+      "pr": 2980,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2114.0",
+      "released_at": "2026-11-29T16:02:13Z"
+    },
+    {
+      "id": "something-secret-2985",
+      "version": "0.2113.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Someone has been counting",
+      "summary": "The developer spent the evening adding up something that isn't ready to show.",
+      "highlights": [],
+      "pr": 2985,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2114.0",
+      "released_at": "2026-11-29T16:02:13Z"
+    },
+    {
+      "id": "modrinth-no-corpse-mod",
+      "version": "0.2115.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "One body per death on Modrinth installs",
+      "summary": "Adding Dungeon Train on its own to an instance in the Modrinth app no longer installs an extra corpse mod that left a body behind for every mob and gave players two bodies when they died. If you already have Sable: Ragdoll Corpse in your instance, remove it.",
+      "highlights": [],
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2118.0",
+      "released_at": "2026-11-29T16:57:32Z",
+      "pr": 2988
+    },
+    {
+      "id": "something-secret-2986",
+      "version": "0.2115.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Easier to tally",
+      "summary": "Something secret keeps a neater count now.",
+      "highlights": [],
+      "pr": 2986,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2118.0",
+      "released_at": "2026-11-29T16:57:32Z"
+    },
+    {
+      "id": "something-secret-2987",
+      "version": "0.2115.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A small courtesy",
+      "summary": "Something the developer is keeping quiet about now knows when to step back.",
+      "highlights": [],
+      "pr": 2987,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2118.0",
+      "released_at": "2026-11-29T16:57:32Z"
+    },
+    {
+      "id": "something-secret-2989",
+      "version": "0.2117.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Points the way",
+      "summary": "Something secret now shows you where you went wrong.",
+      "highlights": [],
+      "pr": 2989,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2118.0",
+      "released_at": "2026-11-29T16:57:32Z"
     }
   ]
 }

@@ -43,8 +43,11 @@ public final class EngineStarHud {
     private static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         // as the menu: a looked-at star, else a looked-at class, else the kept star, else the kept class
-        EngineStarClient.Target hovered = EngineStarClient.hovered(), selected = EngineStarClient.selected();
-        EngineStarClient.ClassTarget hoveredClass = EngineStarClient.hoveredClass(), keptClass = EngineStarClient.selectedClass();
+        // a kept star or class shows only while its Engine Star is near and faced (EngineStarKeep)
+        boolean inView = EngineStarClient.keptInView();
+        EngineStarClient.Target hovered = EngineStarClient.hovered(), selected = inView ? EngineStarClient.selected() : null;
+        EngineStarClient.ClassTarget hoveredClass = EngineStarClient.hoveredClass(),
+            keptClass = inView ? EngineStarClient.selectedClass() : null;
         EngineStarClient.Target t = hovered;
         String cls = null;
         if (t == null && hoveredClass != null) cls = hoveredClass.classId();

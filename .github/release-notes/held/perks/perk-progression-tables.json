@@ -1,0 +1,17 @@
+{
+  "id": "perk-progression-tables",
+  "version": "0.2113.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Perk progression tables and a points calculator on the website",
+  "summary": "The perks page on the website has a new Progression tab. Each class gets a table of every perk rank by rank, from rank 1 to 100, using the game's own numbers: chances, durations, cooldowns, ranges and stack sizes, plus what each rank costs in Cosmic Perk Points and Advancement Points. Enter your Advancement Points and Cosmic Perk Points and it shows the rank each perk reaches. Click a perk's name in the Table view to jump to its numbers.",
+  "highlights": [],
+  "pr": 2985,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

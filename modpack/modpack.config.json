@@ -7,16 +7,16 @@
   "dt_modrinth_project": "dungeon-train",
   "sable": {
     "project_id": 1312371,
-    "file_id": 8673825,
-    "version": "2.0.5+mc1.21.1",
+    "file_id": 9043865,
+    "version": "2.0.6+mc1.21.1",
     "modrinth_project": "sable",
-    "modrinth_version": "U678xqle",
+    "modrinth_version": "fg9dTRz9",
     "mod_ids": [
       "sable",
       "sablecompanion",
       "veil"
     ],
-    "sha1": "05f666e973d32baaaf405acb9bbed6615b909971",
+    "sha1": "cf46f7e8c1511f170abcdbee739944f0540549bf",
     "packages": [
       "dev.ryanhcode",
       "foundry.veil",
@@ -42,7 +42,8 @@
       "version": "0.53.0",
       "gradle_property": "adventureitemnames_min_version",
       "modrinth_project": "adventureitemnames",
-      "modrinth_version": "fQM248rr"
+      "modrinth_version": "fQM248rr",
+      "modrinth_pin": false
     },
     {
       "name": "Adventure Item Stats",
@@ -61,7 +62,8 @@
       "version": "0.9.0",
       "gradle_property": "adventureitemstats_min_version",
       "modrinth_project": "adventure-items-stats",
-      "modrinth_version": "yUhOzbfR"
+      "modrinth_version": "yUhOzbfR",
+      "modrinth_pin": false
     },
     {
       "name": "Interactive Player Mobs",
@@ -69,18 +71,19 @@
       "mod_ids": [
         "playermob"
       ],
-      "sha1": "40a3902faeb56facff81fc884d3466d17db565df",
+      "sha1": "8d647f685a679ab45f35de3efb3d26ccb4e897f7",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1559379,
-      "file_id": 9823437,
+      "file_id": 9895293,
       "required": true,
       "dependency_type": "required",
-      "version": "0.135.0",
+      "version": "0.136.0",
       "gradle_property": "playermob_min_version",
       "modrinth_project": "interactive-player-mobs",
-      "modrinth_version": "M8Ino9Ol"
+      "modrinth_version": "YY5OCQKV",
+      "modrinth_pin": false
     },
     {
       "name": "Ender Chest Persistence",
@@ -99,7 +102,8 @@
       "version": "0.7.0",
       "gradle_property": "enderchestpersistence_min_version",
       "modrinth_project": "ender-chest-persistence",
-      "modrinth_version": "bgXudlac"
+      "modrinth_version": "bgXudlac",
+      "modrinth_pin": false
     },
     {
       "name": "Trade Everything",
@@ -118,7 +122,8 @@
       "version": "0.15.0",
       "gradle_property": "tradeeverything_min_version",
       "modrinth_project": "trade-everything",
-      "modrinth_version": "L5c3IemY"
+      "modrinth_version": "L5c3IemY",
+      "modrinth_pin": false
     },
     {
       "name": "Keep Trim",
@@ -839,15 +844,15 @@
       "mod_ids": [
         "dungeontotems"
       ],
-      "sha1": "b5d3055477ccf85f64b0a0e5cd3c25bb2a7ba428",
+      "sha1": "d74a9475bd927b507a4dc833d768344f4a358791",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1800270,
-      "file_id": 9591352,
+      "file_id": 9894520,
       "required": true,
       "dependency_type": "required",
-      "version": "0.14.0",
+      "version": "0.28.0",
       "gradle_property": "dungeontotems_min_version",
       "curseforge_only": true
     },
@@ -1636,7 +1641,7 @@
       "mod_ids": [
         "sable_player_ragdoll"
       ],
-      "sha1": "114a953a830673ebfe2af154f5a1ce535fc4d90c",
+      "sha1": "bfb37d0d38b7a1fab249dd4c7b044f80c8aee802",
       "packages": [
         "dev.leo"
       ],
@@ -1644,10 +1649,10 @@
       "file_id": 8295399,
       "required": true,
       "dependency_type": "required",
-      "version": "0.7.5",
+      "version": "0.8.1",
       "gradle_property": "sableragdolls_min_version",
       "modrinth_project": "sable-ragdolls",
-      "modrinth_version": "CyKh8XSr"
+      "modrinth_version": "7VQ9pGev"
     },
     {
       "name": "Sable: Ragdoll - Patch",
@@ -1655,17 +1660,17 @@
       "mod_ids": [
         "sable_player_ragdoll_patch"
       ],
-      "sha1": "27d49608a81a96c58c600090547b7caefe7fc1be",
+      "sha1": "a4e40cc644dcf5ffa39063993b65a51183f9663b",
       "packages": [
         "twtlinmiao.sableplayerragdollpatch"
       ],
       "required": true,
-      "dependency_type": "required",
-      "version": "1.9.1",
+      "dependency_type": "optional",
+      "version": "1.9.2",
       "gradle_property": "sableragdollpatch_min_version",
       "modrinth_only": true,
       "modrinth_project": "sableragdoll-patch",
-      "modrinth_version": "BHDjulA9"
+      "modrinth_version": "xooVwSQi"
     },
     {
       "name": "Advanced Shulkerboxes",

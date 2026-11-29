@@ -152,6 +152,17 @@ to the relay's `public/dungeontrain/items/catalog.json`. For the icons, `./gradl
 -PtradeValueIcons` renders every item at the title screen to `run/trade-values-icons/` and quits
 (`client/TradeValueIconDump`); copy that folder to `public/dungeontrain/items/icons/`.
 
+### Perks page (dungeon.training/perks/) follows tree.json
+
+`src/main/resources/data/dungeontrain/perks/tree.json` is the one store for perk ids, names, descriptions,
+tiers, classes, links and positions. `perks-tree-sync.yml` pushes it byte for byte to the relay on every
+merge to main (bearer secret `PERKS_SYNC_TOKEN`) and hourly checks the relay's `/health`
+`perks.perks.sourceSha` still matches main (red = drift; re-run it with `workflow_dispatch`). The site
+keeps only its own fields (dev notes, work, reviewed, icon) per perk id. An owner's site edit to anything
+tree.json holds becomes ONE PR on `auto/perks-tree-from-site` (`perks-tree-from-site.yml`, secret
+`PERKS_PR_TOKEN`), merged onto main field by field by `scripts/perks/site_draft.py`; it goes through Gate 3
+like any perk change. Edit locally with `scripts/perks/editor/serve.py`. Never write the relay's tree by hand.
+
 ### Approved-mod file hashes (hash-verified whitelist)
 
 Free Play judges installed mods by their jar's SHA-1 as well as by mod id. The scanning and
@@ -392,6 +403,12 @@ loads (Advancement Plaques needs Iceberg).
 - **Sable-pin coupling:** when you bump `sable_version` in `gradle.properties`, also update
   `modpack/modpack.config.json` → `sable.file_id` (CurseForge) **and** `sable.modrinth_version`
   (Modrinth) — both modpacks pin Sable to the tested version. Flagged in `gradle.properties`.
+- **Modrinth mod-page installs follow the pack's pins:** after every upload `release.yml` runs
+  `scripts/modpack/pin-modrinth-deps.py`, which sets each required third-party Modrinth dependency of
+  the new DT version to its `modrinth_version` here (siblings are `"modrinth_pin": false`). Without it the
+  Modrinth app installed the newest of everything (Nov 2026: Sable 2.0.6, Vista 5.6.12 broke DT). So a pin
+  bump changes mod-page installs too. Repair a release whose pin step warned with
+  `gh workflow run pin-modrinth-deps.yml -f version_id=<id>`. See `modpack/README.md` §"The same pins apply".
 - **Hybrid siblings (KT/DB/SFF = Keep Trim, Dungeon Backup, Sable Fence & Trapdoor Fix; also Stream Detect, DPI Bypass Detect, Pigman Villagers, Lost City Terrain Fit — CF project 1717775, Discord Presence — CF project 1573749, Dungeon Train Mod Verification — CF project 1738856, Dungeon Totems — CF project 1800270, MC Java Safety Check — CF project 1817670):** jarJar'd inside the DT jar
   (so Modrinth + manual installs have them built in) AND declared `<slug>(required)` on **CurseForge
   only** + shipped as CurseForge modpack Includes (`curseforge_only: true` in `modpack.config.json`,

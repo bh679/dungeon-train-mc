@@ -7,6 +7,15 @@ No login: the page's relay API is stubbed here, the viewer is always the owner. 
 come from a dp-relay checkout (``--site``, default ~/Projects/dp-relay/public/dungeontrain). "Save" in edit
 mode (PUT /perks/tree) runs the tree through ``scripts/perks/tree-from-editor.py`` and writes
 ``src/main/resources/data/dungeontrain/perks/tree.json``; review it with ``git diff``. Binds 127.0.0.1 only.
+
+The 3D Engine Star editor is served here too, from this repo (``engine-star/``, no dp-relay needed):
+http://127.0.0.1:8834/dungeontrain/perks/3d/ . Its Save (PUT /perks/positions) changes only the stars it
+moved (``positions.py``) and regenerates the nap sky (``scripts/nap/regen_sky.py``) when one moved.
+
+tree.json is the one store for perk ids, names, descriptions, tiers, classes, links and positions: merging
+it to main pushes it to the live site (``.github/workflows/perks-tree-sync.yml``). The live site's own edit
+mode saves only its dev notes / work / reviewed / icon itself; its edits to anything above come back here as
+a PR (``perks-tree-from-site.yml``). See ``scripts/perks/relay_sync.py`` and ``site_draft.py``.
 """
 
 from __future__ import annotations
@@ -17,12 +26,23 @@ import mimetypes
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(REPO / "scripts/nap"))
+import positions  # noqa: E402
+import regen_sky  # noqa: E402
+
+ENGINE_STAR = Path(__file__).resolve().parent / "engine-star"
+ENGINE_STAR_URL = "/dungeontrain/perks/3d/"
+WRITE_LOCK = threading.Lock()
 TREE = REPO / "src/main/resources/data/dungeontrain/perks/tree.json"
+# The Progression tab's per-rank numbers (PerkProgressionExportTest writes it from the perk code).
+PROGRESSION = REPO / "docs/perks/progression.json"
 CONVERTER = REPO / "scripts/perks/tree-from-editor.py"
 API = "/api/dp-relay/perks/"
 MAX_BODY = 4 * 1024 * 1024
@@ -44,7 +64,7 @@ def save_tree(tree: dict) -> None:
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "DTPerksEditor/1.0"
-    site: Path
+    site: Path | None
 
     def _send(self, status: int, body: bytes, content_type: str) -> None:
         self.send_response(status)
@@ -66,41 +86,82 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path.startswith(API):
             return self._api_get(path[len(API):])
+        if path == ENGINE_STAR_URL.rstrip("/"):
+            self.send_response(302)
+            self.send_header("Location", ENGINE_STAR_URL)
+            self.end_headers()
+            return
+        if path.startswith(ENGINE_STAR_URL):
+            return self._static(path[len(ENGINE_STAR_URL):], ENGINE_STAR)
         if path.startswith("/dungeontrain/"):
-            return self._static(path[len("/dungeontrain/"):])
+            if self.site is None:
+                return self._send(404, b"no dp-relay site (pass --site); the 3D editor is at " + ENGINE_STAR_URL.encode(), "text/plain")
+            return self._static(path[len("/dungeontrain/"):], self.site)
         self._send(404, b"not found", "text/plain")
 
     def _api_get(self, sub: str) -> None:
         if sub == "me":
             return self._json(ME)
         if sub == "tree":
-            tree = json.loads(TREE.read_text())
+            raw = TREE.read_bytes()
+            # savedAt is what the page keys its browser draft on (perks-edit.js baseKey): a hash of the file,
+            # so any change to tree.json (Save, git pull, a hand edit) starts a fresh draft instead of
+            # restoring one made from an older tree. The converter drops it again on Save.
+            tree = {**json.loads(raw), "savedAt": positions.tree_hash(raw)}
             return self._json({"ok": True, "tree": tree, "updatedAt": int(TREE.stat().st_mtime * 1000)})
+        if sub == "progression":
+            if not PROGRESSION.is_file():
+                return self._json({"ok": False, "error": "not_published"}, 404)
+            return self._send(200, PROGRESSION.read_bytes(), "application/json; charset=utf-8")
         self._json({"ok": False, "error": "not_found"}, 404)
 
-    def _static(self, rel: str) -> None:
+    def _static(self, rel: str, root: Path) -> None:
         if rel.endswith("/") or rel == "":
             rel += "index.html"
-        target = (self.site / rel).resolve()
-        if self.site not in target.parents or not target.is_file():
+        target = (root / rel).resolve()
+        if root not in target.parents or not target.is_file():
             return self._send(404, b"not found", "text/plain")
         ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         self._send(200, target.read_bytes(), ctype)
 
     def do_PUT(self) -> None:  # noqa: N802
-        if self.path.split("?", 1)[0] != API + "tree":
+        path = self.path.split("?", 1)[0]
+        if path not in (API + "tree", API + "positions"):
             return self._json({"ok": False, "error": "not_found"}, 404)
         length = int(self.headers.get("Content-Length") or 0)
         if length <= 0 or length > MAX_BODY:
             return self._json({"ok": False, "error": "bad_size"}, 413)
+        if path == API + "positions":
+            return self._put_positions(length)
         try:
             body = json.loads(self.rfile.read(length))
-            save_tree(body.get("tree", body) if isinstance(body, dict) else body)
+            with WRITE_LOCK:
+                save_tree(body.get("tree", body) if isinstance(body, dict) else body)
         except (ValueError, json.JSONDecodeError) as e:
             print(f"save refused: {e}", file=sys.stderr)
             return self._json({"ok": False, "error": "bad_tree", "detail": str(e)}, 400)
         print(f"saved {TREE.relative_to(REPO)}")
         self._json({"ok": True, "updatedAt": int(time.time() * 1000)})
+
+    def _put_positions(self, length: int) -> None:
+        """The 3D editor's Save: only the stars it moved, refused if tree.json changed since the page loaded it."""
+        try:
+            body = json.loads(self.rfile.read(length))
+            if not isinstance(body, dict):
+                raise positions.Refused("body is not an object")
+            with WRITE_LOCK:
+                text, xy_changed = positions.apply(TREE.read_bytes(), body.get("base"), body.get("perks"))
+                TREE.write_text(text)
+                sky = regen_sky.write() if xy_changed else False
+        except (positions.Refused, json.JSONDecodeError) as e:
+            print(f"3D save refused: {e}", file=sys.stderr)
+            return self._json({"ok": False, "error": "refused", "detail": str(e)}, 409)
+        except OSError as e:
+            print(f"3D save failed: {e}", file=sys.stderr)
+            return self._json({"ok": False, "error": "write_failed", "detail": "couldn't write tree.json"}, 500)
+        moved = len(body["perks"])
+        print(f"3D save: {moved} star(s) in {TREE.relative_to(REPO)}" + (", nap sky regenerated" if sky else ""))
+        self._json({"ok": True, "savedAt": positions.tree_hash(TREE.read_bytes()), "sky": sky})
 
     def do_POST(self) -> None:  # noqa: N802  (logout and other site calls: nothing to do locally)
         self._json({"ok": True})
@@ -112,11 +173,14 @@ def main() -> int:
     ap.add_argument("--site", type=Path, default=Path.home() / "Projects/dp-relay/public/dungeontrain")
     a = ap.parse_args()
     site = a.site.expanduser().resolve()
-    if not (site / "perks/index.html").is_file():
-        print(f"no perks page under {site} (pass --site <dp-relay>/public/dungeontrain)", file=sys.stderr)
-        return 2
-    Handler.site = site
-    print(f"perks editor: http://127.0.0.1:{a.port}/dungeontrain/perks/  (tree: {TREE.relative_to(REPO)})")
+    if (site / "perks/index.html").is_file():
+        Handler.site = site
+        print(f"perks editor: http://127.0.0.1:{a.port}/dungeontrain/perks/  (tree: {TREE.relative_to(REPO)})")
+    else:
+        Handler.site = None
+        print(f"no 2D perks page under {site} (pass --site <dp-relay>/public/dungeontrain); serving the 3D editor only",
+              file=sys.stderr)
+    print(f"3D Engine Star editor: http://127.0.0.1:{a.port}{ENGINE_STAR_URL}")
     ThreadingHTTPServer(("127.0.0.1", a.port), Handler).serve_forever()
     return 0
 

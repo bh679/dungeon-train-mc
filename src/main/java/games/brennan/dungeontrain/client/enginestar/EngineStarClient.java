@@ -30,9 +30,12 @@ public final class EngineStarClient {
     private static Target selected;
     private static ClassTarget hoveredClass;
     private static ClassTarget selectedClass;
+    /** The player is near and facing the kept star's (or class's) Engine Star this frame ({@link EngineStarKeep}). */
+    private static boolean keptInView;
     private static EngineStarStyle style = EngineStarStyle.DUSK;
     private static PerkTree layoutTree;
     private static EngineStarLayout layout;
+    private static String layoutChoice;
 
     private EngineStarClient() {}
 
@@ -55,10 +58,13 @@ public final class EngineStarClient {
         style = next == null ? EngineStarStyle.DUSK : next;
     }
 
+    /** The layout for {@code tree} in the player's chosen arrangement (Options > Star layout), rebuilt when either changes. */
     static EngineStarLayout layout(PerkTree tree) {
-        if (tree != layoutTree) {
-            layout = EngineStarLayout.of(tree);
+        String choice = games.brennan.dungeontrain.config.ClientDisplayConfig.getStarLayout();
+        if (tree != layoutTree || !choice.equals(layoutChoice)) {
+            layout = EngineStarLayout.of(tree, EngineStarLayouts.points(choice));
             layoutTree = tree;
+            layoutChoice = choice;
         }
         return layout;
     }
@@ -95,6 +101,14 @@ public final class EngineStarClient {
         selectedClass = t;
     }
 
+    static boolean keptInView() {
+        return keptInView;
+    }
+
+    static void keptInView(boolean inView) {
+        keptInView = inView;
+    }
+
     /** The class shown lit: the one looked at, else the one kept by a click. */
     static String focusClass() {
         return hoveredClass != null ? hoveredClass.classId() : selectedClass != null ? selectedClass.classId() : null;
@@ -105,6 +119,7 @@ public final class EngineStarClient {
         selected = null;
         hoveredClass = null;
         selectedClass = null;
+        keptInView = false;
         spinAt = 0;
     }
 }
