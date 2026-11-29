@@ -170,9 +170,20 @@ function label(g, at, s, text, rgb, scale, liftBlocks) {
   g.fillText(text, at.x - w / 2, y);
 }
 
+/** The editor's mark on a star that moves with the selected one (not drawn in game). */
+function branchRing(g, at, r) {
+  g.globalCompositeOperation = 'source-over';
+  g.strokeStyle = 'rgba(255,255,255,0.75)';
+  g.lineWidth = Math.max(1, r * 0.12);
+  g.setLineDash([r * 0.35, r * 0.25]);
+  g.beginPath(); g.arc(at.x, at.y, Math.max(r, 5), 0, Math.PI * 2); g.stroke();
+  g.setLineDash([]);
+}
+
 /** Everything for one frame. Returns the screen positions (by perk id) for picking. */
 export function draw(g, tree, opts) {
   const { cam, spin, state, styleId, selected, hovered, now } = opts;
+  const carried = opts.branch || new Set();
   const style = STYLES[styleId] || STYLES.dusk;
   const perks = new Map(tree.perks.map(p => [p.id, p]));
   const index = new Map(tree.classes.map((c, i) => [c.id, i]));
@@ -210,7 +221,11 @@ export function draw(g, tree, opts) {
   }
   items.sort((x, y) => y.d - x.d);
   for (const it of items) {
-    if (it.p) drawStar(g, tree, it.p, screen.get(it.p.id), style, state, it.p.id === selected, it.p.id === hovered, now);
+    if (it.p) {
+      const at = screen.get(it.p.id);
+      drawStar(g, tree, it.p, at, style, state, it.p.id === selected, it.p.id === hovered, now);
+      if (carried.has(it.p.id)) branchRing(g, at, CORE[Math.max(1, Math.min(3, it.p.tier))] * 1.9 * at.s);
+    }
     else label(g, it.at, it.at.s, it.c.name, style[0] === 'menu' ? hex(it.c.color) : CLASS_COLOURS[it.c.id] ?? hex(it.c.color), CLASS_TEXT_SCALE, 0);
   }
   g.globalCompositeOperation = 'source-over';

@@ -40,6 +40,7 @@
   <label><input type="checkbox" id="spin"> Spin</label>
   <label>Turn <input type="range" id="spinAngle" min="0" max="359" value="0"></label>
   <label><input type="checkbox" id="snap"> Snap 5</label>
+  <label title="Moving a star swings the perks further out in its class round The Engine with it"><input type="checkbox" id="carry" checked> Move branch</label>
 </header>
 <canvas id="cv"></canvas>
 <aside>
@@ -52,6 +53,7 @@
       <span>lift</span><input id="in-lift" type="number" step="1" min="-400" max="400">
     </div>
     <div class="muted" id="selWorld" style="margin-top:6px"></div>
+    <div class="muted" id="selBranch"></div>
   </div>
   <div class="card key">
     <h2>Move gizmo</h2>
@@ -59,6 +61,8 @@
     <div><span style="background:#3fdc6a"></span>Y arrow (up and down)</div>
     <div><span style="background:#4d8dff"></span>Z arrow</div>
     <div><span style="background:#ffd21f"></span>XZ square</div>
+    <p class="muted">With Move branch on, the stars further out in the selected star's class (dashed rings) turn round
+      The Engine with it, keeping their distances. Typed x / y / lift move the star alone.</p>
     <p class="muted">x and y are the star's place on the flat map (2D menu, sky, nap). Lift only raises it in the 3D Engine Star.
       Click a star to select it. Drag empty space to orbit, scroll to zoom. Esc deselects, Ctrl+Z undoes, Ctrl+S saves.</p>
   </div>

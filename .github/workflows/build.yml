@@ -294,6 +294,7 @@ jobs:
           python3 scripts/perks/test_tree_from_editor.py
           python3 scripts/perks/editor/test_positions.py
           node scripts/perks/editor/engine-star/test_layout.mjs
+          node scripts/perks/editor/engine-star/test_branch.mjs
           python3 scripts/localization/test_lang_format.py
           python3 scripts/localization/test_check_lang_duplicates.py
           python3 scripts/localization/test_book_format.py

@@ -4,6 +4,7 @@
 import { EDGE, RADIUS, ROOT, classIndex, place, unplace } from './layout.js';
 import { CORE, STYLES, camera, draw, fromWorld, toWorld } from './render.js';
 import { beginDrag, drawGizmo, dragTo, layoutGizmo, pickHandle } from './gizmo.js';
+import { branchOf, turnBetween } from './branch.js';
 
 const API = '/api/dp-relay/perks/';
 const SNAP_UNITS = 5, SIZE = 800, MAX_LIFT = 400, TURN_MS = 90000;
@@ -42,19 +43,25 @@ async function load() {
   }
 }
 
-/** Replace one perk's position fields (a new tree; the old one goes on the undo stack). */
-function setFields(id, fields, pushUndo = true) {
+/** Replace some perks' position fields, {id: {x, y, lift}} (a new tree; the old one goes on the undo stack). */
+function setMany(changes, pushUndo = true) {
   const clamp = (v, lo, hi) => Math.round(Math.min(hi, Math.max(lo, v)) * 100) / 100;
   const next = tree.perks.map(p => {
-    if (p.id !== id) return p;
-    const lift = clamp(fields.lift ?? p.lift ?? 0, -MAX_LIFT, MAX_LIFT);
+    const f = changes[p.id];
+    if (!f) return p;
+    const lift = clamp(f.lift ?? p.lift ?? 0, -MAX_LIFT, MAX_LIFT);
     const { lift: _old, ...rest } = p;
-    return { ...rest, x: clamp(fields.x ?? p.x, 0, SIZE), y: clamp(fields.y ?? p.y, 0, SIZE), ...(lift ? { lift } : {}) };
+    return { ...rest, x: clamp(f.x ?? p.x, 0, SIZE), y: clamp(f.y ?? p.y, 0, SIZE), ...(lift ? { lift } : {}) };
   });
   if (pushUndo) undo = [...undo.slice(-99), tree];
   tree = { ...tree, perks: next };
   refresh();
 }
+
+const setFields = (id, fields, pushUndo = true) => setMany({ [id]: fields }, pushUndo);
+
+/** The selected star's branch, carried along when it moves (empty with "Move branch" off). */
+const branch = () => (selected && $('carry').checked ? branchOf(tree, selected) : new Set());
 
 function refresh() {
   const n = changedIds().length;
@@ -69,6 +76,8 @@ function refresh() {
   for (const k of ['x', 'y', 'lift']) if (document.activeElement !== $(`in-${k}`)) $(`in-${k}`).value = (p[k] || 0).toFixed(1);
   const w = toWorld(place(p, index), 0);
   $('selWorld').textContent = `3D (blocks): ${w.map(v => v.toFixed(2)).join(', ')}`;
+  const size = branchOf(tree, selected).size;
+  $('selBranch').textContent = size ? `Branch: ${size} star${size === 1 ? '' : 's'} further out in its class` : 'No branch';
 }
 
 async function save() {
@@ -122,7 +131,7 @@ function tick(time) {
   g.fillRect(0, 0, canvas.width, canvas.height);
   if (tree) {
     const cam = camera(view, canvas);
-    frame = draw(g, tree, { cam, spin, state: $('state').value, styleId: $('style').value, selected, hovered, now: Date.now(), view: view.mode });
+    frame = draw(g, tree, { cam, spin, state: $('state').value, styleId: $('style').value, selected, hovered, now: Date.now(), view: view.mode, branch: branch() });
     gizmo = selected && selected !== ROOT && frame.world.get(selected) ? layoutGizmo(frame.world.get(selected), spin, cam, window.devicePixelRatio || 1) : null;
     drawGizmo(g, gizmo, drag?.gizmo?.handle ?? hotHandle);
     if (view.mode === 'eye') crosshair();
@@ -144,7 +153,11 @@ canvas.addEventListener('pointerdown', e => {
   const handle = pickHandle(gizmo, m);
   if (handle) {
     const d = beginDrag(gizmo, handle, camera(view, canvas), m);
-    if (d) { drag = { gizmo: d, before: tree }; return; }
+    if (d) {
+      const carried = [...branch()].map(id => [id, place(perk(id), index)]);
+      drag = { gizmo: d, before: tree, from: place(perk(selected), index), carried };
+      return;
+    }
   }
   const hit = starAt(m);
   if (hit) { selected = hit; refresh(); drag = null; return; }
@@ -168,8 +181,11 @@ canvas.addEventListener('pointermove', e => {
   const step = $('snap').checked ? SNAP_UNITS / EDGE * RADIUS : 0;
   const w = dragTo(drag.gizmo, camera(view, canvas), m, step);
   if (!w) return;
-  const p = perk(selected);
-  setFields(selected, unplace(p, index, fromWorld(w, spin)), false);
+  const to = fromWorld(w, spin);
+  const turn = turnBetween(drag.from, to);
+  const changes = { [selected]: unplace(perk(selected), index, to) };
+  for (const [id, u] of drag.carried) changes[id] = unplace(perk(id), index, turn(u));
+  setMany(changes, false);
 });
 
 canvas.addEventListener('pointerup', () => {
