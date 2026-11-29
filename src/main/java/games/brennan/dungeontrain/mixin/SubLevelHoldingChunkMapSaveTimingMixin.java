@@ -44,7 +44,7 @@ import java.util.UUID;
  * reset at HEAD and read at RETURN, so they cover exactly this save. An exception out of
  * {@code saveAll} skips the log, which is fine: Sable logs its own save failures.</p>
  *
- * <p>Bytecode-verified against {@code sable-2.0.5+mc1.21.1}. The phase wrappers are
+ * <p>Bytecode-verified against {@code sable-2.0.6+mc1.21.1}. The phase wrappers are
  * {@code require = 0}: if a Sable bump moves one, that phase reads 0 and its time lands in
  * {@code other} rather than the game failing to start. <b>Re-verify on any {@code sable_version}
  * bump.</b> {@code remap = false}: Sable's own names.</p>

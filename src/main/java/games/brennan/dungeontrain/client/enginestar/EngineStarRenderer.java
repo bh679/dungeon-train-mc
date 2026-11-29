@@ -94,8 +94,10 @@ public final class EngineStarRenderer {
     /** Points ring (design A): one arc per unlocked slot round the star, gold once it holds a point. */
     static final double RING_GAP = 0.006, RING_OUT = 0.03, RING_FULL_WIDTH = 0.014, RING_EMPTY_WIDTH = 0.004;
     static final int RING_SEGMENTS = 40;
-    /** As the menu: ten segments make a full ring (SkyPalette.RING_SLOTS). */
-    static final int RING_SLOTS = 10;
+    /** As the menu: five segments make a full ring, and each full five more is a moon (PerkRing). */
+    static final int RING_SLOTS = games.brennan.dungeontrain.perks.PerkRing.LOOP;
+    /** A moon: radius and gap outside the ring, blocks at the star. */
+    static final double MOON_RADIUS = 0.011, MOON_GAP = 0.012, MOON_EDGE = 0.003, BIG_MOON_SCALE = 1.8, FIFTY_STAR_REACH = 1.2;
     /** How far off a class name the crosshair may be and still be on it, blocks at the name. */
     static final double CLASS_PICK = 0.2;
     static final int TEXT = 0xFFFFFFFF;
@@ -162,6 +164,7 @@ public final class EngineStarRenderer {
         EngineStarClient.hoverClass(star != null ? null : pickClass(scenes, cam, camera, labelled));
         EngineStarClient.Target kept = EngineStarClient.selected();
         if (kept != null && scenes.stream().noneMatch(sc -> sc.block().equals(kept.block()))) EngineStarClient.select(null);
+        judgeKeptInView(scenes, cam, camera);
         if (scenes.isEmpty()) return;
 
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
@@ -180,6 +183,26 @@ public final class EngineStarRenderer {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         EngineStarIndex.clear();
         EngineStarClient.reset();
+    }
+
+    /**
+     * A kept star's or class's details bar hides while the player is away from its Engine Star or looking
+     * away ({@link EngineStarKeep}); the selection itself stays, so the bar comes back on facing it again.
+     */
+    private static void judgeKeptInView(List<EngineStarScene> scenes, Vec3 cam, Camera camera) {
+        Vector3f lf = camera.getLookVector();
+        Vec3 look = new Vec3(lf.x(), lf.y(), lf.z());
+        EngineStarClient.Target kept = EngineStarClient.selected();
+        EngineStarClient.ClassTarget keptClass = EngineStarClient.selectedClass();
+        EngineStarClient.keptInView(kept != null ? keptAt(scenes, kept.block(), cam, look)
+            : keptClass != null && keptAt(scenes, keptClass.block(), cam, look));
+    }
+
+    private static boolean keptAt(List<EngineStarScene> scenes, BlockPos block, Vec3 cam, Vec3 look) {
+        for (EngineStarScene s : scenes) {
+            if (s.block().equals(block)) return EngineStarKeep.keeps(cam, look, s.centre());
+        }
+        return false;
     }
 
     private static EngineStarClient.Target pick(List<EngineStarScene> scenes, Vec3 cam, Camera camera, PerkTree tree,
@@ -501,22 +524,23 @@ public final class EngineStarRenderer {
     }
 
     /**
-     * Design A, as the Perks menu draws it ({@code StarPainter#renderSegments}): one segment per unlock level,
-     * each a tenth of the ring ({@link #RING_SLOTS}; more levels than that share the ring), clockwise from the
-     * top. A segment holding a point is solid in the star's colour; an empty one is its outline.
+     * As the Perks menu draws it ({@code StarPainter#renderSegments}): up to five segments, each a fifth of
+     * the ring, clockwise from the top, and a gold moon outside for every full five before them
+     * ({@link games.brennan.dungeontrain.perks.PerkRing}). A segment holding a point is solid in the star's
+     * colour; an empty one is its outline. Points fill the moons first.
      */
     private static void pointsRing(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double core,
                                    int rgb, int points, int level) {
-        if (level <= 0) return;
-        int slots = Math.max(RING_SLOTS, level);
+        games.brennan.dungeontrain.perks.PerkRing ring = games.brennan.dungeontrain.perks.PerkRing.of(level, points);
+        if (ring.ringLevels() <= 0) return;
         double radius = core + RING_OUT;
-        double slot = Math.PI * 2 / slots;
+        double slot = Math.PI * 2 / RING_SLOTS;
         double gap = Math.min(RING_GAP / radius, slot * 0.3);
         double half = RING_FULL_WIDTH / 2, edge = RING_EMPTY_WIDTH;
-        for (int i = 0; i < level; i++) {
+        for (int i = 0; i < ring.ringLevels(); i++) {
             // clockwise as the viewer sees it: from the top towards the right (the camera's left is +cos)
             double a0 = Math.PI / 2 + i * slot + gap / 2, a1 = Math.PI / 2 + (i + 1) * slot - gap / 2;
-            if (i < points) {
+            if (i < ring.ringPoints()) {
                 arc(bb, m, c, left, up, radius - half, radius + half, a0, a1, rgb, 255);
             } else {
                 arc(bb, m, c, left, up, radius + half - edge, radius + half, a0, a1, rgb, 200);
@@ -526,6 +550,114 @@ public final class EngineStarRenderer {
                 arc(bb, m, c, left, up, radius - half, radius + half, a1 - tick, a1, rgb, 200);
             }
         }
+        moons(bb, m, c, left, up, radius + half, ring);
+    }
+
+    /**
+     * As the menu: a gold star per full fifty, then a gold moon per full five (ten at most), evenly round the
+     * ring on one inner edge; solid when full, else an outline filled from the bottom.
+     */
+    private static void moons(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double ringOuter,
+                              games.brennan.dungeontrain.perks.PerkRing ring) {
+        int n = ring.bigMoons() + ring.moons();
+        double inner = ringOuter + MOON_GAP;
+        for (int k = 0; k < n; k++) {
+            boolean big = k < ring.bigMoons();
+            double r = big ? MOON_RADIUS * BIG_MOON_SCALE : MOON_RADIUS;
+            double part = big ? ring.bigFill(k) / (double) games.brennan.dungeontrain.perks.PerkRing.BIG
+                : ring.moonFill(k - ring.bigMoons()) / (double) games.brennan.dungeontrain.perks.PerkRing.LOOP;
+            double a = Math.PI / 2 + Math.PI * 2 * k / n + Math.PI / 10;
+            Vec3 mc = rim(c, left, up, inner + r, a);
+            if (big) {
+                // a full fifty is a star, not a moon
+                fiftyStar(bb, m, mc, left, up, r * FIFTY_STAR_REACH, part);
+                continue;
+            }
+            if (part >= 1.0) {
+                disc(bb, m, mc, left, up, r, GOLD, 255, 255);
+                continue;
+            }
+            arc(bb, m, mc, left, up, r - MOON_EDGE, r, 0, Math.PI * 2, GOLD, 220);
+            if (part > 0) fillFromBottom(bb, m, mc, left, up, r, part, GOLD);
+        }
+    }
+
+    /** A fifty's gold star ({@link games.brennan.dungeontrain.client.perks.StarShape}): solid when full, else its edge filled from the bottom. */
+    private static void fiftyStar(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double r, double part) {
+        double[] v = games.brennan.dungeontrain.client.perks.StarShape.vertices(r);
+        int n = v.length / 2;
+        int red = GOLD >> 16 & 255, green = GOLD >> 8 & 255, blue = GOLD & 255;
+        if (part >= 1.0) {
+            for (int i = 0; i < n; i++) {
+                int j = (i + 1) % n;
+                vertex(bb, m, c, red, green, blue, 255);
+                vertex(bb, m, plane(c, left, up, v[i * 2], v[i * 2 + 1]), red, green, blue, 255);
+                vertex(bb, m, plane(c, left, up, v[j * 2], v[j * 2 + 1]), red, green, blue, 255);
+            }
+            return;
+        }
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            edgeQuad(bb, m, c, left, up, v[i * 2], v[i * 2 + 1], v[j * 2], v[j * 2 + 1], MOON_EDGE, red, green, blue, 220);
+        }
+        if (part <= 0) return;
+        double low = games.brennan.dungeontrain.client.perks.StarShape.bottom(r);
+        double top = low + (r - low) * part;
+        int strips = 16;
+        for (int k = 0; k < strips; k++) {
+            double y0 = low + (top - low) * k / strips, y1 = low + (top - low) * (k + 1) / strips;
+            double[] s = games.brennan.dungeontrain.client.perks.StarShape.spans(v, (y0 + y1) / 2);
+            for (int q = 0; q + 1 < s.length; q += 2) {
+                Vec3 p0 = plane(c, left, up, s[q], y0), p1 = plane(c, left, up, s[q + 1], y0);
+                Vec3 p2 = plane(c, left, up, s[q + 1], y1), p3 = plane(c, left, up, s[q], y1);
+                vertex(bb, m, p0, red, green, blue, 255);
+                vertex(bb, m, p1, red, green, blue, 255);
+                vertex(bb, m, p2, red, green, blue, 255);
+                vertex(bb, m, p0, red, green, blue, 255);
+                vertex(bb, m, p2, red, green, blue, 255);
+                vertex(bb, m, p3, red, green, blue, 255);
+            }
+        }
+    }
+
+    /** A thin quad along one edge in the star's plane, {@code w} wide. */
+    private static void edgeQuad(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double x0, double y0,
+                                 double x1, double y1, double w, int red, int green, int blue, int alpha) {
+        double dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+        if (len < 1.0e-9) return;
+        double nx = -dy / len * w / 2, ny = dx / len * w / 2;
+        Vec3 a = plane(c, left, up, x0 + nx, y0 + ny), b = plane(c, left, up, x1 + nx, y1 + ny);
+        Vec3 d = plane(c, left, up, x0 - nx, y0 - ny), e = plane(c, left, up, x1 - nx, y1 - ny);
+        vertex(bb, m, a, red, green, blue, alpha);
+        vertex(bb, m, b, red, green, blue, alpha);
+        vertex(bb, m, e, red, green, blue, alpha);
+        vertex(bb, m, a, red, green, blue, alpha);
+        vertex(bb, m, e, red, green, blue, alpha);
+        vertex(bb, m, d, red, green, blue, alpha);
+    }
+
+    /** The bottom {@code part} of a disc, as horizontal strips in the star's plane. */
+    private static void fillFromBottom(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double r,
+                                       double part, int rgb) {
+        int red = rgb >> 16 & 255, green = rgb >> 8 & 255, blue = rgb & 255;
+        int strips = 8;
+        double top = -r + 2 * r * part;
+        for (int k = 0; k < strips; k++) {
+            double y0 = -r + (top + r) * k / strips, y1 = -r + (top + r) * (k + 1) / strips;
+            double w0 = Math.sqrt(Math.max(0, r * r - y0 * y0)), w1 = Math.sqrt(Math.max(0, r * r - y1 * y1));
+            Vec3 p0 = plane(c, left, up, -w0, y0), p1 = plane(c, left, up, w0, y0);
+            Vec3 p2 = plane(c, left, up, w1, y1), p3 = plane(c, left, up, -w1, y1);
+            vertex(bb, m, p0, red, green, blue, 255);
+            vertex(bb, m, p1, red, green, blue, 255);
+            vertex(bb, m, p2, red, green, blue, 255);
+            vertex(bb, m, p0, red, green, blue, 255);
+            vertex(bb, m, p2, red, green, blue, 255);
+            vertex(bb, m, p3, red, green, blue, 255);
+        }
+    }
+
+    private static Vec3 plane(Vec3 c, Vector3f left, Vector3f up, double x, double y) {
+        return c.add(left.x() * x + up.x() * y, left.y() * x + up.y() * y, left.z() * x + up.z() * y);
     }
 
     private static void arc(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double inner, double outer,

@@ -152,6 +152,17 @@ to the relay's `public/dungeontrain/items/catalog.json`. For the icons, `./gradl
 -PtradeValueIcons` renders every item at the title screen to `run/trade-values-icons/` and quits
 (`client/TradeValueIconDump`); copy that folder to `public/dungeontrain/items/icons/`.
 
+### Perks page (dungeon.training/perks/) follows tree.json
+
+`src/main/resources/data/dungeontrain/perks/tree.json` is the one store for perk ids, names, descriptions,
+tiers, classes, links and positions. `perks-tree-sync.yml` pushes it byte for byte to the relay on every
+merge to main (bearer secret `PERKS_SYNC_TOKEN`) and hourly checks the relay's `/health`
+`perks.perks.sourceSha` still matches main (red = drift; re-run it with `workflow_dispatch`). The site
+keeps only its own fields (dev notes, work, reviewed, icon) per perk id. An owner's site edit to anything
+tree.json holds becomes ONE PR on `auto/perks-tree-from-site` (`perks-tree-from-site.yml`, secret
+`PERKS_PR_TOKEN`), merged onto main field by field by `scripts/perks/site_draft.py`; it goes through Gate 3
+like any perk change. Edit locally with `scripts/perks/editor/serve.py`. Never write the relay's tree by hand.
+
 ### Approved-mod file hashes (hash-verified whitelist)
 
 Free Play judges installed mods by their jar's SHA-1 as well as by mod id. The scanning and

@@ -11,6 +11,11 @@ mode (PUT /perks/tree) runs the tree through ``scripts/perks/tree-from-editor.py
 The 3D Engine Star editor is served here too, from this repo (``engine-star/``, no dp-relay needed):
 http://127.0.0.1:8834/dungeontrain/perks/3d/ . Its Save (PUT /perks/positions) changes only the stars it
 moved (``positions.py``) and regenerates the nap sky (``scripts/nap/regen_sky.py``) when one moved.
+
+tree.json is the one store for perk ids, names, descriptions, tiers, classes, links and positions: merging
+it to main pushes it to the live site (``.github/workflows/perks-tree-sync.yml``). The live site's own edit
+mode saves only its dev notes / work / reviewed / icon itself; its edits to anything above come back here as
+a PR (``perks-tree-from-site.yml``). See ``scripts/perks/relay_sync.py`` and ``site_draft.py``.
 """
 
 from __future__ import annotations
@@ -36,6 +41,8 @@ ENGINE_STAR = Path(__file__).resolve().parent / "engine-star"
 ENGINE_STAR_URL = "/dungeontrain/perks/3d/"
 WRITE_LOCK = threading.Lock()
 TREE = REPO / "src/main/resources/data/dungeontrain/perks/tree.json"
+# The Progression tab's per-rank numbers (PerkProgressionExportTest writes it from the perk code).
+PROGRESSION = REPO / "docs/perks/progression.json"
 CONVERTER = REPO / "scripts/perks/tree-from-editor.py"
 API = "/api/dp-relay/perks/"
 MAX_BODY = 4 * 1024 * 1024
@@ -102,6 +109,10 @@ class Handler(BaseHTTPRequestHandler):
             # restoring one made from an older tree. The converter drops it again on Save.
             tree = {**json.loads(raw), "savedAt": positions.tree_hash(raw)}
             return self._json({"ok": True, "tree": tree, "updatedAt": int(TREE.stat().st_mtime * 1000)})
+        if sub == "progression":
+            if not PROGRESSION.is_file():
+                return self._json({"ok": False, "error": "not_published"}, 404)
+            return self._send(200, PROGRESSION.read_bytes(), "application/json; charset=utf-8")
         self._json({"ok": False, "error": "not_found"}, 404)
 
     def _static(self, rel: str, root: Path) -> None:

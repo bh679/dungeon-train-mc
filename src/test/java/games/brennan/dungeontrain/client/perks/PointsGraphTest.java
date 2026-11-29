@@ -49,4 +49,37 @@ class PointsGraphTest {
         assertNull(g.at(43, 60));
         assertNull(new PointsGraph(20, 5, 0, 25).at(300, 5), "a bar has no blocks");
     }
+
+    @Test
+    @DisplayName("a perk's full fives are moons at the left; its blocks are the last 1 to 5 and the next unlock")
+    void perkMoons() {
+        PointsGraph g = PointsGraph.forPerk(18, 27, 1); // 5 moons, 2 ring levels, 1 next
+        assertEquals(5, g.moonCount());
+        PointsGraph.Layout l = g.layout(200, 7);
+        assertFalse(l.bar());
+        assertEquals(3, l.segments());
+        assertEquals(5 * (7 + PointsGraph.MOON_GAP), l.moonsW());
+        assertEquals(0, PointsGraph.forPerk(3, 5, 1).moonCount());
+        assertEquals(4, PointsGraph.forPerk(58, 70, 1).moonCount(), "1 big + 3 small moons");
+    }
+
+    @Test
+    @DisplayName("moons and blocks hit and preview the points they stand for")
+    void perkMoonHits() {
+        PointsGraph g = PointsGraph.forPerk(18, 27, 1);
+        assertEquals(PointsGraph.Kind.FILLED, g.at(200, 7, 3)); // moon 0, full
+        assertEquals(0, g.indexAt(200, 7, 3));
+        assertNull(g.at(200, 7, 8), "the gap after a moon");
+        assertEquals(3, g.indexAt(200, 7, 3 * 9 + 3));
+        assertEquals(PointsGraph.Kind.OPEN, g.at(200, 7, 3 * 9 + 3), "moon 3 is part full");
+        assertEquals(5, g.pointsAt(0));
+        assertEquals(20, g.pointsAt(3));
+        assertEquals(26, g.pointsAt(5), "first block after 5 moons");
+        assertTrue(g.holdsPoints(200, 7, 6));
+        assertFalse(g.holdsPoints(200, 7, 7), "the next unlock holds none");
+        PointsGraph big = PointsGraph.forPerk(58, 70, 1);
+        assertEquals(50, big.pointsAt(0));
+        assertEquals(55, big.pointsAt(1));
+        assertTrue(big.layout(300, 7).moonsW() > 4 * (7 + PointsGraph.MOON_GAP), "a big moon is wider");
+    }
 }

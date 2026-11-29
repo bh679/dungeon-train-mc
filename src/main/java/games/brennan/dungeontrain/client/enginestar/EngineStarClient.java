@@ -30,6 +30,8 @@ public final class EngineStarClient {
     private static Target selected;
     private static ClassTarget hoveredClass;
     private static ClassTarget selectedClass;
+    /** The player is near and facing the kept star's (or class's) Engine Star this frame ({@link EngineStarKeep}). */
+    private static boolean keptInView;
     private static EngineStarStyle style = EngineStarStyle.DUSK;
     private static PerkTree layoutTree;
     private static EngineStarLayout layout;
@@ -99,6 +101,14 @@ public final class EngineStarClient {
         selectedClass = t;
     }
 
+    static boolean keptInView() {
+        return keptInView;
+    }
+
+    static void keptInView(boolean inView) {
+        keptInView = inView;
+    }
+
     /** The class shown lit: the one looked at, else the one kept by a click. */
     static String focusClass() {
         return hoveredClass != null ? hoveredClass.classId() : selectedClass != null ? selectedClass.classId() : null;
@@ -109,6 +119,7 @@ public final class EngineStarClient {
         selected = null;
         hoveredClass = null;
         selectedClass = null;
+        keptInView = false;
         spinAt = 0;
     }
 }

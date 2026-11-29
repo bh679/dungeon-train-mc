@@ -24,7 +24,7 @@ import java.util.UUID;
  * player entity, frozen at its world-space death position, keeps tracking whatever is in range of
  * that spot exactly as a living player standing there would.</p>
  *
- * <p>Bytecode-verified against {@code sable-2.0.5+mc1.21.1}: {@code ServerLevel.players()} is
+ * <p>Bytecode-verified against {@code sable-2.0.6+mc1.21.1}: {@code ServerLevel.players()} is
  * called once in {@code collectPlayers} and once in {@code tick}; {@code getPlayerByUUID} is called
  * twice in {@code tick} and three times in {@code sendMovementUpdates} (without those the dead player stays tracked but gets no movement packets, and the train
  * freezes on their screen). <b>Re-verify on any {@code sable_version} bump.</b> Left {@code required}
