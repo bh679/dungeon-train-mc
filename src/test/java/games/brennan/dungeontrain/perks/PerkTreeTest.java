@@ -254,4 +254,20 @@ class PerkTreeTest {
         PerkTree moved = PerkTreeLoader.parse(new StringReader(lifted)).withPositions(java.util.Map.of("health", new double[] {1, 2}));
         assertEquals(-37.5, moved.perk("health").orElseThrow().lift(), "withPositions keeps the lift");
     }
+
+    @Test
+    @DisplayName("a perk's own 3D place is optional, three numbers in range, never on the root")
+    void at3d() {
+        assertTrue(tree().perk("health").orElseThrow().at3d() == null);
+        String placed = FIXTURE.replace("\"name\":\"Health\",", "\"name\":\"Health\",\"at3d\":[10.5,-20,30],");
+        assertEquals(new PerkTree.Point3d(10.5, -20, 30), PerkTreeLoader.parse(new StringReader(placed)).perk("health").orElseThrow().at3d());
+        for (String bad : new String[] {"[1,2]", "[1,2,401]", "\"x\""}) {
+            String json = FIXTURE.replace("\"name\":\"Health\",", "\"name\":\"Health\",\"at3d\":" + bad + ",");
+            assertThrows(IllegalArgumentException.class, () -> PerkTreeLoader.parse(new StringReader(json)), bad);
+        }
+        String root = FIXTURE.replace("\"name\":\"The Engine\",", "\"name\":\"The Engine\",\"at3d\":[1,2,3],");
+        assertThrows(IllegalArgumentException.class, () -> PerkTreeLoader.parse(new StringReader(root)));
+        PerkTree moved = PerkTreeLoader.parse(new StringReader(placed)).withPositions(java.util.Map.of("health", new double[] {1, 2}));
+        assertEquals(new PerkTree.Point3d(10.5, -20, 30), moved.perk("health").orElseThrow().at3d(), "withPositions keeps at3d");
+    }
 }

@@ -5,8 +5,9 @@ Pure (text in, text out) so it can be tested without a server. ``serve.py`` call
 
 - ``base`` is :func:`tree_hash` of the tree.json the page loaded. A different file on disk now (another
   Save, a git pull, a hand edit) refuses the save, so a stale tab never overwrites newer work.
-- Only ``x``, ``y`` and ``lift`` of the named perks change; every other byte of the file is kept.
-  A lift of 0 is written as no field. The root never moves.
+- Only ``x``, ``y``, ``lift`` and ``at3d`` of the named perks change; every other byte of the file is kept.
+  A lift of 0 is written as no field; ``at3d`` (the star's own 3D place, ``[east, up, south]``) is cleared
+  with ``null``. The root never moves.
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ import math
 SIZE = 800.0
 MAX_LIFT = 400.0  # PerkTreeLoader.MAX_LIFT
 ROOT = "root"
-FIELDS = ("x", "y", "lift")
+FIELDS = ("x", "y", "lift", "at3d")
 
 
 class Refused(ValueError):
@@ -42,8 +43,17 @@ def _number(value, what: str, low: float, high: float) -> float:
     return round(float(value), 1)  # tree.json's own precision
 
 
+def _at3d(value, pid: str):
+    """A star's own 3D place: three numbers within ±MAX_LIFT, or None to clear it."""
+    if value is None:
+        return None
+    if not isinstance(value, list) or len(value) != 3:
+        raise Refused(f"{pid} at3d is not [east, up, south]")
+    return [_number(v, f"{pid} at3d", -MAX_LIFT, MAX_LIFT) for v in value]
+
+
 def _moved(perk: dict, change: dict) -> dict:
-    """A copy of ``perk`` with the change applied, ``lift`` kept right after ``y`` (as the converter writes it)."""
+    """A copy of ``perk`` with the change applied, ``lift`` then ``at3d`` right after ``y`` (as the converter writes them)."""
     pid = perk["id"]
     unknown = set(change) - set(FIELDS)
     if unknown:
@@ -51,13 +61,17 @@ def _moved(perk: dict, change: dict) -> dict:
     x = _number(change.get("x", perk["x"]), f"{pid} x", 0.0, SIZE)
     y = _number(change.get("y", perk["y"]), f"{pid} y", 0.0, SIZE)
     lift = _number(change.get("lift", perk.get("lift", 0.0)), f"{pid} lift", -MAX_LIFT, MAX_LIFT)
+    at3d = _at3d(change["at3d"] if "at3d" in change else perk.get("at3d"), pid)
     out: dict = {}
     for key, value in perk.items():
-        if key == "lift":
+        if key in ("lift", "at3d"):
             continue
         out[key] = x if key == "x" else y if key == "y" else value
-        if key == "y" and lift:
-            out["lift"] = lift
+        if key == "y":
+            if lift:
+                out["lift"] = lift
+            if at3d is not None:
+                out["at3d"] = at3d
     return out
 
 

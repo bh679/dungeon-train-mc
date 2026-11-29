@@ -39,11 +39,14 @@ public final class PerkTree {
      * @param point the per-point effect line, or empty when the editor has none for it
      * @param lift how far the Engine Star raises this star above where its class's tilt puts it, in the same
      *             units as x/y (0 for none); only the 3D Engine Star uses it
+     * @param at3d the star's own place in the 3D Engine Star, {@link Point3d} from The Engine in x/y's units,
+     *             or null to derive it from x/y (class tilt plus lift). Only the 3D Engine Star uses it, so it
+     *             frees the 3D shape from the flat map (menu, sky, nap)
      */
     public record Perk(String id, String cls, String name, String desc, String point, int tier, double x, double y,
-                       double lift) {
+                       double lift, Point3d at3d) {
         public Perk(String id, String cls, String name, String desc, String point, int tier, double x, double y) {
-            this(id, cls, name, desc, point, tier, x, y, 0.0);
+            this(id, cls, name, desc, point, tier, x, y, 0.0, null);
         }
 
         public boolean isRoot() {
@@ -58,6 +61,12 @@ public final class PerkTree {
             return Math.hypot(x - CENTRE, y - CENTRE);
         }
     }
+
+    /**
+     * A point round The Engine in the editor's units: {@code east} along +x of the flat map, {@code up} straight
+     * up, {@code south} along +y of the flat map.
+     */
+    public record Point3d(double east, double up, double south) {}
 
     public enum LinkKind { REQ, CROSS }
 
@@ -294,7 +303,7 @@ public final class PerkTree {
         List<Perk> moved = new java.util.ArrayList<>(perks.size());
         for (Perk p : perks) {
             double[] xy = positions.get(p.id());
-            moved.add(xy == null ? p : new Perk(p.id(), p.cls(), p.name(), p.desc(), p.point(), p.tier(), xy[0], xy[1], p.lift()));
+            moved.add(xy == null ? p : new Perk(p.id(), p.cls(), p.name(), p.desc(), p.point(), p.tier(), xy[0], xy[1], p.lift(), p.at3d()));
         }
         return new PerkTree(version, classes, moved, links);
     }

@@ -65,6 +65,7 @@ class LiftTest(unittest.TestCase):
         self.tree = json.loads(TREE.read_text())
         for p in self.tree["perks"]:
             p.pop("lift", None)
+            p.pop("at3d", None)
         self.known = MOD.known_ids(TREE)
         self.pid = next(p["id"] for p in self.tree["perks"] if p["id"] != MOD.ROOT)
 
@@ -79,6 +80,11 @@ class LiftTest(unittest.TestCase):
         next(p for p in edited["perks"] if p["id"] == self.pid)["lift"] = 0
         out = MOD.convert(edited, self.known, {self.pid: 30.0})
         self.assertNotIn("lift", next(p for p in out["perks"] if p["id"] == self.pid))
+
+    def test_own_3d_place_on_disk_survives_an_editor_save_without_it(self) -> None:
+        out = MOD.convert(self.tree, self.known, {}, {self.pid: [1, -2, 3]})
+        perk = next(p for p in out["perks"] if p["id"] == self.pid)
+        self.assertEqual(perk["at3d"], [1.0, -2.0, 3.0])
 
     def test_root_never_gets_a_lift(self) -> None:
         out = MOD.convert(self.tree, self.known, {MOD.ROOT: 10.0})

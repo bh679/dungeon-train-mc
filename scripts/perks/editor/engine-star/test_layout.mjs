@@ -31,7 +31,7 @@ test('jitter wraps like Java String.hashCode', () => {
 test('unplace undoes place, lift included', () => {
   const index = classIndex(tree);
   for (const p of tree.perks) {
-    if (p.id === 'root' || (p.x === 400 && p.y === 400)) continue;
+    if (p.id === 'root' || p.at3d || (p.x === 400 && p.y === 400)) continue;
     const back = unplace(p, index, place(p, index));
     close([back.x, back.y, back.lift], [p.x, p.y, p.lift || 0], p.id, 1e-6);
   }

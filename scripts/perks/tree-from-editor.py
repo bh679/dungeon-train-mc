@@ -10,7 +10,7 @@ everything by hand-written kebab ids (perks/PerkRegistry). A perk whose id is al
 `--out` keeps it (so a rename in the editor never cuts a perk off from its code and lang keys); any other
 perk gets `id` = kebab of its name, with OVERRIDES for the spellings the registry chose. Links are
 rewritten to those ids. A perk's Engine Star `lift` (set in the 3D editor, scripts/perks/editor/engine-star/)
-is kept: the 2D editor doesn't know it, so it is carried over from the tree at `--out` unless the editor sent
+and own 3D place `at3d` are kept: the 2D editor doesn't know them, so they are carried over from the tree at `--out` unless the editor sent
 one. Editor-only fields
 (`work`, `dev`, `reviewed`, `cost` prose, `savedAt`) are dropped; `point` (the per-point effect line) is
 kept. `--check` exits 1 when the committed tree differs from what this run would write.
@@ -76,8 +76,17 @@ def known_lifts(tree_path: Path) -> dict[str, float]:
     return {p["id"]: float(p["lift"]) for p in json.loads(tree_path.read_text())["perks"] if p.get("lift")}
 
 
-def convert(editor: dict, known: frozenset[str] = frozenset(), lifts: dict[str, float] | None = None) -> dict:
+def known_at3d(tree_path: Path) -> dict[str, list]:
+    """Each perk's own 3D Engine Star place in the tree already on disk (perks without one are left out)."""
+    if not tree_path.exists():
+        return {}
+    return {p["id"]: p["at3d"] for p in json.loads(tree_path.read_text())["perks"] if p.get("at3d") is not None}
+
+
+def convert(editor: dict, known: frozenset[str] = frozenset(), lifts: dict[str, float] | None = None,
+            at3d: dict[str, list] | None = None) -> dict:
     lifts = lifts or {}
+    at3d = at3d or {}
     model = json.loads(editor["json"]) if isinstance(editor.get("json"), str) else editor
     ids: dict[str, str] = {}
     perks = []
@@ -95,6 +104,9 @@ def convert(editor: dict, known: frozenset[str] = frozenset(), lifts: dict[str, 
         lift = float(p["lift"]) if p.get("lift") is not None else lifts.get(pid, 0.0)
         if lift and pid != ROOT:
             out["lift"] = lift
+        own = p["at3d"] if "at3d" in p else at3d.get(pid)
+        if own is not None and pid != ROOT:
+            out["at3d"] = [float(v) for v in own]
         if pid != ROOT:
             out["tier"] = int(p.get("tier") or (3 if p.get("cap") else 1))
         if p.get("point"):
@@ -139,7 +151,7 @@ def main() -> int:
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     out = Path(a.out)
-    tree = convert(json.loads(Path(a.editor_json).read_text()), known_ids(out), known_lifts(out))
+    tree = convert(json.loads(Path(a.editor_json).read_text()), known_ids(out), known_lifts(out), known_at3d(out))
     text = json.dumps(tree, indent=1, ensure_ascii=False) + "\n"
     if a.check:
         if not out.exists() or out.read_text() != text:

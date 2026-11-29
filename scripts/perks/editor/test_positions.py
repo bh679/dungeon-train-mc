@@ -52,6 +52,18 @@ class ApplyTest(unittest.TestCase):
         self.assertNotIn("lift", self.perk(again, self.pid))
         self.assertEqual(again, self.raw.decode())
 
+    def test_own_3d_place_is_set_kept_and_cleared(self) -> None:
+        text, xy = P.apply(self.raw, self.base, {self.pid: {"at3d": [10.04, -20, 399.96]}})
+        self.assertFalse(xy)
+        perk = self.perk(text, self.pid)
+        self.assertEqual(perk["at3d"], [10.0, -20.0, 400.0])
+        self.assertEqual(list(perk)[:6], ["id", "cls", "name", "desc", "x", "y"])
+        self.assertEqual(list(perk)[6], "at3d")
+        moved, _ = P.apply(text.encode(), P.tree_hash(text.encode()), {self.pid: {"x": 300}})
+        self.assertEqual(self.perk(moved, self.pid)["at3d"], [10.0, -20.0, 400.0], "a flat-map move keeps at3d")
+        cleared, _ = P.apply(text.encode(), P.tree_hash(text.encode()), {self.pid: {"at3d": None}})
+        self.assertEqual(cleared, self.raw.decode())
+
     def test_stale_page_is_refused(self) -> None:
         with self.assertRaisesRegex(P.Refused, "changed since"):
             P.apply(self.raw, "0123456789abcdef", {self.pid: {"x": 1}})
@@ -67,6 +79,9 @@ class ApplyTest(unittest.TestCase):
             {self.pid: {"x": True}},
             {self.pid: {"x": float("nan")}},
             {self.pid: {"tier": 3}},
+            {self.pid: {"at3d": [1, 2]}},
+            {self.pid: {"at3d": [1, 2, 401]}},
+            {self.pid: {"at3d": "here"}},
             {self.pid: 5},
             {},
         ]

@@ -12,7 +12,8 @@ import java.util.Map;
  * by its own angle, so the classes splay into lobes round a ball. A small fixed jitter per perk (from its
  * id) keeps a class from lying on one flat sheet. Nothing to author: a new perk places itself. A perk's
  * optional {@link PerkTree.Perk#lift() lift} (set in the local 3D editor, {@code scripts/perks/editor/engine-star/})
- * then raises or lowers it, in the same units as x/y. That editor's {@code layout.js} is this class in
+ * then raises or lowers it, in the same units as x/y; or its {@link PerkTree.Perk#at3d() at3d} gives its 3D place
+ * outright, free of the flat map. That editor's {@code layout.js} is this class in
  * JavaScript; {@code EngineStarLayoutFixtureTest} holds the two together.
  *
  * <p>Pure: unit positions, about 1 at the edge of the sky; the renderer scales and spins them.</p>
@@ -48,6 +49,8 @@ public final class EngineStarLayout {
         double z = (p.y() - PerkTree.CENTRE) / EDGE;
         double r = Math.hypot(x, z);
         if (p.isRoot()) return new double[] {0, 0, 0};
+        PerkTree.Point3d own = p.at3d();
+        if (own != null) return new double[] {own.east() / EDGE, own.up() / EDGE, own.south() / EDGE};
         double lift = p.lift() / EDGE;
         if (r < 1.0e-6) return new double[] {0, lift, 0};
         double tilt = tilt(p, classIndex);

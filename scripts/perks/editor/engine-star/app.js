@@ -20,10 +20,20 @@ let drag = null, frame = { screen: new Map() }, gizmo = null, lastTime = 0;
 
 const canvas = $('cv'), g = canvas.getContext('2d');
 const perk = id => tree.perks.find(p => p.id === id);
+const sameAt3d = (a, b) => (a == null && b == null) || (a != null && b != null && a.every((v, i) => v === b[i]));
 const changedIds = () => tree.perks.filter((p, i) => {
   const o = saved.perks[i];
-  return p.x !== o.x || p.y !== o.y || (p.lift || 0) !== (o.lift || 0);
+  return p.x !== o.x || p.y !== o.y || (p.lift || 0) !== (o.lift || 0) || !sameAt3d(p.at3d, o.at3d);
 }).map(p => p.id);
+
+/** A perk's position fields, as Save sends them (at3d null = placed from the flat map). */
+const fieldsOf = p => ({ x: p.x, y: p.y, lift: p.lift || 0, at3d: p.at3d ?? null });
+
+/**
+ * The fields that put {@code p} at unit position {@code u}: its own 3D place when it has one (the flat map
+ * stays put), else flat-map x/y plus lift.
+ */
+const fieldsAt = (p, u) => (p.at3d ? { at3d: u.map(v => v * EDGE) } : unplace(p, index, u));
 
 function message(text, kind = '') {
   $('msg').textContent = text;
@@ -35,7 +45,7 @@ async function load(keepMoves = false) {
   try {
     const kept = keepMoves && tree ? Object.fromEntries(changedIds().map(id => {
       const p = perk(id);
-      return [id, { x: p.x, y: p.y, lift: p.lift || 0 }];
+      return [id, fieldsOf(p)];
     })) : {};
     const r = await fetch(API + 'tree', { cache: 'no-store' });
     const body = await r.json();
@@ -62,8 +72,12 @@ function setMany(changes, pushUndo = true) {
     const f = changes[p.id];
     if (!f) return p;
     const lift = clamp(f.lift ?? p.lift ?? 0, -MAX_LIFT, MAX_LIFT);
-    const { lift: _old, ...rest } = p;
-    return { ...rest, x: clamp(f.x ?? p.x, 0, SIZE), y: clamp(f.y ?? p.y, 0, SIZE), ...(lift ? { lift } : {}) };
+    const own = 'at3d' in f ? f.at3d : p.at3d;
+    const { lift: _old, at3d: _oldAt3d, ...rest } = p;
+    return {
+      ...rest, x: clamp(f.x ?? p.x, 0, SIZE), y: clamp(f.y ?? p.y, 0, SIZE), ...(lift ? { lift } : {}),
+      ...(own ? { at3d: own.map(v => clamp(v, -MAX_LIFT, MAX_LIFT)) } : {}),
+    };
   });
   if (pushUndo) undo = [...undo.slice(-99), tree];
   tree = { ...tree, perks: next };
@@ -91,12 +105,12 @@ function applyRing() {
   const base0 = ringBase, idx = classIndex(base0), changes = {};
   for (const p of tierOne(base0)) {
     const from = place(p, idx), to = onRing(from, radius, tilt, lean);
-    changes[p.id] = unplace(p, idx, to);
+    changes[p.id] = fieldsAt(p, to);
     if (!$('carry').checked) continue;
     const turn = turnBetween(from, to);
     for (const id of branchOf(base0, p.id)) {
       const q = base0.perks.find(k => k.id === id);
-      changes[id] = unplace(q, idx, turn(place(q, idx)));
+      changes[id] = fieldsAt(q, turn(place(q, idx)));
     }
   }
   tree = base0;
@@ -128,6 +142,8 @@ function refresh() {
   for (const k of ['x', 'y', 'lift']) if (document.activeElement !== $(`in-${k}`)) $(`in-${k}`).value = (p[k] || 0).toFixed(1);
   const w = toWorld(place(p, index), 0);
   $('selWorld').textContent = `3D (blocks): ${w.map(v => v.toFixed(2)).join(', ')}`;
+  $('own3d').checked = !!p.at3d;
+  for (const k of ['x', 'y', 'lift']) $(`in-${k}`).title = p.at3d && k === 'lift' ? 'Not used: this star has its own 3D place' : '';
   const size = branchOf(tree, selected).size;
   $('selBranch').textContent = size ? `Branch: ${size} star${size === 1 ? '' : 's'} further out in its class` : 'No branch';
 }
@@ -137,7 +153,7 @@ async function save() {
   if (!ids.length) return message('Nothing to save');
   const perks = Object.fromEntries(ids.map(id => {
     const p = perk(id);
-    return [id, { x: p.x, y: p.y, lift: p.lift || 0 }];
+    return [id, fieldsOf(p)];
   }));
   try {
     const r = await fetch(API + 'positions', {
@@ -273,8 +289,8 @@ canvas.addEventListener('pointermove', e => {
   if (!w) return;
   const to = fromWorld(w, spin);
   const turn = turnBetween(drag.from, to);
-  const changes = { [selected]: unplace(perk(selected), index, to) };
-  for (const [id, u] of drag.carried) changes[id] = unplace(perk(id), index, turn(u));
+  const changes = { [selected]: fieldsAt(perk(selected), to) };
+  for (const [id, u] of drag.carried) changes[id] = fieldsAt(perk(id), turn(u));
   setMany(changes, false);
 });
 
@@ -303,6 +319,13 @@ $('vEye').onclick = () => { view = { ...view, mode: 'eye', pitch: 0, pan: [0, 0,
 $('centre').onclick = () => { view = { ...view, pan: [0, 0, 0] }; };
 $('spinAngle').oninput = e => { $('spin').checked = false; spin = Number(e.target.value) * Math.PI / 180; };
 $('save').onclick = save;
+$('own3d').onchange = e => {
+  if (!selected) return;
+  const p = perk(selected);
+  // ticking starts its own 3D place where it is now; unticking drops it, so it goes back to where its spot on
+  // the flat map puts it (the flat map never moves either way)
+  setFields(selected, { at3d: e.target.checked ? place(p, index).map(v => v * EDGE) : null });
+};
 $('rebase').onclick = () => load(true);
 for (const id of ['ringRadius', 'ringTilt', 'ringLean']) {
   $(id).addEventListener('input', () => {

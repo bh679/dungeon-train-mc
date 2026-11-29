@@ -38,6 +38,7 @@ export function tilt(perk, index) {
 /** Unit position [x, y(up), z] of one perk, about 1 at the edge of the sky. */
 export function place(perk, index) {
   if (perk.id === ROOT) return [0, 0, 0];
+  if (perk.at3d) return perk.at3d.map(v => v / EDGE); // its own 3D place, free of the flat map
   const x = (perk.x - CENTRE) / EDGE, z = (perk.y - CENTRE) / EDGE;
   const r = Math.hypot(x, z);
   const lift = (perk.lift || 0) / EDGE;

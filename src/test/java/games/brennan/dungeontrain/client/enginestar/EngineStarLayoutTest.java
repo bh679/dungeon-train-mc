@@ -28,6 +28,7 @@ class EngineStarLayoutTest {
     @Test
     void keepsEachPerksDistanceFromTheEngine() {
         for (PerkTree.Perk p : tree.perks()) {
+            if (p.at3d() != null) continue; // its own 3D place, free of the flat map
             double flat = Math.hypot(p.x() - PerkTree.CENTRE, p.y() - PerkTree.CENTRE) / EngineStarLayout.EDGE;
             double[] u = layout.position(p.id());
             double y = u[1] - p.lift() / EngineStarLayout.EDGE; // a lift (3D editor) raises it on top of the tilt
@@ -38,7 +39,7 @@ class EngineStarLayoutTest {
     @Test
     void keepsEachPerksCompassDirection() {
         for (PerkTree.Perk p : tree.perks()) {
-            if (p.isRoot()) continue;
+            if (p.isRoot() || p.at3d() != null) continue;
             double[] u = layout.position(p.id());
             double flatAngle = Math.atan2(p.y() - PerkTree.CENTRE, p.x() - PerkTree.CENTRE);
             assertEquals(flatAngle, Math.atan2(u[2], u[0]), 1e-9, p.id());
