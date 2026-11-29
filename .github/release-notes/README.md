@@ -20,8 +20,10 @@ released. That matters on GitHub, where a conflicting PR gets no CI run at all.
 
 A feature merged to main switched off (a soft launch) keeps its entries in
 `held/<batch>/<id>.json`, with `held/<batch>/batch.json` recording the MINOR bumps it is owed.
-Nothing else reads `held/`, so those entries stay out of every release's notes, the release
-marking step and the website. `scripts/release-notes/held.py launch <batch>` (in the PR that
+Those entries stay out of every release's notes, the release marking step and the website. The
+one reader: `scripts/release-notes/notify-perks-channel.py` (a release.yml step) posts the
+`held/perks/` entries each release added (git diff since the previous release tag) to a private
+Discord channel only Value Adders can see (`DISCORD_PERKS_WEBHOOK_URL` secret; unset → skipped). `scripts/release-notes/held.py launch <batch>` (in the PR that
 switches the feature on) moves them into `unreleased/`, restamped to the launch version, and
 deletes `batch.json`; `version-bump.yml` then bumps main once per owed bump. Today:
 `held/perks/` (21 entries, 21 bumps), launched by also flipping `PerksGate.LAUNCHED`.

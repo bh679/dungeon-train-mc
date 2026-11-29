@@ -6609,7 +6609,6 @@
   "gui.dungeontrain.perks.stat.strength": "Kracht",
   "gui.dungeontrain.perks.stat.duration": "Duur",
   "gui.dungeontrain.perks.stat.blast": "Explosie",
-  "gui.dungeontrain.perks.stat.egg_chance": "Kipkans",
   "gui.dungeontrain.perks.stat.egg_duration": "Kipduur",
   "gui.dungeontrain.perks.stat.heal_chance": "Kans op {half_heart}",
   "gui.dungeontrain.perks.stat.pet_health": "Gezondheid huisdier",

@@ -6679,7 +6679,6 @@
   "gui.dungeontrain.perks.stat.strength": "Putere",
   "gui.dungeontrain.perks.stat.duration": "Durată",
   "gui.dungeontrain.perks.stat.blast": "Explozie",
-  "gui.dungeontrain.perks.stat.egg_chance": "Șansă de găină",
   "gui.dungeontrain.perks.stat.egg_duration": "Durata găinii",
   "gui.dungeontrain.perks.stat.heal_chance": "Șansă de vindecare {half_heart}",
   "gui.dungeontrain.perks.stat.pet_health": "Viața animalului",

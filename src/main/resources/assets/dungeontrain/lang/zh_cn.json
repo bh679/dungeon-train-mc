@@ -6553,7 +6553,6 @@
   "gui.dungeontrain.perks.stat.strength": "力量",
   "gui.dungeontrain.perks.stat.duration": "持续时间",
   "gui.dungeontrain.perks.stat.blast": "爆炸",
-  "gui.dungeontrain.perks.stat.egg_chance": "变鸡几率",
   "gui.dungeontrain.perks.stat.egg_duration": "变鸡时长",
   "gui.dungeontrain.perks.stat.heal_chance": "{half_heart}治疗几率",
   "gui.dungeontrain.perks.stat.pet_health": "宠物生命值",
