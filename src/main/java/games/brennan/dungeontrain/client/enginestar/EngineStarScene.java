@@ -19,7 +19,7 @@ import java.util.Map;
  * is clicked where it is seen, moving train or not.
  */
 public record EngineStarScene(BlockPos block, Map<String, Vec3> stars, Map<String, Vec3> classes, Vec3 surface,
-                              Vec3 deep) {
+                              Vec3 deep, EngineStarRise rise) {
 
     /** Blocks from the centre to the edge of the sky: the cluster is about twice this across. */
     public static final double RADIUS = 2.0;
@@ -34,27 +34,33 @@ public record EngineStarScene(BlockPos block, Map<String, Vec3> stars, Map<Strin
     public static final double DEPTH = 0.25;
 
     public static EngineStarScene build(BlockPos block, PerkTree tree, EngineStarLayout layout, double spin,
-                                        float partialTick) {
+                                        float partialTick, EngineStarRise rise) {
         Pose3dc pose = renderPose(block, partialTick);
         double cos = Math.cos(spin), sin = Math.sin(spin);
-        double cx = block.getX() + 0.5, cy = block.getY() + EYE, cz = block.getZ() + 0.5;
+        double floor = games.brennan.dungeontrain.block.SkyboxSky.ENGINE_STAR_HEIGHT;
+        // The Engine comes up from the window's top to eye height, and the rest spread out from it
+        double cx = block.getX() + 0.5, cy = block.getY() + floor + (EYE - floor) * rise.rise, cz = block.getZ() + 0.5;
         Map<String, Vec3> out = new HashMap<>();
         for (PerkTree.Perk p : tree.perks()) {
             double[] u = layout.position(p.id());
             if (u == null) continue;
-            out.put(p.id(), place(u, cos, sin, cx, cy, cz, pose));
+            out.put(p.id(), place(scaled(u, rise.bloom), cos, sin, cx, cy, cz, pose));
         }
         Map<String, Vec3> classes = new HashMap<>();
         for (PerkTree.PerkClass c : tree.classes()) {
             double[] u = classAnchor(tree, layout, c.id());
-            if (u != null) classes.put(c.id(), place(u, cos, sin, cx, cy, cz, pose));
+            if (u != null) classes.put(c.id(), place(scaled(u, rise.bloom), cos, sin, cx, cy, cz, pose));
         }
-        // straight below The Engine: the window's top, and where the line has faded away inside it (unit layout
-        // space, so the pose carries both as it does the stars)
-        double top = EYE - games.brennan.dungeontrain.block.SkyboxSky.ENGINE_STAR_HEIGHT;
-        Vec3 surface = place(new double[] {0, -top / RADIUS, 0}, cos, sin, cx, cy, cz, pose);
-        Vec3 deep = place(new double[] {0, -(top + DEPTH) / RADIUS, 0}, cos, sin, cx, cy, cz, pose);
-        return new EngineStarScene(block, Map.copyOf(out), Map.copyOf(classes), surface, deep);
+        // straight below The Engine: the window's top, and where the line has faded away inside it (through the
+        // pose as the stars are, so they ride a carriage with them)
+        double wy = block.getY() + floor;
+        Vec3 surface = place(new double[] {0, 0, 0}, cos, sin, cx, wy, cz, pose);
+        Vec3 deep = place(new double[] {0, -DEPTH / RADIUS, 0}, cos, sin, cx, wy, cz, pose);
+        return new EngineStarScene(block, Map.copyOf(out), Map.copyOf(classes), surface, deep, rise);
+    }
+
+    private static double[] scaled(double[] u, double by) {
+        return by == 1.0 ? u : new double[] {u[0] * by, u[1] * by, u[2] * by};
     }
 
     private static Vec3 place(double[] u, double cos, double sin, double cx, double cy, double cz, Pose3dc pose) {

@@ -144,15 +144,22 @@ public final class EngineStarRenderer {
         pickable.remove(PerkTree.ROOT);
 
         List<EngineStarScene> scenes = new ArrayList<>();
-        for (BlockPos pos : EngineStarIndex.snapshot()) {
+        List<BlockPos> loaded = EngineStarIndex.snapshot();
+        RISES.keySet().retainAll(new HashSet<>(loaded));
+        long now = Util.getMillis();
+        for (BlockPos pos : loaded) {
             if (!(mc.level.getBlockEntity(pos) instanceof games.brennan.dungeontrain.block.entity.EngineStarBlockEntity)) continue;
-            EngineStarScene scene = EngineStarScene.build(pos, tree, layout, spin, partial);
+            EngineStarScene scene = EngineStarScene.build(pos, tree, layout, spin, partial, riseOf(pos, now, tree, layout,
+                spin, partial, cam));
             if (scene.centre().distanceTo(cam) <= DRAW_RANGE) scenes.add(scene);
         }
-        // within reach of a floor the cluster holds still (read next frame, when the spin is turned)
+        // within reach of a floor, or while one is still rising, the cluster holds still (read next frame, when
+        // the spin is turned)
         EngineStarClient.nearFloor(scenes.stream().anyMatch(sc ->
-            sc.centre().distanceTo(cam) <= EngineStarClient.STILL_DISTANCE));
-        EngineStarClient.Target star = pick(scenes, cam, camera, tree, pickable);
+            sc.centre().distanceTo(cam) <= EngineStarClient.STILL_DISTANCE || !sc.rise().settled));
+        // a star still rising can't be picked: nothing selects a star on its way to its place
+        List<EngineStarScene> settled = scenes.stream().filter(sc -> sc.rise().settled).toList();
+        EngineStarClient.Target star = pick(settled, cam, camera, tree, pickable);
         EngineStarClient.hover(star);
         Set<String> titled = new HashSet<>();
         for (PerkTree.PerkClass c : tree.classes()) if (vis.titleShown(c.id())) titled.add(c.id());
@@ -162,7 +169,7 @@ public final class EngineStarRenderer {
             EngineStarClient.selectClass(null);
         }
         Set<String> labelled = labelledClasses(titled, EngineStarClient.selected(), EngineStarClient.selectedClass());
-        EngineStarClient.hoverClass(star != null ? null : pickClass(scenes, cam, camera, labelled));
+        EngineStarClient.hoverClass(star != null ? null : pickClass(settled, cam, camera, labelled));
         EngineStarClient.Target kept = EngineStarClient.selected();
         if (kept != null && scenes.stream().noneMatch(sc -> sc.block().equals(kept.block()))) EngineStarClient.select(null);
         if (scenes.isEmpty()) return;
@@ -177,6 +184,26 @@ public final class EngineStarRenderer {
             modelView.popMatrix();
             RenderSystem.applyModelViewMatrix();
         }
+    }
+
+    /**
+     * Each loaded star's rise: when it loaded, and whether it plays (decided once, when first seen: just
+     * loaded and near the player, so one put in front of them, not a far chunk loading in).
+     */
+    private static final java.util.Map<BlockPos, long[]> RISES = new java.util.HashMap<>();
+
+    private static EngineStarRise riseOf(BlockPos pos, long now, PerkTree tree, EngineStarLayout layout, double spin,
+                                         float partial, Vec3 cam) {
+        long loadedAt = EngineStarIndex.loadedAt(pos);
+        long[] r = RISES.get(pos);
+        if (r == null || r[0] != loadedAt) {
+            // where it will stand, in the world (a carriage's plot cell is nowhere near the player's coords)
+            Vec3 centre = EngineStarScene.build(pos, tree, layout, spin, partial, EngineStarRise.SETTLED).centre();
+            boolean plays = EngineStarRise.plays(now - loadedAt, centre.distanceTo(cam));
+            r = new long[] {loadedAt, plays ? 1 : 0};
+            RISES.put(pos, r);
+        }
+        return r[1] == 1 ? EngineStarRise.at(now - loadedAt) : EngineStarRise.SETTLED;
     }
 
     @SubscribeEvent
@@ -266,8 +293,13 @@ public final class EngineStarRenderer {
             for (EngineStarScene s : scenes) {
                 drawRootLine(paths, m, s, cam);
                 drawRootSink(paths, m, s, cam);
-                drawPaths(paths, m, s, tree, snap, shown, cam,
-                    hovered != null && hovered.block().equals(s.block()) ? preview : Set.of());
+                appear = s.rise().bloom;
+                try {
+                    drawPaths(paths, m, s, tree, snap, shown, cam,
+                        hovered != null && hovered.block().equals(s.block()) ? preview : Set.of());
+                } finally {
+                    appear = 1.0;
+                }
             }
             upload(paths);
 
@@ -294,13 +326,17 @@ public final class EngineStarRenderer {
                 if (it.perk() != null) {
                     fade = it.perk().isRoot() ? 1.0 // The Engine is always drawn whole
                         : starFade(active(snap, it.perk().id()), nextToActive(tree, snap, shown, it.perk().id()));
+                    // The Engine comes up whole; the rest fade in as they spread out from it
+                    appear = it.perk().isRoot() ? 1.0 : it.scene().rise().bloom;
                     try {
                         drawStar(it.scene(), tree, snap, style, it.perk(), it.rel(), left, up, m);
                     } finally {
                         fade = 1.0;
+                        appear = 1.0;
                     }
-                    if (it.named()) starLabel(font, buffer, ps, camera, snap, it.perk(), it.rel());
-                } else {
+                    // names wait until the stars are in place, so no text flies about
+                    if (it.named() && it.scene().rise().settled) starLabel(font, buffer, ps, camera, snap, it.perk(), it.rel());
+                } else if (it.scene().rise().settled) {
                     classLabel(font, buffer, ps, camera, it.cls(), it.rel());
                 }
             }
@@ -360,6 +396,8 @@ public final class EngineStarRenderer {
 
     /** Multiplies every alpha {@link #vertex} writes: the star being drawn's fade. 1 for anything else. */
     private static double fade = 1.0;
+    /** How far a star or path has come in as its Engine Star rises ({@link EngineStarRise#bloom}); 1 once settled. */
+    private static double appear = 1.0;
 
     static double starFade(boolean active, boolean nextToActive) {
         if (active) return 1.0;
@@ -617,7 +655,7 @@ public final class EngineStarRenderer {
     }
 
     private static void vertex(BufferBuilder bb, Matrix4f m, Vec3 p, int r, int g, int b, int a) {
-        bb.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, (int) Math.round(a * fade));
+        bb.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, (int) Math.round(a * fade * appear));
     }
 
     /** A star's name above its rays, and its points just under the name once it is unlocked. */
