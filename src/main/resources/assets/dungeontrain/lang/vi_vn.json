@@ -2718,6 +2718,8 @@
   "block.dungeontrain.skybox_upside_down": "Khối Nền Trời Đảo Ngược",
   "block.dungeontrain.skybox_night": "Khối Nền Trời Ban Đêm",
   "block.dungeontrain.skybox_sunrise": "Khối Nền Trời Bình Minh",
+  "block.dungeontrain.constellation_window": "Thảm Vũ Trụ",
+  "block.dungeontrain.constellation_haze": "Sương Mù Chòm Sao",
   "block.dungeontrain.stage_block_1": "Khối chặng 1",
   "block.dungeontrain.stage_block_2": "Khối chặng 2",
   "block.dungeontrain.stage_block_3": "Khối chặng 3",
