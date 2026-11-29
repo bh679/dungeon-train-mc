@@ -88,6 +88,8 @@ public final class EngineStarRenderer {
     /** A walked path is this much wider than the others, and in a brighter gold. */
     static final double ACTIVE_LINE_SCALE = 1.8;
     static final int LINE_ACTIVE = 0xFFD98A;
+    /** Pieces the line up to The Engine fades in over, clear at the bottom. */
+    static final int ROOT_LINE_STEPS = 8;
     /** Points ring (design A): one arc per unlocked slot round the star, gold once it holds a point. */
     static final double RING_GAP = 0.006, RING_OUT = 0.03, RING_FULL_WIDTH = 0.014, RING_EMPTY_WIDTH = 0.004;
     static final int RING_SEGMENTS = 40;
@@ -259,6 +261,7 @@ public final class EngineStarRenderer {
             begin(false);
             BufferBuilder paths = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             for (EngineStarScene s : scenes) {
+                drawRootLine(paths, m, s, cam);
                 drawPaths(paths, m, s, tree, snap, shown, cam,
                     hovered != null && hovered.block().equals(s.block()) ? preview : Set.of());
             }
@@ -423,6 +426,23 @@ public final class EngineStarRenderer {
     }
 
     /** The paths: walked ones (and {@code preview}, a looked-at star's way in) bolder and brighter. */
+    /**
+     * The line up to The Engine from deep in the block's sky: a walked path's gold and width, clear where it
+     * starts under the floor and full at the star, so the cluster reads as rising out of the window.
+     */
+    private static void drawRootLine(BufferBuilder bb, Matrix4f m, EngineStarScene s, Vec3 cam) {
+        Vec3 top = s.stars().get(PerkTree.ROOT), bottom = s.deep();
+        if (top == null || bottom == null) return;
+        // standing in The Engine (a star with no room ahead): the line would run up through your eyes
+        if (top.distanceTo(cam) < EngineStarPicker.TOO_CLOSE) return;
+        Vec3 a = bottom.subtract(cam), step = top.subtract(bottom).scale(1.0 / ROOT_LINE_STEPS);
+        for (int i = 0; i < ROOT_LINE_STEPS; i++) {
+            int alpha = (int) Math.round(PATH_ACTIVE_ALPHA * (i + 1) / (double) ROOT_LINE_STEPS);
+            line(bb, m, a.add(step.scale(i)), a.add(step.scale(i + 1)), cam, LINE_ACTIVE, alpha, false,
+                LINE_WIDTH * ACTIVE_LINE_SCALE);
+        }
+    }
+
     private static void drawPaths(BufferBuilder bb, Matrix4f m, EngineStarScene s, PerkTree tree, PerkMenuSnapshot snap,
                                   Set<String> shown, Vec3 cam, Set<PerkTree.Link> preview) {
         for (PerkTree.Link l : tree.links()) {

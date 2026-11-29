@@ -18,7 +18,7 @@ import java.util.Map;
  * carriage plot. The renderer draws these positions and the picker aims at the very same ones, so a star
  * is clicked where it is seen, moving train or not.
  */
-public record EngineStarScene(BlockPos block, Map<String, Vec3> stars, Map<String, Vec3> classes) {
+public record EngineStarScene(BlockPos block, Map<String, Vec3> stars, Map<String, Vec3> classes, Vec3 deep) {
 
     /** Blocks from the centre to the edge of the sky: the cluster is about twice this across. */
     public static final double RADIUS = 2.0;
@@ -26,6 +26,8 @@ public record EngineStarScene(BlockPos block, Map<String, Vec3> stars, Map<Strin
     public static final double EYE = 1.62;
     /** A class's name hangs this far (unit radii) past its furthest perk, along its lobe. */
     public static final double CLASS_LABEL_OUT = 0.22;
+    /** How far under the block's floor the line up to The Engine starts, so it rises out of the sky below. */
+    public static final double DEPTH = 1.5;
 
     public static EngineStarScene build(BlockPos block, PerkTree tree, EngineStarLayout layout, double spin,
                                         float partialTick) {
@@ -43,7 +45,9 @@ public record EngineStarScene(BlockPos block, Map<String, Vec3> stars, Map<Strin
             double[] u = classAnchor(tree, layout, c.id());
             if (u != null) classes.put(c.id(), place(u, cos, sin, cx, cy, cz, pose));
         }
-        return new EngineStarScene(block, Map.copyOf(out), Map.copyOf(classes));
+        // straight below The Engine, under the floor: unit layout space, so the pose carries it as the stars
+        Vec3 deep = place(new double[] {0, -(EYE + DEPTH) / RADIUS, 0}, cos, sin, cx, cy, cz, pose);
+        return new EngineStarScene(block, Map.copyOf(out), Map.copyOf(classes), deep);
     }
 
     private static Vec3 place(double[] u, double cos, double sin, double cx, double cy, double cz, Pose3dc pose) {
