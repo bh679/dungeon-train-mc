@@ -38,6 +38,13 @@ public final class PerkRankCost {
         return sum;
     }
 
+    /** What the first {@code ranks} ranks of a life cost in all: the refund for taking them back out. */
+    public static int totalCost(int ranks) {
+        long sum = 0;
+        for (int i = 0; i < ranks; i++) sum += nextCost(i);
+        return (int) Math.min(Integer.MAX_VALUE, sum);
+    }
+
     public static int nextCost(PerkState state) {
         return nextCost(ranksBought(state));
     }

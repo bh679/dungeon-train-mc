@@ -1,0 +1,16 @@
+{
+  "id": "perks-points-reset-command",
+  "version": "0.2097.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Take your perk points back out in Free Play",
+  "summary": "A new Free Play command takes every cosmic apple point back out of your perks and gives you back what you spent, so you can try a different build without dying: /dungeontrain perks points <player> reset. Your unlocked perks stay unlocked. Like the other perks commands, it puts the run into Free Play.",
+  "highlights": [],
+  "pr": 2968,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
