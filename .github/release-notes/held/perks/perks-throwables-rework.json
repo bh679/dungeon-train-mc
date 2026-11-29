@@ -1,0 +1,17 @@
+{
+  "id": "perks-throwables-rework",
+  "version": "0.2094.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "Throwables: fire charges explode, magma cream burns, eggs make chickens",
+  "summary": "Throwables gets new tricks. Snowballs now freeze what they hit solid, so it takes frost damage for a while. Fire charges explode where they land, bigger with more points, and break blocks. Magma cream can be thrown and sets things alight. An egg can turn a mob into a chick for a while before it turns back, or turn another player into a chicken; the chance and the time grow with points.",
+  "highlights": [],
+  "pr": 2966,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
