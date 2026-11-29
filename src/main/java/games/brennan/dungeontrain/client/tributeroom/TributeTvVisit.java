@@ -291,9 +291,11 @@ public final class TributeTvVisit {
     }
 
     /**
-     * The fade starts: the player is turned to look at the picture's centre, the lens put square on to
-     * it ({@link TributeArrivalCamera}), and the zoom started at the field of view the picture fills from
-     * there, so the dissolve from the window to the TV is the same picture at the same size and shape.
+     * The fade starts: the player is turned to look at the picture's centre, and the lens put square on to
+     * it, as close as it takes for the picture to fill the view ({@link TributeArrivalCamera}), so the
+     * dissolve from the window to the TV is the same picture at the same size and shape. The lens then
+     * backs out from the screen and comes down to the player. The zoom only does what backing out cannot
+     * (a narrow FOV whose filling distance is behind the player).
      */
     private static void beginArrival(Minecraft mc, long now) {
         double fov = TributeArrivalFov.FALLBACK_START_FOV;
@@ -302,7 +304,8 @@ public final class TributeTvVisit {
             boolean alongZ = f.getAxis() == net.minecraft.core.Direction.Axis.Z;
             int across = alongZ ? screenBox.getXSpan() : screenBox.getZSpan();
             games.brennan.dungeontrain.portal.tribute.TributeRoomCamera.Centre c = pictureCentre();
-            double distance = TributeArrivalCamera.begin(c, f);
+            double pictureH = TributeArrivalFov.pictureHeight(across, screenBox.getYSpan(), pictureAspect());
+            double distance = TributeArrivalCamera.begin(c, f, pictureH, mc.options.fov().get(), now);
             // No axis to stand on (too near the plane): the zoom starts from the eyes as before.
             if (Double.isNaN(distance)) {
                 distance = mc.player.getEyePosition().distanceTo(new net.minecraft.world.phys.Vec3(c.x(), c.y(), c.z()));
@@ -312,7 +315,8 @@ public final class TributeTvVisit {
                 String.format("%.2f", mc.player.getX()), String.format("%.3f", mc.player.getY()), String.format("%.2f", mc.player.getZ()),
                 String.format("%.2f", distance), String.format("%.1f", fov));
         }
-        TributeArrivalFov.begin(now, fov);
+        // Any zoom waits out the dissolve with the lens, so the picture holds still while the menu fades.
+        TributeArrivalFov.begin(now + TributeArrivalCamera.HOLD_MS, fov);
     }
 
     /** The middle of the TV's picture: the middle of the box, out to its face on the facing side. */
