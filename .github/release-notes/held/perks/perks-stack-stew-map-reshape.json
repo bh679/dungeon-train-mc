@@ -1,0 +1,16 @@
+{
+  "id": "perks-stack-stew-map-reshape",
+  "version": "0.2109.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Stack Stew, and a reshaped perks map",
+  "summary": "The Tank's Stack Soups perk is now called Stack Stew. The perks map gains new connections: Cooking Time to Haste and Speed, Debuff Aura and Aura to Brewmaster, Armour to Craft Level Stats, and Convert Mob to Sacrificial Lightning. The link between Friendliness and Speed is gone, and Cooking Time and Live Eye Safe Duration sit in new spots.",
+  "highlights": [],
+  "pr": 2981,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

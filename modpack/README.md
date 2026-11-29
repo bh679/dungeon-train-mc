@@ -640,6 +640,26 @@ CI guards the pins: `build-mrpack.py --check-config` (in the `modpack-checks` jo
 if any mod is missing its `modrinth_project`/`modrinth_version`, so a new companion can't silently
 drop out of the Modrinth pack.
 
+### The same pins apply to the DT mod on its own
+A player who adds the Dungeon Train **mod** (not the pack) to an instance in the Modrinth app gets
+whatever version of each dependency DT's Modrinth release names. mc-publish names none (project
+only), so until Nov 2026 that meant the newest of everything: Sable 2.0.6 (DT exact-pins 2.0.5) and
+Vista 5.6.12 (removed an API DT calls) broke mod-page installs. Now `release.yml` runs
+`scripts/modpack/pin-modrinth-deps.py` right after the upload, which gives each required third-party
+dependency of that version the `modrinth_version` from this file. The Modrinth app installs exactly
+that version.
+
+- **A pin bump here also changes what mod-page installs get**, from the next release on.
+- **Our own siblings are left unpinned** (`"modrinth_pin": false` on AIN/AIS/PMOB/ECP/TE): DT dev-runs
+  against their newest release, usually well past the pack's pin.
+- **A pin step that warns** leaves that release on "newest". Repair it with
+  `gh workflow run pin-modrinth-deps.yml -f version_id=<DT Modrinth version id>` (add `-f dry_run=true`
+  to preview, `-f unpin=true` to roll back). It only edits that version's dependency list.
+- **CI guard:** `check-relations.py` fails if a required Modrinth dependency in `release.yml` has no
+  config entry or no `modrinth_version` (unless it's `"modrinth_pin": false`).
+- **Not covered:** "Update all" in the app still takes the newest, an instance that already has a newer
+  copy keeps it, and CurseForge has no per-version dependency pin.
+
 ### `env` (client / server)
 Modrinth files carry a per-file `env` (`client`/`server` ∈ `required|optional|unsupported`)
 instead of CurseForge's single `required` flag. `build-mrpack.py` derives it
