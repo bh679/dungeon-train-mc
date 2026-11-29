@@ -117,11 +117,15 @@ public final class EngineStarRenderer {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
         Minecraft mc = Minecraft.getInstance();
         if (EngineStarIndex.isEmpty() || mc.level == null || mc.player == null || !PerksGate.isOnClient()) {
-            EngineStarClient.hover(null);
+            // no star left to look at: let the kept star or class go too, or its details bar stays up
+            EngineStarClient.reset();
             return;
         }
         PerkTree tree = PerkTreeLoader.get();
-        if (tree.perks().isEmpty()) return;
+        if (tree.perks().isEmpty()) {
+            EngineStarClient.reset();
+            return;
+        }
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Camera camera = event.getCamera();
         Vec3 cam = camera.getPosition();
