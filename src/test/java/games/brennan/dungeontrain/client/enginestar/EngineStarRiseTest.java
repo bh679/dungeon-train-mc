@@ -41,6 +41,21 @@ class EngineStarRiseTest {
     }
 
     @Test
+    void whirlsAsItSpreadsAndComesToRestInPlace() {
+        double start = EngineStarRise.at(0).spin(), mid = EngineStarRise.at(1000).spin();
+        assertEquals(-EngineStarRise.BLOOM_TURNS * 2 * Math.PI, start, 1e-9, "the whole whirl ahead of it");
+        assertTrue(mid > start && mid < 0, "turning on, forward like its drift");
+        assertEquals(0.0, EngineStarRise.at(EngineStarRise.TOTAL_MS - 1).spin(), 0.01, "at rest by the end");
+        assertEquals(0.0, EngineStarRise.SETTLED.spin(), 1e-9);
+        // fastest early: more of the turn in the bloom's first quarter than its last
+        double q = (EngineStarRise.TOTAL_MS - EngineStarRise.BLOOM_FROM_MS) / 4.0;
+        long b0 = EngineStarRise.BLOOM_FROM_MS;
+        double first = EngineStarRise.at((long) (b0 + q)).spin() - EngineStarRise.at(b0).spin();
+        double last = EngineStarRise.at(EngineStarRise.TOTAL_MS - 1).spin() - EngineStarRise.at((long) (b0 + 3 * q)).spin();
+        assertTrue(first > last * 4, "fast as it bursts out, slow into place");
+    }
+
+    @Test
     void playsOnlyForAStarJustPutNearby() {
         assertTrue(EngineStarRise.plays(0, 3.0), "just placed in front");
         assertFalse(EngineStarRise.plays(EngineStarRise.FIRST_SEEN_MS + 1, 3.0), "loaded a while back");

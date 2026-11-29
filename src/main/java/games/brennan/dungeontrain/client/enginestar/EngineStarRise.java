@@ -17,6 +17,8 @@ public final class EngineStarRise {
     static final long FIRST_SEEN_MS = 500;
     /** ...and within this many blocks: one just put in front of the player, not a far chunk loading in. */
     static final double NEAR = 16.0;
+    /** Turns the cluster whirls through as it spreads out, fast at first and slowing into its place. */
+    static final double BLOOM_TURNS = 1.5;
 
     /** A star that shows at once, as it is. */
     public static final EngineStarRise SETTLED = new EngineStarRise(1.0, 1.0, true);
@@ -37,6 +39,14 @@ public final class EngineStarRise {
         double rise = easeOut(clamp(ageMs / (double) RISE_MS));
         double bloom = easeOut(clamp((ageMs - BLOOM_FROM_MS) / (double) (TOTAL_MS - BLOOM_FROM_MS)));
         return new EngineStarRise(rise, bloom, false);
+    }
+
+    /**
+     * Extra turn (radians) on top of the cluster's own slow spin: a whirl that is fastest as the stars burst out
+     * and comes to rest as they reach their places, ending at nothing, so the drift goes on with no jump.
+     */
+    public double spin() {
+        return settled ? 0.0 : -BLOOM_TURNS * 2.0 * Math.PI * (1.0 - bloom);
     }
 
     /** Whether a star first seen {@code sinceLoadedMs} after it loaded, {@code distance} blocks off, rises. */

@@ -36,7 +36,8 @@ public record EngineStarScene(BlockPos block, Map<String, Vec3> stars, Map<Strin
     public static EngineStarScene build(BlockPos block, PerkTree tree, EngineStarLayout layout, double spin,
                                         float partialTick, EngineStarRise rise) {
         Pose3dc pose = renderPose(block, partialTick);
-        double cos = Math.cos(spin), sin = Math.sin(spin);
+        double turn = spin + rise.spin(); // whirling as it spreads out
+        double cos = Math.cos(turn), sin = Math.sin(turn);
         double floor = games.brennan.dungeontrain.block.SkyboxSky.ENGINE_STAR_HEIGHT;
         // The Engine comes up from the window's top to eye height, and the rest spread out from it
         double cx = block.getX() + 0.5, cy = block.getY() + floor + (EYE - floor) * rise.rise, cz = block.getZ() + 0.5;
