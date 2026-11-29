@@ -89,8 +89,8 @@
    "cls": "c0",
    "name": "Live Eye Safe Duration",
    "desc": "Your Live Eye can't be taken for longer: +5 min at rank 1, then +4, +3, +2, +1.5, smaller after (about +22 min at rank 10). Half goes to each 10 min vote window.",
-   "x": 388.7,
-   "y": 192.8,
+   "x": 378.0,
+   "y": 192.9,
    "tier": 2
   },
   {
@@ -476,8 +476,8 @@
    "cls": "c6",
    "name": "Cooking Time",
    "desc": "Furnaces, smokers, blast furnaces and campfires you use cook in 80% of the time at rank 1, 25% at rank 10.",
-   "x": 421.7,
-   "y": 578.0,
+   "x": 420.9,
+   "y": 588.1,
    "tier": 2
   },
   {
@@ -1184,6 +1184,24 @@
   {
    "a": "cooking-time",
    "b": "haste",
+   "kind": "cross",
+   "oneWay": false
+  },
+  {
+   "a": "armour",
+   "b": "craft-level-stats",
+   "kind": "cross",
+   "oneWay": false
+  },
+  {
+   "a": "debuff-aura",
+   "b": "brewmaster",
+   "kind": "cross",
+   "oneWay": false
+  },
+  {
+   "a": "aura",
+   "b": "brewmaster",
    "kind": "cross",
    "oneWay": false
   }
