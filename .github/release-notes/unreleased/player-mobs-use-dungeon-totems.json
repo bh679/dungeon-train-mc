@@ -1,0 +1,20 @@
+{
+  "id": "player-mobs-use-dungeon-totems",
+  "version": "0.2110.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "Player mobs use their totems",
+  "summary": "Player mobs now hold their best totem when a fight turns against them, and Dungeon Totems work on them just as they do on you, curse and all. They always reach for the kindest totem they carry, and keep its rule while they hold it.",
+  "highlights": [
+    "A Totem of Undying always comes first",
+    "A mob on a diet eats only melon, a restrained one leaves chests alone, and a peaceful one stops fighting",
+    "A mob holding a Totem of Breathlessness puts it away when its air runs out"
+  ],
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
