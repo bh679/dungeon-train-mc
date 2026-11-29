@@ -68,7 +68,8 @@
     2966,
     2967,
     2968,
-    2969
+    2969,
+    2973
   ],
   "entries": [
     "alchemist-perks",
@@ -88,6 +89,7 @@
     "perk-damage-tooltip",
     "perk-menu-clarity",
     "perk-points",
+    "perk-points-cost-one-more-after-55",
     "perk-points-need-path",
     "perk-tester-after-link",
     "perks-apples-hidden-challenge",
