@@ -67,6 +67,17 @@ def test_merge_replaces_a_stale_pin():
     assert changed == ["P_SABLE"] and merged[0]["version_id"] == "NEW"
 
 
+def test_unpin_removes_only_pinned_versions():
+    current = [dep("P_SABLE", version_id="SABLE205"), dep("P_AIN", version_id="AIN1"),
+               dep("P_JEI", "optional", version_id="JEI1")]
+    merged, changed = pin.merge_dependencies(current, {"P_SABLE": "SABLE205", "P_JEI": "JEI1"}, unpin=True)
+    assert changed == ["P_SABLE"]
+    assert merged[0]["version_id"] is None
+    assert merged[1] == current[1] and merged[2] == current[2]
+    again, changed = pin.merge_dependencies(merged, {"P_SABLE": "SABLE205"}, unpin=True)
+    assert changed == [] and again == merged
+
+
 def test_check_pins_maps_slugs_to_ids():
     pins = {"sable": "V1", "vista_tv": "V2"}
     out = pin.check_pins(pins, {"sable": "P1", "vista_tv": "P2"}, {"V1": "P1", "V2": "P2"})

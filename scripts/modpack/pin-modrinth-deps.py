@@ -21,6 +21,7 @@ version's current list, changes only ``version_id``, then re-reads it to confirm
 Run:
   MODRINTH_TOKEN=... python3 scripts/modpack/pin-modrinth-deps.py --version-id <id>
   python3 scripts/modpack/pin-modrinth-deps.py --version-id <id> --dry-run   (no token needed)
+  MODRINTH_TOKEN=... python3 scripts/modpack/pin-modrinth-deps.py --version-id <id> --unpin   (rollback)
 Exit 0 = pinned (or nothing to do), 1 = failed.
 """
 import argparse
@@ -92,12 +93,13 @@ def check_pins(pins: dict[str, str], projects: dict[str, str], versions: dict[st
     return by_project_id
 
 
-def merge_dependencies(current: list[dict], pins: dict[str, str]) -> tuple[list[dict], list[str]]:
+def merge_dependencies(current: list[dict], pins: dict[str, str],
+                       unpin: bool = False) -> tuple[list[dict], list[str]]:
     """Return ``(new dependency list, project ids changed)``.
 
-    Only ``required`` dependencies whose project has a pin get a ``version_id``; everything else,
-    including field order and unknown fields, is copied unchanged. Re-running on an already pinned
-    list changes nothing.
+    Only ``required`` dependencies whose project has a pin get a ``version_id`` (or, with ``unpin``,
+    lose it: the rollback to project-only, which is what mc-publish uploads). Everything else,
+    including field order and unknown fields, is copied unchanged. Re-running changes nothing.
     """
     merged: list[dict] = []
     changed: list[str] = []
@@ -105,8 +107,9 @@ def merge_dependencies(current: list[dict], pins: dict[str, str]) -> tuple[list[
         new = dict(dep)
         project_id = dep.get("project_id")
         if dep.get("dependency_type") == "required" and project_id in pins:
-            if dep.get("version_id") != pins[project_id]:
-                new["version_id"] = pins[project_id]
+            target = None if unpin else pins[project_id]
+            if dep.get("version_id") != target:
+                new["version_id"] = target
                 changed.append(project_id)
         merged.append(new)
     return merged, changed
@@ -160,22 +163,27 @@ def ids_param(values) -> str:
     return urllib.parse.quote(json.dumps(sorted(values)))
 
 
-def resolve(pins: dict[str, str]) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
-    """Look up projects and versions in two bulk calls.
-
-    Returns (slug→project id, version id→owning project id, project id→display title).
-    """
-    projects = request("GET", f"/projects?ids={ids_param(pins.keys())}") or []
-    slug_to_id: dict[str, str] = {}
+def project_ids(keys) -> tuple[dict[str, str], dict[str, str]]:
+    """Bulk-resolve slugs/ids to project ids. Returns (key→project id, project id→display title)."""
+    keys = set(keys)
+    if not keys:
+        return {}, {}
+    key_to_id: dict[str, str] = {}
     titles: dict[str, str] = {}
-    for p in projects:
+    for p in request("GET", f"/projects?ids={ids_param(keys)}") or []:
         titles[p["id"]] = p.get("title", p["id"])
         for key in (p["id"], p.get("slug")):
-            if key in pins:
-                slug_to_id[key] = p["id"]
-    versions = request("GET", f"/versions?ids={ids_param(pins.values())}") or []
-    owners = {v["id"]: v["project_id"] for v in versions}
-    return slug_to_id, owners, titles
+            if key in keys:
+                key_to_id[key] = p["id"]
+    return key_to_id, titles
+
+
+def version_owners(version_ids) -> dict[str, str]:
+    """Bulk-look-up versions: version id→owning project id."""
+    version_ids = set(version_ids)
+    if not version_ids:
+        return {}
+    return {v["id"]: v["project_id"] for v in request("GET", f"/versions?ids={ids_param(version_ids)}") or []}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -189,7 +197,9 @@ def summarize(deps: list[dict], pins: dict[str, str], titles: dict[str, str], ch
             continue
         pid = d.get("project_id")
         name = titles.get(pid, pid)
-        if pid in pins:
+        if pid in changed and not d.get("version_id"):
+            lines.append(f"| {name} | newest | unpinned now |")
+        elif pid in pins:
             lines.append(f"| {name} | `{pins[pid]}` | {'pinned now' if pid in changed else 'already pinned'} |")
         else:
             lines.append(f"| {name} | newest | not pinned (modrinth_pin false, or no config pin) |")
@@ -203,17 +213,14 @@ def write_summary(text: str) -> None:
             f.write(text + "\n")
 
 
-def run(version_id: str, config_path: Path, dry_run: bool) -> int:
+def run(version_id: str, config_path: Path, dry_run: bool, unpin: bool = False) -> int:
     token = os.environ.get("MODRINTH_TOKEN", "").strip()
     if not dry_run and not token:
         raise PinError("MODRINTH_TOKEN is not set (use --dry-run to preview without it)")
 
     config = json.loads(config_path.read_text(encoding="utf-8"))
-    slug_pins = wanted_pins(config)
-    slug_to_id, owners, titles = resolve(slug_pins)
-    pins = check_pins(slug_pins, slug_to_id, owners)
-
-    version = request("GET", f"/version/{urllib.parse.quote(version_id)}", token or None)
+    path = f"/version/{urllib.parse.quote(version_id)}"
+    version = request("GET", path, token or None)
     dt_project = config.get("dt_modrinth_project")
     if dt_project:
         dt = request("GET", f"/project/{urllib.parse.quote(dt_project)}")
@@ -221,33 +228,53 @@ def run(version_id: str, config_path: Path, dry_run: bool) -> int:
             raise PinError(f"version {version_id} belongs to project {version.get('project_id')}, "
                            f"not Dungeon Train ({dt_project} = {dt['id']}); refusing to touch it")
     current = version.get("dependencies", [])
-    unnamed = {d["project_id"] for d in current if d.get("project_id") and d["project_id"] not in titles}
-    if unnamed:
-        for p in request("GET", f"/projects?ids={ids_param(unnamed)}") or []:
-            titles[p["id"]] = p.get("title", p["id"])
-    merged, changed = merge_dependencies(current, pins)
-    table = summarize(merged, pins, titles, changed)
-    heading = f"### Modrinth dependency pins for {version.get('version_number', version_id)}"
+    required = {d["project_id"] for d in current
+                if d.get("dependency_type") == "required" and d.get("project_id")}
+
+    # Only the pins this version actually needs are checked, so a stale companion pin elsewhere in
+    # the config can't block pinning the required ones.
+    slug_pins = wanted_pins(config)
+    slug_to_id, titles = project_ids(slug_pins.keys())
+    for slug in sorted(set(slug_pins) - set(slug_to_id)):
+        print(f"::warning::modpack.config.json pins Modrinth project '{slug}', which Modrinth doesn't know")
+    relevant = {slug: v for slug, v in slug_pins.items() if slug_to_id.get(slug) in required}
+    pins = check_pins(relevant, slug_to_id, version_owners(relevant.values()))
+
+    _, more = project_ids(required - set(titles))
+    titles.update(more)
+    merged, changed = merge_dependencies(current, pins, unpin=unpin)
+    table = summarize(merged, {} if unpin else pins, titles, changed)
+    action = "unpin" if unpin else "pin"
+    heading = f"### Modrinth dependency {action}s for {version.get('version_number', version_id)}"
     print(heading)
     print(table)
 
     if not changed:
-        print("Nothing to change: every pinned dependency already carries its version.")
+        print(f"Nothing to change: no dependency needs to {action}.")
         write_summary(f"{heading}\n\n{table}\n\nNothing to change.")
         return 0
     if dry_run:
-        print(f"DRY RUN: would pin {len(changed)} dependencies; nothing sent.")
+        print(f"DRY RUN: would {action} {len(changed)} dependencies; nothing sent.")
         write_summary(f"{heading} (dry run)\n\n{table}")
         return 0
 
-    request("PATCH", f"/version/{urllib.parse.quote(version_id)}", token, {"dependencies": merged})
-    after = request("GET", f"/version/{urllib.parse.quote(version_id)}", token).get("dependencies", [])
-    missing = unpinned_required(after, pins)
-    if missing:
-        raise PinError("PATCH accepted but these are still unpinned: "
-                       + ", ".join(titles.get(m, m) for m in missing))
-    print(f"Pinned {len(changed)} dependencies.")
-    write_summary(f"{heading}\n\n{table}\n\nPinned {len(changed)} dependencies.")
+    # The list before the change, so any run can be undone by hand from the log.
+    print("Dependencies before this change:")
+    print(json.dumps(current, separators=(",", ":")))
+    request("PATCH", path, token, {"dependencies": merged})
+    after = request("GET", path, token).get("dependencies", [])
+    if unpin:
+        left = [d["project_id"] for d in after if d.get("project_id") in pins and d.get("version_id")]
+        if left:
+            raise PinError("PATCH accepted but these still carry a version: "
+                           + ", ".join(titles.get(m, m) for m in left))
+    else:
+        missing = unpinned_required(after, pins)
+        if missing:
+            raise PinError("PATCH accepted but these are still unpinned: "
+                           + ", ".join(titles.get(m, m) for m in missing))
+    print(f"{action.capitalize()}ned {len(changed)} dependencies.")
+    write_summary(f"{heading}\n\n{table}\n\n{action.capitalize()}ned {len(changed)} dependencies.")
     return 0
 
 
@@ -256,9 +283,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version-id", required=True, help="DT's Modrinth version id (not the version number)")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--dry-run", action="store_true", help="read only: print the plan, send nothing")
+    parser.add_argument("--unpin", action="store_true",
+                        help="rollback: remove the pinned versions again (back to project-only)")
     args = parser.parse_args(argv)
     try:
-        return run(args.version_id.strip(), args.config, args.dry_run)
+        return run(args.version_id.strip(), args.config, args.dry_run, args.unpin)
     except PinError as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 1

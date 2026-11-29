@@ -654,7 +654,7 @@ that version.
   against their newest release, usually well past the pack's pin.
 - **A pin step that warns** leaves that release on "newest". Repair it with
   `gh workflow run pin-modrinth-deps.yml -f version_id=<DT Modrinth version id>` (add `-f dry_run=true`
-  to preview). It only edits that version's dependency list.
+  to preview, `-f unpin=true` to roll back). It only edits that version's dependency list.
 - **CI guard:** `check-relations.py` fails if a required Modrinth dependency in `release.yml` has no
   config entry or no `modrinth_version` (unless it's `"modrinth_pin": false`).
 - **Not covered:** "Update all" in the app still takes the newest, an instance that already has a newer

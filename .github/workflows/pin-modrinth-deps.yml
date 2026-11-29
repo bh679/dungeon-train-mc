@@ -6,6 +6,7 @@
 # no files. See scripts/modpack/pin-modrinth-deps.py.
 #
 #   gh workflow run pin-modrinth-deps.yml -f version_id=<DT Modrinth version id> [-f dry_run=true]
+#   ... -f unpin=true   rolls a version back to project-only dependencies (what mc-publish uploads)
 name: Pin Modrinth dependencies
 
 on:
@@ -17,6 +18,11 @@ on:
         type: string
       dry_run:
         description: "Preview only: print the planned pins, change nothing"
+        required: false
+        type: boolean
+        default: false
+      unpin:
+        description: "Rollback: remove the pinned versions again"
         required: false
         type: boolean
         default: false
@@ -40,9 +46,9 @@ jobs:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           VERSION_ID: ${{ inputs.version_id }}
           DRY_RUN: ${{ inputs.dry_run }}
+          UNPIN: ${{ inputs.unpin }}
         run: |
-          if [ "$DRY_RUN" = "true" ]; then
-            python3 scripts/modpack/pin-modrinth-deps.py --version-id "$VERSION_ID" --dry-run
-          else
-            python3 scripts/modpack/pin-modrinth-deps.py --version-id "$VERSION_ID"
-          fi
+          args=(--version-id "$VERSION_ID")
+          [ "$DRY_RUN" = "true" ] && args+=(--dry-run)
+          [ "$UNPIN" = "true" ] && args+=(--unpin)
+          python3 scripts/modpack/pin-modrinth-deps.py "${args[@]}"
