@@ -575,6 +575,12 @@ logoFile="logo.png"
 [[mixins]]
     config="${mod_id}.trashslot.mixins.json"
 
+# Nemo's Inventory Sorting (modpack companion, not a dependency) puts its Drop All button under Standless
+# Brewing's Brew button in the survival inventory. dungeontrain.nemo.mixins.json, gated by NemoMixinPlugin,
+# lays Nemo's three buttons out evenly beside it while it shows. No-op without Nemo.
+[[mixins]]
+    config="${mod_id}.nemo.mixins.json"
+
 # Sodium replaces chunk meshing wholesale, so the upside-down band's per-block flip needs a second
 # copy of itself on Sodium's pipeline (dungeontrain.sodium.mixins.json, gated by SodiumMixinPlugin).
 # Every Iris install has Sodium under it, and the modpack ships both. No dependency is declared here:

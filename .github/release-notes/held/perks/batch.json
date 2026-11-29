@@ -82,6 +82,8 @@
     2990,
     2991,
     2992,
+    2994,
+    2996,
     2995
   ],
   "entries": [
@@ -164,6 +166,8 @@
     "warlock-perks",
     "perks-star-layouts",
     "engine-star-in-front-rises",
+    "brew-button-clear-of-sorting-buttons",
+    "sky-labels-clear-blocks",
     "perk-map-keeps-its-shape"
   ]
 }

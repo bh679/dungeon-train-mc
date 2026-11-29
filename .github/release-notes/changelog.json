@@ -40960,6 +40960,71 @@
       "released": true,
       "released_in": "v0.2118.0",
       "released_at": "2026-11-29T16:57:32Z"
+    },
+    {
+      "id": "room-frame-photos",
+      "version": "0.2121.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community"
+      ],
+      "title": "Picture fix",
+      "summary": "Some picture frames showed a placeholder image instead of a photo from another player. They now show real photos.",
+      "highlights": [],
+      "pr": 2993,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2122.0",
+      "released_at": "2026-11-29T17:42:29Z"
+    },
+    {
+      "id": "something-secret-2990",
+      "version": "0.2117.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Your stars, your way",
+      "summary": "Something secret can now be laid out to suit you.",
+      "highlights": [],
+      "pr": 2990,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2122.0",
+      "released_at": "2026-11-29T17:42:29Z"
+    },
+    {
+      "id": "something-secret-2991",
+      "version": "0.2120.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Up from below",
+      "summary": "Something secret now climbs up out of the floor to meet you.",
+      "highlights": [],
+      "pr": 2991,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2122.0",
+      "released_at": "2026-11-29T17:42:29Z"
+    },
+    {
+      "id": "something-secret-2992",
+      "version": "0.2120.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Handle with care",
+      "summary": "Something secret is more fragile than it looks.",
+      "highlights": [],
+      "pr": 2992,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2122.0",
+      "released_at": "2026-11-29T17:42:29Z"
     }
   ]
 }
