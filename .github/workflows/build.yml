@@ -121,6 +121,7 @@ jobs:
           python3 scripts/modpack/test_check_mod_ids.py
           python3 scripts/modpack/test_build_manifest.py
           python3 scripts/modpack/test_check_relations.py
+          python3 scripts/modpack/test_pin_modrinth_deps.py
           python3 scripts/modpack/test_check_overrides.py
           python3 scripts/modpack/test_build_mrpack.py
           python3 scripts/modpack/test_check_pins.py
