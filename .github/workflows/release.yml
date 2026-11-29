@@ -624,6 +624,21 @@ jobs:
           RELEASE_TAG: ${{ env.RELEASE_TAG }}
         run: python3 scripts/release-notes/notify-highlights.py --tag "$RELEASE_TAG"
 
+      # The real perk notes this release shipped (held/perks/ entries added since the previous
+      # release) go to the private Value Adders perks channel. Publicly they ship as "something
+      # secret". Every release, cascade ticks included, so NOT gated on notify_discord (the channel is
+      # private; a tick with no new perk entries posts nothing). Skips (green) when the secret is unset.
+      # Preview or seed by hand:
+      #   DRY_RUN=1 python3 scripts/release-notes/notify-perks-channel.py --tag vX   (--all = whole backlog)
+      - name: Post perk notes to the Value Adders perks channel
+        if: ${{ always() && steps.gh_release.outcome == 'success' && inputs.test_release == false }}
+        continue-on-error: true
+        env:
+          DISCORD_PERKS_WEBHOOK_URL: ${{ secrets.DISCORD_PERKS_WEBHOOK_URL }}
+          RELEASE_TAG: ${{ env.RELEASE_TAG }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release-notes/notify-perks-channel.py --tag "$RELEASE_TAG"
+
       # Keep the relay's copy of that webhook current (its number milestones post to #highlights
       # too), so a rotated secret reaches it without anyone remembering. Same gate; never blocks.
       # By hand: the sync-highlights-webhook workflow.
