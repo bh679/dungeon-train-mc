@@ -167,6 +167,26 @@ class RelayTest(unittest.TestCase):
         stale = lambda *a, **k: (200, json.dumps({"perks": {"perks": {"sourceSha": "old"}}}).encode())
         self.assertFalse(relay_sync.settled_check(raw, request=stale, sleep=lambda s: None, settle_s=10)[0])
 
+    def test_progression_pushes_to_its_own_route_and_health_field(self) -> None:
+        raw = b'{"perks":[]}\n'
+        calls = []
+
+        def fake(method, url, data=None, headers=None):
+            calls.append(url)
+            return 200, json.dumps({"sha": hashlib.sha256(data).hexdigest()}).encode()
+
+        relay_sync.push(raw, "tok", "2981", request=fake, kind="progression")
+        self.assertTrue(calls[0].endswith("/perks/source/progression"), calls[0])
+        health = lambda sha: (lambda *a, **k: (200, json.dumps({"perks": {"perks": {"sourceSha": "x", "progressionSha": sha}}}).encode()))
+        self.assertTrue(relay_sync.check(raw, request=health(hashlib.sha256(raw).hexdigest()), kind="progression")[0])
+        ok, message = relay_sync.check(raw, request=health("stale"), kind="progression")
+        self.assertFalse(ok)
+        self.assertIn("progression.json", message)
+
+    def test_the_real_progression_file_is_there(self) -> None:
+        doc = json.loads(relay_sync.PROGRESSION.read_text(encoding="utf-8"))
+        self.assertTrue(doc["perks"] and doc["costs"]["perkPointsPerRank"])
+
     def test_draft_ids_and_pr_urls_are_checked_before_any_request(self) -> None:
         with self.assertRaises(SystemExit):
             site_draft.fetch("../../etc", request=lambda *a, **k: (200, b"{}"))
