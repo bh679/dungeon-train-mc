@@ -40597,6 +40597,54 @@
       "released": true,
       "released_in": "v0.2094.0",
       "released_at": "2026-11-29T08:14:32Z"
+    },
+    {
+      "id": "something-secret-2966",
+      "version": "0.2094.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Odd things in flight",
+      "summary": "Something secret has learned a few new tricks mid-air.",
+      "highlights": [],
+      "pr": 2966,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2098.0",
+      "released_at": "2026-11-29T10:37:35Z"
+    },
+    {
+      "id": "something-secret-2967",
+      "version": "0.2095.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Close at hand",
+      "summary": "Something secret now hangs in the air around you.",
+      "highlights": [],
+      "pr": 2967,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2098.0",
+      "released_at": "2026-11-29T10:37:35Z"
+    },
+    {
+      "id": "something-secret-2969",
+      "version": "0.2097.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Somewhere up there",
+      "summary": "The developer hid something new above your head.",
+      "highlights": [],
+      "pr": 2969,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2098.0",
+      "released_at": "2026-11-29T10:37:35Z"
     }
   ]
 }

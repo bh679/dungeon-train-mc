@@ -6177,6 +6177,7 @@
   "commands.dungeontrain.perks.none": "바뀐 특성이 없습니다.",
   "commands.dungeontrain.perks.points.unlimited": "%s의 특성 포인트가 무제한이 되었습니다.",
   "commands.dungeontrain.perks.points.normal": "%s의 특성 포인트가 원래대로 돌아왔습니다.",
+  "commands.dungeontrain.perks.points.reset": "%2$s의 특성에서 %1$s 포인트를 회수했습니다.",
   "commands.dungeontrain.customcontent.none": "설치된 사용자 지정 열차 콘텐츠가 없습니다.",
   "commands.dungeontrain.customcontent.status.on": "이 세계에서 사용자 지정 열차 콘텐츠는 켜짐입니다. 출처: %s",
   "commands.dungeontrain.customcontent.status.off": "이 세계에서 사용자 지정 열차 콘텐츠는 꺼짐입니다. 설치되었으나 불러오지 않음: %s",

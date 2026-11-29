@@ -6246,6 +6246,7 @@
   "commands.dungeontrain.perks.none": "Nenhuma vantagem foi alterada.",
   "commands.dungeontrain.perks.points.unlimited": "Pontos de vantagem ilimitados para %s.",
   "commands.dungeontrain.perks.points.normal": "Os pontos de vantagem de %s voltaram ao normal.",
+  "commands.dungeontrain.perks.points.reset": "%1$s pontos retirados das vantagens de %2$s.",
   "commands.dungeontrain.customcontent.none": "Não há conteúdo de comboio personalizado instalado.",
   "commands.dungeontrain.customcontent.status.on": "O conteúdo de comboio personalizado está LIGADO neste mundo, de: %s",
   "commands.dungeontrain.customcontent.status.off": "O conteúdo de comboio personalizado está DESLIGADO neste mundo. Instalado mas não carregado: %s",

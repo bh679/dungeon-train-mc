@@ -6246,6 +6246,7 @@
   "commands.dungeontrain.perks.none": "No cambió ninguna ventaja.",
   "commands.dungeontrain.perks.points.unlimited": "Puntos de ventaja ilimitados para %s.",
   "commands.dungeontrain.perks.points.normal": "Los puntos de ventaja de %s volvieron a la normalidad.",
+  "commands.dungeontrain.perks.points.reset": "Se sacaron %1$s puntos de las ventajas de %2$s.",
   "commands.dungeontrain.customcontent.none": "No hay contenido de tren personalizado instalado.",
   "commands.dungeontrain.customcontent.status.on": "El contenido de tren personalizado está ACTIVADO en este mundo, de: %s",
   "commands.dungeontrain.customcontent.status.off": "El contenido de tren personalizado está DESACTIVADO en este mundo. Instalado pero sin cargar: %s",

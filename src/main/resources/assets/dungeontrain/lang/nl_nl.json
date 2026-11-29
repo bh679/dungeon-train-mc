@@ -6246,6 +6246,7 @@
   "commands.dungeontrain.perks.none": "Geen perks gewijzigd.",
   "commands.dungeontrain.perks.points.unlimited": "Onbeperkte perkpunten voor %s.",
   "commands.dungeontrain.perks.points.normal": "Perkpunten van %s weer normaal.",
+  "commands.dungeontrain.perks.points.reset": "%1$s punten uit de perks van %2$s gehaald.",
   "commands.dungeontrain.customcontent.none": "Er is geen eigen treininhoud geïnstalleerd.",
   "commands.dungeontrain.customcontent.status.on": "Eigen treininhoud staat AAN voor deze wereld, van: %s",
   "commands.dungeontrain.customcontent.status.off": "Eigen treininhoud staat UIT voor deze wereld. Geïnstalleerd maar niet geladen: %s",

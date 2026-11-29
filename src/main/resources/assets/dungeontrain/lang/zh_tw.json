@@ -6191,6 +6191,7 @@
   "commands.dungeontrain.perks.none": "沒有特權發生變化。",
   "commands.dungeontrain.perks.points.unlimited": "%s 的特權點數已無限。",
   "commands.dungeontrain.perks.points.normal": "%s 的特權點數已恢復正常。",
+  "commands.dungeontrain.perks.points.reset": "已從 %2$s 的特權中取回 %1$s 點。",
   "commands.dungeontrain.customcontent.none": "沒有安裝任何自訂列車內容。",
   "commands.dungeontrain.customcontent.status.on": "本世界的自訂列車內容為開啟，來自：%s",
   "commands.dungeontrain.customcontent.status.off": "本世界的自訂列車內容為關閉。已安裝但未載入：%s",

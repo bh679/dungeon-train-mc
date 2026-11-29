@@ -302,6 +302,9 @@ dev-only changes, minor cosmetic fixes. When in doubt, ask the user.
    ```bash
    gh run watch $(gh run list --workflow=release.yml --limit 1 --json databaseId --jq '.[0].databaseId')
    ```
+   Every release (cascade ticks too, test releases excepted) also posts the real perk notes it
+   shipped, the `held/perks/` entries added since the previous release, to the private Value Adders
+   perks channel (`scripts/release-notes/notify-perks-channel.py`, secret `DISCORD_PERKS_WEBHOOK_URL`).
 6. On success, share the release URL (the workflow has already marked the shipped entries
    `released` in `changelog.json` and committed that to main):
    ```bash
