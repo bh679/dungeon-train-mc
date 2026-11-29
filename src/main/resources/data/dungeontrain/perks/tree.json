@@ -1035,12 +1035,6 @@
    "oneWay": false
   },
   {
-   "a": "restock-villager",
-   "b": "looting",
-   "kind": "cross",
-   "oneWay": false
-  },
-  {
    "a": "wind-resistance",
    "b": "haste",
    "kind": "req",
