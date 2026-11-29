@@ -23,14 +23,14 @@ class EngineStarSpotTest {
     }
 
     @Test
-    void goesOnlyOnceSpentAndWalkedOff() {
+    void goesOnlyOnceNoPointsAreLeftAndWalkedOff() {
         EngineStarSpot placed = EngineStarSpot.at(net.minecraft.world.level.Level.OVERWORLD, null, 0L);
-        assertFalse(EngineStarSpot.shouldRemove(placed, 10, 10), "unspent stays");
-        assertTrue(EngineStarSpot.shouldRemove(placed, 0, EngineStarSpot.EXPIRE_DISTANCE), "too far: goes anyway");
-        EngineStarSpot spent = placed.withSpent();
-        assertFalse(EngineStarSpot.shouldRemove(spent, 2.9, 2.9), "still beside it");
-        assertTrue(EngineStarSpot.shouldRemove(spent, EngineStarSpot.LEAVE_DISTANCE, 1));
-        assertFalse(EngineStarSpot.shouldRemove(EngineStarSpot.NONE, 99, 99));
+        assertFalse(EngineStarSpot.shouldRemove(placed, 10, 10, 2), "points left: stays");
+        assertFalse(EngineStarSpot.shouldRemove(placed.withSpent(), 10, 10, 1), "spent one, one left: stays");
+        assertTrue(EngineStarSpot.shouldRemove(placed, 0, EngineStarSpot.EXPIRE_DISTANCE, 3), "too far: goes anyway");
+        assertFalse(EngineStarSpot.shouldRemove(placed, 2.9, 2.9, 0), "still beside it");
+        assertTrue(EngineStarSpot.shouldRemove(placed, EngineStarSpot.LEAVE_DISTANCE, 1, 0));
+        assertFalse(EngineStarSpot.shouldRemove(EngineStarSpot.NONE, 99, 99, 0));
         assertTrue(placed.isAt(net.minecraft.world.level.Level.OVERWORLD, 0L));
         assertFalse(placed.isAt(net.minecraft.world.level.Level.NETHER, 0L));
     }

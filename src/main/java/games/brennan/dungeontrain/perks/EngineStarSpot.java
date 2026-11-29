@@ -22,7 +22,7 @@ public record EngineStarSpot(boolean placed, ResourceKey<Level> dimension, Optio
     /** Blocks (world space) the player may go from an unspent star before it goes anyway. */
     public static final double EXPIRE_DISTANCE = 48.0;
 
-    /** How far (blocks, from the cell's centre) the player walks off a spent star before it goes. */
+    /** How far (blocks, from the cell's centre) the player walks off a star, with no points left, before it goes. */
     public static final double LEAVE_DISTANCE = 3.0;
 
     public static final Codec<EngineStarSpot> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -42,12 +42,14 @@ public record EngineStarSpot(boolean placed, ResourceKey<Level> dimension, Optio
     }
 
     /**
-     * Gone once a point has gone in and the player is {@link #LEAVE_DISTANCE} or more from it (in the
-     * carriage's frame), or, spent or not, once they are {@link #EXPIRE_DISTANCE} away in the world.
+     * Gone once the player has no perk points left to spend and is {@link #LEAVE_DISTANCE} or more from it
+     * (in the carriage's frame); while points are left it waits for them. Whatever is left, it goes once
+     * they are {@link #EXPIRE_DISTANCE} away in the world.
      */
-    public static boolean shouldRemove(EngineStarSpot spot, double distanceFromCell, double worldDistance) {
+    public static boolean shouldRemove(EngineStarSpot spot, double distanceFromCell, double worldDistance,
+                                       int pointsLeft) {
         if (!spot.placed()) return false;
-        return worldDistance >= EXPIRE_DISTANCE || spot.spent() && distanceFromCell >= LEAVE_DISTANCE;
+        return worldDistance >= EXPIRE_DISTANCE || pointsLeft <= 0 && distanceFromCell >= LEAVE_DISTANCE;
     }
 
     /** Is this the spot of the star at {@code pos} in {@code dimension}? */

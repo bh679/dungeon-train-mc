@@ -97,11 +97,6 @@ public final class EngineStarRenderer {
     static final double CLASS_PICK = 0.2;
     static final int TEXT = 0xFFFFFFFF;
     static final int TEXT_BG = 0xD0070B16;
-    /**
-     * Letters drawn only for their background box: alpha 0 would be read as "no alpha" and drawn opaque, so
-     * a tiny alpha the text shader throws away instead.
-     */
-    static final int INVISIBLE_TEXT = 0x04FFFFFF;
     /** Star names; class names are bigger. */
     static final float STAR_TEXT_SCALE = 0.014F, CLASS_TEXT_SCALE = 0.016F;
     /** The points line under a star's name: smaller, in gold. */
@@ -562,9 +557,14 @@ public final class EngineStarRenderer {
         buffer.endBatch();
     }
 
-    /** One camera-facing line of text at {@code rel} (camera-relative), {@code lift} blocks above it. */
-    private static void label(Font font, MultiBufferSource buffer, PoseStack ps, Camera camera, Vec3 rel, String text,
-                              int argb, int background, float scale, double lift) {
+    /**
+     * One camera-facing line of text at {@code rel} (camera-relative), {@code lift} blocks above it, over a
+     * {@code background} box. The box is our own quad drawn before the letters, never the font's: the font
+     * keeps its letters on several texture pages, each its own batch, and its box would land between them,
+     * over half the word. The letters are then drawn and flushed at once, so each name is whole and solid.
+     */
+    private static void label(Font font, MultiBufferSource.BufferSource buffer, PoseStack ps, Camera camera, Vec3 rel,
+                              String text, int argb, int background, float scale, double lift) {
         ps.pushPose();
         ps.translate(rel.x, rel.y + lift, rel.z);
         ps.mulPose(camera.rotation());
@@ -572,14 +572,24 @@ public final class EngineStarRenderer {
         // camera, and the text render types cull back faces, so it would never show.
         ps.scale(scale, -scale, scale);
         float x = -font.width(text) / 2f, y = -font.lineHeight / 2f;
-        // See-through text draws its background box after the letters, over them: so the box goes down
-        // first (with the letters invisible), then the letters alone on top, fully solid.
-        if (background != 0) {
-            font.drawInBatch(text, x, y, INVISIBLE_TEXT, false, ps.last().pose(), buffer,
-                Font.DisplayMode.SEE_THROUGH, background, LightTexture.FULL_BRIGHT);
-        }
+        if ((background >>> 24) != 0) box(ps.last().pose(), x - 2, y - 1, -x + 2, y + font.lineHeight, background);
         font.drawInBatch(text, x, y, argb, false, ps.last().pose(), buffer,
             Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
+        buffer.endBatch();
         ps.popPose();
+    }
+
+    /** A flat ARGB rectangle in a label's own (text-unit) frame, drawn now, under what comes next. */
+    private static void box(Matrix4f pose, float x0, float y0, float x1, float y1, int argb) {
+        begin(false);
+        int a = argb >>> 24, r = argb >> 16 & 255, g = argb >> 8 & 255, b = argb & 255;
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        bb.addVertex(pose, x0, y0, 0).setColor(r, g, b, a);
+        bb.addVertex(pose, x0, y1, 0).setColor(r, g, b, a);
+        bb.addVertex(pose, x1, y1, 0).setColor(r, g, b, a);
+        bb.addVertex(pose, x0, y0, 0).setColor(r, g, b, a);
+        bb.addVertex(pose, x1, y1, 0).setColor(r, g, b, a);
+        bb.addVertex(pose, x1, y0, 0).setColor(r, g, b, a);
+        upload(bb);
     }
 }

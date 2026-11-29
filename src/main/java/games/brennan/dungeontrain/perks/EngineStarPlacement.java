@@ -30,7 +30,7 @@ import java.util.UUID;
 
 /**
  * Eating a cosmic apple puts an Engine Star at the player's feet, over which their perk constellation
- * hangs in 3D (drawn by {@code client/enginestar}). It goes once a perk point has gone in and the player
+ * hangs in 3D (drawn by {@code client/enginestar}). It goes once the player has no perk points left and
  * walks {@link EngineStarSpot#LEAVE_DISTANCE} blocks off it, and on death or logout. On a carriage it goes
  * into the carriage's plot, so it rides with the train. One per player: a new apple moves it.
  */
@@ -189,7 +189,10 @@ public final class EngineStarPlacement {
             player.setData(ModDataAttachments.ENGINE_STAR.get(), EngineStarSpot.NONE);
             return;
         }
-        if (EngineStarSpot.shouldRemove(s, distanceFromCell(player, sub, pos), worldDistance(player, sub, pos))) remove(player);
+        if (EngineStarSpot.shouldRemove(s, distanceFromCell(player, sub, pos), worldDistance(player, sub, pos),
+                PerkPoints.active(player))) {
+            remove(player);
+        }
     }
 
     @SubscribeEvent
