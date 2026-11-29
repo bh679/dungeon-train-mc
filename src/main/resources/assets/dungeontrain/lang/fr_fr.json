@@ -6608,7 +6608,6 @@
   "gui.dungeontrain.perks.stat.strength": "Force",
   "gui.dungeontrain.perks.stat.duration": "Durée",
   "gui.dungeontrain.perks.stat.blast": "Explosion",
-  "gui.dungeontrain.perks.stat.egg_chance": "Chance de poulet",
   "gui.dungeontrain.perks.stat.egg_duration": "Durée du poulet",
   "gui.dungeontrain.perks.stat.heal_chance": "Chance de soin {half_heart}",
   "gui.dungeontrain.perks.stat.pet_health": "Santé des familiers",

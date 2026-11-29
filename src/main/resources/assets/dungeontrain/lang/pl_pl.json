@@ -6678,7 +6678,6 @@
   "gui.dungeontrain.perks.stat.strength": "Siła",
   "gui.dungeontrain.perks.stat.duration": "Czas trwania",
   "gui.dungeontrain.perks.stat.blast": "Wybuch",
-  "gui.dungeontrain.perks.stat.egg_chance": "Szansa na kurczaka",
   "gui.dungeontrain.perks.stat.egg_duration": "Czas kurczaka",
   "gui.dungeontrain.perks.stat.heal_chance": "Szansa na {half_heart}",
   "gui.dungeontrain.perks.stat.pet_health": "Zdrowie zwierząt",

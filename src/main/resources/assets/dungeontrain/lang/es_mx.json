@@ -6608,7 +6608,6 @@
   "gui.dungeontrain.perks.stat.strength": "Fuerza",
   "gui.dungeontrain.perks.stat.duration": "Duración",
   "gui.dungeontrain.perks.stat.blast": "Explosión",
-  "gui.dungeontrain.perks.stat.egg_chance": "Probabilidad de pollo",
   "gui.dungeontrain.perks.stat.egg_duration": "Duración del pollo",
   "gui.dungeontrain.perks.stat.heal_chance": "Prob. de curar {half_heart}",
   "gui.dungeontrain.perks.stat.pet_health": "Salud de mascota",

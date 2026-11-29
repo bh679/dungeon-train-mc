@@ -127,9 +127,7 @@ public final class ThrowablesEvents {
             case IGNITE -> {
                 if (!living.fireImmune()) living.igniteForTicks(Math.max(ticks, living.getRemainingFireTicks()));
             }
-            case CHICKEN -> {
-                if (thrower.getRandom().nextDouble() * 100.0 < outcome.chancePercent()) chicken(level, thrower, living, ticks);
-            }
+            case CHICKEN -> chicken(level, thrower, living, ticks);
             case EXPLODE, PUSH -> { }
         }
     }

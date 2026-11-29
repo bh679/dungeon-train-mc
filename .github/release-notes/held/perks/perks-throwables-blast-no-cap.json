@@ -6,8 +6,8 @@
     "feature",
     "balance"
   ],
-  "title": "Throwables: fire charge blasts keep growing",
-  "summary": "A thrown fire charge's blast no longer stops at TNT size. It keeps growing as you put more points into Throwables.",
+  "title": "Throwables: bigger fire charge blasts, every egg makes a chicken",
+  "summary": "A thrown fire charge's blast no longer stops at TNT size; it keeps growing as you put more points into Throwables. An egg now always turns what it hits into a chicken, for half as long as the other throwables' effects last.",
   "highlights": [],
   "pr": 2970,
   "date": "2026-11-29",
