@@ -214,6 +214,8 @@ public final class CarriedPhotos {
             PhotoPngCodec.Decoded decoded = PhotoPngCodec.decode(png.get());
             ExposureServer.exposureRepository().save(id, new ExposureData(decoded.width(), decoded.height(),
                     decoded.pixels(), palette(server, frame), ExposureData.Tag.EMPTY));
+            // The sweep's 7 days run from here: the world may stop before it saves what it was lent.
+            StashPhotoStore.carried().touch(hash.get());
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Carried photo {} could not be lent to this world: {}", id, e.toString());
         }
