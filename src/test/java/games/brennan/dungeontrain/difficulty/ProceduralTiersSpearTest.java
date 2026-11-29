@@ -18,15 +18,32 @@ class ProceduralTiersSpearTest {
     }
 
     @Test
-    void everySwordInTheWeaponPoolHasASpearOfTheSameWeight() {
-        for (int level : new int[]{1, 5, 12, 25, 50, 80}) {
+    void everySpearWeighsAFractionOfItsSword() {
+        for (int level = 1; level <= 80; level++) {
             Map<String, Integer> pool = weapons(level);
             for (String tier : TIERS) {
                 Integer sword = pool.get("minecraft:" + tier + "_sword");
                 Integer spear = pool.get("minecraft:" + tier + "_spear");
-                assertEquals(sword, spear, tier + " at level " + level);
+                Integer expected = sword == null || sword / ProceduralTiers.SPEAR_DIVISOR == 0
+                        ? null : sword / ProceduralTiers.SPEAR_DIVISOR;
+                assertEquals(expected, spear, tier + " at level " + level);
             }
         }
+    }
+
+    @Test
+    void spearsAreHalfAsCommonAsSwordsOnceMobsAreArmed() {
+        for (int level : new int[]{10, 25, 50, 80}) {
+            Map<String, Integer> pool = weapons(level);
+            int swords = sum(pool, "_sword");
+            int spears = sum(pool, "_spear");
+            assertEquals(0.5, spears / (double) swords, 0.03, "level " + level);
+        }
+    }
+
+    private static int sum(Map<String, Integer> pool, String suffix) {
+        return pool.entrySet().stream().filter(e -> e.getKey().endsWith(suffix))
+                .mapToInt(Map.Entry::getValue).sum();
     }
 
     @Test
