@@ -2166,6 +2166,11 @@ public final class PortalCarriageBuilder {
         PortalRoomPools.apply(level, roomOrigin, roomName, size, writeMask, variantIndex, pairKey);
         applyRoomVariants(level, roomOrigin, roomName, size, writeMask, variantIndex, exactIndex,
             pairKey, tile, liveMobCount);
+        // The room's photo frames, after the variant pass so a variant cell's frame counts too: the arrival room spends real finds, its copies show pool
+        // picks so the sliding window does not drain the pool. Same seed mix as applyRoomContents.
+        games.brennan.dungeontrain.compat.photo.RandomFramePhotos.resolveInRoom(level, roomOrigin, size,
+            level.getSeed() ^ (variantIndex * CONTENTS_GOLDEN_GAMMA), pairKey, writeMask,
+            PortalRoomTiling.Tile.BASE.equals(tile));
         // Gear baked into the room's storage is a new find, not an old one. Before the fingerprint, which
         // hashes the items' data: marking after it would make every baked chest look touched. No carriage
         // index — a room has no ProvenanceScope, so it reads as gear rolled here does.
@@ -2559,7 +2564,20 @@ public final class PortalCarriageBuilder {
                     TemplateDecor.Rule.ROOM);
             }
             PortalRoomMobs.markDecor(level, roomOrigin, size, pairKey, PortalRoomTiling.Tile.BASE, 0);
+            resolveRestoredFrames(level, roomOrigin, size, pairKey, PortalRoomTiling.Tile.BASE,
+                PortalCorridorMask.NONE);
         });
+    }
+
+    /**
+     * A snapshot saved before rooms resolved their frames still holds the placeholder. Swap any left
+     * for a pool pick, never spending: a restore is a re-visit, not a new find. Real photos stay.
+     */
+    private static void resolveRestoredFrames(ServerLevel level, BlockPos origin, Vec3i size, int pairKey,
+                                              PortalRoomTiling.Tile tile, PortalCorridorMask mask) {
+        long seed = level.getSeed() ^ ((long) tile.x() * CONTENTS_GOLDEN_GAMMA) ^ ((long) tile.z() << 32);
+        games.brennan.dungeontrain.compat.photo.RandomFramePhotos.resolveInRoom(level, origin, size, seed,
+            pairKey, mask, /*spend*/ false);
     }
 
     /**
@@ -2589,6 +2607,7 @@ public final class PortalCarriageBuilder {
                 /*relight*/ true, boxOf(origin, size), TemplateDecor.Rule.ROOM);
             PortalCopyTiming.mark(PortalCopyTiming.Phase.TEMPLATE);
             PortalRoomMobs.markDecor(level, origin, size, pairKey, tile, 0);
+            resolveRestoredFrames(level, origin, size, pairKey, tile, writeMask);
         });
     }
 
