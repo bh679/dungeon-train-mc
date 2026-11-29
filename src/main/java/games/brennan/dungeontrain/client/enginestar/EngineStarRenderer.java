@@ -344,7 +344,7 @@ public final class EngineStarRenderer {
      * faded when it doesn't but a line joins it to one that does (the next step is open), more faded
      * again when none does (no activated perk leads to it yet).
      */
-    static final double FADE_OPEN = 0.5, FADE_CLOSED = 0.25;
+    static final double FADE_OPEN = 0.3, FADE_CLOSED = 0.1;
 
     /** Multiplies every alpha {@link #vertex} writes: the star being drawn's fade. 1 for anything else. */
     private static double fade = 1.0;
@@ -423,7 +423,8 @@ public final class EngineStarRenderer {
                 case OPEN -> PATH_OPEN_ALPHA;
                 case CLOSED -> PATH_CLOSED_ALPHA;
             };
-            boolean dashed = l.kind() == PerkTree.LinkKind.CROSS;
+            // a walked line is always solid and full, whichever kind it is; the others keep their dashes
+            boolean dashed = l.kind() == PerkTree.LinkKind.CROSS && path != Path.ACTIVE;
             if (dashed) alpha /= 2;
             int rgb = path == Path.ACTIVE ? LINE_ACTIVE : path == Path.OPEN ? LINE_LIT : LINE_DIM;
             double width = path == Path.ACTIVE ? LINE_WIDTH * ACTIVE_LINE_SCALE : LINE_WIDTH;
