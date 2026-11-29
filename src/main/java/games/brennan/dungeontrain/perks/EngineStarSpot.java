@@ -22,8 +22,11 @@ public record EngineStarSpot(boolean placed, ResourceKey<Level> dimension, Optio
     /** Blocks (world space) the player may go from an unspent star before it goes anyway. */
     public static final double EXPIRE_DISTANCE = 48.0;
 
-    /** How far (blocks, from the cell's centre) the player walks off a star, with no points left, before it goes. */
-    public static final double LEAVE_DISTANCE = 3.0;
+    /**
+     * How far (blocks, from the cell's centre) the player walks off a star, with no points left, before it goes:
+     * three past where it put them, {@link EngineStarPlacement#AHEAD} in front of it.
+     */
+    public static final double LEAVE_DISTANCE = 6.0;
 
     public static final Codec<EngineStarSpot> CODEC = RecordCodecBuilder.create(i -> i.group(
         Codec.BOOL.fieldOf("placed").forGetter(EngineStarSpot::placed),
