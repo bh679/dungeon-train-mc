@@ -73,7 +73,8 @@
     2973,
     2975,
     2976,
-    2978
+    2978,
+    2981
   ],
   "entries": [
     "alchemist-perks",
@@ -125,6 +126,7 @@
     "perks-reroll-keeps-trade-anything",
     "perks-sky-constellation",
     "perks-stack-soups",
+    "perks-stack-stew-map-reshape",
     "perks-stat-chip-icons",
     "perks-stats-and-descriptions",
     "perks-test-world-naps",

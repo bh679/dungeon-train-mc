@@ -6,8 +6,10 @@
 
 The editor (docs/design/perks-constellation.html on the perk-list branch; the same JSON its "copy JSON"
 button gives and the site's publish box takes) ids perks by generated slugs ("c7r1k0"). The game keys
-everything by hand-written kebab ids (perks/PerkRegistry), so every perk gets `id` = kebab of its name,
-with OVERRIDES for the spellings the registry chose. Links are rewritten to those ids. Editor-only fields
+everything by hand-written kebab ids (perks/PerkRegistry). A perk whose id is already in the tree at
+`--out` keeps it (so a rename in the editor never cuts a perk off from its code and lang keys); any other
+perk gets `id` = kebab of its name, with OVERRIDES for the spellings the registry chose. Links are
+rewritten to those ids. Editor-only fields
 (`work`, `dev`, `reviewed`, `cost` prose, `savedAt`) are dropped; `point` (the per-point effect line) is
 kept. `--check` exits 1 when the committed tree differs from what this run would write.
 
@@ -47,24 +49,38 @@ def kebab(name: str) -> str:
     return re.sub(r"-+", "-", s)
 
 
-def perk_id(p: dict) -> str:
+def perk_id(p: dict, known: frozenset[str] = frozenset()) -> str:
+    """The game id for an editor perk. A perk the tree already has keeps its id, so renaming it in the
+    editor never cuts it off from its code, lang keys or saved points; only a new perk (an editor slug
+    or random id) gets an id made from its name."""
     if p["id"] == ROOT:
         return ROOT
-    return OVERRIDES.get(p["name"], kebab(p["name"]))
+    if p["id"] in known:
+        return p["id"]
+    return OVERRIDES.get(p["name"].strip(), kebab(p["name"]))
 
 
-def convert(editor: dict) -> dict:
+def known_ids(tree_path: Path) -> frozenset[str]:
+    """Ids in the tree already on disk (empty when there is none yet)."""
+    if not tree_path.exists():
+        return frozenset()
+    return frozenset(p["id"] for p in json.loads(tree_path.read_text())["perks"])
+
+
+def convert(editor: dict, known: frozenset[str] = frozenset()) -> dict:
     model = json.loads(editor["json"]) if isinstance(editor.get("json"), str) else editor
     ids: dict[str, str] = {}
     perks = []
     for p in model["perks"]:
-        pid = perk_id(p)
+        pid = perk_id(p, known)
         if pid in REMOVED:
             continue
         if pid in ids.values():
             raise SystemExit(f"duplicate id {pid!r} (name {p['name']!r})")
         ids[p["id"]] = pid
-        out = {"id": pid, "cls": p.get("cls"), "name": NAMES.get(pid, p["name"].strip()), "desc": (p.get("desc") or "").strip(),
+        # NAMES maps the design editor's spellings; a perk already in the tree keeps whatever name it was given.
+        name = p["name"].strip() if p["id"] in known else NAMES.get(pid, p["name"].strip())
+        out = {"id": pid, "cls": p.get("cls"), "name": name, "desc": (p.get("desc") or "").strip(),
                "x": float(p["x"]), "y": float(p["y"])}
         if pid != ROOT:
             out["tier"] = int(p.get("tier") or (3 if p.get("cap") else 1))
@@ -109,9 +125,9 @@ def main() -> int:
     ap.add_argument("--lang", help="write the per-perk lang keys (an en_us fragment) here")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
-    tree = convert(json.loads(Path(a.editor_json).read_text()))
-    text = json.dumps(tree, indent=1, ensure_ascii=False) + "\n"
     out = Path(a.out)
+    tree = convert(json.loads(Path(a.editor_json).read_text()), known_ids(out))
+    text = json.dumps(tree, indent=1, ensure_ascii=False) + "\n"
     if a.check:
         if not out.exists() or out.read_text() != text:
             print(f"{out} is out of date; rerun tree-from-editor.py", file=sys.stderr)
