@@ -21,6 +21,10 @@ import java.util.Optional;
  * Breathlessness, and passes the mob's gifts, opened chests and meals to Dungeon Totems' rules. A
  * Void Totem lands a player mob on the train's nearest front pad, as it does a player.
  *
+ * <p>A mob keeps the rule of the totem it holds (or the curse it was left with): on the Melon Diet it
+ * eats only melon, under Restraint it leaves chests alone, under the Vow of Peace it drops its target
+ * and takes no new one. Rage and Lonely's timers it can't plan for.</p>
+ *
  * <p>Breathlessness drains air even on land while held, so a mob holds it only while it has air: once
  * the bar runs out it puts it away, and takes it up again only at full air.</p>
  *
@@ -49,6 +53,22 @@ public final class PlayerMobTotemBridge {
             @Override
             public void onAte(LivingEntity mob, ItemStack food) {
                 DungeonTotemsApi.ate(mob, food);
+            }
+        });
+        PlayerMobTotemHooks.installRuleKeeper(new PlayerMobTotemHooks.RuleKeeper() {
+            @Override
+            public boolean mayEat(LivingEntity mob, ItemStack food) {
+                return !DungeonTotemsApi.forbidsEating(mob, food);
+            }
+
+            @Override
+            public boolean mayOpenContainers(LivingEntity mob) {
+                return !DungeonTotemsApi.forbidsOpeningContainers(mob);
+            }
+
+            @Override
+            public boolean mayHurt(LivingEntity mob) {
+                return !DungeonTotemsApi.forbidsHurting(mob);
             }
         });
         DungeonTotemsApi.setMobRescueTarget(PlayerMobTotemBridge::deckSpot);
