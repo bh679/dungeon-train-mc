@@ -94,7 +94,7 @@ public final class EngineStarRenderer {
     /** As the menu: five segments make a full ring, and each full five more is a moon (PerkRing). */
     static final int RING_SLOTS = games.brennan.dungeontrain.perks.PerkRing.LOOP;
     /** A moon: radius and gap outside the ring, blocks at the star. */
-    static final double MOON_RADIUS = 0.011, MOON_GAP = 0.012, MOON_EDGE = 0.003;
+    static final double MOON_RADIUS = 0.011, MOON_GAP = 0.012, MOON_EDGE = 0.003, BIG_MOON_SCALE = 1.8;
     /** How far off a class name the crosshair may be and still be on it, blocks at the name. */
     static final double CLASS_PICK = 0.2;
     static final int TEXT = 0xFFFFFFFF;
@@ -533,22 +533,27 @@ public final class EngineStarRenderer {
         moons(bb, m, c, left, up, radius + half, ring);
     }
 
-    /** One gold moon per full five, evenly round the ring; solid when full, else an outline filled from the bottom. */
+    /**
+     * As the menu: a big moon per full fifty, then a gold moon per full five (ten at most), evenly round the
+     * ring on one inner edge; solid when full, else an outline filled from the bottom.
+     */
     private static void moons(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double ringOuter,
                               games.brennan.dungeontrain.perks.PerkRing ring) {
-        int n = ring.moons();
-        double orbit = ringOuter + MOON_GAP + MOON_RADIUS;
-        for (int j = 0; j < n; j++) {
-            double a = Math.PI / 2 + Math.PI * 2 * j / n + Math.PI / 10;
-            Vec3 mc = rim(c, left, up, orbit, a);
-            int fill = ring.moonFill(j);
-            if (fill >= games.brennan.dungeontrain.perks.PerkRing.LOOP) {
-                disc(bb, m, mc, left, up, MOON_RADIUS, GOLD, 255, 255);
+        int n = ring.bigMoons() + ring.moons();
+        double inner = ringOuter + MOON_GAP;
+        for (int k = 0; k < n; k++) {
+            boolean big = k < ring.bigMoons();
+            double r = big ? MOON_RADIUS * BIG_MOON_SCALE : MOON_RADIUS;
+            double part = big ? ring.bigFill(k) / (double) games.brennan.dungeontrain.perks.PerkRing.BIG
+                : ring.moonFill(k - ring.bigMoons()) / (double) games.brennan.dungeontrain.perks.PerkRing.LOOP;
+            double a = Math.PI / 2 + Math.PI * 2 * k / n + Math.PI / 10;
+            Vec3 mc = rim(c, left, up, inner + r, a);
+            if (part >= 1.0) {
+                disc(bb, m, mc, left, up, r, GOLD, 255, 255);
                 continue;
             }
-            arc(bb, m, mc, left, up, MOON_RADIUS - MOON_EDGE, MOON_RADIUS, 0, Math.PI * 2, GOLD, 220);
-            if (fill > 0) fillFromBottom(bb, m, mc, left, up, MOON_RADIUS,
-                fill / (double) games.brennan.dungeontrain.perks.PerkRing.LOOP, GOLD);
+            arc(bb, m, mc, left, up, r - MOON_EDGE, r, 0, Math.PI * 2, GOLD, 220);
+            if (part > 0) fillFromBottom(bb, m, mc, left, up, r, part, GOLD);
         }
     }
 

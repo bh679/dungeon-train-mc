@@ -36,8 +36,9 @@ unlock allows 1 point, the fifth allows 5. There is no hard cap, but a perk can 
 keeps its level; it just can't be raised again until the spend catches up.
 
 In the menu and on the Engine Star, a star's levels draw as a ring of up to five segments (a fifth of
-the loop each) with a gold moon outside it for every full five before them (`perks/PerkRing`). Points
-fill the moons first, each from the bottom up, then the segments. Unlock levels keep across deaths; the points in them do not. In the
+the loop each) with a gold moon outside it for every full five before them (`perks/PerkRing`). Ten moons
+at most: past that, every ten before the last ten merge into one big moon of 50. Points fill the big moons
+first, then the moons, each from the bottom up, then the segments. Unlock levels keep across deaths; the points in them do not. In the
 menu, a perk at its limit shows "Raise limit" instead of "Add point". Saves from before repeat
 unlocks read each unlocked perk as level 1.
 

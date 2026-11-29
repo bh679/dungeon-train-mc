@@ -155,27 +155,33 @@ final class StarPainter {
     }
 
     /**
-     * One gold moon per full five, spaced evenly round the outside of the ring from just past the top.
-     * Full of points it is solid; part full it is an outline filled from the bottom up.
+     * The moons, spaced evenly round the outside of the ring from just past the top: a big moon per full
+     * fifty first, then a gold moon per full five (ten at most, {@link PerkRing}). Big moons sit on the same
+     * inner edge, so they stand further out. Full of points a moon is solid; part full it is an outline
+     * filled from the bottom up.
      */
     private static void renderMoons(GuiGraphics g, double x, double y, double ringOuter, double z, PerkRing ring,
                                     double opacity) {
-        int n = ring.moons();
+        int n = ring.bigMoons() + ring.moons();
         if (n <= 0) return;
         double mr = Math.max(0.9, SkyPalette.MOON_RADIUS * Math.max(z, 0.6));
-        double orbit = ringOuter + Math.max(1.0, SkyPalette.MOON_GAP * z) + mr;
+        double br = mr * SkyPalette.BIG_MOON_SCALE;
+        double inner = ringOuter + Math.max(1.0, SkyPalette.MOON_GAP * z);
         double edge = Math.max(0.6, 0.6 * z);
         int gold = SkyDraw.withAlpha(SkyPalette.GOLD, opacity);
-        for (int j = 0; j < n; j++) {
-            double a = -Math.PI / 2 + Math.PI * 2 * j / n + Math.PI / 10;
-            double mx = x + Math.cos(a) * orbit, my = y + Math.sin(a) * orbit;
-            int fill = ring.moonFill(j);
-            if (fill >= PerkRing.LOOP) {
-                SkyDraw.disc(g, mx, my, mr, gold);
+        for (int k = 0; k < n; k++) {
+            boolean big = k < ring.bigMoons();
+            double r = big ? br : mr;
+            double part = big ? ring.bigFill(k) / (double) PerkRing.BIG
+                : ring.moonFill(k - ring.bigMoons()) / (double) PerkRing.LOOP;
+            double a = -Math.PI / 2 + Math.PI * 2 * k / n + Math.PI / 10;
+            double mx = x + Math.cos(a) * (inner + r), my = y + Math.sin(a) * (inner + r);
+            if (part >= 1.0) {
+                SkyDraw.disc(g, mx, my, r, gold);
                 continue;
             }
-            SkyDraw.ring(g, mx, my, mr, edge, gold);
-            if (fill > 0) fillFromBottom(g, mx, my, mr, fill / (double) PerkRing.LOOP, gold);
+            SkyDraw.ring(g, mx, my, r, edge, gold);
+            if (part > 0) fillFromBottom(g, mx, my, r, part, gold);
         }
     }
 

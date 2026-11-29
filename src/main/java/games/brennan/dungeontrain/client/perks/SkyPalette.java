@@ -31,6 +31,8 @@ final class SkyPalette {
     static final int RING_SLOTS = games.brennan.dungeontrain.perks.PerkRing.LOOP;
     /** A moon (one per full five levels): radius and gap outside the ring, editor units. */
     static final double MOON_RADIUS = 1.4, MOON_GAP = 1.6;
+    /** A big moon (one per full fifty levels) is this much wider than a moon. */
+    static final double BIG_MOON_SCALE = 1.8;
     /** Hit radius, editor units, and its floor in GUI px. */
     static final double HIT = 20, ROOT_HIT = HIT, HIT_FLOOR = 8;
     /** Chord control point: midpoint pushed this much from the centre. */
