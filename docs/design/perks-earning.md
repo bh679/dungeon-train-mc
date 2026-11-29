@@ -30,9 +30,14 @@ advancements), against 122 to unlock the whole tree.
 
 A perk can be unlocked again and again (`perks/PerkUnlocks`). Every unlock costs the same flat tier
 price (1 / 2 / 3, never growing) and raises the most points that perk can hold by one: the first
-unlock allows 1 point, the fifth allows 5. There is no hard cap, but a perk can only go past 10 once
-100 Advancement Points have been spent across the whole tree, past 20 once 200 have, and so on
-(limit = 10 x (1 + spent / 100)). Unlock levels keep across deaths; the points in them do not. In the
+unlock allows 1 point, the fifth allows 5. There is no hard cap, but a perk can only go past 5 once
+50 Advancement Points have been spent across the whole tree, past 10 once 100 have, and so on
+(limit = 5 x (1 + spent / 50)). A perk already past its limit (from before the step was 10 per 100)
+keeps its level; it just can't be raised again until the spend catches up.
+
+In the menu and on the Engine Star, a star's levels draw as a ring of up to five segments (a fifth of
+the loop each) with a gold moon outside it for every full five before them (`perks/PerkRing`). Points
+fill the moons first, each from the bottom up, then the segments. Unlock levels keep across deaths; the points in them do not. In the
 menu, a perk at its limit shows "Raise limit" instead of "Add point". Saves from before repeat
 unlocks read each unlocked perk as level 1.
 
