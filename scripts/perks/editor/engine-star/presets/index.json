@@ -1,24 +1,17 @@
 [
  {
   "family": "linked",
-  "name": "linked-ring-41-disc",
-  "title": "Ring 41°: tilted disc",
-  "description": "Tier 1 on an 85-unit ring tilted 41°, classes evenly round it in today's order. Each lobe fans out flat in the ring's plane: one tilted disc, every path straight out from The Engine.",
+  "name": "linked-sphere-bands",
+  "title": "Sphere: bands by playstyle",
+  "description": "Tier 1 on an 85-unit sphere in three bands: thinkers and talkers on top (Archivist, Lover, Trader, Alchemist), makers round the middle (Hoarder, Builder, Crafter), fighters below (Tank, Knight, Speedster, Warlock), each band turned so none sits over another on the flat map.",
   "notes": [
-   "Warlock lobe shrunk to 86% to fit the map",
-   "steps 120% long"
+   "Trader lobe shrunk to 81% to fit the map",
+   "Speedster lobe shrunk to 60% to fit the map",
+   "siblings spread 200%",
+   "steps 140% long"
   ],
-  "problems": []
- },
- {
-  "family": "linked",
-  "name": "linked-ring-25-spiral",
-  "title": "Ring 25°: spiral galaxy",
-  "description": "Tier 1 on an 85-unit ring tilted 25°. Each class curls round as it goes out, so the lobes become spiral arms. One arm per class, no crossings.",
-  "notes": [
-   "siblings spread 115%"
-  ],
-  "problems": []
+  "problems": [],
+  "choice": "bands"
  },
  {
   "family": "linked",
@@ -31,7 +24,8 @@
    "siblings spread 130%",
    "steps 120% long"
   ],
-  "problems": []
+  "problems": [],
+  "choice": "petals"
  },
  {
   "family": "linked",
@@ -43,7 +37,8 @@
    "siblings spread 200%",
    "steps 140% long"
   ],
-  "problems": []
+  "problems": [],
+  "choice": "even"
  },
  {
   "family": "linked",
@@ -54,20 +49,8 @@
    "Warlock lobe shrunk to 86% to fit the map",
    "steps 120% long"
   ],
-  "problems": []
- },
- {
-  "family": "linked",
-  "name": "linked-sphere-bands",
-  "title": "Sphere: bands by playstyle",
-  "description": "Tier 1 on an 85-unit sphere in three bands: thinkers and talkers on top (Archivist, Lover, Trader, Alchemist), makers round the middle (Hoarder, Builder, Crafter), fighters below (Tank, Knight, Speedster, Warlock), each band turned so none sits over another on the flat map.",
-  "notes": [
-   "Trader lobe shrunk to 81% to fit the map",
-   "Speedster lobe shrunk to 60% to fit the map",
-   "siblings spread 200%",
-   "steps 140% long"
-  ],
-  "problems": []
+  "problems": [],
+  "choice": "dome"
  },
  {
   "family": "linked",
@@ -75,15 +58,8 @@
   "title": "Free: today's map as steps",
   "description": "Today's 2D map exactly (menu, sky and nap don't move); only heights change: tier 1 just below eye level, tier 2 above it, tier 3 higher again. Like standing on the bottom step of an amphitheatre.",
   "notes": [],
-  "problems": []
- },
- {
-  "family": "linked",
-  "name": "linked-free-funnel",
-  "title": "Free: today's map as a funnel",
-  "description": "Today's 2D map exactly; height grows with distance from The Engine, so the whole map rises round you like the inside of a funnel and the far tier 3s look down at you.",
-  "notes": [],
-  "problems": []
+  "problems": [],
+  "choice": "steps"
  },
  {
   "family": "linked",
@@ -91,81 +67,7 @@
   "title": "Free: today's map as a wave",
   "description": "Today's 2D map exactly; heights rise and fall twice round the compass, so alternating halves of the map lift and dip and each class sits on its own swell.",
   "notes": [],
-  "problems": []
- },
- {
-  "family": "own3d",
-  "name": "own3d-ring-41-flames",
-  "title": "Ring 41°: flames",
-  "description": "Tier 1 on an 85-unit ring tilted 41°; each lobe rises square out of the ring's plane like a flame. From The Engine the classes stand side by side round you and never hide each other. 2D map unchanged.",
-  "notes": [],
-  "problems": []
- },
- {
-  "family": "own3d",
-  "name": "own3d-ring-20-crown",
-  "title": "Ring 20°: crown",
-  "description": "Tier 1 on an 85-unit ring tilted 20°; each class fans upwards and outwards, so the whole map is a crown above and round you. 2D map unchanged.",
-  "notes": [],
-  "problems": []
- },
- {
-  "family": "own3d",
-  "name": "own3d-ring-30-helix",
-  "title": "Ring 30°: rising spiral",
-  "description": "Tier 1 on an 85-unit ring tilted 30°; each class curls round and climbs as it goes out, a spiral galaxy pulled into a gentle helix. 2D map unchanged.",
-  "notes": [],
-  "problems": []
- },
- {
-  "family": "own3d",
-  "name": "own3d-sphere-even",
-  "title": "Sphere: perfectly even",
-  "description": "Tier 1 spread perfectly evenly over an 85-unit sphere (11 points as far apart as they can be); each lobe fans straight out. A full ball of stars round you, some underfoot. 2D map unchanged.",
-  "notes": [],
-  "problems": []
- },
- {
-  "family": "own3d",
-  "name": "own3d-sphere-dome",
-  "title": "Sphere: dome overhead",
-  "description": "Tier 1 on the upper half of an 85-unit sphere; lobes fan out and arc upward, closing into a dome over your head. Look up and turn to read it all; nothing underfoot. 2D map unchanged.",
-  "notes": [],
-  "problems": []
- },
- {
-  "family": "own3d",
-  "name": "own3d-sphere-bands",
-  "title": "Sphere: bands by playstyle",
-  "description": "Tier 1 on an 85-unit sphere in three bands: thinkers and talkers on top, makers round the middle, fighters below. Lobes fan straight out. Easy to remember where a kind of perk lives. 2D map unchanged.",
-  "notes": [],
-  "problems": []
- },
- {
-  "family": "own3d",
-  "name": "own3d-free-fountain",
-  "title": "Free: fountain",
-  "description": "Tier 1 low and close round The Engine; each class arcs up and out as it gets deeper, like water from a fountain, so the tier 3s crown the sky above you. Climbing a class is climbing. 2D map unchanged.",
-  "notes": [],
-  "problems": []
- },
- {
-  "family": "own3d",
-  "name": "own3d-free-belt",
-  "title": "Free: zodiac belt",
-  "description": "Every class in a band round you at eye level, evenly spaced like the zodiac, each lobe fanning upright and straight out. Turn on the spot to read the whole map; nothing overhead or underfoot. 2D map unchanged.",
-  "notes": [],
-  "problems": []
- },
- {
-  "family": "own3d",
-  "name": "own3d-free-orbits",
-  "title": "Free: orbits",
-  "description": "Each class follows its own tilted orbit round The Engine, deeper perks further round the circle and a little further out, like electrons round an atom. Each path is one smooth curve. 2D map unchanged.",
-  "notes": [
-   "siblings spread 200%",
-   "steps 140% long"
-  ],
-  "problems": []
+  "problems": [],
+  "choice": "wave"
  }
 ]

@@ -67,6 +67,7 @@ async function load(keepMoves = false) {
 
 /** Replace some perks' position fields, {id: {x, y, lift}} (a new tree; the old one goes on the undo stack). */
 function setMany(changes, pushUndo = true) {
+  stopViewing();
   const clamp = (v, lo, hi) => Math.round(Math.min(hi, Math.max(lo, v)) * 10) / 10;
   const next = tree.perks.map(p => {
     const f = changes[p.id];
@@ -99,6 +100,7 @@ function ringParams() {
 
 /** Put every tier-1 star on the ring, swinging each one's branch with it (if Move branch is on). */
 function applyRing() {
+  stopViewing();
   if (!ringBase) { ringBase = tree; undo = [...undo.slice(-99), tree]; }
   const { radius, tilt, lean } = ringParams();
   if (!(radius > 0)) return message('Ring radius must be above 0', 'bad');
@@ -202,8 +204,8 @@ function tick(time) {
   g.fillRect(0, 0, canvas.width, canvas.height);
   if (tree) {
     const cam = camera(view, canvas);
-    frame = draw(g, tree, { cam, spin, state: $('state').value, styleId: $('style').value, selected, hovered, now: Date.now(), view: view.mode, branch: branch() });
-    gizmo = selected && selected !== ROOT && frame.world.get(selected) ? layoutGizmo(frame.world.get(selected), spin, cam, window.devicePixelRatio || 1) : null;
+    frame = draw(g, viewTree ?? tree, { cam, spin, state: $('state').value, styleId: $('style').value, selected, hovered, now: Date.now(), view: view.mode, branch: branch() });
+    gizmo = !viewTree && selected && selected !== ROOT && frame.world.get(selected) ? layoutGizmo(frame.world.get(selected), spin, cam, window.devicePixelRatio || 1) : null;
     drawGizmo(g, gizmo, drag?.gizmo?.handle ?? hotHandle);
     if (ringBase) drawRingGuide(cam);
     if (view.mode === 'eye') crosshair();
@@ -320,43 +322,60 @@ $('centre').onclick = () => { view = { ...view, pan: [0, 0, 0] }; };
 $('spinAngle').oninput = e => { $('spin').checked = false; spin = Number(e.target.value) * Math.PI / 180; };
 $('save').onclick = save;
 
-// ---------- presets (presets/*.json, made by gen-presets.mjs) ----------
-const FAMILY = { linked: 'Linked: the 2D map follows', own3d: 'Own 3D: the 2D map stays as it is' };
+// ---------- layouts (presets/*.json, made by gen-presets.mjs): the ones the game offers ----------
+// Bands is the default, what tree.json holds, and is edited here. The other five are the Options > Star layout
+// alternatives: shown view-only, as the game draws them (the 3D Engine Star only; the 2D map stays on bands).
 let presetList = [];
+/** The tree drawn instead of the editable one while an alternative layout is being viewed (null = editing). */
+let viewTree = null;
 
 async function loadPresetList() {
   try {
     const r = await fetch('presets/index.json', { cache: 'no-store' });
     if (!r.ok) throw new Error(r.statusText);
     presetList = await r.json();
-    for (const fam of Object.keys(FAMILY)) {
-      const group = document.createElement('optgroup');
-      group.label = FAMILY[fam];
-      for (const p of presetList.filter(q => q.family === fam)) group.append(new Option(p.title, p.name));
-      $('preset').append(group);
+    $('preset').innerHTML = '';
+    for (const p of presetList) {
+      $('preset').append(new Option(p.choice === 'bands' ? `${p.title} (default: the saved tree)` : `${p.title} (Options alternative, view only)`, p.name));
     }
+    $('preset').value = presetList.find(p => p.choice === 'bands')?.name ?? '';
   } catch (e) {
-    $('presetAbout').textContent = `No presets found (${e.message}). Make them with gen-presets.mjs.`;
+    $('presetAbout').textContent = `No layouts found (${e.message}). Make them with gen-presets.mjs.`;
   }
 }
 
-/** Load a preset over the saved tree (so presets never stack), as unsaved moves you can undo. */
+function stopViewing() {
+  if (!viewTree) return;
+  viewTree = null;
+  $('preset').value = presetList.find(p => p.choice === 'bands')?.name ?? '';
+  $('presetAbout').textContent = 'Back on the default (bands): the saved tree, editable.';
+}
+
+/** Show a layout: bands is the editable tree itself; any other is drawn over it, view only. */
 async function usePreset(name) {
   const info = presetList.find(p => p.name === name);
   if (!info || !tree) return;
+  if (info.choice === 'bands') {
+    viewTree = null;
+    $('presetAbout').textContent = `${info.description} This is the default and what tree.json holds now: edit it here and Save.`;
+    message('Showing the default layout (the saved tree, with your unsaved moves if any)');
+    return;
+  }
   try {
     const r = await fetch(`presets/${name}.json`, { cache: 'no-store' });
     if (!r.ok) throw new Error(r.statusText);
     const preset = await r.json();
-    const known = Object.fromEntries(Object.entries(preset.perks).filter(([id]) => saved.perks.some(p => p.id === id)));
-    undo = [...undo.slice(-99), tree];
-    tree = saved; ringBase = null; $('ringDone').hidden = true;
-    setMany(known, false);
-    const extra = [...info.notes, ...info.problems.map(x => `Check: ${x}`)];
-    $('presetAbout').textContent = `${FAMILY[info.family]}. ${info.description}${extra.length ? ` (${extra.join('; ')})` : ''}`;
-    message(`Loaded preset "${info.title}" as unsaved moves. Save to keep it, Undo or Revert to drop it.`);
+    viewTree = { ...tree, perks: tree.perks.map(p => {
+      const f = preset.perks[p.id];
+      if (!f) return p;
+      const { lift, at3d, ...rest } = p;
+      return { ...rest, x: f.x ?? p.x, y: f.y ?? p.y, ...(f.lift ? { lift: f.lift } : {}), ...(f.at3d ? { at3d: f.at3d } : {}) };
+    }) };
+    selected = null; refresh();
+    $('presetAbout').textContent = `${info.description} In game: Options > Train > Star layout. Only the 3D star changes; the 2D map stays on bands. View only: pick the default to edit.`;
+    message(`Viewing "${info.title}" as the game draws it (view only)`);
   } catch (e) {
-    message(`Couldn't load preset ${name} (${e.message})`, 'bad');
+    message(`Couldn't load layout ${name} (${e.message})`, 'bad');
   }
 }
 

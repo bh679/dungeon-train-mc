@@ -472,9 +472,13 @@ const LAYOUTS = `${HERE}../../../../src/main/resources/assets/dungeontrain/engin
 }
 
 // ---------- write ----------
+// The editor lists only the layouts the game offers: the default (bands, what tree.json holds) and the five
+// Options alternatives. The other designs stay here, ready to promote, but aren't written.
+const EDITOR = [['linked-sphere-bands', 'bands'], ...Object.entries(SHIPPED).map(([id, name]) => [name, id])];
+const listed = EDITOR.map(([name, choice]) => ({ ...presets.find(p => p.name === name), choice }));
 if (!CHECK) mkdirSync(OUT, { recursive: true });
-for (const p of presets) writeFileSync(`${OUT}${p.name}.json`, JSON.stringify(p, null, 1) + '\n');
-writeFileSync(`${OUT}index.json`, JSON.stringify(presets.map(({ family, name, title, description, notes, problems }) => ({ family, name, title, description, notes, problems })), null, 1) + '\n');
+for (const p of listed) writeFileSync(`${OUT}${p.name}.json`, JSON.stringify(p, null, 1) + '\n');
+writeFileSync(`${OUT}index.json`, JSON.stringify(listed.map(({ family, name, title, description, notes, problems, choice }) => ({ family, name, title, description, notes, problems, choice })), null, 1) + '\n');
 for (const p of presets) {
   console.log(`${p.name.padEnd(24)} flat gap ${String(p.gaps.flat).padStart(5)}  3D gap ${String(p.gaps.solid).padStart(5)}${p.problems.length ? '  !! ' + p.problems.join('; ') : ''}${p.notes.length ? '  (' + p.notes.join('; ') + ')' : ''}`);
 }

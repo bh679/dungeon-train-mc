@@ -102,7 +102,7 @@ class PresetTest(unittest.TestCase):
     def test_every_preset_saves(self) -> None:
         raw = TREE.read_bytes()
         names = [p for p in json.loads((HERE / "engine-star/presets/index.json").read_text())]
-        self.assertEqual(len(names), 18)
+        self.assertEqual([p["choice"] for p in names], ["bands", "petals", "even", "dome", "steps", "wave"])
         ids = {p["id"] for p in json.loads(raw)["perks"]}
         for info in names:
             with self.subTest(preset=info["name"]):
