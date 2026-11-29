@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.perks;
 
-import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
@@ -49,8 +48,7 @@ public final class ConstellationWindowPlacement {
      */
     public static boolean place(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        SubLevel frame = Sable.HELPER.getTrackingSubLevel(player);
-        if (frame != null && frame.isRemoved()) frame = null;
+        SubLevel frame = PlayerFrame.of(player); // on the train: in its carriage; off it: the world
         BlockPos cell = settle(level, cellOf(frame, player));
         UUID frameId = frame == null ? null : frame.getUniqueId();
         BlockState here = level.getBlockState(cell);
