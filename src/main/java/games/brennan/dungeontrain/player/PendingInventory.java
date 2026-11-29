@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.player;
 
+import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -65,6 +66,8 @@ public final class PendingInventory {
      * inside a {@code server.execute(...)} block.
      */
     public static void capture(ServerPlayer player) {
+        // The next world won't hold this one's photo pictures: keep them outside any world first.
+        CarriedPhotos.keepInventory(player);
         HolderLookup.Provider registries = player.registryAccess();
         Inventory inv = player.getInventory();
         List<SavedSlot> saved = new ArrayList<>();
@@ -138,6 +141,7 @@ public final class PendingInventory {
             // Push the restored stacks to the client now rather than waiting for
             // the next container refresh.
             player.inventoryMenu.broadcastChanges();
+            CarriedPhotos.lend(player);
             LOGGER.info("[DungeonTrain] keepInventory carry: restored {} item stack(s) + level {} XP onto {}",
                     applied, xpLevel, player.getName().getString());
         } catch (Exception e) {

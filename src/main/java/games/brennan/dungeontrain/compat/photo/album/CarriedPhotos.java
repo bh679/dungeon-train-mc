@@ -69,6 +69,17 @@ public final class CarriedPhotos {
         guarded(player, "run camera shots", () -> keepRunFrames(server, player));
     }
 
+    /**
+     * Before the inventory alone is carried to another world (Free Play's keep-inventory death,
+     * {@code PendingInventory}; a difficulty's locker, {@code LoadoutStore}): its photos keep their
+     * pictures outside the world. Pair with {@link #lend} once the inventory is back.
+     */
+    public static void keepInventory(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+        guarded(player, "inventory", () -> keepInventory(server, player.getInventory()));
+    }
+
     // ---- keeping ----------------------------------------------------------------------
 
     private static void keepInventory(MinecraftServer server, Inventory inventory) {
@@ -106,7 +117,7 @@ public final class CarriedPhotos {
     // ---- lending ----------------------------------------------------------------------
 
     /** Lend this world every carried picture that was kept at a nap; photos on their own id are left alone. */
-    static void lend(ServerPlayer player) {
+    public static void lend(ServerPlayer player) {
         MinecraftServer server = player.getServer();
         if (server == null) return;
         Consumer<Frame> lendKept = frame -> AlbumPageImages.knownHash(frame).ifPresent(hash -> StashPhotos.lend(server, hash));

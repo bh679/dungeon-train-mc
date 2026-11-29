@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.player;
 
+import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -79,6 +80,8 @@ public final class LoadoutStore {
             return;
         }
         UUID uuid = player.getUUID();
+        // The locker outlives this world: its photos keep their pictures outside it.
+        CarriedPhotos.keepInventory(player);
         CompoundTag saved = capture(player);
         CompoundTag root = CACHE.compute(uuid, (k, existing) -> {
             CompoundTag r = existing != null ? existing : loadFromDisk(k);
@@ -92,6 +95,7 @@ public final class LoadoutStore {
 
         if (root.contains(toPartition, Tag.TAG_COMPOUND)) {
             apply(player, root.getCompound(toPartition));
+            CarriedPhotos.lend(player);
         } else {
             clear(player);
         }
