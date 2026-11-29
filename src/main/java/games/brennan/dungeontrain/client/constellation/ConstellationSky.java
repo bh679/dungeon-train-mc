@@ -490,7 +490,8 @@ public final class ConstellationSky {
     private static void drawTear(Matrix4f view, float alpha, boolean[][] night, int n, float cell, int seed) {
         if (alpha <= 0f) return;
         java.util.List<float[]> line = ConstellationCrack.line(night, n, cell);
-        java.util.List<float[]> sparks = ConstellationCrack.sparks(night, n, cell, seed);
+        double time = (System.nanoTime() % 3_600_000_000_000L) / 1.0e9;
+        java.util.List<float[]> sparks = ConstellationCrack.sparks(night, n, cell, seed, time);
         if (line.isEmpty() && sparks.isEmpty()) return;
         int argb = SkyDomeDraw.argb(alpha, ConstellationCrack.GLOW_RGB);
         BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);

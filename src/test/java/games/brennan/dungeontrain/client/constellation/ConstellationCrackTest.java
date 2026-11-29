@@ -88,12 +88,29 @@ class ConstellationCrackTest {
         int n = 10;
         float cell = ConstellationCrumble.CELL;
         boolean[][] night = disc(n, 5);
-        List<float[]> sparks = ConstellationCrack.sparks(night, n, cell, SEED);
-        assertFalse(sparks.isEmpty());
-        for (float[] b : sparks) {
-            int ci = (int) Math.floor(b[0] / cell) + n, cj = (int) Math.floor(b[1] / cell) + n;
-            assertFalse(night[ci][cj], "a spark inside the night");
+        for (double t = 0; t < 2; t += 0.1) {
+            List<float[]> sparks = ConstellationCrack.sparks(night, n, cell, SEED, t);
+            assertFalse(sparks.isEmpty());
+            for (float[] b : sparks) {
+                int ci = (int) Math.floor(b[0] / cell) + n, cj = (int) Math.floor(b[1] / cell) + n;
+                assertFalse(night[ci][cj], "a spark inside the night");
+            }
         }
+    }
+
+    @Test
+    void sparksAreDenseAndNeverStandStill() {
+        int n = 10;
+        float cell = ConstellationCrumble.CELL;
+        boolean[][] night = disc(n, 5);
+        List<float[]> a = ConstellationCrack.sparks(night, n, cell, SEED, 0.0);
+        List<float[]> b = ConstellationCrack.sparks(night, n, cell, SEED, 0.5);
+        assertTrue(a.size() > 150, "a thick band: " + a.size());
+        java.util.Set<String> was = new java.util.HashSet<>();
+        for (float[] p : a) was.add(p[0] + "," + p[1]);
+        int same = 0;
+        for (float[] p : b) if (was.contains(p[0] + "," + p[1])) same++;
+        assertTrue(same < b.size() / 2, "most sparks moved or changed in half a second");
     }
 
     @Test
