@@ -155,9 +155,9 @@ final class StarPainter {
     }
 
     /**
-     * The moons, spaced evenly round the outside of the ring from just past the top: a big moon per full
-     * fifty first, then a gold moon per full five (ten at most, {@link PerkRing}). Big moons sit on the same
-     * inner edge, so they stand further out. Full of points a moon is solid; part full it is an outline
+     * The moons, spaced evenly round the outside of the ring from just past the top: a gold star per full
+     * fifty first, then a gold moon per full five (ten at most, {@link PerkRing}). The stars sit on the same
+     * inner edge, so they stand further out. Full of points a moon or star is solid; part full it is an outline
      * filled from the bottom up.
      */
     private static void renderMoons(GuiGraphics g, double x, double y, double ringOuter, double z, PerkRing ring,
@@ -176,6 +176,16 @@ final class StarPainter {
                 : ring.moonFill(k - ring.bigMoons()) / (double) PerkRing.LOOP;
             double a = -Math.PI / 2 + Math.PI * 2 * k / n + Math.PI / 10;
             double mx = x + Math.cos(a) * (inner + r), my = y + Math.sin(a) * (inner + r);
+            if (big) {
+                // a full fifty is a star, not a moon
+                double sr = r * SkyPalette.FIFTY_STAR_REACH;
+                if (part >= 1.0) SkyDraw.star(g, mx, my, sr, gold);
+                else {
+                    SkyDraw.starOutline(g, mx, my, sr, edge, gold);
+                    if (part > 0) SkyDraw.starFromBottom(g, mx, my, sr, part, gold);
+                }
+                continue;
+            }
             if (part >= 1.0) {
                 SkyDraw.disc(g, mx, my, r, gold);
                 continue;

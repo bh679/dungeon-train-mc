@@ -33,6 +33,8 @@ final class SkyPalette {
     static final double MOON_RADIUS = 1.4, MOON_GAP = 1.6;
     /** A big moon (one per full fifty levels) is this much wider than a moon. */
     static final double BIG_MOON_SCALE = 1.8;
+    /** A fifty draws as a star whose points reach this far past its moon's radius. */
+    static final double FIFTY_STAR_REACH = 1.2;
     /** Hit radius, editor units, and its floor in GUI px. */
     static final double HIT = 20, ROOT_HIT = HIT, HIT_FLOOR = 8;
     /** Chord control point: midpoint pushed this much from the centre. */

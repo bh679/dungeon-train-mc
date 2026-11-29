@@ -94,7 +94,7 @@ public final class EngineStarRenderer {
     /** As the menu: five segments make a full ring, and each full five more is a moon (PerkRing). */
     static final int RING_SLOTS = games.brennan.dungeontrain.perks.PerkRing.LOOP;
     /** A moon: radius and gap outside the ring, blocks at the star. */
-    static final double MOON_RADIUS = 0.011, MOON_GAP = 0.012, MOON_EDGE = 0.003, BIG_MOON_SCALE = 1.8;
+    static final double MOON_RADIUS = 0.011, MOON_GAP = 0.012, MOON_EDGE = 0.003, BIG_MOON_SCALE = 1.8, FIFTY_STAR_REACH = 1.2;
     /** How far off a class name the crosshair may be and still be on it, blocks at the name. */
     static final double CLASS_PICK = 0.2;
     static final int TEXT = 0xFFFFFFFF;
@@ -534,7 +534,7 @@ public final class EngineStarRenderer {
     }
 
     /**
-     * As the menu: a big moon per full fifty, then a gold moon per full five (ten at most), evenly round the
+     * As the menu: a gold star per full fifty, then a gold moon per full five (ten at most), evenly round the
      * ring on one inner edge; solid when full, else an outline filled from the bottom.
      */
     private static void moons(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double ringOuter,
@@ -548,6 +548,11 @@ public final class EngineStarRenderer {
                 : ring.moonFill(k - ring.bigMoons()) / (double) games.brennan.dungeontrain.perks.PerkRing.LOOP;
             double a = Math.PI / 2 + Math.PI * 2 * k / n + Math.PI / 10;
             Vec3 mc = rim(c, left, up, inner + r, a);
+            if (big) {
+                // a full fifty is a star, not a moon
+                fiftyStar(bb, m, mc, left, up, r * FIFTY_STAR_REACH, part);
+                continue;
+            }
             if (part >= 1.0) {
                 disc(bb, m, mc, left, up, r, GOLD, 255, 255);
                 continue;
@@ -555,6 +560,60 @@ public final class EngineStarRenderer {
             arc(bb, m, mc, left, up, r - MOON_EDGE, r, 0, Math.PI * 2, GOLD, 220);
             if (part > 0) fillFromBottom(bb, m, mc, left, up, r, part, GOLD);
         }
+    }
+
+    /** A fifty's gold star ({@link games.brennan.dungeontrain.client.perks.StarShape}): solid when full, else its edge filled from the bottom. */
+    private static void fiftyStar(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double r, double part) {
+        double[] v = games.brennan.dungeontrain.client.perks.StarShape.vertices(r);
+        int n = v.length / 2;
+        int red = GOLD >> 16 & 255, green = GOLD >> 8 & 255, blue = GOLD & 255;
+        if (part >= 1.0) {
+            for (int i = 0; i < n; i++) {
+                int j = (i + 1) % n;
+                vertex(bb, m, c, red, green, blue, 255);
+                vertex(bb, m, plane(c, left, up, v[i * 2], v[i * 2 + 1]), red, green, blue, 255);
+                vertex(bb, m, plane(c, left, up, v[j * 2], v[j * 2 + 1]), red, green, blue, 255);
+            }
+            return;
+        }
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            edgeQuad(bb, m, c, left, up, v[i * 2], v[i * 2 + 1], v[j * 2], v[j * 2 + 1], MOON_EDGE, red, green, blue, 220);
+        }
+        if (part <= 0) return;
+        double low = games.brennan.dungeontrain.client.perks.StarShape.bottom(r);
+        double top = low + (r - low) * part;
+        int strips = 16;
+        for (int k = 0; k < strips; k++) {
+            double y0 = low + (top - low) * k / strips, y1 = low + (top - low) * (k + 1) / strips;
+            double[] s = games.brennan.dungeontrain.client.perks.StarShape.spans(v, (y0 + y1) / 2);
+            for (int q = 0; q + 1 < s.length; q += 2) {
+                Vec3 p0 = plane(c, left, up, s[q], y0), p1 = plane(c, left, up, s[q + 1], y0);
+                Vec3 p2 = plane(c, left, up, s[q + 1], y1), p3 = plane(c, left, up, s[q], y1);
+                vertex(bb, m, p0, red, green, blue, 255);
+                vertex(bb, m, p1, red, green, blue, 255);
+                vertex(bb, m, p2, red, green, blue, 255);
+                vertex(bb, m, p0, red, green, blue, 255);
+                vertex(bb, m, p2, red, green, blue, 255);
+                vertex(bb, m, p3, red, green, blue, 255);
+            }
+        }
+    }
+
+    /** A thin quad along one edge in the star's plane, {@code w} wide. */
+    private static void edgeQuad(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double x0, double y0,
+                                 double x1, double y1, double w, int red, int green, int blue, int alpha) {
+        double dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+        if (len < 1.0e-9) return;
+        double nx = -dy / len * w / 2, ny = dx / len * w / 2;
+        Vec3 a = plane(c, left, up, x0 + nx, y0 + ny), b = plane(c, left, up, x1 + nx, y1 + ny);
+        Vec3 d = plane(c, left, up, x0 - nx, y0 - ny), e = plane(c, left, up, x1 - nx, y1 - ny);
+        vertex(bb, m, a, red, green, blue, alpha);
+        vertex(bb, m, b, red, green, blue, alpha);
+        vertex(bb, m, e, red, green, blue, alpha);
+        vertex(bb, m, a, red, green, blue, alpha);
+        vertex(bb, m, e, red, green, blue, alpha);
+        vertex(bb, m, d, red, green, blue, alpha);
     }
 
     /** The bottom {@code part} of a disc, as horizontal strips in the star's plane. */

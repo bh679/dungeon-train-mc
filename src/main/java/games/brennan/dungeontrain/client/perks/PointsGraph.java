@@ -9,7 +9,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 /**
  * A row of blocks for points: {@code filled} solid, then {@code open} outlined, then {@code locked} dark.
  * A perk's graph ({@link #forPerk}) splits its levels as the star's ring does ({@link PerkRing}): a gold
- * moon at the left per full five (ten at most) after a big moon per full fifty, then blocks for the last
+ * moon at the left per full five (ten at most) after a gold star per full fifty, then blocks for the last
  * 1 to 5 levels and the next unlock. A class's graph is its active, unlocked and locked perks. The blocks
  * share the width the moons leave.
  *
@@ -210,7 +210,7 @@ final class PointsGraph {
         }
     }
 
-    /** The moons, gold like the star's: solid when full, an outline filled from the bottom while part full. */
+    /** The stars (fifties) and moons, gold like the star's: solid when full, an outline filled from the bottom while part full. */
     private void renderMoons(GuiGraphics g, int x, int y, int height, double alpha, int hovered) {
         int moons = moonCount();
         if (moons == 0) return;
@@ -219,7 +219,15 @@ final class PointsGraph {
         for (int k = 0; k < moons; k++) {
             double d = moonDiameter(k, height), r = d / 2.0, cx = mx + r;
             double part = moonFill(k);
-            if (part >= 1.0) SkyDraw.disc(g, cx, cy, r, gold);
+            if (k < ring.bigMoons()) {
+                // a full fifty is a star, not a moon
+                double sr = r * SkyPalette.FIFTY_STAR_REACH;
+                if (part >= 1.0) SkyDraw.star(g, cx, cy, sr, gold);
+                else {
+                    SkyDraw.starOutline(g, cx, cy, sr, 1.0, gold);
+                    if (part > 0) SkyDraw.starFromBottom(g, cx, cy, sr, part, gold);
+                }
+            } else if (part >= 1.0) SkyDraw.disc(g, cx, cy, r, gold);
             else {
                 SkyDraw.ring(g, cx, cy, r - 0.5, 1.0, gold);
                 if (part > 0) SkyDraw.discFromBottom(g, cx, cy, r, part, gold);
