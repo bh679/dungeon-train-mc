@@ -13,23 +13,26 @@ class EngineStarSpotTest {
 
     @Test
     void roundTripsThroughItsCodec() {
-        EngineStarSpot spot = EngineStarSpot.at(UUID.randomUUID(), 123456789L).withSpent();
+        EngineStarSpot spot = EngineStarSpot.at(net.minecraft.world.level.Level.NETHER, UUID.randomUUID(), 123456789L).withSpent();
         EngineStarSpot back = EngineStarSpot.CODEC.parse(JsonOps.INSTANCE,
             EngineStarSpot.CODEC.encodeStart(JsonOps.INSTANCE, spot).getOrThrow()).getOrThrow();
         assertEquals(spot, back);
-        EngineStarSpot world = EngineStarSpot.at(null, 5L);
+        EngineStarSpot world = EngineStarSpot.at(net.minecraft.world.level.Level.OVERWORLD, null, 5L);
         assertEquals(world, EngineStarSpot.CODEC.parse(JsonOps.INSTANCE,
             EngineStarSpot.CODEC.encodeStart(JsonOps.INSTANCE, world).getOrThrow()).getOrThrow());
     }
 
     @Test
     void goesOnlyOnceSpentAndWalkedOff() {
-        EngineStarSpot placed = EngineStarSpot.at(null, 0L);
-        assertFalse(EngineStarSpot.shouldRemove(placed, 10), "unspent stays");
+        EngineStarSpot placed = EngineStarSpot.at(net.minecraft.world.level.Level.OVERWORLD, null, 0L);
+        assertFalse(EngineStarSpot.shouldRemove(placed, 10, 10), "unspent stays");
+        assertTrue(EngineStarSpot.shouldRemove(placed, 0, EngineStarSpot.EXPIRE_DISTANCE), "too far: goes anyway");
         EngineStarSpot spent = placed.withSpent();
-        assertFalse(EngineStarSpot.shouldRemove(spent, 2.9), "still beside it");
-        assertTrue(EngineStarSpot.shouldRemove(spent, EngineStarSpot.LEAVE_DISTANCE));
-        assertFalse(EngineStarSpot.shouldRemove(EngineStarSpot.NONE, 99));
+        assertFalse(EngineStarSpot.shouldRemove(spent, 2.9, 2.9), "still beside it");
+        assertTrue(EngineStarSpot.shouldRemove(spent, EngineStarSpot.LEAVE_DISTANCE, 1));
+        assertFalse(EngineStarSpot.shouldRemove(EngineStarSpot.NONE, 99, 99));
+        assertTrue(placed.isAt(net.minecraft.world.level.Level.OVERWORLD, 0L));
+        assertFalse(placed.isAt(net.minecraft.world.level.Level.NETHER, 0L));
     }
 
     @Test

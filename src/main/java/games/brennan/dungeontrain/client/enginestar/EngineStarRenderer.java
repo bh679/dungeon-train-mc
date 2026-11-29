@@ -164,6 +164,8 @@ public final class EngineStarRenderer {
                     if (!shown.contains(l.a()) || !shown.contains(l.b())) continue;
                     Vec3 a = s.stars().get(l.a()), b = s.stars().get(l.b());
                     if (a == null || b == null) continue;
+                    // a line from the star you stand in would streak across your eyes
+                    if (a.distanceTo(cam) < EngineStarPicker.TOO_CLOSE || b.distanceTo(cam) < EngineStarPicker.TOO_CLOSE) continue;
                     boolean lit = snap.isUnlocked(l.a()) && snap.isUnlocked(l.b());
                     int alpha = l.kind() == PerkTree.LinkKind.REQ ? (lit ? 140 : 90) : (lit ? 70 : 45);
                     line(bb, m, a.subtract(cam), b.subtract(cam), cam, lit ? LINE_LIT : LINE_DIM, alpha,

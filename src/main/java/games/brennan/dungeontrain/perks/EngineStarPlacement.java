@@ -52,9 +52,11 @@ public final class EngineStarPlacement {
     /**
      * Put the star at the player's feet: the feet cell when it is free; else on top of a block there less
      * than a block tall (a slab, a pressure plate); else the nearest free floor within {@link #SEARCH}.
-     * False when none of those work, and the caller opens the Perks menu instead.
+     * False when none of those work, or when the player has nothing unlocked (the star would hold only The
+     * Engine), and the caller opens the Perks menu instead.
      */
     public static boolean place(ServerPlayer player) {
+        if (Perks.state(player).unlocked().isEmpty()) return false;
         ServerLevel level = player.serverLevel();
         SubLevel frame = Sable.HELPER.getTrackingSubLevel(player);
         if (frame != null && frame.isRemoved()) frame = null;
@@ -64,8 +66,9 @@ public final class EngineStarPlacement {
         EngineStarSpot old = spot(player);
         if (here.is(ModBlocks.ENGINE_STAR.get())) {
             // Already standing on one (this player's last, or anyone's): it is theirs now, unspent.
-            if (old.placed() && !sameSpot(old, frameId, cell)) remove(player);
-            remember(player, frameId, cell);
+            if (old.placed() && !sameSpot(old, level, frameId, cell)) remove(player);
+            remember(player, level, frameId, cell);
+            tagOwner(level, cell, player);
             return true;
         }
         BlockPos target = chooseCell(level, cell, here);
@@ -79,7 +82,8 @@ public final class EngineStarPlacement {
             LOGGER.info("[DungeonTrain] Could not set an Engine Star at {} for {}", target, player.getGameProfile().getName());
             return false;
         }
-        remember(player, frameId, target);
+        remember(player, level, frameId, target);
+        tagOwner(level, target, player);
         return true;
     }
 
@@ -89,8 +93,14 @@ public final class EngineStarPlacement {
         return nearestFloor(level, cell);
     }
 
-    private static boolean sameSpot(EngineStarSpot s, UUID frameId, BlockPos cell) {
-        return s.pos() == cell.asLong() && s.subLevel().equals(java.util.Optional.ofNullable(frameId));
+    private static boolean sameSpot(EngineStarSpot s, ServerLevel level, UUID frameId, BlockPos cell) {
+        return s.isAt(level.dimension(), cell.asLong()) && s.subLevel().equals(java.util.Optional.ofNullable(frameId));
+    }
+
+    private static void tagOwner(ServerLevel level, BlockPos cell, ServerPlayer player) {
+        if (level.getBlockEntity(cell) instanceof games.brennan.dungeontrain.block.entity.EngineStarBlockEntity be) {
+            be.setOwner(player.getUUID());
+        }
     }
 
     /** Room for a star: nothing there but air or something that gives way, and no water. */
@@ -129,8 +139,8 @@ public final class EngineStarPlacement {
         return out.toArray(new int[0][]);
     }
 
-    private static void remember(ServerPlayer player, UUID frameId, BlockPos cell) {
-        player.setData(ModDataAttachments.ENGINE_STAR.get(), EngineStarSpot.at(frameId, cell.asLong()));
+    private static void remember(ServerPlayer player, ServerLevel level, UUID frameId, BlockPos cell) {
+        player.setData(ModDataAttachments.ENGINE_STAR.get(), EngineStarSpot.at(level.dimension(), frameId, cell.asLong()));
     }
 
     static EngineStarSpot spot(ServerPlayer player) {
@@ -147,9 +157,11 @@ public final class EngineStarPlacement {
     public static void remove(ServerPlayer player) {
         EngineStarSpot s = spot(player);
         if (!s.placed()) return;
-        ServerLevel level = player.serverLevel();
-        // A carriage that has gone takes its plot cell with it; only clear a cell that still holds ours.
-        if ((s.subLevel().isEmpty() || subLevel(level, s.subLevel().get()) != null) && isStar(level, s)) {
+        ServerLevel level = player.server.getLevel(s.dimension());
+        // A carriage that has gone takes its plot cell with it; only clear a loaded cell that still holds
+        // ours. One left unloaded clears itself when it loads (EngineStarBlockEntity: no spot points at it).
+        if (level != null && (s.subLevel().isEmpty() || subLevel(level, s.subLevel().get()) != null)
+                && level.isLoaded(BlockPos.of(s.pos())) && isStar(level, s)) {
             level.setBlock(BlockPos.of(s.pos()), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
         player.setData(ModDataAttachments.ENGINE_STAR.get(), EngineStarSpot.NONE);
@@ -161,8 +173,15 @@ public final class EngineStarPlacement {
         EngineStarSpot s = spot(player);
         if (!s.placed()) return;
         ServerLevel level = player.serverLevel();
+        if (!level.dimension().equals(s.dimension())) { // went through a portal: the star stays behind, so goes
+            remove(player);
+            return;
+        }
+        BlockPos pos = BlockPos.of(s.pos());
         SubLevel sub = s.subLevel().isEmpty() ? null : subLevel(level, s.subLevel().get());
-        if (s.subLevel().isPresent() && sub == null) {
+        if (s.subLevel().isPresent() && sub == null || !level.isLoaded(pos)) {
+            // its carriage has gone, or it is out of loaded range: forget it (the block, if any is left,
+            // clears itself when it next loads)
             player.setData(ModDataAttachments.ENGINE_STAR.get(), EngineStarSpot.NONE);
             return;
         }
@@ -170,7 +189,7 @@ public final class EngineStarPlacement {
             player.setData(ModDataAttachments.ENGINE_STAR.get(), EngineStarSpot.NONE);
             return;
         }
-        if (EngineStarSpot.shouldRemove(s, distanceFromCell(player, sub, BlockPos.of(s.pos())))) remove(player);
+        if (EngineStarSpot.shouldRemove(s, distanceFromCell(player, sub, pos), worldDistance(player, sub, pos))) remove(player);
     }
 
     @SubscribeEvent
@@ -206,6 +225,18 @@ public final class EngineStarPlacement {
         Vector3d feet = new Vector3d(player.getX(), player.getY(), player.getZ());
         if (sub != null) feet = sub.logicalPose().transformPositionInverse(feet);
         return feet.distance(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+    }
+
+    /** The player's feet to the cell's bottom centre in the world, wherever the carriage has carried it. */
+    private static double worldDistance(ServerPlayer player, SubLevel sub, BlockPos pos) {
+        Vector3d cell = new Vector3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        if (sub != null) cell = sub.logicalPose().transformPosition(cell);
+        return cell.distance(player.getX(), player.getY(), player.getZ());
+    }
+
+    /** Is a player's spot this star? For the block's own check that it still belongs to someone. */
+    public static boolean ownsStar(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        return spot(player).isAt(level.dimension(), pos.asLong());
     }
 
     private static BlockPos cellOf(SubLevel frame, ServerPlayer player) {

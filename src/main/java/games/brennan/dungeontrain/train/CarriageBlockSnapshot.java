@@ -107,7 +107,7 @@ public final class CarriageBlockSnapshot {
             for (int dy = 0; dy < dims.height(); dy++) {
                 for (int dz = 0; dz < dims.width(); dz++) {
                     BlockPos abs = origin.offset(dx, dy, dz);
-                    BlockState state = blockInPlot(plot, abs);
+                    BlockState state = uploadable(blockInPlot(plot, abs));
                     if (state.isAir()) continue;
                     CompoundTag cell = new CompoundTag();
                     cell.put("p", new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
@@ -168,7 +168,7 @@ public final class CarriageBlockSnapshot {
             for (int dy = 0; dy < size.getY(); dy++) {
                 for (int dz = 0; dz < size.getZ(); dz++) {
                     BlockPos abs = origin.offset(dx, dy, dz);
-                    BlockState state = level.getBlockState(abs);
+                    BlockState state = uploadable(level.getBlockState(abs));
                     if (state.isAir()) continue;
                     CompoundTag cell = new CompoundTag();
                     cell.put("p", new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
@@ -232,7 +232,7 @@ public final class CarriageBlockSnapshot {
                         abs.setWithOffset(origin, dx, dy, dz);
                         PalettedContainer<BlockState> section = sections.get(SectionPos.asLong(abs));
                         if (section == null) continue; // Nothing but air in it, or outside the world.
-                        BlockState state = section.get(abs.getX() & 15, abs.getY() & 15, abs.getZ() & 15);
+                        BlockState state = uploadable(section.get(abs.getX() & 15, abs.getY() & 15, abs.getZ() & 15));
                         if (state.isAir()) continue;
                         CompoundTag cell = new CompoundTag();
                         cell.put("p", new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
@@ -283,7 +283,7 @@ public final class CarriageBlockSnapshot {
                     if (pos.getX() < origin.getX() || pos.getX() > maxX
                             || pos.getY() < origin.getY() || pos.getY() > maxY
                             || pos.getZ() < origin.getZ() || pos.getZ() > maxZ) continue;
-                    if (!chunk.getBlockState(pos).hasBlockEntity()) continue;
+                    if (!uploadable(chunk.getBlockState(pos)).hasBlockEntity()) continue;
                     BlockEntity be = level.getBlockEntity(pos);
                     if (be == null) continue;
                     CompoundTag beTag = be.saveWithFullMetadata(registries);
@@ -322,7 +322,7 @@ public final class CarriageBlockSnapshot {
             int dz = abs.getZ() - origin.getZ();
             if (dx < 0 || dy < 0 || dz < 0
                     || dx >= dims.length() || dy >= dims.height() || dz >= dims.width()) continue; // outside footprint
-            BlockState state = blockInPlot(plot, abs);
+            BlockState state = uploadable(blockInPlot(plot, abs));
             if (state.isAir()) {
                 del.add(new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
                 continue;
@@ -379,7 +379,7 @@ public final class CarriageBlockSnapshot {
             if (dx < 0 || dy < 0 || dz < 0
                     || dx >= size.getX() || dy >= size.getY() || dz >= size.getZ()) continue; // outside the box
             BlockPos abs = origin.offset(dx, dy, dz);
-            BlockState state = level.getBlockState(abs);
+            BlockState state = uploadable(level.getBlockState(abs));
             if (state.isAir()) {
                 del.add(new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
                 continue;
@@ -680,6 +680,20 @@ public final class CarriageBlockSnapshot {
             }
         }
         return out;
+    }
+
+    /**
+     * What a captured cell holds for the relay: the cell's block, except a block that only stands there for
+     * a moment for one player (the Engine Star a cosmic apple puts down), which reads as air so it never
+     * reaches another world.
+     */
+    static BlockState uploadable(BlockState state) {
+        return isPlayerOnly(state) ? Blocks.AIR.defaultBlockState() : state;
+    }
+
+    /** A block put down for one player, for a moment: never part of a build. */
+    public static boolean isPlayerOnly(BlockState state) {
+        return state.getBlock() instanceof games.brennan.dungeontrain.block.EngineStarBlock;
     }
 
     // ---- plot-chunk read helpers (mirrors CarriageDeck.blockInPlot) ----

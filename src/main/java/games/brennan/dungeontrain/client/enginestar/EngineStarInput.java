@@ -7,7 +7,6 @@ import games.brennan.dungeontrain.net.PerkSpendPacket;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkTreeLoader;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -19,16 +18,15 @@ import net.neoforged.neoforge.client.event.InputEvent;
 /**
  * Clicks on an Engine Star's stars, either button: the first picks the star under the crosshair (its name
  * and points show beside it), a second on the same star puts a point in ({@link PerkSpendPacket}, judged
- * by the server again). Only while a star is under the crosshair and no screen is open; otherwise the
- * click is the game's. A held button repeats the event, so a click within {@link #REPEAT_MS} of the last is
- * swallowed rather than taken again.
+ * by the server again). Only while a star is under the crosshair, no screen is open and the player has a
+ * point to spend; otherwise the click is the game's, so a fight inside the cluster still swings. A held
+ * button repeats the event: only a fresh press (both buttons up since the last one) is taken.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class EngineStarInput {
 
-    static final long REPEAT_MS = 300;
-
-    private static long lastClick;
+    /** Both buttons have been up since the last click we took. */
+    private static boolean released = true;
 
     private EngineStarInput() {}
 
@@ -38,19 +36,33 @@ public final class EngineStarInput {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen != null || mc.player == null) return;
         EngineStarClient.Target hovered = EngineStarClient.hovered();
-        if (hovered == null) return;
+        if (hovered == null || !PerkMenuSnapshot.current().canAffordRank()) return;
         event.setCanceled(true);
         event.setSwingHand(false);
-        long now = Util.getMillis();
-        boolean repeat = now - lastClick < REPEAT_MS;
-        lastClick = now;
-        if (repeat) return;
+        if (!released) return; // the same press, held
+        released = false;
         if (!hovered.equals(EngineStarClient.selected())) {
             EngineStarClient.select(hovered);
             mc.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.6F, 1.4F);
             return;
         }
         spend(mc, hovered);
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!mc.options.keyAttack.isDown() && !mc.options.keyUse.isDown()) released = true;
+    }
+
+    /**
+     * The server turned a point down with no Perks menu open to show it: say why on the action bar, when an
+     * Engine Star is about (the only other place a point goes in from).
+     */
+    public static void onServerRefused(String reasonKey) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || EngineStarIndex.isEmpty()) return;
+        mc.player.displayClientMessage(Component.translatable(reasonKey).withStyle(ChatFormatting.GRAY), true);
     }
 
     private static void spend(Minecraft mc, EngineStarClient.Target t) {
