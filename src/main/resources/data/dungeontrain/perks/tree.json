@@ -1204,6 +1204,12 @@
    "b": "brewmaster",
    "kind": "cross",
    "oneWay": false
+  },
+  {
+   "a": "convert-mob",
+   "b": "summon-lightning",
+   "kind": "cross",
+   "oneWay": false
   }
  ]
 }
