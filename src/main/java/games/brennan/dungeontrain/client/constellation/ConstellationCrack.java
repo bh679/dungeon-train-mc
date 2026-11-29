@@ -35,14 +35,14 @@ final class ConstellationCrack {
     /** Spark spots to a cell each way. */
     static final int SUB = 5;
     /** How many times a second each spark spot rolls again (on or off, and a nudge). */
-    static final float TWINKLE = 6f;
+    static final float TWINKLE = 3f;
     /** How far a spark is nudged off its spot, at most, in radii. */
-    static final float JITTER = 0.008f;
+    static final float JITTER = 0.005f;
     /**
      * How far the sparks spread from the middle of the line, each way (into the night and into the
-     * sky), in radii: about half a cell. Densest on the line, thinning to {@link #SPARSEST} at the ends.
+     * sky), in radii: about a quarter cell. Densest on the line, thinning to {@link #SPARSEST} at the ends.
      */
-    static final float SPREAD = 0.027f;
+    static final float SPREAD = 0.015f;
     /** The thinnest the band gets, at the ends of {@link #SPREAD}: this share of spots lit. */
     static final float SPARSEST = 0.12f;
 
