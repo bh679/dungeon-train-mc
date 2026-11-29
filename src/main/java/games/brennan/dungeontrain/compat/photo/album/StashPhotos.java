@@ -15,6 +15,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.item.ItemStack;
@@ -37,6 +38,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
@@ -52,6 +54,11 @@ import java.util.stream.Stream;
  *
  * <p>Photos stashed before this existed are recovered from any other world in {@code saves/} that
  * still holds their picture (singleplayer only). A photo whose picture is nowhere stays as it is.</p>
+ *
+ * <p>A nap carries the player's inventory into a new world the same way, and deletes the old one, so
+ * {@code NapService} has the carried photos kept too ({@link #keepCarried}) before it saves the player,
+ * and login lends their pictures to the woken world. Inventory photos are re-pointed only then, not on
+ * every save, so photos in use keep their own id during play.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class StashPhotos {
@@ -72,10 +79,25 @@ public final class StashPhotos {
 
     // ---- lifecycle ------------------------------------------------------------------
 
-    /** After ECP restores the chest (it runs at NORMAL): lend its pictures to this world. */
+    /**
+     * After ECP restores the chest (it runs at NORMAL): lend its pictures to this world. The inventory
+     * too, for a player woken from a nap: its photos were kept and re-pointed when they napped.
+     */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) settle(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        settle(player);
+        lendCarried(player);
+    }
+
+    /**
+     * Before a nap saves the player into a world that is about to be deleted: every photo they carry
+     * (Ender Chest and inventory) keeps its picture outside the world and is re-pointed at it, so the
+     * woken life still shows it.
+     */
+    public static void keepCarried(ServerPlayer player) {
+        settle(player);
+        settleInventory(player);
     }
 
     /** Covers ECP swapping in another slot's chest mid-session (game mode, Free Play, difficulty). */
@@ -127,6 +149,55 @@ public final class StashPhotos {
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Ender Chest photos of {} not kept: {}", player.getGameProfile().getName(), e.toString());
         }
+    }
+
+    // ---- the inventory --------------------------------------------------------------
+
+    /** Every photo the player carries (main, armour, offhand; boxes and bundles included), kept and re-pointed. */
+    static void settleInventory(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+        Inventory inventory = player.getInventory();
+        try {
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+                ItemStack stack = inventory.getItem(slot);
+                if (stack.isEmpty()) continue;
+                ItemStack settled = settleStack(server, stack, 0);
+                if (settled != stack) inventory.setItem(slot, settled);
+            }
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Carried photos of {} not kept: {}", player.getGameProfile().getName(), e.toString());
+        }
+    }
+
+    /**
+     * Lend this world the pictures of the carried photos that were already kept (re-pointed at a hash);
+     * photos still on their own id are left alone, so a live run's photos are not re-pointed on login.
+     */
+    private static void lendCarried(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+        Inventory inventory = player.getInventory();
+        try {
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+                forEachPhoto(inventory.getItem(slot), 0, photo ->
+                        AlbumPageImages.knownHash(photo).ifPresent(hash -> lend(server, hash)));
+            }
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Carried photos of {} not shown: {}", player.getGameProfile().getName(), e.toString());
+        }
+    }
+
+    /** Every photograph in {@code stack}: itself, a stack's pages, a box's or bundle's contents. */
+    private static void forEachPhoto(ItemStack stack, int depth, Consumer<ItemStack> action) {
+        if (stack.isEmpty() || depth > MAX_DEPTH) return;
+        ItemContainerContents box = stack.get(DataComponents.CONTAINER);
+        if (box != null) box.stream().forEach(inner -> forEachPhoto(inner, depth + 1, action));
+        BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
+        if (bundle != null) bundle.items().forEach(inner -> forEachPhoto(inner, depth + 1, action));
+        StackedPhotographs stacked = stack.get(Exposure.DataComponents.STACKED_PHOTOGRAPHS);
+        if (stacked != null) stacked.photographs().forEach(action);
+        if (stack.has(Exposure.DataComponents.PHOTOGRAPH_FRAME)) action.accept(stack);
     }
 
     /**
