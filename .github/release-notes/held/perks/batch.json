@@ -67,6 +67,7 @@
     2964,
     2966,
     2967,
+    2968,
     2969
   ],
   "entries": [
@@ -112,6 +113,7 @@
     "perks-menu-quicker-steps",
     "perks-names-in-your-language",
     "perks-per-difficulty",
+    "perks-points-reset-command",
     "perks-reroll-keeps-trade-anything",
     "perks-sky-constellation",
     "perks-stack-soups",

@@ -6246,6 +6246,7 @@
   "commands.dungeontrain.perks.none": "Aucun atout modifié.",
   "commands.dungeontrain.perks.points.unlimited": "Points d'atout illimités pour %s.",
   "commands.dungeontrain.perks.points.normal": "Points d'atout de %s revenus à la normale.",
+  "commands.dungeontrain.perks.points.reset": "%1$s points retirés des atouts de %2$s.",
   "commands.dungeontrain.customcontent.none": "Aucun contenu de train personnalisé n'est installé.",
   "commands.dungeontrain.customcontent.status.on": "Le contenu de train personnalisé est ACTIVÉ dans ce monde, de : %s",
   "commands.dungeontrain.customcontent.status.off": "Le contenu de train personnalisé est DÉSACTIVÉ dans ce monde. Installé mais non chargé : %s",

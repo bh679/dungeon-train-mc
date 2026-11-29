@@ -6246,6 +6246,7 @@
   "commands.dungeontrain.perks.none": "Keine Perks geändert.",
   "commands.dungeontrain.perks.points.unlimited": "Unbegrenzte Perk-Punkte für %s.",
   "commands.dungeontrain.perks.points.normal": "Perk-Punkte für %s wieder normal.",
+  "commands.dungeontrain.perks.points.reset": "%1$s Punkte aus den Perks von %2$s genommen.",
   "commands.dungeontrain.customcontent.none": "Es sind keine eigenen Zuginhalte installiert.",
   "commands.dungeontrain.customcontent.status.on": "Eigene Zuginhalte sind für diese Welt EIN, von: %s",
   "commands.dungeontrain.customcontent.status.off": "Eigene Zuginhalte sind für diese Welt AUS. Installiert, aber nicht geladen: %s",

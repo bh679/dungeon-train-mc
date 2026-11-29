@@ -37,6 +37,17 @@ class CommandAllowlistTest {
     }
 
     @Test
+    @DisplayName("every perks command is a Free Play command, points reset and unlimited included")
+    void perksCommandsTaint() {
+        assertTrue(CommandAllowlist.taints("dungeontrain perks grant @s everything"));
+        assertTrue(CommandAllowlist.taints("dungeontrain perks revoke @s everything"));
+        assertTrue(CommandAllowlist.taints("dungeontrain perks points @s unlimited"));
+        assertTrue(CommandAllowlist.taints("dungeontrain perks points @s normal"));
+        assertTrue(CommandAllowlist.taints("dungeontrain perks points @s reset"));
+        assertTrue(CommandAllowlist.taints("/dt perks points @a reset"));
+    }
+
+    @Test
     @DisplayName("Leading slash and explicit minecraft: namespace still taint")
     void slashAndNamespace() {
         assertTrue(CommandAllowlist.taints("/give @s diamond"));

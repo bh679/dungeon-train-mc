@@ -59,6 +59,18 @@ public final class PerkPoints {
         return true;
     }
 
+    /**
+     * Free Play test aid: takes every active point out of every perk and puts what those ranks cost
+     * back in the balance. Unlock levels stay. Returns the points given back.
+     */
+    public static int refundAll(ServerPlayer player) {
+        int refund = PerkRankCost.totalCost(PerkRankCost.ranksBought(Perks.state(player)));
+        Perks.clearActive(player);
+        int balance = active(player) + refund;
+        setActive(player, isUnlimited(player) ? Math.max(balance, UNLIMITED_BALANCE) : balance);
+        return refund;
+    }
+
     /** A new life: active points (and the ranks they bought, once the foundation lands) are gone. */
     public static void resetForNewLife(ServerPlayer player) {
         player.setData(ModDataAttachments.PERK_ACTIVE_POINTS.get(), newLifeBalance(isUnlimited(player)));
