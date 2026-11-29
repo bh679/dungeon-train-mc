@@ -70,7 +70,9 @@
     2968,
     2969,
     2970,
-    2973
+    2973,
+    2975,
+    2976
   ],
   "entries": [
     "alchemist-perks",
@@ -80,6 +82,7 @@
     "crafter-enchanting-perks",
     "death-kit-arrives-equipped",
     "death-perks-next-after-last-point",
+    "engine-star-details-bar-clears",
     "favourite-author-perk",
     "hidden-perk-classes",
     "knight-combat-perks",
@@ -104,6 +107,7 @@
     "perks-craft-better-apples",
     "perks-craft-level-stats-floor",
     "perks-debuff-aura-spares-calm-mobs",
+    "perks-display-choice",
     "perks-effect-rework",
     "perks-enchant-max-curve",
     "perks-engine-star",

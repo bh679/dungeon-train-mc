@@ -1,0 +1,54 @@
+# Pin one DT Modrinth version's required third-party dependencies to the modpack's tested versions.
+#
+# release.yml does this for every new release (step "Pin Modrinth dependency versions"). Run this
+# by hand to repair a release whose pin step warned, to backfill an older version, or with
+# dry_run to preview. It only changes that version's dependency list on Modrinth: no page text,
+# no files. See scripts/modpack/pin-modrinth-deps.py.
+#
+#   gh workflow run pin-modrinth-deps.yml -f version_id=<DT Modrinth version id> [-f dry_run=true]
+#   ... -f unpin=true   rolls a version back to project-only dependencies (what mc-publish uploads)
+name: Pin Modrinth dependencies
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_id:
+        description: "DT's Modrinth version id (e.g. 2yuxOZxm), not the version number"
+        required: true
+        type: string
+      dry_run:
+        description: "Preview only: print the planned pins, change nothing"
+        required: false
+        type: boolean
+        default: false
+      unpin:
+        description: "Rollback: remove the pinned versions again"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pin-modrinth-deps-${{ inputs.version_id }}
+  cancel-in-progress: false
+
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pin dependency versions
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          VERSION_ID: ${{ inputs.version_id }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          UNPIN: ${{ inputs.unpin }}
+        run: |
+          args=(--version-id "$VERSION_ID")
+          [ "$DRY_RUN" = "true" ] && args+=(--dry-run)
+          [ "$UNPIN" = "true" ] && args+=(--unpin)
+          python3 scripts/modpack/pin-modrinth-deps.py "${args[@]}"

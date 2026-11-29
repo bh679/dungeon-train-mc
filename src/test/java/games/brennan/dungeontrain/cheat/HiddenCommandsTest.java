@@ -55,6 +55,7 @@ class HiddenCommandsTest {
     @Test
     @DisplayName("/bug and the op roots are never on the hidden list")
     void bugNeverHidden() {
+        assertTrue(HiddenCommands.HIDDEN_ROOTS.contains("perks"), "/perks works but is never suggested");
         assertFalse(HiddenCommands.HIDDEN_ROOTS.contains("bug"));
         assertFalse(HiddenCommands.HIDDEN_ROOTS.contains("advancement"));
         assertFalse(HiddenCommands.HIDDEN_ROOTS.contains("dungeontrain"));

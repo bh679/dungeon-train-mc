@@ -52,7 +52,7 @@ public final class PerkGrantCommand {
     private PerkGrantCommand() {}
 
     public static LiteralArgumentBuilder<CommandSourceStack> build() {
-        return Commands.literal("perks")
+        return PerkDisplayCommand.withModes(Commands.literal("perks"))
             .requires(PerksCommandVisibility::mayUse)
             .then(Commands.literal("grant").then(forms(true)))
             .then(Commands.literal("revoke").then(forms(false)))
