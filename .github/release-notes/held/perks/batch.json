@@ -65,6 +65,7 @@
     2962,
     2963,
     2964,
+    2966,
     2967
   ],
   "entries": [
@@ -115,6 +116,7 @@
     "perks-stat-chip-icons",
     "perks-stats-and-descriptions",
     "perks-test-world-naps",
+    "perks-throwables-rework",
     "perks-tier-one",
     "perks-tree-v18",
     "perks-tribute-room-build-on-train",
