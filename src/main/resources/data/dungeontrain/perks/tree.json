@@ -321,9 +321,9 @@
    "cls": "c7",
    "name": "Stack Stew",
    "desc": "Identical stews and soups stack to 1 + 2 per rank (3, 5 ... 21 at rank 10), up to 99.",
-   "x": 366.1,
+   "x": 388.5,
    "y": 258.4,
-   "lift": -58.5,
+   "lift": -84.4,
    "tier": 2
   },
   {
@@ -511,9 +511,9 @@
    "cls": "c7",
    "name": "Healing",
    "desc": "Heal half a heart every 2 min at rank 1, 15% faster each rank (about 28 s at rank 10).",
-   "x": 349.3,
-   "y": 188.4,
-   "lift": -93.3,
+   "x": 357.0,
+   "y": 203.3,
+   "lift": -123.8,
    "tier": 3
   },
   {
@@ -551,9 +551,9 @@
    "cls": "cwarlock",
    "name": "Teleport Player",
    "desc": "Call an online player (they accept) or a PlayerMob you met this life to you. Cooldown 5 min, 10% shorter per rank.",
-   "x": 514.8,
-   "y": 636.7,
-   "lift": 122.8,
+   "x": 458.1,
+   "y": 633.2,
+   "lift": 111.9,
    "tier": 2
   },
   {
@@ -591,9 +591,9 @@
    "cls": "cwarlock",
    "name": "Sacrificial Lightning",
    "desc": "Look at a mob and punch with an empty hand to strike it for 5 hearts, costing you 4. More damage and less cost with rank.",
-   "x": 576.2,
-   "y": 763.4,
-   "lift": 90.2,
+   "x": 463.1,
+   "y": 701.3,
+   "lift": 46.4,
    "tier": 3
   },
   {
@@ -601,9 +601,9 @@
    "cls": "cwarlock",
    "name": "Convert Mob",
    "desc": "Sneak and use an empty hand on a hostile mob: it fights for you for 15 s (47 s at rank 10). One at a time; 2 min cooldown, 10% shorter per rank.",
-   "x": 538.5,
-   "y": 685.6,
-   "lift": 87.8,
+   "x": 616.9,
+   "y": 665.0,
+   "lift": 166.0,
    "tier": 3
   },
   {
