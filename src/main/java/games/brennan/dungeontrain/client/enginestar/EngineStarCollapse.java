@@ -74,7 +74,8 @@ public final class EngineStarCollapse {
         for (Map.Entry<String, Vec3> e : scene.stars().entrySet()) {
             stars.put(e.getKey(), position(e.getKey(), e.getValue(), age, floorY));
         }
-        return new EngineStarScene(scene.block(), Map.copyOf(stars), Map.of());
+        // the line up from the window went with the window
+        return new EngineStarScene(scene.block(), Map.copyOf(stars), Map.of(), null, null, EngineStarRise.SETTLED);
     }
 
     /** 0..1 from {@code id} and {@code salt}, the same every frame. */

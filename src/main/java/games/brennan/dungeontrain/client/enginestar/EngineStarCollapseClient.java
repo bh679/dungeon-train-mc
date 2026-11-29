@@ -65,7 +65,7 @@ public final class EngineStarCollapseClient {
     static void scenes(long now, games.brennan.dungeontrain.perks.PerkTree tree, EngineStarLayout layout, float partial,
                        net.minecraft.world.phys.Vec3 cam, double range, List<EngineStarScene> scenes, List<Double> ages) {
         for (Fall f : live(now)) {
-            EngineStarScene start = EngineStarScene.build(f.block(), tree, layout, f.spin(), partial);
+            EngineStarScene start = EngineStarScene.build(f.block(), tree, layout, f.spin(), partial, EngineStarRise.SETTLED);
             if (start.centre().distanceTo(cam) > range) continue;
             double age = age(f, now);
             scenes.add(EngineStarCollapse.fall(start, age));

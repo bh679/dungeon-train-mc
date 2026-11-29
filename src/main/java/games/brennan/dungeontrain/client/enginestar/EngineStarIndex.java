@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.enginestar;
 import net.minecraft.core.BlockPos;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -14,19 +15,30 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class EngineStarIndex {
 
     private static final Set<BlockPos> STARS = ConcurrentHashMap.newKeySet();
+    /** When each star loaded on this client ({@link net.minecraft.Util#getMillis}), for its rise out of the window. */
+    private static final Map<BlockPos, Long> LOADED_AT = new ConcurrentHashMap<>();
 
     private EngineStarIndex() {}
 
     public static void add(BlockPos pos) {
-        STARS.add(pos.immutable());
+        BlockPos at = pos.immutable();
+        LOADED_AT.put(at, net.minecraft.Util.getMillis());
+        STARS.add(at);
     }
 
     public static void remove(BlockPos pos) {
         STARS.remove(pos);
+        LOADED_AT.remove(pos);
     }
 
     public static void clear() {
         STARS.clear();
+        LOADED_AT.clear();
+    }
+
+    /** When the star at {@code pos} loaded on this client, or -1 when there is none. */
+    public static long loadedAt(BlockPos pos) {
+        return LOADED_AT.getOrDefault(pos, -1L);
     }
 
     public static boolean isEmpty() {

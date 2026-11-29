@@ -74,7 +74,7 @@ class EngineStarCollapseTest {
     void fallMovesEveryStarAndDropsTheNames() {
         EngineStarScene scene = new EngineStarScene(BlockPos.ZERO,
             Map.of(PerkTree.ROOT, new Vec3(0.5, EngineStarScene.EYE, 0.5), "p2", new Vec3(1.5, 3.0, 0.5)),
-            Map.of("c1", new Vec3(2, 2, 2)));
+            Map.of("c1", new Vec3(2, 2, 2)), null, null, EngineStarRise.SETTLED);
         EngineStarScene later = EngineStarCollapse.fall(scene, 1.5);
         assertEquals(scene.stars().keySet(), later.stars().keySet());
         assertTrue(later.classes().isEmpty());
