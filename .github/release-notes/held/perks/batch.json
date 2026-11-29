@@ -65,7 +65,10 @@
     2962,
     2963,
     2964,
-    2966
+    2966,
+    2967,
+    2968,
+    2969
   ],
   "entries": [
     "alchemist-perks",
@@ -100,6 +103,7 @@
     "perks-debuff-aura-spares-calm-mobs",
     "perks-effect-rework",
     "perks-enchant-max-curve",
+    "perks-engine-star",
     "perks-favourite-author-follow-limit",
     "perks-first-apple-extras-cleared",
     "perks-grant-command",
@@ -109,7 +113,9 @@
     "perks-menu-quicker-steps",
     "perks-names-in-your-language",
     "perks-per-difficulty",
+    "perks-points-reset-command",
     "perks-reroll-keeps-trade-anything",
+    "perks-sky-constellation",
     "perks-stack-soups",
     "perks-stat-chip-icons",
     "perks-stats-and-descriptions",
