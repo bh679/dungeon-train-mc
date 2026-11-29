@@ -451,6 +451,17 @@ public final class PlayerRunState {
         }
     }
 
+    /**
+     * Swap in re-pointed copies of this run's camera frames, order kept (a nap keeps their pictures
+     * outside the world, {@code CarriedPhotos}); at most {@link #CAMERA_FRAMES_CAP} are kept.
+     */
+    public void replaceCameraFrames(List<Frame> frames) {
+        cameraFrames.clear();
+        for (Frame frame : frames) {
+            if (frame != null && cameraFrames.size() < CAMERA_FRAMES_CAP) cameraFrames.add(frame);
+        }
+    }
+
     /** Disposable-camera frames taken this run, oldest first — at most {@link #CAMERA_FRAMES_CAP}. */
     public List<Frame> cameraFrames() {
         return List.copyOf(cameraFrames);
