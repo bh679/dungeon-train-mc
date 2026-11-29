@@ -109,16 +109,20 @@ public final class RandomFramePhotos {
         List<PhotographFrameBlockEntity> frames = placeholderFramesIn(level, origin, size, mask);
         if (frames.isEmpty()) return;
         ServerPlayer near = spend ? nearestPlayer(level, origin, size) : null;
+        int pending = 0;
         for (PhotographFrameBlockEntity frame : frames) {
             BlockPos local = frame.getBlockPos().subtract(origin);
             long cellSeed = seedFor(seed, pairKey, local);
             ItemStack found = spend ? SharedPhotos.rollFound(cellSeed, near) : SharedPhotos.pickFound(cellSeed);
             if (found.isEmpty()) {
                 frame.markPendingRandomPhoto();
+                pending++;
             } else {
                 frame.setPhoto(found);
             }
         }
+        LOGGER.debug("[DungeonTrain] room frames at {} pair={} spend={}: {} placeholders, {} photos, {} pending",
+            origin, pairKey, spend, frames.size(), frames.size() - pending, pending);
     }
 
     /** Placeholder frames standing in the box, outside {@code mask}, from the loaded chunks' block entities. */
