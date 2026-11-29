@@ -7,6 +7,11 @@ No login: the page's relay API is stubbed here, the viewer is always the owner. 
 come from a dp-relay checkout (``--site``, default ~/Projects/dp-relay/public/dungeontrain). "Save" in edit
 mode (PUT /perks/tree) runs the tree through ``scripts/perks/tree-from-editor.py`` and writes
 ``src/main/resources/data/dungeontrain/perks/tree.json``; review it with ``git diff``. Binds 127.0.0.1 only.
+
+tree.json is the one store for perk ids, names, descriptions, tiers, classes, links and positions: merging
+it to main pushes it to the live site (``.github/workflows/perks-tree-sync.yml``). The live site's own edit
+mode saves only its dev notes / work / reviewed / icon itself; its edits to anything above come back here as
+a PR (``perks-tree-from-site.yml``). See ``scripts/perks/relay_sync.py`` and ``site_draft.py``.
 """
 
 from __future__ import annotations
