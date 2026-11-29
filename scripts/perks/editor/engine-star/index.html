@@ -67,10 +67,24 @@
       Click a star to select it. Drag empty space to orbit, middle-drag to pan, scroll to zoom, F (or Centre) to come back to The Engine. Esc deselects, Ctrl+Z undoes, Ctrl+S saves.</p>
   </div>
   <div class="card">
+    <h2>Tier 1 ring</h2>
+    <p class="muted">Every tier-1 star on one plane through The Engine, all the same distance out, each keeping its
+      compass direction. Its branch swings with it while Move branch is on.</p>
+    <div class="fields">
+      <span>Distance</span><input id="ringRadius" type="number" step="1" min="1" max="400">
+      <span>Tilt</span><span class="row"><input id="ringTilt" type="range" min="-89" max="89" value="30" style="flex:1"><span id="ringTiltOut">30°</span></span>
+      <span>Rises to</span><span class="row"><input id="ringLean" type="range" min="0" max="359" value="0" style="flex:1"><span id="ringLeanOut">0°</span></span>
+    </div>
+    <div class="row" style="margin-top:8px"><button id="ringApply">Apply</button><button id="ringDone" hidden>Done</button></div>
+    <p class="muted">Distance is in map units (the flat map is 800 across). "Rises to" is the compass way the plane
+      tilts up: 0° is the map's right, 90° its bottom.</p>
+  </div>
+  <div class="card">
     <div id="changes" class="muted">No unsaved moves</div>
     <div class="row" style="margin-top:8px">
       <button class="primary" id="save">Save</button><button id="undo">Undo</button>
       <button id="revert">Revert</button><button id="reload">Reload</button>
+      <button id="rebase" hidden>Reload, keeping my moves</button>
     </div>
     <p id="msg" class="muted"></p>
   </div>

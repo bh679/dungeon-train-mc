@@ -2,9 +2,10 @@
 // moves the selected star with the gizmo, and saves only the moved stars (PUT /perks/positions).
 
 import { EDGE, RADIUS, ROOT, classIndex, place, unplace } from './layout.js';
-import { CORE, STYLES, camera, draw, fromWorld, toWorld } from './render.js';
+import { CORE, STYLES, camera, draw, fromWorld, project, toWorld } from './render.js';
 import { beginDrag, drawGizmo, dragTo, layoutGizmo, pickHandle } from './gizmo.js';
 import { branchOf, turnBetween } from './branch.js';
+import { meanRadius, onRing, tierOne } from './ring.js';
 
 const API = '/api/dp-relay/perks/';
 const SNAP_UNITS = 5, SIZE = 800, MAX_LIFT = 400, TURN_MS = 90000;
@@ -29,14 +30,25 @@ function message(text, kind = '') {
   $('msg').className = kind;
 }
 
-async function load() {
+/** Load tree.json. With {@code keepMoves}, the stars moved here and not yet saved are put back on top. */
+async function load(keepMoves = false) {
   try {
+    const kept = keepMoves && tree ? Object.fromEntries(changedIds().map(id => {
+      const p = perk(id);
+      return [id, { x: p.x, y: p.y, lift: p.lift || 0 }];
+    })) : {};
     const r = await fetch(API + 'tree', { cache: 'no-store' });
     const body = await r.json();
     if (!r.ok || !body.ok) throw new Error(body.error || r.statusText);
     const { savedAt, ...rest } = body.tree;
-    tree = rest; saved = rest; base = savedAt; index = classIndex(tree); undo = [];
-    message(`Loaded tree.json v${tree.v}: ${tree.perks.length} stars`);
+    tree = rest; saved = rest; base = savedAt; index = classIndex(tree); undo = []; ringBase = null;
+    $('rebase').hidden = true;
+    const known = Object.fromEntries(Object.entries(kept).filter(([id]) => perk(id)));
+    if (Object.keys(known).length) setMany(known, false);
+    const n = Object.keys(known).length;
+    openRing();
+    message(n ? `Reloaded tree.json with your ${n} unsaved move${n === 1 ? '' : 's'} on top. Save when ready.`
+      : `Loaded tree.json v${tree.v}: ${tree.perks.length} stars`, n ? 'good' : '');
     refresh();
   } catch (e) {
     message(`Couldn't load tree.json from the local server (${e.message}). Run scripts/perks/editor/serve.py.`, 'bad');
@@ -59,6 +71,46 @@ function setMany(changes, pushUndo = true) {
 }
 
 const setFields = (id, fields, pushUndo = true) => setMany({ [id]: fields }, pushUndo);
+
+/** The tree the Tier 1 ring is being tried on (null when no ring is open): each change re-applies from it. */
+let ringBase = null;
+
+function ringParams() {
+  return {
+    radius: Number($('ringRadius').value) / EDGE,
+    tilt: Number($('ringTilt').value) * Math.PI / 180,
+    lean: Number($('ringLean').value) * Math.PI / 180,
+  };
+}
+
+/** Put every tier-1 star on the ring, swinging each one's branch with it (if Move branch is on). */
+function applyRing() {
+  if (!ringBase) { ringBase = tree; undo = [...undo.slice(-99), tree]; }
+  const { radius, tilt, lean } = ringParams();
+  if (!(radius > 0)) return message('Ring radius must be above 0', 'bad');
+  const base0 = ringBase, idx = classIndex(base0), changes = {};
+  for (const p of tierOne(base0)) {
+    const from = place(p, idx), to = onRing(from, radius, tilt, lean);
+    changes[p.id] = unplace(p, idx, to);
+    if (!$('carry').checked) continue;
+    const turn = turnBetween(from, to);
+    for (const id of branchOf(base0, p.id)) {
+      const q = base0.perks.find(k => k.id === id);
+      changes[id] = unplace(q, idx, turn(place(q, idx)));
+    }
+  }
+  tree = base0;
+  setMany(changes, false);
+  $('ringDone').hidden = false;
+  message('Tier 1 ring applied. Adjust, then Done (Undo goes back to before the ring).');
+}
+
+function openRing() {
+  const ids = tierOne(tree).map(p => p.id), positions = new Map(tree.perks.map(p => [p.id, place(p, index)]));
+  $('ringRadius').value = Math.round(meanRadius(positions, ids) * EDGE);
+  $('ringTiltOut').textContent = `${$('ringTilt').value}°`;
+  $('ringLeanOut').textContent = `${$('ringLean').value}°`;
+}
 
 /** The selected star's branch, carried along when it moves (empty with "Move branch" off). */
 const branch = () => (selected && $('carry').checked ? branchOf(tree, selected) : new Set());
@@ -92,7 +144,10 @@ async function save() {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base, perks }),
     });
     const body = await r.json();
-    if (!body.ok) return message(`Not saved: ${body.detail || body.error}`, 'bad');
+    if (!body.ok) {
+      $('rebase').hidden = r.status !== 409;
+      return message(`Not saved: ${body.detail || body.error}${r.status === 409 ? '. Your moves are still here: Reload, keeping my moves.' : ''}`, 'bad');
+    }
     saved = tree; base = body.savedAt;
     message(`Saved ${ids.length} star${ids.length === 1 ? '' : 's'} to tree.json${body.sky ? '; nap sky regenerated' : ''}. Review with git diff.`, 'good');
     refresh();
@@ -134,9 +189,30 @@ function tick(time) {
     frame = draw(g, tree, { cam, spin, state: $('state').value, styleId: $('style').value, selected, hovered, now: Date.now(), view: view.mode, branch: branch() });
     gizmo = selected && selected !== ROOT && frame.world.get(selected) ? layoutGizmo(frame.world.get(selected), spin, cam, window.devicePixelRatio || 1) : null;
     drawGizmo(g, gizmo, drag?.gizmo?.handle ?? hotHandle);
+    if (ringBase) drawRingGuide(cam);
     if (view.mode === 'eye') crosshair();
   }
   requestAnimationFrame(tick);
+}
+
+/** The open Tier 1 ring as a faint circle, so its plane reads while it's adjusted. */
+function drawRingGuide(cam) {
+  const { radius, tilt, lean } = ringParams();
+  const px = window.devicePixelRatio || 1;
+  g.strokeStyle = 'rgba(120,255,240,0.8)';
+  g.lineWidth = 2 * px;
+  g.setLineDash([8 * px, 6 * px]);
+  g.beginPath();
+  let pen = false;
+  for (let i = 0; i <= 96; i++) {
+    const a = i / 96 * Math.PI * 2;
+    const at = project(toWorld(onRing([Math.cos(a), 0, Math.sin(a)], radius, tilt, lean), spin), cam);
+    if (!at) { pen = false; continue; }
+    if (pen) g.lineTo(at.x, at.y); else g.moveTo(at.x, at.y);
+    pen = true;
+  }
+  g.stroke();
+  g.setLineDash([]);
 }
 
 function crosshair() {
@@ -227,8 +303,24 @@ $('vEye').onclick = () => { view = { ...view, mode: 'eye', pitch: 0, pan: [0, 0,
 $('centre').onclick = () => { view = { ...view, pan: [0, 0, 0] }; };
 $('spinAngle').oninput = e => { $('spin').checked = false; spin = Number(e.target.value) * Math.PI / 180; };
 $('save').onclick = save;
-$('undo').onclick = () => { if (undo.length) { tree = undo[undo.length - 1]; undo = undo.slice(0, -1); refresh(); } };
-$('revert').onclick = () => { if (tree !== saved) { undo = [...undo, tree]; tree = saved; refresh(); message('Back to the saved tree'); } };
+$('rebase').onclick = () => load(true);
+for (const id of ['ringRadius', 'ringTilt', 'ringLean']) {
+  $(id).addEventListener('input', () => {
+    $('ringTiltOut').textContent = `${$('ringTilt').value}°`;
+    $('ringLeanOut').textContent = `${$('ringLean').value}°`;
+    if (ringBase) applyRing();
+  });
+}
+$('ringApply').onclick = applyRing;
+$('ringDone').onclick = () => { ringBase = null; $('ringDone').hidden = true; message('Tier 1 ring kept (not saved yet)'); };
+$('undo').onclick = () => {
+  if (!undo.length) return;
+  tree = undo[undo.length - 1]; undo = undo.slice(0, -1); ringBase = null; $('ringDone').hidden = true; refresh();
+};
+$('revert').onclick = () => {
+  if (tree === saved) return;
+  undo = [...undo, tree]; tree = saved; ringBase = null; $('ringDone').hidden = true; refresh(); message('Back to the saved tree');
+};
 $('reload').onclick = () => (changedIds().length && !confirm('Drop unsaved moves and reload tree.json?') ? null : load());
 
 window.addEventListener('keydown', e => {

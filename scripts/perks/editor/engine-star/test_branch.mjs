@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { branchOf, turnBetween } from './branch.js';
+import { onRing, planeNormal } from './ring.js';
 
 const link = (a, b, kind = 'req') => ({ a, b, kind, oneWay: false });
 const TREE = {
@@ -61,6 +62,25 @@ test('no move, a centre point or opposite directions turn nothing', () => {
   close(turnBetween([1, 0, 0], [2, 0, 0])(p), p, 'same direction');
   close(turnBetween([0, 0, 0], [1, 0, 0])(p), p, 'from centre');
   close(turnBetween([1, 0, 0], [-1, 0, 0])(p), p, 'opposite');
+});
+
+test('the tier 1 ring: same distance, on the tilted plane, same compass direction', () => {
+  const tilt = 30 * Math.PI / 180, lean = 0.7, radius = 0.5;
+  const n0 = planeNormal(tilt, lean);
+  assert.ok(Math.abs(Math.acos(n0[1]) - tilt) < 1e-12, 'plane is tilted by tilt');
+  for (const from of [[1, 0.3, 0], [-0.2, -0.5, 0.9], [0.4, 0, -0.4], [-1, 2, -0.1]]) {
+    const p = onRing(from, radius, tilt, lean);
+    assert.ok(Math.abs(Math.hypot(...p) - radius) < 1e-12, 'distance');
+    assert.ok(Math.abs(p[0] * n0[0] + p[1] * n0[1] + p[2] * n0[2]) < 1e-12, 'on the plane');
+    assert.ok(Math.abs(Math.atan2(p[2], p[0]) - Math.atan2(from[2], from[0])) < 1e-9, 'compass direction');
+  }
+});
+
+test('the ring rises towards its lean and is lowest opposite it', () => {
+  const tilt = 30 * Math.PI / 180;
+  const up = onRing([1, 0, 0], 1, tilt, 0), down = onRing([-1, 0, 0], 1, tilt, 0);
+  assert.ok(Math.abs(up[1] - Math.sin(tilt)) < 1e-12 && Math.abs(down[1] + Math.sin(tilt)) < 1e-12);
+  close(onRing([0, 0, 1], 1, tilt, 0), [0, 0, 1], 'level across the lean');
 });
 
 console.log(`${n} passed`);
