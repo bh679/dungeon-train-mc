@@ -918,6 +918,24 @@ public final class SharedPhotos {
         return LivePreviewPhotos.preview(seed);
     }
 
+    /**
+     * A pool photo picked by {@code seed} alone, left in the pool: no spend, no Favourite Author, and
+     * no tributed-first preference. For a dimensional room's tiled copies, which re-stamp as the
+     * window slides; spending there would drain the pool, and the tributed-first rule would hang the
+     * same photo in every copy frame.
+     */
+    public static ItemStack pickFound(long seed) {
+        if (!SharedBookGate.canDiscover()) return ItemStack.EMPTY;
+        List<PoolPhoto> photos = pool;
+        if (photos.isEmpty()) return ItemStack.EMPTY;
+        return stackFor(photos.get(pickIndex(seed, photos.size())), DungeonTrain.relayBaseUrl(), true);
+    }
+
+    /** Index into a pool of {@code size} for {@code seed}. Pure, for the test. */
+    static int pickIndex(long seed, int size) {
+        return (int) Math.floorMod(seed, (long) size);
+    }
+
     private static ItemStack rollFound(long seed, boolean spend) {
         return rollFoundFor(seed, spend, null);
     }
