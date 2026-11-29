@@ -181,16 +181,7 @@ final class StarPainter {
                 continue;
             }
             SkyDraw.ring(g, mx, my, r, edge, gold);
-            if (part > 0) fillFromBottom(g, mx, my, r, part, gold);
-        }
-    }
-
-    /** Fills the bottom {@code part} of a disc with thin horizontal chords. */
-    private static void fillFromBottom(GuiGraphics g, double cx, double cy, double r, double part, int colour) {
-        double top = cy + r - 2 * r * part, step = 0.5;
-        for (double yy = cy + r - step / 2; yy >= top; yy -= step) {
-            double dy = yy - cy, hw = Math.sqrt(Math.max(0, r * r - dy * dy));
-            if (hw > 0.05) SkyDraw.line(g, cx - hw, yy, cx + hw, yy, step, colour, colour);
+            if (part > 0) SkyDraw.discFromBottom(g, mx, my, r, part, gold);
         }
     }
 

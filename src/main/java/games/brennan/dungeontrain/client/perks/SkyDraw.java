@@ -111,6 +111,15 @@ final class SkyDraw {
         end();
     }
 
+    /** The bottom {@code part} (0 to 1) of a disc, filled with thin horizontal chords: a moon part full. */
+    static void discFromBottom(GuiGraphics g, double cx, double cy, double r, double part, int colour) {
+        double top = cy + r - 2 * r * Math.min(1.0, part), step = 0.5;
+        for (double yy = cy + r - step / 2; yy >= top; yy -= step) {
+            double dy = yy - cy, hw = Math.sqrt(Math.max(0, r * r - dy * dy));
+            if (hw > 0.05) line(g, cx - hw, yy, cx + hw, yy, step, colour, colour);
+        }
+    }
+
     /** A soft radial glow: {@code colour} at the centre fading to nothing at radius {@code r}. */
     static void glow(GuiGraphics g, double cx, double cy, double r, int colour) {
         if (r <= 0 || (colour >>> 24) == 0) return;
