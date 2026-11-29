@@ -71,24 +71,41 @@ class CrafterPerksTest {
     }
 
     @Test
-    @DisplayName("Enchant Max/Bonus: each point opens one group at its band's level, a band is 10 points")
+    @DisplayName("Enchant Max/Bonus: level +L takes L points, each opening a 1/L share of the groups")
     void groupBonus() {
-        int protection = 0, melee = 1, thorns = 9;
-        assertEquals(0, CrafterPerks.groupBonus(0, protection));
+        // Groups in order: Protection, Efficiency, Luck, Movement, Ranged, Knockback, Unbreaking,
+        // Melee, Thorns, Tridents, Fire. Each row is Brennan's design table, points 1 to 10.
+        int[][] expected = {
+            {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},   // 1: everything +1
+            {2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1},   // 2: half +2 (Prot, Eff, Luck, Movement, Ranged)
+            {2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2},   // 3: everything +2
+            {3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2},   // 4: a third +3 (Prot, Eff, Luck)
+            {3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2},   // 5: + Movement, Ranged, Knockback, Unbreaking
+            {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   // 6: everything +3
+            {4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3},   // 7: a quarter +4
+            {4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3},   // 8
+            {4, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3},   // 9
+            {4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4},   // 10: everything +4
+        };
+        assertEquals(11, CrafterPerks.GROUPS);
+        for (int g = 0; g < CrafterPerks.GROUPS; g++) assertEquals(0, CrafterPerks.groupBonus(0, g));
         assertEquals(0, CrafterPerks.groupBonus(5, -1), "an enchantment in no group never moves");
-        assertEquals(1, CrafterPerks.groupBonus(1, protection));
-        assertEquals(0, CrafterPerks.groupBonus(1, melee));
-        assertEquals(1, CrafterPerks.groupBonus(2, melee));
-        assertEquals(0, CrafterPerks.groupBonus(9, thorns));
-        assertEquals(1, CrafterPerks.groupBonus(10, thorns));
-        assertEquals(2, CrafterPerks.groupBonus(11, protection));
-        assertEquals(1, CrafterPerks.groupBonus(11, melee));
-        assertEquals(3, CrafterPerks.groupBonus(30, thorns));
-        assertEquals(1, CrafterPerks.topLevel(10));
-        assertEquals(2, CrafterPerks.topLevel(11));
-        assertEquals(1, CrafterPerks.groupsAtTop(11));
-        assertEquals(10, CrafterPerks.groupsAtTop(20));
-        for (int rank = 1; rank < 50; rank++) {
+        for (int rank = 1; rank <= expected.length; rank++) {
+            for (int g = 0; g < CrafterPerks.GROUPS; g++) {
+                assertEquals(expected[rank - 1][g], CrafterPerks.groupBonus(rank, g), "rank " + rank + " group " + g);
+            }
+        }
+        int[] top = {0, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6};
+        for (int rank = 0; rank < top.length; rank++) assertEquals(top[rank], CrafterPerks.topLevel(rank), "top " + rank);
+        assertEquals(0, CrafterPerks.groupsAtTop(0));
+        assertEquals(11, CrafterPerks.groupsAtTop(1));
+        assertEquals(5, CrafterPerks.groupsAtTop(2));
+        assertEquals(2, CrafterPerks.groupsAtTop(11), "fifths at +5: 11/5 rounds down to 2");
+        assertEquals(11, CrafterPerks.groupsAtTop(15));
+        assertEquals(45, CrafterPerks.topLevel(1035), "level 45 finishes at 45*46/2 points");
+        assertEquals(46, CrafterPerks.topLevel(1036));
+        for (int rank = 1; rank < 2000; rank++) {
+            assertTrue(CrafterPerks.groupsAtTop(rank) >= 1 && CrafterPerks.groupsAtTop(rank) <= CrafterPerks.GROUPS);
             for (int g = 0; g < CrafterPerks.GROUPS; g++) {
                 assertTrue(CrafterPerks.groupBonus(rank, g) >= CrafterPerks.groupBonus(rank - 1, g), "never drops");
             }

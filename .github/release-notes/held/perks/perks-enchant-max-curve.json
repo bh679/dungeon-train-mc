@@ -1,0 +1,18 @@
+{
+  "id": "perks-enchant-max-curve",
+  "version": "0.2089.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Enchant Max climbs with every level",
+  "summary": "Enchant Max and Enchant Bonus now go up a level for each level of points: +1 at 1 point, +2 at 3, +3 at 6, +4 at 10, and on with no cap. Each point on the way raises the next share of enchantments, starting with Protection, Efficiency and Luck.",
+  "highlights": [],
+  "pr": 2960,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

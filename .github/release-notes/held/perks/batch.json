@@ -59,7 +59,8 @@
     2949,
     2953,
     2954,
-    2956
+    2956,
+    2960
   ],
   "entries": [
     "alchemist-perks",
@@ -93,6 +94,7 @@
     "perks-craft-level-stats-floor",
     "perks-debuff-aura-spares-calm-mobs",
     "perks-effect-rework",
+    "perks-enchant-max-curve",
     "perks-favourite-author-follow-limit",
     "perks-grant-command",
     "perks-lover-pet-health-good-gifter",
