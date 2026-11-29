@@ -468,8 +468,7 @@ public final class ConstellationSky {
             RenderSystem.setShaderTexture(0, texture.location());
             BufferUploader.drawWithShader(pic.buildOrThrow());
         }
-        if (op != null) drawCrackGlow(view, alpha * ConstellationCrack.glow(op.seconds()),
-            ConstellationCrack.edgePoints(nightCells, n, cell, op.seed()));
+        if (op != null) drawTear(view, alpha * ConstellationCrack.glow(op.seconds()), nightCells, n, cell, op.seed());
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
     }
@@ -477,9 +476,9 @@ public final class ConstellationSky {
     /** Set for the patch's own draw only: the window block's sky never plays the crack. */
     private static boolean cracking;
 
-    /** Is the crack opening playing in this draw? */
+    /** Is the crack (opening, open or closing) drawn in this draw? */
     private static boolean crackPlaying() {
-        return cracking && ConstellationClient.OPENING.active();
+        return cracking && ConstellationClient.OPENING.shown();
     }
 
     /** How strongly hidden blocks are covered: not until the cracks have spread. */
@@ -487,20 +486,24 @@ public final class ConstellationSky {
         return crackPlaying() ? ConstellationCrack.reveal(ConstellationClient.OPENING.progress()) : 1f;
     }
 
-    /** The tear's pink bits, each a small square, at {@code alpha}. */
-    private static void drawCrackGlow(Matrix4f view, float alpha, java.util.List<float[]> bits) {
-        if (bits.isEmpty() || alpha <= 0f) return;
-        float half = ConstellationCrumble.CELL * ConstellationCrack.BIT_SIZE / 2f;
+    /** The tear at {@code alpha}: its thin white line round the night, and the sparks just outside. */
+    private static void drawTear(Matrix4f view, float alpha, boolean[][] night, int n, float cell, int seed) {
+        if (alpha <= 0f) return;
+        java.util.List<float[]> line = ConstellationCrack.line(night, n, cell);
+        java.util.List<float[]> sparks = ConstellationCrack.sparks(night, n, cell, seed);
+        if (line.isEmpty() && sparks.isEmpty()) return;
         int argb = SkyDomeDraw.argb(alpha, ConstellationCrack.GLOW_RGB);
         BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        for (float[] b : bits) square(bb, view, b[0], b[1], half, argb);
+        for (float[] r : line) rect(bb, view, r[0], r[1], r[2], r[3], argb);
+        float half = ConstellationCrack.SPARK / 2f;
+        for (float[] s : sparks) rect(bb, view, s[0] - half, s[1] - half, s[0] + half, s[1] + half, argb);
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferUploader.drawWithShader(bb.buildOrThrow());
     }
 
-    /** A square on the patch round {@code (x, y)}, {@code half} radii out each way. */
-    private static void square(BufferBuilder bb, Matrix4f view, float x, float y, float half, int argb) {
-        for (float[] c : new float[][] {{x - half, y - half}, {x + half, y - half}, {x + half, y + half}, {x - half, y + half}}) {
+    /** A rectangle on the patch, corners {@code (x0, y0)} and {@code (x1, y1)} in radii. */
+    private static void rect(BufferBuilder bb, Matrix4f view, float x0, float y0, float x1, float y1, int argb) {
+        for (float[] c : new float[][] {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}) {
             Vector3f v = ConstellationGeometry.point(c[0], c[1]);
             bb.addVertex(view, v.x, v.y, v.z).setColor(argb);
         }

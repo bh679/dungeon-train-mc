@@ -15,7 +15,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * are not there at all.
  *
  * <p>Standing in one opens a patch of night sky holding the perks constellation, 45 degrees up — see
- * {@code client.constellation.ConstellationFade}. The block itself only answers "is this a
+ * {@code client.constellation.ConstellationCrack}. The block itself only answers "is this a
  * constellation block, and is it switched on".</p>
  */
 public final class ConstellationBlocks {

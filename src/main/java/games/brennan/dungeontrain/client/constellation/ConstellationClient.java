@@ -24,7 +24,6 @@ import org.joml.Vector3f;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class ConstellationClient {
 
-    private static final ConstellationFade FADE = new ConstellationFade();
     /** The crack the patch opens with ({@link ConstellationCrack}). */
     static final ConstellationCrack.Opening OPENING = new ConstellationCrack.Opening();
     private static float alpha;
@@ -36,7 +35,7 @@ public final class ConstellationClient {
 
     /** Is the patch showing this frame? */
     public static boolean patchOpen() {
-        return alpha > ConstellationFade.OFF_EPSILON;
+        return alpha > 0f;
     }
 
     /**
@@ -68,11 +67,13 @@ public final class ConstellationClient {
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         inside = !player.isSpectator() && ConstellationInside.test(mc.level, player, partial);
         long now = System.nanoTime();
-        alpha = FADE.advance(inside, now);
         float dt = lastFrameNanos == 0L ? 0f : Math.min(0.25f, (now - lastFrameNanos) / 1.0e9f);
         lastFrameNanos = now;
-        OPENING.advance(dt, inside || FADE.visible(), inside);
-        if (FADE.visible()) {
+        // The crack opens and closes the patch: shown at full strength while any of it is open.
+        OPENING.advance(dt, inside);
+        boolean shown = OPENING.shown();
+        alpha = shown ? 1f : 0f;
+        if (shown) {
             ConstellationSky.easeCore(ConstellationOcclusion.reach(), dt);
             ConstellationBlockFade.advance(ConstellationOcclusion.hidden(), dt);
         } else {
@@ -80,12 +81,12 @@ public final class ConstellationClient {
             ConstellationBlockFade.clear();
         }
         // The picture is wanted by an open patch, and by a window block in view (it asks for one).
-        if (!FADE.visible() && !ConstellationSky.wanted()) return;
+        if (!shown && !ConstellationSky.wanted()) return;
         if (!ConstellationBlocks.active()) {
             ConstellationSky.release();
             return;
         }
-        Vector3f look = FADE.visible() ? mc.gameRenderer.getMainCamera().getLookVector() : null;
+        Vector3f look = shown ? mc.gameRenderer.getMainCamera().getLookVector() : null;
         ConstellationSky.aim(look);
         ConstellationSky.refresh(partial);
     }
@@ -93,13 +94,11 @@ public final class ConstellationClient {
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
-        if (alpha <= ConstellationFade.OFF_EPSILON) return;
+        if (alpha <= 0f) return;
         Minecraft mc = Minecraft.getInstance();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         net.minecraft.world.phys.Vec3 cam = event.getCamera().getPosition();
-        // While the crack opens it is the crack that reveals the patch, not the fade.
-        float draw = OPENING.active() ? 1f : alpha;
-        ConstellationSky.drawPatch(event.getModelViewMatrix(), event.getProjectionMatrix(), draw,
+        ConstellationSky.drawPatch(event.getModelViewMatrix(), event.getProjectionMatrix(), alpha,
             ConstellationEdge.current(), cam, partial);
     }
 
@@ -117,7 +116,7 @@ public final class ConstellationClient {
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        FADE.reset();
+        OPENING.reset();
         alpha = 0f;
         inside = false;
         ConstellationSky.release();

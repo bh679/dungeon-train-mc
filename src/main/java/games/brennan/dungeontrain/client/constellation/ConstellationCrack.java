@@ -5,9 +5,10 @@ import java.util.List;
 
 /**
  * The patch opening like a crack into another dimension: glowing cracks branch out from the middle
- * over the sky, the space between them falls away into night. Pink glowing bits mark the tear: they
- * sit only where sky meets night, moving out with the edge as the night spreads, and fade once the
- * patch is fully open.
+ * over the sky, the space between them falls away into night. A thin white line marks the tear,
+ * always between sky and night so the two never touch, with white sparks just outside it; once the
+ * patch is fully open it dims to half and stays. Stepping out plays it backwards: the night shrinks
+ * back into the cracks and they close up.
  *
  * <p>Plays once each time the patch opens from closed; closing is the plain fade. Coordinates are
  * patch radii, the same grid as {@link ConstellationCrumble}. Pure maths, unit-tested; the one
@@ -19,18 +20,21 @@ final class ConstellationCrack {
     static final float OPEN_SECONDS = 2.0f;
     /** How far open (0..1) the cracks are when the menu's picture starts to show through them. */
     static final float SNAP = 0.6f;
-    /** How long the tear's glow takes to fade once the patch is fully open, in seconds. */
+    /** How long the tear's line takes to dim to {@link #HELD} once the patch is fully open, in seconds. */
     static final float LIFE = 1.4f;
     /** The tear's glow: white. */
     static final int GLOW_RGB = 0xFFFFFF;
-    /** A glowing bit's side, as a fraction of a cell. */
-    static final float BIT_SIZE = 0.5f;
+    /** How strongly the tear's line shows once the patch is open: it dims to this and stays. */
+    static final float HELD = 0.5f;
+    /** How much faster the crack closes than it opens. */
+    static final float CLOSE_RATE = 1.5f;
+    /** The tear's line: how wide, in radii, just outside the night's edge. */
+    static final float LINE = 0.012f;
+    /** A spark's side, in radii. */
+    static final float SPARK = 0.018f;
     /** How far into the sky from the night's edge the bits reach, in radii (about one cell). */
     static final float GLOW_WIDTH = 0.05f;
-    /**
-     * Bits this close to the night are always lit: an unbroken row, corners included, so the sky
-     * never touches the night directly. Past it, out to {@link #GLOW_WIDTH}, they are scattered.
-     */
+    /** Sparks sit at least this far from the night, clear of the line, out to {@link #GLOW_WIDTH}. */
     static final float BARRIER = 0.025f;
     /** How many of the edge's points carry a bit, so they read as scattered sparks. */
     static final float GLOW_KEEP = 0.55f;
@@ -92,12 +96,32 @@ final class ConstellationCrack {
     }
 
     /**
-     * The tear's glowing bits, as {@code {x, y}} in radii: points on the sky side of the night's edge,
-     * two to a cell each way. The row against the night is solid ({@link #BARRIER}); the row past it
-     * is about half lit. {@code night[i + n][j + n]} says whether cell
-     * {@code (i, j)} is night now. Worked out afresh each frame, so the bits are always on the edge.
+     * The tear's line, as rectangles {@code {x0, y0, x1, y1}} in radii: a strip {@link #LINE} wide along
+     * every side of a night cell that faces sky, run on past both ends so corners close up. Unbroken,
+     * so the sky never touches the night. {@code night[i + n][j + n]}: is cell {@code (i, j)} night now.
      */
-    static List<float[]> edgePoints(boolean[][] night, int n, float cell, int seed) {
+    static List<float[]> line(boolean[][] night, int n, float cell) {
+        List<float[]> out = new ArrayList<>();
+        int size = night.length;
+        for (int ci = 0; ci < size; ci++) {
+            for (int cj = 0; cj < size; cj++) {
+                if (!night[ci][cj]) continue;
+                float x0 = (ci - n) * cell, y0 = (cj - n) * cell, x1 = x0 + cell, y1 = y0 + cell;
+                if (!isNight(night, ci + 1, cj)) out.add(new float[] {x1, y0 - LINE, x1 + LINE, y1 + LINE});
+                if (!isNight(night, ci - 1, cj)) out.add(new float[] {x0 - LINE, y0 - LINE, x0, y1 + LINE});
+                if (!isNight(night, ci, cj + 1)) out.add(new float[] {x0 - LINE, y1, x1 + LINE, y1 + LINE});
+                if (!isNight(night, ci, cj - 1)) out.add(new float[] {x0 - LINE, y0 - LINE, x1 + LINE, y0});
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The sparks just outside the line, as {@code {x, y}} in radii: points two to a cell each way, from
+     * {@link #BARRIER} to {@link #GLOW_WIDTH} into the sky, about half of them lit. Worked out afresh
+     * each frame, so they move out with the edge.
+     */
+    static List<float[]> sparks(boolean[][] night, int n, float cell, int seed) {
         List<float[]> out = new ArrayList<>();
         int size = night.length;
         for (int ci = 0; ci < size; ci++) {
@@ -106,16 +130,19 @@ final class ConstellationCrack {
                 for (int a = 0; a < 2; a++) {
                     for (int b = 0; b < 2; b++) {
                         int fi = 2 * (ci - n) + a, fj = 2 * (cj - n) + b;
+                        if (hash(fi, fj, seed + 21) >= GLOW_KEEP) continue;
                         float x = (fi + 0.5f) * cell / 2f, y = (fj + 0.5f) * cell / 2f;
                         float d = toNight(night, ci, cj, n, cell, x, y);
-                        if (d > GLOW_WIDTH) continue;
-                        if (d > BARRIER && hash(fi, fj, seed + 21) >= GLOW_KEEP) continue;
-                        out.add(new float[] {x, y});
+                        if (d > BARRIER && d <= GLOW_WIDTH) out.add(new float[] {x, y});
                     }
                 }
             }
         }
         return out;
+    }
+
+    private static boolean isNight(boolean[][] night, int i, int j) {
+        return i >= 0 && j >= 0 && i < night.length && j < night.length && night[i][j];
     }
 
     private static boolean nextToNight(boolean[][] night, int ci, int cj) {
@@ -144,9 +171,9 @@ final class ConstellationCrack {
         return best;
     }
 
-    /** How strongly the tear glows {@code seconds} into the opening: full while it opens, then fading. */
+    /** How strongly the tear shows {@code seconds} into the opening: full while it opens, then down to {@link #HELD}. */
     static float glow(float seconds) {
-        return fading((seconds - OPEN_SECONDS) / LIFE);
+        return 1f - (1f - HELD) * ease((seconds - OPEN_SECONDS) / LIFE);
     }
 
     /** How strongly the menu's picture (stars, links, names) shows: none until the cracks have spread. */
@@ -154,44 +181,46 @@ final class ConstellationCrack {
         return clamp01((p - SNAP) / 0.3f);
     }
 
-    /** How strongly a bit still glows {@code u} (0..1) of the way through fading. */
-    static float fading(float u) {
-        return 1f - ease(clamp01(u));
-    }
-
-    /** The last moment anything of the opening still moves, in seconds. */
+    /** Where the opening's clock stops once fully open (the line dimmed), in seconds. */
     static float endSeconds() {
         return OPEN_SECONDS + LIFE;
     }
 
     // ---- one opening's clock ------------------------------------------------------------------------
 
-    /** The opening the client is playing: its time and its cracks. Render thread only. */
+    /**
+     * The opening the client is playing: its clock and its cracks. The clock runs forward while the
+     * player stands in a carpet, up to {@link #endSeconds()}, and back to 0 once they step out, so
+     * closing is the opening played backwards. Render thread only.
+     */
     static final class Opening {
-        private float seconds = Float.MAX_VALUE;
-        private int seed;
+        private float seconds;
+        private int seed = 0x5eed;
         private float[][][] branches;
         private int count;
 
-        /**
-         * Step by {@code dt} real seconds. {@code shown}: is the patch drawn at all; {@code inside}: is the
-         * player opening it. Closed starts the next one fresh; stepping out mid-way skips to the end.
-         */
-        void advance(float dt, boolean shown, boolean inside) {
-            if (!shown) {
-                if (seconds != 0f) {
-                    seconds = 0f;
+        /** Step by {@code dt} real seconds, forward while {@code inside}, else backward. From closed, new cracks. */
+        void advance(float dt, boolean inside) {
+            float step = Math.max(0f, dt) * speed;
+            if (inside) {
+                if (seconds <= 0f) {
                     seed = 0x5eed + 7919 * ++count;
                     branches = ConstellationCrack.branches(seed);
                 }
-                return;
+                seconds = Math.min(endSeconds(), seconds + step);
+            } else {
+                seconds = Math.max(0f, seconds - step * CLOSE_RATE);
             }
-            seconds = inside ? seconds + Math.max(0f, dt) * speed : Float.MAX_VALUE;
         }
 
-        /** Is it still playing? Once done the patch is drawn as it always was. */
-        boolean active() {
-            return seconds < endSeconds();
+        /** Is any of the patch showing? */
+        boolean shown() {
+            return seconds > 0f;
+        }
+
+        /** Closed at once: leaving a world. */
+        void reset() {
+            seconds = 0f;
         }
 
         /** How far open the cracks are, 0..1. */
@@ -211,7 +240,6 @@ final class ConstellationCrack {
             if (branches == null) branches = ConstellationCrack.branches(seed);
             return branches;
         }
-
     }
 
     // ---- maths --------------------------------------------------------------------------------------
@@ -238,16 +266,6 @@ final class ConstellationCrack {
     static float ease(float t) {
         t = clamp01(t);
         return t * t * (3f - 2f * t);
-    }
-
-    static float invEase(float v) {
-        float lo = 0f, hi = 1f;
-        for (int k = 0; k < 20; k++) {
-            float mid = (lo + hi) / 2f;
-            if (ease(mid) < v) lo = mid;
-            else hi = mid;
-        }
-        return lo;
     }
 
     private static float clamp01(float v) {
