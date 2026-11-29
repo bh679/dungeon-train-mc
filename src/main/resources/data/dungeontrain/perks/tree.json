@@ -81,9 +81,9 @@
    "cls": "c0",
    "name": "Extra Cam-Shots",
    "desc": "Each rank adds half an extra photo per camera: rank 1 gives every second camera +1, rank 2 every camera, and so on.",
-   "x": 506.7,
-   "y": 230.5,
-   "lift": 179.8,
+   "x": 419.7,
+   "y": 203.9,
+   "lift": 100.0,
    "tier": 3
   },
   {
@@ -91,9 +91,9 @@
    "cls": "c0",
    "name": "Live Eye Safe Duration",
    "desc": "Your Live Eye can't be taken for longer: +5 min at rank 1, then +4, +3, +2, +1.5, smaller after (about +22 min at rank 10). Half goes to each 10 min vote window.",
-   "x": 428.9,
-   "y": 128.1,
-   "lift": 279.2,
+   "x": 418.0,
+   "y": 180.6,
+   "lift": 258.9,
    "tier": 2
   },
   {
@@ -101,9 +101,9 @@
    "cls": "c0",
    "name": "Vote Weight",
    "desc": "Your votes in Live Eye takeovers and book votes count 1 more per rank.",
-   "x": 421.7,
-   "y": 195.4,
-   "lift": 212.9,
+   "x": 514.9,
+   "y": 235.0,
+   "lift": 203.9,
    "tier": 3
   },
   {
@@ -121,9 +121,9 @@
    "cls": "c3",
    "name": "Pet Health",
    "desc": "Your pets get half a heart more max health per rank.",
-   "x": 589.8,
-   "y": 427.9,
-   "lift": 38.1,
+   "x": 540.7,
+   "y": 371.7,
+   "lift": 28.4,
    "tier": 2
   },
   {
@@ -191,9 +191,9 @@
    "cls": "c4",
    "name": "Persuade Enemy",
    "desc": "Neutral mobs (piglins, endermen, zombie piglins) ignore you unless attacked.\n\nMobs can be persuaded to stop attacking with gifts",
-   "x": 123.4,
-   "y": 370.6,
-   "lift": 349.1,
+   "x": 108.1,
+   "y": 310.5,
+   "lift": 357.1,
    "tier": 2
   },
   {
@@ -201,9 +201,9 @@
    "cls": "c4",
    "name": "Restock Villager",
    "desc": "Restock a villager's sold-out trades, once per rank per villager each life.",
-   "x": 102.2,
-   "y": 433.8,
-   "lift": 375.9,
+   "x": 61.4,
+   "y": 374.1,
+   "lift": 368.3,
    "tier": 3
   },
   {
@@ -221,9 +221,9 @@
    "cls": "c5",
    "name": "Luck",
    "desc": "Lucky chests and vases roll with Luck I 5% of the time per rank (always at rank 20, then a chance of Luck II).",
-   "x": 121.6,
-   "y": 329.5,
-   "lift": -90.3,
+   "x": 121.0,
+   "y": 449.4,
+   "lift": -71.7,
    "tier": 3
   },
   {
@@ -231,9 +231,9 @@
    "cls": "c5",
    "name": "Looting",
    "desc": "10% chance per rank a kill counts as one more Looting level (always at rank 10, then a chance of +2).",
-   "x": 59.8,
-   "y": 435.5,
-   "lift": -224.9,
+   "x": 78.5,
+   "y": 285.7,
+   "lift": -243.2,
    "tier": 3
   },
   {
@@ -251,9 +251,9 @@
    "cls": "c6",
    "name": "Enchant Cost",
    "desc": "Enchanting and anvil work cost 1 level less per rank (minimum 1), and can bring an anvil job under Too Expensive.",
-   "x": 468.4,
-   "y": 246.7,
-   "lift": 57.7,
+   "x": 452.4,
+   "y": 236.6,
+   "lift": 36.4,
    "tier": 2
   },
   {
@@ -271,9 +271,9 @@
    "cls": "c6",
    "name": "Enchant Max",
    "desc": "Enchantments can roll past their max: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, each step opening more enchantment groups.",
-   "x": 463.2,
-   "y": 146.0,
-   "lift": 45.6,
+   "x": 435.6,
+   "y": 150.6,
+   "lift": 113.9,
    "tier": 3
   },
   {
@@ -501,9 +501,9 @@
    "cls": "c4",
    "name": "Reduced Reduction",
    "desc": "Items sold in the Trade Anything slot lose value slower: 85% of the drop at rank 1, 50% at 5, 33% at 10, never under 25%.",
-   "x": 275.1,
-   "y": 276.3,
-   "lift": 218.4,
+   "x": 242.9,
+   "y": 228.4,
+   "lift": 234.8,
    "tier": 2
   },
   {
@@ -581,9 +581,9 @@
    "cls": "calchemist",
    "name": "Brewmaster",
    "desc": "Potions you brew gain levels: 33% chance per rank of +1, each full 100% a sure level.",
-   "x": 261.9,
-   "y": 529.2,
-   "lift": 76.8,
+   "x": 264.5,
+   "y": 503.3,
+   "lift": 103.5,
    "tier": 3
   },
   {
@@ -611,9 +611,9 @@
    "cls": "c0",
    "name": "Favourite Author",
    "desc": "Follow one more author per rank; their unread books and photos turn up more often (15% + 2% per followed author).",
-   "x": 414.4,
-   "y": 264.8,
-   "lift": 138.1,
+   "x": 473.0,
+   "y": 315.7,
+   "lift": 156.6,
    "tier": 2
   },
   {
@@ -621,9 +621,9 @@
    "cls": "c4",
    "name": "Reroll Trades",
    "desc": "Reroll a villager's trades once per rank each life, costing 1, 2, 4, 8 emeralds per villager; one free reroll every 10 ranks.",
-   "x": 128.7,
-   "y": 305.9,
-   "lift": 374.4,
+   "x": 192.8,
+   "y": 328.1,
+   "lift": 358.2,
    "tier": 3
   },
   {
@@ -631,9 +631,9 @@
    "cls": "c0",
    "name": "Extra Journal",
    "desc": "Journals take one more photo before burning",
-   "x": 471.1,
-   "y": 287.1,
-   "lift": 121.9,
+   "x": 410.4,
+   "y": 296.9,
+   "lift": 147.3,
    "tier": 2
   }
  ],
