@@ -6172,6 +6172,8 @@
   "commands.dungeontrain.perks.revoked": "%s のパークをロック: %s",
   "commands.dungeontrain.perks.players": "%s 人のプレイヤー",
   "commands.dungeontrain.perks.none": "変更されたパークはありません。",
+  "commands.dungeontrain.perks.points.unlimited": "%s のパークポイントが無制限になりました。",
+  "commands.dungeontrain.perks.points.normal": "%s のパークポイントが通常に戻りました。",
   "commands.dungeontrain.customcontent.none": "カスタムの列車コンテンツはインストールされていません。",
   "commands.dungeontrain.customcontent.status.on": "このワールドではカスタムの列車コンテンツが有効です。提供元: %s",
   "commands.dungeontrain.customcontent.status.off": "このワールドではカスタムの列車コンテンツが無効です。インストール済みですが読み込まれていません: %s",

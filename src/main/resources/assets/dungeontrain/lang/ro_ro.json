@@ -4746,6 +4746,8 @@
   "commands.dungeontrain.perks.revoked": "Avantaje blocate pentru %s: %s",
   "commands.dungeontrain.perks.players": "Jucători: %s",
   "commands.dungeontrain.perks.none": "Niciun avantaj nu s-a schimbat.",
+  "commands.dungeontrain.perks.points.unlimited": "Puncte de avantaj nelimitate pentru %s.",
+  "commands.dungeontrain.perks.points.normal": "Punctele de avantaj ale lui %s au revenit la normal.",
   "commands.dungeontrain.customcontent.none": "Nu există conținut personalizat pentru tren instalat.",
   "commands.dungeontrain.customcontent.status.on": "Conținutul personalizat pentru tren este PORNIT în această lume, din: %s",
   "commands.dungeontrain.customcontent.status.off": "Conținutul personalizat pentru tren este OPRIT în această lume. Instalat, dar neîncărcat: %s",

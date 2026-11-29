@@ -6172,6 +6172,8 @@
   "commands.dungeontrain.perks.revoked": "Perk dikunci untuk %s: %s",
   "commands.dungeontrain.perks.players": "%s pemain",
   "commands.dungeontrain.perks.none": "Tidak ada perk yang berubah.",
+  "commands.dungeontrain.perks.points.unlimited": "Poin perk tanpa batas untuk %s.",
+  "commands.dungeontrain.perks.points.normal": "Poin perk %s kembali normal.",
   "commands.dungeontrain.customcontent.none": "Tidak ada konten kereta buatan sendiri yang terpasang.",
   "commands.dungeontrain.customcontent.status.on": "Konten kereta buatan sendiri MENYALA untuk dunia ini, dari: %s",
   "commands.dungeontrain.customcontent.status.off": "Konten kereta buatan sendiri MATI untuk dunia ini. Terpasang tapi tidak dimuat: %s",
