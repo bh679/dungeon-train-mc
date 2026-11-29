@@ -25,6 +25,8 @@ import org.joml.Vector3f;
 public final class ConstellationClient {
 
     private static final ConstellationFade FADE = new ConstellationFade();
+    /** The crack the patch opens with ({@link ConstellationCrack}). */
+    static final ConstellationCrack.Opening OPENING = new ConstellationCrack.Opening();
     private static float alpha;
     /** For the window block's punch: while the player stands in one, its own cubes are not punched. */
     private static boolean inside;
@@ -69,6 +71,7 @@ public final class ConstellationClient {
         alpha = FADE.advance(inside, now);
         float dt = lastFrameNanos == 0L ? 0f : Math.min(0.25f, (now - lastFrameNanos) / 1.0e9f);
         lastFrameNanos = now;
+        OPENING.advance(dt, inside || FADE.visible(), inside);
         if (FADE.visible()) {
             ConstellationSky.easeCore(ConstellationOcclusion.reach(), dt);
             ConstellationBlockFade.advance(ConstellationOcclusion.hidden(), dt);
@@ -94,7 +97,9 @@ public final class ConstellationClient {
         Minecraft mc = Minecraft.getInstance();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         net.minecraft.world.phys.Vec3 cam = event.getCamera().getPosition();
-        ConstellationSky.drawPatch(event.getModelViewMatrix(), event.getProjectionMatrix(), alpha,
+        // While the crack opens it is the crack that reveals the patch, not the fade.
+        float draw = OPENING.active() ? 1f : alpha;
+        ConstellationSky.drawPatch(event.getModelViewMatrix(), event.getProjectionMatrix(), draw,
             ConstellationEdge.current(), cam, partial);
     }
 

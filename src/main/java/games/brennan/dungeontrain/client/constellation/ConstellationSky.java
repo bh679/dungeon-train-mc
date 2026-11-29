@@ -171,6 +171,7 @@ public final class ConstellationSky {
             ConstellationClouds.frameDone();
             return;
         }
+        cracking = true;
         boolean clouds = ConstellationClouds.markedThisFrame();
         java.util.Map<Float, java.util.List<ConstellationOcclusion.Hidden>> fading =
             fadeSteps(ConstellationBlockFade.levels());
@@ -216,7 +217,7 @@ public final class ConstellationSky {
                     RenderSystem.stencilMask(0x00);
                     RenderSystem.stencilFunc(GL11.GL_EQUAL, HIDE_BIT, HIDE_BIT);
                     RenderSystem.depthFunc(GL11.GL_GREATER);
-                    float a = alpha * step.getKey();
+                    float a = alpha * step.getKey() * crackReveal();
                     // The picture first, clearing the bit where it lands; then night over every hidden
                     // pixel left, the whole screen over, so a block at any angle (underfoot too) is
                     // covered whole, with nothing laid down twice.
@@ -229,6 +230,7 @@ public final class ConstellationSky {
                 }
             }
         } finally {
+            cracking = false;
             RenderSystem.stencilMask(0xFF);
             RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
             RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
@@ -409,10 +411,16 @@ public final class ConstellationSky {
         float[] sq = SkyViewAccess.skySquare(texture.guiWidth(), texture.guiHeight());
         float gw = texture.guiWidth(), gh = texture.guiHeight();
         float cell = ConstellationCrumble.CELL;
-        int n = (int) Math.ceil(ConstellationCrumble.extent(core) / cell);
         double seconds = ConstellationCrumble.clock();
         ConstellationCrumble.Arm[] arms = ConstellationCrumble.arms(core, seconds);
         int night = SkyDomeDraw.argb(alpha, PerksScreen.SKY_BG & 0xFFFFFF);
+        // Opening: only what the cracks have reached shows, and the picture comes in after them.
+        ConstellationCrack.Opening op = crackPlaying() ? ConstellationClient.OPENING : null;
+        float p = op == null ? 1f : op.progress();
+        float[][][] branches = op == null ? null : op.branches();
+        boolean bitsLeaving = op != null && p >= ConstellationCrack.SNAP;
+        int n = (int) Math.ceil(Math.max(ConstellationCrumble.extent(core), op == null ? 0f : 2.3f) / cell);
+        java.util.List<float[]> glow = new java.util.ArrayList<>();
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -423,37 +431,134 @@ public final class ConstellationSky {
         java.util.List<float[]> onPic = new java.util.ArrayList<>(), offPic = new java.util.ArrayList<>();
         for (int i = -n; i < n; i++) {
             for (int j = -n; j < n; j++) {
-                if (!ConstellationCrumble.on(i, j, core, arms, seconds)) continue;
                 float x0 = i * cell, y0 = j * cell;
-                (onPicture(x0, y0, sq, gw, gh) && onPicture(x0 + cell, y0 + cell, sq, gw, gh) ? onPic : offPic)
-                    .add(new float[] {x0, y0});
+                if (op != null && p < 1f) {
+                    int c = ConstellationCrack.at(i, j, p, branches, op.seed());
+                    if (c == ConstellationCrack.GLOW) {
+                        if (!bitsLeaving) glow.add(new float[] {x0 + cell / 2f, y0 + cell / 2f, 1f, 1f});
+                        continue;
+                    }
+                    if (c != ConstellationCrack.OPEN) continue;
+                }
+                if (!ConstellationCrumble.on(i, j, core, arms, seconds)) continue;
+                boolean pic = onPicture(x0, y0, sq, gw, gh) && onPicture(x0 + cell, y0 + cell, sq, gw, gh);
+                (pic ? onPic : offPic).add(new float[] {x0, y0});
+                // The picture fades in over night while the crack opens: night under it too.
+                if (pic && op != null) offPic.add(new float[] {x0, y0});
             }
         }
         if (!offPic.isEmpty()) {
             BufferBuilder fill = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             for (float[] c : offPic) {
-                for (float[] p : new float[][] {{c[0], c[1]}, {c[0] + cell, c[1]}, {c[0] + cell, c[1] + cell}, {c[0], c[1] + cell}}) {
-                    Vector3f v = ConstellationGeometry.point(p[0], p[1]);
+                for (float[] q : new float[][] {{c[0], c[1]}, {c[0] + cell, c[1]}, {c[0] + cell, c[1] + cell}, {c[0], c[1] + cell}}) {
+                    Vector3f v = ConstellationGeometry.point(q[0], q[1]);
                     fill.addVertex(view, v.x, v.y, v.z).setColor(night);
                 }
             }
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
             BufferUploader.drawWithShader(fill.buildOrThrow());
         }
-        if (!onPic.isEmpty()) {
+        float picAlpha = alpha * (op == null ? 1f : ConstellationCrack.reveal(p));
+        if (!onPic.isEmpty() && picAlpha > 0f) {
             BufferBuilder pic = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             for (float[] c : onPic) {
-                vertex(pic, view, c[0], c[1], sq, gw, gh, alpha);
-                vertex(pic, view, c[0] + cell, c[1], sq, gw, gh, alpha);
-                vertex(pic, view, c[0] + cell, c[1] + cell, sq, gw, gh, alpha);
-                vertex(pic, view, c[0], c[1] + cell, sq, gw, gh, alpha);
+                vertex(pic, view, c[0], c[1], sq, gw, gh, picAlpha);
+                vertex(pic, view, c[0] + cell, c[1], sq, gw, gh, picAlpha);
+                vertex(pic, view, c[0] + cell, c[1] + cell, sq, gw, gh, picAlpha);
+                vertex(pic, view, c[0], c[1] + cell, sq, gw, gh, picAlpha);
             }
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             RenderSystem.setShaderTexture(0, texture.location());
             BufferUploader.drawWithShader(pic.buildOrThrow());
         }
+        if (op != null) drawCrackGlow(view, alpha, op, p, bitsLeaving, glow);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
+    }
+
+    /** Set for the patch's own draw only: the window block's sky never plays the crack. */
+    private static boolean cracking;
+
+    /** Is the crack opening playing in this draw? */
+    private static boolean crackPlaying() {
+        return cracking && ConstellationClient.OPENING.active();
+    }
+
+    /** How strongly hidden blocks are covered: not until the cracks have spread. */
+    private static float crackReveal() {
+        return crackPlaying() ? ConstellationCrack.reveal(ConstellationClient.OPENING.progress()) : 1f;
+    }
+
+    /** The menu's stars as {@code {x, y, r}} in patch radii. Empty with no picture. */
+    private static java.util.List<float[]> starsInPatch() {
+        PerksScreen screen = screen();
+        if (screen == null) return java.util.List.of();
+        float[] sq = SkyViewAccess.skySquare(texture.guiWidth(), texture.guiHeight());
+        java.util.List<float[]> out = new java.util.ArrayList<>();
+        for (float[] star : screen.drawnStars()) {
+            out.add(new float[] {(star[0] - sq[0]) / sq[2], -(star[1] - sq[1]) / sq[2], star[2] / sq[2]});
+        }
+        return out;
+    }
+
+    /**
+     * The crack's glow over the opening patch: the cracks themselves while they spread, then each
+     * glowing bit leaving ({@link ConstellationCrack.Exit}). Flying into the stars, a star stays dark
+     * (night over it) until its bits have arrived.
+     */
+    private static void drawCrackGlow(Matrix4f view, float alpha, ConstellationCrack.Opening op, float p,
+                                      boolean bitsLeaving, java.util.List<float[]> glow) {
+        float cell = ConstellationCrumble.CELL;
+        ConstellationCrack.Exit how = ConstellationCrack.exit();
+        java.util.List<float[]> stars = starsInPatch();
+        java.util.List<float[]> covers = new java.util.ArrayList<>();
+        if (bitsLeaving) {
+            java.util.List<ConstellationCrack.Bit> bits = op.bits(stars);
+            int[] assigned = new int[stars.size()], arrived = new int[stars.size()];
+            for (ConstellationCrack.Bit b : bits) {
+                float u = (op.seconds() - b.leaves()) / ConstellationCrack.LIFE;
+                if (b.star() >= 0) assigned[b.star()]++;
+                if (u <= 0f) {
+                    glow.add(new float[] {b.x(), b.y(), 1f, 1f});
+                    continue;
+                }
+                if (u >= 1f) {
+                    if (b.star() >= 0) arrived[b.star()]++;
+                    continue;
+                }
+                float[] star = b.star() >= 0 ? stars.get(b.star()) : null;
+                glow.add(ConstellationCrack.leaving(how, b, u, star));
+            }
+            if (how == ConstellationCrack.Exit.STARS) {
+                for (int k = 0; k < stars.size(); k++) {
+                    if (assigned[k] == 0) continue;
+                    float lit = arrived[k] / (float) assigned[k];
+                    float[] st = stars.get(k);
+                    int si = (int) Math.floor(st[0] / cell), sj = (int) Math.floor(st[1] / cell);
+                    // A star the cracks haven't reached yet is not showing anyway: nothing to cover.
+                    if (p < 1f && ConstellationCrack.at(si, sj, p, op.branches(), op.seed()) != ConstellationCrack.OPEN) continue;
+                    if (lit < 1f) covers.add(new float[] {stars.get(k)[0], stars.get(k)[1], stars.get(k)[2] * 1.6f, 1f - lit});
+                }
+            }
+        }
+        if (glow.isEmpty() && covers.isEmpty()) return;
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        int nightRgb = PerksScreen.SKY_BG & 0xFFFFFF;
+        for (float[] c : covers) square(bb, view, c[0], c[1], c[2], SkyDomeDraw.argb(alpha * c[3], nightRgb));
+        for (float[] g : glow) {
+            if (g[2] <= 0f) continue;
+            square(bb, view, g[0], g[1], cell * g[3] / 2f, SkyDomeDraw.argb(alpha * g[2], ConstellationCrack.GLOW_RGB));
+        }
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferUploader.drawWithShader(bb.buildOrThrow());
+    }
+
+    /** A square on the patch round {@code (x, y)}, {@code half} radii out each way. */
+    private static void square(BufferBuilder bb, Matrix4f view, float x, float y, float half, int argb) {
+        for (float[] c : new float[][] {{x - half, y - half}, {x + half, y - half}, {x + half, y + half}, {x - half, y + half}}) {
+            Vector3f v = ConstellationGeometry.point(c[0], c[1]);
+            bb.addVertex(view, v.x, v.y, v.z).setColor(argb);
+        }
     }
 
     /** The menu's picture alone, solid, as far as it reaches; no night past it. */
