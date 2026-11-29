@@ -577,7 +577,7 @@ logoFile="logo.png"
 
 # Nemo's Inventory Sorting (modpack companion, not a dependency) puts its Drop All button under Standless
 # Brewing's Brew button in the survival inventory. dungeontrain.nemo.mixins.json, gated by NemoMixinPlugin,
-# moves it above Nemo's Sort A-Z button while the Brew button shows. No-op without Nemo.
+# lays Nemo's three buttons out evenly beside it while it shows. No-op without Nemo.
 [[mixins]]
     config="${mod_id}.nemo.mixins.json"
 

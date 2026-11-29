@@ -33,10 +33,18 @@ public final class PocketBrewButton {
     static final int Y = 61;
     static final int WIDTH = 20;
     static final int HEIGHT = 18;
-    /** Where another mod's small button that would sit under this one moves to: above Nemo's Sort A-Z
-     *  button (window x 142, y 65, 11 by 11), with Nemo's 4 pixel gap. */
-    static final int CLEAR_X = 142;
-    static final int CLEAR_GAP = 4;
+    /** Nemo's Inventory Sorting's three 11 by 11 buttons on the survival inventory, all at window y 65. */
+    static final int NEMO_Y = 65;
+    static final int NEMO_SIZE = 11;
+    static final int NEMO_DROP_ALL_X = 127;
+    static final int NEMO_SORT_X = 142;
+    static final int NEMO_SORT_DESC_X = 157;
+    /** While the Brew button shows, Nemo's buttons keep an even gap to it and to each other: the two sort
+     *  buttons in a row right of Brew, Drop All just above the first of them. */
+    static final int NEMO_GAP = 2;
+    static final int NEMO_SORT_SHOWN_X = X + WIDTH + NEMO_GAP;
+    static final int NEMO_SORT_DESC_SHOWN_X = NEMO_SORT_SHOWN_X + NEMO_SIZE + NEMO_GAP;
+    static final int NEMO_DROP_ALL_SHOWN_Y = NEMO_Y - NEMO_SIZE - NEMO_GAP;
 
     private PocketBrewButton() {}
 
@@ -61,18 +69,25 @@ public final class PocketBrewButton {
         return player != null && Perks.rank(player, AlchemistPerks.STANDLESS_BREWING) > 0;
     }
 
+    /** Nemo's inventory buttons, by class simple name. */
+    public enum NemoButton { DROP_ALL, SORT, SORT_DESC }
+
     /**
-     * Where a small button another mod draws at screen {@code (x, y)}, {@code w} by {@code h}, should go so the
-     * Brew button doesn't cover it: above x 142 of the window, clear of the Brew button's top. Null when the
-     * Brew button is hidden or the two don't overlap, so it stays where its mod put it.
+     * Where Nemo's button, drawn at screen {@code (x, y)}, goes while the Brew button shows, so the two don't
+     * overlap. Null when the Brew button is hidden, or the button isn't at Nemo's own spot (a player who moved
+     * it in Nemo's config keeps their layout), so it stays where Nemo put it.
      */
-    public static int[] clearSpot(InventoryScreen screen, Player player, int x, int y, int w, int h) {
+    public static int[] nemoSpot(InventoryScreen screen, Player player, NemoButton button, int x, int y) {
         if (!shown(player)) return null;
-        int bx = screen.getGuiLeft() + X;
-        int by = screen.getGuiTop() + Y;
-        boolean overlaps = x < bx + WIDTH && x + w > bx && y < by + HEIGHT && y + h > by;
-        if (!overlaps) return null;
-        return new int[] {screen.getGuiLeft() + CLEAR_X, by - CLEAR_GAP - h};
+        int left = screen.getGuiLeft();
+        int top = screen.getGuiTop();
+        if (y - top != NEMO_Y) return null;
+        return switch (button) {
+            case DROP_ALL -> x - left == NEMO_DROP_ALL_X
+                ? new int[] {left + NEMO_SORT_SHOWN_X, top + NEMO_DROP_ALL_SHOWN_Y} : null;
+            case SORT -> x - left == NEMO_SORT_X ? new int[] {left + NEMO_SORT_SHOWN_X, y} : null;
+            case SORT_DESC -> x - left == NEMO_SORT_DESC_X ? new int[] {left + NEMO_SORT_DESC_SHOWN_X, y} : null;
+        };
     }
 
     private static final class BrewButton extends Button {

@@ -63,6 +63,6 @@ public final class NemoMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-        LOGGER.info("[DungeonTrain] Nemo Drop All clear-of-Brew fix applied to {}", targetClassName);
+        LOGGER.info("[DungeonTrain] Nemo buttons clear-of-Brew layout applied to {}", targetClassName);
     }
 }
