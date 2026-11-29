@@ -60,7 +60,8 @@
     2953,
     2954,
     2956,
-    2960
+    2960,
+    2961
   ],
   "entries": [
     "alchemist-perks",
@@ -120,6 +121,7 @@
     "tribute-rooms",
     "tribute-tv-button",
     "unlock-tab-before-perk-full",
-    "warlock-perks"
+    "warlock-perks",
+    "perks-first-apple-extras-cleared"
   ]
 }
