@@ -26,6 +26,7 @@ public final class EngineStarClient {
     private static Target selected;
     private static ClassTarget hoveredClass;
     private static ClassTarget selectedClass;
+    private static EngineStarStyle style = EngineStarStyle.DUSK;
     private static PerkTree layoutTree;
     private static EngineStarLayout layout;
 
@@ -36,6 +37,14 @@ public final class EngineStarClient {
         spinAt = now;
         if (hovered == null && hoveredClass == null) spin = (spin + step / TURN_MS * Math.PI * 2.0) % (Math.PI * 2.0);
         return spin;
+    }
+
+    static EngineStarStyle style() {
+        return style;
+    }
+
+    static void setStyle(EngineStarStyle next) {
+        style = next == null ? EngineStarStyle.DUSK : next;
     }
 
     static EngineStarLayout layout(PerkTree tree) {
