@@ -2701,6 +2701,7 @@
   "block.dungeontrain.flag_7": "Dungeon Train 깃발 7",
   "block.dungeontrain.flag_8": "Dungeon Train 깃발 8",
   "block.dungeontrain.drifting_engine_block": "떠도는 엔진 블록",
+  "block.dungeontrain.engine_star": "기관차의 별",
   "gui.dungeontrain.engine_block.worlds.other": "세계 %s곳을 더 갈 연료",
   "gui.dungeontrain.engine_block.empty": "연료 없음, 종착역",
   "gui.dungeontrain.engine_block.carriage": "모든 엔진 합계 %s",

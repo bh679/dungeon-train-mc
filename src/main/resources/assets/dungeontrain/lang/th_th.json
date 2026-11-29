@@ -2701,6 +2701,7 @@
   "block.dungeontrain.flag_7": "ธง Dungeon Train 7",
   "block.dungeontrain.flag_8": "ธง Dungeon Train 8",
   "block.dungeontrain.drifting_engine_block": "บล็อกเครื่องยนต์ล่องลอย",
+  "block.dungeontrain.engine_star": "ดาวหัวรถจักร",
   "gui.dungeontrain.engine_block.worlds.other": "เชื้อเพลิงพอสำหรับอีก %s โลก",
   "gui.dungeontrain.engine_block.empty": "ไม่มีเชื้อเพลิง สุดทางแล้ว",
   "gui.dungeontrain.engine_block.carriage": "%s จากทุกเครื่องยนต์",

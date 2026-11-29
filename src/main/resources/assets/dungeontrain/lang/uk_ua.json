@@ -3364,6 +3364,7 @@
   "block.dungeontrain.flag_7": "Прапор Dungeon Train 7",
   "block.dungeontrain.flag_8": "Прапор Dungeon Train 8",
   "block.dungeontrain.drifting_engine_block": "Блок двигуна мандрівного вагона",
+  "block.dungeontrain.engine_star": "Зірка Локомотива",
   "gui.dungeontrain.engine_block.worlds.one": "Палива ще на %s світ",
   "gui.dungeontrain.engine_block.worlds.few": "Палива ще на %s світи",
   "gui.dungeontrain.engine_block.worlds.many": "Палива ще на %s світів",

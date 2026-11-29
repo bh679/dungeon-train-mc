@@ -53,7 +53,10 @@ public class CosmicAppleItem extends Item {
             player.sendSystemMessage(Component.translatable(KEY_GAINED, stack.getHoverName(), gained,
                     PerkPoints.active(player))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
-            PerkMenu.openPerksMenu(player);
+            // The Engine Star at their feet is where the point gets spent; the menu only when it won't fit.
+            boolean starred = games.brennan.dungeontrain.perks.PerksGate.isOn()
+                && games.brennan.dungeontrain.perks.EngineStarPlacement.place(player);
+            if (!starred) PerkMenu.openPerksMenu(player);
             games.brennan.dungeontrain.perks.FirstAppleBoost.onEaten(player);
         }
         if (!level.isClientSide && eaten > 1) {

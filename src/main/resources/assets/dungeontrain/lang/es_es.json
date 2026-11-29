@@ -2751,6 +2751,7 @@
   "block.dungeontrain.flag_7": "Bandera de Dungeon Train 7",
   "block.dungeontrain.flag_8": "Bandera de Dungeon Train 8",
   "block.dungeontrain.drifting_engine_block": "Bloque motor a la deriva",
+  "block.dungeontrain.engine_star": "Estrella de la Locomotora",
   "gui.dungeontrain.engine_block.worlds.one": "Combustible para %s mundo más",
   "gui.dungeontrain.engine_block.worlds.other": "Combustible para %s mundos más",
   "gui.dungeontrain.engine_block.empty": "Sin combustible, final del trayecto",

@@ -3364,6 +3364,7 @@
   "block.dungeontrain.flag_7": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "59753c575de71064"},
   "block.dungeontrain.flag_8": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "5059e0e3af56076f"},
   "block.dungeontrain.drifting_engine_block": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "819f005dacc5e1e6"},
+  "block.dungeontrain.engine_star": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "a3ec63c1ad681b0e"},
   "gui.dungeontrain.engine_block.worlds.one": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "423d49eb2d9a1927"},
   "gui.dungeontrain.engine_block.worlds.few": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": ""},
   "gui.dungeontrain.engine_block.worlds.many": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": ""},
