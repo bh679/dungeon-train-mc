@@ -75,7 +75,9 @@
     2976,
     2978,
     2981,
-    2985
+    2985,
+    2986,
+    2987
   ],
   "entries": [
     "alchemist-perks",
@@ -99,6 +101,7 @@
     "perk-points-cost-one-more-after-55",
     "perk-points-need-path",
     "perk-progression-tables",
+    "perk-ring-moons-and-stars",
     "perk-tester-after-link",
     "perks-apples-hidden-challenge",
     "perks-archivist",
@@ -150,6 +153,7 @@
     "tribute-rooms",
     "tribute-tv-button",
     "unlock-tab-before-perk-full",
-    "warlock-perks"
+    "warlock-perks",
+    "engine-star-details-bar-hides-when-away"
   ]
 }

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.perks;
 
+import games.brennan.dungeontrain.perks.PerkRing;
 import games.brennan.dungeontrain.perks.PerkTree;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -9,8 +10,8 @@ import net.neoforged.api.distmarker.OnlyIn;
 import java.util.Map;
 
 /**
- * One star as the web page's test mode draws it: halo, core, tier-3 dot, one ring segment per unlock
- * level (filled per point), and the name. The Engine at the centre is a plain gold dot. Locked stars are
+ * One star as the web page's test mode draws it: halo, core, tier-3 dot, a ring of up to five unlock
+ * segments (filled per point) with a moon per full five, and the name. The Engine at the centre is a plain gold dot. Locked stars are
  * grey and faint; a locked star a solid line reaches is brighter. Sizes come from {@link SkyPalette}
  * with the floor rule, so the fit view still reads.
  */
@@ -130,24 +131,25 @@ final class StarPainter {
     }
 
     /**
-     * One segment per unlock level round the star; points fill them. Ten fit a ring at a tenth each;
-     * past ten levels the segments shrink so the whole level still fits (web {@code slots = max(10, lvl)}).
+     * The unlock levels round the star ({@link PerkRing}): a ring of up to five segments, each a fifth of
+     * the loop, and a gold moon outside it for every full five before them. Points fill the moons first,
+     * then the segments, so a star stays one ring and a few moons however far it has been raised.
      */
     private static void renderSegments(GuiGraphics g, double x, double y, double halo, double z, int level, int points,
                                        int colour, double opacity, long pointAge) {
-        if (level <= 0) return;
-        int slots = Math.max(SkyPalette.RING_SLOTS, level);
+        PerkRing ring = PerkRing.of(level, points);
+        if (ring.ringLevels() <= 0) return;
         double half = Math.max(0.9, SEG_HALF * Math.max(z, 0.6));
         double r = halo + Math.max(1.0, SkyPalette.RING_OFFSET * z) + half;
-        double slot = Math.PI * 2 / slots;
+        double slot = Math.PI * 2 / SkyPalette.RING_SLOTS;
         double gap = Math.min(SkyPalette.RING_GAP, slot * 0.3);
         int c = SkyDraw.withAlpha(colour, opacity);
         double edge = Math.max(0.6, 0.8 * z);
-        for (int i = 0; i < level; i++) {
+        for (int i = 0; i < ring.ringLevels(); i++) {
             double a0 = -Math.PI / 2 + i * slot + gap / 2, a1 = -Math.PI / 2 + (i + 1) * slot - gap / 2;
-            if (i < points) {
+            if (i < ring.ringPoints()) {
                 double end = a1;
-                if (i == points - 1 && pointAge >= 0 && pointAge < POINT_MS) end = a0 + (a1 - a0) * pointAge / (double) POINT_MS;
+                if (i == ring.ringPoints() - 1 && pointAge >= 0 && pointAge < POINT_MS) end = a0 + (a1 - a0) * pointAge / (double) POINT_MS;
                 SkyDraw.arc(g, x, y, r, half * 2, a0, end, c);
             } else {
                 SkyDraw.arc(g, x, y, r + half, edge, a0, a1, c);
@@ -157,6 +159,48 @@ final class StarPainter {
                         x + Math.cos(a) * (r + half), y + Math.sin(a) * (r + half), edge, c, c);
                 }
             }
+        }
+        renderMoons(g, x, y, r + half, z, ring, opacity);
+    }
+
+    /**
+     * The moons, spaced evenly round the outside of the ring from just past the top: a gold star per full
+     * fifty first, then a gold moon per full five (ten at most, {@link PerkRing}). The stars sit on the same
+     * inner edge, so they stand further out. Full of points a moon or star is solid; part full it is an outline
+     * filled from the bottom up.
+     */
+    private static void renderMoons(GuiGraphics g, double x, double y, double ringOuter, double z, PerkRing ring,
+                                    double opacity) {
+        int n = ring.bigMoons() + ring.moons();
+        if (n <= 0) return;
+        double mr = Math.max(0.9, SkyPalette.MOON_RADIUS * Math.max(z, 0.6));
+        double br = mr * SkyPalette.BIG_MOON_SCALE;
+        double inner = ringOuter + Math.max(1.0, SkyPalette.MOON_GAP * z);
+        double edge = Math.max(0.6, 0.6 * z);
+        int gold = SkyDraw.withAlpha(SkyPalette.GOLD, opacity);
+        for (int k = 0; k < n; k++) {
+            boolean big = k < ring.bigMoons();
+            double r = big ? br : mr;
+            double part = big ? ring.bigFill(k) / (double) PerkRing.BIG
+                : ring.moonFill(k - ring.bigMoons()) / (double) PerkRing.LOOP;
+            double a = -Math.PI / 2 + Math.PI * 2 * k / n + Math.PI / 10;
+            double mx = x + Math.cos(a) * (inner + r), my = y + Math.sin(a) * (inner + r);
+            if (big) {
+                // a full fifty is a star, not a moon
+                double sr = r * SkyPalette.FIFTY_STAR_REACH;
+                if (part >= 1.0) SkyDraw.star(g, mx, my, sr, gold);
+                else {
+                    SkyDraw.starOutline(g, mx, my, sr, edge, gold);
+                    if (part > 0) SkyDraw.starFromBottom(g, mx, my, sr, part, gold);
+                }
+                continue;
+            }
+            if (part >= 1.0) {
+                SkyDraw.disc(g, mx, my, r, gold);
+                continue;
+            }
+            SkyDraw.ring(g, mx, my, r, edge, gold);
+            if (part > 0) SkyDraw.discFromBottom(g, mx, my, r, part, gold);
         }
     }
 

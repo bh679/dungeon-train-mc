@@ -111,6 +111,53 @@ final class SkyDraw {
         end();
     }
 
+    /** The bottom {@code part} (0 to 1) of a disc, filled with thin horizontal chords: a moon part full. */
+    static void discFromBottom(GuiGraphics g, double cx, double cy, double r, double part, int colour) {
+        double top = cy + r - 2 * r * Math.min(1.0, part), step = 0.5;
+        for (double yy = cy + r - step / 2; yy >= top; yy -= step) {
+            double dy = yy - cy, hw = Math.sqrt(Math.max(0, r * r - dy * dy));
+            if (hw > 0.05) line(g, cx - hw, yy, cx + hw, yy, step, colour, colour);
+        }
+    }
+
+    /** A solid five-pointed star ({@link StarShape}), point up, outer radius {@code r}. */
+    static void star(GuiGraphics g, double cx, double cy, double r, int colour) {
+        if (r <= 0 || (colour >>> 24) == 0) return;
+        double[] v = StarShape.vertices(r);
+        begin();
+        Matrix4f m = g.pose().last().pose();
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
+        bb.addVertex(m, (float) cx, (float) cy, 0).setColor(colour);
+        for (int i = 0; i <= v.length / 2; i++) {
+            int k = i % (v.length / 2);
+            bb.addVertex(m, (float) (cx + v[k * 2]), (float) (cy - v[k * 2 + 1]), 0).setColor(colour);
+        }
+        BufferUploader.drawWithShader(bb.buildOrThrow());
+        end();
+    }
+
+    /** A star's edge, {@code w} wide. */
+    static void starOutline(GuiGraphics g, double cx, double cy, double r, double w, int colour) {
+        double[] v = StarShape.vertices(r);
+        int n = v.length / 2;
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            line(g, cx + v[i * 2], cy - v[i * 2 + 1], cx + v[j * 2], cy - v[j * 2 + 1], w, colour, colour);
+        }
+    }
+
+    /** The bottom {@code part} (0 to 1) of a star filled, as thin horizontal chords. */
+    static void starFromBottom(GuiGraphics g, double cx, double cy, double r, double part, int colour) {
+        double[] v = StarShape.vertices(r);
+        double low = StarShape.bottom(r), top = low + (r - low) * Math.min(1.0, part), step = 0.5;
+        for (double y = low + step / 2; y <= top; y += step) {
+            double[] s = StarShape.spans(v, y);
+            for (int i = 0; i + 1 < s.length; i += 2) {
+                if (s[i + 1] - s[i] > 0.05) line(g, cx + s[i], cy - y, cx + s[i + 1], cy - y, step, colour, colour);
+            }
+        }
+    }
+
     /** A soft radial glow: {@code colour} at the centre fading to nothing at radius {@code r}. */
     static void glow(GuiGraphics g, double cx, double cy, double r, int colour) {
         if (r <= 0 || (colour >>> 24) == 0) return;
