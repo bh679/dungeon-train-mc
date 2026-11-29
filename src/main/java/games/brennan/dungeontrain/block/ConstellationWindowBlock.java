@@ -16,17 +16,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <p>A {@link SkyboxBlock} so the existing depth punch and stencil draw its window, but with every
  * solid trait the base class insists on taken back off: no collision (you walk into it, never onto
- * it), only a carpet-thin outline (so it can be mined, like glass, for nothing), no occlusion (the
- * camera sits inside it, and an occluding cube round the camera culls the neighbours it should be
- * showing), and the author's skybox switch does not apply — this block is
+ * it), no occlusion (the camera sits inside it, and an occluding cube round the camera culls the
+ * neighbours it should be showing), and the author's skybox switch does not apply — this block is
  * gated on perks instead ({@link ConstellationBlocks#active()}).</p>
  */
 public class ConstellationWindowBlock extends SkyboxBlock {
 
     public static final MapCodec<ConstellationWindowBlock> CODEC = simpleCodec(ConstellationWindowBlock::new);
-
-    /** The outline: carpet-thin, {@link ConstellationBlocks#WINDOW_HEIGHT} tall. */
-    private static final VoxelShape CARPET = Shapes.box(0, 0, 0, 1, ConstellationBlocks.WINDOW_HEIGHT, 1);
 
     public ConstellationWindowBlock(BlockBehaviour.Properties properties) {
         super(SkyboxSky.CONSTELLATION, properties);
@@ -39,9 +35,8 @@ public class ConstellationWindowBlock extends SkyboxBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        // A carpet's outline, for everyone, so it can be aimed at and mined like glass. Not there at all
-        // outside a perks-on world.
-        return ConstellationBlocks.active() ? CARPET : Shapes.empty();
+        // No outline for anyone, creative too: the cosmic carpet can't be targeted, mined or picked.
+        return Shapes.empty();
     }
 
     @Override
