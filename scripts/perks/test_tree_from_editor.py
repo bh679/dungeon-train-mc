@@ -57,6 +57,40 @@ class RoundTripTest(unittest.TestCase):
         self.assertNotIn("savedAt", MOD.convert(stamped, self.known))
 
 
+class LiftTest(unittest.TestCase):
+    """The 2D editor doesn't know a perk's Engine Star lift; its Save must not wipe the one on disk."""
+
+    def setUp(self) -> None:
+        # as the 2D editor sends it: no lifts (it doesn't know them)
+        self.tree = json.loads(TREE.read_text())
+        for p in self.tree["perks"]:
+            p.pop("lift", None)
+            p.pop("at3d", None)
+        self.known = MOD.known_ids(TREE)
+        self.pid = next(p["id"] for p in self.tree["perks"] if p["id"] != MOD.ROOT)
+
+    def test_lift_on_disk_survives_an_editor_save_without_it(self) -> None:
+        out = MOD.convert(self.tree, self.known, {self.pid: -42.5})
+        perk = next(p for p in out["perks"] if p["id"] == self.pid)
+        self.assertEqual(perk["lift"], -42.5)
+        self.assertEqual(list(perk)[:7], ["id", "cls", "name", "desc", "x", "y", "lift"])
+
+    def test_editor_lift_wins_and_zero_is_dropped(self) -> None:
+        edited = json.loads(json.dumps(self.tree))
+        next(p for p in edited["perks"] if p["id"] == self.pid)["lift"] = 0
+        out = MOD.convert(edited, self.known, {self.pid: 30.0})
+        self.assertNotIn("lift", next(p for p in out["perks"] if p["id"] == self.pid))
+
+    def test_own_3d_place_on_disk_survives_an_editor_save_without_it(self) -> None:
+        out = MOD.convert(self.tree, self.known, {}, {self.pid: [1, -2, 3]})
+        perk = next(p for p in out["perks"] if p["id"] == self.pid)
+        self.assertEqual(perk["at3d"], [1.0, -2.0, 3.0])
+
+    def test_root_never_gets_a_lift(self) -> None:
+        out = MOD.convert(self.tree, self.known, {MOD.ROOT: 10.0})
+        self.assertNotIn("lift", out["perks"][0])
+
+
 class NewPerkTest(unittest.TestCase):
     TREE = {
         "v": 1,

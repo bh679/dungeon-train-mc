@@ -1665,7 +1665,7 @@
         "twtlinmiao.sableplayerragdollpatch"
       ],
       "required": true,
-      "dependency_type": "required",
+      "dependency_type": "optional",
       "version": "1.9.2",
       "gradle_property": "sableragdollpatch_min_version",
       "modrinth_only": true,

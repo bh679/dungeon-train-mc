@@ -69,6 +69,15 @@ final class StarPainter {
         }
         SkyDraw.ring(g, x, y, halo, 1.0, SkyDraw.withAlpha(haloColour, haloAlpha * opacity));
         if (look.selected()) SkyDraw.ring(g, x, y, halo + 4, 1.0, SkyDraw.withAlpha(SkyPalette.GOLD, 0.5 * fade));
+        // a star a refused point still needs: red rings blinking round it, bright even while it is greyed
+        PathDenial denial = PathDenial.current(now);
+        double flash = denial == null ? 0 : denial.flash(p.id(), now);
+        if (flash > 0) {
+            int red = 0xFF000000 | PathDenial.RED;
+            SkyDraw.disc(g, x, y, halo, SkyDraw.withAlpha(red, 0.28 * flash * fade));
+            SkyDraw.ring(g, x, y, halo, 1.8, SkyDraw.withAlpha(red, flash * fade));
+            SkyDraw.ring(g, x, y, halo + 3 + 3 * flash, 1.2, SkyDraw.withAlpha(red, 0.7 * flash * fade));
+        }
         if (look.spendable() && (state == PerkMenuSnapshot.StarState.UNLOCKED || state == PerkMenuSnapshot.StarState.ACTIVE)
             && snap.points(p.id()) < snap.unlockLevel(p.id())) {
             SkyDraw.ring(g, x, y, halo + 3, 1.0, SkyDraw.withAlpha(SkyPalette.GOLD, (0.25 + 0.3 * breathe) * fade));

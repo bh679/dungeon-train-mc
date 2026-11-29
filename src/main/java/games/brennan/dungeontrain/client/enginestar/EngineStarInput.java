@@ -2,11 +2,13 @@ package games.brennan.dungeontrain.client.enginestar;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.perks.EngineStarDetails;
+import games.brennan.dungeontrain.client.perks.PathDenial;
 import games.brennan.dungeontrain.client.perks.PerkMenuSnapshot;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.PerkSpendPacket;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkTreeLoader;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.HitResult;
@@ -82,6 +84,10 @@ public final class EngineStarInput {
     public static void onServerRefused(String perkId, String reasonKey) {
         if (EngineStarIndex.isEmpty()) return;
         EngineStarDetails.refused(perkId, reasonKey);
+        if (PathDenial.isPathKey(reasonKey)) {
+            PathDenial.deny(PerkTreeLoader.get(), PerkMenuSnapshot.current(), perkId, PathDenial.isActiveKey(reasonKey),
+                Util.getMillis());
+        }
     }
 
     private static void spend(Minecraft mc, EngineStarClient.Target t) {
@@ -91,7 +97,9 @@ public final class EngineStarInput {
         String refusal = EngineStarSpendCheck.refusal(tree, PerkMenuSnapshot.current(), p);
         if (refusal != null) {
             EngineStarDetails.refused(p.id(), refusal);
-            mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F);
+            // a shut path: the stars it still needs flash, the way back goes red, and a "no"
+            if (PathDenial.isPathKey(refusal)) PathDenial.deny(tree, PerkMenuSnapshot.current(), p.id(), true, Util.getMillis());
+            else mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F);
             return;
         }
         DungeonTrainNet.sendToServer(new PerkSpendPacket(p.id()));
