@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.item;
 
 import games.brennan.dungeontrain.perks.PerkBalances;
+import games.brennan.dungeontrain.perks.PerkMenu;
 import games.brennan.dungeontrain.perks.PerkPoints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;

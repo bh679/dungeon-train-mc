@@ -510,7 +510,11 @@ public final class SkyboxPunchRenderer {
 
     /** How tall a variant's hole is, in blocks: the constellation window is carpet-thin. */
     static double heightOf(SkyboxSky sky) {
-        return sky == SkyboxSky.CONSTELLATION ? games.brennan.dungeontrain.block.ConstellationBlocks.WINDOW_HEIGHT : 1.0;
+        return switch (sky) {
+            case CONSTELLATION -> games.brennan.dungeontrain.block.ConstellationBlocks.WINDOW_HEIGHT;
+            case ENGINE_STAR -> SkyboxSky.ENGINE_STAR_HEIGHT;
+            default -> 1.0;
+        };
     }
 
     private static Map<UUID, ClientSubLevel> indexSubLevels(ClientLevel level, SkyboxBlockIndex.Snapshot snapshot) {
@@ -525,10 +529,6 @@ public final class SkyboxPunchRenderer {
     }
 
     /** How tall a variant's hole is, in blocks: the Engine Star's floor is carpet-thin. */
-    static double heightOf(SkyboxSky sky) {
-        return sky == SkyboxSky.ENGINE_STAR ? SkyboxSky.ENGINE_STAR_HEIGHT : 1.0;
-    }
-
     private static int emitMainWorld(BufferBuilder builder, Matrix4f frustumMatrix, Frustum frustum,
                                      Vec3 cam, SkyboxBlockIndex.CubeSet cubes, double height, boolean carpet) {
         if (cubes == null) return 0;
