@@ -26,6 +26,12 @@ final class ConstellationCrack {
     static final int GLOW_RGB = 0xC9B8FF;
     /** A glowing bit's side, as a fraction of a cell. */
     static final float BIT_SIZE = 0.5f;
+    /** Glowing bits are scattered on a grid this fine (radii): two to a cell each way. */
+    static final float GLOW_STEP = 0.03f;
+    /** How wide the glowing band along each crack's edge is, in radii. */
+    static final float GLOW_WIDTH = 0.06f;
+    /** How many of the band's grid points carry a bit, so they read as scattered sparks. */
+    static final float GLOW_KEEP = 0.55f;
 
     private static final int BRANCHES = 7, HOPS = 6;
     private static final float HOP = 0.25f, TWIST = 0.9f, FILL_REACH = 2.0f;
@@ -83,6 +89,30 @@ final class ConstellationCrack {
         return m < 0.05f + fill * 0.4f ? GLOW : SKY;
     }
 
+    /**
+     * The glowing bits along the cracks' edges at {@code p} open, as {@code {x, y}} in radii: a band just
+     * outside what has opened, on the fine {@link #GLOW_STEP} grid, about half its points lit.
+     */
+    static List<float[]> glowPoints(float p, float[][][] branches, int seed) {
+        List<float[]> out = new ArrayList<>();
+        if (p >= 1f) return out;
+        float grow = ease(p / 0.55f), fill = ease((p - 0.45f) / 0.55f);
+        float inner = 0.03f + fill * 0.4f;
+        int n = (int) Math.ceil(2.2f / GLOW_STEP);
+        for (int i = -n; i < n; i++) {
+            for (int j = -n; j < n; j++) {
+                if (hash(i, j, seed + 21) >= GLOW_KEEP) continue;
+                float x = (i + 0.5f) * GLOW_STEP, y = (j + 0.5f) * GLOW_STEP;
+                float r = (float) Math.hypot(x, y);
+                if (fill > 0f && r < fill * FILL_REACH) continue;
+                float m = Float.MAX_VALUE;
+                for (float[][] b : branches) m = Math.min(m, nearAlong(x, y, b, grow));
+                if (m >= inner && m < inner + GLOW_WIDTH) out.add(new float[] {x, y});
+            }
+        }
+        return out;
+    }
+
     /** How strongly the menu's picture (stars, links, names) shows: none until the cracks have spread. */
     static float reveal(float p) {
         return clamp01((p - SNAP) / 0.3f);
@@ -95,17 +125,12 @@ final class ConstellationCrack {
 
     /** The glowing bits at {@link #SNAP}, each fading as the opening reaches it. */
     static List<Bit> bits(float[][][] branches, int seed) {
-        float cell = ConstellationCrumble.CELL;
-        int n = (int) Math.ceil(2.2f / cell);
         List<Bit> out = new ArrayList<>();
-        for (int i = -n; i < n; i++) {
-            for (int j = -n; j < n; j++) {
-                if (at(i, j, SNAP, branches, seed) != GLOW) continue;
-                float x = (i + 0.5f) * cell, y = (j + 0.5f) * cell, r = (float) Math.hypot(x, y);
-                float reached = Math.max(SNAP, 0.45f + 0.55f * invEase(Math.min(1f, r / FILL_REACH)));
-                float roll = hash(i, j, seed + 11);
-                out.add(new Bit(x, y, reached * OPEN_SECONDS + roll * STAGGER));
-            }
+        for (float[] g : glowPoints(SNAP, branches, seed)) {
+            float x = g[0], y = g[1], r = (float) Math.hypot(x, y);
+            float reached = Math.max(SNAP, 0.45f + 0.55f * invEase(Math.min(1f, r / FILL_REACH)));
+            float roll = hash(Math.round(x / GLOW_STEP * 2), Math.round(y / GLOW_STEP * 2), seed + 11);
+            out.add(new Bit(x, y, reached * OPEN_SECONDS + roll * STAGGER));
         }
         return out;
     }

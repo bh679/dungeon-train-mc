@@ -77,4 +77,12 @@ class ConstellationCrackTest {
         assertTrue(o.active());
         assertEquals(0f, o.progress());
     }
+
+    @Test
+    void glowBitsAreManyAndSitOutsideTheOpening() {
+        int cells = count(0.3f, ConstellationCrack.GLOW);
+        List<float[]> fine = ConstellationCrack.glowPoints(0.3f, BRANCHES, SEED);
+        assertTrue(fine.size() > 2 * cells, "fine bits " + fine.size() + " vs cells " + cells);
+        assertTrue(ConstellationCrack.glowPoints(1f, BRANCHES, SEED).isEmpty());
+    }
 }

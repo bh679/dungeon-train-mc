@@ -434,10 +434,6 @@ public final class ConstellationSky {
                 float x0 = i * cell, y0 = j * cell;
                 if (op != null && p < 1f) {
                     int c = ConstellationCrack.at(i, j, p, branches, op.seed());
-                    if (c == ConstellationCrack.GLOW) {
-                        if (!bitsLeaving) glow.add(new float[] {x0 + cell / 2f, y0 + cell / 2f, 1f});
-                        continue;
-                    }
                     if (c != ConstellationCrack.OPEN) continue;
                 }
                 if (!ConstellationCrumble.on(i, j, core, arms, seconds)) continue;
@@ -495,7 +491,11 @@ public final class ConstellationSky {
      */
     private static void drawCrackGlow(Matrix4f view, float alpha, ConstellationCrack.Opening op,
                                       boolean bitsLeaving, java.util.List<float[]> glow) {
-        if (bitsLeaving) {
+        if (!bitsLeaving) {
+            for (float[] g : ConstellationCrack.glowPoints(op.progress(), op.branches(), op.seed())) {
+                glow.add(new float[] {g[0], g[1], 1f});
+            }
+        } else {
             for (ConstellationCrack.Bit b : op.bits()) {
                 float u = (op.seconds() - b.leaves()) / ConstellationCrack.LIFE;
                 if (u >= 1f) continue;
