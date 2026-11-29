@@ -2476,6 +2476,7 @@
   "gui.dungeontrain.options.star_layout.dome": "Cúpula",
   "gui.dungeontrain.options.star_layout.steps": "Degraus",
   "gui.dungeontrain.options.star_layout.wave": "Onda",
+  "gui.dungeontrain.options.star_layout.preview": "Mostrar ou ocultar uma pré-visualização desta disposição",
   "gui.dungeontrain.options.drop_untouched_world_gen": "Gravações mais pequenas",
   "gui.dungeontrain.options.drop_untouched_world_gen.hint": "Não gravar o terreno que ninguém alterou",
   "gui.dungeontrain.options.drop_untouched_world_gen.tip": "O terreno que nenhum jogador alterou não é gravado, por isso os mundos ficam pequenos. Se voltares atrás, é gerado de novo. As tuas construções, os baús abertos e a zona à tua volta são sempre guardados.",

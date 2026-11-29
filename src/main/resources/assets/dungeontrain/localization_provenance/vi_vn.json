@@ -2400,6 +2400,7 @@
       "gui.dungeontrain.options.star_layout.dome",
       "gui.dungeontrain.options.star_layout.steps",
       "gui.dungeontrain.options.star_layout.wave",
+      "gui.dungeontrain.options.star_layout.preview",
       "gui.dungeontrain.options.drop_untouched_world_gen",
       "gui.dungeontrain.options.drop_untouched_world_gen.hint",
       "gui.dungeontrain.options.drop_untouched_world_gen.tip",

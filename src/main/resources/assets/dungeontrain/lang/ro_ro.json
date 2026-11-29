@@ -3074,6 +3074,7 @@
   "gui.dungeontrain.options.star_layout.dome": "Cupolă",
   "gui.dungeontrain.options.star_layout.steps": "Trepte",
   "gui.dungeontrain.options.star_layout.wave": "Val",
+  "gui.dungeontrain.options.star_layout.preview": "Arată sau ascunde o previzualizare a acestei aranjări",
   "gui.dungeontrain.options.drop_untouched_world_gen": "Salvări mai mici",
   "gui.dungeontrain.options.drop_untouched_world_gen.hint": "Nu salva terenul pe care nu l-a schimbat nimeni",
   "gui.dungeontrain.options.drop_untouched_world_gen.tip": "Terenul pe care niciun jucător nu l-a schimbat nu se salvează, așa că lumile rămân mici. Dacă te întorci, se generează din nou. Construcțiile tale, cuferele deschise și zona din jurul tău se păstrează mereu.",

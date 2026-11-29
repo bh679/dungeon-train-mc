@@ -2476,6 +2476,7 @@
   "gui.dungeontrain.options.star_layout.dome": "Dôme",
   "gui.dungeontrain.options.star_layout.steps": "Marches",
   "gui.dungeontrain.options.star_layout.wave": "Vague",
+  "gui.dungeontrain.options.star_layout.preview": "Afficher ou masquer un aperçu de cette disposition",
   "gui.dungeontrain.options.drop_untouched_world_gen": "Sauvegardes plus légères",
   "gui.dungeontrain.options.drop_untouched_world_gen.hint": "Ne pas sauvegarder le terrain inchangé",
   "gui.dungeontrain.options.drop_untouched_world_gen.tip": "Le terrain qu'aucun joueur n'a modifié n'est pas sauvegardé, les mondes restent donc légers. Si tu reviens en arrière, il est régénéré. Tes constructions, les coffres ouverts et la zone autour de toi sont toujours gardés.",

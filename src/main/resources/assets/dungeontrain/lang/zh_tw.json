@@ -2426,6 +2426,7 @@
   "gui.dungeontrain.options.star_layout.dome": "穹頂",
   "gui.dungeontrain.options.star_layout.steps": "台階",
   "gui.dungeontrain.options.star_layout.wave": "波浪",
+  "gui.dungeontrain.options.star_layout.preview": "顯示或隱藏此布局的預覽",
   "gui.dungeontrain.options.drop_untouched_world_gen": "更小的存檔",
   "gui.dungeontrain.options.drop_untouched_world_gen.hint": "不儲存無人改動過的地形",
   "gui.dungeontrain.options.drop_untouched_world_gen.tip": "沒有玩家改動過的地形不會被儲存，存檔因此保持小巧。往回走時會重新生成。你的建築、打開過的箱子以及你周圍的區域始終會保留。",

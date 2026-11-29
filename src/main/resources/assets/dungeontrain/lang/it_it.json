@@ -2476,6 +2476,7 @@
   "gui.dungeontrain.options.star_layout.dome": "Cupola",
   "gui.dungeontrain.options.star_layout.steps": "Gradini",
   "gui.dungeontrain.options.star_layout.wave": "Onda",
+  "gui.dungeontrain.options.star_layout.preview": "Mostra o nascondi un'anteprima di questa disposizione",
   "gui.dungeontrain.options.drop_untouched_world_gen": "Salvataggi più leggeri",
   "gui.dungeontrain.options.drop_untouched_world_gen.hint": "Non salvare il terreno che nessuno ha cambiato",
   "gui.dungeontrain.options.drop_untouched_world_gen.tip": "Il terreno che nessun giocatore ha cambiato non viene salvato, così i mondi restano leggeri. Se torni indietro, viene rigenerato. Le tue costruzioni, i bauli aperti e la zona intorno a te sono sempre conservati.",

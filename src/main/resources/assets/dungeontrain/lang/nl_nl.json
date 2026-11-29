@@ -2476,6 +2476,7 @@
   "gui.dungeontrain.options.star_layout.dome": "Koepel",
   "gui.dungeontrain.options.star_layout.steps": "Treden",
   "gui.dungeontrain.options.star_layout.wave": "Golf",
+  "gui.dungeontrain.options.star_layout.preview": "Een voorbeeld van deze indeling tonen of verbergen",
   "gui.dungeontrain.options.drop_untouched_world_gen": "Kleinere opslag",
   "gui.dungeontrain.options.drop_untouched_world_gen.hint": "Onveranderd terrein niet opslaan",
   "gui.dungeontrain.options.drop_untouched_world_gen.tip": "Terrein dat geen speler heeft veranderd wordt niet opgeslagen, zo blijven werelden klein. Rij je terug, dan wordt het opnieuw gegenereerd. Je bouwwerken, geopende kisten en het gebied om je heen blijven altijd bewaard.",

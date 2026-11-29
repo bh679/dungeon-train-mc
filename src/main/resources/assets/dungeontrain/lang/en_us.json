@@ -3015,6 +3015,7 @@
   "gui.dungeontrain.options.star_layout.dome": "Dome",
   "gui.dungeontrain.options.star_layout.steps": "Steps",
   "gui.dungeontrain.options.star_layout.wave": "Wave",
+  "gui.dungeontrain.options.star_layout.preview": "Show or hide a preview of this layout",
   "gui.dungeontrain.options.drop_untouched_world_gen": "Smaller saves",
   "gui.dungeontrain.options.drop_untouched_world_gen.hint": "Don't save terrain nobody changed",
   "gui.dungeontrain.options.drop_untouched_world_gen.tip": "Terrain no player has changed is not saved, so worlds stay small. Riding back regenerates it. Your builds, opened chests and the area around you are always kept.",

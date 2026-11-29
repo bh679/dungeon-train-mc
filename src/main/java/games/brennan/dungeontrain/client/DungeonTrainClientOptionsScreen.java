@@ -31,6 +31,7 @@ import games.brennan.dungeontrain.client.sound.MicBalanceOption;
 import games.brennan.dungeontrain.client.sound.StreamVolumeOption;
 import games.brennan.dungeontrain.client.sound.TrainVolumeOption;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareScreen;
+import games.brennan.dungeontrain.client.enginestar.StarLayoutPreviewWidget;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.config.TributeWebhookClientConfig;
 import games.brennan.dungeontrain.config.ContentMode;
@@ -410,6 +411,9 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             case PERFORMANCE_TIPS -> addPerformanceTips(list);
             case DISCORD_ACCOUNT -> addDiscordAccount(list);
             case TWITCH_ACCOUNT -> addTwitchAccount(list);
+            case STAR_LAYOUT -> {
+                return addStarLayout(list, row);
+            }
             // Discord is 13+: no Discord status in Kid mode, like the Twitch block.
             case DISCORD_STATUS -> {
                 if (ClientDisplayConfig.isKidMode()) return null;
@@ -420,6 +424,33 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             }
         }
         return null;
+    }
+
+    /** Whether the Star layout row's preview is open (for this game session). */
+    private static boolean starPreviewOpen;
+    /** Rows the Star layout preview takes under its row. */
+    private static final int STAR_PREVIEW_LINES = 6;
+    /** The Star layout row's small show/hide preview button. */
+    private static final int PREVIEW_TOGGLE_W = 20;
+
+    /**
+     * The Star layout row: the layout picker and a small button that shows or hides a turning picture of the
+     * chosen layout under the row (rebuilt in place, the list kept where it was scrolled).
+     */
+    private SettingsRowList.Entry addStarLayout(SettingsRowList list, ClientOptionsTab.Row row) {
+        Setting setting = build(row);
+        setting.control.setWidth(CONTROL_W - PREVIEW_TOGGLE_W - SettingsRowList.CONTROLS_GAP);
+        Button toggle = Button.builder(Component.literal(starPreviewOpen ? "\u25B2" : "\u25BC"), b -> {
+                    starPreviewOpen = !starPreviewOpen;
+                    rebuildKeepingScroll();
+                })
+                .width(PREVIEW_TOGGLE_W)
+                .tooltip(Tooltip.create(Component.translatable(row.captionKey() + ".preview")))
+                .build();
+        SettingsRowList.Entry entry = list.addSetting(ClientOptionsIcons.of(row), Component.translatable(row.captionKey()),
+                Component.translatable(row.captionKey() + ".hint"), List.of(setting.control, toggle), setting.tooltip);
+        if (starPreviewOpen) list.addTallWidget(new StarLayoutPreviewWidget(), STAR_PREVIEW_LINES);
+        return entry;
     }
 
     /** One ordinary setting row: icon, caption, hint and the control {@link #build} makes for it. */

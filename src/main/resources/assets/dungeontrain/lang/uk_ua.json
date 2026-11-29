@@ -3071,6 +3071,7 @@
   "gui.dungeontrain.options.star_layout.dome": "Купол",
   "gui.dungeontrain.options.star_layout.steps": "Сходинки",
   "gui.dungeontrain.options.star_layout.wave": "Хвиля",
+  "gui.dungeontrain.options.star_layout.preview": "Показати або сховати попередній перегляд цього розташування",
   "gui.dungeontrain.options.drop_untouched_world_gen": "Менші збереження",
   "gui.dungeontrain.options.drop_untouched_world_gen.hint": "Не зберігати місцевість, яку ніхто не змінював",
   "gui.dungeontrain.options.drop_untouched_world_gen.tip": "Місцевість, яку не змінював жоден гравець, не зберігається, тож світи займають мало місця. Якщо повернутися назад, вона згенерується знову. Ваші будівлі, відкриті скрині та область навколо вас зберігаються завжди.",

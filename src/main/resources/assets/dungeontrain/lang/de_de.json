@@ -2476,6 +2476,7 @@
   "gui.dungeontrain.options.star_layout.dome": "Kuppel",
   "gui.dungeontrain.options.star_layout.steps": "Stufen",
   "gui.dungeontrain.options.star_layout.wave": "Welle",
+  "gui.dungeontrain.options.star_layout.preview": "Vorschau dieser Anordnung ein- oder ausblenden",
   "gui.dungeontrain.options.drop_untouched_world_gen": "Kleinere Speicherstände",
   "gui.dungeontrain.options.drop_untouched_world_gen.hint": "Unveränderte Landschaft nicht speichern",
   "gui.dungeontrain.options.drop_untouched_world_gen.tip": "Landschaft, die kein Spieler verändert hat, wird nicht gespeichert, damit Welten klein bleiben. Fährst du zurück, wird sie neu erzeugt. Deine Bauten, geöffnete Truhen und die Umgebung um dich bleiben immer erhalten.",

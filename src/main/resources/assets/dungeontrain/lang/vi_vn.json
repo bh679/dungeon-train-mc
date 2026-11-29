@@ -2426,6 +2426,7 @@
   "gui.dungeontrain.options.star_layout.dome": "Mái vòm",
   "gui.dungeontrain.options.star_layout.steps": "Bậc thang",
   "gui.dungeontrain.options.star_layout.wave": "Sóng",
+  "gui.dungeontrain.options.star_layout.preview": "Hiện hoặc ẩn bản xem trước của bố cục này",
   "gui.dungeontrain.options.drop_untouched_world_gen": "Bản lưu nhỏ hơn",
   "gui.dungeontrain.options.drop_untouched_world_gen.hint": "Không lưu địa hình chưa ai thay đổi",
   "gui.dungeontrain.options.drop_untouched_world_gen.tip": "Địa hình chưa người chơi nào thay đổi sẽ không được lưu, nên thế giới luôn nhỏ gọn. Khi quay lại, nó sẽ được tạo lại. Công trình của bạn, rương đã mở và khu vực quanh bạn luôn được giữ lại.",

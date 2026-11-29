@@ -3071,6 +3071,7 @@
   "gui.dungeontrain.options.star_layout.dome": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8baccb275efb6d78"},
   "gui.dungeontrain.options.star_layout.steps": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1de3df70ddf4faab"},
   "gui.dungeontrain.options.star_layout.wave": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "43eb1b148ebbaca0"},
+  "gui.dungeontrain.options.star_layout.preview": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "67cc4b4f37115f99"},
   "gui.dungeontrain.options.drop_untouched_world_gen": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "b64a3306852a3477"},
   "gui.dungeontrain.options.drop_untouched_world_gen.hint": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "94cb40b80c66fbbb"},
   "gui.dungeontrain.options.drop_untouched_world_gen.tip": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "29b9a3f161ee1500"},

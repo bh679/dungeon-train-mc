@@ -2426,6 +2426,7 @@
   "gui.dungeontrain.options.star_layout.dome": "Simboryo",
   "gui.dungeontrain.options.star_layout.steps": "Mga baitang",
   "gui.dungeontrain.options.star_layout.wave": "Alon",
+  "gui.dungeontrain.options.star_layout.preview": "Ipakita o itago ang silip ng ayos na ito",
   "gui.dungeontrain.options.drop_untouched_world_gen": "Mas maliit na save",
   "gui.dungeontrain.options.drop_untouched_world_gen.hint": "Huwag i-save ang lupang walang gumalaw",
   "gui.dungeontrain.options.drop_untouched_world_gen.tip": "Hindi sine-save ang lupang hindi binago ng sinumang player, kaya maliit ang mga mundo. Kapag bumalik ka, bubuo ulit ito. Laging naitatabi ang mga ginawa mo, mga binuksang chest at ang paligid mo.",
