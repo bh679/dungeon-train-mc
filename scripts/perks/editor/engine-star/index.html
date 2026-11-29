@@ -40,7 +40,8 @@
   <label><input type="checkbox" id="spin"> Spin</label>
   <label>Turn <input type="range" id="spinAngle" min="0" max="359" value="0"></label>
   <label><input type="checkbox" id="snap"> Snap 5</label>
-  <label title="Moving a star swings the perks further out in its class round The Engine with it"><input type="checkbox" id="carry" checked> Move branch</label>
+  <label title="Off: moving a star swings the perks further out in its class round The Engine with it. On: the star moves alone. Hold Shift to flip it for one move."><input type="checkbox" id="alone"> Move without children <span class="muted">(Shift)</span></label>
+  <label title="The arrows face The Engine: Around circles it, Over rises over it, Out moves away from it. Hold Cmd to flip it for one move."><input type="checkbox" id="relative"> Move relative to centre <span class="muted">(Cmd)</span></label>
 </header>
 <canvas id="cv"></canvas>
 <aside>
@@ -62,8 +63,10 @@
     <div><span style="background:#3fdc6a"></span>Y arrow (up and down)</div>
     <div><span style="background:#4d8dff"></span>Z arrow</div>
     <div><span style="background:#4d8dff;opacity:.6"></span><span style="background:#3fdc6a;opacity:.6"></span><span style="background:#ff4d4d;opacity:.6"></span>Plane squares (XY, XZ, YZ): move in two axes at once</div>
-    <p class="muted">With Move branch on, the stars further out in the selected star's class (dashed rings) turn round
-      The Engine with it, keeping their distances. Typed x / y / lift move the star alone.</p>
+    <p class="muted">Unless Move without children is on (or Shift is held), the stars further out in the selected star's
+      class (dashed rings) turn round The Engine with it, keeping their distances. Typed x / y / lift move the star alone.
+      With Move relative to centre (or Cmd held), the arrows become Around, Over and Out, and Around and Over orbit
+      The Engine at the star's distance.</p>
     <p class="muted">x and y are the star's place on the flat map (2D menu, sky, nap). Lift only raises it in the 3D Engine Star.
       Click a star to select it. Drag empty space to orbit, middle-drag to pan, scroll to zoom, F (or Centre) to come back to The Engine. Esc deselects, Ctrl+Z undoes, Ctrl+S saves.</p>
   </div>
@@ -76,7 +79,7 @@
   <div class="card">
     <h2>Tier 1 ring</h2>
     <p class="muted">Every tier-1 star on one plane through The Engine, all the same distance out, each keeping its
-      compass direction. Its branch swings with it while Move branch is on.</p>
+      compass direction. Its branch swings with it unless Move without children is on.</p>
     <div class="fields">
       <span>Distance</span><input id="ringRadius" type="number" step="1" min="1" max="400">
       <span>Tilt</span><span class="row"><input id="ringTilt" type="range" min="-89" max="89" value="30" style="flex:1"><span id="ringTiltOut">30°</span></span>

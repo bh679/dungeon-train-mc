@@ -48,4 +48,26 @@ test('an arrow drag moves along its axis only, keeping the grabbed point under t
   }
 });
 
+test('relative to centre: Around and Over orbit at the same distance, Out keeps the direction', () => {
+  const g2 = layoutGizmo(at, spin, cam, 1, true);
+  assert.ok(g2.relative);
+  const r0 = Math.hypot(...at), dir0 = at.map(v => v / r0);
+  for (const k of ['x', 'y', 'z']) {
+    const o = g2.origin, tip = g2.tips[k];
+    const grab = [(o.x + tip.x) / 2, (o.y + tip.y) / 2];
+    const drag = beginDrag(g2, k, cam, grab);
+    const moved = dragTo(drag, cam, [grab[0] + (tip.x - o.x) * 0.6, grab[1] + (tip.y - o.y) * 0.6], 0);
+    const r = Math.hypot(...moved);
+    if (k === 'z') {
+      assert.ok(r > r0 + 1e-3, 'Out moves away');
+      moved.forEach((v, i) => assert.ok(Math.abs(v / r - dir0[i]) < 1e-9, 'Out keeps the direction'));
+    } else {
+      assert.ok(Math.abs(r - r0) < 1e-9, `${k} keeps the distance`);
+      assert.ok(Math.hypot(...sub(moved, at)) > 1e-3, `${k} moved`);
+    }
+    if (k === 'x') assert.ok(Math.abs(moved[1] - at[1]) < 1e-9, 'Around keeps the height');
+    if (k === 'y') assert.ok(moved[1] > at[1], 'Over dragged up rises');
+  }
+});
+
 console.log(`${n} passed`);

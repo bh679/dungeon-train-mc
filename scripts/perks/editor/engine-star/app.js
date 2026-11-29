@@ -108,7 +108,7 @@ function applyRing() {
   for (const p of tierOne(base0)) {
     const from = place(p, idx), to = onRing(from, radius, tilt, lean);
     changes[p.id] = fieldsAt(p, to);
-    if (!$('carry').checked) continue;
+    if (moveAlone()) continue;
     const turn = turnBetween(from, to);
     for (const id of branchOf(base0, p.id)) {
       const q = base0.perks.find(k => k.id === id);
@@ -128,8 +128,17 @@ function openRing() {
   $('ringLeanOut').textContent = `${$('ringLean').value}°`;
 }
 
-/** The selected star's branch, carried along when it moves (empty with "Move branch" off). */
-const branch = () => (selected && $('carry').checked ? branchOf(tree, selected) : new Set());
+/** Modifier keys held now: Shift flips "Move without children", Cmd (Ctrl off Mac) flips "Move relative to centre". */
+const held = { shift: false, cmd: false };
+const moveAlone = () => $('alone').checked !== held.shift;
+const moveRelative = () => $('relative').checked !== held.cmd;
+for (const type of ['keydown', 'keyup']) {
+  window.addEventListener(type, e => { held.shift = e.shiftKey; held.cmd = e.metaKey || e.ctrlKey; });
+}
+window.addEventListener('blur', () => { held.shift = false; held.cmd = false; });
+
+/** The selected star's branch, carried along when it moves (empty when it moves alone). */
+const branch = () => (selected && !moveAlone() ? branchOf(tree, selected) : new Set());
 
 function refresh() {
   const n = changedIds().length;
@@ -205,7 +214,7 @@ function tick(time) {
   if (tree) {
     const cam = camera(view, canvas);
     frame = draw(g, viewTree ?? tree, { cam, spin, state: $('state').value, styleId: $('style').value, selected, hovered, now: Date.now(), view: view.mode, branch: branch() });
-    gizmo = !viewTree && selected && selected !== ROOT && frame.world.get(selected) ? layoutGizmo(frame.world.get(selected), spin, cam, window.devicePixelRatio || 1) : null;
+    gizmo = !viewTree && selected && selected !== ROOT && frame.world.get(selected) ? layoutGizmo(frame.world.get(selected), spin, cam, window.devicePixelRatio || 1, moveRelative()) : null;
     drawGizmo(g, gizmo, drag?.gizmo?.handle ?? hotHandle);
     if (ringBase) drawRingGuide(cam);
     if (view.mode === 'eye') crosshair();
@@ -242,6 +251,7 @@ function crosshair() {
 
 canvas.addEventListener('pointerdown', e => {
   if (!tree) return;
+  held.shift = e.shiftKey; held.cmd = e.metaKey || e.ctrlKey;
   const m = mouse(e);
   canvas.setPointerCapture(e.pointerId);
   if (e.button === 1) {
@@ -267,6 +277,7 @@ canvas.addEventListener('pointerdown', e => {
 
 canvas.addEventListener('pointermove', e => {
   if (!tree) return;
+  if (!drag) { held.shift = e.shiftKey; held.cmd = e.metaKey || e.ctrlKey; }
   const m = mouse(e);
   if (!drag) {
     hotHandle = pickHandle(gizmo, m);

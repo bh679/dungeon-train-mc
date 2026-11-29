@@ -4,6 +4,10 @@
 // (X and Z turn with its spin; Y is up). A drag along an arrow follows the point on that axis nearest the
 // mouse ray; a drag on a square follows where the mouse ray meets that plane, so the star tracks the cursor
 // in true 3D.
+//
+// Relative to centre, the three arrows turn to face The Engine instead: Around (red) circles it at the same
+// height, Over (green) rises or dips over it, Out (blue) goes straight away from or towards it. Around and Over
+// orbit, keeping the star's distance from The Engine; their squares combine two of the three.
 
 import { project, ray } from './render.js';
 
@@ -23,11 +27,33 @@ export function axes(spin) {
   return { x: [c, 0, s], y: [0, 1, 0], z: [-s, 0, c] };
 }
 
+const UP = [0, 1, 0];
+const norm = a => Math.hypot(a[0], a[1], a[2]);
+const unit = a => { const l = norm(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function rotate(v, k, angle) {
+  const c = Math.cos(angle), s = Math.sin(angle), kv = cross(k, v), d = dot(k, v) * (1 - c);
+  return [0, 1, 2].map(i => v[i] * c + kv[i] * s + k[i] * d);
+}
+
+/** The Engine-centred frame at {@code at}: x Around, y Over, z Out. Null at The Engine itself. */
+export function centreAxes(at) {
+  if (norm(at) < 1.0e-6) return null;
+  const out = unit(at);
+  let around = cross(UP, out);
+  around = norm(around) < 1.0e-6 ? [0, 0, -1] : unit(around); // straight above or below: any level way round
+  return { x: around, y: cross(out, around), z: out };
+}
+
+/** Arrow labels for each frame. */
+const LABELS = { world: { x: 'X', y: 'Y', z: 'Z' }, centre: { x: 'Around', y: 'Over', z: 'Out' } };
+
 /** Screen geometry of the gizmo at world point {@code at}, or null when the star is behind the eye. */
-export function layoutGizmo(at, spin, cam, px = 1) {
+export function layoutGizmo(at, spin, cam, px = 1, relative = false) {
   const origin = project(at, cam);
   if (!origin) return null;
-  const len = HANDLE_PX * px / origin.s, ax = axes(spin);
+  const centred = relative ? centreAxes(at) : null;
+  const len = HANDLE_PX * px / origin.s, ax = centred ?? axes(spin);
   const tips = {};
   for (const k of ['x', 'y', 'z']) tips[k] = project(add(at, ax[k], len), cam);
   // each square leans into the camera's side of its axes, like Unity's
@@ -39,7 +65,7 @@ export function layoutGizmo(at, spin, cam, px = 1) {
     const quad = [corner(PLANE_FROM, PLANE_FROM), corner(PLANE_TO, PLANE_FROM), corner(PLANE_TO, PLANE_TO), corner(PLANE_FROM, PLANE_TO)];
     if (quad.every(Boolean)) planes[name] = quad;
   }
-  return { at, origin, len, px, axes: ax, tips, planes };
+  return { at, origin, len, px, axes: ax, tips, planes, relative: !!centred };
 }
 
 function segmentDistance(m, a, b) {
@@ -92,7 +118,7 @@ function onPlane(at, normal, cam, m) {
 export function beginDrag(gizmo, handle, cam, m) {
   const plane = PLANES[handle];
   const grab = plane ? onPlane(gizmo.at, gizmo.axes[plane[2]], cam, m) : alongAxis(gizmo.at, gizmo.axes[handle], cam, m);
-  return grab == null ? null : { handle, start: gizmo.at, axes: gizmo.axes, grab };
+  return grab == null ? null : { handle, start: gizmo.at, axes: gizmo.axes, grab, relative: gizmo.relative };
 }
 
 /**
@@ -100,6 +126,29 @@ export function beginDrag(gizmo, handle, cam, m) {
  * each axis, so a snapped move stays on its axes.
  */
 export function dragTo(drag, cam, m, step) {
+  const straight = straightTo(drag, cam, m, step);
+  return straight && drag.relative ? orbitTo(drag, straight) : straight;
+}
+
+/**
+ * Relative to centre: the straight move read in the centred frame and turned into an orbit. Around turns the
+ * star about the vertical through The Engine, Over tips it about the level line across it (both by the arc
+ * the move covers, so the star stays under the cursor near the start), Out changes its distance.
+ */
+function orbitTo(drag, straight) {
+  const d = sub(straight, drag.start), r0 = norm(drag.start);
+  const around = dot(d, drag.axes.x), over = dot(d, drag.axes.y), out = dot(d, drag.axes.z);
+  let p = drag.start;
+  const level = Math.hypot(p[0], p[2]);
+  if (level > 1.0e-6) p = rotate(p, UP, around / level);
+  if (r0 > 1.0e-6) {
+    const axis = cross(unit(p), centreAxes(p)?.y ?? UP);
+    if (norm(axis) > 1.0e-6) p = rotate(p, unit(axis), over / r0);
+  }
+  return [0, 1, 2].map(i => unit(p)[i] * Math.max(0.02, r0 + out));
+}
+
+function straightTo(drag, cam, m, step) {
   const snap = v => (step > 0 ? Math.round(v / step) * step : v);
   const plane = PLANES[drag.handle];
   if (plane) {
@@ -146,6 +195,9 @@ export function drawGizmo(g, gizmo, hot) {
     g.fill();
     g.font = `${11 * px}px ui-monospace, monospace`;
     g.textBaseline = 'middle';
-    g.fillText(k.toUpperCase(), tip.x + Math.cos(a) * 20 * px - 3 * px, tip.y + Math.sin(a) * 20 * px);
+    const text = LABELS[gizmo.relative ? 'centre' : 'world'][k];
+    g.textAlign = Math.cos(a) < -0.3 ? 'right' : Math.cos(a) > 0.3 ? 'left' : 'center';
+    g.fillText(text, tip.x + Math.cos(a) * 18 * px, tip.y + Math.sin(a) * 18 * px);
+    g.textAlign = 'left';
   }
 }
