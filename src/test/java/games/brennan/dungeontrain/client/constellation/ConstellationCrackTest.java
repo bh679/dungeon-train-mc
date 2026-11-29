@@ -147,4 +147,29 @@ class ConstellationCrackTest {
             assertFalse(night[ci][cj], "a line strip inside the night");
         }
     }
+
+    @Test
+    void movingSparksTravelAcrossTheLineTheChosenWay() {
+        int n = 10;
+        float cell = ConstellationCrumble.CELL;
+        boolean[][] night = disc(n, 5);
+        for (ConstellationCrack.Flow how : new ConstellationCrack.Flow[] {ConstellationCrack.Flow.INWARD, ConstellationCrack.Flow.OUTWARD}) {
+            double out = 0, in = 0;
+            // Same spot, a moment apart within one trip: radius grows going out, shrinks going in.
+            for (double t = 0; t < 3; t += 0.05) {
+                List<float[]> a = ConstellationCrack.sparks(night, n, cell, SEED, t, how);
+                for (float[] p : a) {
+                    assertTrue(p[2] >= 0f && p[2] <= 1f, "alpha in range");
+                }
+            }
+            List<float[]> a = ConstellationCrack.sparks(night, n, cell, SEED, 1.00, how);
+            List<float[]> b = ConstellationCrack.sparks(night, n, cell, SEED, 1.02, how);
+            for (int k = 0; k < Math.min(a.size(), b.size()); k++) {
+                float ra = (float) Math.hypot(a.get(k)[0], a.get(k)[1]), rb = (float) Math.hypot(b.get(k)[0], b.get(k)[1]);
+                if (rb > ra) out++; else if (rb < ra) in++;
+            }
+            if (how == ConstellationCrack.Flow.OUTWARD) assertTrue(out > in, "outward: more sparks moving out");
+            else assertTrue(in > out, "inward: more sparks moving in");
+        }
+    }
 }

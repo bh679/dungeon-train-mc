@@ -497,7 +497,11 @@ public final class ConstellationSky {
         BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (float[] r : line) rect(bb, view, r[0], r[1], r[2], r[3], argb);
         float half = ConstellationCrack.SPARK / 2f;
-        for (float[] s : sparks) rect(bb, view, s[0] - half, s[1] - half, s[0] + half, s[1] + half, argb);
+        for (float[] s : sparks) {
+            if (s[2] <= 0f) continue;
+            int c = s[2] >= 1f ? argb : SkyDomeDraw.argb(alpha * s[2], ConstellationCrack.GLOW_RGB);
+            rect(bb, view, s[0] - half, s[1] - half, s[0] + half, s[1] + half, c);
+        }
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferUploader.drawWithShader(bb.buildOrThrow());
     }
