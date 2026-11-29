@@ -6547,7 +6547,7 @@
   "gui.dungeontrain.perks.stat.strength": "Strength",
   "gui.dungeontrain.perks.stat.duration": "Tagal",
   "gui.dungeontrain.perks.stat.blast": "Pagsabog",
-  "gui.dungeontrain.perks.stat.egg_duration": "Tagal ng manok",
+  "gui.dungeontrain.perks.stat.egg_chance": "Tsansa ng manok",
   "gui.dungeontrain.perks.stat.heal_chance": "Tsansa ng heal {half_heart}",
   "gui.dungeontrain.perks.stat.pet_health": "Health ng alaga",
   "gui.dungeontrain.perks.stat.gift_strength": "Lakas ng regalo",

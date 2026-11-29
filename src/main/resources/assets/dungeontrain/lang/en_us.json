@@ -6596,7 +6596,7 @@
   "gui.dungeontrain.perks.stat.strength": "Strength",
   "gui.dungeontrain.perks.stat.duration": "Duration",
   "gui.dungeontrain.perks.stat.blast": "Blast",
-  "gui.dungeontrain.perks.stat.egg_duration": "Chicken duration",
+  "gui.dungeontrain.perks.stat.egg_chance": "Chicken chance",
   "gui.dungeontrain.perks.stat.heal_chance": "Heal {half_heart} chance",
   "gui.dungeontrain.perks.stat.pet_health": "Pet health",
   "gui.dungeontrain.perks.stat.gift_strength": "Gift strength",

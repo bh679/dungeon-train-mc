@@ -6561,7 +6561,7 @@
   "gui.dungeontrain.perks.stat.strength": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "63ee3a1b965a7bd2"},
   "gui.dungeontrain.perks.stat.duration": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "4fc52a3c4c558b51"},
   "gui.dungeontrain.perks.stat.blast": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "7223497e37180a35"},
-  "gui.dungeontrain.perks.stat.egg_duration": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "2cfbbb67a0ce8f8a"},
+  "gui.dungeontrain.perks.stat.egg_chance": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "372dd1fb4e5e2212"},
   "gui.dungeontrain.perks.stat.heal_chance": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "42d5f0f496cf8f87"},
   "gui.dungeontrain.perks.stat.pet_health": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "14a907cd6e7f0732"},
   "gui.dungeontrain.perks.stat.gift_strength": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "9257f8f204c79469"},
