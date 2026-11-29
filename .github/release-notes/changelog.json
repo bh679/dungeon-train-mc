@@ -40501,6 +40501,86 @@
       "released": true,
       "released_in": "v0.2087.0",
       "released_at": "2026-11-29T04:00:51Z"
+    },
+    {
+      "id": "something-secret-2960",
+      "version": "0.2089.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Higher still",
+      "summary": "Something secret now reaches further the more you give it.",
+      "highlights": [],
+      "pr": 2960,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2093.0",
+      "released_at": "2026-11-29T08:09:10Z"
+    },
+    {
+      "id": "something-secret-2961",
+      "version": "0.2090.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tidied away",
+      "summary": "Something secret now tidies up after itself.",
+      "highlights": [],
+      "pr": 2961,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2093.0",
+      "released_at": "2026-11-29T08:09:10Z"
+    },
+    {
+      "id": "something-secret-2962",
+      "version": "0.2090.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A thirst for more",
+      "summary": "Something secret drinks deeper than it used to.",
+      "highlights": [],
+      "pr": 2962,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2093.0",
+      "released_at": "2026-11-29T08:09:10Z"
+    },
+    {
+      "id": "something-secret-2963",
+      "version": "0.2092.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "At a glance",
+      "summary": "Something secret now shows its tools.",
+      "highlights": [],
+      "pr": 2963,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2093.0",
+      "released_at": "2026-11-29T08:09:10Z"
+    },
+    {
+      "id": "something-secret-2964",
+      "version": "0.2092.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A full basket",
+      "summary": "Something secret never seems to run out.",
+      "highlights": [],
+      "pr": 2964,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2093.0",
+      "released_at": "2026-11-29T08:09:10Z"
     }
   ]
 }
