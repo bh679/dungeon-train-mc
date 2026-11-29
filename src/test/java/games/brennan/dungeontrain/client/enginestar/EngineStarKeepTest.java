@@ -34,21 +34,22 @@ class EngineStarKeepTest {
     }
 
     @Test
-    void closerIsMoreForgiving() {
-        // 1 block: ~63°; 2 blocks: 45°; 3.5 blocks: ~30°
-        assertTrue(EngineStarKeep.keeps(EYE, off(55), northAt(1.0)));
-        assertFalse(EngineStarKeep.keeps(EYE, off(55), northAt(2.0)));
-        assertTrue(EngineStarKeep.keeps(EYE, off(25), northAt(3.5)));
+    void furtherIsLessForgiving() {
+        // 2.5 blocks: ~39°; 3.5 blocks: ~30°
+        assertTrue(EngineStarKeep.keeps(EYE, off(35), northAt(2.5)));
         assertFalse(EngineStarKeep.keeps(EYE, off(35), northAt(3.5)));
+        assertTrue(EngineStarKeep.keeps(EYE, off(25), northAt(3.5)));
     }
 
     @Test
     void hidesWhenTheClusterIsBehind() {
-        assertFalse(EngineStarKeep.keeps(EYE, off(180), northAt(1.0)));
+        assertFalse(EngineStarKeep.keeps(EYE, off(180), northAt(2.5)));
     }
 
     @Test
-    void standingInTheEngineAlwaysFaces() {
+    void withinTwoBlocksAlwaysShows() {
         assertTrue(EngineStarKeep.keeps(EYE, off(180), northAt(0.05)));
+        assertTrue(EngineStarKeep.keeps(EYE, off(180), northAt(1.0)));
+        assertTrue(EngineStarKeep.keeps(EYE, off(90), northAt(1.99)));
     }
 }

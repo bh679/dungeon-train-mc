@@ -3,10 +3,10 @@ package games.brennan.dungeontrain.client.enginestar;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Whether a star or class kept by a first click shows its details bar: only while the player is within
- * {@link #KEEP_DISTANCE} of the Engine Star and facing it. Facing allows an angle between the look and the
- * cluster's centre of {@code atan(FACING_SIZE / distance)}: wide up close, narrowing with distance (63° at
- * 1 block, 45° at 2, 27° at 4). Pure.
+ * Whether a star or class kept by a first click shows its details bar: always within
+ * {@link #ALWAYS_VISIBLE} of the Engine Star's centre; beyond that only while within {@link #KEEP_DISTANCE}
+ * and facing it. Facing allows an angle between the look and the cluster's centre of
+ * {@code atan(FACING_SIZE / distance)}, narrowing with distance (45° at 2 blocks, 27° at 4). Pure.
  */
 public final class EngineStarKeep {
 
@@ -14,8 +14,8 @@ public final class EngineStarKeep {
     static final double KEEP_DISTANCE = 4.0;
     /** Blocks: the facing cone's half-width at the centre; the cone's angle is atan(this / distance). */
     static final double FACING_SIZE = 2.0;
-    /** Closer than this to the centre the player stands in The Engine itself: every way faces the cluster. */
-    static final double AT_CENTRE = 0.1;
+    /** Blocks: closer than this to the centre the bar shows whichever way the player looks. */
+    static final double ALWAYS_VISIBLE = 2.0;
 
     private EngineStarKeep() {}
 
@@ -24,7 +24,7 @@ public final class EngineStarKeep {
         Vec3 to = centre.subtract(eye);
         double dist = to.length();
         if (dist > KEEP_DISTANCE) return false;
-        if (dist < AT_CENTRE) return true;
+        if (dist < ALWAYS_VISIBLE) return true;
         double cos = to.dot(look.normalize()) / dist;
         return cos >= Math.cos(maxAngle(dist));
     }
