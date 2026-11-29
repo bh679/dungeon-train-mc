@@ -1,0 +1,388 @@
+{
+ "about": "Shared golden for the Engine Star layout. layout.js (test_layout.mjs) and EngineStarLayout.java (EngineStarLayoutFixtureTest) must both give 'expected'. Regenerate expected with gen-fixture.mjs only after changing the maths in both.",
+ "tree": {
+  "v": 1,
+  "classes": [
+   {
+    "id": "k0",
+    "name": "Class 0",
+    "color": "#808080"
+   },
+   {
+    "id": "k1",
+    "name": "Class 1",
+    "color": "#808080"
+   },
+   {
+    "id": "k2",
+    "name": "Class 2",
+    "color": "#808080"
+   },
+   {
+    "id": "k3",
+    "name": "Class 3",
+    "color": "#808080"
+   },
+   {
+    "id": "k4",
+    "name": "Class 4",
+    "color": "#808080"
+   },
+   {
+    "id": "k5",
+    "name": "Class 5",
+    "color": "#808080"
+   },
+   {
+    "id": "k6",
+    "name": "Class 6",
+    "color": "#808080"
+   },
+   {
+    "id": "k7",
+    "name": "Class 7",
+    "color": "#808080"
+   },
+   {
+    "id": "k8",
+    "name": "Class 8",
+    "color": "#808080"
+   },
+   {
+    "id": "k9",
+    "name": "Class 9",
+    "color": "#808080"
+   },
+   {
+    "id": "k10",
+    "name": "Class 10",
+    "color": "#808080"
+   }
+  ],
+  "perks": [
+   {
+    "id": "root",
+    "cls": null,
+    "name": "The Engine",
+    "desc": "",
+    "x": 400,
+    "y": 400
+   },
+   {
+    "id": "a",
+    "cls": "k0",
+    "name": "a",
+    "desc": "",
+    "x": 390.1,
+    "y": 295.5,
+    "tier": 1
+   },
+   {
+    "id": "live-eye-safe-duration",
+    "cls": "k0",
+    "name": "live-eye-safe-duration",
+    "desc": "",
+    "x": 378,
+    "y": 193.2,
+    "tier": 2
+   },
+   {
+    "id": "an-extremely-long-perk-id-that-overflows-the-hash",
+    "cls": "k1",
+    "name": "an-extremely-long-perk-id-that-overflows-the-hash",
+    "desc": "",
+    "x": 519.4,
+    "y": 208.7,
+    "tier": 3,
+    "lift": 35.5
+   },
+   {
+    "id": "z",
+    "cls": "k2",
+    "name": "z",
+    "desc": "",
+    "x": 620,
+    "y": 400,
+    "tier": 1,
+    "lift": -120
+   },
+   {
+    "id": "own-carriage-return",
+    "cls": "k3",
+    "name": "own-carriage-return",
+    "desc": "",
+    "x": 237.3,
+    "y": 492.8,
+    "tier": 2
+   },
+   {
+    "id": "sacrificial-lightning",
+    "cls": "k4",
+    "name": "sacrificial-lightning",
+    "desc": "",
+    "x": 718,
+    "y": 362,
+    "tier": 3,
+    "lift": 400
+   },
+   {
+    "id": "dead-centre",
+    "cls": "k5",
+    "name": "dead-centre",
+    "desc": "",
+    "x": 400,
+    "y": 400,
+    "tier": 1,
+    "lift": 25
+   },
+   {
+    "id": "far-corner",
+    "cls": "k6",
+    "name": "far-corner",
+    "desc": "",
+    "x": 0,
+    "y": 800,
+    "tier": 3,
+    "lift": -400
+   },
+   {
+    "id": "edge-top",
+    "cls": "k7",
+    "name": "edge-top",
+    "desc": "",
+    "x": 400,
+    "y": 0,
+    "tier": 2
+   },
+   {
+    "id": "crafter-two",
+    "cls": "k8",
+    "name": "crafter-two",
+    "desc": "",
+    "x": 480.25,
+    "y": 678.75,
+    "tier": 1,
+    "lift": 12.5
+   },
+   {
+    "id": "alchemy",
+    "cls": "k9",
+    "name": "alchemy",
+    "desc": "",
+    "x": 559,
+    "y": 318,
+    "tier": 2
+   },
+   {
+    "id": "warlock-ten",
+    "cls": "k10",
+    "name": "warlock-ten",
+    "desc": "",
+    "x": 653,
+    "y": 288,
+    "tier": 3,
+    "lift": -7.25
+   }
+  ],
+  "links": [
+   {
+    "a": "root",
+    "b": "a",
+    "kind": "req",
+    "oneWay": false
+   },
+   {
+    "a": "root",
+    "b": "live-eye-safe-duration",
+    "kind": "req",
+    "oneWay": false
+   },
+   {
+    "a": "root",
+    "b": "an-extremely-long-perk-id-that-overflows-the-hash",
+    "kind": "req",
+    "oneWay": false
+   },
+   {
+    "a": "root",
+    "b": "z",
+    "kind": "req",
+    "oneWay": false
+   },
+   {
+    "a": "root",
+    "b": "own-carriage-return",
+    "kind": "req",
+    "oneWay": false
+   },
+   {
+    "a": "root",
+    "b": "sacrificial-lightning",
+    "kind": "req",
+    "oneWay": false
+   },
+   {
+    "a": "root",
+    "b": "dead-centre",
+    "kind": "req",
+    "oneWay": false
+   },
+   {
+    "a": "root",
+    "b": "far-corner",
+    "kind": "req",
+    "oneWay": false
+   },
+   {
+    "a": "root",
+    "b": "edge-top",
+    "kind": "req",
+    "oneWay": false
+   },
+   {
+    "a": "root",
+    "b": "crafter-two",
+    "kind": "req",
+    "oneWay": false
+   },
+   {
+    "a": "root",
+    "b": "alchemy",
+    "kind": "req",
+    "oneWay": false
+   },
+   {
+    "a": "root",
+    "b": "warlock-ten",
+    "kind": "req",
+    "oneWay": false
+   }
+  ]
+ },
+ "expected": {
+  "perks": {
+   "root": [
+    0,
+    0,
+    0
+   ],
+   "a": [
+    -0.033447234,
+    -0.072442042,
+    -0.353054141
+   ],
+   "live-eye-safe-duration": [
+    -0.073924427,
+    -0.161044063,
+    -0.69488961
+   ],
+   "an-extremely-long-perk-id-that-overflows-the-hash": [
+    0.325279856,
+    0.599122366,
+    -0.521156084
+   ],
+   "z": [
+    0.353841857,
+    -1.084838028,
+    0
+   ],
+   "own-carriage-return": [
+    -0.34992946,
+    0.504848988,
+    0.199590989
+   ],
+   "sacrificial-lightning": [
+    1.094046752,
+    1.453914265,
+    -0.130735146
+   ],
+   "dead-centre": [
+    0,
+    0.086206897,
+    0
+   ],
+   "far-corner": [
+    -0.960388846,
+    0.020797003,
+    0.960388846
+   ],
+   "edge-top": [
+    0,
+    -1.043778038,
+    -0.901678676
+   ],
+   "crafter-two": [
+    0.273820831,
+    0.187615237,
+    0.951122201
+   ],
+   "alchemy": [
+    0.476449861,
+    0.305250549,
+    -0.245716281
+   ],
+   "warlock-ten": [
+    0.644532137,
+    -0.667984228,
+    -0.28532648
+   ]
+  },
+  "classes": {
+   "k0": [
+    -0.09325428,
+    -0.202787014,
+    -0.910158593
+   ],
+   "k1": [
+    0.408673945,
+    0.75272322,
+    -0.654768222
+   ],
+   "k2": [
+    0.42206213,
+    -1.293993459,
+    0
+   ],
+   "k3": [
+    -0.469122808,
+    0.676811192,
+    0.267575886
+   ],
+   "k4": [
+    1.225985891,
+    1.629252472,
+    -0.146501459
+   ],
+   "k5": [
+    0,
+    0.306206897,
+    0
+   ],
+   "k6": [
+    -1.115934104,
+    0.0241653,
+    1.115934104
+   ],
+   "k7": [
+    0,
+    -1.210260635,
+    -1.045496424
+   ],
+   "k8": [
+    0.333620204,
+    0.228588284,
+    1.158836535
+   ],
+   "k9": [
+    0.646363785,
+    0.41411052,
+    -0.333344845
+   ],
+   "k10": [
+    0.790549051,
+    -0.819314147,
+    -0.349966378
+   ]
+  }
+ }
+}

@@ -10,7 +10,10 @@ import java.util.Map;
  * The perk tree lifted into 3D for the Engine Star: The Engine at the centre, every perk keeping its
  * direction and distance from it on the flat sky ({@code tree.json} x/y), and each class tilted up or down
  * by its own angle, so the classes splay into lobes round a ball. A small fixed jitter per perk (from its
- * id) keeps a class from lying on one flat sheet. Nothing to author: a new perk places itself.
+ * id) keeps a class from lying on one flat sheet. Nothing to author: a new perk places itself. A perk's
+ * optional {@link PerkTree.Perk#lift() lift} (set in the local 3D editor, {@code scripts/perks/editor/engine-star/})
+ * then raises or lowers it, in the same units as x/y. That editor's {@code layout.js} is this class in
+ * JavaScript; {@code EngineStarLayoutFixtureTest} holds the two together.
  *
  * <p>Pure: unit positions, about 1 at the edge of the sky; the renderer scales and spins them.</p>
  */
@@ -44,10 +47,12 @@ public final class EngineStarLayout {
         double x = (p.x() - PerkTree.CENTRE) / EDGE;
         double z = (p.y() - PerkTree.CENTRE) / EDGE;
         double r = Math.hypot(x, z);
-        if (p.isRoot() || r < 1.0e-6) return new double[] {0, 0, 0};
+        if (p.isRoot()) return new double[] {0, 0, 0};
+        double lift = p.lift() / EDGE;
+        if (r < 1.0e-6) return new double[] {0, lift, 0};
         double tilt = tilt(p, classIndex);
         double flat = Math.cos(tilt);
-        return new double[] {x / r * r * flat, r * Math.sin(tilt), z / r * r * flat};
+        return new double[] {x * flat, r * Math.sin(tilt) + lift, z * flat};
     }
 
     /** The class's lean plus this perk's own jitter; 0 for a perk with no class. */

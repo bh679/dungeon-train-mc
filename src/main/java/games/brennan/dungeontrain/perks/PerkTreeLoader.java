@@ -28,6 +28,8 @@ public final class PerkTreeLoader {
     private static final Logger LOGGER = LogUtils.getLogger();
     static final String RESOURCE = "/data/dungeontrain/perks/tree.json";
     private static final double CENTRE_TOLERANCE = 0.5;
+    /** The largest Engine Star lift a perk may have, either way (half the editor's 800 square). */
+    static final double MAX_LIFT = 400.0;
 
     private static volatile PerkTree loaded;
 
@@ -95,7 +97,7 @@ public final class PerkTreeLoader {
                 throw new IllegalArgumentException("perk " + id + " has no known class");
             }
             perks.add(new PerkTree.Perk(id, cls, str(p, "name"), optStr(p, "desc"), optStr(p, "point"), tier,
-                p.get("x").getAsDouble(), p.get("y").getAsDouble()));
+                p.get("x").getAsDouble(), p.get("y").getAsDouble(), lift(p, id, isRoot)));
         }
         List<PerkTree.Link> links = new ArrayList<>();
         for (JsonElement e : array(root, "links")) {
@@ -124,6 +126,15 @@ public final class PerkTreeLoader {
         for (String id : PerkRegistry.ids()) {
             if (tree.perk(id).isEmpty()) LOGGER.warn("[DungeonTrain] registered perk {} is not in tree.json", id);
         }
+    }
+
+    /** A perk's optional Engine Star lift (0 when absent); the root never has one. */
+    static double lift(JsonObject p, String id, boolean isRoot) {
+        if (!p.has("lift") || p.get("lift").isJsonNull()) return 0.0;
+        double lift = p.get("lift").getAsDouble();
+        if (isRoot) throw new IllegalArgumentException("the root cannot have a lift");
+        if (!Double.isFinite(lift) || Math.abs(lift) > MAX_LIFT) throw new IllegalArgumentException("lift out of range for " + id);
+        return lift;
     }
 
     private static JsonArray array(JsonObject o, String key) {

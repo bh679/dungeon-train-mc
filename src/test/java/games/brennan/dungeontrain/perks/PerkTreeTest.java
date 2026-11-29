@@ -240,4 +240,18 @@ class PerkTreeTest {
             if (!p.isRoot()) assertTrue(p.cls() != null && t.perkClass(p.cls()).isPresent(), p.id() + " has a class");
         }
     }
+
+    @Test
+    @DisplayName("a perk's Engine Star lift is optional (0 when absent), and the root or a wild value is refused")
+    void lift() {
+        assertEquals(0.0, tree().perk("health").orElseThrow().lift());
+        String lifted = FIXTURE.replace("\"name\":\"Health\",", "\"name\":\"Health\",\"lift\":-37.5,");
+        assertEquals(-37.5, PerkTreeLoader.parse(new StringReader(lifted)).perk("health").orElseThrow().lift());
+        String rootLifted = FIXTURE.replace("\"name\":\"The Engine\",", "\"name\":\"The Engine\",\"lift\":5,");
+        assertThrows(IllegalArgumentException.class, () -> PerkTreeLoader.parse(new StringReader(rootLifted)));
+        String wild = FIXTURE.replace("\"name\":\"Health\",", "\"name\":\"Health\",\"lift\":401,");
+        assertThrows(IllegalArgumentException.class, () -> PerkTreeLoader.parse(new StringReader(wild)));
+        PerkTree moved = PerkTreeLoader.parse(new StringReader(lifted)).withPositions(java.util.Map.of("health", new double[] {1, 2}));
+        assertEquals(-37.5, moved.perk("health").orElseThrow().lift(), "withPositions keeps the lift");
+    }
 }
