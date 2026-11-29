@@ -1273,6 +1273,12 @@
    "b": "cooking-time",
    "kind": "cross",
    "oneWay": false
+  },
+  {
+   "a": "share-hearts",
+   "b": "health",
+   "kind": "cross",
+   "oneWay": false
   }
  ]
 }
