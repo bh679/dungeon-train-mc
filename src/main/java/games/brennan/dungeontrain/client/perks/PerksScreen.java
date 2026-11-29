@@ -108,6 +108,8 @@ public final class PerksScreen extends Screen {
     private boolean headEyeHover;
     /** The class titles drawn on the sky last frame, for hovering and clicking them. */
     private List<ClassTitlePainter.Title> titles = List.of();
+    /** Every class title and perk name drawn last frame, as {@code {x0, y0, x1, y1}} in GUI units. */
+    private volatile List<float[]> drawnLabels = List.of();
     private String titleHover;
     private boolean titleEyeHover;
     private long spentAt;
@@ -177,6 +179,11 @@ public final class PerksScreen extends Screen {
                 (float) SkyPalette.hitRadius(p, sv.zoom()), p.isRoot() ? 0 : p.tier()});
         }
         return java.util.List.copyOf(out);
+    }
+
+    /** Sky copy: every class title and perk name drawn last frame, as {@code {x0, y0, x1, y1}} in GUI units. */
+    public java.util.List<float[]> drawnLabels() {
+        return drawnLabels;
     }
 
     public static PerksScreen forSky() {
@@ -647,13 +654,22 @@ public final class PerksScreen extends Screen {
                 unlockedAt, pointAt, now, starFade);
         }
         // names after every star, so no dot covers a label
+        List<float[]> labelBoxes = new java.util.ArrayList<>();
+        for (ClassTitlePainter.Title t : titles) {
+            NameLayout.Box b = t.box();
+            labelBoxes.add(new float[] {(float) b.x0(), (float) b.y0(), (float) b.x1(), (float) b.y1()});
+        }
         for (PerkTree.Perk p : labels ? drawn.perks() : List.<PerkTree.Perk>of()) {
             int[] at = names.get(p.id());
             if (at == null || vis.hidden(p)) continue;
             double nameFade = labelFade * reveal.alpha(stageOf(p, snap), now);
             if (nameFade <= 0.03) continue;
             StarPainter.renderName(g, font, drawn, p, snap, at, glow != null && glow.equals(p.cls()), vis.ghost(p), nameFade);
+            labelBoxes.add(new float[] {at[0], at[1],
+                at[0] + (float) Math.ceil(font.width(PerkNames.perk(p)) * SkyPalette.NAME_SCALE),
+                at[1] + (float) Math.ceil(font.lineHeight * SkyPalette.NAME_SCALE)});
         }
+        drawnLabels = List.copyOf(labelBoxes);
 
         if (skyOnly) {
             g.flush();

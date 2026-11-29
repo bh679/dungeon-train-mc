@@ -83,6 +83,7 @@
     2991,
     2992,
     2994,
+    2996,
     2997
   ],
   "entries": [
@@ -166,6 +167,7 @@
     "perks-star-layouts",
     "engine-star-in-front-rises",
     "brew-button-clear-of-sorting-buttons",
+    "sky-labels-clear-blocks",
     "tribute-room-arrival-lines-up"
   ]
 }

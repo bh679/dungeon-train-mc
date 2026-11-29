@@ -34,6 +34,22 @@ final class StarPadding {
         }
     }
 
+    /**
+     * A filled box, a label's, grown by {@code pad} on every side and sampled in a grid no more than
+     * {@code spacing} apart, edges and corners included, so a block anywhere behind it is met by a ray.
+     */
+    static void box(float x0, float y0, float x1, float y1, float pad, float spacing, List<float[]> out) {
+        float left = Math.min(x0, x1) - pad, right = Math.max(x0, x1) + pad;
+        float top = Math.min(y0, y1) - pad, bottom = Math.max(y0, y1) + pad;
+        float step = Math.max(spacing, 0.5f);
+        int nx = Math.max(1, (int) Math.ceil((right - left) / step));
+        int ny = Math.max(1, (int) Math.ceil((bottom - top) / step));
+        for (int i = 0; i <= nx; i++) {
+            float x = left + (right - left) * i / nx;
+            for (int j = 0; j <= ny; j++) out.add(new float[] {x, top + (bottom - top) * j / ny});
+        }
+    }
+
     private static void ring(float cx, float cy, float r, int n, List<float[]> out) {
         for (int i = 0; i < n; i++) {
             double t = 2 * Math.PI * i / n;

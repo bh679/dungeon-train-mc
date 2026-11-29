@@ -1,0 +1,17 @@
+{
+  "id": "sky-labels-clear-blocks",
+  "version": "0.2124.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Perk names and class titles show through in the sky",
+  "summary": "When the perk map hangs in the sky, blocks in front of a class title or a perk name now open up to the sky, the same as blocks in front of a star. Nothing between you and the sky covers the words any more.",
+  "highlights": [],
+  "pr": 2996,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
