@@ -499,7 +499,9 @@ public final class PerksScreen extends Screen {
         else if (reasonKey.endsWith(".points") || reasonKey.endsWith(".gate") || reasonKey.endsWith(".gate_short")) {
             counters.shake(PerkCounters.Kind.UNLOCK, now);
         }
-        play(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F);
+        // a shut path: the stars it still needs flash, the way back goes red, and a "no"
+        if (PathDenial.isPathKey(reasonKey)) PathDenial.deny(tree, last, perkId, PathDenial.isActiveKey(reasonKey), now);
+        else play(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F);
     }
 
     /**
@@ -872,6 +874,19 @@ public final class PerksScreen extends Screen {
             return true;
         }
         if (super.mouseClicked(mx, my, button)) return true;
+        // a greyed Unlock or Activate whose path is shut: show what it needs on the stars
+        if (DETAILS == DetailsMode.BAR && button == 0) {
+            PerkTree.Perk shut = bar.shutPathAt(mx, my, last, false);
+            if (shut != null) {
+                unlockAction(shut);
+                return true;
+            }
+            shut = bar.shutPathAt(mx, my, last, true);
+            if (shut != null) {
+                activateAction(shut);
+                return true;
+            }
+        }
         if (bar.tabContains(mx, my)) return true; // a greyed or outlined tab: nothing behind it takes the click
         if (button == 0 && overNext(mx, my)) {
             play(SoundEvents.UI_BUTTON_CLICK.value(), 0.3F, 1.0F);

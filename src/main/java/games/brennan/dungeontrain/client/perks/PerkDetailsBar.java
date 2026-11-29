@@ -171,6 +171,26 @@ final class PerkDetailsBar {
         return unlockOnly || activeOnly ? 0 : 1;
     }
 
+    /**
+     * Under the mouse, a greyed Unlock tab or Activate button that is greyed because its perk's path is shut:
+     * the perk, so the click can say why on the stars ({@link PathDenial}); null for anything else, which a
+     * greyed button still swallows silently. Unlock is the tab, Activate the button: {@code activate} says which.
+     */
+    PerkTree.Perk shutPathAt(double mx, double my, PerkMenuSnapshot snap, boolean activate) {
+        PerkTree.Perk p = perk;
+        if (p == null || p.isRoot()) return null;
+        Button b = activate ? activateButton : unlockButton;
+        if (b == null || b.active || mx < b.getX() || mx >= b.getX() + b.getWidth() || my < b.getY() || my >= b.getY() + b.getHeight()) {
+            return null;
+        }
+        PerkRegistry.bootstrap();
+        if (!PerkRegistry.isBuilt(p.id())) return null;
+        if (!activate) return tree.reachableNow(p.id(), snap::isUnlocked) ? null : p;
+        int level = snap.unlockLevel(p.id());
+        if (level <= 0 || snap.points(p.id()) >= level) return null;
+        return tree.activeReachable(p.id(), other -> snap.points(other) > 0) ? null : p;
+    }
+
     /** Over the Unlock tab standing on the bar's top edge. */
     boolean tabContains(double mx, double my) {
         // by bounds, not isMouseOver, which ignores a greyed tab
