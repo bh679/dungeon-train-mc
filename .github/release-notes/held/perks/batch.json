@@ -76,7 +76,8 @@
     2978,
     2981,
     2985,
-    2986
+    2986,
+    2987
   ],
   "entries": [
     "alchemist-perks",
@@ -152,6 +153,7 @@
     "tribute-rooms",
     "tribute-tv-button",
     "unlock-tab-before-perk-full",
-    "warlock-perks"
+    "warlock-perks",
+    "engine-star-details-bar-hides-when-away"
   ]
 }
