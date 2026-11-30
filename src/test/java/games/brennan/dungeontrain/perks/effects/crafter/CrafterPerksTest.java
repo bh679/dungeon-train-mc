@@ -53,15 +53,6 @@ class CrafterPerksTest {
     }
 
     @Test
-    @DisplayName("Enchant Max: only a max-level roll climbs, by rank levels")
-    void rolledLevel() {
-        assertEquals(5, CrafterPerks.rolledLevel(5, 5, 0));
-        assertEquals(6, CrafterPerks.rolledLevel(5, 5, 1));
-        assertEquals(7, CrafterPerks.rolledLevel(5, 5, 2));
-        assertEquals(4, CrafterPerks.rolledLevel(4, 5, 2));
-    }
-
-    @Test
     @DisplayName("Enchant Max in the anvil: cap is vanilla + bonus, never below what an input carries")
     void anvilLevelCap() {
         assertEquals(5, CrafterPerks.anvilLevelCap(5, 0, 0));

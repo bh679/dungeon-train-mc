@@ -6,6 +6,8 @@
     "minecraft:bane_of_arthropods",
     "minecraft:density",
     "minecraft:breach",
-    "minecraft:impaling"
+    "minecraft:impaling",
+    "deeperdarker:sculk_smite",
+    "deeperdarker:reverberation"
   ]
 }

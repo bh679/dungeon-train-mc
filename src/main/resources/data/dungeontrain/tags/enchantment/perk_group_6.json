@@ -3,6 +3,7 @@
   "values": [
     "minecraft:knockback",
     "minecraft:sweeping_edge",
-    "minecraft:wind_burst"
+    "minecraft:wind_burst",
+    "minecraft:lunge"
   ]
 }

@@ -96,6 +96,7 @@
     3008,
     3013,
     3015,
+    3021,
     3022
   ],
   "entries": [
@@ -192,6 +193,7 @@
     "engine-star-walk-away",
     "craft-stats-combine-keeps-stats",
     "tank-healing-faster-then-bigger",
+    "enchant-max-table-top-and-shelves",
     "chest-sense-own-side"
   ]
 }
