@@ -6,9 +6,10 @@
     "fix",
     "compatibility"
   ],
-  "title": "Ragdoll update",
-  "summary": "Ragdolls run on a newer version of their physics mod. Mobs you kill still leave no body behind.",
+  "title": "Ragdoll fixes",
+  "summary": "Player ragdolls pick up their latest fixes for Modrinth players.",
   "highlights": [],
+  "pr": 3011,
   "date": "2026-11-30",
   "released": false,
   "released_in": null,
