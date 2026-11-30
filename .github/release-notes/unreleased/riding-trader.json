@@ -16,5 +16,13 @@
   "released_in": null,
   "released_at": null,
   "major": true,
-  "description": "A new mob appears on the train. Carrying the goods of other players. Look to make a trade? They will help facilitate... for a fee.\n\nThe trader also speaks of secrets coming. What is it exactly? They arent sure."
+  "description": "A new mob appears on the train. Carrying the goods of other players. Look to make a trade? They will help facilitate... for a fee.\n\nThe trader also speaks of secrets coming. What is it exactly? They arent sure.",
+  "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader.gif",
+  "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader.mp4",
+  "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader.loop.mp4",
+  "videos": {
+    "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader-feed.mp4",
+    "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader-story.mp4",
+    "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader-story.mp4"
+  }
 }
