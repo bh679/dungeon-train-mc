@@ -510,6 +510,9 @@ public class DungeonTrain {
         // once, so the next bug report shows where the last one got stuck.
         games.brennan.dungeontrain.event.ShutdownDiagnostics.reportUnfinishedPreviousShutdown();
 
+        // Right clicking a broker opens the consignment window (where the market runs).
+        games.brennan.dungeontrain.trader.consign.ConsignmentSetup.register();
+
         // Restrict Adventure Item Names' ambient mob naming (villagers, passive
         // animals and the 3% hostile roll, see HostileTrainNameEvents) to entities on the train: off-train / vanilla-world mobs are
         // no longer auto-named while DT is installed. PlayerMob naming is left

@@ -5,11 +5,11 @@ import java.util.UUID;
 
 /**
  * Who a Riding Trader (consignment broker) is. Every one is a different trader with access to the same
- * trade pool: each rolls a name, a coat colour, a parrot colour and the seed that picks the listings they show
+ * trade pool: each rolls a name, a coat colour and the seed that picks the listings they show
  * ({@link BrokerBrowse}). Rolled from {@code (world seed, carriage index, cell)}, so the same carriage
  * always holds the same trader for everyone, and saved on the entity so a despawn snapshot restores them.
  */
-public record BrokerIdentity(int nameIndex, int coat, int parrot, long browseSeed) {
+public record BrokerIdentity(int nameIndex, int coat, long browseSeed) {
 
     /**
      * Riding Trader names. Traders have no specified gender, so each is a themed word plus a plain
@@ -60,15 +60,11 @@ public record BrokerIdentity(int nameIndex, int coat, int parrot, long browseSee
         }
     }
 
-    /** Vanilla's five parrot colours, in {@code Parrot.Variant} id order. */
-    public static final int PARROT_COLOURS = 5;
-
     private static final long SALT = 0xB40C_E85A_1DE7_1717L;
 
     public BrokerIdentity {
         nameIndex = Math.floorMod(nameIndex, NAMES.size());
         coat = Math.floorMod(coat, Coat.values().length);
-        parrot = Math.floorMod(parrot, PARROT_COLOURS);
     }
 
     public String name() {
@@ -91,14 +87,13 @@ public record BrokerIdentity(int nameIndex, int coat, int parrot, long browseSee
     }
 
     private static BrokerIdentity fromHash(long h) {
+        // Keys 1, 2 and 4: key 3 was the parrot colour, retired without moving the other rolls.
         long a = mix(h, 1);
         long b = mix(h, 2);
-        long c = mix(h, 3);
         long d = mix(h, 4);
         return new BrokerIdentity(
             (int) Math.floorMod(a, (long) NAMES.size()),
             (int) Math.floorMod(b, (long) Coat.values().length),
-            (int) Math.floorMod(c, (long) PARROT_COLOURS),
             d);
     }
 

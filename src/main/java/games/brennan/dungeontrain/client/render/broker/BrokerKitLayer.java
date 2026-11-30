@@ -10,8 +10,8 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The broker's kit drawn over their recoloured robe: the quill in their hood, the ledger
- * satchel and ink-stained fingers. DT's own pixels, on the villager layout, like a profession overlay.
+ * The broker's kit drawn over their recoloured robe: the quill in their hood, the collar clasp
+ * and ink-stained fingers. DT's own pixels, on the villager layout, like a profession overlay.
  */
 public final class BrokerKitLayer extends RenderLayer<BrokerEntity, VillagerModel<BrokerEntity>> {
 

@@ -20,6 +20,11 @@ public final class BrokerClient {
     }
 
     @SubscribeEvent
+    public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(EdibleBackpackLayer.LAYER, EdibleBackpackLayer::createLayer);
+    }
+
+    @SubscribeEvent
     public static void onRegisterReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(BrokerSkins.RELOADER);
     }

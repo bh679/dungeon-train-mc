@@ -252,7 +252,10 @@ public final class DebugCommand {
             // the next broker-stop windows for this seed.
             .then(Commands.literal("brokers")
                 .then(Commands.literal("lineup").executes(ctx -> BrokerDebug.lineup(ctx.getSource())))
-                .then(Commands.literal("stops").executes(ctx -> BrokerDebug.stops(ctx.getSource()))))
+                .then(Commands.literal("stops").executes(ctx -> BrokerDebug.stops(ctx.getSource())))
+                .then(Commands.literal("pack")
+                    .then(Commands.literal("open").executes(ctx -> BrokerDebug.pack(ctx.getSource(), true)))
+                    .then(Commands.literal("close").executes(ctx -> BrokerDebug.pack(ctx.getSource(), false)))))
             // /dungeontrain debug transition-flatbeds — each band transition's world X, timing and the
             // carriage(s) its flatbed claimed (or the lead rider's predicted carriage while pending).
             .then(Commands.literal("transition-flatbeds").executes(ctx -> TransitionFlatbedsDebug.report(ctx.getSource())))

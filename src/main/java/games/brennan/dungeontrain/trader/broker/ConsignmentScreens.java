@@ -40,8 +40,17 @@ public final class ConsignmentScreens {
     public static boolean open(ServerPlayer player, BrokerEntity broker) {
         BiConsumer<ServerPlayer, BrokerEntity> handler = opener;
         if (handler == null) return false;
+        broker.openPack(BrokerEntity.PACK_OPEN_UNTIL_CLOSED);
         handler.accept(player, broker);
         return true;
+    }
+
+    /**
+     * Call when {@code player} closes a trader's consignment screen: the trader swings their pack back
+     * onto their back. Safe to call more than once.
+     */
+    public static void closed(ServerPlayer player, BrokerEntity broker) {
+        if (broker != null && broker.isAlive()) broker.closePack();
     }
 
     /** Whether {@code player} has anything new at the brokers. Never throws. */
