@@ -6627,6 +6627,7 @@
   "gui.dungeontrain.perks.stat.reenchants": "Herbetoveringen per voorwerp",
   "gui.dungeontrain.perks.stat.extra_cost": "Extra kosten",
   "gui.dungeontrain.enchant.nothing_new": "Niets nieuws",
+  "gui.dungeontrain.enchant.more_shelves": "Plaats meer boekenkasten voor de maximale betoveringen van je perk",
   "item.dungeontrain.reenchanted": "%s van %s keer opnieuw betoverd",
   "gui.dungeontrain.perks.stat.past_max": "Boven max",
   "gui.dungeontrain.perks.stat.bonus_level": "Bonus",

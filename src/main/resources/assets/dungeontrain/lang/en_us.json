@@ -6606,6 +6606,7 @@
   "gui.dungeontrain.perks.stat.reenchants": "Re-enchants per item",
   "gui.dungeontrain.perks.stat.extra_cost": "Extra cost",
   "gui.dungeontrain.enchant.nothing_new": "Nothing new",
+  "gui.dungeontrain.enchant.more_shelves": "Add more bookshelves to get perk max enchants",
   "item.dungeontrain.reenchanted": "Re-enchanted %s of %s",
   "gui.dungeontrain.perks.stat.past_max": "Past max",
   "gui.dungeontrain.perks.stat.bonus_level": "Bonus",

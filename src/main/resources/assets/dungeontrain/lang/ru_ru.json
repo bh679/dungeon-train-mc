@@ -6697,6 +6697,7 @@
   "gui.dungeontrain.perks.stat.reenchants": "Перезачарований на предмет",
   "gui.dungeontrain.perks.stat.extra_cost": "Доплата",
   "gui.dungeontrain.enchant.nothing_new": "Ничего нового",
+  "gui.dungeontrain.enchant.more_shelves": "Поставьте больше книжных полок, чтобы получать максимальные чары перка",
   "item.dungeontrain.reenchanted": "Перезачаровано: %s из %s",
   "gui.dungeontrain.perks.stat.past_max": "Сверх максимума",
   "gui.dungeontrain.perks.stat.bonus_level": "Бонус",
