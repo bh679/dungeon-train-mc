@@ -104,6 +104,13 @@ public final class ReplyStart {
             }
         }
         ItemStack book = player.getItemInHand(hand);
+        if (book.getCount() > 1) {
+            // Blank Book and Quills can stack (Archivist perk): only ONE becomes the reply draft, or
+            // every book in the stack would sign as a reply.
+            ItemStack rest = book.copyWithCount(book.getCount() - 1);
+            book.setCount(1);
+            if (!inv.add(rest)) player.drop(rest, false);
+        }
         ReplyTag.stampDraft(book, draft);
         inv.setChanged();
         player.containerMenu.broadcastChanges();
