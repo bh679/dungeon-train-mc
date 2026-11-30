@@ -317,6 +317,8 @@ public final class ModBlocks {
     /** Obsidian's hardness and blast resistance: the mailbox mines like obsidian. */
     static final float MAILBOX_HARDNESS = 50.0F;
     static final float MAILBOX_RESISTANCE = 1200.0F;
+    /** The copper-bulb lamp's light while the mailbox holds mail (a lit copper bulb gives 15). */
+    static final int MAILBOX_LIGHT = 12;
 
     /**
      * The mailbox the train puts in a carriage for a player with mail, a dispenser-shaped cube with a button
@@ -329,14 +331,14 @@ public final class ModBlocks {
         "mailbox",
         () -> new games.brennan.dungeontrain.block.mail.MailboxBlock(
             BlockBehaviour.Properties.of()
-                .mapColor(MapColor.COLOR_RED)
+                .mapColor(MapColor.COLOR_ORANGE)
                 .strength(MAILBOX_HARDNESS, MAILBOX_RESISTANCE)
                 .requiresCorrectToolForDrops()
                 .noLootTable()
-                .lightLevel(state -> state.getValue(games.brennan.dungeontrain.block.mail.MailboxBlock.LIT) ? 4 : 0)
+                .lightLevel(state -> state.getValue(games.brennan.dungeontrain.block.mail.MailboxBlock.LIT) ? MAILBOX_LIGHT : 0)
                 .isValidSpawn((state, level, pos, type) -> false)
                 .pushReaction(PushReaction.BLOCK)
-                .sound(SoundType.METAL)
+                .sound(SoundType.COPPER)
         )
     );
 
