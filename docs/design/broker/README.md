@@ -3,9 +3,11 @@
 Status: Gate 1 proposal, 2026-11-30. Character only; the listing backend and the trade screens are
 designed in two sibling sessions (`side-session-notes/…/ui-design.md`, the backend session).
 
-![front](01-front-three-quarter.jpg)
-![back](02-back-three-quarter.jpg)
-![textures](03-texture-sheets.png)
+Brennan asked for a look closer to the vanilla wandering trader, so C and D below are the current
+concepts. A and B, the first round, are kept for reference.
+
+![vanilla-close front](04-vanilla-close-front.jpg)
+![vanilla-close back](05-vanilla-close-back.jpg)
 
 ## 1. Who he is
 
@@ -27,9 +29,29 @@ Why it has to be this way: carriage mobs are snapshotted, despawned and re-spawn
 
 ## 2. Look
 
-Vanilla villager model and UV layout, so no new geometry. Two concepts painted (64x64, original pixel art):
+He keeps the vanilla wandering trader's model, hood and robe, so players read him as a trader at once.
+What marks him out is the broker kit, the parrot and his name tag.
 
-| | A: Ambrose (recommended) | B: the Clerk |
+| | C: vanilla + broker kit | D: oxblood trader (recommended) |
+|---|---|---|
+| Hood and robe | Vanilla blue, untouched | Same pixels, blue recoloured to oxblood; gold trim kept |
+| Broker kit | Brass spectacles, quill in the hood, leather ledger satchel, ink-stained fingers, brass collar clasp | Same |
+| Companion | Ledger the grey parrot on his hood | Same |
+| Tells him apart | Name tag, parrot, satchel only | Colour from across a carriage, plus all of C |
+
+**No Mojang pixels shipped, either way.** [broker_overlay.png](broker_overlay.png) holds only DT's own
+pixels (kit). The renderer draws the vanilla `wandering_trader.png` from the player's own client assets,
+then the overlay. For D, the oxblood recolour is made at runtime (a hue shift of the blue pixels into a
+`DynamicTexture`), not stored in the jar.
+
+### First round (superseded): A and B
+Original repaints on the villager layout (64x64):
+
+![front](01-front-three-quarter.jpg)
+![back](02-back-three-quarter.jpg)
+![textures](03-texture-sheets.png)
+
+| | A: Ambrose | B: the Clerk |
 |---|---|---|
 | Coat | Oxblood frock coat, brass buttons, black velvet collar | Charcoal pinstripe coat |
 | Head | Black short top hat with red band, quill tucked in it | Green celluloid eyeshade |
@@ -37,16 +59,12 @@ Vanilla villager model and UV layout, so no new geometry. Two concepts painted (
 | Hands | Ink-stained fingers, white cuffs | White sleeves, red garters, ink stains |
 | Extra | Leather ledger satchel, gold watch chain | Same satchel |
 
-Reads as distinct from the vanilla trader (blue hood, no hat) at carriage distance: red and black
-silhouette, hat brim, parrot on top.
-
-- Hat, spectacles and eyeshade live on the villager **hat layer**; the brim uses the hat-rim plane.
-- **Name tag** always shown: "Ambrose Tally" (lang key, all 20 locales).
+**Name tag** always shown: "Ambrose Tally" (lang key, all 20 locales).
 
 ### Companion: Ledger the parrot (not llamas)
 - Vanilla wandering traders lead two llamas. Leashed llamas on a moving Sable carriage are a known risk;
   pets already need special rules (`project_pets_on_carriages_rule`).
-- Ledger is **render-only**: a parrot model drawn as a layer on his hat (vanilla parrot model and grey
+- Ledger is **render-only**: a parrot model drawn as a layer on his hood (vanilla parrot model and grey
   texture). There is no entity, so there is no pathing, no leash, no item pickup and no exploit.
 - He bobs and squawks (vanilla parrot sounds) when the player in front has news.
 
