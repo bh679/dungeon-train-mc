@@ -11,12 +11,14 @@ import games.brennan.dungeontrain.perks.PerkStats.Unit;
 import games.brennan.dungeontrain.editor.ContainerContentsRoller;
 import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.dungeontrain.mixin.VaultServerDataInvoker;
+import games.brennan.dungeontrain.portal.PortalTwinSpace;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Container;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -48,6 +50,10 @@ import java.util.UUID;
  * <p>Carriage containers live in a Sable plot, not at their world position, so {@link #scan} also
  * walks each sub-level near the player and reports those positions plot-local with the sub-level's
  * id; the client places them with the sub-level's render pose so they ride a moving train.</p>
+ *
+ * <p><b>Not through the dimensional barrier</b> (Brennan, 2026-11-30): a player in a dimensional room
+ * (twin space, {@link PortalTwinSpace#isInside}) senses only containers in twin space, and a player in
+ * the world only containers in the world, so the rooms and the world above or below them stay apart.</p>
  */
 public final class ChestSense {
 
@@ -151,6 +157,7 @@ public final class ChestSense {
     static List<Sensed> scan(ServerLevel level, Player player, Vec3 centre, double range) {
         List<Sensed> found = new ArrayList<>();
         double rangeSq = range * range;
+        boolean playerInTwin = PortalTwinSpace.isInside(level, Mth.floor(centre.x), centre.y);
         int minCx = (int) Math.floor(centre.x - range) >> 4;
         int maxCx = (int) Math.floor(centre.x + range) >> 4;
         int minCz = (int) Math.floor(centre.z - range) >> 4;
@@ -160,7 +167,9 @@ public final class ChestSense {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
                 if (chunk == null) continue;
                 for (BlockEntity be : chunk.getBlockEntities().values()) {
-                    if (isSensed(be, player) && be.getBlockPos().getCenter().distanceToSqr(centre) <= rangeSq) {
+                    Vec3 at = be.getBlockPos().getCenter();
+                    if (isSensed(be, player) && at.distanceToSqr(centre) <= rangeSq
+                        && sameSide(level, playerInTwin, at.x, at.y)) {
                         found.add(sensed(null, be));
                     }
                 }
@@ -180,13 +189,19 @@ public final class ChestSense {
                     if (!isSensed(be, player)) continue;
                     Vec3 local = be.getBlockPos().getCenter();
                     sub.logicalPose().transformPosition(new Vector3d(local.x, local.y, local.z), world);
-                    if (centre.distanceToSqr(world.x, world.y, world.z) <= rangeSq) {
+                    if (centre.distanceToSqr(world.x, world.y, world.z) <= rangeSq
+                        && sameSide(level, playerInTwin, world.x, world.y)) {
                         found.add(sensed(sub.getUniqueId(), be));
                     }
                 }
             }
         }
         return found;
+    }
+
+    /** Whether world position {@code (x, y)} is on the same side of the dimensional barrier as the player. */
+    static boolean sameSide(ServerLevel level, boolean playerInTwin, double x, double y) {
+        return PortalTwinSpace.isInside(level, Mth.floor(x), y) == playerInTwin;
     }
 
     private static Sensed sensed(UUID subLevel, BlockEntity be) {
