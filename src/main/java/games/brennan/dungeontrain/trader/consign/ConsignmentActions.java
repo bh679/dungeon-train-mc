@@ -35,7 +35,8 @@ public final class ConsignmentActions {
         ConsignmentSession session = menu.session();
         if (session == null) return;
         if (action == ConsignmentAction.SELECT) {
-            session.select(arg);
+            // Whatever was put up against the last listing and not yet offered goes back to the inventory.
+            if (session.select(arg)) menu.handBackOfferSlots(player);
             return;
         }
         if (action == ConsignmentAction.BOOK) {

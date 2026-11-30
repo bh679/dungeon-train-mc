@@ -122,13 +122,16 @@ final class ConsignmentSession {
         dirty = true;
     }
 
-    void select(String listingId) {
-        if (listingId.equals(selectedBuyId)) return;
+    /** @return whether the selection changed */
+    boolean select(String listingId) {
+        String was = selectedBuyId == null ? "" : selectedBuyId;
+        if (listingId.equals(was)) return false;
         selectedBuyId = listingId.isEmpty() ? null : listingId;
         selected = null;
         // A sold row leaves the list once the player looks elsewhere.
         lastPicks = lastPicks.stream().filter(l -> !ConsignmentView.bool(l, "sold")).toList();
         dirty = true;
+        return true;
     }
 
     /** The Buy row with this id as last read, or null (closed rows included, marked sold). */
@@ -242,7 +245,7 @@ final class ConsignmentSession {
                 JsonObject sold = old.deepCopy();
                 sold.addProperty("sold", true);
                 next.add(Math.min(i, next.size()), sold);
-                if (!ConsignmentView.bool(old, "sold") && menu.pane() == ConsignmentPane.BUY_OFFER) {
+                if (!ConsignmentView.bool(old, "sold") && menu.pane().isBuy()) {
                     menu.handBackOfferSlots(player);
                 }
             }
