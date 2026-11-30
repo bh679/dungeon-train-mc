@@ -206,32 +206,17 @@ final class SellPane {
         boolean full = v.maxOpen() > 0 && v.open() >= v.maxOpen();
         ConsignmentView.Quote q = v.quote();
         boolean ready = hasItem && hasTerms && !full && q != null;
+        // The price sits in the button; hovering says what it buys.
+        ItemStack price = hasItem && q != null ? EMERALD.copyWithCount(Math.max(1, q.fee())) : ItemStack.EMPTY;
         List<Component> tip = full ? List.of(Component.translatable(KEY + "limit", v.maxOpen()))
-            : ready ? List.of() : List.of(Component.translatable(KEY + "list.needs"));
-        int bx = x + screen.ui.button(g, font, x, by, Component.translatable(KEY + "list"), ready, mx, my, () -> {
+            : ready ? List.of(Component.translatable(KEY + "list.tooltip", q.fee()))
+            : List.of(Component.translatable(KEY + "list.needs"));
+        screen.ui.priceButton(g, font, x, by, Component.translatable(KEY + "list"), price, ready, mx, my, () -> {
             screen.send(ConsignmentAction.LIST, "", askStacks(), note.text());
             java.util.Arrays.fill(ghosts, ItemStack.EMPTY);
             note.clear();
             book.close();
-        }, tip) + 4;
-        int used = bx;
-        if (hasItem && q != null) {
-            Component cut = Component.translatable(KEY + "cut");
-            g.drawString(font, cut, bx, by + 3, ConsignUi.TEXT, false);
-            int ex = bx + font.width(cut) + 2;
-            ItemStack fee = EMERALD.copyWithCount(Math.max(1, Math.min(64, q.fee())));
-            g.renderItem(fee, ex, by - 2);
-            g.renderItemDecorations(font, fee, ex, by - 2, q.fee() > 64 ? String.valueOf(q.fee()) : null);
-            String percent = q.percent() + "%";
-            g.drawString(font, percent, ex + 18, by + 3, ConsignUi.TEXT_DIM, false);
-            used = ex + 18 + font.width(percent);
-            screen.ui.hot(bx, by - 2, ex + 30 - bx, 16, null, List.of(Component.translatable(KEY + "cut.tooltip", q.percent(), q.fee())));
-        }
-        Component count = Component.translatable(KEY + "listed", v.open(), v.maxOpen());
-        int cx = x + ConsignmentLayout.PANE_W - font.width(count) - 2;
-        // A long cut (or language) would run into the count: drop it to the line below.
-        int cy = cx < used + 6 ? by + 17 : by + 3;
-        g.drawString(font, count, cx, cy, full ? ConsignUi.TEXT_RED : ConsignUi.TEXT_DIM, false);
+        }, tip);
     }
 
     /** The item book picked {@code item}: it becomes the targeted ask slot, one of it. */

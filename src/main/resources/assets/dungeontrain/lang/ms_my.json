@@ -6745,9 +6745,6 @@
   "gui.dungeontrain.broker.limit": "Saudagar ini sudah menyimpan %s barang untuk anda. Ambil balik satu untuk menyenaraikan yang lain.",
   "gui.dungeontrain.broker.list.needs": "Letak barang, kemudian minta sesuatu atau tulis nota.",
   "gui.dungeontrain.broker.list": "Senarai",
-  "gui.dungeontrain.broker.cut": "Potongan:",
-  "gui.dungeontrain.broker.cut.tooltip": "Saudagar menyimpan %s%% daripada nilai barang (%s zamrud). Ia berganda bagi setiap senarai yang anda sudah ada, dan tidak dipulangkan.",
-  "gui.dungeontrain.broker.listed": "%s daripada %s disenaraikan",
   "gui.dungeontrain.broker.new": "Baharu",
   "gui.dungeontrain.broker.done.trade": "Didagangkan.",
   "gui.dungeontrain.broker.done.offer": "Tawaran dibuat.",
@@ -6787,5 +6784,6 @@
   "gui.dungeontrain.broker.note.placeholder": "Nota (pilihan)",
   "gui.dungeontrain.broker.book.search": "Cari barang",
   "gui.dungeontrain.broker.book.empty": "Belum ada apa-apa. Barang yang boleh anda tukang atau pernah anda pegang akan muncul di sini.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Tawaran ditarik balik. Barang anda kembali ke inventori anda."
+  "gui.dungeontrain.broker.done.withdraw.returned": "Tawaran ditarik balik. Barang anda kembali ke inventori anda.",
+  "gui.dungeontrain.broker.list.tooltip": "Peniaga Penumpang akan menyenaraikan ini bagi pihak anda untuk %s zamrud."
 }

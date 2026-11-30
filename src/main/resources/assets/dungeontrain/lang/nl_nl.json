@@ -6819,9 +6819,6 @@
   "gui.dungeontrain.broker.limit": "Deze handelaar bewaart al %s dingen voor je. Neem er een terug om een ander aan te bieden.",
   "gui.dungeontrain.broker.list.needs": "Leg een voorwerp neer, vraag dan iets of schrijf een notitie.",
   "gui.dungeontrain.broker.list": "Plaatsen",
-  "gui.dungeontrain.broker.cut": "Deel:",
-  "gui.dungeontrain.broker.cut.tooltip": "De handelaar houdt %s%% van de waarde van het voorwerp (%s smaragden). Het verdubbelt voor elke advertentie die je al hebt, en je krijgt het niet terug.",
-  "gui.dungeontrain.broker.listed": "%s van %s geplaatst",
   "gui.dungeontrain.broker.new": "Nieuw",
   "gui.dungeontrain.broker.done.trade": "Gehandeld.",
   "gui.dungeontrain.broker.done.offer": "Bod gedaan.",
@@ -6861,5 +6858,6 @@
   "gui.dungeontrain.broker.note.placeholder": "Notitie (optioneel)",
   "gui.dungeontrain.broker.book.search": "Voorwerpen zoeken",
   "gui.dungeontrain.broker.book.empty": "Nog niets. Voorwerpen die je kunt maken of al eens vasthad, verschijnen hier.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Bod ingetrokken. Je spullen zitten weer in je inventaris."
+  "gui.dungeontrain.broker.done.withdraw.returned": "Bod ingetrokken. Je spullen zitten weer in je inventaris.",
+  "gui.dungeontrain.broker.list.tooltip": "De Meerijdende handelaar biedt dit namens jou aan voor %s smaragden."
 }

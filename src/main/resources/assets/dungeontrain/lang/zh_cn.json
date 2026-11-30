@@ -6759,9 +6759,6 @@
   "gui.dungeontrain.broker.limit": "这位商人已为你保管了%s件物品。撤回一件才能再挂单。",
   "gui.dungeontrain.broker.list.needs": "放入物品，然后索要东西或写一条备注。",
   "gui.dungeontrain.broker.list": "挂单",
-  "gui.dungeontrain.broker.cut": "抽成:",
-  "gui.dungeontrain.broker.cut.tooltip": "商人抽取物品价值的%s%%（%s颗绿宝石）。你每有一个挂单，抽成就翻倍，且不予退还。",
-  "gui.dungeontrain.broker.listed": "已挂单 %s / %s",
   "gui.dungeontrain.broker.new": "新",
   "gui.dungeontrain.broker.done.trade": "交易完成。",
   "gui.dungeontrain.broker.done.offer": "已出价。",
@@ -6801,5 +6798,6 @@
   "gui.dungeontrain.broker.note.placeholder": "备注（可选）",
   "gui.dungeontrain.broker.book.search": "搜索物品",
   "gui.dungeontrain.broker.book.empty": "这里还什么都没有。你能合成或拿过的物品会显示在这里。",
-  "gui.dungeontrain.broker.done.withdraw.returned": "出价已撤回。物品已回到你的物品栏。"
+  "gui.dungeontrain.broker.done.withdraw.returned": "出价已撤回。物品已回到你的物品栏。",
+  "gui.dungeontrain.broker.list.tooltip": "乘车商人会代你挂单，收取%s颗绿宝石。"
 }

@@ -6745,9 +6745,6 @@
   "gui.dungeontrain.broker.limit": "이 상인은 이미 당신의 물건 %s개를 맡고 있습니다. 다른 것을 올리려면 하나를 회수하세요.",
   "gui.dungeontrain.broker.list.needs": "아이템을 넣고, 원하는 것을 요구하거나 메모를 쓰세요.",
   "gui.dungeontrain.broker.list": "등록",
-  "gui.dungeontrain.broker.cut": "수수료:",
-  "gui.dungeontrain.broker.cut.tooltip": "상인이 아이템 가치의 %s%%(에메랄드 %s개)를 가져갑니다. 이미 가진 판매품마다 두 배가 되며, 돌려받을 수 없습니다.",
-  "gui.dungeontrain.broker.listed": "%s / %s 등록됨",
   "gui.dungeontrain.broker.new": "새것",
   "gui.dungeontrain.broker.done.trade": "거래했습니다.",
   "gui.dungeontrain.broker.done.offer": "제안했습니다.",
@@ -6787,5 +6784,6 @@
   "gui.dungeontrain.broker.note.placeholder": "메모 (선택)",
   "gui.dungeontrain.broker.book.search": "아이템 검색",
   "gui.dungeontrain.broker.book.empty": "아직 아무것도 없습니다. 제작할 수 있거나 손에 들어 본 아이템이 여기에 표시됩니다.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "제안을 철회했습니다. 아이템이 인벤토리로 돌아왔습니다."
+  "gui.dungeontrain.broker.done.withdraw.returned": "제안을 철회했습니다. 아이템이 인벤토리로 돌아왔습니다.",
+  "gui.dungeontrain.broker.list.tooltip": "탑승 상인이 에메랄드 %s개를 받고 대신 등록해 줍니다."
 }

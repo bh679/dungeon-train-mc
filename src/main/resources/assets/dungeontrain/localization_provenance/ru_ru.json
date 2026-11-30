@@ -5910,9 +5910,6 @@
       "gui.dungeontrain.broker.limit",
       "gui.dungeontrain.broker.list.needs",
       "gui.dungeontrain.broker.list",
-      "gui.dungeontrain.broker.cut",
-      "gui.dungeontrain.broker.cut.tooltip",
-      "gui.dungeontrain.broker.listed",
       "gui.dungeontrain.broker.new",
       "gui.dungeontrain.broker.done.trade",
       "gui.dungeontrain.broker.done.offer",
@@ -5952,7 +5949,8 @@
       "gui.dungeontrain.broker.note.placeholder",
       "gui.dungeontrain.broker.book.search",
       "gui.dungeontrain.broker.book.empty",
-      "gui.dungeontrain.broker.done.withdraw.returned"
+      "gui.dungeontrain.broker.done.withdraw.returned",
+      "gui.dungeontrain.broker.list.tooltip"
     ],
     "adventureitemnames": [
       "key.categories.adventureitemnames",

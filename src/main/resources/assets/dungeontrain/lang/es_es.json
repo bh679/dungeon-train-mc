@@ -6819,9 +6819,6 @@
   "gui.dungeontrain.broker.limit": "Este vendedor ya te guarda %s cosas. Recupera una para anunciar otra.",
   "gui.dungeontrain.broker.list.needs": "Pon un objeto y luego pide algo o escribe una nota.",
   "gui.dungeontrain.broker.list": "Anunciar",
-  "gui.dungeontrain.broker.cut": "Comisión:",
-  "gui.dungeontrain.broker.cut.tooltip": "El vendedor se queda el %s%% del valor del objeto (%s esmeraldas). Se duplica por cada anuncio que ya tengas y no se devuelve.",
-  "gui.dungeontrain.broker.listed": "%s de %s anunciados",
   "gui.dungeontrain.broker.new": "Nuevo",
   "gui.dungeontrain.broker.done.trade": "Comerciado.",
   "gui.dungeontrain.broker.done.offer": "Oferta hecha.",
@@ -6861,5 +6858,6 @@
   "gui.dungeontrain.broker.note.placeholder": "Nota (opcional)",
   "gui.dungeontrain.broker.book.search": "Buscar objetos",
   "gui.dungeontrain.broker.book.empty": "Aún no hay nada. Aquí aparecen los objetos que puedes fabricar o que has tenido en la mano.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Oferta retirada. Tus objetos vuelven a estar en tu inventario."
+  "gui.dungeontrain.broker.done.withdraw.returned": "Oferta retirada. Tus objetos vuelven a estar en tu inventario.",
+  "gui.dungeontrain.broker.list.tooltip": "El Vendedor de a bordo lo pondrá a la venta por ti por %s esmeraldas."
 }

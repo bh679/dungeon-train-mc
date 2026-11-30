@@ -6893,9 +6893,6 @@
   "gui.dungeontrain.broker.limit": "Ten handlarz przechowuje już dla ciebie rzeczy: %s. Zabierz jedną, by wystawić kolejną.",
   "gui.dungeontrain.broker.list.needs": "Włóż przedmiot, potem poproś o coś albo napisz notatkę.",
   "gui.dungeontrain.broker.list": "Wystaw",
-  "gui.dungeontrain.broker.cut": "Prowizja:",
-  "gui.dungeontrain.broker.cut.tooltip": "Handlarz zatrzymuje %s%% wartości przedmiotu (szmaragdy: %s). Podwaja się za każde twoje ogłoszenie i nie jest zwracana.",
-  "gui.dungeontrain.broker.listed": "Wystawione: %s z %s",
   "gui.dungeontrain.broker.new": "Nowe",
   "gui.dungeontrain.broker.done.trade": "Wymieniono.",
   "gui.dungeontrain.broker.done.offer": "Oferta złożona.",
@@ -6935,5 +6932,6 @@
   "gui.dungeontrain.broker.note.placeholder": "Notatka (opcjonalnie)",
   "gui.dungeontrain.broker.book.search": "Szukaj przedmiotów",
   "gui.dungeontrain.broker.book.empty": "Na razie nic tu nie ma. Pojawią się tu przedmioty, które umiesz wytworzyć lub już trzymałeś w ręce.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Oferta wycofana. Twoje przedmioty wróciły do ekwipunku."
+  "gui.dungeontrain.broker.done.withdraw.returned": "Oferta wycofana. Twoje przedmioty wróciły do ekwipunku.",
+  "gui.dungeontrain.broker.list.tooltip": "Podróżny handlarz wystawi to w twoim imieniu. Opłata w szmaragdach: %s."
 }

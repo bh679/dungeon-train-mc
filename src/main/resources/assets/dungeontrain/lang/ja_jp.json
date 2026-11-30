@@ -6745,9 +6745,6 @@
   "gui.dungeontrain.broker.limit": "この行商人はすでに%s個の品を預かっています。別の品を出すには1つ取り下げてください。",
   "gui.dungeontrain.broker.list.needs": "アイテムを置いて、欲しい物を指定するかメモを書いてください。",
   "gui.dungeontrain.broker.list": "出品",
-  "gui.dungeontrain.broker.cut": "手数料:",
-  "gui.dungeontrain.broker.cut.tooltip": "行商人はアイテムの価値の%s%%（エメラルド%s個）を受け取ります。すでにある出品1つごとに2倍になり、返金されません。",
-  "gui.dungeontrain.broker.listed": "%s / %s 出品中",
   "gui.dungeontrain.broker.new": "新着",
   "gui.dungeontrain.broker.done.trade": "取引しました。",
   "gui.dungeontrain.broker.done.offer": "オファーを出しました。",
@@ -6787,5 +6784,6 @@
   "gui.dungeontrain.broker.note.placeholder": "メモ（任意）",
   "gui.dungeontrain.broker.book.search": "アイテムを検索",
   "gui.dungeontrain.broker.book.empty": "まだ何もありません。作れるアイテムや手に持ったことのあるアイテムがここに表示されます。",
-  "gui.dungeontrain.broker.done.withdraw.returned": "オファーを取り消しました。アイテムはインベントリに戻りました。"
+  "gui.dungeontrain.broker.done.withdraw.returned": "オファーを取り消しました。アイテムはインベントリに戻りました。",
+  "gui.dungeontrain.broker.list.tooltip": "乗車商人がエメラルド%s個であなたの代わりに出品します。"
 }

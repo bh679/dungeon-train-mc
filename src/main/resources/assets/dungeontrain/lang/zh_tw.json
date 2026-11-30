@@ -6759,9 +6759,6 @@
   "gui.dungeontrain.broker.limit": "這位商人已替你保管%s件物品。撤回一件才能再上架。",
   "gui.dungeontrain.broker.list.needs": "放入物品，然後索取東西或寫一則備註。",
   "gui.dungeontrain.broker.list": "上架",
-  "gui.dungeontrain.broker.cut": "抽成:",
-  "gui.dungeontrain.broker.cut.tooltip": "商人抽取物品價值的%s%%（%s顆綠寶石）。你每有一件上架品，抽成就加倍，且不予退還。",
-  "gui.dungeontrain.broker.listed": "已上架 %s / %s",
   "gui.dungeontrain.broker.new": "新",
   "gui.dungeontrain.broker.done.trade": "交易完成。",
   "gui.dungeontrain.broker.done.offer": "已出價。",
@@ -6801,5 +6798,6 @@
   "gui.dungeontrain.broker.note.placeholder": "備註（選填）",
   "gui.dungeontrain.broker.book.search": "搜尋物品",
   "gui.dungeontrain.broker.book.empty": "這裡還什麼都沒有。你能合成或拿過的物品會顯示在這裡。",
-  "gui.dungeontrain.broker.done.withdraw.returned": "出價已撤回。物品已回到你的物品欄。"
+  "gui.dungeontrain.broker.done.withdraw.returned": "出價已撤回。物品已回到你的物品欄。",
+  "gui.dungeontrain.broker.list.tooltip": "乘車商人會代你掛單，收取%s顆綠寶石。"
 }

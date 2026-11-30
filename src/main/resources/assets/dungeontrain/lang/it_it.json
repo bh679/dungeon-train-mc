@@ -6819,9 +6819,6 @@
   "gui.dungeontrain.broker.limit": "Questo mercante tiene già %s cose per te. Riprendine una per pubblicarne un'altra.",
   "gui.dungeontrain.broker.list.needs": "Metti un oggetto, poi chiedi qualcosa o scrivi una nota.",
   "gui.dungeontrain.broker.list": "Pubblica",
-  "gui.dungeontrain.broker.cut": "Quota:",
-  "gui.dungeontrain.broker.cut.tooltip": "Il mercante trattiene il %s%% del valore dell'oggetto (%s smeraldi). Raddoppia per ogni annuncio che hai già e non ti viene restituita.",
-  "gui.dungeontrain.broker.listed": "%s di %s in vendita",
   "gui.dungeontrain.broker.new": "Nuovo",
   "gui.dungeontrain.broker.done.trade": "Scambiato.",
   "gui.dungeontrain.broker.done.offer": "Offerta lasciata.",
@@ -6861,5 +6858,6 @@
   "gui.dungeontrain.broker.note.placeholder": "Nota (facoltativa)",
   "gui.dungeontrain.broker.book.search": "Cerca oggetti",
   "gui.dungeontrain.broker.book.empty": "Ancora niente. Qui compaiono gli oggetti che puoi creare o che hai già tenuto in mano.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Offerta ritirata. I tuoi oggetti sono tornati nell'inventario."
+  "gui.dungeontrain.broker.done.withdraw.returned": "Offerta ritirata. I tuoi oggetti sono tornati nell'inventario.",
+  "gui.dungeontrain.broker.list.tooltip": "Il Venditore viaggiante lo metterà in vendita per te per %s smeraldi."
 }

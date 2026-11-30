@@ -6745,9 +6745,6 @@
   "gui.dungeontrain.broker.limit": "Thương nhân này đang giữ %s món cho bạn rồi. Lấy lại một món để rao bán món khác.",
   "gui.dungeontrain.broker.list.needs": "Đặt một vật phẩm vào, rồi yêu cầu thứ gì đó hoặc viết ghi chú.",
   "gui.dungeontrain.broker.list": "Rao bán",
-  "gui.dungeontrain.broker.cut": "Phí:",
-  "gui.dungeontrain.broker.cut.tooltip": "Thương nhân giữ %s%% giá trị vật phẩm (%s ngọc lục bảo). Phí tăng gấp đôi cho mỗi món bạn đang rao bán và không được hoàn lại.",
-  "gui.dungeontrain.broker.listed": "Đã rao %s trên %s",
   "gui.dungeontrain.broker.new": "Mới",
   "gui.dungeontrain.broker.done.trade": "Đã giao dịch.",
   "gui.dungeontrain.broker.done.offer": "Đã gửi đề nghị.",
@@ -6787,5 +6784,6 @@
   "gui.dungeontrain.broker.note.placeholder": "Ghi chú (không bắt buộc)",
   "gui.dungeontrain.broker.book.search": "Tìm vật phẩm",
   "gui.dungeontrain.broker.book.empty": "Chưa có gì. Những vật phẩm bạn chế tạo được hoặc từng cầm sẽ hiện ở đây.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Đã rút đề nghị. Vật phẩm đã về lại túi đồ của bạn."
+  "gui.dungeontrain.broker.done.withdraw.returned": "Đã rút đề nghị. Vật phẩm đã về lại túi đồ của bạn.",
+  "gui.dungeontrain.broker.list.tooltip": "Thương nhân trên tàu sẽ đăng bán món này giúp bạn với giá %s ngọc lục bảo."
 }

@@ -6745,9 +6745,6 @@
   "gui.dungeontrain.broker.limit": "ผู้ค้ารายนี้เก็บของให้คุณอยู่แล้ว %s ชิ้น ถอนคืนหนึ่งชิ้นเพื่อลงขายชิ้นใหม่",
   "gui.dungeontrain.broker.list.needs": "ใส่ไอเทมก่อน แล้วขอของบางอย่างหรือเขียนโน้ต",
   "gui.dungeontrain.broker.list": "ลงขาย",
-  "gui.dungeontrain.broker.cut": "ค่านายหน้า:",
-  "gui.dungeontrain.broker.cut.tooltip": "ผู้ค้าเก็บ %s%% ของมูลค่าไอเทม (มรกต %s เม็ด) ค่านี้เพิ่มเป็นสองเท่าต่อของที่คุณลงขายอยู่แล้วแต่ละชิ้น และไม่ได้คืน",
-  "gui.dungeontrain.broker.listed": "ลงขาย %s จาก %s",
   "gui.dungeontrain.broker.new": "ใหม่",
   "gui.dungeontrain.broker.done.trade": "แลกแล้ว",
   "gui.dungeontrain.broker.done.offer": "ยื่นข้อเสนอแล้ว",
@@ -6787,5 +6784,6 @@
   "gui.dungeontrain.broker.note.placeholder": "โน้ต (ไม่บังคับ)",
   "gui.dungeontrain.broker.book.search": "ค้นหาไอเทม",
   "gui.dungeontrain.broker.book.empty": "ยังไม่มีอะไรเลย ไอเทมที่คุณคราฟต์ได้หรือเคยถือไว้จะแสดงตรงนี้",
-  "gui.dungeontrain.broker.done.withdraw.returned": "ถอนข้อเสนอแล้ว ไอเทมกลับเข้าช่องเก็บของแล้ว"
+  "gui.dungeontrain.broker.done.withdraw.returned": "ถอนข้อเสนอแล้ว ไอเทมกลับเข้าช่องเก็บของแล้ว",
+  "gui.dungeontrain.broker.list.tooltip": "พ่อค้าบนรถไฟจะลงขายสิ่งนี้แทนคุณ โดยคิดมรกต %s เม็ด"
 }

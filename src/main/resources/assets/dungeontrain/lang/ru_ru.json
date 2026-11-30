@@ -6893,9 +6893,6 @@
   "gui.dungeontrain.broker.limit": "Этот торговец уже хранит для вас вещей: %s. Заберите одну, чтобы выставить другую.",
   "gui.dungeontrain.broker.list.needs": "Положите предмет, затем запросите что-нибудь или напишите заметку.",
   "gui.dungeontrain.broker.list": "Выставить",
-  "gui.dungeontrain.broker.cut": "Доля:",
-  "gui.dungeontrain.broker.cut.tooltip": "Торговец берёт %s%% стоимости предмета (изумрудов: %s). Она удваивается за каждый ваш лот и не возвращается.",
-  "gui.dungeontrain.broker.listed": "Выставлено: %s из %s",
   "gui.dungeontrain.broker.new": "Новое",
   "gui.dungeontrain.broker.done.trade": "Обмен совершён.",
   "gui.dungeontrain.broker.done.offer": "Предложение оставлено.",
@@ -6935,5 +6932,6 @@
   "gui.dungeontrain.broker.note.placeholder": "Заметка (необязательно)",
   "gui.dungeontrain.broker.book.search": "Поиск предметов",
   "gui.dungeontrain.broker.book.empty": "Пока пусто. Здесь появятся предметы, которые вы можете создать или уже держали в руках.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Предложение отозвано. Ваши предметы снова в инвентаре."
+  "gui.dungeontrain.broker.done.withdraw.returned": "Предложение отозвано. Ваши предметы снова в инвентаре.",
+  "gui.dungeontrain.broker.list.tooltip": "Поездной торговец выставит это от вашего имени. Плата в изумрудах: %s."
 }

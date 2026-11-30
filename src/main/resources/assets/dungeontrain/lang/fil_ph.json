@@ -6745,9 +6745,6 @@
   "gui.dungeontrain.broker.limit": "May hawak na ang mangangalakal na ito na %s bagay para sa iyo. Bawiin ang isa para maglista ng iba.",
   "gui.dungeontrain.broker.list.needs": "Maglagay ng item, tapos humingi ng kahit ano o magsulat ng tala.",
   "gui.dungeontrain.broker.list": "Ilista",
-  "gui.dungeontrain.broker.cut": "Hati:",
-  "gui.dungeontrain.broker.cut.tooltip": "Kinukuha ng mangangalakal ang %s%% ng halaga ng item (%s emerald). Dumodoble ito sa bawat listing na mayroon ka na, at hindi na ito ibabalik.",
-  "gui.dungeontrain.broker.listed": "%s sa %s nakalista",
   "gui.dungeontrain.broker.new": "Bago",
   "gui.dungeontrain.broker.done.trade": "Naipagpalit.",
   "gui.dungeontrain.broker.done.offer": "Naiwan ang alok.",
@@ -6787,5 +6784,6 @@
   "gui.dungeontrain.broker.note.placeholder": "Tala (opsyonal)",
   "gui.dungeontrain.broker.book.search": "Maghanap ng item",
   "gui.dungeontrain.broker.book.empty": "Wala pa rito. Lalabas dito ang mga item na kaya mong gawin o nahawakan mo na.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Binawi ang alok. Nasa inventory mo na ulit ang mga item mo."
+  "gui.dungeontrain.broker.done.withdraw.returned": "Binawi ang alok. Nasa inventory mo na ulit ang mga item mo.",
+  "gui.dungeontrain.broker.list.tooltip": "Ilalista ito ng Sumasakay na Mangangalakal para sa iyo sa halagang %s esmeralda."
 }

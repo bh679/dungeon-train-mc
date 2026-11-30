@@ -6890,9 +6890,6 @@
   "gui.dungeontrain.broker.limit": "Цей крамар уже зберігає для вас речей: %s. Заберіть одну, щоб виставити іншу.",
   "gui.dungeontrain.broker.list.needs": "Покладіть предмет, потім запросіть щось або напишіть нотатку.",
   "gui.dungeontrain.broker.list": "Виставити",
-  "gui.dungeontrain.broker.cut": "Частка:",
-  "gui.dungeontrain.broker.cut.tooltip": "Крамар бере %s%% вартості предмета (смарагдів: %s). Вона подвоюється за кожен ваш лот і не повертається.",
-  "gui.dungeontrain.broker.listed": "Виставлено: %s з %s",
   "gui.dungeontrain.broker.new": "Нове",
   "gui.dungeontrain.broker.done.trade": "Обмін здійснено.",
   "gui.dungeontrain.broker.done.offer": "Пропозицію залишено.",
@@ -6932,5 +6929,6 @@
   "gui.dungeontrain.broker.note.placeholder": "Нотатка (необов'язково)",
   "gui.dungeontrain.broker.book.search": "Пошук предметів",
   "gui.dungeontrain.broker.book.empty": "Поки порожньо. Тут з'являться предмети, які ви можете змайструвати або вже тримали в руках.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Пропозицію відкликано. Ваші предмети знову в інвентарі."
+  "gui.dungeontrain.broker.done.withdraw.returned": "Пропозицію відкликано. Ваші предмети знову в інвентарі.",
+  "gui.dungeontrain.broker.list.tooltip": "Попутний торговець виставить це від вашого імені. Плата в смарагдах: %s."
 }

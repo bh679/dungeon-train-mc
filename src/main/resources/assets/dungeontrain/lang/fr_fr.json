@@ -6819,9 +6819,6 @@
   "gui.dungeontrain.broker.limit": "Ce marchand garde déjà %s choses pour vous. Reprenez-en une pour en proposer une autre.",
   "gui.dungeontrain.broker.list.needs": "Placez un objet, puis demandez quelque chose ou écrivez une note.",
   "gui.dungeontrain.broker.list": "Publier",
-  "gui.dungeontrain.broker.cut": "Part :",
-  "gui.dungeontrain.broker.cut.tooltip": "Le marchand garde %s%% de la valeur de l'objet (%s émeraudes). Elle double pour chaque annonce que vous avez déjà, et ne vous est pas rendue.",
-  "gui.dungeontrain.broker.listed": "%s sur %s en vente",
   "gui.dungeontrain.broker.new": "Nouveau",
   "gui.dungeontrain.broker.done.trade": "Échangé.",
   "gui.dungeontrain.broker.done.offer": "Offre déposée.",
@@ -6861,5 +6858,6 @@
   "gui.dungeontrain.broker.note.placeholder": "Note (facultatif)",
   "gui.dungeontrain.broker.book.search": "Rechercher des objets",
   "gui.dungeontrain.broker.book.empty": "Rien pour l'instant. Les objets que vous pouvez fabriquer ou que vous avez déjà eus en main apparaissent ici.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Offre retirée. Vos objets sont de retour dans votre inventaire."
+  "gui.dungeontrain.broker.done.withdraw.returned": "Offre retirée. Vos objets sont de retour dans votre inventaire.",
+  "gui.dungeontrain.broker.list.tooltip": "Le Marchand voyageur le mettra en vente pour vous contre %s émeraudes."
 }
