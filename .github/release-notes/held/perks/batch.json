@@ -86,6 +86,7 @@
     2996,
     2995,
     2997,
+    2998,
     2999
   ],
   "entries": [
@@ -172,6 +173,7 @@
     "sky-labels-clear-blocks",
     "perk-map-keeps-its-shape",
     "tribute-room-arrival-lines-up",
+    "damage-perk-quarter-per-rank",
     "tribute-room-pauses-tracking"
   ]
 }

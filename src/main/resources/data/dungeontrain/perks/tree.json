@@ -518,7 +518,7 @@
    "id": "damage",
    "cls": "c9",
    "name": "Damage",
-   "desc": "+0.1 attack damage per rank.",
+   "desc": "+0.25 attack damage per rank.",
    "x": 485.5,
    "y": 461.0,
    "at3d": [
