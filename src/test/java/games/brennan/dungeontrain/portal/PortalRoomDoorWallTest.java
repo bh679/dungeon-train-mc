@@ -130,7 +130,7 @@ class PortalRoomDoorWallTest {
     }
 
     @Test
-    @DisplayName("Every bundled Void and World Border room reads back Filled and re-saves byte-identical")
+    @DisplayName("Bundled Void and World Border rooms read back Filled unless set to Open, and re-save byte-identical")
     void bundledVoidRoomsUnchanged() throws java.io.IOException {
         java.util.regex.Pattern modeTag =
             java.util.regex.Pattern.compile("\"mode\"\\s*:\\s*\"((?:void|bedrockless|world_border)[^\"]*)\"");
@@ -143,12 +143,35 @@ class PortalRoomDoorWallTest {
                 while (m.find()) {
                     String tag = m.group(1);
                     PortalRoomSettings parsed = PortalRoomSettings.parse(tag);
-                    assertEquals(PortalRoomDoorWall.SEALED, parsed.effectiveDoorWall(), file + " " + tag);
+                    // Only a room an author has set to Open opens; every other one keeps its fill.
+                    PortalRoomDoorWall expected = tag.contains("/open")
+                        ? PortalRoomDoorWall.OPEN : PortalRoomDoorWall.SEALED;
+                    assertEquals(expected, parsed.effectiveDoorWall(), file + " " + tag);
                     assertEquals(tag, parsed.toTag(), file + " " + tag);
                     seen++;
                 }
             }
         }
         assertTrue(seen > 0, "found the bundled void rooms");
+    }
+
+    @Test
+    @DisplayName("A new room is born Open and keeps it through a change of walls; old rooms stay Filled")
+    void newRoomsAreOpen() {
+        PortalRoomSettings fresh = PortalRoomSettings.parse(PortalRoomSettings.NEW_ROOM.toTag());
+        assertEquals(PortalRoomMode.BEDROCK, fresh.mode());
+        assertEquals(PortalRoomDoorWall.SEALED, fresh.effectiveDoorWall(), "bedrock has no Open");
+        for (PortalRoomMode mode : new PortalRoomMode[] {
+                PortalRoomMode.VOID, PortalRoomMode.WORLD_BORDER, PortalRoomMode.ENDLESS_OPEN}) {
+            PortalRoomSettings walls = PortalRoomSettings.parse(fresh.withMode(mode).toTag());
+            assertEquals(PortalRoomDoorWall.OPEN, walls.effectiveDoorWall(), mode.id());
+        }
+        // Endless Repetition reads the mark as its own default, Kept.
+        assertEquals(PortalRoomDoorWall.REPEATED, PortalRoomSettings.parse(
+            fresh.withMode(PortalRoomMode.ENDLESS_REPETITION).toTag()).effectiveDoorWall());
+        // A room with no tag at all, or an old one, is untouched.
+        assertEquals(PortalRoomDoorWall.SEALED, PortalRoomSettings.parse(null)
+            .withMode(PortalRoomMode.VOID).effectiveDoorWall());
+        assertEquals("bedrock", PortalRoomSettings.DEFAULT.toTag());
     }
 }

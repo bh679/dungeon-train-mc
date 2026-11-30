@@ -90,6 +90,13 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         PortalRoomLock.DEFAULT, PortalRoomFog.DEFAULT, PortalRoomDrift.DEFAULT,
         PortalRoomGround.DEFAULT, PortalRoomEntrance.DEFAULT, PortalRoomDoorDistance.DEFAULT);
 
+    /**
+     * What a room made with the editor's New button starts as: {@link #DEFAULT} with its corridor
+     * mouths Open, so a new Void, World Border or Endless Open room has no fill around its doors.
+     * Rooms made before this existed carry no Open mark and keep their filled mouths.
+     */
+    public static final PortalRoomSettings NEW_ROOM = DEFAULT.withDoorWall(PortalRoomDoorWall.OPEN);
+
     public PortalRoomSettings {
         if (mode == null) mode = PortalRoomMode.DEFAULT;
         if (copies == null) copies = PortalRoomCopies.DEFAULT;
@@ -326,6 +333,11 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         PortalRoomCopies effectiveCopies = effectiveCopies();
         PortalRoomExits effectiveExits = effectiveExits();
         PortalRoomDoorWall effectiveDoorWall = effectiveDoorWall();
+        // What goes on disk: the effective value, except that an Open mark is kept whatever the mode
+        // says, so a new room (born Open, see NEW_ROOM) still opens its doors once its walls are
+        // switched to Void, World Border or Endless Open. No tag before this existed carried Open.
+        PortalRoomDoorWall storedDoorWall =
+            doorWall == PortalRoomDoorWall.OPEN ? PortalRoomDoorWall.OPEN : effectiveDoorWall;
         PortalRoomLock effectiveLock = effectiveLock();
         if (!PortalRoomDoorDistance.DEFAULT.equals(effectiveDoorDistance())) {
             // The longest tag this class writes. No gap is never written — it is what every tag from
@@ -333,7 +345,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             // so a room changed away from Endless Open does not keep a segment nothing reads.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
                 + SEPARATOR + doorHeightOffset.id()
                 + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id()
                 + SEPARATOR + effectiveLock.id() + SEPARATOR + fog.id() + SEPARATOR + drift.id()
@@ -347,7 +359,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             // value as placeholder, which each parse reads back as the same value.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
                 + SEPARATOR + doorHeightOffset.id()
                 + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id()
                 + SEPARATOR + effectiveLock.id() + SEPARATOR + fog.id() + SEPARATOR + drift.id()
@@ -359,7 +371,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             // so a room changed away from Endless Open does not keep a segment nothing reads.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
                 + SEPARATOR + doorHeightOffset.id()
                 + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id()
                 + SEPARATOR + effectiveLock.id() + SEPARATOR + fog.id() + SEPARATOR + drift.id()
@@ -372,7 +384,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             // walls changed must not grow a segment for a choice nothing reads.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
                 + SEPARATOR + doorHeightOffset.id()
                 + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id()
                 + SEPARATOR + effectiveLock.id() + SEPARATOR + fog.id() + SEPARATOR + drift.id();
@@ -384,7 +396,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             // as placeholder.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
                 + SEPARATOR + doorHeightOffset.id()
                 + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id()
                 + SEPARATOR + effectiveLock.id() + SEPARATOR + fog.id();
@@ -397,7 +409,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             // which parse reads back as the mirroring it always was.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
                 + SEPARATOR + doorHeightOffset.id()
                 + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id()
                 + SEPARATOR + effectiveLock.id();
@@ -409,7 +421,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             // two doors agree is saying what the entry segment already says.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
                 + SEPARATOR + doorHeightOffset.id()
                 + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id();
         }
@@ -419,13 +431,13 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             // and each parse reads its own placeholder back as the same value.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
                 + SEPARATOR + doorHeightOffset.id();
         }
         if (!PortalRoomDoorOffset.DEFAULT.equals(doorOffset)) {
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id();
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id();
         }
         // The raw value gated on the control applying, not the effective one: effectiveDoorWall
         // pins every non-repetition mode to Merged, which is no longer the default, and testing it
@@ -433,10 +445,11 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         // next save — a segment that says nothing, since parse pins those modes the same way.
         // Under Void and World Border the default is Merged (Filled), so only Open grows the tag; an
         // endless room's stored Open reads as Kept and grows nothing.
-        if (doorWallApplies() && effectiveDoorWall != defaultDoorWall()) {
+        if (storedDoorWall == PortalRoomDoorWall.OPEN
+                || (doorWallApplies() && effectiveDoorWall != defaultDoorWall())) {
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id();
+                + SEPARATOR + storedDoorWall.id();
         }
         if (sky.lights()) {
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
