@@ -46,7 +46,7 @@ class PortalRoomDoorWallTest {
     }
 
     @Test
-    @DisplayName("Only Endless Repetition can use it — every other mode reads back Sealed")
+    @DisplayName("Endless Repetition, Void and World Border use it; every other mode reads back Sealed")
     void appliesOnlyWhereATileHasAWall() {
         for (PortalRoomMode mode : PortalRoomMode.values()) {
             PortalRoomSettings settings = new PortalRoomSettings(mode, PortalRoomCopies.DYNAMIC,
@@ -55,6 +55,12 @@ class PortalRoomDoorWallTest {
             if (mode == PortalRoomMode.ENDLESS_REPETITION) {
                 assertTrue(settings.doorWallApplies(), mode.id() + " applies");
                 assertEquals(PortalRoomDoorWall.REPEATED, settings.effectiveDoorWall(), mode.id());
+                continue;
+            }
+            if (mode.opensDoorWall()) {
+                // Void and World Border offer Filled / Open; a stored Kept reads as Filled.
+                assertTrue(settings.doorWallApplies(), mode.id() + " applies");
+                assertEquals(PortalRoomDoorWall.SEALED, settings.effectiveDoorWall(), mode.id());
                 continue;
             }
             // Endless Open writes no walls, and the two sealed modes append no tiles at all — a copy
@@ -77,5 +83,71 @@ class PortalRoomDoorWallTest {
         assertEquals(PortalRoomDoorWall.REPEATED, repeated.nextCopies().doorWall());
         assertEquals(PortalRoomDoorWall.REPEATED,
             repeated.withContents(PortalRoomContents.DEFAULT).doorWall());
+    }
+
+    @Test
+    @DisplayName("Open is offered only on Void and World Border, where it leaves the corridor mouths unwalled")
+    void openOnlyWhereTheRoomStandsInAVoid() {
+        assertEquals(PortalRoomDoorWall.OPEN, PortalRoomDoorWall.parse(" open "));
+        assertFalse(PortalRoomDoorWall.OPEN.repeats());
+        assertEquals(PortalRoomDoorWall.SEALED, PortalRoomDoorWall.OPEN.next(), "endless cycle skips Open");
+        for (PortalRoomMode mode : PortalRoomMode.values()) {
+            PortalRoomSettings settings = new PortalRoomSettings(mode, PortalRoomCopies.DYNAMIC,
+                PortalRoomContents.DEFAULT, null, PortalRoomBooks.DEFAULT, PortalRoomSky.NONE,
+                PortalRoomDoorWall.OPEN);
+            PortalRoomDoorWall expected = mode.opensDoorWall() ? PortalRoomDoorWall.OPEN
+                : mode.tilesWholeRoom() ? PortalRoomDoorWall.REPEATED : PortalRoomDoorWall.SEALED;
+            assertEquals(expected, settings.effectiveDoorWall(), mode.id());
+        }
+        assertTrue(PortalRoomMode.VOID.opensDoorWall());
+        assertTrue(PortalRoomMode.WORLD_BORDER.opensDoorWall());
+        assertFalse(PortalRoomMode.CHUNK_VOID.opensDoorWall());
+    }
+
+    @Test
+    @DisplayName("A Void room cycles Filled and Open, writes only Open, and old void tags stay Filled")
+    void voidCyclesFilledAndOpen() {
+        PortalRoomSettings filled = PortalRoomSettings.parse("void");
+        assertEquals(PortalRoomDoorWall.SEALED, filled.effectiveDoorWall());
+        assertEquals("void", filled.toTag());
+
+        PortalRoomSettings open = filled.nextDoorWall();
+        assertEquals(PortalRoomDoorWall.OPEN, open.effectiveDoorWall());
+        String tag = open.toTag();
+        assertTrue(tag.startsWith("void/") && tag.endsWith("/open"), tag);
+        assertEquals(PortalRoomDoorWall.OPEN, PortalRoomSettings.parse(tag).effectiveDoorWall());
+        assertEquals(tag, PortalRoomSettings.parse(tag).toTag());
+
+        assertEquals(PortalRoomDoorWall.SEALED, open.nextDoorWall().effectiveDoorWall());
+        assertEquals("void", open.nextDoorWall().toTag());
+
+        // A long tag that already carries Filled keeps it, and so does a later segment's change.
+        String longTag = "void/exact/off/off/off/day/sealed/0/5";
+        assertEquals(longTag, PortalRoomSettings.parse(longTag).toTag());
+        PortalRoomSettings longOpen = PortalRoomSettings.parse(longTag).nextDoorWall();
+        assertEquals("void/exact/off/off/off/day/open/0/5", longOpen.toTag());
+    }
+
+    @Test
+    @DisplayName("Every bundled Void and World Border room reads back Filled and re-saves byte-identical")
+    void bundledVoidRoomsUnchanged() throws java.io.IOException {
+        java.util.regex.Pattern modeTag =
+            java.util.regex.Pattern.compile("\"mode\"\\s*:\\s*\"((?:void|bedrockless|world_border)[^\"]*)\"");
+        int seen = 0;
+        try (java.util.stream.Stream<java.nio.file.Path> files =
+                 java.nio.file.Files.walk(games.brennan.dungeontrain.RepoPaths.resources())) {
+            for (java.nio.file.Path file : (Iterable<java.nio.file.Path>) files
+                    .filter(f -> f.toString().endsWith(".json"))::iterator) {
+                java.util.regex.Matcher m = modeTag.matcher(java.nio.file.Files.readString(file));
+                while (m.find()) {
+                    String tag = m.group(1);
+                    PortalRoomSettings parsed = PortalRoomSettings.parse(tag);
+                    assertEquals(PortalRoomDoorWall.SEALED, parsed.effectiveDoorWall(), file + " " + tag);
+                    assertEquals(tag, parsed.toTag(), file + " " + tag);
+                    seen++;
+                }
+            }
+        }
+        assertTrue(seen > 0, "found the bundled void rooms");
     }
 }

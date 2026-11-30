@@ -431,7 +431,9 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         // pins every non-repetition mode to Merged, which is no longer the default, and testing it
         // here would grow a "/sealed" segment onto every Endless Open and Bedrock tag on its
         // next save — a segment that says nothing, since parse pins those modes the same way.
-        if (doorWallApplies() && doorWall != PortalRoomDoorWall.DEFAULT) {
+        // Under Void and World Border the default is Merged (Filled), so only Open grows the tag; an
+        // endless room's stored Open reads as Kept and grows nothing.
+        if (doorWallApplies() && effectiveDoorWall != defaultDoorWall()) {
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
                 + SEPARATOR + effectiveDoorWall.id();
@@ -473,7 +475,16 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
      * non-tiling modes append nothing at all.</p>
      */
     public boolean doorWallApplies() {
-        return mode.tilesWholeRoom();
+        return mode.tilesWholeRoom() || mode.opensDoorWall();
+    }
+
+    /**
+     * What the Room Walls row reads when the author has said nothing: Kept on an endless room, and
+     * Merged (shown as Filled) on a Void or World Border room, which is what those rooms always
+     * built — so a short {@code void} tag keeps its filled mouth.
+     */
+    public PortalRoomDoorWall defaultDoorWall() {
+        return mode.opensDoorWall() ? PortalRoomDoorWall.SEALED : PortalRoomDoorWall.DEFAULT;
     }
 
     /**
@@ -494,7 +505,11 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
      * modes the control does not apply to are pinned to Merged whatever the default says.</p>
      */
     public PortalRoomDoorWall effectiveDoorWall() {
-        return doorWallApplies() ? doorWall : PortalRoomDoorWall.SEALED;
+        if (mode.opensDoorWall()) {
+            return doorWall == PortalRoomDoorWall.OPEN ? PortalRoomDoorWall.OPEN : PortalRoomDoorWall.SEALED;
+        }
+        if (!doorWallApplies()) return PortalRoomDoorWall.SEALED;
+        return doorWall == PortalRoomDoorWall.OPEN ? PortalRoomDoorWall.DEFAULT : doorWall;
     }
 
     /** True when the Copies control applies at all — either endless mode appends tiles to roll. */
@@ -751,6 +766,10 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
 
     /** The same settings at the next Door Wall value — what the editor's one cycling button steps to. */
     public PortalRoomSettings nextDoorWall() {
+        if (mode.opensDoorWall()) {
+            return withDoorWall(effectiveDoorWall() == PortalRoomDoorWall.OPEN
+                ? PortalRoomDoorWall.SEALED : PortalRoomDoorWall.OPEN);
+        }
         return withDoorWall(doorWall.next());
     }
 

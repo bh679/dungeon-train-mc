@@ -144,8 +144,8 @@ public final class EditorMenuPortalRows {
     }
 
     /**
-     * The Door Wall row, or null unless the walls are set to Endless Repetition — the one mode whose
-     * appended tiles carry a wall of their own.
+     * The Door Wall row, or null unless the walls are set to Endless Repetition (whose appended tiles
+     * carry a wall of their own) or to Void / World Border (Filled or Open corridor mouths).
      *
      * <p>Sits directly under Copies, beside which it belongs: both describe what an appended tile is
      * made of. Off by default, so a room that has never been given the setting shows "Sealed" and
