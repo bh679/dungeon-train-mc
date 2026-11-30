@@ -41517,6 +41517,38 @@
       "released": true,
       "released_in": "v0.2149.0",
       "released_at": "2026-11-30T13:12:05Z"
+    },
+    {
+      "id": "copper-shaded-mailbox",
+      "version": "0.2150.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Copper mailbox makeover",
+      "summary": "Mailboxes now look like real copper, with the same grain and sheen as copper blocks. Weathered and oxidized mailboxes gather patina along their seams, just like copper does.",
+      "highlights": [],
+      "pr": 3027,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2151.0",
+      "released_at": "2026-11-30T14:46:33Z"
+    },
+    {
+      "id": "something-secret-3028",
+      "version": "0.2151.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smooth as glass",
+      "summary": "Something secret now runs much more smoothly.",
+      "highlights": [],
+      "pr": 3028,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2151.0",
+      "released_at": "2026-11-30T14:46:33Z"
     }
   ]
 }
