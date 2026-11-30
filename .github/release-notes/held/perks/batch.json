@@ -85,7 +85,8 @@
     2994,
     2996,
     2995,
-    2997
+    2997,
+    2998
   ],
   "entries": [
     "alchemist-perks",
@@ -170,6 +171,7 @@
     "brew-button-clear-of-sorting-buttons",
     "sky-labels-clear-blocks",
     "perk-map-keeps-its-shape",
-    "tribute-room-arrival-lines-up"
+    "tribute-room-arrival-lines-up",
+    "damage-perk-quarter-per-rank"
   ]
 }
