@@ -1,0 +1,63 @@
+package games.brennan.dungeontrain.trader.consign;
+
+/**
+ * Where everything sits in the broker's window, in GUI pixels from its top-left corner. Shared by the
+ * menu (real slot positions) and the screen (chrome, widgets), so the two can never drift apart.
+ *
+ * <pre>
+ *  0 ┌ title (broker's name) ............ "For you" strip ┐
+ * 24 │ list (4 rows)  │ pane: Buy detail / Sell detail     │
+ *112 │ banner row (red while offers are undecided)         │
+ *126 │            player inventory (3 rows + hotbar)       │
+ *206 └─────────────────────────────────────────────────────┘
+ * </pre>
+ */
+public final class ConsignmentLayout {
+
+    public static final int WIDTH = 276;
+    public static final int HEIGHT = 206;
+
+    public static final int TITLE_Y = 7;
+
+    public static final int LIST_X = 6;
+    public static final int LIST_Y = 24;
+    public static final int LIST_W = 90;
+    public static final int ROW_H = 22;
+    public static final int LIST_ROWS = 4;
+
+    public static final int PANE_X = 100;
+    public static final int PANE_Y = 24;
+    public static final int PANE_W = 170;
+    public static final int PANE_H = 88;
+
+    /** One slot frame is 18px; the item inside it starts 1px in. */
+    public static final int PITCH = 18;
+    public static final int GRID_COLUMNS = 4;
+
+    /** The 4x2 offer grid (Buy) and the sell slot (Sell, New) start here; item coordinates. */
+    public static final int OFFER_X = PANE_X + 1;
+    public static final int OFFER_Y = PANE_Y + 23;
+    public static final int SELL_X = PANE_X + 1;
+    public static final int SELL_Y = PANE_Y + 23;
+    /** The ask grid (ghost slots) and, in Barter mode, the book slot. */
+    public static final int ASK_X = PANE_X + 25;
+    public static final int ASK_Y = PANE_Y + 23;
+
+    public static final int BUTTON_Y = PANE_Y + PANE_H - 13;
+    public static final int BANNER_Y = 113;
+
+    public static final int INVENTORY_X = (WIDTH - 9 * PITCH) / 2 + 1;
+    public static final int INVENTORY_Y = 127;
+    public static final int HOTBAR_Y = INVENTORY_Y + 3 * PITCH + 4;
+
+    private ConsignmentLayout() {}
+
+    /** Item x of cell {@code i} in a 4-wide grid starting at {@code x}. */
+    public static int gridX(int x, int i) {
+        return x + (i % GRID_COLUMNS) * PITCH;
+    }
+
+    public static int gridY(int y, int i) {
+        return y + (i / GRID_COLUMNS) * PITCH;
+    }
+}

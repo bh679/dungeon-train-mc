@@ -1,0 +1,219 @@
+package games.brennan.dungeontrain.client.consign;
+
+import games.brennan.dungeontrain.market.MarketWire;
+import games.brennan.dungeontrain.trader.consign.ConsignmentAction;
+import games.brennan.dungeontrain.trader.consign.ConsignmentLayout;
+import games.brennan.dungeontrain.trader.consign.ConsignmentPane;
+import games.brennan.dungeontrain.trader.consign.ConsignmentView;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Buy: the broker's ten listings on the left; on the right the selected one, its exact ask (Trade
+ * pays it from the inventory) or the seller's barter book, and the offer slots (Offer hands them over).
+ * A listing that closes while you look stays in the list, greyed and marked sold, until you pick another.
+ */
+final class BuyPane {
+
+    private static final String KEY = ConsignmentScreen.KEY;
+    private static final ItemStack BOOK_ICON = new ItemStack(Items.WRITABLE_BOOK);
+
+    private final ConsignmentScreen screen;
+    private final BookView book = new BookView();
+    @Nullable private String selectedId;
+    /** Whether the inventory covers the selected ask, re-checked every few ticks, not every frame. */
+    private boolean hasAsk;
+    private int hasAskAge;
+
+    BuyPane(ConsignmentScreen screen) {
+        this.screen = screen;
+    }
+
+    int rowCount(ConsignmentView v) {
+        return v.buy().size();
+    }
+
+    void tick(ConsignmentView v) {
+        boolean onBuy = screen.getMenu().pane().isBuy();
+        boolean gone = selectedId != null && v.buyListing(selectedId) == null;
+        if (onBuy && (selectedId == null || gone) && !v.buy().isEmpty()) select(v.buy().get(0).id());
+        ConsignmentView.Listing sel = selectedId == null ? null : v.buyListing(selectedId);
+        if (++hasAskAge >= 5) {
+            hasAskAge = 0;
+            hasAsk = sel != null && !sel.isBarter() && hasAll(sel.ask());
+        }
+        if (sel != null && sel.sold() && screen.getMenu().pane() == ConsignmentPane.BUY_OFFER) {
+            screen.setPane(ConsignmentPane.BUY_VIEW);
+        }
+    }
+
+    private void select(String id) {
+        if (id.equals(selectedId)) return;
+        selectedId = id;
+        book.reset();
+        hasAskAge = 5;
+        hasAsk = false;
+        if (screen.getMenu().pane().isBuy()) screen.setPane(ConsignmentPane.BUY_VIEW);
+        screen.send(ConsignmentAction.SELECT, id);
+    }
+
+    void draw(GuiGraphics g, ConsignmentView v, int mx, int my, int scroll) {
+        drawList(g, v, scroll);
+        int x = screen.left() + ConsignmentLayout.PANE_X;
+        int y = screen.top() + ConsignmentLayout.PANE_Y;
+        Font font = Minecraft.getInstance().font;
+        if (v.buy().isEmpty()) {
+            if (!"loading".equals(v.status())) wrapped(g, font, Component.translatable(KEY + "empty.buy"), x, y + 20, ConsignUi.TEXT_DIM);
+            return;
+        }
+        ConsignmentView.Listing l = selectedId == null ? null : v.buyListing(selectedId);
+        if (l == null) return;
+        drawDetail(g, font, v, l, x, y, mx, my);
+    }
+
+    private void drawList(GuiGraphics g, ConsignmentView v, int scroll) {
+        Font font = Minecraft.getInstance().font;
+        List<ConsignmentView.Listing> rows = v.buy();
+        for (int i = 0; i < ConsignmentLayout.LIST_ROWS && scroll + i < rows.size(); i++) {
+            ConsignmentView.Listing l = rows.get(scroll + i);
+            int rx = screen.left() + ConsignmentLayout.LIST_X;
+            int ry = screen.top() + ConsignmentLayout.LIST_Y + i * ConsignmentLayout.ROW_H;
+            int w = ConsignmentLayout.LIST_W - 6;
+            ConsignUi.bevel(g, rx, ry, w, ConsignmentLayout.ROW_H - 2, l.id().equals(selectedId) ? ConsignUi.ROW_SELECTED : ConsignUi.ROW_FACE);
+            screen.ui.item(g, font, rx + 2, ry + 2, l.item(), null, () -> select(l.id()));
+            if (l.sold()) {
+                g.drawString(font, Component.translatable(KEY + "sold"), rx + 22, ry + 6, ConsignUi.TEXT_RED, false);
+            } else if (l.isBarter()) {
+                g.renderItem(BOOK_ICON, rx + 24, ry + 2);
+                g.drawString(font, Component.translatable(KEY + "barter"), rx + 42, ry + 6, ConsignUi.TEXT, false);
+            } else {
+                for (int a = 0; a < Math.min(2, l.ask().size()); a++) {
+                    screen.ui.item(g, font, rx + 24 + a * 17, ry + 2, l.ask().get(a), null, () -> select(l.id()));
+                }
+                if (l.ask().size() > 2) g.drawString(font, "+" + (l.ask().size() - 2), rx + 59, ry + 6, ConsignUi.TEXT, false);
+            }
+            if (l.sold()) g.fill(rx, ry, rx + w, ry + ConsignmentLayout.ROW_H - 2, 0x80C6C6C6);
+            screen.ui.hot(rx, ry, w, ConsignmentLayout.ROW_H - 2, () -> select(l.id()), List.of());
+        }
+        drawScrollbar(g, rows.size(), scroll);
+    }
+
+    void drawScrollbar(GuiGraphics g, int rows, int scroll) {
+        if (rows <= ConsignmentLayout.LIST_ROWS) return;
+        int x = screen.left() + ConsignmentLayout.LIST_X + ConsignmentLayout.LIST_W - 4;
+        int y = screen.top() + ConsignmentLayout.LIST_Y;
+        int h = ConsignmentLayout.LIST_ROWS * ConsignmentLayout.ROW_H - 2;
+        g.fill(x, y, x + 3, y + h, ConsignUi.SHADE);
+        int thumb = Math.max(8, h * ConsignmentLayout.LIST_ROWS / rows);
+        int ty = y + (h - thumb) * scroll / Math.max(1, rows - ConsignmentLayout.LIST_ROWS);
+        g.fill(x, ty, x + 3, ty + thumb, ConsignUi.LIGHT);
+    }
+
+    private void drawDetail(GuiGraphics g, Font font, ConsignmentView v, ConsignmentView.Listing l, int x, int y,
+                            int mx, int my) {
+        ConsignmentView.Selected sel = v.selected() != null && v.selected().id().equals(l.id()) ? v.selected() : null;
+        ItemStack full = sel == null ? null : screen.ui.decode(sel.blob());
+        String name = l.item() == null ? "" : l.item().name();
+        g.drawString(font, ConsignUi.fit(font, name, ConsignmentLayout.PANE_W - 2), x, y + 2, ConsignUi.TEXT, false);
+        Component who = sel != null && sel.offerCount() > 0
+            ? Component.translatable(KEY + "seller_offers", l.seller(), sel.offerCount())
+            : Component.literal(l.seller());
+        g.drawString(font, ConsignUi.fit(font, who.getString(), ConsignmentLayout.PANE_W - 2), x, y + 12, ConsignUi.TEXT_DIM, false);
+
+        boolean sold = l.sold() || (sel != null && sel.sold());
+        boolean offering = screen.getMenu().pane() == ConsignmentPane.BUY_OFFER;
+        int bodyY = screen.top() + ConsignmentLayout.OFFER_Y;
+        if (offering) {
+            for (int i = 0; i < 8; i++) {
+                ConsignUi.slot(g, screen.left() + ConsignmentLayout.gridX(ConsignmentLayout.OFFER_X, i),
+                    screen.top() + ConsignmentLayout.gridY(ConsignmentLayout.OFFER_Y, i));
+            }
+            wrapped(g, font, Component.translatable(KEY + "offer.note", l.seller()), x + 76, bodyY, ConsignUi.TEXT_DIM);
+        } else if (l.isBarter()) {
+            book.draw(g, font, screen.ui, l.book() == null ? "" : l.book(), x, bodyY - 1, ConsignmentLayout.PANE_W - 2, 38,
+                sold ? null : () -> screen.send(ConsignmentAction.REPORT, l.id()));
+        } else {
+            for (int i = 0; i < l.ask().size(); i++) {
+                int ix = x + 1 + (i % 4) * 18;
+                int iy = bodyY + (i / 4) * 18;
+                ConsignUi.slot(g, ix, iy);
+                screen.ui.item(g, font, ix, iy, l.ask().get(i), null, null);
+            }
+            g.drawString(font, "→", x + 80, bodyY + 4, ConsignUi.TEXT, false);
+            ConsignUi.slot(g, x + 92, bodyY);
+            screen.ui.item(g, font, x + 92, bodyY, l.item(), full, null);
+        }
+
+        List<ConsignmentView.Offer> mine = sel == null ? List.of() : sel.myOffers();
+        int noteY = y + 63;
+        if (sold) {
+            g.drawString(font, Component.translatable(KEY + "sold_while_looking"), x, noteY, ConsignUi.TEXT_RED, false);
+        } else if (!mine.isEmpty()) {
+            g.drawString(font, Component.translatable(KEY + "offer.waiting"), x, noteY, ConsignUi.TEXT_GREEN, false);
+        }
+        drawButtons(g, font, l, mine, sold, offering, mx, my);
+    }
+
+    private void drawButtons(GuiGraphics g, Font font, ConsignmentView.Listing l, List<ConsignmentView.Offer> mine,
+                             boolean sold, boolean offering, int mx, int my) {
+        int bx = screen.left() + ConsignmentLayout.PANE_X;
+        int by = screen.top() + ConsignmentLayout.BUTTON_Y;
+        if (offering) {
+            bx += screen.ui.button(g, font, bx, by, Component.translatable(KEY + "offer.leave"), !sold, mx, my,
+                () -> screen.send(ConsignmentAction.OFFER, l.id()), List.of()) + 4;
+            screen.ui.button(g, font, bx, by, Component.translatable(KEY + "back"), true, mx, my,
+                () -> screen.setPane(ConsignmentPane.BUY_VIEW), List.of());
+            return;
+        }
+        if (!l.isBarter()) {
+            boolean has = hasAsk;
+            List<Component> tip = has || sold ? List.of() : List.of(Component.translatable(KEY + "trade.missing"));
+            bx += screen.ui.button(g, font, bx, by, Component.translatable(KEY + "trade"), has && !sold, mx, my,
+                () -> screen.send(ConsignmentAction.TRADE, l.id()), tip) + 4;
+        }
+        if (!mine.isEmpty()) {
+            String offerId = mine.get(0).id();
+            screen.ui.button(g, font, bx, by, Component.translatable(KEY + "offer.withdraw"), true, mx, my,
+                () -> screen.send(ConsignmentAction.WITHDRAW, offerId), List.of());
+        } else {
+            screen.ui.button(g, font, bx, by, Component.translatable(KEY + "offer"), !sold, mx, my,
+                () -> screen.setPane(ConsignmentPane.BUY_OFFER), List.of(Component.translatable(KEY + "offer.tooltip")));
+        }
+    }
+
+    /** Whether the inventory holds every asked stack (same item, same components, enough of it). */
+    private static boolean hasAll(List<ConsignmentView.Item> ask) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return false;
+        Map<String, Integer> need = new HashMap<>();
+        for (ConsignmentView.Item a : ask) need.merge(a.id() + "#" + a.hash(), a.count(), Integer::sum);
+        Inventory inv = mc.player.getInventory();
+        Map<String, Integer> have = new HashMap<>();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.isEmpty()) continue;
+            String key = BuiltInRegistries.ITEM.getKey(s.getItem()) + "#" + MarketWire.componentHash(s, mc.level.registryAccess());
+            if (need.containsKey(key)) have.merge(key, s.getCount(), Integer::sum);
+        }
+        for (var e : need.entrySet()) if (have.getOrDefault(e.getKey(), 0) < e.getValue()) return false;
+        return true;
+    }
+
+    /** {@code text} wrapped from {@code x} to the pane's right edge. */
+    void wrapped(GuiGraphics g, Font font, Component text, int x, int y, int color) {
+        int right = screen.left() + ConsignmentLayout.PANE_X + ConsignmentLayout.PANE_W - 2;
+        int line = 0;
+        for (var seq : font.split(text, Math.max(40, right - x))) g.drawString(font, seq, x, y + line++ * 10, color, false);
+    }
+}

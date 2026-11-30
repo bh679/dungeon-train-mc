@@ -1,0 +1,320 @@
+package games.brennan.dungeontrain.client.consign;
+
+import games.brennan.dungeontrain.net.ConsignmentActionPacket;
+import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.trader.consign.ConsignmentAction;
+import games.brennan.dungeontrain.trader.consign.ConsignmentLayout;
+import games.brennan.dungeontrain.trader.consign.ConsignmentMenu;
+import games.brennan.dungeontrain.trader.consign.ConsignmentPane;
+import games.brennan.dungeontrain.trader.consign.ConsignmentView;
+import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.List;
+
+/**
+ * The broker's window: two tabs, Buy and Sell, over the shared market, and a "For you" strip across
+ * the top whenever something waits to be collected. Laid out by {@link ConsignmentLayout}; the market
+ * state comes from the server ({@link ConsignmentView}), the Buy and Sell panes draw it
+ * ({@link BuyPane}, {@link SellPane}) and every press goes back as a {@link ConsignmentActionPacket}.
+ *
+ * <p>Leaving with offers undecided returns them to their buyers, so a deliberate close (Esc or the
+ * inventory key) asks first; every other close (walking off, death) is covered by the red banner.</p>
+ */
+public final class ConsignmentScreen extends AbstractContainerScreen<ConsignmentMenu> {
+
+    static final String KEY = "gui.dungeontrain.broker.";
+    private static final int TAB_H = 16;
+    private static final long MESSAGE_MS = 4000;
+    private static final int STRIP_X = ConsignmentLayout.PANE_X;
+
+    final ConsignUi ui = new ConsignUi();
+    final BuyPane buy = new BuyPane(this);
+    final SellPane sell = new SellPane(this);
+    private boolean confirmingLeave;
+    private boolean openedOnce;
+    private int seenMessageSeq;
+    private long messageUntil;
+    private int listScroll;
+
+    public ConsignmentScreen(ConsignmentMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        this.imageWidth = ConsignmentLayout.WIDTH;
+        this.imageHeight = ConsignmentLayout.HEIGHT;
+        this.inventoryLabelY = -1000;
+        this.titleLabelY = -1000;
+    }
+
+    ConsignmentView view() {
+        ConsignmentView v = menu.view();
+        return v == null ? ConsignmentView.EMPTY : v;
+    }
+
+    int left() {
+        return leftPos;
+    }
+
+    int top() {
+        return topPos;
+    }
+
+    // ---- talking to the server -----------------------------------------------------------------
+
+    void send(ConsignmentAction action, String arg) {
+        send(action, arg, List.of());
+    }
+
+    void send(ConsignmentAction action, String arg, List<ItemStack> ask) {
+        DungeonTrainNet.sendToServer(new ConsignmentActionPacket(menu.containerId, action, arg, ask));
+    }
+
+    void setPane(ConsignmentPane pane) {
+        if (menu.pane() == pane || minecraft == null || minecraft.gameMode == null) return;
+        menu.setClientPane(pane);
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, pane.ordinal());
+    }
+
+    void resetListScroll() {
+        listScroll = 0;
+    }
+
+    // ---- frame -------------------------------------------------------------------------------
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        ConsignmentView v = view();
+        if (!openedOnce && !"loading".equals(v.status())) {
+            openedOnce = true;
+            if (v.undecided() > 0) setPane(ConsignmentPane.SELL_LISTING);
+        }
+        if (v.messageSeq() != seenMessageSeq) {
+            seenMessageSeq = v.messageSeq();
+            messageUntil = Util.getMillis() + MESSAGE_MS;
+        }
+        buy.tick(v);
+        sell.tick(v);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        ui.beginFrame();
+        super.render(g, mouseX, mouseY, partialTick);
+        if (confirmingLeave) {
+            ui.beginFrame();
+            drawLeaveConfirm(g, mouseX, mouseY);
+        }
+        drawHoverTooltip(g, mouseX, mouseY);
+        if (!confirmingLeave) renderTooltip(g, mouseX, mouseY);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+        int x = leftPos;
+        int y = topPos;
+        ConsignmentView v = view();
+        drawTabs(g, v, mouseX, mouseY);
+        ConsignUi.bevel(g, x, y, imageWidth, imageHeight, ConsignUi.FACE);
+        g.fill(x, y, x + imageWidth, y + 1, ConsignUi.OUTLINE);
+        g.drawString(font, ConsignUi.fit(font, menu.brokerName(), STRIP_X - 12), x + 8, y + ConsignmentLayout.TITLE_Y,
+            ConsignUi.TEXT, false);
+        if (!v.box().isEmpty()) drawStrip(g, v, mouseX, mouseY);
+        for (int i = 0; i < 36; i++) {
+            var s = menu.slots.get(ConsignmentMenu.OWN_SLOTS + i);
+            ConsignUi.slot(g, x + s.x, y + s.y);
+        }
+        if (!v.ok() && !"loading".equals(v.status())) {
+            drawUnavailable(g, v);
+        } else if (menu.pane().isBuy()) {
+            buy.draw(g, v, mouseX, mouseY, listScroll);
+        } else {
+            sell.draw(g, v, mouseX, mouseY, listScroll);
+        }
+        drawBannerRow(g, v);
+    }
+
+    private void drawTabs(GuiGraphics g, ConsignmentView v, int mouseX, int mouseY) {
+        int x = leftPos + 6;
+        int y = topPos - TAB_H + 2;
+        x += tab(g, x, y, Component.translatable(KEY + "tab.buy"), menu.pane().isBuy(), false,
+            () -> setPane(ConsignmentPane.BUY_VIEW)) + 2;
+        tab(g, x, y, Component.translatable(KEY + "tab.sell"), !menu.pane().isBuy(), v.undecided() > 0,
+            () -> setPane(sell.defaultPane(v)));
+    }
+
+    private int tab(GuiGraphics g, int x, int y, Component label, boolean on, boolean dot, Runnable onClick) {
+        int w = font.width(label) + 16;
+        int face = on ? ConsignUi.FACE : ConsignUi.ROW_FACE;
+        g.fill(x, y, x + w, y + TAB_H, ConsignUi.OUTLINE);
+        g.fill(x + 1, y + 1, x + w - 1, y + TAB_H, face);
+        g.drawString(font, label, x + 8, y + 5, ConsignUi.TEXT, false);
+        if (dot) g.fill(x + w - 6, y + 4, x + w - 3, y + 7, 0xFFC03030);
+        if (!on) ui.hot(x, y, w, TAB_H - 2, onClick, List.of());
+        return w;
+    }
+
+    private void drawStrip(GuiGraphics g, ConsignmentView v, int mouseX, int mouseY) {
+        int x = leftPos + STRIP_X;
+        int y = topPos + 3;
+        int right = leftPos + imageWidth - 6;
+        ConsignUi.inset(g, x, y, right - x, 19, ConsignUi.STRIP_FACE);
+        Component label = Component.translatable(KEY + "for_you");
+        g.drawString(font, label, x + 4, y + 6, ConsignUi.TEXT_GREEN, false);
+        Component takeAll = Component.translatable(KEY + "take_all");
+        int buttonW = Math.max(28, font.width(takeAll) + 10);
+        int iconsX = x + 8 + font.width(label);
+        int max = Math.max(1, (right - buttonW - 4 - iconsX) / 17);
+        List<ConsignmentView.BoxEntry> box = v.box();
+        for (int i = 0; i < Math.min(max, box.size()); i++) {
+            ConsignmentView.BoxEntry e = box.get(i);
+            int ix = iconsX + i * 17;
+            ItemStack stack = ConsignUi.stackOf(e.item());
+            g.renderItem(stack, ix, y + 2);
+            g.renderItemDecorations(font, stack, ix, y + 2);
+            ui.hot(ix, y + 2, 16, 16, () -> send(ConsignmentAction.COLLECT, e.id()), List.of(
+                Component.literal(e.item() == null ? "" : e.item().name()),
+                Component.translatable(KEY + "reason." + reasonKey(e.reason())).withColor(0xFFA0A0A0)));
+        }
+        if (box.size() > max) {
+            g.drawString(font, "+" + (box.size() - max), iconsX + max * 17, y + 6, ConsignUi.TEXT, false);
+        }
+        ui.button(g, font, right - buttonW - 2, y + 3, takeAll, true, mouseX, mouseY,
+            () -> send(ConsignmentAction.COLLECT, ""), List.of());
+    }
+
+    /** The reasons the market gives, each with its own text; anything new reads as "returned". */
+    static String reasonKey(String reason) {
+        return switch (reason) {
+            case "sold", "bought", "cancelled", "expired", "not_accepted", "rejected", "withdrawn",
+                 "listing_sold", "listing_cancelled", "listing_expired" -> reason;
+            default -> "other";
+        };
+    }
+
+    private void drawUnavailable(GuiGraphics g, ConsignmentView v) {
+        int x = leftPos + ConsignmentLayout.LIST_X;
+        int y = topPos + ConsignmentLayout.LIST_Y + 30;
+        Component msg = Component.translatable(games.brennan.dungeontrain.trader.consign.ConsignmentMessages.errorKey(v.status()));
+        int w = imageWidth - 2 * ConsignmentLayout.LIST_X;
+        int line = 0;
+        for (var seq : font.split(msg, w - 8)) {
+            g.drawCenteredString(font, seq, x + w / 2, y + line++ * 10, ConsignUi.TEXT_RED);
+        }
+    }
+
+    /** The row above the inventory: the last action's outcome for a moment, else the red banner. */
+    private void drawBannerRow(GuiGraphics g, ConsignmentView v) {
+        int x = leftPos + 6;
+        int y = topPos + ConsignmentLayout.BANNER_Y;
+        int w = imageWidth - 12;
+        boolean showMessage = !v.message().isEmpty() && Util.getMillis() < messageUntil;
+        if (showMessage) {
+            g.drawCenteredString(font, Component.translatable(v.message()), x + w / 2, y + 1,
+                v.messageOk() ? ConsignUi.TEXT_GREEN : ConsignUi.TEXT_RED);
+        } else if (v.undecided() > 0) {
+            g.fill(x, y - 1, x + w, y + 10, ConsignUi.OUTLINE);
+            g.fill(x + 1, y, x + w - 1, y + 9, ConsignUi.BANNER);
+            Component banner = Component.translatable(KEY + "banner.undecided");
+            g.drawCenteredString(font, ConsignUi.fit(font, banner.getString(), w - 6), x + w / 2, y + 1, 0xFFFFFFFF);
+        }
+    }
+
+    private void drawHoverTooltip(GuiGraphics g, int mouseX, int mouseY) {
+        for (ConsignUi.Hot h : ui.hots()) {
+            if (!h.contains(mouseX, mouseY)) continue;
+            if (h.item() != null) {
+                g.renderTooltip(font, h.item(), mouseX, mouseY);
+                return;
+            }
+            if (!h.tooltip().isEmpty()) {
+                g.renderComponentTooltip(font, h.tooltip(), mouseX, mouseY);
+                return;
+            }
+        }
+    }
+
+    // ---- leaving -----------------------------------------------------------------------------
+
+    private void drawLeaveConfirm(GuiGraphics g, int mouseX, int mouseY) {
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        g.fill(0, 0, width, height, 0xA0000000);
+        int w = 200;
+        int h = 74;
+        int x = (width - w) / 2;
+        int y = (height - h) / 2;
+        ConsignUi.bevel(g, x, y, w, h, ConsignUi.FACE);
+        int n = view().undecided();
+        g.drawCenteredString(font, Component.translatable(KEY + "leave.title", n), x + w / 2, y + 8, ConsignUi.TEXT);
+        int line = 0;
+        for (var seq : font.split(Component.translatable(KEY + "leave.body"), w - 16)) {
+            g.drawString(font, seq, x + 8, y + 22 + line++ * 10, ConsignUi.TEXT_DIM, false);
+        }
+        Component back = Component.translatable(KEY + "leave.back");
+        Component leave = Component.translatable(KEY + "leave.confirm");
+        int bw = ui.button(g, font, x + 8, y + h - 19, back, true, mouseX, mouseY,
+            () -> confirmingLeave = false, List.of());
+        ui.button(g, font, x + 8 + bw + 6, y + h - 19, leave, true, mouseX, mouseY, () -> {
+            confirmingLeave = false;
+            onClose();
+        }, List.of());
+        g.pose().popPose();
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        boolean leaving = key == GLFW.GLFW_KEY_ESCAPE
+            || (minecraft != null && minecraft.options.keyInventory.matches(key, scan) && !sell.isTyping());
+        if (confirmingLeave) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) confirmingLeave = false;
+            return true;
+        }
+        if (leaving && view().undecided() > 0) {
+            confirmingLeave = true;
+            return true;
+        }
+        return super.keyPressed(key, scan, modifiers);
+    }
+
+    // ---- input -------------------------------------------------------------------------------
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        for (ConsignUi.Hot h : List.copyOf(ui.hots())) {
+            if (h.onClick() != null && h.contains(mouseX, mouseY)) {
+                if (button == 0) h.onClick().run();
+                return true;
+            }
+        }
+        if (confirmingLeave) return true;
+        if (!menu.pane().isBuy() && sell.mouseClicked(mouseX, mouseY, button)) return true;
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
+        if (confirmingLeave) return true;
+        if (!menu.pane().isBuy() && sell.mouseScrolled(mouseX, mouseY, dy)) return true;
+        int lx = leftPos + ConsignmentLayout.LIST_X;
+        int ly = topPos + ConsignmentLayout.LIST_Y;
+        if (mouseX >= lx && mouseX < lx + ConsignmentLayout.LIST_W && mouseY >= ly
+            && mouseY < ly + ConsignmentLayout.LIST_ROWS * ConsignmentLayout.ROW_H) {
+            int rows = menu.pane().isBuy() ? buy.rowCount(view()) : sell.rowCount(view());
+            int max = Math.max(0, rows - ConsignmentLayout.LIST_ROWS);
+            listScroll = Math.max(0, Math.min(max, listScroll - (int) Math.signum(dy)));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, dx, dy);
+    }
+
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
+        boolean onTabs = mouseY >= top - TAB_H && mouseY < top && mouseX >= left && mouseX < left + imageWidth;
+        return !onTabs && super.hasClickedOutside(mouseX, mouseY, left, top, button);
+    }
+}

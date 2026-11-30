@@ -1,0 +1,159 @@
+package games.brennan.dungeontrain.client.consign;
+
+import games.brennan.dungeontrain.market.MarketWire;
+import games.brennan.dungeontrain.trader.consign.ConsignmentView;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Drawing helpers for the broker's window, in vanilla's flat GUI palette (as
+ * {@code FreePlayEnderChestScreen} draws its wings), plus immediate-mode hot regions: each frame the
+ * panes register what is clickable and what it says on hover, and the screen routes clicks and
+ * tooltips through the regions of the frame just drawn.
+ */
+final class ConsignUi {
+
+    static final int FACE = 0xFFC6C6C6;
+    static final int OUTLINE = 0xFF000000;
+    static final int LIGHT = 0xFFFFFFFF;
+    static final int SHADE = 0xFF555555;
+    static final int SLOT_BG = 0xFF8B8B8B;
+    static final int SLOT_DARK = 0xFF373737;
+    static final int ROW_FACE = 0xFFA8A8A8;
+    static final int ROW_SELECTED = 0xFF8FA7C8;
+    static final int ROW_LATE = 0xFFBEB8A4;
+    static final int STRIP_FACE = 0xFFB8C9A8;
+    static final int BANNER = 0xFF7A2020;
+    static final int BOOK_FACE = 0xFFF4ECD8;
+    static final int BOOK_EDGE = 0xFF7A5C3A;
+    static final int TEXT = 0xFF404040;
+    static final int TEXT_DIM = 0xFF6A6A6A;
+    static final int TEXT_RED = 0xFF8A1F1F;
+    static final int TEXT_GREEN = 0xFF2F6B12;
+    static final int TEXT_BOOK = 0xFF3A2A1A;
+
+    private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
+    private static final ResourceLocation BUTTON_DISABLED = ResourceLocation.withDefaultNamespace("widget/button_disabled");
+    private static final ResourceLocation BUTTON_HOVER = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
+
+    /** One clickable or hoverable area of the frame just drawn, in screen coordinates. */
+    record Hot(int x, int y, int w, int h, @Nullable Runnable onClick, List<Component> tooltip,
+               @Nullable ItemStack item) {
+        boolean contains(double mx, double my) {
+            return mx >= x && mx < x + w && my >= y && my < y + h;
+        }
+    }
+
+    private final List<Hot> hots = new ArrayList<>();
+    private final Map<String, ItemStack> decoded = new HashMap<>();
+
+    void beginFrame() {
+        hots.clear();
+    }
+
+    List<Hot> hots() {
+        return hots;
+    }
+
+    void hot(int x, int y, int w, int h, @Nullable Runnable onClick, List<Component> tooltip) {
+        hots.add(new Hot(x, y, w, h, onClick, tooltip, null));
+    }
+
+    void hotItem(int x, int y, ItemStack item, @Nullable Runnable onClick) {
+        hots.add(new Hot(x, y, 16, 16, onClick, List.of(), item));
+    }
+
+    // ---- shapes ------------------------------------------------------------------------------
+
+    static void bevel(GuiGraphics g, int x, int y, int w, int h, int face) {
+        g.fill(x, y, x + w, y + h, face);
+        g.fill(x, y, x + w - 1, y + 1, LIGHT);
+        g.fill(x, y, x + 1, y + h - 1, LIGHT);
+        g.fill(x + 1, y + h - 1, x + w, y + h, SHADE);
+        g.fill(x + w - 1, y + 1, x + w, y + h, SHADE);
+    }
+
+    static void inset(GuiGraphics g, int x, int y, int w, int h, int face) {
+        g.fill(x, y, x + w, y + h, face);
+        g.fill(x, y, x + w - 1, y + 1, SLOT_DARK);
+        g.fill(x, y, x + 1, y + h - 1, SLOT_DARK);
+        g.fill(x + 1, y + h - 1, x + w, y + h, LIGHT);
+        g.fill(x + w - 1, y + 1, x + w, y + h, LIGHT);
+    }
+
+    /** An 18px slot frame whose item sits at ({@code itemX}, {@code itemY}). */
+    static void slot(GuiGraphics g, int itemX, int itemY) {
+        inset(g, itemX - 1, itemY - 1, 18, 18, SLOT_BG);
+    }
+
+    /** A vanilla button; registers its hot region. Returns its width. */
+    int button(GuiGraphics g, Font font, int x, int y, Component label, boolean active, int mouseX, int mouseY,
+               Runnable onClick, List<Component> tooltip) {
+        int w = Math.max(28, font.width(label) + 10);
+        boolean hover = active && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 13;
+        g.blitSprite(!active ? BUTTON_DISABLED : hover ? BUTTON_HOVER : BUTTON, x, y, w, 13);
+        g.drawCenteredString(font, label, x + w / 2, y + 3, active ? 0xFFFFFFFF : 0xFFA0A0A0);
+        hot(x, y, w, 13, active ? onClick : null, tooltip);
+        return w;
+    }
+
+    /** A small square icon button (accept / reject). */
+    void iconButton(GuiGraphics g, Font font, int x, int y, String glyph, int face, Runnable onClick,
+                    Component tooltip) {
+        g.fill(x, y, x + 13, y + 13, OUTLINE);
+        g.fill(x + 1, y + 1, x + 12, y + 12, face);
+        g.drawCenteredString(font, glyph, x + 7, y + 3, 0xFFFFFFFF);
+        hot(x, y, 13, 13, onClick, List.of(tooltip));
+    }
+
+    // ---- items -------------------------------------------------------------------------------
+
+    /** The stack a market display row stands for (its item and count, no components). */
+    static ItemStack stackOf(@Nullable ConsignmentView.Item item) {
+        if (item == null) return ItemStack.EMPTY;
+        ResourceLocation id = ResourceLocation.tryParse(item.id());
+        if (id == null) return new ItemStack(Items.BARRIER);
+        return BuiltInRegistries.ITEM.getOptional(id).map(i -> new ItemStack(i, item.count()))
+            .orElseGet(() -> new ItemStack(Items.BARRIER));
+    }
+
+    /** The full stack from a listing's blob, decoded once per blob. */
+    ItemStack decode(@Nullable String blob) {
+        Minecraft mc = Minecraft.getInstance();
+        if (blob == null || blob.isEmpty() || mc.level == null) return ItemStack.EMPTY;
+        return decoded.computeIfAbsent(blob,
+            b -> MarketWire.decode(b, mc.level.registryAccess()).orElse(ItemStack.EMPTY));
+    }
+
+    /** Draws a display row's item with its count, and registers its tooltip. */
+    void item(GuiGraphics g, Font font, int x, int y, @Nullable ConsignmentView.Item item, @Nullable ItemStack full,
+              @Nullable Runnable onClick) {
+        ItemStack stack = full != null && !full.isEmpty() ? full : stackOf(item);
+        if (stack.isEmpty()) return;
+        g.renderItem(stack, x, y);
+        g.renderItemDecorations(font, stack, x, y);
+        if (full != null && !full.isEmpty()) {
+            hotItem(x, y, stack, onClick);
+        } else {
+            hot(x, y, 16, 16, onClick, item == null ? List.of() : List.of(Component.literal(item.name())));
+        }
+    }
+
+    /** {@code text} cut to fit {@code width}, with "..." when cut. */
+    static String fit(Font font, String text, int width) {
+        if (font.width(text) <= width) return text;
+        return font.plainSubstrByWidth(text, Math.max(0, width - font.width("..."))) + "...";
+    }
+}
