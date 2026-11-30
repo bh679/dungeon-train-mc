@@ -6792,7 +6792,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "Dein Gebot, Angebot zurückgenommen",
   "gui.dungeontrain.broker.reason.listing_expired": "Dein Gebot, Angebot abgelaufen",
   "gui.dungeontrain.broker.reason.other": "An dich zurückgegeben",
-  "gui.dungeontrain.broker.banner.undecided": "Gebote, die du nicht annimmst, gehen zurück, wenn du gehst.",
   "gui.dungeontrain.broker.leave.title": "Offene Gebote: %s",
   "gui.dungeontrain.broker.leave.body": "Wenn du jetzt gehst, geht jedes nicht angenommene Gebot an seinen Bieter zurück.",
   "gui.dungeontrain.broker.leave.back": "Zurück",

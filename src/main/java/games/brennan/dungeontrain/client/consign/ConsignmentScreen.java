@@ -119,8 +119,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         int y = topPos;
         ConsignmentView v = view();
         drawTabs(g, v, mouseX, mouseY);
-        ConsignUi.bevel(g, x, y, imageWidth, imageHeight, ConsignUi.FACE);
-        g.fill(x, y, x + imageWidth, y + 1, ConsignUi.OUTLINE);
+        ConsignUi.window(g, x, y, x + imageWidth, y + imageHeight);
         g.drawString(font, ConsignUi.fit(font, menu.brokerName(), STRIP_X - 12), x + 8, y + ConsignmentLayout.TITLE_Y,
             ConsignUi.TEXT, false);
         if (!v.box().isEmpty()) drawStrip(g, v, mouseX, mouseY);
@@ -211,8 +210,8 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     }
 
     /**
-     * Under the pane, above the inventory: the last action's outcome for a moment, else the red banner
-     * while offers wait. Both wrap to two lines across the pane's width.
+     * Under the pane, above the inventory: the last action's outcome, for a moment, wrapped to two
+     * lines across the pane's width. Undecided offers show as the Sell tab's red dot and the Esc confirm.
      */
     private void drawBannerRow(GuiGraphics g, ConsignmentView v) {
         int x = leftPos + ConsignmentLayout.PANE_X;
@@ -221,10 +220,6 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         boolean showMessage = !v.message().isEmpty() && Util.getMillis() < messageUntil;
         if (showMessage) {
             lines(g, Component.translatable(v.message()), x, y + 1, w, v.messageOk() ? ConsignUi.TEXT_GREEN : ConsignUi.TEXT_RED);
-        } else if (v.undecided() > 0) {
-            g.fill(x, y - 1, x + w, y + 20, ConsignUi.OUTLINE);
-            g.fill(x + 1, y, x + w - 1, y + 19, ConsignUi.BANNER);
-            lines(g, Component.translatable(KEY + "banner.undecided"), x, y + 1, w, 0xFFFFFFFF);
         }
     }
 

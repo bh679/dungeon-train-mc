@@ -6792,7 +6792,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "Tu oferta, anuncio retirado",
   "gui.dungeontrain.broker.reason.listing_expired": "Tu oferta, anuncio caducado",
   "gui.dungeontrain.broker.reason.other": "Devuelto",
-  "gui.dungeontrain.broker.banner.undecided": "Las ofertas que no aceptes se devuelven cuando te vayas.",
   "gui.dungeontrain.broker.leave.title": "Ofertas sin decidir: %s",
   "gui.dungeontrain.broker.leave.body": "Si te vas ahora, cada oferta que no hayas aceptado vuelve a su comprador.",
   "gui.dungeontrain.broker.leave.back": "Volver",

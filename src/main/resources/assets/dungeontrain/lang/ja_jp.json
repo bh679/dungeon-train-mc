@@ -6718,7 +6718,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "あなたのオファー：出品が取り下げ",
   "gui.dungeontrain.broker.reason.listing_expired": "あなたのオファー：出品が期限切れ",
   "gui.dungeontrain.broker.reason.other": "返却品",
-  "gui.dungeontrain.broker.banner.undecided": "受けなかったオファーは、立ち去ると返却されます。",
   "gui.dungeontrain.broker.leave.title": "未決定のオファー：%s",
   "gui.dungeontrain.broker.leave.body": "今立ち去ると、受けていないオファーはすべて買い手に返されます。",
   "gui.dungeontrain.broker.leave.back": "戻る",

@@ -6718,7 +6718,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "내 제안, 판매품 회수됨",
   "gui.dungeontrain.broker.reason.listing_expired": "내 제안, 판매품 기한 만료",
   "gui.dungeontrain.broker.reason.other": "돌려받음",
-  "gui.dungeontrain.broker.banner.undecided": "수락하지 않은 제안은 떠나면 돌려보내집니다.",
   "gui.dungeontrain.broker.leave.title": "결정하지 않은 제안: %s",
   "gui.dungeontrain.broker.leave.body": "지금 떠나면 수락하지 않은 모든 제안이 구매자에게 돌아갑니다.",
   "gui.dungeontrain.broker.leave.back": "돌아가기",

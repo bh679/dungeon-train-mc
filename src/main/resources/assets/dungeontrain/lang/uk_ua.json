@@ -6863,7 +6863,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "Ваша пропозиція, лот знято",
   "gui.dungeontrain.broker.reason.listing_expired": "Ваша пропозиція, лот сплив",
   "gui.dungeontrain.broker.reason.other": "Повернено вам",
-  "gui.dungeontrain.broker.banner.undecided": "Неприйняті пропозиції повернуться, коли ви підете.",
   "gui.dungeontrain.broker.leave.title": "Невирішені пропозиції: %s",
   "gui.dungeontrain.broker.leave.body": "Якщо піти зараз, кожна неприйнята пропозиція повернеться покупцеві.",
   "gui.dungeontrain.broker.leave.back": "Назад",

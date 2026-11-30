@@ -6718,7 +6718,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "Tawaranmu, dagangan ditarik",
   "gui.dungeontrain.broker.reason.listing_expired": "Tawaranmu, dagangan kedaluwarsa",
   "gui.dungeontrain.broker.reason.other": "Dikembalikan",
-  "gui.dungeontrain.broker.banner.undecided": "Tawaran yang tidak kamu terima akan kembali saat kamu pergi.",
   "gui.dungeontrain.broker.leave.title": "Tawaran belum diputuskan: %s",
   "gui.dungeontrain.broker.leave.body": "Jika pergi sekarang, setiap tawaran yang belum kamu terima kembali ke pembelinya.",
   "gui.dungeontrain.broker.leave.back": "Kembali",

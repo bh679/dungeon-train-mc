@@ -6792,7 +6792,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "Je bod, advertentie teruggenomen",
   "gui.dungeontrain.broker.reason.listing_expired": "Je bod, advertentie verlopen",
   "gui.dungeontrain.broker.reason.other": "Teruggegeven",
-  "gui.dungeontrain.broker.banner.undecided": "Biedingen die je niet accepteert, gaan terug als je weggaat.",
   "gui.dungeontrain.broker.leave.title": "Open biedingen: %s",
   "gui.dungeontrain.broker.leave.body": "Als je nu weggaat, gaat elk bod dat je niet hebt geaccepteerd terug naar de bieder.",
   "gui.dungeontrain.broker.leave.back": "Terug",

@@ -6732,7 +6732,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "你的出價，上架品已撤回",
   "gui.dungeontrain.broker.reason.listing_expired": "你的出價，上架品已過期",
   "gui.dungeontrain.broker.reason.other": "已退還",
-  "gui.dungeontrain.broker.banner.undecided": "你沒有接受的出價會在你離開時退回。",
   "gui.dungeontrain.broker.leave.title": "未決定的出價：%s",
   "gui.dungeontrain.broker.leave.body": "如果現在離開，你沒有接受的每份出價都會退還給買家。",
   "gui.dungeontrain.broker.leave.back": "返回",

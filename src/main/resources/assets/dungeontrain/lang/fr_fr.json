@@ -6792,7 +6792,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "Votre offre, annonce retirée",
   "gui.dungeontrain.broker.reason.listing_expired": "Votre offre, annonce expirée",
   "gui.dungeontrain.broker.reason.other": "Rendu",
-  "gui.dungeontrain.broker.banner.undecided": "Les offres que vous n'acceptez pas sont rendues quand vous partez.",
   "gui.dungeontrain.broker.leave.title": "Offres en attente : %s",
   "gui.dungeontrain.broker.leave.body": "Si vous partez maintenant, chaque offre non acceptée retourne à son acheteur.",
   "gui.dungeontrain.broker.leave.back": "Retour",

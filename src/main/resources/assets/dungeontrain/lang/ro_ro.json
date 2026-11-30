@@ -6866,7 +6866,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "Oferta ta, anunț retras",
   "gui.dungeontrain.broker.reason.listing_expired": "Oferta ta, anunț expirat",
   "gui.dungeontrain.broker.reason.other": "Returnat",
-  "gui.dungeontrain.broker.banner.undecided": "Ofertele pe care nu le accepți se întorc când pleci.",
   "gui.dungeontrain.broker.leave.title": "Oferte nedecise: %s",
   "gui.dungeontrain.broker.leave.body": "Dacă pleci acum, fiecare ofertă neacceptată se întoarce la cumpărătorul ei.",
   "gui.dungeontrain.broker.leave.back": "Înapoi",

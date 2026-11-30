@@ -6718,7 +6718,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "Alok mo, binawi ang listing",
   "gui.dungeontrain.broker.reason.listing_expired": "Alok mo, nag-expire ang listing",
   "gui.dungeontrain.broker.reason.other": "Ibinalik sa iyo",
-  "gui.dungeontrain.broker.banner.undecided": "Ibabalik ang mga alok na hindi mo tinanggap pag-alis mo.",
   "gui.dungeontrain.broker.leave.title": "Mga alok na hindi pa napagpasyahan: %s",
   "gui.dungeontrain.broker.leave.body": "Kung aalis ka ngayon, babalik sa bumibili ang bawat alok na hindi mo tinanggap.",
   "gui.dungeontrain.broker.leave.back": "Bumalik",

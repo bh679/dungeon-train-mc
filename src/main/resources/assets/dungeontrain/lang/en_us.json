@@ -6790,7 +6790,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "Your offer, listing taken back",
   "gui.dungeontrain.broker.reason.listing_expired": "Your offer, listing expired",
   "gui.dungeontrain.broker.reason.other": "Returned to you",
-  "gui.dungeontrain.broker.banner.undecided": "Offers you don't accept go back when you leave.",
   "gui.dungeontrain.broker.leave.title": "Undecided offers: %s",
   "gui.dungeontrain.broker.leave.body": "If you leave now, every offer you haven't accepted goes back to its buyer.",
   "gui.dungeontrain.broker.leave.back": "Go back",

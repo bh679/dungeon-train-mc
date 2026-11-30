@@ -6718,7 +6718,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "ข้อเสนอของคุณ, ผู้ขายถอนของคืน",
   "gui.dungeontrain.broker.reason.listing_expired": "ข้อเสนอของคุณ, ของที่ลงขายหมดเวลา",
   "gui.dungeontrain.broker.reason.other": "คืนให้คุณ",
-  "gui.dungeontrain.broker.banner.undecided": "ข้อเสนอที่คุณไม่รับจะถูกส่งคืนเมื่อคุณจากไป",
   "gui.dungeontrain.broker.leave.title": "ข้อเสนอที่ยังไม่ตัดสินใจ: %s",
   "gui.dungeontrain.broker.leave.body": "ถ้าคุณจากไปตอนนี้ ข้อเสนอทุกอันที่คุณยังไม่รับจะกลับไปหาผู้ซื้อ",
   "gui.dungeontrain.broker.leave.back": "กลับ",

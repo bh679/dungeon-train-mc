@@ -6792,7 +6792,6 @@
   "gui.dungeontrain.broker.reason.listing_cancelled": "La tua offerta, annuncio ritirato",
   "gui.dungeontrain.broker.reason.listing_expired": "La tua offerta, annuncio scaduto",
   "gui.dungeontrain.broker.reason.other": "Restituito",
-  "gui.dungeontrain.broker.banner.undecided": "Le offerte che non accetti tornano indietro quando te ne vai.",
   "gui.dungeontrain.broker.leave.title": "Offerte in sospeso: %s",
   "gui.dungeontrain.broker.leave.body": "Se te ne vai ora, ogni offerta che non hai accettato torna al suo acquirente.",
   "gui.dungeontrain.broker.leave.back": "Indietro",

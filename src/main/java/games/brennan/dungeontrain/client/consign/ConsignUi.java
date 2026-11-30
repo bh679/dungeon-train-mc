@@ -35,7 +35,6 @@ final class ConsignUi {
     static final int ROW_SELECTED = 0xFF8FA7C8;
     static final int ROW_LATE = 0xFFBEB8A4;
     static final int STRIP_FACE = 0xFFB8C9A8;
-    static final int BANNER = 0xFF7A2020;
     static final int BOOK_FACE = 0xFFF4ECD8;
     static final int BOOK_EDGE = 0xFF7A5C3A;
     static final int TEXT = 0xFF404040;
@@ -51,10 +50,12 @@ final class ConsignUi {
     private static final ResourceLocation TRADE_ARROW_OUT = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow_out_of_stock");
     private static final ResourceLocation SCROLLER = ResourceLocation.withDefaultNamespace("container/villager/scroller");
     private static final ResourceLocation SCROLLER_DISABLED = ResourceLocation.withDefaultNamespace("container/villager/scroller_disabled");
+    /** Staircase depth of the window's corners, as vanilla's GUI textures round them. */
+    private static final int CORNER_CUT = 2;
     /** Where vanilla's trade button puts its two costs, its arrow and its result. */
     static final int ROW_COST_A = 5;
-    static final int ROW_COST_B = 35;
-    static final int ROW_ARROW = 60;
+    static final int ROW_COST_B = 23;
+    static final int ROW_ARROW = 50;
     static final int ROW_RESULT = 68;
 
     /** One clickable or hoverable area of the frame just drawn, in screen coordinates. */
@@ -85,6 +86,25 @@ final class ConsignUi {
     }
 
     // ---- shapes ------------------------------------------------------------------------------
+
+    /** The window: black outline, light/shade bevel and face, with vanilla's stepped round corners. */
+    static void window(GuiGraphics g, int x0, int y0, int x1, int y1) {
+        fillRounded(g, x0, y0, x1, y1, OUTLINE, CORNER_CUT);
+        fillRounded(g, x0 + 1, y0 + 1, x1 - 1, y1 - 1, LIGHT, CORNER_CUT - 1);
+        g.fill(x1 - 2, y0 + 2, x1 - 1, y1 - 2, SHADE);
+        g.fill(x0 + 2 + CORNER_CUT - 1, y1 - 2, x1 - CORNER_CUT, y1 - 1, SHADE);
+        g.fill(x0 + 2, y0 + 2, x1 - 2, y1 - 2, FACE);
+    }
+
+    /** A rect whose four corners are stepped back like vanilla's rounded GUI corners. */
+    static void fillRounded(GuiGraphics g, int x0, int y0, int x1, int y1, int color, int cut) {
+        for (int d = 0; d < cut; d++) {
+            int inset = cut - d;
+            g.fill(x0 + inset, y0 + d, x1 - inset, y0 + d + 1, color);
+            g.fill(x0 + inset, y1 - d - 1, x1 - inset, y1 - d, color);
+        }
+        g.fill(x0, y0 + Math.max(cut, 0), x1, y1 - Math.max(cut, 0), color);
+    }
 
     static void bevel(GuiGraphics g, int x, int y, int w, int h, int face) {
         g.fill(x, y, x + w, y + h, face);
