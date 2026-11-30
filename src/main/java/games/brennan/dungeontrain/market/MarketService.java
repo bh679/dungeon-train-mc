@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelResource;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -209,8 +210,20 @@ public final class MarketService {
 
     // ---- relay-side moves (no items in hand) -------------------------------------------------------
 
+    /**
+     * Take back an offer: once the relay confirms it was still open, its items are collected straight
+     * into the player's inventory (whatever doesn't fit stays in their Collect box).
+     */
     public static CompletableFuture<MarketResult> withdrawOffer(ServerPlayer player, String offerId) {
-        return simple(player, "/market/withdraw-offer", "offerId", offerId);
+        MinecraftServer server = player.getServer();
+        return simple(player, "/market/withdraw-offer", "offerId", offerId).thenCompose(r -> {
+            if (!r.ok() || !r.data().has("lotIds")) return CompletableFuture.completedFuture(r);
+            List<String> lotIds = new ArrayList<>();
+            r.data().getAsJsonArray("lotIds").forEach(e -> lotIds.add(e.getAsString()));
+            ServerPlayer p = server.getPlayerList().getPlayer(player.getUUID());
+            if (p == null || lotIds.isEmpty()) return CompletableFuture.completedFuture(r);
+            return collect(p, lotIds).thenApply(c -> r);
+        });
     }
 
     public static CompletableFuture<MarketResult> cancel(ServerPlayer player, String listingId) {
