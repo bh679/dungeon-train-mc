@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
@@ -35,7 +36,8 @@ import net.minecraft.world.phys.BlockHitResult;
  * obsidian, and mined it drops no block, only the letters it still holds
  * ({@link MailboxDispense#spillOnMined}).
  *
- * <p>{@link #TRIGGERED}: the button is pressed in. {@link #LIT}: it holds mail (slot open, lamp lit).</p>
+ * <p>{@link #TRIGGERED}: the button is pressed in. {@link #LIT}: it holds mail (slot open, lamp lit).
+ * {@link #FINISH}: copper, weathered or oxidized, picked at random for each new mailbox.</p>
  */
 public class MailboxBlock extends HorizontalDirectionalBlock implements EntityBlock {
 
@@ -44,11 +46,14 @@ public class MailboxBlock extends HorizontalDirectionalBlock implements EntityBl
     public static final MapCodec<MailboxBlock> CODEC = simpleCodec(MailboxBlock::new);
     public static final BooleanProperty TRIGGERED = BlockStateProperties.TRIGGERED;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    /** Its copper look, rolled when it is placed ({@link MailboxFinish#random}). */
+    public static final EnumProperty<MailboxFinish> FINISH = EnumProperty.create("finish", MailboxFinish.class);
 
     public MailboxBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any()
-            .setValue(FACING, Direction.NORTH).setValue(TRIGGERED, false).setValue(LIT, true));
+            .setValue(FACING, Direction.NORTH).setValue(TRIGGERED, false).setValue(LIT, true)
+            .setValue(FINISH, MailboxFinish.COPPER));
     }
 
     @Override
@@ -58,7 +63,7 @@ public class MailboxBlock extends HorizontalDirectionalBlock implements EntityBl
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, TRIGGERED, LIT);
+        builder.add(FACING, TRIGGERED, LIT, FINISH);
     }
 
     @Override
