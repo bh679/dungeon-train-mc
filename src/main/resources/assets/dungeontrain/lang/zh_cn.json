@@ -6575,6 +6575,7 @@
   "gui.dungeontrain.perks.stat.reenchants": "每件物品可重新附魔",
   "gui.dungeontrain.perks.stat.extra_cost": "额外消耗",
   "gui.dungeontrain.enchant.nothing_new": "没有新内容",
+  "gui.dungeontrain.enchant.more_shelves": "放置更多书架以获得特权的最高附魔",
   "item.dungeontrain.reenchanted": "已重新附魔 %s/%s 次",
   "gui.dungeontrain.perks.stat.past_max": "超出上限",
   "gui.dungeontrain.perks.stat.bonus_level": "加成",

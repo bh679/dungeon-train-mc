@@ -2,8 +2,15 @@
   "locale": "pl_pl",
   "name": "SI bez ludzkiej weryfikacji",
   "human_reviewed": false,
+<<<<<<< HEAD
   "total_keys": 6851,
   "ai_authored": 6851,
   "ai_unreviewed": 6851,
   "counted_keys": 4788
+=======
+  "total_keys": 6843,
+  "ai_authored": 6843,
+  "ai_unreviewed": 6843,
+  "counted_keys": 4780
+>>>>>>> origin/main
 }

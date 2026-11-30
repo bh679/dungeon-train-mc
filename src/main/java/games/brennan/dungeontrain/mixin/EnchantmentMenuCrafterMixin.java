@@ -4,9 +4,11 @@ import games.brennan.dungeontrain.perks.effects.crafter.CrafterEnchantMenu;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterPerks;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterRank;
 import games.brennan.dungeontrain.perks.effects.crafter.EnchantContext;
+import games.brennan.dungeontrain.perks.effects.crafter.EnchantTableReach;
 import games.brennan.dungeontrain.perks.effects.crafter.Reenchant;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.entity.player.Inventory;
@@ -22,6 +24,9 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.level.block.EnchantingTableBlock;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -47,8 +52,10 @@ import java.util.List;
  *       rolled list loses anything that clashes with what the item already has, and a row left with
  *       nothing is disabled (cost 0) and marked {@link CrafterEnchantMenu#NOTHING_NEW} for the screen.
  *       The click remembers it was a re-enchant so {@code ReenchantStamp} can count it on the item.</li>
- *   <li><b>Enchant Max</b>: the roll runs with the player's bonus on {@link EnchantContext} so
- *       {@code EnchantmentHelperCrafterMixin} can lift max-level results.</li>
+ *   <li><b>Enchant Max</b>: the roll runs with the player's bonus and the levels its bookshelves allow
+ *       on {@link EnchantContext} so {@code EnchantmentHelperCrafterMixin} can lift top-level results.
+ *       Shelf power is summed as vanilla does but without vanilla's cap of 15; one extra data slot
+ *       tells the screen to hint "More bookshelves" while the shelves hold the perk back.</li>
  * </ul>
  */
 @Mixin(EnchantmentMenu.class)
@@ -70,6 +77,40 @@ public abstract class EnchantmentMenuCrafterMixin extends AbstractContainerMenu 
 
     @Unique
     private boolean dungeontrain$reenchantClick;
+
+    @Shadow @Final private ContainerLevelAccess access;
+
+    /** Enchant Max: the table's bookshelf power, uncapped (server only). */
+    @Unique
+    private float dungeontrain$shelfPower;
+
+    /** Enchant Max: 1 while the shelves hold the perk back; synced for the screen's hint. */
+    @Unique
+    private final DataSlot dungeontrain$moreShelves = DataSlot.standalone();
+
+    @Override
+    public boolean dungeontrain$wantsMoreShelves() {
+        return dungeontrain$moreShelves.get() == 1;
+    }
+
+    /** Sums bookshelf power the way {@code EnchantmentMenu#slotsChanged} does, without the cap, and refreshes the hint. */
+    @Unique
+    private void dungeontrain$measureShelves() {
+        if (dungeontrain$player == null || dungeontrain$player.level().isClientSide()) return;
+        dungeontrain$shelfPower = this.access.evaluate((level, table) -> {
+            float power = 0;
+            for (BlockPos offset : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
+                if (EnchantingTableBlock.isValidBookShelf(level, table, offset)) {
+                    BlockPos shelf = table.offset(offset);
+                    power += level.getBlockState(shelf).getEnchantPowerBonus(level, shelf);
+                }
+            }
+            return power;
+        }).orElse(0.0f);
+        int topBonus = CrafterPerks.topLevel(CrafterRank.enchantMax(dungeontrain$player));
+        boolean hint = EnchantTableReach.wantsMoreShelves(topBonus, EnchantTableReach.shelfLevels(dungeontrain$shelfPower));
+        dungeontrain$moreShelves.set(hint ? 1 : 0);
+    }
 
     @Override
     public boolean dungeontrain$takeReenchantClick() {
@@ -95,6 +136,8 @@ public abstract class EnchantmentMenuCrafterMixin extends AbstractContainerMenu 
         for (int row = 0; row < dungeontrain$rollPower.length; row++) {
             this.addDataSlot(DataSlot.shared(dungeontrain$rollPower, row));
         }
+        this.addDataSlot(dungeontrain$moreShelves);
+        dungeontrain$measureShelves();
     }
 
     @Inject(method = "slotsChanged", at = @At("HEAD"))
@@ -102,6 +145,7 @@ public abstract class EnchantmentMenuCrafterMixin extends AbstractContainerMenu 
         // Client side the array holds the server's synced values; vanilla never rolls there.
         if (dungeontrain$player != null && !dungeontrain$player.level().isClientSide()) {
             java.util.Arrays.fill(dungeontrain$rollPower, 0);
+            dungeontrain$measureShelves();
         }
         dungeontrain$inSlotsChanged++;
         EnchantContext.pushEnchantMenu(this);
@@ -147,7 +191,8 @@ public abstract class EnchantmentMenuCrafterMixin extends AbstractContainerMenu 
     @Inject(method = "getEnchantmentList", at = @At("HEAD"))
     private void dungeontrain$enterRoll(RegistryAccess registryAccess, ItemStack stack, int slot, int cost,
                                         CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
-        EnchantContext.pushEnchantMaxRank(CrafterRank.enchantMax(dungeontrain$player));
+        EnchantContext.pushEnchantMaxRank(CrafterRank.enchantMax(dungeontrain$player),
+            EnchantTableReach.shelfLevels(dungeontrain$shelfPower));
         if (dungeontrain$inSlotsChanged == 0) {
             // The click's re-roll, on the item before vanilla enchants it.
             dungeontrain$reenchantClick = CrafterRank.reenchant(dungeontrain$player) > 0 && Reenchant.isReenchant(stack);

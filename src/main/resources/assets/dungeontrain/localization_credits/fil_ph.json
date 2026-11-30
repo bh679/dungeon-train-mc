@@ -2,8 +2,15 @@
   "locale": "fil_ph",
   "name": "AI nang walang pagsusuri ng tao",
   "human_reviewed": false,
+<<<<<<< HEAD
   "total_keys": 6703,
   "ai_authored": 6703,
   "ai_unreviewed": 6703,
   "counted_keys": 4650
+=======
+  "total_keys": 6695,
+  "ai_authored": 6695,
+  "ai_unreviewed": 6695,
+  "counted_keys": 4642
+>>>>>>> origin/main
 }
