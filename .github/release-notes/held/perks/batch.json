@@ -91,6 +91,7 @@
     2999,
     3004,
     3006,
+    3007,
     3005
   ],
   "entries": [
@@ -182,6 +183,7 @@
     "tribute-room-pauses-tracking",
     "cosmic-apple-ender-chest-refusal",
     "tribute-room-no-advancements",
+    "cosmic-carpet-rests-on-floor",
     "sky-patch-bigger-clear-labels"
   ]
 }
