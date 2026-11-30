@@ -62,6 +62,8 @@ public final class ConsignmentActions {
         call.whenComplete((r, err) -> {
             if (err != null) LOGGER.warn("[DungeonTrain] Broker: {} failed for {}", action, player.getGameProfile().getName(), err);
             boolean ok = err == null && r != null && r.ok();
+            // Any market action can change how many listings are open, and so the next listing's fee.
+            session.requote();
             // Your own purchase isn't "sold while you were looking": let the row go.
             if (ok && action == ConsignmentAction.TRADE) session.select("");
             String key = ok && returned(r) ? ConsignmentMessages.doneKey(action) + ".returned"
@@ -110,14 +112,20 @@ public final class ConsignmentActions {
         return out;
     }
 
+    /**
+     * Marks a return that came straight back to the inventory. Not "returned": the relay's buy and cancel
+     * answers already carry a field by that name (how many other offers went back).
+     */
+    private static final String STRAIGHT_BACK = "dt_straight_back";
+
     private static JsonObject returnedData() {
         JsonObject o = new JsonObject();
-        o.addProperty("returned", true);
+        o.addProperty(STRAIGHT_BACK, true);
         return o;
     }
 
     private static boolean returned(MarketResult r) {
-        return r != null && r.data() != null && r.data().has("returned");
+        return r != null && r.data() != null && r.data().has(STRAIGHT_BACK);
     }
 
     // ---- Buy -------------------------------------------------------------------------------------
@@ -195,6 +203,9 @@ public final class ConsignmentActions {
         if (ask == null) return failed("bad_ask");
         String note = cleanNote(noteIn);
         if (ask.isEmpty() && note == null) return failed("no_terms");
+        // The fee follows the open-listing count in the quote; with none read yet the market isn't
+        // answering, so don't guess a count the relay would refuse as fee_changed.
+        if (!session.hasQuote()) return failed("unreachable");
         ItemStack stack = menu.takeOwn(ConsignmentMenu.SELL_SLOT);
         return MarketService.sell(player, stack, ask.isEmpty() ? null : ask, note, session.quotedOpen());
     }

@@ -167,6 +167,16 @@ final class ConsignmentSession {
     }
 
     /** The {@code open} count of the quote the player saw (the fee is charged from it). */
+    /** Read the listing quote again on the next poll: the player's open listings may have changed. */
+    void requote() {
+        quoteDirty = true;
+    }
+
+    /** Whether a listing quote (fee and open-listing count) has been read for the item in the sell slot. */
+    boolean hasQuote() {
+        return quote != null;
+    }
+
     int quotedOpen() {
         return quote == null ? 0 : ConsignmentView.num(quote, "open");
     }
