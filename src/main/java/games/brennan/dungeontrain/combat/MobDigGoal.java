@@ -506,8 +506,11 @@ public final class MobDigGoal extends Goal {
         boolean broke;
         if (target.onCarriage()) {
             BlockPos worldNow = BlockPos.containing(target.worldCentre());
+            ItemStack tool = mob.getItemInHand(target.hand);
+            // As a player's hands would: stone dug bare-handed comes off without dropping.
             broke = MobBreakContext.run(() -> PlayerBlockBreakOff.breakOff(
-                    level, target.ship, target.subLevel, target.plotPos, worldNow));
+                    level, target.ship, target.subLevel, target.plotPos, worldNow,
+                    mob, tool, canHarvest(tool, target.state)));
         } else {
             broke = level.destroyBlock(target.worldPos, canHarvest(mob.getItemInHand(target.hand), target.state), mob);
         }
