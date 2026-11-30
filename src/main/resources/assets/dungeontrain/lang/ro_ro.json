@@ -6906,7 +6906,7 @@
   "gui.dungeontrain.broker.error.unavailable": "Negustorul nu poate ajunge la piață acum.",
   "gui.dungeontrain.broker.error.unreachable": "Piața nu răspunde. Încearcă din nou curând.",
   "gui.dungeontrain.broker.error.not_signed_in": "Comerțul aici necesită un cont Minecraft conectat.",
-  "gui.dungeontrain.broker.error.need_emeralds": "Ai nevoie de mai multe smaralde pentru comisionul negustorului.",
+  "gui.dungeontrain.broker.error.need_emeralds": "Ai nevoie de mai multe smaralde ca să scoți asta la vânzare.",
   "gui.dungeontrain.broker.error.too_many_listings": "Ai deja atâtea anunțuri câte poate păstra un negustor.",
   "gui.dungeontrain.broker.error.fee_changed": "Comisionul s-a schimbat. Verifică-l și publică din nou.",
   "gui.dungeontrain.broker.error.listing_closed": "Vândut cât te uitai.",

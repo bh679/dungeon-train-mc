@@ -24,7 +24,8 @@
       "perk.dungeontrain.summon-lightning.desc",
       "perk.dungeontrain.convert-mob.desc",
       "perk.dungeontrain.reroll-trades.name",
-      "perk.dungeontrain.reroll-trades.desc"
+      "perk.dungeontrain.reroll-trades.desc",
+      "gui.dungeontrain.broker.error.need_emeralds"
     ],
     "adventureitemnames": [],
     "playermob": [],

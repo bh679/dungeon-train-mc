@@ -6832,7 +6832,7 @@
   "gui.dungeontrain.broker.error.unavailable": "De handelaar kan de markt nu niet bereiken.",
   "gui.dungeontrain.broker.error.unreachable": "De markt antwoordt niet. Probeer het snel opnieuw.",
   "gui.dungeontrain.broker.error.not_signed_in": "Om hier te handelen heb je een ingelogd Minecraft-account nodig.",
-  "gui.dungeontrain.broker.error.need_emeralds": "Je hebt meer smaragden nodig voor het deel van de handelaar.",
+  "gui.dungeontrain.broker.error.need_emeralds": "Je hebt meer smaragden nodig om dit aan te bieden.",
   "gui.dungeontrain.broker.error.too_many_listings": "Je hebt al zoveel advertenties als een handelaar bewaart.",
   "gui.dungeontrain.broker.error.fee_changed": "Het deel is veranderd. Controleer het en plaats opnieuw.",
   "gui.dungeontrain.broker.error.listing_closed": "Verkocht terwijl je keek.",

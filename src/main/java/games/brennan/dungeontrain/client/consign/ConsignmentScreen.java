@@ -260,9 +260,19 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         }
     }
 
-    /** {@code text} centred on one line across {@code w}. */
+    /**
+     * {@code text} centred across {@code w}, flat like vanilla's container labels (a shadow muddies
+     * coloured text on the grey). A long line wraps to a second one above, growing upwards into the
+     * free space so it never covers the inventory. Every message fits in two.
+     */
     private void lines(GuiGraphics g, Component text, int x, int y, int w, int color) {
-        g.drawCenteredString(font, ConsignUi.fit(font, text.getString(), w - 6), x + w / 2, y, color);
+        List<net.minecraft.util.FormattedCharSequence> rows = font.split(text, w - 6);
+        int n = Math.min(2, rows.size());
+        int top = y - (n - 1) * 9;
+        for (int i = 0; i < n; i++) {
+            net.minecraft.util.FormattedCharSequence row = rows.get(i);
+            g.drawString(font, row, x + (w - font.width(row)) / 2, top + i * 9, color, false);
+        }
     }
 
     private void drawHoverTooltip(GuiGraphics g, int mouseX, int mouseY) {

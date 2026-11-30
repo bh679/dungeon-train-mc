@@ -6832,7 +6832,7 @@
   "gui.dungeontrain.broker.error.unavailable": "Le marchand ne peut pas joindre le marché pour l'instant.",
   "gui.dungeontrain.broker.error.unreachable": "Le marché ne répond pas. Réessayez bientôt.",
   "gui.dungeontrain.broker.error.not_signed_in": "Commercer ici nécessite un compte Minecraft connecté.",
-  "gui.dungeontrain.broker.error.need_emeralds": "Il vous faut plus d'émeraudes pour la part du marchand.",
+  "gui.dungeontrain.broker.error.need_emeralds": "Il vous faut plus d'émeraudes pour mettre ceci en vente.",
   "gui.dungeontrain.broker.error.too_many_listings": "Vous avez déjà autant d'annonces qu'un marchand peut en garder.",
   "gui.dungeontrain.broker.error.fee_changed": "La part a changé. Vérifiez-la et remettez en vente.",
   "gui.dungeontrain.broker.error.listing_closed": "Vendu pendant que vous regardiez.",

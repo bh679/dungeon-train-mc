@@ -6758,7 +6758,7 @@
   "gui.dungeontrain.broker.error.unavailable": "ตอนนี้ผู้ค้าติดต่อตลาดไม่ได้",
   "gui.dungeontrain.broker.error.unreachable": "ตลาดไม่ตอบ ลองใหม่อีกสักครู่",
   "gui.dungeontrain.broker.error.not_signed_in": "การค้าขายที่นี่ต้องใช้บัญชี Minecraft ที่ลงชื่อเข้าใช้แล้ว",
-  "gui.dungeontrain.broker.error.need_emeralds": "คุณต้องมีมรกตมากกว่านี้เพื่อจ่ายส่วนแบ่งของผู้ค้า",
+  "gui.dungeontrain.broker.error.need_emeralds": "ต้องมีมรกตมากกว่านี้จึงจะลงขายได้",
   "gui.dungeontrain.broker.error.too_many_listings": "คุณลงขายไว้ครบเท่าที่ผู้ค้าจะเก็บให้ได้แล้ว",
   "gui.dungeontrain.broker.error.fee_changed": "ค่านายหน้าเปลี่ยนแล้ว ตรวจดูแล้วลงขายอีกครั้ง",
   "gui.dungeontrain.broker.error.listing_closed": "ขายไปแล้วระหว่างที่คุณดูอยู่",
