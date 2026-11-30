@@ -20,9 +20,6 @@ public final class MailboxRules {
     /** How long the button stays pressed in. */
     public static final int RELEASE_TICKS = 4;
 
-    /** Ticks after the last letter before the mailbox goes. */
-    public static final int VANISH_TICKS = 20;
-
     /** A redstone pulse only presses it while the owner is this close (world blocks). */
     public static final double REDSTONE_OWNER_RANGE = 8.0;
 

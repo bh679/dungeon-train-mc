@@ -17,6 +17,8 @@ import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.train.CarriagePlacer;
 import games.brennan.dungeontrain.train.SharedCarriageRegistry;
 import games.brennan.dungeontrain.train.Trains;
+import games.brennan.dungeontrain.train.engine.EngineSpot;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,12 +49,12 @@ import java.util.UUID;
  * The train delivers the mailbox. Once a second, a boarded player with unheld mail
  * ({@link MailSources#hasUnheldMail}) and no mailbox gets one in the nearest unshared carriage group ahead
  * of theirs (theirs when none is), never a portal group or its twin ({@link #isPortal}), at a spot
- * {@link MailboxSpotFinder} picks. It goes into that carriage's
- * plot, so it rides with the train. One per player, remembered in {@link ModDataAttachments#MAILBOX}.
+ * {@link MailboxSpotFinder} picks: in place of a solid carriage block, its slot facing air. It goes into
+ * that carriage's plot, so it rides with the train, and the block it replaced goes back when it goes. One per player, remembered in {@link ModDataAttachments#MAILBOX}.
  *
- * <p>It goes by itself once empty ({@link MailboxDispense}), and is taken away on logout, death and
- * dimension change; a carriage that is culled takes it along, and the next tick delivers a new one ahead
- * while mail is still waiting. A mailbox no spot points at clears itself
+ * <p>Empty, it stays with its slot closed and opens again when more mail comes. It is taken away on
+ * logout, death and dimension change; a carriage that is culled takes it along, and the next tick delivers
+ * a new one ahead while mail is still waiting. A mailbox no spot points at puts its block back by itself
  * ({@link MailboxBlockEntity#serverTick}).</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
@@ -106,9 +108,9 @@ public final class MailboxDelivery {
             forget(player);
             return;
         }
-        if (!state.getValue(MailboxBlock.LIT) && MailSources.hasUnheldMail(player)) {
-            if (level.getBlockEntity(pos) instanceof MailboxBlockEntity be) be.setVanishAt(-1);
+        if (!state.getValue(MailboxBlock.LIT) && MailSources.hasUnheldMail(player)) { // new mail: slot opens
             level.setBlock(pos, state.setValue(MailboxBlock.LIT, true), Block.UPDATE_CLIENTS);
+            announce(player);
         }
     }
 
@@ -134,6 +136,8 @@ public final class MailboxDelivery {
             Optional<MailboxSpotFinder.Spot> found = findIn(level, group);
             if (found.isEmpty()) continue;
             BlockPos at = start(group).offset(found.get().x(), found.get().y(), found.get().z());
+            LOGGER.info("[DT-Mailbox] spot {} in group {} (dims {}, carriages {})", found.get(),
+                group.provider().getPIdx(), group.provider().dims(), group.provider().getGroupSize());
             return place(player, level, group, at, found.get().facing(), announce);
         }
         LOGGER.info("[DT-Mailbox] no room for {}'s mailbox near carriage group {}",
@@ -174,21 +178,23 @@ public final class MailboxDelivery {
         UUID subLevel = group.ship().subLevelId();
         MailboxSpotFinder.Cells cells = new MailboxSpotFinder.Cells() {
             @Override
-            public boolean free(int x, int y, int z) {
+            public int grade(int x, int y, int z) {
                 BlockPos p = start.offset(x, y, z);
-                if (!level.isLoaded(p)) return false;
-                if (SharedCarriageRegistry.resolve(subLevel, p.getX(), p.getY(), p.getZ()) != null) return false;
+                if (!level.isLoaded(p)) return EngineSpot.NONE;
+                if (SharedCarriageRegistry.resolve(subLevel, p.getX(), p.getY(), p.getZ()) != null) return EngineSpot.NONE;
                 BlockState state = level.getBlockState(p);
-                return state.canBeReplaced() && state.getFluidState().isEmpty();
+                if (state.hasBlockEntity() || !state.isCollisionShapeFullBlock(level, p)) return EngineSpot.NONE;
+                return EngineSpot.grade(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
             }
 
             @Override
-            public boolean sturdy(int x, int y, int z) {
+            public boolean air(int x, int y, int z) {
                 BlockPos p = start.offset(x, y, z);
-                return level.isLoaded(p) && level.getBlockState(p).isFaceSturdy(level, p, Direction.UP);
+                return level.isLoaded(p) && level.getBlockState(p).isAir();
             }
         };
-        return MailboxSpotFinder.find(cells, dims.length(), dims.width(), Math.max(1, group.provider().getGroupSize()));
+        return MailboxSpotFinder.find(cells, dims.length(), dims.width(), dims.height(),
+            Math.max(1, group.provider().getGroupSize()));
     }
 
     /** The group's first carriage's back-wall, floor-row, near-side corner in plot space (as TimedPotApple). */
@@ -200,19 +206,26 @@ public final class MailboxDelivery {
 
     private static boolean place(ServerPlayer player, ServerLevel level, Trains.Carriage group, BlockPos at,
                                  Direction facing, boolean announce) {
+        BlockState replaced = level.getBlockState(at);
         BlockState state = ModBlocks.MAILBOX.get().defaultBlockState().setValue(MailboxBlock.FACING, facing);
         if (!level.setBlock(at, state, Block.UPDATE_ALL)) return false;
-        if (level.getBlockEntity(at) instanceof MailboxBlockEntity be) be.setOwner(player);
+        if (level.getBlockEntity(at) instanceof MailboxBlockEntity be) {
+            be.setOwner(player);
+            be.setReplaced(replaced);
+        }
         player.setData(ModDataAttachments.MAILBOX.get(),
             MailboxSpot.at(level.dimension(), group.ship().subLevelId(), at.asLong()));
-        LOGGER.info("[DT-Mailbox] mailbox for {} at {} (group {}, facing {})",
-            player.getGameProfile().getName(), at, group.provider().getPIdx(), facing);
-        if (announce) {
-            player.displayClientMessage(Component.translatable("chat.dungeontrain.mailbox.arrived")
-                .withStyle(ChatFormatting.GRAY), false);
-            player.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.6F, 1.2F);
-        }
+        LOGGER.info("[DT-Mailbox] mailbox for {} at {} in place of {} (group {}, facing {})",
+            player.getGameProfile().getName(), at, BuiltInRegistries.BLOCK.getKey(replaced.getBlock()),
+            group.provider().getPIdx(), facing);
+        if (announce) announce(player);
         return true;
+    }
+
+    private static void announce(ServerPlayer player) {
+        player.displayClientMessage(Component.translatable("chat.dungeontrain.mailbox.arrived")
+            .withStyle(ChatFormatting.GRAY), false);
+        player.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.6F, 1.2F);
     }
 
     static MailboxSpot spot(ServerPlayer player) {
@@ -264,8 +277,22 @@ public final class MailboxDelivery {
     public static String describe(ServerPlayer player) {
         MailboxSpot s = spot(player);
         if (!s.placed()) return "none";
-        return BlockPos.of(s.pos()).toShortString() + " in " + s.dimension().location()
-            + s.subLevel().map(id -> " (carriage " + id + ")").orElse("");
+        BlockPos pos = BlockPos.of(s.pos());
+        ServerLevel level = player.serverLevel();
+        String here = "";
+        if (level.isLoaded(pos)) {
+            BlockState state = level.getBlockState(pos);
+            here = " holds " + BuiltInRegistries.BLOCK.getKey(state.getBlock());
+            if (state.getBlock() instanceof MailboxBlock) {
+                BlockPos front = pos.relative(state.getValue(MailboxBlock.FACING));
+                here += " facing " + state.getValue(MailboxBlock.FACING) + " onto "
+                    + BuiltInRegistries.BLOCK.getKey(level.getBlockState(front).getBlock()) + "/"
+                    + BuiltInRegistries.BLOCK.getKey(level.getBlockState(front.above()).getBlock())
+                    + ", world " + games.brennan.dungeontrain.ship.PlotWorldPositions.worldBlock(level, pos).toShortString();
+            }
+        }
+        return pos.toShortString() + " in " + s.dimension().location()
+            + s.subLevel().map(id -> " (carriage " + id + ")").orElse("") + here;
     }
 
     private static void forget(ServerPlayer player) {
@@ -282,7 +309,10 @@ public final class MailboxDelivery {
         return spot(player).isAt(level.dimension(), pos.asLong());
     }
 
-    /** Take the mailbox away (if it is still there) and forget it. Unheld mail stays unheld. */
+    /**
+     * Take the mailbox away (if it is still there), putting its carriage block back, and forget it. Unheld
+     * mail stays unheld.
+     */
     public static void remove(ServerPlayer player) {
         MailboxSpot s = spot(player);
         if (!s.placed()) return;
@@ -290,7 +320,10 @@ public final class MailboxDelivery {
         BlockPos pos = BlockPos.of(s.pos());
         if (level != null && (s.subLevel().isEmpty() || subLevel(level, s.subLevel().get()) != null)
                 && level.isLoaded(pos) && level.getBlockState(pos).getBlock() instanceof MailboxBlock) {
-            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            BlockState back = level.getBlockEntity(pos) instanceof MailboxBlockEntity be
+                ? be.replaced() : Blocks.AIR.defaultBlockState();
+            level.setBlock(pos, back, Block.UPDATE_ALL);
+            LOGGER.info("[DT-Mailbox] removed {}'s mailbox at {}: put back {}", player.getGameProfile().getName(), pos, back);
         }
         forget(player);
     }

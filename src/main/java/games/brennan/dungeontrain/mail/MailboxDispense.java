@@ -17,7 +17,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
@@ -30,7 +29,8 @@ import java.util.Optional;
  * inside {@link MailboxRules#TRIPLE_WINDOW_MS}, real time) start a burst, one letter every
  * {@link MailboxRules#BURST_TICKS} until none are left. A letter goes straight into the owner's inventory when they stand in front of the
  * face ({@link MailboxRules#inFront}), else it is shot out of the face, for the owner alone to pick up. Once
- * the last letter is out the lamp goes off and, {@link MailboxRules#VANISH_TICKS} later, the mailbox goes.
+ * the last letter is out the lamp goes off and the slot closes (red); it stays, and opens again when more
+ * mail comes ({@link MailboxDelivery}).
  *
  * <p>Sounds and particles are played at the block's world position (where the carriage has carried it),
  * never at its plot position.</p>
@@ -80,7 +80,7 @@ public final class MailboxDispense {
         press(level, pos, state, owner);
     }
 
-    /** The button comes back out, a burst goes on, the mailbox goes when it is due. */
+    /** The button comes back out; a burst goes on. */
     public static void scheduledTick(ServerLevel level, BlockPos pos, BlockState state) {
         if (!(level.getBlockEntity(pos) instanceof MailboxBlockEntity be)) return;
         if (state.getValue(MailboxBlock.TRIGGERED)) {
@@ -88,7 +88,6 @@ public final class MailboxDispense {
             level.setBlock(pos, state, Block.UPDATE_CLIENTS);
         }
         ServerPlayer owner = be.owner() == null ? null : level.getServer().getPlayerList().getPlayer(be.owner());
-        long now = level.getGameTime();
         if (be.burst()) {
             if (owner == null) {
                 be.setBurst(false);
@@ -98,18 +97,9 @@ public final class MailboxDispense {
                 else be.setBurst(false);
             }
         }
-        if (be.vanishAt() < 0) return;
-        if (owner != null && MailSources.hasUnheldMail(owner)) { // more mail came before it went
-            be.setVanishAt(-1);
-            level.setBlock(pos, level.getBlockState(pos).setValue(MailboxBlock.LIT, true), Block.UPDATE_CLIENTS);
-        } else if (now >= be.vanishAt()) {
-            vanish(level, pos, owner);
-        } else {
-            level.scheduleTick(pos, state.getBlock(), (int) (be.vanishAt() - now));
-        }
     }
 
-    /** Take one letter out and hand it over; then, if that was the last, put the lamp out. */
+    /** Take one letter out and hand it over; then, if that was the last, close the slot. */
     static void dispenseOne(ServerLevel level, BlockPos pos, MailboxBlockEntity be, ServerPlayer owner) {
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof MailboxBlock)) return;
@@ -117,9 +107,12 @@ public final class MailboxDispense {
         book.ifPresent(b -> deliver(level, pos, state.getValue(MailboxBlock.FACING), owner, b));
         if (MailSources.hasUnheldMail(owner)) return;
         be.setBurst(false);
-        if (be.vanishAt() < 0) be.setVanishAt(level.getGameTime() + MailboxRules.VANISH_TICKS);
-        level.setBlock(pos, level.getBlockState(pos).setValue(MailboxBlock.LIT, false), Block.UPDATE_CLIENTS);
-        level.scheduleTick(pos, state.getBlock(), MailboxRules.VANISH_TICKS);
+        BlockState now = level.getBlockState(pos);
+        if (now.getValue(MailboxBlock.LIT)) {
+            level.setBlock(pos, now.setValue(MailboxBlock.LIT, false), Block.UPDATE_CLIENTS);
+            Vec3 at = PlotWorldPositions.worldCenter(level, pos);
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.6F, 1.3F);
+        }
     }
 
     private static void deliver(ServerLevel level, BlockPos pos, Direction face, ServerPlayer owner, ItemStack book) {
@@ -185,13 +178,5 @@ public final class MailboxDispense {
             level.addFreshEntity(item);
         }
         MailboxDelivery.forgetIfAt(owner, level, pos);
-    }
-
-    private static void vanish(ServerLevel level, BlockPos pos, ServerPlayer owner) {
-        Vec3 at = PlotWorldPositions.worldCenter(level, pos);
-        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-        if (owner != null) MailboxDelivery.forgetIfAt(owner, level, pos);
-        level.sendParticles(ParticleTypes.POOF, at.x, at.y, at.z, 12, 0.3, 0.3, 0.3, 0.02);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.BLOCKS, 0.8F, 1.0F);
     }
 }

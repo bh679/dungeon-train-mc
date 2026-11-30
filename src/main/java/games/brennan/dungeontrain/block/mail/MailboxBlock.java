@@ -30,12 +30,16 @@ import net.minecraft.world.phys.BlockHitResult;
  * ({@link games.brennan.dungeontrain.mail.MailboxDelivery}). It cannot be opened, has no inventory and gives
  * nothing to hoppers or comparators: right-clicking it presses its button, which dispenses one letter (three
  * quick presses dispense them all), straight into the owner's inventory when they stand in front of it.
- * See {@link MailboxDispense}. No item, no loot: it goes by itself once it is empty. It mines like obsidian,
- * and mined it drops no block, only the letters it still holds ({@link MailboxDispense#spillOnMined}).
+ * See {@link MailboxDispense}. No item, no loot. It stands in place of a carriage block, which goes back
+ * when it goes. Empty, its slot closes ({@link #LIT} false) and it waits for more mail. It mines like
+ * obsidian, and mined it drops no block, only the letters it still holds
+ * ({@link MailboxDispense#spillOnMined}).
  *
- * <p>{@link #TRIGGERED}: the button is pressed in. {@link #LIT}: it still holds mail.</p>
+ * <p>{@link #TRIGGERED}: the button is pressed in. {@link #LIT}: it holds mail (slot open, lamp lit).</p>
  */
 public class MailboxBlock extends HorizontalDirectionalBlock implements EntityBlock {
+
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     public static final MapCodec<MailboxBlock> CODEC = simpleCodec(MailboxBlock::new);
     public static final BooleanProperty TRIGGERED = BlockStateProperties.TRIGGERED;
@@ -67,11 +71,32 @@ public class MailboxBlock extends HorizontalDirectionalBlock implements EntityBl
         return InteractionResult.CONSUME;
     }
 
-    /** Mined: no block comes out, only the letters still inside, for the owner. */
+    /** Carriage blocks to put back once a mined mailbox has gone, by position (server thread only). */
+    private static final java.util.Map<BlockPos, BlockState> PUT_BACK = new java.util.HashMap<>();
+
+    /**
+     * Mined: no block comes out, only the letters still inside, for the owner; the carriage block it took the
+     * place of goes back ({@link #destroy}, once the mailbox is out of the way).
+     */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (level instanceof ServerLevel server) MailboxDispense.spillOnMined(server, pos, state);
+        if (level instanceof ServerLevel server) {
+            MailboxDispense.spillOnMined(server, pos, state);
+            if (server.getBlockEntity(pos) instanceof MailboxBlockEntity be && !be.replaced().isAir()) {
+                PUT_BACK.put(pos.immutable(), be.replaced());
+            }
+        }
         return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    @Override
+    public void destroy(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state) {
+        super.destroy(level, pos, state);
+        BlockState back = PUT_BACK.remove(pos);
+        if (back != null && level.getBlockState(pos).isAir()) {
+            level.setBlock(pos, back, Block.UPDATE_ALL);
+            LOGGER.info("[DT-Mailbox] mined mailbox at {}: put back {}", pos, back);
+        }
     }
 
     @Override

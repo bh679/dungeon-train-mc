@@ -4,7 +4,9 @@ import games.brennan.dungeontrain.mail.MailboxDelivery;
 import games.brennan.dungeontrain.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -17,23 +19,24 @@ import java.util.UUID;
 
 /**
  * The mailbox's block entity. It holds no letters (the {@link games.brennan.dungeontrain.mail.MailSource}
- * does): only whose mailbox it is, the last two press times (to spot a triple press), whether a burst is
- * running, when it is due to vanish, and whether redstone was already on. On the server it clears itself
- * every {@link #CHECK_TICKS} once no online player's spot points at it, so one left by a crash or in a
- * reloaded carriage never stays behind unbreakable.
+ * does): only whose mailbox it is, the carriage block it stands in place of, the last two press times (to
+ * spot a triple press), whether a burst is running, and whether redstone was already on. On the server it
+ * puts its block back every {@link #CHECK_TICKS} once no online player's spot points at it, so one left by
+ * a crash or in a reloaded carriage never stays behind.
  */
 public class MailboxBlockEntity extends BlockEntity {
 
     static final int CHECK_TICKS = 40;
     private static final String OWNER = "owner";
     private static final String OWNER_NAME = "owner_name";
+    private static final String REPLACED = "replaced";
 
     private UUID owner;
     private String ownerName = "";
     private long olderPress = Long.MIN_VALUE;
     private long lastPress = Long.MIN_VALUE;
     private boolean burst;
-    private long vanishAt = -1;
+    private BlockState replaced = Blocks.AIR.defaultBlockState();
     private boolean powered;
 
     public MailboxBlockEntity(BlockPos pos, BlockState state) {
@@ -77,12 +80,14 @@ public class MailboxBlockEntity extends BlockEntity {
         burst = on;
     }
 
-    public long vanishAt() {
-        return vanishAt;
+    /** The carriage block the mailbox took the place of: what goes back when it goes. */
+    public BlockState replaced() {
+        return replaced;
     }
 
-    public void setVanishAt(long at) {
-        vanishAt = at;
+    public void setReplaced(BlockState state) {
+        replaced = state == null ? Blocks.AIR.defaultBlockState() : state;
+        setChanged();
     }
 
     public boolean powered() {
@@ -97,7 +102,7 @@ public class MailboxBlockEntity extends BlockEntity {
         if (!(level instanceof ServerLevel server) || (level.getGameTime() + pos.hashCode()) % CHECK_TICKS != 0) return;
         ServerPlayer player = be.owner == null ? null : server.getServer().getPlayerList().getPlayer(be.owner);
         if (player != null && MailboxDelivery.owns(player, server, pos)) return;
-        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(pos, be.replaced, Block.UPDATE_ALL);
     }
 
     @Override
@@ -105,6 +110,7 @@ public class MailboxBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         if (owner != null) tag.putUUID(OWNER, owner);
         tag.putString(OWNER_NAME, ownerName);
+        tag.put(REPLACED, NbtUtils.writeBlockState(replaced));
     }
 
     @Override
@@ -112,5 +118,8 @@ public class MailboxBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         owner = tag.hasUUID(OWNER) ? tag.getUUID(OWNER) : null;
         ownerName = tag.getString(OWNER_NAME);
+        replaced = tag.contains(REPLACED)
+            ? NbtUtils.readBlockState(registries.lookupOrThrow(Registries.BLOCK), tag.getCompound(REPLACED))
+            : Blocks.AIR.defaultBlockState();
     }
 }
