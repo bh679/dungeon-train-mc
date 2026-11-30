@@ -6764,5 +6764,15 @@
   "tooltip.dungeontrain.provenance.old.12": "The rails forgot where this began.\nThey remember %s.",
   "tooltip.dungeontrain.provenance.old.13": "This predates the train's watch.\nFirst watched over in %s's hands.",
   "tooltip.dungeontrain.provenance.old.14": "Found before finding was remembered.\nFirst remembered with %s.",
-  "attribute.name.adventureitemstats.ranged_damage": "Ranged Damage"
+  "attribute.name.adventureitemstats.ranged_damage": "Ranged Damage",
+
+  "entity.dungeontrain.broker": "Broker",
+  "dungeontrain.broker.line.greet_1": "Ah. Your account, then.",
+  "dungeontrain.broker.line.greet_2": "Selling, buying, or simply looking?",
+  "dungeontrain.broker.line.greet_3": "Mind the step. The train never does.",
+  "dungeontrain.broker.line.news": "Word for you in the ledger. Do come and see.",
+  "dungeontrain.broker.line.visit_end": "Very good. The rest go back to their owners.",
+  "dungeontrain.broker.line.sale": "A fair trade, and recorded.",
+  "dungeontrain.broker.line.no_business": "Nothing in the ledger under your name. Yet.",
+  "dungeontrain.broker.line.hit": "I keep accounts, not grudges. Mostly."
 }

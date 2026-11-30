@@ -171,6 +171,7 @@
 
     "minecraft:villager": "skip",
     "minecraft:wandering_trader": "skip",
+    "dungeontrain:broker": "skip",
     "minecraft:armor_stand": "skip",
     "minecraft:glow_item_frame": "skip",
     "minecraft:painting": "skip",
