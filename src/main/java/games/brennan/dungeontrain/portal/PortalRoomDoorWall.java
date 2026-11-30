@@ -76,8 +76,8 @@ public enum PortalRoomDoorWall {
 
     /**
      * No wall at the corridor mouths at all: the plane around each door is left as the void it
-     * stands in. Offered only where {@link PortalRoomMode#opensDoorWall} says so (Void and World
-     * Border), whose rooms otherwise get that plane filled from their end wall, their floor or the
+     * stands in. Offered only where {@link PortalRoomMode#opensDoorWall} says so (Void, World
+     * Border and Endless Open), whose rooms otherwise get that plane filled from their end wall, their floor or the
      * built-in palette. Anywhere else it reads as {@link #DEFAULT}.
      */
     OPEN("open", "Open");

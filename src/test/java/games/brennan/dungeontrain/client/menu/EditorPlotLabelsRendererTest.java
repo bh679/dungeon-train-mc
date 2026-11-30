@@ -130,8 +130,8 @@ class EditorPlotLabelsRendererTest {
         // Copies: those cells roll from the variant sidecar like any others.
         assertArrayEquals(
             new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.LENGTH, RowKind.WIDTH,
-                RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.GROUND, RowKind.DOOR_OFFSET, RowKind.DOOR_DISTANCE,
-                RowKind.ENTRANCE, RowKind.ROOM_CONTENTS,
+                RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.GROUND, RowKind.DOOR_WALL, RowKind.DOOR_OFFSET,
+                RowKind.DOOR_DISTANCE, RowKind.ENTRANCE, RowKind.ROOM_CONTENTS,
                 RowKind.ROOM_BOOKS, RowKind.ROOM_SKY, RowKind.ROOM_FOG, RowKind.EXITS, RowKind.ENTER, RowKind.ACTION},
             EditorPlotLabelsRenderer.rows(entry("PORTALS", true, 1, 11, 13, 7, "endless_open")));
 
@@ -142,7 +142,8 @@ class EditorPlotLabelsRendererTest {
         assertArrayEquals(
             new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.LENGTH, RowKind.WIDTH,
                 RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.COPIES_FLOOR,
-                RowKind.COPIES_ROOF, RowKind.GROUND, RowKind.DOOR_OFFSET, RowKind.DOOR_DISTANCE, RowKind.ENTRANCE,
+                RowKind.COPIES_ROOF, RowKind.GROUND, RowKind.DOOR_WALL, RowKind.DOOR_OFFSET, RowKind.DOOR_DISTANCE,
+                RowKind.ENTRANCE,
                 RowKind.ROOM_CONTENTS, RowKind.ROOM_BOOKS, RowKind.ROOM_SKY, RowKind.ROOM_FOG, RowKind.EXITS, RowKind.ENTER,
                 RowKind.ACTION},
             EditorPlotLabelsRenderer.rows(
@@ -235,15 +236,15 @@ class EditorPlotLabelsRendererTest {
     }
 
     @Test
-    @DisplayName("Door Wall shows under Endless Repetition, Void and World Border")
+    @DisplayName("Door Wall shows under Endless Repetition, Endless Open, Void and World Border")
     void doorWallRowFollowsEndlessRepetitionOnly() {
-        for (String mode : new String[]{"endless_repetition", "void", "world_border"}) {
+        for (String mode : new String[]{"endless_repetition", "endless_open", "void", "world_border"}) {
             assertTrue(EditorPlotLabelsRenderer.hasDoorWallRow(
                 entry("PORTALS", true, 1, 11, 13, 7, mode)), mode);
         }
         // Endless Open writes floor and ceiling and nothing between them, so a copy there has no wall
         // to carry through the mouth's plane — the row would be a control over nothing.
-        for (String mode : new String[]{"endless_open", "bedrock", "chunk_dimension"}) {
+        for (String mode : new String[]{"bedrock", "chunk_dimension"}) {
             assertFalse(EditorPlotLabelsRenderer.hasDoorWallRow(
                 entry("PORTALS", true, 1, 11, 13, 7, mode)), mode);
         }
@@ -269,6 +270,7 @@ class EditorPlotLabelsRendererTest {
         assertEquals("Room Walls: Filled", EditorPlotLabelsRenderer.doorWallLabel("void"));
         assertEquals("Room Walls: Open",
             EditorPlotLabelsRenderer.doorWallLabel("void/exact/off/off/off/day/open"));
+        assertEquals("Room Walls: Filled", EditorPlotLabelsRenderer.doorWallLabel("endless_open"));
     }
 
     @Test

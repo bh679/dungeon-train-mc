@@ -46,7 +46,7 @@ class PortalRoomDoorWallTest {
     }
 
     @Test
-    @DisplayName("Endless Repetition, Void and World Border use it; every other mode reads back Sealed")
+    @DisplayName("Endless Repetition, Endless Open, Void and World Border use it; every other mode reads back Sealed")
     void appliesOnlyWhereATileHasAWall() {
         for (PortalRoomMode mode : PortalRoomMode.values()) {
             PortalRoomSettings settings = new PortalRoomSettings(mode, PortalRoomCopies.DYNAMIC,
@@ -58,7 +58,7 @@ class PortalRoomDoorWallTest {
                 continue;
             }
             if (mode.opensDoorWall()) {
-                // Void and World Border offer Filled / Open; a stored Kept reads as Filled.
+                // Void, World Border and Endless Open offer Filled / Open; a stored Kept reads as Filled.
                 assertTrue(settings.doorWallApplies(), mode.id() + " applies");
                 assertEquals(PortalRoomDoorWall.SEALED, settings.effectiveDoorWall(), mode.id());
                 continue;
@@ -101,6 +101,7 @@ class PortalRoomDoorWallTest {
         }
         assertTrue(PortalRoomMode.VOID.opensDoorWall());
         assertTrue(PortalRoomMode.WORLD_BORDER.opensDoorWall());
+        assertTrue(PortalRoomMode.ENDLESS_OPEN.opensDoorWall());
         assertFalse(PortalRoomMode.CHUNK_VOID.opensDoorWall());
     }
 

@@ -720,8 +720,8 @@ public final class EditorPlotLabelsRenderer {
 
     /**
      * Whether the Door Wall row shows: under Endless Repetition, the one mode whose appended tiles
-     * carry a wall of their own for the corridor mouth's plane to be filled from, and under Void and
-     * World Border, which may leave that plane open.
+     * carry a wall of their own for the corridor mouth's plane to be filled from, and under Void,
+     * World Border and Endless Open, which may leave that plane open.
      */
     public static boolean hasDoorWallRow(String modeTag) {
         if (modeTag == null) return false;
@@ -733,7 +733,7 @@ public final class EditorPlotLabelsRenderer {
         games.brennan.dungeontrain.portal.PortalRoomSettings settings =
             games.brennan.dungeontrain.portal.PortalRoomSettings.parse(modeTag);
         games.brennan.dungeontrain.portal.PortalRoomDoorWall wall = settings.effectiveDoorWall();
-        // A Void or World Border room has nothing to merge with: its Merged is the filled mouth.
+        // A Void, World Border or Endless Open room has nothing to merge with: its Merged is the filled mouth.
         if (settings.mode().opensDoorWall() && wall == games.brennan.dungeontrain.portal.PortalRoomDoorWall.SEALED) {
             return MenuLang.t("plot.room_walls", MenuLang.named("portal.door_wall", "filled", "Filled"));
         }
