@@ -1,9 +1,9 @@
 package games.brennan.dungeontrain.trader.broker;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -15,7 +15,8 @@ import java.util.function.Predicate;
  * and a sold one is replaced by the next in his order without moving the rest.
  *
  * <p>Pure and storage-agnostic: the backend passes its open listings plus how to read each one's
- * stable id and whether it belongs to the viewer.</p>
+ * stable id (the market's 24-hex listing id; any stable string works) and whether it belongs to the
+ * viewer. For a plain id list, pass {@code Function.identity()}.</p>
  */
 public final class BrokerBrowse {
 
@@ -24,12 +25,12 @@ public final class BrokerBrowse {
 
     private BrokerBrowse() {}
 
-    public static <T> List<T> pick(Collection<T> open, Function<T, UUID> listingId,
+    public static <T> List<T> pick(Collection<T> open, Function<T, String> listingId,
                                    Predicate<T> isViewersOwn, long browseSeed) {
         return pick(open, listingId, isViewersOwn, browseSeed, LIMIT);
     }
 
-    public static <T> List<T> pick(Collection<T> open, Function<T, UUID> listingId,
+    public static <T> List<T> pick(Collection<T> open, Function<T, String> listingId,
                                    Predicate<T> isViewersOwn, long browseSeed, int limit) {
         if (open == null || open.isEmpty() || limit <= 0) return List.of();
         return open.stream()
@@ -40,8 +41,17 @@ public final class BrokerBrowse {
             .toList();
     }
 
-    static long rank(long browseSeed, UUID id) {
-        return BrokerIdentity.mix(BrokerIdentity.mix(browseSeed, id.getMostSignificantBits()),
-            id.getLeastSignificantBits());
+    static long rank(long browseSeed, String id) {
+        return BrokerIdentity.mix(browseSeed, fnv1a64(id));
+    }
+
+    /** 64-bit FNV-1a over the id's UTF-8 bytes: stable across runs and JVMs, unlike {@code hashCode}. */
+    static long fnv1a64(String id) {
+        long h = 0xcbf29ce484222325L;
+        for (byte b : id.getBytes(StandardCharsets.UTF_8)) {
+            h ^= b & 0xFF;
+            h *= 0x100000001b3L;
+        }
+        return h;
     }
 }

@@ -15,14 +15,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** {@link BrokerBrowse}: each broker shows 10 of the shared pool, his own 10. */
 final class BrokerBrowseTest {
 
-    private record Listing(UUID id, UUID seller) {}
+    private record Listing(String id, UUID seller) {}
 
     private static final UUID VIEWER = new UUID(1, 1);
 
     private static List<Listing> pool(int n, int viewersOwn) {
         List<Listing> out = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            out.add(new Listing(new UUID(42, i), i < viewersOwn ? VIEWER : new UUID(2, i)));
+            out.add(new Listing(String.format("%024x", 0xA11CEL * 7919 + i), i < viewersOwn ? VIEWER : new UUID(2, i)));
         }
         return out;
     }
@@ -68,6 +68,21 @@ final class BrokerBrowseTest {
         List<Listing> kept = new ArrayList<>(before);
         kept.remove(sold);
         assertTrue(after.containsAll(kept));
+    }
+
+    @Test
+    @DisplayName("works on a bare id list, as the market's openListingIds returns")
+    void bareIds() {
+        List<String> ids = pool(40, 0).stream().map(Listing::id).toList();
+        List<String> shown = BrokerBrowse.pick(ids, java.util.function.Function.identity(), id -> false, 3L);
+        assertEquals(10, shown.size());
+        assertEquals(shown, BrokerBrowse.pick(ids, java.util.function.Function.identity(), id -> false, 3L));
+    }
+
+    @Test
+    @DisplayName("the id hash is fixed, so a broker's picks survive a restart")
+    void stableHash() {
+        assertEquals(0xaf63dc4c8601ec8cL, BrokerBrowse.fnv1a64("a"));
     }
 
     @Test

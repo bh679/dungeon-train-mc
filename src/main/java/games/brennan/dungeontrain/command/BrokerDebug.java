@@ -54,7 +54,9 @@ final class BrokerDebug {
     }
 
     static int stops(CommandSourceStack source) {
-        long seed = source.getLevel().getSeed();
+        // Carriages roll from the world's own generation seed, not the level seed.
+        long seed = games.brennan.dungeontrain.world.DungeonTrainWorldData
+            .get(source.getServer().overworld()).getGenerationConfig().seed();
         StringBuilder out = new StringBuilder("[DungeonTrain] broker-stop windows (start..end, a stop is the first room-sized shell): ");
         for (int k = 0; k < STOP_WINDOWS_SHOWN; k++) {
             int start = BrokerStopPlan.windowStart(seed, k);

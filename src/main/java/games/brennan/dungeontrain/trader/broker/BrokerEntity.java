@@ -55,7 +55,7 @@ public class BrokerEntity extends WanderingTrader {
 
     private long browseSeed;
     private boolean rolled;
-    private long lastHitLineTick = Long.MIN_VALUE;
+    private long lastHitLineTick = -HIT_LINE_COOLDOWN;
 
     public BrokerEntity(EntityType<? extends WanderingTrader> type, Level level) {
         super(type, level);
