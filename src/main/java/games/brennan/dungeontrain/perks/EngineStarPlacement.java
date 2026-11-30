@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.perks;
 
-import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -67,8 +66,7 @@ public final class EngineStarPlacement {
     public static boolean place(ServerPlayer player) {
         if (Perks.state(player).unlocked().isEmpty()) return false;
         ServerLevel level = player.serverLevel();
-        SubLevel frame = Sable.HELPER.getTrackingSubLevel(player);
-        if (frame != null && frame.isRemoved()) frame = null;
+        SubLevel frame = PlayerFrame.of(player); // on the train: in its carriage; off it: the world
         UUID frameId = frame == null ? null : frame.getUniqueId();
         BlockPos cell = cellOf(frame, player);
         BlockState here = level.getBlockState(cell);
