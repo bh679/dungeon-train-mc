@@ -25,7 +25,7 @@ import java.util.List;
  * ({@link BuyPane}, {@link SellPane}) and every press goes back as a {@link ConsignmentActionPacket}.
  *
  * <p>Leaving with offers undecided returns them to their buyers, so a deliberate close (Esc or the
- * inventory key) asks first; your listing rows carry a red dot while offers wait on you.</p>
+ * inventory key) asks first; a listing row is blue while it has offers for you to decide.</p>
  */
 public final class ConsignmentScreen extends AbstractContainerScreen<ConsignmentMenu> {
 
@@ -142,7 +142,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     }
 
     /**
-     * Everything in one vanilla trade list: your listings first (offer counts, a red dot while any wait
+     * Everything in one vanilla trade list: your listings first (offer counts, blue while any wait
      * on you), then "New" to list something, then the trader's listings as trade rows. The row you pick
      * decides the right side.
      */
@@ -226,7 +226,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
 
     /**
      * Under the pane, above the inventory: the last action's outcome, for a moment, wrapped to two
-     * lines across the pane's width. Undecided offers show as a red dot on their listing row and the Esc confirm.
+     * lines across the pane's width. Undecided offers show as a blue listing row and the Esc confirm.
      */
     private void drawBannerRow(GuiGraphics g, ConsignmentView v) {
         int x = leftPos + ConsignmentLayout.PANE_X;

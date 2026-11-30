@@ -69,11 +69,12 @@ final class SellPane {
         }
     }
 
-    /** One of your listings: the item and how many offers wait on it (a red dot while any are yours to decide). */
+    /** One of your listings: the item and how many offers wait on it; blue while any are yours to decide this visit, else grey. */
     void drawMineRow(GuiGraphics g, Font font, ConsignmentView v, ConsignmentView.Listing l, int rx, int ry, boolean hover) {
         int w = ConsignmentLayout.LIST_W;
         boolean on = screen.getMenu().pane() == ConsignmentPane.SELL_LISTING && l.id().equals(selectedId);
-        ConsignUi.ownButton(g, rx, ry, l.offers().isEmpty() ? ConsignUi.OwnRow.NO_OFFERS : ConsignUi.OwnRow.WITH_OFFERS, on, hover);
+        boolean toDecide = l.offers().stream().anyMatch(o -> v.shown().contains(o.id()));
+        ConsignUi.ownButton(g, rx, ry, toDecide ? ConsignUi.OwnRow.WITH_OFFERS : ConsignUi.OwnRow.NO_OFFERS, on, hover);
         Runnable pick = () -> pickListing(l.id());
         screen.ui.item(g, font, rx + ConsignUi.ROW_COST_A, ry + 2, l.item(), null, pick);
         int n = l.offers().size();
@@ -81,7 +82,6 @@ final class SellPane {
             : Component.translatable(n == 1 ? KEY + "offers.one" : KEY + "offers.many", n);
         g.drawString(font, ConsignUi.fit(font, count.getString(), w - 32), rx + 26, ry + 6,
             n == 0 ? 0xFFA0A0A0 : 0xFFFFFFFF, true);
-        if (l.offers().stream().anyMatch(o -> v.shown().contains(o.id()))) g.fill(rx + w - 6, ry + 3, rx + w - 3, ry + 6, 0xFFE03030);
         screen.ui.hot(rx, ry, w, ConsignmentLayout.ROW_H, pick, List.of());
     }
 
