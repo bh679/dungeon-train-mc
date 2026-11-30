@@ -43,33 +43,22 @@ final class SellPane {
         return false;
     }
 
-    int rowCount(ConsignmentView v) {
-        return v.mine().size() + 1;
-    }
-
-    /** Where the Sell tab opens: the first listing with offers to decide, else the new-listing form. */
-    ConsignmentPane defaultPane(ConsignmentView v) {
-        if (selectedId != null && v.mineListing(selectedId) != null) return ConsignmentPane.SELL_LISTING;
+    /** The first of your listings with offers to decide this visit, or null. */
+    ConsignmentView.Listing firstUndecided(ConsignmentView v) {
         for (ConsignmentView.Listing l : v.mine()) {
-            if (l.offers().stream().anyMatch(o -> v.shown().contains(o.id()))) {
-                selectedId = l.id();
-                return ConsignmentPane.SELL_LISTING;
-            }
+            if (l.offers().stream().anyMatch(o -> v.shown().contains(o.id()))) return l;
         }
-        selectedId = null;
-        return ConsignmentPane.SELL_NEW_ASK;
+        return null;
     }
 
-    void tick(ConsignmentView v) {
-        ConsignmentPane pane = screen.getMenu().pane();
-        if (pane == ConsignmentPane.SELL_LISTING && (selectedId == null || v.mineListing(selectedId) == null)) {
-            screen.setPane(defaultPane(v));
-        }
+    /** Whether the listing on show is gone (taken back or sold); the screen then picks another row. */
+    boolean selectionGone(ConsignmentView v) {
+        return screen.getMenu().pane() == ConsignmentPane.SELL_LISTING
+            && (selectedId == null || v.mineListing(selectedId) == null);
     }
 
-    void draw(GuiGraphics g, ConsignmentView v, int mx, int my, int scroll) {
+    void draw(GuiGraphics g, ConsignmentView v, int mx, int my) {
         Font font = Minecraft.getInstance().font;
-        drawList(g, font, v, scroll, mx, my);
         int x = screen.left() + ConsignmentLayout.PANE_X;
         int y = screen.top() + ConsignmentLayout.PANE_Y;
         ConsignmentView.Listing l = selectedId == null ? null : v.mineListing(selectedId);
@@ -80,49 +69,39 @@ final class SellPane {
         }
     }
 
-    /**
-     * Your listings in the same vanilla trade list: each row the item and how many offers wait on it
-     * (a red dot while any are yours to decide), then a "New" row.
-     */
-    private void drawList(GuiGraphics g, Font font, ConsignmentView v, int scroll, int mx, int my) {
-        List<ConsignmentView.Listing> mine = v.mine();
-        int rows = mine.size() + 1;
-        for (int i = 0; i < ConsignmentLayout.LIST_ROWS && scroll + i < rows; i++) {
-            int index = scroll + i;
-            int rx = screen.left() + ConsignmentLayout.LIST_X;
-            int ry = screen.top() + ConsignmentLayout.LIST_Y + i * ConsignmentLayout.ROW_H;
-            int w = ConsignmentLayout.LIST_W;
-            boolean hover = mx >= rx && mx < rx + w && my >= ry && my < ry + ConsignmentLayout.ROW_H;
-            if (index < mine.size()) {
-                ConsignmentView.Listing l = mine.get(index);
-                boolean on = screen.getMenu().pane() == ConsignmentPane.SELL_LISTING && l.id().equals(selectedId);
-                ConsignUi.tradeButton(g, rx, ry, on, hover);
-                Runnable pick = () -> pickListing(l.id());
-                screen.ui.item(g, font, rx + ConsignUi.ROW_COST_A, ry + 2, l.item(), null, pick);
-                int n = l.offers().size();
-                Component count = n == 0 ? Component.translatable(KEY + "offers.none")
-                    : Component.translatable(n == 1 ? KEY + "offers.one" : KEY + "offers.many", n);
-                g.drawString(font, ConsignUi.fit(font, count.getString(), w - 32), rx + 26, ry + 6,
-                    n == 0 ? 0xFFA0A0A0 : 0xFFFFFFFF, true);
-                if (l.offers().stream().anyMatch(o -> v.shown().contains(o.id()))) g.fill(rx + w - 6, ry + 3, rx + w - 3, ry + 6, 0xFFE03030);
-                screen.ui.hot(rx, ry, w, ConsignmentLayout.ROW_H, pick, List.of());
-            } else {
-                ConsignUi.tradeButton(g, rx, ry, screen.getMenu().pane().isNewListing(), hover);
-                g.drawString(font, "+", rx + ConsignUi.ROW_COST_A + 5, ry + 6, 0xFFFFFFFF, true);
-                g.drawString(font, Component.translatable(KEY + "new"), rx + 26, ry + 6, 0xFFFFFFFF, true);
-                screen.ui.hot(rx, ry, w, ConsignmentLayout.ROW_H, this::pickNew, List.of());
-            }
-        }
-        screen.buy.drawScrollbar(g, rows, scroll);
+    /** One of your listings: the item and how many offers wait on it (a red dot while any are yours to decide). */
+    void drawMineRow(GuiGraphics g, Font font, ConsignmentView v, ConsignmentView.Listing l, int rx, int ry, boolean hover) {
+        int w = ConsignmentLayout.LIST_W;
+        boolean on = screen.getMenu().pane() == ConsignmentPane.SELL_LISTING && l.id().equals(selectedId);
+        ConsignUi.tradeButton(g, rx, ry, on, hover);
+        Runnable pick = () -> pickListing(l.id());
+        screen.ui.item(g, font, rx + ConsignUi.ROW_COST_A, ry + 2, l.item(), null, pick);
+        int n = l.offers().size();
+        Component count = n == 0 ? Component.translatable(KEY + "offers.none")
+            : Component.translatable(n == 1 ? KEY + "offers.one" : KEY + "offers.many", n);
+        g.drawString(font, ConsignUi.fit(font, count.getString(), w - 32), rx + 26, ry + 6,
+            n == 0 ? 0xFFA0A0A0 : 0xFFFFFFFF, true);
+        if (l.offers().stream().anyMatch(o -> v.shown().contains(o.id()))) g.fill(rx + w - 6, ry + 3, rx + w - 3, ry + 6, 0xFFE03030);
+        screen.ui.hot(rx, ry, w, ConsignmentLayout.ROW_H, pick, List.of());
     }
 
-    private void pickListing(String id) {
+    /** The row that opens the new-listing form. */
+    void drawNewRow(GuiGraphics g, Font font, int rx, int ry, boolean hover) {
+        ConsignUi.tradeButton(g, rx, ry, screen.getMenu().pane().isNewListing(), hover);
+        g.drawString(font, "+", rx + ConsignUi.ROW_COST_A + 5, ry + 6, 0xFFFFFFFF, true);
+        g.drawString(font, Component.translatable(KEY + "new"), rx + 26, ry + 6, 0xFFFFFFFF, true);
+        screen.ui.hot(rx, ry, ConsignmentLayout.LIST_W, ConsignmentLayout.ROW_H, this::pickNew, List.of());
+    }
+
+    void pickListing(String id) {
+        screen.buy.clear();
         selectedId = id;
         offerScroll = 0;
         screen.setPane(ConsignmentPane.SELL_LISTING);
     }
 
-    private void pickNew() {
+    void pickNew() {
+        screen.buy.clear();
         selectedId = null;
         if (!screen.getMenu().pane().isNewListing()) screen.setPane(ConsignmentPane.SELL_NEW_ASK);
     }

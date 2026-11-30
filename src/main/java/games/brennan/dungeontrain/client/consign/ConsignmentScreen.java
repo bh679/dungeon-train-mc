@@ -18,18 +18,18 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /**
- * The broker's window: two tabs, Buy and Sell, over the shared market, and a "For you" strip across
+ * The trader's window over the shared market: one vanilla trade list on the left (your listings, a
+ * "New" row, then the trader's listings), the picked row on the right, and a "For you" strip across
  * the top whenever something waits to be collected. Laid out by {@link ConsignmentLayout}; the market
  * state comes from the server ({@link ConsignmentView}), the Buy and Sell panes draw it
  * ({@link BuyPane}, {@link SellPane}) and every press goes back as a {@link ConsignmentActionPacket}.
  *
  * <p>Leaving with offers undecided returns them to their buyers, so a deliberate close (Esc or the
- * inventory key) asks first; every other close (walking off, death) is covered by the red banner.</p>
+ * inventory key) asks first; your listing rows carry a red dot while offers wait on you.</p>
  */
 public final class ConsignmentScreen extends AbstractContainerScreen<ConsignmentMenu> {
 
     static final String KEY = "gui.dungeontrain.broker.";
-    private static final int TAB_H = 16;
     private static final long MESSAGE_MS = 4000;
     private static final int STRIP_X = ConsignmentLayout.PANE_X;
 
@@ -79,26 +79,22 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         minecraft.gameMode.handleInventoryButtonClick(menu.containerId, pane.ordinal());
     }
 
-    void resetListScroll() {
-        listScroll = 0;
-    }
-
     // ---- frame -------------------------------------------------------------------------------
 
     @Override
     protected void containerTick() {
         super.containerTick();
         ConsignmentView v = view();
-        if (!openedOnce && !"loading".equals(v.status())) {
+        if (!"loading".equals(v.status())) {
+            boolean gone = menu.pane().isBuy() ? buy.selectionGone(v) : sell.selectionGone(v);
+            if (!openedOnce || gone) pickDefaultRow(v);
             openedOnce = true;
-            if (v.undecided() > 0) setPane(ConsignmentPane.SELL_LISTING);
         }
         if (v.messageSeq() != seenMessageSeq) {
             seenMessageSeq = v.messageSeq();
             messageUntil = Util.getMillis() + MESSAGE_MS;
         }
         buy.tick(v);
-        sell.tick(v);
     }
 
     @Override
@@ -118,7 +114,6 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         int x = leftPos;
         int y = topPos;
         ConsignmentView v = view();
-        drawTabs(g, v, mouseX, mouseY);
         ConsignUi.window(g, x, y, x + imageWidth, y + imageHeight);
         g.drawString(font, ConsignUi.fit(font, menu.brokerName(), STRIP_X - 12), x + 8, y + ConsignmentLayout.TITLE_Y,
             ConsignUi.TEXT, false);
@@ -132,32 +127,56 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         }
         if (!v.ok() && !"loading".equals(v.status())) {
             drawUnavailable(g, v);
-        } else if (menu.pane().isBuy()) {
-            buy.draw(g, v, mouseX, mouseY, listScroll);
         } else {
-            sell.draw(g, v, mouseX, mouseY, listScroll);
+            drawList(g, v, mouseX, mouseY);
+            if (menu.pane().isBuy()) buy.draw(g, v, mouseX, mouseY);
+            else sell.draw(g, v, mouseX, mouseY);
         }
         drawBannerRow(g, v);
     }
 
-    private void drawTabs(GuiGraphics g, ConsignmentView v, int mouseX, int mouseY) {
-        int x = leftPos + 6;
-        int y = topPos - TAB_H + 2;
-        x += tab(g, x, y, Component.translatable(KEY + "tab.buy"), menu.pane().isBuy(), false,
-            () -> setPane(ConsignmentPane.BUY_VIEW)) + 2;
-        tab(g, x, y, Component.translatable(KEY + "tab.sell"), !menu.pane().isBuy(), v.undecided() > 0,
-            () -> setPane(sell.defaultPane(v)));
+    // ---- the one list ------------------------------------------------------------------------
+
+    /** Rows in the list: your listings, the "New" row, then the trader's listings. */
+    private static int rowCount(ConsignmentView v) {
+        return v.mine().size() + 1 + v.buy().size();
     }
 
-    private int tab(GuiGraphics g, int x, int y, Component label, boolean on, boolean dot, Runnable onClick) {
-        int w = font.width(label) + 16;
-        int face = on ? ConsignUi.FACE : ConsignUi.ROW_FACE;
-        g.fill(x, y, x + w, y + TAB_H, ConsignUi.OUTLINE);
-        g.fill(x + 1, y + 1, x + w - 1, y + TAB_H, face);
-        g.drawString(font, label, x + 8, y + 5, ConsignUi.TEXT, false);
-        if (dot) g.fill(x + w - 6, y + 4, x + w - 3, y + 7, 0xFFC03030);
-        if (!on) ui.hot(x, y, w, TAB_H - 2, onClick, List.of());
-        return w;
+    /**
+     * Everything in one vanilla trade list: your listings first (offer counts, a red dot while any wait
+     * on you), then "New" to list something, then the trader's listings as trade rows. The row you pick
+     * decides the right side.
+     */
+    private void drawList(GuiGraphics g, ConsignmentView v, int mouseX, int mouseY) {
+        int rows = rowCount(v);
+        listScroll = Math.max(0, Math.min(listScroll, rows - ConsignmentLayout.LIST_ROWS));
+        int rx = leftPos + ConsignmentLayout.LIST_X;
+        for (int i = 0; i < ConsignmentLayout.LIST_ROWS && listScroll + i < rows; i++) {
+            int index = listScroll + i;
+            int ry = topPos + ConsignmentLayout.LIST_Y + i * ConsignmentLayout.ROW_H;
+            boolean hover = mouseX >= rx && mouseX < rx + ConsignmentLayout.LIST_W && mouseY >= ry
+                && mouseY < ry + ConsignmentLayout.ROW_H;
+            int mine = v.mine().size();
+            if (index < mine) sell.drawMineRow(g, font, v, v.mine().get(index), rx, ry, hover);
+            else if (index == mine) sell.drawNewRow(g, font, rx, ry, hover);
+            else buy.drawRow(g, font, v.buy().get(index - mine - 1), rx, ry, hover);
+        }
+        if (v.buy().isEmpty() && !"loading".equals(v.status()) && rows < ConsignmentLayout.LIST_ROWS) {
+            int ty = topPos + ConsignmentLayout.LIST_Y + rows * ConsignmentLayout.ROW_H + 4;
+            int line = 0;
+            for (var seq : font.split(Component.translatable(KEY + "empty.buy"), ConsignmentLayout.LIST_W - 6)) {
+                g.drawString(font, seq, rx + 3, ty + line++ * 10, 0xFFE0E0E0, true);
+            }
+        }
+        buy.drawScrollbar(g, rows, listScroll);
+    }
+
+    /** The row to show when the window opens, or when the one on show goes away. */
+    private void pickDefaultRow(ConsignmentView v) {
+        ConsignmentView.Listing waiting = sell.firstUndecided(v);
+        if (waiting != null) sell.pickListing(waiting.id());
+        else if (!v.buy().isEmpty()) buy.select(v.buy().get(0).id());
+        else sell.pickNew();
     }
 
     private void drawStrip(GuiGraphics g, ConsignmentView v, int mouseX, int mouseY) {
@@ -211,7 +230,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
 
     /**
      * Under the pane, above the inventory: the last action's outcome, for a moment, wrapped to two
-     * lines across the pane's width. Undecided offers show as the Sell tab's red dot and the Esc confirm.
+     * lines across the pane's width. Undecided offers show as a red dot on their listing row and the Esc confirm.
      */
     private void drawBannerRow(GuiGraphics g, ConsignmentView v) {
         int x = leftPos + ConsignmentLayout.PANE_X;
@@ -311,7 +330,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         int ly = topPos + ConsignmentLayout.LIST_Y;
         if (mouseX >= lx && mouseX < lx + ConsignmentLayout.LIST_W + 8 && mouseY >= ly
             && mouseY < ly + ConsignmentLayout.LIST_ROWS * ConsignmentLayout.ROW_H) {
-            int rows = menu.pane().isBuy() ? buy.rowCount(view()) : sell.rowCount(view());
+            int rows = rowCount(view());
             int max = Math.max(0, rows - ConsignmentLayout.LIST_ROWS);
             listScroll = Math.max(0, Math.min(max, listScroll - (int) Math.signum(dy)));
             return true;
@@ -319,9 +338,4 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         return super.mouseScrolled(mouseX, mouseY, dx, dy);
     }
 
-    @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
-        boolean onTabs = mouseY >= top - TAB_H && mouseY < top && mouseX >= left && mouseX < left + imageWidth;
-        return !onTabs && super.hasClickedOutside(mouseX, mouseY, left, top, button);
-    }
 }

@@ -6703,8 +6703,6 @@
   "chat.dungeontrain.tribute_room.view_only": "Tribute room ng iba. Tumingin, pero iwan mo ito gaya ng dinatnan mo.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Kuwarto mo ito. Magdagdag ng mga bloke, pero ang mga inilagay mo lang ang puwedeng tanggalin.",
   "chat.dungeontrain.tribute_room.banner": "Ang silid na ito ay tribute para kay at mula kay %s",
-  "gui.dungeontrain.broker.tab.buy": "Bumili",
-  "gui.dungeontrain.broker.tab.sell": "Magbenta",
   "gui.dungeontrain.broker.for_you": "Para sa iyo",
   "gui.dungeontrain.broker.take_all": "Kunin lahat",
   "gui.dungeontrain.broker.reason.sold": "Bayad sa benta mo",

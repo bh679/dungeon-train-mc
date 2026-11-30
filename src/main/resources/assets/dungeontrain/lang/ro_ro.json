@@ -6851,8 +6851,6 @@
   "chat.dungeontrain.tribute_room.view_only": "Camera de tribut a cuiva. Privește, dar las-o așa cum ai găsit-o.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Camera ta. Adaugă blocuri, dar doar cele puse de tine pot fi scoase.",
   "chat.dungeontrain.tribute_room.banner": "Această cameră este un tribut pentru și de la %s",
-  "gui.dungeontrain.broker.tab.buy": "Cumpără",
-  "gui.dungeontrain.broker.tab.sell": "Vinde",
   "gui.dungeontrain.broker.for_you": "Pentru tine",
   "gui.dungeontrain.broker.take_all": "Ia tot",
   "gui.dungeontrain.broker.reason.sold": "Plata pentru vânzarea ta",

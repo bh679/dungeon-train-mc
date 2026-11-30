@@ -6777,8 +6777,6 @@
   "chat.dungeontrain.tribute_room.view_only": "Jemandes Tributzimmer. Schau dich um, aber lass alles, wie du es vorgefunden hast.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Dein Zimmer. Setz Blöcke, aber nur die, die du gesetzt hast, kannst du wieder abbauen.",
   "chat.dungeontrain.tribute_room.banner": "Dieser Raum ist ein Tribut an und von %s",
-  "gui.dungeontrain.broker.tab.buy": "Kaufen",
-  "gui.dungeontrain.broker.tab.sell": "Verkaufen",
   "gui.dungeontrain.broker.for_you": "Für dich",
   "gui.dungeontrain.broker.take_all": "Alle nehmen",
   "gui.dungeontrain.broker.reason.sold": "Bezahlung für deinen Verkauf",

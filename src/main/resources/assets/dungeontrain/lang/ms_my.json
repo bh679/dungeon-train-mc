@@ -6703,8 +6703,6 @@
   "chat.dungeontrain.tribute_room.view_only": "Bilik penghormatan milik orang lain. Lihat sahaja, tetapi tinggalkan seperti anda menjumpainya.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Bilik anda. Tambah blok, tetapi hanya blok yang anda letak boleh dikeluarkan.",
   "chat.dungeontrain.tribute_room.banner": "Bilik ini ialah penghormatan untuk dan oleh %s",
-  "gui.dungeontrain.broker.tab.buy": "Beli",
-  "gui.dungeontrain.broker.tab.sell": "Jual",
   "gui.dungeontrain.broker.for_you": "Untuk anda",
   "gui.dungeontrain.broker.take_all": "Ambil semua",
   "gui.dungeontrain.broker.reason.sold": "Bayaran jualan anda",

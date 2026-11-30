@@ -6703,8 +6703,6 @@
   "chat.dungeontrain.tribute_room.view_only": "Phòng tưởng niệm của ai đó. Cứ xem, nhưng hãy để nguyên như lúc bạn thấy.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Phòng của bạn. Hãy đặt thêm khối, nhưng chỉ những khối bạn đặt mới lấy ra được.",
   "chat.dungeontrain.tribute_room.banner": "Căn phòng này là lời tri ân dành cho và do %s tạo nên",
-  "gui.dungeontrain.broker.tab.buy": "Mua",
-  "gui.dungeontrain.broker.tab.sell": "Bán",
   "gui.dungeontrain.broker.for_you": "Cho bạn",
   "gui.dungeontrain.broker.take_all": "Lấy hết",
   "gui.dungeontrain.broker.reason.sold": "Tiền bán hàng của bạn",

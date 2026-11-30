@@ -6703,8 +6703,6 @@
   "chat.dungeontrain.tribute_room.view_only": "ห้องบรรณาการของใครบางคน ดูได้ แต่ปล่อยไว้อย่างที่พบ",
   "chat.dungeontrain.tribute_room.own_placed_only": "ห้องของคุณ วางบล็อกได้ แต่เอาออกได้เฉพาะบล็อกที่คุณวางเอง",
   "chat.dungeontrain.tribute_room.banner": "ห้องนี้คือบรรณาการแด่และโดย %s",
-  "gui.dungeontrain.broker.tab.buy": "ซื้อ",
-  "gui.dungeontrain.broker.tab.sell": "ขาย",
   "gui.dungeontrain.broker.for_you": "ของคุณ",
   "gui.dungeontrain.broker.take_all": "รับทั้งหมด",
   "gui.dungeontrain.broker.reason.sold": "เงินจากการขายของคุณ",

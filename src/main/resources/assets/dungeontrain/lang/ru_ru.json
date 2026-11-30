@@ -6851,8 +6851,6 @@
   "chat.dungeontrain.tribute_room.view_only": "Чья-то комната памяти. Смотри, но оставь всё как было.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Твоя комната. Ставь блоки, но убрать можно только те, что поставил ты.",
   "chat.dungeontrain.tribute_room.banner": "Эта комната — дань памяти игроку %s и его рук дело",
-  "gui.dungeontrain.broker.tab.buy": "Купить",
-  "gui.dungeontrain.broker.tab.sell": "Продать",
   "gui.dungeontrain.broker.for_you": "Вам",
   "gui.dungeontrain.broker.take_all": "Забрать всё",
   "gui.dungeontrain.broker.reason.sold": "Оплата за вашу продажу",
