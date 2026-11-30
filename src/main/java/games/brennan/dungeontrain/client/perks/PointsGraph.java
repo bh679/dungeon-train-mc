@@ -8,9 +8,9 @@ import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * A row of blocks for points: {@code filled} solid, then {@code open} outlined, then {@code locked} dark.
- * A perk's graph ({@link #forPerk}) splits its levels as the star's ring does ({@link PerkRing}): a gold
- * moon at the left per full five (ten at most) after a gold star per full fifty, then blocks for the last
- * 1 to 5 levels and the next unlock. A class's graph is its active, unlocked and locked perks. The blocks
+ * A perk's graph ({@link #forPerk}) splits its levels as the star's ring does ({@link PerkRing}), read like
+ * an odometer: gold stars at the left (one per fifty, solid once completed), then gold moons (one per five,
+ * solid once completed), then blocks for the five being filled now and the next unlock. A class's graph is its active, unlocked and locked perks. The blocks
  * share the width the moons leave.
  *
  * <ul>
@@ -60,7 +60,7 @@ final class PointsGraph {
         this.ring = ring;
     }
 
-    /** A perk's graph: moons for its full fives and fifties, blocks for the rest and {@code next} locked ones. */
+    /** A perk's graph: stars and moons for its fifties and fives, blocks for the five being filled and {@code next} locked ones. */
     static PointsGraph forPerk(int points, int level, int next) {
         PerkRing r = PerkRing.of(level, points);
         return new PointsGraph(r.ringPoints(), r.ringLevels() - r.ringPoints(), next, level, r);
@@ -145,15 +145,19 @@ final class PointsGraph {
         return l.plus() && bx < l.segments() * pitch + PLUS_W ? moons + l.segments() : -1;
     }
 
-    /** The perk's points if item {@code i} were the last one filled: a moon's whole five or fifty, a block's level. */
+    /**
+     * The perk's points if item {@code i} were the last one filled, read like the odometer it is: a star's
+     * fifties; a moon's fives on top of the full stars; a block's level on top of the full stars and moons.
+     */
     int pointsAt(int i) {
         int moons = moonCount();
         if (ring == null) return i + 1;
         int big = ring.bigMoons();
+        int stars = PerkRing.BIG * ring.bigFull();
         int done;
         if (i < big) done = PerkRing.BIG * (i + 1);
-        else if (i < moons) done = PerkRing.BIG * big + PerkRing.LOOP * (i - big + 1);
-        else done = PerkRing.BIG * big + PerkRing.LOOP * ring.moons() + (i - moons + 1);
+        else if (i < moons) done = stars + PerkRing.LOOP * (i - big + 1);
+        else done = stars + PerkRing.LOOP * ring.moonsFull() + (i - moons + 1);
         return Math.min(total, done);
     }
 
@@ -210,7 +214,7 @@ final class PointsGraph {
         }
     }
 
-    /** The stars (fifties) and moons, gold like the star's: solid when full, an outline filled from the bottom while part full. */
+    /** The stars (fifties) and moons, gold like the star's: solid when completed, an outline until then. */
     private void renderMoons(GuiGraphics g, int x, int y, int height, double alpha, int hovered) {
         int moons = moonCount();
         if (moons == 0) return;

@@ -394,7 +394,7 @@ final class PerkDetailsBar {
 
     /**
      * One perk's card, {@code w} wide in its column: the name, and under it its points the way a star's ring
-     * shows them: moons for full fives and fifties, then one block per level left (filled per point). Edged and faintly
+     * shows them: stars for completed fifties, moons for completed fives, then the five being filled (one block per point). Edged and faintly
      * filled in the class colour once unlocked; dark and muted while locked. A null perk draws {@code more}.
      */
     private void card(GuiGraphics g, int x, int y, int w, PerkTree.Perk p, PerkMenuSnapshot snap, int colour,
@@ -607,7 +607,7 @@ final class PerkDetailsBar {
             : graph != null && graph.holdsPoints(graphW, GRAPH_H, graphHover) ? graph.pointsAt(graphHover) : -1;
     }
 
-    /** A perk's points, its empty room, and one dark block for the next unlock; full fives and fifties as moons. */
+    /** A perk's points as stars (fifties), moons (fives) and the five being filled, and one dark block for the next unlock. */
     private static PointsGraph perkGraph(PerkTree.Perk p, PerkMenuSnapshot snap) {
         int level = snap.unlockLevel(p.id()), points = Math.min(snap.points(p.id()), level);
         return PointsGraph.forPerk(points, level, 1);

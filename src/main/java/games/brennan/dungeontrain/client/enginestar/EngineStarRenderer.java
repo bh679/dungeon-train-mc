@@ -632,7 +632,7 @@ public final class EngineStarRenderer {
      * As the Perks menu draws it ({@code StarPainter#renderSegments}): up to five segments, each a fifth of
      * the ring, clockwise from the top, and a gold moon outside for every full five before them
      * ({@link games.brennan.dungeontrain.perks.PerkRing}). A segment holding a point is solid in the star's
-     * colour; an empty one is its outline. Points fill the moons first.
+     * colour; an empty one is its outline. Points fill the segments first; each completed five fills a moon.
      */
     private static void pointsRing(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double core,
                                    int rgb, int points, int level) {
@@ -659,8 +659,8 @@ public final class EngineStarRenderer {
     }
 
     /**
-     * As the menu: a gold star per full fifty, then a gold moon per full five (ten at most), evenly round the
-     * ring on one inner edge; solid when full, else an outline filled from the bottom.
+     * As the menu: a gold star per fifty, then a gold moon per five (ten at most), evenly round the
+     * ring on one inner edge; solid once completed, else an outline.
      */
     private static void moons(BufferBuilder bb, Matrix4f m, Vec3 c, Vector3f left, Vector3f up, double ringOuter,
                               games.brennan.dungeontrain.perks.PerkRing ring) {
