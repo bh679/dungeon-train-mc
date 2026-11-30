@@ -36,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -512,7 +513,14 @@ public final class MobDigGoal extends Goal {
                     level, target.ship, target.subLevel, target.plotPos, worldNow,
                     mob, tool, canHarvest(tool, target.state)));
         } else {
-            broke = level.destroyBlock(target.worldPos, canHarvest(mob.getItemInHand(target.hand), target.state), mob);
+            // destroyBlock rolls its drops with no tool, so drop them here with the mob's own (Silk Touch,
+            // Fortune). A dig cell never holds a block entity (planDig skips those).
+            ItemStack tool = mob.getItemInHand(target.hand);
+            BlockState before = level.getBlockState(target.worldPos);
+            broke = level.destroyBlock(target.worldPos, false, mob);
+            if (broke && canHarvest(tool, before)) {
+                Block.dropResources(before, level, target.worldPos, null, mob, tool);
+            }
         }
         LOGGER.debug("[DungeonTrain] MobDigGoal break: mob={} block={} at={} carriage={} broke={}",
                 mob.getUUID(), target.state, target.worldPos, target.onCarriage(), broke);
