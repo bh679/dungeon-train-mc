@@ -31,9 +31,10 @@ import java.util.UUID;
  * the patch. A block is either in the way or not, never partway.
  *
  * <p>Rays run from the eye toward each drawn star (its centre and four points round its rim) for
- * {@link #REACH} blocks, through the main world and, carried into each nearby carriage's plot by the
- * inverse of its pose, through Sable carriages. A carriage block is kept in plot space and drawn later
- * with the carriage's render pose, so it stays on the moving train.</p>
+ * {@link #REACH} blocks or to the first full opaque block ({@link #stopsRay}), through the main world
+ * and, carried into each nearby carriage's plot by the inverse of its pose, through Sable carriages.
+ * A carriage block is kept in plot space and drawn later with the carriage's render pose, so it stays
+ * on the moving train.</p>
  *
  * <p>Refreshed every {@link #INTERVAL_TICKS} ticks into an immutable list. Client thread only.</p>
  */
@@ -78,7 +79,9 @@ final class ConstellationOcclusion {
             Vec3 end = eye.add(d.x * REACH, d.y * REACH, d.z * REACH);
             walk(eye, end, pos -> {
                 cursor.set(pos[0], pos[1], pos[2]);
-                if (blocks(level.getBlockState(cursor), level, cursor)) out.add(new Hidden(null, cursor.asLong()));
+                BlockState state = level.getBlockState(cursor);
+                if (blocks(state, level, cursor)) out.add(new Hidden(null, cursor.asLong()));
+                return !stopsRay(state, level, cursor);
             });
         }
         carriages(level, eye, directions, out, cursor);
@@ -142,9 +145,11 @@ final class ConstellationOcclusion {
                     new Vector3d(eye.x + d.x * REACH, eye.y + d.y * REACH, eye.z + d.z * REACH));
                 walk(new Vec3(a.x, a.y, a.z), new Vec3(b.x, b.y, b.z), pos -> {
                     LevelChunk chunk = chunks.get(ChunkPos.asLong(pos[0] >> 4, pos[2] >> 4));
-                    if (chunk == null) return;
+                    if (chunk == null) return true;
                     cursor.set(pos[0], pos[1], pos[2]);
-                    if (blocks(chunk.getBlockState(cursor), chunk, cursor)) out.add(new Hidden(id, cursor.asLong()));
+                    BlockState state = chunk.getBlockState(cursor);
+                    if (blocks(state, chunk, cursor)) out.add(new Hidden(id, cursor.asLong()));
+                    return !stopsRay(state, chunk, cursor);
                 });
             }
         }
@@ -154,6 +159,15 @@ final class ConstellationOcclusion {
     private static boolean blocks(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
         if (state.isAir() || games.brennan.dungeontrain.block.ConstellationBlocks.isLive(state)) return false;
         return !state.getShape(getter, pos).isEmpty();
+    }
+
+    /**
+     * Does a ray end at this block? A full opaque cube hides everything behind it along the ray, so
+     * nothing past it can stand in front of a star from here: the ray stops after hiding it. Glass,
+     * leaves, slabs and the patch's own blocks let it through.
+     */
+    static boolean stopsRay(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
+        return !games.brennan.dungeontrain.block.ConstellationBlocks.isLive(state) && state.isSolidRender(getter, pos);
     }
 
     private static Map<Long, LevelChunk> chunksOf(LevelPlot plot) {
@@ -167,9 +181,10 @@ final class ConstellationOcclusion {
 
     /**
      * Every block cell the segment {@code from -> to} passes through, in order (Amanatides and Woo's
-     * voxel walk). The visitor gets {@code {x, y, z}}; the array is reused.
+     * voxel walk), until the visitor says stop. The visitor gets {@code {x, y, z}} (the array is
+     * reused) and returns whether to carry on.
      */
-    static void walk(Vec3 from, Vec3 to, java.util.function.Consumer<int[]> visit) {
+    static void walk(Vec3 from, Vec3 to, Visit visit) {
         int[] cell = {floor(from.x), floor(from.y), floor(from.z)};
         int[] last = {floor(to.x), floor(to.y), floor(to.z)};
         double dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
@@ -182,7 +197,7 @@ final class ConstellationOcclusion {
         double tmz = dz == 0 ? Double.MAX_VALUE : tdz * (sz > 0 ? cell[2] + 1 - from.z : from.z - cell[2]);
         int guard = 4 * (int) Math.ceil(Math.abs(dx) + Math.abs(dy) + Math.abs(dz)) + 4;
         while (guard-- > 0) {
-            visit.accept(cell);
+            if (!visit.at(cell)) return;
             if (cell[0] == last[0] && cell[1] == last[1] && cell[2] == last[2]) return;
             if (tmx < tmy && tmx < tmz) {
                 if (tmx > 1) return;
@@ -200,6 +215,12 @@ final class ConstellationOcclusion {
         }
     }
 
+    /** One cell of a walk: return false to stop the walk there. */
+    @FunctionalInterface
+    interface Visit {
+        boolean at(int[] cell);
+    }
+
     private static int floor(double v) {
         return (int) Math.floor(v);
     }
@@ -207,7 +228,10 @@ final class ConstellationOcclusion {
     /** Unit tests: the walk as a list. */
     static List<int[]> cells(Vec3 from, Vec3 to) {
         List<int[]> out = new ArrayList<>();
-        walk(from, to, c -> out.add(c.clone()));
+        walk(from, to, c -> {
+            out.add(c.clone());
+            return true;
+        });
         return out;
     }
 }

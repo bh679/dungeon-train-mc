@@ -63,6 +63,15 @@ public final class ConstellationGeometry {
             .add(new Vector3f(a.up()).mul(y * RADIUS));
     }
 
+    /** {@link #point(float, float)} into {@code dest}, with no new vectors. Returns {@code dest}. */
+    public static Vector3f point(float x, float y, Vector3f dest) {
+        Axes a = axes;
+        Vector3f f = a.forward(), r = a.right(), u = a.up();
+        float sx = x * RADIUS, sy = y * RADIUS;
+        return dest.set(f.x * DISTANCE + r.x * sx + u.x * sy, f.y * DISTANCE + r.y * sx + u.y * sy,
+            f.z * DISTANCE + r.z * sx + u.z * sy);
+    }
+
     /**
      * Where a view ray from the camera meets the disc, in radii from its centre ({@code x} right,
      * {@code y} up), or null when the ray points away from the disc's plane.

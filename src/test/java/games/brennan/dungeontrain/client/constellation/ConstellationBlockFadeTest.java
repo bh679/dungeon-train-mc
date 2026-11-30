@@ -7,6 +7,8 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConstellationBlockFadeTest {
 
@@ -47,5 +49,30 @@ class ConstellationBlockFadeTest {
         assertEquals(2, steps.size());
         assertEquals(List.of(A), steps.get(1f));
         assertEquals(List.of(B), steps.get(0.5f));
+    }
+
+    @Test
+    void settledOnlyWhenEveryBlockInTheWayIsWholeAndNothingElseFades() {
+        assertTrue(ConstellationBlockFade.settled(Map.of(A, 1f), List.of(A)));
+        assertFalse(ConstellationBlockFade.settled(Map.of(A, 0.9f), List.of(A)));
+        assertFalse(ConstellationBlockFade.settled(Map.of(A, 1f, B, 0.3f), List.of(A)));
+        assertFalse(ConstellationBlockFade.settled(Map.of(A, 1f), List.of(A, B)));
+    }
+
+    @Test
+    void aSettledFadeKeepsItsMapUntilTheListChanges() {
+        ConstellationBlockFade.clear();
+        try {
+            List<ConstellationOcclusion.Hidden> inTheWay = List.of(A);
+            ConstellationBlockFade.advance(inTheWay, 1f);
+            Map<ConstellationOcclusion.Hidden, Float> whole = ConstellationBlockFade.levels();
+            ConstellationBlockFade.advance(inTheWay, 0.1f);
+            assertSame(whole, ConstellationBlockFade.levels());
+            ConstellationBlockFade.advance(List.of(B), 0.1f);
+            assertEquals(0.8f, ConstellationBlockFade.levels().get(A), 1e-5f);
+            assertEquals(0.2f, ConstellationBlockFade.levels().get(B), 1e-5f);
+        } finally {
+            ConstellationBlockFade.clear();
+        }
     }
 }

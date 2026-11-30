@@ -33,4 +33,15 @@ class ConstellationOcclusionTest {
         List<int[]> cells = ConstellationOcclusion.cells(new Vec3(0.5, 0.5, 0.5), new Vec3(-2.5, 0.5, -1.5));
         assertArrayEquals(new int[] {-3, 0, -2}, cells.get(cells.size() - 1));
     }
+
+    @Test
+    void aWalkStopsWhereTheVisitorSaysSo() {
+        List<int[]> seen = new java.util.ArrayList<>();
+        ConstellationOcclusion.walk(new Vec3(0.5, 0.5, 0.5), new Vec3(0.5, 9.5, 0.5), c -> {
+            seen.add(c.clone());
+            return c[1] < 3;
+        });
+        assertEquals(4, seen.size(), "the stopping cell is visited, nothing past it");
+        assertArrayEquals(new int[] {0, 3, 0}, seen.get(3));
+    }
 }
