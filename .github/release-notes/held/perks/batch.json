@@ -95,7 +95,8 @@
     3005,
     3008,
     3013,
-    3015
+    3015,
+    3022
   ],
   "entries": [
     "alchemist-perks",
@@ -190,6 +191,7 @@
     "sky-patch-bigger-clear-labels",
     "engine-star-walk-away",
     "craft-stats-combine-keeps-stats",
-    "tank-healing-faster-then-bigger"
+    "tank-healing-faster-then-bigger",
+    "chest-sense-own-side"
   ]
 }

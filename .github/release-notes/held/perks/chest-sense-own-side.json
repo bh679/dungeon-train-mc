@@ -1,0 +1,16 @@
+{
+  "id": "chest-sense-own-side",
+  "version": "0.2143.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Chest Sense stays on your side of a dimensional carriage",
+  "summary": "Chest Sense no longer finds containers on the far side of a dimensional carriage's room. Inside the room you sense only what is in the room, and outside it you sense only the world and the train.",
+  "highlights": [],
+  "pr": 3022,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
