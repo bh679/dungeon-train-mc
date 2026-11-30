@@ -6785,5 +6785,6 @@
   "gui.dungeontrain.broker.book.search": "Cari barang",
   "gui.dungeontrain.broker.book.empty": "Belum ada apa-apa. Barang yang boleh anda tukang atau pernah anda pegang akan muncul di sini.",
   "gui.dungeontrain.broker.done.withdraw.returned": "Tawaran ditarik balik. Barang anda kembali ke inventori anda.",
-  "gui.dungeontrain.broker.list.tooltip": "Peniaga Penumpang akan menyenaraikan ini bagi pihak anda untuk %s zamrud."
+  "gui.dungeontrain.broker.list.tooltip": "Peniaga Penumpang akan menyenaraikan ini bagi pihak anda untuk %s zamrud.",
+  "gui.dungeontrain.broker.done.cancel.returned": "Ditarik balik. Ia kembali dalam inventori anda."
 }

@@ -6799,5 +6799,6 @@
   "gui.dungeontrain.broker.book.search": "搜索物品",
   "gui.dungeontrain.broker.book.empty": "这里还什么都没有。你能合成或拿过的物品会显示在这里。",
   "gui.dungeontrain.broker.done.withdraw.returned": "出价已撤回。物品已回到你的物品栏。",
-  "gui.dungeontrain.broker.list.tooltip": "乘车商人会代你挂单，收取%s颗绿宝石。"
+  "gui.dungeontrain.broker.list.tooltip": "乘车商人会代你挂单，收取%s颗绿宝石。",
+  "gui.dungeontrain.broker.done.cancel.returned": "已撤回。物品已回到你的物品栏。"
 }

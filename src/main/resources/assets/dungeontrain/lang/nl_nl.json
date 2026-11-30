@@ -6859,5 +6859,6 @@
   "gui.dungeontrain.broker.book.search": "Voorwerpen zoeken",
   "gui.dungeontrain.broker.book.empty": "Nog niets. Voorwerpen die je kunt maken of al eens vasthad, verschijnen hier.",
   "gui.dungeontrain.broker.done.withdraw.returned": "Bod ingetrokken. Je spullen zitten weer in je inventaris.",
-  "gui.dungeontrain.broker.list.tooltip": "De Meerijdende handelaar biedt dit namens jou aan voor %s smaragden."
+  "gui.dungeontrain.broker.list.tooltip": "De Meerijdende handelaar biedt dit namens jou aan voor %s smaragden.",
+  "gui.dungeontrain.broker.done.cancel.returned": "Teruggenomen. Het zit weer in je inventaris."
 }

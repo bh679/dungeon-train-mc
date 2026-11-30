@@ -6785,5 +6785,6 @@
   "gui.dungeontrain.broker.book.search": "ค้นหาไอเทม",
   "gui.dungeontrain.broker.book.empty": "ยังไม่มีอะไรเลย ไอเทมที่คุณคราฟต์ได้หรือเคยถือไว้จะแสดงตรงนี้",
   "gui.dungeontrain.broker.done.withdraw.returned": "ถอนข้อเสนอแล้ว ไอเทมกลับเข้าช่องเก็บของแล้ว",
-  "gui.dungeontrain.broker.list.tooltip": "พ่อค้าบนรถไฟจะลงขายสิ่งนี้แทนคุณ โดยคิดมรกต %s เม็ด"
+  "gui.dungeontrain.broker.list.tooltip": "พ่อค้าบนรถไฟจะลงขายสิ่งนี้แทนคุณ โดยคิดมรกต %s เม็ด",
+  "gui.dungeontrain.broker.done.cancel.returned": "ถอนคืนแล้ว กลับเข้าช่องเก็บของแล้ว"
 }

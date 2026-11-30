@@ -6859,5 +6859,6 @@
   "gui.dungeontrain.broker.book.search": "Rechercher des objets",
   "gui.dungeontrain.broker.book.empty": "Rien pour l'instant. Les objets que vous pouvez fabriquer ou que vous avez déjà eus en main apparaissent ici.",
   "gui.dungeontrain.broker.done.withdraw.returned": "Offre retirée. Vos objets sont de retour dans votre inventaire.",
-  "gui.dungeontrain.broker.list.tooltip": "Le Marchand voyageur le mettra en vente pour vous contre %s émeraudes."
+  "gui.dungeontrain.broker.list.tooltip": "Le Marchand voyageur le mettra en vente pour vous contre %s émeraudes.",
+  "gui.dungeontrain.broker.done.cancel.returned": "Repris. C'est de retour dans votre inventaire."
 }

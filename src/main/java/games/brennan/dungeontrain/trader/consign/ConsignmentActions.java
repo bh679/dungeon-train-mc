@@ -52,7 +52,7 @@ public final class ConsignmentActions {
             case WITHDRAW -> withdraw(player, arg);
             case REPORT -> MarketService.report(player, arg);
             case LIST -> list(player, menu, session, ask, note);
-            case CANCEL -> MarketService.cancel(player, arg);
+            case CANCEL -> takeBack(player, arg);
             case ACCEPT -> MarketService.accept(player, arg);
             case REJECT -> MarketService.reject(player, arg);
             case COLLECT -> MarketService.collect(player, arg.isEmpty() ? List.of() : List.of(arg));
@@ -63,30 +63,39 @@ public final class ConsignmentActions {
             boolean ok = err == null && r != null && r.ok();
             // Your own purchase isn't "sold while you were looking": let the row go.
             if (ok && action == ConsignmentAction.TRADE) session.select("");
-            String key = ok && returned(r) ? WITHDRAW_RETURNED
+            String key = ok && returned(r) ? ConsignmentMessages.doneKey(action) + ".returned"
                 : ok ? ConsignmentMessages.doneKey(action)
                 : ConsignmentMessages.errorKey(err != null || r == null ? "unreachable" : r.error());
             session.report(key, ok);
         });
     }
 
-    /**
-     * Said when a withdrawn offer came straight back to the inventory. When it couldn't (inventory full,
-     * or a market that doesn't name the lots) the plain "withdrawn, collect it above" line is said instead.
-     */
-    static final String WITHDRAW_RETURNED = ConsignmentMessages.PREFIX_DONE + "withdraw.returned";
 
     /**
      * Take back a pending offer. The market refuses if the seller already accepted it; otherwise
      * {@link MarketService#withdrawOffer} claims its items straight into the inventory, and whatever
-     * doesn't fit stays in the box. Free slots are counted first so the right line is said.
+     * doesn't fit stays in the box. Free slots are counted first so the right line is said
+     * ({@link #markReturned}).
      */
     private static CompletableFuture<MarketResult> withdraw(ServerPlayer player, String offerId) {
         int room = games.brennan.dungeontrain.market.MarketGive.freeSlots(player);
-        return MarketService.withdrawOffer(player, offerId).thenApply(r -> {
-            List<String> lots = lotIds(r);
-            return r.ok() && !lots.isEmpty() && room >= lots.size() ? MarketResult.success(returnedData()) : r;
-        });
+        return MarketService.withdrawOffer(player, offerId).thenApply(r -> markReturned(r, room));
+    }
+
+    /** Take back your own listing: the same straight-to-inventory return as a withdrawn offer. */
+    private static CompletableFuture<MarketResult> takeBack(ServerPlayer player, String listingId) {
+        int room = games.brennan.dungeontrain.market.MarketGive.freeSlots(player);
+        return MarketService.cancel(player, listingId).thenApply(r -> markReturned(r, room));
+    }
+
+    /**
+     * A return the market answered with its lots, into an inventory that had room for all of them,
+     * came straight back: say so ({@code done.<action>.returned}). Otherwise the plain line, which
+     * points at the collect rows.
+     */
+    private static MarketResult markReturned(MarketResult r, int room) {
+        List<String> lots = lotIds(r);
+        return r.ok() && !lots.isEmpty() && room >= lots.size() ? MarketResult.success(returnedData()) : r;
     }
 
     static List<String> lotIds(MarketResult r) {

@@ -6799,5 +6799,6 @@
   "gui.dungeontrain.broker.book.search": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "6ec81f92ee47cbe1"},
   "gui.dungeontrain.broker.book.empty": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8d72c8275a2f6aca"},
   "gui.dungeontrain.broker.done.withdraw.returned": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "da5e46397b7a7fe4"},
-  "gui.dungeontrain.broker.list.tooltip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "14fff66d757f6951"}
+  "gui.dungeontrain.broker.list.tooltip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "14fff66d757f6951"},
+  "gui.dungeontrain.broker.done.cancel.returned": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "ac1d53b0a0757c00"}
 }

@@ -6785,5 +6785,6 @@
   "gui.dungeontrain.broker.book.search": "Tìm vật phẩm",
   "gui.dungeontrain.broker.book.empty": "Chưa có gì. Những vật phẩm bạn chế tạo được hoặc từng cầm sẽ hiện ở đây.",
   "gui.dungeontrain.broker.done.withdraw.returned": "Đã rút đề nghị. Vật phẩm đã về lại túi đồ của bạn.",
-  "gui.dungeontrain.broker.list.tooltip": "Thương nhân trên tàu sẽ đăng bán món này giúp bạn với giá %s ngọc lục bảo."
+  "gui.dungeontrain.broker.list.tooltip": "Thương nhân trên tàu sẽ đăng bán món này giúp bạn với giá %s ngọc lục bảo.",
+  "gui.dungeontrain.broker.done.cancel.returned": "Đã rút lại. Món đồ đã về túi đồ của bạn."
 }

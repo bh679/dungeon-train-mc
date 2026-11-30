@@ -6785,5 +6785,6 @@
   "gui.dungeontrain.broker.book.search": "アイテムを検索",
   "gui.dungeontrain.broker.book.empty": "まだ何もありません。作れるアイテムや手に持ったことのあるアイテムがここに表示されます。",
   "gui.dungeontrain.broker.done.withdraw.returned": "オファーを取り消しました。アイテムはインベントリに戻りました。",
-  "gui.dungeontrain.broker.list.tooltip": "乗車商人がエメラルド%s個であなたの代わりに出品します。"
+  "gui.dungeontrain.broker.list.tooltip": "乗車商人がエメラルド%s個であなたの代わりに出品します。",
+  "gui.dungeontrain.broker.done.cancel.returned": "取り下げました。インベントリに戻りました。"
 }

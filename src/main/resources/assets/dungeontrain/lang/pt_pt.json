@@ -6859,5 +6859,6 @@
   "gui.dungeontrain.broker.book.search": "Procurar itens",
   "gui.dungeontrain.broker.book.empty": "Ainda nada. Os itens que podes fabricar ou que já seguraste aparecem aqui.",
   "gui.dungeontrain.broker.done.withdraw.returned": "Oferta retirada. Os teus itens voltaram ao inventário.",
-  "gui.dungeontrain.broker.list.tooltip": "O Vendedor de bordo vai pôr isto à venda por ti por %s esmeraldas."
+  "gui.dungeontrain.broker.list.tooltip": "O Vendedor de bordo vai pôr isto à venda por ti por %s esmeraldas.",
+  "gui.dungeontrain.broker.done.cancel.returned": "Retirado. Voltou ao teu inventário."
 }

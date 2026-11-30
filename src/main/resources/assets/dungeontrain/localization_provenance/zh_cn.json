@@ -5259,7 +5259,8 @@
       "gui.dungeontrain.broker.book.search",
       "gui.dungeontrain.broker.book.empty",
       "gui.dungeontrain.broker.done.withdraw.returned",
-      "gui.dungeontrain.broker.list.tooltip"
+      "gui.dungeontrain.broker.list.tooltip",
+      "gui.dungeontrain.broker.done.cancel.returned"
     ],
     "adventureitemnames": [
       "screen.adventureitemnames.spawn_chances.mob_hostile",
