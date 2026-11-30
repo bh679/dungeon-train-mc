@@ -9,14 +9,14 @@
     "ui"
   ],
   "title": "Got Mail?",
-  "summary": "Introducing the mailbox. Send and receive letters to and from your favourite authors.",
+  "summary": "Introducing the mailbox. Send and receive letters to and from your favourite authors.\n\nAlso - something secret is coming. ;)",
   "pr": 3010,
   "date": "2026-11-30",
   "released": false,
   "released_in": null,
   "released_at": null,
   "major": true,
-  "description": "Introducing the mailbox. Send and receive letters to and from your favourite authors.",
+  "description": "Introducing the mailbox. Send and receive letters to and from your favourite authors.\n\nAlso - something secret is coming. ;)",
   "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail.gif",
   "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail.mp4",
   "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail.loop.mp4",
@@ -32,8 +32,8 @@
       "en": "Got Mail?"
     },
     "description": {
-      "zh": "\u90ae\u7bb1\u767b\u573a\u3002\u4e0e\u4f60\u6700\u559c\u6b22\u7684\u4f5c\u8005\u4e92\u76f8\u6536\u53d1\u4fe1\u4ef6\u3002",
-      "en": "Introducing the mailbox. Send and receive letters to and from your favourite authors."
+      "zh": "\u90ae\u7bb1\u767b\u573a\u3002\u4e0e\u4f60\u6700\u559c\u6b22\u7684\u4f5c\u8005\u4e92\u76f8\u6536\u53d1\u4fe1\u4ef6\u3002\n\n\u53e6\u5916\uff0c\u6709\u4e2a\u79d8\u5bc6\u5373\u5c06\u5230\u6765\u3002;)",
+      "en": "Introducing the mailbox. Send and receive letters to and from your favourite authors.\n\nAlso - something secret is coming. ;)"
     },
     "tags": {
       "zh": [
