@@ -192,6 +192,12 @@ public final class MailboxDelivery {
                 BlockPos p = start.offset(x, y, z);
                 return level.isLoaded(p) && level.getBlockState(p).isAir();
             }
+
+            @Override
+            public boolean solid(int x, int y, int z) {
+                BlockPos p = start.offset(x, y, z);
+                return level.isLoaded(p) && level.getBlockState(p).isCollisionShapeFullBlock(level, p);
+            }
         };
         return MailboxSpotFinder.find(cells, dims.length(), dims.width(), dims.height(),
             Math.max(1, group.provider().getGroupSize()));

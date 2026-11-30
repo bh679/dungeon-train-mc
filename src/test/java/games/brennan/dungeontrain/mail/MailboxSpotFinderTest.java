@@ -49,6 +49,19 @@ class MailboxSpotFinderTest {
         public boolean air(int x, int y, int z) {
             return inside(x, y, z) && !grades.containsKey(x + "," + y + "," + z);
         }
+
+        final java.util.Set<String> hollow = new java.util.HashSet<>();
+
+        /** A non-solid (glass-like) cell: not air, not replaceable, not solid. */
+        Shell hollow(int x, int y, int z) {
+            hollow.add(x + "," + y + "," + z);
+            return set(x, y, z, EngineSpot.NONE);
+        }
+
+        @Override
+        public boolean solid(int x, int y, int z) {
+            return !air(x, y, z) && !hollow.contains(x + "," + y + "," + z);
+        }
     }
 
     private static final int L = 9, W = 7, H = 5;
@@ -111,6 +124,44 @@ class MailboxSpotFinderTest {
         MailboxSpotFinder.Spot s = MailboxSpotFinder.find(shell, L, W, H, 1).orElseThrow();
         assertEquals(W - 1, s.z(), "the far wall, which faces the open room");
         assertEquals(Direction.NORTH, s.facing());
+    }
+
+    @Test
+    void prefersSittingOnASolidBlock() {
+        // row 1 of both walls is glass at x 1..3: row 2 there would hang over glass
+        Shell shell = new Shell(L, W, H, 1, EngineSpot.PRIMARY);
+        for (int x = 1; x <= 3; x++) {
+            shell.hollow(x, 1, 0);
+            shell.hollow(x, 1, W - 1);
+        }
+        assertEquals(new MailboxSpotFinder.Spot(4, 2, 0, Direction.SOUTH),
+            MailboxSpotFinder.find(shell, L, W, H, 1).orElseThrow(), "the first head-height block over solid");
+    }
+
+    @Test
+    void sittingOnSolidBeatsHeadHeight() {
+        // row 1 of both walls is glass all along: every head-height block hangs over glass, so the row
+        // above (sitting on the head-height masonry) wins
+        Shell shell = new Shell(L, W, H, 1, EngineSpot.PRIMARY);
+        for (int x = 1; x <= L - 2; x++) {
+            shell.hollow(x, 1, 0);
+            shell.hollow(x, 1, W - 1);
+        }
+        assertEquals(new MailboxSpotFinder.Spot(1, 3, 0, Direction.SOUTH),
+            MailboxSpotFinder.find(shell, L, W, H, 1).orElseThrow());
+    }
+
+    @Test
+    void hangsOverGlassOnlyWhenNothingElseWill() {
+        // a 4-high carriage: rows 1 and 2 only; row 1 is glass, so row 2 has to hang over it
+        int h = 4;
+        Shell shell = new Shell(L, W, h, 1, EngineSpot.PRIMARY);
+        for (int x = 1; x <= L - 2; x++) {
+            shell.hollow(x, 1, 0);
+            shell.hollow(x, 1, W - 1);
+        }
+        assertEquals(new MailboxSpotFinder.Spot(1, 2, 0, Direction.SOUTH),
+            MailboxSpotFinder.find(shell, L, W, h, 1).orElseThrow());
     }
 
     @Test

@@ -14,9 +14,10 @@ import java.util.Optional;
  * replaces a solid full block, masonry and metal first, then wood and earth ({@link EngineSpot#grade}).
  * Unlike it, never a floor block (the floor row, {@code y = 0}), and its slot always faces open air, with
  * room to stand in front and air beyond. Never the roof row or a carriage's end planes (where the doors
- * are). Side-wall blocks come first: at head height ({@link #PREFERRED_ROW}) when it can, else the row just
- * above the floor, else higher; nearest the group's entrance (the {@code -X} end, where a player walking
- * the train comes in). Then any other block with open air beside it.</p>
+ * are). Side-wall blocks come first; among them, one sitting on top of a solid block; then at head height
+ * ({@link #PREFERRED_ROW}) when it can, else the row just above the floor, else higher; then nearest the
+ * group's entrance (the {@code -X} end, where a player walking the train comes in). Then any other block
+ * with open air beside it.</p>
  */
 public final class MailboxSpotFinder {
 
@@ -27,6 +28,9 @@ public final class MailboxSpotFinder {
 
         /** Nothing at all there: the slot may face it. */
         boolean air(int x, int y, int z);
+
+        /** A full solid block: the mailbox would sit on top of it. */
+        boolean solid(int x, int y, int z);
     }
 
     /** A cell (group-relative) and the way the mailbox's slot faces. */
@@ -53,7 +57,9 @@ public final class MailboxSpotFinder {
                             Direction face = faceToAir(cells, x, dx, y, z, length, width);
                             if (face == null) continue;
                             boolean wall = z == 0 || z == width - 1;
-                            long score = (wall ? 0 : 1_000_000_000L) + rowRank(y) * 1_000_000L + (long) x * 10
+                            boolean onSolid = cells.solid(x, y - 1, z);
+                            long score = (wall ? 0 : 1_000_000_000L) + (onSolid ? 0 : 100_000_000L)
+                                + rowRank(y) * 1_000_000L + (long) x * 10
                                 + (z <= (width - 1) / 2 ? 0 : 1);
                             if (score < bestScore) {
                                 bestScore = score;
