@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterPerks;
 import games.brennan.dungeontrain.perks.effects.crafter.EnchantContext;
 import games.brennan.dungeontrain.perks.effects.crafter.EnchantGroups;
+import games.brennan.dungeontrain.perks.effects.crafter.EnchantTableReach;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -28,8 +29,9 @@ import java.util.stream.Stream;
 /**
  * Crafter perks inside the static enchantment helper, which knows no player:
  * <ul>
- *   <li><b>Enchant Max</b>: a table roll that landed on an enchantment's vanilla max climbs by its
- *       group's bonus at the rank {@code EnchantmentMenuCrafterMixin} put on {@link EnchantContext}.</li>
+ *   <li><b>Enchant Max</b>: a table roll that landed on the highest level the table can reach for the
+ *       item climbs by its group's bonus at the rank {@code EnchantmentMenuCrafterMixin} put on
+ *       {@link EnchantContext}, held to the levels its bookshelves allow ({@link EnchantTableReach}).</li>
  *   <li><b>Enchant Bonus</b>: the paths that read a known entity's gear (attack damage, knockback,
  *       fall damage, post-attack effects, equipment iteration, the per-entity level lookup) push that
  *       entity as the owner for their duration, so {@code CrafterEnchantBonus} can raise the levels.</li>
@@ -49,13 +51,17 @@ public abstract class EnchantmentHelperCrafterMixin {
     private static void dungeontrain$rollPastMax(int level, ItemStack stack, Stream<Holder<Enchantment>> possible,
                                                  CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
         int rank = EnchantContext.enchantMaxRank();
-        if (rank <= 0) return;
+        int shelfLevels = EnchantContext.enchantMaxShelfLevels();
+        if (rank <= 0 || shelfLevels <= 0) return;
         List<EnchantmentInstance> list = cir.getReturnValue();
         if (list == null || list.isEmpty()) return;
+        int maxPower = EnchantTableReach.tableMaxPower(stack.getEnchantmentValue());
         for (int i = 0; i < list.size(); i++) {
             EnchantmentInstance rolled = list.get(i);
+            Enchantment enchantment = rolled.enchantment.value();
             int bonus = CrafterPerks.groupBonus(rank, EnchantGroups.indexOf(rolled.enchantment));
-            int raised = CrafterPerks.rolledLevel(rolled.level, rolled.enchantment.value().getMaxLevel(), bonus);
+            int top = EnchantTableReach.tableTopLevel(enchantment::getMinCost, enchantment.getMaxLevel(), maxPower);
+            int raised = EnchantTableReach.rolledLevel(rolled.level, top, bonus, shelfLevels);
             if (raised != rolled.level) list.set(i, new EnchantmentInstance(rolled.enchantment, raised));
         }
     }

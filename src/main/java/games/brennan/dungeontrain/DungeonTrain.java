@@ -350,6 +350,7 @@ public class DungeonTrain {
         // BlockEntityType.LECTERN's valid blocks.
         ModBlocks.register(modBus);
         ModBlockEntities.register(modBus);
+        games.brennan.dungeontrain.registry.ModEntities.register(modBus);
         // Live Feed: a block-less Vista broadcast location (compat/vista/LiveBroadcastLocation).
         games.brennan.dungeontrain.compat.vista.LiveBroadcastLocation.register(modBus);
 
