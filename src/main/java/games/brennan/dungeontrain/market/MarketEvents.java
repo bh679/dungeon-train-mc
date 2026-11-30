@@ -40,7 +40,10 @@ public final class MarketEvents {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p && MarketService.hasOpenVisit(p)) MarketService.closeVisit(p);
+        if (event.getEntity() instanceof ServerPlayer p) {
+            if (MarketService.hasOpenVisit(p)) MarketService.closeVisit(p);
+            MarketService.forgetNews(p.getUUID());
+        }
     }
 
     @SubscribeEvent

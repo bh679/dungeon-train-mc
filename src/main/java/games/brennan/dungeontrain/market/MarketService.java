@@ -41,6 +41,8 @@ public final class MarketService {
 
     private static volatile MarketClient client;
     private static final Map<UUID, String> VISITS = new ConcurrentHashMap<>();
+    /** Players with something waiting (box items or offers to decide), refreshed every 30 s. */
+    private static final Map<UUID, Boolean> NEWS = new ConcurrentHashMap<>();
 
     private MarketService() {}
 
@@ -66,6 +68,7 @@ public final class MarketService {
         MarketClient c = client;
         client = null;
         VISITS.clear();
+        NEWS.clear();
         if (c != null) c.shutdown();
     }
 
@@ -83,6 +86,38 @@ public final class MarketService {
             b.addProperty("q", query == null ? "" : query);
             return read(player, c, "/market/browse", b);
         });
+    }
+
+    /**
+     * Every open listing id in the player's market, oldest first. Ids are stable and never reused, so
+     * a broker can shuffle this set with his own seed and show the same picks each visit
+     * ({@code trader/broker/BrokerBrowse.pick}). Data: {@code {ids:[…]}}.
+     */
+    public static CompletableFuture<MarketResult> openListingIds(ServerPlayer player) {
+        return withAccount(player, (c, acc) -> read(player, c, "/market/open-ids", acc.body()));
+    }
+
+    /** The listings among {@code ids} (up to 20) still open, in that order. Data: {@code {listings:[…]}}. */
+    public static CompletableFuture<MarketResult> listingsByIds(ServerPlayer player, List<String> ids) {
+        return withAccount(player, (c, acc) -> {
+            JsonObject b = acc.body();
+            JsonArray arr = new JsonArray();
+            ids.stream().limit(20).forEach(arr::add);
+            b.add("ids", arr);
+            return read(player, c, "/market/listings", b);
+        });
+    }
+
+    /**
+     * Whether something waits for this player at any broker (items to collect, offers to decide).
+     * Cached: refreshed every 30 seconds while they're online and after each visit. Never blocks.
+     */
+    public static boolean hasNewsFor(UUID player) {
+        return isOpen() && NEWS.getOrDefault(player, false);
+    }
+
+    static void forgetNews(UUID player) {
+        NEWS.remove(player);
     }
 
     /** One listing, with its offer count and the player's own pending offers on it. */
@@ -211,10 +246,20 @@ public final class MarketService {
     public static CompletableFuture<MarketResult> closeVisit(ServerPlayer player) {
         String visitId = VISITS.remove(player.getUUID());
         if (visitId == null) return CompletableFuture.completedFuture(MarketResult.success(null));
+        UUID id = player.getUUID();
         return withAccount(player, (c, acc) -> {
             JsonObject b = acc.body();
             b.addProperty("visitId", visitId);
-            return mutate(player, c, "/market/visit/close", b);
+            return mutate(player, c, "/market/visit/close", b).thenApply(r -> {
+                refreshNews(c, id, acc);
+                return r;
+            });
+        });
+    }
+
+    private static void refreshNews(MarketClient c, UUID id, MarketAccount.Account acc) {
+        c.read("/market/news", acc.body()).thenAccept(r -> {
+            if (r.ok() && r.json().has("news")) NEWS.put(id, r.json().get("news").getAsBoolean());
         });
     }
 
@@ -243,9 +288,7 @@ public final class MarketService {
         MinecraftServer server = player.getServer();
         if (!isOpen() || server == null) return;
         MarketEscrows.retryAll(server, c, player, baseUrl());
-        boolean unacked = !MarketEscrows.data(player).delivered().isEmpty();
         String visitId = VISITS.get(player.getUUID());
-        if (!unacked && visitId == null) return;
         UUID id = player.getUUID();
         MarketAccount.resolve(player, baseUrl()).thenAcceptAsync(acc -> {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
@@ -253,6 +296,7 @@ public final class MarketService {
             List<String> tokens = MarketEscrows.data(p).deliveredFor(acc.get().key());
             // Ack only what is saved: an ack, then a crash before the autosave, would lose the item.
             if (!tokens.isEmpty() && MarketSave.now(p)) MarketDelivery.ack(server, c, id, acc.get(), tokens);
+            refreshNews(c, id, acc.get());
             if (visitId != null) {
                 JsonObject b = acc.get().body();
                 b.addProperty("visitId", visitId);
