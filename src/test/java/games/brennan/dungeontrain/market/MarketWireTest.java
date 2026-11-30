@@ -70,6 +70,21 @@ class MarketWireTest {
         assertEquals(PINNED_EMERALD_HASH, MarketWire.componentHash(new ItemStack(Items.EMERALD, 7), registries));
     }
 
+    @Test
+    void gearMatchesWhoeverFirstHeldIt() {
+        ItemStack plain = new ItemStack(Items.DIAMOND_SWORD);
+        ItemStack stamped = new ItemStack(Items.DIAMOND_SWORD);
+        net.minecraft.nbt.CompoundTag history = new net.minecraft.nbt.CompoundTag();
+        history.putString("who", "Someone");
+        net.minecraft.nbt.CompoundTag data = new net.minecraft.nbt.CompoundTag();
+        data.put(games.brennan.dungeontrain.provenance.ItemProvenance.TAG, history);
+        stamped.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(data));
+        assertEquals(MarketWire.componentHash(plain, registries), MarketWire.componentHash(stamped, registries));
+        ItemStack worn = new ItemStack(Items.DIAMOND_SWORD);
+        worn.setDamageValue(100);
+        assertNotEquals(MarketWire.componentHash(plain, registries), MarketWire.componentHash(worn, registries));
+    }
+
     private static final String PINNED_EMERALD_HASH = "1381086560";
 
     @Test

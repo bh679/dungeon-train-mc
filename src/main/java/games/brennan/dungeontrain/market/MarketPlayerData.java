@@ -24,7 +24,7 @@ import java.util.List;
  * <p>Immutable: every change returns a new value. {@code copyOnDeath}, so nothing in flight is lost
  * when the player dies.</p>
  */
-public record MarketPlayerData(List<Escrow> escrows, List<String> delivered) {
+public record MarketPlayerData(List<Escrow> escrows, List<Delivered> delivered) {
 
     /** Bound on remembered tokens; acks normally clear them within seconds. */
     public static final int MAX_DELIVERED = 256;
@@ -34,11 +34,14 @@ public record MarketPlayerData(List<Escrow> escrows, List<String> delivered) {
     /**
      * One unconfirmed request. {@code kind} is {@code list|buy|offer}; {@code fee} is the emeralds
      * taken for a listing (returned with the item if the relay refuses); {@code request} is the rest of
-     * the request body as JSON (listing id, ask, book, fee basis).
+     * the request body as JSON (listing id, ask, book, fee basis). {@code account} is the relay account
+     * it was first sent as: the relay keys idempotency by account, so a retry as any other account
+     * (a proven host relaunched offline) would be a new request, and could list the item twice.
      */
-    public record Escrow(String idem, String kind, List<ItemStack> items, int fee, String request, long ts) {
+    public record Escrow(String idem, String account, String kind, List<ItemStack> items, int fee, String request, long ts) {
         public static final Codec<Escrow> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("idem").forGetter(Escrow::idem),
+            Codec.STRING.fieldOf("account").forGetter(Escrow::account),
             Codec.STRING.fieldOf("kind").forGetter(Escrow::kind),
             ItemStack.CODEC.listOf().fieldOf("items").forGetter(Escrow::items),
             Codec.INT.optionalFieldOf("fee", 0).forGetter(Escrow::fee),
@@ -49,11 +52,24 @@ public record MarketPlayerData(List<Escrow> escrows, List<String> delivered) {
         public Escrow {
             items = List.copyOf(items.stream().map(ItemStack::copy).toList());
         }
+
+        /** This escrow bound to the account it is sent as (empty {@code account} = not sent yet). */
+        public Escrow withAccount(String key) {
+            return new Escrow(idem, key, kind, items, fee, request, ts);
+        }
+    }
+
+    /** A lot given to this player under {@code account}, not yet acknowledged (acks go as that account). */
+    public record Delivered(String account, String token) {
+        public static final Codec<Delivered> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("account").forGetter(Delivered::account),
+            Codec.STRING.fieldOf("token").forGetter(Delivered::token)
+        ).apply(i, Delivered::new));
     }
 
     public static final Codec<MarketPlayerData> CODEC = RecordCodecBuilder.create(i -> i.group(
         Escrow.CODEC.listOf().optionalFieldOf("escrows", List.of()).forGetter(MarketPlayerData::escrows),
-        Codec.STRING.listOf().optionalFieldOf("delivered", List.of()).forGetter(MarketPlayerData::delivered)
+        Delivered.CODEC.listOf().optionalFieldOf("delivered", List.of()).forGetter(MarketPlayerData::delivered)
     ).apply(i, MarketPlayerData::new));
 
     public MarketPlayerData {
@@ -79,20 +95,25 @@ public record MarketPlayerData(List<Escrow> escrows, List<String> delivered) {
     }
 
     public boolean hasDelivered(String token) {
-        return delivered.contains(token);
+        return delivered.stream().anyMatch(d -> d.token().equals(token));
     }
 
-    public MarketPlayerData withDelivered(String token) {
-        if (delivered.contains(token)) return this;
-        List<String> next = new ArrayList<>(delivered);
-        next.add(token);
+    public MarketPlayerData withDelivered(String account, String token) {
+        if (hasDelivered(token)) return this;
+        List<Delivered> next = new ArrayList<>(delivered);
+        next.add(new Delivered(account, token));
         while (next.size() > MAX_DELIVERED) next.remove(0);
         return new MarketPlayerData(escrows, next);
     }
 
     public MarketPlayerData withoutDelivered(List<String> tokens) {
-        List<String> next = new ArrayList<>(delivered);
-        next.removeAll(tokens);
+        List<Delivered> next = new ArrayList<>(delivered);
+        next.removeIf(d -> tokens.contains(d.token()));
         return new MarketPlayerData(escrows, next);
+    }
+
+    /** Unacknowledged tokens delivered under {@code account}. */
+    public List<String> deliveredFor(String account) {
+        return delivered.stream().filter(d -> d.account().equals(account)).map(Delivered::token).toList();
     }
 }

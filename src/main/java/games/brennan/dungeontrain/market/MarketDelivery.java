@@ -94,12 +94,12 @@ public final class MarketDelivery {
                 continue;
             }
             MarketGive.give(player, stack.get());
-            data = data.withDelivered(lot.token());
+            data = data.withDelivered(acc.key(), lot.token());
             given++;
         }
         MarketEscrows.setData(player, data);
-        MarketSave.now(player);
-        ack(server, client, playerId, acc, tokens);
+        // Ack only what is on disk: an ack before the save, then a crash, would lose the item.
+        if (MarketSave.now(player)) ack(server, client, playerId, acc, tokens);
         return MarketResult.success(count(given));
     }
 

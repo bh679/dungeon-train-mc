@@ -36,6 +36,9 @@ import java.util.function.BiFunction;
  */
 public final class MarketService {
 
+    /** Stacks per ask, payment and offer (the relay's limit). */
+    public static final int MAX_STACKS = 8;
+
     private static volatile MarketClient client;
     private static final Map<UUID, String> VISITS = new ConcurrentHashMap<>();
 
@@ -121,7 +124,10 @@ public final class MarketService {
      */
     public static CompletableFuture<MarketResult> sell(ServerPlayer player, ItemStack stack, List<ItemStack> ask,
                                                      String book, int openBefore) {
+        if (stack == null || stack.isEmpty()) return CompletableFuture.completedFuture(MarketResult.failure("no_items"));
         if (!isOpen()) return refused(player, List.of(stack), "unavailable");
+        if (ask != null && !ask.isEmpty() && clean(ask) == null) return refused(player, List.of(stack), "bad_ask");
+        ask = ask == null ? null : clean(ask);
         boolean hasAsk = ask != null && !ask.isEmpty();
         if (!hasAsk && (book == null || book.isBlank())) return refused(player, List.of(stack), "no_terms");
         int fee = MarketFee.emeralds(MarketValue.of(stack), openBefore);
@@ -131,7 +137,7 @@ public final class MarketService {
         req.addProperty("openBefore", openBefore);
         if (hasAsk) {
             JsonArray a = new JsonArray();
-            ask.forEach(s -> a.add(MarketWire.display(s, 0, player.registryAccess())));
+            for (ItemStack s : ask) a.add(MarketWire.display(s, 0, player.registryAccess()));
             req.add("ask", a);
         } else {
             req.addProperty("book", book);
@@ -140,7 +146,9 @@ public final class MarketService {
     }
 
     /** Pay a listing's exact ask with {@code payment}; the item is collected on the spot. */
-    public static CompletableFuture<MarketResult> buy(ServerPlayer player, String listingId, List<ItemStack> payment) {
+    public static CompletableFuture<MarketResult> buy(ServerPlayer player, String listingId, List<ItemStack> handed) {
+        List<ItemStack> payment = clean(handed);
+        if (payment == null) return refused(player, nonEmpty(handed), "bad_items");
         if (!isOpen()) return refused(player, payment, "unavailable");
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);
@@ -155,7 +163,9 @@ public final class MarketService {
     }
 
     /** Leave an offer of {@code items} on a listing; they are held until the seller decides. */
-    public static CompletableFuture<MarketResult> offer(ServerPlayer player, String listingId, List<ItemStack> items) {
+    public static CompletableFuture<MarketResult> offer(ServerPlayer player, String listingId, List<ItemStack> handed) {
+        List<ItemStack> items = clean(handed);
+        if (items == null) return refused(player, nonEmpty(handed), "bad_items");
         if (!isOpen()) return refused(player, items, "unavailable");
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);
@@ -233,13 +243,16 @@ public final class MarketService {
         MinecraftServer server = player.getServer();
         if (!isOpen() || server == null) return;
         MarketEscrows.retryAll(server, c, player, baseUrl());
-        List<String> unacked = MarketEscrows.data(player).delivered();
+        boolean unacked = !MarketEscrows.data(player).delivered().isEmpty();
         String visitId = VISITS.get(player.getUUID());
-        if (unacked.isEmpty() && visitId == null) return;
+        if (!unacked && visitId == null) return;
         UUID id = player.getUUID();
         MarketAccount.resolve(player, baseUrl()).thenAcceptAsync(acc -> {
-            if (acc.isEmpty()) return;
-            MarketDelivery.ack(server, c, id, acc.get(), unacked);
+            ServerPlayer p = server.getPlayerList().getPlayer(id);
+            if (acc.isEmpty() || p == null) return;
+            List<String> tokens = MarketEscrows.data(p).deliveredFor(acc.get().key());
+            // Ack only what is saved: an ack, then a crash before the autosave, would lose the item.
+            if (!tokens.isEmpty() && MarketSave.now(p)) MarketDelivery.ack(server, c, id, acc.get(), tokens);
             if (visitId != null) {
                 JsonObject b = acc.get().body();
                 b.addProperty("visitId", visitId);
@@ -254,13 +267,30 @@ public final class MarketService {
                                                           int fee, JsonObject req) {
         MinecraftServer server = player.getServer();
         UUID id = player.getUUID();
-        MarketPlayerData.Escrow e = MarketEscrows.open(player, kind, items, fee, req);
+        Optional<MarketPlayerData.Escrow> opened = MarketEscrows.open(player, "", kind, items, fee, req);
+        if (opened.isEmpty()) {
+            MarketEscrows.giveBack(player, items, fee);
+            return CompletableFuture.completedFuture(MarketResult.failure("save_failed"));
+        }
         MarketClient c = client;
         return MarketAccount.resolve(player, baseUrl()).thenComposeAsync(acc -> {
-            if (acc.isEmpty()) return CompletableFuture.completedFuture(MarketResult.failure("pending"));
+            ServerPlayer p = server.getPlayerList().getPlayer(id);
+            if (acc.isEmpty() || p == null) return CompletableFuture.completedFuture(MarketResult.failure("pending"));
+            MarketPlayerData.Escrow e = MarketEscrows.bind(p, opened.get(), acc.get().key());
             return MarketEscrows.send(c, acc.get(), e, server.registryAccess())
                 .thenApplyAsync(r -> MarketEscrows.settle(server, id, e, r), server);
         }, server);
+    }
+
+    /** The non-empty stacks, copied; null when there are none or more than the market takes. */
+    static List<ItemStack> clean(List<ItemStack> items) {
+        if (items == null) return null;
+        List<ItemStack> out = items.stream().filter(s -> s != null && !s.isEmpty()).map(ItemStack::copy).toList();
+        return out.isEmpty() || out.size() > MAX_STACKS ? null : out;
+    }
+
+    private static List<ItemStack> nonEmpty(List<ItemStack> items) {
+        return items == null ? List.of() : items.stream().filter(s -> s != null && !s.isEmpty()).toList();
     }
 
     /** Hand {@code items} straight back (nothing reached escrow) and report {@code error}. */

@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.market;
 
 import com.google.gson.JsonObject;
+import games.brennan.dungeontrain.provenance.ItemProvenance;
+import games.brennan.dungeontrain.util.StrictBase64;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -67,7 +69,7 @@ public final class MarketWire {
     public static Optional<ItemStack> decode(String b64, HolderLookup.Provider registries) {
         if (b64 == null || b64.isEmpty() || b64.length() > MAX_BLOB_CHARS) return Optional.empty();
         try {
-            byte[] raw = Base64.getDecoder().decode(b64);
+            byte[] raw = StrictBase64.decode(b64);
             CompoundTag tag = NbtIo.readCompressed(new ByteArrayInputStream(raw), NbtAccounter.create(4L << 20));
             return ItemStack.parse(registries, tag).filter(s -> !s.isEmpty());
         } catch (IOException | RuntimeException e) {
@@ -91,17 +93,35 @@ public final class MarketWire {
      * What an exact ask matches on: the item and its components, not the count. The first four bytes
      * of a SHA-256 of the stack's saved NBT (count removed), printed with sorted keys, so the same item
      * hashes the same in every world, JVM and session.
+     *
+     * <p>Leaves out DT's cosmetic first-holder history ({@link ItemProvenance#TAG}): every piece of
+     * gear carries its own, so with it no two swords would ever match. Everything that changes what
+     * the item does (enchantments, damage, rolled stats) still counts.</p>
      */
     public static String componentHash(ItemStack stack, HolderLookup.Provider registries) {
         if (stack.isEmpty()) return "0";
         try {
             Tag tag = stack.copyWithCount(1).save(registries);
-            if (tag instanceof CompoundTag c) c.remove("count");
+            if (tag instanceof CompoundTag c) {
+                c.remove("count");
+                dropProvenance(c);
+            }
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(tag.toString().getBytes(StandardCharsets.UTF_8));
             return String.valueOf(ByteBuffer.wrap(digest, 0, 4).getInt());
         } catch (NoSuchAlgorithmException | RuntimeException e) {
             return "0";
         }
+    }
+
+    private static void dropProvenance(CompoundTag stack) {
+        if (!stack.contains("components", Tag.TAG_COMPOUND)) return;
+        CompoundTag comps = stack.getCompound("components");
+        String key = "minecraft:custom_data";
+        if (!comps.contains(key, Tag.TAG_COMPOUND)) return;
+        CompoundTag data = comps.getCompound(key);
+        data.remove(ItemProvenance.TAG);
+        if (data.isEmpty()) comps.remove(key);
+        if (comps.isEmpty()) stack.remove("components");
     }
 
     /** {@code {blob, display, text}} for an upload, or empty when the stack can't travel. */

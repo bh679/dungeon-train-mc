@@ -49,15 +49,19 @@ public final class MarketEscrows {
     }
 
     /**
-     * Record {@code items} (already taken from the player) and the {@code fee} emeralds as in escrow,
-     * and save the player now so the inventory and the record land together. Server thread.
+     * Record {@code items} (already taken from the player) and the {@code fee} emeralds as in escrow
+     * under {@code accountKey}, and save the player now so the inventory and the record land together.
+     * Empty when the save failed: the record is dropped again and the caller hands everything back,
+     * because sending a request the save can't back would risk a copy after a crash. Server thread.
      */
-    public static MarketPlayerData.Escrow open(ServerPlayer player, String kind, List<ItemStack> items, int fee, JsonObject request) {
-        MarketPlayerData.Escrow e = new MarketPlayerData.Escrow(
-            UUID.randomUUID().toString().replace("-", ""), kind, items, fee, request.toString(), System.currentTimeMillis());
+    public static Optional<MarketPlayerData.Escrow> open(ServerPlayer player, String accountKey, String kind,
+                                                         List<ItemStack> items, int fee, JsonObject request) {
+        MarketPlayerData.Escrow e = new MarketPlayerData.Escrow(UUID.randomUUID().toString().replace("-", ""),
+            accountKey, kind, items, fee, request.toString(), System.currentTimeMillis());
         setData(player, data(player).withEscrow(e));
-        MarketSave.now(player);
-        return e;
+        if (MarketSave.now(player)) return Optional.of(e);
+        setData(player, data(player).withoutEscrow(e.idem()));
+        return Optional.empty();
     }
 
     /** Send one escrowed request. Builds the item uploads on the calling (server) thread. */
@@ -108,19 +112,32 @@ public final class MarketEscrows {
         return MarketResult.failure(reply.error());
     }
 
+    /** Record the account an escrow is sent as (first send only). */
+    public static MarketPlayerData.Escrow bind(ServerPlayer player, MarketPlayerData.Escrow e, String accountKey) {
+        if (!e.account().isEmpty()) return e;
+        MarketPlayerData.Escrow bound = e.withAccount(accountKey);
+        if (holds(player, e.idem())) setData(player, data(player).withEscrow(bound));
+        return bound;
+    }
+
     static boolean holds(ServerPlayer player, String idem) {
         return data(player).escrows().stream().anyMatch(x -> x.idem().equals(idem));
     }
 
+    /** Hand items and a fee (in emeralds) straight back. */
+    static void giveBack(ServerPlayer player, List<ItemStack> items, int fee) {
+        for (ItemStack stack : items) MarketGive.give(player, stack.copy());
+        int left = fee;
+        while (left > 0) {
+            int n = Math.min(left, Items.EMERALD.getDefaultMaxStackSize());
+            MarketGive.give(player, new ItemStack(Items.EMERALD, n));
+            left -= n;
+        }
+    }
+
     /** Hand an escrow's items and fee back and drop the record. */
     static void refund(ServerPlayer player, MarketPlayerData.Escrow e) {
-        for (ItemStack stack : e.items()) MarketGive.give(player, stack.copy());
-        int fee = e.fee();
-        while (fee > 0) {
-            int n = Math.min(fee, Items.EMERALD.getDefaultMaxStackSize());
-            MarketGive.give(player, new ItemStack(Items.EMERALD, n));
-            fee -= n;
-        }
+        giveBack(player, e.items(), e.fee());
         setData(player, data(player).withoutEscrow(e.idem()));
         MarketSave.now(player);
         LOGGER.info("[DungeonTrain] Market: returned {} item stack(s) to {} ({})", e.items().size(),
@@ -138,8 +155,11 @@ public final class MarketEscrows {
         MarketAccount.resolve(player, baseUrl).thenAcceptAsync(acc -> {
             if (acc.isEmpty()) return;
             for (MarketPlayerData.Escrow e : due) {
-                send(client, acc.get(), e, registries)
-                    .thenAcceptAsync(r -> settle(server, id, e, r), server);
+                // Only ever retried as the account it first went as; one never sent adopts this one.
+                if (!e.account().isEmpty() && !e.account().equals(acc.get().key())) continue;
+                MarketPlayerData.Escrow bound = bind(player, e, acc.get().key());
+                send(client, acc.get(), bound, registries)
+                    .thenAcceptAsync(r -> settle(server, id, bound, r), server);
             }
         }, server);
     }
