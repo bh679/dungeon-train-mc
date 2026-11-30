@@ -273,6 +273,19 @@ public final class TradeEverythingBridge {
      * villager's goods — see {@code TradePricerEmeraldPayoutMixin}. Its price is
      * set in emeralds, so goods would turn "1 emerald" into ~20 wheat.
      */
+    /**
+     * Trade Everything's value for {@code stack} in sixteenths of an emerald, or {@code -1} when it has
+     * none or TE fails. Read by the consignment trader's listing cut ({@code market/MarketValue}).
+     */
+    public static int valueSixteenths(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return -1;
+        try {
+            return TradeEverythingApi.getValueSixteenths(stack);
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
     public static boolean paysInEmeralds(ItemStack stack) {
         return potionValue(stack).isPresent();
     }
