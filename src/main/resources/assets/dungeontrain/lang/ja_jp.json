@@ -5572,7 +5572,7 @@
   "tooltip.dungeontrain.provenance.old.13": "列車が見張りを始める前のもの。\n最初に見守ったのは%sの手の中。",
   "tooltip.dungeontrain.provenance.old.14": "発見が記憶される前に見つかった品。\n%sと共に初めて記憶された。",
   "attribute.name.adventureitemstats.ranged_damage": "遠距離ダメージ",
-  "entity.dungeontrain.broker": "仲買人",
+  "entity.dungeontrain.riding_trader": "乗車商人",
   "dungeontrain.broker.line.greet_1": "ああ。あなたの口座ですね。",
   "dungeontrain.broker.line.greet_2": "お売りに？お買いに？それとも見るだけで？",
   "dungeontrain.broker.line.greet_3": "足元にご注意を。列車は気にしてくれませんので。",

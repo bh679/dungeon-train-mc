@@ -15,7 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.Parrot;
 
 /**
- * The broker's parrot, drawn sitting on top of his hood in its rolled vanilla colour. Only a drawing:
+ * The broker's parrot, drawn sitting on top of their hood in its rolled vanilla colour. Only a drawing:
  * there is no parrot entity, so nothing to feed, hit, leash or lose. It bobs while the broker has
  * just called a player over with news.
  */

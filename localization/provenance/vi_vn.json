@@ -5572,7 +5572,7 @@
   "tooltip.dungeontrain.provenance.old.13": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "b17d0ae88f2da271"},
   "tooltip.dungeontrain.provenance.old.14": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "778af02d4deb6baf"},
   "attribute.name.adventureitemstats.ranged_damage": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "ed353d2b643bf868"},
-  "entity.dungeontrain.broker": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8ae618ce6c0e954a"},
+  "entity.dungeontrain.riding_trader": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8ae618ce6c0e954a"},
   "dungeontrain.broker.line.greet_1": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "69eba015b2371bd3"},
   "dungeontrain.broker.line.greet_2": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "01cb7618bb1e0e63"},
   "dungeontrain.broker.line.greet_3": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "6cbe987a8d343c37"},

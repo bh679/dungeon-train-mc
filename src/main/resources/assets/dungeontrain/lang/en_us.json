@@ -6766,7 +6766,7 @@
   "tooltip.dungeontrain.provenance.old.14": "Found before finding was remembered.\nFirst remembered with %s.",
   "attribute.name.adventureitemstats.ranged_damage": "Ranged Damage",
 
-  "entity.dungeontrain.broker": "Broker",
+  "entity.dungeontrain.riding_trader": "Riding Trader",
   "dungeontrain.broker.line.greet_1": "Ah. Your account, then.",
   "dungeontrain.broker.line.greet_2": "Selling, buying, or simply looking?",
   "dungeontrain.broker.line.greet_3": "Mind the step. The train never does.",

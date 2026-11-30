@@ -9,7 +9,7 @@ import java.util.function.Predicate;
 
 /**
  * The seams between the broker and the consignment trade system, which the UI and backend sessions
- * fill in. Until a handler is registered, a broker answers with his "no business" line and has no
+ * fill in. Until a handler is registered, a broker answers with their "no business" line and has no
  * news for anyone.
  */
 public final class ConsignmentScreens {

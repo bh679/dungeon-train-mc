@@ -5635,7 +5635,7 @@
   "tooltip.dungeontrain.provenance.old.13": "Es anterior a la guardia del tren.\nSu primera guardia: en manos de %s.",
   "tooltip.dungeontrain.provenance.old.14": "Hallado antes de que hallar contara.\nRecordado por primera vez con %s.",
   "attribute.name.adventureitemstats.ranged_damage": "Daño a distancia",
-  "entity.dungeontrain.broker": "Corredor",
+  "entity.dungeontrain.riding_trader": "Vendedor de a bordo",
   "dungeontrain.broker.line.greet_1": "Ah. Su cuenta, entonces.",
   "dungeontrain.broker.line.greet_2": "¿Vende, compra o nada más mira?",
   "dungeontrain.broker.line.greet_3": "Cuidado con el escalón. El tren nunca lo tiene.",

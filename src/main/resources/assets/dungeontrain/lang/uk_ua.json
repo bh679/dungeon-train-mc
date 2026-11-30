@@ -6446,7 +6446,7 @@
   "tooltip.dungeontrain.provenance.old.13": "Це старше за варту потяга.\nУперше під наглядом у руках гравця %s.",
   "tooltip.dungeontrain.provenance.old.14": "Знайдено ще до того, як знахідки запам'ятовували.\nУперше запам'ятовано в гравця %s.",
   "attribute.name.adventureitemstats.ranged_damage": "Шкода дальнього бою",
-  "entity.dungeontrain.broker": "Маклер",
+  "entity.dungeontrain.riding_trader": "Попутний торговець",
   "dungeontrain.broker.line.greet_1": "А. Отже, ваш рахунок.",
   "dungeontrain.broker.line.greet_2": "Продаєте, купуєте чи просто дивитеся?",
   "dungeontrain.broker.line.greet_3": "Обережно, сходинка. Потяг ніколи не обережний.",

@@ -5635,7 +5635,7 @@
   "tooltip.dungeontrain.provenance.old.13": "Isto é anterior à vigília do trem.\nVigiado pela primeira vez nas mãos de %s.",
   "tooltip.dungeontrain.provenance.old.14": "Encontrado antes que achados fossem lembrados.\nLembrado pela primeira vez com %s.",
   "attribute.name.adventureitemstats.ranged_damage": "Dano à distância",
-  "entity.dungeontrain.broker": "Corretor",
+  "entity.dungeontrain.riding_trader": "Vendedor de bordo",
   "dungeontrain.broker.line.greet_1": "Ah. Sua conta, então.",
   "dungeontrain.broker.line.greet_2": "Vendendo, comprando ou só olhando?",
   "dungeontrain.broker.line.greet_3": "Cuidado com o degrau. O trem nunca tem.",

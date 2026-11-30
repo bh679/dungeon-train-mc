@@ -26,10 +26,10 @@ import net.minecraft.world.level.Level;
 
 /**
  * A consignment broker. Every broker is a different person ({@link BrokerIdentity}: name, coat, parrot,
- * browse seed) with access to the same shared trade pool, of which he shows {@link BrokerBrowse#LIMIT}.
+ * browse seed) with access to the same shared trade pool, of which they show {@link BrokerBrowse#LIMIT}.
  *
- * <p>Built on the wandering trader so he keeps its model, sounds and crossed-arms pose, but he stays
- * put (no wandering, no despawn, no invisibility potion), sells nothing of his own, cannot be hurt
+ * <p>Built on the wandering trader so they keep its model, sounds and crossed-arms pose, but they stay
+ * put (no wandering, no despawn, no invisibility potion), sells nothing of their own, cannot be hurt
  * except by {@code /kill} or the void, cannot be leashed, and holds nothing anyone can lose: listings,
  * offers and escrow live in the shared pool, keyed by player.</p>
  */
@@ -46,7 +46,7 @@ public class BrokerEntity extends WanderingTrader {
         SynchedEntityData.defineId(BrokerEntity.class, EntityDataSerializers.INT);
 
     private static final String TAG = "DungeonTrainBroker";
-    /** Ticks between changes of what he holds in his crossed arms. */
+    /** Ticks between changes of what they hold in their crossed arms. */
     private static final int IDLE_ITEM_TICKS = 400;
     /** Ticks between "I keep accounts, not grudges" lines to one attacker. */
     private static final int HIT_LINE_COOLDOWN = 100;
@@ -83,7 +83,7 @@ public class BrokerEntity extends WanderingTrader {
 
     // ---- identity ----
 
-    /** Sets who this broker is. Called once by the carriage spawn path, before he joins the level. */
+    /** Sets who this broker is. Called once by the carriage spawn path, before they join the level. */
     public void applyIdentity(BrokerIdentity identity) {
         entityData.set(DATA_NAME, identity.nameIndex());
         entityData.set(DATA_COAT, identity.coat());
@@ -124,7 +124,7 @@ public class BrokerEntity extends WanderingTrader {
         entityData.set(DATA_EXCITED, EXCITED_TICKS);
     }
 
-    /** Always his own name: name tags are refused ({@link BrokerEvents}). */
+    /** Always their own name: name tags are refused ({@link BrokerEvents}). */
     @Override
     public Component getName() {
         return Component.literal(brokerName());
@@ -147,7 +147,7 @@ public class BrokerEntity extends WanderingTrader {
         if ((tickCount + getId()) % IDLE_ITEM_TICKS == 0) cycleIdleItem();
     }
 
-    /** Book and quill, an emerald, nothing: what he turns over in his crossed arms. */
+    /** Book and quill, an emerald, nothing: what they turn over in their crossed arms. */
     private void cycleIdleItem() {
         ItemStack held = getMainHandItem();
         ItemStack next;
@@ -159,7 +159,7 @@ public class BrokerEntity extends WanderingTrader {
 
     @Override
     protected void updateTrades() {
-        // A broker sells nothing of his own; the shared pool is shown by the consignment screen.
+        // A broker sells nothing of their own; the shared pool is shown by the consignment screen.
     }
 
     @Override
@@ -199,7 +199,7 @@ public class BrokerEntity extends WanderingTrader {
 
     @Override
     public void thunderHit(ServerLevel level, LightningBolt lightning) {
-        // Lightning leaves him as he is.
+        // Lightning leaves them as they are.
     }
 
     @Override

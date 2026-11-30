@@ -5572,7 +5572,7 @@
   "tooltip.dungeontrain.provenance.old.13": "Món này có trước khi con tàu canh giữ.\nLần đầu được canh giữ trong tay %s.",
   "tooltip.dungeontrain.provenance.old.14": "Được tìm thấy trước khi việc tìm thấy được ghi nhớ.\nLần đầu được nhớ cùng %s.",
   "attribute.name.adventureitemstats.ranged_damage": "Sát thương tầm xa",
-  "entity.dungeontrain.broker": "Người môi giới",
+  "entity.dungeontrain.riding_trader": "Thương nhân trên tàu",
   "dungeontrain.broker.line.greet_1": "À. Vậy là tài khoản của quý khách.",
   "dungeontrain.broker.line.greet_2": "Bán, mua, hay chỉ xem thôi?",
   "dungeontrain.broker.line.greet_3": "Cẩn thận bậc thềm. Đoàn tàu thì chẳng bao giờ cẩn thận.",

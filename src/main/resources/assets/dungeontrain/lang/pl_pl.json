@@ -5698,7 +5698,7 @@
   "tooltip.dungeontrain.provenance.old.13": "To starsze niż czuwanie pociągu.\nPierwsza warta: w rękach gracza %s.",
   "tooltip.dungeontrain.provenance.old.14": "Znalezione, zanim pamiętano znaleziska.\nPierwszy raz zapamiętane u gracza %s.",
   "attribute.name.adventureitemstats.ranged_damage": "Obrażenia dystansowe",
-  "entity.dungeontrain.broker": "Pośrednik",
+  "entity.dungeontrain.riding_trader": "Podróżny handlarz",
   "dungeontrain.broker.line.greet_1": "Ach. Pańskie konto, zatem.",
   "dungeontrain.broker.line.greet_2": "Sprzedaż, kupno, czy tylko oglądanie?",
   "dungeontrain.broker.line.greet_3": "Uwaga na stopień. Pociąg nigdy nie uważa.",

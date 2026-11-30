@@ -25,7 +25,7 @@ public final class BrokerStopPlan {
     /** Brennan's rule: a broker at least every this many carriages. */
     public static final int MAX_GAP = 100;
 
-    /** The room a broker stop is forced to: the existing market, whose trader cells seat him. */
+    /** The room a broker stop is forced to: the existing market, whose trader cells seat them. */
     public static final String BROKER_STOP_CONTENTS = "market";
 
     /** Decorrelates the jitter from rest stops and every other {@code (seed, index)} roll. */

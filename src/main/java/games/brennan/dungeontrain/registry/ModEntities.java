@@ -17,14 +17,14 @@ public final class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
         DeferredRegister.create(Registries.ENTITY_TYPE, DungeonTrain.MOD_ID);
 
-    /** The consignment broker: see {@link BrokerEntity}. Sized and tracked like a wandering trader. */
+    /** The Riding Trader, the consignment broker: see {@link BrokerEntity}. Sized and tracked like a wandering trader. */
     public static final DeferredHolder<EntityType<?>, EntityType<BrokerEntity>> BROKER =
-        ENTITY_TYPES.register("broker", () -> EntityType.Builder
+        ENTITY_TYPES.register("riding_trader", () -> EntityType.Builder
             .<BrokerEntity>of(BrokerEntity::new, MobCategory.CREATURE)
             .sized(0.6f, 1.95f)
             .eyeHeight(1.62f)
             .clientTrackingRange(10)
-            .build(DungeonTrain.MOD_ID + ":broker"));
+            .build(DungeonTrain.MOD_ID + ":riding_trader"));
 
     private ModEntities() {}
 

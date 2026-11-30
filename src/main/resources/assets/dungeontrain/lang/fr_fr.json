@@ -5635,7 +5635,7 @@
   "tooltip.dungeontrain.provenance.old.13": "D'avant que le train ne veille.\nVeillé pour la première fois entre les mains de %s.",
   "tooltip.dungeontrain.provenance.old.14": "Trouvé avant qu'on retienne les trouvailles.\nPremier souvenir : avec %s.",
   "attribute.name.adventureitemstats.ranged_damage": "Dégâts à distance",
-  "entity.dungeontrain.broker": "Courtier",
+  "entity.dungeontrain.riding_trader": "Marchand voyageur",
   "dungeontrain.broker.line.greet_1": "Ah. Votre compte, donc.",
   "dungeontrain.broker.line.greet_2": "Vendre, acheter, ou simplement regarder ?",
   "dungeontrain.broker.line.greet_3": "Attention à la marche. Le train, lui, n'y fait jamais attention.",

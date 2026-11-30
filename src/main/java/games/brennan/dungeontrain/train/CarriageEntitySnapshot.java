@@ -73,7 +73,7 @@ public final class CarriageEntitySnapshot {
      */
     private static final Set<String> EXCLUDED_TYPES = Set.of(
             ContentsDespawnController.PLAYER_MOB_ID,
-            "dungeontrain:broker",
+            "dungeontrain:riding_trader",
             "minecraft:wither",
             "minecraft:ender_dragon");
 

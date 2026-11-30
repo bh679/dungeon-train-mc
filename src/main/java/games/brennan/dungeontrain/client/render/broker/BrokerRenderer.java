@@ -10,9 +10,9 @@ import net.minecraft.client.renderer.entity.layers.CrossedArmsItemLayer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Draws a broker as Brennan approved: the wandering trader's model and pose, his coat-coloured skin
- * ({@link BrokerSkins}), the broker kit ({@link BrokerKitLayer}), whatever he holds in his crossed
- * arms, and his parrot on top ({@link LedgerParrotLayer}).
+ * Draws a broker as Brennan approved: the wandering trader's model and pose, their coat-coloured skin
+ * ({@link BrokerSkins}), the broker kit ({@link BrokerKitLayer}), whatever they hold in their crossed
+ * arms, and their parrot on top ({@link LedgerParrotLayer}).
  */
 public final class BrokerRenderer extends MobRenderer<BrokerEntity, VillagerModel<BrokerEntity>> {
 

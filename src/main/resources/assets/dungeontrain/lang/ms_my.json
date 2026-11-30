@@ -5572,7 +5572,7 @@
   "tooltip.dungeontrain.provenance.old.13": "Ini wujud sebelum kereta api mula mengawasi.\nPertama kali diawasi di tangan %s.",
   "tooltip.dungeontrain.provenance.old.14": "Dijumpai sebelum penemuan diingati.\nPertama kali diingati bersama %s.",
   "attribute.name.adventureitemstats.ranged_damage": "Kerosakan Jarak Jauh",
-  "entity.dungeontrain.broker": "Broker",
+  "entity.dungeontrain.riding_trader": "Peniaga Penumpang",
   "dungeontrain.broker.line.greet_1": "Ah. Akaun anda, kalau begitu.",
   "dungeontrain.broker.line.greet_2": "Menjual, membeli, atau sekadar melihat?",
   "dungeontrain.broker.line.greet_3": "Hati-hati melangkah. Kereta api ini tidak pernah berhati-hati.",

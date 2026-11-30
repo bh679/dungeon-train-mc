@@ -16,13 +16,13 @@ import java.util.List;
  * Where a broker sits in a carriage's contents. In a broker-stop window ({@link BrokerStopPlan}) the
  * market room seats one for certain, in its first trader cell that lists the broker (lowest local
  * position, so every stamp of the carriage agrees). Every broker spawned from carriage contents rolls
- * his identity from {@code (seed, carriage, cell)}, so the same carriage always holds the same man.
+ * their identity from {@code (seed, carriage, cell)}, so the same carriage always holds the same trader.
  */
 final class BrokerSeating {
 
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
-    static final ResourceLocation BROKER_ID = ResourceLocation.fromNamespaceAndPath("dungeontrain", "broker");
+    static final ResourceLocation BROKER_ID = ResourceLocation.fromNamespaceAndPath("dungeontrain", "riding_trader");
 
     private BrokerSeating() {}
 
@@ -49,7 +49,7 @@ final class BrokerSeating {
         return null;
     }
 
-    /** Gives a broker spawned from carriage contents his seated identity. Other mobs are left alone. */
+    /** Gives a broker spawned from carriage contents their seated identity. Other mobs are left alone. */
     static void rollIdentity(Entity mob, long seed, int carriagePIdx, BlockPos localPos) {
         if (mob instanceof BrokerEntity broker) {
             BrokerIdentity identity = BrokerIdentity.roll(seed, carriagePIdx, localPos.asLong());
