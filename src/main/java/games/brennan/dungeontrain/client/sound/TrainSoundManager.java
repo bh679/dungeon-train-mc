@@ -51,6 +51,11 @@ public final class TrainSoundManager {
             // reference so a fresh instance gets created on next world load.
             active = null;
             fadeInStartNanos = -1L;
+            // No world, no death screen. If the player left from a screen the death screen opened
+            // (photos, Contribute, advancements), its removed() kept the fade on; drop it here so
+            // the next world's engine isn't held at the death-screen volume.
+            TrainEngineSound.deathScreenActive = false;
+            TrainEngineSound.deathFade = 1.0f;
             return;
         }
         ticksSinceSpawn++;
