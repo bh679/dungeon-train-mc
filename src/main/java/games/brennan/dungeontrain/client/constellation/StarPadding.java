@@ -8,16 +8,22 @@ import java.util.List;
  */
 final class StarPadding {
 
-    /** The padding round a star, as a multiple of its size. */
+    /** The padding round a star where clouds give way, as a multiple of its size. */
     static final float STAR_PADDING = 2f;
+    /** The padding round a star that blocks are cleared from, as a multiple of its size: wider than the clouds'. */
+    static final float HIDE_PADDING = 3f;
 
     private StarPadding() {}
 
-    /** A star's centre, a ring at its edge and a ring at its padding ({@link #STAR_PADDING} times its size). */
+    /**
+     * A star's centre and rings at its edge, at twice its size and at its padding ({@link #HIDE_PADDING}
+     * times its size), so no block the size of a ring gap slips between them.
+     */
     static void around(float cx, float cy, float radius, List<float[]> out) {
         out.add(new float[] {cx, cy});
         ring(cx, cy, radius, 6, out);
-        ring(cx, cy, radius * STAR_PADDING, 10, out);
+        ring(cx, cy, radius * 2f, 10, out);
+        ring(cx, cy, radius * HIDE_PADDING, 14, out);
     }
 
     /**

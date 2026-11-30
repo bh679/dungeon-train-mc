@@ -11,11 +11,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class StarPaddingTest {
 
     @Test
-    void paddingReachesTwiceTheStar() {
+    void paddingReachesThreeTimesTheStarWithNoWideGap() {
         List<float[]> out = new ArrayList<>();
         StarPadding.around(10f, 20f, 3f, out);
         double far = out.stream().mapToDouble(p -> Math.hypot(p[0] - 10f, p[1] - 20f)).max().orElse(0);
-        assertEquals(6.0, far, 1e-4);
+        assertEquals(9.0, far, 1e-4);
+        // a ring at twice the size too, so no ring gap is wider than the star itself
+        assertTrue(out.stream().anyMatch(p -> Math.abs(Math.hypot(p[0] - 10f, p[1] - 20f) - 6.0) < 1e-4));
     }
 
     @Test
