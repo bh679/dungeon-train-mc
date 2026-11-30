@@ -9,6 +9,9 @@ designed in two sibling sessions (`side-session-notes/…/ui-design.md`, the bac
 - **Jacket colour:** random per broker, like vanilla variant mobs. Proposed palette: oxblood, rust,
   mustard, forest, teal, navy, plum, charcoal.
 - **Parrot:** kept, colour random from vanilla's five parrot colours.
+- **Eyes:** the vanilla wandering trader's eyes, unchanged. The spectacles were taken out of the kit (Brennan: "too creepy").
+
+![vanilla eyes](15-vanilla-eyes.jpg)
 - **Rolls:** coat and parrot are rolled from (world seed, carriage index) and saved on the entity, so the
   same carriage always shows the same broker and every player on a server sees the same one.
   He is still one man everywhere; he just owns a lot of coats.
