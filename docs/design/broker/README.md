@@ -3,7 +3,17 @@
 Status: Gate 1 proposal, 2026-11-30. Character only; the listing backend and the trade screens are
 designed in two sibling sessions (`side-session-notes/…/ui-design.md`, the backend session).
 
-## Round 4: variations on 3 (current)
+## Round 5: jacket trim on 3 (current)
+Brennan: keep the parrot; show alternatives to the gold on the jacket. Only the robe, body and arm trim
+changes; the gold frame round his face stays. Each set starts with the current gold.
+
+![T1 to T5](10-trim-1-5.jpg)
+![T6 to T10](11-trim-6-10.jpg)
+
+T1 silver, T2 copper, T3 dark bronze, T4 black, T5 ivory, T6 verdigris, T7 emerald, T8 sapphire,
+T9 bright scarlet, T10 ink purple.
+
+## Round 4: variations on 3
 Brennan picked 3 from the ladder. Eight variations on its colours, each beside the original 3:
 
 ![3.1 to 3.4](08-three-variants-1-4.jpg)
