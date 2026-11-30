@@ -114,6 +114,30 @@ public final class ConstellationSky {
         return texture;
     }
 
+    /**
+     * Stencil bit the patch's own shape is stamped into over the clouds, just for the cloud pass: the
+     * skybox ids hold the low four bits, the hidden blocks {@link #HIDE_BIT}, clouds
+     * {@link ConstellationClouds#BIT} and the hole reopen {@code 0x80}.
+     */
+    static final int PATCH_BIT = 0x10;
+
+    /** Stamp {@link #PATCH_BIT} wherever the patch (night or picture) lies over a cloud; no colour. */
+    private static void markPatch(Matrix4f view, boolean soft) {
+        RenderSystem.colorMask(false, false, false, false);
+        RenderSystem.stencilFunc(GL11.GL_EQUAL, ConstellationClouds.BIT | PATCH_BIT, ConstellationClouds.BIT);
+        RenderSystem.stencilMask(PATCH_BIT);
+        RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_REPLACE);
+        drawDisc(view, 1f, soft);
+        RenderSystem.colorMask(true, true, true, true);
+    }
+
+    /** Clear {@link #PATCH_BIT} again over the whole frame, leaving every other bit as it was. */
+    private static void clearPatchMark() {
+        RenderSystem.stencilMask(PATCH_BIT);
+        GL11.glClearStencil(0);
+        GL11.glClear(GL11.GL_STENCIL_BUFFER_BIT);
+    }
+
     /** Stencil bit the blocks in front of a star are stamped into, just for the draw. */
     static final int HIDE_BIT = 0x20;
     /**
@@ -222,18 +246,23 @@ public final class ConstellationSky {
                     RenderSystem.stencilMask(0x00);
                     if (look.tinted()) drawDisc(view, alpha * ConstellationClouds.NIGHT_TINT, edge.soft());
                     java.util.List<float[]> discs = starDiscs();
-                    // the words too, with a fade only a crumble cell wide: it stays on the solid cells
-                    // round them ({@link #labelCells}), never spilling past the rim onto open cloud
+                    // the words too, the same way as the stars
                     java.util.List<float[]> labels = labelDiscs();
                     if (!discs.isEmpty() || !labels.isEmpty()) {
+                        // Clouds give way only inside the night: stamp the patch's own shape over the
+                        // cloud first, and let the stars' cover land only where both bits are set.
+                        markPatch(view, edge.soft());
+                        RenderSystem.stencilFunc(GL11.GL_EQUAL, ConstellationClouds.BIT | PATCH_BIT,
+                            ConstellationClouds.BIT | PATCH_BIT);
                         RenderSystem.stencilMask(ConstellationClouds.BIT);
                         RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_ZERO);
                         float a = alpha * crackReveal();
-                        if (!discs.isEmpty()) drawStarDiscs(view, a, discs);
-                        if (!labels.isEmpty()) drawStarDiscs(view, a, labels);
-                        if (look.fades() && !discs.isEmpty()) drawStarHalos(view, a, discs, ConstellationClouds.FADE_REACH);
-                        if (look.fades() && !labels.isEmpty()) drawStarHalos(view, a, labels, ConstellationCrumble.CELL);
+                        java.util.List<float[]> all = new java.util.ArrayList<>(discs);
+                        all.addAll(labels);
+                        drawStarDiscs(view, a, all);
+                        if (look.fades()) drawStarHalos(view, a, all, ConstellationClouds.FADE_REACH);
                         RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
+                        clearPatchMark();
                         RenderSystem.stencilMask(0x00);
                     }
                 }

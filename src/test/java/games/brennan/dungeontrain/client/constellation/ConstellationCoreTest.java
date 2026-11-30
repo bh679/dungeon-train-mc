@@ -17,7 +17,7 @@ class ConstellationCoreTest {
 
     @Test
     void hardRimIsTheCoreOnceItPassesTheUnitDisc() {
-        assertEquals(1f, ConstellationEdge.rim(false, 0.72f));
+        assertEquals(ConstellationEdge.OUTER, ConstellationEdge.rim(false, ConstellationEdge.FEATHER_START));
         assertEquals(1.8f, ConstellationEdge.rim(false, 1.8f));
         assertEquals(1f, ConstellationEdge.alphaAt(1.7f, false, 1.8f));
     }
@@ -25,7 +25,7 @@ class ConstellationCoreTest {
     @Test
     void coreTargetNeverShrinksBelowTheFeatherStartOrPastTheCap() {
         assertEquals(ConstellationEdge.FEATHER_START, ConstellationSky.coreTarget(0f));
-        assertEquals(1.3f, ConstellationSky.coreTarget(1.3f));
+        assertEquals(1.6f, ConstellationSky.coreTarget(1.6f));
         assertEquals(ConstellationOcclusion.MAX_REACH, ConstellationSky.coreTarget(9f));
     }
 
