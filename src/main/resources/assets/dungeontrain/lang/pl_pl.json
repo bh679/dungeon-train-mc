@@ -6851,7 +6851,6 @@
   "chat.dungeontrain.tribute_room.view_only": "Czyjś pokój hołdu. Rozejrzyj się, ale zostaw wszystko tak, jak zastałeś.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Twój pokój. Dodawaj bloki, ale usunąć możesz tylko te, które sam postawiłeś.",
   "chat.dungeontrain.tribute_room.banner": "Ten pokój to hołd dla gracza %s i jego dzieło",
-  "gui.dungeontrain.broker.for_you": "Dla ciebie",
   "gui.dungeontrain.broker.take_all": "Weź wszystko",
   "gui.dungeontrain.broker.reason.sold": "Zapłata za twoją sprzedaż",
   "gui.dungeontrain.broker.reason.bought": "Kupione",

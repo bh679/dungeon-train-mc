@@ -6777,7 +6777,6 @@
   "chat.dungeontrain.tribute_room.view_only": "La stanza tributo di qualcuno. Guarda, ma lasciala come l'hai trovata.",
   "chat.dungeontrain.tribute_room.own_placed_only": "La tua stanza. Aggiungi blocchi, ma puoi togliere solo quelli che hai piazzato tu.",
   "chat.dungeontrain.tribute_room.banner": "Questa stanza è un tributo a e di %s",
-  "gui.dungeontrain.broker.for_you": "Per te",
   "gui.dungeontrain.broker.take_all": "Prendi tutto",
   "gui.dungeontrain.broker.reason.sold": "Pagamento per la tua vendita",
   "gui.dungeontrain.broker.reason.bought": "Acquistato",

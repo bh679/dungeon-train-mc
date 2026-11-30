@@ -6717,7 +6717,6 @@
   "chat.dungeontrain.tribute_room.view_only": "這是別人的致敬房間。看看可以，但請保持原樣。",
   "chat.dungeontrain.tribute_room.own_placed_only": "你的房間。可以放置方塊,但只能拆除你自己放置的方塊。",
   "chat.dungeontrain.tribute_room.banner": "這個房間是獻給 %s 的致敬，也出自其手",
-  "gui.dungeontrain.broker.for_you": "待領取",
   "gui.dungeontrain.broker.take_all": "全部領取",
   "gui.dungeontrain.broker.reason.sold": "你的售出貨款",
   "gui.dungeontrain.broker.reason.bought": "已購買",

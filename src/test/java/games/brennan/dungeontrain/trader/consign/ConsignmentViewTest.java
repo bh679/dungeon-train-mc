@@ -54,6 +54,18 @@ class ConsignmentViewTest {
     }
 
     @Test
+    void yourOwnOffersCarryTheirListingSoAnyTraderCanShowIt() {
+        ConsignmentView v = ConsignmentView.parse("""
+            {"buy":[],"offers":[{"id":"o9","listingId":"x1","buyer":"Dev","items":[{"id":"minecraft:diamond","count":3}],
+              "listing":{"id":"x1","seller":"Wren","item":{"id":"minecraft:trident","count":1},"ask":null,"book":"shiny"}}]}
+            """);
+        assertEquals("x1", v.myOffers().get(0).listing().id());
+        assertEquals("Wren", v.anyListing("x1").seller());
+        assertTrue(v.anyListing("x1").isBarter());
+        assertNull(v.anyListing("nope"));
+    }
+
+    @Test
     void badJsonReadsAsEmptyNeverThrows() {
         assertSame(ConsignmentView.EMPTY, ConsignmentView.parse("not json"));
         ConsignmentView v = ConsignmentView.parse("{\"buy\":[1,2],\"box\":\"x\",\"open\":\"many\"}");

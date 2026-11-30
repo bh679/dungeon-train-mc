@@ -6777,7 +6777,6 @@
   "chat.dungeontrain.tribute_room.view_only": "La salle d'hommage de quelqu'un. Regardez, mais laissez tout comme vous l'avez trouvé.",
   "chat.dungeontrain.tribute_room.own_placed_only": "Ta salle. Ajoute des blocs, mais seuls ceux que tu as posés peuvent être retirés.",
   "chat.dungeontrain.tribute_room.banner": "Cette salle est un hommage à %s, et de sa main",
-  "gui.dungeontrain.broker.for_you": "Pour vous",
   "gui.dungeontrain.broker.take_all": "Tout prendre",
   "gui.dungeontrain.broker.reason.sold": "Paiement de votre vente",
   "gui.dungeontrain.broker.reason.bought": "Acheté",

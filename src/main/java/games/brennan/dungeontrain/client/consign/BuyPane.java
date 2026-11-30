@@ -41,7 +41,7 @@ final class BuyPane {
     }
 
     void tick(ConsignmentView v) {
-        ConsignmentView.Listing sel = selectedId == null ? null : v.buyListing(selectedId);
+        ConsignmentView.Listing sel = selectedId == null ? null : v.anyListing(selectedId);
         if (++hasAskAge >= 5) {
             hasAskAge = 0;
             hasAsk = sel != null && !sel.isBarter() && hasAll(sel.ask());
@@ -62,6 +62,22 @@ final class BuyPane {
         screen.send(ConsignmentAction.SELECT, id);
     }
 
+    /**
+     * One of your own offers that hasn't been accepted, as a trade row in light purple: what you put
+     * up, the arrow, and the item you want. Picking it shows that listing, with Withdraw.
+     */
+    void drawMyOfferRow(GuiGraphics g, Font font, ConsignmentView.Offer o, int rx, int ry, boolean hover) {
+        ConsignUi.ownButton(g, rx, ry, ConsignUi.OwnRow.MY_OFFER, isSelected(o.listingId()), hover);
+        Runnable pick = () -> select(o.listingId());
+        int iy = ry + 2;
+        if (!o.items().isEmpty()) screen.ui.item(g, font, rx + ConsignUi.ROW_COST_A, iy, o.items().get(0), null, pick);
+        if (o.items().size() > 1) screen.ui.item(g, font, rx + ConsignUi.ROW_COST_B, iy, o.items().get(1), null, pick);
+        ConsignUi.tradeArrow(g, rx, ry, o.listing() == null);
+        if (o.listing() != null) screen.ui.item(g, font, rx + ConsignUi.ROW_RESULT, iy, o.listing().item(), null, pick);
+        screen.ui.hot(rx, ry, ConsignmentLayout.LIST_W, ConsignmentLayout.ROW_H, pick,
+            List.of(Component.translatable(KEY + "offer.waiting")));
+    }
+
     /** Nothing of the trader's on show any more: a sold row left in the list goes with it. */
     void clear() {
         if (selectedId == null) return;
@@ -71,7 +87,7 @@ final class BuyPane {
 
     /** Whether the Buy row on show is gone from the list (the screen then picks another row). */
     boolean selectionGone(ConsignmentView v) {
-        return selectedId == null || v.buyListing(selectedId) == null;
+        return selectedId == null || v.anyListing(selectedId) == null;
     }
 
     boolean isSelected(String id) {
@@ -82,7 +98,7 @@ final class BuyPane {
         int x = screen.left() + ConsignmentLayout.PANE_X;
         int y = screen.top() + ConsignmentLayout.PANE_Y;
         Font font = Minecraft.getInstance().font;
-        ConsignmentView.Listing l = selectedId == null ? null : v.buyListing(selectedId);
+        ConsignmentView.Listing l = selectedId == null ? null : v.anyListing(selectedId);
         if (l == null) return;
         drawDetail(g, font, v, l, x, y, mx, my);
     }

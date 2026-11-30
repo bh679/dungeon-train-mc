@@ -6777,7 +6777,6 @@
   "chat.dungeontrain.tribute_room.view_only": "A sala de tributo de alguém. Vê, mas deixa tudo como encontraste.",
   "chat.dungeontrain.tribute_room.own_placed_only": "A tua sala. Coloca blocos, mas só os que colocaste podem ser retirados.",
   "chat.dungeontrain.tribute_room.banner": "Esta sala é um tributo a e por %s",
-  "gui.dungeontrain.broker.for_you": "Para ti",
   "gui.dungeontrain.broker.take_all": "Levar tudo",
   "gui.dungeontrain.broker.reason.sold": "Pagamento da tua venda",
   "gui.dungeontrain.broker.reason.bought": "Comprado",

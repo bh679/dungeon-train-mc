@@ -34,7 +34,8 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
     /** A market display row: {@code {id, count, hash, name, summary, value}}. */
     public record Item(String id, int count, String hash, String name, String summary, int value) {}
 
-    public record Offer(String id, String listingId, String buyer, List<Item> items) {}
+    /** An offer; {@code listing} is set on the viewer's own offers (the listing it is on), else null. */
+    public record Offer(String id, String listingId, String buyer, List<Item> items, @Nullable Listing listing) {}
 
     public record Listing(String id, String seller, @Nullable Item item, List<Item> ask, @Nullable String book,
                           List<Offer> offers, boolean sold) {
@@ -68,6 +69,15 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
     @Nullable
     public Listing buyListing(String id) {
         for (Listing l : buy) if (l.id.equals(id)) return l;
+        return null;
+    }
+
+    /** A listing on show: one of the trader's picks, else the listing one of your offers is on. */
+    @Nullable
+    public Listing anyListing(String id) {
+        Listing l = buyListing(id);
+        if (l != null) return l;
+        for (Offer o : myOffers) if (o.listing != null && o.listing.id.equals(id)) return o.listing;
         return null;
     }
 
@@ -124,7 +134,9 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
             JsonObject x = e.getAsJsonObject();
             List<Item> items = new ArrayList<>();
             for (JsonElement i : arr(x, "items")) if (i.isJsonObject()) items.add(item(i.getAsJsonObject()));
-            out.add(new Offer(str(x, "id"), str(x, "listingId"), str(x, "buyer"), List.copyOf(items)));
+            JsonObject on = obj(x, "listing");
+            Listing listing = on == null ? null : listings(wrap(on)).stream().findFirst().orElse(null);
+            out.add(new Offer(str(x, "id"), str(x, "listingId"), str(x, "buyer"), List.copyOf(items), listing));
         }
         return List.copyOf(out);
     }
@@ -134,6 +146,12 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
         if (d == null) return null;
         return new Item(str(d, "id"), Math.max(1, num(d, "count")), str(d, "hash"), str(d, "name"),
             str(d, "summary"), num(d, "value"));
+    }
+
+    private static JsonArray wrap(JsonObject o) {
+        JsonArray a = new JsonArray();
+        a.add(o);
+        return a;
     }
 
     static JsonArray arr(JsonObject o, String k) {

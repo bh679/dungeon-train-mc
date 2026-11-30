@@ -6775,7 +6775,6 @@
   "dungeontrain.broker.line.sale": "A fair trade, and recorded.",
   "dungeontrain.broker.line.no_business": "Nothing in the ledger under your name. Yet.",
   "dungeontrain.broker.line.hit": "I keep accounts, not grudges. Mostly.",
-  "gui.dungeontrain.broker.for_you": "For you",
   "gui.dungeontrain.broker.take_all": "Take all",
   "gui.dungeontrain.broker.reason.sold": "Payment for your sale",
   "gui.dungeontrain.broker.reason.bought": "Bought",

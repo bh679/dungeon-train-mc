@@ -73,7 +73,7 @@ final class SellPane {
     void drawMineRow(GuiGraphics g, Font font, ConsignmentView v, ConsignmentView.Listing l, int rx, int ry, boolean hover) {
         int w = ConsignmentLayout.LIST_W;
         boolean on = screen.getMenu().pane() == ConsignmentPane.SELL_LISTING && l.id().equals(selectedId);
-        ConsignUi.tradeButton(g, rx, ry, on, hover);
+        ConsignUi.ownButton(g, rx, ry, l.offers().isEmpty() ? ConsignUi.OwnRow.NO_OFFERS : ConsignUi.OwnRow.WITH_OFFERS, on, hover);
         Runnable pick = () -> pickListing(l.id());
         screen.ui.item(g, font, rx + ConsignUi.ROW_COST_A, ry + 2, l.item(), null, pick);
         int n = l.offers().size();
@@ -87,7 +87,7 @@ final class SellPane {
 
     /** The row that opens the new-listing form. */
     void drawNewRow(GuiGraphics g, Font font, int rx, int ry, boolean hover) {
-        ConsignUi.tradeButton(g, rx, ry, screen.getMenu().pane().isNewListing(), hover);
+        ConsignUi.ownButton(g, rx, ry, ConsignUi.OwnRow.NEW, screen.getMenu().pane().isNewListing(), hover);
         g.drawString(font, "+", rx + ConsignUi.ROW_COST_A + 5, ry + 6, 0xFFFFFFFF, true);
         g.drawString(font, Component.translatable(KEY + "new"), rx + 26, ry + 6, 0xFFFFFFFF, true);
         screen.ui.hot(rx, ry, ConsignmentLayout.LIST_W, ConsignmentLayout.ROW_H, this::pickNew, List.of());

@@ -154,6 +154,40 @@ final class ConsignUi {
         g.blitSprite(selected || hover ? BUTTON_HOVER : BUTTON, x, y, 88, 20);
     }
 
+    /**
+     * Your own rows are coloured so they read apart from the trader's vanilla trade rows: green for
+     * anything waiting to collect, light blue for a listing with offers, grey for one without and for
+     * "New", light purple for an offer you've made that hasn't been accepted.
+     */
+    enum OwnRow {
+        COLLECT(0x3E7A34), WITH_OFFERS(0x4F74A8), NO_OFFERS(0x626262), MY_OFFER(0x8A5A8E), NEW(0x626262);
+
+        final int face;
+        final int light;
+        final int shade;
+
+        OwnRow(int rgb) {
+            this.face = 0xFF000000 | rgb;
+            this.light = 0xFF000000 | scale(rgb, 1.4);
+            this.shade = 0xFF000000 | scale(rgb, 0.62);
+        }
+    }
+
+    private static int scale(int rgb, double f) {
+        int r = Math.min(255, (int) (((rgb >> 16) & 255) * f));
+        int g = Math.min(255, (int) (((rgb >> 8) & 255) * f));
+        int b = Math.min(255, (int) ((rgb & 255) * f));
+        return (r << 16) | (g << 8) | b;
+    }
+
+    /** One of your own rows, 88 x 20: a coloured button, outlined white when selected or hovered. */
+    static void ownButton(GuiGraphics g, int x, int y, OwnRow kind, boolean selected, boolean hover) {
+        g.fill(x, y, x + 88, y + 20, selected || hover ? LIGHT : OUTLINE);
+        g.fill(x + 1, y + 1, x + 87, y + 19, kind.shade);
+        g.fill(x + 1, y + 1, x + 86, y + 18, kind.light);
+        g.fill(x + 2, y + 2, x + 86, y + 18, kind.face);
+    }
+
     /** Vanilla's trade arrow between the costs and the result; the red one when it can't be had. */
     static void tradeArrow(GuiGraphics g, int rowX, int rowY, boolean outOfStock) {
         g.blitSprite(outOfStock ? TRADE_ARROW_OUT : TRADE_ARROW, rowX + ROW_ARROW, rowY + 6, 10, 9);

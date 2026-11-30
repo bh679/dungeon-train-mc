@@ -18,9 +18,9 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /**
- * The trader's window over the shared market: one vanilla trade list on the left (your listings, a
- * "New" row, then the trader's listings), the picked row on the right, and a "For you" strip across
- * the top whenever something waits to be collected. Laid out by {@link ConsignmentLayout}; the market
+ * The trader's window over the shared market: one vanilla trade list on the left (green rows to
+ * collect, your listings, your offers, a "New" row, then the trader's listings), the picked row on
+ * the right, and "Take all" in the title row whenever something waits to be collected. Laid out by {@link ConsignmentLayout}; the market
  * state comes from the server ({@link ConsignmentView}), the Buy and Sell panes draw it
  * ({@link BuyPane}, {@link SellPane}) and every press goes back as a {@link ConsignmentActionPacket}.
  *
@@ -31,7 +31,6 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
 
     static final String KEY = "gui.dungeontrain.broker.";
     private static final long MESSAGE_MS = 4000;
-    private static final int STRIP_X = ConsignmentLayout.PANE_X;
 
     final ConsignUi ui = new ConsignUi();
     final BuyPane buy = new BuyPane(this);
@@ -115,9 +114,9 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         int y = topPos;
         ConsignmentView v = view();
         ConsignUi.window(g, x, y, x + imageWidth, y + imageHeight);
-        g.drawString(font, ConsignUi.fit(font, menu.brokerName(), STRIP_X - 12), x + 8, y + ConsignmentLayout.TITLE_Y,
+        g.drawString(font, ConsignUi.fit(font, menu.brokerName(), ConsignmentLayout.PANE_X - 12), x + 8, y + ConsignmentLayout.TITLE_Y,
             ConsignUi.TEXT, false);
-        if (!v.box().isEmpty()) drawStrip(g, v, mouseX, mouseY);
+        if (!v.box().isEmpty()) drawTakeAll(g, mouseX, mouseY);
         ConsignUi.tradeListPanel(g, x + ConsignmentLayout.LIST_X - 1, y + ConsignmentLayout.LIST_Y - 1,
             ConsignmentLayout.SCROLL_X + 6 - ConsignmentLayout.LIST_X + 2,
             ConsignmentLayout.LIST_ROWS * ConsignmentLayout.ROW_H + 2, x + ConsignmentLayout.SCROLL_X - 1);
@@ -137,9 +136,9 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
 
     // ---- the one list ------------------------------------------------------------------------
 
-    /** Rows in the list: your listings, the "New" row, then the trader's listings. */
+    /** Rows in the list: things to collect, your listings, your offers, "New", then the trader's listings. */
     private static int rowCount(ConsignmentView v) {
-        return v.mine().size() + 1 + v.buy().size();
+        return v.box().size() + v.mine().size() + v.myOffers().size() + 1 + v.buy().size();
     }
 
     /**
@@ -156,10 +155,14 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
             int ry = topPos + ConsignmentLayout.LIST_Y + i * ConsignmentLayout.ROW_H;
             boolean hover = mouseX >= rx && mouseX < rx + ConsignmentLayout.LIST_W && mouseY >= ry
                 && mouseY < ry + ConsignmentLayout.ROW_H;
-            int mine = v.mine().size();
-            if (index < mine) sell.drawMineRow(g, font, v, v.mine().get(index), rx, ry, hover);
-            else if (index == mine) sell.drawNewRow(g, font, rx, ry, hover);
-            else buy.drawRow(g, font, v.buy().get(index - mine - 1), rx, ry, hover);
+            int box = v.box().size();
+            int mine = box + v.mine().size();
+            int offers = mine + v.myOffers().size();
+            if (index < box) drawCollectRow(g, v.box().get(index), rx, ry, hover);
+            else if (index < mine) sell.drawMineRow(g, font, v, v.mine().get(index - box), rx, ry, hover);
+            else if (index < offers) buy.drawMyOfferRow(g, font, v.myOffers().get(index - mine), rx, ry, hover);
+            else if (index == offers) sell.drawNewRow(g, font, rx, ry, hover);
+            else buy.drawRow(g, font, v.buy().get(index - offers - 1), rx, ry, hover);
         }
         if (v.buy().isEmpty() && !"loading".equals(v.status()) && rows < ConsignmentLayout.LIST_ROWS) {
             int ty = topPos + ConsignmentLayout.LIST_Y + rows * ConsignmentLayout.ROW_H + 4;
@@ -171,6 +174,20 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         buy.drawScrollbar(g, rows, listScroll);
     }
 
+    /** Something waiting to collect, always at the top in green: click it to take it. */
+    private void drawCollectRow(GuiGraphics g, ConsignmentView.BoxEntry e, int rx, int ry, boolean hover) {
+        ConsignUi.ownButton(g, rx, ry, ConsignUi.OwnRow.COLLECT, false, hover);
+        Runnable take = () -> send(ConsignmentAction.COLLECT, e.id());
+        ItemStack stack = ConsignUi.stackOf(e.item());
+        g.renderItem(stack, rx + ConsignUi.ROW_COST_A, ry + 2);
+        g.renderItemDecorations(font, stack, rx + ConsignUi.ROW_COST_A, ry + 2);
+        String name = e.item() == null ? "" : e.item().name();
+        g.drawString(font, ConsignUi.fit(font, name, ConsignmentLayout.LIST_W - 30), rx + 26, ry + 6, 0xFFFFFFFF, true);
+        ui.hot(rx, ry, ConsignmentLayout.LIST_W, ConsignmentLayout.ROW_H, take, List.of(
+            Component.literal(name),
+            Component.translatable(KEY + "reason." + reasonKey(e.reason())).withColor(0xFFA0A0A0)));
+    }
+
     /** The row to show when the window opens, or when the one on show goes away. */
     private void pickDefaultRow(ConsignmentView v) {
         ConsignmentView.Listing waiting = sell.firstUndecided(v);
@@ -179,32 +196,11 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         else sell.pickNew();
     }
 
-    private void drawStrip(GuiGraphics g, ConsignmentView v, int mouseX, int mouseY) {
-        int x = leftPos + STRIP_X;
-        int y = topPos + 3;
-        int right = leftPos + imageWidth - 6;
-        ConsignUi.inset(g, x, y, right - x, 19, ConsignUi.STRIP_FACE);
-        Component label = Component.translatable(KEY + "for_you");
-        g.drawString(font, label, x + 4, y + 6, ConsignUi.TEXT_GREEN, false);
+    /** "Take all", in the title row, while anything waits to collect (the green rows). */
+    private void drawTakeAll(GuiGraphics g, int mouseX, int mouseY) {
         Component takeAll = Component.translatable(KEY + "take_all");
-        int buttonW = Math.max(28, font.width(takeAll) + 10);
-        int iconsX = x + 8 + font.width(label);
-        int max = Math.max(1, (right - buttonW - 4 - iconsX) / 17);
-        List<ConsignmentView.BoxEntry> box = v.box();
-        for (int i = 0; i < Math.min(max, box.size()); i++) {
-            ConsignmentView.BoxEntry e = box.get(i);
-            int ix = iconsX + i * 17;
-            ItemStack stack = ConsignUi.stackOf(e.item());
-            g.renderItem(stack, ix, y + 2);
-            g.renderItemDecorations(font, stack, ix, y + 2);
-            ui.hot(ix, y + 2, 16, 16, () -> send(ConsignmentAction.COLLECT, e.id()), List.of(
-                Component.literal(e.item() == null ? "" : e.item().name()),
-                Component.translatable(KEY + "reason." + reasonKey(e.reason())).withColor(0xFFA0A0A0)));
-        }
-        if (box.size() > max) {
-            g.drawString(font, "+" + (box.size() - max), iconsX + max * 17, y + 6, ConsignUi.TEXT, false);
-        }
-        ui.button(g, font, right - buttonW - 2, y + 3, takeAll, true, mouseX, mouseY,
+        int w = Math.max(28, font.width(takeAll) + 10);
+        ui.button(g, font, leftPos + imageWidth - 7 - w, topPos + 4, takeAll, true, mouseX, mouseY,
             () -> send(ConsignmentAction.COLLECT, ""), List.of());
     }
 

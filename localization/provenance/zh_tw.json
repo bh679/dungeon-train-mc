@@ -6717,7 +6717,6 @@
   "chat.dungeontrain.tribute_room.view_only": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "47a9cf30afa6fbf1"},
   "chat.dungeontrain.tribute_room.own_placed_only": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "b026b9fdcdcb8eac"},
   "chat.dungeontrain.tribute_room.banner": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "11286999124bea2b"},
-  "gui.dungeontrain.broker.for_you": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "143134f9392545a2"},
   "gui.dungeontrain.broker.take_all": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "680ff55706a1ab03"},
   "gui.dungeontrain.broker.reason.sold": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "03325b2b50f16b6e"},
   "gui.dungeontrain.broker.reason.bought": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "c67941a4f76a59e2"},

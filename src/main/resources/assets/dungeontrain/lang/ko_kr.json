@@ -6703,7 +6703,6 @@
   "chat.dungeontrain.tribute_room.view_only": "누군가의 헌정 방입니다. 둘러보되, 처음 본 그대로 두세요.",
   "chat.dungeontrain.tribute_room.own_placed_only": "당신의 방입니다. 블록을 놓을 수 있지만, 직접 놓은 블록만 다시 뺄 수 있습니다.",
   "chat.dungeontrain.tribute_room.banner": "이 방은 %s에게 바치는, 본인이 만든 헌정입니다",
-  "gui.dungeontrain.broker.for_you": "받을 것",
   "gui.dungeontrain.broker.take_all": "모두 받기",
   "gui.dungeontrain.broker.reason.sold": "판매 대금",
   "gui.dungeontrain.broker.reason.bought": "구매함",
