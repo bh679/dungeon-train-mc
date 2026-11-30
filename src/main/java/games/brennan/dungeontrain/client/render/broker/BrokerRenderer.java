@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Draws a broker as Brennan approved: the wandering trader's model and pose, their coat-coloured skin
  * ({@link BrokerSkins}), the broker kit ({@link BrokerKitLayer}), whatever they hold in their crossed
- * arms, and their parrot on top ({@link LedgerParrotLayer}).
+ * arms, and their Edible Backpack ({@link EdibleBackpackLayer}).
  */
 public final class BrokerRenderer extends MobRenderer<BrokerEntity, VillagerModel<BrokerEntity>> {
 
@@ -23,7 +23,7 @@ public final class BrokerRenderer extends MobRenderer<BrokerEntity, VillagerMode
         super(context, new VillagerModel<>(context.bakeLayer(ModelLayers.WANDERING_TRADER)), 0.5f);
         addLayer(new BrokerKitLayer(this));
         addLayer(new CrossedArmsItemLayer<>(this, context.getItemInHandRenderer()));
-        addLayer(new LedgerParrotLayer(this, context.getModelSet()));
+        addLayer(new EdibleBackpackLayer(this, context.getModelSet()));
     }
 
     @Override
