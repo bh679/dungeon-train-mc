@@ -16,7 +16,7 @@ import java.util.UUID;
 public final class ReplyLoot {
 
     /** Share of community-book pickups that serve an unlocked reply, while one is waiting. */
-    static final double REPLY_SHARE = 0.5;
+    static final double REPLY_SHARE = 0.2;
 
     private ReplyLoot() {}
 

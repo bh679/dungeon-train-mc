@@ -112,6 +112,9 @@ public final class ReplyStart {
             if (!inv.add(rest)) player.drop(rest, false);
         }
         ReplyTag.stampDraft(book, draft);
+        // Visible while it is a reply draft, so a Book and Quill closed mid-reply is never a surprise
+        // Re:"…" later. The sign hook takes the name off the written copy.
+        book.set(DataComponents.CUSTOM_NAME, ReplyTag.draftName(draft));
         inv.setChanged();
         player.containerMenu.broadcastChanges();
 

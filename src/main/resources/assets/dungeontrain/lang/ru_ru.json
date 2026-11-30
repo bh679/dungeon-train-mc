@@ -5813,6 +5813,7 @@
   "gui.dungeontrain.book_vote.status.disliked.10": "Поезд не пустит её по линии, книга останется только вашей.",
   "gui.dungeontrain.book.copy": "Копировать",
   "gui.dungeontrain.book.reply": "Ответить",
+  "item.dungeontrain.reply_draft": "Ответ на %s",
   "gui.dungeontrain.book.copy.tip": "Скопировать в буфер обмена название, автора и все страницы этой книги",
   "gui.dungeontrain.book.copied": "Скопировано",
   "gui.dungeontrain.book.paste_blocked": "Скопированную книгу нельзя вставить",

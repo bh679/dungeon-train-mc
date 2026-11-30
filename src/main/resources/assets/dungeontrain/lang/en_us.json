@@ -1183,6 +1183,7 @@
   "gui.dungeontrain.book_vote.status.disliked.10": "The train keeps this one off the line — yours, and no one else's.",
   "gui.dungeontrain.book.copy": "Copy",
   "gui.dungeontrain.book.reply": "Reply",
+  "item.dungeontrain.reply_draft": "Reply to %s",
   "gui.dungeontrain.book.copy.tip": "Copy this book's title, author and every page to your clipboard",
   "gui.dungeontrain.book.copied": "Copied",
   "gui.dungeontrain.book.paste_blocked": "Can't paste a copied book",

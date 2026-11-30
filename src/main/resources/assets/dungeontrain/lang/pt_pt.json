@@ -5750,6 +5750,7 @@
   "gui.dungeontrain.book_vote.status.disliked.10": "O comboio mantém este fora da linha — teu, e de mais ninguém.",
   "gui.dungeontrain.book.copy": "Copiar",
   "gui.dungeontrain.book.reply": "Responder",
+  "item.dungeontrain.reply_draft": "Resposta a %s",
   "gui.dungeontrain.book.copy.tip": "Copiar para a área de transferência o título, o autor e todas as páginas deste livro",
   "gui.dungeontrain.book.copied": "Copiado",
   "gui.dungeontrain.book.paste_blocked": "Não é possível colar um livro copiado",

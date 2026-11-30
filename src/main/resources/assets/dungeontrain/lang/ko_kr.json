@@ -5687,6 +5687,7 @@
   "gui.dungeontrain.book_vote.status.disliked.10": "열차는 이 책을 노선에서 떼어 둔다 — 당신의 것이고, 다른 누구의 것도 아니다.",
   "gui.dungeontrain.book.copy": "복사",
   "gui.dungeontrain.book.reply": "답장",
+  "item.dungeontrain.reply_draft": "%s에 대한 답장",
   "gui.dungeontrain.book.copy.tip": "이 책의 제목, 저자, 모든 페이지를 클립보드에 복사합니다",
   "gui.dungeontrain.book.copied": "복사됨",
   "gui.dungeontrain.book.paste_blocked": "복사한 책은 붙여넣을 수 없습니다",

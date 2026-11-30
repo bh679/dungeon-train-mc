@@ -1218,6 +1218,7 @@
   "gui.dungeontrain.book_vote.status.disliked.10": "Trenul ține cartea asta departe de linie — a ta, și a nimănui altcuiva.",
   "gui.dungeontrain.book.copy": "Copiază",
   "gui.dungeontrain.book.reply": "Răspunde",
+  "item.dungeontrain.reply_draft": "Răspuns la %s",
   "gui.dungeontrain.book.copy.tip": "Copiază în clipboard titlul, autorul și toate paginile acestei cărți",
   "gui.dungeontrain.book.copied": "Copiat",
   "gui.dungeontrain.book.paste_blocked": "Nu poți lipi o carte copiată",

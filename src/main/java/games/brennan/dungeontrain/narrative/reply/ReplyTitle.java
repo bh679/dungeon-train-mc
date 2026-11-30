@@ -4,7 +4,7 @@ import games.brennan.dungeontrain.narrative.BookFactory;
 
 /**
  * The title a reply signs under: {@code Re:"<original>"} for a player's first reply to a book, then
- * {@code Re:"<original> 2"}, {@code Re:"<original> 3"}… for each later one. A reply to a reply always
+ * {@code Re:"<original>" 2}, {@code Re:"<original>" 3}… for each later one. A reply to a reply always
  * names the ROOT book, so a chain never reads {@code Re:"Re:..."}.
  *
  * <p>Fits vanilla's 32-character written-book title cap ({@link BookFactory#MAX_TITLE_CHARS}) by cutting
@@ -28,7 +28,7 @@ public final class ReplyTitle {
         String root = rootTitle == null ? "" : rootTitle.strip();
         String num = number > 1 ? " " + number : "";
         int budget = BookFactory.MAX_TITLE_CHARS - PREFIX.length() - SUFFIX.length() - num.length();
-        return PREFIX + fit(root, budget) + num + SUFFIX;
+        return PREFIX + fit(root, budget) + SUFFIX + num;
     }
 
     /** {@code text} cut to at most {@code budget} chars, never splitting a surrogate pair. */

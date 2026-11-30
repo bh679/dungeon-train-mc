@@ -5750,6 +5750,7 @@
   "gui.dungeontrain.book_vote.status.disliked.10": "Der Zug hält dieses hier von der Strecke fern — deins und niemandes sonst.",
   "gui.dungeontrain.book.copy": "Kopieren",
   "gui.dungeontrain.book.reply": "Antworten",
+  "item.dungeontrain.reply_draft": "Antwort auf %s",
   "gui.dungeontrain.book.copy.tip": "Titel, Autor und alle Seiten dieses Buchs in die Zwischenablage kopieren",
   "gui.dungeontrain.book.copied": "Kopiert",
   "gui.dungeontrain.book.paste_blocked": "Kopiertes Buch kann nicht eingefügt werden",

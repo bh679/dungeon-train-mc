@@ -13,9 +13,9 @@ class ReplyTitleTest {
     }
 
     @Test
-    void laterRepliesAreNumberedInsideTheQuotes() {
-        assertEquals("Re:\"Lost Carriage 2\"", ReplyTitle.format("Lost Carriage", 2));
-        assertEquals("Re:\"Lost Carriage 13\"", ReplyTitle.format("Lost Carriage", 13));
+    void laterRepliesAreNumberedAfterTheQuotes() {
+        assertEquals("Re:\"Lost Carriage\" 2", ReplyTitle.format("Lost Carriage", 2));
+        assertEquals("Re:\"Lost Carriage\" 13", ReplyTitle.format("Lost Carriage", 13));
     }
 
     @Test
@@ -30,7 +30,7 @@ class ReplyTitleTest {
         String t3 = ReplyTitle.format(long32, 3);
         assertTrue(t1.length() <= 32, t1);
         assertTrue(t3.length() <= 32, t3);
-        assertTrue(t3.endsWith("… 3\""), t3);
+        assertTrue(t3.endsWith("…\" 3"), t3);
         assertTrue(t1.startsWith("Re:\"The Very Long"), t1);
     }
 
@@ -49,6 +49,6 @@ class ReplyTitleTest {
     @Test
     void blankAndNullRootTitles() {
         assertEquals("Re:\"\"", ReplyTitle.format(null, 1));
-        assertEquals("Re:\" 2\"", ReplyTitle.format("  ", 2));
+        assertEquals("Re:\"\" 2", ReplyTitle.format("  ", 2));
     }
 }

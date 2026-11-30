@@ -61,6 +61,6 @@ class ReplyLootTest {
         for (long s = 0; s < 2000; s++) {
             if (ReplyLoot.pick(unlocked, ctx(Set.of(), false), s).isPresent()) hits++;
         }
-        assertTrue(hits > 800 && hits < 1200, "hits=" + hits);
+        assertTrue(hits > 300 && hits < 500, "hits=" + hits);
     }
 }

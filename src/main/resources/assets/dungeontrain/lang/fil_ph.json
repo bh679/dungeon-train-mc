@@ -5687,6 +5687,7 @@
   "gui.dungeontrain.book_vote.status.disliked.10": "Inilalayo ito ng tren sa linya — sa iyo, at sa wala nang iba.",
   "gui.dungeontrain.book.copy": "Kopyahin",
   "gui.dungeontrain.book.reply": "Tumugon",
+  "item.dungeontrain.reply_draft": "Tugon sa %s",
   "gui.dungeontrain.book.copy.tip": "Kopyahin sa clipboard ang pamagat, may-akda at bawat pahina ng librong ito",
   "gui.dungeontrain.book.copied": "Nakopya",
   "gui.dungeontrain.book.paste_blocked": "Hindi mai-paste ang kinopyang aklat",

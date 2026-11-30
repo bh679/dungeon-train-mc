@@ -4957,6 +4957,7 @@
       "command.dungeontrain.rebuild.unavailable",
       "gui.dungeontrain.book.copy",
       "gui.dungeontrain.book.reply",
+      "item.dungeontrain.reply_draft",
       "gui.dungeontrain.book.copy.tip",
       "gui.dungeontrain.book.copied",
       "gui.dungeontrain.book.paste_blocked",

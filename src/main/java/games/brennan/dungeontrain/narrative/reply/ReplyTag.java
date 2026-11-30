@@ -80,9 +80,17 @@ public final class ReplyTag {
                 d.getString("author"), d.getInt("n")));
     }
 
+    /** The name a reply-draft Book and Quill carries: "Reply to <original>". */
+    public static net.minecraft.network.chat.Component draftName(Draft draft) {
+        return net.minecraft.network.chat.Component.translatable(DRAFT_NAME_KEY, draft.rootTitle());
+    }
+
+    static final String DRAFT_NAME_KEY = "item.dungeontrain.reply_draft";
+
     public static void clearDraft(ItemStack stack) {
         if (tagOf(stack) == null) return;
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(DRAFT_KEY));
+        stack.remove(DataComponents.CUSTOM_NAME);
     }
 
     private static CompoundTag tagOf(ItemStack stack) {
