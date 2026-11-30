@@ -241,7 +241,8 @@ final class ConstellationCrack {
                 if (isNight(night, i, j) != toNight) continue;
                 float x0 = (i - n) * cell, y0 = (j - n) * cell;
                 float px = Math.max(x0, Math.min(x, x0 + cell)), py = Math.max(y0, Math.min(y, y0 + cell));
-                float dist = (float) Math.hypot(x - px, y - py);
+                // squared: one root for the nearest only (this runs for every spark spot, every frame)
+                float dx = x - px, dy = y - py, dist = dx * dx + dy * dy;
                 if (dist < best) {
                     best = dist;
                     near[0] = px;
@@ -249,7 +250,7 @@ final class ConstellationCrack {
                 }
             }
         }
-        return best;
+        return best == Float.MAX_VALUE ? best : (float) Math.sqrt(best);
     }
 
     /** How strongly the tear shows {@code seconds} into the opening: full while it opens, then down to {@link #HELD}. */

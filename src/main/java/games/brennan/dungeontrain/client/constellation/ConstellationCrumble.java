@@ -81,14 +81,52 @@ final class ConstellationCrumble {
         return core + waveMax() + ARM + RIM_OUT + CELL;
     }
 
+    /** The most the middle's edge moves in or out, in radii: {@link #wave} never goes past it. */
+    private static final float WAVE_MAX = waveMax();
+
     private static float waveMax() {
         float m = 0f;
         for (double[] w : WAVES) m += (float) w[1];
         return m * WAVE_SCALE;
     }
 
+    /**
+     * A hair of slack on {@link #WAVE_MAX} for the skip tests in {@link #raw(int, int, Shape)}: a cell
+     * this close to the bound takes the full sum, so the skips never change a cell.
+     */
+    private static final float SKIP_SLACK = 1.0e-3f;
+
+    /**
+     * The whole shape at one moment: the middle's size, the arms, and each edge wave's size and the
+     * angle-free part of its phase. Worked out once per frame; every cell reads it.
+     */
+    record Shape(float core, Arm[] arms, double[] amp, double[] turn, double[] wobble) {}
+
+    /** The shape at {@code seconds} with a middle of {@code core}. */
+    static Shape shape(float core, double seconds) {
+        return shape(core, arms(core, seconds), seconds);
+    }
+
+    /** The shape at {@code seconds}, with its arms already worked out. */
+    static Shape shape(float core, Arm[] arms, double seconds) {
+        double[] amp = new double[WAVES.length], turn = new double[WAVES.length], wobble = new double[WAVES.length];
+        for (int k = 0; k < WAVES.length; k++) {
+            double[] v = WAVES[k];
+            double f = v[0], size = v[1], drift = v[2], grow = v[3], phase = v[4];
+            amp[k] = size * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(seconds / grow + phase * 2.3)));
+            double way = ((int) f) % 2 == 1 ? 1 : -1;
+            turn[k] = seconds / drift * way;
+            wobble[k] = 0.8 * Math.sin(seconds / (drift * 1.7) + phase);
+        }
+        return new Shape(core, arms, amp, turn, wobble);
+    }
+
     static boolean on(int i, int j, float core, double seconds) {
-        return on(i, j, core, arms(core, seconds), seconds);
+        return on(i, j, shape(core, seconds));
+    }
+
+    static boolean on(int i, int j, float core, Arm[] arms, double seconds) {
+        return on(i, j, shape(core, arms, seconds));
     }
 
     /**
@@ -96,37 +134,52 @@ final class ConstellationCrumble {
      * middle; past it, kept by chance as the rim and the arms thin; a kept cell with no kept
      * neighbour beside it is dropped, so the edge breaks into clumps rather than lone dots.
      */
-    static boolean on(int i, int j, float core, Arm[] arms, double seconds) {
-        float t = raw(i, j, core, arms, seconds);
+    static boolean on(int i, int j, Shape s) {
+        float t = raw(i, j, s);
         if (t >= 1f) return true;
         if (t <= 0f) return false;
-        return raw(i + 1, j, core, arms, seconds) > 0f || raw(i - 1, j, core, arms, seconds) > 0f
-            || raw(i, j + 1, core, arms, seconds) > 0f || raw(i, j - 1, core, arms, seconds) > 0f;
+        return raw(i + 1, j, s) > 0f || raw(i - 1, j, s) > 0f || raw(i, j + 1, s) > 0f || raw(i, j - 1, s) > 0f;
     }
 
-    /** 1 for a solid cell, 0.5 for a cell kept by chance, 0 for sky. */
     static float raw(int i, int j, float core, Arm[] arms, double seconds) {
+        return raw(i, j, shape(core, arms, seconds));
+    }
+
+    /**
+     * 1 for a solid cell, 0.5 for a cell kept by chance, 0 for sky. Cells well inside the middle, and
+     * cells past the rim's reach, skip the edge waves: whatever the waves do, those cells come out the
+     * same.
+     */
+    static float raw(int i, int j, Shape s) {
         float x = (i + 0.5f) * CELL, y = (j + 0.5f) * CELL;
         float r = (float) Math.sqrt(x * x + y * y);
-        float edge = core + wave((float) Math.atan2(y, x), seconds);
-        if (r < edge - RIM_IN) return 1f;
-        if (r < edge + RIM_OUT) {
-            float keep = 1f - (r - edge + RIM_IN) / (RIM_IN + RIM_OUT);
-            if (hash(i, j, 0) < keep) return 0.5f;
+        float core = s.core();
+        if (r < core - WAVE_MAX - RIM_IN - SKIP_SLACK) return 1f;
+        if (r < core + WAVE_MAX + RIM_OUT + SKIP_SLACK) {
+            float edge = core + wave((float) Math.atan2(y, x), s);
+            if (r < edge - RIM_IN) return 1f;
+            if (r < edge + RIM_OUT) {
+                float keep = 1f - (r - edge + RIM_IN) / (RIM_IN + RIM_OUT);
+                if (hash(i, j, 0) < keep) return 0.5f;
+            }
         }
-        float arm = armAt(x, y, arms);
+        float arm = armAt(x, y, s.arms());
         if (arm > 0f && hash(i, j, 1) < 0.55f + 0.45f * arm) return 0.5f;
         return 0f;
     }
 
     /** How far the middle's edge sits out (or in) at {@code angle}, at time {@code seconds}. */
     static float wave(float angle, double seconds) {
+        return wave(angle, shape(0f, new Arm[0], seconds));
+    }
+
+    /** {@link #wave(float, double)} from a worked-out shape: one sine per wave. */
+    static float wave(float angle, Shape s) {
         double w = 0;
-        for (double[] v : WAVES) {
-            double f = v[0], size = v[1], drift = v[2], grow = v[3], phase = v[4];
-            double amp = size * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(seconds / grow + phase * 2.3)));
-            double way = ((int) f) % 2 == 1 ? 1 : -1;
-            w += amp * Math.sin(f * angle + seconds / drift * way + phase + 0.8 * Math.sin(seconds / (drift * 1.7) + phase));
+        double[] amp = s.amp(), turn = s.turn(), wobble = s.wobble();
+        for (int k = 0; k < WAVES.length; k++) {
+            double f = WAVES[k][0], phase = WAVES[k][4];
+            w += amp[k] * Math.sin(f * angle + turn[k] + phase + wobble[k]);
         }
         return (float) (w * WAVE_SCALE);
     }

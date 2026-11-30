@@ -7,6 +7,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConstellationOcclusionTest {
 
@@ -32,5 +34,46 @@ class ConstellationOcclusionTest {
     void negativeDirectionsWork() {
         List<int[]> cells = ConstellationOcclusion.cells(new Vec3(0.5, 0.5, 0.5), new Vec3(-2.5, 0.5, -1.5));
         assertArrayEquals(new int[] {-3, 0, -2}, cells.get(cells.size() - 1));
+    }
+
+    @Test
+    void aWalkStopsWhereTheVisitorSaysSo() {
+        List<int[]> seen = new java.util.ArrayList<>();
+        ConstellationOcclusion.walk(new Vec3(0.5, 0.5, 0.5), new Vec3(0.5, 9.5, 0.5), c -> {
+            seen.add(c.clone());
+            return c[1] < 3;
+        });
+        assertEquals(4, seen.size(), "the stopping cell is visited, nothing past it");
+        assertArrayEquals(new int[] {0, 3, 0}, seen.get(3));
+    }
+
+    @Test
+    void aRayWalksUpToTheFirstSolidThenAlongItsSkinOnly() {
+        // A solid slab, y 2..4, everywhere; the column x=0 is open above y 4.
+        ConstellationOcclusion.Cells cells = (x, y, z) -> y >= 2 && y <= 4;
+        boolean[] inSolid = {false};
+        assertTrue(ConstellationOcclusion.goesOn(false, new int[] {0, 0, 0}, cells, inSolid), "open air: on");
+        assertTrue(ConstellationOcclusion.goesOn(false, new int[] {0, 1, 0}, cells, inSolid));
+        assertTrue(ConstellationOcclusion.goesOn(true, new int[] {0, 2, 0}, cells, inSolid), "first solid: on");
+        assertTrue(inSolid[0]);
+        assertFalse(ConstellationOcclusion.goesOn(true, new int[] {0, 3, 0}, cells, inSolid), "buried: stop");
+    }
+
+    @Test
+    void aRayStopsWhenItComesOutOfTheSolid() {
+        ConstellationOcclusion.Cells cells = (x, y, z) -> y == 2;
+        boolean[] inSolid = {false};
+        assertTrue(ConstellationOcclusion.goesOn(true, new int[] {0, 2, 0}, cells, inSolid));
+        assertFalse(ConstellationOcclusion.goesOn(false, new int[] {0, 3, 0}, cells, inSolid), "out the far side: stop");
+    }
+
+    @Test
+    void aRayFollowsTheSkinAlongAWall() {
+        // A wall at z 4..9, open in front (z < 4): its front layer is skin, behind it buried.
+        ConstellationOcclusion.Cells cells = (x, y, z) -> z >= 4 && z <= 9;
+        boolean[] inSolid = {false};
+        assertTrue(ConstellationOcclusion.goesOn(true, new int[] {0, 5, 4}, cells, inSolid));
+        assertTrue(ConstellationOcclusion.goesOn(true, new int[] {0, 6, 4}, cells, inSolid), "front layer: on");
+        assertFalse(ConstellationOcclusion.goesOn(true, new int[] {0, 6, 5}, cells, inSolid), "behind it: stop");
     }
 }
