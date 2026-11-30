@@ -8,7 +8,7 @@
     "books",
     "ui"
   ],
-  "title": "Write back to the books you find",
+  "title": "Got Mail?",
   "summary": "Finished a book another player wrote? Its last page now has a Reply button. It opens your Book and Quill already addressed to the author, and your reply is named after their book. Other riders can find replies once they have read the book that came before, so a story can turn into a conversation. And when someone writes back to you, keep an eye out: a mailbox turns up on the train with your letters.",
   "highlights": [
     "Reply button on the last page of player-written books (needs a Book and Quill)",
@@ -20,5 +20,49 @@
   "date": "2026-11-30",
   "released": false,
   "released_in": null,
-  "released_at": null
+  "released_at": null,
+  "major": true,
+  "description": "Introducing the mailbox. Send and receive letters to and from your favourite authors.",
+  "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail.gif",
+  "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail.mp4",
+  "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail.loop.mp4",
+  "video_cover": 0.3,
+  "videos": {
+    "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail-feed.mp4",
+    "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail-story.mp4",
+    "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail-story.mp4"
+  },
+  "bilibili": {
+    "title": {
+      "zh": "\u4f60\u6709\u65b0\u4fe1\u4ef6\uff01Dungeon Train \u6211\u7684\u4e16\u754c\u6a21\u7ec4\uff1a\u8f66\u53a2\u91cc\u7684\u90ae\u7bb1\u6765\u4e86",
+      "en": "Got Mail? Dungeon Train Minecraft mod: the train mailbox is here"
+    },
+    "description": {
+      "zh": "Dungeon Train\uff08\u6211\u7684\u4e16\u754c\u5217\u8f66\u5730\u7262\u6a21\u7ec4\uff09\u65b0\u66f4\u65b0\uff1a\u90ae\u7bb1\u767b\u573a\uff01\n\u8bfb\u5b8c\u5176\u4ed6\u73a9\u5bb6\u5199\u7684\u4e66\uff0c\u6700\u540e\u4e00\u9875\u4f1a\u51fa\u73b0\u201c\u56de\u590d\u201d\u6309\u94ae\uff0c\u7528\u4f60\u7684\u4e66\u4e0e\u7b14\u7ed9\u4f5c\u8005\u5199\u56de\u4fe1\u3002\n\u5f53\u6709\u4eba\u56de\u590d\u4f60\u5199\u7684\u4e66\uff0c\u5217\u8f66\u4e0a\u5c31\u4f1a\u51fa\u73b0\u4e00\u4e2a\u94dc\u90ae\u7bb1\uff0c\u91cc\u9762\u88c5\u7740\u4f60\u7684\u4fe1\u3002\u90ae\u7bb1\u6709\u94dc\u3001\u6591\u9a73\u3001\u6c27\u5316\u4e09\u79cd\u6837\u5f0f\uff0c\u6709\u4fe1\u65f6\u706f\u4f1a\u4eae\u8d77\u3002\n\u7ed9\u4f60\u6700\u559c\u6b22\u7684\u4f5c\u8005\u5199\u4fe1\u5427\uff01",
+      "en": "New in Dungeon Train, the Minecraft train roguelike mod: the mailbox.\nFinish a book another player wrote and its last page now has a Reply button that opens your Book and Quill addressed to the author.\nWhen someone writes back to one of your books, a copper mailbox turns up on the train with your letters. It comes in copper, weathered and oxidized finishes, and its lamp lights up while it holds mail.\nSend and receive letters to and from your favourite authors."
+    },
+    "tags": {
+      "zh": [
+        "\u6211\u7684\u4e16\u754c",
+        "Minecraft",
+        "\u6a21\u7ec4",
+        "Dungeon Train",
+        "\u90ae\u7bb1",
+        "\u94dc",
+        "\u5217\u8f66",
+        "MC\u6a21\u7ec4"
+      ],
+      "en": [
+        "Minecraft",
+        "mod",
+        "Dungeon Train",
+        "mailbox",
+        "copper",
+        "train",
+        "letters",
+        "NeoForge"
+      ]
+    },
+    "by": "Claude Opus 5.5"
+  }
 }
