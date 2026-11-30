@@ -3,6 +3,30 @@
 Status: Gate 1 proposal, 2026-11-30. Character only; the listing backend and the trade screens are
 designed in two sibling sessions (`side-session-notes/…/ui-design.md`, the backend session).
 
+## Round 3: ten concepts, vanilla to original (current)
+C and D were "much better, but too vanilla". The ladder runs from 1 (nearest vanilla) to 10 (all DT).
+All of them carry the broker kit and Ledger the parrot.
+
+![ladder 1-5](06-ladder-1-5.jpg)
+![ladder 6-10](07-ladder-6-10.jpg)
+
+| # | Concept | Vanilla it keeps |
+|---|---|---|
+| 1 | Copper trim | Whole robe, blue |
+| 2 | Bottle green | Robe shape, recoloured green |
+| 3 | Oxblood, dark hood | Robe shape, oxblood with a near-black hood |
+| 4 | Hood down | Robe; hood gone, grey hair and mutton chops |
+| 5 | Waistcoat | As 4, mustard waistcoat in the robe's opening |
+| 6 | Top hat on robe | As 5, plus a short black top hat |
+| 7 | Frock coat, gold edged | Only the robe's gold edging, on his own frock coat |
+| 8 | Greatcoat | None: olive caped greatcoat, brown hat, red scarf |
+| 9 | Banker | None: pinstripes, grey hat, monocle, white handlebar moustache |
+| 10 | Conductor | None: navy peaked cap, double-breasted coat, scarlet waistcoat |
+
+1 to 6 are built from the vanilla texture at runtime (recolour plus DT overlay), so no Mojang pixels ship.
+7 to 10 are DT's own 64x64 textures (`ladder_07.png` to `ladder_10.png`).
+
+## Round 2 (superseded)
 Brennan asked for a look closer to the vanilla wandering trader, so C and D below are the current
 concepts. A and B, the first round, are kept for reference.
 
