@@ -202,6 +202,26 @@ final class ConsignUi {
         g.fill(dividerX, y + 1, dividerX + 1, y + h - 1, SLOT_DARK);
     }
 
+    // ---- vanilla's trade row (the right of the villager screen) --------------------------------
+
+    private static final ResourceLocation VILLAGER_TEXTURE =
+        ResourceLocation.withDefaultNamespace("textures/gui/container/villager.png");
+    /** Measured from villager.png, relative to the first cost slot's frame (x 135, y 36). */
+    static final int VANILLA_COST_GAP = 26;
+    static final int VANILLA_ARROW_X = 50;
+    static final int VANILLA_RESULT_X = 80;
+
+    /** Vanilla's big trade arrow (28 x 24 from villager.png), red-crossed when the trade can't be had. */
+    static void bigTradeArrow(GuiGraphics g, int x, int y, boolean outOfStock) {
+        g.blit(VILLAGER_TEXTURE, x, y, 185, 33, 29, 24, 512, 256);
+        if (outOfStock) g.blitSprite(TRADE_ARROW_OUT, x + 9, y + 8, 10, 9);
+    }
+
+    /** Vanilla's 26 x 26 result slot frame. */
+    static void resultSlot(GuiGraphics g, int x, int y) {
+        g.blit(VILLAGER_TEXTURE, x, y, 215, 33, 26, 26, 512, 256);
+    }
+
     /** Vanilla's 6 x 27 scroller in a track {@code h} tall, disabled when everything fits. */
     static void scroller(GuiGraphics g, int x, int y, int h, int rows, int visible, int scroll) {
         if (rows <= visible) {

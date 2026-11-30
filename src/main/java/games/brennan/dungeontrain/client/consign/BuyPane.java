@@ -167,15 +167,7 @@ final class BuyPane {
             book.draw(g, font, screen.ui, l.book() == null ? "" : l.book(), x, bodyY - 1, ConsignmentLayout.PANE_W - 2, 38,
                 sold ? null : () -> screen.send(ConsignmentAction.REPORT, l.id()));
         } else {
-            for (int i = 0; i < l.ask().size(); i++) {
-                int ix = x + 1 + (i % 4) * 18;
-                int iy = bodyY + (i / 4) * 18;
-                ConsignUi.slot(g, ix, iy);
-                screen.ui.item(g, font, ix, iy, l.ask().get(i), null, null);
-            }
-            g.drawString(font, "→", x + 80, bodyY + 4, sold ? ConsignUi.TEXT_RED : ConsignUi.TEXT, false);
-            ConsignUi.slot(g, x + 92, bodyY);
-            screen.ui.item(g, font, x + 92, bodyY, l.item(), full, null);
+            drawAsk(g, font, l, full, sold, x, bodyY);
         }
 
         List<ConsignmentView.Offer> mine = sel == null ? List.of() : sel.myOffers();
@@ -211,6 +203,38 @@ final class BuyPane {
             screen.ui.button(g, font, bx, by, Component.translatable(KEY + "offer"), !sold, mx, my,
                 () -> screen.setPane(ConsignmentPane.BUY_OFFER), List.of(Component.translatable(KEY + "offer.tooltip")));
         }
+    }
+
+    /**
+     * The exact ask as vanilla's trade screen lays out a trade: two 18px cost slots 8px apart, the big
+     * arrow, and the 26px result slot, at vanilla's spacing. An ask of more than two stacks puts the
+     * costs in a 4-wide grid (as {@code MerchantScreenExtraCostsMixin} does) and the arrow and result
+     * follow it.
+     */
+    private void drawAsk(GuiGraphics g, Font font, ConsignmentView.Listing l, @Nullable ItemStack full, boolean sold,
+                         int x, int itemY) {
+        int costX = x + 1;
+        int afterCosts;
+        if (l.ask().size() <= 2) {
+            for (int i = 0; i < l.ask().size(); i++) {
+                int ix = costX + i * ConsignUi.VANILLA_COST_GAP;
+                ConsignUi.slot(g, ix, itemY);
+                screen.ui.item(g, font, ix, itemY, l.ask().get(i), null, null);
+            }
+            afterCosts = costX - 1 + ConsignUi.VANILLA_ARROW_X;
+        } else {
+            for (int i = 0; i < l.ask().size(); i++) {
+                int ix = costX + (i % 4) * 18;
+                int iy = itemY + (i / 4) * 18;
+                ConsignUi.slot(g, ix, iy);
+                screen.ui.item(g, font, ix, iy, l.ask().get(i), null, null);
+            }
+            afterCosts = costX - 1 + 4 * 18 + 8;
+        }
+        ConsignUi.bigTradeArrow(g, afterCosts, itemY - 4, sold);
+        int resultX = afterCosts + ConsignUi.VANILLA_RESULT_X - ConsignUi.VANILLA_ARROW_X;
+        ConsignUi.resultSlot(g, resultX, itemY - 4);
+        screen.ui.item(g, font, resultX + 5, itemY, l.item(), full, null);
     }
 
     /**
