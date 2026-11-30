@@ -5686,6 +5686,7 @@
   "gui.dungeontrain.book_vote.status.disliked.9": "このページはあなたより先へは旅しない。列車がそう決めた。",
   "gui.dungeontrain.book_vote.status.disliked.10": "列車はこれを路線から遠ざけておく — あなたのもので、ほかの誰のものでもない。",
   "gui.dungeontrain.book.copy": "コピー",
+  "gui.dungeontrain.book.reply": "返信",
   "gui.dungeontrain.book.copy.tip": "この本のタイトル、著者、全ページをクリップボードにコピーします",
   "gui.dungeontrain.book.copied": "コピーしました",
   "gui.dungeontrain.book.paste_blocked": "コピーした本は貼り付けられません",

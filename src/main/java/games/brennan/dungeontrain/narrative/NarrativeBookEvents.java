@@ -718,6 +718,8 @@ public final class NarrativeBookEvents {
         // Favourite Author: a share of books come from the authors this player follows, while any are unread.
         Optional<SharedBookPool.PoolBook> chosen =
             games.brennan.dungeontrain.perks.effects.archivist.follow.FavouriteAuthorBooks.pick(player, ctx, seed);
+        // Book replies: sometimes the next reply in a chain this player has been reading.
+        if (chosen.isEmpty()) chosen = games.brennan.dungeontrain.narrative.reply.ReplyLoot.pick(uuid, ctx, seed);
         if (chosen.isEmpty()) chosen = SharedBookSelector.select(pool, fallbackFamily, fallback, ctx, seed);
         // Defensive only. The selector relaxes its per-life dedup on exhaustion, so it yields a book
         // whenever the pool has one — the built-in placeholder therefore survives ONLY when the relay is
@@ -753,6 +755,8 @@ public final class NarrativeBookEvents {
         PlayerBookPendingTag.clear(stack);    // resolved — no longer pending
         SharedBookFoundTag.stamp(stack);      // it's now a discovered player book
         SharedBookReadTag.stampId(stack, book.id());
+        games.brennan.dungeontrain.narrative.reply.ReplyBooks.stampIfReply(stack, book.id());
+        games.brennan.dungeontrain.narrative.reply.ReplyMail.noteObtained(player, book.id());
         // If this stack is being resolved while ALREADY in a hand slot (equipment-change path, or the
         // sweep catching a held book), no further equipment change will fire to stamp the shared-found
         // held marker — stamp it now so the burn-after-reading flow works on this very hold.

@@ -1217,6 +1217,7 @@
   "gui.dungeontrain.book_vote.status.disliked.9": "Ці сторінки не поїдуть далі за тебе. Так вирішив потяг.",
   "gui.dungeontrain.book_vote.status.disliked.10": "Потяг тримає цю книгу подалі від лінії — твоя, і більше нічия.",
   "gui.dungeontrain.book.copy": "Копіювати",
+  "gui.dungeontrain.book.reply": "Відповісти",
   "gui.dungeontrain.book.copy.tip": "Скопіювати в буфер обміну назву, автора та всі сторінки цієї книги",
   "gui.dungeontrain.book.copied": "Скопійовано",
   "gui.dungeontrain.book.paste_blocked": "Скопійовану книгу не можна вставити",

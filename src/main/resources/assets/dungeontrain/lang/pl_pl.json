@@ -5812,6 +5812,7 @@
   "gui.dungeontrain.book_vote.status.disliked.9": "Te strony nie pojadą dalej niż ty. Tak zdecydował pociąg.",
   "gui.dungeontrain.book_vote.status.disliked.10": "Pociąg trzyma tę z dala od linii — twoja i niczyja więcej.",
   "gui.dungeontrain.book.copy": "Kopiuj",
+  "gui.dungeontrain.book.reply": "Odpowiedz",
   "gui.dungeontrain.book.copy.tip": "Skopiuj do schowka tytuł, autora i wszystkie strony tej książki",
   "gui.dungeontrain.book.copied": "Skopiowano",
   "gui.dungeontrain.book.paste_blocked": "Nie można wkleić skopiowanej książki",

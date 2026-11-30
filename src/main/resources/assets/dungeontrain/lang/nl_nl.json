@@ -5749,6 +5749,7 @@
   "gui.dungeontrain.book_vote.status.disliked.9": "Deze bladzijden reizen niet verder dan jij. Dat besloot de trein.",
   "gui.dungeontrain.book_vote.status.disliked.10": "De trein houdt deze van de lijn af — van jou, en van niemand anders.",
   "gui.dungeontrain.book.copy": "Kopiëren",
+  "gui.dungeontrain.book.reply": "Beantwoorden",
   "gui.dungeontrain.book.copy.tip": "Titel, auteur en alle pagina's van dit boek naar het klembord kopiëren",
   "gui.dungeontrain.book.copied": "Gekopieerd",
   "gui.dungeontrain.book.paste_blocked": "Een gekopieerd boek plakken kan niet",

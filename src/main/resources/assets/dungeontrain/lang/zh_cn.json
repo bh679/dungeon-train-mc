@@ -5700,6 +5700,7 @@
   "gui.dungeontrain.book_vote.status.disliked.9": "这些书页不会走得比你更远。是列车定下的。",
   "gui.dungeontrain.book_vote.status.disliked.10": "列车不再传递这本书。从此，它只属于你。",
   "gui.dungeontrain.book.copy": "复制",
+  "gui.dungeontrain.book.reply": "回复",
   "gui.dungeontrain.book.copy.tip": "将这本书的标题、作者和所有页面复制到剪贴板",
   "gui.dungeontrain.book.copied": "已复制",
   "gui.dungeontrain.book.paste_blocked": "无法粘贴复制的书",

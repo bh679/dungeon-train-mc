@@ -5686,6 +5686,7 @@
   "gui.dungeontrain.book_vote.status.disliked.9": "Halaman-halaman ini tidak akan mengembara lebih jauh daripada anda. Kereta api yang memutuskannya.",
   "gui.dungeontrain.book_vote.status.disliked.10": "Kereta api menjauhkan yang ini daripada laluan — milik anda, dan bukan milik sesiapa lain.",
   "gui.dungeontrain.book.copy": "Salin",
+  "gui.dungeontrain.book.reply": "Balas",
   "gui.dungeontrain.book.copy.tip": "Salin tajuk, pengarang dan setiap halaman buku ini ke papan keratan",
   "gui.dungeontrain.book.copied": "Disalin",
   "gui.dungeontrain.book.paste_blocked": "Buku yang disalin tidak boleh ditampal",
