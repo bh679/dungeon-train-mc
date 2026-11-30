@@ -49,6 +49,12 @@ final class BuyPane {
         if (sel != null && sel.sold() && screen.getMenu().pane() == ConsignmentPane.BUY_OFFER) {
             screen.setPane(ConsignmentPane.BUY_VIEW);
         }
+        // Once your offer is in, the offer slots are done: back to the listing, which shows it waiting.
+        ConsignmentView.Selected detail = v.selected();
+        if (screen.getMenu().pane() == ConsignmentPane.BUY_OFFER && detail != null && detail.id().equals(selectedId)
+            && !detail.myOffers().isEmpty()) {
+            screen.setPane(ConsignmentPane.BUY_VIEW);
+        }
     }
 
     /** Show this listing on the right (and tell the server, which reads its full item). */
@@ -177,7 +183,7 @@ final class BuyPane {
         int noteY = y + 63;
         if (sold) {
             g.drawString(font, Component.translatable(KEY + "sold_while_looking"), x, noteY, ConsignUi.TEXT_RED, false);
-        } else if (!mine.isEmpty()) {
+        } else if (!mine.isEmpty() && !offering) {
             g.drawString(font, Component.translatable(KEY + "offer.waiting"), x, noteY, ConsignUi.TEXT_GREEN, false);
         }
         drawButtons(g, font, l, mine, sold, offering, mx, my);
