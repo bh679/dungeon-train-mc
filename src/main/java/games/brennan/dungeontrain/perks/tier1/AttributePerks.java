@@ -10,7 +10,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 
 /**
  * The three flat attribute perks: Health (Tank, +half a heart per rank), Speed (Speedster, +1%
- * base movement speed per rank) and Damage (Knight, +0.1 attack damage per rank). Uncapped. Pure
+ * base movement speed per rank) and Damage (Knight, +0.25 attack damage per rank). Uncapped. Pure
  * amounts live in the static helpers so the numbers are unit-tested and easy to retune.
  */
 public final class AttributePerks implements PerkEffect {
@@ -19,8 +19,8 @@ public final class AttributePerks implements PerkEffect {
     public static final double HEALTH_PER_RANK = 1.0;
     /** 1% of base movement speed per rank. */
     public static final double SPEED_PER_RANK = 0.01;
-    /** A tenth of a point of attack damage per rank. */
-    public static final double DAMAGE_PER_RANK = 0.1;
+    /** A quarter of a point of attack damage per rank. */
+    public static final double DAMAGE_PER_RANK = 0.25;
 
     public static double healthBonus(int rank) {
         return Math.max(0, rank) * HEALTH_PER_RANK;

@@ -32,6 +32,7 @@ public final class RideGalleryScreen extends Screen {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     // ---- Palette (ARGB), echoing NarrativeDeathScreen ----
+    private static final int BACKDROP     = 0xFF000000;
     private static final int OVERLAY      = 0xF2090A0D;
     private static final int TITLE        = 0xFFE6D6B0;
     private static final int SUBTITLE     = 0xFF9A8F74;
@@ -110,6 +111,9 @@ public final class RideGalleryScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        // Solid first: the world keeps rendering behind (the death screen does not pause), and the
+        // translucent wash alone let it flicker through.
+        g.fill(0, 0, this.width, this.height, BACKDROP);
         g.fill(0, 0, this.width, this.height, OVERLAY);
 
         int cx = this.width / 2;
