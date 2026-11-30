@@ -1,0 +1,254 @@
+package games.brennan.dungeontrain.client.consign;
+
+import games.brennan.dungeontrain.market.MarketWire;
+import games.brennan.dungeontrain.trader.consign.ConsignmentView;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Drawing helpers for the broker's window, in vanilla's flat GUI palette (as
+ * {@code FreePlayEnderChestScreen} draws its wings), plus immediate-mode hot regions: each frame the
+ * panes register what is clickable and what it says on hover, and the screen routes clicks and
+ * tooltips through the regions of the frame just drawn.
+ */
+final class ConsignUi {
+
+    static final int FACE = 0xFFC6C6C6;
+    static final int OUTLINE = 0xFF000000;
+    static final int LIGHT = 0xFFFFFFFF;
+    static final int SHADE = 0xFF555555;
+    static final int SLOT_BG = 0xFF8B8B8B;
+    static final int SLOT_DARK = 0xFF373737;
+    static final int ROW_FACE = 0xFFA8A8A8;
+    static final int ROW_SELECTED = 0xFF8FA7C8;
+    static final int ROW_LATE = 0xFFBEB8A4;
+    static final int STRIP_FACE = 0xFFB8C9A8;
+    static final int BOOK_FACE = 0xFFF4ECD8;
+    static final int BOOK_EDGE = 0xFF7A5C3A;
+    static final int TEXT = 0xFF404040;
+    static final int TEXT_DIM = 0xFF6A6A6A;
+    static final int TEXT_RED = 0xFF8A1F1F;
+    static final int TEXT_GREEN = 0xFF2F6B12;
+    static final int TEXT_BOOK = 0xFF3A2A1A;
+
+    private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
+    private static final ResourceLocation BUTTON_DISABLED = ResourceLocation.withDefaultNamespace("widget/button_disabled");
+    private static final ResourceLocation BUTTON_HOVER = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
+    private static final ResourceLocation TRADE_ARROW = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow");
+    private static final ResourceLocation TRADE_ARROW_OUT = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow_out_of_stock");
+    private static final ResourceLocation SCROLLER = ResourceLocation.withDefaultNamespace("container/villager/scroller");
+    private static final ResourceLocation SCROLLER_DISABLED = ResourceLocation.withDefaultNamespace("container/villager/scroller_disabled");
+    /** Staircase depth of the window's corners, as vanilla's GUI textures round them. */
+    private static final int CORNER_CUT = 2;
+    /** Where vanilla's trade button puts its two costs, its arrow and its result. */
+    static final int ROW_COST_A = 5;
+    static final int ROW_COST_B = 23;
+    static final int ROW_ARROW = 50;
+    static final int ROW_RESULT = 68;
+
+    /** One clickable or hoverable area of the frame just drawn, in screen coordinates. */
+    record Hot(int x, int y, int w, int h, @Nullable Runnable onClick, List<Component> tooltip,
+               @Nullable ItemStack item) {
+        boolean contains(double mx, double my) {
+            return mx >= x && mx < x + w && my >= y && my < y + h;
+        }
+    }
+
+    private final List<Hot> hots = new ArrayList<>();
+    private final Map<String, ItemStack> decoded = new HashMap<>();
+
+    void beginFrame() {
+        hots.clear();
+    }
+
+    List<Hot> hots() {
+        return hots;
+    }
+
+    void hot(int x, int y, int w, int h, @Nullable Runnable onClick, List<Component> tooltip) {
+        hots.add(new Hot(x, y, w, h, onClick, tooltip, null));
+    }
+
+    void hotItem(int x, int y, ItemStack item, @Nullable Runnable onClick) {
+        hots.add(new Hot(x, y, 16, 16, onClick, List.of(), item));
+    }
+
+    // ---- shapes ------------------------------------------------------------------------------
+
+    /** The window: black outline, light/shade bevel and face, with vanilla's stepped round corners. */
+    static void window(GuiGraphics g, int x0, int y0, int x1, int y1) {
+        fillRounded(g, x0, y0, x1, y1, OUTLINE, CORNER_CUT);
+        fillRounded(g, x0 + 1, y0 + 1, x1 - 1, y1 - 1, LIGHT, CORNER_CUT - 1);
+        g.fill(x1 - 2, y0 + 2, x1 - 1, y1 - 2, SHADE);
+        g.fill(x0 + 2 + CORNER_CUT - 1, y1 - 2, x1 - CORNER_CUT, y1 - 1, SHADE);
+        g.fill(x0 + 2, y0 + 2, x1 - 2, y1 - 2, FACE);
+    }
+
+    /** A rect whose four corners are stepped back like vanilla's rounded GUI corners. */
+    static void fillRounded(GuiGraphics g, int x0, int y0, int x1, int y1, int color, int cut) {
+        for (int d = 0; d < cut; d++) {
+            int inset = cut - d;
+            g.fill(x0 + inset, y0 + d, x1 - inset, y0 + d + 1, color);
+            g.fill(x0 + inset, y1 - d - 1, x1 - inset, y1 - d, color);
+        }
+        g.fill(x0, y0 + Math.max(cut, 0), x1, y1 - Math.max(cut, 0), color);
+    }
+
+    static void bevel(GuiGraphics g, int x, int y, int w, int h, int face) {
+        g.fill(x, y, x + w, y + h, face);
+        g.fill(x, y, x + w - 1, y + 1, LIGHT);
+        g.fill(x, y, x + 1, y + h - 1, LIGHT);
+        g.fill(x + 1, y + h - 1, x + w, y + h, SHADE);
+        g.fill(x + w - 1, y + 1, x + w, y + h, SHADE);
+    }
+
+    static void inset(GuiGraphics g, int x, int y, int w, int h, int face) {
+        g.fill(x, y, x + w, y + h, face);
+        g.fill(x, y, x + w - 1, y + 1, SLOT_DARK);
+        g.fill(x, y, x + 1, y + h - 1, SLOT_DARK);
+        g.fill(x + 1, y + h - 1, x + w, y + h, LIGHT);
+        g.fill(x + w - 1, y + 1, x + w, y + h, LIGHT);
+    }
+
+    /** An 18px slot frame whose item sits at ({@code itemX}, {@code itemY}). */
+    static void slot(GuiGraphics g, int itemX, int itemY) {
+        inset(g, itemX - 1, itemY - 1, 18, 18, SLOT_BG);
+    }
+
+    /** A vanilla button; registers its hot region. Returns its width. */
+    int button(GuiGraphics g, Font font, int x, int y, Component label, boolean active, int mouseX, int mouseY,
+               Runnable onClick, List<Component> tooltip) {
+        int w = Math.max(28, font.width(label) + 10);
+        boolean hover = active && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 13;
+        g.blitSprite(!active ? BUTTON_DISABLED : hover ? BUTTON_HOVER : BUTTON, x, y, w, 13);
+        g.drawCenteredString(font, label, x + w / 2, y + 3, active ? 0xFFFFFFFF : 0xFFA0A0A0);
+        hot(x, y, w, 13, active ? onClick : null, tooltip);
+        return w;
+    }
+
+    /** A small square icon button (accept / reject). */
+    void iconButton(GuiGraphics g, Font font, int x, int y, String glyph, int face, Runnable onClick,
+                    Component tooltip) {
+        g.fill(x, y, x + 13, y + 13, OUTLINE);
+        g.fill(x + 1, y + 1, x + 12, y + 12, face);
+        g.drawCenteredString(font, glyph, x + 7, y + 3, 0xFFFFFFFF);
+        hot(x, y, 13, 13, onClick, List.of(tooltip));
+    }
+
+    // ---- the trade list (vanilla's villager screen) --------------------------------------------
+
+    /** One trade button, 88 x 20: highlighted when selected or hovered, as vanilla draws them. */
+    static void tradeButton(GuiGraphics g, int x, int y, boolean selected, boolean hover) {
+        g.blitSprite(selected || hover ? BUTTON_HOVER : BUTTON, x, y, 88, 20);
+    }
+
+    /**
+     * Your own rows are coloured so they read apart from the trader's vanilla trade rows: green for
+     * anything waiting to collect, light blue for a listing with offers to decide this visit, grey for one without, light grey
+     * for "New", light purple for an offer you've made that hasn't been accepted.
+     */
+    enum OwnRow {
+        COLLECT(0x3E7A34), WITH_OFFERS(0x4F74A8), NO_OFFERS(0x626262), MY_OFFER(0x8A5A8E), NEW(0xA8A8A8);
+
+        final int face;
+        final int light;
+        final int shade;
+
+        OwnRow(int rgb) {
+            this.face = 0xFF000000 | rgb;
+            this.light = 0xFF000000 | scale(rgb, 1.4);
+            this.shade = 0xFF000000 | scale(rgb, 0.62);
+        }
+    }
+
+    private static int scale(int rgb, double f) {
+        int r = Math.min(255, (int) (((rgb >> 16) & 255) * f));
+        int g = Math.min(255, (int) (((rgb >> 8) & 255) * f));
+        int b = Math.min(255, (int) ((rgb & 255) * f));
+        return (r << 16) | (g << 8) | b;
+    }
+
+    /** One of your own rows, 88 x 20: a coloured button, outlined white when selected or hovered. */
+    static void ownButton(GuiGraphics g, int x, int y, OwnRow kind, boolean selected, boolean hover) {
+        g.fill(x, y, x + 88, y + 20, selected || hover ? LIGHT : OUTLINE);
+        g.fill(x + 1, y + 1, x + 87, y + 19, kind.shade);
+        g.fill(x + 1, y + 1, x + 86, y + 18, kind.light);
+        g.fill(x + 2, y + 2, x + 86, y + 18, kind.face);
+    }
+
+    /** Vanilla's trade arrow between the costs and the result; the red one when it can't be had. */
+    static void tradeArrow(GuiGraphics g, int rowX, int rowY, boolean outOfStock) {
+        g.blitSprite(outOfStock ? TRADE_ARROW_OUT : TRADE_ARROW, rowX + ROW_ARROW, rowY + 6, 10, 9);
+    }
+
+    /**
+     * The recessed slot-grey panel vanilla's villager screen sets its trade list in: dark edge top and
+     * left, white bottom and right, and a dark line between the buttons and the scroll track.
+     */
+    static void tradeListPanel(GuiGraphics g, int x, int y, int w, int h, int dividerX) {
+        inset(g, x, y, w, h, SLOT_BG);
+        g.fill(dividerX, y + 1, dividerX + 1, y + h - 1, SLOT_DARK);
+    }
+
+    /** Vanilla's 6 x 27 scroller in a track {@code h} tall, disabled when everything fits. */
+    static void scroller(GuiGraphics g, int x, int y, int h, int rows, int visible, int scroll) {
+        if (rows <= visible) {
+            g.blitSprite(SCROLLER_DISABLED, x, y, 6, 27);
+            return;
+        }
+        int travel = h - 27;
+        int ty = y + travel * scroll / Math.max(1, rows - visible);
+        g.blitSprite(SCROLLER, x, ty, 6, 27);
+    }
+
+    // ---- items -------------------------------------------------------------------------------
+
+    /** The stack a market display row stands for (its item and count, no components). */
+    static ItemStack stackOf(@Nullable ConsignmentView.Item item) {
+        if (item == null) return ItemStack.EMPTY;
+        ResourceLocation id = ResourceLocation.tryParse(item.id());
+        if (id == null) return new ItemStack(Items.BARRIER);
+        return BuiltInRegistries.ITEM.getOptional(id).map(i -> new ItemStack(i, item.count()))
+            .orElseGet(() -> new ItemStack(Items.BARRIER));
+    }
+
+    /** The full stack from a listing's blob, decoded once per blob. */
+    ItemStack decode(@Nullable String blob) {
+        Minecraft mc = Minecraft.getInstance();
+        if (blob == null || blob.isEmpty() || mc.level == null) return ItemStack.EMPTY;
+        return decoded.computeIfAbsent(blob,
+            b -> MarketWire.decode(b, mc.level.registryAccess()).orElse(ItemStack.EMPTY));
+    }
+
+    /** Draws a display row's item with its count, and registers its tooltip. */
+    void item(GuiGraphics g, Font font, int x, int y, @Nullable ConsignmentView.Item item, @Nullable ItemStack full,
+              @Nullable Runnable onClick) {
+        ItemStack stack = full != null && !full.isEmpty() ? full : stackOf(item);
+        if (stack.isEmpty()) return;
+        g.renderItem(stack, x, y);
+        g.renderItemDecorations(font, stack, x, y);
+        if (full != null && !full.isEmpty()) {
+            hotItem(x, y, stack, onClick);
+        } else {
+            hot(x, y, 16, 16, onClick, item == null ? List.of() : List.of(Component.literal(item.name())));
+        }
+    }
+
+    /** {@code text} cut to fit {@code width}, with "..." when cut. */
+    static String fit(Font font, String text, int width) {
+        if (font.width(text) <= width) return text;
+        return font.plainSubstrByWidth(text, Math.max(0, width - font.width("..."))) + "...";
+    }
+}

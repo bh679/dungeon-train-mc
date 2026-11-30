@@ -1,0 +1,28 @@
+package games.brennan.dungeontrain.trader.consign;
+
+/** What the player did in the broker's window. {@code arg} is the listing, offer or lot id it acts on. */
+public enum ConsignmentAction {
+    /** Buy: show this listing ({@code arg}; empty = none). */
+    SELECT,
+    /** Buy: pay the exact ask from the inventory. */
+    TRADE,
+    /** Buy: hand over the offer slots. */
+    OFFER,
+    /** Buy: take back your own pending offer ({@code arg} = offer id). */
+    WITHDRAW,
+    /** Buy: report the seller's book. */
+    REPORT,
+    /** Sell: list the sell slot, for the ask stacks sent, or for the book slot's text. */
+    LIST,
+    /** Sell: take one of your listings back. */
+    CANCEL,
+    ACCEPT,
+    REJECT,
+    /** Collect one lot ({@code arg}), or everything ({@code arg} empty). */
+    COLLECT;
+
+    public static ConsignmentAction byId(int id) {
+        ConsignmentAction[] all = values();
+        return id >= 0 && id < all.length ? all[id] : SELECT;
+    }
+}

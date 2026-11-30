@@ -31,20 +31,17 @@ final class BrokerIdentityTest {
     }
 
     @Test
-    @DisplayName("every name, coat and parrot colour turns up")
+    @DisplayName("every name and coat turns up")
     void fullCoverage() {
         Set<Integer> names = new HashSet<>();
         Set<Integer> coats = new HashSet<>();
-        Set<Integer> parrots = new HashSet<>();
         for (int i = 0; i < 5_000; i++) {
             BrokerIdentity b = BrokerIdentity.roll(3L, i, 0L);
             names.add(b.nameIndex());
             coats.add(b.coat());
-            parrots.add(b.parrot());
         }
         assertEquals(BrokerIdentity.NAMES.size(), names.size());
         assertEquals(BrokerIdentity.Coat.values().length, coats.size());
-        assertEquals(BrokerIdentity.PARROT_COLOURS, parrots.size());
     }
 
     @Test
@@ -59,9 +56,8 @@ final class BrokerIdentityTest {
     @Test
     @DisplayName("out-of-range saved indices wrap instead of throwing")
     void wraps() {
-        BrokerIdentity b = new BrokerIdentity(-1, 99, 7, 0L);
+        BrokerIdentity b = new BrokerIdentity(-1, 99, 0L);
         assertEquals(BrokerIdentity.NAMES.size() - 1, b.nameIndex());
         assertTrue(b.coat() < BrokerIdentity.Coat.values().length);
-        assertEquals(2, b.parrot());
     }
 }
