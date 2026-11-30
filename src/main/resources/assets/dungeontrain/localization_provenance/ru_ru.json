@@ -3535,6 +3535,8 @@
       "gui.dungeontrain.editor_menu.portal.plane.roof",
       "gui.dungeontrain.editor_menu.portal.door_wall.sealed",
       "gui.dungeontrain.editor_menu.portal.door_wall.repeated",
+      "gui.dungeontrain.editor_menu.portal.door_wall.open",
+      "gui.dungeontrain.editor_menu.portal.door_wall.filled",
       "gui.dungeontrain.editor_menu.portal.books.off",
       "gui.dungeontrain.editor_menu.portal.books.mix",
       "gui.dungeontrain.editor_menu.portal.share.self",
