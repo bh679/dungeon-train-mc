@@ -106,7 +106,7 @@ public final class ReplyCaches {
         Long last = LAST_MAIL.get(id);
         if (last != null && now - last < MAIL_INTERVAL_MS) return;
         LAST_MAIL.put(id, now);
-        ReplyRelay.fetchMail(id.toString().replace("-", ""))
+        ReplyRelay.fetchMail(id.toString().replace("-", ""), ReplyMail.alreadyHas(player))
                 .whenComplete((list, err) -> {
                     if (list == null) return;
                     List<ReplyBooks.ReplyBook> fresh = List.copyOf(list);

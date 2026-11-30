@@ -112,6 +112,14 @@ public final class ReplyMail {
         }
     }
 
+    /** Every letter id this player already has (held or read), for the relay to skip. */
+    static Set<Integer> alreadyHas(ServerPlayer player) {
+        Set<Integer> out = new java.util.HashSet<>(SharedBookReadMirror.snapshot(player));
+        Set<Integer> held = HELD.get(player.getUUID());
+        if (held != null) out.addAll(held);
+        return out;
+    }
+
     private static boolean isHeld(ServerPlayer player, int id) {
         Set<Integer> held = HELD.get(player.getUUID());
         return (held != null && held.contains(id)) || SharedBookReadMirror.has(player, id);

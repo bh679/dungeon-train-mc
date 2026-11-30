@@ -7,11 +7,9 @@ import games.brennan.dungeontrain.DungeonTrain;
 import org.slf4j.Logger;
 
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
@@ -58,7 +56,7 @@ public final class ReplyRelay {
 
     /** Ask the relay once whether it knows replies (cheap: an empty mailbox). */
     static void probe() {
-        fetchMail(PROBE_UUID);
+        fetchMail(PROBE_UUID, List.of());
     }
 
     static CompletableFuture<List<ReplyBooks.ReplyBook>> fetchUnlocked(Collection<Integer> read, String lang,
@@ -78,13 +76,21 @@ public final class ReplyRelay {
         return send(req, "unlocked");
     }
 
-    static CompletableFuture<List<ReplyBooks.ReplyBook>> fetchMail(String uuid) {
-        String url = DungeonTrain.relayBaseUrl() + "/books/mail?uuid="
-                + URLEncoder.encode(uuid, StandardCharsets.UTF_8);
-        HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+    /**
+     * {@code exclude}: letters the player already has (held or read), so the relay skips them and a
+     * writer with more than one page of mail still receives the rest.
+     */
+    static CompletableFuture<List<ReplyBooks.ReplyBook>> fetchMail(String uuid, Collection<Integer> exclude) {
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", uuid);
+        JsonArray ids = new JsonArray();
+        exclude.stream().sorted((a, b) -> Integer.compare(b, a)).limit(MAX_READ_IDS).forEach(ids::add);
+        body.add("exclude", ids);
+        HttpRequest req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + "/books/mail"))
                 .timeout(TIMEOUT)
+                .header("Content-Type", "application/json")
                 .header("Accept", "application/json")
-                .GET()
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
                 .build();
         return send(req, "mail");
     }
@@ -104,6 +110,12 @@ public final class ReplyRelay {
                         }
                         if (code / 100 != 2) {
                             LOGGER.debug("[DungeonTrain] reply {} fetch -> HTTP {}", what, code);
+                            return null;
+                        }
+                        // Only a relay that answers in the reply shape counts as knowing replies: a
+                        // reply uploaded anywhere else would reach every reader's loot ungated.
+                        if (!ReplyBooks.hasBooksArray(resp.body())) {
+                            supported = Boolean.FALSE;
                             return null;
                         }
                         supported = Boolean.TRUE;

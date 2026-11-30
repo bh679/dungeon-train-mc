@@ -56,6 +56,17 @@ public final class ReplyBooks {
         return new ReplyBook(book, replyTo, rootId, rootTitle, ts);
     }
 
+    /** Whether {@code body} is a JSON object carrying a {@code books} array (the reply endpoints' shape). */
+    static boolean hasBooksArray(String body) {
+        try {
+            JsonElement root = JsonParser.parseString(body);
+            return root.isJsonObject() && root.getAsJsonObject().has("books")
+                    && root.getAsJsonObject().get("books").isJsonArray();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     /** The {@code books} array of a relay response, parsed and remembered. Never throws. */
     static List<ReplyBook> parseResponse(String body) {
         List<ReplyBook> out = new ArrayList<>();
