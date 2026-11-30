@@ -26,8 +26,8 @@ import org.joml.Vector3dc;
 import java.util.Optional;
 
 /**
- * What pressing the mailbox's button does. One press: one letter. Three presses in quick succession (each
- * within {@link MailboxRules#QUICK_GAP_TICKS} of the one before) start a burst, one letter every
+ * What pressing the mailbox's button does. One press: one letter. Three presses in quick succession (all
+ * inside {@link MailboxRules#TRIPLE_WINDOW_MS}, real time) start a burst, one letter every
  * {@link MailboxRules#BURST_TICKS} until none are left. A letter goes straight into the owner's inventory when they stand in front of the
  * face ({@link MailboxRules#inFront}), else it is shot out of the face, for the owner alone to pick up. Once
  * the last letter is out the lamp goes off and, {@link MailboxRules#VANISH_TICKS} later, the mailbox goes.
@@ -56,8 +56,9 @@ public final class MailboxDispense {
             return;
         }
         if (be.burst()) return;
-        boolean triple = be.press(level.getGameTime());
-        LOGGER.info("[DT-Mailbox] press by {} at tick {}{}", player.getGameProfile().getName(), level.getGameTime(),
+        long nowMs = net.minecraft.Util.getMillis();
+        boolean triple = be.press(nowMs);
+        LOGGER.info("[DT-Mailbox] press by {} at {} ms{}", player.getGameProfile().getName(), nowMs,
             triple ? " (third quick press: emptying)" : "");
         dispenseOne(level, pos, be, player);
         if (triple && MailSources.hasUnheldMail(player)) {

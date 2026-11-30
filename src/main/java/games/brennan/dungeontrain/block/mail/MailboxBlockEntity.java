@@ -59,7 +59,7 @@ public class MailboxBlockEntity extends BlockEntity {
     }
 
     /**
-     * Record a press at {@code now}; true when it is the third of three in quick succession. A triple
+     * Record a press at {@code now} (milliseconds, {@code Util.getMillis}); true when it is the third of three in quick succession. A triple
      * starts the count again, so a fourth quick press is not another triple.
      */
     public boolean press(long now) {

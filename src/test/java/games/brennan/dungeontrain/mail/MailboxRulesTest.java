@@ -8,18 +8,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MailboxRulesTest {
 
     @Test
-    void threeQuickPressesAreATriple() {
-        assertTrue(MailboxRules.isTriplePress(100, 104, 108));
-        int g = MailboxRules.QUICK_GAP_TICKS;
-        assertTrue(MailboxRules.isTriplePress(100, 100 + g, 100 + 2 * g), "each gap at the limit");
+    void threePressesInsideHalfASecondAreATriple() {
+        assertTrue(MailboxRules.isTriplePress(1000, 1150, 1300));
+        assertTrue(MailboxRules.isTriplePress(1000, 1200, 1400), "a held button repeats every 200 ms");
+        assertTrue(MailboxRules.isTriplePress(1000, 1000, 1010), "bunched");
+        assertTrue(MailboxRules.isTriplePress(1000, 1250, 1000 + MailboxRules.TRIPLE_WINDOW_MS), "at the limit");
     }
 
     @Test
-    void aSlowGapAnywhereIsNotATriple() {
-        int g = MailboxRules.QUICK_GAP_TICKS;
-        assertFalse(MailboxRules.isTriplePress(100, 100 + g + 1, 100 + g + 3), "slow first gap");
-        assertFalse(MailboxRules.isTriplePress(100, 103, 103 + g + 1), "slow second gap");
-        assertFalse(MailboxRules.isTriplePress(100, 110, 120), "steady presses half a second apart");
+    void slowerPressesAreNot() {
+        assertFalse(MailboxRules.isTriplePress(1000, 1250, 1000 + MailboxRules.TRIPLE_WINDOW_MS + 1), "just over");
+        assertFalse(MailboxRules.isTriplePress(1000, 1300, 1600), "300 ms apart");
+        assertFalse(MailboxRules.isTriplePress(1000, 2700, 4900), "seconds apart");
         assertFalse(MailboxRules.isTriplePress(Long.MIN_VALUE, 105, 110), "only two presses so far");
         assertFalse(MailboxRules.isTriplePress(Long.MIN_VALUE, Long.MIN_VALUE, 110), "first press");
     }

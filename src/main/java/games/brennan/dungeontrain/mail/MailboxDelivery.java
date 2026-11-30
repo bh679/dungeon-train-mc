@@ -6,6 +6,7 @@ import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.portal.PortalStampRecord;
 import games.brennan.dungeontrain.block.mail.MailboxBlock;
 import games.brennan.dungeontrain.block.mail.MailboxBlockEntity;
 import games.brennan.dungeontrain.registry.ModBlocks;
@@ -45,7 +46,8 @@ import java.util.UUID;
 /**
  * The train delivers the mailbox. Once a second, a boarded player with unheld mail
  * ({@link MailSources#hasUnheldMail}) and no mailbox gets one in the nearest unshared carriage group ahead
- * of theirs (theirs when none is), at a spot {@link MailboxSpotFinder} picks. It goes into that carriage's
+ * of theirs (theirs when none is), never a portal group or its twin ({@link #isPortal}), at a spot
+ * {@link MailboxSpotFinder} picks. It goes into that carriage's
  * plot, so it rides with the train. One per player, remembered in {@link ModDataAttachments#MAILBOX}.
  *
  * <p>It goes by itself once empty ({@link MailboxDispense}), and is taken away on logout, death and
@@ -128,6 +130,7 @@ public final class MailboxDelivery {
         }
         if (own == null) return false;
         for (Trains.Carriage group : candidates(train, own)) {
+            if (isPortal(level, group)) continue;
             Optional<MailboxSpotFinder.Spot> found = findIn(level, group);
             if (found.isEmpty()) continue;
             BlockPos at = start(group).offset(found.get().x(), found.get().y(), found.get().z());
@@ -136,6 +139,16 @@ public final class MailboxDelivery {
         LOGGER.info("[DT-Mailbox] no room for {}'s mailbox near carriage group {}",
             player.getGameProfile().getName(), own.provider().getPIdx());
         return false;
+    }
+
+    /**
+     * A portal group (its corridors, the cart between and the twin they are copied to) never takes a
+     * mailbox: the corridors must match their twin block for block. Asked at group level, recorded stamps
+     * first and the portal lottery for one not yet confirmed, as {@link PortalStampRecord#groupVerdict}.
+     */
+    static boolean isPortal(ServerLevel level, Trains.Carriage group) {
+        int size = Math.max(1, group.provider().getGroupSize());
+        return PortalStampRecord.groupVerdict(level, group.provider().getPIdx(), size) != PortalStampRecord.Verdict.ORDINARY;
     }
 
     /** The groups ahead of {@code own} on its train, nearest first, then {@code own}. */

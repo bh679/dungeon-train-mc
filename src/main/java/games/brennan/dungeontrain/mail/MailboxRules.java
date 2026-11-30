@@ -10,10 +10,12 @@ public final class MailboxRules {
     public static final int BURST_TICKS = 4;
 
     /**
-     * Three presses in quick succession empty the mailbox: each must come within this many ticks
-     * (0.35 s) of the one before. Slower presses are single presses, however many there are.
+     * Three presses in quick succession empty the mailbox: all three inside this many milliseconds, first
+     * to third. Slower presses are single presses, however many there are. Real time, not game ticks: a
+     * lagging or paused server lets few ticks pass between slow presses. Holding right-click repeats every
+     * 4 ticks (about 400 ms for three), so a held button counts as three quick presses.
      */
-    public static final int QUICK_GAP_TICKS = 7;
+    public static final long TRIPLE_WINDOW_MS = 500;
 
     /** How long the button stays pressed in. */
     public static final int RELEASE_TICKS = 4;
@@ -34,17 +36,12 @@ public final class MailboxRules {
     private MailboxRules() {}
 
     /**
-     * Is a press at {@code now} the third of three in quick succession: {@code older} then {@code previous}
-     * then {@code now}, each within {@link #QUICK_GAP_TICKS} of the one before? {@code Long.MIN_VALUE}: no
-     * such press.
+     * Is a press at {@code now} the third of three in quick succession: {@code older}, {@code previous} and
+     * {@code now} all inside {@link #TRIPLE_WINDOW_MS}? {@code Long.MIN_VALUE}: no such press.
      */
     public static boolean isTriplePress(long older, long previous, long now) {
         if (older == Long.MIN_VALUE || previous == Long.MIN_VALUE) return false;
-        return quick(older, previous) && quick(previous, now);
-    }
-
-    private static boolean quick(long before, long after) {
-        return after >= before && after - before <= QUICK_GAP_TICKS;
+        return older <= previous && previous <= now && now - older <= TRIPLE_WINDOW_MS;
     }
 
     /**
