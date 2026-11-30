@@ -54,10 +54,21 @@ class MailboxSpotFinderTest {
     private static final int L = 9, W = 7, H = 5;
 
     @Test
-    void takesTheSideWallBlockNearestTheEntranceJustAboveTheFloorFacingIn() {
+    void takesTheSideWallBlockNearestTheEntranceOneRowUpFacingIn() {
         MailboxSpotFinder.Spot s = MailboxSpotFinder.find(new Shell(L, W, H, 1, EngineSpot.PRIMARY), L, W, H, 1)
             .orElseThrow();
-        assertEquals(new MailboxSpotFinder.Spot(1, 1, 0, Direction.SOUTH), s);
+        assertEquals(new MailboxSpotFinder.Spot(1, 2, 0, Direction.SOUTH), s);
+    }
+
+    @Test
+    void fallsBackToTheRowAboveTheFloorWhenRowTwoIsNotSolid() {
+        Shell shell = new Shell(L, W, H, 1, EngineSpot.PRIMARY);
+        for (int x = 1; x <= L - 2; x++) {
+            shell.set(x, 2, 0, EngineSpot.NONE);
+            shell.set(x, 2, W - 1, EngineSpot.NONE);
+        }
+        assertEquals(new MailboxSpotFinder.Spot(1, 1, 0, Direction.SOUTH),
+            MailboxSpotFinder.find(shell, L, W, H, 1).orElseThrow());
     }
 
     @Test
@@ -104,8 +115,8 @@ class MailboxSpotFinderTest {
 
     @Test
     void masonryBeforeWood() {
-        Shell shell = new Shell(L, W, H, 1, EngineSpot.SECONDARY).set(6, 2, W - 1, EngineSpot.PRIMARY);
-        assertEquals(new MailboxSpotFinder.Spot(6, 2, W - 1, Direction.NORTH),
+        Shell shell = new Shell(L, W, H, 1, EngineSpot.SECONDARY).set(6, 3, W - 1, EngineSpot.PRIMARY);
+        assertEquals(new MailboxSpotFinder.Spot(6, 3, W - 1, Direction.NORTH),
             MailboxSpotFinder.find(shell, L, W, H, 1).orElseThrow());
     }
 
