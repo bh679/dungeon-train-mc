@@ -1,0 +1,20 @@
+{
+  "id": "riding-trader",
+  "version": "0.2144.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "community",
+    "mobs",
+    "loot"
+  ],
+  "title": "Riding Trader",
+  "summary": "A new mob appears on the train. Carrying the goods of other players. Look to make a trade? They will help facilitate... for a fee. The trader also speaks of secrets coming. What is it exactly? They arent sure.",
+  "highlights": [],
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "major": true,
+  "description": "A new mob appears on the train. Carrying the goods of other players. Look to make a trade? They will help facilitate... for a fee.\n\nThe trader also speaks of secrets coming. What is it exactly? They arent sure."
+}
