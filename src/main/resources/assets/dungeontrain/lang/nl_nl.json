@@ -6860,5 +6860,6 @@
   "gui.dungeontrain.broker.ghost.tooltip": "Shift-klik om het uit je inventaris te vullen, of shift-dubbelklik om ze allemaal te vullen. Klik om het op te pakken.",
   "gui.dungeontrain.broker.note.placeholder": "Notitie (optioneel)",
   "gui.dungeontrain.broker.book.search": "Voorwerpen zoeken",
-  "gui.dungeontrain.broker.book.empty": "Nog niets. Voorwerpen die je kunt maken of al eens vasthad, verschijnen hier."
+  "gui.dungeontrain.broker.book.empty": "Nog niets. Voorwerpen die je kunt maken of al eens vasthad, verschijnen hier.",
+  "gui.dungeontrain.broker.done.withdraw.returned": "Bod ingetrokken. Je spullen zitten weer in je inventaris."
 }

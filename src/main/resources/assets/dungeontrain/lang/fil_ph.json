@@ -6786,5 +6786,6 @@
   "gui.dungeontrain.broker.ghost.tooltip": "Shift-click para punuin ito mula sa inventory mo, o shift double-click para punuin lahat. I-click para kunin ito.",
   "gui.dungeontrain.broker.note.placeholder": "Tala (opsyonal)",
   "gui.dungeontrain.broker.book.search": "Maghanap ng item",
-  "gui.dungeontrain.broker.book.empty": "Wala pa rito. Lalabas dito ang mga item na kaya mong gawin o nahawakan mo na."
+  "gui.dungeontrain.broker.book.empty": "Wala pa rito. Lalabas dito ang mga item na kaya mong gawin o nahawakan mo na.",
+  "gui.dungeontrain.broker.done.withdraw.returned": "Binawi ang alok. Nasa inventory mo na ulit ang mga item mo."
 }

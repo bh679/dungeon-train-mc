@@ -6786,5 +6786,6 @@
   "gui.dungeontrain.broker.ghost.tooltip": "Shift+klik untuk mengisinya dari inventori anda, atau shift+klik dua kali untuk mengisi semuanya. Klik untuk mengambilnya.",
   "gui.dungeontrain.broker.note.placeholder": "Nota (pilihan)",
   "gui.dungeontrain.broker.book.search": "Cari barang",
-  "gui.dungeontrain.broker.book.empty": "Belum ada apa-apa. Barang yang boleh anda tukang atau pernah anda pegang akan muncul di sini."
+  "gui.dungeontrain.broker.book.empty": "Belum ada apa-apa. Barang yang boleh anda tukang atau pernah anda pegang akan muncul di sini.",
+  "gui.dungeontrain.broker.done.withdraw.returned": "Tawaran ditarik balik. Barang anda kembali ke inventori anda."
 }

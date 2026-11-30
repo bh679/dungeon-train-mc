@@ -6786,5 +6786,6 @@
   "gui.dungeontrain.broker.ghost.tooltip": "Shift+klik untuk mengisinya dari inventarismu, atau shift+klik ganda untuk mengisi semuanya. Klik untuk mengambilnya.",
   "gui.dungeontrain.broker.note.placeholder": "Catatan (opsional)",
   "gui.dungeontrain.broker.book.search": "Cari barang",
-  "gui.dungeontrain.broker.book.empty": "Belum ada apa-apa. Barang yang bisa kamu buat atau pernah kamu pegang muncul di sini."
+  "gui.dungeontrain.broker.book.empty": "Belum ada apa-apa. Barang yang bisa kamu buat atau pernah kamu pegang muncul di sini.",
+  "gui.dungeontrain.broker.done.withdraw.returned": "Tawaran ditarik. Barangmu sudah kembali ke inventarismu."
 }

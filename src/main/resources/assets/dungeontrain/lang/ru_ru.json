@@ -6934,5 +6934,6 @@
   "gui.dungeontrain.broker.ghost.tooltip": "Shift+щелчок: заполнить из инвентаря, Shift+двойной щелчок: заполнить все. Щелчок: взять.",
   "gui.dungeontrain.broker.note.placeholder": "Заметка (необязательно)",
   "gui.dungeontrain.broker.book.search": "Поиск предметов",
-  "gui.dungeontrain.broker.book.empty": "Пока пусто. Здесь появятся предметы, которые вы можете создать или уже держали в руках."
+  "gui.dungeontrain.broker.book.empty": "Пока пусто. Здесь появятся предметы, которые вы можете создать или уже держали в руках.",
+  "gui.dungeontrain.broker.done.withdraw.returned": "Предложение отозвано. Ваши предметы снова в инвентаре."
 }

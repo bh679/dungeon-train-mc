@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * Sell: your listings on the left (each with its offer count) and a "New" row; on the right either
  * one listing's offers, to accept or reject, or the new-listing form: the sell slot, an exact ask typed
- * into ghost slots (nothing is taken) or a book saying what you'd barter for, and the broker's cut.
+ * into ghost slots (nothing is taken), a typed note, and the broker's cut.
  * Offers that arrived after the window opened wait for the next visit and have no buttons.
  */
 final class SellPane {
@@ -213,6 +213,7 @@ final class SellPane {
             note.clear();
             book.close();
         }, tip) + 4;
+        int used = bx;
         if (hasItem && q != null) {
             Component cut = Component.translatable(KEY + "cut");
             g.drawString(font, cut, bx, by + 3, ConsignUi.TEXT, false);
@@ -220,12 +221,16 @@ final class SellPane {
             ItemStack fee = EMERALD.copyWithCount(Math.max(1, Math.min(64, q.fee())));
             g.renderItem(fee, ex, by - 2);
             g.renderItemDecorations(font, fee, ex, by - 2, q.fee() > 64 ? String.valueOf(q.fee()) : null);
-            g.drawString(font, q.percent() + "%", ex + 18, by + 3, ConsignUi.TEXT_DIM, false);
+            String percent = q.percent() + "%";
+            g.drawString(font, percent, ex + 18, by + 3, ConsignUi.TEXT_DIM, false);
+            used = ex + 18 + font.width(percent);
             screen.ui.hot(bx, by - 2, ex + 30 - bx, 16, null, List.of(Component.translatable(KEY + "cut.tooltip", q.percent(), q.fee())));
         }
         Component count = Component.translatable(KEY + "listed", v.open(), v.maxOpen());
-        g.drawString(font, count, x + ConsignmentLayout.PANE_W - font.width(count) - 2, by + 3,
-            full ? ConsignUi.TEXT_RED : ConsignUi.TEXT_DIM, false);
+        int cx = x + ConsignmentLayout.PANE_W - font.width(count) - 2;
+        // A long cut (or language) would run into the count: drop it to the line below.
+        int cy = cx < used + 6 ? by + 17 : by + 3;
+        g.drawString(font, count, cx, cy, full ? ConsignUi.TEXT_RED : ConsignUi.TEXT_DIM, false);
     }
 
     /** The item book picked {@code item}: it becomes the targeted ask slot, one of it. */

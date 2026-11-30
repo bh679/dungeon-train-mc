@@ -49,7 +49,7 @@ public final class ConsignmentActions {
         CompletableFuture<MarketResult> call = switch (action) {
             case TRADE -> trade(player, menu, arg);
             case OFFER -> offer(player, menu, arg);
-            case WITHDRAW -> MarketService.withdrawOffer(player, arg);
+            case WITHDRAW -> withdraw(player, arg);
             case REPORT -> MarketService.report(player, arg);
             case LIST -> list(player, menu, session, ask, note);
             case CANCEL -> MarketService.cancel(player, arg);
@@ -63,10 +63,51 @@ public final class ConsignmentActions {
             boolean ok = err == null && r != null && r.ok();
             // Your own purchase isn't "sold while you were looking": let the row go.
             if (ok && action == ConsignmentAction.TRADE) session.select("");
-            String key = ok ? ConsignmentMessages.doneKey(action)
+            String key = ok && returned(r) ? WITHDRAW_RETURNED
+                : ok ? ConsignmentMessages.doneKey(action)
                 : ConsignmentMessages.errorKey(err != null || r == null ? "unreachable" : r.error());
             session.report(key, ok);
         });
+    }
+
+    /**
+     * Said when a withdrawn offer came straight back to the inventory. When it couldn't (inventory full,
+     * or a market that doesn't name the lots) the plain "withdrawn, collect it above" line is said instead.
+     */
+    static final String WITHDRAW_RETURNED = ConsignmentMessages.PREFIX_DONE + "withdraw.returned";
+
+    /**
+     * Take back a pending offer. The market refuses if the seller already accepted it; otherwise
+     * {@link MarketService#withdrawOffer} claims its items straight into the inventory, and whatever
+     * doesn't fit stays in the box. Free slots are counted first so the right line is said.
+     */
+    private static CompletableFuture<MarketResult> withdraw(ServerPlayer player, String offerId) {
+        int room = games.brennan.dungeontrain.market.MarketGive.freeSlots(player);
+        return MarketService.withdrawOffer(player, offerId).thenApply(r -> {
+            List<String> lots = lotIds(r);
+            return r.ok() && !lots.isEmpty() && room >= lots.size() ? MarketResult.success(returnedData()) : r;
+        });
+    }
+
+    static List<String> lotIds(MarketResult r) {
+        List<String> out = new ArrayList<>();
+        if (r == null || !r.ok() || r.data() == null || !r.data().has("lotIds") || !r.data().get("lotIds").isJsonArray()) {
+            return out;
+        }
+        for (JsonElement e : r.data().getAsJsonArray("lotIds")) {
+            if (e.isJsonPrimitive()) out.add(e.getAsString());
+        }
+        return out;
+    }
+
+    private static JsonObject returnedData() {
+        JsonObject o = new JsonObject();
+        o.addProperty("returned", true);
+        return o;
+    }
+
+    private static boolean returned(MarketResult r) {
+        return r != null && r.data() != null && r.data().has("returned");
     }
 
     // ---- Buy -------------------------------------------------------------------------------------

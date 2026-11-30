@@ -43,7 +43,7 @@ public final class GlobalItemsSeen {
         ).apply(in, Data::new));
     }
 
-    /** Each cached player's biomes, as an immutable set replaced whole on every addition. */
+    /** Each cached player's held items, as an immutable set replaced whole on every addition. */
     private static final Map<UUID, Set<ResourceLocation>> CACHE = new ConcurrentHashMap<>();
 
     private GlobalItemsSeen() {}
@@ -53,13 +53,13 @@ public final class GlobalItemsSeen {
         return PlayerDataPaths.dir(PlayerDataPaths.STATS).resolve(uuid + FILE_NAME_SUFFIX);
     }
 
-    /** Every biome {@code uuid} has ridden through, in any life or world. */
+    /** Every item {@code uuid} has held, in any life or world. */
     public static Set<ResourceLocation> items(UUID uuid) {
         return CACHE.computeIfAbsent(uuid, GlobalItemsSeen::load);
     }
 
     /**
-     * Add {@code ids} to {@code uuid}'s biomes, saving if any are new.
+     * Add {@code ids} to {@code uuid}'s held items, saving if any are new.
      *
      * @return whether any were new
      */
@@ -85,7 +85,7 @@ public final class GlobalItemsSeen {
         return read != null ? read : Set.of();
     }
 
-    /** The biomes in {@code path}: empty when there is no file, {@code null} when it can't be read. */
+    /** The held items in {@code path}: empty when there is no file, {@code null} when it can't be read. */
     private static Set<ResourceLocation> read(Path path) {
         if (!Files.isRegularFile(path)) return Set.of();
         try (Reader reader = Files.newBufferedReader(path)) {
@@ -115,8 +115,8 @@ public final class GlobalItemsSeen {
     }
 
     /**
-     * Write {@code biomes} atomically. Writes are serialised, and a write never shrinks the file: the set
-     * on disk is merged in first, so an older snapshot landing late can never drop a biome already saved, and
+     * Write {@code items} atomically. Writes are serialised, and a write never shrinks the file: the set
+     * on disk is merged in first, so an older snapshot landing late can never drop an item already saved, and
      * a file that can't be read is moved aside ({@link #keepUnreadable}) rather than written over.
      */
     private static synchronized void save(UUID uuid, Set<ResourceLocation> items) {

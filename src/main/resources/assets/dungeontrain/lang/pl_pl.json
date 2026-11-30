@@ -6934,5 +6934,6 @@
   "gui.dungeontrain.broker.ghost.tooltip": "Kliknij z Shiftem, aby uzupełnić z ekwipunku, lub kliknij dwukrotnie z Shiftem, aby uzupełnić wszystkie. Kliknij, aby podnieść.",
   "gui.dungeontrain.broker.note.placeholder": "Notatka (opcjonalnie)",
   "gui.dungeontrain.broker.book.search": "Szukaj przedmiotów",
-  "gui.dungeontrain.broker.book.empty": "Na razie nic tu nie ma. Pojawią się tu przedmioty, które umiesz wytworzyć lub już trzymałeś w ręce."
+  "gui.dungeontrain.broker.book.empty": "Na razie nic tu nie ma. Pojawią się tu przedmioty, które umiesz wytworzyć lub już trzymałeś w ręce.",
+  "gui.dungeontrain.broker.done.withdraw.returned": "Oferta wycofana. Twoje przedmioty wróciły do ekwipunku."
 }

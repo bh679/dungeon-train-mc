@@ -6760,7 +6760,8 @@
       "gui.dungeontrain.broker.ghost.tooltip",
       "gui.dungeontrain.broker.note.placeholder",
       "gui.dungeontrain.broker.book.search",
-      "gui.dungeontrain.broker.book.empty"
+      "gui.dungeontrain.broker.book.empty",
+      "gui.dungeontrain.broker.done.withdraw.returned"
     ],
     "adventureitemnames": "*",
     "playermob": "*",

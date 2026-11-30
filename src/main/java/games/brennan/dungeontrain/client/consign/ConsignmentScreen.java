@@ -103,6 +103,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         ui.beginFrame();
+        placeForBook();
         super.render(g, mouseX, mouseY, partialTick);
         if (confirmingLeave) {
             ui.beginFrame();
@@ -137,10 +138,22 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         }
         drawBannerRow(g, v);
         if (menu.pane().isNewListing()) {
-            sell.book.draw(g, font, ui, leftPos - ItemBookPanel.W - 2, topPos, v.book(), mouseX, mouseY, sell::pickFromBook);
+            sell.book.draw(g, font, ui, Math.max(2, leftPos - ItemBookPanel.W - 2), topPos, v.book(), mouseX, mouseY,
+                sell::pickFromBook);
         } else if (sell.book.isOpen()) {
             sell.book.close();
         }
+    }
+
+    /**
+     * Like vanilla's recipe book: while the item book is open the window slides right so the pair sits
+     * centred; on a screen too narrow for both, the book overlaps the window's left side instead.
+     */
+    private void placeForBook() {
+        int centred = (width - imageWidth) / 2;
+        int pair = ItemBookPanel.W + 2 + imageWidth;
+        boolean open = menu.pane().isNewListing() && sell.book.isOpen();
+        leftPos = open && width >= pair ? (width - pair) / 2 + ItemBookPanel.W + 2 : centred;
     }
 
     // ---- the one list ------------------------------------------------------------------------

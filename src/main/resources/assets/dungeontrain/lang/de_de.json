@@ -6860,5 +6860,6 @@
   "gui.dungeontrain.broker.ghost.tooltip": "Shift-Klick füllt es aus deinem Inventar, Shift-Doppelklick füllt alle. Klicke, um es aufzunehmen.",
   "gui.dungeontrain.broker.note.placeholder": "Notiz (optional)",
   "gui.dungeontrain.broker.book.search": "Gegenstände suchen",
-  "gui.dungeontrain.broker.book.empty": "Noch nichts da. Gegenstände, die du herstellen kannst oder schon in der Hand hattest, erscheinen hier."
+  "gui.dungeontrain.broker.book.empty": "Noch nichts da. Gegenstände, die du herstellen kannst oder schon in der Hand hattest, erscheinen hier.",
+  "gui.dungeontrain.broker.done.withdraw.returned": "Gebot zurückgezogen. Deine Sachen sind wieder in deinem Inventar."
 }

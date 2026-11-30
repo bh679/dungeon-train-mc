@@ -6786,5 +6786,6 @@
   "gui.dungeontrain.broker.ghost.tooltip": "Shift+クリックでインベントリから補充、Shift+ダブルクリックですべて補充。クリックで手に取ります。",
   "gui.dungeontrain.broker.note.placeholder": "メモ（任意）",
   "gui.dungeontrain.broker.book.search": "アイテムを検索",
-  "gui.dungeontrain.broker.book.empty": "まだ何もありません。作れるアイテムや手に持ったことのあるアイテムがここに表示されます。"
+  "gui.dungeontrain.broker.book.empty": "まだ何もありません。作れるアイテムや手に持ったことのあるアイテムがここに表示されます。",
+  "gui.dungeontrain.broker.done.withdraw.returned": "オファーを取り消しました。アイテムはインベントリに戻りました。"
 }

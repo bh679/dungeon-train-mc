@@ -6860,5 +6860,6 @@
   "gui.dungeontrain.broker.ghost.tooltip": "Shift+clic per riempirlo dall'inventario, o Shift+doppio clic per riempirli tutti. Clicca per raccoglierlo.",
   "gui.dungeontrain.broker.note.placeholder": "Nota (facoltativa)",
   "gui.dungeontrain.broker.book.search": "Cerca oggetti",
-  "gui.dungeontrain.broker.book.empty": "Ancora niente. Qui compaiono gli oggetti che puoi creare o che hai già tenuto in mano."
+  "gui.dungeontrain.broker.book.empty": "Ancora niente. Qui compaiono gli oggetti che puoi creare o che hai già tenuto in mano.",
+  "gui.dungeontrain.broker.done.withdraw.returned": "Offerta ritirata. I tuoi oggetti sono tornati nell'inventario."
 }

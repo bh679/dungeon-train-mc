@@ -6860,5 +6860,6 @@
   "gui.dungeontrain.broker.ghost.tooltip": "Shift+clique para preencher a partir do inventário, ou Shift+duplo clique para preencher todos. Clica para apanhar.",
   "gui.dungeontrain.broker.note.placeholder": "Nota (opcional)",
   "gui.dungeontrain.broker.book.search": "Procurar itens",
-  "gui.dungeontrain.broker.book.empty": "Ainda nada. Os itens que podes fabricar ou que já seguraste aparecem aqui."
+  "gui.dungeontrain.broker.book.empty": "Ainda nada. Os itens que podes fabricar ou que já seguraste aparecem aqui.",
+  "gui.dungeontrain.broker.done.withdraw.returned": "Oferta retirada. Os teus itens voltaram ao inventário."
 }

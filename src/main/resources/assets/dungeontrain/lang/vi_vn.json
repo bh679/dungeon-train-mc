@@ -6786,5 +6786,6 @@
   "gui.dungeontrain.broker.ghost.tooltip": "Shift+nhấp để lấp đầy từ túi đồ, hoặc Shift+nhấp đúp để lấp đầy tất cả. Nhấp để nhặt lên.",
   "gui.dungeontrain.broker.note.placeholder": "Ghi chú (không bắt buộc)",
   "gui.dungeontrain.broker.book.search": "Tìm vật phẩm",
-  "gui.dungeontrain.broker.book.empty": "Chưa có gì. Những vật phẩm bạn chế tạo được hoặc từng cầm sẽ hiện ở đây."
+  "gui.dungeontrain.broker.book.empty": "Chưa có gì. Những vật phẩm bạn chế tạo được hoặc từng cầm sẽ hiện ở đây.",
+  "gui.dungeontrain.broker.done.withdraw.returned": "Đã rút đề nghị. Vật phẩm đã về lại túi đồ của bạn."
 }

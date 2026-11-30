@@ -6931,5 +6931,6 @@
   "gui.dungeontrain.broker.ghost.tooltip": "Shift + клік: заповнити з інвентаря, Shift + подвійний клік: заповнити всі. Клік: узяти.",
   "gui.dungeontrain.broker.note.placeholder": "Нотатка (необов'язково)",
   "gui.dungeontrain.broker.book.search": "Пошук предметів",
-  "gui.dungeontrain.broker.book.empty": "Поки порожньо. Тут з'являться предмети, які ви можете змайструвати або вже тримали в руках."
+  "gui.dungeontrain.broker.book.empty": "Поки порожньо. Тут з'являться предмети, які ви можете змайструвати або вже тримали в руках.",
+  "gui.dungeontrain.broker.done.withdraw.returned": "Пропозицію відкликано. Ваші предмети знову в інвентарі."
 }
