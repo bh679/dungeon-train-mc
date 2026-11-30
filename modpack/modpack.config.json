@@ -1641,7 +1641,7 @@
       "mod_ids": [
         "sable_player_ragdoll"
       ],
-      "sha1": "bfb37d0d38b7a1fab249dd4c7b044f80c8aee802",
+      "sha1": "114a953a830673ebfe2af154f5a1ce535fc4d90c",
       "packages": [
         "dev.leo"
       ],
@@ -1649,10 +1649,10 @@
       "file_id": 8295399,
       "required": true,
       "dependency_type": "required",
-      "version": "0.8.1",
+      "version": "0.7.5",
       "gradle_property": "sableragdolls_min_version",
       "modrinth_project": "sable-ragdolls",
-      "modrinth_version": "7VQ9pGev"
+      "modrinth_version": "CyKh8XSr"
     },
     {
       "name": "Sable: Ragdoll - Patch",
@@ -1660,17 +1660,17 @@
       "mod_ids": [
         "sable_player_ragdoll_patch"
       ],
-      "sha1": "a4e40cc644dcf5ffa39063993b65a51183f9663b",
+      "sha1": "27d49608a81a96c58c600090547b7caefe7fc1be",
       "packages": [
         "twtlinmiao.sableplayerragdollpatch"
       ],
       "required": true,
       "dependency_type": "optional",
-      "version": "1.9.2",
+      "version": "1.9.1",
       "gradle_property": "sableragdollpatch_min_version",
       "modrinth_only": true,
       "modrinth_project": "sableragdoll-patch",
-      "modrinth_version": "xooVwSQi"
+      "modrinth_version": "BHDjulA9"
     },
     {
       "name": "Advanced Shulkerboxes",
