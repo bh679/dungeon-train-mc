@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,7 +24,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Enchant Cost, "<s>8</s> 16" for a re-enchant). The originals arrive through the menu's extra data
  * slots ({@code EnchantmentMenuCrafterMixin}); a row with none renders as vanilla. A Re-enchant row
  * with nothing left to add ({@link CrafterEnchantMenu#NOTHING_NEW}) is vanilla's disabled slot with
- * "Nothing new" written across it.
+ * "Nothing new" written across it. Enchant Max: while the table's bookshelves hold the perk back, "More
+ * bookshelves" sits small and grey at the right of the title line.
  *
  * <p>{@code renderBg} measures each enabled row's label once ({@code Font.width(String)}, first call
  * site) to size the enchantment-name text beside it, then draws it ({@code drawString}). The first
@@ -40,6 +42,8 @@ public abstract class EnchantmentScreenCrafterCostMixin extends AbstractContaine
     @Unique private static final int ROW_W = 108;
     @Unique private static final int ROW_H = 19;
     @Unique private static final int DISABLED_TEXT = 0x685E4A;
+    /** Space kept between the "Enchant" title and the shelf hint. */
+    @Unique private static final int TITLE_GAP = 6;
 
     private EnchantmentScreenCrafterCostMixin(EnchantmentMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -51,6 +55,19 @@ public abstract class EnchantmentScreenCrafterCostMixin extends AbstractContaine
     @Inject(method = "renderBg", at = @At("HEAD"))
     private void dungeontrain$resetRow(GuiGraphics graphics, float partialTick, int mouseX, int mouseY, CallbackInfo ci) {
         dungeontrain$row = -1;
+    }
+
+    /** Enchant Max: "More bookshelves", small and right-aligned on the title line, while the shelves hold the perk back. */
+    @Inject(method = "renderBg", at = @At("RETURN"))
+    private void dungeontrain$drawMoreShelves(GuiGraphics graphics, float partialTick, int mouseX, int mouseY, CallbackInfo ci) {
+        if (!(this.menu instanceof CrafterEnchantMenu crafter) || !crafter.dungeontrain$wantsMoreShelves()) return;
+        Component text = Component.translatable("gui.dungeontrain.enchant.more_shelves");
+        int titleEnd = this.titleLabelX + this.font.width(this.title) + TITLE_GAP;
+        int available = this.imageWidth - this.titleLabelX - titleEnd;
+        if (available <= 0) return;
+        FormattedCharSequence line = this.font.split(text, available).get(0);
+        int x = this.leftPos + this.imageWidth - this.titleLabelX - this.font.width(line);
+        graphics.drawString(this.font, line, x, this.topPos + this.titleLabelY, DISABLED_TEXT, false);
     }
 
     /** Re-enchant: "Nothing new" across each row whose rolls were all filtered out. */

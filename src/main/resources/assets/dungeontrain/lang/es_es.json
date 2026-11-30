@@ -6622,6 +6622,7 @@
   "gui.dungeontrain.perks.stat.reenchants": "Reencantamientos por objeto",
   "gui.dungeontrain.perks.stat.extra_cost": "Coste extra",
   "gui.dungeontrain.enchant.nothing_new": "Nada nuevo",
+  "gui.dungeontrain.enchant.more_shelves": "Más librerías",
   "item.dungeontrain.reenchanted": "Reencantado %s de %s",
   "gui.dungeontrain.perks.stat.past_max": "Sobre el máximo",
   "gui.dungeontrain.perks.stat.bonus_level": "Bonificación",

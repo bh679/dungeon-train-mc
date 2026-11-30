@@ -6552,6 +6552,7 @@
   "gui.dungeontrain.perks.stat.reenchants": "Muling pag-enchant bawat item",
   "gui.dungeontrain.perks.stat.extra_cost": "Dagdag na gastos",
   "gui.dungeontrain.enchant.nothing_new": "Walang bago",
+  "gui.dungeontrain.enchant.more_shelves": "Mas maraming bookshelf",
   "item.dungeontrain.reenchanted": "Muling na-enchant %s sa %s",
   "gui.dungeontrain.perks.stat.past_max": "Lampas sa max",
   "gui.dungeontrain.perks.stat.bonus_level": "Bonus",
