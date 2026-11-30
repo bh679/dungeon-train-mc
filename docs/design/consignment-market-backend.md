@@ -1,0 +1,80 @@
+# Consignment trader market: backend
+
+The market behind the consignment trader. Every consignment trader in every world is a counter onto
+one market held by the relay ("postmen with the same inventory"). Backend only: the trader entity and
+his screens call the service below.
+
+## Rules (set by Brennan)
+
+| Rule | Value |
+|---|---|
+| Market | Global, through the relay. Free Play worlds trade in their own separate market. |
+| Accounts | Signed-in hosts are **proven** (Mojang check). Everyone else (dedicated servers, LAN guests, offline) is **unproven**. The two never share a Collect box. |
+| Listing cut | 3% of the item's Trade Everything value, **doubled for each listing already open**, rounded up, at least 1 emerald, paid when listing, kept if it never sells. |
+| Open listings | At most 10 per player. |
+| Shulker boxes, bundles | List as one item; contents travel with them and count toward the value. |
+| Terms | An exact ask (up to 8 stacks, instant trade) or a book of what the seller will take (offers only). Offers are allowed on both. |
+| End of a visit | The seller's screen closing **any way** returns every offer that visit showed and that wasn't accepted. Offers that arrived after the screen opened stay for next time. |
+| Backup worlds | Markets don't work in an older copy of a world. |
+
+Proposed limits (not yet confirmed): 10 open offers per buyer, 20 per listing, 14-day listing expiry.
+
+## Service API (`market/MarketService`)
+
+Server thread in, server thread out. Every call returns `CompletableFuture<MarketResult>`
+(`ok`, `error` code, `data` JSON).
+
+| Call | Use |
+|---|---|
+| `browse(player, page, query)` | Listings, newest first, 20 a page: `{listings:[{id, seller, item, ask, book, ts, expires}], more}` |
+| `listing(player, id)` | One listing plus `offerCount` and the player's own `myOffers` |
+| `box(player)` | `{box:[{id, state, reason, item}], listings:[…with offers], offers, open, maxOpen}` |
+| `quote(player, stack)` | `{open, max, percent, fee, value}`: show the cut before listing |
+| `sell(player, stack, ask, book, openBefore)` | Pass the stack already taken from the player. `openBefore` = the quote's `open`. |
+| `buy(player, listingId, payment)` | Payment stacks already taken. The item is collected on the spot. |
+| `offer(player, listingId, items)` | Items already taken; held until the seller decides. |
+| `withdrawOffer`, `cancel`, `reject`, `accept(player, offerId)` | No items in hand. `accept` needs an open visit. |
+| `openVisit(player)` / `closeVisit(player)` | Call when the seller's screen opens and closes. Logout and death close it too. |
+| `collect(player, lotIds)` | Empty list = the whole box, as much as fits in empty slots. |
+| `report(player, listingId)` | Three reports hide a listing. |
+
+Items handed to `sell`, `buy` or `offer` belong to the market from then on: refused requests hand
+them back to the player, and an unreachable relay gives `pending` (kept safe and retried).
+
+`item` / ask rows are display rows: `{id, count, hash, name, summary, value}`. `summary` is a machine
+token, not player text: `inside:<n>` for a container, `enchanted`. `reason` on a box entry is one of
+`sold`, `bought`, `cancelled`, `expired`, `not_accepted`, `rejected`, `withdrawn`, `listing_sold`,
+`listing_cancelled`, `listing_expired`.
+
+Error codes worth a screen message: `unavailable`, `not_signed_in`, `need_emeralds`,
+`too_many_listings`, `fee_changed` (re-quote), `listing_closed` (sold while you looked),
+`wrong_payment`, `own_listing`, `too_many_offers`, `listing_full`, `inventory_full`, `world_closed`
+(this world is a backup copy), `pending`, `unreachable`.
+
+## How items stay safe
+
+- **Escrow on the player.** Items handed in are recorded on the player (a data attachment) and the
+  player is saved at once, `level.dat` too for a singleplayer host, so the inventory and the record
+  always agree after a crash.
+- **One move, one transaction.** On the relay each item is one row in one place; every move is one
+  SQLite transaction with an idempotency key, so a retry is answered, never repeated.
+- **Signed, two-phase delivery.** Claims are signed with the relay's restore key and addressed to
+  this player, account and world. The item and its token are saved together, then acknowledged; a
+  redelivery of a recorded token does nothing.
+- **World ledger.** `<world>/data/dungeontrain_market_ledger.json` holds a world id and a counter
+  that rises on every call, written immediately. The relay closes a world whose counter goes
+  backwards.
+- **Stable item hash.** Exact asks match on a SHA-256 of the item's saved NBT, the same in every JVM.
+
+## Switches
+
+- Mod: on in dev builds; release jars need `-Ddungeontrain.market=true`.
+- Relay: `MARKET_CAPS` (default `dev`) lists the caps the routes answer on.
+- Dev testing against a local relay: `-Ddungeontrain.market.testKey=<base64 X.509 Ed25519 public key>`
+  (dev builds only). Drive every flow with `/dungeontrain debug market …` (see `command/MarketDebug`).
+
+## Code
+
+- Relay (`bh679/dp-relay`, branch `dev/consignment-market`): `market.js`, `market-schema.js`,
+  `market-validate.js`, `market-routes.js`, tests `market.test.js`, `market.integration.test.js`.
+- Mod: `src/main/java/games/brennan/dungeontrain/market/`.
