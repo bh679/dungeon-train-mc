@@ -26,14 +26,27 @@ class EngineStarSpotTest {
     @Test
     void goesOnlyOnceNoPointsAreLeftAndWalkedOff() {
         EngineStarSpot placed = EngineStarSpot.at(net.minecraft.world.level.Level.OVERWORLD, null, 0L);
-        assertFalse(EngineStarSpot.shouldRemove(placed, 10, 10, 2), "points left: stays");
-        assertFalse(EngineStarSpot.shouldRemove(placed.withSpent(), 10, 10, 1), "spent one, one left: stays");
-        assertTrue(EngineStarSpot.shouldRemove(placed, 0, EngineStarSpot.EXPIRE_DISTANCE, 3), "too far: goes anyway");
-        assertFalse(EngineStarSpot.shouldRemove(placed, 2.9, 2.9, 0), "still beside it");
-        assertFalse(EngineStarSpot.shouldRemove(placed, EngineStarPlacement.AHEAD, EngineStarPlacement.AHEAD, 0),
+        EngineStarSpot spent = placed.withSpent();
+        assertFalse(EngineStarSpot.shouldRemove(spent, 20, 20, 1), "spent one, one left: stays");
+        assertTrue(EngineStarSpot.shouldRemove(spent, 0, EngineStarSpot.EXPIRE_DISTANCE, 3), "too far: goes anyway");
+        assertFalse(EngineStarSpot.shouldRemove(spent, 2.9, 2.9, 0), "still beside it");
+        assertFalse(EngineStarSpot.shouldRemove(spent, EngineStarPlacement.AHEAD, EngineStarPlacement.AHEAD, 0),
             "standing where it was put, in front of it: stays after the last point goes in");
-        assertTrue(EngineStarSpot.shouldRemove(placed, EngineStarSpot.LEAVE_DISTANCE, 1, 0));
+        assertTrue(EngineStarSpot.shouldRemove(spent, EngineStarSpot.LEAVE_DISTANCE, 1, 0));
         assertFalse(EngineStarSpot.shouldRemove(EngineStarSpot.NONE, 99, 99, 0));
+    }
+
+    @Test
+    void unspentGoesOnceMoreThanTenBlocksOff() {
+        EngineStarSpot placed = EngineStarSpot.at(net.minecraft.world.level.Level.OVERWORLD, null, 0L);
+        double d = EngineStarSpot.UNSPENT_LEAVE_DISTANCE;
+        assertFalse(EngineStarSpot.shouldRemove(placed, d, d, 2), "points left, at 10: stays");
+        assertFalse(EngineStarSpot.shouldRemove(placed, d, d, 0), "no points, at 10: stays");
+        assertFalse(EngineStarSpot.shouldRemove(placed, EngineStarSpot.LEAVE_DISTANCE, 1, 0),
+            "nothing put in: the 6-block rule does not apply");
+        assertTrue(EngineStarSpot.shouldRemove(placed, d + 0.1, d + 0.1, 2), "points left, past 10: goes");
+        assertTrue(EngineStarSpot.shouldRemove(placed, d + 0.1, d + 0.1, 0), "no points, past 10: goes");
+        assertTrue(EngineStarSpot.shouldRemove(placed, 0, EngineStarSpot.EXPIRE_DISTANCE, 3), "too far in the world: goes");
         assertTrue(placed.isAt(net.minecraft.world.level.Level.OVERWORLD, 0L));
         assertFalse(placed.isAt(net.minecraft.world.level.Level.NETHER, 0L));
     }

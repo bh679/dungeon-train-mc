@@ -30,8 +30,10 @@ import java.util.UUID;
 
 /**
  * Eating a cosmic apple puts an Engine Star a few blocks in front of the player, over which their perk constellation
- * hangs in 3D (drawn by {@code client/enginestar}). It goes once the player has no perk points left and
- * walks {@link EngineStarSpot#LEAVE_DISTANCE} blocks off it, and on death or logout. On a carriage it goes
+ * hangs in 3D (drawn by {@code client/enginestar}). It goes once the player walks more than
+ * {@link EngineStarSpot#UNSPENT_LEAVE_DISTANCE} blocks off it without putting a point in, or, once a point
+ * has gone in, has no perk points left and walks {@link EngineStarSpot#LEAVE_DISTANCE} blocks off it; and on
+ * death or logout. On a carriage it goes
  * into the carriage's plot, so it rides with the train. One per player: a new apple moves it.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
