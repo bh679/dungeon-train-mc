@@ -46,13 +46,20 @@ public final class EdibleBackpackLayer extends RenderLayer<BrokerEntity, Village
         this.pack = models.bakeLayer(LAYER).getChild("pack");
     }
 
-    /** Body, flap, pouch and stem, centred on the pack; {@code +z} is the side away from the wearer. */
+    /**
+     * Body, flap, pouch and stem, centred on the pack; {@code +z} is the side away from the wearer.
+     * The flap's top row is one pixel in at each end and the body has a shorter, centred layer on
+     * each side, so the pack reads round like the Edible Backpack icon. No two boxes share a face.
+     */
     public static LayerDefinition createLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
         root.addOrReplaceChild("pack", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-3.5f, -4.5f, -1.5f, 7, 9, 3)
-                .texOffs(0, 16).addBox(-4.0f, -7.5f, 0.0f, 8, 3, 3)
+                .texOffs(40, 0).addBox(-4.5f, -2.5f, -1.5f, 1, 5, 3)
+                .texOffs(48, 0).addBox(3.5f, -2.5f, -1.5f, 1, 5, 3)
+                .texOffs(0, 40).addBox(-4.0f, -6.5f, 0.0f, 8, 2, 3)
+                .texOffs(32, 16).addBox(-3.0f, -7.5f, 0.0f, 6, 1, 3)
                 .texOffs(0, 24).addBox(-2.0f, -0.5f, 1.5f, 4, 3, 2)
                 .texOffs(32, 0).addBox(-0.5f, -10.5f, 1.0f, 1, 3, 1),
             PartPose.ZERO);

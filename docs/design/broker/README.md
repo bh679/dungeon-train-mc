@@ -6,6 +6,14 @@
 ![ways to wear it](17-edible-backpack-wear.png)
 ![the swing](18-edible-backpack-swing.png)
 
+**Decided 2026-11-30 (later still):** the pack is rounder, closer to the Edible Backpack icon. The red flap's top row is one pixel in at each end, and the brown body has a one-pixel layer on each side, 5 pixels tall and centred, darker on its outer face so the tan edges read as an inner band (renders 19 to 23).
+
+![the pack alone](19-edible-backpack-alone.png)
+![rounded flap](20-edible-backpack-rounded.png)
+![beside the item icon](21-edible-backpack-vs-item.png)
+![rounder pack](22-edible-backpack-rounder.png)
+![in game](23-rounder-pack-in-game.png)
+
 The sections below are the design history; where they say "he" or "Ambrose Tally", read "they" and the trader's own name.
 
 Status: Gate 1 proposal, 2026-11-30. Character only; the listing backend and the trade screens are
