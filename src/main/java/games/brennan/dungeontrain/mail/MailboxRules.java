@@ -9,8 +9,11 @@ public final class MailboxRules {
     /** Ticks between letters in a burst, a dispenser's own 4-tick beat. */
     public static final int BURST_TICKS = 4;
 
-    /** Three presses inside this many ticks (one second) empty the mailbox. */
-    public static final int TRIPLE_WINDOW_TICKS = 20;
+    /**
+     * Three presses in quick succession empty the mailbox: each must come within this many ticks
+     * (0.35 s) of the one before. Slower presses are single presses, however many there are.
+     */
+    public static final int QUICK_GAP_TICKS = 7;
 
     /** How long the button stays pressed in. */
     public static final int RELEASE_TICKS = 4;
@@ -31,12 +34,17 @@ public final class MailboxRules {
     private MailboxRules() {}
 
     /**
-     * Does a press at {@code now} make three inside {@link #TRIPLE_WINDOW_TICKS}? {@code earlier} are the
-     * two presses before it (older first; {@code Long.MIN_VALUE} for none).
+     * Is a press at {@code now} the third of three in quick succession: {@code older} then {@code previous}
+     * then {@code now}, each within {@link #QUICK_GAP_TICKS} of the one before? {@code Long.MIN_VALUE}: no
+     * such press.
      */
     public static boolean isTriplePress(long older, long previous, long now) {
         if (older == Long.MIN_VALUE || previous == Long.MIN_VALUE) return false;
-        return now - older <= TRIPLE_WINDOW_TICKS && older <= previous && previous <= now;
+        return quick(older, previous) && quick(previous, now);
+    }
+
+    private static boolean quick(long before, long after) {
+        return after >= before && after - before <= QUICK_GAP_TICKS;
     }
 
     /**

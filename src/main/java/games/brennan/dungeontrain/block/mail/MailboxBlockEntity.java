@@ -58,11 +58,14 @@ public class MailboxBlockEntity extends BlockEntity {
         return owner != null && owner.equals(player.getUUID());
     }
 
-    /** Record a press at {@code now}; true when it is the third inside the triple-press window. */
+    /**
+     * Record a press at {@code now}; true when it is the third of three in quick succession. A triple
+     * starts the count again, so a fourth quick press is not another triple.
+     */
     public boolean press(long now) {
         boolean triple = games.brennan.dungeontrain.mail.MailboxRules.isTriplePress(olderPress, lastPress, now);
-        olderPress = lastPress;
-        lastPress = now;
+        olderPress = triple ? Long.MIN_VALUE : lastPress;
+        lastPress = triple ? Long.MIN_VALUE : now;
         return triple;
     }
 

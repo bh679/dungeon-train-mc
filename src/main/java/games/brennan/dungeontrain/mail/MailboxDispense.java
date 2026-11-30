@@ -26,9 +26,9 @@ import org.joml.Vector3dc;
 import java.util.Optional;
 
 /**
- * What pressing the mailbox's button does. One press: one letter. The third press inside
- * {@link MailboxRules#TRIPLE_WINDOW_TICKS} starts a burst, one letter every {@link MailboxRules#BURST_TICKS}
- * until none are left. A letter goes straight into the owner's inventory when they stand in front of the
+ * What pressing the mailbox's button does. One press: one letter. Three presses in quick succession (each
+ * within {@link MailboxRules#QUICK_GAP_TICKS} of the one before) start a burst, one letter every
+ * {@link MailboxRules#BURST_TICKS} until none are left. A letter goes straight into the owner's inventory when they stand in front of the
  * face ({@link MailboxRules#inFront}), else it is shot out of the face, for the owner alone to pick up. Once
  * the last letter is out the lamp goes off and, {@link MailboxRules#VANISH_TICKS} later, the mailbox goes.
  *
@@ -36,6 +36,8 @@ import java.util.Optional;
  * never at its plot position.</p>
  */
 public final class MailboxDispense {
+
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     private MailboxDispense() {}
 
@@ -55,6 +57,8 @@ public final class MailboxDispense {
         }
         if (be.burst()) return;
         boolean triple = be.press(level.getGameTime());
+        LOGGER.info("[DT-Mailbox] press by {} at tick {}{}", player.getGameProfile().getName(), level.getGameTime(),
+            triple ? " (third quick press: emptying)" : "");
         dispenseOne(level, pos, be, player);
         if (triple && MailSources.hasUnheldMail(player)) {
             be.setBurst(true);

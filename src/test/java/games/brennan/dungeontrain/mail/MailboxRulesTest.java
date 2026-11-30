@@ -8,14 +8,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MailboxRulesTest {
 
     @Test
-    void threePressesInsideTheWindowAreATriple() {
-        assertTrue(MailboxRules.isTriplePress(100, 105, 110));
-        assertTrue(MailboxRules.isTriplePress(100, 110, 100 + MailboxRules.TRIPLE_WINDOW_TICKS));
+    void threeQuickPressesAreATriple() {
+        assertTrue(MailboxRules.isTriplePress(100, 104, 108));
+        int g = MailboxRules.QUICK_GAP_TICKS;
+        assertTrue(MailboxRules.isTriplePress(100, 100 + g, 100 + 2 * g), "each gap at the limit");
     }
 
     @Test
-    void slowOrMissingPressesAreNot() {
-        assertFalse(MailboxRules.isTriplePress(100, 110, 100 + MailboxRules.TRIPLE_WINDOW_TICKS + 1));
+    void aSlowGapAnywhereIsNotATriple() {
+        int g = MailboxRules.QUICK_GAP_TICKS;
+        assertFalse(MailboxRules.isTriplePress(100, 100 + g + 1, 100 + g + 3), "slow first gap");
+        assertFalse(MailboxRules.isTriplePress(100, 103, 103 + g + 1), "slow second gap");
+        assertFalse(MailboxRules.isTriplePress(100, 110, 120), "steady presses half a second apart");
         assertFalse(MailboxRules.isTriplePress(Long.MIN_VALUE, 105, 110), "only two presses so far");
         assertFalse(MailboxRules.isTriplePress(Long.MIN_VALUE, Long.MIN_VALUE, 110), "first press");
     }
