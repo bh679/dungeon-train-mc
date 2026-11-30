@@ -4931,6 +4931,7 @@
       "attribute.name.adventureitemstats.ranged_damage",
       "chat.dungeontrain.free_play.cause.soup_stacking",
       "chat.dungeontrain.free_play.cause.cpm_scaling",
+      "chat.dungeontrain.free_play.cause.polytone_pack",
       "effect.dungeontrain.free_play.trigger.detail",
       "effect.dungeontrain.free_play.trigger.detail_more",
       "effect.dungeontrain.test_mode",
