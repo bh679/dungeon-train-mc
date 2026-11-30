@@ -172,7 +172,8 @@ final class SellPane {
         ConsignmentMenu menu = screen.getMenu();
         int sx = screen.left() + ConsignmentLayout.SELL_X;
         int sy = screen.top() + ConsignmentLayout.SELL_Y;
-        ConsignUi.slot(g, sx, sy);
+        ConsignUi.resultSlot(g, sx - 5, sy - 4);
+        ConsignUi.bigTradeArrow(g, screen.left() + ConsignmentLayout.SELL_ARROW_X, sy - 4, false);
         if (menu.ownItem(ConsignmentMenu.SELL_SLOT).isEmpty()) {
             screen.ui.hot(sx, sy, 16, 16, null, List.of(Component.translatable(KEY + "sell_slot")));
         }
@@ -236,7 +237,9 @@ final class SellPane {
     /** The item book picked {@code item}: it becomes the targeted ask slot, one of it. */
     void pickFromBook(net.minecraft.world.item.Item item) {
         int i = book.target();
-        if (i >= 0 && i < ghosts.length) ghosts[i] = new ItemStack(item);
+        if (i >= 0 && i < ghosts.length && !games.brennan.dungeontrain.trader.consign.Untradable.is(item)) {
+            ghosts[i] = new ItemStack(item);
+        }
         book.close();
     }
 
@@ -276,7 +279,8 @@ final class SellPane {
         if (button == 1) {
             ghosts[i] = ItemStack.EMPTY;
         } else if (!carried.isEmpty()) {
-            ghosts[i] = carried.copy();
+            // The trader never deals in Cosmic Apples, so one can't be asked for either.
+            if (!games.brennan.dungeontrain.trader.consign.Untradable.holds(carried)) ghosts[i] = carried.copy();
         } else {
             book.open(i);
             if (screen.view().book() == null) screen.send(ConsignmentAction.BOOK, "");

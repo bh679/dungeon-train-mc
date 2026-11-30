@@ -41,11 +41,16 @@ public final class ConsignmentLayout {
     public static final int OFFER_X = PANE_X + 1;
     /** Below the seller card (24) and the item's name. */
     public static final int OFFER_Y = PANE_Y + 38;
-    public static final int SELL_X = PANE_X + 1;
-    public static final int SELL_Y = LIST_Y + 1;
-    /** The ask grid (ghost slots), level with the top of the list. */
-    public static final int ASK_X = PANE_X + 25;
-    public static final int ASK_Y = LIST_Y + 1;
+    /**
+     * New listing, laid out as the Buy pane reversed: the item you sell in a big result-style slot on
+     * the left (its frame 5 left of and 4 above the item), vanilla's trade arrow, then the ask grid.
+     */
+    public static final int SELL_X = PANE_X + 6;
+    public static final int SELL_Y = LIST_Y + 5;
+    public static final int SELL_ARROW_X = SELL_X - 5 + 26 + 4;
+    /** The ask grid (ghost slots), level with the sell slot's item. */
+    public static final int ASK_X = SELL_ARROW_X + 29 + 6;
+    public static final int ASK_Y = SELL_Y;
 
     public static final int BUTTON_Y = PANE_Y + PANE_H - 13;
     /** One line above the inventory: the last action's outcome. */

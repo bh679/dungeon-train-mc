@@ -296,7 +296,7 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            if (!isLive(getContainerSlot())) return false;
+            if (!isLive(getContainerSlot()) || Untradable.holds(stack)) return false;
             return getContainerSlot() != BOOK_SLOT || isBook(stack);
         }
 

@@ -26,7 +26,7 @@ final class BookView {
 
     static final int MAX_LINES = 3;
     private static final int LINE_H = 9;
-    /** Room on the right of the text for the flag and the page arrows. */
+    /** Room on the right of the text for the one column holding the flag and the page arrows. */
     private static final int SIDE = 14;
 
     /** How tall the note is for {@code text}: one row per line, up to {@link #MAX_LINES} (then it pages). */
@@ -51,13 +51,15 @@ final class BookView {
         }
         int ax = x + w - 11;
         if (pages > 1) {
+            // A paged note is always MAX_LINES tall: the arrows take the top two rows of the right-hand
+            // column and the flag the bottom one, so none of them sit over the text.
             if (page > 0) {
-                g.drawString(font, "▲", ax - 10, y + 2, ConsignUi.BOOK_EDGE, false);
-                ui.hot(ax - 11, y + 1, 9, 9, () -> page--, List.of(Component.translatable(KEY + "book.previous")));
+                g.drawString(font, "▲", ax, y + 2, ConsignUi.BOOK_EDGE, false);
+                ui.hot(ax - 1, y + 1, 9, 9, () -> page--, List.of(Component.translatable(KEY + "book.previous")));
             }
             if (page < pages - 1) {
-                g.drawString(font, "▼", ax - 10, y + h - 11, ConsignUi.BOOK_EDGE, false);
-                ui.hot(ax - 11, y + h - 12, 9, 9, () -> page++, List.of(Component.translatable(KEY + "book.next")));
+                g.drawString(font, "▼", ax, y + 2 + LINE_H, ConsignUi.BOOK_EDGE, false);
+                ui.hot(ax - 1, y + 1 + LINE_H, 9, 9, () -> page++, List.of(Component.translatable(KEY + "book.next")));
             }
         }
         if (onReport != null && !reported) {

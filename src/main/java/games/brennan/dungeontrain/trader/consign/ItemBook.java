@@ -32,6 +32,7 @@ public final class ItemBook {
         }
         for (ResourceLocation id : GlobalItemsSeen.items(player.getUUID())) ids.add(id.toString());
         ids.remove("minecraft:air");
+        ids.removeIf(id -> Untradable.is(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))));
         return List.copyOf(ids);
     }
 }

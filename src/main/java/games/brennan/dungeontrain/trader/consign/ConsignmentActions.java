@@ -203,7 +203,7 @@ public final class ConsignmentActions {
         List<ItemStack> out = new ArrayList<>();
         for (ItemStack s : ask) {
             if (s == null || s.isEmpty()) continue;
-            if (s.getCount() < 1 || s.getCount() > s.getMaxStackSize()) return null;
+            if (s.getCount() < 1 || s.getCount() > s.getMaxStackSize() || Untradable.holds(s)) return null;
             out.add(s.copy());
         }
         return out.size() > MarketService.MAX_STACKS ? null : out;
