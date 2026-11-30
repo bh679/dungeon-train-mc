@@ -6723,7 +6723,6 @@
   "gui.dungeontrain.broker.sold": "Nabenta",
   "gui.dungeontrain.broker.barter": "Palitan",
   "gui.dungeontrain.broker.seller_offers": "%s, mga alok: %s",
-  "gui.dungeontrain.broker.offer.note": "Naghihintay ang alok mo kay %s. Kung tumanggi, babalik ito sa iyo rito.",
   "gui.dungeontrain.broker.sold_while_looking": "Nabenta habang tumitingin ka.",
   "gui.dungeontrain.broker.offer.waiting": "Naghihintay ang alok mo.",
   "gui.dungeontrain.broker.offer.leave": "Mag-alok",

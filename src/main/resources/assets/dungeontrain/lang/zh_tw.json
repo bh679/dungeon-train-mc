@@ -6737,7 +6737,6 @@
   "gui.dungeontrain.broker.sold": "已售出",
   "gui.dungeontrain.broker.barter": "以物易物",
   "gui.dungeontrain.broker.seller_offers": "%s，出價：%s",
-  "gui.dungeontrain.broker.offer.note": "你的出價正等待%s回應。如被拒絕，會退回到這裡。",
   "gui.dungeontrain.broker.sold_while_looking": "在你瀏覽時已售出。",
   "gui.dungeontrain.broker.offer.waiting": "你的出價正在等待。",
   "gui.dungeontrain.broker.offer.leave": "出價",

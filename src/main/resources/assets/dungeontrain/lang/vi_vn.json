@@ -6723,7 +6723,6 @@
   "gui.dungeontrain.broker.sold": "Đã bán",
   "gui.dungeontrain.broker.barter": "Đổi chác",
   "gui.dungeontrain.broker.seller_offers": "%s, lời đề nghị: %s",
-  "gui.dungeontrain.broker.offer.note": "Lời đề nghị của bạn đang chờ %s. Nếu bị từ chối, nó sẽ trở về đây cho bạn.",
   "gui.dungeontrain.broker.sold_while_looking": "Đã bán trong lúc bạn đang xem.",
   "gui.dungeontrain.broker.offer.waiting": "Lời đề nghị của bạn đang chờ.",
   "gui.dungeontrain.broker.offer.leave": "Gửi đề nghị",

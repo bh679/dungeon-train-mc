@@ -6797,7 +6797,6 @@
   "gui.dungeontrain.broker.sold": "Verkauft",
   "gui.dungeontrain.broker.barter": "Tausch",
   "gui.dungeontrain.broker.seller_offers": "%s, Gebote: %s",
-  "gui.dungeontrain.broker.offer.note": "Dein Gebot wartet auf %s. Bei einem Nein kommt es hier zu dir zurück.",
   "gui.dungeontrain.broker.sold_while_looking": "Verkauft, während du geschaut hast.",
   "gui.dungeontrain.broker.offer.waiting": "Dein Gebot wartet.",
   "gui.dungeontrain.broker.offer.leave": "Bieten",

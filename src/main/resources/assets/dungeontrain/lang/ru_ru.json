@@ -6871,7 +6871,6 @@
   "gui.dungeontrain.broker.sold": "Продано",
   "gui.dungeontrain.broker.barter": "Обмен",
   "gui.dungeontrain.broker.seller_offers": "%s, предложений: %s",
-  "gui.dungeontrain.broker.offer.note": "Ваше предложение ждёт: %s. При отказе оно вернётся к вам сюда.",
   "gui.dungeontrain.broker.sold_while_looking": "Продано, пока вы смотрели.",
   "gui.dungeontrain.broker.offer.waiting": "Ваше предложение ждёт.",
   "gui.dungeontrain.broker.offer.leave": "Предложить",

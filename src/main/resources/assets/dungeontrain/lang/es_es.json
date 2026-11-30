@@ -6797,7 +6797,6 @@
   "gui.dungeontrain.broker.sold": "Vendido",
   "gui.dungeontrain.broker.barter": "Trueque",
   "gui.dungeontrain.broker.seller_offers": "%s, ofertas: %s",
-  "gui.dungeontrain.broker.offer.note": "Tu oferta espera a %s. Si dice que no, vuelve a ti aquí.",
   "gui.dungeontrain.broker.sold_while_looking": "Se vendió mientras mirabas.",
   "gui.dungeontrain.broker.offer.waiting": "Tu oferta está esperando.",
   "gui.dungeontrain.broker.offer.leave": "Ofertar",

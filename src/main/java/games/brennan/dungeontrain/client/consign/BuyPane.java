@@ -163,7 +163,6 @@ final class BuyPane {
                 ConsignUi.slot(g, screen.left() + ConsignmentLayout.gridX(ConsignmentLayout.OFFER_X, i),
                     screen.top() + ConsignmentLayout.gridY(ConsignmentLayout.OFFER_Y, i));
             }
-            wrapped(g, font, Component.translatable(KEY + "offer.note", l.seller()), x + 76, bodyY, ConsignUi.TEXT_DIM);
         } else if (l.isBarter()) {
             book.draw(g, font, screen.ui, l.book() == null ? "" : l.book(), x, bodyY - 1, ConsignmentLayout.PANE_W - 2, 38,
                 sold ? null : () -> screen.send(ConsignmentAction.REPORT, l.id()));
@@ -183,8 +182,6 @@ final class BuyPane {
         int noteY = y + 63;
         if (sold) {
             g.drawString(font, Component.translatable(KEY + "sold_while_looking"), x, noteY, ConsignUi.TEXT_RED, false);
-        } else if (!mine.isEmpty() && !offering) {
-            g.drawString(font, Component.translatable(KEY + "offer.waiting"), x, noteY, ConsignUi.TEXT_GREEN, false);
         }
         drawButtons(g, font, l, mine, sold, offering, mx, my);
     }
@@ -234,10 +231,4 @@ final class BuyPane {
         return true;
     }
 
-    /** {@code text} wrapped from {@code x} to the pane's right edge. */
-    void wrapped(GuiGraphics g, Font font, Component text, int x, int y, int color) {
-        int right = screen.left() + ConsignmentLayout.PANE_X + ConsignmentLayout.PANE_W - 2;
-        int line = 0;
-        for (var seq : font.split(text, Math.max(40, right - x))) g.drawString(font, seq, x, y + line++ * 10, color, false);
-    }
 }

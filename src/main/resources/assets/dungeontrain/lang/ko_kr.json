@@ -6723,7 +6723,6 @@
   "gui.dungeontrain.broker.sold": "판매됨",
   "gui.dungeontrain.broker.barter": "물물교환",
   "gui.dungeontrain.broker.seller_offers": "%s, 제안: %s",
-  "gui.dungeontrain.broker.offer.note": "제안이 %s의 답을 기다립니다. 거절되면 여기로 돌아옵니다.",
   "gui.dungeontrain.broker.sold_while_looking": "보는 사이에 팔렸습니다.",
   "gui.dungeontrain.broker.offer.waiting": "제안이 대기 중입니다.",
   "gui.dungeontrain.broker.offer.leave": "제안하기",

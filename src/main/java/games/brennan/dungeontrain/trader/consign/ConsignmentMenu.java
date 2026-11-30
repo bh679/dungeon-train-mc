@@ -193,6 +193,10 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
     public void removed(Player player) {
         super.removed(player);
         if (session != null) session.close();
+        // However the window closes, the trader swings their backpack back.
+        if (broker != null && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            games.brennan.dungeontrain.trader.broker.ConsignmentScreens.closed(sp, broker);
+        }
         clearContainer(player, own);
     }
 

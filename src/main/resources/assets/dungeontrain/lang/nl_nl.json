@@ -6797,7 +6797,6 @@
   "gui.dungeontrain.broker.sold": "Verkocht",
   "gui.dungeontrain.broker.barter": "Ruilen",
   "gui.dungeontrain.broker.seller_offers": "%s, biedingen: %s",
-  "gui.dungeontrain.broker.offer.note": "Je bod wacht op %s. Bij nee komt het hier bij je terug.",
   "gui.dungeontrain.broker.sold_while_looking": "Verkocht terwijl je keek.",
   "gui.dungeontrain.broker.offer.waiting": "Je bod wacht.",
   "gui.dungeontrain.broker.offer.leave": "Bieden",

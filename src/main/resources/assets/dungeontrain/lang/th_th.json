@@ -6723,7 +6723,6 @@
   "gui.dungeontrain.broker.sold": "ขายแล้ว",
   "gui.dungeontrain.broker.barter": "แลกของ",
   "gui.dungeontrain.broker.seller_offers": "%s, ข้อเสนอ: %s",
-  "gui.dungeontrain.broker.offer.note": "ข้อเสนอของคุณรอ %s อยู่ ถ้าเขาไม่รับ ของจะกลับมาหาคุณที่นี่",
   "gui.dungeontrain.broker.sold_while_looking": "ขายไปแล้วระหว่างที่คุณดูอยู่",
   "gui.dungeontrain.broker.offer.waiting": "ข้อเสนอของคุณกำลังรออยู่",
   "gui.dungeontrain.broker.offer.leave": "ยื่นข้อเสนอ",

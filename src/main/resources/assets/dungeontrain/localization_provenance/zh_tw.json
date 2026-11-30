@@ -6727,7 +6727,6 @@
       "gui.dungeontrain.broker.sold",
       "gui.dungeontrain.broker.barter",
       "gui.dungeontrain.broker.seller_offers",
-      "gui.dungeontrain.broker.offer.note",
       "gui.dungeontrain.broker.sold_while_looking",
       "gui.dungeontrain.broker.offer.waiting",
       "gui.dungeontrain.broker.offer.leave",

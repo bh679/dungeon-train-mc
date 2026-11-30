@@ -6723,7 +6723,6 @@
   "gui.dungeontrain.broker.sold": "Terjual",
   "gui.dungeontrain.broker.barter": "Tukar barang",
   "gui.dungeontrain.broker.seller_offers": "%s, tawaran: %s",
-  "gui.dungeontrain.broker.offer.note": "Tawaran anda menunggu %s. Jika ditolak, ia kembali kepada anda di sini.",
   "gui.dungeontrain.broker.sold_while_looking": "Terjual semasa anda melihat.",
   "gui.dungeontrain.broker.offer.waiting": "Tawaran anda sedang menunggu.",
   "gui.dungeontrain.broker.offer.leave": "Tawarkan",

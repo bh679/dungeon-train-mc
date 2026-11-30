@@ -6871,7 +6871,6 @@
   "gui.dungeontrain.broker.sold": "Vândut",
   "gui.dungeontrain.broker.barter": "Troc",
   "gui.dungeontrain.broker.seller_offers": "%s, oferte: %s",
-  "gui.dungeontrain.broker.offer.note": "Oferta ta așteaptă răspunsul de la %s. Dacă refuză, se întoarce la tine aici.",
   "gui.dungeontrain.broker.sold_while_looking": "Vândut cât te uitai.",
   "gui.dungeontrain.broker.offer.waiting": "Oferta ta așteaptă.",
   "gui.dungeontrain.broker.offer.leave": "Oferă",
