@@ -3,7 +3,27 @@
 Status: Gate 1 proposal, 2026-11-30. Character only; the listing backend and the trade screens are
 designed in two sibling sessions (`side-session-notes/…/ui-design.md`, the backend session).
 
-## Round 3: ten concepts, vanilla to original (current)
+## Round 4: variations on 3 (current)
+Brennan picked 3 from the ladder. Eight variations on its colours, each beside the original 3:
+
+![3.1 to 3.4](08-three-variants-1-4.jpg)
+![3.5 to 3.8](09-three-variants-5-8.jpg)
+
+| # | Robe | Hood | Trim |
+|---|---|---|---|
+| 3 | Oxblood | Purple-black | Gold |
+| 3.1 | Oxblood | True black | Gold |
+| 3.2 | Oxblood | Charcoal | Silver |
+| 3.3 | Plum | Black | Gold |
+| 3.4 | Oxblood | Navy | Gold |
+| 3.5 | Oxblood | Bottle green | Gold |
+| 3.6 | Rust | Black | Gold |
+| 3.7 | Darker maroon | Purple-black | Silver |
+| 3.8 | Oxblood | Purple-black | Copper |
+
+All are runtime recolours of the vanilla texture plus DT's kit overlay, so no Mojang pixels ship.
+
+## Round 3: ten concepts, vanilla to original
 C and D were "much better, but too vanilla". The ladder runs from 1 (nearest vanilla) to 10 (all DT).
 All of them carry the broker kit and Ledger the parrot.
 
