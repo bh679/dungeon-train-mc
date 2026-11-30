@@ -159,9 +159,10 @@ final class SellPane {
     final NoteField note = new NoteField();
     final ItemBookPanel book = new ItemBookPanel();
     /** Where the note sits and the List row below it, relative to the window's top. */
-    static final int NOTE_Y = ConsignmentLayout.ASK_Y + 2 * ConsignmentLayout.PITCH + 3;
-    static final int NOTE_H = 31;
-    static final int LIST_ROW_Y = NOTE_Y + NOTE_H + 4;
+    static final int NOTE_Y = ConsignmentLayout.NOTE_Y;
+    static final int NOTE_H = ConsignmentLayout.NOTE_H;
+    /** The List button sits under the big sell slot, as Trade / Offer sits under the result on Buy. */
+    static final int LIST_ROW_Y = ConsignmentLayout.SELL_Y + 26;
 
     /**
      * The new-listing form: the item to sell, up to 8 asked stacks (ghosts you set from your cursor or
@@ -170,6 +171,9 @@ final class SellPane {
      */
     private void drawNew(GuiGraphics g, Font font, ConsignmentView v, int x, int y, int mx, int my) {
         ConsignmentMenu menu = screen.getMenu();
+        var me = net.minecraft.client.Minecraft.getInstance().player;
+        BuyPane.drawSellerCard(g, font, me == null ? "" : me.getGameProfile().getName(), 0, false, x,
+            screen.top() + ConsignmentLayout.LIST_Y);
         int sx = screen.left() + ConsignmentLayout.SELL_X;
         int sy = screen.top() + ConsignmentLayout.SELL_Y;
         ConsignUi.resultSlot(g, sx - 5, sy - 4);
@@ -211,7 +215,7 @@ final class SellPane {
         List<Component> tip = full ? List.of(Component.translatable(KEY + "limit", v.maxOpen()))
             : ready ? List.of(Component.translatable(KEY + "list.tooltip", q.fee()))
             : List.of(Component.translatable(KEY + "list.needs"));
-        screen.ui.priceButton(g, font, x, by, Component.translatable(KEY + "list"), price, ready, mx, my, () -> {
+        screen.ui.priceButton(g, font, screen.left() + ConsignmentLayout.SELL_X - 5, by, Component.translatable(KEY + "list"), price, ready, mx, my, () -> {
             screen.send(ConsignmentAction.LIST, "", askStacks(), note.text());
             java.util.Arrays.fill(ghosts, ItemStack.EMPTY);
             note.clear();

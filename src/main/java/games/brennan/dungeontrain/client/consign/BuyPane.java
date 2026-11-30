@@ -34,7 +34,7 @@ final class BuyPane {
     private final ConsignmentScreen screen;
     private final BookView book = new BookView();
     /** The seller card's height; the item name and the ask sit below it. */
-    static final int SELLER_CARD_H = 24;
+    static final int SELLER_CARD_H = ConsignmentLayout.CARD_H;
     @Nullable private String selectedId;
 
     BuyPane(ConsignmentScreen screen) {
@@ -305,7 +305,7 @@ final class BuyPane {
      * Who you'd be trading with: a bevelled card with the seller's skin face, their name and how many
      * offers already wait on the listing.
      */
-    private void drawSellerCard(GuiGraphics g, Font font, String seller, int offers, boolean sold, int x, int y) {
+    static void drawSellerCard(GuiGraphics g, Font font, String seller, int offers, boolean sold, int x, int y) {
         int w = ConsignmentLayout.PANE_W - 2;
         ConsignUi.bevel(g, x, y, w, SELLER_CARD_H, 0xFFB4B4B4);
         PlayerFaceRenderer.draw(g, PlayerFaces.skin(seller), x + 5, y + 4, 16);
