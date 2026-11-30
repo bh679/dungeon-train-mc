@@ -38,8 +38,11 @@ class EnchantGroupsTest {
         assertTrue(group(4).contains("minecraft:feather_falling"));
         assertTrue(group(5).contains("minecraft:power"));
         assertTrue(group(6).contains("minecraft:knockback"));
-        assertEquals(List.of("minecraft:unbreaking"), group(7));
+        assertEquals(List.of("minecraft:unbreaking", "deeperdarker:catalysis"), group(7));
         assertTrue(group(8).contains("minecraft:sharpness"));
+        assertTrue(group(8).contains("deeperdarker:sculk_smite"));
+        assertTrue(group(8).contains("deeperdarker:reverberation"));
+        assertTrue(group(6).contains("minecraft:lunge"));
         assertEquals(List.of("minecraft:thorns"), group(9));
         assertTrue(group(10).contains("minecraft:riptide"));
         assertTrue(group(11).contains("minecraft:fire_aspect"));
