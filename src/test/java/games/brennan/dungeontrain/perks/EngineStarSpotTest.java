@@ -41,9 +41,10 @@ class EngineStarSpotTest {
         EngineStarSpot placed = EngineStarSpot.at(net.minecraft.world.level.Level.OVERWORLD, null, 0L);
         double d = EngineStarSpot.UNSPENT_LEAVE_DISTANCE;
         assertFalse(EngineStarSpot.shouldRemove(placed, d, d, 2), "points left, at 10: stays");
-        assertFalse(EngineStarSpot.shouldRemove(placed, d, d, 0), "no points, at 10: stays");
-        assertFalse(EngineStarSpot.shouldRemove(placed, EngineStarSpot.LEAVE_DISTANCE, 1, 0),
-            "nothing put in: the 6-block rule does not apply");
+        assertTrue(EngineStarSpot.shouldRemove(placed, EngineStarSpot.LEAVE_DISTANCE, 1, 0),
+            "no points left: the 6-block rule still applies, nothing put in or not");
+        assertFalse(EngineStarSpot.shouldRemove(placed, EngineStarSpot.LEAVE_DISTANCE, 1, 2),
+            "points left, at 6: stays");
         assertTrue(EngineStarSpot.shouldRemove(placed, d + 0.1, d + 0.1, 2), "points left, past 10: goes");
         assertTrue(EngineStarSpot.shouldRemove(placed, d + 0.1, d + 0.1, 0), "no points, past 10: goes");
         assertTrue(EngineStarSpot.shouldRemove(placed, 0, EngineStarSpot.EXPIRE_DISTANCE, 3), "too far in the world: goes");

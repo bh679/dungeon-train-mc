@@ -51,18 +51,17 @@ public record EngineStarSpot(boolean placed, ResourceKey<Level> dimension, Optio
     }
 
     /**
-     * Distances are in the carriage's frame ({@code distanceFromCell}) unless said otherwise. With no point
-     * put in since it was placed, gone once the player is more than {@link #UNSPENT_LEAVE_DISTANCE} from it.
-     * Once a point has gone in: gone when no points are left and they are {@link #LEAVE_DISTANCE} or more
-     * from it; while points are left it waits for them. Whatever is left, it goes once they are
-     * {@link #EXPIRE_DISTANCE} away in the world.
+     * Distances are in the carriage's frame ({@code distanceFromCell}) unless said otherwise. Gone once the
+     * player has no perk points left and is {@link #LEAVE_DISTANCE} or more from it; with no point put in
+     * since it was placed, also gone once they are more than {@link #UNSPENT_LEAVE_DISTANCE} from it, points
+     * left or not. Whatever is left, it goes once they are {@link #EXPIRE_DISTANCE} away in the world.
      */
     public static boolean shouldRemove(EngineStarSpot spot, double distanceFromCell, double worldDistance,
                                        int pointsLeft) {
         if (!spot.placed()) return false;
-        if (worldDistance >= EXPIRE_DISTANCE) return true;
-        if (!spot.spent()) return distanceFromCell > UNSPENT_LEAVE_DISTANCE;
-        return pointsLeft <= 0 && distanceFromCell >= LEAVE_DISTANCE;
+        return worldDistance >= EXPIRE_DISTANCE
+            || pointsLeft <= 0 && distanceFromCell >= LEAVE_DISTANCE
+            || !spot.spent() && distanceFromCell > UNSPENT_LEAVE_DISTANCE;
     }
 
     /** Is this the spot of the star at {@code pos} in {@code dimension}? */
