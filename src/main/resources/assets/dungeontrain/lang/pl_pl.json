@@ -6692,7 +6692,7 @@
   "gui.dungeontrain.perks.stat.reenchants": "Ponowne zaklęcia na przedmiot",
   "gui.dungeontrain.perks.stat.extra_cost": "Dodatkowy koszt",
   "gui.dungeontrain.enchant.nothing_new": "Nic nowego",
-  "gui.dungeontrain.enchant.more_shelves": "Więcej biblioteczek",
+  "gui.dungeontrain.enchant.more_shelves": "Dodaj więcej biblioteczek, aby zdobyć maksymalne zaklęcia z perka",
   "item.dungeontrain.reenchanted": "Ponownie zaklęto %s z %s",
   "gui.dungeontrain.perks.stat.past_max": "Ponad maks.",
   "gui.dungeontrain.perks.stat.bonus_level": "Premia",

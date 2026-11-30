@@ -6552,7 +6552,7 @@
   "gui.dungeontrain.perks.stat.reenchants": "아이템당 재마법 부여",
   "gui.dungeontrain.perks.stat.extra_cost": "추가 비용",
   "gui.dungeontrain.enchant.nothing_new": "새로운 것 없음",
-  "gui.dungeontrain.enchant.more_shelves": "책장 더 필요",
+  "gui.dungeontrain.enchant.more_shelves": "책장을 더 놓으면 특성의 최대 마법 부여를 얻을 수 있습니다",
   "item.dungeontrain.reenchanted": "재마법 부여 %s / %s",
   "gui.dungeontrain.perks.stat.past_max": "최대 초과",
   "gui.dungeontrain.perks.stat.bonus_level": "보너스",

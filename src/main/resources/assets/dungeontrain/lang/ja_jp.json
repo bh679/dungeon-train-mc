@@ -6552,7 +6552,7 @@
   "gui.dungeontrain.perks.stat.reenchants": "アイテムごとの再エンチャント回数",
   "gui.dungeontrain.perks.stat.extra_cost": "追加コスト",
   "gui.dungeontrain.enchant.nothing_new": "新しいものなし",
-  "gui.dungeontrain.enchant.more_shelves": "本棚をもっと",
+  "gui.dungeontrain.enchant.more_shelves": "本棚を増やすとパークの最大エンチャントが得られます",
   "item.dungeontrain.reenchanted": "再エンチャント %s / %s",
   "gui.dungeontrain.perks.stat.past_max": "上限超え",
   "gui.dungeontrain.perks.stat.bonus_level": "ボーナス",
