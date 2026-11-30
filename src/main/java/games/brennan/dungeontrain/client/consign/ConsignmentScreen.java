@@ -124,6 +124,9 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         g.drawString(font, ConsignUi.fit(font, menu.brokerName(), STRIP_X - 12), x + 8, y + ConsignmentLayout.TITLE_Y,
             ConsignUi.TEXT, false);
         if (!v.box().isEmpty()) drawStrip(g, v, mouseX, mouseY);
+        ConsignUi.tradeListPanel(g, x + ConsignmentLayout.LIST_X - 1, y + ConsignmentLayout.LIST_Y - 1,
+            ConsignmentLayout.SCROLL_X + 6 - ConsignmentLayout.LIST_X + 2,
+            ConsignmentLayout.LIST_ROWS * ConsignmentLayout.ROW_H + 2, x + ConsignmentLayout.SCROLL_X - 1);
         for (int i = 0; i < 36; i++) {
             var s = menu.slots.get(ConsignmentMenu.OWN_SLOTS + i);
             ConsignUi.slot(g, x + s.x, y + s.y);

@@ -139,9 +139,17 @@ final class ConsignUi {
         g.blitSprite(outOfStock ? TRADE_ARROW_OUT : TRADE_ARROW, rowX + ROW_ARROW, rowY + 6, 10, 9);
     }
 
+    /**
+     * The recessed slot-grey panel vanilla's villager screen sets its trade list in: dark edge top and
+     * left, white bottom and right, and a dark line between the buttons and the scroll track.
+     */
+    static void tradeListPanel(GuiGraphics g, int x, int y, int w, int h, int dividerX) {
+        inset(g, x, y, w, h, SLOT_BG);
+        g.fill(dividerX, y + 1, dividerX + 1, y + h - 1, SLOT_DARK);
+    }
+
     /** Vanilla's 6 x 27 scroller in a track {@code h} tall, disabled when everything fits. */
     static void scroller(GuiGraphics g, int x, int y, int h, int rows, int visible, int scroll) {
-        inset(g, x - 1, y - 1, 8, h + 2, SLOT_BG);
         if (rows <= visible) {
             g.blitSprite(SCROLLER_DISABLED, x, y, 6, 27);
             return;
