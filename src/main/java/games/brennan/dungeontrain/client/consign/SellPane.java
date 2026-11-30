@@ -133,12 +133,13 @@ final class SellPane {
         boolean late = !v.shown().contains(o.id());
         int w = ConsignmentLayout.PANE_W - 2;
         ConsignUi.bevel(g, x, y, w, OFFER_ROW_H - 1, late ? ConsignUi.ROW_LATE : ConsignUi.ROW_FACE);
-        g.drawString(font, ConsignUi.fit(font, o.buyer(), 44), x + 3, y + 5, ConsignUi.TEXT, false);
-        int shown = late ? 3 : 4;
+        net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, PlayerFaces.skin(o.buyer()), x + 2, y + 1, 16);
+        g.drawString(font, ConsignUi.fit(font, o.buyer(), 44), x + 20, y + 5, ConsignUi.TEXT, false);
+        int shown = 3;
         for (int i = 0; i < Math.min(shown, o.items().size()); i++) {
-            screen.ui.item(g, font, x + 50 + i * 17, y + 1, o.items().get(i), null, null);
+            screen.ui.item(g, font, x + 66 + i * 17, y + 1, o.items().get(i), null, null);
         }
-        if (o.items().size() > shown) g.drawString(font, "+" + (o.items().size() - shown), x + 50 + shown * 17, y + 5, ConsignUi.TEXT, false);
+        if (o.items().size() > shown) g.drawString(font, "+" + (o.items().size() - shown), x + 66 + shown * 17, y + 5, ConsignUi.TEXT, false);
         if (late) {
             Component next = Component.translatable(KEY + "offers.next_visit");
             g.drawString(font, next, x + w - font.width(next) - 3, y + 5, ConsignUi.TEXT_DIM, false);

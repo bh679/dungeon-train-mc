@@ -39,7 +39,8 @@ public final class ConsignmentLayout {
 
     /** The 4x2 offer grid (Buy) and the sell slot (Sell, New) start here; item coordinates. */
     public static final int OFFER_X = PANE_X + 1;
-    public static final int OFFER_Y = PANE_Y + 23;
+    /** Below the seller card (18) and the item's name. */
+    public static final int OFFER_Y = PANE_Y + 31;
     public static final int SELL_X = PANE_X + 1;
     public static final int SELL_Y = PANE_Y + 23;
     /** The ask grid (ghost slots) and, in Barter mode, the book slot. */

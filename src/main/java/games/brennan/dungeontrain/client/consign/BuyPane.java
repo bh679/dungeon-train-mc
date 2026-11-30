@@ -8,6 +8,7 @@ import games.brennan.dungeontrain.trader.consign.ConsignmentView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -31,6 +32,8 @@ final class BuyPane {
 
     private final ConsignmentScreen screen;
     private final BookView book = new BookView();
+    /** The seller card's height; the item name and the ask sit below it. */
+    static final int SELLER_CARD_H = 18;
     @Nullable private String selectedId;
     /** Whether the inventory covers the selected ask, re-checked every few ticks, not every frame. */
     private boolean hasAsk;
@@ -148,12 +151,9 @@ final class BuyPane {
                             int mx, int my) {
         ConsignmentView.Selected sel = v.selected() != null && v.selected().id().equals(l.id()) ? v.selected() : null;
         ItemStack full = sel == null ? null : screen.ui.decode(sel.blob());
+        drawSellerCard(g, font, l.seller(), sel == null ? 0 : sel.offerCount(), x, y);
         String name = l.item() == null ? "" : l.item().name();
-        g.drawString(font, ConsignUi.fit(font, name, ConsignmentLayout.PANE_W - 2), x, y + 2, ConsignUi.TEXT, false);
-        Component who = sel != null && sel.offerCount() > 0
-            ? Component.translatable(KEY + "seller_offers", l.seller(), sel.offerCount())
-            : Component.literal(l.seller());
-        g.drawString(font, ConsignUi.fit(font, who.getString(), ConsignmentLayout.PANE_W - 2), x, y + 12, ConsignUi.TEXT_DIM, false);
+        g.drawString(font, ConsignUi.fit(font, name, ConsignmentLayout.PANE_W - 2), x, y + SELLER_CARD_H + 3, ConsignUi.TEXT, false);
 
         boolean sold = l.sold() || (sel != null && sel.sold());
         boolean offering = screen.getMenu().pane() == ConsignmentPane.BUY_OFFER;
@@ -210,6 +210,21 @@ final class BuyPane {
         } else {
             screen.ui.button(g, font, bx, by, Component.translatable(KEY + "offer"), !sold, mx, my,
                 () -> screen.setPane(ConsignmentPane.BUY_OFFER), List.of(Component.translatable(KEY + "offer.tooltip")));
+        }
+    }
+
+    /**
+     * Who you'd be trading with: a bevelled card with the seller's skin face, their name and how many
+     * offers already wait on the listing.
+     */
+    private void drawSellerCard(GuiGraphics g, Font font, String seller, int offers, int x, int y) {
+        int w = ConsignmentLayout.PANE_W - 2;
+        ConsignUi.bevel(g, x, y, w, SELLER_CARD_H, 0xFFB4B4B4);
+        PlayerFaceRenderer.draw(g, PlayerFaces.skin(seller), x + 2, y + 1, 16);
+        g.drawString(font, ConsignUi.fit(font, seller, w - 24), x + 21, y + 1, ConsignUi.TEXT, false);
+        if (offers > 0) {
+            Component count = Component.translatable(offers == 1 ? KEY + "offers.one" : KEY + "offers.many", offers);
+            g.drawString(font, ConsignUi.fit(font, count.getString(), w - 24), x + 21, y + 9, ConsignUi.TEXT_DIM, false);
         }
     }
 
