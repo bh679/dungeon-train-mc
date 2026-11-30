@@ -1,0 +1,17 @@
+{
+  "id": "keys-sell-for-more",
+  "version": "0.2149.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Keys sell for more",
+  "summary": "Vault keys are now worth a lot more when you sell them to villagers.",
+  "highlights": [],
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
