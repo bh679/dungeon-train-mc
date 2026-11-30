@@ -39,7 +39,8 @@ Server thread in, server thread out. Every call returns `CompletableFuture<Marke
 | `sell(player, stack, ask, book, openBefore)` | Pass the stack already taken from the player. `openBefore` = the quote's `open`. |
 | `buy(player, listingId, payment)` | Payment stacks already taken (up to 8). Every asked stack must be matched by its own stack; extra stacks are an overpay and go to the seller with the rest, as `sold`. The item is collected on the spot. |
 | `offer(player, listingId, items)` | Items already taken; held until the seller decides. |
-| `withdrawOffer`, `cancel`, `reject`, `accept(player, offerId)` | No items in hand. `accept` needs an open visit. |
+| `withdrawOffer(player, offerId)` | Once the relay confirms the offer was still open, its items are collected straight into the inventory; what doesn't fit stays in the box. |
+| `cancel`, `reject`, `accept(player, offerId)` | No items in hand. `accept` needs an open visit. |
 | `openVisit(player)` / `closeVisit(player)` | Call when the seller's screen opens and closes. Logout and death close it too. |
 | `collect(player, lotIds)` | Empty list = the whole box, as much as fits in empty slots. |
 | `report(player, listingId)` | Three reports hide a listing. |
