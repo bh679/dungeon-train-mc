@@ -156,11 +156,11 @@ final class ConsignUi {
 
     /**
      * Your own rows are coloured so they read apart from the trader's vanilla trade rows: green for
-     * anything waiting to collect, light blue for a listing with offers, grey for one without and for
-     * "New", light purple for an offer you've made that hasn't been accepted.
+     * anything waiting to collect, light blue for a listing with offers, grey for one without, light grey
+     * for "New", light purple for an offer you've made that hasn't been accepted.
      */
     enum OwnRow {
-        COLLECT(0x3E7A34), WITH_OFFERS(0x4F74A8), NO_OFFERS(0x626262), MY_OFFER(0x8A5A8E), NEW(0x626262);
+        COLLECT(0x3E7A34), WITH_OFFERS(0x4F74A8), NO_OFFERS(0x626262), MY_OFFER(0x8A5A8E), NEW(0xA8A8A8);
 
         final int face;
         final int light;
