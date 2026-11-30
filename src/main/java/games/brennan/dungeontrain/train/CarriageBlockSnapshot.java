@@ -693,7 +693,8 @@ public final class CarriageBlockSnapshot {
 
     /** A block put down for one player, for a moment: never part of a build. */
     public static boolean isPlayerOnly(BlockState state) {
-        return state.getBlock() instanceof games.brennan.dungeontrain.block.EngineStarBlock;
+        return state.getBlock() instanceof games.brennan.dungeontrain.block.EngineStarBlock
+            || state.getBlock() instanceof games.brennan.dungeontrain.block.mail.MailboxBlock;
     }
 
     // ---- plot-chunk read helpers (mirrors CarriageDeck.blockInPlot) ----

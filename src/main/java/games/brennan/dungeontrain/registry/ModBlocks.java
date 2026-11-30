@@ -315,6 +315,25 @@ public final class ModBlocks {
     );
 
     /**
+     * The mailbox the train puts in a carriage for a player with mail, a dispenser-shaped cube with a button
+     * — see {@link games.brennan.dungeontrain.block.mail.MailboxBlock}. No {@link BlockItem}, no loot,
+     * unbreakable and blast-proof: {@code mail/MailboxDelivery} places it and it goes by itself once empty.
+     */
+    public static final DeferredBlock<games.brennan.dungeontrain.block.mail.MailboxBlock> MAILBOX = BLOCKS.register(
+        "mailbox",
+        () -> new games.brennan.dungeontrain.block.mail.MailboxBlock(
+            BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_RED)
+                .strength(-1.0F, 3_600_000.0F)
+                .noLootTable()
+                .lightLevel(state -> state.getValue(games.brennan.dungeontrain.block.mail.MailboxBlock.LIT) ? 4 : 0)
+                .isValidSpawn((state, level, pos, type) -> false)
+                .pushReaction(PushReaction.BLOCK)
+                .sound(SoundType.METAL)
+        )
+    );
+
+    /**
      * The stage placeholder blocks ({@code stage_block_1..10}, stairs/slab slots, button, plate and
      * the wood set) — registered in bulk by {@link StagePlaceholderBlocks}, which owns the catalogue.
      * Static-init ordering: this runs after the fields above, so the deferred registers exist.

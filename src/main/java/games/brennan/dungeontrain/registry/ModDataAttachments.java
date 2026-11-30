@@ -188,6 +188,17 @@ public final class ModDataAttachments {
         );
 
     /**
+     * The mailbox the train put in a carriage for this player ({@code mail/MailboxDelivery}), until it goes.
+     * Saved so a restart can still clear it; not {@code copyOnDeath}: death removes it (the mail stays unheld).
+     */
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.mail.MailboxSpot>> MAILBOX =
+        TYPES.register("mailbox",
+            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.mail.MailboxSpot.NONE)
+                .serialize(games.brennan.dungeontrain.mail.MailboxSpot.CODEC)
+                .build()
+        );
+
+    /**
      * Unlimited active perk points ({@code /dungeontrain perks points <targets> unlimited}, Free Play only):
      * spending never lowers the balance and respawn refills it. {@code copyOnDeath} so it lasts past death.
      */
