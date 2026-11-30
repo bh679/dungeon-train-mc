@@ -6622,6 +6622,7 @@
   "gui.dungeontrain.perks.stat.reenchants": "Reencantamentos por item",
   "gui.dungeontrain.perks.stat.extra_cost": "Custo extra",
   "gui.dungeontrain.enchant.nothing_new": "Nada de novo",
+  "gui.dungeontrain.enchant.more_shelves": "Adicione mais estantes para obter os encantamentos máximos das suas vantagens",
   "item.dungeontrain.reenchanted": "Reencantado %s de %s",
   "gui.dungeontrain.perks.stat.past_max": "Acima do máximo",
   "gui.dungeontrain.perks.stat.bonus_level": "Bônus",
