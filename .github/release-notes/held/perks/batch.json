@@ -98,7 +98,8 @@
     3015,
     3021,
     3019,
-    3020
+    3020,
+    3022
   ],
   "entries": [
     "alchemist-perks",
@@ -196,6 +197,7 @@
     "tank-healing-faster-then-bigger",
     "enchant-max-table-top-and-shelves",
     "speed-perk-three-percent",
-    "perk-points-fill-mod-five"
+    "perk-points-fill-mod-five",
+    "chest-sense-own-side"
   ]
 }
