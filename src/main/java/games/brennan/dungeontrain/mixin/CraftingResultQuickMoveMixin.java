@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.perks.tier1.CraftLevelStats;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.ResultSlot;
@@ -25,7 +26,16 @@ public abstract class CraftingResultQuickMoveMixin {
     @Inject(method = "quickMoveStack", at = @At("HEAD"))
     private void dungeontrain$stampShiftCraft(Player player, int index, CallbackInfoReturnable<ItemStack> cir) {
         if (index != 0 || !(player instanceof ServerPlayer sp)) return;
-        Slot slot = ((AbstractContainerMenu) (Object) this).getSlot(0);
-        if (slot instanceof ResultSlot && slot.hasItem()) CraftLevelStats.onQuickCraft(sp, slot.getItem());
+        AbstractContainerMenu menu = (AbstractContainerMenu) (Object) this;
+        Slot slot = menu.getSlot(0);
+        if (slot instanceof ResultSlot && slot.hasItem()) CraftLevelStats.onQuickCraft(sp, slot.getItem(), craftGrid(menu));
+    }
+
+    /** The menu's crafting grid (the combine check reads its inputs), or null. */
+    private static CraftingContainer craftGrid(AbstractContainerMenu menu) {
+        for (Slot s : menu.slots) {
+            if (s.container instanceof CraftingContainer grid) return grid;
+        }
+        return null;
     }
 }
