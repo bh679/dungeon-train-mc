@@ -2,8 +2,8 @@
   "locale": "ja_jp",
   "name": "人間のレビューなしのAI",
   "human_reviewed": false,
-  "total_keys": 6694,
-  "ai_authored": 6694,
-  "ai_unreviewed": 6694,
-  "counted_keys": 4641
+  "total_keys": 6703,
+  "ai_authored": 6703,
+  "ai_unreviewed": 6703,
+  "counted_keys": 4650
 }

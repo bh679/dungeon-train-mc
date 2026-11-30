@@ -67,9 +67,13 @@ public final class CarriageEntitySnapshot {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** Entity types never captured, whatever a builder does with them. */
+    /**
+     * Entity types never captured, whatever a builder does with them. Brokers are seated by each world's
+     * own carriages ({@code BrokerSeating}); a shared copy would carry another world's browse seed.
+     */
     private static final Set<String> EXCLUDED_TYPES = Set.of(
             ContentsDespawnController.PLAYER_MOB_ID,
+            "dungeontrain:broker",
             "minecraft:wither",
             "minecraft:ender_dragon");
 
