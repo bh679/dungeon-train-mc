@@ -206,6 +206,41 @@ public final class MailboxDelivery {
         return player.getData(ModDataAttachments.MAILBOX.get());
     }
 
+    /** The player's loaded mailbox, or null. */
+    private static BlockPos loadedMailbox(ServerPlayer player) {
+        MailboxSpot s = spot(player);
+        if (!s.placed() || !player.serverLevel().dimension().equals(s.dimension())) return null;
+        BlockPos pos = BlockPos.of(s.pos());
+        ServerLevel level = player.serverLevel();
+        if (!level.isLoaded(pos) || !(level.getBlockState(pos).getBlock() instanceof MailboxBlock)) return null;
+        return pos;
+    }
+
+    /** Debug: stand {@code distance} out from the face, looking at it (world space, wherever the carriage is). */
+    public static boolean standBefore(ServerPlayer player, double distance) {
+        BlockPos pos = loadedMailbox(player);
+        if (pos == null) return false;
+        ServerLevel level = player.serverLevel();
+        Direction face = level.getBlockState(pos).getValue(MailboxBlock.FACING);
+        net.minecraft.world.phys.Vec3 feet = games.brennan.dungeontrain.ship.PlotWorldPositions.worldPoint(level, pos,
+            0.5 + face.getStepX() * (0.5 + distance), 0.0, 0.5 + face.getStepZ() * (0.5 + distance));
+        net.minecraft.world.phys.Vec3 box = games.brennan.dungeontrain.ship.PlotWorldPositions.worldCenter(level, pos);
+        double dx = box.x - feet.x, dz = box.z - feet.z, dy = box.y - (feet.y + player.getEyeHeight());
+        float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        player.teleportTo(level, feet.x, feet.y + 0.05, feet.z, yaw, pitch);
+        return true;
+    }
+
+    /** Debug: press the player's mailbox button as its owner, through the same call a right-click makes. */
+    public static boolean pressAsOwner(ServerPlayer player) {
+        BlockPos pos = loadedMailbox(player);
+        if (pos == null) return false;
+        ServerLevel level = player.serverLevel();
+        MailboxDispense.press(level, pos, level.getBlockState(pos), player);
+        return true;
+    }
+
     /** The player's mailbox spot in words, for {@code /dungeontrain debug mailbox status}. */
     public static String describe(ServerPlayer player) {
         MailboxSpot s = spot(player);

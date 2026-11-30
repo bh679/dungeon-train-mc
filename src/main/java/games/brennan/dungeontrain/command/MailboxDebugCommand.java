@@ -35,7 +35,31 @@ final class MailboxDebugCommand {
                 .then(Commands.literal("clear").executes(ctx -> clearMail(ctx.getSource()))))
             .then(Commands.literal("place").executes(ctx -> place(ctx.getSource())))
             .then(Commands.literal("clear").executes(ctx -> clear(ctx.getSource())))
-            .then(Commands.literal("status").executes(ctx -> status(ctx.getSource())));
+            .then(Commands.literal("status").executes(ctx -> status(ctx.getSource())))
+            .then(Commands.literal("goto")
+                .executes(ctx -> goTo(ctx.getSource(), 1.5))
+                .then(Commands.argument("distance", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.5, 8))
+                    .executes(ctx -> goTo(ctx.getSource(),
+                        com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "distance")))))
+            .then(Commands.literal("press")
+                .executes(ctx -> press(ctx.getSource()))
+            );
+    }
+
+    /** Stand {@code distance} blocks out from your mailbox's face, looking at it. */
+    private static int goTo(CommandSourceStack source, double distance) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        boolean ok = MailboxDelivery.standBefore(player, distance);
+        if (!ok) source.sendFailure(Component.literal("You have no mailbox loaded."));
+        return ok ? 1 : 0;
+    }
+
+    /** Press your mailbox's button, the same call a right-click makes. */
+    private static int press(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        boolean ok = MailboxDelivery.pressAsOwner(player);
+        if (!ok) source.sendFailure(Component.literal("You have no mailbox loaded."));
+        return ok ? 1 : 0;
     }
 
     private static int addMail(CommandSourceStack source, int count) throws CommandSyntaxException {

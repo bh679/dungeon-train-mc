@@ -1213,6 +1213,15 @@
       ]
     }
   },
+  "chat.dungeontrain.mailbox.not_yours": {
+    "1": {
+      "label": "the name of the player the mailbox belongs to",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.update_notice.ago": {
     "1": {
       "label": "how long ago the release was published, already translated with its unit",
