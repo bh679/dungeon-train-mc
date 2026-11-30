@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/orientable",
-  "textures": {
-    "front": "dungeontrain:block/mailbox_front",
-    "side": "dungeontrain:block/mailbox_side",
-    "top": "dungeontrain:block/mailbox_top"
-  }
-}

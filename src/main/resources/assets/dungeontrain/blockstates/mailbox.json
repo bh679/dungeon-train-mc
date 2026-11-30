@@ -1,63 +1,183 @@
 {
   "variants": {
-    "facing=north,lit=true,triggered=false": {
-      "model": "dungeontrain:block/mailbox"
+    "facing=north,finish=copper,lit=true,triggered=false": {
+      "model": "dungeontrain:block/mailbox_copper"
     },
-    "facing=north,lit=true,triggered=true": {
-      "model": "dungeontrain:block/mailbox_pressed"
-    },
-    "facing=north,lit=false,triggered=false": {
-      "model": "dungeontrain:block/mailbox_empty"
-    },
-    "facing=north,lit=false,triggered=true": {
-      "model": "dungeontrain:block/mailbox_empty_pressed"
-    },
-    "facing=east,lit=true,triggered=false": {
-      "model": "dungeontrain:block/mailbox",
+    "facing=east,finish=copper,lit=true,triggered=false": {
+      "model": "dungeontrain:block/mailbox_copper",
       "y": 90
     },
-    "facing=east,lit=true,triggered=true": {
-      "model": "dungeontrain:block/mailbox_pressed",
-      "y": 90
-    },
-    "facing=east,lit=false,triggered=false": {
-      "model": "dungeontrain:block/mailbox_empty",
-      "y": 90
-    },
-    "facing=east,lit=false,triggered=true": {
-      "model": "dungeontrain:block/mailbox_empty_pressed",
-      "y": 90
-    },
-    "facing=south,lit=true,triggered=false": {
-      "model": "dungeontrain:block/mailbox",
+    "facing=south,finish=copper,lit=true,triggered=false": {
+      "model": "dungeontrain:block/mailbox_copper",
       "y": 180
     },
-    "facing=south,lit=true,triggered=true": {
-      "model": "dungeontrain:block/mailbox_pressed",
-      "y": 180
-    },
-    "facing=south,lit=false,triggered=false": {
-      "model": "dungeontrain:block/mailbox_empty",
-      "y": 180
-    },
-    "facing=south,lit=false,triggered=true": {
-      "model": "dungeontrain:block/mailbox_empty_pressed",
-      "y": 180
-    },
-    "facing=west,lit=true,triggered=false": {
-      "model": "dungeontrain:block/mailbox",
+    "facing=west,finish=copper,lit=true,triggered=false": {
+      "model": "dungeontrain:block/mailbox_copper",
       "y": 270
     },
-    "facing=west,lit=true,triggered=true": {
-      "model": "dungeontrain:block/mailbox_pressed",
+    "facing=north,finish=copper,lit=true,triggered=true": {
+      "model": "dungeontrain:block/mailbox_copper_pressed"
+    },
+    "facing=east,finish=copper,lit=true,triggered=true": {
+      "model": "dungeontrain:block/mailbox_copper_pressed",
+      "y": 90
+    },
+    "facing=south,finish=copper,lit=true,triggered=true": {
+      "model": "dungeontrain:block/mailbox_copper_pressed",
+      "y": 180
+    },
+    "facing=west,finish=copper,lit=true,triggered=true": {
+      "model": "dungeontrain:block/mailbox_copper_pressed",
       "y": 270
     },
-    "facing=west,lit=false,triggered=false": {
-      "model": "dungeontrain:block/mailbox_empty",
+    "facing=north,finish=copper,lit=false,triggered=false": {
+      "model": "dungeontrain:block/mailbox_copper_empty"
+    },
+    "facing=east,finish=copper,lit=false,triggered=false": {
+      "model": "dungeontrain:block/mailbox_copper_empty",
+      "y": 90
+    },
+    "facing=south,finish=copper,lit=false,triggered=false": {
+      "model": "dungeontrain:block/mailbox_copper_empty",
+      "y": 180
+    },
+    "facing=west,finish=copper,lit=false,triggered=false": {
+      "model": "dungeontrain:block/mailbox_copper_empty",
       "y": 270
     },
-    "facing=west,lit=false,triggered=true": {
-      "model": "dungeontrain:block/mailbox_empty_pressed",
+    "facing=north,finish=copper,lit=false,triggered=true": {
+      "model": "dungeontrain:block/mailbox_copper_empty_pressed"
+    },
+    "facing=east,finish=copper,lit=false,triggered=true": {
+      "model": "dungeontrain:block/mailbox_copper_empty_pressed",
+      "y": 90
+    },
+    "facing=south,finish=copper,lit=false,triggered=true": {
+      "model": "dungeontrain:block/mailbox_copper_empty_pressed",
+      "y": 180
+    },
+    "facing=west,finish=copper,lit=false,triggered=true": {
+      "model": "dungeontrain:block/mailbox_copper_empty_pressed",
+      "y": 270
+    },
+    "facing=north,finish=weathered,lit=true,triggered=false": {
+      "model": "dungeontrain:block/mailbox_weathered"
+    },
+    "facing=east,finish=weathered,lit=true,triggered=false": {
+      "model": "dungeontrain:block/mailbox_weathered",
+      "y": 90
+    },
+    "facing=south,finish=weathered,lit=true,triggered=false": {
+      "model": "dungeontrain:block/mailbox_weathered",
+      "y": 180
+    },
+    "facing=west,finish=weathered,lit=true,triggered=false": {
+      "model": "dungeontrain:block/mailbox_weathered",
+      "y": 270
+    },
+    "facing=north,finish=weathered,lit=true,triggered=true": {
+      "model": "dungeontrain:block/mailbox_weathered_pressed"
+    },
+    "facing=east,finish=weathered,lit=true,triggered=true": {
+      "model": "dungeontrain:block/mailbox_weathered_pressed",
+      "y": 90
+    },
+    "facing=south,finish=weathered,lit=true,triggered=true": {
+      "model": "dungeontrain:block/mailbox_weathered_pressed",
+      "y": 180
+    },
+    "facing=west,finish=weathered,lit=true,triggered=true": {
+      "model": "dungeontrain:block/mailbox_weathered_pressed",
+      "y": 270
+    },
+    "facing=north,finish=weathered,lit=false,triggered=false": {
+      "model": "dungeontrain:block/mailbox_weathered_empty"
+    },
+    "facing=east,finish=weathered,lit=false,triggered=false": {
+      "model": "dungeontrain:block/mailbox_weathered_empty",
+      "y": 90
+    },
+    "facing=south,finish=weathered,lit=false,triggered=false": {
+      "model": "dungeontrain:block/mailbox_weathered_empty",
+      "y": 180
+    },
+    "facing=west,finish=weathered,lit=false,triggered=false": {
+      "model": "dungeontrain:block/mailbox_weathered_empty",
+      "y": 270
+    },
+    "facing=north,finish=weathered,lit=false,triggered=true": {
+      "model": "dungeontrain:block/mailbox_weathered_empty_pressed"
+    },
+    "facing=east,finish=weathered,lit=false,triggered=true": {
+      "model": "dungeontrain:block/mailbox_weathered_empty_pressed",
+      "y": 90
+    },
+    "facing=south,finish=weathered,lit=false,triggered=true": {
+      "model": "dungeontrain:block/mailbox_weathered_empty_pressed",
+      "y": 180
+    },
+    "facing=west,finish=weathered,lit=false,triggered=true": {
+      "model": "dungeontrain:block/mailbox_weathered_empty_pressed",
+      "y": 270
+    },
+    "facing=north,finish=oxidized,lit=true,triggered=false": {
+      "model": "dungeontrain:block/mailbox_oxidized"
+    },
+    "facing=east,finish=oxidized,lit=true,triggered=false": {
+      "model": "dungeontrain:block/mailbox_oxidized",
+      "y": 90
+    },
+    "facing=south,finish=oxidized,lit=true,triggered=false": {
+      "model": "dungeontrain:block/mailbox_oxidized",
+      "y": 180
+    },
+    "facing=west,finish=oxidized,lit=true,triggered=false": {
+      "model": "dungeontrain:block/mailbox_oxidized",
+      "y": 270
+    },
+    "facing=north,finish=oxidized,lit=true,triggered=true": {
+      "model": "dungeontrain:block/mailbox_oxidized_pressed"
+    },
+    "facing=east,finish=oxidized,lit=true,triggered=true": {
+      "model": "dungeontrain:block/mailbox_oxidized_pressed",
+      "y": 90
+    },
+    "facing=south,finish=oxidized,lit=true,triggered=true": {
+      "model": "dungeontrain:block/mailbox_oxidized_pressed",
+      "y": 180
+    },
+    "facing=west,finish=oxidized,lit=true,triggered=true": {
+      "model": "dungeontrain:block/mailbox_oxidized_pressed",
+      "y": 270
+    },
+    "facing=north,finish=oxidized,lit=false,triggered=false": {
+      "model": "dungeontrain:block/mailbox_oxidized_empty"
+    },
+    "facing=east,finish=oxidized,lit=false,triggered=false": {
+      "model": "dungeontrain:block/mailbox_oxidized_empty",
+      "y": 90
+    },
+    "facing=south,finish=oxidized,lit=false,triggered=false": {
+      "model": "dungeontrain:block/mailbox_oxidized_empty",
+      "y": 180
+    },
+    "facing=west,finish=oxidized,lit=false,triggered=false": {
+      "model": "dungeontrain:block/mailbox_oxidized_empty",
+      "y": 270
+    },
+    "facing=north,finish=oxidized,lit=false,triggered=true": {
+      "model": "dungeontrain:block/mailbox_oxidized_empty_pressed"
+    },
+    "facing=east,finish=oxidized,lit=false,triggered=true": {
+      "model": "dungeontrain:block/mailbox_oxidized_empty_pressed",
+      "y": 90
+    },
+    "facing=south,finish=oxidized,lit=false,triggered=true": {
+      "model": "dungeontrain:block/mailbox_oxidized_empty_pressed",
+      "y": 180
+    },
+    "facing=west,finish=oxidized,lit=false,triggered=true": {
+      "model": "dungeontrain:block/mailbox_oxidized_empty_pressed",
       "y": 270
     }
   }

@@ -9,6 +9,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.portal.PortalStampRecord;
 import games.brennan.dungeontrain.block.mail.MailboxBlock;
 import games.brennan.dungeontrain.block.mail.MailboxBlockEntity;
+import games.brennan.dungeontrain.block.mail.MailboxFinish;
 import games.brennan.dungeontrain.registry.ModBlocks;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.ship.ManagedShip;
@@ -213,7 +214,8 @@ public final class MailboxDelivery {
     private static boolean place(ServerPlayer player, ServerLevel level, Trains.Carriage group, BlockPos at,
                                  Direction facing, boolean announce) {
         BlockState replaced = level.getBlockState(at);
-        BlockState state = ModBlocks.MAILBOX.get().defaultBlockState().setValue(MailboxBlock.FACING, facing);
+        BlockState state = ModBlocks.MAILBOX.get().defaultBlockState().setValue(MailboxBlock.FACING, facing)
+            .setValue(MailboxBlock.FINISH, MailboxFinish.random(level.random));
         if (!level.setBlock(at, state, Block.UPDATE_ALL)) return false;
         if (level.getBlockEntity(at) instanceof MailboxBlockEntity be) {
             be.setOwner(player);
@@ -221,9 +223,9 @@ public final class MailboxDelivery {
         }
         player.setData(ModDataAttachments.MAILBOX.get(),
             MailboxSpot.at(level.dimension(), group.ship().subLevelId(), at.asLong()));
-        LOGGER.info("[DT-Mailbox] mailbox for {} at {} in place of {} (group {}, facing {})",
+        LOGGER.info("[DT-Mailbox] mailbox for {} at {} in place of {} (group {}, facing {}, finish {})",
             player.getGameProfile().getName(), at, BuiltInRegistries.BLOCK.getKey(replaced.getBlock()),
-            group.provider().getPIdx(), facing);
+            group.provider().getPIdx(), facing, state.getValue(MailboxBlock.FINISH).getSerializedName());
         if (announce) announce(player);
         return true;
     }
