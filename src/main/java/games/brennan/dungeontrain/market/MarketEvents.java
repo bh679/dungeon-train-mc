@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.market;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.trader.broker.ConsignmentScreens;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -27,6 +28,9 @@ public final class MarketEvents {
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
         MarketService.start(event.getServer());
+        // The Riding Trader's "news for you" cue. The UI's ConsignmentSetup sets the same function;
+        // setting it twice is harmless. The opener belongs to the UI (it opens its screens).
+        ConsignmentScreens.setNewsSource(MarketService::hasNewsFor);
     }
 
     // HIGHEST: send the visit closes while players and the server are still here.
