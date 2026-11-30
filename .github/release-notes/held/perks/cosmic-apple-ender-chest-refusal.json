@@ -1,0 +1,19 @@
+{
+  "id": "cosmic-apple-ender-chest-refusal",
+  "version": "0.2132.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "The Cosmic Apple speaks up",
+  "summary": "Try to put a Cosmic Apple in your Ender Chest and it now tells you it won't go in, with a line of its own above the chest.",
+  "highlights": [
+    "A Cosmic Apple says why it stays out of the Ender Chest"
+  ],
+  "pr": 3004,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

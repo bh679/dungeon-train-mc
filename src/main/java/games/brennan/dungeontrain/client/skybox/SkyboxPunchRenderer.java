@@ -545,10 +545,10 @@ public final class SkyboxPunchRenderer {
             int bx = BlockPos.getX(positions[i]);
             int by = BlockPos.getY(positions[i]);
             int bz = BlockPos.getZ(positions[i]);
-            if (!frustum.isVisible(new AABB(bx, by, bz, bx + 1.0, by + 1.0, bz + 1.0))) continue;
-
-            // a cosmic carpet drops onto a short block under it (a slab, a pressure plate)
+            // a cosmic carpet drops onto a short block under it (a slab, a pressure plate);
+            // cull with the box it is drawn in, not its cell
             double sink = carpet ? games.brennan.dungeontrain.client.constellation.ConstellationCarpetSink.sink(positions[i], null) : 0;
+            if (!frustum.isVisible(new AABB(bx, by - sink, bz, bx + 1.0, by - sink + 1.0, bz + 1.0))) continue;
             for (int corner = 0; corner < 8; corner++) {
                 cx[corner] = bx + SkyboxGeometry.cornerDx(corner);
                 cy[corner] = by - sink + SkyboxGeometry.cornerDy(corner) * height;

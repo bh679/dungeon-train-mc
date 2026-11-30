@@ -88,7 +88,12 @@
     2997,
     2998,
     3000,
-    2999
+    2999,
+    3004,
+    3006,
+    3007,
+    3005,
+    3008
   ],
   "entries": [
     "alchemist-perks",
@@ -176,6 +181,11 @@
     "tribute-room-arrival-lines-up",
     "damage-perk-quarter-per-rank",
     "perks-menu-pauses-train",
-    "tribute-room-pauses-tracking"
+    "tribute-room-pauses-tracking",
+    "cosmic-apple-ender-chest-refusal",
+    "tribute-room-no-advancements",
+    "cosmic-carpet-rests-on-floor",
+    "sky-patch-bigger-clear-labels",
+    "engine-star-walk-away"
   ]
 }
