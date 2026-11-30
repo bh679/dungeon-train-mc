@@ -6744,11 +6744,7 @@
       "gui.dungeontrain.broker.take_back.tooltip",
       "gui.dungeontrain.broker.accept",
       "gui.dungeontrain.broker.reject",
-      "gui.dungeontrain.broker.mode.ask",
-      "gui.dungeontrain.broker.mode.barter",
       "gui.dungeontrain.broker.sell_slot",
-      "gui.dungeontrain.broker.book_slot",
-      "gui.dungeontrain.broker.ask_slot",
       "gui.dungeontrain.broker.limit",
       "gui.dungeontrain.broker.list.needs",
       "gui.dungeontrain.broker.list",
@@ -6790,7 +6786,10 @@
       "item.dungeontrain.riding_trader_spawn_egg",
       "gui.dungeontrain.broker.trade.overpay",
       "gui.dungeontrain.broker.trade.overpay.tooltip",
-      "gui.dungeontrain.broker.ghost.tooltip"
+      "gui.dungeontrain.broker.ghost.tooltip",
+      "gui.dungeontrain.broker.note.placeholder",
+      "gui.dungeontrain.broker.book.search",
+      "gui.dungeontrain.broker.book.empty"
     ],
     "adventureitemnames": "*",
     "playermob": "*",

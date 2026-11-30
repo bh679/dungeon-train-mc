@@ -6889,13 +6889,9 @@
   "gui.dungeontrain.broker.take_back.tooltip": "Închide anunțul. Obiectul și toate ofertele pentru el se întorc.",
   "gui.dungeontrain.broker.accept": "Acceptă",
   "gui.dungeontrain.broker.reject": "Refuză",
-  "gui.dungeontrain.broker.mode.ask": "Preț",
-  "gui.dungeontrain.broker.mode.barter": "Troc",
   "gui.dungeontrain.broker.sell_slot": "Pune aici ce vinzi",
-  "gui.dungeontrain.broker.book_slot": "Pune aici o carte și pană care spune ce accepți",
-  "gui.dungeontrain.broker.ask_slot": "Clic cu un obiect ca să-l ceri. Derulează ca să schimbi numărul. Clic dreapta golește.",
   "gui.dungeontrain.broker.limit": "Acest negustor îți păstrează deja %s lucruri. Ia unul înapoi ca să pui altul.",
-  "gui.dungeontrain.broker.list.needs": "Pune un obiect, apoi cere ceva sau adaugă o carte.",
+  "gui.dungeontrain.broker.list.needs": "Pune un obiect, apoi cere ceva sau scrie o notă.",
   "gui.dungeontrain.broker.list": "Publică",
   "gui.dungeontrain.broker.cut": "Comision:",
   "gui.dungeontrain.broker.cut.tooltip": "Negustorul păstrează %s%% din valoarea obiectului (%s smaralde). Se dublează pentru fiecare anunț pe care îl ai deja și nu îl primești înapoi.",
@@ -6926,7 +6922,7 @@
   "gui.dungeontrain.broker.error.inventory_full": "Fă mai întâi loc în inventar.",
   "gui.dungeontrain.broker.error.world_closed": "Piața nu se deschide într-o copie mai veche a unei lumi.",
   "gui.dungeontrain.broker.error.pending": "Piața merge greu. Obiectele tale sunt în siguranță și se va încerca din nou.",
-  "gui.dungeontrain.broker.error.no_terms": "Cere ceva sau adaugă mai întâi o carte.",
+  "gui.dungeontrain.broker.error.no_terms": "Cere ceva sau scrie mai întâi o notă.",
   "gui.dungeontrain.broker.error.no_items": "Pune mai întâi ceva.",
   "gui.dungeontrain.broker.error.bad_items": "Acele obiecte nu pot fi schimbate.",
   "gui.dungeontrain.broker.error.bad_ask": "Cererea aceea nu poate fi folosită.",
@@ -6935,5 +6931,8 @@
   "item.dungeontrain.riding_trader_spawn_egg": "Ou de generare negustor călător",
   "gui.dungeontrain.broker.trade.overpay": "Plătește în plus",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "Face schimbul acum. Vânzătorul păstrează surplusul.",
-  "gui.dungeontrain.broker.ghost.tooltip": "Shift+clic ca să-l umpli din inventar sau Shift+dublu clic ca să le umpli pe toate. Clic ca să-l iei."
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift+clic ca să-l umpli din inventar sau Shift+dublu clic ca să le umpli pe toate. Clic ca să-l iei.",
+  "gui.dungeontrain.broker.note.placeholder": "Notă (opțional)",
+  "gui.dungeontrain.broker.book.search": "Caută obiecte",
+  "gui.dungeontrain.broker.book.empty": "Încă nimic. Aici apar obiectele pe care le poți fabrica sau pe care le-ai ținut deja în mână."
 }

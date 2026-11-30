@@ -69,7 +69,11 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     }
 
     void send(ConsignmentAction action, String arg, List<ItemStack> ask) {
-        DungeonTrainNet.sendToServer(new ConsignmentActionPacket(menu.containerId, action, arg, ask));
+        send(action, arg, ask, "");
+    }
+
+    void send(ConsignmentAction action, String arg, List<ItemStack> ask, String note) {
+        DungeonTrainNet.sendToServer(new ConsignmentActionPacket(menu.containerId, action, arg, ask, note));
     }
 
     void setPane(ConsignmentPane pane) {
@@ -132,6 +136,11 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
             else sell.draw(g, v, mouseX, mouseY);
         }
         drawBannerRow(g, v);
+        if (menu.pane().isNewListing()) {
+            sell.book.draw(g, font, ui, leftPos - ItemBookPanel.W - 2, topPos, v.book(), mouseX, mouseY, sell::pickFromBook);
+        } else if (sell.book.isOpen()) {
+            sell.book.close();
+        }
     }
 
     // ---- the one list ------------------------------------------------------------------------
@@ -286,7 +295,20 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     }
 
     @Override
+    public boolean charTyped(char c, int modifiers) {
+        if (menu.pane().isNewListing()) {
+            if (sell.note.charTyped(c)) return true;
+            if (sell.book.charTyped(c)) return true;
+        }
+        return super.charTyped(c, modifiers);
+    }
+
+    @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
+        if (menu.pane().isNewListing()) {
+            if (sell.note.keyPressed(key)) return true;
+            if (sell.book.keyPressed(key)) return true;
+        }
         boolean leaving = key == GLFW.GLFW_KEY_ESCAPE
             || (minecraft != null && minecraft.options.keyInventory.matches(key, scan) && !sell.isTyping());
         if (confirmingLeave) {
@@ -314,6 +336,11 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         if (buy.ghostClick(view(), mouseX, mouseY, button)) return true;
         if (!menu.pane().isBuy() && sell.mouseClicked(mouseX, mouseY, button)) return true;
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
+        return !sell.book.contains(mouseX, mouseY) && super.hasClickedOutside(mouseX, mouseY, left, top, button);
     }
 
     @Override

@@ -26,13 +26,20 @@ public final class ConsignmentActions {
     private static final Logger LOGGER = LogUtils.getLogger();
     private ConsignmentActions() {}
 
+    /** A listing's note is capped here; the relay keeps up to 16384 characters of book text. */
+    public static final int MAX_NOTE = 256;
+
     public static void handle(ServerPlayer player, int containerId, ConsignmentAction action, String arg,
-                              List<ItemStack> ask) {
+                              List<ItemStack> ask, String note) {
         if (!(player.containerMenu instanceof ConsignmentMenu menu) || menu.containerId != containerId) return;
         ConsignmentSession session = menu.session();
         if (session == null) return;
         if (action == ConsignmentAction.SELECT) {
             session.select(arg);
+            return;
+        }
+        if (action == ConsignmentAction.BOOK) {
+            session.book(ItemBook.forPlayer(player));
             return;
         }
         if (action == ConsignmentAction.FILL || action == ConsignmentAction.FILL_ALL || action == ConsignmentAction.PICK) {
@@ -44,12 +51,12 @@ public final class ConsignmentActions {
             case OFFER -> offer(player, menu, arg);
             case WITHDRAW -> MarketService.withdrawOffer(player, arg);
             case REPORT -> MarketService.report(player, arg);
-            case LIST -> list(player, menu, session, ask);
+            case LIST -> list(player, menu, session, ask, note);
             case CANCEL -> MarketService.cancel(player, arg);
             case ACCEPT -> MarketService.accept(player, arg);
             case REJECT -> MarketService.reject(player, arg);
             case COLLECT -> MarketService.collect(player, arg.isEmpty() ? List.of() : List.of(arg));
-            case SELECT, FILL, FILL_ALL, PICK -> CompletableFuture.completedFuture(MarketResult.success(null));
+            case SELECT, FILL, FILL_ALL, PICK, BOOK -> CompletableFuture.completedFuture(MarketResult.success(null));
         };
         call.whenComplete((r, err) -> {
             if (err != null) LOGGER.warn("[DungeonTrain] Broker: {} failed for {}", action, player.getGameProfile().getName(), err);
@@ -126,15 +133,27 @@ public final class ConsignmentActions {
 
     // ---- Sell ------------------------------------------------------------------------------------
 
+    /**
+     * List the sell slot with an exact ask, a note, or both. No ask means offers only (the note says what
+     * the seller will take); an ask with a note shows buyers both.
+     */
     private static CompletableFuture<MarketResult> list(ServerPlayer player, ConsignmentMenu menu,
-                                                        ConsignmentSession session, List<ItemStack> askIn) {
+                                                        ConsignmentSession session, List<ItemStack> askIn, String noteIn) {
         if (menu.ownItem(ConsignmentMenu.SELL_SLOT).isEmpty()) return failed("no_items");
-        boolean barter = menu.pane() == ConsignmentPane.SELL_NEW_BARTER;
-        String book = barter ? ConsignmentBooks.text(menu.ownItem(ConsignmentMenu.BOOK_SLOT)) : null;
-        List<ItemStack> ask = barter ? List.of() : cleanAsk(askIn);
-        if (barter ? book == null || book.isBlank() : ask == null || ask.isEmpty()) return failed("no_terms");
+        List<ItemStack> ask = cleanAsk(askIn);
+        if (ask == null) return failed("bad_ask");
+        String note = cleanNote(noteIn);
+        if (ask.isEmpty() && note == null) return failed("no_terms");
         ItemStack stack = menu.takeOwn(ConsignmentMenu.SELL_SLOT);
-        return MarketService.sell(player, stack, barter ? null : ask, book, session.quotedOpen());
+        return MarketService.sell(player, stack, ask.isEmpty() ? null : ask, note, session.quotedOpen());
+    }
+
+    /** The typed note, trimmed and capped; null when blank. */
+    static String cleanNote(String note) {
+        if (note == null) return null;
+        String t = note.strip();
+        if (t.isEmpty()) return null;
+        return t.length() > MAX_NOTE ? t.substring(0, MAX_NOTE) : t;
     }
 
     /** The ask as sent: 1 to {@link MarketService#MAX_STACKS} stacks, each 1 to a full stack. Else null. */

@@ -56,6 +56,8 @@ final class ConsignmentSession {
     @Nullable private JsonObject quote;
     private String message = "";
     private int[] flash = new int[ConsignmentMenu.OFFER_SLOTS];
+    /** The item book once asked for (item ids), else null; it rides every state push after that. */
+    @Nullable private List<String> book;
     private int flashSeq;
     private boolean messageOk = true;
     private int messageSeq;
@@ -146,6 +148,12 @@ final class ConsignmentSession {
         if (row == null) return out;
         for (JsonElement e : ConsignmentView.arr(row, "ask")) if (e.isJsonObject()) out.add(e.getAsJsonObject());
         return out;
+    }
+
+    /** The item book the player asked for: send it now. */
+    void book(List<String> ids) {
+        book = List.copyOf(ids);
+        push();
     }
 
     /** A ghost fill finished: show which payment slots fell short, right away. */
@@ -312,6 +320,11 @@ final class ConsignmentSession {
         for (int v : flash) f.add(v);
         o.add("flash", f);
         o.addProperty("flashSeq", flashSeq);
+        if (book != null) {
+            JsonArray b = new JsonArray();
+            book.forEach(b::add);
+            o.add("book", b);
+        }
         return o;
     }
 }

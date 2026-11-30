@@ -27,11 +27,12 @@ import java.util.Set;
  * @param messageSeq rises with each new message, so the same message twice shows twice
  * @param flash      per payment slot, the last ghost fill's flash (0 none, 1 short, 2 missing)
  * @param flashSeq   rises with each ghost fill, so the client flashes once per fill
+ * @param book       the item book (item ids) once the player asked for it, else null
  */
 public record ConsignmentView(String status, List<Listing> buy, @Nullable Selected selected, List<Listing> mine,
                               List<Offer> myOffers, List<BoxEntry> box, int open, int maxOpen,
                               @Nullable Quote quote, Set<String> shown, String message, boolean messageOk,
-                              int messageSeq, int[] flash, int flashSeq) {
+                              int messageSeq, int[] flash, int flashSeq, @Nullable List<String> book) {
 
     /** A market display row: {@code {id, count, hash, name, summary, value}}. */
     public record Item(String id, int count, String hash, String name, String summary, int value) {}
@@ -55,7 +56,7 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
     public record Quote(int open, int max, int percent, int fee, long value) {}
 
     public static final ConsignmentView EMPTY = new ConsignmentView("loading", List.of(), null, List.of(),
-        List.of(), List.of(), 0, 0, null, Set.of(), "", true, 0, new int[0], 0);
+        List.of(), List.of(), 0, 0, null, Set.of(), "", true, 0, new int[0], 0, null);
 
     public boolean ok() {
         return "ok".equals(status);
@@ -114,7 +115,13 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
         return new ConsignmentView(str(o, "status"), listings(arr(o, "buy")), sel, listings(arr(o, "mine")),
             offers(arr(o, "offers")), List.copyOf(box), num(o, "open"), num(o, "maxOpen"), quote, Set.copyOf(shown),
             str(o, "message"), !o.has("messageOk") || bool(o, "messageOk"), num(o, "messageSeq"),
-            flashes(arr(o, "flash")), num(o, "flashSeq"));
+            flashes(arr(o, "flash")), num(o, "flashSeq"), o.has("book") ? strings(arr(o, "book")) : null);
+    }
+
+    private static List<String> strings(JsonArray a) {
+        List<String> out = new ArrayList<>();
+        for (JsonElement e : a) if (e.isJsonPrimitive()) out.add(e.getAsString());
+        return List.copyOf(out);
     }
 
     private static int[] flashes(JsonArray a) {

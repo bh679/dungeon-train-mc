@@ -6815,13 +6815,9 @@
   "gui.dungeontrain.broker.take_back.tooltip": "Cierra el anuncio. El objeto y todas sus ofertas se devuelven.",
   "gui.dungeontrain.broker.accept": "Aceptar",
   "gui.dungeontrain.broker.reject": "Rechazar",
-  "gui.dungeontrain.broker.mode.ask": "Precio",
-  "gui.dungeontrain.broker.mode.barter": "Trueque",
   "gui.dungeontrain.broker.sell_slot": "Pon aquí lo que vendes",
-  "gui.dungeontrain.broker.book_slot": "Pon aquí un libro y pluma diciendo lo que aceptas",
-  "gui.dungeontrain.broker.ask_slot": "Haz clic con un objeto para pedirlo. Usa la rueda para cambiar la cantidad. Clic derecho para quitarlo.",
   "gui.dungeontrain.broker.limit": "Este vendedor ya te guarda %s cosas. Recupera una para anunciar otra.",
-  "gui.dungeontrain.broker.list.needs": "Pon un objeto y luego pide algo o añade un libro.",
+  "gui.dungeontrain.broker.list.needs": "Pon un objeto y luego pide algo o escribe una nota.",
   "gui.dungeontrain.broker.list": "Anunciar",
   "gui.dungeontrain.broker.cut": "Comisión:",
   "gui.dungeontrain.broker.cut.tooltip": "El vendedor se queda el %s%% del valor del objeto (%s esmeraldas). Se duplica por cada anuncio que ya tengas y no se devuelve.",
@@ -6852,7 +6848,7 @@
   "gui.dungeontrain.broker.error.inventory_full": "Haz sitio en tu inventario primero.",
   "gui.dungeontrain.broker.error.world_closed": "El mercado no abre en una copia antigua de un mundo.",
   "gui.dungeontrain.broker.error.pending": "El mercado va lento. Tus objetos están a salvo y se volverá a intentar.",
-  "gui.dungeontrain.broker.error.no_terms": "Pide algo o añade un libro primero.",
+  "gui.dungeontrain.broker.error.no_terms": "Pide algo o escribe una nota primero.",
   "gui.dungeontrain.broker.error.no_items": "Pon algo primero.",
   "gui.dungeontrain.broker.error.bad_items": "Esos objetos no se pueden comerciar.",
   "gui.dungeontrain.broker.error.bad_ask": "Esa petición no sirve.",
@@ -6861,5 +6857,8 @@
   "item.dungeontrain.riding_trader_spawn_egg": "Huevo generador de vendedor de a bordo",
   "gui.dungeontrain.broker.trade.overpay": "Pagar de más",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "Comercia ya. El vendedor se queda con lo que sobra.",
-  "gui.dungeontrain.broker.ghost.tooltip": "Shift + clic para llenarlo desde tu inventario, o Shift + doble clic para llenarlos todos. Haz clic para cogerlo."
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift + clic para llenarlo desde tu inventario, o Shift + doble clic para llenarlos todos. Haz clic para cogerlo.",
+  "gui.dungeontrain.broker.note.placeholder": "Nota (opcional)",
+  "gui.dungeontrain.broker.book.search": "Buscar objetos",
+  "gui.dungeontrain.broker.book.empty": "Aún no hay nada. Aquí aparecen los objetos que puedes fabricar o que has tenido en la mano."
 }

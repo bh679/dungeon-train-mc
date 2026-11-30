@@ -42,10 +42,10 @@ public final class ConsignmentLayout {
     /** Below the seller card (24) and the item's name. */
     public static final int OFFER_Y = PANE_Y + 38;
     public static final int SELL_X = PANE_X + 1;
-    public static final int SELL_Y = PANE_Y + 23;
-    /** The ask grid (ghost slots) and, in Barter mode, the book slot. */
+    public static final int SELL_Y = LIST_Y + 1;
+    /** The ask grid (ghost slots), level with the top of the list. */
     public static final int ASK_X = PANE_X + 25;
-    public static final int ASK_Y = PANE_Y + 23;
+    public static final int ASK_Y = LIST_Y + 1;
 
     public static final int BUTTON_Y = PANE_Y + PANE_H - 13;
     /** One line above the inventory: the last action's outcome. */

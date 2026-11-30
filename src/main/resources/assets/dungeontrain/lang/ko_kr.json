@@ -6741,13 +6741,9 @@
   "gui.dungeontrain.broker.take_back.tooltip": "판매를 끝냅니다. 아이템과 모든 제안이 돌아갑니다.",
   "gui.dungeontrain.broker.accept": "수락",
   "gui.dungeontrain.broker.reject": "거절",
-  "gui.dungeontrain.broker.mode.ask": "요구",
-  "gui.dungeontrain.broker.mode.barter": "교환",
   "gui.dungeontrain.broker.sell_slot": "팔 물건을 여기에 놓으세요",
-  "gui.dungeontrain.broker.book_slot": "받을 것을 적은 책과 깃펜을 여기에 놓으세요",
-  "gui.dungeontrain.broker.ask_slot": "아이템을 들고 클릭하면 요구합니다. 스크롤로 개수 변경. 우클릭으로 지우기.",
   "gui.dungeontrain.broker.limit": "이 상인은 이미 당신의 물건 %s개를 맡고 있습니다. 다른 것을 올리려면 하나를 회수하세요.",
-  "gui.dungeontrain.broker.list.needs": "아이템을 넣고, 원하는 것을 요구하거나 책을 추가하세요.",
+  "gui.dungeontrain.broker.list.needs": "아이템을 넣고, 원하는 것을 요구하거나 메모를 쓰세요.",
   "gui.dungeontrain.broker.list": "등록",
   "gui.dungeontrain.broker.cut": "수수료:",
   "gui.dungeontrain.broker.cut.tooltip": "상인이 아이템 가치의 %s%%(에메랄드 %s개)를 가져갑니다. 이미 가진 판매품마다 두 배가 되며, 돌려받을 수 없습니다.",
@@ -6778,7 +6774,7 @@
   "gui.dungeontrain.broker.error.inventory_full": "먼저 인벤토리에 자리를 만드세요.",
   "gui.dungeontrain.broker.error.world_closed": "세계의 예전 사본에서는 시장이 열리지 않습니다.",
   "gui.dungeontrain.broker.error.pending": "시장이 느립니다. 아이템은 안전하며 다시 시도합니다.",
-  "gui.dungeontrain.broker.error.no_terms": "먼저 원하는 것을 요구하거나 책을 추가하세요.",
+  "gui.dungeontrain.broker.error.no_terms": "먼저 원하는 것을 요구하거나 메모를 쓰세요.",
   "gui.dungeontrain.broker.error.no_items": "먼저 무언가를 넣으세요.",
   "gui.dungeontrain.broker.error.bad_items": "그 아이템은 거래할 수 없습니다.",
   "gui.dungeontrain.broker.error.bad_ask": "그 요구는 사용할 수 없습니다.",
@@ -6787,5 +6783,8 @@
   "item.dungeontrain.riding_trader_spawn_egg": "탑승 상인 생성 알",
   "gui.dungeontrain.broker.trade.overpay": "더 내기",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "바로 거래합니다. 남는 만큼은 판매자가 가집니다.",
-  "gui.dungeontrain.broker.ghost.tooltip": "Shift+클릭하면 인벤토리에서 채우고, Shift+더블클릭하면 모두 채웁니다. 클릭하면 집습니다."
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift+클릭하면 인벤토리에서 채우고, Shift+더블클릭하면 모두 채웁니다. 클릭하면 집습니다.",
+  "gui.dungeontrain.broker.note.placeholder": "메모 (선택)",
+  "gui.dungeontrain.broker.book.search": "아이템 검색",
+  "gui.dungeontrain.broker.book.empty": "아직 아무것도 없습니다. 제작할 수 있거나 손에 들어 본 아이템이 여기에 표시됩니다."
 }

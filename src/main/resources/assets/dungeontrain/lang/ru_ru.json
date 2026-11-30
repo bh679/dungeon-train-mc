@@ -6889,13 +6889,9 @@
   "gui.dungeontrain.broker.take_back.tooltip": "Снимает лот. Предмет и все предложения на него вернутся.",
   "gui.dungeontrain.broker.accept": "Принять",
   "gui.dungeontrain.broker.reject": "Отклонить",
-  "gui.dungeontrain.broker.mode.ask": "Цена",
-  "gui.dungeontrain.broker.mode.barter": "Обмен",
   "gui.dungeontrain.broker.sell_slot": "Положите сюда то, что продаёте",
-  "gui.dungeontrain.broker.book_slot": "Положите сюда книгу и перо с тем, что вы примете",
-  "gui.dungeontrain.broker.ask_slot": "Нажмите предметом, чтобы запросить его. Колёсико меняет количество. ПКМ очищает.",
   "gui.dungeontrain.broker.limit": "Этот торговец уже хранит для вас вещей: %s. Заберите одну, чтобы выставить другую.",
-  "gui.dungeontrain.broker.list.needs": "Положите предмет, затем запросите что-нибудь или добавьте книгу.",
+  "gui.dungeontrain.broker.list.needs": "Положите предмет, затем запросите что-нибудь или напишите заметку.",
   "gui.dungeontrain.broker.list": "Выставить",
   "gui.dungeontrain.broker.cut": "Доля:",
   "gui.dungeontrain.broker.cut.tooltip": "Торговец берёт %s%% стоимости предмета (изумрудов: %s). Она удваивается за каждый ваш лот и не возвращается.",
@@ -6926,7 +6922,7 @@
   "gui.dungeontrain.broker.error.inventory_full": "Сначала освободите место в инвентаре.",
   "gui.dungeontrain.broker.error.world_closed": "Рынок не открывается в старой копии мира.",
   "gui.dungeontrain.broker.error.pending": "Рынок медлит. Ваши предметы в сохранности, попытка повторится.",
-  "gui.dungeontrain.broker.error.no_terms": "Сначала запросите что-нибудь или добавьте книгу.",
+  "gui.dungeontrain.broker.error.no_terms": "Сначала запросите что-нибудь или напишите заметку.",
   "gui.dungeontrain.broker.error.no_items": "Сначала положите что-нибудь.",
   "gui.dungeontrain.broker.error.bad_items": "Этими предметами нельзя торговать.",
   "gui.dungeontrain.broker.error.bad_ask": "Такой запрос не подходит.",
@@ -6935,5 +6931,8 @@
   "item.dungeontrain.riding_trader_spawn_egg": "Яйцо призыва поездного торговца",
   "gui.dungeontrain.broker.trade.overpay": "Переплатить",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "Обмен сразу. Излишек достаётся продавцу.",
-  "gui.dungeontrain.broker.ghost.tooltip": "Shift+щелчок: заполнить из инвентаря, Shift+двойной щелчок: заполнить все. Щелчок: взять."
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift+щелчок: заполнить из инвентаря, Shift+двойной щелчок: заполнить все. Щелчок: взять.",
+  "gui.dungeontrain.broker.note.placeholder": "Заметка (необязательно)",
+  "gui.dungeontrain.broker.book.search": "Поиск предметов",
+  "gui.dungeontrain.broker.book.empty": "Пока пусто. Здесь появятся предметы, которые вы можете создать или уже держали в руках."
 }

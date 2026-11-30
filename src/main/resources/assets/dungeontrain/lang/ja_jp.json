@@ -6741,13 +6741,9 @@
   "gui.dungeontrain.broker.take_back.tooltip": "出品を終了します。アイテムと全てのオファーは返却されます。",
   "gui.dungeontrain.broker.accept": "受ける",
   "gui.dungeontrain.broker.reject": "断る",
-  "gui.dungeontrain.broker.mode.ask": "指定",
-  "gui.dungeontrain.broker.mode.barter": "交換",
   "gui.dungeontrain.broker.sell_slot": "売る物をここに置く",
-  "gui.dungeontrain.broker.book_slot": "受け取りたい物を書いた本と羽根ペンをここに置く",
-  "gui.dungeontrain.broker.ask_slot": "アイテムを持ってクリックで指定。スクロールで個数を変更。右クリックで解除。",
   "gui.dungeontrain.broker.limit": "この行商人はすでに%s個の品を預かっています。別の品を出すには1つ取り下げてください。",
-  "gui.dungeontrain.broker.list.needs": "アイテムを置いて、欲しい物を指定するか本を加えてください。",
+  "gui.dungeontrain.broker.list.needs": "アイテムを置いて、欲しい物を指定するかメモを書いてください。",
   "gui.dungeontrain.broker.list": "出品",
   "gui.dungeontrain.broker.cut": "手数料:",
   "gui.dungeontrain.broker.cut.tooltip": "行商人はアイテムの価値の%s%%（エメラルド%s個）を受け取ります。すでにある出品1つごとに2倍になり、返金されません。",
@@ -6778,7 +6774,7 @@
   "gui.dungeontrain.broker.error.inventory_full": "先にインベントリを空けてください。",
   "gui.dungeontrain.broker.error.world_closed": "ワールドの古いコピーでは市場は開きません。",
   "gui.dungeontrain.broker.error.pending": "市場の反応が遅れています。アイテムは無事で、また試します。",
-  "gui.dungeontrain.broker.error.no_terms": "先に欲しい物を指定するか、本を加えてください。",
+  "gui.dungeontrain.broker.error.no_terms": "先に欲しい物を指定するか、メモを書いてください。",
   "gui.dungeontrain.broker.error.no_items": "先に何か置いてください。",
   "gui.dungeontrain.broker.error.bad_items": "そのアイテムは取引できません。",
   "gui.dungeontrain.broker.error.bad_ask": "その指定は使えません。",
@@ -6787,5 +6783,8 @@
   "item.dungeontrain.riding_trader_spawn_egg": "乗車商人のスポーンエッグ",
   "gui.dungeontrain.broker.trade.overpay": "上乗せ",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "すぐに取引します。多い分は売り手のものになります。",
-  "gui.dungeontrain.broker.ghost.tooltip": "Shift+クリックでインベントリから補充、Shift+ダブルクリックですべて補充。クリックで手に取ります。"
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift+クリックでインベントリから補充、Shift+ダブルクリックですべて補充。クリックで手に取ります。",
+  "gui.dungeontrain.broker.note.placeholder": "メモ（任意）",
+  "gui.dungeontrain.broker.book.search": "アイテムを検索",
+  "gui.dungeontrain.broker.book.empty": "まだ何もありません。作れるアイテムや手に持ったことのあるアイテムがここに表示されます。"
 }

@@ -17,13 +17,15 @@ import java.util.List;
 
 /**
  * Client → server: a press in the broker's window ({@link ConsignmentAction}). {@code arg} is the
- * listing, offer or lot id; {@code ask} is the exact ask typed into the ghost slots (List only). The
+ * listing, offer or lot id; {@code ask} is the exact ask typed into the ghost slots and {@code note} the typed note (List only). The
  * server re-checks everything ({@link ConsignmentActions}).
  */
-public record ConsignmentActionPacket(int containerId, ConsignmentAction action, String arg, List<ItemStack> ask)
+public record ConsignmentActionPacket(int containerId, ConsignmentAction action, String arg, List<ItemStack> ask,
+                                      String note)
         implements CustomPacketPayload {
 
     private static final int MAX_ARG = 64;
+    private static final int MAX_NOTE = ConsignmentActions.MAX_NOTE;
 
     public static final Type<ConsignmentActionPacket> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "consignment_action"));
@@ -37,9 +39,10 @@ public record ConsignmentActionPacket(int containerId, ConsignmentAction action,
             buf.writeVarInt(p.action.ordinal());
             buf.writeUtf(p.arg.length() > MAX_ARG ? "" : p.arg, MAX_ARG);
             ASK_CODEC.encode(buf, p.ask.size() > MarketService.MAX_STACKS ? List.of() : p.ask);
+            buf.writeUtf(p.note.length() > MAX_NOTE ? p.note.substring(0, MAX_NOTE) : p.note, MAX_NOTE);
         },
         buf -> new ConsignmentActionPacket(buf.readVarInt(), ConsignmentAction.byId(buf.readVarInt()),
-            buf.readUtf(MAX_ARG), ASK_CODEC.decode(buf)));
+            buf.readUtf(MAX_ARG), ASK_CODEC.decode(buf), buf.readUtf(MAX_NOTE)));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -49,7 +52,7 @@ public record ConsignmentActionPacket(int containerId, ConsignmentAction action,
     public static void handle(ConsignmentActionPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) {
-                ConsignmentActions.handle(player, packet.containerId, packet.action, packet.arg, packet.ask);
+                ConsignmentActions.handle(player, packet.containerId, packet.action, packet.arg, packet.ask, packet.note);
             }
         });
     }

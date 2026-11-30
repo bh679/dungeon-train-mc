@@ -161,17 +161,17 @@ final class BuyPane {
                             int mx, int my) {
         ConsignmentView.Selected sel = v.selected() != null && v.selected().id().equals(l.id()) ? v.selected() : null;
         ItemStack full = sel == null ? null : screen.ui.decode(sel.blob());
-        drawSellerCard(g, font, l.seller(), sel == null ? 0 : sel.offerCount(), x, y);
-        String name = l.item() == null ? "" : l.item().name();
-        int nameY = y + SELLER_CARD_H + 3;
-        g.drawString(font, ConsignUi.fit(font, name, ConsignmentLayout.PANE_W - 2), x, nameY, ConsignUi.TEXT, false);
         boolean sold = l.sold() || (sel != null && sel.sold());
-
-        int itemY = nameY + 13;
-        if (l.isBarter()) {
-            book.draw(g, font, screen.ui, l.book() == null ? "" : l.book(), x, nameY + 11, ConsignmentLayout.PANE_W - 2, NOTE_H,
+        // The card sits at the top, level with the list; the item itself is in the result slot.
+        int cardY = screen.top() + ConsignmentLayout.LIST_Y;
+        drawSellerCard(g, font, l.seller(), sel == null ? 0 : sel.offerCount(), sold, x, cardY);
+        int itemY = cardY + SELLER_CARD_H + 8;
+        if (l.book() != null && !l.book().isBlank()) {
+            int noteY = cardY + SELLER_CARD_H + 3;
+            int w = ConsignmentLayout.PANE_W - 2;
+            book.draw(g, font, screen.ui, l.book(), x, noteY, w,
                 sold ? null : () -> screen.send(ConsignmentAction.REPORT, l.id()));
-            itemY = nameY + 11 + NOTE_H + 4;
+            itemY = noteY + BookView.heightFor(font, l.book(), w) + 8;
         }
         placePaymentSlots(x + 1, itemY);
         drawPaymentSlots(g, font, v, l.ask(), x + 1, itemY);
@@ -183,13 +183,9 @@ final class BuyPane {
         screen.ui.item(g, font, resultX + 5, itemY, l.item(), full, null);
 
         List<ConsignmentView.Offer> mine = sel == null ? List.of() : sel.myOffers();
-        if (sold) g.drawString(font, Component.translatable(KEY + "sold_while_looking"), x, nameY, ConsignUi.TEXT_RED, false);
         // Centred under the result slot, as the result of the payment.
         drawButton(g, font, l, mine, sold, resultX + 13, itemY + 26, mx, my);
     }
-
-    /** The seller's note is this tall; the payment slots sit below it. */
-    static final int NOTE_H = 30;
 
     /** Moves the menu's 8 payment slots (client side) to where this listing's pane puts them. */
     private void placePaymentSlots(int itemX, int itemY) {
@@ -309,13 +305,17 @@ final class BuyPane {
      * Who you'd be trading with: a bevelled card with the seller's skin face, their name and how many
      * offers already wait on the listing.
      */
-    private void drawSellerCard(GuiGraphics g, Font font, String seller, int offers, int x, int y) {
+    private void drawSellerCard(GuiGraphics g, Font font, String seller, int offers, boolean sold, int x, int y) {
         int w = ConsignmentLayout.PANE_W - 2;
         ConsignUi.bevel(g, x, y, w, SELLER_CARD_H, 0xFFB4B4B4);
         PlayerFaceRenderer.draw(g, PlayerFaces.skin(seller), x + 5, y + 4, 16);
         int tx = x + 27;
         int tw = w - 32;
-        if (offers > 0) {
+        if (sold) {
+            g.drawString(font, ConsignUi.fit(font, seller, tw), tx, y + 4, ConsignUi.TEXT, false);
+            g.drawString(font, ConsignUi.fit(font, Component.translatable(KEY + "sold_while_looking").getString(), tw),
+                tx, y + 13, ConsignUi.TEXT_RED, false);
+        } else if (offers > 0) {
             Component count = Component.translatable(offers == 1 ? KEY + "offers.one" : KEY + "offers.many", offers);
             g.drawString(font, ConsignUi.fit(font, seller, tw), tx, y + 4, ConsignUi.TEXT, false);
             g.drawString(font, ConsignUi.fit(font, count.getString(), tw), tx, y + 13, ConsignUi.TEXT_DIM, false);

@@ -6741,13 +6741,9 @@
   "gui.dungeontrain.broker.take_back.tooltip": "Kết thúc rao bán. Vật phẩm và mọi lời đề nghị cho nó đều được trả lại.",
   "gui.dungeontrain.broker.accept": "Nhận",
   "gui.dungeontrain.broker.reject": "Từ chối",
-  "gui.dungeontrain.broker.mode.ask": "Giá",
-  "gui.dungeontrain.broker.mode.barter": "Đổi chác",
   "gui.dungeontrain.broker.sell_slot": "Đặt món bạn bán vào đây",
-  "gui.dungeontrain.broker.book_slot": "Đặt Sách và bút lông vào đây, ghi những gì bạn chấp nhận",
-  "gui.dungeontrain.broker.ask_slot": "Nhấp bằng một vật phẩm để yêu cầu nó. Cuộn để đổi số lượng. Nhấp phải để xóa.",
   "gui.dungeontrain.broker.limit": "Thương nhân này đang giữ %s món cho bạn rồi. Lấy lại một món để rao bán món khác.",
-  "gui.dungeontrain.broker.list.needs": "Đặt một vật phẩm vào, rồi yêu cầu thứ gì đó hoặc thêm sách.",
+  "gui.dungeontrain.broker.list.needs": "Đặt một vật phẩm vào, rồi yêu cầu thứ gì đó hoặc viết ghi chú.",
   "gui.dungeontrain.broker.list": "Rao bán",
   "gui.dungeontrain.broker.cut": "Phí:",
   "gui.dungeontrain.broker.cut.tooltip": "Thương nhân giữ %s%% giá trị vật phẩm (%s ngọc lục bảo). Phí tăng gấp đôi cho mỗi món bạn đang rao bán và không được hoàn lại.",
@@ -6778,7 +6774,7 @@
   "gui.dungeontrain.broker.error.inventory_full": "Hãy dọn chỗ trong túi đồ trước.",
   "gui.dungeontrain.broker.error.world_closed": "Chợ không mở trong bản sao cũ của một thế giới.",
   "gui.dungeontrain.broker.error.pending": "Chợ đang chậm. Vật phẩm của bạn an toàn và sẽ được thử lại.",
-  "gui.dungeontrain.broker.error.no_terms": "Hãy yêu cầu thứ gì đó hoặc thêm sách trước.",
+  "gui.dungeontrain.broker.error.no_terms": "Hãy yêu cầu thứ gì đó hoặc viết ghi chú trước.",
   "gui.dungeontrain.broker.error.no_items": "Hãy đặt thứ gì đó vào trước.",
   "gui.dungeontrain.broker.error.bad_items": "Không thể giao dịch những vật phẩm đó.",
   "gui.dungeontrain.broker.error.bad_ask": "Không thể dùng yêu cầu đó.",
@@ -6787,5 +6783,8 @@
   "item.dungeontrain.riding_trader_spawn_egg": "Trứng sinh thương nhân trên tàu",
   "gui.dungeontrain.broker.trade.overpay": "Trả dư",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "Giao dịch ngay. Người bán giữ phần dư.",
-  "gui.dungeontrain.broker.ghost.tooltip": "Shift+nhấp để lấp đầy từ túi đồ, hoặc Shift+nhấp đúp để lấp đầy tất cả. Nhấp để nhặt lên."
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift+nhấp để lấp đầy từ túi đồ, hoặc Shift+nhấp đúp để lấp đầy tất cả. Nhấp để nhặt lên.",
+  "gui.dungeontrain.broker.note.placeholder": "Ghi chú (không bắt buộc)",
+  "gui.dungeontrain.broker.book.search": "Tìm vật phẩm",
+  "gui.dungeontrain.broker.book.empty": "Chưa có gì. Những vật phẩm bạn chế tạo được hoặc từng cầm sẽ hiện ở đây."
 }

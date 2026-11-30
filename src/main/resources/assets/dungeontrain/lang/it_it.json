@@ -6815,13 +6815,9 @@
   "gui.dungeontrain.broker.take_back.tooltip": "Chiude l'annuncio. L'oggetto e tutte le offerte su di esso tornano indietro.",
   "gui.dungeontrain.broker.accept": "Accetta",
   "gui.dungeontrain.broker.reject": "Rifiuta",
-  "gui.dungeontrain.broker.mode.ask": "Prezzo",
-  "gui.dungeontrain.broker.mode.barter": "Baratto",
   "gui.dungeontrain.broker.sell_slot": "Metti qui ciò che vendi",
-  "gui.dungeontrain.broker.book_slot": "Metti qui un libro e penna con scritto cosa accetti",
-  "gui.dungeontrain.broker.ask_slot": "Clicca con un oggetto per chiederlo. Scorri per cambiare la quantità. Il clic destro lo toglie.",
   "gui.dungeontrain.broker.limit": "Questo mercante tiene già %s cose per te. Riprendine una per pubblicarne un'altra.",
-  "gui.dungeontrain.broker.list.needs": "Metti un oggetto, poi chiedi qualcosa o aggiungi un libro.",
+  "gui.dungeontrain.broker.list.needs": "Metti un oggetto, poi chiedi qualcosa o scrivi una nota.",
   "gui.dungeontrain.broker.list": "Pubblica",
   "gui.dungeontrain.broker.cut": "Quota:",
   "gui.dungeontrain.broker.cut.tooltip": "Il mercante trattiene il %s%% del valore dell'oggetto (%s smeraldi). Raddoppia per ogni annuncio che hai già e non ti viene restituita.",
@@ -6852,7 +6848,7 @@
   "gui.dungeontrain.broker.error.inventory_full": "Prima fai spazio nell'inventario.",
   "gui.dungeontrain.broker.error.world_closed": "Il mercato non apre in una vecchia copia di un mondo.",
   "gui.dungeontrain.broker.error.pending": "Il mercato è lento. I tuoi oggetti sono al sicuro, riproverà.",
-  "gui.dungeontrain.broker.error.no_terms": "Prima chiedi qualcosa o aggiungi un libro.",
+  "gui.dungeontrain.broker.error.no_terms": "Prima chiedi qualcosa o scrivi una nota.",
   "gui.dungeontrain.broker.error.no_items": "Prima metti qualcosa.",
   "gui.dungeontrain.broker.error.bad_items": "Quegli oggetti non si possono scambiare.",
   "gui.dungeontrain.broker.error.bad_ask": "Quella richiesta non è valida.",
@@ -6861,5 +6857,8 @@
   "item.dungeontrain.riding_trader_spawn_egg": "Uovo generatore di venditore viaggiante",
   "gui.dungeontrain.broker.trade.overpay": "Paga di più",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "Scambia subito. Il venditore tiene il resto.",
-  "gui.dungeontrain.broker.ghost.tooltip": "Shift+clic per riempirlo dall'inventario, o Shift+doppio clic per riempirli tutti. Clicca per raccoglierlo."
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift+clic per riempirlo dall'inventario, o Shift+doppio clic per riempirli tutti. Clicca per raccoglierlo.",
+  "gui.dungeontrain.broker.note.placeholder": "Nota (facoltativa)",
+  "gui.dungeontrain.broker.book.search": "Cerca oggetti",
+  "gui.dungeontrain.broker.book.empty": "Ancora niente. Qui compaiono gli oggetti che puoi creare o che hai già tenuto in mano."
 }

@@ -48,4 +48,12 @@ class ConsignmentAskTest {
         assertNull(ConsignmentBooks.text(new ItemStack(Items.WRITABLE_BOOK)));
         assertNull(ConsignmentBooks.text(new ItemStack(Items.DIAMOND)));
     }
+
+    @Test
+    void aNoteIsTrimmedCappedAndBlankMeansNone() {
+        assertNull(ConsignmentActions.cleanNote("   "));
+        assertNull(ConsignmentActions.cleanNote(null));
+        assertEquals("food or arrows", ConsignmentActions.cleanNote("  food or arrows "));
+        assertEquals(ConsignmentActions.MAX_NOTE, ConsignmentActions.cleanNote("x".repeat(400)).length());
+    }
 }
