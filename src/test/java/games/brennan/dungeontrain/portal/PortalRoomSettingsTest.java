@@ -53,7 +53,7 @@ class PortalRoomSettingsTest {
         }) {
             PortalRoomSettings parsed = PortalRoomSettings.parse(tag);
             assertEquals(PortalRoomDoorWall.REPEATED, parsed.doorWall(), tag);
-            assertEquals(parsed.doorWallApplies() ? PortalRoomDoorWall.REPEATED : PortalRoomDoorWall.SEALED,
+            assertEquals(parsed.mode().tilesWholeRoom() ? PortalRoomDoorWall.REPEATED : PortalRoomDoorWall.SEALED,
                 parsed.effectiveDoorWall(), tag + " effective");
             assertEquals(tag, parsed.toTag(), tag + " round-trips unchanged");
         }

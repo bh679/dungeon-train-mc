@@ -1366,7 +1366,10 @@ public final class PortalCarriageBuilder {
         int sealX = PortalCorridorMask.sealPlaneX(corridorOrigin, layout, role);
         // A corridor a door gap out stands alone on an open plain: its mouth faces open floor, not
         // the room's face, so there is no cross-section around it to wall off.
-        if (structure.doorGap() == 0) sealCorridorMouth(level, sealX, corridorOrigin, dims, roomOrigin, roomSize,
+        // A Void or World Border room set to Open leaves the plane as the void it stands in: the
+        // corridor hangs there with only its own door (PortalRoomDoorWall#OPEN).
+        boolean openMouth = base.settings().effectiveDoorWall() == PortalRoomDoorWall.OPEN;
+        if (structure.doorGap() == 0 && !openMouth) sealCorridorMouth(level, sealX, corridorOrigin, dims, roomOrigin, roomSize,
             sealSource.roomOrigin(dims, layout), role,
             /*wallOnly*/ base.settings().effectiveDoorWall().repeats(),
             // A chunk dimension has no floor row of its own to fall back on — its bottom row is
