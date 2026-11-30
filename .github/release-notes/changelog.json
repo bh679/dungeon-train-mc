@@ -41565,6 +41565,41 @@
       "released": true,
       "released_in": "v0.2152.0",
       "released_at": "2026-11-30T15:36:28Z"
+    },
+    {
+      "id": "modpack-dungeon-totems-0-29",
+      "version": "0.2153.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Modpack follows the latest Dungeon Totems",
+      "summary": "The CurseForge modpack now ships the same Dungeon Totems as the mod itself, so pack players get the villager, off hand and stew changes too.",
+      "highlights": [],
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2154.0",
+      "released_at": "2026-11-30T16:11:23Z"
+    },
+    {
+      "id": "room-walls-open",
+      "version": "0.2153.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor"
+      ],
+      "title": "Open doorways in dimensional carriage rooms",
+      "summary": "Builders can now leave out the wall around a dimensional carriage room's doors in Void, World Border and Endless Open rooms. Rooms you make from now on start that way.",
+      "highlights": [
+        "New Room Walls setting in the editor: Filled or Open",
+        "Existing rooms keep their walls"
+      ],
+      "pr": 3033,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2154.0",
+      "released_at": "2026-11-30T16:11:23Z"
     }
   ]
 }
