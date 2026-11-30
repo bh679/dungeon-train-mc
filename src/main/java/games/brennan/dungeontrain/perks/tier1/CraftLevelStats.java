@@ -22,6 +22,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -149,9 +150,14 @@ public final class CraftLevelStats {
         return firstIndex / w <= secondIndex / w;
     }
 
-    /** Gear the loot roller would give stats to: tools, weapons and armour. */
+    /**
+     * Gear the perk stamps: tools, weapons (spears are VanillaBackport {@code TieredItem}s), the mace
+     * (not a {@code TieredItem}) and armour.
+     */
     public static boolean isGear(ItemStack stack) {
-        return !stack.isEmpty() && (stack.getItem() instanceof TieredItem || stack.getItem() instanceof ArmorItem);
+        if (stack.isEmpty()) return false;
+        var item = stack.getItem();
+        return item instanceof TieredItem || item instanceof ArmorItem || item instanceof MaceItem;
     }
 
     // ---------------- seams ----------------
