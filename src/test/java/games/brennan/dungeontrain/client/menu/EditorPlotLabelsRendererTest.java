@@ -235,13 +235,15 @@ class EditorPlotLabelsRendererTest {
     }
 
     @Test
-    @DisplayName("Door Wall shows under Endless Repetition alone — the one mode whose tiles have a wall")
+    @DisplayName("Door Wall shows under Endless Repetition, Void and World Border")
     void doorWallRowFollowsEndlessRepetitionOnly() {
-        assertTrue(EditorPlotLabelsRenderer.hasDoorWallRow(
-            entry("PORTALS", true, 1, 11, 13, 7, "endless_repetition")));
+        for (String mode : new String[]{"endless_repetition", "void", "world_border"}) {
+            assertTrue(EditorPlotLabelsRenderer.hasDoorWallRow(
+                entry("PORTALS", true, 1, 11, 13, 7, mode)), mode);
+        }
         // Endless Open writes floor and ceiling and nothing between them, so a copy there has no wall
         // to carry through the mouth's plane — the row would be a control over nothing.
-        for (String mode : new String[]{"endless_open", "bedrock", "void"}) {
+        for (String mode : new String[]{"endless_open", "bedrock", "chunk_dimension"}) {
             assertFalse(EditorPlotLabelsRenderer.hasDoorWallRow(
                 entry("PORTALS", true, 1, 11, 13, 7, mode)), mode);
         }
@@ -259,6 +261,14 @@ class EditorPlotLabelsRendererTest {
             EditorPlotLabelsRenderer.doorWallLabel("endless_repetition/dynamic"));
         assertEquals("Room Walls: Merged", EditorPlotLabelsRenderer.doorWallLabel(
             "endless_repetition/dynamic/off/lattice:8/off/none/sealed"));
+    }
+
+    @Test
+    @DisplayName("A Void room reads Filled until set to Open")
+    void voidDoorWallLabelIsFilledOrOpen() {
+        assertEquals("Room Walls: Filled", EditorPlotLabelsRenderer.doorWallLabel("void"));
+        assertEquals("Room Walls: Open",
+            EditorPlotLabelsRenderer.doorWallLabel("void/exact/off/off/off/day/open"));
     }
 
     @Test
