@@ -1,0 +1,17 @@
+{
+  "id": "damage-perk-quarter-per-rank",
+  "version": "0.2127.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Damage perk hits harder",
+  "summary": "The Knight's Damage perk now adds a quarter of a point of attack damage per rank, up from a tenth. Ten ranks now add two and a half points to every hit.",
+  "highlights": [],
+  "pr": 2998,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -83,3 +83,12 @@ export function unplace(perk, index, q) {
   const r = Math.hypot(x, z);
   return { x: CENTRE + x * EDGE, y: CENTRE + z * EDGE, lift: (q[1] - r * Math.sin(t)) * EDGE };
 }
+
+/**
+ * The tree fields a move in the 3D editor saves for a star placed at unit position {@code q}: always its own
+ * 3D place ({@code at3d}, map units), never x/y or lift. x/y are the flat map the 2D perks menu, the sky, the
+ * nap and the perks page draw, so moving a star in 3D must leave them alone.
+ */
+export function moveTo(q) {
+  return { at3d: q.map(v => v * EDGE) };
+}
