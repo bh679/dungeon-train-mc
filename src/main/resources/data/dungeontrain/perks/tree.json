@@ -434,7 +434,7 @@
    "id": "speed",
    "cls": "c8",
    "name": "Speed",
-   "desc": "+1% base speed per rank",
+   "desc": "+3% base speed per rank",
    "x": 327.5,
    "y": 475.9,
    "at3d": [
