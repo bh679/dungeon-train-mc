@@ -31,9 +31,10 @@ import java.util.UUID;
  * the patch. A block is either in the way or not, never partway.
  *
  * <p>Rays run from the eye toward each drawn star (its centre and four points round its rim) for
- * {@link #REACH} blocks, through the main world and, carried into each nearby carriage's plot by the
- * inverse of its pose, through Sable carriages. A carriage block is kept in plot space and drawn later
- * with the carriage's render pose, so it stays on the moving train.</p>
+ * {@link #REACH} blocks, or until they have gone through the skin of the first solid they meet
+ * ({@link #goesOn}), through the main world and, carried into each nearby carriage's plot by the inverse
+ * of its pose, through Sable carriages. A carriage block is kept in plot space and drawn later with the
+ * carriage's render pose, so it stays on the moving train.</p>
  *
  * <p>Refreshed every {@link #INTERVAL_TICKS} ticks into an immutable list. Client thread only.</p>
  */
@@ -74,11 +75,16 @@ final class ConstellationOcclusion {
         if (++tick % INTERVAL_TICKS != 0) return;
         Set<Hidden> out = new LinkedHashSet<>();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+        Cells world = (x, y, z) -> opaque(level.getBlockState(probe.set(x, y, z)), level, probe);
         for (Vector3f d : directions) {
             Vec3 end = eye.add(d.x * REACH, d.y * REACH, d.z * REACH);
+            boolean[] inSolid = {false};
             walk(eye, end, pos -> {
                 cursor.set(pos[0], pos[1], pos[2]);
-                if (blocks(level.getBlockState(cursor), level, cursor)) out.add(new Hidden(null, cursor.asLong()));
+                BlockState state = level.getBlockState(cursor);
+                if (blocks(state, level, cursor)) out.add(new Hidden(null, cursor.asLong()));
+                return goesOn(opaque(state, level, cursor), pos, world, inSolid);
             });
         }
         carriages(level, eye, directions, out, cursor);
@@ -135,16 +141,24 @@ final class ConstellationOcclusion {
             LevelPlot plot = sub.getPlot();
             if (pose == null || plot == null) continue;
             Map<Long, LevelChunk> chunks = chunksOf(plot);
+            BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+            Cells plotCells = (x, y, z) -> {
+                LevelChunk at = chunks.get(ChunkPos.asLong(x >> 4, z >> 4));
+                return at != null && opaque(at.getBlockState(probe.set(x, y, z)), at, probe);
+            };
             Vector3d a = pose.transformPositionInverse(new Vector3d(eye.x, eye.y, eye.z));
             UUID id = sub.getUniqueId();
             for (Vector3f d : directions) {
                 Vector3d b = pose.transformPositionInverse(
                     new Vector3d(eye.x + d.x * REACH, eye.y + d.y * REACH, eye.z + d.z * REACH));
+                boolean[] inSolid = {false};
                 walk(new Vec3(a.x, a.y, a.z), new Vec3(b.x, b.y, b.z), pos -> {
                     LevelChunk chunk = chunks.get(ChunkPos.asLong(pos[0] >> 4, pos[2] >> 4));
-                    if (chunk == null) return;
+                    if (chunk == null) return true;
                     cursor.set(pos[0], pos[1], pos[2]);
-                    if (blocks(chunk.getBlockState(cursor), chunk, cursor)) out.add(new Hidden(id, cursor.asLong()));
+                    BlockState state = chunk.getBlockState(cursor);
+                    if (blocks(state, chunk, cursor)) out.add(new Hidden(id, cursor.asLong()));
+                    return goesOn(opaque(state, chunk, cursor), pos, plotCells, inSolid);
                 });
             }
         }
@@ -154,6 +168,43 @@ final class ConstellationOcclusion {
     private static boolean blocks(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
         if (state.isAir() || games.brennan.dungeontrain.block.ConstellationBlocks.isLive(state)) return false;
         return !state.getShape(getter, pos).isEmpty();
+    }
+
+    /**
+     * A full opaque cube: nothing behind it shows through. Glass, leaves, slabs and the patch's own
+     * blocks are not.
+     */
+    static boolean opaque(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
+        return !games.brennan.dungeontrain.block.ConstellationBlocks.isLive(state) && state.isSolidRender(getter, pos);
+    }
+
+    /** Whether the cell at {@code (x, y, z)} is {@link #opaque}. */
+    @FunctionalInterface
+    interface Cells {
+        boolean opaqueAt(int x, int y, int z);
+    }
+
+    /**
+     * Does a ray go on past {@code cell}? Always, up to its first full opaque block. From there, only
+     * along the solid's outer skin: it stops at the first cell that is open (it has come out of the
+     * solid, and what lies past is behind it) or buried on all six sides (it has gone into the solid,
+     * where nothing shows). Skin blocks it passes on the way can still show beside the block it went in
+     * by, so they are hidden too; nothing deeper is walked. {@code inSolid}: one per ray, set once the
+     * ray reaches its first full opaque block.
+     */
+    static boolean goesOn(boolean opaque, int[] cell, Cells cells, boolean[] inSolid) {
+        if (!inSolid[0]) {
+            inSolid[0] = opaque;
+            return true;
+        }
+        return opaque && !buried(cell, cells);
+    }
+
+    /** Are all six cells round {@code c} {@link #opaque}? */
+    static boolean buried(int[] c, Cells cells) {
+        int x = c[0], y = c[1], z = c[2];
+        return cells.opaqueAt(x + 1, y, z) && cells.opaqueAt(x - 1, y, z) && cells.opaqueAt(x, y + 1, z)
+            && cells.opaqueAt(x, y - 1, z) && cells.opaqueAt(x, y, z + 1) && cells.opaqueAt(x, y, z - 1);
     }
 
     private static Map<Long, LevelChunk> chunksOf(LevelPlot plot) {
@@ -167,9 +218,10 @@ final class ConstellationOcclusion {
 
     /**
      * Every block cell the segment {@code from -> to} passes through, in order (Amanatides and Woo's
-     * voxel walk). The visitor gets {@code {x, y, z}}; the array is reused.
+     * voxel walk), until the visitor says stop. The visitor gets {@code {x, y, z}} (the array is
+     * reused) and returns whether to carry on.
      */
-    static void walk(Vec3 from, Vec3 to, java.util.function.Consumer<int[]> visit) {
+    static void walk(Vec3 from, Vec3 to, Visit visit) {
         int[] cell = {floor(from.x), floor(from.y), floor(from.z)};
         int[] last = {floor(to.x), floor(to.y), floor(to.z)};
         double dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
@@ -182,7 +234,7 @@ final class ConstellationOcclusion {
         double tmz = dz == 0 ? Double.MAX_VALUE : tdz * (sz > 0 ? cell[2] + 1 - from.z : from.z - cell[2]);
         int guard = 4 * (int) Math.ceil(Math.abs(dx) + Math.abs(dy) + Math.abs(dz)) + 4;
         while (guard-- > 0) {
-            visit.accept(cell);
+            if (!visit.at(cell)) return;
             if (cell[0] == last[0] && cell[1] == last[1] && cell[2] == last[2]) return;
             if (tmx < tmy && tmx < tmz) {
                 if (tmx > 1) return;
@@ -200,6 +252,12 @@ final class ConstellationOcclusion {
         }
     }
 
+    /** One cell of a walk: return false to stop the walk there. */
+    @FunctionalInterface
+    interface Visit {
+        boolean at(int[] cell);
+    }
+
     private static int floor(double v) {
         return (int) Math.floor(v);
     }
@@ -207,7 +265,10 @@ final class ConstellationOcclusion {
     /** Unit tests: the walk as a list. */
     static List<int[]> cells(Vec3 from, Vec3 to) {
         List<int[]> out = new ArrayList<>();
-        walk(from, to, c -> out.add(c.clone()));
+        walk(from, to, c -> {
+            out.add(c.clone());
+            return true;
+        });
         return out;
     }
 }

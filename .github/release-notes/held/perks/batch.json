@@ -99,7 +99,8 @@
     3021,
     3019,
     3020,
-    3022
+    3022,
+    3028
   ],
   "entries": [
     "alchemist-perks",
@@ -198,6 +199,7 @@
     "enchant-max-table-top-and-shelves",
     "speed-perk-three-percent",
     "perk-points-fill-mod-five",
-    "chest-sense-own-side"
+    "chest-sense-own-side",
+    "perk-sky-runs-smoothly"
   ]
 }

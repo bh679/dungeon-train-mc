@@ -63,6 +63,7 @@ public final class ConstellationClient {
 
     @SubscribeEvent
     public static void onFrameStart(RenderFrameEvent.Pre event) {
+        ConstellationSky.newFrame();
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (mc.level == null || player == null) {

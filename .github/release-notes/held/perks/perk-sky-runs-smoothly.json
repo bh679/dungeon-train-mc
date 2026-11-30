@@ -1,0 +1,16 @@
+{
+  "id": "perk-sky-runs-smoothly",
+  "version": "0.2151.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "The perk map in the sky runs smoothly",
+  "summary": "Opening the perk map in the sky no longer drags your framerate down. It runs about three times faster, in the open and on the train, and looks just the same.",
+  "highlights": [],
+  "pr": 3028,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
