@@ -208,6 +208,8 @@ final class ConsignUi {
         ResourceLocation.withDefaultNamespace("textures/gui/container/villager.png");
     /** Measured from villager.png, relative to the first cost slot's frame (x 135, y 36). */
     static final int VANILLA_COST_GAP = 26;
+    /** The market takes the ask plus extra stacks (dp-relay 6128350a); the seller keeps the extra. */
+    static final boolean OVERPAY_LIVE = true;
     static final int VANILLA_ARROW_X = 50;
     static final int VANILLA_RESULT_X = 80;
 

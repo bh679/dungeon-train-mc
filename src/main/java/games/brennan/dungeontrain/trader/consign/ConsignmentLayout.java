@@ -7,15 +7,15 @@ package games.brennan.dungeontrain.trader.consign;
  * <pre>
  *  0 ┌ title (broker's name) ....... "For you" strip ┐
  * 18 │ trade list     │ pane: Buy detail / Sell detail │
- *    │ (9 vanilla     ├ last action's outcome          │
- *142 │  trade rows)   │ player inventory               │
- *222 └────────────────┴────────────────────────────────┘
+ *    │ (10 vanilla     ├ last action's outcome          │
+ *152 │  trade rows)   │ player inventory               │
+ *232 └────────────────┴────────────────────────────────┘
  * </pre>
  */
 public final class ConsignmentLayout {
 
     public static final int WIDTH = 276;
-    public static final int HEIGHT = 222;
+    public static final int HEIGHT = 232;
 
     public static final int TITLE_Y = 7;
 
@@ -24,7 +24,7 @@ public final class ConsignmentLayout {
     /** One trade button, as vanilla's villager screen draws them: 88 x 20. */
     public static final int LIST_W = 88;
     public static final int ROW_H = 20;
-    public static final int LIST_ROWS = 9;
+    public static final int LIST_ROWS = 10;
     /** Vanilla's scroller sits just right of the buttons. */
     public static final int SCROLL_X = LIST_X + LIST_W + 1;
 
@@ -48,12 +48,12 @@ public final class ConsignmentLayout {
     public static final int ASK_Y = PANE_Y + 23;
 
     public static final int BUTTON_Y = PANE_Y + PANE_H - 13;
-    /** Two lines under the pane, above the inventory: the last action's outcome. */
-    public static final int BANNER_Y = 120;
+    /** One line above the inventory: the last action's outcome. */
+    public static final int BANNER_Y = 140;
 
     /** Where vanilla's trade screen puts the inventory: bottom right, beside the trade list. */
     public static final int INVENTORY_X = 108;
-    public static final int INVENTORY_Y = 142;
+    public static final int INVENTORY_Y = 152;
     public static final int HOTBAR_Y = INVENTORY_Y + 3 * PITCH + 4;
 
     private ConsignmentLayout() {}

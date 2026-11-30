@@ -8,7 +8,6 @@ import games.brennan.dungeontrain.market.MarketService;
 import games.brennan.dungeontrain.market.MarketWire;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
@@ -36,8 +35,12 @@ public final class ConsignmentActions {
             session.select(arg);
             return;
         }
+        if (action == ConsignmentAction.FILL || action == ConsignmentAction.FILL_ALL || action == ConsignmentAction.PICK) {
+            ghost(player, menu, session, action, arg);
+            return;
+        }
         CompletableFuture<MarketResult> call = switch (action) {
-            case TRADE -> trade(player, session, arg);
+            case TRADE -> trade(player, menu, arg);
             case OFFER -> offer(player, menu, arg);
             case WITHDRAW -> MarketService.withdrawOffer(player, arg);
             case REPORT -> MarketService.report(player, arg);
@@ -46,7 +49,7 @@ public final class ConsignmentActions {
             case ACCEPT -> MarketService.accept(player, arg);
             case REJECT -> MarketService.reject(player, arg);
             case COLLECT -> MarketService.collect(player, arg.isEmpty() ? List.of() : List.of(arg));
-            case SELECT -> CompletableFuture.completedFuture(MarketResult.success(null));
+            case SELECT, FILL, FILL_ALL, PICK -> CompletableFuture.completedFuture(MarketResult.success(null));
         };
         call.whenComplete((r, err) -> {
             if (err != null) LOGGER.warn("[DungeonTrain] Broker: {} failed for {}", action, player.getGameProfile().getName(), err);
@@ -61,45 +64,58 @@ public final class ConsignmentActions {
 
     // ---- Buy -------------------------------------------------------------------------------------
 
-    private static CompletableFuture<MarketResult> trade(ServerPlayer player, ConsignmentSession session, String listingId) {
-        JsonObject row = session.pickRow(listingId);
-        if (row == null) return failed("listing_closed");
-        List<JsonObject> ask = new ArrayList<>();
-        for (JsonElement e : ConsignmentView.arr(row, "ask")) if (e.isJsonObject()) ask.add(e.getAsJsonObject());
-        if (ask.isEmpty()) return failed("no_terms");
-        List<ItemStack> payment = takePayment(player, ask);
-        if (payment == null) return failed("missing_items");
+    /**
+     * Pay a listing from the payment slots: exactly the ask trades, the ask plus more overpays (the
+     * seller keeps the extra). The market checks the payment; a refusal hands the items back.
+     */
+    private static CompletableFuture<MarketResult> trade(ServerPlayer player, ConsignmentMenu menu, String listingId) {
+        List<ItemStack> payment = menu.takeOfferItems();
+        if (payment.isEmpty()) return failed("no_items");
         return MarketService.buy(player, listingId, payment);
     }
 
+    // ---- ghost slots -----------------------------------------------------------------------------
+
     /**
-     * Takes exactly the asked stacks out of the inventory (same item, same components hash, enough of
-     * it), or nothing at all and null when something is short.
+     * The selected listing's ask, as ghosts in the payment slots: fill one (shift-click), fill all (shift
+     * double-click) or pick one onto the cursor (click), all from the player's inventory. Each touched
+     * slot flashes orange when the inventory had some but not enough, red when it had none.
      */
-    static List<ItemStack> takePayment(ServerPlayer player, List<JsonObject> ask) {
-        Inventory inv = player.getInventory();
-        List<int[]> plan = new ArrayList<>();
-        int[] reserved = new int[inv.getContainerSize()];
-        for (JsonObject want : ask) {
-            String id = ConsignmentView.str(want, "id");
-            String hash = ConsignmentView.str(want, "hash");
-            int need = Math.max(1, ConsignmentView.num(want, "count"));
-            for (int slot = 0; slot < inv.getContainerSize() && need > 0; slot++) {
-                ItemStack s = inv.getItem(slot);
-                if (s.isEmpty() || !BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals(id)) continue;
-                if (!MarketWire.componentHash(s, player.registryAccess()).equals(hash)) continue;
-                int take = Math.min(need, s.getCount() - reserved[slot]);
-                if (take <= 0) continue;
-                reserved[slot] += take;
-                plan.add(new int[] {slot, take});
-                need -= take;
+    static void ghost(ServerPlayer player, ConsignmentMenu menu, ConsignmentSession session, ConsignmentAction action,
+                      String arg) {
+        List<JsonObject> ask = session.selectedAsk();
+        if (ask.isEmpty()) return;
+        int[] flash = new int[ConsignmentMenu.OFFER_SLOTS];
+        if (action == ConsignmentAction.FILL_ALL) {
+            for (int i = 0; i < Math.min(ask.size(), flash.length); i++) flash[i] = fillOne(player, menu, ask.get(i), i);
+        } else {
+            int i;
+            try {
+                i = Integer.parseInt(arg);
+            } catch (NumberFormatException e) {
+                return;
             }
-            if (need > 0) return null;
+            if (i < 0 || i >= Math.min(ask.size(), flash.length)) return;
+            if (action == ConsignmentAction.FILL) {
+                flash[i] = fillOne(player, menu, ask.get(i), i);
+            } else if (!menu.pickToCursor(player, Math.max(1, ConsignmentView.num(ask.get(i), "count")), matcher(player, ask.get(i)))) {
+                flash[i] = ConsignmentMenu.FLASH_MISSING;
+            }
         }
-        List<ItemStack> out = new ArrayList<>();
-        for (int[] p : plan) out.add(inv.removeItem(p[0], p[1]));
-        player.containerMenu.broadcastChanges();
-        return out;
+        session.flash(flash);
+    }
+
+    private static int fillOne(ServerPlayer player, ConsignmentMenu menu, JsonObject want, int i) {
+        return menu.fillFromInventory(player, i, ItemStack.EMPTY, Math.max(1, ConsignmentView.num(want, "count")),
+            matcher(player, want));
+    }
+
+    /** Same item and same components hash as an asked display row. */
+    static java.util.function.Predicate<ItemStack> matcher(ServerPlayer player, JsonObject want) {
+        String id = ConsignmentView.str(want, "id");
+        String hash = ConsignmentView.str(want, "hash");
+        return st -> BuiltInRegistries.ITEM.getKey(st.getItem()).toString().equals(id)
+            && MarketWire.componentHash(st, player.registryAccess()).equals(hash);
     }
 
     private static CompletableFuture<MarketResult> offer(ServerPlayer player, ConsignmentMenu menu, String listingId) {

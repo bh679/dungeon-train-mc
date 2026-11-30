@@ -6796,13 +6796,9 @@
   "gui.dungeontrain.broker.empty.buy": "Nadie ha dejado nada con este comerciante todavía. Sé el primero en Vender.",
   "gui.dungeontrain.broker.sold": "Vendido",
   "gui.dungeontrain.broker.barter": "Trueque",
-  "gui.dungeontrain.broker.seller_offers": "%s, ofertas: %s",
   "gui.dungeontrain.broker.sold_while_looking": "Se vendió mientras mirabas.",
   "gui.dungeontrain.broker.offer.waiting": "Tu oferta está esperando.",
-  "gui.dungeontrain.broker.offer.leave": "Ofertar",
-  "gui.dungeontrain.broker.back": "Atrás",
   "gui.dungeontrain.broker.trade": "Comerciar",
-  "gui.dungeontrain.broker.trade.missing": "No tienes todo lo que pide.",
   "gui.dungeontrain.broker.offer.withdraw": "Retirar",
   "gui.dungeontrain.broker.offer": "Oferta",
   "gui.dungeontrain.broker.offer.tooltip": "Ofrece objetos. El vendedor decide la próxima vez que visite a un comerciante.",
@@ -6861,5 +6857,9 @@
   "gui.dungeontrain.broker.error.bad_items": "Esos objetos no se pueden comerciar.",
   "gui.dungeontrain.broker.error.bad_ask": "Esa petición no funciona.",
   "gui.dungeontrain.broker.error.no_visit": "Cierra esta ventana, vuelve a hablar con el comerciante y luego inténtalo otra vez.",
-  "gui.dungeontrain.broker.error.generic": "No funcionó. Inténtalo de nuevo."
+  "gui.dungeontrain.broker.error.generic": "No funcionó. Inténtalo de nuevo.",
+  "item.dungeontrain.riding_trader_spawn_egg": "Huevo generador de vendedor de a bordo",
+  "gui.dungeontrain.broker.trade.overpay": "Pagar de más",
+  "gui.dungeontrain.broker.trade.overpay.tooltip": "Comercia ya. El vendedor se queda con lo que sobra.",
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift+clic para llenarlo desde tu inventario, o Shift+doble clic para llenarlos todos. Haz clic para tomarlo."
 }

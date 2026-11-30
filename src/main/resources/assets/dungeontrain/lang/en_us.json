@@ -6794,13 +6794,9 @@
   "gui.dungeontrain.broker.empty.buy": "Nobody has left anything with this trader yet. Be the first under Sell.",
   "gui.dungeontrain.broker.sold": "Sold",
   "gui.dungeontrain.broker.barter": "Barter",
-  "gui.dungeontrain.broker.seller_offers": "%s, offers: %s",
   "gui.dungeontrain.broker.sold_while_looking": "Sold while you were looking.",
   "gui.dungeontrain.broker.offer.waiting": "Your offer is waiting.",
-  "gui.dungeontrain.broker.offer.leave": "Leave offer",
-  "gui.dungeontrain.broker.back": "Back",
   "gui.dungeontrain.broker.trade": "Trade",
-  "gui.dungeontrain.broker.trade.missing": "You don't have everything it asks for.",
   "gui.dungeontrain.broker.offer.withdraw": "Withdraw",
   "gui.dungeontrain.broker.offer": "Offer",
   "gui.dungeontrain.broker.offer.tooltip": "Put items up as an offer. The seller decides next time they visit a trader.",
@@ -6859,5 +6855,9 @@
   "gui.dungeontrain.broker.error.bad_items": "Those items can't be traded.",
   "gui.dungeontrain.broker.error.bad_ask": "That ask can't be used.",
   "gui.dungeontrain.broker.error.no_visit": "Close this window and talk to the trader again, then try once more.",
-  "gui.dungeontrain.broker.error.generic": "That didn't work. Try again."
+  "gui.dungeontrain.broker.error.generic": "That didn't work. Try again.",
+  "item.dungeontrain.riding_trader_spawn_egg": "Riding Trader Spawn Egg",
+  "gui.dungeontrain.broker.trade.overpay": "Overpay",
+  "gui.dungeontrain.broker.trade.overpay.tooltip": "Trades now. The seller keeps the extra.",
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift-click to fill it from your inventory, or shift double-click to fill them all. Click to pick it up."
 }

@@ -25,11 +25,13 @@ import java.util.Set;
  * @param shown      offer ids this visit showed (decide now); any other offer waits for the next visit
  * @param message    lang key of the last action's outcome, or empty
  * @param messageSeq rises with each new message, so the same message twice shows twice
+ * @param flash      per payment slot, the last ghost fill's flash (0 none, 1 short, 2 missing)
+ * @param flashSeq   rises with each ghost fill, so the client flashes once per fill
  */
 public record ConsignmentView(String status, List<Listing> buy, @Nullable Selected selected, List<Listing> mine,
                               List<Offer> myOffers, List<BoxEntry> box, int open, int maxOpen,
                               @Nullable Quote quote, Set<String> shown, String message, boolean messageOk,
-                              int messageSeq) {
+                              int messageSeq, int[] flash, int flashSeq) {
 
     /** A market display row: {@code {id, count, hash, name, summary, value}}. */
     public record Item(String id, int count, String hash, String name, String summary, int value) {}
@@ -53,7 +55,7 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
     public record Quote(int open, int max, int percent, int fee, long value) {}
 
     public static final ConsignmentView EMPTY = new ConsignmentView("loading", List.of(), null, List.of(),
-        List.of(), List.of(), 0, 0, null, Set.of(), "", true, 0);
+        List.of(), List.of(), 0, 0, null, Set.of(), "", true, 0, new int[0], 0);
 
     public boolean ok() {
         return "ok".equals(status);
@@ -111,7 +113,20 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
         }
         return new ConsignmentView(str(o, "status"), listings(arr(o, "buy")), sel, listings(arr(o, "mine")),
             offers(arr(o, "offers")), List.copyOf(box), num(o, "open"), num(o, "maxOpen"), quote, Set.copyOf(shown),
-            str(o, "message"), !o.has("messageOk") || bool(o, "messageOk"), num(o, "messageSeq"));
+            str(o, "message"), !o.has("messageOk") || bool(o, "messageOk"), num(o, "messageSeq"),
+            flashes(arr(o, "flash")), num(o, "flashSeq"));
+    }
+
+    private static int[] flashes(JsonArray a) {
+        int[] out = new int[a.size()];
+        for (int i = 0; i < out.length; i++) {
+            try {
+                out[i] = a.get(i).getAsInt();
+            } catch (RuntimeException e) {
+                out[i] = 0;
+            }
+        }
+        return out;
     }
 
     private static List<Listing> listings(JsonArray a) {

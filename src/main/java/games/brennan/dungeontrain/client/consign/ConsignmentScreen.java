@@ -225,8 +225,8 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     }
 
     /**
-     * Under the pane, above the inventory: the last action's outcome, for a moment, wrapped to two
-     * lines across the pane's width. Undecided offers show as a blue listing row and the Esc confirm.
+     * Under the pane, above the inventory: the last action's outcome, for a moment, on one line
+     * across the pane's width. Undecided offers show as a blue listing row and the Esc confirm.
      */
     private void drawBannerRow(GuiGraphics g, ConsignmentView v) {
         int x = leftPos + ConsignmentLayout.PANE_X;
@@ -238,12 +238,9 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         }
     }
 
-    /** Up to two centred lines of {@code text} across {@code w}. */
+    /** {@code text} centred on one line across {@code w}. */
     private void lines(GuiGraphics g, Component text, int x, int y, int w, int color) {
-        var split = font.split(text, w - 6);
-        for (int i = 0; i < Math.min(2, split.size()); i++) {
-            g.drawCenteredString(font, split.get(i), x + w / 2, y + i * 9, color);
-        }
+        g.drawCenteredString(font, ConsignUi.fit(font, text.getString(), w - 6), x + w / 2, y, color);
     }
 
     private void drawHoverTooltip(GuiGraphics g, int mouseX, int mouseY) {
@@ -314,6 +311,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
             }
         }
         if (confirmingLeave) return true;
+        if (buy.ghostClick(view(), mouseX, mouseY, button)) return true;
         if (!menu.pane().isBuy() && sell.mouseClicked(mouseX, mouseY, button)) return true;
         return super.mouseClicked(mouseX, mouseY, button);
     }

@@ -6870,13 +6870,9 @@
   "gui.dungeontrain.broker.empty.buy": "Пока никто ничего не оставил у этого торговца. Будьте первым во вкладке «Продать».",
   "gui.dungeontrain.broker.sold": "Продано",
   "gui.dungeontrain.broker.barter": "Обмен",
-  "gui.dungeontrain.broker.seller_offers": "%s, предложений: %s",
   "gui.dungeontrain.broker.sold_while_looking": "Продано, пока вы смотрели.",
   "gui.dungeontrain.broker.offer.waiting": "Ваше предложение ждёт.",
-  "gui.dungeontrain.broker.offer.leave": "Предложить",
-  "gui.dungeontrain.broker.back": "Назад",
   "gui.dungeontrain.broker.trade": "Обменять",
-  "gui.dungeontrain.broker.trade.missing": "У вас нет всего, что требуется.",
   "gui.dungeontrain.broker.offer.withdraw": "Отозвать",
   "gui.dungeontrain.broker.offer": "Предложить",
   "gui.dungeontrain.broker.offer.tooltip": "Предложите предметы. Продавец решит при следующем визите к торговцу.",
@@ -6935,5 +6931,9 @@
   "gui.dungeontrain.broker.error.bad_items": "Этими предметами нельзя торговать.",
   "gui.dungeontrain.broker.error.bad_ask": "Такой запрос не подходит.",
   "gui.dungeontrain.broker.error.no_visit": "Закройте это окно, снова поговорите с торговцем и попробуйте ещё раз.",
-  "gui.dungeontrain.broker.error.generic": "Не получилось. Попробуйте ещё раз."
+  "gui.dungeontrain.broker.error.generic": "Не получилось. Попробуйте ещё раз.",
+  "item.dungeontrain.riding_trader_spawn_egg": "Яйцо призыва поездного торговца",
+  "gui.dungeontrain.broker.trade.overpay": "Переплатить",
+  "gui.dungeontrain.broker.trade.overpay.tooltip": "Обмен сразу. Излишек достаётся продавцу.",
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift+щелчок: заполнить из инвентаря, Shift+двойной щелчок: заполнить все. Щелчок: взять."
 }

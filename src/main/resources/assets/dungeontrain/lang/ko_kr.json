@@ -6722,13 +6722,9 @@
   "gui.dungeontrain.broker.empty.buy": "아직 아무도 이 상인에게 맡긴 물건이 없습니다. 판매 탭에서 첫 번째가 되어 보세요.",
   "gui.dungeontrain.broker.sold": "판매됨",
   "gui.dungeontrain.broker.barter": "물물교환",
-  "gui.dungeontrain.broker.seller_offers": "%s, 제안: %s",
   "gui.dungeontrain.broker.sold_while_looking": "보는 사이에 팔렸습니다.",
   "gui.dungeontrain.broker.offer.waiting": "제안이 대기 중입니다.",
-  "gui.dungeontrain.broker.offer.leave": "제안하기",
-  "gui.dungeontrain.broker.back": "뒤로",
   "gui.dungeontrain.broker.trade": "거래",
-  "gui.dungeontrain.broker.trade.missing": "요구하는 것을 모두 갖고 있지 않습니다.",
   "gui.dungeontrain.broker.offer.withdraw": "철회",
   "gui.dungeontrain.broker.offer": "제안",
   "gui.dungeontrain.broker.offer.tooltip": "아이템을 제안으로 내놓습니다. 판매자는 다음에 상인을 찾아갈 때 결정합니다.",
@@ -6787,5 +6783,9 @@
   "gui.dungeontrain.broker.error.bad_items": "그 아이템은 거래할 수 없습니다.",
   "gui.dungeontrain.broker.error.bad_ask": "그 요구는 사용할 수 없습니다.",
   "gui.dungeontrain.broker.error.no_visit": "이 창을 닫고 상인에게 다시 말을 건 뒤 한 번 더 시도하세요.",
-  "gui.dungeontrain.broker.error.generic": "실패했습니다. 다시 시도하세요."
+  "gui.dungeontrain.broker.error.generic": "실패했습니다. 다시 시도하세요.",
+  "item.dungeontrain.riding_trader_spawn_egg": "탑승 상인 생성 알",
+  "gui.dungeontrain.broker.trade.overpay": "더 내기",
+  "gui.dungeontrain.broker.trade.overpay.tooltip": "바로 거래합니다. 남는 만큼은 판매자가 가집니다.",
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift+클릭하면 인벤토리에서 채우고, Shift+더블클릭하면 모두 채웁니다. 클릭하면 집습니다."
 }

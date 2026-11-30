@@ -19,7 +19,13 @@ public enum ConsignmentAction {
     ACCEPT,
     REJECT,
     /** Collect one lot ({@code arg}), or everything ({@code arg} empty). */
-    COLLECT;
+    COLLECT,
+    /** Buy: fill payment slot {@code arg} (the ask's index) from the inventory. */
+    FILL,
+    /** Buy: fill every asked stack from the inventory. */
+    FILL_ALL,
+    /** Buy: put asked stack {@code arg}'s item from the inventory on the cursor. */
+    PICK;
 
     public static ConsignmentAction byId(int id) {
         ConsignmentAction[] all = values();

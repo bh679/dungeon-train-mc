@@ -6796,13 +6796,9 @@
   "gui.dungeontrain.broker.empty.buy": "Noch hat niemand etwas bei diesem Händler gelassen. Sei der Erste unter Verkaufen.",
   "gui.dungeontrain.broker.sold": "Verkauft",
   "gui.dungeontrain.broker.barter": "Tausch",
-  "gui.dungeontrain.broker.seller_offers": "%s, Gebote: %s",
   "gui.dungeontrain.broker.sold_while_looking": "Verkauft, während du geschaut hast.",
   "gui.dungeontrain.broker.offer.waiting": "Dein Gebot wartet.",
-  "gui.dungeontrain.broker.offer.leave": "Bieten",
-  "gui.dungeontrain.broker.back": "Zurück",
   "gui.dungeontrain.broker.trade": "Handeln",
-  "gui.dungeontrain.broker.trade.missing": "Dir fehlt etwas von dem, was verlangt wird.",
   "gui.dungeontrain.broker.offer.withdraw": "Zurückziehen",
   "gui.dungeontrain.broker.offer": "Gebot",
   "gui.dungeontrain.broker.offer.tooltip": "Biete Gegenstände an. Der Verkäufer entscheidet beim nächsten Besuch bei einem Händler.",
@@ -6861,5 +6857,9 @@
   "gui.dungeontrain.broker.error.bad_items": "Mit diesen Gegenständen kann man nicht handeln.",
   "gui.dungeontrain.broker.error.bad_ask": "Diese Forderung geht nicht.",
   "gui.dungeontrain.broker.error.no_visit": "Schließe dieses Fenster, sprich den Händler noch einmal an und versuch es dann erneut.",
-  "gui.dungeontrain.broker.error.generic": "Das hat nicht geklappt. Versuch es erneut."
+  "gui.dungeontrain.broker.error.generic": "Das hat nicht geklappt. Versuch es erneut.",
+  "item.dungeontrain.riding_trader_spawn_egg": "Spawn-Ei für Mitfahrenden Händler",
+  "gui.dungeontrain.broker.trade.overpay": "Überzahlen",
+  "gui.dungeontrain.broker.trade.overpay.tooltip": "Handelt sofort. Der Verkäufer behält den Rest.",
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift-Klick füllt es aus deinem Inventar, Shift-Doppelklick füllt alle. Klicke, um es aufzunehmen."
 }

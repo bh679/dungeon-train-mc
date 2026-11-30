@@ -6867,13 +6867,9 @@
   "gui.dungeontrain.broker.empty.buy": "Поки ніхто нічого не залишив у цього крамаря. Будьте першим у вкладці «Продати».",
   "gui.dungeontrain.broker.sold": "Продано",
   "gui.dungeontrain.broker.barter": "Обмін",
-  "gui.dungeontrain.broker.seller_offers": "%s, пропозицій: %s",
   "gui.dungeontrain.broker.sold_while_looking": "Продано, поки ви дивилися.",
   "gui.dungeontrain.broker.offer.waiting": "Ваша пропозиція чекає.",
-  "gui.dungeontrain.broker.offer.leave": "Запропонувати",
-  "gui.dungeontrain.broker.back": "Назад",
   "gui.dungeontrain.broker.trade": "Обміняти",
-  "gui.dungeontrain.broker.trade.missing": "У вас немає всього, що потрібно.",
   "gui.dungeontrain.broker.offer.withdraw": "Відкликати",
   "gui.dungeontrain.broker.offer": "Пропозиція",
   "gui.dungeontrain.broker.offer.tooltip": "Запропонуйте предмети. Продавець вирішить під час наступного візиту до крамаря.",
@@ -6932,5 +6928,9 @@
   "gui.dungeontrain.broker.error.bad_items": "Цими предметами не можна торгувати.",
   "gui.dungeontrain.broker.error.bad_ask": "Такий запит не підходить.",
   "gui.dungeontrain.broker.error.no_visit": "Закрийте це вікно, знову поговоріть із крамарем і спробуйте ще раз.",
-  "gui.dungeontrain.broker.error.generic": "Не вдалося. Спробуйте ще раз."
+  "gui.dungeontrain.broker.error.generic": "Не вдалося. Спробуйте ще раз.",
+  "item.dungeontrain.riding_trader_spawn_egg": "Яйце призову попутного торговця",
+  "gui.dungeontrain.broker.trade.overpay": "Переплатити",
+  "gui.dungeontrain.broker.trade.overpay.tooltip": "Обмін одразу. Надлишок лишається продавцю.",
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift + клік: заповнити з інвентаря, Shift + подвійний клік: заповнити всі. Клік: узяти."
 }

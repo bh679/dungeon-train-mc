@@ -6722,13 +6722,9 @@
   "gui.dungeontrain.broker.empty.buy": "ยังไม่มีใครฝากของไว้กับผู้ค้ารายนี้เลย มาเป็นคนแรกที่แท็บขายสิ",
   "gui.dungeontrain.broker.sold": "ขายแล้ว",
   "gui.dungeontrain.broker.barter": "แลกของ",
-  "gui.dungeontrain.broker.seller_offers": "%s, ข้อเสนอ: %s",
   "gui.dungeontrain.broker.sold_while_looking": "ขายไปแล้วระหว่างที่คุณดูอยู่",
   "gui.dungeontrain.broker.offer.waiting": "ข้อเสนอของคุณกำลังรออยู่",
-  "gui.dungeontrain.broker.offer.leave": "ยื่นข้อเสนอ",
-  "gui.dungeontrain.broker.back": "กลับ",
   "gui.dungeontrain.broker.trade": "แลก",
-  "gui.dungeontrain.broker.trade.missing": "คุณมีของที่ต้องการไม่ครบ",
   "gui.dungeontrain.broker.offer.withdraw": "ถอน",
   "gui.dungeontrain.broker.offer": "เสนอ",
   "gui.dungeontrain.broker.offer.tooltip": "ยื่นไอเทมเป็นข้อเสนอ ผู้ขายจะตัดสินใจเมื่อไปหาผู้ค้าครั้งหน้า",
@@ -6787,5 +6783,9 @@
   "gui.dungeontrain.broker.error.bad_items": "ไอเทมเหล่านั้นแลกเปลี่ยนไม่ได้",
   "gui.dungeontrain.broker.error.bad_ask": "คำขอนั้นใช้ไม่ได้",
   "gui.dungeontrain.broker.error.no_visit": "ปิดหน้าต่างนี้แล้วคุยกับผู้ค้าอีกครั้ง จากนั้นลองใหม่อีกที",
-  "gui.dungeontrain.broker.error.generic": "ไม่สำเร็จ ลองอีกครั้ง"
+  "gui.dungeontrain.broker.error.generic": "ไม่สำเร็จ ลองอีกครั้ง",
+  "item.dungeontrain.riding_trader_spawn_egg": "ไข่เกิดพ่อค้าบนรถไฟ",
+  "gui.dungeontrain.broker.trade.overpay": "จ่ายเกิน",
+  "gui.dungeontrain.broker.trade.overpay.tooltip": "แลกทันที ผู้ขายเก็บส่วนที่เกินไว้",
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift+คลิกเพื่อเติมจากช่องเก็บของ หรือ Shift+ดับเบิลคลิกเพื่อเติมทั้งหมด คลิกเพื่อหยิบ"
 }

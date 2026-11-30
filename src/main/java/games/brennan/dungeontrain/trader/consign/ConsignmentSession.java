@@ -55,6 +55,8 @@ final class ConsignmentSession {
     @Nullable private JsonObject selected;
     @Nullable private JsonObject quote;
     private String message = "";
+    private int[] flash = new int[ConsignmentMenu.OFFER_SLOTS];
+    private int flashSeq;
     private boolean messageOk = true;
     private int messageSeq;
 
@@ -134,6 +136,23 @@ final class ConsignmentSession {
             if (id.equals(ConsignmentView.str(l, "id")) && !ConsignmentView.bool(l, "sold")) return l;
         }
         return null;
+    }
+
+    /** The ask of the listing on show (display rows), or empty for a barter listing or none. */
+    List<JsonObject> selectedAsk() {
+        List<JsonObject> out = new ArrayList<>();
+        JsonObject row = selected;
+        if (row == null && selectedBuyId != null) row = pickRow(selectedBuyId);
+        if (row == null) return out;
+        for (JsonElement e : ConsignmentView.arr(row, "ask")) if (e.isJsonObject()) out.add(e.getAsJsonObject());
+        return out;
+    }
+
+    /** A ghost fill finished: show which payment slots fell short, right away. */
+    void flash(int[] perSlot) {
+        flash = perSlot.clone();
+        flashSeq++;
+        push();
     }
 
     /** The {@code open} count of the quote the player saw (the fee is charged from it). */
@@ -289,6 +308,10 @@ final class ConsignmentSession {
         o.addProperty("message", message);
         o.addProperty("messageOk", messageOk);
         o.addProperty("messageSeq", messageSeq);
+        JsonArray f = new JsonArray();
+        for (int v : flash) f.add(v);
+        o.add("flash", f);
+        o.addProperty("flashSeq", flashSeq);
         return o;
     }
 }

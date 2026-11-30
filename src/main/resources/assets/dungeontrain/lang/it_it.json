@@ -6796,13 +6796,9 @@
   "gui.dungeontrain.broker.empty.buy": "Nessuno ha ancora lasciato niente a questo mercante. Sii il primo in Vendi.",
   "gui.dungeontrain.broker.sold": "Venduto",
   "gui.dungeontrain.broker.barter": "Baratto",
-  "gui.dungeontrain.broker.seller_offers": "%s, offerte: %s",
   "gui.dungeontrain.broker.sold_while_looking": "Venduto mentre guardavi.",
   "gui.dungeontrain.broker.offer.waiting": "La tua offerta è in attesa.",
-  "gui.dungeontrain.broker.offer.leave": "Offri",
-  "gui.dungeontrain.broker.back": "Indietro",
   "gui.dungeontrain.broker.trade": "Scambia",
-  "gui.dungeontrain.broker.trade.missing": "Non hai tutto ciò che chiede.",
   "gui.dungeontrain.broker.offer.withdraw": "Ritira",
   "gui.dungeontrain.broker.offer": "Offerta",
   "gui.dungeontrain.broker.offer.tooltip": "Proponi oggetti come offerta. Il venditore decide alla prossima visita a un mercante.",
@@ -6861,5 +6857,9 @@
   "gui.dungeontrain.broker.error.bad_items": "Quegli oggetti non si possono scambiare.",
   "gui.dungeontrain.broker.error.bad_ask": "Quella richiesta non è valida.",
   "gui.dungeontrain.broker.error.no_visit": "Chiudi questa finestra e parla di nuovo con il mercante, poi riprova.",
-  "gui.dungeontrain.broker.error.generic": "Non ha funzionato. Riprova."
+  "gui.dungeontrain.broker.error.generic": "Non ha funzionato. Riprova.",
+  "item.dungeontrain.riding_trader_spawn_egg": "Uovo generatore di venditore viaggiante",
+  "gui.dungeontrain.broker.trade.overpay": "Paga di più",
+  "gui.dungeontrain.broker.trade.overpay.tooltip": "Scambia subito. Il venditore tiene il resto.",
+  "gui.dungeontrain.broker.ghost.tooltip": "Shift+clic per riempirlo dall'inventario, o Shift+doppio clic per riempirli tutti. Clicca per raccoglierlo."
 }
