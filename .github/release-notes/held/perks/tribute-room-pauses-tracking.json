@@ -1,0 +1,17 @@
+{
+  "id": "tribute-room-pauses-tracking",
+  "version": "0.2127.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "advancements"
+  ],
+  "title": "Tracking pauses in your tribute room",
+  "summary": "Tracked advancements pause while you visit your tribute room after death. Wearing your old gear, holding apples or rebuilding the room no longer rules anything out or pops a warning, and your next life on the train starts with every challenge open.",
+  "highlights": [],
+  "pr": 2999,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

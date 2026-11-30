@@ -529,6 +529,9 @@ public final class TributeRoomVisitService {
         java.util.concurrent.CompletableFuture<TributeRoomBlob> saving = captureAndSave(overworld, player, session);
         long captureMs = TributeRoomStandJob.ms(System.nanoTime() - t0);
         if (session.kitGiven()) player.getInventory().clearContent();
+        // Tracking was paused in the room (LifeDisqualification#isPaused); the life on the train starts
+        // with nothing the room did counted: the kit worn, blocks broken, chests opened.
+        games.brennan.dungeontrain.event.AchievementEvents.resetLifeState(player);
         TributeRoomVisitTickets.releaseDeathSpot(server.getLevel(session.deathDim()), session.deathPos(), player.getUUID());
         if (player.gameMode.getGameModeForPlayer() != session.previousMode()
                 && session.previousMode() != GameType.ADVENTURE && session.previousMode() != GameType.SPECTATOR) {

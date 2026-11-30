@@ -1035,6 +1035,17 @@ public final class AchievementEvents {
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (event.isEndConquered()) return; // End → overworld portal, not a death.
+        resetLifeState(player);
+        LOGGER.debug("[DungeonTrain] Respawn: reset PlayerRunState for {}", player.getName().getString());
+    }
+
+    /**
+     * Start {@code player}'s life afresh: every per-life counter, streak and challenge flag cleared, and the
+     * client's ruled-out mirror and HUD told. Run on respawn, and again as the tribute room visit after death
+     * ends ({@code TributeRoomVisitService#end}): that visit is already the new life, but nothing done in the
+     * room (the old life's kit worn, blocks broken, chests opened) may count against the life on the train.
+     */
+    public static void resetLifeState(ServerPlayer player) {
         PlayerRunState run = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
         run.resetAll();
         // The count tiers' biomes are per-life — clear them for the new run. Terra Omnia's
@@ -1056,7 +1067,6 @@ public final class AchievementEvents {
         // immediately so the overlay reflects the reset without waiting for
         // the next 10-tick BoardingProgressEvents scan.
         BoardingProgressEvents.sendPlayerHudPacket(player);
-        LOGGER.debug("[DungeonTrain] Respawn: reset PlayerRunState for {}", player.getName().getString());
     }
 
     // ---------------- Multiplayer join ----------------

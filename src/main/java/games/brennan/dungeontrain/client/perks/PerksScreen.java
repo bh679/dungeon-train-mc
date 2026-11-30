@@ -250,9 +250,14 @@ public final class PerksScreen extends Screen {
         return death != null;
     }
 
+    /**
+     * In play the menu pauses like the Esc menu: the train stops while the player looks over their
+     * perks. The death menu does not: the run is over, and the death camera and tribute room keep
+     * moving behind it.
+     */
     @Override
     public boolean isPauseScreen() {
-        return false;
+        return death == null;
     }
 
     @Override

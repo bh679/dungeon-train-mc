@@ -10,6 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.advancements.AdvancementType;
+import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Style;
@@ -467,7 +468,15 @@ public final class PhotoTributeButtons {
             ResourceLocation id = ResourceLocation.tryParse(badge.id());
             Visibility seen = visibility(id);
             this.earned = seen == Visibility.EARNED;
-            setTooltip(Tooltip.create(tooltip(id, seen, type)));
+            setTooltip(Tooltip.create(tooltip(id, seen, type, seen == Visibility.HIDDEN ? null : display(id))));
+        }
+
+        /** The advancement's own display, as the server sent it; null when this player hasn't been sent it. */
+        static DisplayInfo display(ResourceLocation id) {
+            var connection = Minecraft.getInstance().getConnection();
+            if (id == null || connection == null) return null;
+            AdvancementHolder holder = connection.getAdvancements().get(id);
+            return holder == null ? null : holder.value().display().orElse(null);
         }
 
         /** What this player knows of an advancement: earned it, can see it (their next step), or neither. */
@@ -485,15 +494,19 @@ public final class PhotoTributeButtons {
         /**
          * Earned: title + description. Visible but not earned: title + its hint (or "?"). Not yet
          * visible to this player: "?" + "?" — the icon alone says what kind of thing it was.
+         * Title and description come from the advancement's own display ({@code display}), not keys
+         * guessed from its id: the photo-count tiers share one description key with the count as an
+         * argument, so a guessed {@code <id>.description} key does not exist. The guess is only a
+         * fallback for when the display isn't known.
          */
-        static Component tooltip(ResourceLocation id, Visibility seen, AdvancementType type) {
+        static Component tooltip(ResourceLocation id, Visibility seen, AdvancementType type, DisplayInfo display) {
             String base = id == null ? "" : "advancements." + id.getNamespace() + "." + id.getPath().replace('/', '.');
             int titleColour = type == AdvancementType.CHALLENGE ? CHALLENGE_TITLE_COLOUR : TITLE_COLOUR;
             MutableComponent title = seen == Visibility.HIDDEN
                     ? Component.literal(UNKNOWN)
-                    : Component.translatable(base + ".title");
+                    : display != null ? display.getTitle().copy() : Component.translatable(base + ".title");
             Component detail = switch (seen) {
-                case EARNED -> Component.translatable(base + ".description");
+                case EARNED -> display != null ? display.getDescription() : Component.translatable(base + ".description");
                 case VISIBLE -> I18n.exists(base + ".hint") ? Component.translatable(base + ".hint") : Component.literal(UNKNOWN);
                 case HIDDEN -> Component.literal(UNKNOWN);
             };
