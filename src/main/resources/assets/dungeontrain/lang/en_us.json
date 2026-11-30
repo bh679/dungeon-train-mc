@@ -6629,6 +6629,7 @@
   "gui.dungeontrain.perks.stat.works_on": "Works on",
   "gui.dungeontrain.perks.stat.armour": "Armour",
   "gui.dungeontrain.perks.stat.heals_every": "Heals {half_heart} every",
+  "gui.dungeontrain.perks.stat.heals": "Heals",
   "gui.dungeontrain.perks.stat.cooldown": "Cooldown",
   "gui.dungeontrain.perks.stat.luck_always": "Luck %s always",
   "gui.dungeontrain.perks.stat.luck_chance": "Luck %s chance",

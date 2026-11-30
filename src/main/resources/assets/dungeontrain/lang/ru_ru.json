@@ -6720,6 +6720,7 @@
   "gui.dungeontrain.perks.stat.works_on": "Действует на",
   "gui.dungeontrain.perks.stat.armour": "Броня",
   "gui.dungeontrain.perks.stat.heals_every": "Лечит {half_heart} каждые",
+  "gui.dungeontrain.perks.stat.heals": "Лечит",
   "gui.dungeontrain.perks.stat.cooldown": "Перезарядка",
   "gui.dungeontrain.perks.stat.luck_always": "Удача %s всегда",
   "gui.dungeontrain.perks.stat.luck_chance": "Шанс Удачи %s",

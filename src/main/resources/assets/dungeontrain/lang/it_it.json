@@ -6650,6 +6650,7 @@
   "gui.dungeontrain.perks.stat.works_on": "Agisce su",
   "gui.dungeontrain.perks.stat.armour": "Armatura",
   "gui.dungeontrain.perks.stat.heals_every": "Cura {half_heart} ogni",
+  "gui.dungeontrain.perks.stat.heals": "Cura",
   "gui.dungeontrain.perks.stat.cooldown": "Ricarica",
   "gui.dungeontrain.perks.stat.luck_always": "Fortuna %s sempre",
   "gui.dungeontrain.perks.stat.luck_chance": "Probabilità di Fortuna %s",

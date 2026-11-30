@@ -6650,6 +6650,7 @@
   "gui.dungeontrain.perks.stat.works_on": "Werkt op",
   "gui.dungeontrain.perks.stat.armour": "Pantser",
   "gui.dungeontrain.perks.stat.heals_every": "Geneest {half_heart} elke",
+  "gui.dungeontrain.perks.stat.heals": "Geneest",
   "gui.dungeontrain.perks.stat.cooldown": "Afkoeltijd",
   "gui.dungeontrain.perks.stat.luck_always": "Geluk %s altijd",
   "gui.dungeontrain.perks.stat.luck_chance": "Kans op Geluk %s",
