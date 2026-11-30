@@ -5689,6 +5689,8 @@
   "gui.dungeontrain.book_vote.status.disliked.9": "Những trang này sẽ không đi xa hơn bạn. Đoàn tàu đã quyết như vậy.",
   "gui.dungeontrain.book_vote.status.disliked.10": "Đoàn tàu giữ cuốn này ngoài tuyến — của bạn, và không của ai khác.",
   "gui.dungeontrain.book.copy": "Sao chép",
+  "gui.dungeontrain.book.reply": "Trả lời",
+  "item.dungeontrain.reply_draft": "Trả lời %s",
   "gui.dungeontrain.book.copy.tip": "Sao chép tiêu đề, tác giả và mọi trang của cuốn sách này vào bộ nhớ tạm",
   "gui.dungeontrain.book.copied": "Đã sao chép",
   "gui.dungeontrain.book.paste_blocked": "Không thể dán sách đã sao chép",

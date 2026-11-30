@@ -1217,6 +1217,8 @@
   "gui.dungeontrain.book_vote.status.disliked.9": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "54a72e67e46ac25f"},
   "gui.dungeontrain.book_vote.status.disliked.10": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "022fbc03dd71520e"},
   "gui.dungeontrain.book.copy": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "e21f935f11d7e966"},
+  "gui.dungeontrain.book.reply": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "c253f451bdd56431"},
+  "item.dungeontrain.reply_draft": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1292dfd73083ad80"},
   "gui.dungeontrain.book.copy.tip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "57aa1804dbf22c40"},
   "gui.dungeontrain.book.copied": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8d525e5f158b9afe"},
   "gui.dungeontrain.book.paste_blocked": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "f29aeefec52b3f29"},

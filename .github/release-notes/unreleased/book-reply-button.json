@@ -1,0 +1,22 @@
+{
+  "id": "book-reply-button",
+  "version": "0.2135.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "books",
+    "ui"
+  ],
+  "title": "Write back to the books you find",
+  "summary": "Finished a book another player wrote? Its last page now has a Reply button. It opens your Book and Quill already addressed to the author, and your reply is named after their book. Other riders can find replies once they have read the book that came before, so a story can turn into a conversation.",
+  "highlights": [
+    "Reply button on the last page of player-written books (needs a Book and Quill)",
+    "Replies are titled after the original book and numbered if you reply again"
+  ],
+  "pr": 3010,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

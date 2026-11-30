@@ -5752,6 +5752,8 @@
   "gui.dungeontrain.book_vote.status.disliked.9": "Estas páginas no viajan más allá de ti. Lo decidió el tren.",
   "gui.dungeontrain.book_vote.status.disliked.10": "El tren mantiene este fuera de la línea: tuyo, y de nadie más.",
   "gui.dungeontrain.book.copy": "Copiar",
+  "gui.dungeontrain.book.reply": "Responder",
+  "item.dungeontrain.reply_draft": "Respuesta a %s",
   "gui.dungeontrain.book.copy.tip": "Copiar al portapapeles el título, el autor y todas las páginas de este libro",
   "gui.dungeontrain.book.copied": "Copiado",
   "gui.dungeontrain.book.paste_blocked": "No se puede pegar un libro copiado",

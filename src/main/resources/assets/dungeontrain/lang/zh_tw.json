@@ -5703,6 +5703,8 @@
   "gui.dungeontrain.book_vote.status.disliked.9": "這些書頁不會走得比你更遠。是列車定下的。",
   "gui.dungeontrain.book_vote.status.disliked.10": "列車把這一本擋在路線之外：是你的，不是別人的。",
   "gui.dungeontrain.book.copy": "複製",
+  "gui.dungeontrain.book.reply": "回覆",
+  "item.dungeontrain.reply_draft": "回覆《%s》",
   "gui.dungeontrain.book.copy.tip": "將這本書的標題、作者和所有頁面複製到剪貼簿",
   "gui.dungeontrain.book.copied": "已複製",
   "gui.dungeontrain.book.paste_blocked": "無法貼上複製的書",

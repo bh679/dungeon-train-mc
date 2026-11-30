@@ -5689,6 +5689,8 @@
   "gui.dungeontrain.book_vote.status.disliked.9": "หน้ากระดาษเหล่านี้จะไม่เดินทางไกลไปกว่าคุณ ขบวนรถตัดสินไว้อย่างนั้น",
   "gui.dungeontrain.book_vote.status.disliked.10": "ขบวนรถกันเล่มนี้ไว้นอกสาย — เป็นของคุณ และไม่ใช่ของใครอื่น",
   "gui.dungeontrain.book.copy": "คัดลอก",
+  "gui.dungeontrain.book.reply": "ตอบกลับ",
+  "item.dungeontrain.reply_draft": "ตอบกลับ %s",
   "gui.dungeontrain.book.copy.tip": "คัดลอกชื่อเรื่อง ผู้เขียน และทุกหน้าของหนังสือเล่มนี้ไปยังคลิปบอร์ด",
   "gui.dungeontrain.book.copied": "คัดลอกแล้ว",
   "gui.dungeontrain.book.paste_blocked": "วางหนังสือที่คัดลอกมาไม่ได้",
