@@ -90,6 +90,7 @@
     3000,
     2999,
     3004,
+    3006,
     3007
   ],
   "entries": [
@@ -180,6 +181,7 @@
     "perks-menu-pauses-train",
     "tribute-room-pauses-tracking",
     "cosmic-apple-ender-chest-refusal",
+    "tribute-room-no-advancements",
     "cosmic-carpet-rests-on-floor"
   ]
 }
