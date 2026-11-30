@@ -241,6 +241,12 @@ public final class MailboxDelivery {
         return true;
     }
 
+    /** Debug: break the player's mailbox through their own game mode, as finishing mining it does. */
+    public static boolean mineAsPlayer(ServerPlayer player) {
+        BlockPos pos = loadedMailbox(player);
+        return pos != null && player.gameMode.destroyBlock(pos);
+    }
+
     /** The player's mailbox spot in words, for {@code /dungeontrain debug mailbox status}. */
     public static String describe(ServerPlayer player) {
         MailboxSpot s = spot(player);

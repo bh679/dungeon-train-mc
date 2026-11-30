@@ -153,6 +153,35 @@ public final class MailboxDispense {
         level.sendParticles(ParticleTypes.SMOKE, start.x, start.y, start.z, 4, 0.05, 0.05, 0.05, 0.01);
     }
 
+    /** Most letters one mined mailbox spills: one page's worth; the rest come in the next mailbox. */
+    static final int SPILL_CAP = 27;
+
+    /**
+     * Someone mined the mailbox: every letter it still holds (up to {@link #SPILL_CAP}) drops where it
+     * stood, for its owner alone to pick up, and counts as held. No block drops. Nothing when the owner is
+     * offline (then nothing can be taken out for them; the mail stays unheld for the next mailbox).
+     */
+    public static void spillOnMined(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!(level.getBlockEntity(pos) instanceof MailboxBlockEntity be) || be.owner() == null) return;
+        ServerPlayer owner = level.getServer().getPlayerList().getPlayer(be.owner());
+        if (owner == null) return;
+        be.setBurst(false);
+        Vec3 at = PlotWorldPositions.worldCenter(level, pos);
+        Vector3dc train = MailboxDelivery.trainVelocity(level, pos);
+        double perTick = 1.0 / 20.0;
+        for (int i = 0; i < SPILL_CAP; i++) {
+            Optional<ItemStack> book = MailSources.take(owner);
+            if (book.isEmpty()) break;
+            ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, book.get(),
+                (level.random.nextDouble() - 0.5) * 0.1 + train.x() * perTick, 0.2,
+                (level.random.nextDouble() - 0.5) * 0.1 + train.z() * perTick);
+            item.setTarget(owner.getUUID());
+            item.setPickUpDelay(10);
+            level.addFreshEntity(item);
+        }
+        MailboxDelivery.forgetIfAt(owner, level, pos);
+    }
+
     private static void vanish(ServerLevel level, BlockPos pos, ServerPlayer owner) {
         Vec3 at = PlotWorldPositions.worldCenter(level, pos);
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);

@@ -43,7 +43,16 @@ final class MailboxDebugCommand {
                         com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "distance")))))
             .then(Commands.literal("press")
                 .executes(ctx -> press(ctx.getSource()))
-            );
+            )
+            .then(Commands.literal("mine").executes(ctx -> mine(ctx.getSource())));
+    }
+
+    /** Break your mailbox as finishing mining it would (your game mode, your held tool). */
+    private static int mine(CommandSourceStack source) throws CommandSyntaxException {
+        boolean ok = MailboxDelivery.mineAsPlayer(source.getPlayerOrException());
+        if (ok) source.sendSuccess(() -> Component.literal("Mailbox mined."), false);
+        else source.sendFailure(Component.literal("You have no mailbox loaded."));
+        return ok ? 1 : 0;
     }
 
     /** Stand {@code distance} blocks out from your mailbox's face, looking at it. */

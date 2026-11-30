@@ -30,7 +30,8 @@ import net.minecraft.world.phys.BlockHitResult;
  * ({@link games.brennan.dungeontrain.mail.MailboxDelivery}). It cannot be opened, has no inventory and gives
  * nothing to hoppers or comparators: right-clicking it presses its button, which dispenses one letter (three
  * quick presses dispense them all), straight into the owner's inventory when they stand in front of it.
- * See {@link MailboxDispense}. No item, no loot, unbreakable: it goes by itself once it is empty.
+ * See {@link MailboxDispense}. No item, no loot: it goes by itself once it is empty. It mines like obsidian,
+ * and mined it drops no block, only the letters it still holds ({@link MailboxDispense#spillOnMined}).
  *
  * <p>{@link #TRIGGERED}: the button is pressed in. {@link #LIT}: it still holds mail.</p>
  */
@@ -64,6 +65,13 @@ public class MailboxBlock extends HorizontalDirectionalBlock implements EntityBl
             MailboxDispense.press(server, pos, state, sp);
         }
         return InteractionResult.CONSUME;
+    }
+
+    /** Mined: no block comes out, only the letters still inside, for the owner. */
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (level instanceof ServerLevel server) MailboxDispense.spillOnMined(server, pos, state);
+        return super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override
