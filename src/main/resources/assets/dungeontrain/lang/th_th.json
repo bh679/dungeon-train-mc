@@ -6580,6 +6580,7 @@
   "gui.dungeontrain.perks.stat.works_on": "ใช้กับ",
   "gui.dungeontrain.perks.stat.armour": "เกราะ",
   "gui.dungeontrain.perks.stat.heals_every": "ฟื้นฟู {half_heart} ทุก",
+  "gui.dungeontrain.perks.stat.heals": "ฟื้นฟู",
   "gui.dungeontrain.perks.stat.cooldown": "คูลดาวน์",
   "gui.dungeontrain.perks.stat.luck_always": "โชค %s แน่นอน",
   "gui.dungeontrain.perks.stat.luck_chance": "โอกาสได้โชค %s",

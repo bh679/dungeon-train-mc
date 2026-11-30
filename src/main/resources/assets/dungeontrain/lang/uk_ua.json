@@ -6717,6 +6717,7 @@
   "gui.dungeontrain.perks.stat.works_on": "Діє на",
   "gui.dungeontrain.perks.stat.armour": "Броня",
   "gui.dungeontrain.perks.stat.heals_every": "Лікує {half_heart} кожні",
+  "gui.dungeontrain.perks.stat.heals": "Лікує",
   "gui.dungeontrain.perks.stat.cooldown": "Перезарядка",
   "gui.dungeontrain.perks.stat.luck_always": "Удача %s завжди",
   "gui.dungeontrain.perks.stat.luck_chance": "Шанс Удачі %s",

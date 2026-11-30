@@ -6580,6 +6580,7 @@
   "gui.dungeontrain.perks.stat.works_on": "적용 대상",
   "gui.dungeontrain.perks.stat.armour": "방어력",
   "gui.dungeontrain.perks.stat.heals_every": "{half_heart} 회복 간격",
+  "gui.dungeontrain.perks.stat.heals": "회복량",
   "gui.dungeontrain.perks.stat.cooldown": "재사용 대기시간",
   "gui.dungeontrain.perks.stat.luck_always": "행운 %s 확정",
   "gui.dungeontrain.perks.stat.luck_chance": "행운 %s 확률",

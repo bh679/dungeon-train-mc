@@ -6720,6 +6720,7 @@
   "gui.dungeontrain.perks.stat.works_on": "Działa na",
   "gui.dungeontrain.perks.stat.armour": "Pancerz",
   "gui.dungeontrain.perks.stat.heals_every": "Leczy {half_heart} co",
+  "gui.dungeontrain.perks.stat.heals": "Leczy",
   "gui.dungeontrain.perks.stat.cooldown": "Odnowienie",
   "gui.dungeontrain.perks.stat.luck_always": "Szczęście %s zawsze",
   "gui.dungeontrain.perks.stat.luck_chance": "Szansa na Szczęście %s",

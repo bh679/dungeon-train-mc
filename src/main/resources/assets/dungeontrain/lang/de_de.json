@@ -6650,6 +6650,7 @@
   "gui.dungeontrain.perks.stat.works_on": "Wirkt auf",
   "gui.dungeontrain.perks.stat.armour": "Rüstung",
   "gui.dungeontrain.perks.stat.heals_every": "Heilt {half_heart} alle",
+  "gui.dungeontrain.perks.stat.heals": "Heilt",
   "gui.dungeontrain.perks.stat.cooldown": "Abklingzeit",
   "gui.dungeontrain.perks.stat.luck_always": "Glück %s immer",
   "gui.dungeontrain.perks.stat.luck_chance": "Chance auf Glück %s",
