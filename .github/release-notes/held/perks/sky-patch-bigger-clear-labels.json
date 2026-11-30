@@ -1,0 +1,17 @@
+{
+  "id": "sky-patch-bigger-clear-labels",
+  "version": "0.2133.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "A bigger perk sky, with clear words",
+  "summary": "The patch of night the perk map hangs in is bigger. Class titles and perk names stay whole at its crumbling edge, show through clouds the way stars do, and blocks in front of them clear a little further. Clouds outside the night stay as they are.",
+  "highlights": [],
+  "pr": 3005,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

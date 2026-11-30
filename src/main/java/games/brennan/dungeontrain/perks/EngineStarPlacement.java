@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.perks;
 
-import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -31,7 +30,9 @@ import java.util.UUID;
 /**
  * Eating a cosmic apple puts an Engine Star a few blocks in front of the player, over which their perk constellation
  * hangs in 3D (drawn by {@code client/enginestar}). It goes once the player has no perk points left and
- * walks {@link EngineStarSpot#LEAVE_DISTANCE} blocks off it, and on death or logout. On a carriage it goes
+ * walks {@link EngineStarSpot#LEAVE_DISTANCE} blocks off it, or walks more than
+ * {@link EngineStarSpot#UNSPENT_LEAVE_DISTANCE} blocks off it without putting a point in; and on death or
+ * logout. On a carriage it goes
  * into the carriage's plot, so it rides with the train. One per player: a new apple moves it.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
@@ -65,8 +66,7 @@ public final class EngineStarPlacement {
     public static boolean place(ServerPlayer player) {
         if (Perks.state(player).unlocked().isEmpty()) return false;
         ServerLevel level = player.serverLevel();
-        SubLevel frame = Sable.HELPER.getTrackingSubLevel(player);
-        if (frame != null && frame.isRemoved()) frame = null;
+        SubLevel frame = PlayerFrame.of(player); // on the train: in its carriage; off it: the world
         UUID frameId = frame == null ? null : frame.getUniqueId();
         BlockPos cell = cellOf(frame, player);
         BlockState here = level.getBlockState(cell);

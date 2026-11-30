@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.net.LifeDisqualifiedPacket;
 import games.brennan.dungeontrain.player.PlayerRunState;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.resources.ResourceLocation;
@@ -41,6 +42,12 @@ import java.util.stream.Stream;
  * carriages (or chests) <em>since</em> the last chest opened / block broken / repeat chest. Those
  * are never lost for a life — the count just restarts — so they are never in {@link #current} and
  * never faded; the player can track them and is told when the streak resets instead.</p>
+ *
+ * <p><b>Paused in the tribute room.</b> The visit after death respawns the player into their room, so the
+ * new life has begun, but nothing done there counts: the kit hands back the old life's armour and apples,
+ * and editing the room breaks blocks and opens chests. While {@link #isPaused} nothing is reported lost,
+ * no streak reset is sent and nothing reads as ruled out; on the way out the life's state is reset again
+ * ({@code AchievementEvents#resetLifeState}), so the life on the train starts with every challenge open.</p>
  */
 public final class LifeDisqualification {
 
@@ -118,6 +125,7 @@ public final class LifeDisqualification {
      * unchanged, as on every send.
      */
     public static void notifyStreakReset(ServerPlayer player, List<ResourceLocation> streak) {
+        if (isPaused(player)) return;
         List<ResourceLocation> fresh = streak.stream()
             .filter(id -> !isEarned(player, id))
             .toList();
@@ -127,6 +135,7 @@ public final class LifeDisqualification {
 
     /** Ids ruled out for {@code player}'s current life that the player has not already earned. */
     public static List<ResourceLocation> current(ServerPlayer player) {
+        if (isPaused(player)) return List.of();
         List<ResourceLocation> out = new ArrayList<>();
         for (Map.Entry<ResourceLocation, Predicate<ServerPlayer>> rule : RULES.entrySet()) {
             if (rule.getValue().test(player) && !isEarned(player, rule.getKey())) {
@@ -147,6 +156,7 @@ public final class LifeDisqualification {
      * advancement you already hold is not news.
      */
     public static void notify(ServerPlayer player, List<ResourceLocation> newlyLost) {
+        if (isPaused(player)) return;
         List<ResourceLocation> fresh = newlyLost.stream()
             .filter(id -> !isEarned(player, id))
             .toList();
@@ -159,6 +169,11 @@ public final class LifeDisqualification {
     /** The pacifist tiers, as a list — the set the first damage dealt this life rules out together. */
     public static List<ResourceLocation> pacifistTiers() {
         return List.of(PacifistAdvancement.ID_100, PacifistAdvancement.ID_250, PacifistAdvancement.ID_1000);
+    }
+
+    /** Is tracking paused for {@code player}: are they on their tribute room visit after death? */
+    public static boolean isPaused(ServerPlayer player) {
+        return TributeRoomVisitSessions.isVisiting(player.getUUID());
     }
 
     private static void send(ServerPlayer player, List<ResourceLocation> all, List<ResourceLocation> fresh) {

@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.perks;
 
-import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
@@ -49,9 +48,8 @@ public final class ConstellationWindowPlacement {
      */
     public static boolean place(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        SubLevel frame = Sable.HELPER.getTrackingSubLevel(player);
-        if (frame != null && frame.isRemoved()) frame = null;
-        BlockPos cell = cellOf(frame, player);
+        SubLevel frame = PlayerFrame.of(player); // on the train: in its carriage; off it: the world
+        BlockPos cell = settle(level, cellOf(frame, player));
         UUID frameId = frame == null ? null : frame.getUniqueId();
         BlockState here = level.getBlockState(cell);
         ConstellationWindowSpot old = spot(player);
@@ -91,6 +89,36 @@ public final class ConstellationWindowPlacement {
 
     /** How far from the feet the window may go when the feet cell will not take it. */
     static final int SEARCH = 2;
+
+    /** How far below the feet the window may drop to reach the floor. */
+    static final int SETTLE = 3;
+
+    /**
+     * The cell the window rests in. A player standing on the edge of something taller (a chest, a
+     * step, a raised deck) has their feet cell over the open space in front, so the window drops to the
+     * floor there, up to {@link #SETTLE} cells: onto a carpet or slab (which it then draws down onto),
+     * or into a flower or torch it lifts out. No floor that close (off the train, over a drop): the feet.
+     */
+    private static BlockPos settle(ServerLevel level, BlockPos feet) {
+        if (!fits(level, feet)) return feet;
+        int drop = settleDrop(d -> fits(level, feet.below(d)), SETTLE);
+        BlockPos cell = feet.below(drop);
+        BlockPos below = cell.below();
+        BlockState under = level.getBlockState(below);
+        if (drop > 0 && swappable(level, below, under) && !sitsOnTop(level, below, under)) return below;
+        return cell;
+    }
+
+    /**
+     * How many cells to drop: the run of empty cells under the feet ({@code empty.test(d)}: is the cell
+     * {@code d} below empty?), when something ends it within {@code max}; else 0, the feet.
+     */
+    static int settleDrop(java.util.function.IntPredicate empty, int max) {
+        for (int d = 1; d <= max + 1; d++) {
+            if (!empty.test(d)) return d - 1;
+        }
+        return 0;
+    }
 
     /** Room for a window: nothing there but air or something that gives way, and no water. */
     private static boolean fits(ServerLevel level, BlockPos cell) {

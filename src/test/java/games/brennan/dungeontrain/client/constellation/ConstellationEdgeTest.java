@@ -19,15 +19,15 @@ class ConstellationEdgeTest {
     void softFeathersOnlyTheRim() {
         assertEquals(1f, ConstellationEdge.alphaAt(0f, true));
         assertEquals(1f, ConstellationEdge.alphaAt(ConstellationEdge.FEATHER_START, true));
-        float mid = ConstellationEdge.alphaAt((1f + ConstellationEdge.FEATHER_START) / 2f, true);
+        float mid = ConstellationEdge.alphaAt(ConstellationEdge.FEATHER_START + ConstellationEdge.FEATHER_WIDTH / 2f, true);
         assertEquals(0.5f, mid, 1e-4f);
-        assertEquals(0f, ConstellationEdge.alphaAt(1f, true));
+        assertEquals(0f, ConstellationEdge.alphaAt(ConstellationEdge.OUTER, true));
     }
 
     @Test
     void hardIsFullToTheRimThenNothing() {
-        assertEquals(1f, ConstellationEdge.alphaAt(0.999f, false));
-        assertEquals(0f, ConstellationEdge.alphaAt(1f, false));
+        assertEquals(1f, ConstellationEdge.alphaAt(ConstellationEdge.OUTER - 0.001f, false));
+        assertEquals(0f, ConstellationEdge.alphaAt(ConstellationEdge.OUTER, false));
         assertEquals(0f, ConstellationEdge.alphaAt(1.5f, false));
     }
 

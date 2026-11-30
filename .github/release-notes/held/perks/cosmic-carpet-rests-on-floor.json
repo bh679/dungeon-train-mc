@@ -1,0 +1,20 @@
+{
+  "id": "cosmic-carpet-rests-on-floor",
+  "version": "0.2133.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train"
+  ],
+  "title": "Cosmic carpets land where you stand",
+  "summary": "A cosmic carpet now rests on the floor in front of you, even when you are standing on something taller, instead of floating in the air. A cosmic carpet or Engine Star that appears while you are on the train now always rides with the train, and one that appears while you are off it always stays in the world.",
+  "highlights": [
+    "Cosmic carpets settle onto the floor instead of floating",
+    "On the train, cosmic carpets and the Engine Star ride with the train; off it, they stay in the world"
+  ],
+  "pr": 3007,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -15,11 +15,14 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -50,6 +53,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * ({@link #floored}), so a bad roll just leaves that stat as crafted. The crafting result slot
  * previews the range ({@link #statRanges}, drawn by {@code client.CraftLevelStatsTooltip}); the
  * server sends the level tier it would use ({@link CraftLevelTierPacket}).</p>
+ *
+ * <p>Combining two of the same item in the grid (vanilla's repair recipe) is not a fresh craft: AIS
+ * already carries the primary item's stats over (primary = left-most, then higher). With the perk,
+ * each stat the secondary item has higher is rerolled between the two; the rest keep the primary's
+ * ({@link #mergeCombined}). No level-tier stamp on a combine.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class CraftLevelStats {
@@ -120,9 +128,36 @@ public final class CraftLevelStats {
         return floorAmount(primaryStat ? rolled + primaryStatBonus : rolled, vanillaAmount);
     }
 
-    /** Gear the loot roller would give stats to: tools, weapons and armour. */
+    /**
+     * A combined stat: the primary's amount, or, when the secondary's is higher, a roll between the
+     * two ({@code u} in [0, 1)). Higher amount is better for every rolled stat (attack speed's
+     * modifier is negative; less negative is faster), the same convention as {@link #floorAmount}.
+     */
+    public static double mergedAmount(double primary, double secondary, double u) {
+        if (!(secondary > primary)) return primary;
+        double clamped = Math.max(0, Math.min(1, u));
+        return primary + clamped * (secondary - primary);
+    }
+
+    /**
+     * The primary of two occupied grid cells: left-most column, then the higher row (row-major
+     * indices over a grid {@code width} wide), the same pick AIS makes when it copies stats on repair.
+     */
+    public static boolean firstIsPrimary(int firstIndex, int secondIndex, int width) {
+        int w = Math.max(1, width);
+        int c1 = firstIndex % w, c2 = secondIndex % w;
+        if (c1 != c2) return c1 < c2;
+        return firstIndex / w <= secondIndex / w;
+    }
+
+    /**
+     * Gear the perk stamps: tools, weapons (spears are VanillaBackport {@code TieredItem}s), the mace
+     * (not a {@code TieredItem}) and armour.
+     */
     public static boolean isGear(ItemStack stack) {
-        return !stack.isEmpty() && (stack.getItem() instanceof TieredItem || stack.getItem() instanceof ArmorItem);
+        if (stack.isEmpty()) return false;
+        var item = stack.getItem();
+        return item instanceof TieredItem || item instanceof ArmorItem || item instanceof MaceItem;
     }
 
     // ---------------- seams ----------------
@@ -173,6 +208,89 @@ public final class CraftLevelStats {
     private static java.util.OptionalDouble vanillaAmount(ItemAttributeModifiers vanilla, Holder<Attribute> attr, AttributeModifier mod) {
         for (ItemAttributeModifiers.Entry e : vanilla.modifiers()) {
             if (same(e.attribute(), attr) && e.modifier().id().equals(mod.id())) {
+                return java.util.OptionalDouble.of(e.modifier().amount());
+            }
+        }
+        return java.util.OptionalDouble.empty();
+    }
+
+    /** The two items being combined, primary first. */
+    public record CombineInputs(ItemStack primary, ItemStack secondary) {}
+
+    /**
+     * When the grid holds exactly two stacks of the result's damageable item (vanilla's repair
+     * combine), those two, primary first; otherwise null. {@code grid} is row-major, {@code width} wide.
+     */
+    public static CombineInputs combineInputs(List<ItemStack> grid, int width, ItemStack result) {
+        if (grid == null || result.isEmpty() || !result.isDamageableItem()) return null;
+        int a = -1, b = -1;
+        for (int i = 0; i < grid.size(); i++) {
+            ItemStack s = grid.get(i);
+            if (s.isEmpty()) continue;
+            if (!s.is(result.getItem())) return null;
+            if (a < 0) a = i;
+            else if (b < 0) b = i;
+            else return null;
+        }
+        if (b < 0) return null;
+        return firstIsPrimary(a, b, width)
+            ? new CombineInputs(grid.get(a), grid.get(b))
+            : new CombineInputs(grid.get(b), grid.get(a));
+    }
+
+    /** A crafting container's cells, row-major, or null when {@code container} is not a crafting grid. */
+    public static CombineInputs combineInputs(Container container, ItemStack result) {
+        if (!(container instanceof CraftingContainer grid)) return null;
+        return combineInputs(grid.getItems(), grid.getWidth(), result);
+    }
+
+    /** The modifiers an item actually has: its own component, else its vanilla ones (plain armour). */
+    public static ItemAttributeModifiers effectiveModifiers(ItemStack stack) {
+        ItemAttributeModifiers own = stack.get(DataComponents.ATTRIBUTE_MODIFIERS);
+        return own != null && !own.modifiers().isEmpty() ? own : vanillaModifiers(stack);
+    }
+
+    /**
+     * The combined modifiers: every primary modifier, with each one the secondary has higher (same
+     * attribute, id and operation) rerolled between the two by {@link #mergedAmount}.
+     */
+    public static ItemAttributeModifiers mergeCombined(CombineInputs in, RandomSource rng) {
+        ItemAttributeModifiers primary = effectiveModifiers(in.primary());
+        ItemAttributeModifiers secondary = effectiveModifiers(in.secondary());
+        List<ItemAttributeModifiers.Entry> out = new ArrayList<>(primary.modifiers().size());
+        for (ItemAttributeModifiers.Entry entry : primary.modifiers()) {
+            AttributeModifier mod = entry.modifier();
+            java.util.OptionalDouble other = matchingAmount(secondary, entry);
+            double amount = other.isPresent() ? mergedAmount(mod.amount(), other.getAsDouble(), rng.nextDouble()) : mod.amount();
+            out.add(amount == mod.amount() ? entry : new ItemAttributeModifiers.Entry(entry.attribute(),
+                new AttributeModifier(mod.id(), amount, mod.operation()), entry.slot()));
+        }
+        return new ItemAttributeModifiers(out, primary.showInTooltip());
+    }
+
+    /**
+     * Per rolled stat, what combining can give: the primary's number up to the secondary's when that
+     * is higher (tooltip numbers, player base included). Shown in the crafting result slot.
+     */
+    public static Map<Holder<Attribute>, StatRange> combineRanges(CombineInputs in) {
+        Map<Holder<Attribute>, StatRange> out = new LinkedHashMap<>();
+        ItemAttributeModifiers secondary = effectiveModifiers(in.secondary());
+        for (ItemAttributeModifiers.Entry e : effectiveModifiers(in.primary()).modifiers()) {
+            Holder<Attribute> attr = e.attribute();
+            if (!isRolledStat(attr) || e.modifier().operation() != AttributeModifier.Operation.ADD_VALUE) continue;
+            double base = playerBaseFor(attr);
+            double p = e.modifier().amount();
+            double s = matchingAmount(secondary, e).orElse(p);
+            out.put(attr, new StatRange(base + p, base + Math.max(p, s)));
+        }
+        return out;
+    }
+
+    private static java.util.OptionalDouble matchingAmount(ItemAttributeModifiers mods, ItemAttributeModifiers.Entry entry) {
+        AttributeModifier mod = entry.modifier();
+        for (ItemAttributeModifiers.Entry e : mods.modifiers()) {
+            if (same(e.attribute(), entry.attribute()) && e.modifier().id().equals(mod.id())
+                && e.modifier().operation() == mod.operation()) {
                 return java.util.OptionalDouble.of(e.modifier().amount());
             }
         }
@@ -237,7 +355,9 @@ public final class CraftLevelStats {
 
     @SubscribeEvent
     public static void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) stampCraft(player, event.getCrafting());
+        if (event.getEntity() instanceof ServerPlayer player) {
+            stampCraft(player, event.getCrafting(), combineInputs(event.getInventory(), event.getCrafting()));
+        }
     }
 
     /**
@@ -245,14 +365,20 @@ public final class CraftLevelStats {
      * {@code ItemCraftedEvent} with the emptied leftover, so the event can't reach the item.
      * {@code mixin.CraftingResultQuickMoveMixin} calls this on the result just before the move.
      */
-    public static void onQuickCraft(ServerPlayer player, ItemStack result) {
-        stampCraft(player, result);
+    public static void onQuickCraft(ServerPlayer player, ItemStack result, Container grid) {
+        stampCraft(player, result, combineInputs(grid, result));
     }
 
-    private static void stampCraft(ServerPlayer player, ItemStack stack) {
+    private static void stampCraft(ServerPlayer player, ItemStack stack, CombineInputs combine) {
         if (!isGear(stack)) return;
         int rank = Perks.rank(player, TierOnePerks.CRAFT_LEVEL_STATS);
         if (rank <= 0) return;
+        if (combine != null) {
+            stack.set(DataComponents.ATTRIBUTE_MODIFIERS, mergeCombined(combine, player.getRandom()));
+            LOGGER.debug("[DungeonTrain] Craft Level Stats: combined {} for {}",
+                BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(), player.getScoreboardName());
+            return;
+        }
         int levelTier = levelTierFor(player);
         if (levelTier <= 0) return;
         RandomSource rng = player.getRandom();
