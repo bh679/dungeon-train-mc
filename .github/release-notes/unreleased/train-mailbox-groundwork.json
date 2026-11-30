@@ -1,0 +1,16 @@
+{
+  "id": "train-mailbox-groundwork",
+  "version": "0.2141.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Groundwork for something new",
+  "summary": "Behind-the-scenes groundwork for an upcoming feature. Nothing changes in game yet.",
+  "highlights": [],
+  "pr": 3016,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
