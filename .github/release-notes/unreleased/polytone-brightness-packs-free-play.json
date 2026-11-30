@@ -1,0 +1,17 @@
+{
+  "id": "polytone-brightness-packs-free-play",
+  "version": "0.2135.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "compatibility"
+  ],
+  "title": "Polytone allowed, brightness packs are Free Play",
+  "summary": "Polytone can now be used in ranked runs for its colours and looks. A resource pack that uses it to brighten the world or thin out fog makes the run Free Play.",
+  "highlights": [],
+  "pr": 3009,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

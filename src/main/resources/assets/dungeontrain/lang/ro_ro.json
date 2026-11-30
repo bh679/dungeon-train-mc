@@ -292,6 +292,7 @@
   "chat.dungeontrain.free_play.cause.dt_config": "Setările de dificultate Dungeon Train au fost modificate.",
   "chat.dungeontrain.free_play.cause.soup_stacking": "Supele stivuibile au fost activate în Farmer's Delight.",
   "chat.dungeontrain.free_play.cause.cpm_scaling": "Scalarea jucătorilor a fost activată în Customizable Player Models.",
+  "chat.dungeontrain.free_play.cause.polytone_pack": "Un pachet de resurse schimbă luminozitatea sau ceața.",
   "chat.dungeontrain.free_play.dt_config_changed": "Modificat: %s",
   "chat.dungeontrain.free_play.dt_config_fix": "Apasă aici ca să readuci fiecare setare Dungeon Train la valorile implicite, apoi repornește jocul ca să joci normal. Setările tale actuale sunt păstrate ca fișier de rezervă.",
   "command.dungeontrain.fix_ais.success": "Setările implicite Adventure Item Stats au fost restaurate. Repornește jocul (sau serverul) ca să reiei jocul normal.",

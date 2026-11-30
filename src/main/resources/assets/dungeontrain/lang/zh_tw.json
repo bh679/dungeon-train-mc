@@ -5591,6 +5591,7 @@
   "chat.dungeontrain.free_play.cause.dt_config": "《地牢列車》的難度設定已被更改。",
   "chat.dungeontrain.free_play.cause.soup_stacking": "已在 Farmer's Delight 中開啟可堆疊湯品。",
   "chat.dungeontrain.free_play.cause.cpm_scaling": "已在 Customizable Player Models 中開啟玩家縮放。",
+  "chat.dungeontrain.free_play.cause.polytone_pack": "有資源包更改了亮度或霧。",
   "chat.dungeontrain.free_play.dt_config_changed": "已更改：%s",
   "chat.dungeontrain.free_play.dt_config_fix": "點擊此處可將《地牢列車》的所有設定還原為預設值，接著重新啟動遊戲即可正常遊玩。你目前的設定會保留為備份檔。",
   "command.dungeontrain.fix_config.success": "設定已重設。重新啟動遊戲（或伺服器）即可恢復正常遊玩。",

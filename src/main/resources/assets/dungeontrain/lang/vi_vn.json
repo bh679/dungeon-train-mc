@@ -5577,6 +5577,7 @@
   "chat.dungeontrain.free_play.cause.dt_config": "Các thiết lập độ khó của Dungeon Train đã bị thay đổi.",
   "chat.dungeontrain.free_play.cause.soup_stacking": "Súp xếp chồng đã được bật trong Farmer's Delight.",
   "chat.dungeontrain.free_play.cause.cpm_scaling": "Tính năng thay đổi kích thước người chơi đã được bật trong Customizable Player Models.",
+  "chat.dungeontrain.free_play.cause.polytone_pack": "Một gói tài nguyên thay đổi độ sáng hoặc sương mù.",
   "chat.dungeontrain.free_play.dt_config_changed": "Đã đổi: %s",
   "chat.dungeontrain.free_play.dt_config_fix": "Nhấp vào đây để đưa mọi thiết lập của Dungeon Train về mặc định, rồi khởi động lại trò chơi để chơi bình thường. Thiết lập hiện tại của bạn được giữ lại thành tệp sao lưu.",
   "command.dungeontrain.fix_config.success": "Đã đặt lại thiết lập. Khởi động lại trò chơi (hoặc máy chủ) để trở lại chơi bình thường.",
