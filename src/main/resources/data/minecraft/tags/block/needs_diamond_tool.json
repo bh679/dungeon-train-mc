@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "dungeontrain:drifting_engine_block"
+    "dungeontrain:drifting_engine_block",
+    "dungeontrain:mailbox"
   ]
 }

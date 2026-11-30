@@ -33,7 +33,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "230";
+    public static final String PROTOCOL_VERSION = "231";
 
     private DungeonTrainNet() {}
 
@@ -463,6 +463,11 @@ public final class DungeonTrainNet {
         // player's GLOBAL client-side read set, the fallback source for the loot selector's unread-first
         // when the relay can't personalise the pool. NOT consent-gated — carries only public pool ids.
         registrar.playToServer(SharedBookReadSyncPacket.TYPE, SharedBookReadSyncPacket.STREAM_CODEC, SharedBookReadSyncPacket::handle);
+        // Book replies: Reply button → Book and Quill handed over → editor opens; mail held state.
+        registrar.playToServer(BookReplyStartPacket.TYPE, BookReplyStartPacket.STREAM_CODEC, BookReplyStartPacket::handle);
+        registrar.playToClient(OpenReplyEditorPacket.TYPE, OpenReplyEditorPacket.STREAM_CODEC, OpenReplyEditorPacket::handle);
+        registrar.playToServer(MailHeldSyncPacket.TYPE, MailHeldSyncPacket.STREAM_CODEC, MailHeldSyncPacket::handle);
+        registrar.playToClient(MailHeldNotifyPacket.TYPE, MailHeldNotifyPacket.STREAM_CODEC, MailHeldNotifyPacket::handle);
 
         // World disintegration band: server → joining player with the per-world
         // carriage length + train flag, so the client can fade the sky/fog toward

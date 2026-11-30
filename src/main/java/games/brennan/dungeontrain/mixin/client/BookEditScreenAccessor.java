@@ -55,4 +55,8 @@ public interface BookEditScreenAccessor {
 
     @Accessor("titleEdit")
     TextFieldHelper dungeontrain$getTitleEdit();
+
+    /** Vanilla only sends a book it thinks changed; a prefilled reply has to count as changed. */
+    @Accessor("isModified")
+    void dungeontrain$setModified(boolean modified);
 }

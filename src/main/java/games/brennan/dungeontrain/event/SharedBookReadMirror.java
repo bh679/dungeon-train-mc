@@ -48,6 +48,15 @@ public final class SharedBookReadMirror {
         for (Integer id : ids) {
             if (id != null && id > 0) set.add(id);
         }
+        // A newly read book may unlock the next reply in its chain.
+        games.brennan.dungeontrain.narrative.reply.ReplyCaches.markUnlockDirty(player.getUUID());
+    }
+
+    /** A copy of {@code player}'s mirrored read-set (empty when none synced). */
+    public static Set<Integer> snapshot(ServerPlayer player) {
+        if (player == null) return Set.of();
+        Set<Integer> set = READ.get(player.getUUID());
+        return set == null ? Set.of() : Set.copyOf(set);
     }
 
     /** Whether {@code player}'s client has synced that they read the community book with relay pool {@code id}. */

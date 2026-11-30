@@ -314,6 +314,34 @@ public final class ModBlocks {
         )
     );
 
+    /** Obsidian's hardness and blast resistance: the mailbox mines like obsidian. */
+    static final float MAILBOX_HARDNESS = 50.0F;
+    static final float MAILBOX_RESISTANCE = 1200.0F;
+    /** Its copper-bulb lamp, while it holds mail: bright enough to light the carriage around it. */
+    static final int MAILBOX_LIGHT = 12;
+
+    /**
+     * The mailbox the train puts in a carriage for a player with mail, a dispenser-shaped cube with a button
+     * — see {@link games.brennan.dungeontrain.block.mail.MailboxBlock}. No {@link BlockItem}, no loot:
+     * {@code mail/MailboxDelivery} places it and it goes by itself once empty. Mines like obsidian (same
+     * hardness and blast resistance, diamond pickaxe via the block tags); mined, it drops only the letters
+     * it still holds.
+     */
+    public static final DeferredBlock<games.brennan.dungeontrain.block.mail.MailboxBlock> MAILBOX = BLOCKS.register(
+        "mailbox",
+        () -> new games.brennan.dungeontrain.block.mail.MailboxBlock(
+            BlockBehaviour.Properties.of()
+                .mapColor(state -> state.getValue(games.brennan.dungeontrain.block.mail.MailboxBlock.FINISH).mapColor())
+                .strength(MAILBOX_HARDNESS, MAILBOX_RESISTANCE)
+                .requiresCorrectToolForDrops()
+                .noLootTable()
+                .lightLevel(state -> state.getValue(games.brennan.dungeontrain.block.mail.MailboxBlock.LIT) ? MAILBOX_LIGHT : 0)
+                .isValidSpawn((state, level, pos, type) -> false)
+                .pushReaction(PushReaction.BLOCK)
+                .sound(SoundType.COPPER)
+        )
+    );
+
     /**
      * The stage placeholder blocks ({@code stage_block_1..10}, stairs/slab slots, button, plate and
      * the wood set) — registered in bulk by {@link StagePlaceholderBlocks}, which owns the catalogue.
