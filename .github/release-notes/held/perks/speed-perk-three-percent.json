@@ -1,0 +1,17 @@
+{
+  "id": "speed-perk-three-percent",
+  "version": "0.2143.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Speed is three times stronger",
+  "summary": "The Speedster's Speed perk now makes you 3% faster for every point (it was 1%), so 10 points is 30% faster.",
+  "highlights": [],
+  "pr": 3019,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
