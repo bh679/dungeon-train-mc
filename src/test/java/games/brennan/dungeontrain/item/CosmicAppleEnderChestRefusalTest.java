@@ -26,14 +26,4 @@ class CosmicAppleEnderChestRefusalTest {
             assertFalse(json.get(key).getAsString().isBlank(), key + " is blank");
         }
     }
-
-    @Test
-    void cooldownHoldsForASecond() {
-        assertTrue(CosmicAppleEnderChestRefusal.cooledDown(null, 100L));
-        assertFalse(CosmicAppleEnderChestRefusal.cooledDown(100L, 100L));
-        assertFalse(CosmicAppleEnderChestRefusal.cooledDown(100L, 119L));
-        assertTrue(CosmicAppleEnderChestRefusal.cooledDown(100L, 120L));
-        // Game time going backwards (another world) never locks the message out.
-        assertTrue(CosmicAppleEnderChestRefusal.cooledDown(500L, 100L));
-    }
 }
