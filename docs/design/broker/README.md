@@ -1,0 +1,120 @@
+# The Broker: character design (consignment trader)
+
+Status: Gate 1 proposal, 2026-11-30. Character only; the listing backend and the trade screens are
+designed in two sibling sessions (`side-session-notes/…/ui-design.md`, the backend session).
+
+![front](01-front-three-quarter.jpg)
+![back](02-back-three-quarter.jpg)
+![textures](03-texture-sheets.png)
+
+## 1. Who he is
+
+**Ambrose Tally, Broker.** (Alternates: Silas Penwright, Mr. Quillon.) A courteous, exact,
+slightly old-fashioned bookkeeper who never haggles for himself. He only carries goods and word
+between riders, and he never forgets a name or a debt.
+
+- Polite, dry, a little formal. Speaks of "your account", "the ledger", "consignments".
+- Incorruptible: can't be bribed, robbed, or killed for what he carries.
+- His grey parrot, **Ledger**, squawks when he has news for you.
+- Lore hook (optional): the oddly spoken "wandering shopkeeper" in Maxwell Valiant's letters.
+
+### There is only one of him
+Every broker on every train is the same Ambrose. The entity is only a window onto one ledger keyed by
+the **player**, never by the entity. That answers "next time you see him": any broker counts.
+
+Why it has to be this way: carriage mobs are snapshotted, despawned and re-spawned as the train rolls
+(`train/ContentsDespawnController`), so no single entity survives to be met again.
+
+## 2. Look
+
+Vanilla villager model and UV layout, so no new geometry. Two concepts painted (64x64, original pixel art):
+
+| | A: Ambrose (recommended) | B: the Clerk |
+|---|---|---|
+| Coat | Oxblood frock coat, brass buttons, black velvet collar | Charcoal pinstripe coat |
+| Head | Black short top hat with red band, quill tucked in it | Green celluloid eyeshade |
+| Face | Grey mutton chops and moustache, brass spectacles, blue eyes | Dark hair, thin moustache, spectacles |
+| Hands | Ink-stained fingers, white cuffs | White sleeves, red garters, ink stains |
+| Extra | Leather ledger satchel, gold watch chain | Same satchel |
+
+Reads as distinct from the vanilla trader (blue hood, no hat) at carriage distance: red and black
+silhouette, hat brim, parrot on top.
+
+- Hat, spectacles and eyeshade live on the villager **hat layer**; the brim uses the hat-rim plane.
+- **Name tag** always shown: "Ambrose Tally" (lang key, all 20 locales).
+
+### Companion: Ledger the parrot (not llamas)
+- Vanilla wandering traders lead two llamas. Leashed llamas on a moving Sable carriage are a known risk;
+  pets already need special rules (`project_pets_on_carriages_rule`).
+- Ledger is **render-only**: a parrot model drawn as a layer on his hat (vanilla parrot model and grey
+  texture). There is no entity, so there is no pathing, no leash, no item pickup and no exploit.
+- He bobs and squawks (vanilla parrot sounds) when the player in front has news.
+
+## 3. Where and when he appears
+
+| Source | Rule | Why |
+|---|---|---|
+| **Broker stop** | Guaranteed: at least one broker every ≤100 carriages. Pure in (seed, carriage index), like `train/RestStopPlan` | Sellers can always find him again; everyone on a server finds him in the same carriages |
+| **Market carriages** | One of the 12 trader cells in `market.variants.json` may roll the broker | Bonus sightings |
+| **Other rooms** | None at first | Keeps him special |
+
+- Broker stop: in its window, force the existing **`market`** contents (no new template, no
+  `house_credits` regen) and seat Ambrose in one fixed trader cell. A rest stop wins if both land on
+  the same carriage; the broker window slides to the next room-sized shell.
+- Nether and End: only if `market` is allowed there (to verify). Otherwise there is no guarantee in
+  those phases at first, the same as rest stops before their templates existed.
+- **News cue:** when a player with news (sale made, offers waiting, items to collect) comes within
+  16 blocks of any broker, Ledger squawks, a bell rings, and Ambrose says one chat line. At most once
+  per broker per player.
+
+## 4. Behaviour
+
+| Rule | Detail |
+|---|---|
+| Stays put | No wandering, no despawn timer, no invisibility potion at night (vanilla trader goals removed) |
+| Invulnerable | Only `/kill` and the void remove him. Mobs ignore him. He holds nothing, so nothing is lost |
+| Idle | Looks at the nearest player; slowly swaps what's in his crossed arms: book and quill, an emerald, nothing |
+| Interact | Right click opens the consignment screen (UI session). Opening it **is** the "visit" that settles offers |
+| Can't be | Leashed, name-tagged, traded with vanilla trades, struck into a witch, raided |
+| Lives on the train | Spawned as a carriage contents mob like today's traders, so Sable carry and despawn snapshots already apply |
+
+## 5. Sounds (no new audio files)
+
+| Moment | Sound |
+|---|---|
+| Ambient | Wandering trader ambient, pitch 0.85 (older, deeper) |
+| Opens the screen | `item.book.page_turn` |
+| News for you | Parrot squawk plus `block.note_block.bell` |
+| Sale completes in front of him | `entity.villager.yes` plus `block.amethyst_block.chime` |
+| Hurt (invulnerable) | `entity.villager.no` |
+
+## 6. Voice lines (chat, his name prefix, lang keys)
+
+Greeting
+- "Ah. Your account, then."
+- "Ambrose Tally, at your service. Selling, buying, or simply looking?"
+- "Mind the step. The train never does."
+
+News cue
+- "Something sold while you were away. Do come and see."
+- "Offers are waiting on your goods. I hold them until you decide."
+- "I have things set aside for you."
+
+Visit end (undecided offers returned)
+- "Very good. The rest go back to their owners."
+
+Sale
+- "A fair trade, and recorded."
+
+No business
+- "Nothing in the ledger under your name. Yet."
+
+Hit
+- "I keep accounts, not grudges. Mostly."
+
+## 7. Rejected alternatives
+- **Tagged vanilla wandering trader with a texture swap**: no code for goals, despawn and interaction
+  without several mixins on a vanilla class; a real entity type is cleaner.
+- **Separate traders per carriage**: offers would be stranded when the carriage rolls away.
+- **Llama companions**: leash and pathing on moving Sable carriages.
+- **New dedicated "counting house" room**: needs a new template from Brennan; `market` already fits.
