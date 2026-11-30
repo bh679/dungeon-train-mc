@@ -6832,7 +6832,7 @@
   "gui.dungeontrain.broker.error.unavailable": "El comerciante no puede llegar al mercado ahora mismo.",
   "gui.dungeontrain.broker.error.unreachable": "El mercado no responde. Inténtalo pronto.",
   "gui.dungeontrain.broker.error.not_signed_in": "Para comerciar aquí necesitas una cuenta de Minecraft con sesión iniciada.",
-  "gui.dungeontrain.broker.error.need_emeralds": "Necesitas más esmeraldas para poner esto a la venta.",
+  "gui.dungeontrain.broker.error.need_emeralds": "Necesitas más esmeraldas para la comisión del comerciante.",
   "gui.dungeontrain.broker.error.too_many_listings": "Ya tienes tantos anuncios como puede guardar un comerciante.",
   "gui.dungeontrain.broker.error.fee_changed": "La comisión cambió. Revísala y vuelve a anunciar.",
   "gui.dungeontrain.broker.error.listing_closed": "Se vendió mientras mirabas.",

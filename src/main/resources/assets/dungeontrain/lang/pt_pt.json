@@ -6832,7 +6832,7 @@
   "gui.dungeontrain.broker.error.unavailable": "O vendedor não consegue chegar ao mercado agora.",
   "gui.dungeontrain.broker.error.unreachable": "O mercado não responde. Tenta outra vez em breve.",
   "gui.dungeontrain.broker.error.not_signed_in": "Negociar aqui exige uma conta Minecraft com sessão iniciada.",
-  "gui.dungeontrain.broker.error.need_emeralds": "Precisas de mais esmeraldas para pôr isto à venda.",
+  "gui.dungeontrain.broker.error.need_emeralds": "Precisas de mais esmeraldas para a taxa do vendedor.",
   "gui.dungeontrain.broker.error.too_many_listings": "Já tens tantos anúncios quantos um vendedor aceita guardar.",
   "gui.dungeontrain.broker.error.fee_changed": "A taxa mudou. Verifica-a e anuncia outra vez.",
   "gui.dungeontrain.broker.error.listing_closed": "Vendido enquanto olhavas.",

@@ -6772,7 +6772,7 @@
   "gui.dungeontrain.broker.error.unavailable": "商人現在聯絡不上市場。",
   "gui.dungeontrain.broker.error.unreachable": "市場沒有回應。請稍後再試。",
   "gui.dungeontrain.broker.error.not_signed_in": "在這裡交易需要已登入的Minecraft帳號。",
-  "gui.dungeontrain.broker.error.need_emeralds": "綠寶石不夠，無法掛單。",
+  "gui.dungeontrain.broker.error.need_emeralds": "你需要更多綠寶石來支付商人的抽成。",
   "gui.dungeontrain.broker.error.too_many_listings": "你的上架品數量已達商人能保管的上限。",
   "gui.dungeontrain.broker.error.fee_changed": "抽成已變動。請查看後重新上架。",
   "gui.dungeontrain.broker.error.listing_closed": "在你瀏覽時已售出。",

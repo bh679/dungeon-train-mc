@@ -6906,7 +6906,7 @@
   "gui.dungeontrain.broker.error.unavailable": "Handlarz nie może teraz połączyć się z rynkiem.",
   "gui.dungeontrain.broker.error.unreachable": "Rynek nie odpowiada. Spróbuj wkrótce.",
   "gui.dungeontrain.broker.error.not_signed_in": "Handel tutaj wymaga zalogowanego konta Minecraft.",
-  "gui.dungeontrain.broker.error.need_emeralds": "Potrzebujesz więcej szmaragdów, żeby to wystawić.",
+  "gui.dungeontrain.broker.error.need_emeralds": "Potrzebujesz więcej szmaragdów na prowizję handlarza.",
   "gui.dungeontrain.broker.error.too_many_listings": "Masz już tyle ogłoszeń, ile handlarz może przechować.",
   "gui.dungeontrain.broker.error.fee_changed": "Prowizja się zmieniła. Sprawdź ją i wystaw ponownie.",
   "gui.dungeontrain.broker.error.listing_closed": "Sprzedane, gdy patrzyłeś.",

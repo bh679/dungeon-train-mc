@@ -6906,7 +6906,7 @@
   "gui.dungeontrain.broker.error.unavailable": "Торговец сейчас не может связаться с рынком.",
   "gui.dungeontrain.broker.error.unreachable": "Рынок не отвечает. Попробуйте чуть позже.",
   "gui.dungeontrain.broker.error.not_signed_in": "Для торговли здесь нужен вход в аккаунт Minecraft.",
-  "gui.dungeontrain.broker.error.need_emeralds": "Чтобы выставить это, нужно больше изумрудов.",
+  "gui.dungeontrain.broker.error.need_emeralds": "Нужно больше изумрудов на долю торговца.",
   "gui.dungeontrain.broker.error.too_many_listings": "У вас уже столько лотов, сколько может хранить торговец.",
   "gui.dungeontrain.broker.error.fee_changed": "Доля изменилась. Проверьте её и выставьте снова.",
   "gui.dungeontrain.broker.error.listing_closed": "Продано, пока вы смотрели.",

@@ -6772,7 +6772,7 @@
   "gui.dungeontrain.broker.error.unavailable": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "2cb05de6ad44d3a4"},
   "gui.dungeontrain.broker.error.unreachable": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "90dcd6c6f0cd8153"},
   "gui.dungeontrain.broker.error.not_signed_in": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "f48a36ecaf4bb90c"},
-  "gui.dungeontrain.broker.error.need_emeralds": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "0661f94c792ef91c"},
+  "gui.dungeontrain.broker.error.need_emeralds": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "9af957cb54cdc2c9"},
   "gui.dungeontrain.broker.error.too_many_listings": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "5ec7fb974959f9b8"},
   "gui.dungeontrain.broker.error.fee_changed": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "828fc7ca6319ffb1"},
   "gui.dungeontrain.broker.error.listing_closed": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "53d93f744ea8ee64"},

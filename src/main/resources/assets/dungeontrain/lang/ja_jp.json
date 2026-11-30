@@ -6758,7 +6758,7 @@
   "gui.dungeontrain.broker.error.unavailable": "行商人は今、市場に連絡できません。",
   "gui.dungeontrain.broker.error.unreachable": "市場が応答しません。少ししてからもう一度どうぞ。",
   "gui.dungeontrain.broker.error.not_signed_in": "ここで取引するにはMinecraftアカウントへのサインインが必要です。",
-  "gui.dungeontrain.broker.error.need_emeralds": "出品するにはエメラルドが足りません。",
+  "gui.dungeontrain.broker.error.need_emeralds": "行商人の手数料にはもっとエメラルドが必要です。",
   "gui.dungeontrain.broker.error.too_many_listings": "行商人が預かれる出品数の上限に達しています。",
   "gui.dungeontrain.broker.error.fee_changed": "手数料が変わりました。確認してからもう一度出品してください。",
   "gui.dungeontrain.broker.error.listing_closed": "見ている間に売れてしまいました。",

@@ -6903,7 +6903,7 @@
   "gui.dungeontrain.broker.error.unavailable": "Крамар зараз не може зв'язатися з ринком.",
   "gui.dungeontrain.broker.error.unreachable": "Ринок не відповідає. Спробуйте трохи згодом.",
   "gui.dungeontrain.broker.error.not_signed_in": "Для торгівлі тут потрібен вхід в обліковий запис Minecraft.",
-  "gui.dungeontrain.broker.error.need_emeralds": "Щоб виставити це, потрібно більше смарагдів.",
+  "gui.dungeontrain.broker.error.need_emeralds": "Потрібно більше смарагдів на частку крамаря.",
   "gui.dungeontrain.broker.error.too_many_listings": "У вас уже стільки лотів, скільки може зберігати крамар.",
   "gui.dungeontrain.broker.error.fee_changed": "Частка змінилася. Перевірте її та виставте знову.",
   "gui.dungeontrain.broker.error.listing_closed": "Продано, поки ви дивилися.",

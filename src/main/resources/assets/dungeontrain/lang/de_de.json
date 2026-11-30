@@ -6832,7 +6832,7 @@
   "gui.dungeontrain.broker.error.unavailable": "Der Händler erreicht den Markt gerade nicht.",
   "gui.dungeontrain.broker.error.unreachable": "Der Markt antwortet nicht. Versuch es bald wieder.",
   "gui.dungeontrain.broker.error.not_signed_in": "Zum Handeln hier brauchst du ein angemeldetes Minecraft-Konto.",
-  "gui.dungeontrain.broker.error.need_emeralds": "Du brauchst mehr Smaragde, um das anzubieten.",
+  "gui.dungeontrain.broker.error.need_emeralds": "Du brauchst mehr Smaragde für den Anteil des Händlers.",
   "gui.dungeontrain.broker.error.too_many_listings": "Du hast schon so viele Angebote, wie ein Händler verwahrt.",
   "gui.dungeontrain.broker.error.fee_changed": "Der Anteil hat sich geändert. Prüfe ihn und biete erneut an.",
   "gui.dungeontrain.broker.error.listing_closed": "Verkauft, während du geschaut hast.",

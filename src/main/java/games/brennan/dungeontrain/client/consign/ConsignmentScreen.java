@@ -242,7 +242,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         int w = imageWidth - 2 * ConsignmentLayout.LIST_X;
         int line = 0;
         for (var seq : font.split(msg, w - 8)) {
-            g.drawCenteredString(font, seq, x + w / 2, y + line++ * 10, ConsignUi.TEXT_RED);
+            g.drawString(font, seq, x + (w - font.width(seq)) / 2, y + line++ * 10, ConsignUi.TEXT_RED, false);
         }
     }
 
@@ -301,7 +301,8 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         int y = (height - h) / 2;
         ConsignUi.bevel(g, x, y, w, h, ConsignUi.FACE);
         int n = view().undecided();
-        g.drawCenteredString(font, Component.translatable(KEY + "leave.title", n), x + w / 2, y + 8, ConsignUi.TEXT);
+        Component title = Component.translatable(KEY + "leave.title", n);
+        g.drawString(font, title, x + (w - font.width(title)) / 2, y + 8, ConsignUi.TEXT, false);
         int line = 0;
         for (var seq : font.split(Component.translatable(KEY + "leave.body"), w - 16)) {
             g.drawString(font, seq, x + 8, y + 22 + line++ * 10, ConsignUi.TEXT_DIM, false);

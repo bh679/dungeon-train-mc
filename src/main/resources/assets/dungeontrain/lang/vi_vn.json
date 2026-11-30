@@ -6758,7 +6758,7 @@
   "gui.dungeontrain.broker.error.unavailable": "Thương nhân hiện không liên lạc được với chợ.",
   "gui.dungeontrain.broker.error.unreachable": "Chợ không phản hồi. Hãy thử lại sau ít phút.",
   "gui.dungeontrain.broker.error.not_signed_in": "Giao dịch ở đây cần tài khoản Minecraft đã đăng nhập.",
-  "gui.dungeontrain.broker.error.need_emeralds": "Bạn cần thêm ngọc lục bảo để đăng bán món này.",
+  "gui.dungeontrain.broker.error.need_emeralds": "Bạn cần thêm ngọc lục bảo để trả phí cho thương nhân.",
   "gui.dungeontrain.broker.error.too_many_listings": "Bạn đã có số món rao bán nhiều nhất mà một thương nhân giữ được.",
   "gui.dungeontrain.broker.error.fee_changed": "Phí đã thay đổi. Hãy kiểm tra rồi rao bán lại.",
   "gui.dungeontrain.broker.error.listing_closed": "Đã bán trong lúc bạn đang xem.",

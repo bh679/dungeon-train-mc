@@ -6832,7 +6832,7 @@
   "gui.dungeontrain.broker.error.unavailable": "Il mercante non riesce a raggiungere il mercato al momento.",
   "gui.dungeontrain.broker.error.unreachable": "Il mercato non risponde. Riprova tra poco.",
   "gui.dungeontrain.broker.error.not_signed_in": "Per commerciare qui serve un account Minecraft con accesso effettuato.",
-  "gui.dungeontrain.broker.error.need_emeralds": "Ti servono più smeraldi per mettere in vendita questo oggetto.",
+  "gui.dungeontrain.broker.error.need_emeralds": "Ti servono più smeraldi per la quota del mercante.",
   "gui.dungeontrain.broker.error.too_many_listings": "Hai già tutti gli annunci che un mercante può tenere.",
   "gui.dungeontrain.broker.error.fee_changed": "La quota è cambiata. Controllala e pubblica di nuovo.",
   "gui.dungeontrain.broker.error.listing_closed": "Venduto mentre guardavi.",

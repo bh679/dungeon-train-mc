@@ -6758,7 +6758,7 @@
   "gui.dungeontrain.broker.error.unavailable": "Saudagar tidak dapat menghubungi pasar sekarang.",
   "gui.dungeontrain.broker.error.unreachable": "Pasar tidak menjawab. Cuba lagi sebentar nanti.",
   "gui.dungeontrain.broker.error.not_signed_in": "Berdagang di sini memerlukan akaun Minecraft yang telah log masuk.",
-  "gui.dungeontrain.broker.error.need_emeralds": "Anda perlukan lebih banyak zamrud untuk menyenaraikan ini.",
+  "gui.dungeontrain.broker.error.need_emeralds": "Anda perlukan lebih banyak zamrud untuk potongan saudagar.",
   "gui.dungeontrain.broker.error.too_many_listings": "Senarai anda sudah sebanyak yang boleh disimpan oleh seorang saudagar.",
   "gui.dungeontrain.broker.error.fee_changed": "Potongan berubah. Semak dan senaraikan semula.",
   "gui.dungeontrain.broker.error.listing_closed": "Terjual semasa anda melihat.",

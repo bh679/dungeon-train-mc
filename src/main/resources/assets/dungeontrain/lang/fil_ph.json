@@ -6758,7 +6758,7 @@
   "gui.dungeontrain.broker.error.unavailable": "Hindi maabot ng mangangalakal ang market ngayon.",
   "gui.dungeontrain.broker.error.unreachable": "Hindi sumasagot ang market. Subukan ulit mamaya.",
   "gui.dungeontrain.broker.error.not_signed_in": "Kailangan ng naka-sign in na Minecraft account para makipagpalit dito.",
-  "gui.dungeontrain.broker.error.need_emeralds": "Kailangan mo ng mas maraming esmeralda para mailista ito.",
+  "gui.dungeontrain.broker.error.need_emeralds": "Kailangan mo ng mas maraming emerald para sa hati ng mangangalakal.",
   "gui.dungeontrain.broker.error.too_many_listings": "Marami ka nang listing, kasindami ng kayang hawakan ng isang mangangalakal.",
   "gui.dungeontrain.broker.error.fee_changed": "Nagbago ang hati. Tingnan ito at ilista ulit.",
   "gui.dungeontrain.broker.error.listing_closed": "Nabenta habang tumitingin ka.",
