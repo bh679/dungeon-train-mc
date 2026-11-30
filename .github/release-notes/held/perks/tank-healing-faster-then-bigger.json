@@ -1,0 +1,17 @@
+{
+  "id": "tank-healing-faster-then-bigger",
+  "version": "0.2141.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Healing heals sooner, then heals more",
+  "summary": "The Tank's Healing perk now heals half a heart every minute at its first point (it was every two minutes), every 5 seconds at 10 points and every second at 20. Past that it keeps speeding up, and once it would heal twice a second it heals a whole heart instead, then two, and so on.",
+  "highlights": [],
+  "pr": 3015,
+  "date": "2026-11-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -6585,6 +6585,7 @@
   "gui.dungeontrain.perks.stat.works_on": "Berlaku untuk",
   "gui.dungeontrain.perks.stat.armour": "Zirah",
   "gui.dungeontrain.perks.stat.heals_every": "Memulihkan {half_heart} setiap",
+  "gui.dungeontrain.perks.stat.heals": "Memulihkan",
   "gui.dungeontrain.perks.stat.cooldown": "Jeda",
   "gui.dungeontrain.perks.stat.luck_always": "Keberuntungan %s selalu",
   "gui.dungeontrain.perks.stat.luck_chance": "Peluang Keberuntungan %s",

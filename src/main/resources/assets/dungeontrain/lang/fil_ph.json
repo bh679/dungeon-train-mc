@@ -6585,6 +6585,7 @@
   "gui.dungeontrain.perks.stat.works_on": "Gumagana sa",
   "gui.dungeontrain.perks.stat.armour": "Baluti",
   "gui.dungeontrain.perks.stat.heals_every": "Nagpapagaling ng {half_heart} bawat",
+  "gui.dungeontrain.perks.stat.heals": "Nagpapagaling ng",
   "gui.dungeontrain.perks.stat.cooldown": "Cooldown",
   "gui.dungeontrain.perks.stat.luck_always": "Swerte %s palagi",
   "gui.dungeontrain.perks.stat.luck_chance": "Tsansa ng Swerte %s",

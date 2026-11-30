@@ -6725,6 +6725,7 @@
   "gui.dungeontrain.perks.stat.works_on": "Funcționează pe",
   "gui.dungeontrain.perks.stat.armour": "Armură",
   "gui.dungeontrain.perks.stat.heals_every": "Vindecă {half_heart} la fiecare",
+  "gui.dungeontrain.perks.stat.heals": "Vindecă",
   "gui.dungeontrain.perks.stat.cooldown": "Reîncărcare",
   "gui.dungeontrain.perks.stat.luck_always": "Noroc %s mereu",
   "gui.dungeontrain.perks.stat.luck_chance": "Șansă de Noroc %s",

@@ -6599,6 +6599,7 @@
   "gui.dungeontrain.perks.stat.works_on": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "c85fc5a08232d6c1"},
   "gui.dungeontrain.perks.stat.armour": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "642ebd131f30be5b"},
   "gui.dungeontrain.perks.stat.heals_every": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "bf97d464ef37f258"},
+  "gui.dungeontrain.perks.stat.heals": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "86092fa69cd03656"},
   "gui.dungeontrain.perks.stat.cooldown": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "0924a671165fef5a"},
   "gui.dungeontrain.perks.stat.luck_always": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "32429741c33d95e4"},
   "gui.dungeontrain.perks.stat.luck_chance": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "a5498be6cebc8c57"},

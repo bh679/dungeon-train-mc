@@ -49,14 +49,40 @@ class TankPerksTest {
     }
 
     @Test
-    @DisplayName("Healing: 120 s at 1 point, x0.85 per point after, no floor")
+    @DisplayName("Healing: 60 s at 1 point, 5 s at 10, 1 s at 20, half a heart each")
     void healing() {
-        assertEquals(120.0, TankPerks.healIntervalSeconds(1), EPS);
-        assertEquals(102.0, TankPerks.healIntervalSeconds(2), EPS);
-        assertEquals(63, Math.round(TankPerks.healIntervalSeconds(5)));
-        assertEquals(28, Math.round(TankPerks.healIntervalSeconds(10)));
-        assertEquals(2400, TankPerks.healIntervalTicks(1));
-        assertTrue(TankPerks.healIntervalTicks(200) >= 1);
+        assertEquals(60.0, TankPerks.healIntervalSeconds(1), EPS);
+        assertEquals(5.0, TankPerks.healIntervalSeconds(10), EPS);
+        assertEquals(1.0, TankPerks.healIntervalSeconds(20), EPS);
+        assertEquals(1200, TankPerks.healIntervalTicks(1));
+        assertEquals(100, TankPerks.healIntervalTicks(10));
+        assertEquals(20, TankPerks.healIntervalTicks(20));
+        for (int r = 1; r <= 20; r++) assertEquals(1.0F, TankPerks.healAmount(r), "rank " + r);
+        for (int r = 2; r <= 20; r++) {
+            assertTrue(TankPerks.healIntervalSeconds(r) < TankPerks.healIntervalSeconds(r - 1), "rank " + r);
+        }
+    }
+
+    @Test
+    @DisplayName("Healing past 20: 7.5% faster per point; at half a second the heal and wait double")
+    void healingDoublesInsteadOfTicking() {
+        assertEquals(0.925, TankPerks.healIntervalSeconds(21), EPS);
+        assertEquals(1.0F, TankPerks.healAmount(28));
+        assertEquals(0.536, TankPerks.healIntervalSeconds(28), 0.001);
+        assertEquals(2.0F, TankPerks.healAmount(29));
+        assertEquals(0.991, TankPerks.healIntervalSeconds(29), 0.001);
+        assertEquals(2.0F, TankPerks.healAmount(30));
+        assertEquals(0.92, TankPerks.healIntervalSeconds(30), 0.01);
+        assertEquals(4.0F, TankPerks.healAmount(40));
+        assertEquals(0.84, TankPerks.healIntervalSeconds(40), 0.01);
+        for (int r = 21; r <= 1000; r++) {
+            double rate = TankPerks.healAmount(r) / TankPerks.healIntervalSeconds(r);
+            double before = TankPerks.healAmount(r - 1) / TankPerks.healIntervalSeconds(r - 1);
+            assertTrue(TankPerks.healIntervalTicks(r) >= 10, "never every tick, rank " + r);
+            assertTrue(TankPerks.healIntervalSeconds(r) > 0.5 && TankPerks.healIntervalSeconds(r) <= 1.0, "rank " + r);
+            assertTrue(Float.isFinite(TankPerks.healAmount(r)), "rank " + r);
+            if (r <= 250) assertTrue(rate > before, "heal rate still climbs, rank " + r);
+        }
     }
 
     @Test

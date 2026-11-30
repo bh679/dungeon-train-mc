@@ -6655,6 +6655,7 @@
   "gui.dungeontrain.perks.stat.works_on": "Agit sur",
   "gui.dungeontrain.perks.stat.armour": "Armure",
   "gui.dungeontrain.perks.stat.heals_every": "Soigne {half_heart} toutes les",
+  "gui.dungeontrain.perks.stat.heals": "Soigne",
   "gui.dungeontrain.perks.stat.cooldown": "Recharge",
   "gui.dungeontrain.perks.stat.luck_always": "Chance %s toujours",
   "gui.dungeontrain.perks.stat.luck_chance": "Chance d'avoir Chance %s",

@@ -94,7 +94,8 @@
     3007,
     3005,
     3008,
-    3013
+    3013,
+    3015
   ],
   "entries": [
     "alchemist-perks",
@@ -188,6 +189,7 @@
     "cosmic-carpet-rests-on-floor",
     "sky-patch-bigger-clear-labels",
     "engine-star-walk-away",
-    "craft-stats-combine-keeps-stats"
+    "craft-stats-combine-keeps-stats",
+    "tank-healing-faster-then-bigger"
   ]
 }

@@ -686,7 +686,7 @@
    "id": "healing",
    "cls": "c7",
    "name": "Healing",
-   "desc": "Heal half a heart every 2 min at rank 1, 15% faster each rank (about 28 s at rank 10).",
+   "desc": "Heal half a heart every 1 min at rank 1, every 5 s at rank 10 and every second at rank 20. Past that, 7.5% faster each rank, and once that reaches half a second the heal doubles instead.",
    "x": 601.0,
    "y": 582.6,
    "at3d": [

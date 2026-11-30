@@ -6599,6 +6599,7 @@
   "gui.dungeontrain.perks.stat.works_on": "適用於",
   "gui.dungeontrain.perks.stat.armour": "盔甲",
   "gui.dungeontrain.perks.stat.heals_every": "每隔多久回復{half_heart}",
+  "gui.dungeontrain.perks.stat.heals": "回復",
   "gui.dungeontrain.perks.stat.cooldown": "冷卻",
   "gui.dungeontrain.perks.stat.luck_always": "幸運%s 必定",
   "gui.dungeontrain.perks.stat.luck_chance": "幸運%s 機率",

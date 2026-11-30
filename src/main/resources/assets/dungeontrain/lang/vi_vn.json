@@ -6585,6 +6585,7 @@
   "gui.dungeontrain.perks.stat.works_on": "Áp dụng cho",
   "gui.dungeontrain.perks.stat.armour": "Giáp",
   "gui.dungeontrain.perks.stat.heals_every": "Hồi {half_heart} mỗi",
+  "gui.dungeontrain.perks.stat.heals": "Hồi",
   "gui.dungeontrain.perks.stat.cooldown": "Hồi chiêu",
   "gui.dungeontrain.perks.stat.luck_always": "May mắn %s luôn có",
   "gui.dungeontrain.perks.stat.luck_chance": "Tỉ lệ May mắn %s",

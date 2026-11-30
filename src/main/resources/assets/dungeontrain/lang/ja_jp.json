@@ -6585,6 +6585,7 @@
   "gui.dungeontrain.perks.stat.works_on": "対象",
   "gui.dungeontrain.perks.stat.armour": "防具",
   "gui.dungeontrain.perks.stat.heals_every": "{half_heart}回復の間隔",
+  "gui.dungeontrain.perks.stat.heals": "回復量",
   "gui.dungeontrain.perks.stat.cooldown": "クールダウン",
   "gui.dungeontrain.perks.stat.luck_always": "幸運%s 確定",
   "gui.dungeontrain.perks.stat.luck_chance": "幸運%sの確率",
