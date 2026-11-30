@@ -15,8 +15,11 @@ public enum ConstellationEdge {
     /** Crisp against the sky. */
     HARD(false);
 
-    /** Where the feather starts, as a fraction of the radius: the rim's outer {@code 1 - this} fades. */
-    public static final float FEATHER_START = 0.72f;
+    /**
+     * Where the feather starts, in radii: how far the solid night reaches when nothing grows it. The
+     * rim's feather ({@link #FEATHER_WIDTH}) fades out past it.
+     */
+    public static final float FEATHER_START = 1.0f;
 
     private static volatile ConstellationEdge current = SOFT;
 
@@ -50,7 +53,10 @@ public enum ConstellationEdge {
     }
 
     /** How wide the soft rim is, in radii, outside the solid core. */
-    public static final float FEATHER_WIDTH = 1f - FEATHER_START;
+    public static final float FEATHER_WIDTH = 0.28f;
+
+    /** Where the patch ends with the core at its smallest: the feather's outer edge. */
+    public static final float OUTER = FEATHER_START + FEATHER_WIDTH;
 
     /** {@link #alphaAt(float, boolean, float)} with the core at its smallest, {@link #FEATHER_START}. */
     public static float alphaAt(float r, boolean soft) {
@@ -69,8 +75,8 @@ public enum ConstellationEdge {
         return t * t * (3f - 2f * t);
     }
 
-    /** Where the patch ends: the feather's outer edge (soft), or the core or the unit disc, whichever is wider (hard). */
+    /** Where the patch ends: the feather's outer edge (soft), or the core or {@link #OUTER}, whichever is wider (hard). */
     public static float rim(boolean soft, float core) {
-        return soft ? core + FEATHER_WIDTH : Math.max(1f, core);
+        return soft ? core + FEATHER_WIDTH : Math.max(OUTER, core);
     }
 }
