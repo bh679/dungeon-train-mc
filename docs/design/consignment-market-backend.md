@@ -37,7 +37,7 @@ Server thread in, server thread out. Every call returns `CompletableFuture<Marke
 | `box(player)` | `{box:[{id, state, reason, item}], listings:[…with offers], offers, open, maxOpen}` |
 | `quote(player, stack)` | `{open, max, percent, fee, value}`: show the cut before listing |
 | `sell(player, stack, ask, book, openBefore)` | Pass the stack already taken from the player. `openBefore` = the quote's `open`. |
-| `buy(player, listingId, payment)` | Payment stacks already taken. The item is collected on the spot. |
+| `buy(player, listingId, payment)` | Payment stacks already taken (up to 8). Every asked stack must be matched by its own stack; extra stacks are an overpay and go to the seller with the rest, as `sold`. The item is collected on the spot. |
 | `offer(player, listingId, items)` | Items already taken; held until the seller decides. |
 | `withdrawOffer`, `cancel`, `reject`, `accept(player, offerId)` | No items in hand. `accept` needs an open visit. |
 | `openVisit(player)` / `closeVisit(player)` | Call when the seller's screen opens and closes. Logout and death close it too. |
