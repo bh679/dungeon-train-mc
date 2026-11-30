@@ -20,6 +20,8 @@ import java.util.List;
  */
 final class BrokerSeating {
 
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+
     static final ResourceLocation BROKER_ID = ResourceLocation.fromNamespaceAndPath("dungeontrain", "broker");
 
     private BrokerSeating() {}
@@ -50,7 +52,10 @@ final class BrokerSeating {
     /** Gives a broker spawned from carriage contents his seated identity. Other mobs are left alone. */
     static void rollIdentity(Entity mob, long seed, int carriagePIdx, BlockPos localPos) {
         if (mob instanceof BrokerEntity broker) {
-            broker.applyIdentity(BrokerIdentity.roll(seed, carriagePIdx, localPos.asLong()));
+            BrokerIdentity identity = BrokerIdentity.roll(seed, carriagePIdx, localPos.asLong());
+            broker.applyIdentity(identity);
+            LOGGER.info("[DungeonTrain] Broker: {} seated pIdx={} cell={} coat={}", identity.name(), carriagePIdx,
+                localPos.toShortString(), identity.coatColour());
         }
     }
 }
