@@ -153,8 +153,8 @@ public final class MarketService {
     // ---- items handed in ---------------------------------------------------------------------------
 
     /**
-     * List {@code stack} with an exact {@code ask} (stacks wanted, not taken) or a {@code book} of what
-     * the seller will take. {@code openBefore} is the {@code open} from the {@link #quote} the player
+     * List {@code stack} with an exact {@code ask} (stacks wanted, not taken), a {@code book} note of
+     * what else the seller will take, or both; at least one. A note alone means offers only. {@code openBefore} is the {@code open} from the {@link #quote} the player
      * saw; the fee is charged from it, and the relay refuses ({@code fee_changed}) if it went stale.
      */
     public static CompletableFuture<MarketResult> sell(ServerPlayer player, ItemStack stack, List<ItemStack> ask,
@@ -174,9 +174,9 @@ public final class MarketService {
             JsonArray a = new JsonArray();
             for (ItemStack s : ask) a.add(MarketWire.display(s, 0, player.registryAccess()));
             req.add("ask", a);
-        } else {
-            req.addProperty("book", book);
         }
+        // A note may ride beside an exact ask; a note alone means offers only.
+        if (book != null && !book.isBlank()) req.addProperty("book", book);
         return escrowed(player, "list", List.of(stack), fee, req);
     }
 

@@ -13,7 +13,7 @@ his screens call the service below.
 | Listing cut | 3% of the item's Trade Everything value, **doubled for each listing already open**, rounded up, at least 1 emerald, paid when listing, kept if it never sells. |
 | Open listings | At most 10 per player. |
 | Shulker boxes, bundles | List as one item; contents travel with them and count toward the value. |
-| Terms | An exact ask (up to 8 stacks, instant trade) or a book of what the seller will take (offers only). Offers are allowed on both. |
+| Terms | An exact ask (up to 8 stacks, instant trade), a note of what the seller will take, or both. A note alone means offers only. Offers are allowed on every listing. |
 | End of a visit | The seller's screen closing **any way** returns every offer that visit showed and that wasn't accepted. Offers that arrived after the screen opened stay for next time. |
 | Backup worlds | Markets don't work in an older copy of a world. |
 
