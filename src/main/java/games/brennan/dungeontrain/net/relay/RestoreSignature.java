@@ -26,12 +26,12 @@ public final class RestoreSignature {
 
     private RestoreSignature() {}
 
-    static PublicKey relayKey() {
+    public static PublicKey relayKey() {
         return RELAY_KEY;
     }
 
     /** Whether {@code sigB64} is {@code key}'s Ed25519 signature over the UTF-8 bytes of {@code signed}. Never throws. */
-    static boolean verify(PublicKey key, String signed, String sigB64) {
+    public static boolean verify(PublicKey key, String signed, String sigB64) {
         if (key == null || signed == null || sigB64 == null) return false;
         try {
             Signature v = Signature.getInstance("Ed25519");
@@ -43,7 +43,7 @@ public final class RestoreSignature {
         }
     }
 
-    static PublicKey decode(String b64) {
+    public static PublicKey decode(String b64) {
         try {
             return KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(StrictBase64.decode(b64)));
         } catch (Exception e) {

@@ -654,6 +654,19 @@ public final class ModDataAttachments {
                 .build()
         );
 
+    /**
+     * The consignment trader market's items in flight for this player (escrowed requests, delivered
+     * tokens awaiting an ack) — see {@code market/MarketPlayerData}. On the player so it saves in the same
+     * file as the inventory; {@code copyOnDeath} so nothing in flight is lost.
+     */
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.market.MarketPlayerData>> MARKET =
+        TYPES.register("market",
+            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.market.MarketPlayerData.EMPTY)
+                .serialize(games.brennan.dungeontrain.market.MarketPlayerData.CODEC, d -> !d.isEmpty())
+                .copyOnDeath()
+                .build()
+        );
+
     private ModDataAttachments() {}
 
     public static void register(IEventBus modBus) {

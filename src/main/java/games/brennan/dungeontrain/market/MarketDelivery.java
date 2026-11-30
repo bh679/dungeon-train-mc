@@ -1,0 +1,127 @@
+package games.brennan.dungeontrain.market;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.mojang.logging.LogUtils;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import org.slf4j.Logger;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Collecting from the trader: lots in the player's Collect box come into the world.
+ *
+ * <p>Two-phase, so an item is never lost or copied:</p>
+ * <ol>
+ *   <li><b>claim</b>: the relay marks the lots as being delivered to THIS world and answers with a
+ *       signed document ({@link MarketClaims}). Only lots that fit in empty slots are claimed.</li>
+ *   <li><b>give</b>: each lot's item goes into the inventory and its token into {@link
+ *       MarketPlayerData}; the player is saved at once ({@link MarketSave}), so the item and the token
+ *       land together. A token already recorded is skipped: that lot is a redelivery.</li>
+ *   <li><b>ack</b>: the relay drops the blobs. A lost ack is resent (the tokens stay recorded until
+ *       acked), and a lot the relay hands this world again comes with the same token.</li>
+ * </ol>
+ */
+public final class MarketDelivery {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final int MAX_PER_CLAIM = 36;
+
+    private MarketDelivery() {}
+
+    /**
+     * Collect what fits. {@code onlyLots} narrows it (a purchase collected on the spot); empty = the
+     * whole box. Completes on the server thread with the number of lots given.
+     */
+    public static CompletableFuture<MarketResult> collect(MinecraftServer server, MarketClient client, ServerPlayer player,
+                                                        MarketAccount.Account acc, List<String> onlyLots) {
+        UUID id = player.getUUID();
+        int room = Math.min(MAX_PER_CLAIM, MarketGive.freeSlots(player));
+        if (room == 0) return CompletableFuture.completedFuture(MarketResult.failure("inventory_full"));
+        CompletableFuture<List<String>> lots = onlyLots.isEmpty()
+            ? client.read("/market/box", acc.body()).thenApply(MarketDelivery::boxLotIds)
+            : CompletableFuture.completedFuture(onlyLots);
+        return lots.thenCompose(ids -> {
+            List<String> take = ids.subList(0, Math.min(room, ids.size()));
+            if (take.isEmpty()) return CompletableFuture.completedFuture(MarketResult.success(count(0)));
+            JsonObject body = acc.body();
+            body.addProperty("idem", UUID.randomUUID().toString().replace("-", ""));
+            JsonArray arr = new JsonArray();
+            take.forEach(arr::add);
+            body.add("lotIds", arr);
+            return client.mutate("/market/claim", body)
+                .thenApplyAsync(reply -> give(server, client, id, acc, reply), server);
+        });
+    }
+
+    static List<String> boxLotIds(MarketClient.Reply reply) {
+        List<String> out = new ArrayList<>();
+        if (!reply.ok() || !reply.json().has("box")) return out;
+        for (JsonElement e : reply.json().getAsJsonArray("box")) out.add(e.getAsJsonObject().get("id").getAsString());
+        return out;
+    }
+
+    /** Phase 2 + 3, on the server thread. */
+    static MarketResult give(MinecraftServer server, MarketClient client, UUID playerId, MarketAccount.Account acc,
+                             MarketClient.Reply reply) {
+        if (!reply.ok()) return MarketResult.failure(reply.retryable() ? "pending" : reply.error());
+        if (!reply.json().has("signed")) return MarketResult.success(count(0)); // nothing was claimable
+        ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+        if (player == null) return MarketResult.failure("offline"); // stays DELIVERING to this world; next visit
+        Optional<List<MarketClaims.Lot>> lots = MarketClaims.read(reply.json(), acc.uuid32(), acc.key(),
+            client.ledger().worldId(), System.currentTimeMillis());
+        if (lots.isEmpty()) {
+            LOGGER.warn("[DungeonTrain] Market: claim answer failed its signature check; nothing given");
+            return MarketResult.failure("bad_signature");
+        }
+        MarketPlayerData data = MarketEscrows.data(player);
+        List<String> tokens = new ArrayList<>();
+        int given = 0;
+        for (MarketClaims.Lot lot : lots.get()) {
+            tokens.add(lot.token());
+            if (data.hasDelivered(lot.token())) continue;
+            Optional<ItemStack> stack = MarketWire.decode(lot.blob(), server.registryAccess());
+            if (stack.isEmpty()) {
+                LOGGER.warn("[DungeonTrain] Market: lot {} could not be read; left on the relay", lot.id());
+                tokens.remove(lot.token());
+                continue;
+            }
+            MarketGive.give(player, stack.get());
+            data = data.withDelivered(lot.token());
+            given++;
+        }
+        MarketEscrows.setData(player, data);
+        MarketSave.now(player);
+        ack(server, client, playerId, acc, tokens);
+        return MarketResult.success(count(given));
+    }
+
+    /** Tell the relay these tokens arrived; forget them once it agrees. */
+    public static void ack(MinecraftServer server, MarketClient client, UUID playerId, MarketAccount.Account acc, List<String> tokens) {
+        if (tokens.isEmpty()) return;
+        JsonObject body = acc.body();
+        body.addProperty("idem", UUID.randomUUID().toString().replace("-", ""));
+        JsonArray arr = new JsonArray();
+        tokens.forEach(arr::add);
+        body.add("tokens", arr);
+        List<String> sent = List.copyOf(tokens);
+        client.mutate("/market/ack", body).thenAcceptAsync(r -> {
+            if (!r.ok()) return;
+            ServerPlayer p = server.getPlayerList().getPlayer(playerId);
+            if (p != null) MarketEscrows.setData(p, MarketEscrows.data(p).withoutDelivered(sent));
+        }, server);
+    }
+
+    private static JsonObject count(int n) {
+        JsonObject o = new JsonObject();
+        o.addProperty("given", n);
+        return o;
+    }
+}
