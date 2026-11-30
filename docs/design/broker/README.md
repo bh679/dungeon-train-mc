@@ -3,7 +3,12 @@
 Status: Gate 1 proposal, 2026-11-30. Character only; the listing backend and the trade screens are
 designed in two sibling sessions (`side-session-notes/…/ui-design.md`, the backend session).
 
-## Round 5: jacket trim on 3 (current)
+## Round 6: black and white trim (current)
+Gold for comparison, then black and white, each on the jacket only and on the jacket plus the face frame.
+
+![black and white](12-trim-black-white.jpg)
+
+## Round 5: jacket trim on 3
 Brennan: keep the parrot; show alternatives to the gold on the jacket. Only the robe, body and arm trim
 changes; the gold frame round his face stays. Each set starts with the current gold.
 
