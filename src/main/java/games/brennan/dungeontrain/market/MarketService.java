@@ -215,8 +215,22 @@ public final class MarketService {
      * into the player's inventory (whatever doesn't fit stays in their Collect box).
      */
     public static CompletableFuture<MarketResult> withdrawOffer(ServerPlayer player, String offerId) {
+        return collectingReturned(player, simple(player, "/market/withdraw-offer", "offerId", offerId));
+    }
+
+    /**
+     * Take back one of the player's own listings: once the relay confirms it was still open, the item is
+     * collected straight into the inventory (it stays in the Collect box if the inventory is full).
+     */
+    public static CompletableFuture<MarketResult> cancel(ServerPlayer player, String listingId) {
+        return collectingReturned(player, simple(player, "/market/cancel", "listingId", listingId));
+    }
+
+    /** After an ok answer naming {@code lotIds} now in the player's box, collect them on the spot. */
+    private static CompletableFuture<MarketResult> collectingReturned(ServerPlayer player,
+                                                                      CompletableFuture<MarketResult> call) {
         MinecraftServer server = player.getServer();
-        return simple(player, "/market/withdraw-offer", "offerId", offerId).thenCompose(r -> {
+        return call.thenCompose(r -> {
             if (!r.ok() || !r.data().has("lotIds")) return CompletableFuture.completedFuture(r);
             List<String> lotIds = new ArrayList<>();
             r.data().getAsJsonArray("lotIds").forEach(e -> lotIds.add(e.getAsString()));
@@ -224,10 +238,6 @@ public final class MarketService {
             if (p == null || lotIds.isEmpty()) return CompletableFuture.completedFuture(r);
             return collect(p, lotIds).thenApply(c -> r);
         });
-    }
-
-    public static CompletableFuture<MarketResult> cancel(ServerPlayer player, String listingId) {
-        return simple(player, "/market/cancel", "listingId", listingId);
     }
 
     public static CompletableFuture<MarketResult> reject(ServerPlayer player, String offerId) {
