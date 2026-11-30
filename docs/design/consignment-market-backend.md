@@ -19,6 +19,10 @@ his screens call the service below.
 
 Proposed limits (not yet confirmed): 10 open offers per buyer, 20 per listing, 14-day listing expiry.
 
+Brokers (character session, Gate 1 approved): every broker is a different man on the same market;
+each shows 10 listings picked from the open set with his own seed. A player's own listings, offers
+and Collect box are the same at every broker, so any broker's screen is "the next visit".
+
 ## Service API (`market/MarketService`)
 
 Server thread in, server thread out. Every call returns `CompletableFuture<MarketResult>`
@@ -27,7 +31,9 @@ Server thread in, server thread out. Every call returns `CompletableFuture<Marke
 | Call | Use |
 |---|---|
 | `browse(player, page, query)` | Listings, newest first, 20 a page: `{listings:[{id, seller, item, ask, book, ts, expires}], more}` |
-| `listing(player, id)` | One listing plus `offerCount` and the player's own `myOffers` |
+| `openListingIds(player)` | `{ids:[…]}`: every open listing, oldest first. Ids are stable; brokers shuffle this set (`BrokerBrowse.pick`) and show 10. |
+| `listingsByIds(player, ids)` | `{listings:[…]}`: those still open, in that order (max 20) |
+| `listing(player, id)` | One listing plus `state`, `offerCount`, the player's own `myOffers` and `blob` (the full stack, for the tooltip: `MarketWire.decode`) |
 | `box(player)` | `{box:[{id, state, reason, item}], listings:[…with offers], offers, open, maxOpen}` |
 | `quote(player, stack)` | `{open, max, percent, fee, value}`: show the cut before listing |
 | `sell(player, stack, ask, book, openBefore)` | Pass the stack already taken from the player. `openBefore` = the quote's `open`. |
@@ -37,6 +43,7 @@ Server thread in, server thread out. Every call returns `CompletableFuture<Marke
 | `openVisit(player)` / `closeVisit(player)` | Call when the seller's screen opens and closes. Logout and death close it too. |
 | `collect(player, lotIds)` | Empty list = the whole box, as much as fits in empty slots. |
 | `report(player, listingId)` | Three reports hide a listing. |
+| `hasNewsFor(uuid)` | Boolean, never blocks: something waits (items to collect, offers to decide). Cached, refreshed every 30 s and after each visit. |
 
 Items handed to `sell`, `buy` or `offer` belong to the market from then on: refused requests hand
 them back to the player, and an unreachable relay gives `pending` (kept safe and retried).
