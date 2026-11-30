@@ -37,6 +37,15 @@ final class DeadPlayerAdvancementGateTest {
     }
 
     @Test
+    @DisplayName("after death: lying dead or visiting the tribute room, either one counts")
+    void tributeRoomCountsAsAfterDeath() {
+        assertTrue(DeadPlayerAdvancementGate.isAfterDeath(true, false));
+        assertTrue(DeadPlayerAdvancementGate.isAfterDeath(false, true));
+        assertTrue(DeadPlayerAdvancementGate.isAfterDeath(true, true));
+        assertFalse(DeadPlayerAdvancementGate.isAfterDeath(false, false));
+    }
+
+    @Test
     @DisplayName("on the death screen: The Great Beyond still passes")
     void deadAllowsGreatBeyond() {
         assertFalse(DeadPlayerAdvancementGate.refuses(true, SurveyAdvancement.ID, NONE_DERIVED));

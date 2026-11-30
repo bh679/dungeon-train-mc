@@ -9,6 +9,7 @@
     "CraftingResultQuickMoveMixin",
     "CombiningPredicateAccessor",
     "EnderChestSlotCosmicAppleMixin",
+    "CosmicAppleEnderChestRefusalMixin",
     "DiskFeatureTestMemoMixin",
     "NotPredicateAccessor",
     "VaultServerDataInvoker",

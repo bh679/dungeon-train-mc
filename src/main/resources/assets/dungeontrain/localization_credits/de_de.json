@@ -2,8 +2,15 @@
   "locale": "de_de",
   "name": "KI ohne menschliche Überprüfung",
   "human_reviewed": false,
+<<<<<<< HEAD
   "total_keys": 6765,
   "ai_authored": 6765,
   "ai_unreviewed": 6765,
   "counted_keys": 4707
+=======
+  "total_keys": 6767,
+  "ai_authored": 6767,
+  "ai_unreviewed": 6767,
+  "counted_keys": 4709
+>>>>>>> origin/main
 }
