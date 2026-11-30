@@ -87,6 +87,7 @@
     2995,
     2997,
     2998,
+    3000,
     2999
   ],
   "entries": [
@@ -174,6 +175,7 @@
     "perk-map-keeps-its-shape",
     "tribute-room-arrival-lines-up",
     "damage-perk-quarter-per-rank",
+    "perks-menu-pauses-train",
     "tribute-room-pauses-tracking"
   ]
 }
