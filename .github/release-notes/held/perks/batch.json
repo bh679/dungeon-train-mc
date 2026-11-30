@@ -93,7 +93,8 @@
     3006,
     3007,
     3005,
-    3008
+    3008,
+    3013
   ],
   "entries": [
     "alchemist-perks",
@@ -186,6 +187,7 @@
     "tribute-room-no-advancements",
     "cosmic-carpet-rests-on-floor",
     "sky-patch-bigger-clear-labels",
-    "engine-star-walk-away"
+    "engine-star-walk-away",
+    "craft-stats-combine-keeps-stats"
   ]
 }
