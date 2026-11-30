@@ -9,8 +9,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The one {@link MailSource} the mailbox reads. Nothing is registered until the book Reply feature registers
- * its source; in a dev build {@code /dungeontrain debug mailbox mail add} installs {@link DevStubMailSource}.
+ * The one {@link MailSource} the mailbox reads: {@link ReplyMailSource} (replies to the player's books),
+ * registered at every server start; in a dev build {@code /dungeontrain debug mailbox mail add} swaps in
+ * {@link DevStubMailSource} until the next start.
  * Every call is guarded: a source that throws is logged and treated as "no mail", so a bug there never
  * breaks a player's tick.
  */
