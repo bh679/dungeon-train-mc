@@ -12,7 +12,7 @@ import games.brennan.dungeontrain.perks.StackStamp;
  * ({@link TankArmourPerk}, {@link SoupStacking}, {@link TankHealingPerk}, {@link TankTotemPerk})
  * read their rank and apply these numbers.
  *
- * <p>Curves from the perks review (2026-10-27): Healing and Totem shrink by a fixed share per point, so
+ * <p>Curves from the perks review (2026-10-27): Healing (retuned 2026-11-30 to 60 s → 5 s at rank 10) and Totem shrink by a fixed share per point, so
  * they keep improving and never reach zero; Armour is a flat +2 per point. Stack Soups (2026-11-28)
  * replaced the Hunger perk in the same slot: +2 soups per stack per point.</p>
  */
@@ -36,8 +36,13 @@ public final class TankPerks {
 
     static final int SOUP_STACK_PER_RANK = 2;
 
-    static final double HEAL_BASE_SECONDS = 120.0;
-    static final double HEAL_KEEP_PER_RANK = 0.85;
+    static final double HEAL_BASE_SECONDS = 60.0;
+    /** The interval at {@value #HEAL_TARGET_RANK} points; the per-rank shrink is picked to land on it. */
+    static final double HEAL_TARGET_SECONDS = 5.0;
+    static final int HEAL_TARGET_RANK = 10;
+    /** ≈ 0.759: each point keeps this share of the interval, so rank 10 lands on 5 s. */
+    static final double HEAL_KEEP_PER_RANK =
+            Math.pow(HEAL_TARGET_SECONDS / HEAL_BASE_SECONDS, 1.0 / (HEAL_TARGET_RANK - 1));
     /** Half a heart. */
     static final float HEAL_AMOUNT = 1.0F;
 
@@ -78,7 +83,7 @@ public final class TankPerks {
         return Math.min(StackStamp.MAX_STACK, Math.max(soupStackSize(rank), floor));
     }
 
-    /** Seconds between heals: 120, 102, 87, 74, 63 at rank 5, 28 at 10, shrinking on; 0 when inactive. */
+    /** Seconds between heals: 60, 45.5, 34.5, 26.2, 19.9 at rank 5, 5 at 10, shrinking on; 0 when inactive. */
     public static double healIntervalSeconds(int rank) {
         if (rank <= 0) return 0.0;
         return HEAL_BASE_SECONDS * Math.pow(HEAL_KEEP_PER_RANK, rank - 1);

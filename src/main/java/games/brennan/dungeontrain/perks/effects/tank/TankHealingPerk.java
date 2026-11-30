@@ -13,8 +13,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Tank tier 3 "Healing": half a heart every {@link TankPerks#healIntervalSeconds} seconds (120 s at rank 1,
- * 28 s at rank 10, shorter on with no floor). A per-player tick counter runs only while the
+ * Tank tier 3 "Healing": half a heart every {@link TankPerks#healIntervalSeconds} seconds (60 s at rank 1,
+ * 5 s at rank 10, shorter on with no floor). A per-player tick counter runs only while the
  * perk is active and the player is alive; it is not persisted, so a relog restarts the wait.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)

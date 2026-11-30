@@ -49,13 +49,14 @@ class TankPerksTest {
     }
 
     @Test
-    @DisplayName("Healing: 120 s at 1 point, x0.85 per point after, no floor")
+    @DisplayName("Healing: 60 s at 1 point, 5 s at 10, no floor")
     void healing() {
-        assertEquals(120.0, TankPerks.healIntervalSeconds(1), EPS);
-        assertEquals(102.0, TankPerks.healIntervalSeconds(2), EPS);
-        assertEquals(63, Math.round(TankPerks.healIntervalSeconds(5)));
-        assertEquals(28, Math.round(TankPerks.healIntervalSeconds(10)));
-        assertEquals(2400, TankPerks.healIntervalTicks(1));
+        assertEquals(60.0, TankPerks.healIntervalSeconds(1), EPS);
+        assertEquals(45.5, TankPerks.healIntervalSeconds(2), 0.05);
+        assertEquals(20, Math.round(TankPerks.healIntervalSeconds(5)));
+        assertEquals(5.0, TankPerks.healIntervalSeconds(10), EPS);
+        assertEquals(1200, TankPerks.healIntervalTicks(1));
+        assertEquals(100, TankPerks.healIntervalTicks(10));
         assertTrue(TankPerks.healIntervalTicks(200) >= 1);
     }
 
