@@ -50,6 +50,28 @@ final class StarPadding {
         }
     }
 
+    /**
+     * A row of overlapping discs {@code {x, y, radius}} along a label's middle that together cover the
+     * label grown by {@code pad} on every side, corners included: each disc's radius is half the grown
+     * height over {@code cos 30}, and the centres are one radius apart, ends pulled in so the outermost
+     * discs still reach the grown box's ends.
+     */
+    static void labelDiscs(float x0, float y0, float x1, float y1, float pad, List<float[]> out) {
+        float left = Math.min(x0, x1) - pad, right = Math.max(x0, x1) + pad;
+        float top = Math.min(y0, y1) - pad, bottom = Math.max(y0, y1) + pad;
+        float half = (bottom - top) / 2f, cy = top + half;
+        float r = Math.max(half, 0.5f) / (float) Math.cos(Math.PI / 6);
+        // the end discs' centres sit half a radius in, so their arcs still reach the box's corners
+        float first = left + r / 2f, last = right - r / 2f;
+        if (last <= first) {
+            float cx = (left + right) / 2f;
+            out.add(new float[] {cx, cy, (float) Math.hypot((right - left) / 2f, half) + 1.0e-3f});
+            return;
+        }
+        int n = Math.max(1, (int) Math.ceil((last - first) / r));
+        for (int i = 0; i <= n; i++) out.add(new float[] {first + (last - first) * i / n, cy, r});
+    }
+
     private static void ring(float cx, float cy, float r, int n, List<float[]> out) {
         for (int i = 0; i < n; i++) {
             double t = 2 * Math.PI * i / n;

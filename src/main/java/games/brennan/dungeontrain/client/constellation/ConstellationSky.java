@@ -222,11 +222,17 @@ public final class ConstellationSky {
                     RenderSystem.stencilMask(0x00);
                     if (look.tinted()) drawDisc(view, alpha * ConstellationClouds.NIGHT_TINT, edge.soft());
                     java.util.List<float[]> discs = starDiscs();
-                    if (!discs.isEmpty()) {
+                    // the words too, with a fade only a crumble cell wide: it stays on the solid cells
+                    // round them ({@link #labelCells}), never spilling past the rim onto open cloud
+                    java.util.List<float[]> labels = labelDiscs();
+                    if (!discs.isEmpty() || !labels.isEmpty()) {
                         RenderSystem.stencilMask(ConstellationClouds.BIT);
                         RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_ZERO);
-                        drawStarDiscs(view, alpha * crackReveal(), discs);
-                        if (look.fades()) drawStarHalos(view, alpha * crackReveal(), discs, ConstellationClouds.FADE_REACH);
+                        float a = alpha * crackReveal();
+                        if (!discs.isEmpty()) drawStarDiscs(view, a, discs);
+                        if (!labels.isEmpty()) drawStarDiscs(view, a, labels);
+                        if (look.fades() && !discs.isEmpty()) drawStarHalos(view, a, discs, ConstellationClouds.FADE_REACH);
+                        if (look.fades() && !labels.isEmpty()) drawStarHalos(view, a, labels, ConstellationCrumble.CELL);
                         RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
                         RenderSystem.stencilMask(0x00);
                     }
@@ -450,6 +456,8 @@ public final class ConstellationSky {
         int n = (int) Math.ceil(Math.max(ConstellationCrumble.extent(core), op == null ? 0f : 2.3f) / cell);
         // Which cells are night now: the tear's glow sits just outside them.
         boolean[][] nightCells = op == null ? null : new boolean[2 * n][2 * n];
+        // Under a class title or perk name the patch stays solid: the rim crumbles round the words, never through them.
+        java.util.List<float[]> labels = labelCells(cell);
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -465,7 +473,7 @@ public final class ConstellationSky {
                     int c = ConstellationCrack.at(i, j, p, branches, op.seed());
                     if (c != ConstellationCrack.OPEN) continue;
                 }
-                if (!ConstellationCrumble.on(i, j, core, arms, seconds)) continue;
+                if (!inAny(labels, x0 + cell / 2f, y0 + cell / 2f) && !ConstellationCrumble.on(i, j, core, arms, seconds)) continue;
                 if (nightCells != null) nightCells[i + n][j + n] = true;
                 boolean pic = onPicture(x0, y0, sq, gw, gh) && onPicture(x0 + cell, y0 + cell, sq, gw, gh);
                 (pic ? onPic : offPic).add(new float[] {x0, y0});
@@ -500,6 +508,26 @@ public final class ConstellationSky {
         if (op != null) drawTear(view, alpha * ConstellationCrack.glow(op.seconds()), nightCells, n, cell, op.seed());
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
+    }
+
+    /**
+     * {@link #labelDiscs} grown by one crumble cell, so a cell whose centre is outside them cannot reach
+     * a label.
+     */
+    private static java.util.List<float[]> labelCells(float cell) {
+        java.util.List<float[]> discs = labelDiscs();
+        java.util.List<float[]> out = new java.util.ArrayList<>(discs.size());
+        for (float[] d : discs) out.add(new float[] {d[0], d[1], d[2] + cell});
+        return out;
+    }
+
+    /** Is {@code (x, y)} inside any of {@code discs} ({@code {x, y, radius}})? */
+    static boolean inAny(java.util.List<float[]> discs, float x, float y) {
+        for (float[] d : discs) {
+            float dx = x - d[0], dy = y - d[1];
+            if (dx * dx + dy * dy <= d[2] * d[2]) return true;
+        }
+        return false;
     }
 
     /** Set for the patch's own draw only: the window block's sky never plays the crack. */
@@ -546,7 +574,8 @@ public final class ConstellationSky {
     /**
      * Where clouds give way to the constellation, as discs {@code {x, y, radius}} in patch radii: each
      * star's padding ({@link StarPadding#STAR_PADDING} times its size), and round the Engine a disc
-     * twice as wide as the tier 1 ring. The same places blocks are cleared from. Empty with no picture.
+     * twice as wide as the tier 1 ring. The same places blocks are cleared from (the labels' own discs
+     * are {@link #labelDiscs}). Empty with no picture.
      */
     static java.util.List<float[]> starDiscs() {
         if (texture == null || !(texture.screen() instanceof PerksScreen screen)) return java.util.List.of();
@@ -566,6 +595,23 @@ public final class ConstellationSky {
             }
             if (tierOne > 0) out.add(new float[] {(engine[0] - sq[0]) / sq[2], -(engine[1] - sq[1]) / sq[2], 2f * tierOne / sq[2]});
         }
+        return out;
+    }
+
+    /**
+     * Discs {@code {x, y, radius}} in patch radii covering every class title and perk name drawn, with
+     * its padding ({@link StarPadding#labelDiscs}): where clouds give way to the words, and where the
+     * crumbling rim stays solid. Empty with no picture.
+     */
+    static java.util.List<float[]> labelDiscs() {
+        if (texture == null || !(texture.screen() instanceof PerksScreen screen)) return java.util.List.of();
+        float[] sq = SkyViewAccess.skySquare(texture.guiWidth(), texture.guiHeight());
+        java.util.List<float[]> gui = new java.util.ArrayList<>();
+        for (float[] label : screen.drawnLabels()) {
+            StarPadding.labelDiscs(label[0], label[1], label[2], label[3], LABEL_PADDING, gui);
+        }
+        java.util.List<float[]> out = new java.util.ArrayList<>(gui.size());
+        for (float[] d : gui) out.add(new float[] {(d[0] - sq[0]) / sq[2], -(d[1] - sq[1]) / sq[2], d[2] / sq[2]});
         return out;
     }
 
@@ -633,18 +679,27 @@ public final class ConstellationSky {
         RenderSystem.disableBlend();
     }
 
-    /** The menu's picture alone, solid, as far as it reaches; no night past it. */
+    /**
+     * The menu's picture alone, solid, over its whole canvas; no night past it. The whole rectangle, as
+     * the disc draws it ({@link #onPicture}), not just the circle inside it: a hidden block near the
+     * canvas's edge gets the same picture as the open sky beside it. The patch is a plane, so one quad
+     * samples the picture exactly as the disc's cells do.
+     */
     private static void drawPicture(Matrix4f view, float alpha) {
         float[] sq = SkyViewAccess.skySquare(texture.guiWidth(), texture.guiHeight());
         float gw = texture.guiWidth(), gh = texture.guiHeight();
-        float limit = Math.min(Math.min(sq[0], gw - sq[0]), Math.min(sq[1], gh - sq[1])) / sq[2];
+        float left = -sq[0] / sq[2], right = (gw - sq[0]) / sq[2];
+        float top = sq[1] / sq[2], bottom = -(gh - sq[1]) / sq[2];
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, texture.location());
-        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
-        rings(new float[] {0f, limit}, false, limit + 1f, alpha, (x, y, a) -> vertex(bb, view, x, y, sq, gw, gh, a));
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        vertex(bb, view, left, top, sq, gw, gh, alpha);
+        vertex(bb, view, right, top, sq, gw, gh, alpha);
+        vertex(bb, view, right, bottom, sq, gw, gh, alpha);
+        vertex(bb, view, left, bottom, sq, gw, gh, alpha);
         BufferUploader.drawWithShader(bb.buildOrThrow());
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
