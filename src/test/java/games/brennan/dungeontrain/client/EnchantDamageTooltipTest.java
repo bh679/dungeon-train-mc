@@ -105,7 +105,7 @@ class EnchantDamageTooltipTest {
         net.minecraft.network.chat.contents.TranslatableContents inner =
                 (net.minecraft.network.chat.contents.TranslatableContents) line.getSiblings().get(0).getContents();
         assertEquals("tooltip.dungeontrain.perk_damage", inner.getKey());
-        assertEquals("0.3", inner.getArgs()[0]);
+        assertEquals("0.75", inner.getArgs()[0]);
     }
 
     @Test
