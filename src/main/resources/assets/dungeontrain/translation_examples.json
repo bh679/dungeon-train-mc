@@ -1680,6 +1680,9 @@
       ]
     }
   },
+  "item.dungeontrain.reply_draft": {
+    "1": { "label": "the title of the book being replied to", "examples": ["Lost Carriage", "My Third Life"] }
+  },
   "item.dungeontrain.shared_photo.by": {
     "1": {
       "label": "the player who took the photo",
