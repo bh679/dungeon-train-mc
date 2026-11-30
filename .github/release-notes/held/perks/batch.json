@@ -89,7 +89,8 @@
     2998,
     3000,
     2999,
-    3004
+    3004,
+    3006
   ],
   "entries": [
     "alchemist-perks",
@@ -178,6 +179,7 @@
     "damage-perk-quarter-per-rank",
     "perks-menu-pauses-train",
     "tribute-room-pauses-tracking",
-    "cosmic-apple-ender-chest-refusal"
+    "cosmic-apple-ender-chest-refusal",
+    "tribute-room-no-advancements"
   ]
 }
