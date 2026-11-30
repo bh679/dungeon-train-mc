@@ -53,12 +53,24 @@ class MarketWireTest {
         ItemStack b = new ItemStack(Items.EMERALD, 5);
         ItemStack named = new ItemStack(Items.EMERALD, 20);
         named.set(DataComponents.CUSTOM_NAME, Component.literal("Lucky"));
-        assertEquals(MarketWire.componentHash(a), MarketWire.componentHash(b));
-        assertNotEquals(MarketWire.componentHash(a), MarketWire.componentHash(named));
-        JsonObject d = MarketWire.display(a, 320);
+        assertEquals(MarketWire.componentHash(a, registries), MarketWire.componentHash(b, registries));
+        assertNotEquals(MarketWire.componentHash(a, registries), MarketWire.componentHash(named, registries));
+        JsonObject d = MarketWire.display(a, 320, registries);
         assertEquals("minecraft:emerald", d.get("id").getAsString());
         assertEquals(20, d.get("count").getAsInt());
     }
+
+    /**
+     * Pinned literal: the hash must not depend on the JVM (vanilla's hashItemAndComponents mixes in
+     * identity hashes, so an ask set in one world never matched a payment from another). If this
+     * changes, every open exact-ask listing stops matching: treat it as a breaking change.
+     */
+    @Test
+    void componentHashIsTheSameInEveryJvm() {
+        assertEquals(PINNED_EMERALD_HASH, MarketWire.componentHash(new ItemStack(Items.EMERALD, 7), registries));
+    }
+
+    private static final String PINNED_EMERALD_HASH = "1381086560";
 
     @Test
     void textInsideContainersIsSentForScreening() {

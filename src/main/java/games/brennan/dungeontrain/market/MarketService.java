@@ -131,7 +131,7 @@ public final class MarketService {
         req.addProperty("openBefore", openBefore);
         if (hasAsk) {
             JsonArray a = new JsonArray();
-            ask.forEach(s -> a.add(MarketWire.display(s, 0)));
+            ask.forEach(s -> a.add(MarketWire.display(s, 0, player.registryAccess())));
             req.add("ask", a);
         } else {
             req.addProperty("book", book);

@@ -170,7 +170,7 @@ final class MarketDebug {
         for (ItemStack s : player.getInventory().items) {
             if (s.isEmpty() || s.getCount() < count) continue;
             if (!BuiltInRegistries.ITEM.getKey(s.getItem()).equals(id)) continue;
-            if (!String.valueOf(MarketWire.componentHash(s)).equals(hash)) continue;
+            if (!MarketWire.componentHash(s, player.registryAccess()).equals(hash)) continue;
             return s.split(count);
         }
         return ItemStack.EMPTY;

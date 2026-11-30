@@ -19,6 +19,10 @@ import net.minecraft.world.item.component.WrittenBookContent;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -29,8 +33,9 @@ import java.util.Optional;
  * small display row and the plain text inside the item.
  *
  * <p>The relay never opens the blob. It shows the display row when people browse and compares display
- * rows for an exact ask, so the row's {@code hash} ({@link ItemStack#hashItemAndComponents}) is what
- * makes two stacks "the same item". The text (custom name, lore, book pages, and the same for whatever
+ * rows for an exact ask, so the row's {@code hash} ({@link #componentHash}) is what makes two stacks
+ * "the same item". It must come out the same in every world and every JVM, which vanilla's
+ * {@code ItemStack.hashItemAndComponents} does not (it mixes in object identity hashes). The text (custom name, lore, book pages, and the same for whatever
  * is inside a shulker box or bundle) travels beside the blob so the relay can screen what strangers
  * will read.</p>
  */
@@ -71,20 +76,32 @@ public final class MarketWire {
     }
 
     /** The display row the relay shows and matches on. {@code valueSixteenths} is for the UI only. */
-    public static JsonObject display(ItemStack stack, int valueSixteenths) {
+    public static JsonObject display(ItemStack stack, int valueSixteenths, HolderLookup.Provider registries) {
         JsonObject d = new JsonObject();
         d.addProperty("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         d.addProperty("count", stack.getCount());
-        d.addProperty("hash", String.valueOf(componentHash(stack)));
+        d.addProperty("hash", componentHash(stack, registries));
         d.addProperty("name", clip(stack.getHoverName().getString(), 100));
         d.addProperty("summary", clip(summary(stack), 300));
         d.addProperty("value", Math.max(0, valueSixteenths));
         return d;
     }
 
-    /** What an exact ask matches on: the item and its components, not the count. */
-    public static int componentHash(ItemStack stack) {
-        return ItemStack.hashItemAndComponents(stack.copyWithCount(1));
+    /**
+     * What an exact ask matches on: the item and its components, not the count. The first four bytes
+     * of a SHA-256 of the stack's saved NBT (count removed), printed with sorted keys, so the same item
+     * hashes the same in every world, JVM and session.
+     */
+    public static String componentHash(ItemStack stack, HolderLookup.Provider registries) {
+        if (stack.isEmpty()) return "0";
+        try {
+            Tag tag = stack.copyWithCount(1).save(registries);
+            if (tag instanceof CompoundTag c) c.remove("count");
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(tag.toString().getBytes(StandardCharsets.UTF_8));
+            return String.valueOf(ByteBuffer.wrap(digest, 0, 4).getInt());
+        } catch (NoSuchAlgorithmException | RuntimeException e) {
+            return "0";
+        }
     }
 
     /** {@code {blob, display, text}} for an upload, or empty when the stack can't travel. */
@@ -92,7 +109,7 @@ public final class MarketWire {
         return encode(stack, registries).map(blob -> {
             JsonObject o = new JsonObject();
             o.addProperty("blob", blob);
-            o.add("display", display(stack, valueSixteenths));
+            o.add("display", display(stack, valueSixteenths, registries));
             o.addProperty("text", clip(String.join("\n", text(stack, 0)), MAX_TEXT_CHARS));
             return o;
         });
