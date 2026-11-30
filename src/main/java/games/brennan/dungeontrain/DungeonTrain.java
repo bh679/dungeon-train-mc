@@ -13,6 +13,8 @@ import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.compat.TradeEverythingBridge;
 import games.brennan.dungeontrain.compat.PlayerMobCameraBridge;
 import games.brennan.dungeontrain.compat.DungeonTotemsBridge;
+import games.brennan.dungeontrain.compat.RagdollBridge;
+import games.brennan.dungeontrain.compat.RagdollMobCorpseBlocker;
 import games.brennan.dungeontrain.compat.PlayerMobTotemBridge;
 import games.brennan.dungeontrain.compat.PlayerMobSocialBridge;
 import games.brennan.dungeontrain.compat.DiscordInboundBridge;
@@ -708,6 +710,17 @@ public class DungeonTrain {
         // reports to (the cap itself is non-secret). Complements DP 0.29.0's "routing" log.
         LOGGER.info("Dungeon Train Discord relay -> {} (build branch '{}')",
                 isDevBuild() ? "DEV channel" : "LIVE community feed", VersionInfo.BRANCH);
+
+        // Mobs never leave a ragdoll corpse: Sable: Ragdolls 0.8.x ragdolls every mob a player kills.
+        // Its own cancellable MobRagdollStartEvent gates each mob launch; player ragdolls skip it.
+        if (ModList.get().isLoaded(RagdollBridge.MOD_ID)) {
+            try {
+                RagdollMobCorpseBlocker.install();
+            } catch (Throwable t) {
+                LOGGER.warn("Sable: Ragdolls present but its mob ragdoll event is unavailable ({}); "
+                        + "mob ragdolls are left as the mod ships them.", t.toString());
+            }
+        }
 
         // Void Totem (Dungeon Totems, jarJar'd) lands its save on the nearest front pad of the
         // train instead of the player's last safe ground, which on a moving train is empty air.

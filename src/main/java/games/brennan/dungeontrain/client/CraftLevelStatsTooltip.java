@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -31,7 +32,8 @@ import java.util.Set;
  * Craft Level Stats (Crafter): hovering gear in the crafting result slot, before taking it, turns
  * each stat line's number into the range the craft can roll: {@code 6 → 10.1 Attack Damage}.
  * The line keeps its own translation key and style, so every locale keeps its wording; only the
- * number argument changes. Anywhere else the tooltip is untouched.
+ * number argument changes. Combining two of the same item shows what the combine can give instead
+ * ({@link CraftLevelStats#combineRanges}). Anywhere else the tooltip is untouched.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class CraftLevelStatsTooltip {
@@ -50,8 +52,11 @@ public final class CraftLevelStatsTooltip {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
         int rank = Perks.rank(player, TierOnePerks.CRAFT_LEVEL_STATS);
-        Map<Holder<Attribute>, StatRange> ranges =
-            CraftLevelStats.statRanges(stack, CraftLevelTierClient.levelTier(), rank);
+        if (rank <= 0) return;
+        CraftLevelStats.CombineInputs combine = CraftLevelStats.combineInputs(hoveredGrid(), stack);
+        Map<Holder<Attribute>, StatRange> ranges = combine != null
+            ? CraftLevelStats.combineRanges(combine)
+            : CraftLevelStats.statRanges(stack, CraftLevelTierClient.levelTier(), rank);
         if (ranges.isEmpty()) return;
         Map<String, String> byName = new HashMap<>();
         ranges.forEach((attr, r) -> byName.put(attr.value().getDescriptionId(), rangeText(r)));
@@ -67,6 +72,15 @@ public final class CraftLevelStatsTooltip {
         String min = ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(r.min());
         String max = ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(r.max());
         return min.equals(max) ? min : min + ARROW + max;
+    }
+
+    /** The open screen's crafting grid, or null. */
+    private static CraftingContainer hoveredGrid() {
+        if (!(Minecraft.getInstance().screen instanceof AbstractContainerScreen<?> screen)) return null;
+        for (Slot s : screen.getMenu().slots) {
+            if (s.container instanceof CraftingContainer grid) return grid;
+        }
+        return null;
     }
 
     private static boolean isHoveredResult(ItemStack stack) {

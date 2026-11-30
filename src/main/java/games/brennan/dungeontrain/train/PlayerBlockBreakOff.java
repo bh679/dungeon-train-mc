@@ -13,6 +13,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import games.brennan.dungeontrain.compat.vista.TvBlocks;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -89,6 +91,18 @@ public final class PlayerBlockBreakOff {
      */
     public static boolean breakOff(ServerLevel level, ManagedShip ship, ServerSubLevel subLevel,
                                    BlockPos plotPos, BlockPos worldPos) {
+        return breakOff(level, ship, subLevel, plotPos, worldPos, null, ItemStack.EMPTY, true);
+    }
+
+    /**
+     * {@link #breakOff(ServerLevel, ManagedShip, ServerSubLevel, BlockPos, BlockPos)} as broken by
+     * {@code breaker} with {@code tool}. The block's own loot rolls with that tool (Silk Touch,
+     * Fortune), and only when {@code dropBlock}: a mob digging stone bare-handed gets nothing, as a
+     * player would. A container's contents spill either way.
+     */
+    public static boolean breakOff(ServerLevel level, ManagedShip ship, ServerSubLevel subLevel,
+                                   BlockPos plotPos, BlockPos worldPos,
+                                   @Nullable Entity breaker, ItemStack tool, boolean dropBlock) {
         BlockState hit = CarriageDeck.blockInPlot(subLevel.getPlot(), plotPos);
         if (hit.is(Blocks.BAMBOO)) {
             int above = 0;
@@ -98,10 +112,10 @@ public final class PlayerBlockBreakOff {
             }
             for (int i = above; i >= 1; i--) {
                 BlockPos cell = plotPos.above(i);
-                removeAndDrop(level, subLevel, cell, worldCell(ship, cell));
+                removeAndDrop(level, subLevel, cell, worldCell(ship, cell), breaker, tool, dropBlock);
             }
         }
-        if (!removeAndDrop(level, subLevel, plotPos, worldPos)) return false;
+        if (!removeAndDrop(level, subLevel, plotPos, worldPos, breaker, tool, dropBlock)) return false;
         logBreakOff(level, hit, worldPos);
         return true;
     }
@@ -115,16 +129,20 @@ public final class PlayerBlockBreakOff {
 
     /**
      * Remove the block at plot position {@code plotPos} and drop it (and a container's contents) at
-     * world cell {@code worldPos}, with break particles and sound there. Returns whether a block was removed.
+     * world cell {@code worldPos}, with break particles and sound there. The block's own loot rolls
+     * with {@code breaker}'s {@code tool}, and only when {@code dropBlock}. Returns whether a block was removed.
      */
-    private static boolean removeAndDrop(ServerLevel level, ServerSubLevel subLevel, BlockPos plotPos, BlockPos worldPos) {
+    private static boolean removeAndDrop(ServerLevel level, ServerSubLevel subLevel, BlockPos plotPos, BlockPos worldPos,
+                                         @Nullable Entity breaker, ItemStack tool, boolean dropBlock) {
         LevelChunk chunk = CarriageDeck.chunkInPlot(subLevel.getPlot(), plotPos);
         if (chunk == null) return false;
         BlockState state = chunk.getBlockState(plotPos);
         if (state.isAir()) return false;
         BlockEntity blockEntity = chunk.getBlockEntity(plotPos);
 
-        List<ItemStack> drops = new ArrayList<>(Block.getDrops(state, level, worldPos, blockEntity));
+        List<ItemStack> drops = dropBlock
+                ? new ArrayList<>(Block.getDrops(state, level, worldPos, blockEntity, breaker, tool))
+                : new ArrayList<>();
         // A shulker box keeps its contents inside the dropped item (its loot table copies them), so
         // spilling them too would duplicate every item. A TV's one slot is its tuner, never storage.
         if (blockEntity instanceof Container container && !(blockEntity instanceof ShulkerBoxBlockEntity)
