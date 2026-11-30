@@ -19,8 +19,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Game-bus behaviour around brokers: name tags are refused (he keeps his own name), and the news cue,
- * where a broker rings a bell, his parrot squawks and he calls out once to a player who has news
+ * Game-bus behaviour around brokers: name tags are refused (they keep their own name), and the news cue,
+ * where a broker rings a bell, their parrot squawks and they call out once to a player who has news
  * waiting (a sale, offers to decide, items to collect) when that player comes within
  * {@link #CUE_RADIUS} blocks.
  */

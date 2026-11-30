@@ -4,23 +4,31 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Who a consignment broker is. Every broker is a different person with access to the same trade pool:
- * each rolls a name, a coat colour, a parrot colour and the seed that picks the listings he shows
+ * Who a Riding Trader (consignment broker) is. Every one is a different trader with access to the same
+ * trade pool: each rolls a name, a coat colour, a parrot colour and the seed that picks the listings they show
  * ({@link BrokerBrowse}). Rolled from {@code (world seed, carriage index, cell)}, so the same carriage
- * always holds the same broker for everyone, and saved on the entity so a despawn snapshot restores him.
+ * always holds the same trader for everyone, and saved on the entity so a despawn snapshot restores them.
  */
 public record BrokerIdentity(int nameIndex, int coat, int parrot, long browseSeed) {
 
-    /** Old-fashioned names, men and women. Proper names, shown as written in every language. */
+    /**
+     * Riding Trader names. Traders have no specified gender, so each is a themed word plus a plain
+     * surname: train words, Minecraft words, trade words. Proper names, shown as written in every
+     * language. The index is saved on entities: append only, never reorder.
+     */
     public static final List<String> NAMES = List.of(
-        "Ambrose Tally", "Silas Penwright", "Hester Quill", "Otto Ledger", "Mabel Crane",
-        "Cornelius Vane", "Agatha Pell", "Bartholomew Finch", "Edith Marlowe", "Josiah Hart",
-        "Winifred Coombe", "Thaddeus Brigg", "Lavinia Stroud", "Ezra Kettle", "Prudence Ashby",
-        "Gideon Hale", "Beatrix Wren", "Mortimer Glass", "Clementine Rook", "Barnaby Oakes",
-        "Theodora Lark", "Rufus Abernethy", "Ottilie Sparrow", "Horace Penhallow", "Cordelia Mott",
-        "Ignatius Fell", "Henrietta Blythe", "Leopold Crabtree", "Rosalind Thorne", "Percival Dunn",
-        "Augusta Kemp", "Lucius Weatherby", "Matilda Grigg", "Septimus Rowe", "Eudora Price",
-        "Archibald Lowe", "Florence Tuck", "Cyrus Merriweather", "Philippa Gaunt", "Erasmus Pike");
+        // train
+        "Junction Fenwick", "Ballast Moore", "Sleeper Crane", "Gauge Hollin", "Caboose Wick",
+        "Signal Pryor", "Coupling Reed", "Lantern Ashby", "Whistle Penhallow", "Ticket Mallory",
+        "Bogie Lark", "Railspike Dunn", "Carriage Thorne", "Vault Tumbler",
+        // Minecraft
+        "Redstone Hale", "Lapis Vane", "Obsidian Kemp", "Copper Wren", "Amethyst Rowe",
+        "Cobble Finch", "Ender Gaunt", "Prismarine Pike", "Glowstone Merriweather", "Bedrock Lowe",
+        "Quartz Oakes", "Sculk Fell", "Mossy Crabtree", "Shulker Stroud",
+        // trade
+        "Tally Blythe", "Barter Coombe", "Ledger Pell", "Escrow Grigg", "Margin Kettle",
+        "Sterling Brigg", "Tithe Marlowe", "Bond Weatherby", "Haggle Tuck", "Invoice Hart",
+        "Dividend Price", "Emerald Abernethy", "Quill Sparrow", "Consign Rook");
 
     /**
      * Coat colours: the vanilla robe's blue is re-hued to {@code hueDegrees}, its lightness scaled by
@@ -77,7 +85,7 @@ public record BrokerIdentity(int nameIndex, int coat, int parrot, long browseSee
         return fromHash(h);
     }
 
-    /** Fallback for a broker spawned outside a carriage (command, spawn egg): rolled from his UUID. */
+    /** Fallback for a broker spawned outside a carriage (command, spawn egg): rolled from their UUID. */
     public static BrokerIdentity fromUuid(UUID uuid) {
         return fromHash(mix(uuid.getMostSignificantBits() ^ SALT, uuid.getLeastSignificantBits()));
     }

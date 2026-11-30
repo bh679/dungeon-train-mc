@@ -6449,7 +6449,7 @@
   "tooltip.dungeontrain.provenance.old.13": "E mai vechi decât veghea trenului.\nPrima strajă: în mâinile lui %s.",
   "tooltip.dungeontrain.provenance.old.14": "Găsit înainte să se țină minte ce se găsește.\nPrima dată ținut minte la %s.",
   "attribute.name.adventureitemstats.ranged_damage": "Daune la distanță",
-  "entity.dungeontrain.broker": "Mijlocitor",
+  "entity.dungeontrain.riding_trader": "Negustor călător",
   "dungeontrain.broker.line.greet_1": "Ah. Contul dumneavoastră, deci.",
   "dungeontrain.broker.line.greet_2": "Vindeți, cumpărați sau doar priviți?",
   "dungeontrain.broker.line.greet_3": "Atenție la treaptă. Trenul nu e niciodată atent.",

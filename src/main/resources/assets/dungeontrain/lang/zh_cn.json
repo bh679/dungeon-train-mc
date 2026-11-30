@@ -5586,7 +5586,7 @@
   "tooltip.dungeontrain.provenance.old.13": "它早于列车的守望。\n最初在%s手中被守望。",
   "tooltip.dungeontrain.provenance.old.14": "在发现被记住之前就已被发现。\n最初与%s一同被记住。",
   "attribute.name.adventureitemstats.ranged_damage": "远程伤害",
-  "entity.dungeontrain.broker": "经纪人",
+  "entity.dungeontrain.riding_trader": "乘车商人",
   "dungeontrain.broker.line.greet_1": "啊。那么，是您的账户。",
   "dungeontrain.broker.line.greet_2": "卖东西、买东西，还是随便看看？",
   "dungeontrain.broker.line.greet_3": "小心台阶。火车可从不小心。",

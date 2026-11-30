@@ -1,4 +1,6 @@
-# The Broker: character design (consignment trader)
+# The Riding Trader: character design (consignment trader)
+
+**Decided 2026-11-30:** the mob type is the **Riding Trader** (`dungeontrain:riding_trader`). Traders have no specified gender; each one rolls a gender-neutral name (a train, Minecraft or trade word plus a surname, e.g. "Junction Fenwick", "Redstone Hale", "Tally Blythe"). Every trader is a different person with access to the same trade pool, and shows 10 listings of it. The sections below are the design history; where they say "he" or "Ambrose Tally", read "they" and the trader's own name.
 
 Status: Gate 1 proposal, 2026-11-30. Character only; the listing backend and the trade screens are
 designed in two sibling sessions (`side-session-notes/…/ui-design.md`, the backend session).

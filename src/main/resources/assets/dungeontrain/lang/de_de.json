@@ -5635,7 +5635,7 @@
   "tooltip.dungeontrain.provenance.old.13": "Älter als die Wache des Zugs.\nZuerst bewacht in den Händen von %s.",
   "tooltip.dungeontrain.provenance.old.14": "Gefunden, bevor Funde zählten.\nZuerst in Erinnerung bei %s.",
   "attribute.name.adventureitemstats.ranged_damage": "Fernkampfschaden",
-  "entity.dungeontrain.broker": "Makler",
+  "entity.dungeontrain.riding_trader": "Mitfahrender Händler",
   "dungeontrain.broker.line.greet_1": "Ah. Ihr Konto, nicht wahr.",
   "dungeontrain.broker.line.greet_2": "Verkaufen, kaufen oder nur schauen?",
   "dungeontrain.broker.line.greet_3": "Vorsicht, Stufe. Der Zug achtet nie darauf.",

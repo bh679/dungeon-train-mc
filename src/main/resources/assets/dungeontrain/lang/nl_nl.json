@@ -5635,7 +5635,7 @@
   "tooltip.dungeontrain.provenance.old.13": "Dit is ouder dan de wacht van de trein.\nVoor het eerst bewaakt in de handen van %s.",
   "tooltip.dungeontrain.provenance.old.14": "Gevonden voordat vinden werd onthouden.\nVoor het eerst onthouden bij %s.",
   "attribute.name.adventureitemstats.ranged_damage": "Afstandsschade",
-  "entity.dungeontrain.broker": "Makelaar",
+  "entity.dungeontrain.riding_trader": "Meerijdende handelaar",
   "dungeontrain.broker.line.greet_1": "Ah. Uw rekening, dan.",
   "dungeontrain.broker.line.greet_2": "Verkopen, kopen, of alleen kijken?",
   "dungeontrain.broker.line.greet_3": "Pas op het opstapje. De trein doet dat nooit.",

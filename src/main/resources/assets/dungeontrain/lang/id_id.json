@@ -5572,7 +5572,7 @@
   "tooltip.dungeontrain.provenance.old.13": "Ini lebih tua dari penjagaan kereta.\nPertama dijaga di tangan %s.",
   "tooltip.dungeontrain.provenance.old.14": "Ditemukan sebelum penemuan diingat.\nPertama kali diingat bersama %s.",
   "attribute.name.adventureitemstats.ranged_damage": "Kerusakan Jarak Jauh",
-  "entity.dungeontrain.broker": "Makelar",
+  "entity.dungeontrain.riding_trader": "Pedagang Penumpang",
   "dungeontrain.broker.line.greet_1": "Ah. Akun Anda, kalau begitu.",
   "dungeontrain.broker.line.greet_2": "Menjual, membeli, atau sekadar melihat?",
   "dungeontrain.broker.line.greet_3": "Hati-hati melangkah. Kereta ini tak pernah hati-hati.",

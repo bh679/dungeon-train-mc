@@ -69,7 +69,7 @@ final class BuyPane {
     }
 
     void draw(GuiGraphics g, ConsignmentView v, int mx, int my, int scroll) {
-        drawList(g, v, scroll);
+        drawList(g, v, scroll, mx, my);
         int x = screen.left() + ConsignmentLayout.PANE_X;
         int y = screen.top() + ConsignmentLayout.PANE_Y;
         Font font = Minecraft.getInstance().font;
@@ -82,42 +82,48 @@ final class BuyPane {
         drawDetail(g, font, v, l, x, y, mx, my);
     }
 
-    private void drawList(GuiGraphics g, ConsignmentView v, int scroll) {
+    /**
+     * The broker's listings as vanilla's villager trade list: each row a trade button with what it
+     * costs (the first two asked stacks, "+N" for more; a book for a barter), vanilla's trade arrow and
+     * the item. A listing that sold while you looked keeps its row with the red out-of-stock arrow.
+     */
+    private void drawList(GuiGraphics g, ConsignmentView v, int scroll, int mx, int my) {
         Font font = Minecraft.getInstance().font;
         List<ConsignmentView.Listing> rows = v.buy();
         for (int i = 0; i < ConsignmentLayout.LIST_ROWS && scroll + i < rows.size(); i++) {
             ConsignmentView.Listing l = rows.get(scroll + i);
             int rx = screen.left() + ConsignmentLayout.LIST_X;
             int ry = screen.top() + ConsignmentLayout.LIST_Y + i * ConsignmentLayout.ROW_H;
-            int w = ConsignmentLayout.LIST_W - 6;
-            ConsignUi.bevel(g, rx, ry, w, ConsignmentLayout.ROW_H - 2, l.id().equals(selectedId) ? ConsignUi.ROW_SELECTED : ConsignUi.ROW_FACE);
-            screen.ui.item(g, font, rx + 2, ry + 2, l.item(), null, () -> select(l.id()));
-            if (l.sold()) {
-                g.drawString(font, Component.translatable(KEY + "sold"), rx + 22, ry + 6, ConsignUi.TEXT_RED, false);
-            } else if (l.isBarter()) {
-                g.renderItem(BOOK_ICON, rx + 24, ry + 2);
-                g.drawString(font, Component.translatable(KEY + "barter"), rx + 42, ry + 6, ConsignUi.TEXT, false);
+            boolean hover = mx >= rx && mx < rx + ConsignmentLayout.LIST_W && my >= ry && my < ry + ConsignmentLayout.ROW_H;
+            ConsignUi.tradeButton(g, rx, ry, l.id().equals(selectedId), hover);
+            Runnable pick = () -> select(l.id());
+            int iy = ry + 2;
+            if (l.isBarter()) {
+                g.renderItem(BOOK_ICON, rx + ConsignUi.ROW_COST_A, iy);
+                screen.ui.hot(rx + ConsignUi.ROW_COST_A, iy, 16, 16, pick, List.of(Component.translatable(KEY + "barter")));
             } else {
-                for (int a = 0; a < Math.min(2, l.ask().size()); a++) {
-                    screen.ui.item(g, font, rx + 24 + a * 17, ry + 2, l.ask().get(a), null, () -> select(l.id()));
+                screen.ui.item(g, font, rx + ConsignUi.ROW_COST_A, iy, l.ask().get(0), null, pick);
+                if (l.ask().size() > 1) screen.ui.item(g, font, rx + ConsignUi.ROW_COST_B, iy, l.ask().get(1), null, pick);
+                if (l.ask().size() > 2) {
+                    g.pose().pushPose();
+                    g.pose().translate(0, 0, 200);
+                    g.drawString(font, "+" + (l.ask().size() - 2), rx + ConsignUi.ROW_COST_B + 17, iy, 0xFFFFFF55, true);
+                    g.pose().popPose();
                 }
-                if (l.ask().size() > 2) g.drawString(font, "+" + (l.ask().size() - 2), rx + 59, ry + 6, ConsignUi.TEXT, false);
             }
-            if (l.sold()) g.fill(rx, ry, rx + w, ry + ConsignmentLayout.ROW_H - 2, 0x80C6C6C6);
-            screen.ui.hot(rx, ry, w, ConsignmentLayout.ROW_H - 2, () -> select(l.id()), List.of());
+            ConsignUi.tradeArrow(g, rx, ry, l.sold());
+            screen.ui.item(g, font, rx + ConsignUi.ROW_RESULT, iy, l.item(), null, pick);
+            if (l.sold()) screen.ui.hot(rx, ry, ConsignmentLayout.LIST_W, ConsignmentLayout.ROW_H, pick,
+                List.of(Component.translatable(KEY + "sold")));
+            screen.ui.hot(rx, ry, ConsignmentLayout.LIST_W, ConsignmentLayout.ROW_H, pick, List.of());
         }
         drawScrollbar(g, rows.size(), scroll);
     }
 
+    /** Vanilla's scroller beside the trade list. */
     void drawScrollbar(GuiGraphics g, int rows, int scroll) {
-        if (rows <= ConsignmentLayout.LIST_ROWS) return;
-        int x = screen.left() + ConsignmentLayout.LIST_X + ConsignmentLayout.LIST_W - 4;
-        int y = screen.top() + ConsignmentLayout.LIST_Y;
-        int h = ConsignmentLayout.LIST_ROWS * ConsignmentLayout.ROW_H - 2;
-        g.fill(x, y, x + 3, y + h, ConsignUi.SHADE);
-        int thumb = Math.max(8, h * ConsignmentLayout.LIST_ROWS / rows);
-        int ty = y + (h - thumb) * scroll / Math.max(1, rows - ConsignmentLayout.LIST_ROWS);
-        g.fill(x, ty, x + 3, ty + thumb, ConsignUi.LIGHT);
+        ConsignUi.scroller(g, screen.left() + ConsignmentLayout.SCROLL_X, screen.top() + ConsignmentLayout.LIST_Y,
+            ConsignmentLayout.LIST_ROWS * ConsignmentLayout.ROW_H, rows, ConsignmentLayout.LIST_ROWS, scroll);
     }
 
     private void drawDetail(GuiGraphics g, Font font, ConsignmentView v, ConsignmentView.Listing l, int x, int y,
@@ -150,7 +156,7 @@ final class BuyPane {
                 ConsignUi.slot(g, ix, iy);
                 screen.ui.item(g, font, ix, iy, l.ask().get(i), null, null);
             }
-            g.drawString(font, "→", x + 80, bodyY + 4, ConsignUi.TEXT, false);
+            g.drawString(font, "→", x + 80, bodyY + 4, sold ? ConsignUi.TEXT_RED : ConsignUi.TEXT, false);
             ConsignUi.slot(g, x + 92, bodyY);
             screen.ui.item(g, font, x + 92, bodyY, l.item(), full, null);
         }

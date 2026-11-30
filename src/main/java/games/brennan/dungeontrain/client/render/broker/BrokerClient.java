@@ -8,7 +8,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 
-/** Client wiring for the consignment broker: his renderer and the skin rebuild on resource reload. */
+/** Client wiring for the consignment broker: their renderer and the skin rebuild on resource reload. */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class BrokerClient {
 

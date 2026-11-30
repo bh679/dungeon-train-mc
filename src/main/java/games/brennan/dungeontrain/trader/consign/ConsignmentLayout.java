@@ -5,25 +5,28 @@ package games.brennan.dungeontrain.trader.consign;
  * menu (real slot positions) and the screen (chrome, widgets), so the two can never drift apart.
  *
  * <pre>
- *  0 ┌ title (broker's name) ............ "For you" strip ┐
- * 24 │ list (4 rows)  │ pane: Buy detail / Sell detail     │
- *112 │ banner row (red while offers are undecided)         │
- *126 │            player inventory (3 rows + hotbar)       │
- *206 └─────────────────────────────────────────────────────┘
+ *  0 ┌ title (broker's name) ....... "For you" strip ┐
+ * 18 │ trade list     │ pane: Buy detail / Sell detail │
+ *    │ (9 vanilla     ├ banner (red while offers wait) │
+ *136 │  trade rows)   │ player inventory               │
+ *216 └────────────────┴────────────────────────────────┘
  * </pre>
  */
 public final class ConsignmentLayout {
 
     public static final int WIDTH = 276;
-    public static final int HEIGHT = 206;
+    public static final int HEIGHT = 216;
 
     public static final int TITLE_Y = 7;
 
-    public static final int LIST_X = 6;
-    public static final int LIST_Y = 24;
-    public static final int LIST_W = 90;
-    public static final int ROW_H = 22;
-    public static final int LIST_ROWS = 4;
+    public static final int LIST_X = 5;
+    public static final int LIST_Y = 18;
+    /** One trade button, as vanilla's villager screen draws them: 88 x 20. */
+    public static final int LIST_W = 88;
+    public static final int ROW_H = 20;
+    public static final int LIST_ROWS = 9;
+    /** Vanilla's scroller sits just right of the buttons. */
+    public static final int SCROLL_X = LIST_X + LIST_W + 1;
 
     public static final int PANE_X = 100;
     public static final int PANE_Y = 24;
@@ -44,10 +47,12 @@ public final class ConsignmentLayout {
     public static final int ASK_Y = PANE_Y + 23;
 
     public static final int BUTTON_Y = PANE_Y + PANE_H - 13;
-    public static final int BANNER_Y = 113;
+    /** Two lines under the pane, above the inventory: the red banner or the last action's outcome. */
+    public static final int BANNER_Y = 114;
 
-    public static final int INVENTORY_X = (WIDTH - 9 * PITCH) / 2 + 1;
-    public static final int INVENTORY_Y = 127;
+    /** Where vanilla's trade screen puts the inventory: bottom right, beside the trade list. */
+    public static final int INVENTORY_X = 108;
+    public static final int INVENTORY_Y = 136;
     public static final int HOTBAR_Y = INVENTORY_Y + 3 * PITCH + 4;
 
     private ConsignmentLayout() {}

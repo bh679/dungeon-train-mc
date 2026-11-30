@@ -5703,7 +5703,7 @@
   "tooltip.dungeontrain.provenance.old.13": "Это старше дозора поезда.\nВпервые под присмотром в руках %s.",
   "tooltip.dungeontrain.provenance.old.14": "Найдено ещё до того, как находки запоминали.\nВпервые запомнено у игрока %s.",
   "attribute.name.adventureitemstats.ranged_damage": "Урон дальнего боя",
-  "entity.dungeontrain.broker": "Маклер",
+  "entity.dungeontrain.riding_trader": "Поездной торговец",
   "dungeontrain.broker.line.greet_1": "А. Значит, ваш счёт.",
   "dungeontrain.broker.line.greet_2": "Продаёте, покупаете или просто смотрите?",
   "dungeontrain.broker.line.greet_3": "Осторожно, ступенька. Поезд никогда не осторожничает.",

@@ -8,11 +8,11 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * The listings one broker shows: {@link #LIMIT} of the shared pool, chosen by his own
+ * The listings one broker shows: {@link #LIMIT} of the shared pool, chosen by their own
  * {@code browseSeed}. Each listing gets a rank from {@code hash(browseSeed, listingId)} alone, and the
  * broker shows the lowest-ranked open listings that are not the viewer's own. Because a rank never
  * depends on the other listings, the same broker keeps showing the same listings while they stay open,
- * and a sold one is replaced by the next in his order without moving the rest.
+ * and a sold one is replaced by the next in their order without moving the rest.
  *
  * <p>Pure and storage-agnostic: the backend passes its open listings plus how to read each one's
  * stable id (the market's 24-hex listing id; any stable string works) and whether it belongs to the

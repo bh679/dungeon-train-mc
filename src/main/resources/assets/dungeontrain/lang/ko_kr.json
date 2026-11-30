@@ -5572,7 +5572,7 @@
   "tooltip.dungeontrain.provenance.old.13": "열차가 지켜보기 전의 물건.\n처음 지켜본 곳은 %s의 손이었다.",
   "tooltip.dungeontrain.provenance.old.14": "발견이 기억되기 전에 발견되었다.\n%s 곁에서 처음 기억되었다.",
   "attribute.name.adventureitemstats.ranged_damage": "원거리 피해",
-  "entity.dungeontrain.broker": "중개인",
+  "entity.dungeontrain.riding_trader": "탑승 상인",
   "dungeontrain.broker.line.greet_1": "아. 손님 계좌로군요.",
   "dungeontrain.broker.line.greet_2": "파시겠습니까, 사시겠습니까, 아니면 구경만?",
   "dungeontrain.broker.line.greet_3": "발밑 조심하세요. 열차는 절대 조심하지 않으니까요.",

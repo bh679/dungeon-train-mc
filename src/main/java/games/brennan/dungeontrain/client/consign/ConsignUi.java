@@ -47,6 +47,15 @@ final class ConsignUi {
     private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
     private static final ResourceLocation BUTTON_DISABLED = ResourceLocation.withDefaultNamespace("widget/button_disabled");
     private static final ResourceLocation BUTTON_HOVER = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
+    private static final ResourceLocation TRADE_ARROW = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow");
+    private static final ResourceLocation TRADE_ARROW_OUT = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow_out_of_stock");
+    private static final ResourceLocation SCROLLER = ResourceLocation.withDefaultNamespace("container/villager/scroller");
+    private static final ResourceLocation SCROLLER_DISABLED = ResourceLocation.withDefaultNamespace("container/villager/scroller_disabled");
+    /** Where vanilla's trade button puts its two costs, its arrow and its result. */
+    static final int ROW_COST_A = 5;
+    static final int ROW_COST_B = 35;
+    static final int ROW_ARROW = 60;
+    static final int ROW_RESULT = 68;
 
     /** One clickable or hoverable area of the frame just drawn, in screen coordinates. */
     record Hot(int x, int y, int w, int h, @Nullable Runnable onClick, List<Component> tooltip,
@@ -116,6 +125,30 @@ final class ConsignUi {
         g.fill(x + 1, y + 1, x + 12, y + 12, face);
         g.drawCenteredString(font, glyph, x + 7, y + 3, 0xFFFFFFFF);
         hot(x, y, 13, 13, onClick, List.of(tooltip));
+    }
+
+    // ---- the trade list (vanilla's villager screen) --------------------------------------------
+
+    /** One trade button, 88 x 20: highlighted when selected or hovered, as vanilla draws them. */
+    static void tradeButton(GuiGraphics g, int x, int y, boolean selected, boolean hover) {
+        g.blitSprite(selected || hover ? BUTTON_HOVER : BUTTON, x, y, 88, 20);
+    }
+
+    /** Vanilla's trade arrow between the costs and the result; the red one when it can't be had. */
+    static void tradeArrow(GuiGraphics g, int rowX, int rowY, boolean outOfStock) {
+        g.blitSprite(outOfStock ? TRADE_ARROW_OUT : TRADE_ARROW, rowX + ROW_ARROW, rowY + 6, 10, 9);
+    }
+
+    /** Vanilla's 6 x 27 scroller in a track {@code h} tall, disabled when everything fits. */
+    static void scroller(GuiGraphics g, int x, int y, int h, int rows, int visible, int scroll) {
+        inset(g, x - 1, y - 1, 8, h + 2, SLOT_BG);
+        if (rows <= visible) {
+            g.blitSprite(SCROLLER_DISABLED, x, y, 6, 27);
+            return;
+        }
+        int travel = h - 27;
+        int ty = y + travel * scroll / Math.max(1, rows - visible);
+        g.blitSprite(SCROLLER, x, ty, 6, 27);
     }
 
     // ---- items -------------------------------------------------------------------------------

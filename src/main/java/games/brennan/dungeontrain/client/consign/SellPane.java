@@ -69,7 +69,7 @@ final class SellPane {
 
     void draw(GuiGraphics g, ConsignmentView v, int mx, int my, int scroll) {
         Font font = Minecraft.getInstance().font;
-        drawList(g, font, v, scroll);
+        drawList(g, font, v, scroll, mx, my);
         int x = screen.left() + ConsignmentLayout.PANE_X;
         int y = screen.top() + ConsignmentLayout.PANE_Y;
         ConsignmentView.Listing l = selectedId == null ? null : v.mineListing(selectedId);
@@ -80,33 +80,37 @@ final class SellPane {
         }
     }
 
-    private void drawList(GuiGraphics g, Font font, ConsignmentView v, int scroll) {
+    /**
+     * Your listings in the same vanilla trade list: each row the item and how many offers wait on it
+     * (a red dot while any are yours to decide), then a "New" row.
+     */
+    private void drawList(GuiGraphics g, Font font, ConsignmentView v, int scroll, int mx, int my) {
         List<ConsignmentView.Listing> mine = v.mine();
         int rows = mine.size() + 1;
         for (int i = 0; i < ConsignmentLayout.LIST_ROWS && scroll + i < rows; i++) {
             int index = scroll + i;
             int rx = screen.left() + ConsignmentLayout.LIST_X;
             int ry = screen.top() + ConsignmentLayout.LIST_Y + i * ConsignmentLayout.ROW_H;
-            int w = ConsignmentLayout.LIST_W - 6;
+            int w = ConsignmentLayout.LIST_W;
+            boolean hover = mx >= rx && mx < rx + w && my >= ry && my < ry + ConsignmentLayout.ROW_H;
             if (index < mine.size()) {
                 ConsignmentView.Listing l = mine.get(index);
                 boolean on = screen.getMenu().pane() == ConsignmentPane.SELL_LISTING && l.id().equals(selectedId);
-                ConsignUi.bevel(g, rx, ry, w, ConsignmentLayout.ROW_H - 2, on ? ConsignUi.ROW_SELECTED : ConsignUi.ROW_FACE);
+                ConsignUi.tradeButton(g, rx, ry, on, hover);
                 Runnable pick = () -> pickListing(l.id());
-                screen.ui.item(g, font, rx + 2, ry + 2, l.item(), null, pick);
+                screen.ui.item(g, font, rx + ConsignUi.ROW_COST_A, ry + 2, l.item(), null, pick);
                 int n = l.offers().size();
                 Component count = n == 0 ? Component.translatable(KEY + "offers.none")
                     : Component.translatable(n == 1 ? KEY + "offers.one" : KEY + "offers.many", n);
-                g.drawString(font, ConsignUi.fit(font, count.getString(), w - 24), rx + 22, ry + 6,
-                    n == 0 ? ConsignUi.TEXT_DIM : ConsignUi.TEXT, false);
-                if (l.offers().stream().anyMatch(o -> v.shown().contains(o.id()))) g.fill(rx + w - 5, ry + 3, rx + w - 2, ry + 6, 0xFFC03030);
-                screen.ui.hot(rx, ry, w, ConsignmentLayout.ROW_H - 2, pick, List.of());
+                g.drawString(font, ConsignUi.fit(font, count.getString(), w - 32), rx + 26, ry + 6,
+                    n == 0 ? 0xFFA0A0A0 : 0xFFFFFFFF, true);
+                if (l.offers().stream().anyMatch(o -> v.shown().contains(o.id()))) g.fill(rx + w - 6, ry + 3, rx + w - 3, ry + 6, 0xFFE03030);
+                screen.ui.hot(rx, ry, w, ConsignmentLayout.ROW_H, pick, List.of());
             } else {
-                boolean on = screen.getMenu().pane().isNewListing();
-                ConsignUi.bevel(g, rx, ry, w, ConsignmentLayout.ROW_H - 2, on ? ConsignUi.ROW_SELECTED : ConsignUi.ROW_FACE);
-                g.drawString(font, "+", rx + 7, ry + 6, ConsignUi.TEXT, false);
-                g.drawString(font, Component.translatable(KEY + "new"), rx + 22, ry + 6, ConsignUi.TEXT, false);
-                screen.ui.hot(rx, ry, w, ConsignmentLayout.ROW_H - 2, this::pickNew, List.of());
+                ConsignUi.tradeButton(g, rx, ry, screen.getMenu().pane().isNewListing(), hover);
+                g.drawString(font, "+", rx + ConsignUi.ROW_COST_A + 5, ry + 6, 0xFFFFFFFF, true);
+                g.drawString(font, Component.translatable(KEY + "new"), rx + 26, ry + 6, 0xFFFFFFFF, true);
+                screen.ui.hot(rx, ry, w, ConsignmentLayout.ROW_H, this::pickNew, List.of());
             }
         }
         screen.buy.drawScrollbar(g, rows, scroll);

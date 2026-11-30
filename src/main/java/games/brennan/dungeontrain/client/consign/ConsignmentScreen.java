@@ -207,20 +207,29 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         }
     }
 
-    /** The row above the inventory: the last action's outcome for a moment, else the red banner. */
+    /**
+     * Under the pane, above the inventory: the last action's outcome for a moment, else the red banner
+     * while offers wait. Both wrap to two lines across the pane's width.
+     */
     private void drawBannerRow(GuiGraphics g, ConsignmentView v) {
-        int x = leftPos + 6;
+        int x = leftPos + ConsignmentLayout.PANE_X;
         int y = topPos + ConsignmentLayout.BANNER_Y;
-        int w = imageWidth - 12;
+        int w = ConsignmentLayout.PANE_W;
         boolean showMessage = !v.message().isEmpty() && Util.getMillis() < messageUntil;
         if (showMessage) {
-            g.drawCenteredString(font, Component.translatable(v.message()), x + w / 2, y + 1,
-                v.messageOk() ? ConsignUi.TEXT_GREEN : ConsignUi.TEXT_RED);
+            lines(g, Component.translatable(v.message()), x, y + 1, w, v.messageOk() ? ConsignUi.TEXT_GREEN : ConsignUi.TEXT_RED);
         } else if (v.undecided() > 0) {
-            g.fill(x, y - 1, x + w, y + 10, ConsignUi.OUTLINE);
-            g.fill(x + 1, y, x + w - 1, y + 9, ConsignUi.BANNER);
-            Component banner = Component.translatable(KEY + "banner.undecided");
-            g.drawCenteredString(font, ConsignUi.fit(font, banner.getString(), w - 6), x + w / 2, y + 1, 0xFFFFFFFF);
+            g.fill(x, y - 1, x + w, y + 20, ConsignUi.OUTLINE);
+            g.fill(x + 1, y, x + w - 1, y + 19, ConsignUi.BANNER);
+            lines(g, Component.translatable(KEY + "banner.undecided"), x, y + 1, w, 0xFFFFFFFF);
+        }
+    }
+
+    /** Up to two centred lines of {@code text} across {@code w}. */
+    private void lines(GuiGraphics g, Component text, int x, int y, int w, int color) {
+        var split = font.split(text, w - 6);
+        for (int i = 0; i < Math.min(2, split.size()); i++) {
+            g.drawCenteredString(font, split.get(i), x + w / 2, y + i * 9, color);
         }
     }
 
@@ -302,7 +311,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         if (!menu.pane().isBuy() && sell.mouseScrolled(mouseX, mouseY, dy)) return true;
         int lx = leftPos + ConsignmentLayout.LIST_X;
         int ly = topPos + ConsignmentLayout.LIST_Y;
-        if (mouseX >= lx && mouseX < lx + ConsignmentLayout.LIST_W && mouseY >= ly
+        if (mouseX >= lx && mouseX < lx + ConsignmentLayout.LIST_W + 8 && mouseY >= ly
             && mouseY < ly + ConsignmentLayout.LIST_ROWS * ConsignmentLayout.ROW_H) {
             int rows = menu.pane().isBuy() ? buy.rowCount(view()) : sell.rowCount(view());
             int max = Math.max(0, rows - ConsignmentLayout.LIST_ROWS);
