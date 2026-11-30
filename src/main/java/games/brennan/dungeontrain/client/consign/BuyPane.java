@@ -33,7 +33,7 @@ final class BuyPane {
     private final ConsignmentScreen screen;
     private final BookView book = new BookView();
     /** The seller card's height; the item name and the ask sit below it. */
-    static final int SELLER_CARD_H = 18;
+    static final int SELLER_CARD_H = 24;
     @Nullable private String selectedId;
     /** Whether the inventory covers the selected ask, re-checked every few ticks, not every frame. */
     private boolean hasAsk;
@@ -220,11 +220,15 @@ final class BuyPane {
     private void drawSellerCard(GuiGraphics g, Font font, String seller, int offers, int x, int y) {
         int w = ConsignmentLayout.PANE_W - 2;
         ConsignUi.bevel(g, x, y, w, SELLER_CARD_H, 0xFFB4B4B4);
-        PlayerFaceRenderer.draw(g, PlayerFaces.skin(seller), x + 2, y + 1, 16);
-        g.drawString(font, ConsignUi.fit(font, seller, w - 24), x + 21, y + 1, ConsignUi.TEXT, false);
+        PlayerFaceRenderer.draw(g, PlayerFaces.skin(seller), x + 5, y + 4, 16);
+        int tx = x + 27;
+        int tw = w - 32;
         if (offers > 0) {
             Component count = Component.translatable(offers == 1 ? KEY + "offers.one" : KEY + "offers.many", offers);
-            g.drawString(font, ConsignUi.fit(font, count.getString(), w - 24), x + 21, y + 9, ConsignUi.TEXT_DIM, false);
+            g.drawString(font, ConsignUi.fit(font, seller, tw), tx, y + 4, ConsignUi.TEXT, false);
+            g.drawString(font, ConsignUi.fit(font, count.getString(), tw), tx, y + 13, ConsignUi.TEXT_DIM, false);
+        } else {
+            g.drawString(font, ConsignUi.fit(font, seller, tw), tx, y + 8, ConsignUi.TEXT, false);
         }
     }
 
