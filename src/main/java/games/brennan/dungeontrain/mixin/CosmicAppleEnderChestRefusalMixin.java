@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Watches menu clicks for an attempt to put a Cosmic Apple in an Ender Chest slot and has
  * {@link CosmicAppleEnderChestRefusal} say why it didn't go in. Observes only: the refusal is
- * {@link EnderChestSlotCosmicAppleMixin}. Acts on the client's own prediction of the click.
+ * {@link EnderChestSlotCosmicAppleMixin}.
  */
 @Mixin(AbstractContainerMenu.class)
 public abstract class CosmicAppleEnderChestRefusalMixin {

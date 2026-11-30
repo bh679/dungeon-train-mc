@@ -1,23 +1,23 @@
 package games.brennan.dungeontrain.item;
 
-import games.brennan.dungeontrain.client.CosmicAppleRefusalNotice;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.loading.FMLEnvironment;
 
 import java.util.List;
 
 /**
  * Spots a click that tries to put a Cosmic Apple in an Ender Chest slot, so the apple can say why it
  * won't go in. The refusal itself is {@code EnderChestSlotCosmicAppleMixin}; this only reads the click
- * (from {@code CosmicAppleEnderChestRefusalMixin}). It runs on the client, which predicts every menu click
- * locally, and the line is drawn on the open chest screen ({@link CosmicAppleRefusalNotice}): the action
- * bar sits under the screen's dark backdrop and can barely be read while a chest is open.
+ * (from {@code CosmicAppleEnderChestRefusalMixin}). It runs on the server: on the client an Ender Chest
+ * menu's slots hold a plain container, so only the server can tell they are the Ender Chest. The line goes
+ * out as an action-bar message, and {@code client.CosmicAppleRefusalNotice} moves it onto the open chest
+ * screen, where it can be read (the action bar sits under the screen's dark backdrop).
  */
 public final class CosmicAppleEnderChestRefusal {
 
@@ -32,12 +32,18 @@ public final class CosmicAppleEnderChestRefusal {
 
     private CosmicAppleEnderChestRefusal() {}
 
-    /** Called at the head of every menu click; on the client, shows a line if it tries to put an apple in an Ender Chest slot. */
+    /** Called at the head of every menu click; on the server, says a line if it tries to put an apple in an Ender Chest slot. */
     public static void onClick(AbstractContainerMenu menu, int slotId, int button, ClickType type, Player player) {
-        if (FMLEnvironment.dist != Dist.CLIENT || !player.level().isClientSide()) return;
+        if (!(player instanceof ServerPlayer sp)) return;
         if (wouldPutAppleInEnderChest(menu, slotId, button, type, player)) {
-            CosmicAppleRefusalNotice.show(menu.containerId);
+            String key = MESSAGE_KEYS.get(sp.getRandom().nextInt(MESSAGE_KEYS.size()));
+            sp.displayClientMessage(Component.translatable(key), true);
         }
+    }
+
+    /** True when {@code key} is one of the apple's lines. */
+    public static boolean isMessageKey(String key) {
+        return MESSAGE_KEYS.contains(key);
     }
 
     static boolean wouldPutAppleInEnderChest(AbstractContainerMenu menu, int slotId, int button, ClickType type,

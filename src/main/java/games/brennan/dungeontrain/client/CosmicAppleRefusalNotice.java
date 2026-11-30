@@ -8,16 +8,19 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /**
- * The Cosmic Apple's line when it won't go in the Ender Chest, drawn centred just above the chest panel
- * for a couple of seconds and fading out. Every attempt restarts the timer; it keeps the same line unless
+ * The Cosmic Apple's line when it won't go in the Ender Chest ({@link CosmicAppleEnderChestRefusal}, sent
+ * as an action-bar message), drawn centred just above the open chest panel for a couple of seconds and
+ * fading out instead, since the action bar sits under the screen's dark backdrop. With no container screen
+ * open it is left on the action bar. Every attempt restarts the timer; it keeps the same line unless
  * that line first appeared {@link #REROLL_AFTER_MS} or more ago, so a drag across a row reads as one message.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
@@ -35,8 +38,6 @@ public final class CosmicAppleRefusalNotice {
     /** Below this alpha the font renderer draws fully opaque, so stop drawing instead. */
     private static final int MIN_ALPHA = 5;
 
-    private static final RandomSource RANDOM = RandomSource.create();
-
     private static Component line;
     private static int containerId = -1;
     private static long firstShownAt;
@@ -44,14 +45,25 @@ public final class CosmicAppleRefusalNotice {
 
     private CosmicAppleRefusalNotice() {}
 
-    /** Shows a line on the open screen of {@code menuContainerId}. */
-    public static void show(int menuContainerId) {
+    @SubscribeEvent
+    public static void onActionBar(ClientChatReceivedEvent.System event) {
+        if (!event.isOverlay() || !isAppleLine(event.getMessage())) return;
+        if (!(Minecraft.getInstance().screen instanceof AbstractContainerScreen<?> screen)) return;
+        event.setCanceled(true);
+        show(screen.getMenu().containerId, event.getMessage());
+    }
+
+    static boolean isAppleLine(Component message) {
+        return message.getContents() instanceof TranslatableContents t
+                && CosmicAppleEnderChestRefusal.isMessageKey(t.getKey());
+    }
+
+    /** Shows {@code message} on the open screen of {@code menuContainerId}. */
+    static void show(int menuContainerId, Component message) {
         long now = Util.getMillis();
         boolean keep = line != null && containerId == menuContainerId && now - firstShownAt < REROLL_AFTER_MS;
         if (!keep) {
-            String key = CosmicAppleEnderChestRefusal.MESSAGE_KEYS.get(
-                    RANDOM.nextInt(CosmicAppleEnderChestRefusal.MESSAGE_KEYS.size()));
-            line = Component.translatable(key);
+            line = message;
             containerId = menuContainerId;
             firstShownAt = now;
         }
