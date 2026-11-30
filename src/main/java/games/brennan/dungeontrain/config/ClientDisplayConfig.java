@@ -355,6 +355,10 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue HIDE_OTHER_ADVANCEMENT_TABS;
     /** Only advancements in Dungeon Train's tabs pop a card — see {@link #isHideOtherAdvancementCards()}. */
     public static final ModConfigSpec.BooleanValue HIDE_OTHER_ADVANCEMENT_CARDS;
+    /** Which layout the 3D Engine Star draws in, by id — see {@link #getStarLayout()}. */
+    public static final ModConfigSpec.ConfigValue<String> STAR_LAYOUT;
+    /** The Engine Star layouts a player can pick (client/enginestar/EngineStarLayoutChoice ids); the first is the default. */
+    public static final List<String> STAR_LAYOUT_IDS = List.of("bands", "petals", "even", "dome", "steps", "wave");
 
     /**
      * Where each of the editor's three author-facing menus draws — see {@link EditorMenuSpace}.
@@ -517,6 +521,7 @@ public final class ClientDisplayConfig {
         DEV_HUD = pair.getLeft().devHud;
         HIDE_OTHER_ADVANCEMENT_TABS = pair.getLeft().hideOtherAdvancementTabs;
         HIDE_OTHER_ADVANCEMENT_CARDS = pair.getLeft().hideOtherAdvancementCards;
+        STAR_LAYOUT = pair.getLeft().starLayout;
         COMMAND_MENU_SPACE = pair.getLeft().commandMenuSpace;
         TEMPLATE_BLOCKS_MENU_SPACE = pair.getLeft().templateBlocksMenuSpace;
         CONTAINER_CONTENTS_MENU_SPACE = pair.getLeft().containerContentsMenuSpace;
@@ -1045,6 +1050,14 @@ public final class ClientDisplayConfig {
                 .define("hideOtherCards", true);
         b.pop();
 
+        b.push("perks");
+        ModConfigSpec.ConfigValue<String> starLayout = b
+                .comment("How the stars round The Engine are arranged when you look at your perks in 3D. Only",
+                         "changes your own view; the perks are the same. Set in Options > Dungeon Train > Train",
+                         "(shown where perks are on). " + String.join(" | ", STAR_LAYOUT_IDS) + ". Default bands.")
+                .define("starLayout", STAR_LAYOUT_IDS.get(0), v -> v instanceof String str && STAR_LAYOUT_IDS.contains(str));
+        b.pop();
+
         b.push("run");
         ModConfigSpec.ConfigValue<String> newRunDifficulty = b
                 .comment("The difficulty every new world starts on: the title screen's New World, the reboard",
@@ -1080,6 +1093,7 @@ public final class ClientDisplayConfig {
                 customContentLastAnswer,
                 configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, updateNoticeChat, eventReminders,
                 lowMemoryNoticeChat, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
+                starLayout,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace,
                 blockVariantMenuSpace,
                 editorScreenTheme, placeholderCollision,
@@ -1647,6 +1661,19 @@ public final class ClientDisplayConfig {
      */
     public static boolean isHideOtherAdvancementCards() {
         return !isLoaded() || HIDE_OTHER_ADVANCEMENT_CARDS.get();
+    }
+
+    /** The 3D Engine Star's layout id (one of {@link #STAR_LAYOUT_IDS}); the default until the config loads. */
+    public static String getStarLayout() {
+        if (!isLoaded()) return STAR_LAYOUT_IDS.get(0);
+        String id = STAR_LAYOUT.get();
+        return STAR_LAYOUT_IDS.contains(id) ? id : STAR_LAYOUT_IDS.get(0);
+    }
+
+    public static void setStarLayout(String id) {
+        if (!isLoaded() || !STAR_LAYOUT_IDS.contains(id)) return;
+        STAR_LAYOUT.set(id);
+        STAR_LAYOUT.save();
     }
 
     public static void setHideOtherAdvancementCards(boolean value) {
@@ -2585,6 +2612,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue devHud,
             ModConfigSpec.BooleanValue hideOtherAdvancementTabs,
             ModConfigSpec.BooleanValue hideOtherAdvancementCards,
+            ModConfigSpec.ConfigValue<String> starLayout,
             ModConfigSpec.EnumValue<EditorMenuSpace> commandMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> templateBlocksMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> containerContentsMenuSpace,

@@ -114,6 +114,35 @@ class ThreeWayTest(unittest.TestCase):
         self.assertEqual(site_draft.dump(out), site_draft.TREE.read_text())
 
 
+class EngineStarFieldsTest(unittest.TestCase):
+    """The 3D Engine Star's lift / at3d live only in tree.json: a site edit must never wipe them."""
+
+    def lifted(self) -> dict:
+        t = copy.deepcopy(BASE)
+        perk(t, "damage")["lift"] = 42.5
+        perk(t, "crits")["at3d"] = [10.0, -20.0, 30.0]
+        return t
+
+    def test_a_site_edit_that_drops_them_keeps_them(self) -> None:
+        base = self.lifted()
+        draft = site_view(base)
+        for p in draft["perks"]:
+            p.pop("lift", None)
+            p.pop("at3d", None)
+        perk(draft, "share-hearts")["name"] = "Share Love"
+        out = site_draft.apply({"tree": draft, "base": base}, base)
+        self.assertEqual(perk(out, "damage")["lift"], 42.5)
+        self.assertEqual(perk(out, "crits")["at3d"], [10.0, -20.0, 30.0])
+        self.assertEqual(perk(out, "share-hearts")["name"], "Share Love")
+
+    def test_a_lift_changed_on_main_meanwhile_survives(self) -> None:
+        base = self.lifted()
+        main = copy.deepcopy(base)
+        perk(main, "damage")["lift"] = -10.0
+        out = site_draft.apply({"tree": site_view(base), "base": base}, main)
+        self.assertEqual(perk(out, "damage")["lift"], -10.0)
+
+
 class SeedOverlayTest(unittest.TestCase):
     def test_old_editor_slugs_map_to_game_ids_and_keep_their_notes(self) -> None:
         old = {"tree": {"classes": [], "links": [], "perks": [

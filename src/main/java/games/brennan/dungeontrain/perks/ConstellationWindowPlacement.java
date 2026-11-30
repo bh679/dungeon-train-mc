@@ -212,10 +212,22 @@ public final class ConstellationWindowPlacement {
             return;
         }
         if (!isWindow(level, s)) { // broken or replaced: nothing left to take away
+            restoreIfMined(level, s);
             player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);
             return;
         }
         if (ConstellationWindowSpot.shouldRemove(s, inCell(player, s))) remove(player);
+    }
+
+    /**
+     * The carpet was mined (its cell is air now): put back what it stood in for (a flower, a torch), so
+     * breaking the carpet never takes that too. A cell something else has filled is left alone.
+     */
+    private static void restoreIfMined(ServerLevel level, ConstellationWindowSpot s) {
+        if (s.replaced().isEmpty()) return;
+        if (s.subLevel().isPresent() && subLevel(level, s.subLevel().get()) == null) return;
+        BlockPos pos = BlockPos.of(s.pos());
+        if (level.getBlockState(pos).isAir()) level.setBlock(pos, s.replaced().get(), Block.UPDATE_ALL);
     }
 
     @SubscribeEvent

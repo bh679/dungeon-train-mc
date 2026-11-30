@@ -207,6 +207,11 @@ public enum ClientOptionsTab {
          * reason. Off by default.
          */
         DROP_UNTOUCHED_WORLD_GEN("gui.dungeontrain.options.drop_untouched_world_gen"),
+        /**
+         * How the 3D Engine Star's stars are arranged ({@code client/enginestar/EngineStarLayouts}): this
+         * player's view only. Shown only in a world where perks are on, so it never hints at them elsewhere.
+         */
+        STAR_LAYOUT("gui.dungeontrain.options.star_layout"),
 
         // --- Stream (the screen adds the viewer preview under these rows) ---
         /** Broadcast when the live headpiece goes on — the consent card's Livestreaming switch. */
@@ -386,6 +391,12 @@ public enum ClientOptionsTab {
 
     public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
                                     boolean trainSettingsWritable, boolean devBuild) {
+        return rowsFor(tab, chineseLocale, hasTranslateTarget, trainSettingsWritable, devBuild, false);
+    }
+
+    /** {@code perksOn}: this world has perks on, which brings the Train tab's Star layout row. */
+    public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
+                                    boolean trainSettingsWritable, boolean devBuild, boolean perksOn) {
         List<Row> rows = new ArrayList<>();
         switch (tab) {
             case GENERAL -> {
@@ -467,6 +478,10 @@ public enum ClientOptionsTab {
                 // javadoc), and nothing follows it here.
                 if (trainSettingsWritable) {
                     rows.add(Row.CATCH_UP_BURST);
+                }
+                // Also conditional (perks-on worlds only), so also last, after the other one.
+                if (perksOn) {
+                    rows.add(Row.STAR_LAYOUT);
                 }
             }
             case STREAM -> {

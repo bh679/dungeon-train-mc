@@ -42,6 +42,8 @@ public final class TributeTvVisit {
     static final long ROOM_TIMEOUT_MS = 20_000L;
     /** The menu held after the room is in, before it dissolves into the TV. */
     static final long SETTLE_MS = 600L;
+    /** How long the fade waits for the player to land once the TV is in, before it goes ahead anyway. */
+    static final long LAND_GRACE_MS = 5_000L;
     /**
      * How far into a tube, as a fraction of its length, the view is fully black and the visit ends.
      * The far end is a wall the player's own width keeps them a few tenths of a block short of, so
@@ -73,6 +75,8 @@ public final class TributeTvVisit {
     /** Where the pause menu's way out goes once the room is saved; NONE while Board anew owns the ending. */
     private static Leaving pendingLeave = Leaving.NONE;
     private static long readyAtMs = -1L;
+    /** When the TV's blocks first showed up, for {@link #LAND_GRACE_MS}; -1 before. */
+    private static long tvInAtMs = -1L;
 
     private TributeTvVisit() {}
 
@@ -216,7 +220,7 @@ public final class TributeTvVisit {
                     if (readyAtMs < 0) readyAtMs = now;
                     if (now - readyAtMs >= SETTLE_MS) {
                         setPhase(Phase.FADING_IN);
-                        TributeArrivalFov.begin(now, arrivalFov(mc));
+                        beginArrival(mc, now);
                     }
                 } else if (now - phaseAtMs >= ROOM_TIMEOUT_MS) {
                     fallBack("no room after " + ROOM_TIMEOUT_MS + " ms");
@@ -287,21 +291,43 @@ public final class TributeTvVisit {
     }
 
     /**
-     * The field of view the TV's picture fills from where the visitor's eyes are: the zoom out starts
-     * there, so the dissolve from the window to the TV is the same picture at the same size.
+     * The fade starts: the player is turned to look at the picture's centre, and the lens put square on to
+     * it, as close as it takes for the picture to fill the view ({@link TributeArrivalCamera}), so the
+     * dissolve from the window to the TV is the same picture at the same size and shape. The lens then
+     * backs out from the screen and comes down to the player. The zoom only does what backing out cannot
+     * (a narrow FOV whose filling distance is behind the player).
      */
-    private static double arrivalFov(Minecraft mc) {
-        if (screenBox == null || mc.player == null) return TributeArrivalFov.FALLBACK_START_FOV;
+    private static void beginArrival(Minecraft mc, long now) {
+        double fov = TributeArrivalFov.FALLBACK_START_FOV;
+        if (screenBox != null && mc.player != null) {
+            net.minecraft.core.Direction f = screenFacing;
+            boolean alongZ = f.getAxis() == net.minecraft.core.Direction.Axis.Z;
+            int across = alongZ ? screenBox.getXSpan() : screenBox.getZSpan();
+            games.brennan.dungeontrain.portal.tribute.TributeRoomCamera.Centre c = pictureCentre();
+            double pictureH = TributeArrivalFov.pictureHeight(across, screenBox.getYSpan(), pictureAspect());
+            double distance = TributeArrivalCamera.begin(c, f, pictureH, mc.options.fov().get(), now);
+            // No axis to stand on (too near the plane): the zoom starts from the eyes as before.
+            if (Double.isNaN(distance)) {
+                distance = mc.player.getEyePosition().distanceTo(new net.minecraft.world.phys.Vec3(c.x(), c.y(), c.z()));
+            }
+            fov = TributeArrivalFov.fillFov(across, screenBox.getYSpan(), pictureAspect(), distance);
+            LOGGER.info("[DungeonTrain] tribute room: arriving at ({}, {}, {}) {} block(s) out from the picture, start fov {}",
+                String.format("%.2f", mc.player.getX()), String.format("%.3f", mc.player.getY()), String.format("%.2f", mc.player.getZ()),
+                String.format("%.2f", distance), String.format("%.1f", fov));
+        }
+        // Any zoom waits out the dissolve with the lens, so the picture holds still while the menu fades.
+        TributeArrivalFov.begin(now + TributeArrivalCamera.HOLD_MS, fov);
+    }
+
+    /** The middle of the TV's picture: the middle of the box, out to its face on the facing side. */
+    private static games.brennan.dungeontrain.portal.tribute.TributeRoomCamera.Centre pictureCentre() {
         net.minecraft.core.Direction f = screenFacing;
         boolean alongZ = f.getAxis() == net.minecraft.core.Direction.Axis.Z;
-        int across = alongZ ? screenBox.getXSpan() : screenBox.getZSpan();
         int deep = alongZ ? screenBox.getZSpan() : screenBox.getXSpan();
-        // The picture's centre: the middle of the box, out to its face on the facing side.
-        double cx = (screenBox.minX() + screenBox.maxX() + 1) / 2.0 + f.getStepX() * deep / 2.0;
-        double cy = (screenBox.minY() + screenBox.maxY() + 1) / 2.0;
-        double cz = (screenBox.minZ() + screenBox.maxZ() + 1) / 2.0 + f.getStepZ() * deep / 2.0;
-        double distance = mc.player.getEyePosition().distanceTo(new net.minecraft.world.phys.Vec3(cx, cy, cz));
-        return TributeArrivalFov.fillFov(across, screenBox.getYSpan(), pictureAspect(), distance);
+        return new games.brennan.dungeontrain.portal.tribute.TributeRoomCamera.Centre(
+            (screenBox.minX() + screenBox.maxX() + 1) / 2.0 + f.getStepX() * deep / 2.0,
+            (screenBox.minY() + screenBox.maxY() + 1) / 2.0,
+            (screenBox.minZ() + screenBox.maxZ() + 1) / 2.0 + f.getStepZ() * deep / 2.0);
     }
 
     /** The room is up when we are alive in a level that has the TV's blocks — its chunk has arrived. */
@@ -312,6 +338,14 @@ public final class TributeTvVisit {
                 screenBox.maxX(), screenBox.maxY(), screenBox.maxZ())) {
             if (mc.level.getBlockEntity(pos) instanceof TVBlockEntity) anyEntity = true;
             if (games.brennan.dungeontrain.compat.vista.TvBlocks.isTelevision(mc.level.getBlockState(pos))) anyTv = true;
+        }
+        // Their own feet too: the TV's chunk is the next one over, and a client without the chunk it
+        // stands in does not move its player at all, leaving them hanging in the air until it arrives.
+        boolean ownChunk = mc.level.hasChunkAt(mc.player.blockPosition());
+        boolean landed = ownChunk && mc.player.onGround();
+        if (mc.level.getGameTime() % 20 == 0 && anyEntity && !landed) {
+            LOGGER.info("[DungeonTrain] tribute room: TV is in, waiting on the player — own chunk={}, on ground={}, at y {}",
+                ownChunk, mc.player.onGround(), String.format("%.3f", mc.player.getY()));
         }
         if (mc.level.getGameTime() % 20 == 0 && !anyEntity) {
             BlockPos c = new BlockPos(screenBox.minX(), screenBox.minY(), screenBox.minZ());
@@ -324,7 +358,14 @@ public final class TributeTvVisit {
                 mc.player.blockPosition(), chunk == null ? "none" : chunk.getPos(), chunk != null && chunk.isEmpty(), solid,
                 mc.level.getBlockState(c), mc.level.getBlockState(mc.player.blockPosition().below()));
         }
-        return anyEntity;
+        if (!anyEntity) return false;
+        long now = System.currentTimeMillis();
+        if (tvInAtMs < 0) tvInAtMs = now;
+        if (!landed && now - tvInAtMs >= LAND_GRACE_MS) {
+            if (readyAtMs < 0) LOGGER.warn("[DungeonTrain] tribute room: player still not landed after {} ms (own chunk={}) — going ahead", LAND_GRACE_MS, ownChunk);
+            return true;
+        }
+        return landed;
     }
 
     // ---- the way out ------------------------------------------------------------------------
@@ -588,7 +629,9 @@ public final class TributeTvVisit {
         pendingKeepMode = false;
         pendingLeave = Leaving.NONE;
         readyAtMs = -1L;
+        tvInAtMs = -1L;
         TributeArrivalFov.reset();
+        TributeArrivalCamera.reset();
     }
 
     /** For the dev preview harness: where the visit stands. */

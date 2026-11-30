@@ -19,7 +19,8 @@ public final class TributeArrivalFov {
 
     /** Where the zoom starts, in degrees, when the TV's geometry is not known. */
     public static final double FALLBACK_START_FOV = 30.0;
-    public static final long EASE_MS = 1500L;
+    /** The zoom runs with the lens's first stage, out from the screen ({@link TributeArrivalCamera#OUT_MS}). */
+    public static final long EASE_MS = TributeArrivalCamera.OUT_MS;
 
     private static long easeStartMs = -1L;
     private static double startFov = FALLBACK_START_FOV;
@@ -44,9 +45,21 @@ public final class TributeArrivalFov {
      * fills its width too: the frame on the TV is the frame that was on the window.
      */
     static double fillFov(int across, int down, double pictureAspect, double distance) {
+        return Math.toDegrees(2.0 * Math.atan(pictureHeight(across, down, pictureAspect) / 2.0 / Math.max(0.1, distance)));
+    }
+
+    /**
+     * The height, in blocks, of a picture of {@code pictureAspect} contain-fitted inside the bezel of a
+     * screen {@code across} by {@code down} blocks.
+     */
+    static double pictureHeight(int across, int down, double pictureAspect) {
         double innerW = across - 2 * TvPointer.BEZEL, innerH = down - 2 * TvPointer.BEZEL;
-        double pictureH = pictureAspect > innerW / innerH ? innerW / pictureAspect : innerH;
-        return Math.toDegrees(2.0 * Math.atan(pictureH / 2.0 / Math.max(0.1, distance)));
+        return pictureAspect > innerW / innerH ? innerW / pictureAspect : innerH;
+    }
+
+    /** How far from a picture {@code pictureH} blocks tall the view must be for it to fill a {@code fov} view's height. */
+    static double fillDistance(double pictureH, double fov) {
+        return pictureH / 2.0 / Math.tan(Math.toRadians(Mth.clamp(fov, 1.0, 170.0)) / 2.0);
     }
 
     /** 0 at the start of the ease, 1 once it is over (or when none is running). Smoothstep. */

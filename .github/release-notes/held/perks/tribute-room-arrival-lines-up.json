@@ -1,0 +1,17 @@
+{
+  "id": "tribute-room-arrival-lines-up",
+  "version": "0.2124.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Tribute room arrival lines up",
+  "summary": "Going from the perks menu into your tribute room now lands square on the TV: the view eases back from the screen, then down to your eyes. You also arrive standing on the floor, never hanging in the air.",
+  "highlights": [],
+  "pr": 2997,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

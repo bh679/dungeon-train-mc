@@ -37,8 +37,18 @@ public final class PerkTree {
 
     /**
      * @param point the per-point effect line, or empty when the editor has none for it
+     * @param lift how far the Engine Star raises this star above where its class's tilt puts it, in the same
+     *             units as x/y (0 for none); only the 3D Engine Star uses it
+     * @param at3d the star's own place in the 3D Engine Star, {@link Point3d} from The Engine in x/y's units,
+     *             or null to derive it from x/y (class tilt plus lift). Only the 3D Engine Star uses it, so it
+     *             frees the 3D shape from the flat map (menu, sky, nap)
      */
-    public record Perk(String id, String cls, String name, String desc, String point, int tier, double x, double y) {
+    public record Perk(String id, String cls, String name, String desc, String point, int tier, double x, double y,
+                       double lift, Point3d at3d) {
+        public Perk(String id, String cls, String name, String desc, String point, int tier, double x, double y) {
+            this(id, cls, name, desc, point, tier, x, y, 0.0, null);
+        }
+
         public boolean isRoot() {
             return ROOT.equals(id);
         }
@@ -51,6 +61,12 @@ public final class PerkTree {
             return Math.hypot(x - CENTRE, y - CENTRE);
         }
     }
+
+    /**
+     * A point round The Engine in the editor's units: {@code east} along +x of the flat map, {@code up} straight
+     * up, {@code south} along +y of the flat map.
+     */
+    public record Point3d(double east, double up, double south) {}
 
     public enum LinkKind { REQ, CROSS }
 
@@ -238,6 +254,19 @@ public final class PerkTree {
     public boolean pathOpen(String id, Predicate<String> hold, Predicate<String> passThrough, boolean dashesCount) {
         Perk p = byId.get(id);
         if (p == null || p.isRoot()) return false;
+        for (String open : openSet(hold, passThrough, dashesCount)) {
+            for (Link l : linksOf(open)) {
+                if (l.other(open).equals(id) && steps(l, open, hold, dashesCount)) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The flooded set behind {@link #pathOpen}: the Engine and every perk a path reaches through perks that
+     * {@code hold} points or are {@code passThrough}. A perk joined by a carrying line to one of these is open.
+     */
+    Set<String> openSet(Predicate<String> hold, Predicate<String> passThrough, boolean dashesCount) {
         Set<String> carried = new HashSet<>();
         Deque<String> queue = new ArrayDeque<>();
         carried.add(ROOT);
@@ -245,9 +274,8 @@ public final class PerkTree {
         while (!queue.isEmpty()) {
             String cur = queue.poll();
             for (Link l : linksOf(cur)) {
-                if (!carries(l, dashesCount) && !(ROOT.equals(cur) && openGate(l, hold))) continue;
+                if (!steps(l, cur, hold, dashesCount)) continue;
                 String other = l.other(cur);
-                if (other.equals(id)) return true;
                 if (!byId.containsKey(other) || carried.contains(other)) continue;
                 if (hold.test(other) || passThrough.test(other)) {
                     carried.add(other);
@@ -255,7 +283,17 @@ public final class PerkTree {
                 }
             }
         }
-        return false;
+        return carried;
+    }
+
+    /** Whether a path may cross {@code l} from {@code from}: a carrying line, or the Engine's open gate. */
+    boolean steps(Link l, String from, Predicate<String> hold, boolean dashesCount) {
+        return carries(l, dashesCount) || (ROOT.equals(from) && openGate(l, hold));
+    }
+
+    /** Whether {@code id} is a perk of this tree (the Engine included). */
+    boolean has(String id) {
+        return byId.containsKey(id);
     }
 
     private static boolean carries(Link l, boolean dashesCount) {
@@ -287,7 +325,7 @@ public final class PerkTree {
         List<Perk> moved = new java.util.ArrayList<>(perks.size());
         for (Perk p : perks) {
             double[] xy = positions.get(p.id());
-            moved.add(xy == null ? p : new Perk(p.id(), p.cls(), p.name(), p.desc(), p.point(), p.tier(), xy[0], xy[1]));
+            moved.add(xy == null ? p : new Perk(p.id(), p.cls(), p.name(), p.desc(), p.point(), p.tier(), xy[0], xy[1], p.lift(), p.at3d()));
         }
         return new PerkTree(version, classes, moved, links);
     }

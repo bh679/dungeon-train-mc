@@ -108,6 +108,8 @@ public final class PerksScreen extends Screen {
     private boolean headEyeHover;
     /** The class titles drawn on the sky last frame, for hovering and clicking them. */
     private List<ClassTitlePainter.Title> titles = List.of();
+    /** Every class title and perk name drawn last frame, as {@code {x0, y0, x1, y1}} in GUI units. */
+    private volatile List<float[]> drawnLabels = List.of();
     private String titleHover;
     private boolean titleEyeHover;
     private long spentAt;
@@ -179,6 +181,11 @@ public final class PerksScreen extends Screen {
         return java.util.List.copyOf(out);
     }
 
+    /** Sky copy: every class title and perk name drawn last frame, as {@code {x0, y0, x1, y1}} in GUI units. */
+    public java.util.List<float[]> drawnLabels() {
+        return drawnLabels;
+    }
+
     public static PerksScreen forSky() {
         return new PerksScreen(false, null, true);
     }
@@ -243,9 +250,14 @@ public final class PerksScreen extends Screen {
         return death != null;
     }
 
+    /**
+     * In play the menu pauses like the Esc menu: the train stops while the player looks over their
+     * perks. The death menu does not: the run is over, and the death camera and tribute room keep
+     * moving behind it.
+     */
     @Override
     public boolean isPauseScreen() {
-        return false;
+        return death == null;
     }
 
     @Override
@@ -499,7 +511,9 @@ public final class PerksScreen extends Screen {
         else if (reasonKey.endsWith(".points") || reasonKey.endsWith(".gate") || reasonKey.endsWith(".gate_short")) {
             counters.shake(PerkCounters.Kind.UNLOCK, now);
         }
-        play(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F);
+        // a shut path: the stars it still needs flash, the way back goes red, and a "no"
+        if (PathDenial.isPathKey(reasonKey)) PathDenial.deny(tree, last, perkId, PathDenial.isActiveKey(reasonKey), now);
+        else play(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F);
     }
 
     /**
@@ -591,7 +605,8 @@ public final class PerksScreen extends Screen {
         preview = !skyOnly && classHover != null && off.contains(classHover) ? classHover : null;
 
         // held unlock points only open up the sky on death, where they can be spent
-        vis = new ClassVisibility(tree, off, preview, snap.unlocks(), snap.active(), death != null ? snap.unlockPoints() : 0);
+        vis = new ClassVisibility(tree, off, preview, snap.unlocks(), snap.active(), death != null ? snap.unlockPoints() : 0)
+            .showing(PathDenial.pathNow(now));
         drawn = tree.withPositions(layout.positions(tree, vis, now));
         boolean overChrome = !skyOnly && (card.contains(mouseX, mouseY) || bar.tabContains(mouseX, mouseY)
             || classesList.rowHover(mouseX, mouseY) != null || headEyeHover);
@@ -644,13 +659,22 @@ public final class PerksScreen extends Screen {
                 unlockedAt, pointAt, now, starFade);
         }
         // names after every star, so no dot covers a label
+        List<float[]> labelBoxes = new java.util.ArrayList<>();
+        for (ClassTitlePainter.Title t : titles) {
+            NameLayout.Box b = t.box();
+            labelBoxes.add(new float[] {(float) b.x0(), (float) b.y0(), (float) b.x1(), (float) b.y1()});
+        }
         for (PerkTree.Perk p : labels ? drawn.perks() : List.<PerkTree.Perk>of()) {
             int[] at = names.get(p.id());
             if (at == null || vis.hidden(p)) continue;
             double nameFade = labelFade * reveal.alpha(stageOf(p, snap), now);
             if (nameFade <= 0.03) continue;
             StarPainter.renderName(g, font, drawn, p, snap, at, glow != null && glow.equals(p.cls()), vis.ghost(p), nameFade);
+            labelBoxes.add(new float[] {at[0], at[1],
+                at[0] + (float) Math.ceil(font.width(PerkNames.perk(p)) * SkyPalette.NAME_SCALE),
+                at[1] + (float) Math.ceil(font.lineHeight * SkyPalette.NAME_SCALE)});
         }
+        drawnLabels = List.copyOf(labelBoxes);
 
         if (skyOnly) {
             g.flush();
@@ -872,6 +896,13 @@ public final class PerksScreen extends Screen {
             return true;
         }
         if (super.mouseClicked(mx, my, button)) return true;
+        // a greyed Unlock or Activate whose path is shut: show what it needs on the stars
+        PerkDetailsBar.ShutPath shut = DETAILS == DetailsMode.BAR && button == 0 ? bar.shutPathAt(mx, my, last) : null;
+        if (shut != null) {
+            if (shut.activate()) activateAction(shut.perk());
+            else unlockAction(shut.perk());
+            return true;
+        }
         if (bar.tabContains(mx, my)) return true; // a greyed or outlined tab: nothing behind it takes the click
         if (button == 0 && overNext(mx, my)) {
             play(SoundEvents.UI_BUTTON_CLICK.value(), 0.3F, 1.0F);
