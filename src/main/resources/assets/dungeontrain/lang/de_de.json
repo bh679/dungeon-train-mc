@@ -6622,6 +6622,7 @@
   "gui.dungeontrain.perks.stat.reenchants": "Neuverzauberungen pro Gegenstand",
   "gui.dungeontrain.perks.stat.extra_cost": "Mehrkosten",
   "gui.dungeontrain.enchant.nothing_new": "Nichts Neues",
+  "gui.dungeontrain.enchant.more_shelves": "Füge mehr Bücherregale hinzu, um die Perk-Max-Verzauberungen zu erhalten",
   "item.dungeontrain.reenchanted": "%s von %s Mal neu verzaubert",
   "gui.dungeontrain.perks.stat.past_max": "Über Max",
   "gui.dungeontrain.perks.stat.bonus_level": "Bonus",

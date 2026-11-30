@@ -25,8 +25,8 @@ import java.util.function.BiPredicate;
  *   <li>Enchant Max and Enchant Bonus: {@link #groupBonus}. Level +L takes L points: its first point
  *       opens a 1/L share of the {@value #GROUPS} {@link EnchantGroups enchantment groups} at +L, each
  *       point after opens the next share, and its last opens them all (+1 at 1 point, +2 at 3, +3 at
- *       6, +4 at 10 ...). Groups not yet opened stay at +L-1. Enchant Max lets a max-level roll and
- *       the anvil climb that far past the normal max; Enchant Bonus makes worn and held gear act that
+ *       6, +4 at 10 ...). Groups not yet opened stay at +L-1. Enchant Max lets a top table roll (with
+ *       enough bookshelves, {@link EnchantTableReach}) and the anvil climb that far past the normal max; Enchant Bonus makes worn and held gear act that
  *       many levels higher.</li>
  * </ul>
  */
@@ -162,15 +162,6 @@ public final class CrafterPerks {
     /** L(L+1)/2: the points that finish level L. */
     private static long triangle(int level) {
         return (long) level * (level + 1) / 2;
-    }
-
-    /**
-     * Enchant Max: the level a table roll ends at. Only a roll that landed exactly on the vanilla max
-     * climbs; lower rolls are untouched, so the perk widens the top of the range rather than lifting
-     * every result.
-     */
-    public static int rolledLevel(int rolled, int vanillaMax, int bonus) {
-        return bonus > 0 && rolled == vanillaMax ? rolled + bonus : rolled;
     }
 
     /**

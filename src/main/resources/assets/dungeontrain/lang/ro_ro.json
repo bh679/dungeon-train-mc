@@ -6692,6 +6692,7 @@
   "gui.dungeontrain.perks.stat.reenchants": "Re-vrăjiri per obiect",
   "gui.dungeontrain.perks.stat.extra_cost": "Cost suplimentar",
   "gui.dungeontrain.enchant.nothing_new": "Nimic nou",
+  "gui.dungeontrain.enchant.more_shelves": "Adaugă mai multe biblioteci pentru a obține farmecele maxime ale avantajelor tale",
   "item.dungeontrain.reenchanted": "Re-vrăjit %s din %s",
   "gui.dungeontrain.perks.stat.past_max": "Peste maxim",
   "gui.dungeontrain.perks.stat.bonus_level": "Bonus",
