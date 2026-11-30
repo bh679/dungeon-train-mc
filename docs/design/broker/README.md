@@ -1,6 +1,12 @@
 # The Riding Trader: character design (consignment trader)
 
-**Decided 2026-11-30:** the mob type is the **Riding Trader** (`dungeontrain:riding_trader`). Traders have no specified gender; each one rolls a gender-neutral name (a train, Minecraft or trade word plus a surname, e.g. "Junction Fenwick", "Redstone Hale", "Tally Blythe"). Every trader is a different person with access to the same trade pool, and shows 10 listings of it. The sections below are the design history; where they say "he" or "Ambrose Tally", read "they" and the trader's own name.
+**Decided 2026-11-30:** the mob type is the **Riding Trader** (`dungeontrain:riding_trader`). Traders have no specified gender; each one rolls a gender-neutral name (a train, Minecraft or trade word plus a surname, e.g. "Junction Fenwick", "Redstone Hale", "Tally Blythe"). Every trader is a different person with access to the same trade pool, and shows 10 listings of it. **Decided 2026-11-30 (later):** no parrot. Each trader wears an **Edible Backpack** on their back and swings it round their right side to the front while you trade with them, then back again (renders 16 to 18; `PackSwing`, `EdibleBackpackLayer`). The painted satchel is gone from the kit; the quill, collar clasp and ink stay.
+
+![pack options](16-pack-options.png)
+![ways to wear it](17-edible-backpack-wear.png)
+![the swing](18-edible-backpack-swing.png)
+
+The sections below are the design history; where they say "he" or "Ambrose Tally", read "they" and the trader's own name.
 
 Status: Gate 1 proposal, 2026-11-30. Character only; the listing backend and the trade screens are
 designed in two sibling sessions (`side-session-notes/…/ui-design.md`, the backend session).
@@ -13,25 +19,25 @@ designed in two sibling sessions (`side-session-notes/…/ui-design.md`, the bac
 - **Parrot:** kept, colour random from vanilla's five parrot colours.
 - **Eyes:** the vanilla wandering trader's eyes, unchanged. The spectacles were taken out of the kit (Brennan: "too creepy").
 
-![vanilla eyes](15-vanilla-eyes.jpg)
+![vanilla eyes](15-vanilla-eyes.png)
 - **Rolls:** coat and parrot are rolled from (world seed, carriage index) and saved on the entity, so the
   same carriage always shows the same broker and every player on a server sees the same one.
   He is still one man everywhere; he just owns a lot of coats.
 
-![coats 1-4](13-coats-1-4.jpg)
-![coats 5-8](14-coats-5-8.jpg)
+![coats 1-4](13-coats-1-4.png)
+![coats 5-8](14-coats-5-8.png)
 
 ## Round 6: black and white trim
 Gold for comparison, then black and white, each on the jacket only and on the jacket plus the face frame.
 
-![black and white](12-trim-black-white.jpg)
+![black and white](12-trim-black-white.png)
 
 ## Round 5: jacket trim on 3
 Brennan: keep the parrot; show alternatives to the gold on the jacket. Only the robe, body and arm trim
 changes; the gold frame round his face stays. Each set starts with the current gold.
 
-![T1 to T5](10-trim-1-5.jpg)
-![T6 to T10](11-trim-6-10.jpg)
+![T1 to T5](10-trim-1-5.png)
+![T6 to T10](11-trim-6-10.png)
 
 T1 silver, T2 copper, T3 dark bronze, T4 black, T5 ivory, T6 verdigris, T7 emerald, T8 sapphire,
 T9 bright scarlet, T10 ink purple.
@@ -39,8 +45,8 @@ T9 bright scarlet, T10 ink purple.
 ## Round 4: variations on 3
 Brennan picked 3 from the ladder. Eight variations on its colours, each beside the original 3:
 
-![3.1 to 3.4](08-three-variants-1-4.jpg)
-![3.5 to 3.8](09-three-variants-5-8.jpg)
+![3.1 to 3.4](08-three-variants-1-4.png)
+![3.5 to 3.8](09-three-variants-5-8.png)
 
 | # | Robe | Hood | Trim |
 |---|---|---|---|
@@ -60,8 +66,8 @@ All are runtime recolours of the vanilla texture plus DT's kit overlay, so no Mo
 C and D were "much better, but too vanilla". The ladder runs from 1 (nearest vanilla) to 10 (all DT).
 All of them carry the broker kit and Ledger the parrot.
 
-![ladder 1-5](06-ladder-1-5.jpg)
-![ladder 6-10](07-ladder-6-10.jpg)
+![ladder 1-5](06-ladder-1-5.png)
+![ladder 6-10](07-ladder-6-10.png)
 
 | # | Concept | Vanilla it keeps |
 |---|---|---|
@@ -83,8 +89,8 @@ All of them carry the broker kit and Ledger the parrot.
 Brennan asked for a look closer to the vanilla wandering trader, so C and D below are the current
 concepts. A and B, the first round, are kept for reference.
 
-![vanilla-close front](04-vanilla-close-front.jpg)
-![vanilla-close back](05-vanilla-close-back.jpg)
+![vanilla-close front](04-vanilla-close-front.png)
+![vanilla-close back](05-vanilla-close-back.png)
 
 ## 1. Who he is
 
@@ -124,8 +130,8 @@ then the overlay. For D, the oxblood recolour is made at runtime (a hue shift of
 ### First round (superseded): A and B
 Original repaints on the villager layout (64x64):
 
-![front](01-front-three-quarter.jpg)
-![back](02-back-three-quarter.jpg)
+![front](01-front-three-quarter.png)
+![back](02-back-three-quarter.png)
 ![textures](03-texture-sheets.png)
 
 | | A: Ambrose | B: the Clerk |
