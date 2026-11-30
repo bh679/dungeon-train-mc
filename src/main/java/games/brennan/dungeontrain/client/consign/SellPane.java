@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * Sell: your listings on the left (each with its offer count) and a "New" row; on the right either
  * one listing's offers, to accept or reject, or the new-listing form: the sell slot, an exact ask typed
- * into ghost slots (nothing is taken) or a book saying what you'd barter for, and the broker's cut.
+ * into ghost slots (nothing is taken), a typed note, and the broker's cut.
  * Offers that arrived after the window opened wait for the next visit and have no buttons.
  */
 final class SellPane {
@@ -39,8 +39,9 @@ final class SellPane {
         java.util.Arrays.fill(ghosts, ItemStack.EMPTY);
     }
 
+    /** The note or the item book's search has the keyboard (the inventory key must not close the window). */
     boolean isTyping() {
-        return false;
+        return screen.getMenu().pane().isNewListing() && (note.focused() || book.isOpen());
     }
 
     /** The first of your listings with offers to decide this visit, or null. */
@@ -154,43 +155,36 @@ final class SellPane {
 
     // ---- the new-listing form ----------------------------------------------------------------
 
+    /** The seller's typed note and the item book that fills the ask; the screen routes typing to them. */
+    final NoteField note = new NoteField();
+    final ItemBookPanel book = new ItemBookPanel();
+    /** Where the note sits and the List row below it, relative to the window's top. */
+    static final int NOTE_Y = ConsignmentLayout.NOTE_Y;
+    static final int NOTE_H = ConsignmentLayout.NOTE_H;
+    /** The List button sits under the big sell slot, as Trade / Offer sits under the result on Buy. */
+    static final int LIST_ROW_Y = ConsignmentLayout.SELL_Y + 26;
+
+    /**
+     * The new-listing form: the item to sell, up to 8 asked stacks (ghosts you set from your cursor or
+     * from the item book), a yellow note for anything else, and the List row with the trader's cut. An
+     * ask, a note, or both: with no ask the listing takes offers.
+     */
     private void drawNew(GuiGraphics g, Font font, ConsignmentView v, int x, int y, int mx, int my) {
         ConsignmentMenu menu = screen.getMenu();
-        boolean barter = menu.pane() == ConsignmentPane.SELL_NEW_BARTER;
-        int tx = x + 24;
-        tx += toggle(g, font, tx, y, Component.translatable(KEY + "mode.ask"), !barter, mx, my,
-            () -> screen.setPane(ConsignmentPane.SELL_NEW_ASK));
-        toggle(g, font, tx, y, Component.translatable(KEY + "mode.barter"), barter, mx, my,
-            () -> screen.setPane(ConsignmentPane.SELL_NEW_BARTER));
+        var me = net.minecraft.client.Minecraft.getInstance().player;
+        BuyPane.drawSellerCard(g, font, me == null ? "" : me.getGameProfile().getName(), 0, false, x,
+            screen.top() + ConsignmentLayout.LIST_Y);
         int sx = screen.left() + ConsignmentLayout.SELL_X;
         int sy = screen.top() + ConsignmentLayout.SELL_Y;
-        ConsignUi.slot(g, sx, sy);
+        ConsignUi.resultSlot(g, sx - 5, sy - 4);
+        ConsignUi.bigTradeArrow(g, screen.left() + ConsignmentLayout.SELL_ARROW_X, sy - 4, false);
         if (menu.ownItem(ConsignmentMenu.SELL_SLOT).isEmpty()) {
             screen.ui.hot(sx, sy, 16, 16, null, List.of(Component.translatable(KEY + "sell_slot")));
         }
-        int ax = screen.left() + ConsignmentLayout.ASK_X;
-        int ay = screen.top() + ConsignmentLayout.ASK_Y;
-        if (barter) {
-            ConsignUi.slot(g, ax, ay);
-            ItemStack bookStack = menu.ownItem(ConsignmentMenu.BOOK_SLOT);
-            if (bookStack.isEmpty()) screen.ui.hot(ax, ay, 16, 16, null, List.of(Component.translatable(KEY + "book_slot")));
-            String text = games.brennan.dungeontrain.trader.consign.ConsignmentBooks.text(bookStack);
-            if (text != null) {
-                new BookView().draw(g, font, screen.ui, text, ax + 20, ay - 1, ConsignmentLayout.PANE_W - 46, 38, null);
-            }
-        } else {
-            drawGhosts(g, font, ax, ay);
-        }
-        drawListRow(g, font, v, barter, x, mx, my);
-    }
-
-    private int toggle(GuiGraphics g, Font font, int x, int y, Component label, boolean on, int mx, int my, Runnable onClick) {
-        int w = font.width(label) + 8;
-        g.fill(x, y, x + w, y + 12, ConsignUi.OUTLINE);
-        g.fill(x + 1, y + 1, x + w - 1, y + 11, on ? 0xFF6F8FB8 : ConsignUi.ROW_FACE);
-        g.drawString(font, label, x + 4, y + 2, on ? 0xFFFFFFFF : ConsignUi.TEXT, false);
-        if (!on) screen.ui.hot(x, y, w, 12, onClick, List.of());
-        return w - 1;
+        drawGhosts(g, font, screen.left() + ConsignmentLayout.ASK_X, screen.top() + ConsignmentLayout.ASK_Y);
+        note.draw(g, font, x, screen.top() + NOTE_Y, ConsignmentLayout.PANE_W - 2, NOTE_H,
+            Component.translatable(KEY + "note.placeholder"));
+        drawListRow(g, font, v, x, mx, my);
     }
 
     private void drawGhosts(GuiGraphics g, Font font, int ax, int ay) {
@@ -198,44 +192,44 @@ final class SellPane {
             int gx = ConsignmentLayout.gridX(ax, i);
             int gy = ConsignmentLayout.gridY(ay, i);
             ConsignUi.slot(g, gx, gy);
+            if (book.isOpen() && book.target() == i) g.fill(gx, gy, gx + 16, gy + 16, 0x80FFFFFF);
             if (!ghosts[i].isEmpty()) {
                 g.renderItem(ghosts[i], gx, gy);
                 g.renderItemDecorations(font, ghosts[i], gx, gy);
                 g.fill(gx, gy, gx + 16, gy + 16, 0x408B8B8B);
+                screen.ui.hotItem(gx, gy, ghosts[i], null);
             }
-            screen.ui.hot(gx, gy, 16, 16, null, List.of(Component.translatable(KEY + "ask_slot")));
         }
     }
 
-    private void drawListRow(GuiGraphics g, Font font, ConsignmentView v, boolean barter, int x, int mx, int my) {
+    private void drawListRow(GuiGraphics g, Font font, ConsignmentView v, int x, int mx, int my) {
         ConsignmentMenu menu = screen.getMenu();
-        int by = screen.top() + ConsignmentLayout.BUTTON_Y;
+        int by = screen.top() + LIST_ROW_Y;
         boolean hasItem = !menu.ownItem(ConsignmentMenu.SELL_SLOT).isEmpty();
-        boolean hasTerms = barter
-            ? games.brennan.dungeontrain.trader.consign.ConsignmentBooks.text(menu.ownItem(ConsignmentMenu.BOOK_SLOT)) != null
-            : askStacks().size() > 0;
+        boolean hasTerms = !askStacks().isEmpty() || !note.text().isBlank();
         boolean full = v.maxOpen() > 0 && v.open() >= v.maxOpen();
         ConsignmentView.Quote q = v.quote();
         boolean ready = hasItem && hasTerms && !full && q != null;
+        // The price sits in the button; hovering says what it buys.
+        ItemStack price = hasItem && q != null ? EMERALD.copyWithCount(Math.max(1, q.fee())) : ItemStack.EMPTY;
         List<Component> tip = full ? List.of(Component.translatable(KEY + "limit", v.maxOpen()))
-            : ready ? List.of() : List.of(Component.translatable(KEY + "list.needs"));
-        int bx = x + screen.ui.button(g, font, x, by, Component.translatable(KEY + "list"), ready, mx, my, () -> {
-            screen.send(ConsignmentAction.LIST, "", barter ? List.of() : askStacks());
+            : ready ? List.of(Component.translatable(KEY + "list.tooltip", q.fee()))
+            : List.of(Component.translatable(KEY + "list.needs"));
+        screen.ui.priceButton(g, font, screen.left() + ConsignmentLayout.SELL_X - 5, by, Component.translatable(KEY + "list"), price, ready, mx, my, () -> {
+            screen.send(ConsignmentAction.LIST, "", askStacks(), note.text());
             java.util.Arrays.fill(ghosts, ItemStack.EMPTY);
-        }, tip) + 4;
-        if (hasItem && q != null) {
-            Component cut = Component.translatable(KEY + "cut");
-            g.drawString(font, cut, bx, by + 3, ConsignUi.TEXT, false);
-            int ex = bx + font.width(cut) + 2;
-            ItemStack fee = EMERALD.copyWithCount(Math.max(1, Math.min(64, q.fee())));
-            g.renderItem(fee, ex, by - 2);
-            g.renderItemDecorations(font, fee, ex, by - 2, q.fee() > 64 ? String.valueOf(q.fee()) : null);
-            g.drawString(font, q.percent() + "%", ex + 18, by + 3, ConsignUi.TEXT_DIM, false);
-            screen.ui.hot(bx, by - 2, ex + 30 - bx, 16, null, List.of(Component.translatable(KEY + "cut.tooltip", q.percent(), q.fee())));
+            note.clear();
+            book.close();
+        }, tip);
+    }
+
+    /** The item book picked {@code item}: it becomes the targeted ask slot, one of it. */
+    void pickFromBook(net.minecraft.world.item.Item item) {
+        int i = book.target();
+        if (i >= 0 && i < ghosts.length && !games.brennan.dungeontrain.trader.consign.Untradable.is(item)) {
+            ghosts[i] = new ItemStack(item);
         }
-        Component count = Component.translatable(KEY + "listed", v.open(), v.maxOpen());
-        g.drawString(font, count, x + ConsignmentLayout.PANE_W - font.width(count) - 2, by + 3,
-            full ? ConsignUi.TEXT_RED : ConsignUi.TEXT_DIM, false);
+        book.close();
     }
 
     private List<ItemStack> askStacks() {
@@ -247,7 +241,7 @@ final class SellPane {
     // ---- ghost slots -------------------------------------------------------------------------
 
     private int ghostAt(double mx, double my) {
-        if (screen.getMenu().pane() != ConsignmentPane.SELL_NEW_ASK) return -1;
+        if (!screen.getMenu().pane().isNewListing()) return -1;
         int ax = screen.left() + ConsignmentLayout.ASK_X;
         int ay = screen.top() + ConsignmentLayout.ASK_Y;
         for (int i = 0; i < ghosts.length; i++) {
@@ -258,12 +252,28 @@ final class SellPane {
         return -1;
     }
 
-    /** Left click with an item copies it into the ask (nothing is taken); empty hand or right click clears. */
+    /**
+     * On an ask slot: a click with an item copies it in (nothing is taken); an empty-handed click opens
+     * the item book for that slot; a right click clears it. Elsewhere the note takes focus on a click.
+     */
     boolean mouseClicked(double mx, double my, int button) {
+        if (!screen.getMenu().pane().isNewListing()) return false;
         int i = ghostAt(mx, my);
-        if (i < 0) return false;
+        if (i < 0) {
+            note.mouseClicked(mx, my);
+            return note.focused();
+        }
+        note.mouseClicked(-1, -1);
         ItemStack carried = screen.getMenu().getCarried();
-        ghosts[i] = button == 0 && !carried.isEmpty() ? carried.copy() : ItemStack.EMPTY;
+        if (button == 1) {
+            ghosts[i] = ItemStack.EMPTY;
+        } else if (!carried.isEmpty()) {
+            // The trader never deals in Cosmic Apples, so one can't be asked for either.
+            if (!games.brennan.dungeontrain.trader.consign.Untradable.holds(carried)) ghosts[i] = carried.copy();
+        } else {
+            book.open(i);
+            if (screen.view().book() == null) screen.send(ConsignmentAction.BOOK, "");
+        }
         return true;
     }
 

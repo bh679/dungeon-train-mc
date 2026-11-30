@@ -3,7 +3,9 @@ package games.brennan.dungeontrain.client.consign;
 import games.brennan.dungeontrain.market.MarketWire;
 import games.brennan.dungeontrain.trader.consign.ConsignmentAction;
 import games.brennan.dungeontrain.trader.consign.ConsignmentLayout;
+import games.brennan.dungeontrain.trader.consign.ConsignmentMenu;
 import games.brennan.dungeontrain.trader.consign.ConsignmentPane;
+import games.brennan.dungeontrain.trader.consign.PaymentCheck;
 import games.brennan.dungeontrain.trader.consign.ConsignmentView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -11,7 +13,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
@@ -33,11 +34,8 @@ final class BuyPane {
     private final ConsignmentScreen screen;
     private final BookView book = new BookView();
     /** The seller card's height; the item name and the ask sit below it. */
-    static final int SELLER_CARD_H = 24;
+    static final int SELLER_CARD_H = ConsignmentLayout.CARD_H;
     @Nullable private String selectedId;
-    /** Whether the inventory covers the selected ask, re-checked every few ticks, not every frame. */
-    private boolean hasAsk;
-    private int hasAskAge;
 
     BuyPane(ConsignmentScreen screen) {
         this.screen = screen;
@@ -45,10 +43,6 @@ final class BuyPane {
 
     void tick(ConsignmentView v) {
         ConsignmentView.Listing sel = selectedId == null ? null : v.anyListing(selectedId);
-        if (++hasAskAge >= 5) {
-            hasAskAge = 0;
-            hasAsk = sel != null && !sel.isBarter() && hasAll(sel.ask());
-        }
         if (sel != null && sel.sold() && screen.getMenu().pane() == ConsignmentPane.BUY_OFFER) {
             screen.setPane(ConsignmentPane.BUY_VIEW);
         }
@@ -66,8 +60,6 @@ final class BuyPane {
         if (id.equals(selectedId)) return;
         selectedId = id;
         book.reset();
-        hasAskAge = 5;
-        hasAsk = false;
         screen.send(ConsignmentAction.SELECT, id);
     }
 
@@ -147,107 +139,183 @@ final class BuyPane {
             ConsignmentLayout.LIST_ROWS * ConsignmentLayout.ROW_H, rows, ConsignmentLayout.LIST_ROWS, scroll);
     }
 
+    // ---- the payment pane ------------------------------------------------------------------------
+
+    /** Where this frame put the payment slots' items (screen coordinates); set by {@link #drawDetail}. */
+    private int payX;
+    private int payY;
+    private int lastFlashSeq;
+    private long flashUntil;
+    private int[] flashes = new int[0];
+    private long lastShiftClick;
+    private int lastShiftSlot = -1;
+    static final long FLASH_MS = 600;
+    static final long DOUBLE_CLICK_MS = 300;
+
+    /**
+     * One pane for every listing: the seller card, the item's name, the seller's note (barter only; it
+     * pushes the rest down), then 8 payment slots with the ask ghosted in, vanilla's arrow and result
+     * slot, and one button whose label follows what the slots hold: Trade, Offer or Overpay.
+     */
     private void drawDetail(GuiGraphics g, Font font, ConsignmentView v, ConsignmentView.Listing l, int x, int y,
                             int mx, int my) {
         ConsignmentView.Selected sel = v.selected() != null && v.selected().id().equals(l.id()) ? v.selected() : null;
         ItemStack full = sel == null ? null : screen.ui.decode(sel.blob());
-        drawSellerCard(g, font, l.seller(), sel == null ? 0 : sel.offerCount(), x, y);
-        String name = l.item() == null ? "" : l.item().name();
-        g.drawString(font, ConsignUi.fit(font, name, ConsignmentLayout.PANE_W - 2), x, y + SELLER_CARD_H + 3, ConsignUi.TEXT, false);
-
         boolean sold = l.sold() || (sel != null && sel.sold());
-        boolean offering = screen.getMenu().pane() == ConsignmentPane.BUY_OFFER;
-        int bodyY = screen.top() + ConsignmentLayout.OFFER_Y;
-        if (offering) {
-            for (int i = 0; i < 8; i++) {
-                ConsignUi.slot(g, screen.left() + ConsignmentLayout.gridX(ConsignmentLayout.OFFER_X, i),
-                    screen.top() + ConsignmentLayout.gridY(ConsignmentLayout.OFFER_Y, i));
-            }
-        } else if (l.isBarter()) {
-            book.draw(g, font, screen.ui, l.book() == null ? "" : l.book(), x, bodyY - 1, ConsignmentLayout.PANE_W - 2, 38,
+        // The card sits at the top, level with the list; the item itself is in the result slot.
+        int cardY = screen.top() + ConsignmentLayout.LIST_Y;
+        drawSellerCard(g, font, l.seller(), sel == null ? 0 : sel.offerCount(), sold, x, cardY);
+        int itemY = cardY + SELLER_CARD_H + 8;
+        if (l.book() != null && !l.book().isBlank()) {
+            int noteY = cardY + SELLER_CARD_H + 3;
+            int w = ConsignmentLayout.PANE_W - 2;
+            book.draw(g, font, screen.ui, l.book(), x, noteY, w,
                 sold ? null : () -> screen.send(ConsignmentAction.REPORT, l.id()));
-        } else {
-            drawAsk(g, font, l, full, sold, x, bodyY);
+            itemY = noteY + BookView.heightFor(font, l.book(), w) + 8;
         }
+        placePaymentSlots(x + 1, itemY);
+        drawPaymentSlots(g, font, v, l.ask(), x + 1, itemY);
+
+        int arrowX = x + 4 * 18 + 8;
+        ConsignUi.bigTradeArrow(g, arrowX, itemY - 4, sold);
+        int resultX = arrowX + ConsignUi.VANILLA_RESULT_X - ConsignUi.VANILLA_ARROW_X;
+        ConsignUi.resultSlot(g, resultX, itemY - 4);
+        screen.ui.item(g, font, resultX + 5, itemY, l.item(), full, null);
 
         List<ConsignmentView.Offer> mine = sel == null ? List.of() : sel.myOffers();
-        int noteY = y + 63;
-        if (sold) {
-            g.drawString(font, Component.translatable(KEY + "sold_while_looking"), x, noteY, ConsignUi.TEXT_RED, false);
-        }
-        drawButtons(g, font, l, mine, sold, offering, mx, my);
+        // Centred under the result slot, as the result of the payment.
+        drawButton(g, font, l, mine, sold, resultX + 13, itemY + 26, mx, my);
     }
 
-    private void drawButtons(GuiGraphics g, Font font, ConsignmentView.Listing l, List<ConsignmentView.Offer> mine,
-                             boolean sold, boolean offering, int mx, int my) {
-        int bx = screen.left() + ConsignmentLayout.PANE_X;
-        int by = screen.top() + ConsignmentLayout.BUTTON_Y;
-        if (offering) {
-            bx += screen.ui.button(g, font, bx, by, Component.translatable(KEY + "offer.leave"), !sold, mx, my,
-                () -> screen.send(ConsignmentAction.OFFER, l.id()), List.of()) + 4;
-            screen.ui.button(g, font, bx, by, Component.translatable(KEY + "back"), true, mx, my,
-                () -> screen.setPane(ConsignmentPane.BUY_VIEW), List.of());
-            return;
+    /** Moves the menu's 8 payment slots (client side) to where this listing's pane puts them. */
+    private void placePaymentSlots(int itemX, int itemY) {
+        payX = itemX;
+        payY = itemY;
+        var menu = screen.getMenu();
+        for (int i = 0; i < ConsignmentMenu.OFFER_SLOTS; i++) {
+            var acc = (games.brennan.dungeontrain.mixin.client.SlotPositionAccessor) menu.slots.get(ConsignmentMenu.OFFER_FIRST + i);
+            acc.dungeontrain$setX(itemX - screen.left() + (i % 4) * 18);
+            acc.dungeontrain$setY(itemY - screen.top() + (i / 4) * 18);
         }
-        if (!l.isBarter()) {
-            boolean has = hasAsk;
-            List<Component> tip = has || sold ? List.of() : List.of(Component.translatable(KEY + "trade.missing"));
-            bx += screen.ui.button(g, font, bx, by, Component.translatable(KEY + "trade"), has && !sold, mx, my,
-                () -> screen.send(ConsignmentAction.TRADE, l.id()), tip) + 4;
+    }
+
+    /** Slot frames, the ask as ghosts in the empty asked slots, and the last ghost fill's flashes. */
+    private void drawPaymentSlots(GuiGraphics g, Font font, ConsignmentView v, List<ConsignmentView.Item> ask, int itemX, int itemY) {
+        if (v.flashSeq() != lastFlashSeq) {
+            lastFlashSeq = v.flashSeq();
+            flashes = v.flash().clone();
+            flashUntil = net.minecraft.Util.getMillis() + FLASH_MS;
         }
+        boolean flashing = net.minecraft.Util.getMillis() < flashUntil;
+        for (int i = 0; i < ConsignmentMenu.OFFER_SLOTS; i++) {
+            int ix = itemX + (i % 4) * 18;
+            int iy = itemY + (i / 4) * 18;
+            ConsignUi.slot(g, ix, iy);
+            int f = flashing && i < flashes.length ? flashes[i] : 0;
+            if (f != 0) g.fill(ix, iy, ix + 16, iy + 16, f == ConsignmentMenu.FLASH_SHORT ? 0xFFD88A2A : 0xFFB03030);
+            if (i < ask.size() && screen.getMenu().ownItem(ConsignmentMenu.OFFER_FIRST + i).isEmpty()) {
+                ItemStack ghost = ConsignUi.stackOf(ask.get(i));
+                g.renderItem(ghost, ix, iy);
+                g.renderItemDecorations(font, ghost, ix, iy);
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 250);
+                g.fill(ix, iy, ix + 16, iy + 16, 0x998B8B8B);
+                g.pose().popPose();
+                screen.ui.hot(ix, iy, 16, 16, null, List.of(Component.literal(ask.get(i).name()),
+                    Component.translatable(KEY + "ghost.tooltip").withColor(0xFFA0A0A0)));
+            }
+        }
+    }
+
+    /** Trade, Offer or Overpay, from what the slots hold; Withdraw when your own offer already waits. */
+    private void drawButton(GuiGraphics g, Font font, ConsignmentView.Listing l, List<ConsignmentView.Offer> mine,
+                            boolean sold, int centerX, int by, int mx, int my) {
+        Component label = !mine.isEmpty() ? Component.translatable(KEY + "offer.withdraw")
+            : switch (PaymentCheck.classify(askStacks(l.ask()), slotStacks())) {
+                case EXACT -> Component.translatable(KEY + "trade");
+                case OVER -> Component.translatable(KEY + "trade.overpay");
+                default -> Component.translatable(KEY + "offer");
+            };
+        int bx = centerX - Math.max(28, font.width(label) + 10) / 2;
         if (!mine.isEmpty()) {
             String offerId = mine.get(0).id();
             screen.ui.button(g, font, bx, by, Component.translatable(KEY + "offer.withdraw"), true, mx, my,
                 () -> screen.send(ConsignmentAction.WITHDRAW, offerId), List.of());
-        } else {
-            screen.ui.button(g, font, bx, by, Component.translatable(KEY + "offer"), !sold, mx, my,
-                () -> screen.setPane(ConsignmentPane.BUY_OFFER), List.of(Component.translatable(KEY + "offer.tooltip")));
+            return;
+        }
+        PaymentCheck.Result r = PaymentCheck.classify(askStacks(l.ask()), slotStacks());
+        switch (r) {
+            case EXACT -> screen.ui.button(g, font, bx, by, Component.translatable(KEY + "trade"), !sold, mx, my,
+                () -> screen.send(ConsignmentAction.TRADE, l.id()), List.of());
+            case OVER -> screen.ui.button(g, font, bx, by, Component.translatable(KEY + "trade.overpay"),
+                !sold && ConsignUi.OVERPAY_LIVE, mx, my, () -> screen.send(ConsignmentAction.TRADE, l.id()),
+                List.of(Component.translatable(KEY + "trade.overpay.tooltip")));
+            default -> screen.ui.button(g, font, bx, by, Component.translatable(KEY + "offer"),
+                !sold && r != PaymentCheck.Result.EMPTY, mx, my, () -> screen.send(ConsignmentAction.OFFER, l.id()),
+                List.of(Component.translatable(KEY + "offer.tooltip")));
         }
     }
 
-    /**
-     * The exact ask as vanilla's trade screen lays out a trade: two 18px cost slots 8px apart, the big
-     * arrow, and the 26px result slot, at vanilla's spacing. An ask of more than two stacks puts the
-     * costs in a 4-wide grid (as {@code MerchantScreenExtraCostsMixin} does) and the arrow and result
-     * follow it.
-     */
-    private void drawAsk(GuiGraphics g, Font font, ConsignmentView.Listing l, @Nullable ItemStack full, boolean sold,
-                         int x, int itemY) {
-        int costX = x + 1;
-        int afterCosts;
-        if (l.ask().size() <= 2) {
-            for (int i = 0; i < l.ask().size(); i++) {
-                int ix = costX + i * ConsignUi.VANILLA_COST_GAP;
-                ConsignUi.slot(g, ix, itemY);
-                screen.ui.item(g, font, ix, itemY, l.ask().get(i), null, null);
-            }
-            afterCosts = costX - 1 + ConsignUi.VANILLA_ARROW_X;
-        } else {
-            for (int i = 0; i < l.ask().size(); i++) {
-                int ix = costX + (i % 4) * 18;
-                int iy = itemY + (i / 4) * 18;
-                ConsignUi.slot(g, ix, iy);
-                screen.ui.item(g, font, ix, iy, l.ask().get(i), null, null);
-            }
-            afterCosts = costX - 1 + 4 * 18 + 8;
+    private static List<PaymentCheck.Stack> askStacks(List<ConsignmentView.Item> ask) {
+        return ask.stream().map(a -> new PaymentCheck.Stack(a.id(), a.hash(), a.count())).toList();
+    }
+
+    private List<PaymentCheck.Stack> slotStacks() {
+        Minecraft mc = Minecraft.getInstance();
+        List<PaymentCheck.Stack> out = new java.util.ArrayList<>();
+        if (mc.level == null) return out;
+        for (int i = 0; i < ConsignmentMenu.OFFER_SLOTS; i++) {
+            ItemStack st = screen.getMenu().ownItem(ConsignmentMenu.OFFER_FIRST + i);
+            if (st.isEmpty()) continue;
+            out.add(new PaymentCheck.Stack(BuiltInRegistries.ITEM.getKey(st.getItem()).toString(),
+                MarketWire.componentHash(st, mc.level.registryAccess()), st.getCount()));
         }
-        ConsignUi.bigTradeArrow(g, afterCosts, itemY - 4, sold);
-        int resultX = afterCosts + ConsignUi.VANILLA_RESULT_X - ConsignUi.VANILLA_ARROW_X;
-        ConsignUi.resultSlot(g, resultX, itemY - 4);
-        screen.ui.item(g, font, resultX + 5, itemY, l.item(), full, null);
+        return out;
+    }
+
+    /**
+     * A click on a ghost (an empty payment slot the ask names), with nothing on the cursor: shift fills
+     * it from the inventory (shift double-click fills all of them), a plain click picks the item up.
+     * The server answers with a flash when the inventory is short. Anything else is an ordinary slot click.
+     */
+    boolean ghostClick(ConsignmentView v, double mx, double my, int button) {
+        if (button != 0 || !screen.getMenu().pane().isBuy() || selectedId == null) return false;
+        ConsignmentView.Listing l = v.anyListing(selectedId);
+        if (l == null || l.isBarter() || l.sold() || !screen.getMenu().getCarried().isEmpty()) return false;
+        for (int i = 0; i < Math.min(l.ask().size(), ConsignmentMenu.OFFER_SLOTS); i++) {
+            int ix = payX + (i % 4) * 18;
+            int iy = payY + (i / 4) * 18;
+            if (mx < ix - 1 || mx >= ix + 17 || my < iy - 1 || my >= iy + 17) continue;
+            if (!screen.getMenu().ownItem(ConsignmentMenu.OFFER_FIRST + i).isEmpty()) return false;
+            if (net.minecraft.client.gui.screens.Screen.hasShiftDown()) {
+                long now = net.minecraft.Util.getMillis();
+                boolean twice = lastShiftSlot == i && now - lastShiftClick < DOUBLE_CLICK_MS;
+                lastShiftClick = now;
+                lastShiftSlot = i;
+                screen.send(twice ? ConsignmentAction.FILL_ALL : ConsignmentAction.FILL, String.valueOf(i));
+            } else {
+                screen.send(ConsignmentAction.PICK, String.valueOf(i));
+            }
+            return true;
+        }
+        return false;
     }
 
     /**
      * Who you'd be trading with: a bevelled card with the seller's skin face, their name and how many
      * offers already wait on the listing.
      */
-    private void drawSellerCard(GuiGraphics g, Font font, String seller, int offers, int x, int y) {
+    static void drawSellerCard(GuiGraphics g, Font font, String seller, int offers, boolean sold, int x, int y) {
         int w = ConsignmentLayout.PANE_W - 2;
         ConsignUi.bevel(g, x, y, w, SELLER_CARD_H, 0xFFB4B4B4);
         PlayerFaceRenderer.draw(g, PlayerFaces.skin(seller), x + 5, y + 4, 16);
         int tx = x + 27;
         int tw = w - 32;
-        if (offers > 0) {
+        if (sold) {
+            g.drawString(font, ConsignUi.fit(font, seller, tw), tx, y + 4, ConsignUi.TEXT, false);
+            g.drawString(font, ConsignUi.fit(font, Component.translatable(KEY + "sold_while_looking").getString(), tw),
+                tx, y + 13, ConsignUi.TEXT_RED, false);
+        } else if (offers > 0) {
             Component count = Component.translatable(offers == 1 ? KEY + "offers.one" : KEY + "offers.many", offers);
             g.drawString(font, ConsignUi.fit(font, seller, tw), tx, y + 4, ConsignUi.TEXT, false);
             g.drawString(font, ConsignUi.fit(font, count.getString(), tw), tx, y + 13, ConsignUi.TEXT_DIM, false);
@@ -256,22 +324,5 @@ final class BuyPane {
         }
     }
 
-    /** Whether the inventory holds every asked stack (same item, same components, enough of it). */
-    private static boolean hasAll(List<ConsignmentView.Item> ask) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return false;
-        Map<String, Integer> need = new HashMap<>();
-        for (ConsignmentView.Item a : ask) need.merge(a.id() + "#" + a.hash(), a.count(), Integer::sum);
-        Inventory inv = mc.player.getInventory();
-        Map<String, Integer> have = new HashMap<>();
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack s = inv.getItem(i);
-            if (s.isEmpty()) continue;
-            String key = BuiltInRegistries.ITEM.getKey(s.getItem()) + "#" + MarketWire.componentHash(s, mc.level.registryAccess());
-            if (need.containsKey(key)) have.merge(key, s.getCount(), Integer::sum);
-        }
-        for (var e : need.entrySet()) if (have.getOrDefault(e.getKey(), 0) < e.getValue()) return false;
-        return true;
-    }
 
 }

@@ -24,25 +24,43 @@ final class BookView {
         reported = false;
     }
 
-    void draw(GuiGraphics g, Font font, ConsignUi ui, String text, int x, int y, int w, int h,
-              @Nullable Runnable onReport) {
+    static final int MAX_LINES = 3;
+    private static final int LINE_H = 9;
+    /** Room on the right of the text for the one column holding the flag and the page arrows. */
+    private static final int SIDE = 14;
+
+    /** How tall the note is for {@code text}: one row per line, up to {@link #MAX_LINES} (then it pages). */
+    static int heightFor(Font font, String text, int w) {
+        int lines = Math.max(1, Math.min(MAX_LINES, font.split(FormattedText.of(text), w - SIDE - 4).size()));
+        return lines * LINE_H + 5;
+    }
+
+    /**
+     * The seller's note on paper, sized to its text: a short note is one row with the report flag on
+     * it; a longer one grows to {@link #MAX_LINES} rows and pages past that.
+     */
+    void draw(GuiGraphics g, Font font, ConsignUi ui, String text, int x, int y, int w, @Nullable Runnable onReport) {
+        int h = heightFor(font, text, w);
         g.fill(x, y, x + w, y + h, ConsignUi.BOOK_EDGE);
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, ConsignUi.BOOK_FACE);
-        List<FormattedCharSequence> lines = font.split(FormattedText.of(text), w - 18);
-        int perPage = Math.max(1, (h - 4) / 9);
-        int pages = Math.max(1, (lines.size() + perPage - 1) / perPage);
+        List<FormattedCharSequence> lines = font.split(FormattedText.of(text), w - SIDE - 4);
+        int pages = Math.max(1, (lines.size() + MAX_LINES - 1) / MAX_LINES);
         page = Math.min(page, pages - 1);
-        for (int i = 0; i < perPage && page * perPage + i < lines.size(); i++) {
-            g.drawString(font, lines.get(page * perPage + i), x + 3, y + 3 + i * 9, ConsignUi.TEXT_BOOK, false);
+        for (int i = 0; i < MAX_LINES && page * MAX_LINES + i < lines.size(); i++) {
+            g.drawString(font, lines.get(page * MAX_LINES + i), x + 3, y + 3 + i * LINE_H, ConsignUi.TEXT_BOOK, false);
         }
-        int ax = x + w - 12;
-        if (page > 0) {
-            g.drawString(font, "▲", ax, y + 2, ConsignUi.BOOK_EDGE, false);
-            ui.hot(ax - 1, y + 1, 9, 9, () -> page--, List.of(Component.translatable(KEY + "book.previous")));
-        }
-        if (page < pages - 1) {
-            g.drawString(font, "▼", ax, y + h / 2 - 4, ConsignUi.BOOK_EDGE, false);
-            ui.hot(ax - 1, y + h / 2 - 5, 9, 9, () -> page++, List.of(Component.translatable(KEY + "book.next")));
+        int ax = x + w - 11;
+        if (pages > 1) {
+            // A paged note is always MAX_LINES tall: the arrows take the top two rows of the right-hand
+            // column and the flag the bottom one, so none of them sit over the text.
+            if (page > 0) {
+                g.drawString(font, "▲", ax, y + 2, ConsignUi.BOOK_EDGE, false);
+                ui.hot(ax - 1, y + 1, 9, 9, () -> page--, List.of(Component.translatable(KEY + "book.previous")));
+            }
+            if (page < pages - 1) {
+                g.drawString(font, "▼", ax, y + 2 + LINE_H, ConsignUi.BOOK_EDGE, false);
+                ui.hot(ax - 1, y + 1 + LINE_H, 9, 9, () -> page++, List.of(Component.translatable(KEY + "book.next")));
+            }
         }
         if (onReport != null && !reported) {
             g.drawString(font, "⚑", ax, y + h - 10, 0xFF9A3030, false);

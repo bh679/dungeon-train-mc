@@ -138,6 +138,28 @@ final class ConsignUi {
         return w;
     }
 
+    /**
+     * A vanilla button 20 tall with its price inside: the label, then the item it costs at full size
+     * with its count, as a trade row shows a cost. {@code price} empty draws the label alone.
+     */
+    int priceButton(GuiGraphics g, Font font, int x, int y, Component label, ItemStack price, boolean active,
+                    int mouseX, int mouseY, Runnable onClick, List<Component> tooltip) {
+        int lw = font.width(label);
+        int w = Math.max(28, lw + 10 + (price.isEmpty() ? 0 : 19));
+        boolean hover = active && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 20;
+        g.blitSprite(!active ? BUTTON_DISABLED : hover ? BUTTON_HOVER : BUTTON, x, y, w, 20);
+        int tx = price.isEmpty() ? x + (w - lw) / 2 : x + 5;
+        g.drawString(font, label, tx, y + 6, active ? 0xFFFFFFFF : 0xFFA0A0A0, true);
+        if (!price.isEmpty()) {
+            int ix = tx + lw + 3;
+            g.renderItem(price, ix, y + 2);
+            g.renderItemDecorations(font, price, ix, y + 2,
+                price.getCount() > price.getMaxStackSize() ? String.valueOf(price.getCount()) : null);
+        }
+        hot(x, y, w, 20, active ? onClick : null, tooltip);
+        return w;
+    }
+
     /** A small square icon button (accept / reject). */
     void iconButton(GuiGraphics g, Font font, int x, int y, String glyph, int face, Runnable onClick,
                     Component tooltip) {
@@ -208,6 +230,8 @@ final class ConsignUi {
         ResourceLocation.withDefaultNamespace("textures/gui/container/villager.png");
     /** Measured from villager.png, relative to the first cost slot's frame (x 135, y 36). */
     static final int VANILLA_COST_GAP = 26;
+    /** The market takes the ask plus extra stacks (dp-relay 6128350a); the seller keeps the extra. */
+    static final boolean OVERPAY_LIVE = true;
     static final int VANILLA_ARROW_X = 50;
     static final int VANILLA_RESULT_X = 80;
 

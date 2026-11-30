@@ -115,7 +115,7 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
     /** Whether own slot {@code index} takes items in the current pane. */
     public boolean isLive(int index) {
         return switch (pane) {
-            case BUY_OFFER -> index >= OFFER_FIRST && index < OWN_SLOTS;
+            case BUY_VIEW, BUY_OFFER -> index >= OFFER_FIRST && index < OWN_SLOTS;
             case SELL_NEW_ASK -> index == SELL_SLOT;
             case SELL_NEW_BARTER -> index == SELL_SLOT || index == BOOK_SLOT;
             default -> false;
@@ -141,6 +141,62 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
         ItemStack s = own.removeItemNoUpdate(index);
         broadcastChanges();
         return s;
+    }
+
+    /** A payment slot's flash after a ghost fill: nothing, some but not enough (orange), none at all (red). */
+    public static final int FLASH_NONE = 0;
+    public static final int FLASH_SHORT = 1;
+    public static final int FLASH_MISSING = 2;
+
+    /**
+     * Fills payment slot {@code i} toward {@code want} of {@code ask} from the inventory (same item, same
+     * components hash). Whatever else sits in that slot goes back to the inventory first. Returns the
+     * flash: none when the slot now holds the full count, short when some, missing when none.
+     */
+    int fillFromInventory(Player player, int i, ItemStack ask, int want, java.util.function.Predicate<ItemStack> matches) {
+        int slot = OFFER_FIRST + i;
+        ItemStack current = own.getItem(slot);
+        if (!current.isEmpty() && !matches.test(current)) {
+            giveBack(player, own.removeItemNoUpdate(slot));
+            current = ItemStack.EMPTY;
+        }
+        int have = current.isEmpty() ? 0 : current.getCount();
+        int need = Math.max(0, want - have);
+        var inv = player.getInventory();
+        for (int k = 0; k < inv.items.size() && need > 0; k++) {
+            ItemStack st = inv.items.get(k);
+            if (st.isEmpty() || !matches.test(st)) continue;
+            int take = Math.min(need, st.getCount());
+            ItemStack moved = st.split(take);
+            if (current.isEmpty()) current = moved;
+            else current.grow(moved.getCount());
+            need -= take;
+        }
+        own.setItem(slot, current);
+        broadcastChanges();
+        int got = current.isEmpty() ? 0 : current.getCount();
+        return got >= want ? FLASH_NONE : got > 0 ? FLASH_SHORT : FLASH_MISSING;
+    }
+
+    /** Puts up to {@code want} of the matching item from the inventory on the cursor. False when there is none. */
+    boolean pickToCursor(Player player, int want, java.util.function.Predicate<ItemStack> matches) {
+        if (!getCarried().isEmpty()) return false;
+        var inv = player.getInventory();
+        ItemStack carried = ItemStack.EMPTY;
+        int need = want;
+        for (int k = 0; k < inv.items.size() && need > 0; k++) {
+            ItemStack st = inv.items.get(k);
+            if (st.isEmpty() || !matches.test(st)) continue;
+            if (!carried.isEmpty() && !ItemStack.isSameItemSameComponents(carried, st)) continue;
+            ItemStack moved = st.split(Math.min(need, st.getCount()));
+            if (carried.isEmpty()) carried = moved;
+            else carried.grow(moved.getCount());
+            need -= moved.getCount();
+        }
+        if (carried.isEmpty()) return false;
+        setCarried(carried);
+        broadcastChanges();
+        return true;
     }
 
     public static boolean isBook(ItemStack stack) {
@@ -218,7 +274,7 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
 
     private boolean moveIntoPane(ItemStack moving) {
         return switch (pane) {
-            case BUY_OFFER -> moveItemStackTo(moving, OFFER_FIRST, OWN_SLOTS, false);
+            case BUY_VIEW, BUY_OFFER -> moveItemStackTo(moving, OFFER_FIRST, OWN_SLOTS, false);
             case SELL_NEW_BARTER -> isBook(moving) && own.getItem(BOOK_SLOT).isEmpty()
                 ? moveItemStackTo(moving, BOOK_SLOT, BOOK_SLOT + 1, false)
                 : moveItemStackTo(moving, SELL_SLOT, SELL_SLOT + 1, false);
@@ -240,7 +296,7 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            if (!isLive(getContainerSlot())) return false;
+            if (!isLive(getContainerSlot()) || Untradable.holds(stack)) return false;
             return getContainerSlot() != BOOK_SLOT || isBook(stack);
         }
 

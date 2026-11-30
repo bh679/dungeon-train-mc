@@ -30,8 +30,11 @@ public final class ConsignmentMessages {
         return PREFIX_DONE + action.name().toLowerCase(java.util.Locale.ROOT);
     }
 
-    /** Actions that say something when they work (selecting a row is silent). */
+    /** Actions that say something when they work (selecting a row and filling ghosts are silent). */
     public static boolean saysDone(ConsignmentAction action) {
-        return action != ConsignmentAction.SELECT;
+        return switch (action) {
+            case SELECT, FILL, FILL_ALL, PICK, BOOK -> false;
+            default -> true;
+        };
     }
 }

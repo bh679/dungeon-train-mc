@@ -55,6 +55,10 @@ final class ConsignmentSession {
     @Nullable private JsonObject selected;
     @Nullable private JsonObject quote;
     private String message = "";
+    private int[] flash = new int[ConsignmentMenu.OFFER_SLOTS];
+    /** The item book once asked for (item ids), else null; it rides every state push after that. */
+    @Nullable private List<String> book;
+    private int flashSeq;
     private boolean messageOk = true;
     private int messageSeq;
 
@@ -118,13 +122,16 @@ final class ConsignmentSession {
         dirty = true;
     }
 
-    void select(String listingId) {
-        if (listingId.equals(selectedBuyId)) return;
+    /** @return whether the selection changed */
+    boolean select(String listingId) {
+        String was = selectedBuyId == null ? "" : selectedBuyId;
+        if (listingId.equals(was)) return false;
         selectedBuyId = listingId.isEmpty() ? null : listingId;
         selected = null;
         // A sold row leaves the list once the player looks elsewhere.
         lastPicks = lastPicks.stream().filter(l -> !ConsignmentView.bool(l, "sold")).toList();
         dirty = true;
+        return true;
     }
 
     /** The Buy row with this id as last read, or null (closed rows included, marked sold). */
@@ -134,6 +141,29 @@ final class ConsignmentSession {
             if (id.equals(ConsignmentView.str(l, "id")) && !ConsignmentView.bool(l, "sold")) return l;
         }
         return null;
+    }
+
+    /** The ask of the listing on show (display rows), or empty for a barter listing or none. */
+    List<JsonObject> selectedAsk() {
+        List<JsonObject> out = new ArrayList<>();
+        JsonObject row = selected;
+        if (row == null && selectedBuyId != null) row = pickRow(selectedBuyId);
+        if (row == null) return out;
+        for (JsonElement e : ConsignmentView.arr(row, "ask")) if (e.isJsonObject()) out.add(e.getAsJsonObject());
+        return out;
+    }
+
+    /** The item book the player asked for: send it now. */
+    void book(List<String> ids) {
+        book = List.copyOf(ids);
+        push();
+    }
+
+    /** A ghost fill finished: show which payment slots fell short, right away. */
+    void flash(int[] perSlot) {
+        flash = perSlot.clone();
+        flashSeq++;
+        push();
     }
 
     /** The {@code open} count of the quote the player saw (the fee is charged from it). */
@@ -215,7 +245,7 @@ final class ConsignmentSession {
                 JsonObject sold = old.deepCopy();
                 sold.addProperty("sold", true);
                 next.add(Math.min(i, next.size()), sold);
-                if (!ConsignmentView.bool(old, "sold") && menu.pane() == ConsignmentPane.BUY_OFFER) {
+                if (!ConsignmentView.bool(old, "sold") && menu.pane().isBuy()) {
                     menu.handBackOfferSlots(player);
                 }
             }
@@ -289,6 +319,15 @@ final class ConsignmentSession {
         o.addProperty("message", message);
         o.addProperty("messageOk", messageOk);
         o.addProperty("messageSeq", messageSeq);
+        JsonArray f = new JsonArray();
+        for (int v : flash) f.add(v);
+        o.add("flash", f);
+        o.addProperty("flashSeq", flashSeq);
+        if (book != null) {
+            JsonArray b = new JsonArray();
+            book.forEach(b::add);
+            o.add("book", b);
+        }
         return o;
     }
 }

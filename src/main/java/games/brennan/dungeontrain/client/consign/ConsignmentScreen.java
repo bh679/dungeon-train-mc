@@ -69,7 +69,11 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     }
 
     void send(ConsignmentAction action, String arg, List<ItemStack> ask) {
-        DungeonTrainNet.sendToServer(new ConsignmentActionPacket(menu.containerId, action, arg, ask));
+        send(action, arg, ask, "");
+    }
+
+    void send(ConsignmentAction action, String arg, List<ItemStack> ask, String note) {
+        DungeonTrainNet.sendToServer(new ConsignmentActionPacket(menu.containerId, action, arg, ask, note));
     }
 
     void setPane(ConsignmentPane pane) {
@@ -99,6 +103,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         ui.beginFrame();
+        placeForBook();
         super.render(g, mouseX, mouseY, partialTick);
         if (confirmingLeave) {
             ui.beginFrame();
@@ -132,6 +137,23 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
             else sell.draw(g, v, mouseX, mouseY);
         }
         drawBannerRow(g, v);
+        if (menu.pane().isNewListing()) {
+            sell.book.draw(g, font, ui, Math.max(2, leftPos - ItemBookPanel.W - 2), topPos, v.book(), mouseX, mouseY,
+                sell::pickFromBook);
+        } else if (sell.book.isOpen()) {
+            sell.book.close();
+        }
+    }
+
+    /**
+     * Like vanilla's recipe book: while the item book is open the window slides right so the pair sits
+     * centred; on a screen too narrow for both, the book overlaps the window's left side instead.
+     */
+    private void placeForBook() {
+        int centred = (width - imageWidth) / 2;
+        int pair = ItemBookPanel.W + 2 + imageWidth;
+        boolean open = menu.pane().isNewListing() && sell.book.isOpen();
+        leftPos = open && width >= pair ? (width - pair) / 2 + ItemBookPanel.W + 2 : centred;
     }
 
     // ---- the one list ------------------------------------------------------------------------
@@ -220,13 +242,13 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         int w = imageWidth - 2 * ConsignmentLayout.LIST_X;
         int line = 0;
         for (var seq : font.split(msg, w - 8)) {
-            g.drawCenteredString(font, seq, x + w / 2, y + line++ * 10, ConsignUi.TEXT_RED);
+            g.drawString(font, seq, x + (w - font.width(seq)) / 2, y + line++ * 10, ConsignUi.TEXT_RED, false);
         }
     }
 
     /**
-     * Under the pane, above the inventory: the last action's outcome, for a moment, wrapped to two
-     * lines across the pane's width. Undecided offers show as a blue listing row and the Esc confirm.
+     * Under the pane, above the inventory: the last action's outcome, for a moment, on one line
+     * across the pane's width. Undecided offers show as a blue listing row and the Esc confirm.
      */
     private void drawBannerRow(GuiGraphics g, ConsignmentView v) {
         int x = leftPos + ConsignmentLayout.PANE_X;
@@ -238,11 +260,18 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         }
     }
 
-    /** Up to two centred lines of {@code text} across {@code w}. */
+    /**
+     * {@code text} centred across {@code w}, flat like vanilla's container labels (a shadow muddies
+     * coloured text on the grey). A long line wraps to a second one above, growing upwards into the
+     * free space so it never covers the inventory. Every message fits in two.
+     */
     private void lines(GuiGraphics g, Component text, int x, int y, int w, int color) {
-        var split = font.split(text, w - 6);
-        for (int i = 0; i < Math.min(2, split.size()); i++) {
-            g.drawCenteredString(font, split.get(i), x + w / 2, y + i * 9, color);
+        List<net.minecraft.util.FormattedCharSequence> rows = font.split(text, w - 6);
+        int n = Math.min(2, rows.size());
+        int top = y - (n - 1) * 9;
+        for (int i = 0; i < n; i++) {
+            net.minecraft.util.FormattedCharSequence row = rows.get(i);
+            g.drawString(font, row, x + (w - font.width(row)) / 2, top + i * 9, color, false);
         }
     }
 
@@ -272,7 +301,8 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         int y = (height - h) / 2;
         ConsignUi.bevel(g, x, y, w, h, ConsignUi.FACE);
         int n = view().undecided();
-        g.drawCenteredString(font, Component.translatable(KEY + "leave.title", n), x + w / 2, y + 8, ConsignUi.TEXT);
+        Component title = Component.translatable(KEY + "leave.title", n);
+        g.drawString(font, title, x + (w - font.width(title)) / 2, y + 8, ConsignUi.TEXT, false);
         int line = 0;
         for (var seq : font.split(Component.translatable(KEY + "leave.body"), w - 16)) {
             g.drawString(font, seq, x + 8, y + 22 + line++ * 10, ConsignUi.TEXT_DIM, false);
@@ -289,7 +319,20 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     }
 
     @Override
+    public boolean charTyped(char c, int modifiers) {
+        if (menu.pane().isNewListing()) {
+            if (sell.note.charTyped(c)) return true;
+            if (sell.book.charTyped(c)) return true;
+        }
+        return super.charTyped(c, modifiers);
+    }
+
+    @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
+        if (menu.pane().isNewListing()) {
+            if (sell.note.keyPressed(key)) return true;
+            if (sell.book.keyPressed(key)) return true;
+        }
         boolean leaving = key == GLFW.GLFW_KEY_ESCAPE
             || (minecraft != null && minecraft.options.keyInventory.matches(key, scan) && !sell.isTyping());
         if (confirmingLeave) {
@@ -314,8 +357,14 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
             }
         }
         if (confirmingLeave) return true;
+        if (buy.ghostClick(view(), mouseX, mouseY, button)) return true;
         if (!menu.pane().isBuy() && sell.mouseClicked(mouseX, mouseY, button)) return true;
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
+        return !sell.book.contains(mouseX, mouseY) && super.hasClickedOutside(mouseX, mouseY, left, top, button);
     }
 
     @Override
