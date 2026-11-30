@@ -3,7 +3,20 @@
 Status: Gate 1 proposal, 2026-11-30. Character only; the listing backend and the trade screens are
 designed in two sibling sessions (`side-session-notes/…/ui-design.md`, the backend session).
 
-## Round 6: black and white trim (current)
+## Look decided so far (Brennan, 2026-11-30)
+- **Base:** concept 3: the vanilla wandering trader's robe and hood, hood purple-black.
+- **Trim:** white, on the jacket and the face frame. No gold left.
+- **Jacket colour:** random per broker, like vanilla variant mobs. Proposed palette: oxblood, rust,
+  mustard, forest, teal, navy, plum, charcoal.
+- **Parrot:** kept, colour random from vanilla's five parrot colours.
+- **Rolls:** coat and parrot are rolled from (world seed, carriage index) and saved on the entity, so the
+  same carriage always shows the same broker and every player on a server sees the same one.
+  He is still one man everywhere; he just owns a lot of coats.
+
+![coats 1-4](13-coats-1-4.jpg)
+![coats 5-8](14-coats-5-8.jpg)
+
+## Round 6: black and white trim
 Gold for comparison, then black and white, each on the jacket only and on the jacket plus the face frame.
 
 ![black and white](12-trim-black-white.jpg)
