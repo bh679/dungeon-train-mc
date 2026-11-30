@@ -2,8 +2,15 @@
   "locale": "th_th",
   "name": "AI ที่ไม่มีการตรวจสอบโดยมนุษย์",
   "human_reviewed": false,
+<<<<<<< HEAD
   "total_keys": 6692,
   "ai_authored": 6692,
   "ai_unreviewed": 6692,
   "counted_keys": 4639
+=======
+  "total_keys": 6693,
+  "ai_authored": 6693,
+  "ai_unreviewed": 6693,
+  "counted_keys": 4640
+>>>>>>> origin/main
 }
