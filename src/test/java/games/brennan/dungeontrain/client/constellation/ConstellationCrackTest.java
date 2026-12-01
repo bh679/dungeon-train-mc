@@ -197,4 +197,26 @@ class ConstellationCrackTest {
         op.reset();
         org.junit.jupiter.api.Assertions.assertEquals(1f, op.size());
     }
+
+    /** {@link ConstellationCrack#opens} is {@code at(...) == OPEN} everywhere, far cells included, at every stage. */
+    @Test
+    void opensMatchesAtOnEveryCellAndNothingOpensPastTheReach() {
+        int n = 90;
+        for (int seed : new int[] {SEED, 0x5eed + 7919, 0x5eed + 7919 * 5, -77}) {
+            float[][][] branches = ConstellationCrack.branches(seed);
+            for (float p = 0f; p <= 1.0001f; p += 0.02f) {
+                float q = Math.min(1f, p);
+                for (int i = -n; i < n; i++) {
+                    for (int j = -n; j < n; j++) {
+                        boolean open = ConstellationCrack.at(i, j, q, branches, seed) == ConstellationCrack.OPEN;
+                        assertEquals(open, ConstellationCrack.opens(i, j, q, branches, seed), "cell " + i + "," + j + " p " + q);
+                        if (open && q < 1f) {
+                            float x = (i + 0.5f) * ConstellationCrumble.CELL, y = (j + 0.5f) * ConstellationCrumble.CELL;
+                            assertTrue(Math.hypot(x, y) < ConstellationCrack.OPEN_REACH - 0.05f, "open too far out " + i + "," + j);
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

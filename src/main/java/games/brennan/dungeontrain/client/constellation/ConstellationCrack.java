@@ -113,6 +113,27 @@ final class ConstellationCrack {
     /** A glowing crack. */
     static final int GLOW = 2;
 
+    /**
+     * The farthest a cell's centre can be from the middle, in radii, and still be {@link #OPEN} before
+     * the crack is fully open: the fill reaches under {@code FILL_REACH} plus its 0.1 roughness, and a
+     * branch reaches {@code HOPS * HOP} out with cells opening under {@code 0.03 + 0.4} from it. A hair
+     * of slack on top, so float rounding never matters.
+     */
+    static final float OPEN_REACH = Math.max(FILL_REACH + 0.1f, HOPS * HOP + 0.43f) + 0.1f;
+
+    /**
+     * Is cell {@code (i, j)} {@link #OPEN} at {@code p}: {@link #at} without its work on a cell too far
+     * out to open ({@link #OPEN_REACH}).
+     */
+    static boolean opens(int i, int j, float p, float[][][] branches, int seed) {
+        if (p < 1f) {
+            float cell = ConstellationCrumble.CELL;
+            float x = (i + 0.5f) * cell, y = (j + 0.5f) * cell;
+            if (x * x + y * y >= OPEN_REACH * OPEN_REACH) return false;
+        }
+        return at(i, j, p, branches, seed) == OPEN;
+    }
+
     /** What cell {@code (i, j)} is at {@code p} (0..1) open: {@link #SKY}, {@link #OPEN} or {@link #GLOW}. */
     static int at(int i, int j, float p, float[][][] branches, int seed) {
         float cell = ConstellationCrumble.CELL;
