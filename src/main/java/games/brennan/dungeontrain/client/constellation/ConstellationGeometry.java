@@ -7,7 +7,9 @@ import org.joml.Vector3f;
  * player faced when they last started a cosmic apple (south until then), as high as they were looking
  * ({@link #elevationFor}: smoothly 15 to 45 degrees up), {@link #DISTANCE} blocks out (sky distance, the same as the sky dome). Camera-
  * relative and orientation-only, so the patch stays put in the sky as the player walks and the train
- * moves, the way the moon does. Pure maths, unit-tested.
+ * moves, the way the moon does. Its size follows the player's FOV setting and GUI scale
+ * ({@link #angularRadiusFor}), so the perks menu drawn on it measures the same on screen as the 2D menu.
+ * Pure maths, unit-tested.
  */
 public final class ConstellationGeometry {
 
@@ -26,16 +28,47 @@ public final class ConstellationGeometry {
     public static final float FLOOR_ELEVATION_DEG = 15.0f;
     /** How far down the player looks (degrees) for the lowest, {@link #FLOOR_ELEVATION_DEG}. */
     public static final float FLOOR_LOOK_DEG = 45.0f;
-    /** Half the angle the disc spans across, measured from its centre. */
-    public static final float ANGULAR_RADIUS_DEG = 30.0f;
-    /** The disc's radius in blocks at {@link #DISTANCE}. */
-    public static final float RADIUS = (float) (DISTANCE * Math.tan(Math.toRadians(ANGULAR_RADIUS_DEG)));
+    /** Half the angle the disc spans across, from its centre, until the first {@link #fit}. */
+    public static final float DEFAULT_ANGULAR_RADIUS_DEG = 30.0f;
+    /** The narrowest and widest {@link #fit} allows, degrees: well past what FOV 30 to 110 asks for. */
+    static final float MIN_ANGULAR_RADIUS_DEG = 5.0f, MAX_ANGULAR_RADIUS_DEG = 75.0f;
 
-    /** The disc's frame: toward its centre, its right (as seen facing it) and its up. */
-    private record Axes(Vector3f forward, Vector3f right, Vector3f up) {}
+    /** The disc's frame: toward its centre, its right (as seen facing it), its up, and its radius in blocks. */
+    private record Axes(Vector3f forward, Vector3f right, Vector3f up, float radius) {}
 
     /** South until an apple says otherwise ({@link #setHeading}). */
-    private static volatile Axes axes = axesFor(0f, ELEVATION_DEG);
+    private static volatile Axes axes = axesFor(0f, ELEVATION_DEG, radiusFor(DEFAULT_ANGULAR_RADIUS_DEG));
+
+    /** The disc's radius in blocks at {@link #DISTANCE} for a half-angle of {@code angularRadiusDeg}. */
+    static float radiusFor(float angularRadiusDeg) {
+        float deg = Math.max(MIN_ANGULAR_RADIUS_DEG, Math.min(MAX_ANGULAR_RADIUS_DEG, angularRadiusDeg));
+        return (float) (DISTANCE * Math.tan(Math.toRadians(deg)));
+    }
+
+    /**
+     * The disc's half-angle (degrees) that shows the perks menu at the 2D menu's size: one GUI pixel of
+     * the sky picture takes the screen space one GUI pixel takes. {@code skyRadiusGui} is the disc's
+     * radius on the picture in GUI pixels ({@code SkyViewAccess.skySquare}), {@code guiHeight} the
+     * window's height in GUI pixels and {@code fovDeg} the vertical FOV, looking straight at the disc.
+     */
+    public static float angularRadiusFor(float skyRadiusGui, float guiHeight, float fovDeg) {
+        if (guiHeight <= 0f || skyRadiusGui <= 0f) return DEFAULT_ANGULAR_RADIUS_DEG;
+        double tan = skyRadiusGui / (guiHeight / 2.0) * Math.tan(Math.toRadians(fovDeg / 2.0));
+        return (float) Math.toDegrees(Math.atan(tan));
+    }
+
+    /** Size the disc to span {@code angularRadiusDeg} from its centre, where it hangs now. */
+    public static void fit(float angularRadiusDeg) {
+        Axes a = axes;
+        float radius = radiusFor(angularRadiusDeg);
+        if (Math.abs(radius - a.radius()) < 1.0e-4f) return;
+        axes = new Axes(a.forward(), a.right(), a.up(), radius);
+    }
+
+    /** The disc's radius in blocks at {@link #DISTANCE}, now. */
+    public static float radius() {
+        return axes.radius();
+    }
 
     /**
      * Turn the disc to hang over the horizon {@code yawDegrees} faces (Minecraft yaw: 0 is south, 90
@@ -56,7 +89,7 @@ public final class ConstellationGeometry {
     private static void aim(float yawDegrees, float elevationDegrees) {
         heading = yawDegrees;
         elevation = elevationDegrees;
-        axes = axesFor(yawDegrees, elevationDegrees);
+        axes = axesFor(yawDegrees, elevationDegrees, axes.radius());
     }
 
     /**
@@ -95,14 +128,14 @@ public final class ConstellationGeometry {
         return d > TURN_DEG;
     }
 
-    static Axes axesFor(float yawDegrees, float elevationDegrees) {
+    static Axes axesFor(float yawDegrees, float elevationDegrees, float radius) {
         double yaw = Math.toRadians(yawDegrees), e = Math.toRadians(elevationDegrees);
         float hx = (float) -Math.sin(yaw), hz = (float) Math.cos(yaw);
         Vector3f forward = new Vector3f(hx * (float) Math.cos(e), (float) Math.sin(e), hz * (float) Math.cos(e));
         // facing the disc, its right is the player's right: facing south, west (-X)
         Vector3f right = new Vector3f(-hz, 0f, hx);
         Vector3f up = new Vector3f(right).cross(forward);
-        return new Axes(forward, right, up);
+        return new Axes(forward, right, up, radius);
     }
 
     public static Vector3f forward() {
@@ -123,15 +156,15 @@ public final class ConstellationGeometry {
     public static Vector3f point(float x, float y) {
         Axes a = axes;
         return new Vector3f(a.forward()).mul(DISTANCE)
-            .add(new Vector3f(a.right()).mul(x * RADIUS))
-            .add(new Vector3f(a.up()).mul(y * RADIUS));
+            .add(new Vector3f(a.right()).mul(x * a.radius()))
+            .add(new Vector3f(a.up()).mul(y * a.radius()));
     }
 
     /** {@link #point(float, float)} into {@code dest}, with no new vectors. Returns {@code dest}. */
     public static Vector3f point(float x, float y, Vector3f dest) {
         Axes a = axes;
         Vector3f f = a.forward(), r = a.right(), u = a.up();
-        float sx = x * RADIUS, sy = y * RADIUS;
+        float sx = x * a.radius(), sy = y * a.radius();
         return dest.set(f.x * DISTANCE + r.x * sx + u.x * sy, f.y * DISTANCE + r.y * sx + u.y * sy,
             f.z * DISTANCE + r.z * sx + u.z * sy);
     }
@@ -146,6 +179,6 @@ public final class ConstellationGeometry {
         if (facing <= 1.0e-4f) return null;
         float t = DISTANCE / facing;
         Vector3f p = new Vector3f(look).mul(t).sub(new Vector3f(a.forward()).mul(DISTANCE));
-        return new float[] {p.dot(a.right()) / RADIUS, p.dot(a.up()) / RADIUS};
+        return new float[] {p.dot(a.right()) / a.radius(), p.dot(a.up()) / a.radius()};
     }
 }

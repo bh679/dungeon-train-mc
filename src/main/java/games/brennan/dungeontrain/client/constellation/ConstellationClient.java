@@ -93,6 +93,8 @@ public final class ConstellationClient {
             ConstellationSky.resetCore();
             ConstellationBlockFade.clear();
         }
+        // Closed: size the disc for the window and FOV now, so it opens at the 2D menu's size and holds.
+        if (!shown) ConstellationSky.fitToWindow(mc);
         // The picture is wanted by an open patch, and by a window block in view (it asks for one).
         if (!shown && !ConstellationSky.wanted()) return;
         if (!ConstellationBlocks.active()) {

@@ -11,6 +11,7 @@ import games.brennan.dungeontrain.client.perks.PerksScreen;
 import games.brennan.dungeontrain.client.perks.SkyViewAccess;
 import games.brennan.dungeontrain.client.tributeroom.ScreenToTexture;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -78,6 +79,23 @@ public final class ConstellationSky {
         if (texture != null) texture.tick();
     }
 
+    /**
+     * Size the disc for the window and the player's FOV setting, so the menu in the sky measures the
+     * same on screen as the 2D menu ({@link ConstellationGeometry#angularRadiusFor}). Only while the
+     * patch is closed, so it never changes size while open. A picture made for another GUI size is let
+     * go, to be drawn again at this one. The FOV setting, not the rendered FOV: sprinting and speed
+     * would make the patch breathe.
+     */
+    static void fitToWindow(Minecraft mc) {
+        var window = mc.getWindow();
+        int guiWidth = window.getGuiScaledWidth(), guiHeight = window.getGuiScaledHeight();
+        // the picture's own canvas, never smaller than ScreenToTexture makes it
+        int canvasWidth = Math.max(320, guiWidth), canvasHeight = Math.max(240, guiHeight);
+        if (texture != null && (texture.guiWidth() != canvasWidth || texture.guiHeight() != canvasHeight)) release();
+        float[] sq = SkyViewAccess.skySquare(canvasWidth, canvasHeight);
+        ConstellationGeometry.fit(ConstellationGeometry.angularRadiusFor(sq[2], guiHeight, mc.options.fov().get()));
+    }
+
     /** Let the picture go: leaving a world, or the patch has closed. */
     static void release() {
         if (texture != null) texture.close();
@@ -141,7 +159,8 @@ public final class ConstellationSky {
     /** Stencil bit the blocks in front of a star are stamped into, just for the draw. */
     static final int HIDE_BIT = 0x20;
     /**
-     * How far out the hidden-block pass reaches, in radii (about 80 degrees off the patch's centre): the
+     * How far out the hidden-block pass reaches, in radii (70 to 86 degrees off the patch's centre, as
+     * the patch's size follows FOV from 30 to 110): the
      * patch is solid all the way over a hidden block, so it is hidden whole and never crossfaded.
      */
     private static final float HIDDEN_REACH = 10f;
