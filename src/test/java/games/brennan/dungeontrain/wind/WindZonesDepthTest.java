@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Wind fades below the train's base: full at and above it, half 16 down, none from 32 down. */
+/** Wind fades below the train's base: full at and above it, half 8 down, a quarter 16 down, none from 32 down. */
 final class WindZonesDepthTest {
 
     private static final int TRAIN_Y = 78;
@@ -20,10 +20,12 @@ final class WindZonesDepthTest {
     }
 
     @Test
-    @DisplayName("16 blocks below the base is half, 8 below three quarters")
+    @DisplayName("8 below is half, 16 below a quarter, between the points it is a straight line")
     void partWay() {
-        assertEquals(0.5, WindZones.depthFactor(TRAIN_Y - 16, TRAIN_Y), EPS);
-        assertEquals(0.75, WindZones.depthFactor(TRAIN_Y - 8, TRAIN_Y), EPS);
+        assertEquals(0.5, WindZones.depthFactor(TRAIN_Y - 8, TRAIN_Y), EPS);
+        assertEquals(0.25, WindZones.depthFactor(TRAIN_Y - 16, TRAIN_Y), EPS);
+        assertEquals(0.75, WindZones.depthFactor(TRAIN_Y - 4, TRAIN_Y), EPS);
+        assertEquals(0.125, WindZones.depthFactor(TRAIN_Y - 24, TRAIN_Y), EPS);
     }
 
     @Test
