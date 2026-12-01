@@ -6847,5 +6847,6 @@
   "gui.dungeontrain.broker.list.tooltip": "The Riding Trader will list this on your behalf for %s emeralds.",
   "gui.dungeontrain.broker.report.title": "Why are you reporting this listing?",
   "gui.dungeontrain.broker.report.reason.scam": "Scam or misleading",
-  "gui.dungeontrain.broker.report.reason.spam": "Spam"
+  "gui.dungeontrain.broker.report.reason.spam": "Spam",
+  "gui.dungeontrain.broker.error.offer_closed": "Too late. The seller already decided on that offer."
 }

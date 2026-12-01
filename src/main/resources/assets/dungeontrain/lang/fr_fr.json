@@ -6849,5 +6849,6 @@
   "gui.dungeontrain.broker.list.tooltip": "Le Marchand voyageur le mettra en vente pour vous contre %s émeraudes.",
   "gui.dungeontrain.broker.report.title": "Pourquoi signalez-vous cette annonce ?",
   "gui.dungeontrain.broker.report.reason.scam": "Arnaque ou trompeur",
-  "gui.dungeontrain.broker.report.reason.spam": "Spam"
+  "gui.dungeontrain.broker.report.reason.spam": "Spam",
+  "gui.dungeontrain.broker.error.offer_closed": "Trop tard. Le vendeur a déjà tranché sur cette offre."
 }

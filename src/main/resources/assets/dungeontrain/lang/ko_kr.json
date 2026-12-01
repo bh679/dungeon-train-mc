@@ -6775,5 +6775,6 @@
   "gui.dungeontrain.broker.list.tooltip": "탑승 상인이 에메랄드 %s개를 받고 대신 등록해 줍니다.",
   "gui.dungeontrain.broker.report.title": "이 판매 글을 신고하는 이유는 무엇인가요?",
   "gui.dungeontrain.broker.report.reason.scam": "사기 또는 오해의 소지",
-  "gui.dungeontrain.broker.report.reason.spam": "스팸"
+  "gui.dungeontrain.broker.report.reason.spam": "스팸",
+  "gui.dungeontrain.broker.error.offer_closed": "너무 늦었습니다. 판매자가 이미 그 제안을 결정했습니다."
 }

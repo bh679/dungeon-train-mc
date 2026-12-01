@@ -6923,5 +6923,6 @@
   "gui.dungeontrain.broker.list.tooltip": "Negustorul călător îl va scoate la vânzare în numele tău pentru %s smaralde.",
   "gui.dungeontrain.broker.report.title": "De ce raportezi această ofertă?",
   "gui.dungeontrain.broker.report.reason.scam": "Înșelătorie sau înșelător",
-  "gui.dungeontrain.broker.report.reason.spam": "Spam"
+  "gui.dungeontrain.broker.report.reason.spam": "Spam",
+  "gui.dungeontrain.broker.error.offer_closed": "Prea târziu. Vânzătorul a decis deja asupra acestei oferte."
 }

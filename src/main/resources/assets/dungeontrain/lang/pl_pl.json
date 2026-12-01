@@ -6923,5 +6923,6 @@
   "gui.dungeontrain.broker.list.tooltip": "Podróżny handlarz wystawi to w twoim imieniu. Opłata w szmaragdach: %s.",
   "gui.dungeontrain.broker.report.title": "Dlaczego zgłaszasz to ogłoszenie?",
   "gui.dungeontrain.broker.report.reason.scam": "Oszustwo lub wprowadzanie w błąd",
-  "gui.dungeontrain.broker.report.reason.spam": "Spam"
+  "gui.dungeontrain.broker.report.reason.spam": "Spam",
+  "gui.dungeontrain.broker.error.offer_closed": "Za późno. Sprzedawca już zdecydował o tej ofercie."
 }

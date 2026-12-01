@@ -6920,5 +6920,6 @@
   "gui.dungeontrain.broker.list.tooltip": "Попутний торговець виставить це від вашого імені. Плата в смарагдах: %s.",
   "gui.dungeontrain.broker.report.title": "Чому ви скаржитеся на цей лот?",
   "gui.dungeontrain.broker.report.reason.scam": "Шахрайство або обман",
-  "gui.dungeontrain.broker.report.reason.spam": "Спам"
+  "gui.dungeontrain.broker.report.reason.spam": "Спам",
+  "gui.dungeontrain.broker.error.offer_closed": "Запізно. Продавець уже вирішив долю цієї пропозиції."
 }

@@ -6775,5 +6775,6 @@
   "gui.dungeontrain.broker.list.tooltip": "พ่อค้าบนรถไฟจะลงขายสิ่งนี้แทนคุณ โดยคิดมรกต %s เม็ด",
   "gui.dungeontrain.broker.report.title": "ทำไมคุณถึงรายงานรายการนี้",
   "gui.dungeontrain.broker.report.reason.scam": "หลอกลวงหรือชวนเข้าใจผิด",
-  "gui.dungeontrain.broker.report.reason.spam": "สแปม"
+  "gui.dungeontrain.broker.report.reason.spam": "สแปม",
+  "gui.dungeontrain.broker.error.offer_closed": "ช้าไปแล้ว ผู้ขายตัดสินใจเรื่องข้อเสนอนั้นไปแล้ว"
 }

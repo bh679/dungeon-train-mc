@@ -6789,5 +6789,6 @@
   "gui.dungeontrain.broker.list.tooltip": "乘車商人會代你掛單，收取%s顆綠寶石。",
   "gui.dungeontrain.broker.report.title": "你為什麼要檢舉這筆上架？",
   "gui.dungeontrain.broker.report.reason.scam": "詐騙或誤導",
-  "gui.dungeontrain.broker.report.reason.spam": "垃圾訊息"
+  "gui.dungeontrain.broker.report.reason.spam": "垃圾訊息",
+  "gui.dungeontrain.broker.error.offer_closed": "太遲了。賣家已經處理了這筆出價。"
 }

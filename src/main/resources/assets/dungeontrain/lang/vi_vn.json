@@ -6775,5 +6775,6 @@
   "gui.dungeontrain.broker.list.tooltip": "Thương nhân trên tàu sẽ đăng bán món này giúp bạn với giá %s ngọc lục bảo.",
   "gui.dungeontrain.broker.report.title": "Vì sao bạn báo cáo món hàng này?",
   "gui.dungeontrain.broker.report.reason.scam": "Lừa đảo hoặc gây hiểu lầm",
-  "gui.dungeontrain.broker.report.reason.spam": "Spam"
+  "gui.dungeontrain.broker.report.reason.spam": "Spam",
+  "gui.dungeontrain.broker.error.offer_closed": "Quá muộn. Người bán đã quyết định về đề nghị đó rồi."
 }
