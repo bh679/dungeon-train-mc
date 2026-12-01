@@ -64,23 +64,25 @@ final class ConstellationInside {
     }
 
     /**
-     * Twelve points on the box's edges (4 corners x bottom/middle/top) and three on its centre line,
-     * the box widened by {@code reach} on X and Z. At most {@code 0.5} reach the box is under 2 wide, so
-     * corners and centre are under a block apart and touch every block it overlaps.
+     * Points through the player's box, widened by {@code reach} on X and Z: a 3x3 grid (corners, edge
+     * middles, centre) at the bottom, middle and top. Neighbouring points are under a block apart for any
+     * box up to 2 wide, so they touch every block it overlaps.
      */
     static Vec3[] samplePoints(Player player, float partialTick, double reach) {
-        Vec3 feet = player.getPosition(partialTick);
-        double half = player.getBbWidth() / 2.0 + reach - INSET;
-        double h = player.getBbHeight();
+        return samplePoints(player.getPosition(partialTick), player.getBbWidth() / 2.0 + reach - INSET,
+            player.getBbHeight());
+    }
+
+    /** The grid for a box {@code 2 * half} wide and {@code h} tall standing at {@code feet}. */
+    static Vec3[] samplePoints(Vec3 feet, double half, double h) {
         double[] ys = {INSET, h / 2.0, h - INSET};
-        Vec3[] out = new Vec3[15];
+        double[] across = {-half, 0, half};
+        Vec3[] out = new Vec3[ys.length * across.length * across.length];
         int i = 0;
         for (double y : ys) {
-            out[i++] = feet.add(0, y, 0);
-            out[i++] = feet.add(-half, y, -half);
-            out[i++] = feet.add(half, y, -half);
-            out[i++] = feet.add(-half, y, half);
-            out[i++] = feet.add(half, y, half);
+            for (double dx : across) {
+                for (double dz : across) out[i++] = feet.add(dx, y, dz);
+            }
         }
         return out;
     }
