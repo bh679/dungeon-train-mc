@@ -37,11 +37,16 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
     /** A market display row: {@code {id, count, hash, name, summary, value}}. */
     public record Item(String id, int count, String hash, String name, String summary, int value) {}
 
-    /** An offer; {@code listing} is set on the viewer's own offers (the listing it is on), else null. */
-    public record Offer(String id, String listingId, String buyer, List<Item> items, @Nullable Listing listing) {}
+    /**
+     * An offer; {@code listing} is set on the viewer's own offers (the listing it is on), else null.
+     * {@code held}: its writing waits for the market's review, so the seller can't see it yet.
+     */
+    public record Offer(String id, String listingId, String buyer, List<Item> items, @Nullable Listing listing,
+                        boolean held) {}
 
+    /** {@code held}: the viewer's own listing whose writing waits for review, so buyers can't see it yet. */
     public record Listing(String id, String seller, @Nullable Item item, List<Item> ask, @Nullable String book,
-                          List<Offer> offers, boolean sold) {
+                          List<Offer> offers, boolean sold, boolean held) {
         public boolean isBarter() {
             return ask.isEmpty();
         }
@@ -51,7 +56,18 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
     public record Selected(String id, String state, @Nullable String blob, int offerCount, List<Offer> myOffers,
                            boolean sold) {}
 
-    public record BoxEntry(String id, String reason, @Nullable Item item) {}
+    /** {@code held}: a payment stack whose writing waits for review; it can't be collected yet. */
+    public record BoxEntry(String id, String reason, @Nullable Item item, boolean held) {}
+
+    /** The market's mark on a row whose writing is still waiting for review. */
+    static boolean held(JsonObject row) {
+        return "pending".equals(str(row, "screen"));
+    }
+
+    /** What "Take all" can actually take: everything in the box but the rows still under review. */
+    public List<BoxEntry> collectable() {
+        return box.stream().filter(b -> !b.held()).toList();
+    }
 
     public record Quote(int open, int max, int percent, int fee, long value) {}
 
@@ -103,7 +119,7 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
         List<BoxEntry> box = new ArrayList<>();
         for (JsonElement e : arr(o, "box")) {
             JsonObject b = e.getAsJsonObject();
-            box.add(new BoxEntry(str(b, "id"), str(b, "reason"), item(obj(b, "item"))));
+            box.add(new BoxEntry(str(b, "id"), str(b, "reason"), item(obj(b, "item")), held(b)));
         }
         return new ConsignmentView(str(o, "status"), listings(arr(o, "buy")), sel, listings(arr(o, "mine")),
             offers(arr(o, "offers")), List.copyOf(box), num(o, "open"), num(o, "maxOpen"), quote, Set.copyOf(shown),
@@ -137,7 +153,7 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
             List<Item> ask = new ArrayList<>();
             for (JsonElement x : arr(l, "ask")) if (x.isJsonObject()) ask.add(item(x.getAsJsonObject()));
             out.add(new Listing(str(l, "id"), str(l, "seller"), item(obj(l, "item")), List.copyOf(ask),
-                nullableStr(l, "book"), offers(arr(l, "offers")), bool(l, "sold")));
+                nullableStr(l, "book"), offers(arr(l, "offers")), bool(l, "sold"), held(l)));
         }
         return List.copyOf(out);
     }
@@ -151,7 +167,7 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
             for (JsonElement i : arr(x, "items")) if (i.isJsonObject()) items.add(item(i.getAsJsonObject()));
             JsonObject on = obj(x, "listing");
             Listing listing = on == null ? null : listings(wrap(on)).stream().findFirst().orElse(null);
-            out.add(new Offer(str(x, "id"), str(x, "listingId"), str(x, "buyer"), List.copyOf(items), listing));
+            out.add(new Offer(str(x, "id"), str(x, "listingId"), str(x, "buyer"), List.copyOf(items), listing, held(x)));
         }
         return List.copyOf(out);
     }

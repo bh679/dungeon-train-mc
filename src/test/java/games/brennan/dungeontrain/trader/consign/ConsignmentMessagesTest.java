@@ -38,4 +38,20 @@ class ConsignmentMessagesTest {
         assertEquals(ConsignmentMessages.GENERIC, ConsignmentMessages.errorKey(null));
         assertEquals(ConsignmentMessages.PREFIX_ERROR + "listing_closed", ConsignmentMessages.errorKey("listing_closed"));
     }
+
+    @Test
+    void aListingOrOfferHeldForReviewSaysNobodySeesItYet() throws Exception {
+        com.google.gson.JsonObject held = com.google.gson.JsonParser.parseString("{\"ok\":true,\"screen\":\"pending\"}").getAsJsonObject();
+        com.google.gson.JsonObject live = com.google.gson.JsonParser.parseString("{\"ok\":true}").getAsJsonObject();
+        assertEquals("gui.dungeontrain.broker.done.list_pending", ConsignmentMessages.doneKey(ConsignmentAction.LIST, held));
+        assertEquals("gui.dungeontrain.broker.done.offer_pending", ConsignmentMessages.doneKey(ConsignmentAction.OFFER, held));
+        assertEquals("gui.dungeontrain.broker.done.list", ConsignmentMessages.doneKey(ConsignmentAction.LIST, live));
+        assertEquals("gui.dungeontrain.broker.done.cancel", ConsignmentMessages.doneKey(ConsignmentAction.CANCEL, held));
+        assertEquals("gui.dungeontrain.broker.done.list", ConsignmentMessages.doneKey(ConsignmentAction.LIST, null));
+        JsonObject en = english();
+        assertTrue(en.has("gui.dungeontrain.broker.done.list_pending"));
+        assertTrue(en.has("gui.dungeontrain.broker.done.offer_pending"));
+        assertTrue(en.has("gui.dungeontrain.broker.error.text_refused"));
+        assertTrue(en.has("gui.dungeontrain.broker.error.text_too_long"));
+    }
 }

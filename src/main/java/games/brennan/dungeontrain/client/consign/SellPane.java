@@ -79,11 +79,14 @@ final class SellPane {
         Runnable pick = () -> pickListing(l.id());
         screen.ui.item(g, font, rx + ConsignUi.ROW_COST_A, ry + 2, l.item(), null, pick);
         int n = l.offers().size();
-        Component count = n == 0 ? Component.translatable(KEY + "offers.none")
+        // Held by the market's review of its writing: buyers can't see it yet, so there is nothing to count.
+        Component count = l.held() ? Component.translatable(KEY + "review.waiting")
+            : n == 0 ? Component.translatable(KEY + "offers.none")
             : Component.translatable(n == 1 ? KEY + "offers.one" : KEY + "offers.many", n);
         g.drawString(font, ConsignUi.fit(font, count.getString(), w - 32), rx + 26, ry + 6,
-            n == 0 ? 0xFFA0A0A0 : 0xFFFFFFFF, true);
-        screen.ui.hot(rx, ry, w, ConsignmentLayout.ROW_H, pick, List.of());
+            l.held() || n == 0 ? 0xFFA0A0A0 : 0xFFFFFFFF, true);
+        screen.ui.hot(rx, ry, w, ConsignmentLayout.ROW_H, pick,
+            l.held() ? List.of(Component.translatable(KEY + "review.listing")) : List.of());
     }
 
     /** The row that opens the new-listing form. */
@@ -114,7 +117,12 @@ final class SellPane {
         String name = l.item() == null ? "" : l.item().name();
         g.drawString(font, ConsignUi.fit(font, name, ConsignmentLayout.PANE_W - 2), x, y + 2, ConsignUi.TEXT, false);
         List<ConsignmentView.Offer> offers = l.offers();
-        if (offers.isEmpty()) {
+        if (l.held()) {
+            int line = 0;
+            for (var seq : font.split(Component.translatable(KEY + "review.listing"), ConsignmentLayout.PANE_W - 2)) {
+                g.drawString(font, seq, x, y + 18 + line++ * 10, ConsignUi.TEXT_DIM, false);
+            }
+        } else if (offers.isEmpty()) {
             g.drawString(font, Component.translatable(KEY + "offers.none_yet"), x, y + 18, ConsignUi.TEXT_DIM, false);
         }
         offerScroll = Math.max(0, Math.min(offerScroll, offers.size() - OFFER_ROWS));

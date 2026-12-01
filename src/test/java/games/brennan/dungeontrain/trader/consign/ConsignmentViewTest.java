@@ -79,4 +79,21 @@ class ConsignmentViewTest {
         ConsignmentView v = ConsignmentView.parse("{\"box\":[{\"id\":\"x\",\"item\":{\"id\":\"minecraft:stone\"}}]}");
         assertEquals(1, v.box().get(0).item().count());
     }
+
+    @Test
+    void rowsTheMarketHoldsForReviewAreMarkedAndNotCollectable() {
+        ConsignmentView v = ConsignmentView.parse("""
+            {"mine":[{"id":"m1","item":{"id":"minecraft:bow","count":1},"screen":"pending","offers":[]},
+                     {"id":"m2","item":{"id":"minecraft:bow","count":1},"offers":[]}],
+             "offers":[{"id":"o1","listingId":"x","items":[],"screen":"pending"}],
+             "box":[{"id":"l1","reason":"sold","item":{"id":"minecraft:paper"},"screen":"pending"},
+                    {"id":"l2","reason":"sold","item":{"id":"minecraft:emerald"}}]}
+            """);
+        assertTrue(v.mine().get(0).held());
+        assertFalse(v.mine().get(1).held());
+        assertTrue(v.myOffers().get(0).held());
+        assertTrue(v.box().get(0).held());
+        assertEquals(1, v.collectable().size());
+        assertEquals("l2", v.collectable().get(0).id());
+    }
 }
