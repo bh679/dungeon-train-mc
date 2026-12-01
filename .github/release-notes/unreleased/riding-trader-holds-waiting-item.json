@@ -1,0 +1,16 @@
+{
+  "id": "riding-trader-holds-waiting-item",
+  "version": "0.2179.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Riding Traders hold up what's waiting for you",
+  "summary": "Walk up to a Riding Trader with a sale or an offer waiting and they hold it up in their arms, instead of ringing a bell.",
+  "highlights": [],
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
