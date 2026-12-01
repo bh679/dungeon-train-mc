@@ -79,4 +79,14 @@ class ConsignmentViewTest {
         ConsignmentView v = ConsignmentView.parse("{\"box\":[{\"id\":\"x\",\"item\":{\"id\":\"minecraft:stone\"}}]}");
         assertEquals(1, v.box().get(0).item().count());
     }
+
+    @Test
+    void aPaymentStackTheMarketHasNotClearedStaysOutOfTheCollectBox() {
+        ConsignmentView v = ConsignmentView.parse("""
+            {"box":[{"id":"l1","reason":"sold","item":{"id":"minecraft:paper"},"screen":"pending"},
+                    {"id":"l2","reason":"sold","item":{"id":"minecraft:emerald"}}]}
+            """);
+        assertEquals(1, v.box().size());
+        assertEquals("l2", v.box().get(0).id());
+    }
 }

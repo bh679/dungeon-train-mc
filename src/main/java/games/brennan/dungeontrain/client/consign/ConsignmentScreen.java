@@ -244,7 +244,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     static String reasonKey(String reason) {
         return switch (reason) {
             case "sold", "bought", "cancelled", "expired", "not_accepted", "rejected", "withdrawn",
-                 "listing_sold", "listing_cancelled", "listing_expired" -> reason;
+                 "listing_sold", "listing_cancelled", "listing_expired", "refused", "listing_refused" -> reason;
             default -> "other";
         };
     }
