@@ -42086,6 +42086,39 @@
       "released": true,
       "released_in": "v0.2178.0",
       "released_at": "2026-12-01T16:03:05Z"
+    },
+    {
+      "id": "riding-trader-empty-lines",
+      "version": "0.2179.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Riding Trader small talk",
+      "summary": "An empty Riding Trader now has a few short words for you instead of a long notice.",
+      "highlights": [],
+      "pr": 3071,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2179.0",
+      "released_at": "2026-12-01T16:36:59Z"
+    },
+    {
+      "id": "riding-trader-holds-waiting-item",
+      "version": "0.2179.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Riding Traders hold up what's waiting for you",
+      "summary": "Walk up to a Riding Trader with a sale or an offer waiting and they hold it up in their arms, instead of ringing a bell.",
+      "highlights": [],
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2179.0",
+      "released_at": "2026-12-01T16:36:59Z"
     }
   ]
 }
