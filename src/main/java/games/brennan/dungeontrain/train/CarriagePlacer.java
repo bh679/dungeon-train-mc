@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.train;
 
+import games.brennan.dungeontrain.trader.broker.BrokerStopPlan;
+
 import games.brennan.dungeontrain.provenance.ProvenanceScope;
 import games.brennan.dungeontrain.editor.VariantDoc;
 import games.brennan.dungeontrain.editor.GrowthPass;
@@ -898,6 +900,8 @@ public final class CarriagePlacer {
             RestStopPlan.Kind restStop = restStopKind(variant, config, carriageIndex, gateCtx);
             if (restStop != RestStopPlan.Kind.NONE) {
                 contents = CarriageContentsRegistry.find(restStop.contentsId()).orElse(contents);
+            } else if (isBrokerStop(variant, config, carriageIndex, gateCtx)) {
+                contents = CarriageContentsRegistry.find(BrokerStopPlan.BROKER_STOP_CONTENTS).orElse(contents);
             }
             // The one place the roll actually happens, with the placement-time gate context. The
             // F3+4 panel reads this back rather than re-rolling, which it cannot do correctly once
@@ -981,6 +985,32 @@ public final class CarriagePlacer {
             return !isAnyFlatbed(v) && sizeOf(v) == ContentsSize.ROOM && takesRestStop(v, kind);
         });
         return isStop ? kind : RestStopPlan.Kind.NONE;
+    }
+
+    /**
+     * Whether this carriage is a broker stop ({@link BrokerStopPlan}): its contents are forced to the
+     * market, where {@code CarriageContentsPlacer} seats a consignment broker. A carriage a rest stop
+     * claims is never one, so the broker moves to the next room-sized shell of its window. Unlike rest
+     * stops, every phase gets one: the market works anywhere.
+     */
+    private static boolean isBrokerStop(CarriageVariant variant, CarriageGenerationConfig config,
+                                        int carriageIndex, GateContext gateCtx) {
+        if (gateCtx == null || BrokerStopPlan.windowOf(config.seed(), carriageIndex) == null) return false;
+        if (CarriageContentsRegistry.find(BrokerStopPlan.BROKER_STOP_CONTENTS).isEmpty()) return false;
+        return BrokerStopPlan.isBrokerStop(config.seed(), carriageIndex, i -> {
+            CarriageVariant v = i == carriageIndex ? variant
+                : variantForIndex(i, config, CarriageWeights.current(), gateCtx);
+            return !isAnyFlatbed(v) && sizeOf(v) == ContentsSize.ROOM
+                && takesContents(v, BrokerStopPlan.BROKER_STOP_CONTENTS)
+                && restStopKind(v, config, i, gateCtx) == RestStopPlan.Kind.NONE;
+        });
+    }
+
+    /** A shell whose author's allow-list keeps {@code contentsId} out never gets it forced in. */
+    private static boolean takesContents(CarriageVariant v, String contentsId) {
+        return games.brennan.dungeontrain.editor.CarriageVariantContentsAllowStore.get(v)
+            .map(allow -> allow.isAllowed(contentsId))
+            .orElse(true);
     }
 
     /** A shell whose author's allow-list keeps the rest-stop room out never gets one forced in. */

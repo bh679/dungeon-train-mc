@@ -107,6 +107,8 @@
     3048,
     3051,
     3057,
+    3059,
+    3060,
     3058
   ],
   "entries": [
@@ -214,6 +216,8 @@
     "perks-sky-opens-while-eating",
     "perks-sky-shooting-stars",
     "perks-menu-draws-faster",
+    "perks-sky-halos-sparks-cheap",
+    "perks-sky-torn-blocks",
     "perk-sky-no-stutter"
   ]
 }

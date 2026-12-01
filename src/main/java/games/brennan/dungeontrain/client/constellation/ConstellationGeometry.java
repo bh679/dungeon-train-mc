@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.constellation;
 
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
@@ -167,6 +168,22 @@ public final class ConstellationGeometry {
         float sx = x * a.radius(), sy = y * a.radius();
         return dest.set(f.x * DISTANCE + r.x * sx + u.x * sy, f.y * DISTANCE + r.y * sx + u.y * sy,
             f.z * DISTANCE + r.z * sx + u.z * sy);
+    }
+
+    /**
+     * The disc's plane as a matrix into {@code dest}: {@code (x, y, 0)} in radii goes to
+     * {@link #point(float, float)}. A mesh built on the plane once can be drawn wherever the disc is aimed.
+     * Returns {@code dest}.
+     */
+    public static Matrix4f patchMatrix(Matrix4f dest) {
+        Axes a = axes;
+        Vector3f f = a.forward(), r = a.right(), u = a.up();
+        float s = a.radius();
+        return dest.set(
+            r.x * s, r.y * s, r.z * s, 0f,
+            u.x * s, u.y * s, u.z * s, 0f,
+            f.x, f.y, f.z, 0f,
+            f.x * DISTANCE, f.y * DISTANCE, f.z * DISTANCE, 1f);
     }
 
     /**
