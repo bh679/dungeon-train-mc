@@ -167,7 +167,8 @@ public final class ConstellationClient {
         tickEating(mc.player);
         GAZE.points(games.brennan.dungeontrain.client.PerkClientBalances.activePoints(), net.minecraft.Util.getMillis());
         if (patchOpen() && mc.level != null && mc.player != null) {
-            ConstellationOcclusion.update(mc.level, mc.player.getEyePosition(), ConstellationSky.starDirections(),
+            // The directions are worked out once a refresh, on its first tick.
+            ConstellationOcclusion.tick(mc.level, mc.player.getEyePosition(), ConstellationSky::starDirections,
                 mc.player.getBoundingBox().deflate(1.0e-3));
         } else {
             ConstellationOcclusion.clear();
