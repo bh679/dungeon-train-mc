@@ -14,7 +14,7 @@ his screens call the service below.
 | Open listings | At most 10 per player. |
 | Shulker boxes, bundles | List as one item; contents travel with them and count toward the value. |
 | Terms | An exact ask (up to 8 stacks, instant trade), a note of what the seller will take, or both. A note alone means offers only. Offers are allowed on every listing. |
-| End of a visit | The seller's screen closing **any way** returns every offer that visit showed and that wasn't accepted. Offers that arrived after the screen opened stay for next time. |
+| End of a visit | A visit belongs to the trader it was opened with and ends only when that trader despawns. As a safety net the relay also ends a visit it hasn't heard from in 14 days (the mod keeps it alive every 30 s while the seller is online). Then every offer it showed that the seller didn't decide goes back to its buyer. Closing the screen, logging out, dying or stopping the server keep it open; opening any trader again continues it, and it follows the trader opened last. Offers that arrived after the seller last looked stay for next time. |
 | Backup worlds | Markets don't work in an older copy of a world. |
 
 Proposed limits (not yet confirmed): 10 open offers per buyer, 20 per listing, 14-day listing expiry.
@@ -41,10 +41,13 @@ Server thread in, server thread out. Every call returns `CompletableFuture<Marke
 | `offer(player, listingId, items)` | Items already taken; held until the seller decides. |
 | `withdrawOffer(player, offerId)` | Once the relay confirms the offer was still open, its items are collected straight into the inventory; what doesn't fit stays in the box. |
 | `cancel(player, listingId)` | Takes back the player's own listing; its pending offers go back to their buyers. The item is collected straight into the inventory; if it doesn't fit it stays in the box. |
-| `reject`, `accept(player, offerId)` | No items in hand. `accept` needs an open visit. |
-| `openVisit(player)` / `closeVisit(player)` | Call when the seller's screen opens and closes. Logout and death close it too. |
+| `reject(player, offerId)` | No items in hand. |
+| `accept(player, offerId)` | Needs an open visit (`no_visit` otherwise). The relay returns the payment's `lotIds`, and they are collected straight into the inventory; what doesn't fit stays in the box. |
+| `openVisit(player, trader)` | Call when the seller opens a trader's screen: opens a visit, or continues the open one and moves it to this trader. Saved with the player, so it survives logout and restarts. `openVisit(player)` (no trader) is for the debug command and only ends by `closeVisit`. |
+| `traderGone(server, trader)` | The trader despawned: ends every visit that belongs to it. A seller who was offline then has theirs ended when they log back in. |
+| `closeVisit(player)` | Ends the visit now. Only `traderGone` and the debug command call it. |
 | `collect(player, lotIds)` | Empty list = the whole box, as much as fits in empty slots. |
-| `report(player, listingId)` | Three reports hide a listing. |
+| `report(player, listingId, reason)` | `reason` from `trader/consign/ListingReportReason` (checked by the caller); the relay keeps one report per player per listing in `market_reports`, storing an unknown reason as `other`. Three reports hide a listing. |
 | `hasNewsFor(uuid)` | Boolean, never blocks: something waits (items to collect, offers to decide). Cached, refreshed every 30 s and after each visit. |
 
 Items handed to `sell`, `buy` or `offer` belong to the market from then on: refused requests hand
@@ -55,7 +58,7 @@ token, not player text: `inside:<n>` for a container, `enchanted`. `reason` on a
 `sold`, `bought`, `cancelled`, `expired`, `not_accepted`, `rejected`, `withdrawn`, `listing_sold`,
 `listing_cancelled`, `listing_expired`.
 
-Error codes worth a screen message: `unavailable`, `not_signed_in`, `need_emeralds`,
+Error codes worth a screen message: `unavailable`, `no_visit`, `not_signed_in`, `need_emeralds`,
 `too_many_listings`, `fee_changed` (re-quote), `listing_closed` (sold while you looked),
 `wrong_payment`, `own_listing`, `too_many_offers`, `listing_full`, `inventory_full`, `world_closed`
 (this world is a backup copy), `pending`, `unreachable`.
