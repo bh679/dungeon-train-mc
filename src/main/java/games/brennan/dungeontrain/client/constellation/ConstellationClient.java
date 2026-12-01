@@ -79,12 +79,11 @@ public final class ConstellationClient {
         float dt = lastFrameNanos == 0L ? 0f : Math.min(0.25f, (now - lastFrameNanos) / 1.0e9f);
         lastFrameNanos = now;
         // The crack opens and closes the patch: shown at full strength while any of it is open.
-        // Eating a sky apple opens it bite by bite; the carpet it leaves keeps it open.
-        if (!inside && EATING.active()) {
-            OPENING.openTo(EATING.progress(partial));
-        } else {
-            OPENING.advance(dt, inside);
-        }
+        // Eating a sky apple opens it bite by bite (on a carpet too, after it turned to face the player);
+        // the carpet it leaves keeps it open.
+        boolean eating = EATING.active();
+        if (inside || !eating) OPENING.advance(dt, inside);
+        if (eating) OPENING.openTo(EATING.progress(partial));
         boolean shown = OPENING.shown();
         alpha = shown ? 1f : 0f;
         if (shown) {
@@ -122,7 +121,8 @@ public final class ConstellationClient {
         Minecraft mc = Minecraft.getInstance();
         tickEating(mc.player);
         if (patchOpen() && mc.level != null && mc.player != null) {
-            ConstellationOcclusion.update(mc.level, mc.player.getEyePosition(), ConstellationSky.starDirections());
+            ConstellationOcclusion.update(mc.level, mc.player.getEyePosition(), ConstellationSky.starDirections(),
+                mc.player.getBoundingBox().deflate(1.0e-3));
         } else {
             ConstellationOcclusion.clear();
             ConstellationBlockFade.clear();

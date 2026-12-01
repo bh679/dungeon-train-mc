@@ -76,4 +76,14 @@ class ConstellationOcclusionTest {
         assertTrue(ConstellationOcclusion.goesOn(true, new int[] {0, 6, 4}, cells, inSolid), "front layer: on");
         assertFalse(ConstellationOcclusion.goesOn(true, new int[] {0, 6, 5}, cells, inSolid), "behind it: stop");
     }
+
+    @Test
+    void cellsThePlayerIsInsideAreKnown() {
+        net.minecraft.world.phys.AABB body = new net.minecraft.world.phys.AABB(0.2, 64, 0.2, 0.8, 65.8, 0.8);
+        org.junit.jupiter.api.Assertions.assertTrue(ConstellationOcclusion.inside(body, new int[] {0, 64, 0}));
+        org.junit.jupiter.api.Assertions.assertTrue(ConstellationOcclusion.inside(body, new int[] {0, 65, 0})); // head
+        org.junit.jupiter.api.Assertions.assertFalse(ConstellationOcclusion.inside(body, new int[] {0, 66, 0}));
+        org.junit.jupiter.api.Assertions.assertFalse(ConstellationOcclusion.inside(body, new int[] {1, 64, 0}));
+        org.junit.jupiter.api.Assertions.assertFalse(ConstellationOcclusion.inside(null, new int[] {0, 64, 0}));
+    }
 }

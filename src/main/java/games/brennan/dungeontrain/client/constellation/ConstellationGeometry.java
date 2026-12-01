@@ -28,7 +28,24 @@ public final class ConstellationGeometry {
      * west), still {@link #ELEVATION_DEG} up. Set when the player eats a cosmic apple.
      */
     public static void setHeading(float yawDegrees) {
+        heading = yawDegrees;
         axes = axesFor(yawDegrees);
+    }
+
+    /** The yaw the disc hangs over now. */
+    private static volatile float heading;
+
+    /** How far round (degrees) a new heading must be before the disc counts as turned. */
+    static final float TURN_DEG = 1.0f;
+
+    /** Would hanging the disc over {@code yawDegrees} move it from where it is? */
+    public static boolean turnsFrom(float yawDegrees) {
+        return turns(heading, yawDegrees);
+    }
+
+    static boolean turns(float fromYaw, float toYaw) {
+        float d = Math.abs(((toYaw - fromYaw) % 360f + 540f) % 360f - 180f);
+        return d > TURN_DEG;
     }
 
     static Axes axesFor(float yawDegrees) {

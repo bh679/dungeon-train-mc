@@ -73,12 +73,20 @@ public final class ConstellationSkyControls {
 
     /**
      * Starting to eat a cosmic apple turns the patch to hang over the horizon the player is facing, so
-     * the crack the eating opens ({@link ConstellationEating}) is in front of them. A patch already
-     * open (eating on the carpet) stays where it is, so it never jumps.
+     * the crack the eating opens ({@link ConstellationEating}) is in front of them. A patch already open
+     * somewhere else (eating on the carpet, turned away) closes, and the eating opens a fresh crack in
+     * front of them; one already in front stays open.
      */
     @SubscribeEvent
     public static void onStartApple(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Start event) {
-        faceApple(event.getEntity(), event.getItem(), !ConstellationClient.patchOpen());
+        Minecraft mc = Minecraft.getInstance();
+        if (event.getEntity() != mc.player || !event.getEntity().level().isClientSide()) return;
+        if (!games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(event.getItem())) return;
+        float yaw = mc.player.getYRot();
+        if (ConstellationClient.patchOpen() && ConstellationGeometry.turnsFrom(yaw)) {
+            ConstellationClient.OPENING.reset(); // a fresh crack, where they are looking
+        }
+        ConstellationGeometry.setHeading(yaw);
     }
 
     /** Finishing one turns it too, unless the eating already opened it (it stays where it opened). */

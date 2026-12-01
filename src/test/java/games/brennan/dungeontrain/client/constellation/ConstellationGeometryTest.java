@@ -56,4 +56,13 @@ class ConstellationGeometryTest {
             ConstellationGeometry.setHeading(0f);
         }
     }
+
+    @Test
+    void aNewHeadingTurnsTheDiscOnlyWhenItMoves() {
+        org.junit.jupiter.api.Assertions.assertFalse(ConstellationGeometry.turns(-90f, -90.5f));
+        org.junit.jupiter.api.Assertions.assertFalse(ConstellationGeometry.turns(-90f, 270f)); // the same east
+        org.junit.jupiter.api.Assertions.assertFalse(ConstellationGeometry.turns(179.5f, -179.8f)); // across the wrap
+        org.junit.jupiter.api.Assertions.assertTrue(ConstellationGeometry.turns(-90f, 0f));
+        org.junit.jupiter.api.Assertions.assertTrue(ConstellationGeometry.turns(-90f, 90f));
+    }
 }

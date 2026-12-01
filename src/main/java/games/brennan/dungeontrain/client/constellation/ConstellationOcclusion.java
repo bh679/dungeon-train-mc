@@ -70,8 +70,11 @@ final class ConstellationOcclusion {
         reach = 0f;
     }
 
-    /** Once a client tick while the patch is open. */
-    static void update(ClientLevel level, Vec3 eye, List<Vector3f> directions) {
+    /**
+     * Once a client tick while the patch is open. {@code body}: the player's box; blocks it is inside
+     * (a slab at head height, grass round the feet) are not hidden and do not stop a ray.
+     */
+    static void update(ClientLevel level, Vec3 eye, List<Vector3f> directions, AABB body) {
         if (++tick % INTERVAL_TICKS != 0) return;
         Set<Hidden> out = new LinkedHashSet<>();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -81,13 +84,14 @@ final class ConstellationOcclusion {
             Vec3 end = eye.add(d.x * REACH, d.y * REACH, d.z * REACH);
             boolean[] inSolid = {false};
             walk(eye, end, pos -> {
+                if (inside(body, pos)) return true; // the player is in it: not in the way
                 cursor.set(pos[0], pos[1], pos[2]);
                 BlockState state = level.getBlockState(cursor);
                 if (blocks(state, level, cursor)) out.add(new Hidden(null, cursor.asLong()));
                 return goesOn(opaque(state, level, cursor), pos, world, inSolid);
             });
         }
-        carriages(level, eye, directions, out, cursor);
+        carriages(level, eye, directions, body, out, cursor);
         hidden = List.copyOf(out);
         reach = reachOf(level, eye, hidden);
     }
@@ -129,7 +133,7 @@ final class ConstellationOcclusion {
         return max;
     }
 
-    private static void carriages(ClientLevel level, Vec3 eye, List<Vector3f> directions, Set<Hidden> out,
+    private static void carriages(ClientLevel level, Vec3 eye, List<Vector3f> directions, AABB body, Set<Hidden> out,
                                   BlockPos.MutableBlockPos cursor) {
         ClientSubLevelContainer container = SubLevelContainer.getContainer(level);
         if (container == null) return;
@@ -148,6 +152,7 @@ final class ConstellationOcclusion {
             };
             Vector3d a = pose.transformPositionInverse(new Vector3d(eye.x, eye.y, eye.z));
             UUID id = sub.getUniqueId();
+            AABB plotBody = toPlot(pose, body);
             for (Vector3f d : directions) {
                 Vector3d b = pose.transformPositionInverse(
                     new Vector3d(eye.x + d.x * REACH, eye.y + d.y * REACH, eye.z + d.z * REACH));
@@ -155,6 +160,7 @@ final class ConstellationOcclusion {
                 walk(new Vec3(a.x, a.y, a.z), new Vec3(b.x, b.y, b.z), pos -> {
                     LevelChunk chunk = chunks.get(ChunkPos.asLong(pos[0] >> 4, pos[2] >> 4));
                     if (chunk == null) return true;
+                    if (inside(plotBody, pos)) return true; // the player is in it: not in the way
                     cursor.set(pos[0], pos[1], pos[2]);
                     BlockState state = chunk.getBlockState(cursor);
                     if (blocks(state, chunk, cursor)) out.add(new Hidden(id, cursor.asLong()));
@@ -162,6 +168,29 @@ final class ConstellationOcclusion {
                 });
             }
         }
+    }
+
+    /** Does {@code body} overlap the block cell {@code c}? */
+    static boolean inside(AABB body, int[] c) {
+        return body != null && body.maxX > c[0] && body.minX < c[0] + 1 && body.maxY > c[1] && body.minY < c[1] + 1
+            && body.maxZ > c[2] && body.minZ < c[2] + 1;
+    }
+
+    /** {@code body} carried into a carriage's plot: the bounds of its eight corners (carriages don't roll). */
+    private static AABB toPlot(Pose3dc pose, AABB body) {
+        if (body == null) return null;
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
+        Vector3d p = new Vector3d();
+        for (int c = 0; c < 8; c++) {
+            p.set((c & 1) == 0 ? body.minX : body.maxX, (c & 2) == 0 ? body.minY : body.maxY,
+                (c & 4) == 0 ? body.minZ : body.maxZ);
+            pose.transformPositionInverse(p);
+            minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+            minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+            minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z);
+        }
+        return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     /** Anything with a shape counts: solid blocks, glass, leaves, slabs. Not air, fluids or the patch's own blocks. */
