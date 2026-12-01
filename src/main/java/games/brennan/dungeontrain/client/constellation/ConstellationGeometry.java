@@ -5,7 +5,7 @@ import org.joml.Vector3f;
 /**
  * Where the constellation patch hangs: a flat disc facing the camera's origin, over the horizon the
  * player faced when they last started a cosmic apple (south until then), as high as they were looking
- * ({@link #elevationFor}: smoothly 30 to 45 degrees up), {@link #DISTANCE} blocks out (sky distance, the same as the sky dome). Camera-
+ * ({@link #elevationFor}: smoothly 15 to 45 degrees up), {@link #DISTANCE} blocks out (sky distance, the same as the sky dome). Camera-
  * relative and orientation-only, so the patch stays put in the sky as the player walks and the train
  * moves, the way the moon does. Pure maths, unit-tested.
  */
@@ -20,8 +20,12 @@ public final class ConstellationGeometry {
     public static final float HORIZON_ELEVATION_DEG = 35.0f;
     /** How far up the player looks (degrees) for the highest, {@link #ELEVATION_DEG}. */
     public static final float TOP_LOOK_DEG = 15.0f;
-    /** How far down the player looks (degrees) for the lowest, {@link #LOW_ELEVATION_DEG}. */
+    /** How far down the player looks (degrees) for {@link #LOW_ELEVATION_DEG}. */
     public static final float BOTTOM_LOOK_DEG = 15.0f;
+    /** Where it hangs when the player looked far down, {@link #FLOOR_LOOK_DEG} or more: the lowest. */
+    public static final float FLOOR_ELEVATION_DEG = 15.0f;
+    /** How far down the player looks (degrees) for the lowest, {@link #FLOOR_ELEVATION_DEG}. */
+    public static final float FLOOR_LOOK_DEG = 45.0f;
     /** Half the angle the disc spans across, measured from its centre. */
     public static final float ANGULAR_RADIUS_DEG = 30.0f;
     /** The disc's radius in blocks at {@link #DISTANCE}. */
@@ -57,11 +61,15 @@ public final class ConstellationGeometry {
 
     /**
      * How high the disc's centre hangs (degrees above the horizon) for a player looking {@code lookUpDeg}
-     * above it, smoothly: {@link #LOW_ELEVATION_DEG} at {@link #BOTTOM_LOOK_DEG} down or lower,
-     * {@link #HORIZON_ELEVATION_DEG} looking level, {@link #ELEVATION_DEG} at {@link #TOP_LOOK_DEG} up or
-     * higher, and evenly in between.
+     * above it, smoothly: {@link #FLOOR_ELEVATION_DEG} at {@link #FLOOR_LOOK_DEG} down or lower,
+     * {@link #LOW_ELEVATION_DEG} at {@link #BOTTOM_LOOK_DEG} down, {@link #HORIZON_ELEVATION_DEG} looking
+     * level, {@link #ELEVATION_DEG} at {@link #TOP_LOOK_DEG} up or higher, and evenly in between.
      */
     static float elevationFor(float lookUpDeg) {
+        if (lookUpDeg < -BOTTOM_LOOK_DEG) {
+            float t = Math.min(1f, (-lookUpDeg - BOTTOM_LOOK_DEG) / (FLOOR_LOOK_DEG - BOTTOM_LOOK_DEG));
+            return LOW_ELEVATION_DEG + (FLOOR_ELEVATION_DEG - LOW_ELEVATION_DEG) * t;
+        }
         if (lookUpDeg < 0f) {
             float t = Math.min(1f, -lookUpDeg / BOTTOM_LOOK_DEG);
             return HORIZON_ELEVATION_DEG + (LOW_ELEVATION_DEG - HORIZON_ELEVATION_DEG) * t;

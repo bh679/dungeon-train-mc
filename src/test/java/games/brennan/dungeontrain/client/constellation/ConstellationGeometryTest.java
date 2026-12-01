@@ -68,7 +68,9 @@ class ConstellationGeometryTest {
 
     @Test
     void heightFollowsWhereThePlayerLooks() {
-        org.junit.jupiter.api.Assertions.assertEquals(30f, ConstellationGeometry.elevationFor(-40f), 1e-4);
+        org.junit.jupiter.api.Assertions.assertEquals(15f, ConstellationGeometry.elevationFor(-90f), 1e-4);
+        org.junit.jupiter.api.Assertions.assertEquals(15f, ConstellationGeometry.elevationFor(-45f), 1e-4);
+        org.junit.jupiter.api.Assertions.assertEquals(22.5f, ConstellationGeometry.elevationFor(-30f), 1e-4);
         org.junit.jupiter.api.Assertions.assertEquals(30f, ConstellationGeometry.elevationFor(-15f), 1e-4);
         org.junit.jupiter.api.Assertions.assertEquals(32.5f, ConstellationGeometry.elevationFor(-7.5f), 1e-4);
         org.junit.jupiter.api.Assertions.assertEquals(35f, ConstellationGeometry.elevationFor(-0.001f), 1e-2); // no step at the horizon
