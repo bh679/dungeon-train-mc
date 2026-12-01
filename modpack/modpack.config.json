@@ -71,18 +71,18 @@
       "mod_ids": [
         "playermob"
       ],
-      "sha1": "8d647f685a679ab45f35de3efb3d26ccb4e897f7",
+      "sha1": "8ba890b31e0239d2bab5c0fa58e2ef23c91843bf",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1559379,
-      "file_id": 9895293,
+      "file_id": 9942782,
       "required": true,
       "dependency_type": "required",
-      "version": "0.136.0",
+      "version": "0.139.0",
       "gradle_property": "playermob_min_version",
       "modrinth_project": "interactive-player-mobs",
-      "modrinth_version": "YY5OCQKV",
+      "modrinth_version": "rwwNFBcV",
       "modrinth_pin": false
     },
     {
@@ -844,15 +844,15 @@
       "mod_ids": [
         "dungeontotems"
       ],
-      "sha1": "d74a9475bd927b507a4dc833d768344f4a358791",
+      "sha1": "fb0f56ca479368d7b56df9967ee07069631b52ca",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1800270,
-      "file_id": 9894520,
+      "file_id": 9932239,
       "required": true,
       "dependency_type": "required",
-      "version": "0.28.0",
+      "version": "0.29.0",
       "gradle_property": "dungeontotems_min_version",
       "curseforge_only": true
     },

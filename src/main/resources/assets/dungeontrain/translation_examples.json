@@ -1213,6 +1213,15 @@
       ]
     }
   },
+  "chat.dungeontrain.mailbox.not_yours": {
+    "1": {
+      "label": "the name of the player the mailbox belongs to",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.update_notice.ago": {
     "1": {
       "label": "how long ago the release was published, already translated with its unit",
@@ -1670,6 +1679,9 @@
         "17"
       ]
     }
+  },
+  "item.dungeontrain.reply_draft": {
+    "1": { "label": "the title of the book being replied to", "examples": ["Lost Carriage", "My Third Life"] }
   },
   "item.dungeontrain.shared_photo.by": {
     "1": {

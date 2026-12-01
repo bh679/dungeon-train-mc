@@ -41357,6 +41357,405 @@
       "released": true,
       "released_in": "v0.2141.0",
       "released_at": "2026-11-30T06:45:27Z"
+    },
+    {
+      "id": "book-reply-button",
+      "version": "0.2135.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "books",
+        "ui"
+      ],
+      "title": "Got Mail?",
+      "summary": "Introducing the mailbox. Send and receive letters to and from your favourite authors.\n\nAlso - something secret is coming. ;)",
+      "pr": 3010,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2147.0",
+      "released_at": "2026-11-30T11:02:30Z",
+      "major": true,
+      "description": "Introducing the mailbox. Send and receive letters to and from your favourite authors.\n\nAlso - something secret is coming. ;)",
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail.gif",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail.mp4",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail.loop.mp4",
+      "video_cover": 0.3,
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail-story.mp4"
+      },
+      "bilibili": {
+        "title": {
+          "zh": "\u4f60\u6709\u65b0\u4fe1\u4ef6\u5417\uff1f",
+          "en": "Got Mail?"
+        },
+        "description": {
+          "zh": "\u90ae\u7bb1\u767b\u573a\u3002\u4e0e\u4f60\u6700\u559c\u6b22\u7684\u4f5c\u8005\u4e92\u76f8\u6536\u53d1\u4fe1\u4ef6\u3002\n\n\u53e6\u5916\uff0c\u6709\u4e2a\u79d8\u5bc6\u5373\u5c06\u5230\u6765\u3002;)",
+          "en": "Introducing the mailbox. Send and receive letters to and from your favourite authors.\n\nAlso - something secret is coming. ;)"
+        },
+        "tags": {
+          "zh": [
+            "\u6211\u7684\u4e16\u754c",
+            "Minecraft",
+            "\u6a21\u7ec4",
+            "Dungeon Train",
+            "\u90ae\u7bb1",
+            "\u94dc",
+            "\u5217\u8f66",
+            "MC\u6a21\u7ec4"
+          ],
+          "en": [
+            "Minecraft",
+            "mod",
+            "Dungeon Train",
+            "mailbox",
+            "copper",
+            "train",
+            "letters",
+            "NeoForge"
+          ]
+        },
+        "by": "Claude Opus 5.5"
+      }
+    },
+    {
+      "id": "something-secret-3019",
+      "version": "0.2143.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Lighter on its feet",
+      "summary": "Something that keeps to itself has picked up its pace.",
+      "highlights": [],
+      "pr": 3019,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2147.0",
+      "released_at": "2026-11-30T11:02:30Z"
+    },
+    {
+      "id": "something-secret-3020",
+      "version": "0.2143.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Easier to read",
+      "summary": "Something secret now shows what it holds at a glance.",
+      "highlights": [],
+      "pr": 3020,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2147.0",
+      "released_at": "2026-11-30T11:02:30Z"
+    },
+    {
+      "id": "something-secret-3021",
+      "version": "0.2143.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Well read",
+      "summary": "Something secret now rewards a bigger library.",
+      "highlights": [],
+      "pr": 3021,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2147.0",
+      "released_at": "2026-11-30T11:02:30Z"
+    },
+    {
+      "id": "something-secret-3022",
+      "version": "0.2143.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Some things stay where they are",
+      "summary": "Something secret now keeps to its own side.",
+      "highlights": [],
+      "pr": 3022,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2147.0",
+      "released_at": "2026-11-30T11:02:30Z"
+    },
+    {
+      "id": "keys-sell-for-more",
+      "version": "0.2149.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Keys sell for more",
+      "summary": "Vault keys are now worth a lot more when you sell them to villagers.",
+      "highlights": [],
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2149.0",
+      "released_at": "2026-11-30T13:12:05Z"
+    },
+    {
+      "id": "playermob-dig-drops-follow-tool",
+      "version": "0.2143.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Player mobs digging snow drop what their tools would",
+      "summary": "Player mobs clearing snow on the train no longer get snowballs their bare hands couldn't harvest. With the right tool they get the block, and Silk Touch and Fortune now count.",
+      "highlights": [],
+      "pr": 3017,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2149.0",
+      "released_at": "2026-11-30T13:12:05Z"
+    },
+    {
+      "id": "copper-shaded-mailbox",
+      "version": "0.2150.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Copper mailbox makeover",
+      "summary": "Mailboxes now look like real copper, with the same grain and sheen as copper blocks. Weathered and oxidized mailboxes gather patina along their seams, just like copper does.",
+      "highlights": [],
+      "pr": 3027,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2151.0",
+      "released_at": "2026-11-30T14:46:33Z"
+    },
+    {
+      "id": "something-secret-3028",
+      "version": "0.2151.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smooth as glass",
+      "summary": "Something secret now runs much more smoothly.",
+      "highlights": [],
+      "pr": 3028,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2151.0",
+      "released_at": "2026-11-30T14:46:33Z"
+    },
+    {
+      "id": "zombified-villagers-fear-offhand-stew",
+      "version": "0.2152.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Villagers fear the undead, even you",
+      "summary": "When you've been turned into a zombie, villagers now run from you as they would from any zombie. You can also use what you hold in your off hand again, cameras included, and eat suspicious stew for its effect, though it won't fill you up.",
+      "highlights": [],
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2152.0",
+      "released_at": "2026-11-30T15:36:28Z"
+    },
+    {
+      "id": "modpack-dungeon-totems-0-29",
+      "version": "0.2153.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Modpack follows the latest Dungeon Totems",
+      "summary": "The CurseForge modpack now ships the same Dungeon Totems as the mod itself, so pack players get the villager, off hand and stew changes too.",
+      "highlights": [],
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2154.0",
+      "released_at": "2026-11-30T16:11:23Z"
+    },
+    {
+      "id": "room-walls-open",
+      "version": "0.2153.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor"
+      ],
+      "title": "Open doorways in dimensional carriage rooms",
+      "summary": "Builders can now leave out the wall around a dimensional carriage room's doors in Void, World Border and Endless Open rooms. Rooms you make from now on start that way.",
+      "highlights": [
+        "New Room Walls setting in the editor: Filled or Open",
+        "Existing rooms keep their walls"
+      ],
+      "pr": 3033,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2154.0",
+      "released_at": "2026-11-30T16:11:23Z"
+    },
+    {
+      "id": "echo-quickswap-from-item-handling",
+      "version": "0.2155.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Echoes copy how quickly you swap items and loot chests",
+      "summary": "Your echo's Quickswap skill now comes from how you really handled items in that life: how fast you used an item after switching to it, and how quickly you worked through chests. It used to just copy your reaction speed.",
+      "highlights": [
+        "Quick hands leave echoes that grab buckets, flint and tools fast",
+        "Slow looters leave echoes that fumble through chests"
+      ],
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2155.0",
+      "released_at": "2026-11-30T17:19:57Z"
+    },
+    {
+      "id": "wind-weaker-below-train",
+      "version": "0.2156.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Calmer wind down low",
+      "summary": "The wind now eases off the lower you are below the train. Step down into a valley and it softens, and deep down it is barely a breeze.",
+      "highlights": [],
+      "pr": 3038,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2156.0",
+      "released_at": "2026-12-01T02:39:56Z"
+    },
+    {
+      "id": "something-secret-3039",
+      "version": "0.2156.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Lower to the ground",
+      "summary": "Something that hovered now settles where it should.",
+      "highlights": [],
+      "pr": 3039,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2157.0",
+      "released_at": "2026-12-01T02:53:37Z"
+    },
+    {
+      "id": "playermob-creaking-handling",
+      "version": "0.2158.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Player mobs know how to deal with a Creaking",
+      "summary": "Player mobs now treat a Creaking the way it really dies. Bold ones go after its heart, the clever ones finding it fast; others sprint past it, and the most timid hide and wait for a way around, sometimes over the roof.",
+      "highlights": [],
+      "pr": 3043,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2160.0",
+      "released_at": "2026-12-01T06:53:31Z"
+    },
+    {
+      "id": "reply-button-after-first-book",
+      "version": "0.2159.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "books",
+        "ui"
+      ],
+      "title": "Reply when you are ready",
+      "summary": "The Reply button on other players' books now appears once you have written a book of your own, in any life, and only while you carry a Book and Quill.",
+      "highlights": [
+        "Write any book first, in this life or an earlier one, and Reply appears",
+        "No Book and Quill on you, no Reply button"
+      ],
+      "pr": 3046,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2160.0",
+      "released_at": "2026-12-01T06:53:31Z"
+    },
+    {
+      "id": "something-secret-3045",
+      "version": "0.2159.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Something keeps its own pace",
+      "summary": "Somewhere out of sight, the developer taught something new to listen.",
+      "highlights": [],
+      "pr": 3045,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2160.0",
+      "released_at": "2026-12-01T06:53:31Z"
+    },
+    {
+      "id": "new-hidden-advancement-dec",
+      "version": "0.2162.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "A new advancement to find",
+      "summary": "There is one more advancement waiting somewhere on the line.",
+      "highlights": [],
+      "pr": 3049,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2162.0",
+      "released_at": "2026-12-01T07:34:24Z"
+    },
+    {
+      "id": "something-secret-3047",
+      "version": "0.2156.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Same from every angle",
+      "summary": "Something secret now looks the same however you choose to see it.",
+      "highlights": [],
+      "pr": 3047,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2162.0",
+      "released_at": "2026-12-01T07:34:24Z"
+    },
+    {
+      "id": "something-secret-3048",
+      "version": "0.2161.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A taste of something",
+      "summary": "Something secret is now easier to find, one bite at a time.",
+      "highlights": [],
+      "pr": 3048,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2162.0",
+      "released_at": "2026-12-01T07:34:24Z"
     }
   ]
 }

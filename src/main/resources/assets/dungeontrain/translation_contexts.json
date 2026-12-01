@@ -551,6 +551,12 @@
  "chat.dungeontrain.book_burns_author.copy": [
   "tooltip"
  ],
+ "chat.dungeontrain.mailbox.arrived": [
+  "chat"
+ ],
+ "chat.dungeontrain.mailbox.not_yours": [
+  "chat"
+ ],
  "chat.dungeontrain.update_notice": [
   "chat"
  ],
@@ -6460,6 +6466,9 @@
  "advancements.dungeontrain.dungeon_train.signed_shared_book.hint": [
   "advancement_screen"
  ],
+ "advancements.dungeontrain.dungeon_train.replied_shared_book.hint": [
+  "advancement_screen"
+ ],
  "advancements.dungeontrain.dungeon_train.submitted_death_note.hint": [
   "advancement_screen"
  ],
@@ -7321,7 +7330,15 @@
   "advancement_screen",
   "chat"
  ],
+ "advancements.dungeontrain.dungeon_train.replied_shared_book.title": [
+  "advancement",
+  "advancement_screen",
+  "chat"
+ ],
  "advancements.dungeontrain.dungeon_train.signed_shared_book.description": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.replied_shared_book.description": [
   "advancement_screen"
  ],
  "advancements.dungeontrain.dungeon_train.submitted_death_note.title": [

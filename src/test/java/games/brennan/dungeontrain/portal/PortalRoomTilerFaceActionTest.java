@@ -76,6 +76,14 @@ class PortalRoomTilerFaceActionTest {
     }
 
     @Test
+    @DisplayName("Open on Endless Open still opens the faces: only the door's fill goes")
+    void openDoorWallKeepsEndlessOpenFacesOpen() {
+        PortalStructure s = structure(PortalRoomMode.ENDLESS_OPEN, PortalRoomDoorWall.OPEN);
+        assertEquals(PortalRoomDoorWall.OPEN, s.settings().effectiveDoorWall());
+        assertEquals(FaceAction.OPEN, PortalRoomTiler.faceAction(s, new Tile(1, 0), 1, false));
+    }
+
+    @Test
     @DisplayName("Kept means nothing under Endless Open, which has no walls to keep")
     void keptIsInertWhereItCannotApply() {
         // effectiveDoorWall neutralises a value left over from a mode change, so the face rule here

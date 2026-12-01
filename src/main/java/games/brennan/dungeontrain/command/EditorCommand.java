@@ -7789,6 +7789,15 @@ public final class EditorCommand {
             return 0;
         }
 
+        if (kind == games.brennan.dungeontrain.track.variant.TrackKind.PORTAL_ROOM) {
+            // A new room's doors open onto whatever its walls become (PortalRoomSettings.NEW_ROOM).
+            try {
+                games.brennan.dungeontrain.track.variant.TrackVariantWeights.setMode(kind, key,
+                    games.brennan.dungeontrain.portal.PortalRoomSettings.NEW_ROOM.toTag());
+            } catch (java.io.IOException e) {
+                LOGGER.warn("[DungeonTrain] new portal room '{}': could not store its Open door walls", key, e);
+            }
+        }
         games.brennan.dungeontrain.track.variant.TrackVariantRegistry.register(kind, key);
         restampPlotForKind(overworld, kind, dims);
         teleportToPlot(player, overworld, kind, key, dims);

@@ -55,6 +55,7 @@ public record PerkSpendPacket(String perkId) implements CustomPacketPayload {
             games.brennan.dungeontrain.perks.ConstellationWindowPlacement.markSpent(player);
             PerkBalances.sync(player);
             games.brennan.dungeontrain.perks.EngineStarPlacement.markSpent(player);
+            games.brennan.dungeontrain.perks.PerkViewsCloser.onSpent(player); // the last point: close soon
         });
     }
 

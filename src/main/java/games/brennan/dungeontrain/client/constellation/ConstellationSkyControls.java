@@ -71,13 +71,41 @@ public final class ConstellationSkyControls {
         event.setCanceled(true);
     }
 
-    /** Eating a cosmic apple turns the patch to hang over the horizon the player is facing. */
+    /**
+     * Starting to eat a cosmic apple turns the patch to hang over the horizon the player is facing, as
+     * high as they are looking ({@link ConstellationGeometry#elevationFor}), so
+     * the crack the eating opens ({@link ConstellationEating}) is in front of them. A patch already open
+     * somewhere else (eating on the carpet, turned away) closes, and the eating opens a fresh crack in
+     * front of them; one already in front stays open.
+     */
     @SubscribeEvent
-    public static void onAteApple(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish event) {
+    public static void onStartApple(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Start event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.getEntity() != mc.player || !event.getEntity().level().isClientSide()) return;
         if (!games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(event.getItem())) return;
-        ConstellationGeometry.setHeading(mc.player.getYRot());
+        float yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
+        if (ConstellationClient.patchOpen() && ConstellationGeometry.movesFrom(yaw, pitch)) {
+            ConstellationClient.OPENING.reset(); // a fresh crack, where they are looking
+        }
+        ConstellationGeometry.aimAt(yaw, pitch);
+    }
+
+    /** Finishing one turns it too, unless the eating already opened it (it stays where it opened). */
+    @SubscribeEvent
+    public static void onAteApple(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish event) {
+        if (event.getEntity() == Minecraft.getInstance().player && event.getEntity().level().isClientSide()
+            && games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(event.getItem())) {
+            ConstellationClient.EATING.finished(); // hold the crack open while the carpet arrives
+        }
+        faceApple(event.getEntity(), event.getItem(), !ConstellationClient.patchOpen());
+    }
+
+    private static void faceApple(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.item.ItemStack item,
+                                  boolean turn) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!turn || entity != mc.player || !entity.level().isClientSide()) return;
+        if (!games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(item)) return;
+        ConstellationGeometry.aimAt(mc.player.getYRot(), mc.player.getXRot());
     }
 
     @SubscribeEvent

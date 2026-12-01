@@ -200,6 +200,18 @@ public enum PortalRoomMode {
     }
 
     /**
+     * True when the room may leave its corridor mouths unwalled ({@link PortalRoomDoorWall#OPEN}):
+     * {@link #VOID} and {@link #WORLD_BORDER}, the two authored rooms that stand in a swept void, and
+     * {@link #ENDLESS_OPEN}, an open plain with nothing beside the door for a wall to join. Under
+     * Endless Open the copies then lay their floor and ceiling through the mouth's plane
+     * ({@code PortalRoomTiler.stampMaskFor}). The chunk modes are left out: their mouth fill is the
+     * fluid guard that keeps sampled water in.
+     */
+    public boolean opensDoorWall() {
+        return this == VOID || this == WORLD_BORDER || this == ENDLESS_OPEN;
+    }
+
+    /**
      * True when the client draws a world border on the room box's four sides —
      * {@link #WORLD_BORDER} alone. What the server asks before sending a border region.
      */

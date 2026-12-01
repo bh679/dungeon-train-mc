@@ -31,6 +31,7 @@ public abstract class BookEditScreenSignMixin {
             LetterEditorClient.markSigned();
             BookLanguageSignClient.sendForNextSign((BookEditScreen) (Object) this);
             PriorityBookSignToggle.sendForNextSign((BookEditScreen) (Object) this, true);
+            games.brennan.dungeontrain.client.BookReplyEditorClient.onSigned((BookEditScreen) (Object) this);
         }
     }
 }

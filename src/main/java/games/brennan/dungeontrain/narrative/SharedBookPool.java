@@ -248,6 +248,7 @@ public final class SharedBookPool {
         ItemStack stack = BookFactory.buildPlainBook(book.title(), book.author(), book.pages());
         SharedBookFoundTag.stamp(stack);               // "read a stranger's book" advancement marker
         SharedBookReadTag.stampId(stack, book.id());   // read-telemetry identity only
+        games.brennan.dungeontrain.narrative.reply.ReplyBooks.stampIfReply(stack, book.id()); // chain root, for Reply
         // The moderation state rides along as data ONLY. The book itself — title, author, pages — is
         // exactly the book its writer wrote: no tint, no renamed item, no added lore. Where the train
         // has something to say about it, it says so on the vote page (see BookVoteClientEvents), which
@@ -447,7 +448,7 @@ public final class SharedBookPool {
      * author-locked room's books come off the same endpoint in the same shape, and parsing them
      * twice in two places is how the two would eventually disagree about an optional field.</p>
      */
-    static PoolBook parseBook(JsonObject o) {
+    public static PoolBook parseBook(JsonObject o) {
         if (!o.has("id")) return null;
         int id = o.get("id").getAsInt();
         String title = o.has("title") && !o.get("title").isJsonNull() ? o.get("title").getAsString() : "";

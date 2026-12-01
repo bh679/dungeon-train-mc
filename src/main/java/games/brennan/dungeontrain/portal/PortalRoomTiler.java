@@ -424,7 +424,11 @@ public final class PortalRoomTiler {
      */
     private static PortalCorridorMask stampMaskFor(PortalStructure structure, CarriageDims dims) {
         return PortalCarriageBuilder.allCorridorMask(
-            structure, dims, /*withSeals*/ !structure.settings().effectiveDoorWall().repeats());
+            structure, dims,
+            // Masked only while the mouth's fill owns the plane. Kept hands it to the copy's own wall;
+            // Open (Endless Open) hands it to the copy's floor and ceiling, or the floor would stop one
+            // column short of the door.
+            /*withSeals*/ structure.settings().effectiveDoorWall() == PortalRoomDoorWall.SEALED);
     }
 
     private static PortalCorridorMask maskFor(PortalStructure structure, CarriageDims dims,

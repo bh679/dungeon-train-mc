@@ -132,8 +132,8 @@ final class StarPainter {
 
     /**
      * The unlock levels round the star ({@link PerkRing}): a ring of up to five segments, each a fifth of
-     * the loop, and a gold moon outside it for every full five before them. Points fill the moons first,
-     * then the segments, so a star stays one ring and a few moons however far it has been raised.
+     * the loop, and gold moons and stars outside it. Points fill the segments first; each completed five
+     * fills a moon and each completed fifty a star, so the points can be read off the star.
      */
     private static void renderSegments(GuiGraphics g, double x, double y, double halo, double z, int level, int points,
                                        int colour, double opacity, long pointAge) {
@@ -165,9 +165,8 @@ final class StarPainter {
 
     /**
      * The moons, spaced evenly round the outside of the ring from just past the top: a gold star per full
-     * fifty first, then a gold moon per full five (ten at most, {@link PerkRing}). The stars sit on the same
-     * inner edge, so they stand further out. Full of points a moon or star is solid; part full it is an outline
-     * filled from the bottom up.
+     * fifty first, then a gold moon per five (ten at most, {@link PerkRing}). The stars sit on the same
+     * inner edge, so they stand further out. A completed moon or star is solid; until then it is an outline.
      */
     private static void renderMoons(GuiGraphics g, double x, double y, double ringOuter, double z, PerkRing ring,
                                     double opacity) {

@@ -42,13 +42,23 @@ public final class SharedBookReporter {
      */
     public static void submit(UUID playerId, String author, String title, List<String> pages, String lang,
                               boolean priority) {
+        submit(playerId, author, title, pages, lang, priority, 0);
+    }
+
+    /**
+     * {@link #submit(UUID, String, String, List, String, boolean)} for a book reply: {@code replyTo} is the
+     * pool id of the book it answers ({@code 0} = not a reply). The relay works out the chain's original
+     * from it and assigns the reply's final title.
+     */
+    public static void submit(UUID playerId, String author, String title, List<String> pages, String lang,
+                              boolean priority, int replyTo) {
         try {
             if (playerId == null) return;
             String uuid = playerId.toString().replace("-", "");
             // One idempotency handle per SIGNING, minted here and carried in the body the outbox
             // persists — so every at-least-once re-send of this upload carries the same key.
             JsonObject payload = buildPayload(uuid, author, title, pages, lang,
-                    UUID.randomUUID().toString().replace("-", ""), priority);
+                    UUID.randomUUID().toString().replace("-", ""), priority, replyTo);
             post(uuid, payload.toString());
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] shared-book submit failed to build: {}", t.toString());
@@ -82,6 +92,12 @@ public final class SharedBookReporter {
     /** {@link #buildPayload(String, String, String, List, String, String)} plus the Priority Book choice. */
     static JsonObject buildPayload(String uuid, String author, String title, List<String> pages, String lang,
                                    String key, boolean priority) {
+        return buildPayload(uuid, author, title, pages, lang, key, priority, 0);
+    }
+
+    /** Plus {@code replyTo}, sent only for a reply ({@code > 0}), like {@code priority}. */
+    static JsonObject buildPayload(String uuid, String author, String title, List<String> pages, String lang,
+                                   String key, boolean priority, int replyTo) {
         JsonObject body = new JsonObject();
         body.addProperty("uuid", uuid);
         body.addProperty("author", author == null ? "" : author);
@@ -99,6 +115,9 @@ public final class SharedBookReporter {
         }
         if (priority) {
             body.addProperty("priority", true);
+        }
+        if (replyTo > 0) {
+            body.addProperty("replyTo", replyTo);
         }
         return body;
     }

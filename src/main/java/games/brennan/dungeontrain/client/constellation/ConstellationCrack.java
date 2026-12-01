@@ -241,7 +241,8 @@ final class ConstellationCrack {
                 if (isNight(night, i, j) != toNight) continue;
                 float x0 = (i - n) * cell, y0 = (j - n) * cell;
                 float px = Math.max(x0, Math.min(x, x0 + cell)), py = Math.max(y0, Math.min(y, y0 + cell));
-                float dist = (float) Math.hypot(x - px, y - py);
+                // squared: one root for the nearest only (this runs for every spark spot, every frame)
+                float dx = x - px, dy = y - py, dist = dx * dx + dy * dy;
                 if (dist < best) {
                     best = dist;
                     near[0] = px;
@@ -249,7 +250,7 @@ final class ConstellationCrack {
                 }
             }
         }
-        return best;
+        return best == Float.MAX_VALUE ? best : (float) Math.sqrt(best);
     }
 
     /** How strongly the tear shows {@code seconds} into the opening: full while it opens, then down to {@link #HELD}. */
@@ -284,14 +285,29 @@ final class ConstellationCrack {
         void advance(float dt, boolean inside) {
             float step = Math.max(0f, dt) * speed;
             if (inside) {
-                if (seconds <= 0f) {
-                    seed = 0x5eed + 7919 * ++count;
-                    branches = ConstellationCrack.branches(seed);
-                }
+                freshFromClosed();
                 seconds = Math.min(endSeconds(), seconds + step);
             } else {
                 seconds = Math.max(0f, seconds - step * CLOSE_RATE);
             }
+        }
+
+        /**
+         * Opened by eating a cosmic apple: at least {@code eaten} (0..1) of the way to fully open, so the
+         * crack is fully open on the last bite. Never past {@link #OPEN_SECONDS} (the carpet takes it on
+         * from there) and never back: a crack already further open stays.
+         */
+        void openTo(float eaten) {
+            float target = clamp01(eaten) * OPEN_SECONDS;
+            if (target <= 0f) return;
+            freshFromClosed();
+            seconds = Math.max(seconds, target);
+        }
+
+        private void freshFromClosed() {
+            if (seconds > 0f) return;
+            seed = 0x5eed + 7919 * ++count;
+            branches = ConstellationCrack.branches(seed);
         }
 
         /** Is any of the patch showing? */

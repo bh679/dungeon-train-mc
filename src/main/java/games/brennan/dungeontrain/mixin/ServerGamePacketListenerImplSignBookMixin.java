@@ -143,6 +143,13 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
      */
     private boolean dungeontrain$priorityBook;
 
+    /**
+     * The reply this Book and Quill was handed over for (the Reply button, {@code ReplyStart}), read at
+     * HEAD off the item itself. Titles the book {@code Re:"…"} on every path, and adds {@code replyTo}
+     * to the upload. Null for an ordinary book.
+     */
+    private games.brennan.dungeontrain.narrative.reply.ReplyTag.Draft dungeontrain$replyDraft;
+
     @Inject(method = "signBook", at = @At("HEAD"), cancellable = true)
     private void dungeontrain$interceptSignBook(FilteredText title, List<FilteredText> pages, int slot,
                                                 CallbackInfo ci) {
@@ -163,6 +170,7 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
         this.dungeontrain$priorityBook = earlyPlayer != null && PriorityBookPending.take(earlyPlayer.getUUID());
         this.dungeontrain$censoredTitle = null;
         this.dungeontrain$censoredPages = null;
+        this.dungeontrain$replyDraft = null;
         try {
             ServerPlayer serverPlayer = this.player;
             if (serverPlayer == null) return;
@@ -174,6 +182,8 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
             if (writable.isEmpty() || !writable.has(DataComponents.WRITABLE_BOOK_CONTENT)) {
                 return;
             }
+            this.dungeontrain$replyDraft =
+                    games.brennan.dungeontrain.narrative.reply.ReplyTag.readDraft(writable).orElse(null);
 
             // Editor plot — the signer is authoring content, not playing. Let vanilla sign and keep the
             // book (the RETURN injector stamps EditorAuthoredBookTag rather than PlayerWrittenBookTag,
@@ -211,7 +221,9 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
                 return;
             }
 
-            String titleStr = this.dungeontrain$censoredTitle != null ? this.dungeontrain$censoredTitle : title.raw();
+            String titleStr = this.dungeontrain$replyDraft != null
+                    ? this.dungeontrain$replyDraft.title()
+                    : this.dungeontrain$censoredTitle != null ? this.dungeontrain$censoredTitle : title.raw();
             String author = serverPlayer.getName().getString();
             List<String> pageStrs = this.dungeontrain$censoredPages != null
                     ? this.dungeontrain$censoredPages
@@ -253,6 +265,10 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
             // Community shared book — gated on feature flag + client network consent. Gate fails →
             // let vanilla sign normally (player keeps the written book, no upload, no burn).
             if (!SharedBookGate.canContribute(serverPlayer)) return;
+            // A reply needs a relay that keeps reply chains; an older one would put it in everyone's
+            // loot with no chain gate. Without one it signs and stays with the writer, like no consent.
+            if (this.dungeontrain$replyDraft != null
+                    && !games.brennan.dungeontrain.narrative.reply.ReplyRelay.supported()) return;
 
             // Fire-and-forget upload of the authored text (no-throw internally). The author's client
             // language (vanilla-synced ClientInformation, "" when unknown) is stamped so the relay can
@@ -261,7 +277,8 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
                     ? this.dungeontrain$bookLanguage
                     : WorldInfoReporter.clientLanguage(serverPlayer);
             SharedBookReporter.submit(serverPlayer.getUUID(), author, titleStr, pageStrs, lang,
-                    this.dungeontrain$priorityBook);
+                    this.dungeontrain$priorityBook,
+                    this.dungeontrain$replyDraft != null ? this.dungeontrain$replyDraft.parentId() : 0);
 
             // Remove one writable book from the player's slot — they keep nothing.
             writable.shrink(1);
@@ -281,9 +298,14 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
             // One-shot "signed a book" advancement — fires regardless of whether the fire-and-forget
             // upload above eventually succeeds; signing is the local action being rewarded here.
             ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(serverPlayer, "signed_shared_book");
+            // Pen Pal: the book sent was a reply to a stranger's book (it only reaches here once it was sent).
+            if (this.dungeontrain$replyDraft != null) {
+                ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(serverPlayer, "replied_shared_book");
+            }
 
             // Count it for the death-screen "books written" cargo icon (per-run tally).
             serverPlayer.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementBooksWritten();
+            games.brennan.dungeontrain.narrative.reply.ReplyUnlock.onBookWritten(serverPlayer);
 
             // Their self page no longer counts everything they have written. Dropped rather than
             // re-fetched here: the upload above is still in flight, and the next author room planned
@@ -408,6 +430,8 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
         List<String> censoredPages = this.dungeontrain$censoredPages;
         this.dungeontrain$censoredTitle = null;
         this.dungeontrain$censoredPages = null;
+        games.brennan.dungeontrain.narrative.reply.ReplyTag.Draft replyDraft = this.dungeontrain$replyDraft;
+        this.dungeontrain$replyDraft = null;
 
         ServerPlayer serverPlayer = this.player;
         if (serverPlayer == null) return;
@@ -417,6 +441,17 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
 
         if (censoredPages != null && !inEditorPlot) {
             dungeontrain$applyCensoredText(signed, censoredTitle, censoredPages);
+        }
+
+        if (replyDraft != null) {
+            // A reply kept by its writer (no consent, uploads paused, or an older relay) still reads Re:"…".
+            games.brennan.dungeontrain.narrative.reply.ReplyTag.clearDraft(signed);
+            WrittenBookContent wc = signed.get(DataComponents.WRITTEN_BOOK_CONTENT);
+            if (wc != null && !inEditorPlot) {
+                signed.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
+                        net.minecraft.server.network.Filterable.passThrough(replyDraft.title()),
+                        wc.author(), wc.generation(), wc.pages(), wc.resolved()));
+            }
         }
 
         if (inEditorPlot) {

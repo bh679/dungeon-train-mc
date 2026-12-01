@@ -1,0 +1,104 @@
+package games.brennan.dungeontrain.client.constellation;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/**
+ * The per-frame crumble must pick exactly the cells the old per-cell maths did: the skips round the
+ * edge waves, the waves' per-frame parts and the label grid change the speed, never the shape.
+ */
+class ConstellationCrumbleCellsTest {
+
+    private static final float[] CORES = {0.72f, 1.0f, 1.6f, 2.4f};
+    private static final double[] TIMES = {0, 37.5, 1234.5, 1500, 2777.25, 9001};
+
+    @Test
+    void fastCellsMatchTheOldMathsEverywhere() {
+        int checked = 0;
+        for (float core : CORES) {
+            for (double t : TIMES) {
+                ConstellationCrumble.Arm[] arms = ConstellationCrumble.arms(core, t);
+                ConstellationCrumble.Shape shape = ConstellationCrumble.shape(core, arms, t);
+                int n = (int) Math.ceil(ConstellationCrumble.extent(core) / ConstellationCrumble.CELL) + 1;
+                for (int i = -n; i < n; i++) {
+                    for (int j = -n; j < n; j++) {
+                        assertEquals(OldCrumble.on(i, j, core, arms, t), ConstellationCrumble.on(i, j, shape),
+                            "cell " + i + "," + j + " core " + core + " t " + t);
+                        checked++;
+                    }
+                }
+            }
+        }
+        assertEquals(true, checked > 100_000, "checked " + checked);
+    }
+
+    @Test
+    void wavesMatchTheOldSumExactly() {
+        for (double t : TIMES) {
+            for (float a = -3.14f; a < 3.14f; a += 0.013f) {
+                assertEquals(OldCrumble.wave(a, t), ConstellationCrumble.wave(a, t), 0f);
+            }
+        }
+    }
+
+    @Test
+    void labelGridMatchesTheDiscTestOnEveryCell() {
+        float cell = ConstellationCrumble.CELL;
+        List<float[]> discs = List.of(new float[] {0.31f, -0.52f, 0.11f}, new float[] {-0.9f, 0.4f, 0.2f},
+            new float[] {1.95f, 1.95f, 0.3f}, new float[] {0f, 0f, 0.035f});
+        int n = 34;
+        boolean[][] grid = ConstellationCrumbleCells.labelGrid(discs, n, cell);
+        for (int i = -n; i < n; i++) {
+            for (int j = -n; j < n; j++) {
+                boolean expected = ConstellationSky.inAny(discs, i * cell + cell / 2f, j * cell + cell / 2f);
+                assertEquals(expected, grid[i + n][j + n], "cell " + i + "," + j);
+            }
+        }
+    }
+
+    /** The crumble's per-cell maths as it was before the per-frame shape: the reference. */
+    private static final class OldCrumble {
+        private static final double[][] WAVES = {
+            {2, 0.040, 17, 23, 0.3}, {3, 0.050, 23, 37, 1.1}, {4, 0.030, 29, 19, 2.0},
+            {5, 0.035, 31, 43, 2.7}, {7, 0.025, 13, 29, 0.6}, {9, 0.018, 11, 53, 1.9},
+        };
+
+        static boolean on(int i, int j, float core, ConstellationCrumble.Arm[] arms, double seconds) {
+            float t = raw(i, j, core, arms, seconds);
+            if (t >= 1f) return true;
+            if (t <= 0f) return false;
+            return raw(i + 1, j, core, arms, seconds) > 0f || raw(i - 1, j, core, arms, seconds) > 0f
+                || raw(i, j + 1, core, arms, seconds) > 0f || raw(i, j - 1, core, arms, seconds) > 0f;
+        }
+
+        static float raw(int i, int j, float core, ConstellationCrumble.Arm[] arms, double seconds) {
+            float cell = ConstellationCrumble.CELL;
+            float x = (i + 0.5f) * cell, y = (j + 0.5f) * cell;
+            float r = (float) Math.sqrt(x * x + y * y);
+            float edge = core + wave((float) Math.atan2(y, x), seconds);
+            float in = ConstellationCrumble.RIM_IN, out = ConstellationCrumble.RIM_OUT;
+            if (r < edge - in) return 1f;
+            if (r < edge + out) {
+                float keep = 1f - (r - edge + in) / (in + out);
+                if (ConstellationCrumble.hash(i, j, 0) < keep) return 0.5f;
+            }
+            float arm = ConstellationCrumble.armAt(x, y, arms);
+            if (arm > 0f && ConstellationCrumble.hash(i, j, 1) < 0.55f + 0.45f * arm) return 0.5f;
+            return 0f;
+        }
+
+        static float wave(float angle, double seconds) {
+            double w = 0;
+            for (double[] v : WAVES) {
+                double f = v[0], size = v[1], drift = v[2], grow = v[3], phase = v[4];
+                double amp = size * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(seconds / grow + phase * 2.3)));
+                double way = ((int) f) % 2 == 1 ? 1 : -1;
+                w += amp * Math.sin(f * angle + seconds / drift * way + phase + 0.8 * Math.sin(seconds / (drift * 1.7) + phase));
+            }
+            return (float) (w * ConstellationCrumble.WAVE_SCALE);
+        }
+    }
+}

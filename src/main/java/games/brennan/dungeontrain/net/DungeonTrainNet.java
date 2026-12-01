@@ -67,6 +67,7 @@ public final class DungeonTrainNet {
         registrar.playToClient(EditorStatusPacket.TYPE, EditorStatusPacket.STREAM_CODEC, EditorStatusPacket::handle);
         registrar.playToClient(EditorMirrorPlotPacket.TYPE, EditorMirrorPlotPacket.STREAM_CODEC, EditorMirrorPlotPacket::handle);
         registrar.playToClient(BookSuspensionSyncPacket.TYPE, BookSuspensionSyncPacket.STREAM_CODEC, BookSuspensionSyncPacket::handle);
+        registrar.playToClient(ReplyUnlockSyncPacket.TYPE, ReplyUnlockSyncPacket.STREAM_CODEC, ReplyUnlockSyncPacket::handle);
         registrar.playToServer(VariantHotkeyPacket.TYPE, VariantHotkeyPacket.STREAM_CODEC, VariantHotkeyPacket::handle);
         registrar.playToClient(PartAssignmentSyncPacket.TYPE, PartAssignmentSyncPacket.STREAM_CODEC, PartAssignmentSyncPacket::handle);
         registrar.playToServer(PartAssignmentEditPacket.TYPE, PartAssignmentEditPacket.STREAM_CODEC, PartAssignmentEditPacket::handle);
@@ -466,6 +467,11 @@ public final class DungeonTrainNet {
         // player's GLOBAL client-side read set, the fallback source for the loot selector's unread-first
         // when the relay can't personalise the pool. NOT consent-gated — carries only public pool ids.
         registrar.playToServer(SharedBookReadSyncPacket.TYPE, SharedBookReadSyncPacket.STREAM_CODEC, SharedBookReadSyncPacket::handle);
+        // Book replies: Reply button → Book and Quill handed over → editor opens; mail held state.
+        registrar.playToServer(BookReplyStartPacket.TYPE, BookReplyStartPacket.STREAM_CODEC, BookReplyStartPacket::handle);
+        registrar.playToClient(OpenReplyEditorPacket.TYPE, OpenReplyEditorPacket.STREAM_CODEC, OpenReplyEditorPacket::handle);
+        registrar.playToServer(MailHeldSyncPacket.TYPE, MailHeldSyncPacket.STREAM_CODEC, MailHeldSyncPacket::handle);
+        registrar.playToClient(MailHeldNotifyPacket.TYPE, MailHeldNotifyPacket.STREAM_CODEC, MailHeldNotifyPacket::handle);
 
         // World disintegration band: server → joining player with the per-world
         // carriage length + train flag, so the client can fade the sky/fog toward

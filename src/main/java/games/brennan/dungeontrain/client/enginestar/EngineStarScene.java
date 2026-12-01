@@ -35,12 +35,17 @@ public record EngineStarScene(BlockPos block, Map<String, Vec3> stars, Map<Strin
 
     public static EngineStarScene build(BlockPos block, PerkTree tree, EngineStarLayout layout, double spin,
                                         float partialTick, EngineStarRise rise) {
-        Pose3dc pose = renderPose(block, partialTick);
+        ClientSubLevel sub = carriage(block);
+        Pose3dc pose = sub == null ? null : sub.renderPose(partialTick);
         double turn = spin + rise.spin(); // whirling as it spreads out
         double cos = Math.cos(turn), sin = Math.sin(turn);
         double floor = games.brennan.dungeontrain.block.SkyboxSky.ENGINE_STAR_HEIGHT;
+        // the cell's bottom as drawn: down on a carpet or slab the star was put on top of, so the whole
+        // scene (window top, rise, eye height, the fall's floor) sits on it rather than over it
+        double base = block.getY()
+            - games.brennan.dungeontrain.client.constellation.ConstellationCarpetSink.sink(block.asLong(), sub);
         // The Engine comes up from the window's top to eye height, and the rest spread out from it
-        double cx = block.getX() + 0.5, cy = block.getY() + floor + (EYE - floor) * rise.rise, cz = block.getZ() + 0.5;
+        double cx = block.getX() + 0.5, cy = base + floor + (EYE - floor) * rise.rise, cz = block.getZ() + 0.5;
         Map<String, Vec3> out = new HashMap<>();
         for (PerkTree.Perk p : tree.perks()) {
             double[] u = layout.position(p.id());
@@ -54,7 +59,7 @@ public record EngineStarScene(BlockPos block, Map<String, Vec3> stars, Map<Strin
         }
         // straight below The Engine: the window's top, and where the line has faded away inside it (through the
         // pose as the stars are, so they ride a carriage with them)
-        double wy = block.getY() + floor;
+        double wy = base + floor;
         Vec3 surface = place(new double[] {0, 0, 0}, cos, sin, cx, wy, cz, pose);
         Vec3 deep = place(new double[] {0, -DEPTH / RADIUS, 0}, cos, sin, cx, wy, cz, pose);
         return new EngineStarScene(block, Map.copyOf(out), Map.copyOf(classes), surface, deep, rise);
@@ -93,11 +98,10 @@ public record EngineStarScene(BlockPos block, Map<String, Vec3> stars, Map<Strin
         return new double[] {sx / len * r, sy / len * r, sz / len * r};
     }
 
-    /** The carriage's draw pose when {@code block} is a plot cell, else null (main world). */
-    private static Pose3dc renderPose(BlockPos block, float partialTick) {
+    /** The carriage whose plot holds {@code block}, else null (main world). */
+    private static ClientSubLevel carriage(BlockPos block) {
         SubLevel sub = Sable.HELPER.getContainingClient(new Vector3d(block.getX() + 0.5, block.getY() + 0.5, block.getZ() + 0.5));
-        if (sub instanceof ClientSubLevel client && !client.isRemoved()) return client.renderPose(partialTick);
-        return null;
+        return sub instanceof ClientSubLevel client && !client.isRemoved() ? client : null;
     }
 
     /** Where the cluster's centre (The Engine) is, in world space. */

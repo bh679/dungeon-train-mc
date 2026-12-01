@@ -107,7 +107,7 @@ public final class CarriageBlockSnapshot {
             for (int dy = 0; dy < dims.height(); dy++) {
                 for (int dz = 0; dz < dims.width(); dz++) {
                     BlockPos abs = origin.offset(dx, dy, dz);
-                    BlockState state = uploadable(blockInPlot(plot, abs));
+                    BlockState state = uploadable(blockInPlot(plot, abs), () -> beInPlot(plot, abs));
                     if (state.isAir()) continue;
                     CompoundTag cell = new CompoundTag();
                     cell.put("p", new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
@@ -168,7 +168,7 @@ public final class CarriageBlockSnapshot {
             for (int dy = 0; dy < size.getY(); dy++) {
                 for (int dz = 0; dz < size.getZ(); dz++) {
                     BlockPos abs = origin.offset(dx, dy, dz);
-                    BlockState state = uploadable(level.getBlockState(abs));
+                    BlockState state = uploadable(level.getBlockState(abs), () -> level.getBlockEntity(abs));
                     if (state.isAir()) continue;
                     CompoundTag cell = new CompoundTag();
                     cell.put("p", new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
@@ -283,7 +283,13 @@ public final class CarriageBlockSnapshot {
                     if (pos.getX() < origin.getX() || pos.getX() > maxX
                             || pos.getY() < origin.getY() || pos.getY() > maxY
                             || pos.getZ() < origin.getZ() || pos.getZ() > maxZ) continue;
-                    if (!uploadable(chunk.getBlockState(pos)).hasBlockEntity()) continue;
+                    BlockState here = chunk.getBlockState(pos);
+                    BlockState kept = uploadable(here, () -> chunk.getBlockEntity(pos));
+                    if (kept != here) { // a mailbox: the copy holds the block it stands in place of
+                        PalettedContainer<BlockState> copy = sections.get(SectionPos.asLong(pos));
+                        if (copy != null) copy.getAndSetUnchecked(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, kept);
+                    }
+                    if (!kept.hasBlockEntity()) continue;
                     BlockEntity be = level.getBlockEntity(pos);
                     if (be == null) continue;
                     CompoundTag beTag = be.saveWithFullMetadata(registries);
@@ -322,7 +328,7 @@ public final class CarriageBlockSnapshot {
             int dz = abs.getZ() - origin.getZ();
             if (dx < 0 || dy < 0 || dz < 0
                     || dx >= dims.length() || dy >= dims.height() || dz >= dims.width()) continue; // outside footprint
-            BlockState state = uploadable(blockInPlot(plot, abs));
+            BlockState state = uploadable(blockInPlot(plot, abs), () -> beInPlot(plot, abs));
             if (state.isAir()) {
                 del.add(new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
                 continue;
@@ -379,7 +385,7 @@ public final class CarriageBlockSnapshot {
             if (dx < 0 || dy < 0 || dz < 0
                     || dx >= size.getX() || dy >= size.getY() || dz >= size.getZ()) continue; // outside the box
             BlockPos abs = origin.offset(dx, dy, dz);
-            BlockState state = uploadable(level.getBlockState(abs));
+            BlockState state = uploadable(level.getBlockState(abs), () -> level.getBlockEntity(abs));
             if (state.isAir()) {
                 del.add(new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
                 continue;
@@ -691,9 +697,22 @@ public final class CarriageBlockSnapshot {
         return isPlayerOnly(state) ? Blocks.AIR.defaultBlockState() : state;
     }
 
+    /**
+     * {@link #uploadable(BlockState)}, except a mailbox reads as the carriage block it stands in place of
+     * (kept in its block entity), so a carriage captured while one is in it never uploads a hole.
+     */
+    static BlockState uploadable(BlockState state, java.util.function.Supplier<BlockEntity> entity) {
+        if (state.getBlock() instanceof games.brennan.dungeontrain.block.mail.MailboxBlock) {
+            return entity.get() instanceof games.brennan.dungeontrain.block.mail.MailboxBlockEntity box
+                ? uploadable(box.replaced()) : Blocks.AIR.defaultBlockState();
+        }
+        return uploadable(state);
+    }
+
     /** A block put down for one player, for a moment: never part of a build. */
     public static boolean isPlayerOnly(BlockState state) {
-        return state.getBlock() instanceof games.brennan.dungeontrain.block.EngineStarBlock;
+        return state.getBlock() instanceof games.brennan.dungeontrain.block.EngineStarBlock
+            || state.getBlock() instanceof games.brennan.dungeontrain.block.mail.MailboxBlock;
     }
 
     // ---- plot-chunk read helpers (mirrors CarriageDeck.blockInPlot) ----

@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.compat;
 
 import games.brennan.dungeontrain.editor.RandomTotemTable;
+import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.tradeeverything.api.TradeEverythingApi;
 import io.github.mortuusars.exposure.world.item.StackedPhotographsItem;
 import net.minecraft.core.component.DataComponents;
@@ -94,6 +95,19 @@ public final class TradeEverythingBridge {
         "map", 171,        // 0.5 emerald: 2 → 1
         "blue_ice", 103);  // 0.3 emerald: 7 → 2, the nearest row the tolerance allows
 
+    /**
+     * Vault keys, by full item id, in the emeralds a player RECEIVES for one after the villager
+     * tax (TE's 0.75 payout margin). Stored as the pre-tax value via {@link #payoutTo256ths}:
+     * trial key 7, ominous 18 (2 emerald blocks), green key 54 (6 emerald blocks).
+     */
+    static final Map<String, Integer> KEY_PAYOUT_EMERALDS = Map.of(
+        "minecraft:trial_key", 7,
+        "minecraft:ominous_trial_key", 18,
+        VaultLoot.GREEN_KEY, 54);
+
+    /** TE's default payout margin ({@code result_multiplier}): the villager tax. */
+    static final double PAYOUT_MARGIN = 0.75;
+
     /** Every effect potion trades for at least 1 emerald. */
     static final int POTION_BASE_EMERALDS = 1;
 
@@ -183,6 +197,9 @@ public final class TradeEverythingBridge {
         VILLAGER_STOCK_VALUES_256THS.forEach((path, value) ->
             TradeEverythingApi.setItemOverride256ths(ResourceLocation.withDefaultNamespace(path), value));
 
+        KEY_PAYOUT_EMERALDS.forEach((id, emeralds) ->
+            TradeEverythingApi.setItemOverride256ths(ResourceLocation.parse(id), payoutTo256ths(emeralds)));
+
         // Sibling-mod items, addressed by id so the sibling is never classloaded:
         // absent EdibleBackpacks simply means the override never matches.
         TradeEverythingApi.setItemOverride(
@@ -210,6 +227,7 @@ public final class TradeEverythingBridge {
             return true;
         }
         if (RandomTotemTable.contains(id)) return true;
+        if (KEY_PAYOUT_EMERALDS.containsKey(id.toString())) return true;
         String s = id.toString();
         return s.equals("minecraft:bookshelf") || s.equals("minecraft:honey_block")
             || s.equals("ediblebackpacks:edible_backpack") || s.equals("ediblebackpacks:golden_edible_backpack")
@@ -304,6 +322,15 @@ public final class TradeEverythingBridge {
 
     static int emeraldsToSixteenths(int emeralds) {
         return EMERALD_PAYOUT_SIXTEENTHS * emeralds;
+    }
+
+    /**
+     * The pre-tax value, in 256ths, that pays out exactly {@code emeralds} after
+     * {@link #PAYOUT_MARGIN}. Exact at any size, unlike {@link #emeraldsToSixteenths}'s
+     * 22-per-emerald, which overpays past 31 emeralds.
+     */
+    static int payoutTo256ths(int emeralds) {
+        return (int) Math.ceil(emeralds * 256 / PAYOUT_MARGIN);
     }
 
     /** {@link #emeraldsToSixteenths} in 256ths, for {@link #VILLAGER_STOCK_VALUES_256THS}. */

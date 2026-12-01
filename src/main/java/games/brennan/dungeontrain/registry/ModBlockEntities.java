@@ -34,6 +34,12 @@ public final class ModBlockEntities {
             .of(EngineStarBlockEntity::new, ModBlocks.ENGINE_STAR.get())
             .build(null));
 
+    /** The mailbox's owner and button state (no letters) — see {@link games.brennan.dungeontrain.block.mail.MailboxBlockEntity}. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<games.brennan.dungeontrain.block.mail.MailboxBlockEntity>> MAILBOX =
+        BLOCK_ENTITY_TYPES.register("mailbox", () -> BlockEntityType.Builder
+            .of(games.brennan.dungeontrain.block.mail.MailboxBlockEntity::new, ModBlocks.MAILBOX.get())
+            .build(null));
+
     private ModBlockEntities() {}
 
     /** Call from the mod constructor to attach the register to the mod-event bus. */

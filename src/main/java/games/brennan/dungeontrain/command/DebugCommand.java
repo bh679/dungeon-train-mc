@@ -68,6 +68,8 @@ public final class DebugCommand {
     public static LiteralArgumentBuilder<CommandSourceStack> build() {
         return Commands.literal("debug")
             .then(Commands.literal("scan").executes(ctx -> runScan(ctx.getSource())))
+            // /dungeontrain debug mailbox mail add <n> | mail clear | place | clear | status
+            .then(MailboxDebugCommand.build())
             // /dungeontrain debug date <yyyy-mm-dd|clear>, date-periods — try seasonal templates
             // without changing the machine's clock.
             .then(DatePeriodDebugCommand.date())

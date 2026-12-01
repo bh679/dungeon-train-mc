@@ -1,0 +1,48 @@
+package games.brennan.dungeontrain.client;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** A seen-once marker (the first-ever death cinematic, the first death story): unseen until it plays out, then seen for good. */
+class SeenOnceMarkerTest {
+
+    @Test
+    void firstUntilMarked(@TempDir Path dir) {
+        Path file = dir.resolve("sub").resolve(SeenOnceMarker.DEATH_CUTSCENE_FILE);
+        SeenOnceMarker seen = new SeenOnceMarker(file);
+        assertTrue(seen.isFirstEver());
+        seen.markSeen();
+        assertFalse(seen.isFirstEver());
+        assertFalse(new SeenOnceMarker(file).isFirstEver());
+    }
+
+    @Test
+    void damagedFileStillCountsAsSeen(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve(SeenOnceMarker.DEATH_CUTSCENE_FILE);
+        Files.writeString(file, "not json {");
+        assertFalse(new SeenOnceMarker(file).isFirstEver());
+    }
+
+    @Test
+    void failedWriteStillRemembersForTheSession(@TempDir Path dir) throws Exception {
+        Path blocker = dir.resolve("blocker");
+        Files.writeString(blocker, "a file where a directory should be");
+        SeenOnceMarker seen = new SeenOnceMarker(blocker.resolve(SeenOnceMarker.DEATH_CUTSCENE_FILE));
+        seen.markSeen();
+        assertFalse(seen.isFirstEver());
+    }
+
+    @Test
+    void cutsceneAndStoryAreSeparateFiles(@TempDir Path dir) {
+        SeenOnceMarker cutscene = new SeenOnceMarker(dir.resolve(SeenOnceMarker.DEATH_CUTSCENE_FILE));
+        SeenOnceMarker story = new SeenOnceMarker(dir.resolve(SeenOnceMarker.DEATH_PERKS_STORY_FILE));
+        cutscene.markSeen();
+        assertTrue(story.isFirstEver(), "watching the cinematic doesn't count as having read the story");
+    }
+}

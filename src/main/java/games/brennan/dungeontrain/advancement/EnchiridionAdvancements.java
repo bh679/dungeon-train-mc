@@ -31,6 +31,7 @@ public final class EnchiridionAdvancements {
             "dungeon_train/taking_notes",
             "dungeon_train/read_shared_book",
             "dungeon_train/signed_shared_book",
+            "dungeon_train/replied_shared_book",
             "dungeon_train/submitted_death_note",
             "dungeon_train/deathnote_self_target",
             "dungeon_train/submitted_love_note",

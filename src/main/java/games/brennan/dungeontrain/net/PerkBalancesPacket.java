@@ -11,9 +11,10 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Server → client: the receiving player's perk balances, unspent unlock points and active points.
- * Sent by {@link games.brennan.dungeontrain.perks.PerkBalances#sync} whenever either can have changed.
+ * Also whether the next cosmic apple opens the sky, so the client can open it while the apple is
+ * eaten ({@code client/constellation/ConstellationEating}). Sent by {@link games.brennan.dungeontrain.perks.PerkBalances#sync} whenever either can have changed.
  */
-public record PerkBalancesPacket(int unlockPoints, int activePoints) implements CustomPacketPayload {
+public record PerkBalancesPacket(int unlockPoints, int activePoints, boolean appleOpensSky) implements CustomPacketPayload {
 
     public static final Type<PerkBalancesPacket> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "perk_balances"));
@@ -21,6 +22,7 @@ public record PerkBalancesPacket(int unlockPoints, int activePoints) implements 
     public static final StreamCodec<ByteBuf, PerkBalancesPacket> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.VAR_INT, PerkBalancesPacket::unlockPoints,
         ByteBufCodecs.VAR_INT, PerkBalancesPacket::activePoints,
+        ByteBufCodecs.BOOL, PerkBalancesPacket::appleOpensSky,
         PerkBalancesPacket::new);
 
     @Override
@@ -29,6 +31,6 @@ public record PerkBalancesPacket(int unlockPoints, int activePoints) implements 
     }
 
     public static void handle(PerkBalancesPacket packet, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> PerkClientBalances.apply(packet.unlockPoints(), packet.activePoints()));
+        ctx.enqueueWork(() -> PerkClientBalances.apply(packet.unlockPoints(), packet.activePoints(), packet.appleOpensSky()));
     }
 }

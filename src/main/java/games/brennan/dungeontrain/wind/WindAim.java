@@ -53,7 +53,7 @@ public final class WindAim {
         if (!s.active()) return;
 
         WindSample w = s.sampleAt(shooter.getX(), level.getGameTime())
-                .scaled(WindZones.deepDarkFactor(level, shooter.blockPosition()));
+                .scaled(WindZones.positionFactor(level, shooter.blockPosition()));
         if (w.isCalm() || !shooterInWind(level, shooter)) return;
 
         Vec3 v = p.getDeltaMovement();
