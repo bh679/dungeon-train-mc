@@ -80,7 +80,7 @@ public final class TrackSidePlots {
      * reason the portal column gives: the two belong to different editor categories and are never
      * stamped at the same time.
      */
-    public static final int X_PLATFORMS = X_PILLARS + 1 + EditorLayout.GAP;      // 33
+    public static final int X_PLATFORMS = X_PILLARS + 1 + EditorLayout.GAP;      // +1+5 = 38
 
     private TrackSidePlots() {}
 
