@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.wind;
 
 import games.brennan.dungeontrain.config.DungeonTrainCommonConfig;
+import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.config.SpheresProgressionConfig;
 import games.brennan.dungeontrain.worldgen.NetherBandBiomes;
 import games.brennan.dungeontrain.worldgen.BandSky;
@@ -30,6 +31,8 @@ import net.minecraft.world.level.biome.Biomes;
  *       ({@link #SKY_STYLE}).</li>
  *   <li><b>In the caves leaving the Nether</b> (deep dark, lush, dripstone and sulfur caves) — no wind
  *       ({@link #CAVE_FACTOR}); deep dark streaks would be dark blue if it is ever turned back on.</li>
+ *   <li><b>Below the train's base</b> ({@code trainY}) — weaker the lower you are, none at
+ *       {@link #DEPTH_FADE_BLOCKS} below ({@link #depthFactor}).</li>
  * </ul>
  * Dimensional carriages (portal twin space) have no wind at all, and no sphere gravity or End frost either; each
  * check lives with its own system, on each side's own twin space test ({@code PortalTwinSpace#isInside} / {@code ClientUpsideDownBand#isInPortalTwinSpace}).
@@ -45,6 +48,8 @@ public final class WindZones {
     static final double CAVE_FACTOR = 0.0;
     /** Wind where the train rides high over sunk terrain: the approach to the Amplified band and the band itself. */
     static final double HIGH_UP_FACTOR = 1.5;
+    /** How far below the train's base ({@code trainY}) the wind fades to nothing, blocks. */
+    static final double DEPTH_FADE_BLOCKS = 32.0;
 
     private WindZones() {}
 
@@ -135,9 +140,28 @@ public final class WindZones {
         return false;
     }
 
-    /** {@link #CAVE_FACTOR} in those caves, else 1. */
-    public static double deepDarkFactor(Level level, BlockPos pos) {
-        return isCave(level, pos) ? CAVE_FACTOR : 1.0;
+    /**
+     * Wind multiplier from where in the band {@code pos} is: {@link #CAVE_FACTOR} in the caves leaving the Nether,
+     * times {@link #depthFactor} for how far below the train it is.
+     */
+    public static double positionFactor(Level level, BlockPos pos) {
+        double cave = isCave(level, pos) ? CAVE_FACTOR : 1.0;
+        return cave * depthFactor(pos.getY());
+    }
+
+    /** {@link #depthFactor(double, int)} against this world's train height. */
+    public static double depthFactor(double y) {
+        return depthFactor(y, DungeonTrainConfig.getTrainY());
+    }
+
+    /**
+     * 1 at or above the train's base {@code trainY}; below it the wind weakens in a straight line, to nothing
+     * {@link #DEPTH_FADE_BLOCKS} down (16 below = half).
+     */
+    static double depthFactor(double y, int trainY) {
+        double below = trainY - y;
+        if (!(below > 0.0)) return 1.0;
+        return clamp(1.0 - below / DEPTH_FADE_BLOCKS);
     }
 
     private static double nether(WorldGenCycle cycle, int x) {
