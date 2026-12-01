@@ -117,7 +117,11 @@ public final class NapBedEvents {
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onObeliskUse(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getLevel().isClientSide() || event.getEntity().isCreative()) return;
+        if (event.getEntity().isCreative()) return;
+        if (event.getLevel().isClientSide()) {
+            consumeOnClient(event);
+            return;
+        }
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
         BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);
@@ -133,6 +137,28 @@ public final class NapBedEvents {
         }
         event.setCanceled(true);
         event.setCancellationResult(result);
+    }
+
+    /**
+     * On the client an obelisk click counts as used, as a bed's does. BetterEnd's obelisk answers the
+     * client with a fail, so the click went on to the held item (a book opening over the nap prompt
+     * closed it, and so cancelled the offer) and then to the off hand. Cancelling here still sends the
+     * click to the server, which {@link #onObeliskUse} decides. A main-hand click with Amber Gems only in
+     * the off hand passes, so the off hand's click can feed them.
+     */
+    private static void consumeOnClient(PlayerInteractEvent.RightClickBlock event) {
+        if (!RespawnObelisks.isObelisk(event.getLevel().getBlockState(event.getPos()))) return;
+        Player player = event.getEntity();
+        boolean mainGems = RespawnObelisks.isAmberGem(player.getMainHandItem());
+        boolean offGems = RespawnObelisks.isAmberGem(player.getOffhandItem());
+        if (!clientConsumesClick(event.getHand(), mainGems, offGems)) return;
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+    }
+
+    /** False only for a main-hand click while the gems are in the off hand alone. Pure, for tests. */
+    static boolean clientConsumesClick(InteractionHand hand, boolean mainHoldsGems, boolean offHoldsGems) {
+        return !(hand == InteractionHand.MAIN_HAND && !mainHoldsGems && offHoldsGems);
     }
 
     /** An obelisk in an End core: fed Amber Gems until full, then the nap spot. */
