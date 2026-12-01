@@ -404,4 +404,33 @@ class CommandAllowlistTest {
         assertFalse(CommandAllowlist.taints("dtrebuild backups"));
         assertFalse(CommandAllowlist.taints("dungeonbackup backup"));
     }
+
+    // ---- Server-side (console / RCON / command block) -------------------
+
+    @Test
+    @DisplayName("server-side cheat commands put the world into Free Play")
+    void serverCheatsTaint() {
+        assertTrue(CommandAllowlist.taintsFromServer("give @a minecraft:diamond 64"));
+        assertTrue(CommandAllowlist.taintsFromServer("/effect give Dev minecraft:resistance 3000 255"));
+        assertTrue(CommandAllowlist.taintsFromServer("xp add Dev 100 levels"));
+        assertTrue(CommandAllowlist.taintsFromServer("tp Dev 0 100 0"));
+        assertTrue(CommandAllowlist.taintsFromServer("gamerule fallDamage false"));
+        assertTrue(CommandAllowlist.taintsFromServer("minecraft:gamemode creative Dev"));
+        assertTrue(CommandAllowlist.taintsFromServer("execute as Dev run give @s diamond"));
+        assertTrue(CommandAllowlist.taintsFromServer("time set day"));
+        assertTrue(CommandAllowlist.taintsFromServer("dungeontrain perks grant Dev x"));
+    }
+
+    @Test
+    @DisplayName("routine server admin never taints (a backup over RCON must stay clean)")
+    void serverAdminClean() {
+        for (String cmd : new String[] {
+                "stop", "save-off", "save-all flush", "save-on", "say restarting soon", "list",
+                "kick Griefer", "ban Griefer", "pardon Griefer", "whitelist add Friend", "op Admin",
+                "deop Admin", "reload", "seed", "difficulty hard", "tellraw @a {\"text\":\"hi\"}",
+                "neoforge tps", "spark profiler", "dtbackup", "help"}) {
+            assertFalse(CommandAllowlist.taintsFromServer(cmd), cmd);
+        }
+        assertFalse(CommandAllowlist.taintsFromServer(""));
+    }
 }

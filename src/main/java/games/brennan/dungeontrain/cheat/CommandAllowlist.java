@@ -122,7 +122,41 @@ public final class CommandAllowlist {
         "discord", "dt-ledger-preview", "dungeontrain-debug-contribute", "dungeontrain-debug-death-pages",
         "offereye", "livemute");
 
+    /**
+     * Roots that run from the <b>server side</b> (the console, RCON, a command block) without
+     * tainting the world, on top of everything a player may run ({@link #ALLOWED_ROOTS} and friends).
+     * They keep a server running, talk to its players, or decide who may play — none of them can put
+     * anything into a run. A backup tool's {@code save-off}/{@code save-all}/{@code save-on} over RCON
+     * is the case that matters most: a world must never go Free Play for being backed up.
+     *
+     * <p>{@code op} is clean here because {@link OperatorIntegrity} already answers for an operator the
+     * moment they are online. {@code difficulty} is clean because difficulty is DT's own system
+     * (separate leaderboards per difficulty), not a Free Play cause. See
+     * {@link ServerCommandIntegrity}.</p>
+     */
+    private static final Set<String> SERVER_ALLOWED_ROOTS = Set.of(
+        "stop", "save-all", "save-off", "save-on", "say", "tellraw", "title", "kick", "ban", "ban-ip",
+        "banlist", "pardon", "pardon-ip", "whitelist", "op", "deop", "reload", "seed",
+        "setidletimeout", "perf", "debug", "jfr", "difficulty", "forge", "neoforge", "spark");
+
     private CommandAllowlist() {}
+
+    /**
+     * Does a command run from the server side (console, RCON, command block) put the world into Free
+     * Play? Everything a player may run stays clean, as do the server-admin roots in
+     * {@link #SERVER_ALLOWED_ROOTS}; everything else ({@code give}, {@code effect}, {@code tp},
+     * {@code gamerule}, {@code time}…) taints. Unlike the player path there is nobody to ask, so a
+     * tainting command is not held: it runs and the world goes Free Play for good.
+     */
+    public static boolean taintsFromServer(String rawCommand) {
+        String[] parts = tokens(rawCommand);
+        if (parts.length == 0) return false;
+        String root = stripNamespace(parts[0]);
+        if (SERVER_ALLOWED_ROOTS.contains(root)) return false;
+        // Bare /kill from the console has no "self" to kill — it fails — so it is harmless too; the
+        // player rules already allow it. Everything else falls through to the player classifier.
+        return taints(rawCommand);
+    }
 
     /** @return true when running this parsed command should mark the run cheated. */
     public static boolean taints(ParseResults<CommandSourceStack> parse) {
