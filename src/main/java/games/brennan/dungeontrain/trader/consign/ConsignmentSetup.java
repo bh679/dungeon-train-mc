@@ -23,6 +23,7 @@ public final class ConsignmentSetup {
         ConsignmentScreens.setGate(NetworkConsentMirror::isGranted);
         ConsignmentScreens.setOpener(ConsignmentSetup::open);
         ConsignmentScreens.setNewsSource(MarketService::hasNewsFor);
+        ConsignmentScreens.setWaitingItemSource(MarketService::waitingItemFor);
     }
 
     static void open(ServerPlayer player, BrokerEntity broker) {

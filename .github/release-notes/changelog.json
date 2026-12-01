@@ -42017,6 +42017,108 @@
       "released": true,
       "released_in": "v0.2174.0",
       "released_at": "2026-12-01T14:31:56Z"
+    },
+    {
+      "id": "market-item-size-limit",
+      "version": "0.2177.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Packs only so much",
+      "summary": "The Riding Trader now turns away an item too heavy with writing to carry before you hand it over, instead of after.",
+      "highlights": [],
+      "pr": 3068,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2178.0",
+      "released_at": "2026-12-01T16:03:05Z"
+    },
+    {
+      "id": "riding-trader-offended",
+      "version": "0.2175.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Riding Traders take offence",
+      "summary": "Riding Traders won't carry items whose writing offends them. Names, lore or books they object to are handed straight back.",
+      "highlights": [],
+      "pr": 3066,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2178.0",
+      "released_at": "2026-12-01T16:03:05Z"
+    },
+    {
+      "id": "riding-traders-open-trade-menu",
+      "version": "0.2177.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "loot",
+        "ui"
+      ],
+      "title": "Riding Traders now open their trade menu",
+      "summary": "Riding Traders now open their trade menu.",
+      "highlights": [],
+      "pr": 3069,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2178.0",
+      "released_at": "2026-12-01T16:03:05Z"
+    },
+    {
+      "id": "something-secret-3067",
+      "version": "0.2175.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Without a hitch",
+      "summary": "Something secret now unfolds and folds away again without weighing on your frame rate.",
+      "highlights": [],
+      "pr": 3067,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2178.0",
+      "released_at": "2026-12-01T16:03:05Z"
+    },
+    {
+      "id": "riding-trader-empty-lines",
+      "version": "0.2179.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Riding Trader small talk",
+      "summary": "An empty Riding Trader now has a few short words for you instead of a long notice.",
+      "highlights": [],
+      "pr": 3071,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2179.0",
+      "released_at": "2026-12-01T16:36:59Z"
+    },
+    {
+      "id": "riding-trader-holds-waiting-item",
+      "version": "0.2179.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Riding Traders hold up what's waiting for you",
+      "summary": "Walk up to a Riding Trader with a sale or an offer waiting and they hold it up in their arms, instead of ringing a bell.",
+      "highlights": [],
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2179.0",
+      "released_at": "2026-12-01T16:36:59Z"
     }
   ]
 }
