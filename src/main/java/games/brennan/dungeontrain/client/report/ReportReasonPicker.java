@@ -14,7 +14,8 @@ import java.util.function.Consumer;
 
 /**
  * The one "why are you reporting this?" box every reason-picking report uses: a dark panel over the
- * host screen with a gold title, a row per reason, and Back / Cancel / Report along the bottom.
+ * host screen with a gold title, a row per reason, and Cancel (Back on an inner page) and Report along
+ * the bottom.
  *
  * <p>It is not a screen of its own: opening one would close the host (a found photo burns when it closes,
  * the Riding Trader's window would drop its menu). The host owns an instance and forwards
@@ -23,7 +24,7 @@ import java.util.function.Consumer;
  *
  * <p>Clicking a reason selects it (outlined) and lights Report, which stays greyed until then. Report
  * closes the box and hands the reason's wire string to the caller; nothing is sent before that. A
- * {@link ReportReason.Page} row opens its page; Back returns. Esc clears the selection, then steps
+ * {@link ReportReason.Page} row opens its page; Back, in Cancel's place there, returns. Esc clears the selection, then steps
  * back, then closes. A click off every button clears the selection.</p>
  */
 public final class ReportReasonPicker {
@@ -207,13 +208,14 @@ public final class ReportReasonPicker {
             y += rowH + ROW_GAP;
         }
         y += FOOTER_GAP - ROW_GAP;
-        if (!path.isEmpty()) {
-            next.add(new DarkTintedButton(x, y, FOOTER_WIDTH, rowH,
-                Component.translatable("gui.dungeontrain.photo_report.back"), b -> back()));
-        }
         int sendX = x + w - FOOTER_WIDTH;
-        next.add(new DarkTintedButton(sendX - FOOTER_SPACING - FOOTER_WIDTH, y, FOOTER_WIDTH, rowH,
-            Component.translatable("gui.dungeontrain.photo_report.cancel"), b -> close()));
+        int leaveX = sendX - FOOTER_SPACING - FOOTER_WIDTH;
+        // One way out beside Report: Back on an inner page, Cancel on the first.
+        next.add(path.isEmpty()
+            ? new DarkTintedButton(leaveX, y, FOOTER_WIDTH, rowH,
+                Component.translatable("gui.dungeontrain.photo_report.cancel"), b -> close())
+            : new DarkTintedButton(leaveX, y, FOOTER_WIDTH, rowH,
+                Component.translatable("gui.dungeontrain.photo_report.back"), b -> back()));
         Component sendLabel = Component.translatable("gui.dungeontrain.photo_report.send");
         DarkTintedButton report = armed != null
             ? new DarkTintedButton(sendX, y, FOOTER_WIDTH, rowH, sendLabel, b -> send(),
