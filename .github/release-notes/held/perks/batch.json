@@ -110,7 +110,8 @@
     3059,
     3060,
     3058,
-    3062
+    3062,
+    3065
   ],
   "entries": [
     "alchemist-perks",
@@ -220,6 +221,7 @@
     "perks-sky-halos-sparks-cheap",
     "perks-sky-torn-blocks",
     "perk-sky-no-stutter",
-    "perks-sky-lighter-redraws"
+    "perks-sky-lighter-redraws",
+    "perks-sky-torn-blocks-no-sky-edges"
   ]
 }

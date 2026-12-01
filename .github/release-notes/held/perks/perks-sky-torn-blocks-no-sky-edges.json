@@ -1,0 +1,17 @@
+{
+  "id": "perks-sky-torn-blocks-no-sky-edges",
+  "version": "0.2173.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "No torn edge against open sky",
+  "summary": "Blocks cut away in front of the stars no longer leave a white line where nothing is beside them. Over clouds the sky painted night, a torn line could run through empty sky. Now the tear only follows edges where the cut meets a block you can see.",
+  "highlights": [],
+  "pr": 3065,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
