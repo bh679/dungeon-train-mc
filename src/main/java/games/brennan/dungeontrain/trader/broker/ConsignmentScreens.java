@@ -1,10 +1,12 @@
 package games.brennan.dungeontrain.trader.broker;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -16,6 +18,7 @@ public final class ConsignmentScreens {
 
     private static volatile BiConsumer<ServerPlayer, BrokerEntity> opener;
     private static volatile Predicate<UUID> newsSource = uuid -> false;
+    private static volatile Function<UUID, ItemStack> waitingItemSource = uuid -> ItemStack.EMPTY;
     private static volatile Predicate<ServerPlayer> gate = player -> true;
 
     private ConsignmentScreens() {}
@@ -39,6 +42,24 @@ public final class ConsignmentScreens {
     }
 
     /**
+     * Registers the backend's "what is waiting for this player" query: the item a trader holds up in
+     * their crossed arms when that player comes near ({@code BrokerEvents}).
+     */
+    public static void setWaitingItemSource(Function<UUID, ItemStack> source) {
+        waitingItemSource = Objects.requireNonNull(source, "source");
+    }
+
+    /** What a trader holds up for {@code player}, or {@link ItemStack#EMPTY}. Never throws. */
+    public static ItemStack waitingItemFor(UUID player) {
+        try {
+            ItemStack stack = waitingItemSource.apply(player);
+            return stack == null ? ItemStack.EMPTY : stack;
+        } catch (RuntimeException e) {
+            return ItemStack.EMPTY;
+        }
+    }
+
+    /**
      * Opens {@code broker}'s consignment screen for {@code player}.
      *
      * @return false when no handler is registered yet, or the gate turns {@code player} away
@@ -47,6 +68,7 @@ public final class ConsignmentScreens {
         BiConsumer<ServerPlayer, BrokerEntity> handler = opener;
         if (handler == null || !gate.test(player)) return false;
         broker.openPack(BrokerEntity.PACK_OPEN_UNTIL_CLOSED);
+        broker.release(); // the window shows what's waiting now; no need to hold it up as well
         handler.accept(player, broker);
         return true;
     }
