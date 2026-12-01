@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -33,26 +32,24 @@ public final class MarketEvents {
         ConsignmentScreens.setNewsSource(MarketService::hasNewsFor);
     }
 
-    // HIGHEST: send the visit closes while players and the server are still here.
+    // A visit ends only when its trader despawns (BrokerEvents → MarketService.traderGone). Stopping,
+    // logging out and dying leave it open; it is saved with the player and picked up again at login.
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onServerStopping(ServerStoppingEvent event) {
-        for (ServerPlayer p : event.getServer().getPlayerList().getPlayers()) {
-            if (MarketService.hasOpenVisit(p)) MarketService.closeVisit(p);
-        }
         MarketService.stop();
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && MarketService.isOpen()) MarketService.resumeVisit(p);
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) {
-            if (MarketService.hasOpenVisit(p)) MarketService.closeVisit(p);
+            MarketService.forgetVisit(p.getUUID());
             MarketService.forgetNews(p.getUUID());
         }
-    }
-
-    @SubscribeEvent
-    public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p && MarketService.hasOpenVisit(p)) MarketService.closeVisit(p);
     }
 
     @SubscribeEvent

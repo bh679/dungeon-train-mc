@@ -62,13 +62,6 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
         return "ok".equals(status);
     }
 
-    /** Offers this visit showed and the seller hasn't settled: the ones closing the window returns. */
-    public int undecided() {
-        int n = 0;
-        for (Listing l : mine) for (Offer o : l.offers) if (shown.contains(o.id)) n++;
-        return n;
-    }
-
     @Nullable
     public Listing buyListing(String id) {
         for (Listing l : buy) if (l.id.equals(id)) return l;

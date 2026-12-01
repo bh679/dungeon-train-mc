@@ -6,9 +6,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -20,7 +22,7 @@ import java.util.UUID;
 
 /**
  * Game-bus behaviour around brokers: name tags are refused (they keep their own name), and the news cue,
- * where a trader rings a bell, their pack rustles and hops, and they call out once to a player who has news
+ * where a trader rings a bell, their pack rustles and hops, once for a player who has news
  * waiting (a sale, offers to decide, items to collect) when that player comes within
  * {@link #CUE_RADIUS} blocks.
  */
@@ -56,6 +58,18 @@ public final class BrokerEvents {
         }
     }
 
+    /**
+     * A trader despawned (removed for good: discarded with its carriage, or killed), not just unloaded: every
+     * seller whose visit it holds has their undecided offers sent back ({@code MarketService.traderGone}).
+     */
+    @SubscribeEvent
+    public static void onLeaveLevel(EntityLeaveLevelEvent event) {
+        if (!(event.getEntity() instanceof BrokerEntity broker) || !(event.getLevel() instanceof ServerLevel level)) return;
+        Entity.RemovalReason reason = broker.getRemovalReason();
+        if (reason == null || !reason.shouldDestroy()) return;
+        games.brennan.dungeontrain.market.MarketService.traderGone(level.getServer(), broker.getUUID());
+    }
+
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         CUED.clear();
@@ -83,7 +97,6 @@ public final class BrokerEvents {
         nearest.excite();
         level.playSound(null, nearest.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 1.0f, 1.0f);
         level.playSound(null, nearest.blockPosition(), SoundEvents.BUNDLE_INSERT, SoundSource.NEUTRAL, 1.0f, 1.0f);
-        BrokerVoice.say(player, nearest, BrokerVoice.Line.NEWS);
     }
 
     private static String key(BrokerEntity broker, UUID player) {

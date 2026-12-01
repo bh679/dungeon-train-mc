@@ -3,7 +3,6 @@ package games.brennan.dungeontrain.trader.consign;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.market.MarketResult;
 import games.brennan.dungeontrain.market.MarketService;
 import games.brennan.dungeontrain.net.ConsignmentStatePacket;
@@ -13,7 +12,6 @@ import games.brennan.dungeontrain.trader.broker.BrokerEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -30,18 +28,19 @@ import java.util.function.Function;
  * ({@link BrokerBrowse#pick} over the open ids, the viewer's own skipped) and the selected Buy listing.
  * A pick that closes while selected stays in place, marked sold, until the player picks another row.</p>
  *
- * <p>The visit opens with the window and closes with it, however it closes
- * ({@link MarketService#closeVisit}): the offers it showed and the seller didn't accept go back. Offers
- * arriving later are not in {@link #shown}, so the screen marks them for the next visit.</p>
+ * <p>Opening the window opens the seller's visit, or continues the one already open. Closing the window
+ * leaves it open: it ends only when this trader despawns ({@link MarketService#traderGone}), and then the
+ * offers it showed that the seller didn't decide go back. Offers arriving while the window is open are not
+ * in {@link #shown}, so the screen marks them for the next time it opens.</p>
  */
 final class ConsignmentSession {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
     static final int REFRESH_TICKS = 60;
 
     private final ConsignmentMenu menu;
     private final ServerPlayer player;
     private final long browseSeed;
+    private final java.util.UUID traderId;
     private final Set<String> shown = new HashSet<>();
     private String status = "loading";
     private boolean closed;
@@ -66,6 +65,7 @@ final class ConsignmentSession {
         this.menu = menu;
         this.player = player;
         this.browseSeed = broker.browseSeed();
+        this.traderId = broker.getUUID();
     }
 
     ServerPlayer player() {
@@ -79,7 +79,7 @@ final class ConsignmentSession {
     /** Opens the visit; the offers it shows are the ones this window decides. */
     void start() {
         inFlight = true;
-        MarketService.openVisit(player).whenComplete((r, err) -> {
+        MarketService.openVisit(player, traderId).whenComplete((r, err) -> {
             inFlight = false;
             if (err != null || r == null) {
                 status = "unreachable";
@@ -106,10 +106,6 @@ final class ConsignmentSession {
     void close() {
         if (closed) return;
         closed = true;
-        MarketService.closeVisit(player).exceptionally(err -> {
-            LOGGER.warn("[DungeonTrain] Broker: closing the visit failed for {}", player.getGameProfile().getName(), err);
-            return null;
-        });
     }
 
     void onPaneChanged() {
@@ -227,11 +223,15 @@ final class ConsignmentSession {
             });
     }
 
+    /** Listings read per refresh: the relay's batch limit (market.js PAGE_SIZE). */
+    private static final int PICK_READ = 20;
+
     private CompletableFuture<MarketResult> readPicks(JsonObject idsData) {
         List<String> open = new ArrayList<>();
         for (JsonElement e : ConsignmentView.arr(idsData, "ids")) open.add(e.getAsString());
         Set<String> mine = myListingIds();
-        List<String> picks = BrokerBrowse.pick(open, Function.identity(), mine::contains, browseSeed);
+        // Read more than are shown, so the list still fills after identical trades collapse to one row.
+        List<String> picks = BrokerBrowse.pick(open, Function.identity(), mine::contains, browseSeed, PICK_READ);
         if (picks.isEmpty()) {
             mergePicks(List.of());
             return done(MarketResult.success(null));
@@ -240,7 +240,7 @@ final class ConsignmentSession {
             if (!r.ok()) return r;
             List<JsonObject> rows = new ArrayList<>();
             for (JsonElement e : ConsignmentView.arr(r.data(), "listings")) if (e.isJsonObject()) rows.add(e.getAsJsonObject());
-            mergePicks(rows);
+            mergePicks(DistinctTrades.of(rows, selectedBuyId, BrokerBrowse.LIMIT));
             return r;
         });
     }

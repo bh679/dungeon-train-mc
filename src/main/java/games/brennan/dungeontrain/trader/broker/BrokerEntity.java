@@ -52,8 +52,8 @@ public class BrokerEntity extends WanderingTrader {
     private static final String TAG = "DungeonTrainBroker";
     /** Ticks between changes of what they hold in their crossed arms. */
     private static final int IDLE_ITEM_TICKS = 400;
-    /** Ticks between "I keep accounts, not grudges" lines to one attacker. */
-    private static final int HIT_LINE_COOLDOWN = 100;
+    /** Ticks between "no" sounds when struck. The trader never speaks. */
+    private static final int HIT_SOUND_COOLDOWN = 100;
     /** How long the pack hops after a news cue. */
     public static final int EXCITED_TICKS = 60;
     /** How long a right-click holds the pack at the front when no trade screen is open. */
@@ -67,7 +67,7 @@ public class BrokerEntity extends WanderingTrader {
 
     private long browseSeed;
     private boolean rolled;
-    private long lastHitLineTick = -HIT_LINE_COOLDOWN;
+    private long lastHitSoundTick = -HIT_SOUND_COOLDOWN;
 
     public BrokerEntity(EntityType<? extends WanderingTrader> type, Level level) {
         super(type, level);
@@ -207,7 +207,6 @@ public class BrokerEntity extends WanderingTrader {
             playSound(SoundEvents.BUNDLE_DROP_CONTENTS, 0.8f, 1.1f);
             if (!ConsignmentScreens.open(serverPlayer, this)) {
                 openPack(TALK_PACK_TICKS);
-                BrokerVoice.say(serverPlayer, this, BrokerVoice.Line.NO_BUSINESS);
             }
         }
         return InteractionResult.CONSUME;
@@ -221,11 +220,10 @@ public class BrokerEntity extends WanderingTrader {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide && isInvulnerableTo(source)
-            && source.getEntity() instanceof ServerPlayer attacker
-            && level().getGameTime() - lastHitLineTick >= HIT_LINE_COOLDOWN) {
-            lastHitLineTick = level().getGameTime();
+            && source.getEntity() instanceof ServerPlayer
+            && level().getGameTime() - lastHitSoundTick >= HIT_SOUND_COOLDOWN) {
+            lastHitSoundTick = level().getGameTime();
             playSound(SoundEvents.VILLAGER_NO, 1.0f, getVoicePitch());
-            BrokerVoice.say(attacker, this, BrokerVoice.Line.HIT);
         }
         return super.hurt(source, amount);
     }

@@ -47,10 +47,10 @@ class ConsignmentViewTest {
     }
 
     @Test
-    void onlyOffersShownThisVisitAreUndecided() {
+    void onlyOffersShownThisVisitCanBeDecided() {
         ConsignmentView v = ConsignmentView.parse(STATE);
-        // o2 arrived after the window opened: it waits for the next visit and isn't returned at close.
-        assertEquals(1, v.undecided());
+        // o2 arrived after the window opened: it waits until the window is opened again.
+        assertEquals(java.util.Set.of("o1"), v.shown());
     }
 
     @Test

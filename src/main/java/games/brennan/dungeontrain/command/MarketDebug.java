@@ -72,7 +72,7 @@ final class MarketDebug {
             .then(Commands.literal("collect").executes(ctx -> run(ctx, p -> MarketService.collect(p, List.of()))))
             .then(idCommand("listing", MarketService::listing))
             .then(idCommand("cancel", MarketService::cancel))
-            .then(idCommand("report", MarketService::report))
+            .then(idCommand("report", (p, id) -> MarketService.report(p, id, "spam")))
             .then(idCommand("accept", MarketService::accept))
             .then(idCommand("reject", MarketService::reject))
             .then(idCommand("withdraw", MarketService::withdrawOffer))

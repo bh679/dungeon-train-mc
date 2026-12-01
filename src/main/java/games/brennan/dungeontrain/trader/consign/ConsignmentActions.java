@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.trader.consign;
 
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.market.MarketResult;
@@ -50,10 +49,11 @@ public final class ConsignmentActions {
         CompletableFuture<MarketResult> call = switch (action) {
             case TRADE -> trade(player, menu, arg);
             case OFFER -> offer(player, menu, arg);
-            case WITHDRAW -> withdraw(player, arg);
-            case REPORT -> MarketService.report(player, arg);
+            case WITHDRAW -> MarketService.withdrawOffer(player, arg);
+            case REPORT -> ListingReportReason.isValid(note)
+                ? MarketService.report(player, arg, note) : failed("bad_reason");
             case LIST -> list(player, menu, session, ask, note);
-            case CANCEL -> takeBack(player, arg);
+            case CANCEL -> MarketService.cancel(player, arg);
             case ACCEPT -> MarketService.accept(player, arg);
             case REJECT -> MarketService.reject(player, arg);
             case COLLECT -> MarketService.collect(player, arg.isEmpty() ? List.of() : List.of(arg));
@@ -66,67 +66,12 @@ public final class ConsignmentActions {
             session.requote();
             // Your own purchase isn't "sold while you were looking": let the row go.
             if (ok && action == ConsignmentAction.TRADE) session.select("");
-            String key = ok && returned(r) ? ConsignmentMessages.doneKey(action) + ".returned"
-                : ok ? ConsignmentMessages.doneKey(action)
+            String key = ok ? ConsignmentMessages.doneKey(action)
                 : ConsignmentMessages.errorKey(err != null || r == null ? "unreachable" : r.error());
             session.report(key, ok);
         });
     }
 
-
-    /**
-     * Take back a pending offer. The market refuses if the seller already accepted it; otherwise
-     * {@link MarketService#withdrawOffer} claims its items straight into the inventory, and whatever
-     * doesn't fit stays in the box. Free slots are counted first so the right line is said
-     * ({@link #markReturned}).
-     */
-    private static CompletableFuture<MarketResult> withdraw(ServerPlayer player, String offerId) {
-        int room = games.brennan.dungeontrain.market.MarketGive.freeSlots(player);
-        return MarketService.withdrawOffer(player, offerId).thenApply(r -> markReturned(r, room));
-    }
-
-    /** Take back your own listing: the same straight-to-inventory return as a withdrawn offer. */
-    private static CompletableFuture<MarketResult> takeBack(ServerPlayer player, String listingId) {
-        int room = games.brennan.dungeontrain.market.MarketGive.freeSlots(player);
-        return MarketService.cancel(player, listingId).thenApply(r -> markReturned(r, room));
-    }
-
-    /**
-     * A return the market answered with its lots, into an inventory that had room for all of them,
-     * came straight back: say so ({@code done.<action>.returned}). Otherwise the plain line, which
-     * points at the collect rows.
-     */
-    private static MarketResult markReturned(MarketResult r, int room) {
-        List<String> lots = lotIds(r);
-        return r.ok() && !lots.isEmpty() && room >= lots.size() ? MarketResult.success(returnedData()) : r;
-    }
-
-    static List<String> lotIds(MarketResult r) {
-        List<String> out = new ArrayList<>();
-        if (r == null || !r.ok() || r.data() == null || !r.data().has("lotIds") || !r.data().get("lotIds").isJsonArray()) {
-            return out;
-        }
-        for (JsonElement e : r.data().getAsJsonArray("lotIds")) {
-            if (e.isJsonPrimitive()) out.add(e.getAsString());
-        }
-        return out;
-    }
-
-    /**
-     * Marks a return that came straight back to the inventory. Not "returned": the relay's buy and cancel
-     * answers already carry a field by that name (how many other offers went back).
-     */
-    private static final String STRAIGHT_BACK = "dt_straight_back";
-
-    private static JsonObject returnedData() {
-        JsonObject o = new JsonObject();
-        o.addProperty(STRAIGHT_BACK, true);
-        return o;
-    }
-
-    private static boolean returned(MarketResult r) {
-        return r != null && r.data() != null && r.data().has(STRAIGHT_BACK);
-    }
 
     // ---- Buy -------------------------------------------------------------------------------------
 
