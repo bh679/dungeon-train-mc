@@ -30,6 +30,10 @@ public final class ConstellationClient {
     static final ConstellationEating EATING = new ConstellationEating();
     /** After the apple: the sky stays open while looked at, and shrinks while looked away from. */
     static final ConstellationGaze GAZE = new ConstellationGaze();
+    /** Shooting stars that point the way back to the sky while the player is not looking into it. */
+    static final ShootingStars STARS = new ShootingStars(new java.util.Random());
+    /** The tear's edge this frame, radians from its centre: where shooting stars vanish. */
+    private static float starsEdge;
     private static float alpha;
     /** For the window block's punch: while the player stands in one, its own cubes are not punched. */
     private static boolean inside;
@@ -99,6 +103,7 @@ public final class ConstellationClient {
         OPENING.size(eating || inside ? 1f : GAZE.size());
         boolean shown = OPENING.shown();
         alpha = shown ? 1f : 0f;
+        stepStars(mc, dt);
         if (shown) {
             ConstellationSky.easeCore(ConstellationOcclusion.reach(), dt);
             ConstellationBlockFade.advance(ConstellationOcclusion.hidden(), dt);
@@ -120,11 +125,33 @@ public final class ConstellationClient {
         ConstellationSky.refresh(partial);
     }
 
+    /** Shooting stars: none once the sky has closed; while open, wanted unless the player looks into it. */
+    private static void stepStars(Minecraft mc, float dt) {
+        if (!GAZE.open()) {
+            STARS.clear();
+            return;
+        }
+        net.minecraft.client.Camera camera = mc.gameRenderer.getMainCamera();
+        com.mojang.blaze3d.platform.Window window = mc.getWindow();
+        float aspect = window.getHeight() <= 0 ? 1f : (float) window.getWidth() / window.getHeight();
+        ShootingStars.View view = new ShootingStars.View(new Vector3f(camera.getLookVector()),
+            new Vector3f(camera.getLeftVector()), new Vector3f(camera.getUpVector()),
+            (float) Math.tan(Math.toRadians(mc.options.fov().get() / 2.0)), aspect);
+        Vector3f target = ConstellationGeometry.forward();
+        float reach = ConstellationSky.shownReach();
+        if (reach == Float.MAX_VALUE) reach = Math.max(ConstellationGaze.MIN_AREA, ConstellationSky.starArea());
+        starsEdge = (float) Math.atan(reach * ConstellationGeometry.radius() / ConstellationGeometry.DISTANCE);
+        boolean wanted = ShootingStars.wanted(GAZE.open(), GAZE.looking(), ShootingStars.onScreen(target, view));
+        STARS.step(dt, wanted, target, starsEdge, view);
+    }
+
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
         if (alpha <= 0f) return;
         Minecraft mc = Minecraft.getInstance();
+        ShootingStarsDraw.draw(STARS.streaks(), ConstellationGeometry.forward(), starsEdge,
+            event.getModelViewMatrix(), event.getProjectionMatrix());
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         net.minecraft.world.phys.Vec3 cam = event.getCamera().getPosition();
         ConstellationSky.drawPatch(event.getModelViewMatrix(), event.getProjectionMatrix(), alpha,
@@ -165,6 +192,7 @@ public final class ConstellationClient {
         OPENING.reset();
         EATING.reset();
         GAZE.reset();
+        STARS.clear();
         alpha = 0f;
         inside = false;
         ConstellationSky.release();
