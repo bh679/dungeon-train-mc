@@ -258,11 +258,10 @@ public final class DebugCommand {
             // at your feet until one rolls a skeleton jockey; reports whether the rider is in the level
             // and carries the contents tag (regression probe for the ghost-passenger bug).
             .then(Commands.literal("spider-jockey").executes(ctx -> SpiderJockeyDebug.run(ctx.getSource())))
-            // /dungeontrain debug brokers lineup|stops — one consignment broker per coat in front of you;
-            // the next broker-stop windows for this seed.
+            // /dungeontrain debug brokers lineup|pack: one consignment broker per coat in front of you;
+            // swing nearby traders' packs open or closed.
             .then(Commands.literal("brokers")
                 .then(Commands.literal("lineup").executes(ctx -> BrokerDebug.lineup(ctx.getSource())))
-                .then(Commands.literal("stops").executes(ctx -> BrokerDebug.stops(ctx.getSource())))
                 .then(Commands.literal("pack")
                     .then(Commands.literal("open").executes(ctx -> BrokerDebug.pack(ctx.getSource(), true)))
                     .then(Commands.literal("close").executes(ctx -> BrokerDebug.pack(ctx.getSource(), false)))))
