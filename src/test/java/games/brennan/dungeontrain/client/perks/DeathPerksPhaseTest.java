@@ -92,4 +92,31 @@ class DeathPerksPhaseTest {
         assertFalse(new DeathPerksPhase(NO_POINTS, DeathStory.of(null, NO_POINTS, "en_us"), () -> null, 0).reveal().firstTime());
         assertTrue(fresh.menuLive(fresh.reveal().startOf(MenuReveal.Stage.CLASSES)));
     }
+
+    @Test
+    @DisplayName("the story's first showing can't be cut short; it counts as seen once it reaches its last line")
+    void firstShowingLocked() {
+        int[] marks = {0};
+        DeathPerksPhase phase = new DeathPerksPhase(POINTED, DeathStory.of(null, POINTED, "en_us"), () -> null, 0,
+            true, () -> marks[0]++);
+        assertFalse(phase.skippable());
+        phase.advance(500);
+        assertFalse(phase.menuLive(500), "a press does nothing the first time");
+        long select = phase.reveal().beatStart(MenuReveal.BEAT_SELECT);
+        phase.notePlayed(select - 1);
+        assertEquals(0, marks[0], "not seen before the last line");
+        phase.notePlayed(select);
+        phase.notePlayed(select + 1000);
+        assertEquals(1, marks[0], "seen, once");
+    }
+
+    @Test
+    @DisplayName("after the first showing a press skips, first-timer (no unlocks) or not")
+    void laterShowingSkips() {
+        DeathPerksPhase fresh = new DeathPerksPhase(PerkMenuSnapshot.EMPTY,
+            DeathStory.of(null, PerkMenuSnapshot.EMPTY, "en_us"), () -> null, 0, false, () -> { });
+        assertTrue(fresh.skippable());
+        fresh.advance(500);
+        assertTrue(fresh.menuLive(500));
+    }
 }
