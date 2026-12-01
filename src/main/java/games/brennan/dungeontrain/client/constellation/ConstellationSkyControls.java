@@ -72,7 +72,8 @@ public final class ConstellationSkyControls {
     }
 
     /**
-     * Starting to eat a cosmic apple turns the patch to hang over the horizon the player is facing, so
+     * Starting to eat a cosmic apple turns the patch to hang over the horizon the player is facing, as
+     * high as they are looking ({@link ConstellationGeometry#elevationFor}), so
      * the crack the eating opens ({@link ConstellationEating}) is in front of them. A patch already open
      * somewhere else (eating on the carpet, turned away) closes, and the eating opens a fresh crack in
      * front of them; one already in front stays open.
@@ -82,11 +83,11 @@ public final class ConstellationSkyControls {
         Minecraft mc = Minecraft.getInstance();
         if (event.getEntity() != mc.player || !event.getEntity().level().isClientSide()) return;
         if (!games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(event.getItem())) return;
-        float yaw = mc.player.getYRot();
-        if (ConstellationClient.patchOpen() && ConstellationGeometry.turnsFrom(yaw)) {
+        float yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
+        if (ConstellationClient.patchOpen() && ConstellationGeometry.movesFrom(yaw, pitch)) {
             ConstellationClient.OPENING.reset(); // a fresh crack, where they are looking
         }
-        ConstellationGeometry.setHeading(yaw);
+        ConstellationGeometry.aimAt(yaw, pitch);
     }
 
     /** Finishing one turns it too, unless the eating already opened it (it stays where it opened). */
@@ -104,7 +105,7 @@ public final class ConstellationSkyControls {
         Minecraft mc = Minecraft.getInstance();
         if (!turn || entity != mc.player || !entity.level().isClientSide()) return;
         if (!games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(item)) return;
-        ConstellationGeometry.setHeading(mc.player.getYRot());
+        ConstellationGeometry.aimAt(mc.player.getYRot(), mc.player.getXRot());
     }
 
     @SubscribeEvent

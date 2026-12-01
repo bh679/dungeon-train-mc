@@ -65,4 +65,30 @@ class ConstellationGeometryTest {
         org.junit.jupiter.api.Assertions.assertTrue(ConstellationGeometry.turns(-90f, 0f));
         org.junit.jupiter.api.Assertions.assertTrue(ConstellationGeometry.turns(-90f, 90f));
     }
+
+    @Test
+    void heightFollowsWhereThePlayerLooks() {
+        org.junit.jupiter.api.Assertions.assertEquals(30f, ConstellationGeometry.elevationFor(-40f), 1e-4);
+        org.junit.jupiter.api.Assertions.assertEquals(30f, ConstellationGeometry.elevationFor(-15f), 1e-4);
+        org.junit.jupiter.api.Assertions.assertEquals(32.5f, ConstellationGeometry.elevationFor(-7.5f), 1e-4);
+        org.junit.jupiter.api.Assertions.assertEquals(35f, ConstellationGeometry.elevationFor(-0.001f), 1e-2); // no step at the horizon
+        org.junit.jupiter.api.Assertions.assertEquals(35f, ConstellationGeometry.elevationFor(0f), 1e-4);
+        org.junit.jupiter.api.Assertions.assertEquals(40f, ConstellationGeometry.elevationFor(7.5f), 1e-4);
+        org.junit.jupiter.api.Assertions.assertEquals(45f, ConstellationGeometry.elevationFor(15f), 1e-4);
+        org.junit.jupiter.api.Assertions.assertEquals(45f, ConstellationGeometry.elevationFor(80f), 1e-4);
+    }
+
+    @Test
+    void aimingAtTheHorizonHangsTheDisc35Up() {
+        try {
+            ConstellationGeometry.aimAt(0f, 0f); // south, level (pitch 0)
+            org.joml.Vector3f f = ConstellationGeometry.forward();
+            org.junit.jupiter.api.Assertions.assertEquals(Math.sin(Math.toRadians(35)), f.y, 1e-4);
+            org.junit.jupiter.api.Assertions.assertTrue(f.z > 0); // south is +Z
+            org.junit.jupiter.api.Assertions.assertTrue(ConstellationGeometry.movesFrom(0f, -15f)); // looking up: higher
+            org.junit.jupiter.api.Assertions.assertFalse(ConstellationGeometry.movesFrom(0f, 0f));
+        } finally {
+            ConstellationGeometry.setHeading(0f);
+        }
+    }
 }

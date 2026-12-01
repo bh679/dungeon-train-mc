@@ -14,7 +14,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * share: you can stand <em>in</em> one but never <em>on</em> one, and outside a perks-on world they
  * are not there at all.
  *
- * <p>Standing in one opens a patch of night sky holding the perks constellation, 45 degrees up — see
+ * <p>Standing in one opens a patch of night sky holding the perks constellation, 30 to 45 degrees up (as high as the player looked) — see
  * {@code client.constellation.ConstellationCrack}. The block itself only answers "is this a
  * constellation block, and is it switched on".</p>
  */

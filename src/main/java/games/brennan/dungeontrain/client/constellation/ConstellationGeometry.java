@@ -3,15 +3,25 @@ package games.brennan.dungeontrain.client.constellation;
 import org.joml.Vector3f;
 
 /**
- * Where the constellation patch hangs: a flat disc facing the camera's origin, 45 degrees above the
- * horizon the player faced when they last ate a cosmic apple (south until then), {@link #DISTANCE} blocks out (sky distance, the same as the sky dome). Camera-
+ * Where the constellation patch hangs: a flat disc facing the camera's origin, over the horizon the
+ * player faced when they last started a cosmic apple (south until then), as high as they were looking
+ * ({@link #elevationFor}: smoothly 30 to 45 degrees up), {@link #DISTANCE} blocks out (sky distance, the same as the sky dome). Camera-
  * relative and orientation-only, so the patch stays put in the sky as the player walks and the train
  * moves, the way the moon does. Pure maths, unit-tested.
  */
 public final class ConstellationGeometry {
 
     public static final float DISTANCE = 100.0f;
+    /** The highest the disc's centre hangs, and where it hangs until an apple says otherwise. */
     public static final float ELEVATION_DEG = 45.0f;
+    /** Where it hangs when the player looked below the horizon. */
+    public static final float LOW_ELEVATION_DEG = 30.0f;
+    /** Where it hangs when the player looked level at the horizon. */
+    public static final float HORIZON_ELEVATION_DEG = 35.0f;
+    /** How far up the player looks (degrees) for the highest, {@link #ELEVATION_DEG}. */
+    public static final float TOP_LOOK_DEG = 15.0f;
+    /** How far down the player looks (degrees) for the lowest, {@link #LOW_ELEVATION_DEG}. */
+    public static final float BOTTOM_LOOK_DEG = 15.0f;
     /** Half the angle the disc spans across, measured from its centre. */
     public static final float ANGULAR_RADIUS_DEG = 30.0f;
     /** The disc's radius in blocks at {@link #DISTANCE}. */
@@ -21,26 +31,55 @@ public final class ConstellationGeometry {
     private record Axes(Vector3f forward, Vector3f right, Vector3f up) {}
 
     /** South until an apple says otherwise ({@link #setHeading}). */
-    private static volatile Axes axes = axesFor(0f);
+    private static volatile Axes axes = axesFor(0f, ELEVATION_DEG);
 
     /**
      * Turn the disc to hang over the horizon {@code yawDegrees} faces (Minecraft yaw: 0 is south, 90
-     * west), still {@link #ELEVATION_DEG} up. Set when the player eats a cosmic apple.
+     * west), {@link #ELEVATION_DEG} up. Back to the start (leaving a world, tests).
      */
     public static void setHeading(float yawDegrees) {
-        heading = yawDegrees;
-        axes = axesFor(yawDegrees);
+        aim(yawDegrees, ELEVATION_DEG);
     }
 
-    /** The yaw the disc hangs over now. */
+    /**
+     * Hang the disc where the player looks as they start a cosmic apple: over the horizon {@code yawDegrees}
+     * faces, as high as {@link #elevationFor} their {@code pitchDegrees} (Minecraft pitch: negative is up).
+     */
+    public static void aimAt(float yawDegrees, float pitchDegrees) {
+        aim(yawDegrees, elevationFor(-pitchDegrees));
+    }
+
+    private static void aim(float yawDegrees, float elevationDegrees) {
+        heading = yawDegrees;
+        elevation = elevationDegrees;
+        axes = axesFor(yawDegrees, elevationDegrees);
+    }
+
+    /**
+     * How high the disc's centre hangs (degrees above the horizon) for a player looking {@code lookUpDeg}
+     * above it, smoothly: {@link #LOW_ELEVATION_DEG} at {@link #BOTTOM_LOOK_DEG} down or lower,
+     * {@link #HORIZON_ELEVATION_DEG} looking level, {@link #ELEVATION_DEG} at {@link #TOP_LOOK_DEG} up or
+     * higher, and evenly in between.
+     */
+    static float elevationFor(float lookUpDeg) {
+        if (lookUpDeg < 0f) {
+            float t = Math.min(1f, -lookUpDeg / BOTTOM_LOOK_DEG);
+            return HORIZON_ELEVATION_DEG + (LOW_ELEVATION_DEG - HORIZON_ELEVATION_DEG) * t;
+        }
+        float t = Math.min(1f, lookUpDeg / TOP_LOOK_DEG);
+        return HORIZON_ELEVATION_DEG + (ELEVATION_DEG - HORIZON_ELEVATION_DEG) * t;
+    }
+
+    /** The yaw the disc hangs over now, and how high. */
     private static volatile float heading;
+    private static volatile float elevation = ELEVATION_DEG;
 
     /** How far round (degrees) a new heading must be before the disc counts as turned. */
     static final float TURN_DEG = 1.0f;
 
-    /** Would hanging the disc over {@code yawDegrees} move it from where it is? */
-    public static boolean turnsFrom(float yawDegrees) {
-        return turns(heading, yawDegrees);
+    /** Would {@link #aimAt} this yaw and pitch move the disc from where it is? */
+    public static boolean movesFrom(float yawDegrees, float pitchDegrees) {
+        return turns(heading, yawDegrees) || Math.abs(elevationFor(-pitchDegrees) - elevation) > TURN_DEG;
     }
 
     static boolean turns(float fromYaw, float toYaw) {
@@ -48,8 +87,8 @@ public final class ConstellationGeometry {
         return d > TURN_DEG;
     }
 
-    static Axes axesFor(float yawDegrees) {
-        double yaw = Math.toRadians(yawDegrees), e = Math.toRadians(ELEVATION_DEG);
+    static Axes axesFor(float yawDegrees, float elevationDegrees) {
+        double yaw = Math.toRadians(yawDegrees), e = Math.toRadians(elevationDegrees);
         float hx = (float) -Math.sin(yaw), hz = (float) Math.cos(yaw);
         Vector3f forward = new Vector3f(hx * (float) Math.cos(e), (float) Math.sin(e), hz * (float) Math.cos(e));
         // facing the disc, its right is the player's right: facing south, west (-X)
