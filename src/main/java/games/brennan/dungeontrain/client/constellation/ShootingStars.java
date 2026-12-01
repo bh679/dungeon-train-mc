@@ -52,6 +52,8 @@ final class ShootingStars {
      */
     record Streak(Vector3f start, float speed, float travelled, float age, float leave) {}
 
+    private static final Vector3f HEAD = new Vector3f();
+
     private final Random random;
     private List<Streak> streaks = List.of();
     private float untilNext;
@@ -144,7 +146,7 @@ final class ShootingStars {
 
     /**
      * One frame of {@code dt} seconds: streaks fly toward {@code target} (the tear's centre, unit) and
-     * vanish at its edge ({@code edge} radians); while {@code wanted}, new ones start across {@code view};
+     * vanish at its edge ({@code edge} radians) or once they leave {@code view}; while {@code wanted}, new ones start across {@code view};
      * once not, those flying fade out over {@link #LEAVE}.
      */
     void step(float dt, boolean wanted, Vector3f target, float edge, View view) {
@@ -153,7 +155,10 @@ final class ShootingStars {
         for (Streak s : streaks) {
             float leave = wanted ? s.leave() : s.leave() - d / LEAVE;
             Streak moved = new Streak(s.start(), s.speed(), s.travelled() + s.speed() * d, s.age() + d, leave);
-            if (!done(moved, target, edge)) next.add(moved);
+            // past the view's edge it has pointed the way: gone, so it never holds a place unseen
+            if (!done(moved, target, edge) && onScreen(along(moved.start(), target, moved.travelled(), HEAD), view)) {
+                next.add(moved);
+            }
         }
         if (wanted) {
             untilNext -= d;

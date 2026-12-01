@@ -115,14 +115,16 @@ class ShootingStarsTest {
 
     @Test
     void notWantedFadesOutThenClearsAndNoneNew() {
+        // the tear ahead, so a streak heads into the view and neither leaves it nor arrives in this test
+        float edge = (float) Math.toRadians(2);
         ShootingStars s = new ShootingStars(new Random(4));
-        while (s.streaks().isEmpty()) s.step(FRAME, true, BEHIND, EDGE, VIEW);
-        s.step(ShootingStars.LEAVE / 2f, false, BEHIND, EDGE, VIEW);
+        while (s.streaks().isEmpty()) s.step(FRAME, true, AHEAD, edge, VIEW);
+        s.step(ShootingStars.LEAVE / 4f, false, AHEAD, edge, VIEW);
         assertFalse(s.streaks().isEmpty());
-        assertEquals(0.5f, s.streaks().get(0).leave(), 1e-4f);
-        s.step(ShootingStars.LEAVE, false, BEHIND, EDGE, VIEW);
+        assertEquals(0.75f, s.streaks().get(0).leave(), 1e-4f);
+        s.step(ShootingStars.LEAVE, false, AHEAD, edge, VIEW);
         assertTrue(s.streaks().isEmpty());
-        for (int i = 0; i < 120; i++) s.step(FRAME, false, BEHIND, EDGE, VIEW);
+        for (int i = 0; i < 120; i++) s.step(FRAME, false, AHEAD, edge, VIEW);
         assertTrue(s.streaks().isEmpty());
     }
 
@@ -144,5 +146,23 @@ class ShootingStarsTest {
         Vector3f tail = ShootingStars.tailPoint(old, RIGHT, ShootingStars.TAIL_SEGMENTS, new Vector3f());
         assertEquals(ShootingStars.TAIL, ShootingStars.angle(head, tail), 1e-4f);
         assertTrue(ShootingStars.angle(tail, RIGHT) > ShootingStars.angle(head, RIGHT));
+    }
+
+    @Test
+    void streakLeavingTheViewIsDropped() {
+        ShootingStars s = new ShootingStars(new Random(6));
+        while (s.streaks().isEmpty()) s.step(FRAME, true, BEHIND, EDGE, VIEW);
+        // with the tear behind, every streak crosses out of view within about a second and is dropped
+        for (int i = 0; i < 90; i++) s.step(FRAME, false, BEHIND, EDGE, VIEW);
+        for (ShootingStars.Streak st : s.streaks()) {
+            assertTrue(ShootingStars.onScreen(ShootingStars.tailPoint(st, BEHIND, 0, new Vector3f()), VIEW));
+        }
+        ShootingStars fresh = new ShootingStars(new Random(7));
+        for (int i = 0; i < 60 * 5; i++) {
+            fresh.step(FRAME, true, BEHIND, EDGE, VIEW);
+            for (ShootingStars.Streak st : fresh.streaks()) {
+                assertTrue(ShootingStars.onScreen(ShootingStars.tailPoint(st, BEHIND, 0, new Vector3f()), VIEW));
+            }
+        }
     }
 }
