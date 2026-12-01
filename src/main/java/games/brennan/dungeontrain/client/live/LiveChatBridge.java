@@ -304,6 +304,7 @@ public final class LiveChatBridge {
         ChatReactionTracker.forgetLive();
         LiveChatFlip.forget();
         LiveBotReport.forget();
+        LiveStreamerDelete.forget();
         if (pick != null) mc.gui.getChat().addMessage(withReport(roomLine(pick), pick));
         channelLink.reset();
         if (joinedViaTv) {
@@ -364,6 +365,7 @@ public final class LiveChatBridge {
         ChatReactionTracker.forgetLive();
         LiveChatFlip.forget();
         LiveBotReport.forget();
+        LiveStreamerDelete.forget();
         LiveChatTranslatedPill.reset();
     }
 
@@ -396,7 +398,7 @@ public final class LiveChatBridge {
             ChatReactionTracker.forgetLive();
             LiveChatFlip.forget();
             LiveBotReport.forget();
-        LiveBotReport.forget();
+            LiveStreamerDelete.forget();
             if (joinedViaTv) join(mc); // the restart forgot this viewer was in the room
             if (LiveRelayRestart.inWindow(System.currentTimeMillis())) {
                 // An announced restart: the new ring holds only what was said since the boot (the "back"

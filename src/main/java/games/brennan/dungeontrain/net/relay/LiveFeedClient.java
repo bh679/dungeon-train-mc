@@ -1031,6 +1031,22 @@ public final class LiveFeedClient {
         return body;
     }
 
+    /**
+     * The streamer on air (their upload {@code token}) deletes Kick or Twitch line {@code seq} of their own stream's
+     * room. The relay picks the room from the token. 200 {@code {ok, source, upstream}}; 403 forbidden | not_deletable;
+     * 404 no_line (or an older relay); 429 rate_limited.
+     */
+    public static CompletableFuture<Result> chatStreamerDelete(String base, String token, long seq) {
+        return post(base, "/live/chat/streamer-delete", chatStreamerDeleteBody(token, seq));
+    }
+
+    static JsonObject chatStreamerDeleteBody(String token, long seq) {
+        JsonObject body = new JsonObject();
+        body.addProperty("token", token);
+        body.addProperty("line", seq);
+        return body;
+    }
+
     static JsonObject chatSendBody(UUID uuid, String name, String content, @Nullable String room) {
         return chatSendBody(uuid, name, content, 1, room);
     }
