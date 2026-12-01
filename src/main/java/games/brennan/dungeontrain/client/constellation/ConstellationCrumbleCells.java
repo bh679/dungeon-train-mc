@@ -44,6 +44,7 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
         // Opening: only what the cracks have reached shows, and the picture comes in after them.
         float p = op == null ? 1f : op.progress();
         float[][][] branches = op == null ? null : op.branches();
+        int seed = op == null ? 0 : op.seed();
         int n = (int) Math.ceil(Math.max(ConstellationCrumble.extent(core), op == null ? 0f : 2.3f) / cell);
         // Looked away from: the opening shrinks toward its middle, to a share of its full reach.
         float shrunk = op == null || op.size() >= 1f ? -1f
@@ -56,11 +57,7 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
         for (int i = -n; i < n; i++) {
             for (int j = -n; j < n; j++) {
                 float x0 = i * cell, y0 = j * cell;
-                if (op != null && p < 1f && ConstellationCrack.at(i, j, p, branches, op.seed()) != ConstellationCrack.OPEN) {
-                    continue;
-                }
-                if (shrunk >= 0f && ConstellationCrack.pastShrunkEdge(i, j, shrunk, op.seed())) continue;
-                if (!labels[i + n][j + n] && !ConstellationCrumble.on(i, j, shape)) continue;
+                if (!night(i, j, labels[i + n][j + n], shape, shrunk, p, branches, seed)) continue;
                 if (nightCells != null) nightCells[i + n][j + n] = true;
                 boolean pic = ConstellationSky.onPicture(x0, y0, sq, gw, gh)
                     && ConstellationSky.onPicture(x0 + cell, y0 + cell, sq, gw, gh);
@@ -98,6 +95,20 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
         }
         return new ConstellationCrumbleCells(frame, core, op != null, n, onPic.toIntArray(), offPic.toIntArray(),
             px, py, pz, reveal, tear, time, ConstellationCrack.flow(), glow);
+    }
+
+    /**
+     * Is cell {@code (i, j)} night this frame: on the crumble's shape (or under a label, {@code label}),
+     * inside a shrunk opening ({@code shrunk} radii, below 0 when not shrunk), and opened by the crack
+     * ({@code p} of the way, along {@code branches}, null with no crack)? Each test only drops a cell, so
+     * their order changes nothing: the cheap ones go first, and the crack's own test, the costly one,
+     * runs only on a cell that would be night without it ({@link ConstellationCrack#opens}).
+     */
+    static boolean night(int i, int j, boolean label, ConstellationCrumble.Shape shape, float shrunk,
+                         float p, float[][][] branches, int seed) {
+        if (!label && !ConstellationCrumble.on(i, j, shape)) return false;
+        if (shrunk >= 0f && ConstellationCrack.pastShrunkEdge(i, j, shrunk, seed)) return false;
+        return branches == null || p >= 1f || ConstellationCrack.opens(i, j, p, branches, seed);
     }
 
     /**
