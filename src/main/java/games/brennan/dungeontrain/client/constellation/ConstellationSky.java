@@ -81,10 +81,10 @@ public final class ConstellationSky {
 
     /**
      * Size the disc for the window and the player's FOV setting, so the menu in the sky measures the
-     * same on screen as the 2D menu ({@link ConstellationGeometry#angularRadiusFor}). Only while the
-     * patch is closed, so it never changes size while open. A picture made for another GUI size is let
-     * go, to be drawn again at this one. The FOV setting, not the rendered FOV: sprinting and speed
-     * would make the patch breathe.
+     * same on screen as the 2D menu ({@link ConstellationGeometry#angularRadiusFor}). Every frame, open
+     * or closed: it changes only when the window, GUI scale or FOV setting does. A picture made for
+     * another GUI size is let go, to be drawn again at this one. The FOV setting, not the rendered FOV:
+     * sprinting and speed would make the patch breathe.
      */
     static void fitToWindow(Minecraft mc) {
         var window = mc.getWindow();

@@ -20,7 +20,8 @@ public final class PerkDisplay {
 
     /**
      * Open the view this apple uses. Exactly one runs: the other view's star or carpet is taken away
-     * first. When perks are off, nothing is unlocked yet, or the star or carpet won't fit, the 2D menu opens.
+     * first. When perks are off, or the star or carpet won't fit, the 2D menu opens. The 3D star also
+     * waits for a first unlocked perk; the sky opens without one (just The Engine until then).
      */
     public static void show(ServerPlayer player) {
         if (!PerksGate.isOn()) {
@@ -35,7 +36,7 @@ public final class PerkDisplay {
             }
             case SKY -> {
                 EngineStarPlacement.remove(player);
-                yield hasUnlocked(player) && ConstellationWindowPlacement.place(player);
+                yield ConstellationWindowPlacement.place(player);
             }
             default -> false;
         };
@@ -47,11 +48,7 @@ public final class PerkDisplay {
      * crack can open while the apple is eaten.
      */
     public static boolean appleOpensSky(ServerPlayer player) {
-        return PerksGate.isOn() && resolve(player) == PerkDisplayMode.SKY && hasUnlocked(player);
-    }
-
-    private static boolean hasUnlocked(ServerPlayer player) {
-        return !Perks.state(player).unlocked().isEmpty();
+        return PerksGate.isOn() && resolve(player) == PerkDisplayMode.SKY;
     }
 
     /** The view this life's apples use. */
