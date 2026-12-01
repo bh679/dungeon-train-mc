@@ -277,4 +277,37 @@ class ConstellationOcclusionTest {
         assertTrue(ConstellationOcclusion.touches(new Vec3(-30, 2, 2), new Vec3(30, 2, 2), bounds), "passes through");
         assertTrue(ConstellationOcclusion.touches(new Vec3(4.5, -5, 2), new Vec3(4.5, 5, 2), bounds), "within the margin");
     }
+
+    @Test
+    void aWorldCeilingSkipsAndStopsHidingTheSameBlocks() {
+        // The world's bounds: the whole reach across, from the floor of the world to the top of the
+        // highest section holding a block.
+        java.util.Random r = new java.util.Random(2026);
+        for (int world = 0; world < 30; world++) {
+            Synthetic w = new Synthetic(r, r.nextInt(64) - 32, r.nextInt(64) - 32, r.nextInt(64) - 32, false);
+            int[] s = w.sectionBounds();
+            int[] bounds = {-1000, -64, -1000, 1000, s[4], 1000};
+            for (int i = 0; i < 400; i++) {
+                Vec3 from = randomPoint(r, w);
+                Vec3 to = randomEnd(r, from);
+                net.minecraft.world.phys.AABB body = randomBody(r, from);
+                assertEquals(plainWalk(from, to, body, w), fastWalk(from, to, body, w, bounds),
+                    "world ray " + from + " -> " + to);
+            }
+        }
+    }
+
+    @Test
+    void aRefreshsSlicesCastEveryDirectionOnce() {
+        for (int n : new int[] {0, 1, 2, 3, 7, 2275}) {
+            int next = 0;
+            for (int i = 0; i < ConstellationOcclusion.INTERVAL_TICKS; i++) {
+                int[] range = ConstellationOcclusion.sliceOf(n, i, ConstellationOcclusion.INTERVAL_TICKS);
+                assertEquals(next, range[0], "slices meet");
+                assertTrue(range[1] >= range[0]);
+                next = range[1];
+            }
+            assertEquals(n, next, "and end at the last direction");
+        }
+    }
 }

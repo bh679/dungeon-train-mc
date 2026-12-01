@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Which blocks stand between the eye and a star of the constellation patch. Those blocks are hidden
@@ -40,7 +41,8 @@ import java.util.UUID;
  * of its pose, through Sable carriages. A carriage block is kept in plot space and drawn later with the
  * carriage's render pose, so it stays on the moving train.</p>
  *
- * <p>Refreshed every {@link #INTERVAL_TICKS} ticks into an immutable list. Client thread only.</p>
+ * <p>Refreshed every {@link #INTERVAL_TICKS} ticks into an immutable list, the rays spread over those ticks
+ * ({@link #tick}). Client thread only.</p>
  */
 final class ConstellationOcclusion {
 
@@ -57,7 +59,6 @@ final class ConstellationOcclusion {
     private static volatile List<Hidden> hidden = List.of();
     /** How far from the patch's centre, in radii, the hidden blocks reach: 0 with none. */
     private static volatile float reach;
-    private static int tick;
 
     private ConstellationOcclusion() {}
 
@@ -72,27 +73,59 @@ final class ConstellationOcclusion {
     static void clear() {
         hidden = List.of();
         reach = 0f;
+        slice = 0;
+        cycle = null;
     }
 
-    /** Counts a client tick while the patch is open: is this one an update tick? */
-    static boolean due() {
-        return ++tick % INTERVAL_TICKS == 0;
-    }
+    /** The directions this refresh casts, taken on its first tick; null between refreshes. */
+    private static List<Vector3f> cycle;
+    /** Which third of {@link #cycle} the next tick casts. */
+    private static int slice;
+    /** What this refresh has found so far: the world's blocks, then the carriages'. */
+    private static Set<Hidden> worldFound, carriageFound;
 
     /**
-     * On each {@link #due} tick while the patch is open. {@code body}: the player's box; blocks it is
-     * inside (a slab at head height, grass round the feet) are not hidden and do not stop a ray.
+     * Once a client tick while the patch is open. Each refresh takes {@link #INTERVAL_TICKS} ticks: the
+     * first fetches the directions, each tick casts its share of them, and the last publishes everything
+     * found at once, so the hidden set changes every {@link #INTERVAL_TICKS} ticks as before, never
+     * partly. {@code body}: the player's box; blocks it is inside (a slab at head height, grass round the
+     * feet) are not hidden and do not stop a ray.
      */
-    static void update(ClientLevel level, Vec3 eye, List<Vector3f> directions, AABB body) {
-        Set<Hidden> out = new LinkedHashSet<>();
-        WorldGrid world = new WorldGrid(level);
-        for (Vector3f d : directions) {
-            Vec3 end = eye.add(d.x * REACH, d.y * REACH, d.z * REACH);
-            cast(eye, end, body, world, null, pos -> out.add(new Hidden(null, pos)));
+    static void tick(ClientLevel level, Vec3 eye, Supplier<List<Vector3f>> directions, AABB body) {
+        if (cycle == null) {
+            cycle = directions.get();
+            worldFound = new LinkedHashSet<>();
+            carriageFound = new LinkedHashSet<>();
         }
-        carriages(level, eye, directions, body, out);
+        int[] range = sliceOf(cycle.size(), slice, INTERVAL_TICKS);
+        castAll(level, eye, cycle.subList(range[0], range[1]), body, worldFound, carriageFound);
+        if (++slice < INTERVAL_TICKS) return;
+        Set<Hidden> out = new LinkedHashSet<>(worldFound);
+        out.addAll(carriageFound);
         hidden = List.copyOf(out);
         reach = reachOf(level, eye, hidden);
+        slice = 0;
+        cycle = null;
+    }
+
+    /** Indices {@code [from, to)} of slice {@code i} of {@code count} over {@code n} items: they tile {@code [0, n)}. */
+    static int[] sliceOf(int n, int i, int count) {
+        return new int[] {n * i / count, n * (i + 1) / count};
+    }
+
+    /** Casts {@code directions} from {@code eye} through the world and every nearby carriage. */
+    static void castAll(ClientLevel level, Vec3 eye, List<Vector3f> directions, AABB body, Set<Hidden> world,
+                        Set<Hidden> carriage) {
+        if (directions.isEmpty()) return;
+        WorldGrid grid = new WorldGrid(level);
+        int[] bounds = grid.bounds(eye);
+        if (bounds != null) { // else nothing within reach but air
+            for (Vector3f d : directions) {
+                Vec3 end = eye.add(d.x * REACH, d.y * REACH, d.z * REACH);
+                cast(eye, end, body, grid, bounds, pos -> world.add(new Hidden(null, pos)));
+            }
+        }
+        carriages(level, eye, directions, body, carriage);
     }
 
     /**
@@ -278,6 +311,32 @@ final class ConstellationOcclusion {
             if (last instanceof EmptyLevelChunk) return 0; // not loaded: void air
             BlockState state = stateIn(last, x, y, z);
             return state == null ? 0 : flagsOf(state, level, probe.set(x, y, z));
+        }
+
+        /**
+         * Every cell a ray from {@code eye} can reach, cut off above at the top of the highest section
+         * holding a block: everything above is air. Null with no block within reach at all.
+         */
+        int[] bounds(Vec3 eye) {
+            int r = (int) Math.ceil(REACH) + 2;
+            int cx0 = floor(eye.x - r) >> 4, cx1 = floor(eye.x + r) >> 4;
+            int cz0 = floor(eye.z - r) >> 4, cz1 = floor(eye.z + r) >> 4;
+            int top = Integer.MIN_VALUE;
+            for (int cx = cx0; cx <= cx1; cx++) {
+                for (int cz = cz0; cz <= cz1; cz++) {
+                    LevelChunk chunk = level.getChunk(cx, cz);
+                    if (chunk instanceof EmptyLevelChunk) continue;
+                    chunks.put(ChunkPos.asLong(cx, cz), chunk);
+                    LevelChunkSection[] sections = chunk.getSections();
+                    for (int i = sections.length - 1; i >= 0; i--) {
+                        if (sections[i] == null || sections[i].hasOnlyAir()) continue;
+                        top = Math.max(top, SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i)) + 15);
+                        break;
+                    }
+                }
+            }
+            if (top == Integer.MIN_VALUE) return null;
+            return new int[] {cx0 << 4, level.getMinBuildHeight(), cz0 << 4, (cx1 << 4) + 15, top, (cz1 << 4) + 15};
         }
     }
 
