@@ -14,7 +14,14 @@ class ConstellationGazeTest {
     private static final float[] NEAR_SMALL = {0.3f, 0f};    // inside the small patch's padding
     private static final float[] MID = {0.6f, 0f};           // inside the area, outside the small patch
 
+    /** Fresh from an apple, then looked into once, so the gaze rules apply. */
     private static ConstellationGaze started() {
+        ConstellationGaze g = fresh();
+        look(g, CENTRE, 0f);
+        return g;
+    }
+
+    private static ConstellationGaze fresh() {
         ConstellationGaze g = new ConstellationGaze();
         g.start();
         return g;
@@ -22,7 +29,7 @@ class ConstellationGazeTest {
 
     /** One frame looking at {@code hit}: a star area of the whole disc, shrinking to its share of it. */
     private static void look(ConstellationGaze g, float[] hit, float dt) {
-        g.look(hit, ConstellationGaze.reach(g.size(), 1f, g.size()), dt);
+        g.look(hit, hit == null ? 180f : 30f, ConstellationGaze.reach(g.size(), 1f, g.size()), dt);
     }
 
     /** Look at {@code hit} for long enough to finish growing or shrinking. */
@@ -105,7 +112,7 @@ class ConstellationGazeTest {
         ConstellationGaze g = started();
         look(g, AWAY, 0.01f);
         g.click(false);
-        g.start();
+        g = fresh();
         assertTrue(g.open());
         assertEquals(1f, g.size(), 1e-6);
     }
@@ -150,7 +157,7 @@ class ConstellationGazeTest {
     @Test
     void aSmallStarAreaShrinksSoonerThanTheDisc() {
         ConstellationGaze g = started();
-        for (int i = 0; i < 60; i++) g.look(MID, ConstellationGaze.reach(g.size(), 0.35f, g.size() * 1.6f), 0.05f);
+        for (int i = 0; i < 60; i++) g.look(MID, 30f, ConstellationGaze.reach(g.size(), 0.35f, g.size() * 1.6f), 0.05f);
         assertEquals(ConstellationGaze.SMALL, g.size(), 1e-6);
     }
 
@@ -170,5 +177,40 @@ class ConstellationGazeTest {
         g.click(false);
         settle(g, CENTRE);
         assertEquals(ConstellationGaze.SMALL, g.size(), 1e-6);
+    }
+
+    @Test
+    void freshFromAnAppleItWaitsFullSizeWhileLookedPast() {
+        ConstellationGaze g = fresh();
+        for (int i = 0; i < 60; i++) g.look(AWAY, 60f, 1f, 0.05f); // past the stars, not turned far
+        assertEquals(1f, g.size(), 1e-6);
+        assertFalse(g.armed());
+        assertFalse(g.click(false), "a click while it waits never closes it");
+        assertTrue(g.open());
+    }
+
+    @Test
+    void lookingIntoItOnceEndsTheWait() {
+        ConstellationGaze g = fresh();
+        g.look(CENTRE, 0f, 1f, 0.05f);
+        assertTrue(g.armed());
+        for (int i = 0; i < 60; i++) g.look(AWAY, 60f, ConstellationGaze.reach(g.size(), 1f, g.size()), 0.05f);
+        assertEquals(ConstellationGaze.SMALL, g.size(), 1e-6);
+    }
+
+    @Test
+    void turningWellAwayEndsTheWait() {
+        ConstellationGaze g = fresh();
+        g.look(null, ConstellationGaze.TURN_AWAY_DEG, 1f, 0.05f);
+        assertTrue(g.armed());
+        assertTrue(g.size() < 1f);
+        assertTrue(g.click(false));
+    }
+
+    @Test
+    void anotherAppleWaitsAgain() {
+        ConstellationGaze g = started();
+        g.start();
+        assertFalse(g.armed());
     }
 }
