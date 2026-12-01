@@ -2,14 +2,13 @@ package games.brennan.dungeontrain.client.constellation;
 
 /**
  * Where the player looks opens and closes the sky a cosmic apple opened. Finishing the apple starts a
- * session ({@link #start}): the sky stays open while the player looks into it, and shrinks to
- * {@link #SMALL} of its size when they look past the star area plus {@link #PAD}, until they look into
- * the small patch (plus {@link #PAD}) again. A click while looking outside closes it for good
+ * session ({@link #start}): the sky stays open while the player looks into the tear, and shrinks to
+ * {@link #SMALL} of its size when they look further than {@link #PAD} past the tear's edge, until they
+ * look into the small tear (plus {@link #PAD}) again. A click while looking outside closes it for good
  * ({@link #click}), and so does running out of points to spend ({@link #points}).
  *
- * <p>The test is always against what shows right now ({@code reach}: the star area while fully open,
- * the shrunk patch while shrunk), so looking away takes looking past the whole area and looking back
- * takes looking into the small patch. Pure state, unit-tested; fed once a frame
+ * <p>The test is always against the tear as it shows right now, so looking away takes looking past the
+ * whole tear and looking back takes looking into the small one. Pure state, unit-tested; fed once a frame
  * by {@link ConstellationClient}.</p>
  */
 final class ConstellationGaze {
@@ -18,7 +17,7 @@ final class ConstellationGaze {
     static final float AREA = 1.0f;
     /** The smallest star area, in disc radii, so a sky of one or two stars is not a pinhole to aim at. */
     static final float MIN_AREA = 0.3f;
-    /** How far past the star area (or the small patch) still counts as looking into it, in disc radii. */
+    /** How far past the tear's edge still counts as looking into it, in disc radii. */
     static final float PAD = 0.15f;
     /** How small the sky shrinks when the player looks away: a fifth of its size. */
     static final float SMALL = 0.2f;
@@ -90,16 +89,6 @@ final class ConstellationGaze {
     }
 
     /**
-     * How far out (disc radii) looking still counts as looking into the sky: the star area
-     * ({@code starArea}, at least {@link #MIN_AREA}) while fully open; while shrunk, the shrunk patch
-     * ({@code shown}) or the star area, whichever is smaller.
-     */
-    static float reach(float size, float starArea, float shown) {
-        float area = Math.max(MIN_AREA, starArea);
-        return size >= 1f ? area : Math.min(area, shown);
-    }
-
-    /**
      * How far out (disc radii) a sky of {@code size} shows: the whole tear ({@code full}) at full size,
      * a fifth of the star area ({@code starArea}, at least {@link #MIN_AREA}) at {@link #SMALL}, and
      * between the two evenly by ratio, so it shrinks at a steady pace however far the tear reaches.
@@ -112,21 +101,19 @@ final class ConstellationGaze {
         return small * (float) Math.pow(full / small, t);
     }
 
-    /** Does a view ray meeting the disc at {@code hit} (radii, or null facing away) fall within {@code reach} plus {@link #PAD}? */
-    static boolean inside(float[] hit, float reach) {
-        if (hit == null) return false;
-        float r = reach + PAD;
-        return hit[0] * hit[0] + hit[1] * hit[1] <= r * r;
+    /** Does a view ray landing {@code tearDistance} radii from the tear's edge (0 inside it) look into it? */
+    static boolean inside(float tearDistance) {
+        return tearDistance <= PAD;
     }
 
     /**
-     * One frame: the view ray meets the disc at {@code hit}, {@code awayDeg} degrees from its middle, and
-     * looking into the sky reaches out to {@code reach} ({@link #reach}); the sky grows or shrinks by
-     * {@code dt} seconds. Fresh from an apple it stays full size until looked into or turned well away from.
+     * One frame: the view ray lands {@code tearDistance} radii from the tear ({@link #inside}),
+     * {@code awayDeg} degrees from its middle; the sky grows or shrinks by {@code dt} seconds. Fresh from
+     * an apple it stays full size until looked into or turned well away from.
      */
-    void look(float[] hit, float awayDeg, float reach, float dt) {
+    void look(float tearDistance, float awayDeg, float dt) {
         if (!open) return;
-        looking = inside(hit, reach);
+        looking = inside(tearDistance);
         if (!armed) {
             if (!looking && awayDeg < TURN_AWAY_DEG) return; // still waiting for the player, full size
             armed = true;

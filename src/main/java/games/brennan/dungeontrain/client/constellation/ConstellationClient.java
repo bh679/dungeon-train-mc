@@ -89,10 +89,9 @@ public final class ConstellationClient {
         // while they look into it (shrinking while they look away) until they click away from it. A
         // constellation block they stand in (test worlds) holds it open too.
         boolean eating = EATING.active();
-        float reach = ConstellationGaze.reach(GAZE.size(), ConstellationSky.starArea(), ConstellationSky.shownReach());
         Vector3f gaze = mc.gameRenderer.getMainCamera().getLookVector();
         float awayDeg = (float) Math.toDegrees(gaze.angle(ConstellationGeometry.forward()));
-        GAZE.look(ConstellationGeometry.hit(gaze), awayDeg, reach, eating ? 0f : dt);
+        GAZE.look(ConstellationSky.tearDistance(ConstellationGeometry.hit(gaze)), awayDeg, eating ? 0f : dt);
         boolean held = inside || GAZE.open();
         if (held || !eating) OPENING.advance(dt, held);
         if (eating) OPENING.openTo(EATING.progress(partial));

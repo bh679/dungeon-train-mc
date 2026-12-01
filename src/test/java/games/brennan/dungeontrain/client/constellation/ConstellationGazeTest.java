@@ -27,9 +27,15 @@ class ConstellationGazeTest {
         return g;
     }
 
-    /** One frame looking at {@code hit}: a star area of the whole disc, shrinking to its share of it. */
+    /** How far {@code hit} lands from a round tear as big as the sky is now (the whole disc at full size). */
+    private static float distance(ConstellationGaze g, float[] hit) {
+        if (hit == null) return Float.MAX_VALUE;
+        return Math.max(0f, (float) Math.hypot(hit[0], hit[1]) - g.size());
+    }
+
+    /** One frame looking at {@code hit}. */
     private static void look(ConstellationGaze g, float[] hit, float dt) {
-        g.look(hit, hit == null ? 180f : 30f, ConstellationGaze.reach(g.size(), 1f, g.size()), dt);
+        g.look(distance(g, hit), hit == null ? 180f : 30f, dt);
     }
 
     /** Look at {@code hit} for long enough to finish growing or shrinking. */
@@ -147,21 +153,6 @@ class ConstellationGazeTest {
     }
 
     @Test
-    void reachIsTheStarAreaWhenOpenAndTheSmallerOfItAndThePatchWhenShrunk() {
-        assertEquals(0.6f, ConstellationGaze.reach(1f, 0.6f, 2f), 1e-6);
-        assertEquals(ConstellationGaze.MIN_AREA, ConstellationGaze.reach(1f, 0.05f, 2f), 1e-6);
-        assertEquals(0.32f, ConstellationGaze.reach(0.2f, 0.6f, 0.32f), 1e-6);
-        assertEquals(0.6f, ConstellationGaze.reach(0.5f, 0.6f, 0.8f), 1e-6);
-    }
-
-    @Test
-    void aSmallStarAreaShrinksSoonerThanTheDisc() {
-        ConstellationGaze g = started();
-        for (int i = 0; i < 60; i++) g.look(MID, 30f, ConstellationGaze.reach(g.size(), 0.35f, g.size() * 1.6f), 0.05f);
-        assertEquals(ConstellationGaze.SMALL, g.size(), 1e-6);
-    }
-
-    @Test
     void shownReachGoesFromTheWholeTearToAFifthOfTheStarArea() {
         assertEquals(Float.MAX_VALUE, ConstellationGaze.shownReach(1f, 0.8f, 2.4f));
         assertEquals(0.16f, ConstellationGaze.shownReach(ConstellationGaze.SMALL, 0.8f, 2.4f), 1e-5);
@@ -182,7 +173,7 @@ class ConstellationGazeTest {
     @Test
     void freshFromAnAppleItWaitsFullSizeWhileLookedPast() {
         ConstellationGaze g = fresh();
-        for (int i = 0; i < 60; i++) g.look(AWAY, 60f, 1f, 0.05f); // past the stars, not turned far
+        for (int i = 0; i < 60; i++) g.look(distance(g, AWAY), 60f, 0.05f); // past the stars, not turned far
         assertEquals(1f, g.size(), 1e-6);
         assertFalse(g.armed());
         assertFalse(g.click(false), "a click while it waits never closes it");
@@ -192,16 +183,16 @@ class ConstellationGazeTest {
     @Test
     void lookingIntoItOnceEndsTheWait() {
         ConstellationGaze g = fresh();
-        g.look(CENTRE, 0f, 1f, 0.05f);
+        g.look(0f, 0f, 0.05f);
         assertTrue(g.armed());
-        for (int i = 0; i < 60; i++) g.look(AWAY, 60f, ConstellationGaze.reach(g.size(), 1f, g.size()), 0.05f);
+        for (int i = 0; i < 60; i++) g.look(distance(g, AWAY), 60f, 0.05f);
         assertEquals(ConstellationGaze.SMALL, g.size(), 1e-6);
     }
 
     @Test
     void turningWellAwayEndsTheWait() {
         ConstellationGaze g = fresh();
-        g.look(null, ConstellationGaze.TURN_AWAY_DEG, 1f, 0.05f);
+        g.look(Float.MAX_VALUE, ConstellationGaze.TURN_AWAY_DEG, 0.05f);
         assertTrue(g.armed());
         assertTrue(g.size() < 1f);
         assertTrue(g.click(false));
@@ -212,5 +203,13 @@ class ConstellationGazeTest {
         ConstellationGaze g = started();
         g.start();
         assertFalse(g.armed());
+    }
+
+    @Test
+    void paddingIsMeasuredFromTheTearsEdge() {
+        assertTrue(ConstellationGaze.inside(0f));
+        assertTrue(ConstellationGaze.inside(ConstellationGaze.PAD));
+        assertFalse(ConstellationGaze.inside(ConstellationGaze.PAD + 0.01f));
+        assertFalse(ConstellationGaze.inside(Float.MAX_VALUE));
     }
 }
