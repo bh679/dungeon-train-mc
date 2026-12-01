@@ -8,16 +8,23 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.monster.Evoker;
+import net.minecraft.world.entity.monster.Illusioner;
+import net.minecraft.world.entity.monster.Pillager;
+import net.minecraft.world.entity.monster.Vex;
+import net.minecraft.world.entity.monster.Vindicator;
+import net.minecraft.world.entity.monster.Zoglin;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.WanderingTrader;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -28,10 +35,10 @@ import net.minecraft.world.level.Level;
  * A Riding Trader (consignment broker). Every one is a different person ({@link BrokerIdentity}: name,
  * coat, browse seed) with access to the same shared trade pool, of which they show {@link BrokerBrowse#LIMIT}.
  *
- * <p>Built on the wandering trader so they keep its model, sounds and crossed-arms pose, but they stay
- * put (no wandering, no despawn, no invisibility potion), sell nothing of their own, cannot be hurt
- * except by {@code /kill} or the void, cannot be leashed, and hold nothing anyone can lose: listings,
- * offers and escrow live in the shared pool, keyed by player.</p>
+ * <p>Built on the wandering trader so they keep its model, sounds and crossed-arms pose. Like one, they
+ * can be hurt and killed, and run from zombies and illagers and when hurt; otherwise they stay put (no
+ * wandering, no despawn, no invisibility potion). They sell nothing of their own, cannot be leashed, and
+ * hold nothing anyone can lose: listings, offers and escrow live in the shared pool, keyed by player.</p>
  *
  * <p>They wear an Edible Backpack on their back and swing it to the front while someone is trading
  * with them ({@link PackSwing}): the server keeps how long it stays open, each client eases the swing.</p>
@@ -52,8 +59,6 @@ public class BrokerEntity extends WanderingTrader {
     private static final String TAG = "DungeonTrainBroker";
     /** Ticks between changes of what they hold in their crossed arms. */
     private static final int IDLE_ITEM_TICKS = 400;
-    /** Ticks between "no" sounds when struck. The trader never speaks. */
-    private static final int HIT_SOUND_COOLDOWN = 100;
     /** How long the pack hops after a news cue. */
     public static final int EXCITED_TICKS = 60;
     /** How long a right-click holds the pack at the front when no trade screen is open. */
@@ -67,7 +72,6 @@ public class BrokerEntity extends WanderingTrader {
 
     private long browseSeed;
     private boolean rolled;
-    private long lastHitSoundTick = -HIT_SOUND_COOLDOWN;
 
     public BrokerEntity(EntityType<? extends WanderingTrader> type, Level level) {
         super(type, level);
@@ -89,8 +93,17 @@ public class BrokerEntity extends WanderingTrader {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 8.0f));
-        goalSelector.addGoal(2, new RandomLookAroundGoal(this));
+        // Runs from the same threats as a wandering trader, and panics when hurt. Otherwise he stays put.
+        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Zombie.class, 8.0f, 0.5, 0.5));
+        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Evoker.class, 12.0f, 0.5, 0.5));
+        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Vindicator.class, 8.0f, 0.5, 0.5));
+        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Vex.class, 8.0f, 0.5, 0.5));
+        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Pillager.class, 15.0f, 0.5, 0.5));
+        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Illusioner.class, 12.0f, 0.5, 0.5));
+        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Zoglin.class, 10.0f, 0.5, 0.5));
+        goalSelector.addGoal(1, new PanicGoal(this, 0.5));
+        goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 8.0f));
+        goalSelector.addGoal(3, new RandomLookAroundGoal(this));
     }
 
     // ---- identity ----
@@ -210,22 +223,6 @@ public class BrokerEntity extends WanderingTrader {
             }
         }
         return InteractionResult.CONSUME;
-    }
-
-    @Override
-    public boolean isInvulnerableTo(DamageSource source) {
-        return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
-    }
-
-    @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (!level().isClientSide && isInvulnerableTo(source)
-            && source.getEntity() instanceof ServerPlayer
-            && level().getGameTime() - lastHitSoundTick >= HIT_SOUND_COOLDOWN) {
-            lastHitSoundTick = level().getGameTime();
-            playSound(SoundEvents.VILLAGER_NO, 1.0f, getVoicePitch());
-        }
-        return super.hurt(source, amount);
     }
 
     @Override

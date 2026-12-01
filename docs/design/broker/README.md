@@ -180,8 +180,8 @@ Original repaints on the villager layout (64x64):
 
 | Rule | Detail |
 |---|---|
-| Stays put | No wandering, no despawn timer, no invisibility potion at night (vanilla trader goals removed) |
-| Invulnerable | Only `/kill` and the void remove him. Mobs ignore him. He holds nothing, so nothing is lost |
+| Stays put | No wandering, no despawn timer, no invisibility potion at night. Like a wandering trader he runs from zombies and illagers, and panics when hurt |
+| Can be hurt | Like a wandering trader: players and mobs can hurt and kill him. He holds nothing, so nothing is lost; a kill ends the visits he holds (`MarketService.traderGone`) |
 | Idle | Looks at the nearest player; slowly swaps what's in his crossed arms: book and quill, an emerald, nothing |
 | Interact | Right click opens the consignment screen (UI session) and opens or continues the seller's "visit". Offers it showed can be accepted or rejected; any still undecided go back to their buyers only when the trader the visit belongs to despawns (closing the window, logging out or dying never sends them back) |
 | Can't be | Leashed, name-tagged, traded with vanilla trades, struck into a witch, raided |
@@ -195,7 +195,7 @@ Original repaints on the villager layout (64x64):
 | Opens the screen | `item.book.page_turn` |
 | News for you | Parrot squawk plus `block.note_block.bell` |
 | Sale completes in front of him | `entity.villager.yes` plus `block.amethyst_block.chime` |
-| Hurt (invulnerable) | `entity.villager.no` |
+| Hurt, death | The wandering trader's own, pitch 0.85 |
 
 ## 6. Voice lines (chat, his name prefix, lang keys)
 
