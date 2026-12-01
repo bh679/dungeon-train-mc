@@ -1,0 +1,23 @@
+{
+  "id": "perks-sky-lighter-redraws",
+  "version": "0.2165.0",
+  "type": "perf",
+  "tags": [
+    "performance",
+    "ui"
+  ],
+  "title": "A lighter sky",
+  "summary": "The sky view runs smoother. Looking round the open sky no longer redraws the whole menu every frame, and once the sky has closed it stops drawing altogether, so the frame rate comes back after a cosmic apple.",
+  "highlights": [
+    "Smoother looking round the open sky",
+    "Frame rate recovers fully once the sky closes"
+  ],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 3062,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

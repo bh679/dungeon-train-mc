@@ -108,7 +108,8 @@
     3051,
     3057,
     3059,
-    3060
+    3060,
+    3062
   ],
   "entries": [
     "alchemist-perks",
@@ -216,6 +217,7 @@
     "perks-sky-shooting-stars",
     "perks-menu-draws-faster",
     "perks-sky-halos-sparks-cheap",
-    "perks-sky-torn-blocks"
+    "perks-sky-torn-blocks",
+    "perks-sky-lighter-redraws"
   ]
 }
