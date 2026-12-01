@@ -5,20 +5,20 @@ package games.brennan.dungeontrain.trader.consign;
  * menu (real slot positions) and the screen (chrome, widgets), so the two can never drift apart.
  *
  * <pre>
- *  0 ┌ title (broker's name) ............. "Take all" ┐
+ *  0 ┌ title (broker's name) │ last outcome │ "Take all" ┐
  * 18 │ trade list     │ pane: Buy detail / Sell detail │
- *    │ (9 vanilla     ├ last action's outcome          │
- *138 │  trade rows)   │ player inventory               │
- *218 └────────────────┴────────────────────────────────┘
+ *    │ (9 vanilla     │                                │
+ *129 │  trade rows)   │ player inventory               │
+ *209 └────────────────┴────────────────────────────────┘
  *
  * The pane's tallest content (a three-line note over a full payment grid and its button) ends at 124,
- * so the outcome line sits straight under it and the inventory straight under that.
+ * so the inventory sits straight under it. The last action's outcome shows in the title row.
  * </pre>
  */
 public final class ConsignmentLayout {
 
     public static final int WIDTH = 276;
-    public static final int HEIGHT = 218;
+    public static final int HEIGHT = 209;
 
     public static final int TITLE_Y = 7;
 
@@ -61,12 +61,10 @@ public final class ConsignmentLayout {
     public static final int ASK_Y = SELL_Y;
 
     public static final int BUTTON_Y = PANE_Y + PANE_H - 13;
-    /** One line above the inventory: the last action's outcome. */
-    public static final int BANNER_Y = 125;
 
     /** Where vanilla's trade screen puts the inventory: bottom right, beside the trade list. */
     public static final int INVENTORY_X = 108;
-    public static final int INVENTORY_Y = 138;
+    public static final int INVENTORY_Y = 129;
     public static final int HOTBAR_Y = INVENTORY_Y + 3 * PITCH + 4;
 
     private ConsignmentLayout() {}

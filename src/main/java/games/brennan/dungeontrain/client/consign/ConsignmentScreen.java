@@ -33,6 +33,9 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
 
     static final String KEY = "gui.dungeontrain.broker.";
     private static final long MESSAGE_MS = 4000;
+    /** A message too long for the title row waits this long before it scrolls. */
+    private static final long MESSAGE_HOLD_MS = 1000;
+    private static final double MESSAGE_SCROLL_PX_PER_MS = 0.04;
 
     final ConsignUi ui = new ConsignUi();
     final BuyPane buy = new BuyPane(this);
@@ -256,17 +259,33 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     }
 
     /**
-     * Under the pane, above the inventory: the last action's outcome, for a moment, on one line
-     * across the pane's width. Undecided offers show as a blue listing row and the Esc confirm.
+     * The last action's outcome, for a moment, in the title row: level with the trader's name, over the
+     * player card, up to "Take all". A line too long for the room holds still for a second, then scrolls
+     * along to its end, and stays up long enough to be read.
      */
     private void drawBannerRow(GuiGraphics g, ConsignmentView v) {
-        int x = leftPos + ConsignmentLayout.PANE_X;
-        int y = topPos + ConsignmentLayout.BANNER_Y;
-        int w = ConsignmentLayout.PANE_W;
-        boolean showMessage = !v.message().isEmpty() && Util.getMillis() < messageUntil;
-        if (showMessage) {
-            lines(g, Component.translatable(v.message()), x, y + 1, w, v.messageOk() ? ConsignUi.TEXT_GREEN : ConsignUi.TEXT_RED);
-        }
+        if (v.message().isEmpty()) return;
+        Component text = Component.translatable(v.message());
+        int x0 = leftPos + ConsignmentLayout.PANE_X;
+        int x1 = v.box().isEmpty() ? leftPos + imageWidth - 7 : takeAllX() - 4;
+        int room = Math.max(0, x1 - x0);
+        int overflow = Math.max(0, font.width(text) - room);
+        long now = Util.getMillis();
+        long shown = now - (messageUntil - MESSAGE_MS);
+        long scrollMs = overflow == 0 ? 0 : MESSAGE_HOLD_MS + (long) (overflow / MESSAGE_SCROLL_PX_PER_MS);
+        if (now >= messageUntil + scrollMs) return;
+        int offset = overflow == 0 ? 0
+            : (int) Math.min(overflow, Math.max(0, (shown - MESSAGE_HOLD_MS) * MESSAGE_SCROLL_PX_PER_MS));
+        int y = topPos + ConsignmentLayout.TITLE_Y;
+        g.enableScissor(x0, y - 1, x1, y + 9);
+        g.drawString(font, text, x0 - offset, y,
+            v.messageOk() ? ConsignUi.TEXT_GREEN : ConsignUi.TEXT_RED, false);
+        g.disableScissor();
+    }
+
+    private int takeAllX() {
+        Component takeAll = Component.translatable(KEY + "take_all");
+        return leftPos + imageWidth - 7 - Math.max(28, font.width(takeAll) + 10);
     }
 
     /**
