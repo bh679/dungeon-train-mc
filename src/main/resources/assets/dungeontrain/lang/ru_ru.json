@@ -6874,7 +6874,7 @@
   "gui.dungeontrain.broker.barter": "Обмен",
   "gui.dungeontrain.broker.sold_while_looking": "Продано, пока вы смотрели.",
   "gui.dungeontrain.broker.offer.waiting": "Ваше предложение ждёт.",
-  "gui.dungeontrain.broker.review.waiting": "Ждёт проверки",
+  "gui.dungeontrain.broker.review.waiting": "На проверке",
   "gui.dungeontrain.broker.review.listing": "Покупатели увидят это, когда надписи будут проверены.",
   "gui.dungeontrain.broker.review.offer": "Ждёт проверки. Продавец увидит ваше предложение, когда надписи будут проверены.",
   "gui.dungeontrain.broker.review.payment": "Ждёт проверки. Вы сможете забрать это, когда надписи будут проверены.",

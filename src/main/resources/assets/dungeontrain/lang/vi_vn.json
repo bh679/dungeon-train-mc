@@ -6726,7 +6726,7 @@
   "gui.dungeontrain.broker.barter": "Đổi chác",
   "gui.dungeontrain.broker.sold_while_looking": "Đã bán trong lúc bạn đang xem.",
   "gui.dungeontrain.broker.offer.waiting": "Lời đề nghị của bạn đang chờ.",
-  "gui.dungeontrain.broker.review.waiting": "Đang chờ kiểm duyệt",
+  "gui.dungeontrain.broker.review.waiting": "Đang duyệt",
   "gui.dungeontrain.broker.review.listing": "Người mua sẽ thấy món này khi chữ viết trên đó đã được kiểm tra.",
   "gui.dungeontrain.broker.review.offer": "Đang chờ kiểm duyệt. Người bán sẽ thấy lời đề nghị của bạn khi chữ viết trên đó đã được kiểm tra.",
   "gui.dungeontrain.broker.review.payment": "Đang chờ kiểm duyệt. Bạn có thể nhận khi chữ viết trên đó đã được kiểm tra.",

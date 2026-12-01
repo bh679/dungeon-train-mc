@@ -6800,7 +6800,7 @@
   "gui.dungeontrain.broker.barter": "Baratto",
   "gui.dungeontrain.broker.sold_while_looking": "Venduto mentre guardavi.",
   "gui.dungeontrain.broker.offer.waiting": "La tua offerta è in attesa.",
-  "gui.dungeontrain.broker.review.waiting": "In attesa di controllo",
+  "gui.dungeontrain.broker.review.waiting": "In controllo",
   "gui.dungeontrain.broker.review.listing": "I compratori lo vedranno quando ciò che vi è scritto sarà controllato.",
   "gui.dungeontrain.broker.review.offer": "In attesa di controllo. Il venditore vedrà la tua offerta quando ciò che vi è scritto sarà controllato.",
   "gui.dungeontrain.broker.review.payment": "In attesa di controllo. Potrai ritirarlo quando ciò che vi è scritto sarà controllato.",

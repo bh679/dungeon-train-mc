@@ -6800,7 +6800,7 @@
   "gui.dungeontrain.broker.barter": "Escambo",
   "gui.dungeontrain.broker.sold_while_looking": "Vendido enquanto você olhava.",
   "gui.dungeontrain.broker.offer.waiting": "Sua oferta está aguardando.",
-  "gui.dungeontrain.broker.review.waiting": "Aguardando verificação",
+  "gui.dungeontrain.broker.review.waiting": "Em verificação",
   "gui.dungeontrain.broker.review.listing": "Os compradores verão isto quando o que está escrito for verificado.",
   "gui.dungeontrain.broker.review.offer": "Aguardando verificação. O vendedor verá sua oferta quando o que está escrito for verificado.",
   "gui.dungeontrain.broker.review.payment": "Aguardando verificação. Você poderá pegar quando o que está escrito for verificado.",

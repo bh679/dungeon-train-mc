@@ -6726,7 +6726,7 @@
   "gui.dungeontrain.broker.barter": "物々交換",
   "gui.dungeontrain.broker.sold_while_looking": "見ている間に売れてしまいました。",
   "gui.dungeontrain.broker.offer.waiting": "オファーは返事待ちです。",
-  "gui.dungeontrain.broker.review.waiting": "審査待ち",
+  "gui.dungeontrain.broker.review.waiting": "審査中",
   "gui.dungeontrain.broker.review.listing": "書かれた内容の確認が終わると、買い手に表示されます。",
   "gui.dungeontrain.broker.review.offer": "審査待ちです。書かれた内容の確認が終わると、売り手にあなたのオファーが表示されます。",
   "gui.dungeontrain.broker.review.payment": "審査待ちです。書かれた内容の確認が終わると受け取れます。",

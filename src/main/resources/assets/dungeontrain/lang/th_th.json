@@ -6726,7 +6726,7 @@
   "gui.dungeontrain.broker.barter": "แลกของ",
   "gui.dungeontrain.broker.sold_while_looking": "ขายไปแล้วระหว่างที่คุณดูอยู่",
   "gui.dungeontrain.broker.offer.waiting": "ข้อเสนอของคุณกำลังรออยู่",
-  "gui.dungeontrain.broker.review.waiting": "รอการตรวจ",
+  "gui.dungeontrain.broker.review.waiting": "กำลังตรวจ",
   "gui.dungeontrain.broker.review.listing": "ผู้ซื้อจะเห็นเมื่อข้อความที่เขียนไว้ได้รับการตรวจแล้ว",
   "gui.dungeontrain.broker.review.offer": "รอการตรวจ ผู้ขายจะเห็นข้อเสนอของคุณเมื่อข้อความที่เขียนไว้ได้รับการตรวจแล้ว",
   "gui.dungeontrain.broker.review.payment": "รอการตรวจ คุณจะรับได้เมื่อข้อความที่เขียนไว้ได้รับการตรวจแล้ว",

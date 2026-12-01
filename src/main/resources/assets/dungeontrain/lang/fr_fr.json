@@ -6800,7 +6800,7 @@
   "gui.dungeontrain.broker.barter": "Troc",
   "gui.dungeontrain.broker.sold_while_looking": "Vendu pendant que vous regardiez.",
   "gui.dungeontrain.broker.offer.waiting": "Votre offre est en attente.",
-  "gui.dungeontrain.broker.review.waiting": "En attente de vérification",
+  "gui.dungeontrain.broker.review.waiting": "En vérification",
   "gui.dungeontrain.broker.review.listing": "Les acheteurs le verront une fois ce qui est écrit dessus vérifié.",
   "gui.dungeontrain.broker.review.offer": "En attente de vérification. Le vendeur verra votre offre une fois ce qui est écrit dessus vérifié.",
   "gui.dungeontrain.broker.review.payment": "En attente de vérification. Vous pourrez le récupérer une fois ce qui est écrit dessus vérifié.",

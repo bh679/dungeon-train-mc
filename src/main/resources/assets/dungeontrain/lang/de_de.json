@@ -6800,7 +6800,7 @@
   "gui.dungeontrain.broker.barter": "Tausch",
   "gui.dungeontrain.broker.sold_while_looking": "Verkauft, während du geschaut hast.",
   "gui.dungeontrain.broker.offer.waiting": "Dein Gebot wartet.",
-  "gui.dungeontrain.broker.review.waiting": "Wartet auf Prüfung",
+  "gui.dungeontrain.broker.review.waiting": "In Prüfung",
   "gui.dungeontrain.broker.review.listing": "Käufer sehen das, sobald die Schrift darauf geprüft ist.",
   "gui.dungeontrain.broker.review.offer": "Wartet auf Prüfung. Der Verkäufer sieht dein Gebot, sobald die Schrift darauf geprüft ist.",
   "gui.dungeontrain.broker.review.payment": "Wartet auf Prüfung. Du kannst es abholen, sobald die Schrift darauf geprüft ist.",

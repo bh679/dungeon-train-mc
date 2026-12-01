@@ -6798,7 +6798,7 @@
   "gui.dungeontrain.broker.barter": "Barter",
   "gui.dungeontrain.broker.sold_while_looking": "Sold while you were looking.",
   "gui.dungeontrain.broker.offer.waiting": "Your offer is waiting.",
-  "gui.dungeontrain.broker.review.waiting": "Waiting for review",
+  "gui.dungeontrain.broker.review.waiting": "In review",
   "gui.dungeontrain.broker.review.listing": "Buyers see this once its writing is checked.",
   "gui.dungeontrain.broker.review.offer": "Waiting for review. The seller sees your offer once its writing is checked.",
   "gui.dungeontrain.broker.review.payment": "Waiting for review. You can collect it once its writing is checked.",

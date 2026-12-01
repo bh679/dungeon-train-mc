@@ -6726,7 +6726,7 @@
   "gui.dungeontrain.broker.barter": "물물교환",
   "gui.dungeontrain.broker.sold_while_looking": "보는 사이에 팔렸습니다.",
   "gui.dungeontrain.broker.offer.waiting": "제안이 대기 중입니다.",
-  "gui.dungeontrain.broker.review.waiting": "검토 대기 중",
+  "gui.dungeontrain.broker.review.waiting": "검토 중",
   "gui.dungeontrain.broker.review.listing": "적힌 글의 확인이 끝나면 구매자에게 보입니다.",
   "gui.dungeontrain.broker.review.offer": "검토 대기 중입니다. 적힌 글의 확인이 끝나면 판매자에게 내 제안이 보입니다.",
   "gui.dungeontrain.broker.review.payment": "검토 대기 중입니다. 적힌 글의 확인이 끝나면 받을 수 있습니다.",

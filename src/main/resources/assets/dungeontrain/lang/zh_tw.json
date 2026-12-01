@@ -6740,7 +6740,7 @@
   "gui.dungeontrain.broker.barter": "以物易物",
   "gui.dungeontrain.broker.sold_while_looking": "在你瀏覽時已售出。",
   "gui.dungeontrain.broker.offer.waiting": "你的出價正在等待。",
-  "gui.dungeontrain.broker.review.waiting": "等待審核",
+  "gui.dungeontrain.broker.review.waiting": "審核中",
   "gui.dungeontrain.broker.review.listing": "上面寫的內容審核通過後，買家才能看到。",
   "gui.dungeontrain.broker.review.offer": "等待審核。上面寫的內容審核通過後，賣家才能看到你的出價。",
   "gui.dungeontrain.broker.review.payment": "等待審核。上面寫的內容審核通過後才能領取。",

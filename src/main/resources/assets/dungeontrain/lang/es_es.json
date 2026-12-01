@@ -6800,7 +6800,7 @@
   "gui.dungeontrain.broker.barter": "Trueque",
   "gui.dungeontrain.broker.sold_while_looking": "Se vendió mientras mirabas.",
   "gui.dungeontrain.broker.offer.waiting": "Tu oferta está esperando.",
-  "gui.dungeontrain.broker.review.waiting": "Esperando revisión",
+  "gui.dungeontrain.broker.review.waiting": "En revisión",
   "gui.dungeontrain.broker.review.listing": "Los compradores lo verán cuando se revise lo escrito.",
   "gui.dungeontrain.broker.review.offer": "Esperando revisión. El vendedor verá tu oferta cuando se revise lo escrito.",
   "gui.dungeontrain.broker.review.payment": "Esperando revisión. Podrás recogerlo cuando se revise lo escrito.",

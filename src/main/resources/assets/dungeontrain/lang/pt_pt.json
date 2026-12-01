@@ -6800,7 +6800,7 @@
   "gui.dungeontrain.broker.barter": "Troca",
   "gui.dungeontrain.broker.sold_while_looking": "Vendido enquanto olhavas.",
   "gui.dungeontrain.broker.offer.waiting": "A tua oferta está à espera.",
-  "gui.dungeontrain.broker.review.waiting": "À espera de verificação",
+  "gui.dungeontrain.broker.review.waiting": "Em verificação",
   "gui.dungeontrain.broker.review.listing": "Os compradores veem isto quando o que está escrito for verificado.",
   "gui.dungeontrain.broker.review.offer": "À espera de verificação. O vendedor vê a tua oferta quando o que está escrito for verificado.",
   "gui.dungeontrain.broker.review.payment": "À espera de verificação. Podes recolher quando o que está escrito for verificado.",
