@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Wind fades below the train's base: full at and above it, half 8 down, a quarter 16 down, none from 32 down. */
+/** Wind fades smoothly below the train's base: 100% at it, 50% 8 down, ~30% 16 down, ~16% 32 down, ~8% 64 down, toward 0. */
 final class WindZonesDepthTest {
 
     private static final int TRAIN_Y = 78;
@@ -20,28 +20,29 @@ final class WindZonesDepthTest {
     }
 
     @Test
-    @DisplayName("8 below is half, 16 below a quarter, between the points it is a straight line")
-    void partWay() {
+    @DisplayName("half at 8 below, then about 30%, 16% and 8% at 16, 32 and 64 below")
+    void points() {
         assertEquals(0.5, WindZones.depthFactor(TRAIN_Y - 8, TRAIN_Y), EPS);
-        assertEquals(0.25, WindZones.depthFactor(TRAIN_Y - 16, TRAIN_Y), EPS);
-        assertEquals(0.75, WindZones.depthFactor(TRAIN_Y - 4, TRAIN_Y), EPS);
-        assertEquals(0.125, WindZones.depthFactor(TRAIN_Y - 24, TRAIN_Y), EPS);
+        assertEquals(0.30, WindZones.depthFactor(TRAIN_Y - 16, TRAIN_Y), 0.005);
+        assertEquals(0.16, WindZones.depthFactor(TRAIN_Y - 32, TRAIN_Y), 0.005);
+        assertEquals(0.076, WindZones.depthFactor(TRAIN_Y - 64, TRAIN_Y), 0.005);
     }
 
     @Test
-    @DisplayName("from 32 blocks below there is no wind")
+    @DisplayName("deep down it keeps closing in on 0 without reaching it")
     void deep() {
-        assertEquals(0.0, WindZones.depthFactor(TRAIN_Y - WindZones.DEPTH_FADE_BLOCKS, TRAIN_Y), EPS);
-        assertEquals(0.0, WindZones.depthFactor(-64, TRAIN_Y), EPS);
+        double at128 = WindZones.depthFactor(TRAIN_Y - 128, TRAIN_Y);
+        assertTrue(at128 > 0.0 && at128 < 0.05, "128 below: " + at128);
+        assertTrue(WindZones.depthFactor(-64, TRAIN_Y) < at128);
     }
 
     @Test
     @DisplayName("the lower you go, the weaker it gets")
     void monotonic() {
         double last = Double.POSITIVE_INFINITY;
-        for (int y = TRAIN_Y + 5; y >= TRAIN_Y - 40; y--) {
+        for (int y = TRAIN_Y + 5; y >= TRAIN_Y - 200; y--) {
             double f = WindZones.depthFactor(y, TRAIN_Y);
-            assertTrue(f <= last, "factor rose going down at y=" + y);
+            assertTrue(f <= last && (y >= TRAIN_Y || f < last), "factor did not fall going down at y=" + y);
             last = f;
         }
     }

@@ -31,8 +31,8 @@ import net.minecraft.world.level.biome.Biomes;
  *       ({@link #SKY_STYLE}).</li>
  *   <li><b>In the caves leaving the Nether</b> (deep dark, lush, dripstone and sulfur caves) — no wind
  *       ({@link #CAVE_FACTOR}); deep dark streaks would be dark blue if it is ever turned back on.</li>
- *   <li><b>Below the train's base</b> ({@code trainY}) — half 8 below, a quarter 16 below,
- *       none from {@link #DEPTH_FADE_BLOCKS} below ({@link #depthFactor}).</li>
+ *   <li><b>Below the train's base</b> ({@code trainY}) — a smooth fade, half 8 below, 30% 16
+ *       below, 16% 32 below, 8% 64 below, closing in on none ({@link #depthFactor}).</li>
  * </ul>
  * Dimensional carriages (portal twin space) have no wind at all, and no sphere gravity or End frost either; each
  * check lives with its own system, on each side's own twin space test ({@code PortalTwinSpace#isInside} / {@code ClientUpsideDownBand#isInPortalTwinSpace}).
@@ -48,13 +48,10 @@ public final class WindZones {
     static final double CAVE_FACTOR = 0.0;
     /** Wind where the train rides high over sunk terrain: the approach to the Amplified band and the band itself. */
     static final double HIGH_UP_FACTOR = 1.5;
-    /**
-     * Wind below the train's base ({@code trainY}): blocks down → wind left, joined by straight lines.
-     * 8 down = half, 16 down = a quarter, {@link #DEPTH_FADE_BLOCKS} down and deeper = none.
-     */
-    private static final double[][] DEPTH_CURVE = {{0, 1.0}, {8, 0.5}, {16, 0.25}, {32, 0.0}};
-    /** How far below the train's base the wind fades to nothing, blocks. */
-    static final double DEPTH_FADE_BLOCKS = 32.0;
+    /** Blocks below the train's base ({@code trainY}) where the wind is half. */
+    static final double DEPTH_HALF_BLOCKS = 8.0;
+    /** How sharply the wind falls off below the base: 50% at 8 down, 30% at 16, 16% at 32, 8% at 64, toward 0. */
+    static final double DEPTH_POWER = 1.2;
 
     private WindZones() {}
 
@@ -159,16 +156,14 @@ public final class WindZones {
         return depthFactor(y, DungeonTrainConfig.getTrainY());
     }
 
-    /** 1 at or above the train's base {@code trainY}; below it, {@link #DEPTH_CURVE}. */
+    /**
+     * 1 at or above the train's base {@code trainY}; below it {@code 1 / (1 + (below / }{@link #DEPTH_HALF_BLOCKS}
+     * {@code )^}{@link #DEPTH_POWER}{@code )}: a smooth fade that keeps closing in on 0 the lower you go.
+     */
     static double depthFactor(double y, int trainY) {
         double below = trainY - y;
         if (!(below > 0.0)) return 1.0;
-        for (int i = 1; i < DEPTH_CURVE.length; i++) {
-            double[] a = DEPTH_CURVE[i - 1];
-            double[] b = DEPTH_CURVE[i];
-            if (below <= b[0]) return a[1] + (b[1] - a[1]) * (below - a[0]) / (b[0] - a[0]);
-        }
-        return 0.0;
+        return 1.0 / (1.0 + Math.pow(below / DEPTH_HALF_BLOCKS, DEPTH_POWER));
     }
 
     private static double nether(WorldGenCycle cycle, int x) {
