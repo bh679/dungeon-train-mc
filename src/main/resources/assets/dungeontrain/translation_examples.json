@@ -2465,6 +2465,24 @@
       ]
     }
   },
+  "chat.dungeontrain.free_play.cause.server_command": {
+    "1": {
+      "label": "the command the server ran",
+      "examples": [
+        "/give",
+        "/effect"
+      ]
+    }
+  },
+  "chat.dungeontrain.free_play.cause.world_setting": {
+    "1": {
+      "label": "the setting's technical name",
+      "examples": [
+        "fallDamage",
+        "spawn-monsters"
+      ]
+    }
+  },
   "chat.dungeontrain.free_play.cause.command": {
     "1": {
       "label": "the command that was run",
@@ -19762,5 +19780,8 @@
   },
   "gui.dungeontrain.warlock.call.refused": {
     "1": { "label": "a PlayerMob's name", "examples": ["Alex", "Notch"] }
-  }
+  },
+  "gui.dungeontrain.broker.offers.many": {"1": {"label": "how many offers a listing has (2 or more)", "examples": ["2", "7"]}},
+  "gui.dungeontrain.broker.limit": {"1": {"label": "the most listings one player can have open", "examples": ["10"]}},
+  "gui.dungeontrain.broker.list.tooltip": {"1": {"label": "what the trader charges to list the item, in emeralds", "examples": ["1", "9"]}}
 }

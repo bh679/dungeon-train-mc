@@ -35,6 +35,15 @@ final class StarField {
     }
 
     void render(GuiGraphics g, SkyView view, int w, int h, long nowMs, double fade) {
+        SkyDraw.beginBatch(); // all the dots in one draw
+        try {
+            renderDots(g, view, w, h, nowMs, fade);
+        } finally {
+            SkyDraw.endBatch();
+        }
+    }
+
+    private void renderDots(GuiGraphics g, SkyView view, int w, int h, long nowMs, double fade) {
         for (int i = 0; i < COUNT; i++) {
             double sx = view.toScreenX(x[i], w), sy = view.toScreenY(y[i], h);
             if (sx < -2 || sy < SkyView.HEADER - 2 || sx > w + 2 || sy > h + 2) continue;

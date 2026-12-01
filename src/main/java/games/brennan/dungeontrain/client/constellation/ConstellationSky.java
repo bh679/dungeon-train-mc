@@ -38,14 +38,15 @@ public final class ConstellationSky {
     private static final int SEGMENTS = 72;
     /** Rings across the feather, for a smooth falloff with per-vertex alpha. */
     private static final int FEATHER_RINGS = 8;
-    /** Picture redraws at most this often while nothing changes (the menu twinkles and glows). */
-    private static final long REDRAW_MS = 50;
     private static final int OFF = -10_000;
 
     private static ScreenToTexture texture;
-    private static long lastDrawnMs = Long.MIN_VALUE;
+    private static long lastDrawnMs = SkyPictureSchedule.NEVER;
+    /** Last time the picture was asked for: the patch shown, or a window block drawing it. */
+    private static long lastWantedMs = SkyPictureSchedule.NEVER;
     private static int mouseX = OFF, mouseY = OFF;
-    private static int drawnMouseX = OFF - 1, drawnMouseY = OFF - 1;
+    /** What the crosshair was on when the picture was last drawn ({@link PerksScreen#skyTargetAt}). */
+    private static String drawnTarget;
 
     private ConstellationSky() {}
 
@@ -63,16 +64,24 @@ public final class ConstellationSky {
         mouseY = Math.round(r[1] - hit[1] * r[2]);
     }
 
-    /** Draw the picture if it is due. Frame start only, before the level pass. */
+    /**
+     * Draw the picture if it is due ({@link SkyPictureSchedule#redrawDue}): at once when the crosshair
+     * moves onto something else (a star, a class title, empty sky, off the disc), else on the menu's own
+     * cadence. Frame start only, before the level pass.
+     */
     static void refresh(float partialTick) {
         ScreenToTexture t = texture();
         long now = Util.getMillis();
-        boolean moved = mouseX != drawnMouseX || mouseY != drawnMouseY;
-        if (!moved && now - lastDrawnMs < REDRAW_MS && t.hasPicture()) return;
+        String target = t.screen() instanceof PerksScreen s && mouseX != OFF ? s.skyTargetAt(mouseX, mouseY) : null;
+        if (!SkyPictureSchedule.redrawDue(now, lastDrawnMs, t.hasPicture(), target, drawnTarget)) return;
         t.renderFrame(mouseX, mouseY, partialTick);
         lastDrawnMs = now;
-        drawnMouseX = mouseX;
-        drawnMouseY = mouseY;
+        drawnTarget = target;
+    }
+
+    /** The picture is asked for now: the patch is shown, or a window block is drawing it. */
+    static void markWanted() {
+        lastWantedMs = Util.getMillis();
     }
 
     static void tick() {
@@ -98,9 +107,12 @@ public final class ConstellationSky {
 
     /** Let the picture go: leaving a world, or the patch has closed. */
     static void release() {
+        ConstellationTearMask.release();
         if (texture != null) texture.close();
         texture = null;
-        lastDrawnMs = Long.MIN_VALUE;
+        ConstellationSkyMeshes.close();
+        lastDrawnMs = SkyPictureSchedule.NEVER;
+        drawnTarget = null;
         mouseX = mouseY = OFF;
     }
 
@@ -115,8 +127,16 @@ public final class ConstellationSky {
         if (s != null) s.skyRefused(perkId, reasonKey);
     }
 
-    /** Something wants the picture: the patch has been open, or a window block asked for it. */
+    /**
+     * Something still wants the picture: the patch was shown, or a window block drew it, within the
+     * last {@link SkyPictureSchedule#WANTED_GRACE_MS}. Once not, it is let go and stops redrawing.
+     */
     static boolean wanted() {
+        return texture != null && SkyPictureSchedule.keep(Util.getMillis(), lastWantedMs);
+    }
+
+    /** Is there a picture (drawn or waiting for its first draw) to let go? */
+    static boolean held() {
         return texture != null;
     }
 
@@ -279,8 +299,12 @@ public final class ConstellationSky {
                         RenderSystem.stencilMask(ConstellationClouds.BIT);
                         RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_ZERO);
                         float a = alpha * crackReveal();
-                        java.util.List<float[]> all = new java.util.ArrayList<>(discs);
-                        all.addAll(labels);
+                        java.util.List<float[]> both = new java.util.ArrayList<>(discs);
+                        both.addAll(labels);
+                        // a shrunk tear: none past its reach
+                        java.util.List<float[]> all = edge.soft()
+                            ? ConstellationSkyMeshes.withinShown(both, ConstellationClouds.FADE_REACH, shownReach())
+                            : both;
                         drawStarDiscs(view, a, all);
                         if (look.fades()) drawStarHalos(view, a, all, ConstellationClouds.FADE_REACH);
                         RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
@@ -315,6 +339,7 @@ public final class ConstellationSky {
                     RenderSystem.stencilMask(0x00);
                     fillScreen(a);
                 }
+                if (edge.soft() && crackPlaying()) drawBlockTear(view, projection, subs, cam, partialTick, alpha * crackReveal());
             }
         } finally {
             cracking = false;
@@ -371,11 +396,21 @@ public final class ConstellationSky {
      * a hair larger than the block so its faces win the depth test against the block's own, colour
      * writes off. Carriage blocks are placed with their carriage's render pose.
      */
-    private static void markHidden(Matrix4f view, java.util.List<ConstellationOcclusion.Hidden> hidden,
+    private static void markHidden(Matrix4f view, java.util.Collection<ConstellationOcclusion.Hidden> hidden,
                                    java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
                                    net.minecraft.world.phys.Vec3 cam, float partialTick) {
         games.brennan.dungeontrain.client.skybox.SkyboxStencil.beginMarkPass(HIDE_BIT);
-        RenderSystem.colorMask(false, false, false, false);
+        drawHiddenCubes(view, hidden, subs, cam, partialTick, false);
+    }
+
+    /**
+     * The hidden blocks' cubes in the caller's stencil state, in the shader colour when {@code colour},
+     * else with colour writes off.
+     */
+    private static void drawHiddenCubes(Matrix4f view, java.util.Collection<ConstellationOcclusion.Hidden> hidden,
+                                        java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
+                                        net.minecraft.world.phys.Vec3 cam, float partialTick, boolean colour) {
+        if (!colour) RenderSystem.colorMask(false, false, false, false);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionShader);
@@ -416,6 +451,29 @@ public final class ConstellationSky {
         RenderSystem.colorMask(true, true, true, true);
     }
 
+    /**
+     * The tear along the hidden blocks ({@link ConstellationTearMask}), after their cover: a mask of
+     * where they were cut away and where blocks still show, then the line and sparks on every shown
+     * block pixel next to the cut.
+     */
+    private static void drawBlockTear(Matrix4f view, Matrix4f projection,
+                                      java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
+                                      net.minecraft.world.phys.Vec3 cam, float partialTick, float alpha) {
+        float a = alpha * ConstellationCrack.glow(ConstellationClient.OPENING.seconds());
+        java.util.Map<ConstellationOcclusion.Hidden, Float> levels = ConstellationBlockFade.levels();
+        if (a <= 0f || levels.isEmpty() || !ConstellationTearMask.beginMask()) return;
+        try {
+            ConstellationTearMask.cutColour();
+            drawHiddenCubes(view, levels.keySet(), subs, cam, partialTick, true);
+        } finally {
+            ConstellationTearMask.endMask();
+        }
+        float lineAngle = ConstellationCrack.LINE * ConstellationGeometry.radius() / ConstellationGeometry.DISTANCE;
+        double time = (System.nanoTime() % 3_600_000_000_000L) / 1.0e9;
+        ConstellationTearMask.drawEdges(projection, a, lineAngle, time);
+        GL11.glDepthRange(1.0, 1.0);
+    }
+
     /** Corner indices ({@code bit 0 = x, bit 1 = y, bit 2 = z}) of the cube's six faces. */
     private static final int[][] CUBE_FACES = {
         {0, 1, 3, 2}, {4, 6, 7, 5}, // -z, +z
@@ -440,6 +498,7 @@ public final class ConstellationSky {
      */
     public static void renderAsSkySource(Matrix4f view) {
         SkyDomeDraw.fillDome(view, PerksScreen.SKY_BG & 0xFFFFFF, 1.0F);
+        markWanted();
         if (!hasPicture()) {
             // Seen through a window before anyone has stood in a block: make the picture next frame.
             texture();
@@ -628,28 +687,7 @@ public final class ConstellationSky {
 
     /** The tear at {@code alpha}: its thin white line round the night, and the sparks just outside. */
     private static void drawTear(Matrix4f view, float alpha, ConstellationCrumbleCells c) {
-        if (alpha <= 0f) return;
-        java.util.List<float[]> line = c.tearLine(), sparks = c.sparks();
-        if (line.isEmpty() && sparks.isEmpty()) return;
-        int argb = SkyDomeDraw.argb(alpha, ConstellationCrack.GLOW_RGB);
-        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        for (float[] r : line) rect(bb, view, r[0], r[1], r[2], r[3], argb);
-        float half = ConstellationCrack.SPARK / 2f;
-        for (float[] s : sparks) {
-            if (s[2] <= 0f) continue;
-            int col = s[2] >= 1f ? argb : SkyDomeDraw.argb(alpha * s[2], ConstellationCrack.GLOW_RGB);
-            rect(bb, view, s[0] - half, s[1] - half, s[0] + half, s[1] + half, col);
-        }
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferUploader.drawWithShader(bb.buildOrThrow());
-    }
-
-    /** A rectangle on the patch, corners {@code (x0, y0)} and {@code (x1, y1)} in radii. */
-    private static void rect(BufferBuilder bb, Matrix4f view, float x0, float y0, float x1, float y1, int argb) {
-        for (float[] c : new float[][] {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}) {
-            Vector3f v = ConstellationGeometry.point(c[0], c[1]);
-            bb.addVertex(view, v.x, v.y, v.z).setColor(argb);
-        }
+        ConstellationSkyMeshes.drawTear(view, alpha, c);
     }
 
     /**
@@ -714,66 +752,19 @@ public final class ConstellationSky {
 
     /** The picture over each of {@code discs} ({@code {x, y, radius}} in patch radii), solid, at {@code alpha}. */
     private static void drawStarDiscs(Matrix4f view, float alpha, java.util.List<float[]> discs) {
-        if (alpha <= 0f) return;
         float[] sq = SkyViewAccess.skySquare(texture.guiWidth(), texture.guiHeight());
-        float gw = texture.guiWidth(), gh = texture.guiHeight();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull();
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, texture.location());
-        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
-        int segments = 24;
-        for (float[] d : discs) {
-            for (int s = 0; s < segments; s++) {
-                double t0 = 2 * Math.PI * s / segments, t1 = 2 * Math.PI * (s + 1) / segments;
-                vertex(bb, view, d[0], d[1], sq, gw, gh, alpha);
-                vertex(bb, view, d[0] + d[2] * (float) Math.cos(t0), d[1] + d[2] * (float) Math.sin(t0), sq, gw, gh, alpha);
-                vertex(bb, view, d[0] + d[2] * (float) Math.cos(t1), d[1] + d[2] * (float) Math.sin(t1), sq, gw, gh, alpha);
-            }
-        }
-        BufferUploader.drawWithShader(bb.buildOrThrow());
-        RenderSystem.enableCull();
-        RenderSystem.disableBlend();
+        ConstellationSkyMeshes.drawStarDiscs(view, alpha, discs, sq, texture.guiWidth(), texture.guiHeight(),
+            texture.location());
     }
 
     /**
      * Round each of {@code discs}, a ring {@code reach} wide of the picture, solid at the disc and gone at
-     * the ring's outside: clouds come back gradually away from a star. Each pixel once (the caller's
-     * stencil), so where rings overlap the first one drawn wins.
+     * the ring's outside: clouds come back gradually away from a star ({@link ConstellationSkyMeshes#drawStarHalos}).
      */
     private static void drawStarHalos(Matrix4f view, float alpha, java.util.List<float[]> discs, float reach) {
-        if (alpha <= 0f) return;
         float[] sq = SkyViewAccess.skySquare(texture.guiWidth(), texture.guiHeight());
-        float gw = texture.guiWidth(), gh = texture.guiHeight();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull();
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, texture.location());
-        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
-        int segments = 32, rings = 6;
-        for (float[] d : discs) {
-            for (int r = 0; r < rings; r++) {
-                float f0 = r / (float) rings, f1 = (r + 1) / (float) rings;
-                float r0 = d[2] + reach * f0, r1 = d[2] + reach * f1;
-                // smoothstep down to nothing at the outside
-                float a0 = alpha * (1f - f0 * f0 * (3f - 2f * f0)), a1 = alpha * (1f - f1 * f1 * (3f - 2f * f1));
-                for (int s = 0; s < segments; s++) {
-                    double t0 = 2 * Math.PI * s / segments, t1 = 2 * Math.PI * (s + 1) / segments;
-                    float c0 = (float) Math.cos(t0), s0 = (float) Math.sin(t0), c1 = (float) Math.cos(t1), s1 = (float) Math.sin(t1);
-                    vertex(bb, view, d[0] + r0 * c0, d[1] + r0 * s0, sq, gw, gh, a0);
-                    vertex(bb, view, d[0] + r1 * c0, d[1] + r1 * s0, sq, gw, gh, a1);
-                    vertex(bb, view, d[0] + r1 * c1, d[1] + r1 * s1, sq, gw, gh, a1);
-                    vertex(bb, view, d[0] + r0 * c0, d[1] + r0 * s0, sq, gw, gh, a0);
-                    vertex(bb, view, d[0] + r1 * c1, d[1] + r1 * s1, sq, gw, gh, a1);
-                    vertex(bb, view, d[0] + r0 * c1, d[1] + r0 * s1, sq, gw, gh, a0);
-                }
-            }
-        }
-        BufferUploader.drawWithShader(bb.buildOrThrow());
-        RenderSystem.enableCull();
-        RenderSystem.disableBlend();
+        ConstellationSkyMeshes.drawStarHalos(view, alpha, discs, reach, sq, texture.guiWidth(), texture.guiHeight(),
+            texture.location());
     }
 
     /**

@@ -1,0 +1,16 @@
+{
+  "id": "perk-sky-no-stutter",
+  "version": "0.2167.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "The perk sky no longer stutters",
+  "summary": "With the perk map open in the sky, the game no longer stutters several times a second, on the train or off it. The same blocks still clear out of the way of the stars.",
+  "highlights": [],
+  "pr": 3058,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
