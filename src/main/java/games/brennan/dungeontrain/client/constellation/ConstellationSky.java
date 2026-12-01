@@ -38,14 +38,15 @@ public final class ConstellationSky {
     private static final int SEGMENTS = 72;
     /** Rings across the feather, for a smooth falloff with per-vertex alpha. */
     private static final int FEATHER_RINGS = 8;
-    /** Picture redraws at most this often while nothing changes (the menu twinkles and glows). */
-    private static final long REDRAW_MS = 50;
     private static final int OFF = -10_000;
 
     private static ScreenToTexture texture;
-    private static long lastDrawnMs = Long.MIN_VALUE;
+    private static long lastDrawnMs = SkyPictureSchedule.NEVER;
+    /** Last time the picture was asked for: the patch shown, or a window block drawing it. */
+    private static long lastWantedMs = SkyPictureSchedule.NEVER;
     private static int mouseX = OFF, mouseY = OFF;
-    private static int drawnMouseX = OFF - 1, drawnMouseY = OFF - 1;
+    /** What the crosshair was on when the picture was last drawn ({@link PerksScreen#skyTargetAt}). */
+    private static String drawnTarget;
 
     private ConstellationSky() {}
 
@@ -63,16 +64,24 @@ public final class ConstellationSky {
         mouseY = Math.round(r[1] - hit[1] * r[2]);
     }
 
-    /** Draw the picture if it is due. Frame start only, before the level pass. */
+    /**
+     * Draw the picture if it is due ({@link SkyPictureSchedule#redrawDue}): at once when the crosshair
+     * moves onto something else (a star, a class title, empty sky, off the disc), else on the menu's own
+     * cadence. Frame start only, before the level pass.
+     */
     static void refresh(float partialTick) {
         ScreenToTexture t = texture();
         long now = Util.getMillis();
-        boolean moved = mouseX != drawnMouseX || mouseY != drawnMouseY;
-        if (!moved && now - lastDrawnMs < REDRAW_MS && t.hasPicture()) return;
+        String target = t.screen() instanceof PerksScreen s && mouseX != OFF ? s.skyTargetAt(mouseX, mouseY) : null;
+        if (!SkyPictureSchedule.redrawDue(now, lastDrawnMs, t.hasPicture(), target, drawnTarget)) return;
         t.renderFrame(mouseX, mouseY, partialTick);
         lastDrawnMs = now;
-        drawnMouseX = mouseX;
-        drawnMouseY = mouseY;
+        drawnTarget = target;
+    }
+
+    /** The picture is asked for now: the patch is shown, or a window block is drawing it. */
+    static void markWanted() {
+        lastWantedMs = Util.getMillis();
     }
 
     static void tick() {
@@ -102,7 +111,8 @@ public final class ConstellationSky {
         if (texture != null) texture.close();
         texture = null;
         ConstellationSkyMeshes.close();
-        lastDrawnMs = Long.MIN_VALUE;
+        lastDrawnMs = SkyPictureSchedule.NEVER;
+        drawnTarget = null;
         mouseX = mouseY = OFF;
     }
 
@@ -117,8 +127,16 @@ public final class ConstellationSky {
         if (s != null) s.skyRefused(perkId, reasonKey);
     }
 
-    /** Something wants the picture: the patch has been open, or a window block asked for it. */
+    /**
+     * Something still wants the picture: the patch was shown, or a window block drew it, within the
+     * last {@link SkyPictureSchedule#WANTED_GRACE_MS}. Once not, it is let go and stops redrawing.
+     */
     static boolean wanted() {
+        return texture != null && SkyPictureSchedule.keep(Util.getMillis(), lastWantedMs);
+    }
+
+    /** Is there a picture (drawn or waiting for its first draw) to let go? */
+    static boolean held() {
         return texture != null;
     }
 
@@ -480,6 +498,7 @@ public final class ConstellationSky {
      */
     public static void renderAsSkySource(Matrix4f view) {
         SkyDomeDraw.fillDome(view, PerksScreen.SKY_BG & 0xFFFFFF, 1.0F);
+        markWanted();
         if (!hasPicture()) {
             // Seen through a window before anyone has stood in a block: make the picture next frame.
             texture();
