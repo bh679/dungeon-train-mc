@@ -1,0 +1,19 @@
+{
+  "id": "death-perks-story-space-skip",
+  "version": "0.2159.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Space skips the story before the perks",
+  "summary": "The lines that build up the perks menu after a death now play in full the first time you see them. After that, Space skips straight to the menu, just like a click or Enter. A Space still held from the death scene doesn't count.",
+  "highlights": [
+    "The perks story plays in full the first time, then Space skips it"
+  ],
+  "pr": 3045,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
