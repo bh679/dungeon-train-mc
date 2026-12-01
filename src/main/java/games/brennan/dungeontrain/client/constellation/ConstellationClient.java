@@ -93,6 +93,9 @@ public final class ConstellationClient {
             ConstellationSky.resetCore();
             ConstellationBlockFade.clear();
         }
+        // Size the disc for the window, GUI scale and FOV setting, open or closed, so the sky always
+        // measures the same as the 2D menu; it changes only when one of those settings does.
+        ConstellationSky.fitToWindow(mc);
         // The picture is wanted by an open patch, and by a window block in view (it asks for one).
         if (!shown && !ConstellationSky.wanted()) return;
         if (!ConstellationBlocks.active()) {

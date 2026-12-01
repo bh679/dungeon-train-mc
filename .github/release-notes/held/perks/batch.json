@@ -100,7 +100,8 @@
     3019,
     3020,
     3022,
-    3028
+    3028,
+    3047
   ],
   "entries": [
     "alchemist-perks",
@@ -200,6 +201,7 @@
     "speed-perk-three-percent",
     "perk-points-fill-mod-five",
     "chest-sense-own-side",
-    "perk-sky-runs-smoothly"
+    "perk-sky-runs-smoothly",
+    "perks-sky-same-size"
   ]
 }

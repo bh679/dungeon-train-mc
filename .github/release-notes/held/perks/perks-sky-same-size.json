@@ -1,0 +1,21 @@
+{
+  "id": "perks-sky-same-size",
+  "version": "0.2156.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "The sky shows your perks at their menu size",
+  "summary": "When your perks open in the night sky, the stars, lines and names now appear the same size as in the perks menu, whatever your FOV and GUI scale. Change either while the sky is open and it adjusts straight away. On sky view, a cosmic apple opens the sky even before you have unlocked a perk.",
+  "highlights": [
+    "Perks in the sky match the perks menu's size at any FOV and GUI scale",
+    "Changing FOV or GUI scale resizes the sky straight away",
+    "On sky view, an apple opens the sky even before your first unlock"
+  ],
+  "pr": 3047,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
