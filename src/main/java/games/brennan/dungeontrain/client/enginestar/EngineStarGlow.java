@@ -61,7 +61,7 @@ public final class EngineStarGlow {
         BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         int quads = 0;
         SkyboxBlockIndex.CubeSet main = snapshot.main().get(SkyboxSky.ENGINE_STAR);
-        if (main != null) for (long pos : main.positions()) quads += column(bb, view, cam, pos, null);
+        if (main != null) for (long pos : main.positions()) quads += column(bb, view, cam, pos, null, null);
         if (!snapshot.subLevels().isEmpty()) {
             Map<UUID, ClientSubLevel> subs = subLevels(mc);
             for (SkyboxBlockIndex.SubLevelCubes entry : snapshot.subLevels()) {
@@ -69,7 +69,7 @@ public final class EngineStarGlow {
                 ClientSubLevel sub = cubes == null ? null : subs.get(entry.subLevelId());
                 Pose3dc pose = sub == null ? null : sub.renderPose(partial);
                 if (pose == null) continue;
-                for (long pos : cubes.positions()) quads += column(bb, view, cam, pos, pose);
+                for (long pos : cubes.positions()) quads += column(bb, view, cam, pos, pose, sub);
             }
         }
         MeshData mesh = bb.build();
@@ -106,10 +106,15 @@ public final class EngineStarGlow {
         }
     }
 
-    /** One floor's glow: its four edges rise, strongest at the floor; {@code pose} places a carriage's. */
-    private static int column(BufferBuilder bb, Matrix4f view, Vec3 cam, long packed, Pose3dc pose) {
+    /**
+     * One floor's glow: its four edges rise, strongest at the floor; {@code pose} places a carriage's,
+     * {@code sub} is that carriage (null in the world). It starts on the floor as drawn: down on a carpet
+     * or slab under it.
+     */
+    private static int column(BufferBuilder bb, Matrix4f view, Vec3 cam, long packed, Pose3dc pose, ClientSubLevel sub) {
         int bx = BlockPos.getX(packed), by = BlockPos.getY(packed), bz = BlockPos.getZ(packed);
-        double y0 = SkyboxSky.ENGINE_STAR_HEIGHT, y1 = y0 + HEIGHT;
+        double sink = games.brennan.dungeontrain.client.constellation.ConstellationCarpetSink.sink(packed, sub);
+        double y0 = SkyboxSky.ENGINE_STAR_HEIGHT - sink, y1 = y0 + HEIGHT;
         double[][] corner = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
         Vector3d local = new Vector3d(), world = new Vector3d();
         int strong = colour(BASE_ALPHA), clear = colour(0f);

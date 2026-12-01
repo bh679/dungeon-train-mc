@@ -11,13 +11,22 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A cosmic carpet sits on whatever is under it: on a block less than a block tall (a slab, a
+ * A cosmic carpet (and the Engine Star) sits on whatever is under it: on a block less than a block tall (a slab, a
  * pressure plate) it drops down onto that block's collision height instead of hanging over the gap. Client side,
  * for drawing it and its glow.
  */
 public final class ConstellationCarpetSink {
 
     private ConstellationCarpetSink() {}
+
+    /**
+     * Does a sky's window draw down onto a short block under it? The cosmic carpet and the Engine Star
+     * do: each is put on top of a carpet or slab, and would float over it otherwise.
+     */
+    public static boolean appliesTo(games.brennan.dungeontrain.block.SkyboxSky sky) {
+        return sky == games.brennan.dungeontrain.block.SkyboxSky.CONSTELLATION
+            || sky == games.brennan.dungeontrain.block.SkyboxSky.ENGINE_STAR;
+    }
 
     /**
      * How far down the carpet at {@code packed} draws, in blocks: {@code 1 - top} of a short block
