@@ -9,7 +9,6 @@ import games.brennan.dungeontrain.narrative.reply.ReplyTag;
 import games.brennan.dungeontrain.net.BookReplyStartPacket;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -31,13 +30,14 @@ import java.util.List;
 
 /**
  * The Reply button: a Book and Quill icon beside Done on the last page of a community (player-written)
- * book. Hover says "Reply". Greyed out while the player carries no Book and Quill.
+ * book. Hover says "Reply". Hidden while the player carries no Book and Quill.
  *
  * <p>Pressing it asks the server to hand over a Book and Quill for the reply
  * ({@link BookReplyStartPacket}, sent while the book is still held so the server can check it), then
  * closes the book. The server opens the editor once it is in the hand ({@link BookReplyEditorClient}).</p>
  *
- * <p>Held books only: never a lectern, never a copy, never a book without a relay pool id.</p>
+ * <p>Held books only: never a lectern, never a copy, never a book without a relay pool id. Only for a
+ * player who has written a book of their own in some life ({@link ReplyUnlockClient}).</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class BookReplyButton {
@@ -55,6 +55,10 @@ public final class BookReplyButton {
     @SubscribeEvent
     public static void onScreenInit(ScreenEvent.Init.Post event) {
         if (!(event.getScreen() instanceof BookViewScreen view) || view instanceof LecternScreen) return;
+        if (!ReplyUnlockClient.isUnlocked()) {
+            clear(); // never written a book, in any life: no Reply button at all
+            return;
+        }
         ItemStack held = heldSharedBook();
         if (held == null) {
             clear();
@@ -87,8 +91,7 @@ public final class BookReplyButton {
     }
 
     private static void update(BookViewScreen view, ReplyIconButton b) {
-        b.visible = onLastPage(view);
-        b.active = carriesBookAndQuill();
+        b.visible = onLastPage(view) && carriesBookAndQuill();
         Button done = doneButton(view);
         if (done != null) {
             b.setPosition(done.getRight() + GAP, done.getY());
@@ -146,20 +149,10 @@ public final class BookReplyButton {
         Minecraft.getInstance().setScreen(null);
     }
 
-    /** {@link ItemIconButton} whose icon also greys out when the button is inactive. */
+    /** The Reply icon button: a Book and Quill. */
     static final class ReplyIconButton extends ItemIconButton {
         ReplyIconButton(OnPress onPress) {
             super(0, 0, SIZE, new ItemStack(Items.WRITABLE_BOOK), Component.translatable(KEY), onPress);
-        }
-
-        @Override
-        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-            super.renderWidget(g, mouseX, mouseY, partialTick);
-            if (this.active) return;
-            g.pose().pushPose();
-            g.pose().translate(0, 0, 250);
-            g.fill(getX() + 2, getY() + 2, getRight() - 2, getBottom() - 2, 0xA0404040);
-            g.pose().popPose();
         }
     }
 }

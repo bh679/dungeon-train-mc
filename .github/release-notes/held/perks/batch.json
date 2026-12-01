@@ -101,7 +101,10 @@
     3020,
     3022,
     3028,
-    3039
+    3039,
+    3045,
+    3047,
+    3048
   ],
   "entries": [
     "alchemist-perks",
@@ -202,6 +205,9 @@
     "perk-points-fill-mod-five",
     "chest-sense-own-side",
     "perk-sky-runs-smoothly",
-    "engine-star-sits-on-carpet"
+    "engine-star-sits-on-carpet",
+    "death-perks-story-space-skip",
+    "perks-sky-same-size",
+    "perks-sky-opens-while-eating"
   ]
 }

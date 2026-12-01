@@ -23,6 +23,7 @@ public final class PerkBalances {
     }
 
     public static void sync(ServerPlayer player) {
-        DungeonTrainNet.sendTo(player, new PerkBalancesPacket(PerkPoints.unlockAvailable(player), PerkPoints.active(player)));
+        DungeonTrainNet.sendTo(player, new PerkBalancesPacket(PerkPoints.unlockAvailable(player), PerkPoints.active(player),
+            PerkDisplay.appleOpensSky(player)));
     }
 }

@@ -298,9 +298,14 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
             // One-shot "signed a book" advancement — fires regardless of whether the fire-and-forget
             // upload above eventually succeeds; signing is the local action being rewarded here.
             ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(serverPlayer, "signed_shared_book");
+            // Pen Pal: the book sent was a reply to a stranger's book (it only reaches here once it was sent).
+            if (this.dungeontrain$replyDraft != null) {
+                ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(serverPlayer, "replied_shared_book");
+            }
 
             // Count it for the death-screen "books written" cargo icon (per-run tally).
             serverPlayer.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementBooksWritten();
+            games.brennan.dungeontrain.narrative.reply.ReplyUnlock.onBookWritten(serverPlayer);
 
             // Their self page no longer counts everything they have written. Dropped rather than
             // re-fetched here: the upload above is still in flight, and the next author room planned

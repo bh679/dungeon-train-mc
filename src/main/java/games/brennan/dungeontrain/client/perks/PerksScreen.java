@@ -81,6 +81,9 @@ public final class PerksScreen extends Screen {
     private final DeathPerksPhase death;
     /** The layers' fade-in: one at a time on death, all up at once in play. */
     private final MenuReveal reveal;
+    /** Space may skip the death build-up: it wasn't held as the menu opened, or has been let go since. */
+    private boolean spaceArmed = !com.mojang.blaze3d.platform.InputConstants.isKeyDown(
+        Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_SPACE);
     private long frameAt;
 
     private SkyView view;
@@ -152,9 +155,18 @@ public final class PerksScreen extends Screen {
         card.activeOnly(death == null);
     }
 
-    /** The height the sky gets: the screen, less the details bar when it is on (never in {@link #skyOnly}). */
+    /** The height the sky gets: the screen, less the details bar when it is on. */
     private int skyH() {
-        return DETAILS == DetailsMode.BAR && !skyOnly ? height - PerkDetailsBar.HEIGHT : height;
+        return skyHeight(height);
+    }
+
+    /**
+     * The height the sky gets on a {@code height}-tall screen: less the details bar when it is on. The
+     * sky copy ({@link #skyOnly}) has no bar but fits the same way, so its stars and names are drawn at
+     * the 2D menu's size ({@link SkyViewAccess}).
+     */
+    static int skyHeight(int height) {
+        return DETAILS == DetailsMode.BAR ? height - PerkDetailsBar.HEIGHT : height;
     }
 
     /**
@@ -219,7 +231,9 @@ public final class PerksScreen extends Screen {
         games.brennan.dungeontrain.net.DeathStatsPacket stats = games.brennan.dungeontrain.client.DeathStatsCache.get();
         int[] life = stats == null ? null : new int[] {stats.lifeUnlockAdvancements(), stats.lifeUnlockPoints()};
         DeathStory story = DeathStory.of(life, atDeath, mc.options.languageCode);
-        mc.setScreen(new PerksScreen(false, new DeathPerksPhase(atDeath, story, next, Util.getMillis())));
+        games.brennan.dungeontrain.client.SeenOnceMarker storySeen = games.brennan.dungeontrain.client.SeenOnceMarker.deathPerksStory();
+        mc.setScreen(new PerksScreen(false, new DeathPerksPhase(atDeath, story, next, Util.getMillis(),
+            storySeen.isFirstEver(), storySeen::markSeen)));
         // The tribute room stands behind this menu while it plays, so Next Screen moves straight in.
         games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.prepare();
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 0.4F));
@@ -289,8 +303,9 @@ public final class PerksScreen extends Screen {
         return death != null && !death.menuLive(Util.getMillis());
     }
 
-    /** A click or key while the death menu builds up: everything comes up now. */
+    /** A click or key while the death menu builds up: everything comes up now (never the first time). */
     private void advanceDeath() {
+        if (!death.skippable()) return;
         death.advance(Util.getMillis());
         play(SoundEvents.UI_BUTTON_CLICK.value(), 0.3F, 1.0F);
     }
@@ -423,6 +438,7 @@ public final class PerksScreen extends Screen {
     private PerkMenuSnapshot snapshot() {
         long ms = Util.getMillis();
         PerkMenuSnapshot now = death == null ? PerkMenuSnapshot.current() : death.view(PerkMenuSnapshot.current(), ms);
+        if (death != null) death.notePlayed(ms);
         // the drain: a falling chime as each point leaves
         if (!firstSnapshot && death != null && now.ranksBought() < last.ranksBought()) {
             play(SoundEvents.AMETHYST_BLOCK_CHIME, 0.5F, 0.6F + 0.04F * Math.min(now.ranksBought(), 20));
@@ -884,12 +900,6 @@ public final class PerksScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        // first time: a click off the stars moves the story on to its next line
-        if (death != null && reveal.canStepLine(Util.getMillis()) && (deathPage() || starAt(mx, my) == null)) {
-            if (games.brennan.dungeontrain.client.RefocusClickGuard.swallow()) return true;
-            advanceDeath();
-            return true;
-        }
         if (deathPage()) {
             if (games.brennan.dungeontrain.client.RefocusClickGuard.swallow()) return true;
             advanceDeath();
@@ -1055,22 +1065,21 @@ public final class PerksScreen extends Screen {
     }
 
     @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == GLFW.GLFW_KEY_SPACE) spaceArmed = true;
+        return super.keyReleased(keyCode, scanCode, modifiers);
+    }
+
+    @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         // Lifted off the tribute TV: Esc puts the menu back on it rather than closing it.
         if (keyCode == GLFW.GLFW_KEY_ESCAPE
             && games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.leaveZoom(this)) return true;
-        // first time: Space or Enter moves the story on, once the stars have started (not a Space
-        // still held from the death scene, which ends on the lead-in)
-        long nowMs = Util.getMillis();
-        boolean stepKey = keyCode == GLFW.GLFW_KEY_SPACE || keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER;
-        if (death != null && stepKey && reveal.canStepLine(nowMs)
-            && nowMs >= reveal.beatStart(MenuReveal.BEAT_STARS)) {
-            advanceDeath();
-            return true;
-        }
         if (deathPage()) {
-            // not Space: it is the jump key, and may still be held from the moment of death
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) advanceDeath();
+            // Space too, but only a fresh press: it is the jump key, and may still be held (repeating)
+            // from the death scene
+            boolean space = keyCode == GLFW.GLFW_KEY_SPACE && spaceArmed;
+            if (space || keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) advanceDeath();
             return true;
         }
         if (PerksHotkeyClient.key().matches(keyCode, scanCode) || keyCode == GLFW.GLFW_KEY_ESCAPE) {
