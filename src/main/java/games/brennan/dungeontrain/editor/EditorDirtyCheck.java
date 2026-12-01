@@ -552,8 +552,8 @@ public final class EditorDirtyCheck {
                     adj = PillarAdjunct.valueOf(prefix.substring("adjunct_".length()).toUpperCase(java.util.Locale.ROOT));
                 } catch (IllegalArgumentException e) { return out; }
                 BlockPos origin = PillarEditor.plotOriginAdjunct(new games.brennan.dungeontrain.template.PillarAdjunctTemplateId(adj, name), dims);
-                Vec3i fp = new Vec3i(adj.xSize(), adj.ySize(), adj.zSize());
                 TrackKind kind = PillarTemplateStore.adjunctKind(adj);
+                Vec3i fp = TrackSidePlots.footprint(kind, name, dims);
                 Set<BlockPos> skip = variantCellPositions(TrackVariantBlocks.loadFor(kind, name, fp).entries());
                 collectDiffs(overworld, origin, fp.getX(), fp.getY(), fp.getZ(),
                     EditorPlotSnapshots.get(PillarEditor.adjunctSnapshotKey(adj, name)), skip, out);

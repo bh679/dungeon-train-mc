@@ -1138,8 +1138,10 @@ public sealed interface Template
         @Override public BlockPos editorPlotOrigin(ServerLevel level, CarriageDims dims) {
             return TrackSideEditors.adjunct(adjunct).origin(this, dims);
         }
+        /** The variant's own size — a stairs platform is as big as its author made it. */
         @Override public Vec3i plotSize(CarriageDims dims) {
-            return new Vec3i(adjunct.xSize(), adjunct.ySize(), adjunct.zSize());
+            return games.brennan.dungeontrain.editor.TrackSidePlots.footprint(
+                PillarTemplateStore.adjunctKind(adjunct), name, dims);
         }
     }
 

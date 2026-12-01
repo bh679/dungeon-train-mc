@@ -72,6 +72,26 @@ public final class BuilderTrackPlot {
         return kind.dims(dims);
     }
 
+    /**
+     * The footprint of template {@code name}: its own size for a free-size kind (a stairs platform is
+     * as big as its author made it), the kind's otherwise. What open and save use, so a big platform
+     * is neither cropped on open nor captured short on save.
+     */
+    public static Vec3i footprint(TrackKind kind, String name, CarriageDims dims) {
+        if (name == null || kind == TrackKind.PORTAL_ROOM) return footprint(kind, dims);
+        Vec3i size = games.brennan.dungeontrain.track.variant.FreeSizeTemplates.sizeOf(kind, name, dims);
+        // The "nothing" platform has no blocks; give it the default box so there is a plot to build in.
+        return size.equals(Vec3i.ZERO) ? footprint(kind, dims) : size;
+    }
+
+    /** {@link #origin(TrackKind, CarriageDims)} for template {@code name}, centred by its own size. */
+    public static BlockPos origin(TrackKind kind, String name, CarriageDims dims) {
+        if (kind != TrackKind.ADJUNCT_STAIRS_PLATFORM) return origin(kind, dims);
+        Vec3i size = footprint(kind, name, dims);
+        return new BlockPos(editedColumnCentreX() - (size.getX() - 1) / 2,
+            BuilderTrackScene.stairsTopY(), BuilderTrackScene.stairsMinZ(false, dims));
+    }
+
     /** Whether this kind is authored in the track corridor rather than standing beside it. */
     public static boolean inCorridor(TrackKind kind) {
         return switch (kind) {
