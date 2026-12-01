@@ -43,8 +43,8 @@ import java.util.Optional;
  */
 public final class MarketWire {
 
-    /** The relay's per-lot cap, in base64 characters. */
-    public static final int MAX_BLOB_CHARS = 262_144;
+    /** The relay's per-lot cap, in base64 characters (96 KB: any one written book, or a shulker of short ones). */
+    public static final int MAX_BLOB_CHARS = 98_304;
     private static final int MAX_TEXT_CHARS = 32_768;
     private static final int MAX_DEPTH = 3;
 
