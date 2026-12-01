@@ -100,11 +100,9 @@ class MenuRevealTest {
     }
 
     @Test
-    @DisplayName("first time: no skip; the list and points wait for the first unlock")
+    @DisplayName("first time: the list and points wait for the first unlock")
     void firstTime() {
         MenuReveal r = new MenuReveal(0, NO_ACTIVE, true);
-        r.skip(100);
-        assertEquals(0.0, r.alpha(MenuReveal.Stage.CLASSES, 100), "a click does not skip the first time");
         assertEquals(MenuReveal.NEVER, r.startOf(MenuReveal.Stage.CLASS_LIST));
         assertEquals(MenuReveal.NEVER, r.startOf(MenuReveal.Stage.POINTS));
         assertFalse(r.done(600_000));
@@ -121,31 +119,13 @@ class MenuRevealTest {
     }
 
     @Test
-    @DisplayName("first time: next goes straight to the next line, its layer coming in underneath")
-    void firstTimeNext() {
-        MenuReveal r = new MenuReveal(0, BEATS, true);
-        assertTrue(r.canStepLine(100));
-        r.next(100);
-        assertEquals(100, r.beatStart(MenuReveal.BEAT_STARS), "the lead-in cut short");
-        r.next(100 + F + 200);
-        assertEquals(100 + F + 200, r.startOf(MenuReveal.Stage.STARS), "reading cut: the stars come in now");
-        assertEquals(100 + F + 200, r.beatStart(MenuReveal.BEAT_ACTIVE), "and the next line is up at once, no waiting on them");
-        assertEquals(1.0, r.lineAlpha(100 + F + 201), 1e-9, "a line reached by a press is there at once");
-        long a = 100 + F + 200;
-        r.next(a + 100);
-        assertEquals(a + 100, r.startOf(MenuReveal.Stage.ACTIVE), "stepped before its fade: the layer starts at the press");
-        assertEquals(a + 100, r.beatStart(MenuReveal.BEAT_CENTRE), "the next line, at once");
-        assertEquals(MenuReveal.BEAT_SELECT, MenuReveal.BEAT_SELECT);
-        long t = a + 10_000;
-        for (int k = 0; k < 8; k++) {
-            r.next(t);
-            t += 10_000;
-        }
-        assertEquals(MenuReveal.BEAT_SELECT, r.lineAt(t), "steps end on the select line");
-        assertFalse(r.canStepLine(t), "the select line waits for a hover");
-        assertEquals(1.0, r.alpha(MenuReveal.Stage.ACTIVE, t), "the active perks still show after quick steps");
-        MenuReveal returning = new MenuReveal(0, BEATS, false);
-        assertFalse(returning.canStepLine(L + 10), "returning players skip to the end instead");
+    @DisplayName("never unlocked a perk but seen the story: a skip still brings everything up")
+    void firstTimeSkip() {
+        MenuReveal r = new MenuReveal(0, NO_ACTIVE, true);
+        r.skip(100);
+        assertEquals(1.0, r.alpha(MenuReveal.Stage.CLASSES, 100));
+        assertTrue(r.done(100));
+        assertEquals(MenuReveal.BEAT_SELECT, r.lineAt(100), "the select line stays until a hover");
     }
 
     @Test
