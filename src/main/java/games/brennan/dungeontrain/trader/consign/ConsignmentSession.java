@@ -186,6 +186,15 @@ final class ConsignmentSession {
         return ids;
     }
 
+    /** Listings the viewer has a pending offer on: they show in the offer rows above, not again below. */
+    Set<String> myOfferListingIds() {
+        Set<String> ids = new HashSet<>();
+        for (JsonElement o : ConsignmentView.arr(lastBox, "offers")) {
+            if (o.isJsonObject()) ids.add(ConsignmentView.str(o.getAsJsonObject(), "listingId"));
+        }
+        return ids;
+    }
+
     /** An action finished: show its outcome and read the market again. */
     void report(String langKey, boolean ok) {
         message = langKey;
@@ -229,26 +238,33 @@ final class ConsignmentSession {
     private CompletableFuture<MarketResult> readPicks(JsonObject idsData) {
         List<String> open = new ArrayList<>();
         for (JsonElement e : ConsignmentView.arr(idsData, "ids")) open.add(e.getAsString());
+        // Your own listings, and ones you have an offer on (shown above as your offer), aren't picks;
+        // a withdrawn offer's listing comes back as soon as the offer is gone.
         Set<String> mine = myListingIds();
+        Set<String> offered = myOfferListingIds();
+        mine.addAll(offered);
         // Read more than are shown, so the list still fills after identical trades collapse to one row.
         List<String> picks = BrokerBrowse.pick(open, Function.identity(), mine::contains, browseSeed, PICK_READ);
         if (picks.isEmpty()) {
-            mergePicks(List.of());
+            mergePicks(List.of(), offered);
             return done(MarketResult.success(null));
         }
         return MarketService.listingsByIds(player, picks).thenApply(r -> {
             if (!r.ok()) return r;
             List<JsonObject> rows = new ArrayList<>();
             for (JsonElement e : ConsignmentView.arr(r.data(), "listings")) if (e.isJsonObject()) rows.add(e.getAsJsonObject());
-            mergePicks(DistinctTrades.of(rows, selectedBuyId, BrokerBrowse.LIMIT));
+            mergePicks(DistinctTrades.of(rows, selectedBuyId, BrokerBrowse.LIMIT), offered);
             return r;
         });
     }
 
-    /** The new picks, with the selected listing kept in its old place (marked sold) if it has closed. */
-    private void mergePicks(List<JsonObject> rows) {
+    /**
+     * The new picks, with the selected listing kept in its old place (marked sold) if it has closed. One
+     * you just made an offer on hasn't closed: it moved up to your offer rows, so it simply leaves.
+     */
+    private void mergePicks(List<JsonObject> rows, Set<String> offered) {
         List<JsonObject> next = new ArrayList<>(rows);
-        if (selectedBuyId != null && rows.stream().noneMatch(r -> selectedBuyId.equals(ConsignmentView.str(r, "id")))) {
+        if (selectedBuyId != null && !offered.contains(selectedBuyId) && rows.stream().noneMatch(r -> selectedBuyId.equals(ConsignmentView.str(r, "id")))) {
             for (int i = 0; i < lastPicks.size(); i++) {
                 JsonObject old = lastPicks.get(i);
                 if (!selectedBuyId.equals(ConsignmentView.str(old, "id"))) continue;
