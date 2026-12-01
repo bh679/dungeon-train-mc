@@ -22,12 +22,18 @@ class ShootingStarsTest {
 
     @Test
     void wantedOnlyWhileOpenAndNotLookingOrOffScreen() {
-        assertFalse(ShootingStars.wanted(false, false, false));
-        assertFalse(ShootingStars.wanted(false, true, true));
-        assertFalse(ShootingStars.wanted(true, true, true), "looking into it, centre in view");
-        assertTrue(ShootingStars.wanted(true, false, true), "looked away: shrunk");
-        assertTrue(ShootingStars.wanted(true, false, false));
-        assertTrue(ShootingStars.wanted(true, true, false), "open but its centre off-screen");
+        assertFalse(ShootingStars.wanted(false, false, true, false));
+        assertFalse(ShootingStars.wanted(false, true, true, true));
+        assertFalse(ShootingStars.wanted(true, true, true, true), "looking into it, centre in view");
+        assertTrue(ShootingStars.wanted(true, false, true, true), "looked away: shrunk");
+        assertTrue(ShootingStars.wanted(true, false, true, false));
+        assertTrue(ShootingStars.wanted(true, true, true, false), "open but its centre off-screen");
+    }
+
+    @Test
+    void waitingAfterTheAppleOnlyAnOffScreenSkyWantsThem() {
+        assertFalse(ShootingStars.wanted(true, false, false, true), "waiting, full size, in view");
+        assertTrue(ShootingStars.wanted(true, false, false, false), "waiting, off-screen (above, looking down)");
     }
 
     @Test

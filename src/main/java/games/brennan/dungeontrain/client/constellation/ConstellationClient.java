@@ -143,7 +143,8 @@ public final class ConstellationClient {
         float reach = ConstellationSky.shownReach();
         if (reach == Float.MAX_VALUE) reach = Math.max(ConstellationGaze.MIN_AREA, ConstellationSky.starArea());
         starsEdge = (float) Math.atan(reach * ConstellationGeometry.radius() / ConstellationGeometry.DISTANCE);
-        boolean wanted = ShootingStars.wanted(GAZE.open(), GAZE.looking(), ShootingStars.onScreen(target, view));
+        boolean wanted = ShootingStars.wanted(GAZE.open(), GAZE.looking(), GAZE.armed(),
+            ShootingStars.onScreen(target, view));
         STARS.step(dt, wanted, target, starsEdge, view);
     }
 

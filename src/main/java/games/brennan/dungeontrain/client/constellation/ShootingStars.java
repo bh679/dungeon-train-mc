@@ -64,11 +64,12 @@ final class ShootingStars {
     }
 
     /**
-     * Are shooting stars wanted: the gaze session is open, and the player either looks away from the sky
-     * (it is shrunk) or looks into it with its centre off-screen.
+     * Are shooting stars wanted: the gaze session is open, and either the player has looked away so the
+     * sky shrinks ({@code looking} false once {@code armed}), or its centre is off-screen. Fresh from an
+     * apple, before the gaze is armed, the sky waits full size: then only an off-screen centre wants them.
      */
-    static boolean wanted(boolean open, boolean looking, boolean centreOnScreen) {
-        return open && (!looking || !centreOnScreen);
+    static boolean wanted(boolean open, boolean looking, boolean armed, boolean centreOnScreen) {
+        return open && ((armed && !looking) || !centreOnScreen);
     }
 
     /** Is the direction {@code target} (unit) on screen for {@code view}? */
