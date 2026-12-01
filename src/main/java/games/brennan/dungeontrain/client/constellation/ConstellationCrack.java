@@ -280,6 +280,16 @@ final class ConstellationCrack {
         private int seed = 0x5eed;
         private float[][][] branches;
         private int count;
+        private float size = 1f;
+
+        /** How big the opening is, as a share of its full size: below 1 while the player looks away ({@link ConstellationGaze}). */
+        float size() {
+            return size;
+        }
+
+        void size(float share) {
+            size = clamp01(share);
+        }
 
         /** Step by {@code dt} real seconds, forward while {@code inside}, else backward. From closed, new cracks. */
         void advance(float dt, boolean inside) {
@@ -318,6 +328,7 @@ final class ConstellationCrack {
         /** Closed at once: leaving a world. */
         void reset() {
             seconds = 0f;
+            size = 1f;
         }
 
         /** How far open the cracks are, 0..1. */
@@ -367,6 +378,16 @@ final class ConstellationCrack {
 
     private static float clamp01(float v) {
         return Math.max(0f, Math.min(1f, v));
+    }
+
+    /**
+     * Where a shrunk opening's edge sits for cell {@code (i, j)}: at most {@code limit} radii out, give or
+     * take a cell's worth, so the edge crumbles like the rest of the tear rather than cutting a circle.
+     */
+    static boolean pastShrunkEdge(int i, int j, float limit, int seed) {
+        float cell = ConstellationCrumble.CELL;
+        float r = (float) Math.hypot((i + 0.5f) * cell, (j + 0.5f) * cell);
+        return r > limit + (hash(i, j, seed + 17) - 0.5f) * 2f * cell;
     }
 
     private static float hash(int i, int j, int s) {

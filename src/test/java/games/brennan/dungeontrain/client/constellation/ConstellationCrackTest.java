@@ -172,4 +172,29 @@ class ConstellationCrackTest {
             else assertTrue(in > out, "inward: more sparks moving in");
         }
     }
+
+    @org.junit.jupiter.api.Test
+    void shrunkEdgeCrumblesRoundItsLimit() {
+        float cell = ConstellationCrumble.CELL;
+        // well inside: never cut; well outside: always cut; at the limit: some of each
+        org.junit.jupiter.api.Assertions.assertFalse(ConstellationCrack.pastShrunkEdge(0, 0, 0.3f, 1));
+        org.junit.jupiter.api.Assertions.assertTrue(ConstellationCrack.pastShrunkEdge(20, 0, 0.3f, 1));
+        int cut = 0, kept = 0;
+        int ring = Math.round(0.3f / cell);
+        for (int j = -ring; j < ring; j++) {
+            if (ConstellationCrack.pastShrunkEdge(ring, j, ring * cell + cell / 2f, 7)) cut++;
+            else kept++;
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(cut > 0 && kept > 0, "cut " + cut + " kept " + kept);
+    }
+
+    @org.junit.jupiter.api.Test
+    void openingStartsAndResetsFullSize() {
+        ConstellationCrack.Opening op = new ConstellationCrack.Opening();
+        org.junit.jupiter.api.Assertions.assertEquals(1f, op.size());
+        op.size(0.2f);
+        org.junit.jupiter.api.Assertions.assertEquals(0.2f, op.size(), 1e-6);
+        op.reset();
+        org.junit.jupiter.api.Assertions.assertEquals(1f, op.size());
+    }
 }

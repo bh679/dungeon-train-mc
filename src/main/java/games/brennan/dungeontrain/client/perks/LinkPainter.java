@@ -27,6 +27,17 @@ final class LinkPainter {
         double z = view.zoom();
         long now = net.minecraft.Util.getMillis();
         PathDenial denial = PathDenial.current(now);
+        SkyDraw.beginBatch(); // every line, dash and ring in one draw
+        try {
+            renderLinks(g, tree, snap, vis, view, w, h, perkFade, z, now, denial);
+        } finally {
+            SkyDraw.endBatch();
+        }
+    }
+
+    private static void renderLinks(GuiGraphics g, PerkTree tree, PerkMenuSnapshot snap, ClassVisibility vis, SkyView view,
+                                    int w, int h, ToDoubleFunction<PerkTree.Perk> perkFade, double z, long now,
+                                    PathDenial denial) {
         for (PerkTree.Link l : tree.links()) {
             PerkTree.Perk a = tree.perk(l.a()).orElse(null), b = tree.perk(l.b()).orElse(null);
             if (a == null || b == null || vis.hidden(a) || vis.hidden(b)) continue;

@@ -104,7 +104,9 @@
     3039,
     3045,
     3047,
-    3048
+    3048,
+    3051,
+    3057
   ],
   "entries": [
     "alchemist-perks",
@@ -208,6 +210,8 @@
     "engine-star-sits-on-carpet",
     "death-perks-story-space-skip",
     "perks-sky-same-size",
-    "perks-sky-opens-while-eating"
+    "perks-sky-opens-while-eating",
+    "perks-sky-shooting-stars",
+    "perks-menu-draws-faster"
   ]
 }

@@ -86,4 +86,27 @@ class ConstellationEatingTest {
         e.finished();
         assertFalse(e.active());
     }
+
+    @Test
+    void finishingReportsOnceForTheGaze() {
+        ConstellationEating e = eaten(EAT - 1);
+        e.tick(false, 0, 0); // ended with a tick left: eaten
+        assertTrue(e.takeFinished());
+        assertFalse(e.takeFinished());
+    }
+
+    @Test
+    void stoppingEarlyIsNoFinish() {
+        ConstellationEating e = eaten(8);
+        e.tick(false, 0, 0);
+        e.finished(); // a late word after letting go counts for nothing
+        assertFalse(e.takeFinished());
+    }
+
+    @Test
+    void theServersWordCountsAsFinished() {
+        ConstellationEating e = eaten(EAT - 3);
+        e.finished();
+        assertTrue(e.takeFinished());
+    }
 }
