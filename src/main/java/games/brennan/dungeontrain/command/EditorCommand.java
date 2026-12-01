@@ -613,7 +613,9 @@ public final class EditorCommand {
             .then(attachTrackVariantNodes(Commands.literal("tracks")
                 .executes(ctx -> runEnterCategory(ctx.getSource(), EditorCategory.TRACKS)))
                 // Tunnel template groups — one group per tunnel, entrance to exit.
-                .then(TunnelGroupCommands.node()))
+                .then(TunnelGroupCommands.node())
+                // Stairs platforms are the one Tracks kind an author may resize.
+                .then(StairsPlatformCommand.node()))
             // PORTALS takes the same (kind, name) variant subcommands — the pocket room is a
             // TrackKind under the hood, so weight / gate / new / reset are literally the same
             // handlers — plus one of its own: length, the axis only a portal room may choose.
@@ -7661,6 +7663,10 @@ public final class EditorCommand {
                 overworld, TunnelVariant.PORTAL);
             case ADJUNCT_STAIRS -> games.brennan.dungeontrain.editor.PillarEditor.stampPlot(
                 overworld, PillarAdjunct.STAIRS, dims);
+            case ADJUNCT_STAIRS_ENTRANCE -> games.brennan.dungeontrain.editor.PillarEditor.stampPlot(
+                overworld, PillarAdjunct.STAIRS_ENTRANCE, dims);
+            case ADJUNCT_STAIRS_PLATFORM -> games.brennan.dungeontrain.editor.PillarEditor.stampPlot(
+                overworld, PillarAdjunct.STAIRS_PLATFORM, dims);
             case PORTAL_ROOM -> games.brennan.dungeontrain.editor.PortalRoomEditor.stampAllPlots(
                 overworld, dims);
         }
@@ -7689,6 +7695,10 @@ public final class EditorCommand {
                 overworld, TunnelVariant.PORTAL, name);
             case ADJUNCT_STAIRS -> games.brennan.dungeontrain.editor.PillarEditor.clearPlotAdjunct(
                 overworld, PillarAdjunct.STAIRS, name, dims);
+            case ADJUNCT_STAIRS_ENTRANCE -> games.brennan.dungeontrain.editor.PillarEditor.clearPlotAdjunct(
+                overworld, PillarAdjunct.STAIRS_ENTRANCE, name, dims);
+            case ADJUNCT_STAIRS_PLATFORM -> games.brennan.dungeontrain.editor.PillarEditor.clearPlotAdjunct(
+                overworld, PillarAdjunct.STAIRS_PLATFORM, name, dims);
             case PORTAL_ROOM -> games.brennan.dungeontrain.editor.PortalRoomEditor.clearPlot(
                 overworld, name, dims);
         }
@@ -7955,8 +7965,11 @@ public final class EditorCommand {
         //
         // For a cumulatively-packed row (portal rooms) removing a name also shifts every plot
         // after it, so the whole row has to go, not just this one.
-        if (kind.freeSizeAboveFloor()) {
+        if (kind == games.brennan.dungeontrain.track.variant.TrackKind.PORTAL_ROOM) {
             PortalRoomEditor.clearAllPlots(overworld, dims);
+        } else if (kind.freeSizeAboveFloor()) {
+            // A stairs platform: a member delete below skips its own clear, so wipe the whole row.
+            games.brennan.dungeontrain.editor.StairsPlatformEditor.clearAllPlots(overworld, dims);
         } else {
             clearPlotForVariant(overworld, kind, name, dims);
         }
@@ -8014,9 +8027,7 @@ public final class EditorCommand {
         games.brennan.dungeontrain.track.variant.TrackVariantRegistry.unregister(kind, name);
         // Drop the removed room's cached size, or re-creating the same name later would silently
         // inherit the dead variant's dimensions.
-        if (kind.hasBuiltInFallback()) {
-            games.brennan.dungeontrain.portal.PortalRoomSizes.forget(name);
-        }
+        games.brennan.dungeontrain.track.variant.FreeSizeTemplates.forget(kind, name);
         return cleanup;
     }
 

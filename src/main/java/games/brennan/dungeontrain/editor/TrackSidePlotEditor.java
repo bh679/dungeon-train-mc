@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.editor;
 import games.brennan.dungeontrain.template.Template;
 import games.brennan.dungeontrain.template.TemplateDecor;
 import games.brennan.dungeontrain.template.TemplateStamp;
+import games.brennan.dungeontrain.track.variant.FreeSizeTemplates;
 import games.brennan.dungeontrain.track.variant.TrackKind;
 import games.brennan.dungeontrain.track.variant.TrackVariantBlocks;
 import games.brennan.dungeontrain.track.variant.TrackVariantRegistry;
@@ -108,8 +109,9 @@ public final class TrackSidePlotEditor<T extends Template> extends PlotEditor<T>
         return TrackSidePlots.plotOrigin(spec.kind(), t.variantName(), dims);
     }
 
+    /** The variant's own footprint — per name for a free-size kind (the stairs platform). */
     @Override public Vec3i size(T t, CarriageDims dims) {
-        return spec.kind().dims(dims);
+        return TrackSidePlots.footprint(spec.kind(), t.variantName(), dims);
     }
 
     @Override public List<T> resident(CarriageDims dims) {
@@ -169,13 +171,15 @@ public final class TrackSidePlotEditor<T extends Template> extends PlotEditor<T>
         } else {
             TrackVariantStore.save(spec.kind(), t.variantName(), template);
         }
+        // The saved template is now the authority on a free-size variant's size; spend any resize.
+        FreeSizeTemplates.settle(spec.kind(), t.variantName(), template.getSize());
     }
 
     @Override protected void sidecars(T t, CarriageDims dims, boolean toSource) throws IOException {
         if (toSource) {
             // The variant pools live in the user tier already (the Z menu writes them eagerly);
             // only the dev-mode promotion is left to the save.
-            Vec3i footprint = spec.kind().dims(storeDims(dims));
+            Vec3i footprint = TrackSidePlots.footprint(spec.kind(), t.variantName(), storeDims(dims));
             TrackVariantBlocks.loadFor(spec.kind(), t.variantName(), footprint)
                 .saveToSource();
         } else if (spec.containerLinks()) {

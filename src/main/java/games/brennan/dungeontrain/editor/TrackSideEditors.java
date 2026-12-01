@@ -98,6 +98,7 @@ public final class TrackSideEditors {
             case PILLAR_BOTTOM -> pillar(PillarSection.BOTTOM);
             case ADJUNCT_STAIRS -> adjunct(PillarAdjunct.STAIRS);
             case ADJUNCT_STAIRS_ENTRANCE -> adjunct(PillarAdjunct.STAIRS_ENTRANCE);
+            case ADJUNCT_STAIRS_PLATFORM -> adjunct(PillarAdjunct.STAIRS_PLATFORM);
             case TUNNEL_SECTION -> tunnel(TunnelVariant.SECTION);
             case TUNNEL_PORTAL -> tunnel(TunnelVariant.PORTAL);
             case PORTAL_ROOM -> throw new IllegalArgumentException("Portal rooms are not a track-side kind");

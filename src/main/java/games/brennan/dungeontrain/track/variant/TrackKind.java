@@ -34,6 +34,7 @@ import java.util.Locale;
  *   <li>{@link #PILLAR_TOP} / {@link #PILLAR_MIDDLE} / {@link #PILLAR_BOTTOM} —
  *       {@code pillars/<section>/<name>.nbt}</li>
  *   <li>{@link #ADJUNCT_STAIRS} — {@code pillars/adjunct_stairs/<name>.nbt}</li>
+ *   <li>{@link #ADJUNCT_STAIRS_PLATFORM} — {@code pillars/adjunct_stairs_platform/<name>.nbt}</li>
  *   <li>{@link #PORTAL_ROOM} — {@code portals/room/<name>.nbt}</li>
  * </ul>
  *
@@ -51,7 +52,18 @@ public enum TrackKind {
     PILLAR_BOTTOM("pillar_bottom", "pillars/bottom"),
     ADJUNCT_STAIRS("adjunct_stairs", "pillars/adjunct_stairs"),
     ADJUNCT_STAIRS_ENTRANCE("adjunct_stairs_entrance", "pillars/adjunct_stairs_entrance"),
-    PORTAL_ROOM("portal_room", "portals/room");
+    PORTAL_ROOM("portal_room", "portals/room"),
+    ADJUNCT_STAIRS_PLATFORM("adjunct_stairs_platform", "pillars/adjunct_stairs_platform");
+
+    /**
+     * Largest stairs platform an author may make: 15 along the track, 8 tall, 8 out from the corridor.
+     *
+     * <p>Bounded by worldgen, not taste. A platform is stamped from the chunk its staircase was
+     * placed in, and a feature may write only one chunk either side of that; 15 long centred on the
+     * stair column (7 either side) and 8 out from the corridor face both stay inside that window
+     * wherever in its chunk the column lands.</p>
+     */
+    public static final Vec3i STAIRS_PLATFORM_MAX = new Vec3i(15, 8, 8);
 
     /** The default ("built-in") variant name present even when the disk is empty. */
     public static final String DEFAULT_NAME = "default";
@@ -126,14 +138,48 @@ public enum TrackKind {
             case ADJUNCT_STAIRS_ENTRANCE ->
                 new Vec3i(PillarAdjunct.STAIRS_ENTRANCE.xSize(), PillarAdjunct.STAIRS_ENTRANCE.ySize(), PillarAdjunct.STAIRS_ENTRANCE.zSize());
             case PORTAL_ROOM -> PortalRoomLayout.builtInSize(worldDims);
+            case ADJUNCT_STAIRS_PLATFORM ->
+                new Vec3i(PillarAdjunct.STAIRS_PLATFORM.xSize(), PillarAdjunct.STAIRS_PLATFORM.ySize(), PillarAdjunct.STAIRS_PLATFORM.zSize());
         };
+    }
+
+    /**
+     * Least size a template of a {@link #freeSizeAboveFloor()} kind may have, per axis; for every
+     * other kind its exact {@link #dims}.
+     *
+     * <p>Not {@link #dims} for the portal room: that is the <b>built-in</b> room's footprint, a real
+     * instance rather than a limit — {@code PortalRoomLayout.minSize} is what the corridor mouth needs
+     * to stay sealed. The stairs platform's floor is its default footprint.</p>
+     */
+    public Vec3i minSize(CarriageDims worldDims) {
+        return this == PORTAL_ROOM ? PortalRoomLayout.minSize(worldDims) : dims(worldDims);
+    }
+
+    /** Largest size a template of this kind may have, per axis; {@link #dims} for a fixed-size kind. */
+    public Vec3i maxSize(CarriageDims worldDims) {
+        return switch (this) {
+            case PORTAL_ROOM -> new Vec3i(PortalRoomLayout.MAX_LENGTH,
+                PortalRoomLayout.MAX_HEIGHT, PortalRoomLayout.MAX_WIDTH);
+            case ADJUNCT_STAIRS_PLATFORM -> STAIRS_PLATFORM_MAX;
+            default -> dims(worldDims);
+        };
+    }
+
+    /** {@code size} clamped per axis into [{@link #minSize}, {@link #maxSize}]. */
+    public Vec3i clampSize(Vec3i size, CarriageDims worldDims) {
+        Vec3i lo = minSize(worldDims);
+        Vec3i hi = maxSize(worldDims);
+        return new Vec3i(
+            Math.max(lo.getX(), Math.min(hi.getX(), size.getX())),
+            Math.max(lo.getY(), Math.min(hi.getY(), size.getY())),
+            Math.max(lo.getZ(), Math.min(hi.getZ(), size.getZ())));
     }
 
     /**
      * True when a template of this kind may be <b>larger</b> than {@link #dims} on any axis, which
      * is then treated as a floor rather than an exact size.
      *
-     * <p>Only {@link #PORTAL_ROOM}. A portal room must be at least as wide and tall as the corridor
+     * <p>{@link #PORTAL_ROOM} and {@link #ADJUNCT_STAIRS_PLATFORM}. A portal room must be at least as wide and tall as the corridor
      * mouth that opens into it — smaller and the mouth's seal ring cannot close, leaving the twin
      * structure open to the surrounding rock — but there is no reason it cannot be bigger. Length
      * has no floor at all beyond legibility: it is the distance a player walks underneath, which is
@@ -144,7 +190,7 @@ public enum TrackKind {
      * larger-than-floor template is authored intent rather than a broken file.</p>
      */
     public boolean freeSizeAboveFloor() {
-        return this == PORTAL_ROOM;
+        return this == PORTAL_ROOM || this == ADJUNCT_STAIRS_PLATFORM;
     }
 
     /**

@@ -1608,8 +1608,28 @@ public final class TrackGenerator {
             originX + STAIRS_X - 1, topInclusive, originZ + STAIRS_Z - 1,
             StairsLocationData.Kind.PILLAR_STAIRS));
 
-        stampStairsBesidePillarWorldgen(level, template, stairsSidecar, centerX, deepestGroundY, g,
-            worldSeed, flipped);
+        String platformName = TrackVariantRegistry.pickName(
+            TrackKind.ADJUNCT_STAIRS_PLATFORM, worldSeed, centerX,
+            GateContext.atWorldX(serverLevel, centerX));
+        Optional<BoundingBox> platform = stampStairsBesidePillarWorldgen(level, serverLevel, template,
+            stairsSidecar, platformName, centerX, deepestGroundY, g, worldSeed, flipped);
+        platform.ifPresent(b -> StairsLocationData.get(serverLevel).record(platformBox(b,
+            StairsLocationData.Kind.PILLAR_STAIRS)));
+    }
+
+    /** The usage-index box for a stamped stairs platform, so stepping on it counts as using the stairs. */
+    private static StairsLocationData.Box platformBox(BoundingBox b, StairsLocationData.Kind kind) {
+        return new StairsLocationData.Box(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ(), kind);
+    }
+
+    /** Corridor-side face of a pillar staircase — where its platform's near face sits. */
+    static int upStairsNearFaceZ(boolean flipped, TrackGeometry g) {
+        return flipped ? g.trackZMin() - 1 : g.trackZMax() + 1;
+    }
+
+    /** Corridor-side face of a down-stairs shaft — where its platform's near face sits. */
+    public static int downStairsNearFaceZ(boolean flipped, TrackGeometry g) {
+        return flipped ? downStairsOriginZ(true, g) + STAIRS_Z - 1 : downStairsOriginZ(false, g);
     }
 
     /** The per-block variants of the stairs adjunct named {@code name}, at the adjunct's own footprint. */
@@ -1629,24 +1649,32 @@ public final class TrackGenerator {
 
     /**
      * Stamp a staircase beside the pillar at {@code centerX}, from the deck down to
-     * {@code groundY} — the stamping half of {@link #placeStairsBesidePillarWorldgen}, without its
-     * ground probe or its usage-index record, shared with {@link TrackTestScene}.
+     * {@code groundY}, topped by the platform named {@code platformName} — the stamping half of
+     * {@link #placeStairsBesidePillarWorldgen}, without its ground probe or its usage-index record,
+     * shared with {@link TrackTestScene}. Returns the platform's box, or empty when it has no template.
      */
-    static void stampStairsBesidePillarWorldgen(
+    static Optional<BoundingBox> stampStairsBesidePillarWorldgen(
         WorldGenLevel level,
+        ServerLevel serverLevel,
         StructureTemplate template,
         VariantDoc stairsSidecar,
+        String platformName,
         int centerX,
         int groundY,
         TrackGeometry g,
         long worldSeed,
         boolean flipped
     ) {
+        // Platform first, so the stair column wins its own 3×3 (StairsPlatformStamp's contract).
+        Optional<BoundingBox> platform = StairsPlatformStamp.stamp(level, serverLevel, platformName,
+            centerX, upStairsNearFaceZ(flipped, g), upStairsTopInclusive(g), flipped, /*carve*/ false,
+            worldSeed);
         stampStairsDescendingWorldgen(
             level, template, stairsSidecar,
             centerX - 1, upStairsOriginZ(flipped, g), upStairsTopInclusive(g), groundY,
             flipped, worldSeed, centerX
         );
+        return platform;
     }
 
     /**
@@ -1966,8 +1994,13 @@ public final class TrackGenerator {
         String entranceName = TrackVariantRegistry.pickName(
             TrackKind.ADJUNCT_STAIRS_ENTRANCE, worldSeed, centerX,
             GateContext.atWorldX(serverLevel, centerX));
-        stampDownStairsWorldgen(level, serverLevel, templateOpt.get(), stairsSidecar(stairsName),
-            entranceName, centerX, flipped, surfaceY, g, worldSeed);
+        String platformName = TrackVariantRegistry.pickName(
+            TrackKind.ADJUNCT_STAIRS_PLATFORM, worldSeed, centerX,
+            GateContext.atWorldX(serverLevel, centerX));
+        Optional<BoundingBox> platform = stampDownStairsWorldgen(level, serverLevel, templateOpt.get(),
+            stairsSidecar(stairsName), entranceName, platformName, centerX, flipped, surfaceY, g, worldSeed);
+        platform.ifPresent(b -> StairsLocationData.get(serverLevel).record(platformBox(b,
+            StairsLocationData.Kind.TUNNEL_STAIRS)));
 
         // Index both the descending shaft and the surface entrance pavilion as
         // TUNNEL_STAIRS so used_tunnel_stairs fires whether the player enters
@@ -1995,15 +2028,17 @@ public final class TrackGenerator {
 
     /**
      * Carve and stamp one down-stairs shaft from the tunnel deck up to {@code surfaceY}, capped by the
-     * entrance named {@code entranceName} — the stamping half of {@link #placeDownStairsAtTarget},
-     * without its usage-index record, shared with {@link TrackTestScene}.
+     * entrance named {@code entranceName} and landing on the platform named {@code platformName} —
+     * the stamping half of {@link #placeDownStairsAtTarget}, without its usage-index record, shared
+     * with {@link TrackTestScene}. Returns the platform's box, or empty when it has no template.
      */
-    static void stampDownStairsWorldgen(
+    static Optional<BoundingBox> stampDownStairsWorldgen(
         WorldGenLevel level,
         ServerLevel serverLevel,
         StructureTemplate template,
         VariantDoc stairsSidecar,
         String entranceName,
+        String platformName,
         int centerX,
         boolean flipped,
         int surfaceY,
@@ -2054,6 +2089,11 @@ public final class TrackGenerator {
         LOGGER.info("[downstairs] PLACED centerX={} surfaceY={} floorY={} flipped={} side={}",
             centerX, surfaceY, floorY, flipped, flipped ? "-Z" : "+Z");
 
+        // The landing at the bottom: carved out of the rock and tunnel wall, stamped before the stairs
+        // so the stair column wins its own 3×3 (StairsPlatformStamp's contract).
+        Optional<BoundingBox> platform = StairsPlatformStamp.stamp(level, serverLevel, platformName,
+            centerX, downStairsNearFaceZ(flipped, g), floorY, flipped, /*carve*/ true, worldSeed);
+
         stampStairsDescendingWorldgen(
             level, template, stairsSidecar,
             originX, originZ, topInclusive, floorY,
@@ -2067,6 +2107,7 @@ public final class TrackGenerator {
         // its own clean stamp.
         stampDownStairsEntranceWorldgen(level, serverLevel, originX, originZ, surfaceY, flipped, worldSeed,
             centerX, entranceName);
+        return platform;
     }
 
     /**

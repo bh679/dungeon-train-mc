@@ -77,7 +77,7 @@ public final class BuilderTrackPlot {
         return switch (kind) {
             case TILE, TUNNEL_SECTION, TUNNEL_PORTAL -> true;
             case PILLAR_TOP, PILLAR_MIDDLE, PILLAR_BOTTOM,
-                 ADJUNCT_STAIRS, ADJUNCT_STAIRS_ENTRANCE -> false;
+                 ADJUNCT_STAIRS, ADJUNCT_STAIRS_ENTRANCE, ADJUNCT_STAIRS_PLATFORM -> false;
             // A portal room is a TrackKind on disk and nothing else here: it is never authored on a
             // track plot at all — Train Dimensions opens it as its own volume, through
             // BuilderWorldSetup.openPortalRoom — so it is not in the corridor and never asks.
@@ -140,6 +140,13 @@ public final class BuilderTrackPlot {
             // overlap into the top of the staircase is the same block either side.
             case ADJUNCT_STAIRS_ENTRANCE ->
                     BuilderTrackScene.entranceOrigin(editedColumnCentreX(), dims);
+            // The landing at the top of an up-staircase: centred on the column, its floor on the
+            // staircase's top row (the deck), its near face flush against the corridor — the
+            // generator's own anchor (TrackGenerator.stairsPlatformOrigin).
+            case ADJUNCT_STAIRS_PLATFORM -> new BlockPos(
+                    editedColumnCentreX() - (size.getX() - 1) / 2,
+                    BuilderTrackScene.stairsTopY(),
+                    BuilderTrackScene.stairsMinZ(false, dims));
         };
     }
 

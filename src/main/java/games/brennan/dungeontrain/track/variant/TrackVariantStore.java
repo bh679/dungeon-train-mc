@@ -9,7 +9,6 @@ import games.brennan.dungeontrain.editor.StoreDescriptor;
 import games.brennan.dungeontrain.editor.TemplateNbt;
 import games.brennan.dungeontrain.editor.ThreeTierStore;
 import games.brennan.dungeontrain.editor.UserContentPaths;
-import games.brennan.dungeontrain.portal.PortalRoomLayout;
 import games.brennan.dungeontrain.train.CarriageDims;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
@@ -255,7 +254,7 @@ public final class TrackVariantStore {
      * floor: what the corridor mouth needs to stay sealed.</p>
      */
     private static Vec3i acceptableBounds(TrackKind kind, CarriageDims dims) {
-        return kind.freeSizeAboveFloor() ? PortalRoomLayout.minSize(dims) : kind.dims(dims);
+        return kind.minSize(dims);
     }
 
     /**
@@ -267,11 +266,17 @@ public final class TrackVariantStore {
      * something in world (a portal room too narrow or too short to seal the corridor mouth that opens
      * into it).</p>
      */
-    private static boolean boundsMatch(TrackKind kind, Vec3i size, Vec3i bounds) {
+    static boolean boundsMatch(TrackKind kind, Vec3i size, Vec3i bounds) {
         if (kind.freeSizeAboveFloor()) {
-            return size.getX() >= bounds.getX()
+            boolean aboveFloor = size.getX() >= bounds.getX()
                 && size.getY() >= bounds.getY()
                 && size.getZ() >= bounds.getZ();
+            // The platform's cap is a worldgen limit (it must stay inside the decoration window), so
+            // an oversize one is rejected outright. Portal rooms keep their old floor-only rule.
+            if (kind != TrackKind.ADJUNCT_STAIRS_PLATFORM) return aboveFloor;
+            Vec3i max = TrackKind.STAIRS_PLATFORM_MAX;
+            return aboveFloor && size.getX() <= max.getX()
+                && size.getY() <= max.getY() && size.getZ() <= max.getZ();
         }
         return size.equals(bounds);
     }
