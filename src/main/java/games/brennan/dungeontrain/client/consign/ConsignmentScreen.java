@@ -45,6 +45,8 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     private int seenMessageSeq;
     private long messageUntil;
     private int listScroll;
+    /** Vanilla's own label (merchant.trades), so it reads exactly as the villager screen does. */
+    private static final Component TRADES_LABEL = Component.translatable("merchant.trades");
 
     public ConsignmentScreen(ConsignmentMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -131,12 +133,12 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         int y = topPos;
         ConsignmentView v = view();
         ConsignUi.window(g, x, y, x + imageWidth, y + imageHeight);
-        g.drawString(font, ConsignUi.fit(font, menu.brokerName(), ConsignmentLayout.PANE_X - 12), x + 8, y + ConsignmentLayout.TITLE_Y,
+        // "Trades" over the list, where vanilla's villager screen puts it.
+        g.drawString(font, TRADES_LABEL, x + 5 - font.width(TRADES_LABEL) / 2 + 48, y + ConsignmentLayout.TITLE_Y,
             ConsignUi.TEXT, false);
         if (!v.box().isEmpty()) drawTakeAll(g, mouseX, mouseY);
-        ConsignUi.tradeListPanel(g, x + ConsignmentLayout.LIST_X - 1, y + ConsignmentLayout.LIST_Y - 1,
-            ConsignmentLayout.SCROLL_X + 6 - ConsignmentLayout.LIST_X + 2,
-            ConsignmentLayout.LIST_ROWS * ConsignmentLayout.ROW_H + 2, x + ConsignmentLayout.SCROLL_X - 1);
+        ConsignUi.tradeListPanel(g, x + ConsignmentLayout.LIST_PANEL_X, y + ConsignmentLayout.LIST_Y - 1,
+            ConsignmentLayout.LIST_PANEL_W, ConsignmentLayout.LIST_PANEL_H, x + ConsignmentLayout.SCROLL_X);
         for (int i = 0; i < 36; i++) {
             var s = menu.slots.get(ConsignmentMenu.OWN_SLOTS + i);
             ConsignUi.slot(g, x + s.x, y + s.y);

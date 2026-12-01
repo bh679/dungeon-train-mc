@@ -167,11 +167,12 @@ final class BuyPane {
         drawSellerCard(g, font, l.seller(), sel == null ? 0 : sel.offerCount(), sold, x, cardY);
         int itemY = cardY + SELLER_CARD_H + 8;
         if (l.book() != null && !l.book().isBlank()) {
-            int noteY = cardY + SELLER_CARD_H + 3;
+            int noteY = cardY + SELLER_CARD_H + 2;
             int w = ConsignmentLayout.PANE_W - 2;
             book.draw(g, font, screen.ui, l.book(), x, noteY, w,
                 sold ? null : () -> screen.openReport(l.id()));
-            itemY = noteY + BookView.heightFor(font, l.book(), w) + 8;
+            // The result slot's frame starts 4 above the items: 2 clear of the note.
+            itemY = noteY + BookView.heightFor(font, l.book(), w) + 6;
         }
         List<ConsignmentView.Offer> mine = myOffersOn(v, sel, l.id());
         if (mine.isEmpty()) {
@@ -190,7 +191,7 @@ final class BuyPane {
         screen.ui.item(g, font, resultX + 5, itemY, l.item(), full, null);
 
         // Centred under the result slot, as the result of the payment.
-        drawButton(g, font, l, mine, sold, resultX + 13, itemY + 26, mx, my);
+        drawButton(g, font, l, mine, sold, resultX + 13, itemY + 24, mx, my);
     }
 
     /** Your pending offers on {@code listingId}: from the selected listing once read, else your offer rows. */
