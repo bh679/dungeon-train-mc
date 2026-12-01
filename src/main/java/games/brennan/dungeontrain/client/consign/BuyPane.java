@@ -180,7 +180,7 @@ final class BuyPane {
         } else {
             // Your offer waits: the slots show what you put up, and take nothing new.
             hidePaymentSlots();
-            drawOfferedItems(g, font, mine.get(0).items(), x + 1, itemY);
+            drawOfferedItems(g, font, mine.get(0), x + 1, itemY);
         }
 
         int arrowX = x + 4 * 18 + 8;
@@ -209,13 +209,18 @@ final class BuyPane {
         }
     }
 
-    /** The slot frames holding the items of your waiting offer, as they went in. */
-    private void drawOfferedItems(GuiGraphics g, Font font, List<ConsignmentView.Item> items, int itemX, int itemY) {
+    /**
+     * The slot frames holding the items of your waiting offer, as they went in. Taking any one of them out
+     * withdraws the whole offer: every item goes back (straight into the inventory when there is room).
+     */
+    private void drawOfferedItems(GuiGraphics g, Font font, ConsignmentView.Offer offer, int itemX, int itemY) {
+        List<ConsignmentView.Item> items = offer.items();
+        Runnable withdraw = () -> screen.send(ConsignmentAction.WITHDRAW, offer.id());
         for (int i = 0; i < ConsignmentMenu.OFFER_SLOTS; i++) {
             int ix = itemX + (i % 4) * 18;
             int iy = itemY + (i / 4) * 18;
             ConsignUi.slot(g, ix, iy);
-            if (i < items.size()) screen.ui.item(g, font, ix, iy, items.get(i), null, null);
+            if (i < items.size()) screen.ui.item(g, font, ix, iy, items.get(i), null, withdraw);
         }
     }
 
