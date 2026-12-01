@@ -30,7 +30,8 @@ import java.util.Set;
  * line ends in a red {@code [✕]} ({@link #chip}), in place of {@link LiveBotReport}'s {@code [⚑]}. A click prints a
  * one-line confirm, since a Kick or Twitch delete can't be undone; its {@code [Delete]} sends
  * {@code POST /live/chat/streamer-delete} with the stream token, which is what proves the sender is the streamer. The
- * relay deletes the line for everyone, on Kick or Twitch too, and the next poll turns it into vanilla's deleted marker
+ * relay deletes the line for everyone, on Kick or Twitch too (and refuses a room other than the token's own, since a
+ * seq means a different line in each Two Streams room), and the next poll turns it into vanilla's deleted marker
  * like any other deleted line.</p>
  *
  * <p>Buttons are {@link ChatClick} actions carrying a {@link ChatClickTokens} token minted when this client printed the
@@ -58,8 +59,8 @@ public final class LiveStreamerDelete {
 
     private static final int MAX = 256;
 
-    /** What a cross was put on: the line's sender and platform. */
-    record Marked(String author, Source source) {}
+    /** What a cross was put on: the line's sender and platform, and the room it was read in (null with one stream up). */
+    record Marked(String author, Source source, @Nullable String room) {}
 
     /** How a delete came back, for the line this client prints. */
     enum Outcome { DONE, LOCAL, GONE, NOT_ALLOWED, FAILED }
@@ -101,7 +102,7 @@ public final class LiveStreamerDelete {
     @Nullable
     public static MutableComponent chip(ChatLine line) {
         if (!deletable(line.source()) || line.seq() <= 0 || !active()) return null;
-        MARKED.put(line.seq(), new Marked(line.author(), line.source()));
+        MARKED.put(line.seq(), new Marked(line.author(), line.source(), LiveChatBridge.room()));
         return chipComponent(line.seq());
     }
 
@@ -167,7 +168,7 @@ public final class LiveStreamerDelete {
         String streamToken = LiveStreamController.get().streamToken();
         if (m == null || !active() || streamToken == null || !SENT.add(seq)) return;
         Minecraft mc = Minecraft.getInstance();
-        LiveFeedClient.chatStreamerDelete(LiveChatBridge.currentBase(), streamToken, seq).thenAcceptAsync(r -> {
+        LiveFeedClient.chatStreamerDelete(LiveChatBridge.currentBase(), streamToken, m.room(), seq).thenAcceptAsync(r -> {
             Outcome o = outcome(r.status(), r.str("error"), r.str("upstream"));
             if (o == Outcome.FAILED || o == Outcome.NOT_ALLOWED) SENT.remove(seq);
             if (o == Outcome.FAILED) LOGGER.debug("[DungeonTrain] Live delete: relay answered {} {}", r.status(), r.str("error"));

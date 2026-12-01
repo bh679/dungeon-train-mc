@@ -61,7 +61,7 @@ final class LiveStreamerDeleteTest {
     @DisplayName("the cross asks first; the confirm's [Delete] and [Cancel] carry the seq and a fresh token")
     void confirmCarriesToken() {
         assertEquals(List.of("dungeontrain:live-streamer-delete/ask/7"), clickValues(LiveStreamerDelete.chipComponent(7)));
-        Marked m = new Marked("spammer", Source.TWITCH);
+        Marked m = new Marked("spammer", Source.TWITCH, null);
         Component a = LiveStreamerDelete.confirmLine(42, m);
         Component b = LiveStreamerDelete.confirmLine(42, m);
         String goA = clickValues(a).stream().filter(v -> v.contains("/go/")).findFirst().orElseThrow();
@@ -76,12 +76,12 @@ final class LiveStreamerDeleteTest {
     void forgedGoSendsNothing() {
         AtomicLong now = new AtomicLong(1_000_000);
         ChatClickTokens.useClock(now::get);
-        LiveStreamerDelete.markForTest(42, new Marked("spammer", Source.KICK));
+        LiveStreamerDelete.markForTest(42, new Marked("spammer", Source.KICK, null));
 
         LiveStreamerDelete.go(42, "A".repeat(22));
         assertFalse(LiveStreamerDelete.sent(42), "no confirm was shown");
 
-        LiveStreamerDelete.confirmLine(42, new Marked("spammer", Source.KICK));
+        LiveStreamerDelete.confirmLine(42, new Marked("spammer", Source.KICK, null));
         now.addAndGet(1_000);
         LiveStreamerDelete.go(42, "B".repeat(22));
         assertFalse(LiveStreamerDelete.sent(42), "a guessed token");
@@ -108,5 +108,6 @@ final class LiveStreamerDeleteTest {
         assertEquals(Outcome.FAILED, LiveStreamerDelete.outcome(404, null, null), "an older relay");
         assertEquals(Outcome.FAILED, LiveStreamerDelete.outcome(429, "rate_limited", null));
         assertEquals(Outcome.FAILED, LiveStreamerDelete.outcome(0, null, null));
+        assertEquals(Outcome.FAILED, LiveStreamerDelete.outcome(409, "wrong_room", null), "read in the other room");
     }
 }
