@@ -8,10 +8,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
@@ -52,8 +50,6 @@ public class BrokerEntity extends WanderingTrader {
     private static final String TAG = "DungeonTrainBroker";
     /** Ticks between changes of what they hold in their crossed arms. */
     private static final int IDLE_ITEM_TICKS = 400;
-    /** Ticks between "no" sounds when struck. The trader never speaks. */
-    private static final int HIT_SOUND_COOLDOWN = 100;
     /** How long the pack hops after a news cue. */
     public static final int EXCITED_TICKS = 60;
     /** How long a right-click holds the pack at the front when no trade screen is open. */
@@ -67,7 +63,6 @@ public class BrokerEntity extends WanderingTrader {
 
     private long browseSeed;
     private boolean rolled;
-    private long lastHitSoundTick = -HIT_SOUND_COOLDOWN;
 
     public BrokerEntity(EntityType<? extends WanderingTrader> type, Level level) {
         super(type, level);
@@ -210,22 +205,6 @@ public class BrokerEntity extends WanderingTrader {
             }
         }
         return InteractionResult.CONSUME;
-    }
-
-    @Override
-    public boolean isInvulnerableTo(DamageSource source) {
-        return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
-    }
-
-    @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (!level().isClientSide && isInvulnerableTo(source)
-            && source.getEntity() instanceof ServerPlayer
-            && level().getGameTime() - lastHitSoundTick >= HIT_SOUND_COOLDOWN) {
-            lastHitSoundTick = level().getGameTime();
-            playSound(SoundEvents.VILLAGER_NO, 1.0f, getVoicePitch());
-        }
-        return super.hurt(source, amount);
     }
 
     @Override
