@@ -134,18 +134,28 @@ final class ConstellationCrack {
      */
     static List<float[]> line(boolean[][] night, int n, float cell) {
         List<float[]> out = new ArrayList<>();
+        line(night, n, cell, (x0, y0, x1, y1) -> out.add(new float[] {x0, y0, x1, y1}));
+        return out;
+    }
+
+    /** Takes one of the line's rectangles, corners {@code (x0, y0)} and {@code (x1, y1)} in radii. */
+    interface RectSink {
+        void rect(float x0, float y0, float x1, float y1);
+    }
+
+    /** {@link #line(boolean[][], int, float)}, each rectangle handed to {@code out} in the same order. */
+    static void line(boolean[][] night, int n, float cell, RectSink out) {
         int size = night.length;
         for (int ci = 0; ci < size; ci++) {
             for (int cj = 0; cj < size; cj++) {
                 if (!night[ci][cj]) continue;
                 float x0 = (ci - n) * cell, y0 = (cj - n) * cell, x1 = x0 + cell, y1 = y0 + cell;
-                if (!isNight(night, ci + 1, cj)) out.add(new float[] {x1, y0 - LINE, x1 + LINE, y1 + LINE});
-                if (!isNight(night, ci - 1, cj)) out.add(new float[] {x0 - LINE, y0 - LINE, x0, y1 + LINE});
-                if (!isNight(night, ci, cj + 1)) out.add(new float[] {x0 - LINE, y1, x1 + LINE, y1 + LINE});
-                if (!isNight(night, ci, cj - 1)) out.add(new float[] {x0 - LINE, y0 - LINE, x1 + LINE, y0});
+                if (!isNight(night, ci + 1, cj)) out.rect(x1, y0 - LINE, x1 + LINE, y1 + LINE);
+                if (!isNight(night, ci - 1, cj)) out.rect(x0 - LINE, y0 - LINE, x0, y1 + LINE);
+                if (!isNight(night, ci, cj + 1)) out.rect(x0 - LINE, y1, x1 + LINE, y1 + LINE);
+                if (!isNight(night, ci, cj - 1)) out.rect(x0 - LINE, y0 - LINE, x1 + LINE, y0);
             }
         }
-        return out;
     }
 
     /**

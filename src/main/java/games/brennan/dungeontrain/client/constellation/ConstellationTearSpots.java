@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.client.constellation;
 
 import java.util.Arrays;
-import java.util.List;
 
 /**
  * The tear's line and spark spots for one night grid ({@link ConstellationCrack#sparks}), worked out once
@@ -9,7 +8,9 @@ import java.util.List;
  * it travels. Only the rolls that change with time ({@link #roll}) are done each frame, so the sparks
  * come out exactly as {@link ConstellationCrack#sparks} has always made them, with no per-frame garbage.
  *
- * <p>Render thread only (the one cached grid is shared).</p>
+ * <p>Render thread only. There is one instance, rebuilt in place (its arrays reused) when the grid
+ * changes, so it holds the latest grid's spots only: a frame's draw must roll it before the next frame's
+ * work-out.</p>
  */
 final class ConstellationTearSpots {
 
@@ -18,40 +19,48 @@ final class ConstellationTearSpots {
         void spark(float x, float y, float alpha);
     }
 
-    private static ConstellationTearSpots last;
+    private static final ConstellationTearSpots SHARED = new ConstellationTearSpots();
 
-    private final boolean[][] night;
-    private final int n, seed;
-    private final float cell;
-    private final int count;
-    private final int[] fi, fj;
-    private final float[] x, y, keep, outX, outY;
-    private final double[] beatPhase, tripPhase;
-    private final float[] line;
+    private boolean[][] night;
+    private int n, seed, count, lineLength, builds;
+    private float cell;
+    private int[] fi = new int[0], fj = new int[0];
+    private float[] x = new float[0], y = new float[0], keep = new float[0], outX = new float[0], outY = new float[0];
+    private double[] beatPhase = new double[0], tripPhase = new double[0];
+    private float[] line = new float[0];
+    private final float[] near = new float[2];
 
-    /** The spots for {@code night}, kept from the last call while the grid, cell size and seed match. */
+    private ConstellationTearSpots() {}
+
+    /**
+     * The spots for {@code night}, worked out again only when the grid, cell size or seed differ from the
+     * last call. {@code night} is kept as it is: do not change it afterwards.
+     */
     static ConstellationTearSpots of(boolean[][] night, int n, float cell, int seed) {
-        ConstellationTearSpots c = last;
-        if (c != null && c.n == n && c.cell == cell && c.seed == seed && Arrays.deepEquals(c.night, night)) return c;
-        c = new ConstellationTearSpots(night, n, cell, seed);
-        last = c;
+        ConstellationTearSpots c = SHARED;
+        if (c.night == null || c.n != n || c.cell != cell || c.seed != seed || !Arrays.deepEquals(c.night, night)) {
+            c.build(night, n, cell, seed);
+        }
         return c;
     }
 
-    private ConstellationTearSpots(boolean[][] night, int n, float cell, int seed) {
+    /** How many times the spots have been worked out (tests). */
+    int builds() {
+        return builds;
+    }
+
+    private void build(boolean[][] night, int n, float cell, int seed) {
         this.night = night;
         this.n = n;
         this.cell = cell;
         this.seed = seed;
+        builds++;
         int sub = ConstellationCrack.SUB;
         int size = night.length, cap = 0;
         for (int ci = 0; ci < size; ci++) {
             for (int cj = 0; cj < size; cj++) if (ConstellationCrack.onEdge(night, ci, cj)) cap += sub * sub;
         }
-        int[] spotI = new int[cap], spotJ = new int[cap];
-        float[] sx = new float[cap], sy = new float[cap], sk = new float[cap], ox = new float[cap], oy = new float[cap];
-        double[] bp = new double[cap], tp = new double[cap];
-        float[] near = new float[2];
+        ensure(cap);
         float step = cell / sub, middle = ConstellationCrack.LINE / 2f;
         int k = 0;
         for (int ci = 0; ci < size; ci++) {
@@ -74,39 +83,54 @@ final class ConstellationTearSpots {
                             ny = py;
                             len = Math.max(1e-6f, (float) Math.hypot(px, py));
                         }
-                        spotI[k] = i;
-                        spotJ[k] = j;
-                        sx[k] = px;
-                        sy[k] = py;
-                        sk[k] = Math.max(ConstellationCrack.SPARSEST, 1f - f * f);
-                        ox[k] = nx / len;
-                        oy[k] = ny / len;
-                        bp[k] = ConstellationCrack.hash(i, j, seed + 31) * 8.0;
-                        tp[k] = ConstellationCrack.hash(i, j, seed + 41);
+                        fi[k] = i;
+                        fj[k] = j;
+                        x[k] = px;
+                        y[k] = py;
+                        keep[k] = Math.max(ConstellationCrack.SPARSEST, 1f - f * f);
+                        outX[k] = nx / len;
+                        outY[k] = ny / len;
+                        beatPhase[k] = ConstellationCrack.hash(i, j, seed + 31) * 8.0;
+                        tripPhase[k] = ConstellationCrack.hash(i, j, seed + 41);
                         k++;
                     }
                 }
             }
         }
-        this.count = k;
-        this.fi = spotI;
-        this.fj = spotJ;
-        this.x = sx;
-        this.y = sy;
-        this.keep = sk;
-        this.outX = ox;
-        this.outY = oy;
-        this.beatPhase = bp;
-        this.tripPhase = tp;
-        List<float[]> rects = ConstellationCrack.line(night, n, cell);
-        float[] flat = new float[rects.size() * 4];
-        for (int r = 0; r < rects.size(); r++) System.arraycopy(rects.get(r), 0, flat, r * 4, 4);
-        this.line = flat;
+        count = k;
+        lineLength = 0;
+        ConstellationCrack.line(night, n, cell, (x0, y0, x1, y1) -> {
+            if (lineLength + 4 > line.length) line = Arrays.copyOf(line, Math.max(64, line.length * 2));
+            line[lineLength++] = x0;
+            line[lineLength++] = y0;
+            line[lineLength++] = x1;
+            line[lineLength++] = y1;
+        });
     }
 
-    /** The tear's line as rectangles {@code x0, y0, x1, y1} (radii), four floats each. Do not change it. */
+    /** Room for {@code cap} spots, keeping the arrays when they are already big enough. */
+    private void ensure(int cap) {
+        if (fi.length >= cap) return;
+        int size = Math.max(cap, fi.length * 2);
+        fi = new int[size];
+        fj = new int[size];
+        x = new float[size];
+        y = new float[size];
+        keep = new float[size];
+        outX = new float[size];
+        outY = new float[size];
+        beatPhase = new double[size];
+        tripPhase = new double[size];
+    }
+
+    /** The tear's line as rectangles {@code x0, y0, x1, y1} (radii), four floats each, in the first {@link #lineLength()}. */
     float[] line() {
         return line;
+    }
+
+    /** How many of {@link #line()}'s floats are the line. */
+    int lineLength() {
+        return lineLength;
     }
 
     /** The sparks at {@code time} seconds moving {@code how}, in the order {@link ConstellationCrack#sparks} lists them. */

@@ -41,8 +41,9 @@ class ConstellationTearSpotsTest {
             }
             // the line, flattened, is the same rectangles
             List<float[]> rects = ConstellationCrack.line(night, n, cell);
-            float[] flat = ConstellationTearSpots.of(night, n, cell, seed).line();
-            assertEquals(rects.size() * 4, flat.length);
+            ConstellationTearSpots spots = ConstellationTearSpots.of(night, n, cell, seed);
+            float[] flat = spots.line();
+            assertEquals(rects.size() * 4, spots.lineLength());
             for (int r = 0; r < rects.size(); r++) {
                 for (int c = 0; c < 4; c++) assertEquals(rects.get(r)[c], flat[r * 4 + c], 0f);
             }
@@ -54,10 +55,10 @@ class ConstellationTearSpotsTest {
     void spotsAreKeptWhileTheGridStaysTheSame() {
         float cell = ConstellationCrumble.CELL;
         boolean[][] a = blob(10, 6, 1), b = blob(10, 6, 1), c = blob(10, 6, 2);
-        ConstellationTearSpots first = ConstellationTearSpots.of(a, 10, cell, 5);
-        assertEquals(first, ConstellationTearSpots.of(b, 10, cell, 5));
-        assertEquals(false, first == ConstellationTearSpots.of(c, 10, cell, 5));
-        assertEquals(false, first == ConstellationTearSpots.of(a, 10, cell, 6));
+        int built = ConstellationTearSpots.of(a, 10, cell, 5).builds();
+        assertEquals(built, ConstellationTearSpots.of(b, 10, cell, 5).builds(), "same grid: kept");
+        assertEquals(built + 1, ConstellationTearSpots.of(c, 10, cell, 5).builds(), "new grid: worked out again");
+        assertEquals(built + 2, ConstellationTearSpots.of(c, 10, cell, 6).builds(), "new seed: worked out again");
     }
 
     @Test

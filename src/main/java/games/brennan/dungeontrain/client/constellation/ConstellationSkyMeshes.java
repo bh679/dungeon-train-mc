@@ -109,7 +109,7 @@ final class ConstellationSkyMeshes {
         if (!TEAR.builtFor(c)) {
             BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             float[] line = c.tear().line();
-            for (int k = 0; k + 3 < line.length; k += 4) quad(bb, line[k], line[k + 1], line[k + 2], line[k + 3], WHITE);
+            for (int k = 0; k + 3 < c.tear().lineLength(); k += 4) quad(bb, line[k], line[k + 1], line[k + 2], line[k + 3], WHITE);
             float half = ConstellationCrack.SPARK / 2f;
             c.tear().roll(c.tearTime(), c.tearFlow(), (x, y, s) -> {
                 if (s <= 0f) return;
