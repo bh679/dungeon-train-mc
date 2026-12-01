@@ -258,11 +258,20 @@ public final class ConstellationWindowPlacement {
         return level.getBlockState(BlockPos.of(s.pos())).is(ModBlocks.CONSTELLATION_WINDOW.get());
     }
 
-    /** Does the player's body overlap the window's cell (in the carriage's frame when it has one)? */
+    /**
+     * The body as the carpet counts it: widened by {@link games.brennan.dungeontrain.block.ConstellationBlocks#CARPET_REACH}
+     * on X and Z, so the carpet stays while the player is anywhere in the 2x2 square centred on it.
+     */
+    static AABB reachOf(AABB body) {
+        double r = games.brennan.dungeontrain.block.ConstellationBlocks.CARPET_REACH;
+        return body.inflate(r, 0, r).deflate(1.0e-3);
+    }
+
+    /** Is the player in the window's 2x2 area, at its level (in the carriage's frame when it has one)? */
     private static boolean inCell(ServerPlayer player, ConstellationWindowSpot s) {
         BlockPos pos = BlockPos.of(s.pos());
         AABB cell = new AABB(pos);
-        AABB body = player.getBoundingBox().deflate(1.0e-3);
+        AABB body = reachOf(player.getBoundingBox());
         if (s.subLevel().isEmpty()) return body.intersects(cell);
         SubLevel sub = subLevel(player.serverLevel(), s.subLevel().get());
         if (sub == null) return false;

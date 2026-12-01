@@ -12,6 +12,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -19,11 +20,14 @@ import org.joml.Vector3d;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Is the player standing in a constellation block, in the world or on a carriage?
  *
- * <p>"In" means any part of the player's box overlaps one, so a single block at foot level counts.
+ * <p>"In" means any part of the player's box overlaps one, so a single block at foot level counts; for
+ * the cosmic carpet, the box widened by {@link ConstellationBlocks#CARPET_REACH} on X and Z (a 2x2
+ * square centred on the carpet).
  * The box is sampled at its four bottom/middle/top corners and its centre line rather than walked
  * block by block: the box is 0.6 wide, so those points touch every block it can overlap.</p>
  *
@@ -40,35 +44,51 @@ final class ConstellationInside {
 
     static boolean test(ClientLevel level, Player player, float partialTick) {
         if (!ConstellationBlocks.active()) return false;
-        Vec3[] points = samplePoints(player, partialTick);
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        for (Vec3 p : points) {
-            cursor.set(p.x, p.y, p.z);
-            if (ConstellationBlocks.isLive(level.getBlockState(cursor))) return true;
+        // Either constellation block, under the body itself.
+        if (any(level, samplePoints(player, partialTick, 0.0), partialTick, cursor, ConstellationBlocks::isLive)) {
+            return true;
         }
-        return onCarriage(level, points, partialTick, cursor);
+        // The cosmic carpet reaches further: a 2x2 square centred on it (the body widened on X and Z).
+        return any(level, samplePoints(player, partialTick, ConstellationBlocks.CARPET_REACH), partialTick, cursor,
+            ConstellationBlocks::isLiveCarpet);
     }
 
-    /** Twelve points on the box's edges (4 corners x bottom/middle/top) and three on its centre line. */
-    static Vec3[] samplePoints(Player player, float partialTick) {
-        Vec3 feet = player.getPosition(partialTick);
-        double half = player.getBbWidth() / 2.0 - INSET;
-        double h = player.getBbHeight();
+    private static boolean any(ClientLevel level, Vec3[] points, float partialTick, BlockPos.MutableBlockPos cursor,
+                               Predicate<BlockState> counts) {
+        for (Vec3 p : points) {
+            cursor.set(p.x, p.y, p.z);
+            if (counts.test(level.getBlockState(cursor))) return true;
+        }
+        return onCarriage(level, points, partialTick, cursor, counts);
+    }
+
+    /**
+     * Points through the player's box, widened by {@code reach} on X and Z: a 3x3 grid (corners, edge
+     * middles, centre) at the bottom, middle and top. Neighbouring points are under a block apart for any
+     * box up to 2 wide, so they touch every block it overlaps.
+     */
+    static Vec3[] samplePoints(Player player, float partialTick, double reach) {
+        return samplePoints(player.getPosition(partialTick), player.getBbWidth() / 2.0 + reach - INSET,
+            player.getBbHeight());
+    }
+
+    /** The grid for a box {@code 2 * half} wide and {@code h} tall standing at {@code feet}. */
+    static Vec3[] samplePoints(Vec3 feet, double half, double h) {
         double[] ys = {INSET, h / 2.0, h - INSET};
-        Vec3[] out = new Vec3[15];
+        double[] across = {-half, 0, half};
+        Vec3[] out = new Vec3[ys.length * across.length * across.length];
         int i = 0;
         for (double y : ys) {
-            out[i++] = feet.add(0, y, 0);
-            out[i++] = feet.add(-half, y, -half);
-            out[i++] = feet.add(half, y, -half);
-            out[i++] = feet.add(-half, y, half);
-            out[i++] = feet.add(half, y, half);
+            for (double dx : across) {
+                for (double dz : across) out[i++] = feet.add(dx, y, dz);
+            }
         }
         return out;
     }
 
     private static boolean onCarriage(ClientLevel level, Vec3[] points, float partialTick,
-                                      BlockPos.MutableBlockPos cursor) {
+                                      BlockPos.MutableBlockPos cursor, Predicate<BlockState> counts) {
         ClientSubLevelContainer container = SubLevelContainer.getContainer(level);
         if (container == null) return false;
         AABB near = new AABB(points[0], points[points.length - 1]).inflate(3.0);
@@ -86,7 +106,7 @@ final class ConstellationInside {
                 cursor.set(local.x, local.y, local.z);
                 if (chunks == null) chunks = chunksOf(plot);
                 LevelChunk chunk = chunks.get(ChunkPos.asLong(cursor.getX() >> 4, cursor.getZ() >> 4));
-                if (chunk != null && ConstellationBlocks.isLive(chunk.getBlockState(cursor))) return true;
+                if (chunk != null && counts.test(chunk.getBlockState(cursor))) return true;
             }
         }
         return false;

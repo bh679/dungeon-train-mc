@@ -155,9 +155,18 @@ public final class PerksScreen extends Screen {
         card.activeOnly(death == null);
     }
 
-    /** The height the sky gets: the screen, less the details bar when it is on (never in {@link #skyOnly}). */
+    /** The height the sky gets: the screen, less the details bar when it is on. */
     private int skyH() {
-        return DETAILS == DetailsMode.BAR && !skyOnly ? height - PerkDetailsBar.HEIGHT : height;
+        return skyHeight(height);
+    }
+
+    /**
+     * The height the sky gets on a {@code height}-tall screen: less the details bar when it is on. The
+     * sky copy ({@link #skyOnly}) has no bar but fits the same way, so its stars and names are drawn at
+     * the 2D menu's size ({@link SkyViewAccess}).
+     */
+    static int skyHeight(int height) {
+        return DETAILS == DetailsMode.BAR ? height - PerkDetailsBar.HEIGHT : height;
     }
 
     /**

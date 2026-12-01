@@ -20,7 +20,8 @@ public final class PerkDisplay {
 
     /**
      * Open the view this apple uses. Exactly one runs: the other view's star or carpet is taken away
-     * first. When perks are off, nothing is unlocked yet, or the star or carpet won't fit, the 2D menu opens.
+     * first. When perks are off, or the star or carpet won't fit, the 2D menu opens. The 3D star also
+     * waits for a first unlocked perk; the sky opens without one (just The Engine until then).
      */
     public static void show(ServerPlayer player) {
         if (!PerksGate.isOn()) {
@@ -35,11 +36,19 @@ public final class PerkDisplay {
             }
             case SKY -> {
                 EngineStarPlacement.remove(player);
-                yield !Perks.state(player).unlocked().isEmpty() && ConstellationWindowPlacement.place(player);
+                yield ConstellationWindowPlacement.place(player);
             }
             default -> false;
         };
         if (!shown) PerkMenu.openPerksMenu(player);
+    }
+
+    /**
+     * Will the next cosmic apple open the sky? Synced to the client ({@link PerkBalances#sync}) so the
+     * crack can open while the apple is eaten.
+     */
+    public static boolean appleOpensSky(ServerPlayer player) {
+        return PerksGate.isOn() && resolve(player) == PerkDisplayMode.SKY;
     }
 
     /** The view this life's apples use. */
@@ -56,6 +65,7 @@ public final class PerkDisplay {
     /** Pick how apples show the perks, from now on, in every world. */
     public static void set(ServerPlayer player, PerkDisplayMode mode) {
         PerkProfileStore.setDisplayMode(player.getUUID(), mode);
+        PerkBalances.sync(player); // the client's "apple opens the sky" flag
         LOGGER.info("[DungeonTrain] perk display for {} set to {}", player.getScoreboardName(), mode.id());
     }
 
@@ -63,6 +73,7 @@ public final class PerkDisplay {
     static void onLifeEnded(ServerPlayer player) {
         if (!PerksGate.isOn()) return;
         int lives = PerkProfileStore.countLifeEnded(player.getUUID());
+        PerkBalances.sync(player); // the next life takes the other view
         LOGGER.debug("[DungeonTrain] perk display: {} has ended {} li(fe/ves)", player.getScoreboardName(), lives);
     }
 }
