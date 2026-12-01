@@ -1,0 +1,18 @@
+{
+  "id": "engine-star-sits-on-carpet",
+  "version": "0.2156.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "The Engine Star sits on carpets",
+  "summary": "The Engine Star now rests on a carpet or slab in front of you instead of floating above it, so its window onto the night sits right in the floor, on the train or off it.",
+  "highlights": [
+    "The Engine Star sits on carpets and slabs instead of floating over them"
+  ],
+  "pr": 3039,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
