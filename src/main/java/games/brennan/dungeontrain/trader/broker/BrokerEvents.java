@@ -20,7 +20,7 @@ import java.util.UUID;
 
 /**
  * Game-bus behaviour around brokers: name tags are refused (they keep their own name), and the news cue,
- * where a trader rings a bell, their pack rustles and hops, and they call out once to a player who has news
+ * where a trader rings a bell, their pack rustles and hops, once for a player who has news
  * waiting (a sale, offers to decide, items to collect) when that player comes within
  * {@link #CUE_RADIUS} blocks.
  */
@@ -83,7 +83,6 @@ public final class BrokerEvents {
         nearest.excite();
         level.playSound(null, nearest.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 1.0f, 1.0f);
         level.playSound(null, nearest.blockPosition(), SoundEvents.BUNDLE_INSERT, SoundSource.NEUTRAL, 1.0f, 1.0f);
-        BrokerVoice.say(player, nearest, BrokerVoice.Line.NEWS);
     }
 
     private static String key(BrokerEntity broker, UUID player) {
