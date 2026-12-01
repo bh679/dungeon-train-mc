@@ -6721,6 +6721,7 @@
       "gui.dungeontrain.editor_screen.sheet.oversized_blocks",
       "advancements.dungeontrain.dungeon_train.the_enchiridion.description",
       "chat.dungeontrain.editor.stairs_platform_now",
+      "chat.dungeontrain.editor.stairs_platform_clamped",
       "item.dungeontrain.cosmic_apple.tooltip",
       "item.dungeontrain.celestial_bite.tooltip",
       "item.dungeontrain.violet_core.tooltip",

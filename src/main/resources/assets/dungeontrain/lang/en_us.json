@@ -5857,7 +5857,7 @@
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "Dimensional carriage '%s' is now %s long, %s wide, %s tall%s. What you built is still there — /dt save to keep the new size.",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "Dimensional carriage '%s' %s is now %s.%s What you built is still there — /dt save to keep the new size.",
   "chat.dungeontrain.editor.stairs_platform_now": "Stairs platform '%s' is now %s long, %s wide, %s tall.%s Use /dt save to keep the new size.",
-  "chat.dungeontrain.editor.stairs_platform_clamped": " (Clamped: a platform is at least its default size and at most %s long, %s wide, %s tall.)",
+  "chat.dungeontrain.editor.stairs_platform_clamped": " (Clamped: a platform is %s to %s long, %s to %s wide, %s to %s tall.)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "Unknown stairs platform: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "Stand in a stairs platform plot, or name one with: platform variant <name>",
   "chat.dungeontrain.editor.invalid_variant_name_allowed": "Invalid variant name '%s'. Allowed: lowercase letters, digits, underscore (1..32 chars).",

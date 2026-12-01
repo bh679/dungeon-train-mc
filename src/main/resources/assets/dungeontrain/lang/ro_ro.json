@@ -5925,7 +5925,7 @@
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "Vagonul dimensional '%s' are acum %s lungime, %s lățime, %s înălțime%s. Ce ai construit este tot acolo — /dt save pentru a păstra noua dimensiune.",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "Vagonul dimensional '%s' %s este acum %s.%s Ce ai construit este tot acolo — /dt save pentru a păstra noua dimensiune.",
   "chat.dungeontrain.editor.stairs_platform_now": "Platforma de scări '%s' are acum %s lungime, %s lățime, %s înălțime.%s Folosește /dt save pentru a păstra noua dimensiune.",
-  "chat.dungeontrain.editor.stairs_platform_clamped": " (Ajustat: o platformă are cel puțin dimensiunea implicită și cel mult %s lungime, %s lățime, %s înălțime.)",
+  "chat.dungeontrain.editor.stairs_platform_clamped": " (Ajustat: o platformă are între %s și %s lungime, între %s și %s lățime, între %s și %s înălțime.)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "Platformă de scări necunoscută: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "Stai în parcela unei platforme de scări sau numește una cu: platform variant <nume>",
   "chat.dungeontrain.editor.invalid_variant_name_allowed": "Nume de variantă invalid '%s'. Permise: litere mici, cifre, liniuță jos (1..32 caractere).",

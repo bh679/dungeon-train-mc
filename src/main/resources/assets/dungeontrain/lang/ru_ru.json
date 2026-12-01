@@ -5176,7 +5176,7 @@
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "Вагон-измерение '%s' теперь %s в длину, %s в ширину, %s в высоту%s. Всё построенное на месте — /dt save, чтобы сохранить новый размер.",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "Вагон-измерение '%s': %s теперь %s.%s Всё построенное на месте — /dt save, чтобы сохранить новый размер.",
   "chat.dungeontrain.editor.stairs_platform_now": "Площадка лестницы '%s' теперь %s в длину, %s в ширину, %s в высоту.%s Используйте /dt save, чтобы сохранить новый размер.",
-  "chat.dungeontrain.editor.stairs_platform_clamped": " (Подогнано: площадка не меньше размера по умолчанию и не больше %s в длину, %s в ширину, %s в высоту.)",
+  "chat.dungeontrain.editor.stairs_platform_clamped": " (Подогнано: площадка от %s до %s в длину, от %s до %s в ширину, от %s до %s в высоту.)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "Неизвестная площадка лестницы: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "Встаньте на участок площадки лестницы или укажите её так: platform variant <имя>",
   "chat.dungeontrain.editor.invalid_variant_name_allowed": "Недопустимое имя варианта '%s'. Разрешены: строчные латинские буквы, цифры, подчёркивание (1..32 символа).",

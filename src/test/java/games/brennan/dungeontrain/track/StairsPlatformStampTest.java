@@ -102,4 +102,18 @@ final class StairsPlatformStampTest {
         assertEquals(box, TrackGenerator.intersect(box, null));
         assertEquals(null, TrackGenerator.intersect(box, new BoundingBox(200, 0, 0, 210, 10, 10)));
     }
+
+    @Test
+    @DisplayName("Only chunks more than one away from the stairs' chunk are deferred")
+    void chunksBeyondWindow() {
+        // Stairs chunk (6, 0); a 32-long platform reaching from x 70 to 101, z 8..39.
+        BoundingBox box = new BoundingBox(70, 64, 8, 101, 67, 39);
+        java.util.List<Long> beyond = StairsPlatformStamp.chunksBeyond(box, new net.minecraft.world.level.ChunkPos(6, 0));
+        // X chunks 4..6 are in the window (4 is -2: deferred); z chunks 0..2 (2 is +2: deferred).
+        assertTrue(beyond.contains(net.minecraft.world.level.ChunkPos.asLong(4, 0)));
+        assertTrue(beyond.contains(net.minecraft.world.level.ChunkPos.asLong(5, 2)));
+        assertTrue(!beyond.contains(net.minecraft.world.level.ChunkPos.asLong(5, 1)));
+        assertTrue(!beyond.contains(net.minecraft.world.level.ChunkPos.asLong(6, 0)));
+        assertEquals(5, beyond.size());   // (4,0) (4,1) (4,2) (5,2) (6,2)
+    }
 }

@@ -274,6 +274,8 @@ public final class TrackVariantStore {
             // The platform's cap is a worldgen limit (it must stay inside the decoration window), so
             // an oversize one is rejected outright. Portal rooms keep their old floor-only rule.
             if (kind != TrackKind.ADJUNCT_STAIRS_PLATFORM) return aboveFloor;
+            // 0×0×0 is the "nothing" platform: a variant that rolls as no platform at all.
+            if (size.equals(Vec3i.ZERO)) return true;
             Vec3i max = TrackKind.STAIRS_PLATFORM_MAX;
             return aboveFloor && size.getX() <= max.getX()
                 && size.getY() <= max.getY() && size.getZ() <= max.getZ();

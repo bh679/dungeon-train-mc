@@ -56,14 +56,16 @@ public enum TrackKind {
     ADJUNCT_STAIRS_PLATFORM("adjunct_stairs_platform", "pillars/adjunct_stairs_platform");
 
     /**
-     * Largest stairs platform an author may make: 15 along the track, 8 tall, 8 out from the corridor.
+     * Largest stairs platform an author may make: 32 along the track, 16 tall, 32 out from the line.
      *
-     * <p>Bounded by worldgen, not taste. A platform is stamped from the chunk its staircase was
-     * placed in, and a feature may write only one chunk either side of that; 15 long centred on the
-     * stair column (7 either side) and 8 out from the corridor face both stay inside that window
-     * wherever in its chunk the column lands.</p>
+     * <p>Bigger than a worldgen feature's write window (one chunk either side of the stairs' chunk):
+     * the part of a platform that lands further away is stamped when that chunk is loaded, by
+     * {@code StairsPlatformPending}.</p>
      */
-    public static final Vec3i STAIRS_PLATFORM_MAX = new Vec3i(15, 8, 8);
+    public static final Vec3i STAIRS_PLATFORM_MAX = new Vec3i(32, 16, 32);
+
+    /** Smallest stairs platform an author may make: 3 along the track, 2 tall, 3 out. */
+    public static final Vec3i STAIRS_PLATFORM_MIN = new Vec3i(3, 2, 3);
 
     /** The default ("built-in") variant name present even when the disk is empty. */
     public static final String DEFAULT_NAME = "default";
@@ -149,10 +151,15 @@ public enum TrackKind {
      *
      * <p>Not {@link #dims} for the portal room: that is the <b>built-in</b> room's footprint, a real
      * instance rather than a limit — {@code PortalRoomLayout.minSize} is what the corridor mouth needs
-     * to stay sealed. The stairs platform's floor is its default footprint.</p>
+     * to stay sealed. The stairs platform's floor is {@link #STAIRS_PLATFORM_MIN}; its default footprint
+     * ({@link #dims}) is just where a new one starts.</p>
      */
     public Vec3i minSize(CarriageDims worldDims) {
-        return this == PORTAL_ROOM ? PortalRoomLayout.minSize(worldDims) : dims(worldDims);
+        return switch (this) {
+            case PORTAL_ROOM -> PortalRoomLayout.minSize(worldDims);
+            case ADJUNCT_STAIRS_PLATFORM -> STAIRS_PLATFORM_MIN;
+            default -> dims(worldDims);
+        };
     }
 
     /** Largest size a template of this kind may have, per axis; {@link #dims} for a fixed-size kind. */

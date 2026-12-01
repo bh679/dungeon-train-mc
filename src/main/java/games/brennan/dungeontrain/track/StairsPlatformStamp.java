@@ -15,6 +15,7 @@ import games.brennan.dungeontrain.worldgen.StampRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -128,6 +129,10 @@ public final class StairsPlatformStamp {
         }
         StructureTemplate template = templateOpt.get();
         Vec3i size = template.getSize();
+        if (size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0) {
+            // The "nothing" variant (0×0×0): its weight is the chance a staircase gets no platform.
+            return Optional.empty();
+        }
         BlockPos anchor = anchorOf(template);
         BoundingBox box = box(centerX, stairsCentreZ, deckY, size, anchor, flipped);
         BoundingBox write = writable(box, corridorMinZ, corridorMaxZ, flipped, region);
@@ -159,6 +164,42 @@ public final class StairsPlatformStamp {
             centerX, name, size, anchor.toShortString(), flipped, carve,
             box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
         return Optional.of(box);
+    }
+
+    /**
+     * The stairs chunk's stamp: everything the chunk may write (one chunk either side of it) now, and
+     * the rest filed with {@link StairsPlatformPending} for the chunks it lands in. Returns the
+     * platform's whole box, or empty for no platform (no template, or the "nothing" variant).
+     */
+    public static Optional<BoundingBox> stampFromStairsChunk(
+        WorldGenLevel level, ServerLevel serverLevel, String name,
+        int centerX, int stairsCentreZ, int deckY, boolean flipped, boolean carve,
+        int corridorMinZ, int corridorMaxZ, ChunkPos stairsChunk, long worldSeed
+    ) {
+        BoundingBox window = new BoundingBox(stairsChunk.getMinBlockX() - 16, level.getMinBuildHeight(),
+            stairsChunk.getMinBlockZ() - 16, stairsChunk.getMaxBlockX() + 16, level.getMaxBuildHeight() - 1,
+            stairsChunk.getMaxBlockZ() + 16);
+        Optional<BoundingBox> box = stamp(level, serverLevel, name, centerX, stairsCentreZ, deckY, flipped, carve,
+            corridorMinZ, corridorMaxZ, window, worldSeed);
+        if (box.isEmpty()) return box;
+        BoundingBox all = writable(box.get(), corridorMinZ, corridorMaxZ, flipped, null);
+        if (all == null) return box;
+        java.util.List<Long> beyond = chunksBeyond(all, stairsChunk);
+        StairsPlatformPending.file(serverLevel, new StairsPlatformPending.Job(name, centerX, stairsCentreZ, deckY,
+            flipped, carve, corridorMinZ, corridorMaxZ), beyond);
+        return box;
+    }
+
+    /** Chunks {@code box} covers that are more than one chunk from {@code stairsChunk}. */
+    static java.util.List<Long> chunksBeyond(BoundingBox box, ChunkPos stairsChunk) {
+        java.util.List<Long> out = new java.util.ArrayList<>();
+        for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
+            for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
+                if (Math.abs(cx - stairsChunk.x) <= 1 && Math.abs(cz - stairsChunk.z) <= 1) continue;
+                out.add(ChunkPos.asLong(cx, cz));
+            }
+        }
+        return out;
     }
 
     /**

@@ -30,28 +30,20 @@ final class StairsPlatformSizeTest {
     }
 
     @Test
-    @DisplayName("The platform is free-size, with its default footprint as the floor")
-    void floorIsDefault() {
+    @DisplayName("The platform is free-size: 7x4x3 to start, 3x2x3 to 32x16x32")
+    void limits() {
         assertTrue(PLATFORM.freeSizeAboveFloor());
         assertEquals(DEFAULT, PLATFORM.dims(DIMS));
-        assertEquals(DEFAULT, PLATFORM.minSize(DIMS));
-        assertEquals(TrackKind.STAIRS_PLATFORM_MAX, PLATFORM.maxSize(DIMS));
+        assertEquals(new Vec3i(3, 2, 3), PLATFORM.minSize(DIMS));
+        assertEquals(new Vec3i(32, 16, 32), PLATFORM.maxSize(DIMS));
     }
 
     @Test
     @DisplayName("Clamping holds a platform between its floor and the worldgen cap")
     void clampsToFloorAndCap() {
-        assertEquals(DEFAULT, PLATFORM.clampSize(new Vec3i(1, 1, 1), DIMS));
+        assertEquals(TrackKind.STAIRS_PLATFORM_MIN, PLATFORM.clampSize(new Vec3i(1, 1, 1), DIMS));
         assertEquals(TrackKind.STAIRS_PLATFORM_MAX, PLATFORM.clampSize(new Vec3i(99, 99, 99), DIMS));
         assertEquals(new Vec3i(11, 5, 4), PLATFORM.clampSize(new Vec3i(11, 5, 4), DIMS));
-    }
-
-    @Test
-    @DisplayName("The cap stays inside the decoration window either side of the stair chunk")
-    void capFitsTheDecorationWindow() {
-        // 7 either side of the column along X, 8 out from the corridor face on Z: both under a chunk.
-        assertTrue((TrackKind.STAIRS_PLATFORM_MAX.getX() - 1) / 2 + 1 <= 16);
-        assertTrue(TrackKind.STAIRS_PLATFORM_MAX.getZ() <= 16);
     }
 
     @Test
@@ -66,8 +58,12 @@ final class StairsPlatformSizeTest {
         Vec3i floor = PLATFORM.minSize(DIMS);
         assertTrue(TrackVariantStore.boundsMatch(PLATFORM, DEFAULT, floor));
         assertTrue(TrackVariantStore.boundsMatch(PLATFORM, TrackKind.STAIRS_PLATFORM_MAX, floor));
-        assertFalse(TrackVariantStore.boundsMatch(PLATFORM, new Vec3i(6, 4, 3), floor));
-        assertFalse(TrackVariantStore.boundsMatch(PLATFORM, new Vec3i(16, 4, 3), floor));
+        assertTrue(TrackVariantStore.boundsMatch(PLATFORM, new Vec3i(3, 2, 3), floor));
+        assertFalse(TrackVariantStore.boundsMatch(PLATFORM, new Vec3i(2, 4, 3), floor));
+        assertFalse(TrackVariantStore.boundsMatch(PLATFORM, new Vec3i(33, 4, 3), floor));
+        assertFalse(TrackVariantStore.boundsMatch(PLATFORM, new Vec3i(7, 17, 3), floor));
+        // 0x0x0 is the "nothing" variant.
+        assertTrue(TrackVariantStore.boundsMatch(PLATFORM, Vec3i.ZERO, floor));
 
         Vec3i roomFloor = TrackKind.PORTAL_ROOM.minSize(DIMS);
         Vec3i huge = new Vec3i(roomFloor.getX() + 200, roomFloor.getY(), roomFloor.getZ());
@@ -84,7 +80,7 @@ final class StairsPlatformSizeTest {
     @DisplayName("A pending platform resize is clamped and never leaks into portal room sizes")
     void pendingIsKeyedByKind() {
         FreeSizeTemplates.pending(PLATFORM, NAME, new Vec3i(40, 5, 4));
-        assertEquals(new Vec3i(15, 5, 4), FreeSizeTemplates.sizeOf(PLATFORM, NAME, DIMS));
+        assertEquals(new Vec3i(32, 5, 4), FreeSizeTemplates.sizeOf(PLATFORM, NAME, DIMS));
         assertTrue(FreeSizeTemplates.hasPending(PLATFORM, NAME));
         assertFalse(PortalRoomSizes.hasPending(NAME));
         assertEquals(PortalRoomLayout.builtInSize(DIMS), PortalRoomSizes.sizeOf(NAME, DIMS));
@@ -111,5 +107,12 @@ final class StairsPlatformSizeTest {
     void fixedKindIgnored() {
         FreeSizeTemplates.pending(TrackKind.ADJUNCT_STAIRS, NAME, new Vec3i(9, 9, 9));
         assertEquals(TrackKind.ADJUNCT_STAIRS.dims(DIMS), FreeSizeTemplates.sizeOf(TrackKind.ADJUNCT_STAIRS, NAME, DIMS));
+    }
+
+    @Test
+    @DisplayName("A 0x0x0 nothing variant stays empty rather than clamping up to the floor")
+    void nothingStaysEmpty() {
+        FreeSizeTemplates.pending(PLATFORM, NAME, Vec3i.ZERO);
+        assertEquals(Vec3i.ZERO, FreeSizeTemplates.sizeOf(PLATFORM, NAME, DIMS));
     }
 }

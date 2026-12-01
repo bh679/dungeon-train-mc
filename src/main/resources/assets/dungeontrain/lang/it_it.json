@@ -5108,7 +5108,7 @@
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "Il vagone dimensionale '%s' ora è lungo %s, largo %s, alto %s%s. Ciò che hai costruito è ancora lì — /dt save per mantenere la nuova dimensione.",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "Vagone dimensionale '%s': %s ora è %s.%s Ciò che hai costruito è ancora lì — /dt save per mantenere la nuova dimensione.",
   "chat.dungeontrain.editor.stairs_platform_now": "La piattaforma della scala '%s' ora è lunga %s, larga %s, alta %s.%s Usa /dt save per mantenere la nuova dimensione.",
-  "chat.dungeontrain.editor.stairs_platform_clamped": " (Corretto: una piattaforma è almeno della sua dimensione predefinita e al massimo lunga %s, larga %s, alta %s.)",
+  "chat.dungeontrain.editor.stairs_platform_clamped": " (Corretto: una piattaforma è lunga da %s a %s, larga da %s a %s, alta da %s a %s.)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "Piattaforma della scala sconosciuta: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "Mettiti nel lotto di una piattaforma della scala, oppure indicane una con: platform variant <nome>",
   "chat.dungeontrain.editor.invalid_variant_name_allowed": "Nome di variante non valido '%s'. Consentiti: lettere minuscole, cifre, trattino basso (1..32 caratteri).",

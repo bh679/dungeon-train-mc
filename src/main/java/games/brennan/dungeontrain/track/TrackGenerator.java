@@ -1662,9 +1662,9 @@ public final class TrackGenerator {
         boolean flipped
     ) {
         // Platform first, so the stair column wins its own 3×3 (StairsPlatformStamp's contract).
-        Optional<BoundingBox> platform = StairsPlatformStamp.stamp(level, serverLevel, platformName,
+        Optional<BoundingBox> platform = StairsPlatformStamp.stampFromStairsChunk(level, serverLevel, platformName,
             centerX, upStairsCentreZ(flipped, g), upStairsTopInclusive(g), flipped, /*carve*/ false,
-            g.trackZMin(), g.trackZMax(), /*region*/ null, worldSeed);
+            g.trackZMin(), g.trackZMax(), stairsChunk(level, centerX, upStairsCentreZ(flipped, g)), worldSeed);
         stampStairsDescendingWorldgen(
             level, template, stairsSidecar,
             centerX - 1, upStairsOriginZ(flipped, g), upStairsTopInclusive(g), groundY,
@@ -1807,6 +1807,16 @@ public final class TrackGenerator {
      *                  shaft spans bedY+2..surfaceY-1 inclusive).
      */
     public record DownStairsTarget(int centerX, boolean flipped, int surfaceY, long ownChunk) {}
+
+    /**
+     * The chunk a staircase is stamped from — the one whose decoration window the platform is written
+     * in. During worldgen that is the region's centre chunk; elsewhere (the test scene, on a live
+     * level) the stairs' own chunk, which is as good: nothing there limits where it may write.
+     */
+    static ChunkPos stairsChunk(WorldGenLevel level, int centerX, int centreZ) {
+        if (level instanceof net.minecraft.server.level.WorldGenRegion region) return region.getCenter();
+        return new ChunkPos(centerX >> 4, centreZ >> 4);
+    }
 
     /** {@code box} ∩ {@code region}; {@code box} itself when {@code region} is null; null when they miss. */
     @Nullable
@@ -2156,9 +2166,13 @@ public final class TrackGenerator {
 
         // The landing at the bottom: carved out of the rock and tunnel wall, stamped before the stairs
         // so the stair column wins its own 3×3 (StairsPlatformStamp's contract).
-        Optional<BoundingBox> platform = StairsPlatformStamp.stamp(level, serverLevel, platformName,
-            centerX, downStairsCenterZ(flipped, g), floorY, flipped, /*carve*/ true,
-            g.trackZMin(), g.trackZMax(), region, worldSeed);
+        Optional<BoundingBox> platform = region != null
+            ? StairsPlatformStamp.stamp(level, serverLevel, platformName,
+                centerX, downStairsCenterZ(flipped, g), floorY, flipped, /*carve*/ true,
+                g.trackZMin(), g.trackZMax(), region, worldSeed)
+            : StairsPlatformStamp.stampFromStairsChunk(level, serverLevel, platformName,
+                centerX, downStairsCenterZ(flipped, g), floorY, flipped, /*carve*/ true,
+                g.trackZMin(), g.trackZMax(), stairsChunk(level, centerX, downStairsCenterZ(flipped, g)), worldSeed);
 
         stampStairsDescendingWorldgen(
             level, template, stairsSidecar,

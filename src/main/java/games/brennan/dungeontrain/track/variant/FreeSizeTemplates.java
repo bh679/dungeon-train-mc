@@ -59,10 +59,15 @@ public final class FreeSizeTemplates {
         if (name == null) return kind.dims(dims);
         Key key = new Key(kind, name);
         Vec3i pending = PENDING.get(key);
-        if (pending != null) return kind.clampSize(pending, dims);
+        if (pending != null) return clamp(kind, pending, dims);
         Vec3i known = SIZES.get(key);
         if (known == null) known = measure(key);
-        return known != null ? kind.clampSize(known, dims) : kind.dims(dims);
+        return known != null ? clamp(kind, known, dims) : kind.dims(dims);
+    }
+
+    /** Clamped to the kind's limits, except a 0×0×0 "nothing" variant, which stays empty. */
+    private static Vec3i clamp(TrackKind kind, Vec3i size, CarriageDims dims) {
+        return size.equals(Vec3i.ZERO) ? Vec3i.ZERO : kind.clampSize(size, dims);
     }
 
     /** Record the size of a template that was just loaded. */
@@ -171,6 +176,7 @@ public final class FreeSizeTemplates {
         int x = size.getInt(0);
         int y = size.getInt(1);
         int z = size.getInt(2);
+        if (x == 0 && y == 0 && z == 0) return Vec3i.ZERO;   // the "nothing" variant
         if (x <= 0 || y <= 0 || z <= 0) return null;
         return new Vec3i(x, y, z);
     }

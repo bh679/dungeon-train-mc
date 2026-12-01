@@ -5922,7 +5922,7 @@
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "Вагон-вимір '%s' тепер завдовжки %s, завширшки %s, заввишки %s%s. Усе збудоване на місці — /dt save, щоб зберегти новий розмір.",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "Вагон-вимір '%s': %s тепер %s.%s Усе збудоване на місці — /dt save, щоб зберегти новий розмір.",
   "chat.dungeontrain.editor.stairs_platform_now": "Майданчик сходів '%s' тепер завдовжки %s, завширшки %s, заввишки %s.%s Використайте /dt save, щоб зберегти новий розмір.",
-  "chat.dungeontrain.editor.stairs_platform_clamped": " (Підігнано: майданчик не менший за типовий розмір і не більший за %s завдовжки, %s завширшки, %s заввишки.)",
+  "chat.dungeontrain.editor.stairs_platform_clamped": " (Підігнано: майданчик від %s до %s завдовжки, від %s до %s завширшки, від %s до %s заввишки.)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "Невідомий майданчик сходів: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "Станьте на ділянку майданчика сходів або вкажіть його так: platform variant <назва>",
   "chat.dungeontrain.editor.invalid_variant_name_allowed": "Недійсне ім’я варіанта '%s'. Дозволено: малі латинські літери, цифри, підкреслення (1..32 символи).",

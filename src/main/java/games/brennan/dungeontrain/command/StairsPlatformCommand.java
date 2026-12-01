@@ -97,8 +97,9 @@ final class StairsPlatformCommand {
         boolean clamped = !applied.equals(wanted);
         Component note = clamped
             ? Component.translatable("chat.dungeontrain.editor.stairs_platform_clamped",
-                TrackKind.STAIRS_PLATFORM_MAX.getX(), TrackKind.STAIRS_PLATFORM_MAX.getZ(),
-                TrackKind.STAIRS_PLATFORM_MAX.getY())
+                TrackKind.STAIRS_PLATFORM_MIN.getX(), TrackKind.STAIRS_PLATFORM_MAX.getX(),
+                TrackKind.STAIRS_PLATFORM_MIN.getZ(), TrackKind.STAIRS_PLATFORM_MAX.getZ(),
+                TrackKind.STAIRS_PLATFORM_MIN.getY(), TrackKind.STAIRS_PLATFORM_MAX.getY())
             : Component.empty();
         source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.stairs_platform_now",
             name, applied.getX(), applied.getZ(), applied.getY(), note).withStyle(ChatFormatting.GREEN), true);

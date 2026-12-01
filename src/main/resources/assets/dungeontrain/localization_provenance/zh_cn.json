@@ -5328,6 +5328,7 @@
       "gui.dungeontrain.options.content_mode.tip",
       "gui.dungeontrain.options.editor_settings.tip",
       "chat.dungeontrain.editor.stairs_platform_now",
+      "chat.dungeontrain.editor.stairs_platform_clamped",
       "gui.dungeontrain.custom_content.card.default.tag",
       "gui.dungeontrain.custom_content.dev_ignore.tip",
       "item.dungeontrain.cosmic_apple.tooltip",
