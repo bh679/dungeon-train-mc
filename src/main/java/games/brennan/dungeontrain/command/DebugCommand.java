@@ -200,6 +200,8 @@ public final class DebugCommand {
             // /dungeontrain debug carriage-id [rebuild <id>|verify|back] — the id of the carriage you're in,
             // that carriage's group stood up again from an id, and a cell-by-cell check against the train.
             .then(CarriageIdDebug.build())
+            // /dungeontrain debug market … — drive the consignment trader market without his screens (MarketDebug).
+            .then(MarketDebug.build())
             .then(NapGateDebug.build())
             // /dungeontrain debug mixin-guards — the guarded WorldWeaver/BCLib/BetterEnd/TerraBlender mixins
             // that are off this boot and what each falls back to. Also logged at INFO for RCON runs.
@@ -248,6 +250,14 @@ public final class DebugCommand {
             // at your feet until one rolls a skeleton jockey; reports whether the rider is in the level
             // and carries the contents tag (regression probe for the ghost-passenger bug).
             .then(Commands.literal("spider-jockey").executes(ctx -> SpiderJockeyDebug.run(ctx.getSource())))
+            // /dungeontrain debug brokers lineup|stops — one consignment broker per coat in front of you;
+            // the next broker-stop windows for this seed.
+            .then(Commands.literal("brokers")
+                .then(Commands.literal("lineup").executes(ctx -> BrokerDebug.lineup(ctx.getSource())))
+                .then(Commands.literal("stops").executes(ctx -> BrokerDebug.stops(ctx.getSource())))
+                .then(Commands.literal("pack")
+                    .then(Commands.literal("open").executes(ctx -> BrokerDebug.pack(ctx.getSource(), true)))
+                    .then(Commands.literal("close").executes(ctx -> BrokerDebug.pack(ctx.getSource(), false)))))
             // /dungeontrain debug transition-flatbeds — each band transition's world X, timing and the
             // carriage(s) its flatbed claimed (or the lead rider's predicted carriage while pending).
             .then(Commands.literal("transition-flatbeds").executes(ctx -> TransitionFlatbedsDebug.report(ctx.getSource())))
