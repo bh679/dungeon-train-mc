@@ -1046,19 +1046,33 @@ public final class VariantOverlayRenderer {
         String stageId = EditorStageSelection.effective();
         if (stageId == null) return;
         UUID uuid = player.getUUID();
-        String key = "g" + StageBlockIndex.generation() + ":" + stageId;
-        if (key.equals(LAST_STAGE_ICON_KEY.get(uuid))) return;
-        LAST_STAGE_ICON_KEY.put(uuid, key);
         games.brennan.dungeontrain.template.StagePalette pal =
             games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.paletteFor(stageId);
+        games.brennan.dungeontrain.template.StagePalette trackPal =
+            games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.paletteFor(stageId);
+        // Palette edits land in stages.json without moving the index generation, so the key
+        // carries both palettes too.
+        String key = "g" + StageBlockIndex.generation() + ":" + stageId + ":" + pal.hashCode()
+            + ":" + trackPal.hashCode();
+        if (key.equals(LAST_STAGE_ICON_KEY.get(uuid))) return;
+        LAST_STAGE_ICON_KEY.put(uuid, key);
         java.util.List<games.brennan.dungeontrain.net.StageIconPalettePacket.Entry> entries = new java.util.ArrayList<>();
-        for (games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.Placeholder p
-                : games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.placeholders()) {
-            entries.add(new games.brennan.dungeontrain.net.StageIconPalettePacket.Entry(p.name(),
-                games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.effectiveTarget(p, pal),
-                games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.isRepeat(p, pal)));
-        }
+        addIconEntries(entries, games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.placeholders(), pal);
+        // Track Stage names never collide with Stage ones, so one feed carries both sets.
+        addIconEntries(entries, games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.placeholders(),
+            trackPal);
         DungeonTrainNet.sendTo(player, new games.brennan.dungeontrain.net.StageIconPalettePacket(stageId, entries));
+    }
+
+    private static void addIconEntries(
+            java.util.List<games.brennan.dungeontrain.net.StageIconPalettePacket.Entry> into,
+            java.util.List<games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.Placeholder> set,
+            games.brennan.dungeontrain.template.StagePalette pal) {
+        for (games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.Placeholder p : set) {
+            into.add(new games.brennan.dungeontrain.net.StageIconPalettePacket.Entry(p.name(),
+                games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.effectiveTarget(p, pal),
+                games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.isRepeat(p, pal)));
+        }
     }
 
     /**

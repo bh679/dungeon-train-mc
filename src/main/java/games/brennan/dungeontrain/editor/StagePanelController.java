@@ -239,7 +239,7 @@ public final class StagePanelController extends PlayerMenuController<String> {
     private static void sendPaletteSync(ServerPlayer player, String stageId, BlockPos anchor) {
         games.brennan.dungeontrain.template.StagePalette pal = StagePlaceholderBlocks.paletteFor(stageId);
         List<StagePaletteSyncPacket.Entry> entries = new ArrayList<>();
-        for (StagePlaceholderBlocks.Placeholder p : StagePlaceholderBlocks.placeholders()) {
+        for (games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.Placeholder p : StagePlaceholderBlocks.placeholders()) {
             entries.add(new StagePaletteSyncPacket.Entry(p.name(),
                 StagePlaceholderBlocks.effectiveTarget(p, pal), pal.override(p.name()) != null));
         }

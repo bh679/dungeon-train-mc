@@ -106,7 +106,7 @@ public final class EditorRoster {
         games.brennan.dungeontrain.template.StagePalette pal =
             games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.paletteFor(stageId);
         List<games.brennan.dungeontrain.net.StagePaletteSyncPacket.Entry> entries = new ArrayList<>();
-        for (games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.Placeholder p
+        for (games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.Placeholder p
                 : games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.placeholders()) {
             entries.add(new games.brennan.dungeontrain.net.StagePaletteSyncPacket.Entry(p.name(),
                 games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.effectiveTarget(p, pal),

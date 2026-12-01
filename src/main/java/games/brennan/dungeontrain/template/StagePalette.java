@@ -153,6 +153,15 @@ public record StagePalette(List<String> solid, List<String> stairs, List<String>
             overrides, woodLocked, stoneLocked, terracotta, concrete);
     }
 
+    /**
+     * The derived slots alone: no overrides, families unlocked, colour slots kept (they are never
+     * derived). The Track Stage palette's starting point when a stage has no track templates.
+     */
+    public StagePalette withoutUserState() {
+        return new StagePalette(solid, stairs, slabs, button, pressurePlate, wood, stone, null, false, false,
+            terracotta, concrete);
+    }
+
     /** Solid slot {@code index} (0-based); lists shorter than the slot count loop. */
     public String solid(int index) {
         return looped(solid, index);

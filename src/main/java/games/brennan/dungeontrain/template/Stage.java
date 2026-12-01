@@ -29,19 +29,29 @@ import java.util.Locale;
  *                name}} on disk, the same codec); null when nobody is credited.
  * @param group   the family the editor's Stages tab folds this stage into ({@code "group": "wood"}
  *                on disk), lowercased; {@code ""} stands alone. Display only — generation ignores it.
+ * @param trackPalette the baked Track Stage palette ({@code "trackPalette"} object): what the
+ *                {@code trackstage_*} placeholders in track, pillar and tunnel templates become in this
+ *                stage — see {@code editor.TrackStagePaletteBaker}. {@code null} until baked.
  */
 public record Stage(String id, String name, TemplateGate gate, StagePalette palette, BuilderCredit builder,
-                    String group) {
+                    String group, StagePalette trackPalette) {
 
     public static final String K_NAME = "name";
     public static final String K_PALETTE = "palette";
     public static final String K_GROUP = "group";
+    public static final String K_TRACK_PALETTE = "trackPalette";
 
     public Stage {
         id = id == null ? "" : id.trim().toLowerCase(Locale.ROOT);
         if (name == null || name.isBlank()) name = id;
         if (gate == null) gate = TemplateGate.DEFAULT;
         group = group == null ? "" : group.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** No track palette yet — the shape every caller before Track Stage blocks used. */
+    public Stage(String id, String name, TemplateGate gate, StagePalette palette, BuilderCredit builder,
+                 String group) {
+        this(id, name, gate, palette, builder, group, null);
     }
 
     /** Ungrouped — the shape every caller before stage groups used. */
@@ -61,27 +71,32 @@ public record Stage(String id, String name, TemplateGate gate, StagePalette pale
 
     /** Copy with a new gate, keeping the rest. */
     public Stage withGate(TemplateGate newGate) {
-        return new Stage(id, name, newGate, palette, builder, group);
+        return new Stage(id, name, newGate, palette, builder, group, trackPalette);
     }
 
     /** Copy with a new display name, keeping the rest. */
     public Stage withName(String newName) {
-        return new Stage(id, newName, gate, palette, builder, group);
+        return new Stage(id, newName, gate, palette, builder, group, trackPalette);
     }
 
     /** Copy with a new baked palette, keeping the rest. */
     public Stage withPalette(StagePalette newPalette) {
-        return new Stage(id, name, gate, newPalette, builder, group);
+        return new Stage(id, name, gate, newPalette, builder, group, trackPalette);
     }
 
     /** Copy with a new credit (null clears it), keeping the rest. */
     public Stage withBuilder(BuilderCredit newBuilder) {
-        return new Stage(id, name, gate, palette, newBuilder, group);
+        return new Stage(id, name, gate, palette, newBuilder, group, trackPalette);
     }
 
     /** Copy in a new group ({@code ""} or null leaves it standing alone), keeping the rest. */
     public Stage withGroup(String newGroup) {
-        return new Stage(id, name, gate, palette, builder, newGroup);
+        return new Stage(id, name, gate, palette, builder, newGroup, trackPalette);
+    }
+
+    /** Copy with a new baked Track Stage palette, keeping the rest. */
+    public Stage withTrackPalette(StagePalette newTrackPalette) {
+        return new Stage(id, name, gate, palette, builder, group, newTrackPalette);
     }
 
     public boolean grouped() {
@@ -95,6 +110,7 @@ public record Stage(String id, String name, TemplateGate gate, StagePalette pale
         if (grouped()) o.addProperty(K_GROUP, group);
         TemplateWeightCodec.writeGateFields(o, gate);
         if (palette != null) o.add(K_PALETTE, palette.toJson());
+        if (trackPalette != null) o.add(K_TRACK_PALETTE, trackPalette.toJson());
         TemplateWeightCodec.writeBuilder(o, builder);
         return o;
     }
@@ -123,6 +139,7 @@ public record Stage(String id, String name, TemplateGate gate, StagePalette pale
             group = ge.getAsString();
         }
         return new Stage(key, name, TemplateWeightCodec.parseGate(o),
-            StagePalette.fromJson(o.get(K_PALETTE)), TemplateWeightCodec.parseBuilder(o), group);
+            StagePalette.fromJson(o.get(K_PALETTE)), TemplateWeightCodec.parseBuilder(o), group,
+            StagePalette.fromJson(o.get(K_TRACK_PALETTE)));
     }
 }
