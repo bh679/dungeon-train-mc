@@ -8,6 +8,7 @@
   "mixins": [
     "CraftingResultQuickMoveMixin",
     "CombiningPredicateAccessor",
+    "MinecraftServerStorageAccessor",
     "EnderChestSlotCosmicAppleMixin",
     "CosmicAppleEnderChestRefusalMixin",
     "DiskFeatureTestMemoMixin",
