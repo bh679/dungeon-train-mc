@@ -41707,6 +41707,71 @@
       "released": true,
       "released_in": "v0.2160.0",
       "released_at": "2026-12-01T06:53:31Z"
+    },
+    {
+      "id": "new-hidden-advancement-dec",
+      "version": "0.2162.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "A new advancement to find",
+      "summary": "There is one more advancement waiting somewhere on the line.",
+      "highlights": [],
+      "pr": 3049,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2162.0",
+      "released_at": "2026-12-01T07:34:24Z"
+    },
+    {
+      "id": "something-secret-3047",
+      "version": "0.2156.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Same from every angle",
+      "summary": "Something secret now looks the same however you choose to see it.",
+      "highlights": [],
+      "pr": 3047,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2162.0",
+      "released_at": "2026-12-01T07:34:24Z"
+    },
+    {
+      "id": "something-secret-3048",
+      "version": "0.2161.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A taste of something",
+      "summary": "Something secret is now easier to find, one bite at a time.",
+      "highlights": [],
+      "pr": 3048,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2162.0",
+      "released_at": "2026-12-01T07:34:24Z"
+    },
+    {
+      "id": "respawn-obelisk-save-fix",
+      "version": "0.2163.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Respawn fix",
+      "summary": "Saving at a respawn spot works again.",
+      "highlights": [],
+      "pr": 3050,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2163.0",
+      "released_at": "2026-12-01T08:07:31Z"
     }
   ]
 }

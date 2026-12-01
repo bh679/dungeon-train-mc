@@ -117,7 +117,11 @@ public final class NapBedEvents {
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onObeliskUse(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getLevel().isClientSide() || event.getEntity().isCreative()) return;
+        if (event.getEntity().isCreative()) return;
+        if (event.getLevel().isClientSide()) {
+            consumeOnClient(event);
+            return;
+        }
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
         BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);
@@ -135,11 +139,34 @@ public final class NapBedEvents {
         event.setCancellationResult(result);
     }
 
+    /**
+     * On the client an obelisk click counts as used, as a bed's does. BetterEnd's obelisk answers the
+     * client with a fail, so the click went on to the held item (a book opening over the nap prompt
+     * closed it, and so cancelled the offer) and then to the off hand. Cancelling here still sends the
+     * click to the server, which {@link #onObeliskUse} decides. A main-hand click with Amber Gems only in
+     * the off hand passes, so the off hand's click can feed them.
+     */
+    private static void consumeOnClient(PlayerInteractEvent.RightClickBlock event) {
+        if (!RespawnObelisks.isObelisk(event.getLevel().getBlockState(event.getPos()))) return;
+        Player player = event.getEntity();
+        boolean mainGems = RespawnObelisks.isAmberGem(player.getMainHandItem());
+        boolean offGems = RespawnObelisks.isAmberGem(player.getOffhandItem());
+        if (!clientConsumesClick(event.getHand(), mainGems, offGems)) return;
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+    }
+
+    /** False only for a main-hand click while the gems are in the off hand alone. Pure, for tests. */
+    static boolean clientConsumesClick(InteractionHand hand, boolean mainHoldsGems, boolean offHoldsGems) {
+        return !(hand == InteractionHand.MAIN_HAND && !mainHoldsGems && offHoldsGems);
+    }
+
     /** An obelisk in an End core: fed Amber Gems until full, then the nap spot. */
     private static InteractionResult useNaturalObelisk(PlayerInteractEvent.RightClickBlock event, ServerLevel level,
                                                        ServerPlayer player, BlockPos pos, BlockState state) {
         RespawnObeliskGems gems = RespawnObeliskGems.get(level);
         BlockPos bottom = RespawnObelisks.bottom(pos, state);
+        boolean filledByThisClick = false;
         if (gems.get(bottom) < RespawnObeliskGems.MAX) {
             ItemStack held = event.getItemStack();
             if (!RespawnObelisks.isAmberGem(held)) {
@@ -159,13 +186,27 @@ public final class NapBedEvents {
                 showNeeds(player, gems.get(bottom));
                 return InteractionResult.SUCCESS;
             }
+            filledByThisClick = true;
         }
+        if (!offersNap(event.getHand(), filledByThisClick)) return InteractionResult.FAIL;
         NapService.Outcome outcome = NapService.offer(player, pos, false);
         if (outcome == NapService.Outcome.MONSTERS) {
             player.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
         }
         if (outcome == NapService.Outcome.GUESTS) player.displayClientMessage(NapService.tamperedMessage(outcome), true);
         return outcome == NapService.Outcome.OFFERED ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+    }
+
+    /**
+     * Whether this hand's click on a full obelisk offers the nap. One right-click can reach the server
+     * twice: BetterEnd's obelisk fails the client's main-hand use (unless it holds more than 5 Amber
+     * Gems), so the client sends the off hand's use too. Offering on both sent two prompts, and the
+     * second replacing the first answered "no" for it, cancelling the offer before Main Menu was
+     * pressed. So a full obelisk offers on the main hand's click, and on whichever click's gems just
+     * filled it. Pure, for tests.
+     */
+    static boolean offersNap(InteractionHand hand, boolean filledByThisClick) {
+        return filledByThisClick || hand == InteractionHand.MAIN_HAND;
     }
 
     private static void showNeeds(ServerPlayer player, int held) {

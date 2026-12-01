@@ -21,9 +21,8 @@ public final class DisabledBlockUseGate {
         Player player = event.getEntity();
         if (player.isCreative()) return false;
         net.minecraft.world.level.block.state.BlockState state = event.getLevel().getBlockState(event.getPos());
-        // The Respawn Obelisk is the End's nap spot: its click goes through to the server, where
-        // NapBedEvents decides it (nap, explosion, or still blocked). Cancelling here on the client
-        // would stop the click ever reaching it.
+        // The Respawn Obelisk is the End's nap spot: NapBedEvents handles its click on both sides
+        // (nap, explosion, or still blocked on the server; counted as used on the client).
         if (games.brennan.dungeontrain.nap.RespawnObelisks.isObelisk(state)) return false;
         Block block = state.getBlock();
         if (!DisabledModContent.isDisabledBlock(BuiltInRegistries.BLOCK.getKey(block))) return false;
