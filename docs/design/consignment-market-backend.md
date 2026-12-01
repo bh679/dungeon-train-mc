@@ -17,7 +17,7 @@ his screens call the service below.
 | End of a visit | A visit belongs to the trader it was opened with and ends only when that trader despawns. As a safety net the relay also ends a visit it hasn't heard from in 14 days (the mod keeps it alive every 30 s while the seller is online). Then every offer it showed that the seller didn't decide goes back to its buyer. Closing the screen, logging out, dying or stopping the server keep it open; opening any trader again continues it, and it follows the trader opened last. Offers that arrived after the seller last looked stay for next time. |
 | Backup worlds | Markets don't work in an older copy of a world. |
 
-Proposed limits (not yet confirmed): 10 open offers per buyer, 20 per listing, 14-day listing expiry.
+Limits (confirmed by Brennan 2026-12-01; relay `market-validate.js` `LIMITS`): 10 open listings per seller, 10 open offers per buyer, 20 pending offers per listing, 8 stacks per ask/offer, 30-day listing expiry, 96 KB per item (98,304 base64 chars, `MarketWire.MAX_BLOB_CHARS`), and 3 reports from different players hide a listing.
 
 Brokers (character session, Gate 1 approved): every broker is a different man on the same market;
 each shows 8 listings picked from the open set with his own seed. A player's own listings, offers
