@@ -9,7 +9,6 @@ import games.brennan.dungeontrain.narrative.reply.ReplyTag;
 import games.brennan.dungeontrain.net.BookReplyStartPacket;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -31,7 +30,7 @@ import java.util.List;
 
 /**
  * The Reply button: a Book and Quill icon beside Done on the last page of a community (player-written)
- * book. Hover says "Reply". Greyed out while the player carries no Book and Quill.
+ * book. Hover says "Reply". Hidden while the player carries no Book and Quill.
  *
  * <p>Pressing it asks the server to hand over a Book and Quill for the reply
  * ({@link BookReplyStartPacket}, sent while the book is still held so the server can check it), then
@@ -92,8 +91,7 @@ public final class BookReplyButton {
     }
 
     private static void update(BookViewScreen view, ReplyIconButton b) {
-        b.visible = onLastPage(view);
-        b.active = carriesBookAndQuill();
+        b.visible = onLastPage(view) && carriesBookAndQuill();
         Button done = doneButton(view);
         if (done != null) {
             b.setPosition(done.getRight() + GAP, done.getY());
@@ -151,20 +149,10 @@ public final class BookReplyButton {
         Minecraft.getInstance().setScreen(null);
     }
 
-    /** {@link ItemIconButton} whose icon also greys out when the button is inactive. */
+    /** The Reply icon button: a Book and Quill. */
     static final class ReplyIconButton extends ItemIconButton {
         ReplyIconButton(OnPress onPress) {
             super(0, 0, SIZE, new ItemStack(Items.WRITABLE_BOOK), Component.translatable(KEY), onPress);
-        }
-
-        @Override
-        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-            super.renderWidget(g, mouseX, mouseY, partialTick);
-            if (this.active) return;
-            g.pose().pushPose();
-            g.pose().translate(0, 0, 250);
-            g.fill(getX() + 2, getY() + 2, getRight() - 2, getBottom() - 2, 0xA0404040);
-            g.pose().popPose();
         }
     }
 }
