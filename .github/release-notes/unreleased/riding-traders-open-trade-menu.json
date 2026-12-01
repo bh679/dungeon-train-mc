@@ -1,0 +1,19 @@
+{
+  "id": "riding-traders-open-trade-menu",
+  "version": "0.2177.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "community",
+    "loot",
+    "ui"
+  ],
+  "title": "Riding Traders now open their trade menu",
+  "summary": "Riding Traders now open their trade menu.",
+  "highlights": [],
+  "pr": 3069,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

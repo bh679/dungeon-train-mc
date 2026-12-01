@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.market;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.event.NetworkConsentMirror;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -35,8 +36,9 @@ import java.util.function.BiFunction;
  * logging out, dying or a restart leave it open ({@link MarketVisits} keeps it with the player); the
  * relay closes one left silent for 14 days.</p>
  *
- * <p>Off unless this is a dev build or the server runs with {@code -Ddungeontrain.market=true}; the
- * relay keeps the market dark on caps it hasn't been switched on for.</p>
+ * <p>On in every build; a server started with {@code -Ddungeontrain.market=false} turns it off. The
+ * relay keeps the market dark on caps it hasn't been switched on for. Nothing reaches the relay for a
+ * player who hasn't granted network access ({@link NetworkConsentMirror}).</p>
  */
 public final class MarketService {
 
@@ -44,13 +46,21 @@ public final class MarketService {
     public static final int MAX_STACKS = 8;
 
     private static volatile MarketClient client;
-    /** Players with something waiting (box items or offers to decide), refreshed every 30 s. */
+    /** Players with something waiting (box items or offers to decide), refreshed every 20 minutes and after each visit closes. */
     private static final Map<UUID, Boolean> NEWS = new ConcurrentHashMap<>();
 
     private MarketService() {}
 
+    /** On unless the JVM runs with {@code -Ddungeontrain.market=false}. */
     public static boolean enabled() {
-        return DungeonTrain.isDevBuild() || Boolean.getBoolean("dungeontrain.market");
+        return enabledBy(System.getProperty(SWITCH));
+    }
+
+    /** The off switch's property name. */
+    static final String SWITCH = "dungeontrain.market";
+
+    static boolean enabledBy(@Nullable String value) {
+        return !"false".equalsIgnoreCase(value == null ? null : value.trim());
     }
 
     /** Whether the market is open in this world (enabled, started, and not a backup copy). */
@@ -113,7 +123,7 @@ public final class MarketService {
 
     /**
      * Whether something waits for this player at any broker (items to collect, offers to decide).
-     * Cached: refreshed every 30 seconds while they're online and after each visit. Never blocks.
+     * Cached: refreshed every 20 minutes while they're online and after each visit. Never blocks.
      */
     public static boolean hasNewsFor(UUID player) {
         return isOpen() && NEWS.getOrDefault(player, false);
@@ -291,10 +301,13 @@ public final class MarketService {
         }
     }
 
-    /** Logging in: pick the visit back up, and end it now if its trader despawned while they were away. */
+    /**
+     * Logging in: pick the visit back up, and end it now if its trader despawned while they were away
+     * and the player allows network access. Otherwise {@link #tick} ends it once they do.
+     */
     static void resumeVisit(ServerPlayer player) {
         MarketVisits.load(player).ifPresent(v -> {
-            if (MarketVisits.isGone(v.trader())) closeVisit(player);
+            if (MarketVisits.isGone(v.trader()) && NetworkConsentMirror.isGranted(player)) closeVisit(player);
         });
     }
 
@@ -349,7 +362,10 @@ public final class MarketService {
     static void tick(ServerPlayer player) {
         MarketClient c = client;
         MinecraftServer server = player.getServer();
-        if (!isOpen() || server == null) return;
+        if (!isOpen() || server == null || !NetworkConsentMirror.isGranted(player)) return;
+        if (MarketVisits.get(player.getUUID()).map(v -> MarketVisits.isGone(v.trader())).orElse(false)) {
+            closeVisit(player);
+        }
         MarketEscrows.retryAll(server, c, player, baseUrl());
         String visitId = MarketVisits.get(player.getUUID()).map(MarketVisits.Visit::visitId).orElse(null);
         UUID id = player.getUUID();

@@ -12,15 +12,16 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * Starts and stops the market with the server, closes a seller's visit when they log out or die (a
- * visit ends however the screen closes), and every 30 seconds retries what is still in flight.
+ * Starts and stops the market with the server, picks a seller's open visit back up at login, and every
+ * 20 minutes retries what is still in flight and refreshes the trader's news cue. Every player on every
+ * server runs this, so the pass is kept rare; each trade action still talks to the relay at once.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class MarketEvents {
 
-    /** First background pass this long after joining, then every {@link #EVERY_TICKS}. */
+    /** First background pass this long after joining (5 s), then every {@link #EVERY_TICKS} (20 min). */
     static final int FIRST_TICK = 100;
-    static final int EVERY_TICKS = 600;
+    static final int EVERY_TICKS = 20 * 60 * 20;
 
     private MarketEvents() {}
 
