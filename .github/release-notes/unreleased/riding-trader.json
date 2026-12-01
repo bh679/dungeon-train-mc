@@ -9,14 +9,14 @@
     "loot"
   ],
   "title": "Riding Trader",
-  "summary": "A new mob appears on the train. Carrying the goods of other players. Look to make a trade? They will help facilitate... for a fee. The trader also speaks of secrets coming. What is it exactly? They arent sure.",
+  "summary": "A new mob appears on the train. Carrying the goods of other players. Look to make a trade? They will help facilitate... for a fee. The trader also speaks of secrets coming. What is it exactly? They aren't sure.",
   "highlights": [],
   "date": "2026-11-30",
   "released": false,
   "released_in": null,
   "released_at": null,
   "major": true,
-  "description": "A new mob appears on the train. Carrying the goods of other players. Look to make a trade? They will help facilitate... for a fee.\n\nThe trader also speaks of secrets coming. What is it exactly? They arent sure.",
+  "description": "A new mob appears on the train. Carrying the goods of other players. Look to make a trade? They will help facilitate... for a fee.\n\nThe trader also speaks of secrets coming. What is it exactly? They aren't sure.",
   "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader.gif",
   "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader.mp4",
   "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader.loop.mp4",
@@ -24,5 +24,38 @@
     "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader-feed.mp4",
     "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader-story.mp4",
     "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader-story.mp4"
+  },
+  "bilibili": {
+    "title": {
+      "zh": "\u9a91\u884c\u5546\u4eba",
+      "en": "Riding Trader"
+    },
+    "description": {
+      "zh": "\u5217\u8f66\u4e0a\u51fa\u73b0\u4e86\u4e00\u4e2a\u65b0\u751f\u7269\uff0c\u5e26\u7740\u5176\u4ed6\u73a9\u5bb6\u7684\u8d27\u7269\u3002\u60f3\u505a\u7b14\u4ea4\u6613\uff1f\u4ed6\u4f1a\u5e2e\u4f60\u7275\u7ebf\u2026\u2026\u5f53\u7136\uff0c\u8981\u6536\u70b9\u8d39\u7528\u3002\n\n\u5546\u4eba\u8fd8\u8bf4\u6709\u79d8\u5bc6\u5373\u5c06\u5230\u6765\u3002\u5230\u5e95\u662f\u4ec0\u4e48\uff1f\u4ed6\u81ea\u5df1\u4e5f\u8bf4\u4e0d\u6e05\u3002",
+      "en": "A new mob appears on the train, carrying the goods of other players. Looking to make a trade? They will help facilitate... for a fee.\n\nThe trader also speaks of secrets coming. What is it exactly? They aren't sure."
+    },
+    "tags": {
+      "zh": [
+        "\u6211\u7684\u4e16\u754c",
+        "Minecraft",
+        "\u6a21\u7ec4",
+        "Dungeon Train",
+        "\u5546\u4eba",
+        "\u4ea4\u6613",
+        "\u5217\u8f66",
+        "MC\u6a21\u7ec4"
+      ],
+      "en": [
+        "Minecraft",
+        "mod",
+        "Dungeon Train",
+        "trader",
+        "trading",
+        "train",
+        "player market",
+        "NeoForge"
+      ]
+    },
+    "by": "Claude Opus 5.5"
   }
 }
