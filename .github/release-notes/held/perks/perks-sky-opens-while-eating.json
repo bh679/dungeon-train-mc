@@ -1,0 +1,22 @@
+{
+  "id": "perks-sky-opens-while-eating",
+  "version": "0.2161.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "The sky opens as you eat a cosmic apple",
+  "summary": "On sky view, the night sky now starts opening the moment you bite into a cosmic apple, right in front of you, and stays open once you finish. Stop eating early and it closes again. It hangs as high as you were looking: low if you looked down, high if you looked up. The cosmic carpet keeps it open over a wider 2x2 area, blocks you are standing in no longer get hidden, and once your last point is spent the sky and the Engine Star close a moment later.",
+  "highlights": [
+    "The sky opens while you eat a cosmic apple, in the direction you face",
+    "It hangs higher or lower depending on where you were looking",
+    "The cosmic carpet keeps the sky open over a 2x2 area",
+    "Spending your last point closes the sky and the Engine Star after a moment"
+  ],
+  "pr": 3048,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
