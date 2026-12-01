@@ -681,6 +681,21 @@ public final class ConstellationSky {
     }
 
     /**
+     * The star area, in patch radii: out to the farthest star drawn, with its cloud padding
+     * ({@link #starDiscs}). The whole disc with no picture yet.
+     */
+    static float starArea() {
+        if (texture == null || !(texture.screen() instanceof PerksScreen screen)) return ConstellationGaze.AREA;
+        float[] sq = SkyViewAccess.skySquare(texture.guiWidth(), texture.guiHeight());
+        float far = 0f;
+        for (float[] star : screen.drawnStars()) {
+            float x = (star[0] - sq[0]) / sq[2], y = -(star[1] - sq[1]) / sq[2];
+            far = Math.max(far, (float) Math.hypot(x, y) + star[2] * StarPadding.STAR_PADDING / sq[2]);
+        }
+        return far > 0f ? far : ConstellationGaze.AREA;
+    }
+
+    /**
      * Discs {@code {x, y, radius}} in patch radii covering every class title and perk name drawn, with
      * its padding ({@link StarPadding#labelDiscs}): where clouds give way to the words, and where the
      * crumbling rim stays solid. Empty with no picture.
@@ -902,11 +917,13 @@ public final class ConstellationSky {
 
     /**
      * How far out the patch shows, in radii: everywhere while fully open; while the player looks away
-     * ({@link ConstellationGaze}), only the shrunk opening, so blocks and clouds past it stay as they are.
+     * ({@link ConstellationGaze#shownReach}), only the shrunk opening, so blocks and clouds past it stay
+     * as they are.
      */
     static float shownReach() {
         float size = ConstellationClient.OPENING.size();
-        return size >= 1f ? Float.MAX_VALUE : size * ConstellationCrumble.extent(core);
+        if (size >= 1f) return Float.MAX_VALUE;
+        return ConstellationGaze.shownReach(size, starArea(), ConstellationCrumble.extent(core));
     }
 
     /** Back to the smallest core: the patch has closed. */

@@ -3,18 +3,21 @@ package games.brennan.dungeontrain.client.constellation;
 /**
  * Where the player looks opens and closes the sky a cosmic apple opened. Finishing the apple starts a
  * session ({@link #start}): the sky stays open while the player looks into it, and shrinks to
- * {@link #SMALL} of its size when they look past its edge ({@link #AREA} plus {@link #PAD}), until they
- * look into the small patch again. A click while looking outside closes it for good
+ * {@link #SMALL} of its size when they look past the star area plus {@link #PAD}, until they look into
+ * the small patch (plus {@link #PAD}) again. A click while looking outside closes it for good
  * ({@link #click}), and so does running out of points to spend ({@link #points}).
  *
- * <p>The test is always against the sky's size right now, so looking away takes looking past the whole
- * area and looking back takes looking into the small patch. Pure state, unit-tested; fed once a frame
+ * <p>The test is always against what shows right now ({@code reach}: the star area while fully open,
+ * the shrunk patch while shrunk), so looking away takes looking past the whole area and looking back
+ * takes looking into the small patch. Pure state, unit-tested; fed once a frame
  * by {@link ConstellationClient}.</p>
  */
 final class ConstellationGaze {
 
-    /** The star area, in disc radii: the whole disc, which is fitted to the menu's stars. */
+    /** The star area with no picture to measure, in disc radii: the whole disc. */
     static final float AREA = 1.0f;
+    /** The smallest star area, in disc radii, so a sky of one or two stars is not a pinhole to aim at. */
+    static final float MIN_AREA = 0.3f;
     /** How far past the star area (or the small patch) still counts as looking into it, in disc radii. */
     static final float PAD = 0.15f;
     /** How small the sky shrinks when the player looks away: a fifth of its size. */
@@ -63,7 +66,7 @@ final class ConstellationGaze {
         return open && looking;
     }
 
-    /** How big the sky is, {@link #SMALL}..1 of its full size. */
+    /** How big the sky is, {@link #SMALL}..1 of its full size; once closed, as big as it was, until the next apple. */
     float size() {
         return size;
     }
@@ -73,17 +76,43 @@ final class ConstellationGaze {
         return open && looking && size >= FULL;
     }
 
-    /** Does a view ray meeting the disc at {@code hit} (radii, or null facing away) fall in a sky of {@code size}? */
-    static boolean inside(float[] hit, float size) {
+    /**
+     * How far out (disc radii) looking still counts as looking into the sky: the star area
+     * ({@code starArea}, at least {@link #MIN_AREA}) while fully open; while shrunk, the shrunk patch
+     * ({@code shown}) or the star area, whichever is smaller.
+     */
+    static float reach(float size, float starArea, float shown) {
+        float area = Math.max(MIN_AREA, starArea);
+        return size >= 1f ? area : Math.min(area, shown);
+    }
+
+    /**
+     * How far out (disc radii) a sky of {@code size} shows: the whole tear ({@code full}) at full size,
+     * a fifth of the star area ({@code starArea}, at least {@link #MIN_AREA}) at {@link #SMALL}, and
+     * between the two evenly by ratio, so it shrinks at a steady pace however far the tear reaches.
+     */
+    static float shownReach(float size, float starArea, float full) {
+        if (size >= 1f) return Float.MAX_VALUE;
+        float small = SMALL * Math.max(MIN_AREA, starArea);
+        if (full <= small) return small;
+        float t = Math.max(0f, (size - SMALL) / (1f - SMALL));
+        return small * (float) Math.pow(full / small, t);
+    }
+
+    /** Does a view ray meeting the disc at {@code hit} (radii, or null facing away) fall within {@code reach} plus {@link #PAD}? */
+    static boolean inside(float[] hit, float reach) {
         if (hit == null) return false;
-        float r = size * AREA + PAD;
+        float r = reach + PAD;
         return hit[0] * hit[0] + hit[1] * hit[1] <= r * r;
     }
 
-    /** One frame: the view ray meets the disc at {@code hit}; the sky grows or shrinks by {@code dt} seconds. */
-    void look(float[] hit, float dt) {
+    /**
+     * One frame: the view ray meets the disc at {@code hit}, and looking into the sky reaches out to
+     * {@code reach} ({@link #reach}); the sky grows or shrinks by {@code dt} seconds.
+     */
+    void look(float[] hit, float reach, float dt) {
         if (!open) return;
-        looking = inside(hit, size);
+        looking = inside(hit, reach);
         float step = Math.max(0f, dt) * (1f - SMALL) / RESIZE_SECONDS;
         size = looking ? Math.min(1f, size + step) : Math.max(SMALL, size - step);
     }

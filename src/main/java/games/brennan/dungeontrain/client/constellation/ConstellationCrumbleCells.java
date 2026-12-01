@@ -44,7 +44,8 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
         float[][][] branches = op == null ? null : op.branches();
         int n = (int) Math.ceil(Math.max(ConstellationCrumble.extent(core), op == null ? 0f : 2.3f) / cell);
         // Looked away from: the opening shrinks toward its middle, to a share of its full reach.
-        float shrunk = op == null || op.size() >= 1f ? -1f : op.size() * ConstellationCrumble.extent(core);
+        float shrunk = op == null || op.size() >= 1f ? -1f
+            : ConstellationGaze.shownReach(op.size(), ConstellationSky.starArea(), ConstellationCrumble.extent(core));
         // Which cells are night now: the tear's glow sits just outside them.
         boolean[][] nightCells = op == null ? null : new boolean[2 * n][2 * n];
         // Under a class title or perk name the patch stays solid: the rim crumbles round the words, never through them.

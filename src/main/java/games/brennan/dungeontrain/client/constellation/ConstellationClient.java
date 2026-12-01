@@ -89,12 +89,14 @@ public final class ConstellationClient {
         // while they look into it (shrinking while they look away) until they click away from it. A
         // constellation block they stand in (test worlds) holds it open too.
         boolean eating = EATING.active();
-        GAZE.look(ConstellationGeometry.hit(mc.gameRenderer.getMainCamera().getLookVector()), eating ? 0f : dt);
+        float reach = ConstellationGaze.reach(GAZE.size(), ConstellationSky.starArea(), ConstellationSky.shownReach());
+        GAZE.look(ConstellationGeometry.hit(mc.gameRenderer.getMainCamera().getLookVector()), reach, eating ? 0f : dt);
         boolean held = inside || GAZE.open();
         if (held || !eating) OPENING.advance(dt, held);
         if (eating) OPENING.openTo(EATING.progress(partial));
-        // shrunk only while the gaze alone holds it: eating, or a block stood in, shows it whole
-        OPENING.size(eating || inside || !GAZE.open() ? 1f : GAZE.size());
+        // Eating, or a block stood in, shows it whole; else it is as big as the gaze left it, closing
+        // included, so a sky clicked away from while shrunk closes from there rather than growing first.
+        OPENING.size(eating || inside ? 1f : GAZE.size());
         boolean shown = OPENING.shown();
         alpha = shown ? 1f : 0f;
         if (shown) {
