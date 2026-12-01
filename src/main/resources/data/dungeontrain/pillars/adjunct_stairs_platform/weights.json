@@ -1,5 +1,6 @@
 {
   "default": 4,
-  "longplatform": 4,
-  "nothing": 2
+  "longerplatform": 10,
+  "longplatform": 10,
+  "nothing": 100
 }
