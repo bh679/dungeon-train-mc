@@ -1622,14 +1622,9 @@ public final class TrackGenerator {
         return new StairsLocationData.Box(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ(), kind);
     }
 
-    /** Corridor-side face of a pillar staircase — where its platform's near face sits. */
-    static int upStairsNearFaceZ(boolean flipped, TrackGeometry g) {
-        return flipped ? g.trackZMin() - 1 : g.trackZMax() + 1;
-    }
-
-    /** Corridor-side face of a down-stairs shaft — where its platform's near face sits. */
-    public static int downStairsNearFaceZ(boolean flipped, TrackGeometry g) {
-        return flipped ? downStairsOriginZ(true, g) + STAIRS_Z - 1 : downStairsOriginZ(false, g);
+    /** Middle Z of a pillar staircase's 3-deep column — where a platform's anchor marker lands. */
+    static int upStairsCentreZ(boolean flipped, TrackGeometry g) {
+        return upStairsOriginZ(flipped, g) + (STAIRS_Z - 1) / 2;
     }
 
     /** The per-block variants of the stairs adjunct named {@code name}, at the adjunct's own footprint. */
@@ -1667,7 +1662,7 @@ public final class TrackGenerator {
     ) {
         // Platform first, so the stair column wins its own 3×3 (StairsPlatformStamp's contract).
         Optional<BoundingBox> platform = StairsPlatformStamp.stamp(level, serverLevel, platformName,
-            centerX, upStairsNearFaceZ(flipped, g), upStairsTopInclusive(g), flipped, /*carve*/ false,
+            centerX, upStairsCentreZ(flipped, g), upStairsTopInclusive(g), flipped, /*carve*/ false,
             worldSeed);
         stampStairsDescendingWorldgen(
             level, template, stairsSidecar,
@@ -2092,7 +2087,7 @@ public final class TrackGenerator {
         // The landing at the bottom: carved out of the rock and tunnel wall, stamped before the stairs
         // so the stair column wins its own 3×3 (StairsPlatformStamp's contract).
         Optional<BoundingBox> platform = StairsPlatformStamp.stamp(level, serverLevel, platformName,
-            centerX, downStairsNearFaceZ(flipped, g), floorY, flipped, /*carve*/ true, worldSeed);
+            centerX, downStairsCenterZ(flipped, g), floorY, flipped, /*carve*/ true, worldSeed);
 
         stampStairsDescendingWorldgen(
             level, template, stairsSidecar,

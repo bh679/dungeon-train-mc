@@ -32,40 +32,58 @@ import java.util.Optional;
  * The platform at the track end of a staircase ({@link PillarAdjunct#STAIRS_PLATFORM}): the deck-level
  * top of a pillar staircase and the tunnel-level bottom of a down-stairs shaft.
  *
- * <p><b>Anchor contract</b> — the same for both stair types and for every size an author picks:</p>
- * <ul>
- *   <li><b>Z:</b> template-local {@code z = 0} is the <em>near</em> face, flush with the staircase's own
- *       corridor-side face; the platform grows away from the corridor. On the {@code -Z} side the
- *       template is mirrored so {@code z = 0} still faces the line.</li>
- *   <li><b>X:</b> centred on the stair column; an even length puts its extra block on {@code +X}.</li>
- *   <li><b>Y:</b> row 0 is the deck floor, {@code bedY + 2} — the staircase's landing row.</li>
- * </ul>
+ * <p><b>Anchor contract</b> — the same for both stair types and for every size an author picks. One
+ * <b>bedrock</b> block in the template marks the stairs' <em>centre top</em> cell: the middle of the
+ * 3×3 stair column, on the deck row ({@code bedY + 2}). Worldgen puts that cell on the real stairs'
+ * centre top and lays the rest of the template out around it, so where the platform sits relative to
+ * the stairs is the author's choice. The marker itself is never placed. A template with no bedrock
+ * anchors as the default does: centred on X (an even length leans {@code +X}), row 0 on the deck, and
+ * local {@code z = 1}, so local {@code z = 0} is the corridor-side face.</p>
  *
- * <p>The platform is stamped <b>before</b> the staircase, so the stair column always wins its own
- * 3×3 and the platform frames it.</p>
+ * <p>Template-local {@code +Z} always runs away from the line; on the {@code -Z} side the template is
+ * mirrored so it still does. The platform is stamped <b>before</b> the staircase, so the stair column
+ * always wins its own 3×3 and the platform frames it.</p>
  */
 public final class StairsPlatformStamp {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    /** The block an author places to mark the stairs' centre top. Also the editor's cage block. */
+    public static final net.minecraft.world.level.block.Block MARKER = Blocks.BEDROCK;
+
     private StairsPlatformStamp() {}
 
-    /**
-     * World box of a platform of {@code size} for a staircase centred on {@code centerX}, whose
-     * corridor-side face is at {@code nearFaceZ}, floor at {@code floorY}, on the {@code -Z} side when
-     * {@code flipped}. Pure — what the stamp, the usage index and the tests all read.
-     */
-    public static BoundingBox box(int centerX, int nearFaceZ, int floorY, Vec3i size, boolean flipped) {
-        int minX = centerX - (size.getX() - 1) / 2;
-        int maxX = minX + size.getX() - 1;
-        int farZ = flipped ? nearFaceZ - (size.getZ() - 1) : nearFaceZ + (size.getZ() - 1);
-        return new BoundingBox(minX, floorY, Math.min(nearFaceZ, farZ),
-            maxX, floorY + size.getY() - 1, Math.max(nearFaceZ, farZ));
+    /** The anchor a template with no marker gets: centred on X, on the deck row, one in from the line. */
+    public static BlockPos defaultAnchor(Vec3i size) {
+        return new BlockPos((size.getX() - 1) / 2, 0, Math.min(1, size.getZ() - 1));
     }
 
-    /** World Z of template-local {@code lz}: away from the near face, whichever side the platform is on. */
-    static int worldZ(int nearFaceZ, int lz, boolean flipped) {
-        return flipped ? nearFaceZ - lz : nearFaceZ + lz;
+    /** Template-local position of the template's bedrock marker, or {@link #defaultAnchor} without one. */
+    public static BlockPos anchorOf(StructureTemplate template) {
+        java.util.List<StructureTemplate.StructureBlockInfo> marks =
+            template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), MARKER);
+        return marks.isEmpty() ? defaultAnchor(template.getSize()) : marks.get(0).pos();
+    }
+
+    /**
+     * World box of a platform of {@code size} whose template-local {@code anchor} lands on the stairs'
+     * centre top at ({@code centerX}, {@code deckY}, {@code stairsCentreZ}), on the {@code -Z} side when
+     * {@code flipped}. Pure — what the stamp, the usage index and the tests all read.
+     */
+    public static BoundingBox box(int centerX, int stairsCentreZ, int deckY, Vec3i size, BlockPos anchor,
+                                  boolean flipped) {
+        int minX = centerX - anchor.getX();
+        int minY = deckY - anchor.getY();
+        int z0 = worldZ(stairsCentreZ, anchor, 0, flipped);
+        int z1 = worldZ(stairsCentreZ, anchor, size.getZ() - 1, flipped);
+        return new BoundingBox(minX, minY, Math.min(z0, z1),
+            minX + size.getX() - 1, minY + size.getY() - 1, Math.max(z0, z1));
+    }
+
+    /** World Z of template-local {@code lz}: away from the line, whichever side the platform is on. */
+    static int worldZ(int stairsCentreZ, BlockPos anchor, int lz, boolean flipped) {
+        int fromAnchor = lz - anchor.getZ();
+        return flipped ? stairsCentreZ - fromAnchor : stairsCentreZ + fromAnchor;
     }
 
     /**
@@ -75,7 +93,7 @@ public final class StairsPlatformStamp {
      */
     public static Optional<BoundingBox> stamp(
         WorldGenLevel level, ServerLevel serverLevel, String name,
-        int centerX, int nearFaceZ, int floorY, boolean flipped, boolean carve,
+        int centerX, int stairsCentreZ, int deckY, boolean flipped, boolean carve,
         long worldSeed
     ) {
         Optional<StructureTemplate> templateOpt =
@@ -86,15 +104,20 @@ public final class StairsPlatformStamp {
         }
         StructureTemplate template = templateOpt.get();
         Vec3i size = template.getSize();
-        BoundingBox box = box(centerX, nearFaceZ, floorY, size, flipped);
-        if (carve) carve(level, box, flipped ? box.minZ() : box.maxZ());
+        BlockPos anchor = anchorOf(template);
+        BoundingBox box = box(centerX, stairsCentreZ, deckY, size, anchor, flipped);
+        if (carve) carve(level, box, worldZ(stairsCentreZ, anchor, size.getZ() - 1, flipped));
 
-        // Mirror.LEFT_RIGHT negates local Z about the stamp origin, so on the -Z side the origin is the
-        // near face itself and local z runs towards -Z — the same trick the entrance and stairs use.
-        BlockPos stampOrigin = new BlockPos(box.minX(), floorY, nearFaceZ);
+        // The world position of template-local (0, 0, 0). Mirror.LEFT_RIGHT negates local Z about the
+        // stamp origin, so on the -Z side local z still runs away from the line — the same trick the
+        // entrance and stairs use.
+        BlockPos stampOrigin = new BlockPos(box.minX(), box.minY(), worldZ(stairsCentreZ, anchor, 0, flipped));
         StructurePlaceSettings settings = new StructurePlaceSettings()
             .setIgnoreEntities(true)
             .setBoundingBox(box)
+            // The anchor marker is authoring data, never a block in the world.
+            .addProcessor(new net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor(
+                java.util.List.of(MARKER)))
             // Dry like the stairs — don't inherit terrain water into waterloggable blocks.
             .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
         if (flipped) {
@@ -104,9 +127,10 @@ public final class StairsPlatformStamp {
         template.placeInWorld(level, stampOrigin, stampOrigin, settings,
             StampRandom.at(level.getSeed(), stampOrigin), CarriageStampGuard.STAMP_FLAGS);
         TemplateDecor.replace(level, stampOrigin, template, settings, null);
-        applySidecar(level, name, size, box, nearFaceZ, floorY, flipped, worldSeed, centerX);
-        LOGGER.debug("[stairs.platform] centerX={} placed '{}' size={} flipped={} carve={}",
-            centerX, name, size, flipped, carve);
+        applySidecar(level, name, size, box, stairsCentreZ, anchor, flipped, worldSeed, centerX);
+        LOGGER.debug("[stairs.platform] centerX={} placed '{}' size={} anchor={} flipped={} carve={} box=[{} {} {} .. {} {} {}]",
+            centerX, name, size, anchor.toShortString(), flipped, carve,
+            box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
         return Optional.of(box);
     }
 
@@ -131,7 +155,7 @@ public final class StairsPlatformStamp {
     /** The per-block variant picks, at the platform's own size — same pass as the stairs' and entrance's. */
     private static void applySidecar(
         WorldGenLevel level, String name, Vec3i size, BoundingBox box,
-        int nearFaceZ, int floorY, boolean flipped, long worldSeed, int centerX
+        int stairsCentreZ, BlockPos anchor, boolean flipped, long worldSeed, int centerX
     ) {
         VariantDoc sidecar = TrackVariantBlocks.loadFor(TrackKind.ADJUNCT_STAIRS_PLATFORM, name, size);
         if (sidecar.isEmpty()) return;
@@ -139,8 +163,8 @@ public final class StairsPlatformStamp {
         try (GrowthPass.Scope grown = GrowthPass.open()) {
             for (var entry : sidecar.entries()) {
                 BlockPos local = entry.localPos();
-                BlockPos wpos = new BlockPos(box.minX() + local.getX(), floorY + local.getY(),
-                    worldZ(nearFaceZ, local.getZ(), flipped));
+                BlockPos wpos = new BlockPos(box.minX() + local.getX(), box.minY() + local.getY(),
+                    worldZ(stairsCentreZ, anchor, local.getZ(), flipped));
                 VariantState picked = sidecar.resolve(local, worldSeed, centerX);
                 if (picked == null) continue;
                 if (picked.isMob()) {
