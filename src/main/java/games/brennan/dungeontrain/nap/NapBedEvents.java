@@ -140,6 +140,7 @@ public final class NapBedEvents {
                                                        ServerPlayer player, BlockPos pos, BlockState state) {
         RespawnObeliskGems gems = RespawnObeliskGems.get(level);
         BlockPos bottom = RespawnObelisks.bottom(pos, state);
+        boolean filledByThisClick = false;
         if (gems.get(bottom) < RespawnObeliskGems.MAX) {
             ItemStack held = event.getItemStack();
             if (!RespawnObelisks.isAmberGem(held)) {
@@ -159,13 +160,27 @@ public final class NapBedEvents {
                 showNeeds(player, gems.get(bottom));
                 return InteractionResult.SUCCESS;
             }
+            filledByThisClick = true;
         }
+        if (!offersNap(event.getHand(), filledByThisClick)) return InteractionResult.FAIL;
         NapService.Outcome outcome = NapService.offer(player, pos, false);
         if (outcome == NapService.Outcome.MONSTERS) {
             player.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
         }
         if (outcome == NapService.Outcome.GUESTS) player.displayClientMessage(NapService.tamperedMessage(outcome), true);
         return outcome == NapService.Outcome.OFFERED ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+    }
+
+    /**
+     * Whether this hand's click on a full obelisk offers the nap. One right-click can reach the server
+     * twice: BetterEnd's obelisk fails the client's main-hand use (unless it holds more than 5 Amber
+     * Gems), so the client sends the off hand's use too. Offering on both sent two prompts, and the
+     * second replacing the first answered "no" for it, cancelling the offer before Main Menu was
+     * pressed. So a full obelisk offers on the main hand's click, and on whichever click's gems just
+     * filled it. Pure, for tests.
+     */
+    static boolean offersNap(InteractionHand hand, boolean filledByThisClick) {
+        return filledByThisClick || hand == InteractionHand.MAIN_HAND;
     }
 
     private static void showNeeds(ServerPlayer player, int held) {
