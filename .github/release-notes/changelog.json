@@ -41652,6 +41652,61 @@
       "released": true,
       "released_in": "v0.2157.0",
       "released_at": "2026-12-01T02:53:37Z"
+    },
+    {
+      "id": "playermob-creaking-handling",
+      "version": "0.2158.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Player mobs know how to deal with a Creaking",
+      "summary": "Player mobs now treat a Creaking the way it really dies. Bold ones go after its heart, the clever ones finding it fast; others sprint past it, and the most timid hide and wait for a way around, sometimes over the roof.",
+      "highlights": [],
+      "pr": 3043,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2160.0",
+      "released_at": "2026-12-01T06:53:31Z"
+    },
+    {
+      "id": "reply-button-after-first-book",
+      "version": "0.2159.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "books",
+        "ui"
+      ],
+      "title": "Reply when you are ready",
+      "summary": "The Reply button on other players' books now appears once you have written a book of your own, in any life, and only while you carry a Book and Quill.",
+      "highlights": [
+        "Write any book first, in this life or an earlier one, and Reply appears",
+        "No Book and Quill on you, no Reply button"
+      ],
+      "pr": 3046,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2160.0",
+      "released_at": "2026-12-01T06:53:31Z"
+    },
+    {
+      "id": "something-secret-3045",
+      "version": "0.2159.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Something keeps its own pace",
+      "summary": "Somewhere out of sight, the developer taught something new to listen.",
+      "highlights": [],
+      "pr": 3045,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2160.0",
+      "released_at": "2026-12-01T06:53:31Z"
     }
   ]
 }
