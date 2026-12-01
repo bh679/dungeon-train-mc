@@ -87,7 +87,7 @@ public final class StairsPlatformStamp {
         StructureTemplate template = templateOpt.get();
         Vec3i size = template.getSize();
         BoundingBox box = box(centerX, nearFaceZ, floorY, size, flipped);
-        if (carve) carve(level, box);
+        if (carve) carve(level, box, flipped ? box.minZ() : box.maxZ());
 
         // Mirror.LEFT_RIGHT negates local Z about the stamp origin, so on the -Z side the origin is the
         // near face itself and local z runs towards -Z — the same trick the entrance and stairs use.
@@ -110,12 +110,18 @@ public final class StairsPlatformStamp {
         return Optional.of(box);
     }
 
-    private static void carve(WorldGenLevel level, BoundingBox box) {
+    /**
+     * Clear the platform's box to air, all but its outermost row ({@code farZ}): the rock (or the
+     * tunnel wall, at the default depth) stays as the alcove's back wall, so a platform never opens
+     * the tunnel onto bare rock faces it does not dress itself.
+     */
+    private static void carve(WorldGenLevel level, BoundingBox box, int farZ) {
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = box.minX(); x <= box.maxX(); x++) {
             for (int y = box.minY(); y <= box.maxY(); y++) {
                 for (int z = box.minZ(); z <= box.maxZ(); z++) {
+                    if (z == farZ) continue;
                     level.setBlock(pos.set(x, y, z), air, Block.UPDATE_CLIENTS);
                 }
             }
