@@ -98,6 +98,7 @@ public final class ConstellationSky {
 
     /** Let the picture go: leaving a world, or the patch has closed. */
     static void release() {
+        ConstellationTearMask.release();
         if (texture != null) texture.close();
         texture = null;
         lastDrawnMs = Long.MIN_VALUE;
@@ -314,7 +315,7 @@ public final class ConstellationSky {
                     RenderSystem.stencilMask(0x00);
                     fillScreen(a);
                 }
-                if (edge.soft() && crackPlaying()) drawBlockTear(view, subs, cam, partialTick, alpha * crackReveal());
+                if (edge.soft() && crackPlaying()) drawBlockTear(view, projection, subs, cam, partialTick, alpha * crackReveal());
             }
         } finally {
             cracking = false;
@@ -375,14 +376,17 @@ public final class ConstellationSky {
                                    java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
                                    net.minecraft.world.phys.Vec3 cam, float partialTick) {
         games.brennan.dungeontrain.client.skybox.SkyboxStencil.beginMarkPass(HIDE_BIT);
-        drawHiddenCubes(view, hidden, subs, cam, partialTick);
+        drawHiddenCubes(view, hidden, subs, cam, partialTick, false);
     }
 
-    /** The hidden blocks' cubes, colour writes off, in the caller's stencil state. */
+    /**
+     * The hidden blocks' cubes in the caller's stencil state, in the shader colour when {@code colour},
+     * else with colour writes off.
+     */
     private static void drawHiddenCubes(Matrix4f view, java.util.Collection<ConstellationOcclusion.Hidden> hidden,
                                         java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
-                                        net.minecraft.world.phys.Vec3 cam, float partialTick) {
-        RenderSystem.colorMask(false, false, false, false);
+                                        net.minecraft.world.phys.Vec3 cam, float partialTick, boolean colour) {
+        if (!colour) RenderSystem.colorMask(false, false, false, false);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionShader);
@@ -424,43 +428,25 @@ public final class ConstellationSky {
     }
 
     /**
-     * The tear along the hidden blocks ({@link ConstellationBlockTear}), after their cover. Its line and
-     * sparks may land only where a block is drawn and not hidden: {@link #PATCH_BIT}, idle once the
-     * clouds are done, is set over every block pixel, cleared again over every hidden block at any fade
-     * level, then cleared as the tear draws, so each pixel is drawn once.
+     * The tear along the hidden blocks ({@link ConstellationTearMask}), after their cover: a mask of
+     * where they were cut away and where blocks still show, then the line and sparks on every shown
+     * block pixel next to the cut.
      */
-    private static void drawBlockTear(Matrix4f view,
+    private static void drawBlockTear(Matrix4f view, Matrix4f projection,
                                       java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
                                       net.minecraft.world.phys.Vec3 cam, float partialTick, float alpha) {
         float a = alpha * ConstellationCrack.glow(ConstellationClient.OPENING.seconds());
         java.util.Map<ConstellationOcclusion.Hidden, Float> levels = ConstellationBlockFade.levels();
-        net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) return;
-        java.util.List<ConstellationBlockTear.Edge> edges =
-            ConstellationBlockTear.edgesOf(levels, sub -> ConstellationOcclusion.cellsOf(level, sub));
-        if (a <= 0f || edges.isEmpty()) return;
-        // every block pixel: the depth there is nearer than the far plane
-        games.brennan.dungeontrain.client.skybox.SkyboxStencil.beginMarkPass(PATCH_BIT);
-        RenderSystem.colorMask(false, false, false, false);
-        GL11.glDepthRange(1.0, 1.0);
-        RenderSystem.depthFunc(GL11.GL_GREATER);
-        fillScreen(1f);
-        RenderSystem.colorMask(true, true, true, true);
-        // but not the hidden ones
-        GL11.glDepthRange(0.0, 1.0);
-        RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, PATCH_BIT);
-        RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_ZERO);
-        drawHiddenCubes(view, levels.keySet(), subs, cam, partialTick);
-        // the tear, each pixel once
-        RenderSystem.stencilFunc(GL11.GL_EQUAL, PATCH_BIT, PATCH_BIT);
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.depthMask(false);
+        if (a <= 0f || levels.isEmpty() || !ConstellationTearMask.beginMask()) return;
+        try {
+            ConstellationTearMask.cutColour();
+            drawHiddenCubes(view, levels.keySet(), subs, cam, partialTick, true);
+        } finally {
+            ConstellationTearMask.endMask();
+        }
         float lineAngle = ConstellationCrack.LINE * ConstellationGeometry.radius() / ConstellationGeometry.DISTANCE;
         double time = (System.nanoTime() % 3_600_000_000_000L) / 1.0e9;
-        ConstellationBlockTear.draw(view, edges, levels, subs, cam, partialTick, a, lineAngle, time);
-        RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
-        clearPatchMark();
-        RenderSystem.stencilMask(0x00);
+        ConstellationTearMask.drawEdges(projection, a, lineAngle, time);
         GL11.glDepthRange(1.0, 1.0);
     }
 
