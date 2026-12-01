@@ -37,7 +37,6 @@ public final class ReportReasonPicker {
     private static final int TITLE_HEIGHT = 14;
     private static final int FOOTER_GAP = 6;
     private static final int FOOTER_WIDTH = 60;
-    private static final int FOOTER_SPACING = 4;
     private static final int SCREEN_MARGIN = 2;
     private static final int Z = 400;
     private static final int COLOR_DIM = 0xA0000000;
@@ -209,8 +208,8 @@ public final class ReportReasonPicker {
         }
         y += FOOTER_GAP - ROW_GAP;
         int sendX = x + w - FOOTER_WIDTH;
-        int leaveX = sendX - FOOTER_SPACING - FOOTER_WIDTH;
-        // One way out beside Report: Back on an inner page, Cancel on the first.
+        int leaveX = x;
+        // One way out, on the left with Report on the right: Back on an inner page, Cancel on the first.
         next.add(path.isEmpty()
             ? new DarkTintedButton(leaveX, y, FOOTER_WIDTH, rowH,
                 Component.translatable("gui.dungeontrain.photo_report.cancel"), b -> close())
