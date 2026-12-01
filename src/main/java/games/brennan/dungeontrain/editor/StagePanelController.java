@@ -158,7 +158,7 @@ public final class StagePanelController extends PlayerMenuController<String> {
         ServerLevel overworld = player.getServer().overworld();
         boolean track = packet.track();
         games.brennan.dungeontrain.template.StagePalette current = track
-            ? TrackStagePaletteBaker.current(overworld, stage.get())
+            ? TrackStagePaletteBaker.current(stage.get())
             : stage.get().palette() != null
                 ? stage.get().palette()
                 : StagePaletteBaker.deriveFor(overworld, stageId);

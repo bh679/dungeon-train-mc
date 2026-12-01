@@ -835,21 +835,29 @@ public final class TrackGenerator {
     ) {
         TrackKind kind = PillarTemplateStore.pillarKind(section);
         // pillarIndex is the pillar's world-X — resolve its Diff-Level + phase for the gate.
-        String name = TrackVariantRegistry.pickName(kind, worldSeed, pillarIndex,
-            GateContext.atWorldX(level, pillarIndex));
-        return pillarPaintNamed(level, section, dims, name, worldSeed, pillarIndex);
+        GateContext ctx = GateContext.atWorldX(level, pillarIndex);
+        String name = TrackVariantRegistry.pickName(kind, worldSeed, pillarIndex, ctx);
+        return pillarPaintNamed(level, section, dims, name, worldSeed, pillarIndex, TrackStageResolution.stageAt(ctx));
     }
 
     /** {@link #loadPillarPaint} for a section already named — the test scene's forced or pre-picked one. */
     static PillarPaint pillarPaintNamed(
         ServerLevel level, PillarSection section, CarriageDims dims, String name, long worldSeed, int pillarIndex
     ) {
+        return pillarPaintNamed(level, section, dims, name, worldSeed, pillarIndex,
+            TrackStageResolution.stageAt(GateContext.atWorldX(level, pillarIndex)));
+    }
+
+    /** {@link #pillarPaintNamed} with the pillar's stage already resolved. */
+    private static PillarPaint pillarPaintNamed(
+        ServerLevel level, PillarSection section, CarriageDims dims, String name, long worldSeed, int pillarIndex,
+        @Nullable String stageId
+    ) {
         TrackKind kind = PillarTemplateStore.pillarKind(section);
         Optional<BlockState[][]> col = PillarTemplateStore.getColumnFor(level, section, dims, name);
         VariantDoc sidecar = TrackVariantBlocks.loadFor(
             kind, name, new Vec3i(1, section.height(), dims.width()));
-        return new PillarPaint(col, sidecar, worldSeed, pillarIndex,
-            TrackStageResolution.stageAt(GateContext.atWorldX(level, pillarIndex)));
+        return new PillarPaint(col, sidecar, worldSeed, pillarIndex, stageId);
     }
 
     private static void placePillarSlice(

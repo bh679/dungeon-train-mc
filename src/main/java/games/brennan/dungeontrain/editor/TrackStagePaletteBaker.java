@@ -52,9 +52,13 @@ public final class TrackStagePaletteBaker {
         return Optional.of(palette);
     }
 
-    /** The palette to edit for {@code stage}: its track palette, else a fresh bake (not persisted). */
-    public static StagePalette current(ServerLevel level, Stage stage) {
-        return stage.trackPalette() != null ? stage.trackPalette() : deriveFor(level, stage);
+    /**
+     * The palette an edit starts from: what the stage's Track Stage blocks read right now
+     * ({@link games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks#effectivePalette}),
+     * so the first override on an unbaked stage changes that one cell and nothing else.
+     */
+    public static StagePalette current(Stage stage) {
+        return games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.effectivePalette(stage);
     }
 
     private static StagePalette rebake(ServerLevel level, Stage stage) {
@@ -66,7 +70,9 @@ public final class TrackStagePaletteBaker {
     public static StagePalette deriveFor(ServerLevel level, Stage stage) {
         List<String> tally = tallyFor(level, stage.id());
         if (tally.isEmpty()) {
-            return stage.palette() != null ? stage.palette().withoutUserState() : StagePalette.DEFAULT;
+            // No linked track templates: start from what the stage's blocks read before any bake.
+            return games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.effectivePalette(
+                stage.withTrackPalette(null));
         }
         return StagePaletteBaker.derive(tally, StagePaletteBaker::isFullSolidCube, StagePaletteBaker::exists);
     }

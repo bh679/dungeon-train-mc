@@ -111,6 +111,29 @@ final class EditorRosterPacketTest {
         assertEquals("sandstone", back.stone());
         assertTrue(back.woodLocked());
         assertEquals(null, back.entry("nope"));
+        assertEquals(0, roundTrip(packet).stages().get(0).trackPalette().entries().size(), "no track palette sent");
+    }
+
+    @Test
+    @DisplayName("a stage's track palette travels beside its Stage palette")
+    void trackPaletteRoundTrip() {
+        EditorTypeMenusPacket.Variant desert = new EditorTypeMenusPacket.Variant(
+            "Desert", EditorPlotLabelsPacket.NO_WEIGHT, 10, 40, 5, "stages", "desert", "desert", true, false);
+        EditorRosterPacket.Palette pal = new EditorRosterPacket.Palette(List.of(
+            new StagePaletteSyncPacket.Entry("stage_block_1", "minecraft:sandstone", false)),
+            "acacia", "sandstone", false, false);
+        EditorRosterPacket.Palette track = new EditorRosterPacket.Palette(List.of(
+            new StagePaletteSyncPacket.Entry("trackstage_block_1", "minecraft:stone_bricks", true)),
+            "spruce", "stone", true, true);
+        EditorRosterPacket packet = new EditorRosterPacket(List.of(), "", EditorRosterPacket.TrainSize.UNKNOWN,
+            List.of(new EditorRosterPacket.StageEntry(desert, List.of(), 0, List.of(), pal, "wood", track)));
+        EditorRosterPacket.StageEntry back = roundTrip(packet).stages().get(0);
+        assertEquals("wood", back.group());
+        assertEquals("minecraft:sandstone", back.palette().entry("stage_block_1").blockId());
+        assertEquals("minecraft:stone_bricks", back.trackPalette().entry("trackstage_block_1").blockId());
+        assertTrue(back.trackPalette().entry("trackstage_block_1").overridden());
+        assertEquals("spruce", back.trackPalette().wood());
+        assertTrue(back.trackPalette().stoneLocked());
     }
 
     @Test
