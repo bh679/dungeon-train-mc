@@ -262,6 +262,8 @@ public final class ConstellationSky {
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(projection, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
         try {
+            // 0. The tear's mask of solid blocks, before the cloud pass below clears the cloud marks.
+            boolean tear = blocks && edge.soft() && crackPlaying() && ConstellationTearMask.beginMask();
             RenderSystem.enableDepthTest();
             RenderSystem.depthMask(false);
             GL11.glDepthRange(1.0, 1.0);
@@ -339,7 +341,7 @@ public final class ConstellationSky {
                     RenderSystem.stencilMask(0x00);
                     fillScreen(a);
                 }
-                if (edge.soft() && crackPlaying()) drawBlockTear(view, projection, subs, cam, partialTick, alpha * crackReveal());
+                if (tear) drawBlockTear(view, projection, subs, cam, partialTick, alpha * crackReveal());
             }
         } finally {
             cracking = false;
@@ -452,8 +454,8 @@ public final class ConstellationSky {
     }
 
     /**
-     * The tear along the hidden blocks ({@link ConstellationTearMask}), after their cover: a mask of
-     * where they were cut away and where blocks still show, then the line and sparks on every shown
+     * The tear along the hidden blocks ({@link ConstellationTearMask}), after their cover: the cut added
+     * to the mask of solid blocks begun before the patch drew, then the line and sparks on every solid
      * block pixel next to the cut.
      */
     private static void drawBlockTear(Matrix4f view, Matrix4f projection,
@@ -461,7 +463,8 @@ public final class ConstellationSky {
                                       net.minecraft.world.phys.Vec3 cam, float partialTick, float alpha) {
         float a = alpha * ConstellationCrack.glow(ConstellationClient.OPENING.seconds());
         java.util.Map<ConstellationOcclusion.Hidden, Float> levels = ConstellationBlockFade.levels();
-        if (a <= 0f || levels.isEmpty() || !ConstellationTearMask.beginMask()) return;
+        if (a <= 0f || levels.isEmpty()) return;
+        ConstellationTearMask.resumeMask();
         try {
             ConstellationTearMask.cutColour();
             drawHiddenCubes(view, levels.keySet(), subs, cam, partialTick, true);
