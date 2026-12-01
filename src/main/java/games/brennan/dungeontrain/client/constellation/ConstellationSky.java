@@ -434,7 +434,10 @@ public final class ConstellationSky {
                                       net.minecraft.world.phys.Vec3 cam, float partialTick, float alpha) {
         float a = alpha * ConstellationCrack.glow(ConstellationClient.OPENING.seconds());
         java.util.Map<ConstellationOcclusion.Hidden, Float> levels = ConstellationBlockFade.levels();
-        java.util.List<ConstellationBlockTear.Edge> edges = ConstellationBlockTear.edgesOf(levels);
+        net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return;
+        java.util.List<ConstellationBlockTear.Edge> edges =
+            ConstellationBlockTear.edgesOf(levels, sub -> ConstellationOcclusion.cellsOf(level, sub));
         if (a <= 0f || edges.isEmpty()) return;
         // every block pixel: the depth there is nearer than the far plane
         games.brennan.dungeontrain.client.skybox.SkyboxStencil.beginMarkPass(PATCH_BIT);
@@ -454,7 +457,7 @@ public final class ConstellationSky {
         RenderSystem.depthMask(false);
         float lineAngle = ConstellationCrack.LINE * ConstellationGeometry.radius() / ConstellationGeometry.DISTANCE;
         double time = (System.nanoTime() % 3_600_000_000_000L) / 1.0e9;
-        ConstellationBlockTear.draw(view, edges, subs, cam, partialTick, a, lineAngle, time);
+        ConstellationBlockTear.draw(view, edges, levels, subs, cam, partialTick, a, lineAngle, time);
         RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
         clearPatchMark();
         RenderSystem.stencilMask(0x00);

@@ -3,7 +3,6 @@ package games.brennan.dungeontrain.client.constellation;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -12,9 +11,10 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConstellationBlockTearTest {
@@ -23,10 +23,22 @@ class ConstellationBlockTearTest {
         return new ConstellationOcclusion.Hidden(sub, BlockPos.asLong(x, y, z));
     }
 
-    private static Map<ConstellationOcclusion.Hidden, Float> whole(ConstellationOcclusion.Hidden... blocks) {
-        Map<ConstellationOcclusion.Hidden, Float> m = new HashMap<>();
-        for (ConstellationOcclusion.Hidden h : blocks) m.put(h, 1f);
-        return m;
+    private static final ConstellationBlockTear.Solids AIR = sub -> (x, y, z) -> false;
+
+    /** Solid wherever {@code cells} ({@code {x, y, z}}) say, in every grid. */
+    private static ConstellationBlockTear.Solids solid(int[]... cells) {
+        Set<Long> set = new HashSet<>();
+        for (int[] c : cells) set.add(BlockPos.asLong(c[0], c[1], c[2]));
+        return sub -> (x, y, z) -> set.contains(BlockPos.asLong(x, y, z));
+    }
+
+    private static List<ConstellationBlockTear.Edge> edges(ConstellationOcclusion.Hidden... blocks) {
+        return edges(AIR, blocks);
+    }
+
+    private static List<ConstellationBlockTear.Edge> edges(ConstellationBlockTear.Solids solids,
+                                                           ConstellationOcclusion.Hidden... blocks) {
+        return ConstellationBlockTear.edges(Set.of(blocks), solids);
     }
 
     private static ConstellationBlockTear.Edge find(List<ConstellationBlockTear.Edge> edges, int x, int y, int z, int axis) {
@@ -38,7 +50,7 @@ class ConstellationBlockTearTest {
 
     @Test
     void oneBlockHasTwelveEdges() {
-        List<ConstellationBlockTear.Edge> edges = ConstellationBlockTear.edges(whole(at(null, 3, 4, 5)));
+        List<ConstellationBlockTear.Edge> edges = edges(at(null, 3, 4, 5));
         assertEquals(12, edges.size());
         Set<String> keys = new HashSet<>();
         for (ConstellationBlockTear.Edge e : edges) keys.add(e.x() + "," + e.y() + "," + e.z() + "/" + e.axis());
@@ -48,19 +60,17 @@ class ConstellationBlockTearTest {
 
     @Test
     void twoBlocksSideBySideShareTheirFourCommonEdges() {
-        List<ConstellationBlockTear.Edge> edges = ConstellationBlockTear.edges(whole(at(null, 0, 0, 0), at(null, 1, 0, 0)));
+        List<ConstellationBlockTear.Edge> edges = edges(at(null, 0, 0, 0), at(null, 1, 0, 0));
         assertEquals(20, edges.size(), "24 less the 4 they share");
-        ConstellationBlockTear.Edge shared = find(edges, 1, 0, 0, 1);
-        assertNotNull(shared);
-        assertEquals(2, Integer.bitCount(shared.around()));
+        assertEquals(2, Integer.bitCount(find(edges, 1, 0, 0, 1).around()));
     }
 
     @Test
     void anEdgeHiddenAllRoundIsBuried() {
         // 2x2x2: the three edges through its middle corner have hidden cells on all four sides
-        Map<ConstellationOcclusion.Hidden, Float> m = new HashMap<>();
-        for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) for (int z = 0; z < 2; z++) m.put(at(null, x, y, z), 1f);
-        List<ConstellationBlockTear.Edge> edges = ConstellationBlockTear.edges(m);
+        java.util.List<ConstellationOcclusion.Hidden> cube = new java.util.ArrayList<>();
+        for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) for (int z = 0; z < 2; z++) cube.add(at(null, x, y, z));
+        List<ConstellationBlockTear.Edge> edges = edges(cube.toArray(new ConstellationOcclusion.Hidden[0]));
         assertNull(find(edges, 1, 1, 0, 2));
         assertNull(find(edges, 1, 0, 1, 1));
         assertNull(find(edges, 0, 1, 1, 0));
@@ -69,21 +79,20 @@ class ConstellationBlockTearTest {
 
     @Test
     void carriageAndWorldBlocksNeverShareAnEdge() {
-        UUID carriage = UUID.randomUUID();
-        List<ConstellationBlockTear.Edge> edges = ConstellationBlockTear.edges(whole(at(null, 0, 0, 0), at(carriage, 1, 0, 0)));
-        assertEquals(24, edges.size());
+        assertEquals(24, edges(at(null, 0, 0, 0), at(UUID.randomUUID(), 1, 0, 0)).size());
     }
 
     @Test
-    void anEdgeTakesTheMostHiddenLevelRoundIt() {
-        Map<ConstellationOcclusion.Hidden, Float> m = Map.of(at(null, 0, 0, 0), 0.25f, at(null, 1, 0, 0), 0.75f);
-        assertEquals(0.75f, find(ConstellationBlockTear.edges(m), 1, 0, 0, 1).level(), 1e-6f);
-        assertTrue(ConstellationBlockTear.edges(Map.of(at(null, 0, 0, 0), 0f)).isEmpty(), "not hidden at all: no edges");
+    void solidNeighboursAreRecorded() {
+        // the edge along x at (0, 0, 0): its cells are y -1..0 by z -1..0; the block is (+y, +z)
+        ConstellationBlockTear.Edge e = find(edges(solid(new int[] {0, -1, 0}), at(null, 0, 0, 0)), 0, 0, 0, 0);
+        assertEquals(0b1000, e.around());
+        assertEquals(0b0100, e.solid(), "the cell below the block");
     }
 
     @Test
-    void oneBlockSeenFromACornerHasSixOutlineEdges() {
-        List<ConstellationBlockTear.Edge> edges = ConstellationBlockTear.edges(whole(at(null, 0, 0, 0)));
+    void oneBlockInOpenAirSeenFromACornerHasSixOutlineEdges() {
+        List<ConstellationBlockTear.Edge> edges = edges(at(null, 0, 0, 0));
         int outline = 0;
         for (ConstellationBlockTear.Edge e : edges) if (ConstellationBlockTear.outline(e, 5.3, 4.1, 6.7) != null) outline++;
         assertEquals(6, outline);
@@ -92,34 +101,51 @@ class ConstellationBlockTearTest {
     @Test
     void outwardPointsAwayFromTheBlock() {
         // the vertical edge at x=1, z=0 of block (0,0,0), seen square-on to its +x face
-        ConstellationBlockTear.Edge e = find(ConstellationBlockTear.edges(whole(at(null, 0, 0, 0))), 1, 0, 0, 1);
-        int[] out = ConstellationBlockTear.outline(e, 3.0, 0.5, 0.5);
-        assertNotNull(out);
+        ConstellationBlockTear.Edge e = find(edges(at(null, 0, 0, 0)), 1, 0, 0, 1);
         // out is the empty cell at +x, -z: on screen, -z, away from the block
-        assertArrayEquals(new int[] {1, -1}, out);
-        // seen across the corner, both faces show: the edge is inside the outline
+        assertArrayEquals(new int[] {1, -1}, ConstellationBlockTear.outline(e, 3.0, 0.5, 0.5));
+        // seen across the corner, both faces show: the edge is inside the cut
         assertNull(ConstellationBlockTear.outline(e, 3.0, 0.5, -4.0));
+        // level with a face: none
+        assertNull(ConstellationBlockTear.outline(e, 1.0, 0.5, -4.0));
     }
 
     @Test
-    void anEdgeInsideAFlatFloorIsNeverOnTheOutline() {
-        List<ConstellationBlockTear.Edge> edges = ConstellationBlockTear.edges(whole(at(null, 0, 0, 0), at(null, 1, 0, 0)));
-        // the top edge between the two, seen from above: the eye's ray goes into hidden blocks both sides
-        assertNull(ConstellationBlockTear.outline(find(edges, 1, 1, 0, 2), 1.4, 6.0, 0.3));
+    void theNearEdgeOfAHoleInACeilingIsOnTheOutline() {
+        // looking up at a hidden ceiling block from below and in front: past its near bottom edge, the
+        // ceiling beside it shows
+        ConstellationBlockTear.Edge e = find(edges(solid(new int[] {0, 10, -1}), at(null, 0, 10, 0)), 0, 10, 0, 0);
+        assertArrayEquals(new int[] {1, -1}, ConstellationBlockTear.outline(e, 0.5, 0.0, -6.0));
+    }
+
+    @Test
+    void aSeamInAHiddenCeilingIsNotOnTheOutline() {
+        List<ConstellationBlockTear.Edge> edges = edges(at(null, 0, 10, 0), at(null, 1, 10, 0));
+        assertNull(ConstellationBlockTear.outline(find(edges, 1, 10, 0, 2), 1.4, 0.0, 0.3));
+        // but a shown block hanging under one side of it cuts the hidden ceiling off there
+        edges = edges(solid(new int[] {0, 9, 0}), at(null, 0, 10, 0), at(null, 1, 10, 0));
+        assertNotNull(ConstellationBlockTear.outline(find(edges, 1, 10, 0, 2), 1.4, 0.0, 0.3));
+    }
+
+    @Test
+    void anEdgeBehindAShownBlockIsNotOnTheOutline() {
+        // the far vertical edge of block (0,0,0), at its +x +z corner, with a shown block between it and the eye
+        ConstellationBlockTear.Edge e = find(edges(solid(new int[] {1, 0, 1}), at(null, 0, 0, 0)), 1, 0, 1, 1);
+        assertNull(ConstellationBlockTear.outline(e, 3.0, 0.5, 3.0));
     }
 
     @Test
     void anEdgeBetweenDiagonalBlocksIsNotOnTheOutline() {
-        // hidden on both sides of the eye's ray: the cut carries on across it
-        List<ConstellationBlockTear.Edge> edges = ConstellationBlockTear.edges(whole(at(null, 0, 0, 0), at(null, 1, 0, -1)));
-        ConstellationBlockTear.Edge e = find(edges, 1, 0, 0, 1);
-        assertNull(ConstellationBlockTear.outline(e, 3.0, 0.5, 0.5));
+        List<ConstellationBlockTear.Edge> edges = edges(at(null, 0, 0, 0), at(null, 1, 0, -1));
+        assertNull(ConstellationBlockTear.outline(find(edges, 1, 0, 0, 1), 3.0, 0.5, 0.5));
     }
 
     @Test
-    void levelWithAFaceIsNotAnOutline() {
-        ConstellationBlockTear.Edge e = find(ConstellationBlockTear.edges(whole(at(null, 0, 0, 0))), 1, 0, 0, 1);
-        assertNull(ConstellationBlockTear.outline(e, 1.0, 0.5, -4.0));
+    void anEdgeTakesTheMostHiddenLevelRoundIt() {
+        ConstellationOcclusion.Hidden a = at(null, 0, 0, 0), b = at(null, 1, 0, 0);
+        ConstellationBlockTear.Edge shared = find(edges(a, b), 1, 0, 0, 1);
+        assertEquals(0.75f, ConstellationBlockTear.levelOf(shared, Map.of(a, 0.25f, b, 0.75f)), 1e-6f);
+        assertEquals(0f, ConstellationBlockTear.levelOf(shared, Map.of()), 1e-6f);
     }
 
     @Test
@@ -173,10 +199,10 @@ class ConstellationBlockTearTest {
     }
 
     @Test
-    void edgesAreListedAgainOnlyWhenTheLevelsChange() {
-        Map<ConstellationOcclusion.Hidden, Float> m = whole(at(null, 0, 0, 0));
-        List<ConstellationBlockTear.Edge> first = ConstellationBlockTear.edgesOf(m);
-        assertTrue(first == ConstellationBlockTear.edgesOf(m));
-        assertFalse(first == ConstellationBlockTear.edgesOf(whole(at(null, 0, 0, 0))));
+    void edgesAreListedAgainOnlyWhenTheBlocksChange() {
+        ConstellationOcclusion.Hidden a = at(null, 50, 0, 0);
+        List<ConstellationBlockTear.Edge> first = ConstellationBlockTear.edgesOf(Map.of(a, 0.3f), AIR);
+        assertSame(first, ConstellationBlockTear.edgesOf(Map.of(a, 0.6f), AIR), "only fading: the same list");
+        assertNotSame(first, ConstellationBlockTear.edgesOf(Map.of(a, 0.6f, at(null, 51, 0, 0), 0.1f), AIR));
     }
 }

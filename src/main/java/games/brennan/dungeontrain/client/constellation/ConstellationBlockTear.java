@@ -60,41 +60,49 @@ final class ConstellationBlockTear {
     private ConstellationBlockTear() {}
 
     /**
-     * One block edge that may be on the hidden blocks' outline: from block corner {@code (x, y, z)} one
-     * block along {@code axis} (0 x, 1 y, 2 z), in {@code subLevel}'s grid (null for the world).
-     * {@code around} holds which of the four cells round it are hidden: bit {@code i + 2j}, where
-     * {@code i} and {@code j} are 1 on the + side of the edge's first and second cross axes. {@code level}
-     * is how hidden the most hidden of them is.
+     * One block edge of the hidden blocks: from block corner {@code (x, y, z)} one block along
+     * {@code axis} (0 x, 1 y, 2 z), in {@code subLevel}'s grid (null for the world). Of the four cells
+     * round it, {@code around} holds which are hidden and {@code solid} which of the rest are opaque:
+     * bit {@code i + 2j}, where {@code i} and {@code j} are 1 on the + side of the edge's first and second
+     * cross axes.
      */
-    record Edge(UUID subLevel, int x, int y, int z, int axis, int around, float level) {}
+    record Edge(UUID subLevel, int x, int y, int z, int axis, int around, int solid) {}
 
     /** The cross axes of an edge along {@code axis}, in order. */
     static int[] crossAxes(int axis) {
         return switch (axis) {
-            case 0 -> new int[] {1, 2};
-            case 1 -> new int[] {0, 2};
-            default -> new int[] {0, 1};
+            case 0 -> CROSS_X;
+            case 1 -> CROSS_Y;
+            default -> CROSS_Z;
         };
     }
 
+    private static final int[] CROSS_X = {1, 2}, CROSS_Y = {0, 2}, CROSS_Z = {0, 1};
+
+    /** Which cells of a grid are opaque: {@code subLevel} null for the world, else that carriage's plot. */
+    @FunctionalInterface
+    interface Solids {
+        ConstellationOcclusion.Cells of(UUID subLevel);
+    }
+
     /**
-     * Every edge of the hidden blocks that has a cell round it not hidden: an edge with hidden cells on
-     * all four sides is buried and never on the outline. Each edge once. Blocks on different carriages,
-     * or on a carriage and in the world, never share an edge.
+     * Every edge of the {@code hidden} blocks that has a cell round it not hidden: an edge with hidden
+     * cells on all four sides is buried and never on the outline. Each edge once. Blocks on different
+     * carriages, or on a carriage and in the world, never share an edge.
      */
-    static List<Edge> edges(Map<ConstellationOcclusion.Hidden, Float> levels) {
-        Map<UUID, Map<Long, Float>> bySub = new HashMap<>();
-        for (Map.Entry<ConstellationOcclusion.Hidden, Float> e : levels.entrySet()) {
-            if (e.getValue() <= 0f) continue;
-            bySub.computeIfAbsent(e.getKey().subLevel(), k -> new HashMap<>()).put(e.getKey().pos(), e.getValue());
+    static List<Edge> edges(Set<ConstellationOcclusion.Hidden> hidden, Solids solids) {
+        Map<UUID, Set<Long>> bySub = new HashMap<>();
+        for (ConstellationOcclusion.Hidden h : hidden) {
+            bySub.computeIfAbsent(h.subLevel(), k -> new HashSet<>()).add(h.pos());
         }
         List<Edge> out = new ArrayList<>();
         int[] c = new int[3];
         int[] cell = new int[3];
-        for (Map.Entry<UUID, Map<Long, Float>> sub : bySub.entrySet()) {
-            Map<Long, Float> cells = sub.getValue();
+        for (Map.Entry<UUID, Set<Long>> sub : bySub.entrySet()) {
+            Set<Long> cells = sub.getValue();
+            ConstellationOcclusion.Cells opaque = solids.of(sub.getKey());
             Set<Long> seen = new HashSet<>();
-            for (long pos : cells.keySet()) {
+            for (long pos : cells) {
                 int bx = BlockPos.getX(pos), by = BlockPos.getY(pos), bz = BlockPos.getZ(pos);
                 for (int axis = 0; axis < 3; axis++) {
                     int[] cross = crossAxes(axis);
@@ -108,8 +116,7 @@ final class ConstellationBlockTear {
                             // corners are packed 3 apart so the axis fits in the low bits
                             long key = BlockPos.asLong(c[0], c[1], c[2]) * 3 + axis;
                             if (!seen.add(key)) continue;
-                            int around = 0;
-                            float level = 0f;
+                            int around = 0, solid = 0;
                             for (int i = 0; i < 2; i++) {
                                 for (int j = 0; j < 2; j++) {
                                     cell[0] = c[0];
@@ -117,14 +124,12 @@ final class ConstellationBlockTear {
                                     cell[2] = c[2];
                                     cell[cross[0]] += i - 1;
                                     cell[cross[1]] += j - 1;
-                                    Float l = cells.get(BlockPos.asLong(cell[0], cell[1], cell[2]));
-                                    if (l != null) {
-                                        around |= 1 << (i + 2 * j);
-                                        level = Math.max(level, l);
-                                    }
+                                    int bit = 1 << (i + 2 * j);
+                                    if (cells.contains(BlockPos.asLong(cell[0], cell[1], cell[2]))) around |= bit;
+                                    else if (opaque != null && opaque.opaqueAt(cell[0], cell[1], cell[2])) solid |= bit;
                                 }
                             }
-                            if (around != 0b1111) out.add(new Edge(sub.getKey(), c[0], c[1], c[2], axis, around, level));
+                            if (around != 0b1111) out.add(new Edge(sub.getKey(), c[0], c[1], c[2], axis, around, solid));
                         }
                     }
                 }
@@ -133,31 +138,65 @@ final class ConstellationBlockTear {
         return out;
     }
 
+    /** What the eye's ray meets first on one side of an edge. */
+    private static final int OPEN = 0, HIDDEN = 1, SHOWN = 2;
+
     /**
      * Is {@code edge} on the hidden blocks' outline seen from {@code eye} (in the edge's own grid), and
-     * which way is out? Looking along the edge, the eye's ray through it crosses the cell it comes from
-     * and the cell it goes on into; if either is hidden the edge is inside the cut. Otherwise it is on the
-     * outline when exactly one of the two side cells is hidden, and out is toward the other one.
+     * which way is out? Looking along the edge, a ray just to either side of it passes the cell toward
+     * the eye, then that side's cell, then the cell beyond. The edge is on the outline when one side's
+     * ray meets a hidden block first and the other's does not (a shown block, or open air past the four
+     * cells: the stencil at draw time keeps the line off the night).
      *
      * @return {@code {p, q}}, the outward side (+1 or -1) along the edge's two cross axes; null when the
      *     edge is not on the outline, or the eye is level with one of its faces
      */
     static int[] outline(Edge edge, double eyeX, double eyeY, double eyeZ) {
         int[] cross = crossAxes(edge.axis());
-        double[] eye = {eyeX - edge.x(), eyeY - edge.y(), eyeZ - edge.z()};
-        double cp = eye[cross[0]], cq = eye[cross[1]];
+        double ex = eyeX - edge.x(), ey = eyeY - edge.y(), ez = eyeZ - edge.z();
+        double cp = cross[0] == 0 ? ex : ey;
+        double cq = cross[1] == 1 ? ey : ez;
         if (Math.abs(cp) < 1.0e-4 || Math.abs(cq) < 1.0e-4) return null;
         int sp = cp > 0 ? 1 : 0, sq = cq > 0 ? 1 : 0;
-        int around = edge.around();
-        if (hidden(around, sp, sq) || hidden(around, 1 - sp, 1 - sq)) return null;
-        boolean a = hidden(around, sp, 1 - sq), b = hidden(around, 1 - sp, sq);
-        if (a == b) return null;
-        int ei = a ? 1 - sp : sp, ej = a ? sq : 1 - sq;
+        int a = first(edge, sp, sq, sp, 1 - sq), b = first(edge, sp, sq, 1 - sp, sq);
+        if ((a == HIDDEN) == (b == HIDDEN)) return null;
+        int ei = a == HIDDEN ? 1 - sp : sp, ej = a == HIDDEN ? sq : 1 - sq;
         return new int[] {2 * ei - 1, 2 * ej - 1};
     }
 
-    private static boolean hidden(int around, int i, int j) {
-        return (around & (1 << (i + 2 * j))) != 0;
+    /** {@link #HIDDEN}, {@link #SHOWN} or {@link #OPEN}: the first of the cell toward the eye, the side cell and the one beyond. */
+    private static int first(Edge e, int ni, int nj, int si, int sj) {
+        int k = kind(e, ni, nj);
+        if (k != OPEN) return k;
+        k = kind(e, si, sj);
+        return k != OPEN ? k : kind(e, 1 - ni, 1 - nj);
+    }
+
+    private static int kind(Edge e, int i, int j) {
+        int bit = 1 << (i + 2 * j);
+        return (e.around() & bit) != 0 ? HIDDEN : (e.solid() & bit) != 0 ? SHOWN : OPEN;
+    }
+
+    /**
+     * How hidden the most hidden block round {@code e} is, in {@code levels}.
+     */
+    static float levelOf(Edge e, Map<ConstellationOcclusion.Hidden, Float> levels) {
+        int[] cross = crossAxes(e.axis());
+        int[] cell = new int[3];
+        float level = 0f;
+        for (int i = 0; i < 2; i++) {
+            for (int j = 0; j < 2; j++) {
+                if ((e.around() & (1 << (i + 2 * j))) == 0) continue;
+                cell[0] = e.x();
+                cell[1] = e.y();
+                cell[2] = e.z();
+                cell[cross[0]] += i - 1;
+                cell[cross[1]] += j - 1;
+                Float l = levels.get(new ConstellationOcclusion.Hidden(e.subLevel(), BlockPos.asLong(cell[0], cell[1], cell[2])));
+                if (l != null) level = Math.max(level, l);
+            }
+        }
+        return level;
     }
 
     /**
@@ -209,16 +248,19 @@ final class ConstellationBlockTear {
 
     // ---- the draw ---------------------------------------------------------------------------------
 
-    /** The levels {@link #edgesOf} last listed, and the list: unchanged levels keep it. */
-    private static Map<ConstellationOcclusion.Hidden, Float> listedLevels;
+    /** The hidden blocks {@link #edgesOf} last listed, and the list: the same blocks keep it. */
+    private static Set<ConstellationOcclusion.Hidden> listedBlocks = Set.of();
     private static List<Edge> listed = List.of();
-    private static float[] sparkBuffer = new float[3 * 256];
+    private static float[] sparkBuffer = new float[3 * SPOTS * LANES];
 
-    /** {@link #edges}, listed again only when the levels have changed. */
-    static List<Edge> edgesOf(Map<ConstellationOcclusion.Hidden, Float> levels) {
-        if (levels != listedLevels) {
-            listed = edges(levels);
-            listedLevels = levels;
+    /**
+     * {@link #edges} of the blocks in {@code levels}, listed again only when which blocks are there
+     * changes (not while they only fade), with their neighbours' solidity read then.
+     */
+    static List<Edge> edgesOf(Map<ConstellationOcclusion.Hidden, Float> levels, Solids solids) {
+        if (!levels.keySet().equals(listedBlocks)) {
+            listedBlocks = Set.copyOf(levels.keySet());
+            listed = edges(listedBlocks, solids);
         }
         return listed;
     }
@@ -229,7 +271,8 @@ final class ConstellationBlockTear {
      *
      * @param lineAngle the line's width on screen, as an angle in radians
      */
-    static void draw(Matrix4f view, List<Edge> edges, Map<UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
+    static void draw(Matrix4f view, List<Edge> edges, Map<ConstellationOcclusion.Hidden, Float> levels,
+                     Map<UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
                      Vec3 cam, float partialTick, float alpha, float lineAngle, double time) {
         if (edges.isEmpty() || alpha <= 0f) return;
         ConstellationCrack.Flow how = ConstellationCrack.flow();
@@ -239,12 +282,12 @@ final class ConstellationBlockTear {
         Vector3d local = new Vector3d();
         Vector3f a = new Vector3f(), b = new Vector3f(), out = new Vector3f();
         Vector3f side = new Vector3f(), dir = new Vector3f(), at = new Vector3f(), up = new Vector3f();
+        Vector3f p0 = new Vector3f(), p1 = new Vector3f(), p2 = new Vector3f(), p3 = new Vector3f(), s = new Vector3f();
+        int[] o = new int[3];
         int sparksUsed = 0;
         BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         int quads = 0;
         for (Edge e : edges) {
-            float edgeAlpha = alpha * Math.min(1f, e.level());
-            if (edgeAlpha <= 0f) continue;
             dev.ryanhcode.sable.companion.math.Pose3dc pose = null;
             Vector3d eye = world;
             if (e.subLevel() != null) {
@@ -260,36 +303,34 @@ final class ConstellationBlockTear {
             }
             int[] outward = outline(e, eye.x, eye.y, eye.z);
             if (outward == null) continue;
+            float edgeAlpha = alpha * Math.min(1f, levelOf(e, levels));
+            if (edgeAlpha <= 0f) continue;
             int[] cross = crossAxes(e.axis());
             place(e, 0f, 0f, 0f, 0f, pose, cam, local, a);
             place(e, 1f, 0f, 0f, 0f, pose, cam, local, b);
             // the outward direction, placed as a point half a block out from the edge's middle
-            int[] o = new int[3];
+            o[0] = o[1] = o[2] = 0;
             o[cross[0]] = outward[0];
             o[cross[1]] = outward[1];
             place(e, 0.5f, 0.5f * o[0], 0.5f * o[1], 0.5f * o[2], pose, cam, local, out);
-            Vector3f mid = new Vector3f(a).add(b).mul(0.5f);
-            out.sub(mid);
+            out.sub(at.set(a).add(b).mul(0.5f));
 
             dir.set(b).sub(a);
             if (dir.lengthSquared() < 1.0e-8f) continue;
             dir.normalize();
             int argb = SkyDomeDraw.argb(edgeAlpha, ConstellationCrack.GLOW_RGB);
-            // the line, LINE wide outside the edge, run on past both ends so corners close
             float wa = lineAngle * a.length(), wb = lineAngle * b.length();
+            // the line from just inside the edge (no gap against the cut) to LINE outside it, run on
+            // past both ends so corners close
             sideAt(dir, a, out, side);
-            Vector3f a0 = new Vector3f(a).sub(new Vector3f(dir).mul(wa));
-            Vector3f a1 = new Vector3f(a0).add(new Vector3f(side).mul(wa));
+            at.set(a).fma(-wa, dir);
+            vertex(bb, view, p0.set(at).fma(-0.5f * wa, side), argb);
+            p3.set(at).fma(wa, side);
             sideAt(dir, b, out, side);
-            Vector3f b0 = new Vector3f(b).add(new Vector3f(dir).mul(wb));
-            Vector3f b1 = new Vector3f(b0).add(new Vector3f(side).mul(wb));
-            // straddle the edge a little inward too, so no gap opens against the cut
-            Vector3f a2 = new Vector3f(a0).sub(new Vector3f(side).mul(0.5f * wa));
-            Vector3f b2 = new Vector3f(b0).sub(new Vector3f(side).mul(0.5f * wb));
-            vertex(bb, view, a2, argb);
-            vertex(bb, view, b2, argb);
-            vertex(bb, view, b1, argb);
-            vertex(bb, view, a1, argb);
+            at.set(b).fma(wb, dir);
+            vertex(bb, view, p1.set(at).fma(-0.5f * wb, side), argb);
+            vertex(bb, view, p2.set(at).fma(wb, side), argb);
+            vertex(bb, view, p3, argb);
             quads++;
 
             if (sparksUsed >= MAX_SPARKS) continue;
@@ -301,15 +342,15 @@ final class ConstellationBlockTear {
                 at.set(a).lerp(b, t);
                 float w = lineAngle * at.length();
                 sideAt(dir, at, out, side);
-                at.add(new Vector3f(side).mul((off + 0.5f) * w));
+                at.fma((off + 0.5f) * w, side);
                 float half = ConstellationCrack.SPARK / ConstellationCrack.LINE * w / 2f;
                 up.set(side).cross(at).normalize().mul(half);
-                Vector3f s = new Vector3f(side).mul(half);
+                s.set(side).mul(half);
                 int col = sa >= 1f ? argb : SkyDomeDraw.argb(edgeAlpha * sa, ConstellationCrack.GLOW_RGB);
-                vertex(bb, view, new Vector3f(at).sub(s).sub(up), col);
-                vertex(bb, view, new Vector3f(at).add(s).sub(up), col);
-                vertex(bb, view, new Vector3f(at).add(s).add(up), col);
-                vertex(bb, view, new Vector3f(at).sub(s).add(up), col);
+                vertex(bb, view, p0.set(at).sub(s).sub(up), col);
+                vertex(bb, view, p0.set(at).add(s).sub(up), col);
+                vertex(bb, view, p0.set(at).add(s).add(up), col);
+                vertex(bb, view, p0.set(at).sub(s).add(up), col);
                 quads++;
                 sparksUsed++;
             }

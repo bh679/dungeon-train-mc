@@ -170,6 +170,28 @@ final class ConstellationOcclusion {
         }
     }
 
+    /**
+     * Which cells are {@link #opaque} in the world ({@code subLevel} null) or in that carriage's plot;
+     * null for a carriage that is gone.
+     */
+    static Cells cellsOf(ClientLevel level, UUID subLevel) {
+        BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+        if (subLevel == null) return (x, y, z) -> opaque(level.getBlockState(probe.set(x, y, z)), level, probe);
+        ClientSubLevelContainer container = SubLevelContainer.getContainer(level);
+        if (container == null) return null;
+        for (ClientSubLevel sub : container.getAllSubLevels()) {
+            if (!subLevel.equals(sub.getUniqueId())) continue;
+            LevelPlot plot = sub.getPlot();
+            if (plot == null) return null;
+            Map<Long, LevelChunk> chunks = chunksOf(plot);
+            return (x, y, z) -> {
+                LevelChunk at = chunks.get(ChunkPos.asLong(x >> 4, z >> 4));
+                return at != null && opaque(at.getBlockState(probe.set(x, y, z)), at, probe);
+            };
+        }
+        return null;
+    }
+
     /** Does {@code body} overlap the block cell {@code c}? */
     static boolean inside(AABB body, int[] c) {
         return body != null && body.maxX > c[0] && body.minX < c[0] + 1 && body.maxY > c[1] && body.minY < c[1] + 1
