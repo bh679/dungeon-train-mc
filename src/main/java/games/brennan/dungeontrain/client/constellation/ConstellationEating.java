@@ -1,0 +1,60 @@
+package games.brennan.dungeontrain.client.constellation;
+
+/**
+ * Eating a cosmic apple that opens the sky opens the crack as it is eaten: from the first bite, fully
+ * open on the last ({@link ConstellationCrack.Opening#openTo}). Stop eating early and the crack closes
+ * again; finish and it is held open for {@link #HANDOVER_TICKS} while the server puts the carpet down,
+ * which keeps it open from then on.
+ *
+ * <p>Fed once a client tick with the use in progress; pure state, unit-tested. The client only sees
+ * the use end (the server finishes the eat), so a use that ended with at most one tick left counts as
+ * finished.</p>
+ */
+final class ConstellationEating {
+
+    /** How long a finished eat holds the crack open for the carpet to arrive, in client ticks. */
+    static final int HANDOVER_TICKS = 10;
+
+    private boolean eating;
+    private int remaining;
+    private int duration = 1;
+    private int hold;
+
+    /**
+     * One client tick. {@code skyApple}: the player is eating a cosmic apple that opens the sky right
+     * now; {@code remainingTicks} and {@code durationTicks}: that use's ticks left and its full length.
+     */
+    void tick(boolean skyApple, int remainingTicks, int durationTicks) {
+        if (skyApple) {
+            eating = true;
+            remaining = remainingTicks;
+            duration = Math.max(1, durationTicks);
+            hold = 0;
+            return;
+        }
+        if (eating) {
+            eating = false;
+            hold = remaining <= 1 ? HANDOVER_TICKS : 0;
+        } else if (hold > 0) {
+            hold--;
+        }
+    }
+
+    /** Is eating holding the crack open (still eating, or just finished)? */
+    boolean active() {
+        return eating || hold > 0;
+    }
+
+    /** How far through the eat, 0..1, between ticks by {@code partial}; 1 once finished. */
+    float progress(float partial) {
+        if (!eating) return hold > 0 ? 1f : 0f;
+        float done = duration - remaining + Math.max(0f, Math.min(1f, partial));
+        return Math.max(0f, Math.min(1f, done / duration));
+    }
+
+    /** Leaving a world. */
+    void reset() {
+        eating = false;
+        hold = 0;
+    }
+}

@@ -23,6 +23,18 @@ public final class ConstellationBlocks {
     private ConstellationBlocks() {}
 
     /**
+     * How far past each side of the cosmic carpet (the window block) a player still counts as in it,
+     * on X and Z: half a block, so the area is a 2x2 square centred on the carpet. It keeps the sky
+     * open (client) and keeps the carpet down (server). The haze block keeps its own 1x1.
+     */
+    public static final double CARPET_REACH = 0.5;
+
+    /** Is {@code state} a switched-on cosmic carpet (the window block)? */
+    public static boolean isLiveCarpet(BlockState state) {
+        return state.getBlock() instanceof ConstellationWindowBlock && active();
+    }
+
+    /**
      * Are constellation blocks live in this world? Only where perks are on (today: perks test worlds).
      *
      * <p>Asked from shape and render code that does not know its side, so it ORs both answers: a

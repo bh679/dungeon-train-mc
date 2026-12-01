@@ -26,6 +26,8 @@ public final class ConstellationClient {
 
     /** The crack the patch opens with ({@link ConstellationCrack}). */
     static final ConstellationCrack.Opening OPENING = new ConstellationCrack.Opening();
+    /** Eating a sky apple opens the crack before the carpet is down ({@link ConstellationEating}). */
+    static final ConstellationEating EATING = new ConstellationEating();
     private static float alpha;
     /** For the window block's punch: while the player stands in one, its own cubes are not punched. */
     private static boolean inside;
@@ -77,7 +79,12 @@ public final class ConstellationClient {
         float dt = lastFrameNanos == 0L ? 0f : Math.min(0.25f, (now - lastFrameNanos) / 1.0e9f);
         lastFrameNanos = now;
         // The crack opens and closes the patch: shown at full strength while any of it is open.
-        OPENING.advance(dt, inside);
+        // Eating a sky apple opens it bite by bite; the carpet it leaves keeps it open.
+        if (!inside && EATING.active()) {
+            OPENING.openTo(EATING.progress(partial));
+        } else {
+            OPENING.advance(dt, inside);
+        }
         boolean shown = OPENING.shown();
         alpha = shown ? 1f : 0f;
         if (shown) {
@@ -113,6 +120,7 @@ public final class ConstellationClient {
     public static void onClientTick(ClientTickEvent.Post event) {
         ConstellationSky.tick();
         Minecraft mc = Minecraft.getInstance();
+        tickEating(mc.player);
         if (patchOpen() && mc.level != null && mc.player != null) {
             ConstellationOcclusion.update(mc.level, mc.player.getEyePosition(), ConstellationSky.starDirections());
         } else {
@@ -121,9 +129,23 @@ public final class ConstellationClient {
         }
     }
 
+    /** Is the player eating a cosmic apple that will open the sky? Feeds {@link #EATING}. */
+    private static void tickEating(LocalPlayer player) {
+        boolean skyApple = player != null && !player.isSpectator() && player.isUsingItem()
+            && games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(player.getUseItem())
+            && games.brennan.dungeontrain.client.PerkClientBalances.appleOpensSky()
+            && ConstellationBlocks.active();
+        if (skyApple) {
+            EATING.tick(true, player.getUseItemRemainingTicks(), player.getUseItem().getUseDuration(player));
+        } else {
+            EATING.tick(false, 0, 0);
+        }
+    }
+
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         OPENING.reset();
+        EATING.reset();
         alpha = 0f;
         inside = false;
         ConstellationSky.release();
