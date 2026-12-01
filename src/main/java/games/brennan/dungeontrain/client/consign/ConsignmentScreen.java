@@ -136,7 +136,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         // "Trades" over the list, where vanilla's villager screen puts it.
         g.drawString(font, TRADES_LABEL, x + 5 - font.width(TRADES_LABEL) / 2 + 48, y + ConsignmentLayout.TITLE_Y,
             ConsignUi.TEXT, false);
-        if (!v.collectable().isEmpty()) drawTakeAll(g, mouseX, mouseY);
+        if (!v.box().isEmpty()) drawTakeAll(g, mouseX, mouseY);
         ConsignUi.tradeListPanel(g, x + ConsignmentLayout.LIST_PANEL_X, y + ConsignmentLayout.LIST_Y - 1,
             ConsignmentLayout.LIST_PANEL_W, ConsignmentLayout.LIST_PANEL_H, x + ConsignmentLayout.SCROLL_X);
         for (int i = 0; i < 36; i++) {
@@ -212,9 +212,8 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
 
     /** Something waiting to collect, always at the top in green: click it to take it. */
     private void drawCollectRow(GuiGraphics g, ConsignmentView.BoxEntry e, int rx, int ry, boolean hover) {
-        // A payment stack whose writing the market is still reviewing: grey, and not takeable yet.
-        ConsignUi.ownButton(g, rx, ry, e.held() ? ConsignUi.OwnRow.NO_OFFERS : ConsignUi.OwnRow.COLLECT, false, hover);
-        Runnable take = e.held() ? null : () -> send(ConsignmentAction.COLLECT, e.id());
+        ConsignUi.ownButton(g, rx, ry, ConsignUi.OwnRow.COLLECT, false, hover);
+        Runnable take = () -> send(ConsignmentAction.COLLECT, e.id());
         ItemStack stack = ConsignUi.stackOf(e.item());
         g.renderItem(stack, rx + ConsignUi.ROW_COST_A, ry + 2);
         g.renderItemDecorations(font, stack, rx + ConsignUi.ROW_COST_A, ry + 2);
@@ -222,8 +221,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         g.drawString(font, ConsignUi.fit(font, name, ConsignmentLayout.LIST_W - 30), rx + 26, ry + 6, 0xFFFFFFFF, true);
         ui.hot(rx, ry, ConsignmentLayout.LIST_W, ConsignmentLayout.ROW_H, take, List.of(
             Component.literal(name),
-            Component.translatable(e.held() ? KEY + "review.payment" : KEY + "reason." + reasonKey(e.reason()))
-                .withColor(0xFFA0A0A0)));
+            Component.translatable(KEY + "reason." + reasonKey(e.reason())).withColor(0xFFA0A0A0)));
     }
 
     /** The row to show when the window opens, or when the one on show goes away. */

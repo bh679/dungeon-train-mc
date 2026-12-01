@@ -66,7 +66,7 @@ public final class ConsignmentActions {
             session.requote();
             // Your own purchase isn't "sold while you were looking": let the row go.
             if (ok && action == ConsignmentAction.TRADE) session.select("");
-            String key = ok ? ConsignmentMessages.doneKey(action, r.data())
+            String key = ok ? ConsignmentMessages.doneKey(action)
                 : ConsignmentMessages.errorKey(err != null || r == null ? "unreachable" : r.error());
             session.report(key, ok);
         });

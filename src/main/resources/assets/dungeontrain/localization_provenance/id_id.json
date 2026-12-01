@@ -25,7 +25,9 @@
       "perk.dungeontrain.convert-mob.desc",
       "perk.dungeontrain.reroll-trades.name",
       "perk.dungeontrain.reroll-trades.desc",
-      "gui.dungeontrain.broker.review.waiting"
+      "gui.dungeontrain.broker.reason.refused",
+      "gui.dungeontrain.broker.reason.listing_refused",
+      "gui.dungeontrain.broker.error.text_refused"
     ],
     "adventureitemnames": [],
     "playermob": [],

@@ -2,8 +2,8 @@
   "locale": "id_id",
   "name": "AI tanpa tinjauan manusia",
   "human_reviewed": false,
-  "total_keys": 6800,
-  "ai_authored": 6800,
-  "ai_unreviewed": 6800,
-  "counted_keys": 4745
+  "total_keys": 6794,
+  "ai_authored": 6794,
+  "ai_unreviewed": 6794,
+  "counted_keys": 4739
 }

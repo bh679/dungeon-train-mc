@@ -30,17 +30,6 @@ public final class ConsignmentMessages {
         return PREFIX_DONE + action.name().toLowerCase(java.util.Locale.ROOT);
     }
 
-    /**
-     * The done line for an answer: a listing or offer whose writing the market holds for review
-     * ({@code screen: "pending"}) says that nobody else sees it yet, instead of the plain "done".
-     */
-    public static String doneKey(ConsignmentAction action, @org.jetbrains.annotations.Nullable com.google.gson.JsonObject answer) {
-        boolean held = answer != null && answer.has("screen") && answer.get("screen").isJsonPrimitive()
-            && "pending".equals(answer.get("screen").getAsString());
-        if (held && (action == ConsignmentAction.LIST || action == ConsignmentAction.OFFER)) return doneKey(action) + "_pending";
-        return doneKey(action);
-    }
-
     /** Actions that say something when they work (selecting a row and filling ghosts are silent). */
     public static boolean saysDone(ConsignmentAction action) {
         return switch (action) {

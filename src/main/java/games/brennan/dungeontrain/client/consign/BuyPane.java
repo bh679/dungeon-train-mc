@@ -68,9 +68,7 @@ final class BuyPane {
      * up, the arrow, and the item you want. Picking it shows that listing, with Withdraw.
      */
     void drawMyOfferRow(GuiGraphics g, Font font, ConsignmentView.Offer o, int rx, int ry, boolean hover) {
-        // An offer whose writing waits for review is greyed: the seller can't see it yet.
-        ConsignUi.ownButton(g, rx, ry, o.held() ? ConsignUi.OwnRow.NO_OFFERS : ConsignUi.OwnRow.MY_OFFER,
-            isSelected(o.listingId()), hover);
+        ConsignUi.ownButton(g, rx, ry, ConsignUi.OwnRow.MY_OFFER, isSelected(o.listingId()), hover);
         Runnable pick = () -> select(o.listingId());
         int iy = ry + 2;
         if (!o.items().isEmpty()) screen.ui.item(g, font, rx + ConsignUi.ROW_COST_A, iy, o.items().get(0), null, pick);
@@ -78,7 +76,7 @@ final class BuyPane {
         ConsignUi.tradeArrow(g, rx, ry, o.listing() == null);
         if (o.listing() != null) screen.ui.item(g, font, rx + ConsignUi.ROW_RESULT, iy, o.listing().item(), null, pick);
         screen.ui.hot(rx, ry, ConsignmentLayout.LIST_W, ConsignmentLayout.ROW_H, pick,
-            List.of(Component.translatable(o.held() ? KEY + "review.offer" : KEY + "offer.waiting")));
+            List.of(Component.translatable(KEY + "offer.waiting")));
     }
 
     /** Nothing of the trader's on show any more: a sold row left in the list goes with it. */

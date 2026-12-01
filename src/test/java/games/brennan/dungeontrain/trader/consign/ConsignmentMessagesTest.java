@@ -40,18 +40,11 @@ class ConsignmentMessagesTest {
     }
 
     @Test
-    void aListingOrOfferHeldForReviewSaysNobodySeesItYet() throws Exception {
-        com.google.gson.JsonObject held = com.google.gson.JsonParser.parseString("{\"ok\":true,\"screen\":\"pending\"}").getAsJsonObject();
-        com.google.gson.JsonObject live = com.google.gson.JsonParser.parseString("{\"ok\":true}").getAsJsonObject();
-        assertEquals("gui.dungeontrain.broker.done.list_pending", ConsignmentMessages.doneKey(ConsignmentAction.LIST, held));
-        assertEquals("gui.dungeontrain.broker.done.offer_pending", ConsignmentMessages.doneKey(ConsignmentAction.OFFER, held));
-        assertEquals("gui.dungeontrain.broker.done.list", ConsignmentMessages.doneKey(ConsignmentAction.LIST, live));
-        assertEquals("gui.dungeontrain.broker.done.cancel", ConsignmentMessages.doneKey(ConsignmentAction.CANCEL, held));
-        assertEquals("gui.dungeontrain.broker.done.list", ConsignmentMessages.doneKey(ConsignmentAction.LIST, null));
+    void writingTheMarketRefusesHasItsOwnLine() throws Exception {
+        assertEquals("gui.dungeontrain.broker.error.text_refused", ConsignmentMessages.errorKey("text_refused"));
+        assertEquals("gui.dungeontrain.broker.error.text_too_long", ConsignmentMessages.errorKey("text_too_long"));
         JsonObject en = english();
-        assertTrue(en.has("gui.dungeontrain.broker.done.list_pending"));
-        assertTrue(en.has("gui.dungeontrain.broker.done.offer_pending"));
-        assertTrue(en.has("gui.dungeontrain.broker.error.text_refused"));
-        assertTrue(en.has("gui.dungeontrain.broker.error.text_too_long"));
+        assertTrue(en.has("gui.dungeontrain.broker.reason.refused"));
+        assertTrue(en.has("gui.dungeontrain.broker.reason.listing_refused"));
     }
 }
