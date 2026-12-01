@@ -346,6 +346,20 @@ public final class PerksScreen extends Screen {
         return skyOnly && hovered != null && !PerkTree.ROOT.equals(hovered) ? hovered : null;
     }
 
+    /**
+     * Sky copy: what the crosshair at {@code (mx, my)} is on, from the last frame drawn, with the same
+     * precedence {@link #render} hovers by: a class title (and its hide icon) over a star (the Engine
+     * included), else empty sky ({@code ""}). Two points on the same thing give equal keys, so the picture
+     * redraws early only when the hover would change. Null for the full menu.
+     */
+    public String skyTargetAt(int mx, int my) {
+        if (!skyOnly) return null;
+        ClassTitlePainter.Title title = titleAt(mx, my);
+        if (title != null) return title.eyeHits(mx, my) ? "t:" + title.cls() + ":eye" : "t:" + title.cls();
+        String star = drawn == null ? null : starAt(mx, my);
+        return star != null ? "s:" + star : "";
+    }
+
     /** Sky copy: keep the hovered star in the bar, or let go when the crosshair is on empty sky. */
     public void skySelect() {
         if (skyOnly) selected = hoveredPerk();
