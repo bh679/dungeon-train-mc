@@ -41772,6 +41772,37 @@
       "released": true,
       "released_in": "v0.2163.0",
       "released_at": "2026-12-01T08:07:31Z"
+    },
+    {
+      "id": "fair-play-update-2026-12",
+      "version": "0.2166.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2166.0",
+      "released_at": "2026-12-01T09:49:54Z"
+    },
+    {
+      "id": "something-secret-3051",
+      "version": "0.2164.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Make a wish",
+      "summary": "The developer tucked something new away, just for those who look up at the right moment.",
+      "highlights": [],
+      "pr": 3051,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2166.0",
+      "released_at": "2026-12-01T09:49:54Z"
     }
   ]
 }

@@ -20,13 +20,15 @@ import java.util.List;
  * @param offPic    night cells drawn as plain night (past the picture, or under it while the crack opens)
  * @param px        corner {@code (i, j)}'s point on the patch, at {@link #corner}; likewise {@code py}, {@code pz}
  * @param picReveal how strongly the picture shows over the night (below 1 while the crack opens)
- * @param tearLine  the tear's line round the night, empty with no crack
- * @param sparks    the tear's sparks, empty with no crack
+ * @param tear      the tear's line and spark spots, null with no crack (or no glow)
+ * @param tearTime  the clock the sparks roll at ({@link ConstellationTearSpots#roll})
+ * @param tearFlow  how the sparks move this frame
  * @param tearGlow  how strongly the tear glows, 0 with no crack
  */
 record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, int[] onPic, int[] offPic,
                                  float[] px, float[] py, float[] pz, float picReveal,
-                                 List<float[]> tearLine, List<float[]> sparks, float tearGlow) {
+                                 ConstellationTearSpots tear, double tearTime, ConstellationCrack.Flow tearFlow,
+                                 float tearGlow) {
 
     /**
      * Work out the rim for a middle of {@code core}.
@@ -83,19 +85,19 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
                 pz[k] = at.z;
             }
         }
-        List<float[]> line = List.of(), sparks = List.of();
+        ConstellationTearSpots tear = null;
+        double time = 0.0;
         float reveal = 1f, glow = 0f;
         if (op != null) {
             reveal = ConstellationCrack.reveal(p);
             glow = ConstellationCrack.glow(op.seconds());
             if (glow > 0f) {
-                double time = (System.nanoTime() % 3_600_000_000_000L) / 1.0e9;
-                line = ConstellationCrack.line(nightCells, n, cell);
-                sparks = ConstellationCrack.sparks(nightCells, n, cell, op.seed(), time);
+                time = (System.nanoTime() % 3_600_000_000_000L) / 1.0e9;
+                tear = ConstellationTearSpots.of(nightCells, n, cell, op.seed());
             }
         }
         return new ConstellationCrumbleCells(frame, core, op != null, n, onPic.toIntArray(), offPic.toIntArray(),
-            px, py, pz, reveal, line, sparks, glow);
+            px, py, pz, reveal, tear, time, ConstellationCrack.flow(), glow);
     }
 
     /**

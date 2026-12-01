@@ -350,6 +350,7 @@ public class DungeonTrain {
         // BlockEntityType.LECTERN's valid blocks.
         ModBlocks.register(modBus);
         ModBlockEntities.register(modBus);
+        games.brennan.dungeontrain.registry.ModEntities.register(modBus);
         // Live Feed: a block-less Vista broadcast location (compat/vista/LiveBroadcastLocation).
         games.brennan.dungeontrain.compat.vista.LiveBroadcastLocation.register(modBus);
 
@@ -508,6 +509,9 @@ public class DungeonTrain {
         // A shutdown the player had to kill (frozen on "Saving world") leaves its trace behind: log it
         // once, so the next bug report shows where the last one got stuck.
         games.brennan.dungeontrain.event.ShutdownDiagnostics.reportUnfinishedPreviousShutdown();
+
+        // Right clicking a broker opens the consignment window (where the market runs).
+        games.brennan.dungeontrain.trader.consign.ConsignmentSetup.register();
 
         // Restrict Adventure Item Names' ambient mob naming (villagers, passive
         // animals and the 3% hostile roll, see HostileTrainNameEvents) to entities on the train: off-train / vanilla-world mobs are

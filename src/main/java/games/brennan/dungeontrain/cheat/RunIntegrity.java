@@ -109,6 +109,8 @@ public final class RunIntegrity {
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
+            || ServerCommandIntegrity.isWorldFreePlay()
+            || WorldSettingsIntegrity.isWorldFreePlay()
             || PlayerFreePlayIntegrity.isWorldFreePlay()
             || ProfileIntegrity.isPlayerFreePlay(player)
             || isPermanentlyCheated(player);
@@ -175,6 +177,8 @@ public final class RunIntegrity {
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
+            || ServerCommandIntegrity.isWorldFreePlay()
+            || WorldSettingsIntegrity.isWorldFreePlay()
             || PlayerFreePlayIntegrity.isWorldFreePlay()
             || ProfileIntegrity.isPlayerFreePlay(player)
             || isPermanentlyCheated(player);
@@ -200,6 +204,8 @@ public final class RunIntegrity {
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
+            || ServerCommandIntegrity.isWorldFreePlay()
+            || WorldSettingsIntegrity.isWorldFreePlay()
             || PlayerFreePlayIntegrity.isWorldFreePlay();
     }
 
@@ -243,6 +249,25 @@ public final class RunIntegrity {
     public static void spreadToWorld(ServerPlayer player) {
         if (!isPermanentlyCheated(player) || PlayerFreePlayIntegrity.isWorldFreePlay()) return;
         PlayerFreePlayIntegrity.markWorld(player, recordedCause(player), isVisiblySessionFreePlay());
+    }
+
+    /**
+     * A world-level Free Play source just tripped (a server-side command, an easier world setting):
+     * bring everyone online into line — the badge, the Ender Chest, and one chat line naming why.
+     *
+     * <p>Players already permanently Free Play are only re-badged: they were told when their own run
+     * went. When the session was already visibly Free Play before this tripped
+     * ({@code wasVisible}) nobody is told again — the badge did not change.</p>
+     */
+    static void announceWorldFreePlay(net.minecraft.server.MinecraftServer server, Component cause,
+                                      boolean wasVisible) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            applyFreePlayEffect(player);
+            games.brennan.dungeontrain.compat.EnderChestLockBridge.engage(player);
+            if (wasVisible || isPermanentlyCheated(player)) continue;
+            sendFreePlayNotice(player, cause);
+        }
+        games.brennan.dungeontrain.command.PerksCommandVisibility.refreshAll(server);
     }
 
     /**
@@ -361,6 +386,12 @@ public final class RunIntegrity {
         }
         if (KeepInventoryIntegrity.isWorldFreePlay()) {
             causes.add(sessionCause("keep_inventory", List.of()));
+        }
+        if (ServerCommandIntegrity.isWorldFreePlay()) {
+            causes.add(new FreePlayCause(ServerCommandIntegrity.cause(), null));
+        }
+        if (WorldSettingsIntegrity.isWorldFreePlay()) {
+            causes.add(new FreePlayCause(WorldSettingsIntegrity.cause(), null));
         }
         if (PlayerFreePlayIntegrity.isWorldFreePlay() && !PlayerFreePlayIntegrity.isSource(player)) {
             // Somebody else on this world went Free Play. Named, like the operator cause, because

@@ -8,6 +8,7 @@
   "mixins": [
     "CraftingResultQuickMoveMixin",
     "CombiningPredicateAccessor",
+    "MinecraftServerStorageAccessor",
     "EnderChestSlotCosmicAppleMixin",
     "CosmicAppleEnderChestRefusalMixin",
     "DiskFeatureTestMemoMixin",
@@ -380,7 +381,8 @@
     "client.ClientLevelForcedAirMarkerMixin"
   ],
   "server": [
-    "DedicatedServerPropertiesLevelTypeMixin"
+    "DedicatedServerPropertiesLevelTypeMixin",
+    "DedicatedServerConsoleInputMixin"
   ],
   "injectors": {
     "defaultRequire": 1
