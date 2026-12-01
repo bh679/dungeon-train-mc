@@ -9,19 +9,25 @@ import java.util.function.Predicate;
 
 /**
  * The seams between the broker and the consignment trade system, which the UI and backend sessions
- * fill in. Until a handler is registered, a broker answers with their "no business" line and has no
- * news for anyone.
+ * fill in. Until a handler is registered, or when the gate turns a player away, a broker answers with
+ * their "no business" line and has no news for anyone.
  */
 public final class ConsignmentScreens {
 
     private static volatile BiConsumer<ServerPlayer, BrokerEntity> opener;
     private static volatile Predicate<UUID> newsSource = uuid -> false;
+    private static volatile Predicate<ServerPlayer> gate = player -> true;
 
     private ConsignmentScreens() {}
 
     /** Registers what opening a broker does (the consignment screen). Call once, from mod setup. */
     public static void setOpener(BiConsumer<ServerPlayer, BrokerEntity> handler) {
         opener = Objects.requireNonNull(handler, "handler");
+    }
+
+    /** Registers who may open the screen at all (e.g. only players who allow network access). */
+    public static void setGate(Predicate<ServerPlayer> allowed) {
+        gate = Objects.requireNonNull(allowed, "allowed");
     }
 
     /**
@@ -35,11 +41,11 @@ public final class ConsignmentScreens {
     /**
      * Opens {@code broker}'s consignment screen for {@code player}.
      *
-     * @return false when no handler is registered yet
+     * @return false when no handler is registered yet, or the gate turns {@code player} away
      */
     public static boolean open(ServerPlayer player, BrokerEntity broker) {
         BiConsumer<ServerPlayer, BrokerEntity> handler = opener;
-        if (handler == null) return false;
+        if (handler == null || !gate.test(player)) return false;
         broker.openPack(BrokerEntity.PACK_OPEN_UNTIL_CLOSED);
         handler.accept(player, broker);
         return true;
