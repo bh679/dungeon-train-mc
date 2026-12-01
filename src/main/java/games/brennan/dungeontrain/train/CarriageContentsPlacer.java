@@ -1534,11 +1534,8 @@ public final class CarriageContentsPlacer {
                  VariantConditions.stamped(level, p -> origin.offset(ContentsFlip.mapLocal(p, size, flip)), size,
                      CARRIAGE_RING),
                  states -> CarriageContentsVariantBlocks.inBand(states, diffTier))) {
-            BlockPos brokerSeat = BrokerSeating.seatFor(contents.id(), sidecar, seed, carriagePIdx);
             for (var entry : sidecar.entries()) {
-                VariantState picked = entry.localPos().equals(brokerSeat)
-                    ? BrokerSeating.brokerStateAt(sidecar, brokerSeat)
-                    : sidecar.resolve(entry.localPos(), seed, carriagePIdx, diffTier);
+                VariantState picked = sidecar.resolve(entry.localPos(), seed, carriagePIdx, diffTier);
                 if (picked == null || !picked.isMob()) continue;
                 BlockPos world = origin.offset(ContentsFlip.mapLocal(entry.localPos(), size, flip));
                 Entity mob = spawnVariantMobEntity(level, world, picked, carriagePIdx, seed,
