@@ -84,10 +84,19 @@ public final class ConstellationTearMask {
     }
 
     /**
-     * Start drawing the mask: its own framebuffer, sharing the frame's depth (and stencil), cleared to
-     * black, with every block pixel already green. Then the caller draws the hidden blocks' cubes in
-     * {@link #cutColour()} and calls {@link #endMask}. False, with nothing changed, when there is no
-     * shader or the mask can't be made.
+     * The stencil bit that marks a pixel as sky though something with depth is drawn there: a cloud
+     * ({@link ConstellationClouds#BIT}). A cut next to one is against the sky, so it gets no tear. Only
+     * the cloud bit: the skybox ids in the low bits are not cleared every frame, so they can't say.
+     */
+    static final int SKY_BITS = ConstellationClouds.BIT;
+
+    /**
+     * Start the mask, before the patch draws (the cloud pass clears {@link ConstellationClouds#BIT}
+     * near the stars): its own framebuffer, sharing the frame's depth and stencil, cleared to black,
+     * with every solid block pixel green: depth nearer than the far plane and not a cloud
+     * ({@link #SKY_BITS}, when the clouds were marked this frame). Back
+     * on the frame when it returns. Later {@link #resumeMask} adds the cut. False, with nothing
+     * changed, when there is no shader or the mask can't be made.
      */
     static boolean beginMask() {
         if (shader == null) return false;
@@ -106,12 +115,36 @@ public final class ConstellationTearMask {
         // every block pixel: the depth there is nearer than the far plane
         GL11.glDepthRange(1.0, 1.0);
         RenderSystem.depthFunc(GL11.GL_GREATER);
+        if (main.isStencilEnabled() && ConstellationClouds.markedThisFrame()) {
+            GL11.glEnable(GL11.GL_STENCIL_TEST);
+            RenderSystem.stencilMask(0x00);
+            RenderSystem.stencilFunc(GL11.GL_EQUAL, 0, SKY_BITS);
+            RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
+        }
         RenderSystem.setShaderColor(0f, 1f, 0f, 1f);
         fullScreen(GameRenderer::getPositionShader);
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        GL11.glDisable(GL11.GL_STENCIL_TEST);
+        RenderSystem.stencilMask(0xFF);
+        RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
         GL11.glDepthRange(0.0, 1.0);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        main.bindWrite(true);
         return true;
+    }
+
+    /**
+     * Back into the mask begun this frame, for the hidden blocks' cubes in {@link #cutColour()}; then
+     * {@link #endMask}. Depth test on, nothing written but colour.
+     */
+    static void resumeMask() {
+        bindFramebuffer(framebuffer);
+        RenderSystem.viewport(0, 0, width, height);
+        GL11.glDisable(GL11.GL_STENCIL_TEST);
+        RenderSystem.depthMask(false);
+        RenderSystem.enableDepthTest();
+        GL11.glDepthRange(0.0, 1.0);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
     }
 
     /** The colour the hidden blocks' cubes are drawn in, as shader colour: red. */

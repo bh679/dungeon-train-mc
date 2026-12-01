@@ -46,4 +46,11 @@ class ConstellationTearMaskTest {
         assertTrue(fsh.contains("const float FOCUS = " + ConstellationTearMask.FOCUS + ";"));
         assertTrue(fsh.contains("const float SPARSEST = " + ConstellationTearMask.SPARSEST + ";"));
     }
+
+    @Test
+    void cloudsCountAsSkyNotBlocks() {
+        assertEquals(ConstellationClouds.BIT, ConstellationTearMask.SKY_BITS, "only the cloud mark, stamped fresh each frame");
+        assertEquals(0, ConstellationTearMask.SKY_BITS & (ConstellationSky.HIDE_BIT | ConstellationSky.PATCH_BIT | 0x0F | 0x80),
+            "never the patch's working bits, the skybox ids or the hole reopen");
+    }
 }
