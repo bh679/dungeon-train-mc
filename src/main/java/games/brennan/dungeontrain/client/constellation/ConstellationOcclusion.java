@@ -8,10 +8,14 @@ import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
 import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import net.minecraft.client.multiplayer.ClientLevel;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.EmptyLevelChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
@@ -70,28 +74,23 @@ final class ConstellationOcclusion {
         reach = 0f;
     }
 
+    /** Counts a client tick while the patch is open: is this one an update tick? */
+    static boolean due() {
+        return ++tick % INTERVAL_TICKS == 0;
+    }
+
     /**
-     * Once a client tick while the patch is open. {@code body}: the player's box; blocks it is inside
-     * (a slab at head height, grass round the feet) are not hidden and do not stop a ray.
+     * On each {@link #due} tick while the patch is open. {@code body}: the player's box; blocks it is
+     * inside (a slab at head height, grass round the feet) are not hidden and do not stop a ray.
      */
     static void update(ClientLevel level, Vec3 eye, List<Vector3f> directions, AABB body) {
-        if (++tick % INTERVAL_TICKS != 0) return;
         Set<Hidden> out = new LinkedHashSet<>();
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
-        Cells world = (x, y, z) -> opaque(level.getBlockState(probe.set(x, y, z)), level, probe);
+        WorldGrid world = new WorldGrid(level);
         for (Vector3f d : directions) {
             Vec3 end = eye.add(d.x * REACH, d.y * REACH, d.z * REACH);
-            boolean[] inSolid = {false};
-            walk(eye, end, pos -> {
-                if (inside(body, pos)) return true; // the player is in it: not in the way
-                cursor.set(pos[0], pos[1], pos[2]);
-                BlockState state = level.getBlockState(cursor);
-                if (blocks(state, level, cursor)) out.add(new Hidden(null, cursor.asLong()));
-                return goesOn(opaque(state, level, cursor), pos, world, inSolid);
-            });
+            cast(eye, end, body, world, null, pos -> out.add(new Hidden(null, pos)));
         }
-        carriages(level, eye, directions, body, out, cursor);
+        carriages(level, eye, directions, body, out);
         hidden = List.copyOf(out);
         reach = reachOf(level, eye, hidden);
     }
@@ -133,8 +132,7 @@ final class ConstellationOcclusion {
         return max;
     }
 
-    private static void carriages(ClientLevel level, Vec3 eye, List<Vector3f> directions, AABB body, Set<Hidden> out,
-                                  BlockPos.MutableBlockPos cursor) {
+    private static void carriages(ClientLevel level, Vec3 eye, List<Vector3f> directions, AABB body, Set<Hidden> out) {
         ClientSubLevelContainer container = SubLevelContainer.getContainer(level);
         if (container == null) return;
         AABB near = new AABB(eye, eye).inflate(REACH);
@@ -144,29 +142,186 @@ final class ConstellationOcclusion {
             Pose3dc pose = sub.logicalPose();
             LevelPlot plot = sub.getPlot();
             if (pose == null || plot == null) continue;
-            Map<Long, LevelChunk> chunks = chunksOf(plot);
-            BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
-            Cells plotCells = (x, y, z) -> {
-                LevelChunk at = chunks.get(ChunkPos.asLong(x >> 4, z >> 4));
-                return at != null && opaque(at.getBlockState(probe.set(x, y, z)), at, probe);
-            };
+            PlotGrid grid = new PlotGrid(plot);
+            int[] bounds = grid.bounds();
+            if (bounds == null) continue; // no blocks: nothing to hide
             Vector3d a = pose.transformPositionInverse(new Vector3d(eye.x, eye.y, eye.z));
+            Vec3 from = new Vec3(a.x, a.y, a.z);
             UUID id = sub.getUniqueId();
             AABB plotBody = toPlot(pose, body);
             for (Vector3f d : directions) {
                 Vector3d b = pose.transformPositionInverse(
                     new Vector3d(eye.x + d.x * REACH, eye.y + d.y * REACH, eye.z + d.z * REACH));
-                boolean[] inSolid = {false};
-                walk(new Vec3(a.x, a.y, a.z), new Vec3(b.x, b.y, b.z), pos -> {
-                    LevelChunk chunk = chunks.get(ChunkPos.asLong(pos[0] >> 4, pos[2] >> 4));
-                    if (chunk == null) return true;
-                    if (inside(plotBody, pos)) return true; // the player is in it: not in the way
-                    cursor.set(pos[0], pos[1], pos[2]);
-                    BlockState state = chunk.getBlockState(cursor);
-                    if (blocks(state, chunk, cursor)) out.add(new Hidden(id, cursor.asLong()));
-                    return goesOn(opaque(state, chunk, cursor), pos, plotCells, inSolid);
-                });
+                cast(from, new Vec3(b.x, b.y, b.z), plotBody, grid, bounds, pos -> out.add(new Hidden(id, pos)));
             }
+        }
+    }
+
+    /** A cell holds no chunk (carriage plots only): the ray goes on, nothing there. */
+    static final int UNLOADED = -1;
+    /** The cell's block is in the way ({@link #blocks}). */
+    static final int BLOCKS = 1;
+    /** The cell's block is a full opaque cube ({@link #opaque}). */
+    static final int OPAQUE = 2;
+
+    /** What a ray meets at each cell: {@link #UNLOADED}, or {@link #BLOCKS} / {@link #OPAQUE} bits (0: air). */
+    interface Grid extends Cells {
+        int flags(int x, int y, int z);
+
+        @Override
+        default boolean opaqueAt(int x, int y, int z) {
+            int f = flags(x, y, z);
+            return f > 0 && (f & OPAQUE) != 0;
+        }
+    }
+
+    /** One hidden cell, packed as {@link BlockPos#asLong}. */
+    @FunctionalInterface
+    interface Hit {
+        void at(long pos);
+    }
+
+    /**
+     * One ray {@code from -> to} through {@code grid}: each cell in the way goes to {@code hit}, the walk
+     * following {@link #goesOn}. {@code bounds} ({@code minX, minY, minZ, maxX, maxY, maxZ}, cells,
+     * inclusive), when given, holds every non-air cell of the grid: a ray that misses it is not walked,
+     * and one that leaves it stops there. Neither changes what is hit: outside the bounds every cell is
+     * air or unloaded, the ray has met no solid before entering (so it goes on, hiding nothing), and the
+     * cells of a straight walk move one way per axis, so once out it never comes back in.
+     */
+    static void cast(Vec3 from, Vec3 to, AABB body, Grid grid, int[] bounds, Hit hit) {
+        if (bounds != null && !touches(from, to, bounds)) return;
+        boolean[] inSolid = {false};
+        boolean[] entered = {false};
+        walk(from, to, c -> {
+            if (bounds != null) {
+                if (!within(c, bounds)) return !entered[0];
+                entered[0] = true;
+            }
+            int f = grid.flags(c[0], c[1], c[2]);
+            if (f == UNLOADED) return true;
+            if (f == 0 && !inSolid[0]) return true; // open air before any solid: on, as goesOn would say
+            if (inside(body, c)) return true; // the player is in it: not in the way
+            if ((f & BLOCKS) != 0) hit.at(BlockPos.asLong(c[0], c[1], c[2]));
+            return goesOn((f & OPAQUE) != 0, c, grid, inSolid);
+        });
+    }
+
+    private static boolean within(int[] c, int[] b) {
+        return c[0] >= b[0] && c[0] <= b[3] && c[1] >= b[1] && c[1] <= b[4] && c[2] >= b[2] && c[2] <= b[5];
+    }
+
+    /** Does the segment pass within a block of {@code bounds}? (Slab test; the margin covers rounding.) */
+    static boolean touches(Vec3 from, Vec3 to, int[] b) {
+        double t0 = 0.0, t1 = 1.0;
+        double[] o = {from.x, from.y, from.z};
+        double[] d = {to.x - from.x, to.y - from.y, to.z - from.z};
+        for (int i = 0; i < 3; i++) {
+            double lo = b[i] - 1.0, hi = b[i + 3] + 2.0;
+            if (Math.abs(d[i]) < 1.0e-12) {
+                if (o[i] < lo || o[i] > hi) return false;
+                continue;
+            }
+            double ta = (lo - o[i]) / d[i], tb = (hi - o[i]) / d[i];
+            if (ta > tb) { double t = ta; ta = tb; tb = t; }
+            t0 = Math.max(t0, ta);
+            t1 = Math.min(t1, tb);
+            if (t0 > t1) return false;
+        }
+        return true;
+    }
+
+    /** {@link #BLOCKS} / {@link #OPAQUE} bits of {@code state} at {@code pos}. */
+    private static int flagsOf(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
+        if (state.isAir()) return 0;
+        return (blocks(state, getter, pos) ? BLOCKS : 0) | (opaque(state, getter, pos) ? OPAQUE : 0);
+    }
+
+    /** {@code chunk}'s state at a cell, 0-bits fast for an all-air section; as {@link LevelChunk#getBlockState}. */
+    private static BlockState stateIn(LevelChunk chunk, int x, int y, int z) {
+        int index = chunk.getSectionIndex(y);
+        LevelChunkSection[] sections = chunk.getSections();
+        if (index < 0 || index >= sections.length) return null;
+        LevelChunkSection section = sections[index];
+        if (section == null || section.hasOnlyAir()) return null;
+        return section.getBlockState(x & 15, y & 15, z & 15);
+    }
+
+    /**
+     * The main world, cell by cell, as {@code level.getBlockState} sees it, but with the chunk kept
+     * between cells and an all-air section answered without a lookup.
+     */
+    private static final class WorldGrid implements Grid {
+        private final ClientLevel level;
+        private final Long2ObjectOpenHashMap<LevelChunk> chunks = new Long2ObjectOpenHashMap<>();
+        private final BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+        private long lastKey = Long.MIN_VALUE;
+        private LevelChunk last;
+
+        WorldGrid(ClientLevel level) {
+            this.level = level;
+        }
+
+        @Override
+        public int flags(int x, int y, int z) {
+            if (level.isOutsideBuildHeight(y)) return 0; // void air
+            long key = ChunkPos.asLong(x >> 4, z >> 4);
+            if (key != lastKey) {
+                LevelChunk chunk = chunks.get(key);
+                if (chunk == null) {
+                    chunk = level.getChunk(x >> 4, z >> 4);
+                    chunks.put(key, chunk);
+                }
+                last = chunk;
+                lastKey = key;
+            }
+            if (last instanceof EmptyLevelChunk) return 0; // not loaded: void air
+            BlockState state = stateIn(last, x, y, z);
+            return state == null ? 0 : flagsOf(state, level, probe.set(x, y, z));
+        }
+    }
+
+    /** A carriage's plot, cell by cell: its loaded chunks only, the rest {@link #UNLOADED}. */
+    private static final class PlotGrid implements Grid {
+        private final Long2ObjectOpenHashMap<LevelChunk> chunks = new Long2ObjectOpenHashMap<>();
+        private final BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+        private long lastKey = Long.MIN_VALUE;
+        private LevelChunk last;
+
+        PlotGrid(LevelPlot plot) {
+            for (PlotChunkHolder holder : plot.getLoadedChunks()) {
+                LevelChunk chunk = holder.getChunk();
+                if (chunk != null) chunks.put(chunk.getPos().toLong(), chunk);
+            }
+        }
+
+        @Override
+        public int flags(int x, int y, int z) {
+            long key = ChunkPos.asLong(x >> 4, z >> 4);
+            if (key != lastKey) {
+                last = chunks.get(key);
+                lastKey = key;
+            }
+            if (last == null) return UNLOADED;
+            BlockState state = stateIn(last, x, y, z);
+            return state == null ? 0 : flagsOf(state, last, probe.set(x, y, z));
+        }
+
+        /** Cells of every section holding a block, or null with none. */
+        int[] bounds() {
+            int[] b = null;
+            for (LevelChunk chunk : chunks.values()) {
+                LevelChunkSection[] sections = chunk.getSections();
+                for (int i = 0; i < sections.length; i++) {
+                    if (sections[i] == null || sections[i].hasOnlyAir()) continue;
+                    int x = chunk.getPos().getMinBlockX(), z = chunk.getPos().getMinBlockZ();
+                    int y = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i));
+                    if (b == null) b = new int[] {x, y, z, x + 15, y + 15, z + 15};
+                    else b = new int[] {Math.min(b[0], x), Math.min(b[1], y), Math.min(b[2], z),
+                        Math.max(b[3], x + 15), Math.max(b[4], y + 15), Math.max(b[5], z + 15)};
+                }
+            }
+            return b;
         }
     }
 
@@ -234,15 +389,6 @@ final class ConstellationOcclusion {
         int x = c[0], y = c[1], z = c[2];
         return cells.opaqueAt(x + 1, y, z) && cells.opaqueAt(x - 1, y, z) && cells.opaqueAt(x, y + 1, z)
             && cells.opaqueAt(x, y - 1, z) && cells.opaqueAt(x, y, z + 1) && cells.opaqueAt(x, y, z - 1);
-    }
-
-    private static Map<Long, LevelChunk> chunksOf(LevelPlot plot) {
-        Map<Long, LevelChunk> chunks = new HashMap<>();
-        for (PlotChunkHolder holder : plot.getLoadedChunks()) {
-            LevelChunk chunk = holder.getChunk();
-            if (chunk != null) chunks.put(chunk.getPos().toLong(), chunk);
-        }
-        return chunks;
     }
 
     /**
