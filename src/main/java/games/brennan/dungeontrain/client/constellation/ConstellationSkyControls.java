@@ -84,6 +84,10 @@ public final class ConstellationSkyControls {
     /** Finishing one turns it too, unless the eating already opened it (it stays where it opened). */
     @SubscribeEvent
     public static void onAteApple(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish event) {
+        if (event.getEntity() == Minecraft.getInstance().player && event.getEntity().level().isClientSide()
+            && games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(event.getItem())) {
+            ConstellationClient.EATING.finished(); // hold the crack open while the carpet arrives
+        }
         faceApple(event.getEntity(), event.getItem(), !ConstellationClient.patchOpen());
     }
 

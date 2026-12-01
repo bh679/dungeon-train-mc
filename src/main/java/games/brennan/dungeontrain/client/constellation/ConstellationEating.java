@@ -6,9 +6,9 @@ package games.brennan.dungeontrain.client.constellation;
  * again; finish and it is held open for {@link #HANDOVER_TICKS} while the server puts the carpet down,
  * which keeps it open from then on.
  *
- * <p>Fed once a client tick with the use in progress; pure state, unit-tested. The client only sees
- * the use end (the server finishes the eat), so a use that ended with at most one tick left counts as
- * finished.</p>
+ * <p>Fed once a client tick with the use in progress; pure state, unit-tested. The server finishes
+ * the eat and tells the client ({@link #finished}); a use that ended with at most one tick left also
+ * counts as finished, in case that word is missed.</p>
  */
 final class ConstellationEating {
 
@@ -38,6 +38,16 @@ final class ConstellationEating {
         } else if (hold > 0) {
             hold--;
         }
+    }
+
+    /**
+     * The eat finished (the server's word, {@code LivingEntityUseItemEvent.Finish} on the client): hold
+     * the crack open for the carpet. Only after a sky apple was being eaten.
+     */
+    void finished() {
+        if (!eating && hold == 0) return;
+        eating = false;
+        hold = HANDOVER_TICKS;
     }
 
     /** Is eating holding the crack open (still eating, or just finished)? */

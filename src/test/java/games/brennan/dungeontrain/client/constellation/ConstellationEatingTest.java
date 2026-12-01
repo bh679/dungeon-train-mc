@@ -70,4 +70,20 @@ class ConstellationEatingTest {
         o.advance(10f, false);
         assertFalse(o.shown());
     }
+
+    @Test
+    void theServerFinishingEarlyStillHolds() {
+        ConstellationEating e = eaten(12); // the client still counts 4 ticks left
+        e.finished();
+        e.tick(false, 0, 0);
+        assertTrue(e.active());
+        assertEquals(1f, e.progress(0f));
+    }
+
+    @Test
+    void aFinishWithNoSkyEatIsIgnored() {
+        ConstellationEating e = new ConstellationEating();
+        e.finished();
+        assertFalse(e.active());
+    }
 }
