@@ -49,7 +49,6 @@ final class ConsignUi {
     private static final ResourceLocation TRADE_ARROW = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow");
     private static final ResourceLocation TRADE_ARROW_OUT = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow_out_of_stock");
     private static final ResourceLocation SCROLLER = ResourceLocation.withDefaultNamespace("container/villager/scroller");
-    private static final ResourceLocation SCROLLER_DISABLED = ResourceLocation.withDefaultNamespace("container/villager/scroller_disabled");
     /** Staircase depth of the window's corners, as vanilla's GUI textures round them. */
     private static final int CORNER_CUT = 2;
     /** Where vanilla's trade button puts its two costs, its arrow and its result. */
@@ -250,8 +249,9 @@ final class ConsignUi {
 
     /** Vanilla's 6 x 27 scroller in a track {@code h} tall, disabled when everything fits. */
     static void scroller(GuiGraphics g, int x, int y, int h, int rows, int visible, int scroll) {
+        // Always vanilla's light scroller, even when every row fits (vanilla greys it out then).
         if (rows <= visible) {
-            g.blitSprite(SCROLLER_DISABLED, x, y, 6, 27);
+            g.blitSprite(SCROLLER, x, y, 6, 27);
             return;
         }
         // MerchantScreen#renderScroller's own steps (139 and 113 there, for its 7 rows of 20).
