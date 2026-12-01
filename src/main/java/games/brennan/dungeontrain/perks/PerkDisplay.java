@@ -20,7 +20,8 @@ public final class PerkDisplay {
 
     /**
      * Open the view this apple uses. Exactly one runs: the other view's star or carpet is taken away
-     * first. When perks are off, or the star or carpet won't fit, the 2D menu opens. The 3D star also
+     * first. The sky is the client's alone, so nothing is placed for it. When perks are off, or the
+     * star won't fit, the 2D menu opens. The 3D star also
      * waits for a first unlocked perk; the sky opens without one (just The Engine until then).
      */
     public static void show(ServerPlayer player) {
@@ -35,8 +36,11 @@ public final class PerkDisplay {
                 yield EngineStarPlacement.place(player);
             }
             case SKY -> {
+                // The client opens the sky as the apple is eaten and keeps it open while the player
+                // looks into it: nothing is placed (a carpet left from before goes too).
                 EngineStarPlacement.remove(player);
-                yield ConstellationWindowPlacement.place(player);
+                ConstellationWindowPlacement.remove(player);
+                yield true;
             }
             default -> false;
         };

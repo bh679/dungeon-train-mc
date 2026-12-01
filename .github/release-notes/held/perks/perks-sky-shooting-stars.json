@@ -1,0 +1,21 @@
+{
+  "id": "perks-sky-shooting-stars",
+  "version": "0.2164.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Shooting stars lead you back to the sky",
+  "summary": "After you eat a cosmic apple on sky view, shooting stars now help you find the open sky. If you look away from it, or it hangs out of sight, one or two white streaks a second fall from across your view toward it, fading out as they reach its edge. Look back into the sky and they stop.",
+  "highlights": [
+    "Shooting stars streak toward the open sky when you look away from it",
+    "They also show the way when the sky is behind you or out of sight",
+    "They stop as soon as you look back into it, and once the sky closes"
+  ],
+  "pr": 3051,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
