@@ -41619,6 +41619,23 @@
       "released": true,
       "released_in": "v0.2155.0",
       "released_at": "2026-11-30T17:19:57Z"
+    },
+    {
+      "id": "wind-weaker-below-train",
+      "version": "0.2156.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Calmer wind down low",
+      "summary": "The wind now eases off the lower you are below the train. Step down into a valley and it softens, and deep down it is barely a breeze.",
+      "highlights": [],
+      "pr": 3038,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2156.0",
+      "released_at": "2026-12-01T02:39:56Z"
     }
   ]
 }
