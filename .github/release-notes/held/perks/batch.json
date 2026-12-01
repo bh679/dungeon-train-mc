@@ -105,7 +105,8 @@
     3045,
     3047,
     3048,
-    3051
+    3051,
+    3057
   ],
   "entries": [
     "alchemist-perks",
@@ -210,6 +211,7 @@
     "death-perks-story-space-skip",
     "perks-sky-same-size",
     "perks-sky-opens-while-eating",
-    "perks-sky-shooting-stars"
+    "perks-sky-shooting-stars",
+    "perks-menu-draws-faster"
   ]
 }
