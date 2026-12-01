@@ -28,9 +28,10 @@ public final class MarketEvents {
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
         MarketService.start(event.getServer());
-        // The Riding Trader's "news for you" cue. The UI's ConsignmentSetup sets the same function;
+        // The Riding Trader's "news for you" cue (the item they hold up for you). The UI's ConsignmentSetup sets the same function;
         // setting it twice is harmless. The opener belongs to the UI (it opens its screens).
         ConsignmentScreens.setNewsSource(MarketService::hasNewsFor);
+        ConsignmentScreens.setWaitingItemSource(MarketService::waitingItemFor);
     }
 
     // A visit ends only when its trader despawns (BrokerEvents → MarketService.traderGone). Stopping,
