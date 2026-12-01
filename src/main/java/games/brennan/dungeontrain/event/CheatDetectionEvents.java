@@ -113,7 +113,10 @@ public final class CheatDetectionEvents {
         CommandSourceStack source = event.getParseResults().getContext().getSource();
         if (ServerCommandIntegrity.isServerSide(source)) {
             // Console, RCON or a command block: nobody to ask, so the command runs and a cheat
-            // command puts the whole world into Free Play for good.
+            // command puts the whole world into Free Play for good. A line that doesn't parse (a
+            // typo, an unknown command) runs nothing, and with no prompt to back out of it must not
+            // cost the world anything.
+            if (net.minecraft.commands.Commands.getParseException(event.getParseResults()) != null) return;
             ServerCommandIntegrity.onServerSideCommand(source.getServer(),
                 event.getParseResults().getReader().getString(),
                 CommandAllowlist.label(event.getParseResults()));

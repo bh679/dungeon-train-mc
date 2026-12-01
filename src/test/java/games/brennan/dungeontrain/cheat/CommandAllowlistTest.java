@@ -433,4 +433,20 @@ class CommandAllowlistTest {
         }
         assertFalse(CommandAllowlist.taintsFromServer(""));
     }
+
+    @Test
+    @DisplayName("server /debug: start/stop profile only; debug function runs code and taints")
+    void serverDebug() {
+        assertFalse(CommandAllowlist.taintsFromServer("debug start"));
+        assertFalse(CommandAllowlist.taintsFromServer("debug stop"));
+        assertTrue(CommandAllowlist.taintsFromServer("debug function mypack:give_all"));
+    }
+
+    @Test
+    @DisplayName("server /gamerule <name> reads the rule back and stays clean; setting it taints")
+    void serverGameruleQuery() {
+        assertFalse(CommandAllowlist.taintsFromServer("gamerule keepInventory"));
+        assertTrue(CommandAllowlist.taintsFromServer("gamerule keepInventory true"));
+        assertTrue(CommandAllowlist.taintsFromServer("gamerule"));
+    }
 }

@@ -137,7 +137,13 @@ public final class CommandAllowlist {
     private static final Set<String> SERVER_ALLOWED_ROOTS = Set.of(
         "stop", "save-all", "save-off", "save-on", "say", "tellraw", "title", "kick", "ban", "ban-ip",
         "banlist", "pardon", "pardon-ip", "whitelist", "op", "deop", "reload", "seed",
-        "setidletimeout", "perf", "debug", "jfr", "difficulty", "forge", "neoforge", "spark");
+        "setidletimeout", "perf", "jfr", "difficulty", "forge", "neoforge", "spark");
+
+    /**
+     * {@code /debug start} and {@code /debug stop} only profile. {@code /debug function <id>} runs a
+     * datapack function, so it is NOT clean.
+     */
+    private static final Set<String> SERVER_DEBUG_SUBS = Set.of("start", "stop");
 
     private CommandAllowlist() {}
 
@@ -153,6 +159,10 @@ public final class CommandAllowlist {
         if (parts.length == 0) return false;
         String root = stripNamespace(parts[0]);
         if (SERVER_ALLOWED_ROOTS.contains(root)) return false;
+        String sub = parts.length > 1 ? parts[1].toLowerCase(Locale.ROOT) : "";
+        if (root.equals("debug")) return !(parts.length == 2 && SERVER_DEBUG_SUBS.contains(sub));
+        // "/gamerule <name>" with no value only reads the rule back.
+        if (root.equals("gamerule")) return parts.length != 2;
         // Bare /kill from the console has no "self" to kill — it fails — so it is harmless too; the
         // player rules already allow it. Everything else falls through to the player classifier.
         return taints(rawCommand);

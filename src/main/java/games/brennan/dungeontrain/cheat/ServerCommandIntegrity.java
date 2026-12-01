@@ -80,6 +80,10 @@ public final class ServerCommandIntegrity {
      * rather than a player or another mod's internal dispatch?
      */
     public static boolean isServerSide(CommandSourceStack stack) {
+        // Dedicated servers only. RCON and the console exist nowhere else, and in singleplayer or LAN
+        // a command block can only be placed from creative (already Free Play). It also keeps an
+        // empty legacy command block a template carries out of this entirely.
+        if (!stack.getServer().isDedicatedServer()) return false;
         CommandSource source = stack.source;
         if (source instanceof RconConsoleSource) return true;
         if (source instanceof BaseCommandBlock) return true;
