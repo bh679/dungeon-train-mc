@@ -124,24 +124,25 @@ public record EditorRosterPacket(List<Group> groups, String stampedCategoryId, T
      *                    (the key the part commands take), in the index's stable order
      * @param group       the stage's family ({@code Stage.group()}), {@code ""} when it stands alone —
      *                    the Stages tab folds a family into one entry with a member dropdown
-     * @param trackPalette the stage's Track Stage palette ({@code trackstage_*} blocks), shown on the
-     *                    Track palette / Track stone pages while the editor is on Tracks
+     * @param track       a track stage ({@code template.TrackStage}: Default / Nether / Deeper Dark)
+     *                    rather than a carriage stage — listed instead of them while the editor is on
+     *                    Tracks; its {@code palette} is the band's {@code trackstage_*} palette and its
+     *                    blocks the band's track-side templates' blocks
      */
     public record StageEntry(EditorTypeMenusPacket.Variant stage, List<StageBlocksSyncPacket.BlockCount> blocks,
                              int totalUnique, List<String> parts, Palette palette, String group,
-                             Palette trackPalette) {
+                             boolean track) {
         public StageEntry {
             blocks = blocks == null ? List.of() : List.copyOf(blocks);
             parts = parts == null ? List.of() : List.copyOf(parts);
             palette = palette == null ? Palette.NONE : palette;
             group = group == null ? "" : group;
-            trackPalette = trackPalette == null ? Palette.NONE : trackPalette;
         }
 
-        /** No track palette. */
+        /** A carriage stage. */
         public StageEntry(EditorTypeMenusPacket.Variant stage, List<StageBlocksSyncPacket.BlockCount> blocks,
                           int totalUnique, List<String> parts, Palette palette, String group) {
-            this(stage, blocks, totalUnique, parts, palette, group, null);
+            this(stage, blocks, totalUnique, parts, palette, group, false);
         }
 
         /** Ungrouped. */
@@ -376,7 +377,7 @@ public record EditorRosterPacket(List<Group> groups, String stampedCategoryId, T
             for (String part : s.parts()) buf.writeUtf(part, 128);
             encodePalette(buf, s.palette());
             buf.writeUtf(s.group(), 32);
-            encodePalette(buf, s.trackPalette());
+            buf.writeBoolean(s.track());
         }
         buf.writeVarInt(tunnelGroups.ungroupedWeight());
         List<String> ids = tunnelGroups.ids();
@@ -439,7 +440,7 @@ public record EditorRosterPacket(List<Group> groups, String stampedCategoryId, T
             for (int j = 0; j < np; j++) parts.add(buf.readUtf(128));
             Palette palette = decodePalette(buf);
             String group = buf.readUtf(32);
-            stages.add(new StageEntry(stage, blocks, totalUnique, parts, palette, group, decodePalette(buf)));
+            stages.add(new StageEntry(stage, blocks, totalUnique, parts, palette, group, buf.readBoolean()));
         }
         int ungroupedWeight = buf.readVarInt();
         int ng = buf.readVarInt();

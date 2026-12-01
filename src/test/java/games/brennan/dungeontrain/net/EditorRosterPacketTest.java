@@ -111,29 +111,24 @@ final class EditorRosterPacketTest {
         assertEquals("sandstone", back.stone());
         assertTrue(back.woodLocked());
         assertEquals(null, back.entry("nope"));
-        assertEquals(0, roundTrip(packet).stages().get(0).trackPalette().entries().size(), "no track palette sent");
+        assertTrue(!roundTrip(packet).stages().get(0).track(), "a carriage stage");
     }
 
     @Test
-    @DisplayName("a stage's track palette travels beside its Stage palette")
-    void trackPaletteRoundTrip() {
-        EditorTypeMenusPacket.Variant desert = new EditorTypeMenusPacket.Variant(
-            "Desert", EditorPlotLabelsPacket.NO_WEIGHT, 10, 40, 5, "stages", "desert", "desert", true, false);
+    @DisplayName("a track stage entry keeps its flag and its trackstage palette")
+    void trackStageRoundTrip() {
+        EditorTypeMenusPacket.Variant nether = new EditorTypeMenusPacket.Variant(
+            "Nether", EditorPlotLabelsPacket.NO_WEIGHT, 0, 40, 2, "stages", "nether", "nether", false, false);
         EditorRosterPacket.Palette pal = new EditorRosterPacket.Palette(List.of(
-            new StagePaletteSyncPacket.Entry("stage_block_1", "minecraft:sandstone", false)),
-            "acacia", "sandstone", false, false);
-        EditorRosterPacket.Palette track = new EditorRosterPacket.Palette(List.of(
-            new StagePaletteSyncPacket.Entry("trackstage_block_1", "minecraft:stone_bricks", true)),
-            "spruce", "stone", true, true);
+            new StagePaletteSyncPacket.Entry("trackstage_block_1", "minecraft:polished_blackstone_bricks", true)),
+            "warped", "blackstone", true, false);
         EditorRosterPacket packet = new EditorRosterPacket(List.of(), "", EditorRosterPacket.TrainSize.UNKNOWN,
-            List.of(new EditorRosterPacket.StageEntry(desert, List.of(), 0, List.of(), pal, "wood", track)));
+            List.of(new EditorRosterPacket.StageEntry(nether, List.of(), 0, List.of(), pal, "", true)));
         EditorRosterPacket.StageEntry back = roundTrip(packet).stages().get(0);
-        assertEquals("wood", back.group());
-        assertEquals("minecraft:sandstone", back.palette().entry("stage_block_1").blockId());
-        assertEquals("minecraft:stone_bricks", back.trackPalette().entry("trackstage_block_1").blockId());
-        assertTrue(back.trackPalette().entry("trackstage_block_1").overridden());
-        assertEquals("spruce", back.trackPalette().wood());
-        assertTrue(back.trackPalette().stoneLocked());
+        assertTrue(back.track());
+        assertEquals("minecraft:polished_blackstone_bricks", back.palette().entry("trackstage_block_1").blockId());
+        assertTrue(back.palette().entry("trackstage_block_1").overridden());
+        assertEquals("warped", back.palette().wood());
     }
 
     @Test

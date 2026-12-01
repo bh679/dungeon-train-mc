@@ -84,22 +84,6 @@ final class StageTest {
     }
 
     @Test
-    @DisplayName("a stage's track palette is written only when baked, round-trips, and survives every copy")
-    void trackPaletteRoundTrip() {
-        StagePalette track = new StagePalette(java.util.List.of("minecraft:stone_bricks"), java.util.List.of(),
-            java.util.List.of(), "", "", "spruce").withOverride("trackstage_block_1", "minecraft:gravel");
-        Stage s = new Stage("stone", "stone", TemplateGate.DEFAULT).withTrackPalette(track);
-        assertTrue(s.toJson().has("trackPalette"));
-        Stage back = Stage.fromJson("stone", s.toJson());
-        assertEquals(track, back.trackPalette());
-        assertEquals(track, back.withName("Stone").withGate(TemplateGate.DEFAULT).withGroup("x")
-            .withPalette(null).withBuilder(null).trackPalette());
-        Stage plain = new Stage("stone", "stone", TemplateGate.DEFAULT);
-        assertTrue(!plain.toJson().has("trackPalette"), "an unbaked stage writes no track palette");
-        assertEquals(null, Stage.fromJson("stone", plain.toJson()).trackPalette());
-    }
-
-    @Test
     @DisplayName("withoutUserState drops overrides and locks but keeps the derived slots and colours")
     void withoutUserState() {
         StagePalette pal = new StagePalette(java.util.List.of("minecraft:sand"), java.util.List.of(),

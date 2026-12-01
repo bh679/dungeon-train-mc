@@ -1,9 +1,9 @@
 package games.brennan.dungeontrain.block.stage;
 
 import games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.Placeholder;
-import games.brennan.dungeontrain.editor.StageStore;
-import games.brennan.dungeontrain.template.Stage;
+import games.brennan.dungeontrain.editor.TrackStageStore;
 import games.brennan.dungeontrain.template.StagePalette;
+import games.brennan.dungeontrain.template.TrackStage;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -12,43 +12,26 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
 
 /**
  * The <b>Track Stage placeholder blocks</b> ({@code trackstage_*}): the same 69-slot catalogue as the
- * Stage blocks ({@link StagePlaceholderBlocks}), for track, pillar, adjunct and tunnel templates. Each
- * resolves through the stage's own {@link Stage#trackPalette()}, baked by
- * {@code editor.TrackStagePaletteBaker} from the track-side templates linked to that stage.
+ * Stage blocks ({@link StagePlaceholderBlocks}), for track, pillar, adjunct and tunnel templates. They
+ * resolve by {@link TrackStage} — the band the spot is in (Default, Nether, Deeper Dark), the same
+ * split the track and tunnel templates change at — through that band's palette in
+ * {@link TrackStageStore}, baked by {@code editor.TrackStagePaletteBaker}.
  *
- * <p>A stage whose track palette is not baked yet resolves through its Stage palette, so an unbaked
- * stage still gets that stage's look rather than plain stone. The swap runs at every track-side write
- * (see {@code train.TrackStageResolution}); editor track plots stay unresolved so a save keeps the
- * placeholders.</p>
+ * <p>The swap runs at every track-side write (see {@code track.TrackStageResolution}); editor track
+ * plots stay unresolved so a save keeps the placeholders.</p>
  */
 public final class TrackStagePlaceholderBlocks {
 
     public static final String PREFIX = "trackstage_";
 
-    /** The {@code trackstage_} set. */
+    /** The {@code trackstage_} set; its "stage id" is a {@link TrackStage} id. */
     public static final PlaceholderBlockSet SET = new PlaceholderBlockSet(PREFIX,
-        TrackStagePlaceholderBlocks::paletteOf);
+        id -> TrackStage.byId(id).map(TrackStageStore::paletteOf).orElse(null));
 
     private TrackStagePlaceholderBlocks() {}
-
-    /** A stage's track palette, its Stage palette while the track one is unbaked, else null. */
-    private static StagePalette paletteOf(String stageId) {
-        Optional<Stage> stage = StageStore.get(stageId.toLowerCase(Locale.ROOT));
-        if (stage.isEmpty()) return null;
-        return effectivePalette(stage.get());
-    }
-
-    /** What {@code stage}'s Track Stage blocks read: its track palette, else its Stage palette. */
-    public static StagePalette effectivePalette(Stage stage) {
-        if (stage == null) return StagePalette.DEFAULT;
-        if (stage.trackPalette() != null) return stage.trackPalette();
-        return stage.palette() != null ? stage.palette() : StagePalette.DEFAULT;
-    }
 
     public static void register(DeferredRegister.Blocks blocks, DeferredRegister.Items items) {
         SET.register(blocks, items);
@@ -78,12 +61,12 @@ public final class TrackStagePlaceholderBlocks {
         return SET.isPlaceholder(state);
     }
 
-    /** {@code state} as the real block of stage {@code stageId}'s track palette; non-members unchanged. */
-    public static BlockState resolve(BlockState state, String stageId) {
-        return SET.resolve(state, stageId);
+    /** {@code state} as the real block of {@code stage}'s palette; non-members unchanged. */
+    public static BlockState resolve(BlockState state, TrackStage stage) {
+        return SET.resolve(state, paletteFor(stage));
     }
 
-    public static StagePalette paletteFor(String stageId) {
-        return SET.paletteFor(stageId);
+    public static StagePalette paletteFor(TrackStage stage) {
+        return TrackStageStore.paletteOf(stage == null ? TrackStage.DEFAULT : stage);
     }
 }

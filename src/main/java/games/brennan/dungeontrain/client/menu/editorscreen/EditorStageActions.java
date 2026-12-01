@@ -74,12 +74,17 @@ public final class EditorStageActions {
         // Re-derive the placeholder palette from the linked parts; overrides and locks are kept.
         out.add(new EditorScreenActions.Icon(REBAKE, EditorScreenLang.STAGES_ICON_REBAKE,
             new CommandMenuEntry.Stay(REBAKE, "dungeontrain editor stage bake " + id), null));
-        // On Tracks & Tunnels only: the same for the stage's Track Stage palette.
-        if (games.brennan.dungeontrain.client.ClientEditorCategory.onTracks()) {
-            out.add(new EditorScreenActions.Icon(REBAKE_TRACK, EditorScreenLang.STAGES_ICON_REBAKE_TRACK,
-                new CommandMenuEntry.Stay(REBAKE_TRACK, "dungeontrain editor stage trackbake " + id), null));
-        }
         return out;
+    }
+
+    /**
+     * A track stage's overview (Tracks & Tunnels): only Re-bake, which re-derives the band's
+     * Track Stage palette from its templates (overrides and locks kept). There is nothing to select,
+     * rename or delete — the bands are fixed.
+     */
+    public static List<EditorScreenActions.Icon> trackIcons(EditorRosterPacket.StageEntry stage) {
+        return List.of(new EditorScreenActions.Icon(REBAKE_TRACK, EditorScreenLang.STAGES_ICON_REBAKE_TRACK,
+            new CommandMenuEntry.Stay(REBAKE_TRACK, "dungeontrain editor stage trackbake " + stage.id()), null));
     }
 
     /**

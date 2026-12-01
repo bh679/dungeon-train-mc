@@ -57,28 +57,13 @@ final class EditorStageDetailPane {
     }
 
     /** The pane's sections, in page order. */
-    enum SectionKind {
-        OVERVIEW, PALETTE, STONE,
-        /** The stage's Track Stage palette — shown only while the editor is on Tracks. */
-        TRACK_PALETTE, TRACK_STONE,
-        BLOCKS, TEMPLATES;
-
-        boolean isPalette() {
-            return this == PALETTE || this == STONE || this == TRACK_PALETTE || this == TRACK_STONE;
-        }
-
-        boolean isTrack() {
-            return this == TRACK_PALETTE || this == TRACK_STONE;
-        }
-    }
+    enum SectionKind { OVERVIEW, PALETTE, STONE, BLOCKS, TEMPLATES }
 
     private InventoryEditorLayout layout;
     private EditorRosterPacket.StageEntry stage;
     private List<EditorStageTemplates.Row> templates = List.of();
     private List<EditorStagePalettePage.Row> paletteRows = List.of();
     private List<EditorStagePalettePage.Row> stoneRows = List.of();
-    private List<EditorStagePalettePage.Row> trackPaletteRows = List.of();
-    private List<EditorStagePalettePage.Row> trackStoneRows = List.of();
     private int blockCols = 1;
     private SectionPages<SectionKind> pages = new SectionPages<>(List.of(SectionPages.Section.always(SectionKind.OVERVIEW, 1, 1)));
     private int page;
@@ -153,37 +138,36 @@ final class EditorStageDetailPane {
         blockCols = grid.cols();
         int cellRows = Math.max(1, r.h() / CELL);
         EditorRosterPacket.Palette palette = stage == null ? EditorRosterPacket.Palette.NONE : stage.palette();
+        // A track stage (listed on Tracks & Tunnels) shows its band's trackstage_* palette.
+        boolean track = stage != null && stage.track();
         paletteRows = stage == null ? List.of() : EditorStagePalettePage.paletteRows(palette, blockCols);
         stoneRows = stage == null ? List.of() : EditorStagePalettePage.stoneRows(palette);
-        // The Track Stage pages exist only while the editor is on Tracks & Tunnels.
-        boolean tracks = stage != null && games.brennan.dungeontrain.client.ClientEditorCategory.onTracks();
-        EditorRosterPacket.Palette trackPalette = stage == null ? EditorRosterPacket.Palette.NONE : stage.trackPalette();
-        trackPaletteRows = tracks
-            ? EditorStagePalettePage.trackRows(EditorStagePalettePage.paletteRows(trackPalette, blockCols)) : List.of();
-        trackStoneRows = tracks
-            ? EditorStagePalettePage.trackRows(EditorStagePalettePage.stoneRows(trackPalette)) : List.of();
+        if (track) {
+            paletteRows = EditorStagePalettePage.trackRows(paletteRows);
+            stoneRows = EditorStagePalettePage.trackRows(stoneRows);
+        }
         int blockRows = stage == null ? 0 : (stage.blocks().size() + blockCols - 1) / blockCols;
-        // Every section keeps a page even when empty, so the pager can say so.
+        // Every section keeps a page even when empty, so the pager can say so. A track stage links no
+        // templates, so it has no Templates page.
         List<SectionPages.Section<SectionKind>> sections = new ArrayList<>(List.of(
             SectionPages.Section.always(SectionKind.OVERVIEW, 1, 1),
             SectionPages.Section.always(SectionKind.PALETTE, paletteRows.size(), cellRows),
-            SectionPages.Section.always(SectionKind.STONE, stoneRows.size(), cellRows)));
-        if (tracks) {
-            sections.add(SectionPages.Section.always(SectionKind.TRACK_PALETTE, trackPaletteRows.size(), cellRows));
-            sections.add(SectionPages.Section.always(SectionKind.TRACK_STONE, trackStoneRows.size(), cellRows));
-        }
-        sections.add(SectionPages.Section.always(SectionKind.BLOCKS, blockRows, grid.rows()));
-        sections.add(SectionPages.Section.always(SectionKind.TEMPLATES, templates.size(), r.h() / ROW_H));
+            SectionPages.Section.always(SectionKind.STONE, stoneRows.size(), cellRows),
+            SectionPages.Section.always(SectionKind.BLOCKS, blockRows, grid.rows())));
+        if (!track) sections.add(SectionPages.Section.always(SectionKind.TEMPLATES, templates.size(), r.h() / ROW_H));
         pages = new SectionPages<>(List.copyOf(sections));
         page = pages.clamp(page);
 
         carriages = carriagesOf(index);
         if (carriageIdx < 0) carriageIdx = Math.max(0, carriages.indexOf(DEFAULT_CARRIAGE));
         carriageIdx = carriages.isEmpty() ? 0 : Math.floorMod(carriageIdx, carriages.size());
-        modelKey = stage == null || carriages.isEmpty() ? null
+        modelKey = stage == null || track || carriages.isEmpty() ? null
             : new StagePreviews.Key(stage.id(), carriages.get(carriageIdx), seed);
         if (stage == null) {
             icons = List.of();
+            sheetLines = List.of();
+        } else if (track) {
+            icons = EditorStageActions.trackIcons(stage);
             sheetLines = List.of();
         } else {
             icons = EditorStageActions.icons(stage, games.brennan.dungeontrain.client.menu.ClientStages.isSelected(stage.id()),
@@ -257,12 +241,7 @@ final class EditorStageDetailPane {
 
     /** The palette rows the current page draws from, by its section. */
     private List<EditorStagePalettePage.Row> paletteRowsShown() {
-        return switch (pages.kindOf(page)) {
-            case STONE -> stoneRows;
-            case TRACK_PALETTE -> trackPaletteRows;
-            case TRACK_STONE -> trackStoneRows;
-            default -> paletteRows;
-        };
+        return pages.kindOf(page) == SectionKind.STONE ? stoneRows : paletteRows;
     }
 
     /** The placeholder name a CELL hit names, or null. */
@@ -281,13 +260,13 @@ final class EditorStageDetailPane {
             String name = cellName(hit);
             return name == null ? null
                 : new StagePaletteEditPacket(StagePaletteEditPacket.Op.SET_OVERRIDE, stage.id(), name, true,
-                    pages.kindOf(page).isTrack());
+                    stage.track());
         }
         if (hit.kind() == HitKind.FAMILY) {
             List<EditorStagePalettePage.Row> rows = paletteRowsShown();
             if (hit.index() < 0 || hit.index() >= rows.size() || rows.get(hit.index()).familyOp() == null) return null;
             return new StagePaletteEditPacket(rows.get(hit.index()).familyOp(), stage.id(), "", true,
-                pages.kindOf(page).isTrack());
+                stage.track());
         }
         return null;
     }
@@ -303,7 +282,7 @@ final class EditorStageDetailPane {
                 drawHeader(g, font, theme);
                 drawOverview(g, font, theme, yaw);
             }
-            case PALETTE, STONE, TRACK_PALETTE, TRACK_STONE -> drawPalette(g, font, paletteRowsShown());
+            case PALETTE, STONE -> drawPalette(g, font, paletteRowsShown());
             case BLOCKS -> drawGrid(g, font);
             case TEMPLATES -> drawRows(g, font);
         }
@@ -326,7 +305,8 @@ final class EditorStageDetailPane {
     /** Icons over the model of one carriage stamped with the stage, and the gate sheet under it. */
     private void drawOverview(GuiGraphics g, Font font, EditorScreenTheme theme, float yaw) {
         drawIcons(g);
-        drawModel(g, font, theme, yaw);
+        // A track stage stamps no carriage: no model, so no "Nothing selected" under its icons.
+        if (stage == null || !stage.track()) drawModel(g, font, theme, yaw);
         sheetCells = TemplateDataSheet.place(sheetLines, layout.sheet(), font);
         TemplateDataSheet.draw(g, font, layout.sheet(), sheetLines, sheetCells,
             hovered.kind() == HitKind.SHEET ? hovered.index() : -1);
@@ -409,9 +389,7 @@ final class EditorStageDetailPane {
      * ghosted over it — the item's own renderer, told the answer — and a dot when it is an override.
      */
     private void drawPlaceholder(GuiGraphics g, String name, int x, int y) {
-        StagePaletteSyncPacket.Entry entry = (name.startsWith(
-                games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.PREFIX)
-            ? stage.trackPalette() : stage.palette()).entry(name);
+        StagePaletteSyncPacket.Entry entry = stage.palette().entry(name);
         ItemStack stack = placeholderStack(name);
         String resolved = entry == null ? null : entry.blockId();
         StagePlaceholderItemRenderer.withResolved(resolved, () -> g.renderItem(stack, x, y));
@@ -487,7 +465,7 @@ final class EditorStageDetailPane {
         InventoryEditorLayout.Rect r = gridRect();
         if (!r.contains(mx, my)) return Hit.NONE;
         switch (pages.kindOf(page)) {
-            case PALETTE, STONE, TRACK_PALETTE, TRACK_STONE -> {
+            case PALETTE, STONE -> {
                 List<EditorStagePalettePage.Row> rows = paletteRowsShown();
                 int idx = pages.firstRow(page) + (int) ((my - r.y()) / CELL);
                 if (idx >= pages.endRow(page)) return Hit.NONE;

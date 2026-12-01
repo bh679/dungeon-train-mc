@@ -7,10 +7,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * How the Stage Blocks creative tab is laid out, each group starting at the left edge of a row:
- * the numbered blocks and shapes as one run, the wood solids with their stairs and slab, the wood
- * fittings, the stone kinds two to a row (block, stairs, slab, wall — a blank slot between the
- * pair, so the shapes line up as columns), terracotta beside concrete, then glass.
+ * How the Stage Blocks (and Track Stage Blocks) creative tabs are laid out, each group starting at
+ * the left edge of a row: the wood solids with their stairs and slab, the wood fittings, the stone
+ * kinds two to a row (block, stairs, slab, wall — a blank slot between the pair, so the shapes line
+ * up as columns), terracotta beside concrete, glass, then the numbered blocks and shapes as one run
+ * along the bottom.
  *
  * <p>The tab's contents carry the placeholders in this order; the blank slots cannot live there (a
  * tab rejects empty stacks), so the creative screen pads its own item list —
@@ -100,9 +101,6 @@ public final class StageBlocksTabLayout {
         for (int i = 1; i <= StagePalette.SLAB_SLOTS; i++) numbered.add(px + "slab_" + i);
         numbered.add(px + "button");
         numbered.add(px + "pressure_plate");
-        for (int from = 0; from < numbered.size(); from += COLUMNS) {
-            rows.add(numbered.subList(from, Math.min(from + COLUMNS, numbered.size())));
-        }
 
         rows.add(List.of(px + "log", px + "stripped_log", px + "wood", px + "stripped_wood",
             px + "planks", px + "leaves", px + "wood_stairs", px + "wood_slab"));
@@ -131,6 +129,11 @@ public final class StageBlocksTabLayout {
         for (String role : StagePlaceholderBlocks.GLASS_ROLES) glass.add(px + "glass_" + role);
         for (String role : StagePlaceholderBlocks.GLASS_ROLES) glass.add(px + "glass_pane_" + role);
         rows.add(glass);
+
+        // The numbered blocks and their shapes last, along the bottom of the tab.
+        for (int from = 0; from < numbered.size(); from += COLUMNS) {
+            rows.add(numbered.subList(from, Math.min(from + COLUMNS, numbered.size())));
+        }
 
         List<List<String>> out = new ArrayList<>();
         for (List<String> row : rows) out.add(List.copyOf(row));

@@ -75,9 +75,10 @@ public final class StagePlacementScope {
         if (StagePlaceholderBlocks.isPlaceholder(state)) {
             out = StagePlaceholderBlocks.resolve(state, s.stageId);
         } else if (games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.isPlaceholder(state)) {
-            // A Track Stage block in a carriage-side build: the stage's track palette, so it never
-            // reaches a live train as a placeholder.
-            out = games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.resolve(state, s.stageId);
+            // A Track Stage block in a carriage-side build: the Default track stage's palette, so it
+            // never reaches a live train as a placeholder.
+            out = games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.resolve(state,
+                games.brennan.dungeontrain.template.TrackStage.DEFAULT);
         } else {
             return state;
         }

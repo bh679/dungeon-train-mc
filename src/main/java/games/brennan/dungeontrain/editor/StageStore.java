@@ -229,20 +229,6 @@ public final class StageStore {
      * one config write + index invalidation per stage.
      */
     public static synchronized void savePalettes(Map<String, StagePalette> palettes) throws IOException {
-        savePalettesWith(palettes, Stage::withPalette);
-    }
-
-    /**
-     * {@link #savePalettes} for the Track Stage palettes ({@link Stage#trackPalette()}): one write for
-     * every entry, unknown stages skipped.
-     */
-    public static synchronized void saveTrackPalettes(Map<String, StagePalette> palettes) throws IOException {
-        savePalettesWith(palettes, Stage::withTrackPalette);
-    }
-
-    private static void savePalettesWith(Map<String, StagePalette> palettes,
-                                         java.util.function.BiFunction<Stage, StagePalette, Stage> apply)
-            throws IOException {
         if (palettes == null || palettes.isEmpty()) return;
         TreeMap<String, Stage> next = new TreeMap<>(current);
         boolean changed = false;
@@ -250,7 +236,7 @@ public final class StageStore {
             String key = normalise(e.getKey());
             Stage prev = key == null ? null : next.get(key);
             if (prev == null || e.getValue() == null) continue;
-            next.put(key, apply.apply(prev, e.getValue()));
+            next.put(key, prev.withPalette(e.getValue()));
             changed = true;
         }
         if (!changed) return;

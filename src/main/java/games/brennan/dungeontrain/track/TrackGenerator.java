@@ -447,14 +447,14 @@ public final class TrackGenerator {
         VariantDoc netherSidecar,
         ServerLevel fadeOverworld,
         long genSeed,
-        // The stages the Track Stage blocks resolve in: the Overworld half's, then the Nether
-        // half's (the same as the first outside the crossfade). Null ⇒ the default palette.
-        @Nullable String stageId,
-        @Nullable String netherStageId
+        // The track stages its Track Stage blocks resolve in: the Overworld half's, then the Nether
+        // half's (the same as the first outside the crossfade).
+        @Nullable games.brennan.dungeontrain.template.TrackStage stageId,
+        @Nullable games.brennan.dungeontrain.template.TrackStage netherStageId
     ) {
         /** Single-variant tile (no crossfade composite) — Nether source absent. */
         TilePaint(Optional<BlockState[][][]> cells, VariantDoc sidecar,
-                  long worldSeed, long tileIndex, @Nullable String stageId) {
+                  long worldSeed, long tileIndex, @Nullable games.brennan.dungeontrain.template.TrackStage stageId) {
             this(cells, sidecar, worldSeed, tileIndex, Optional.empty(), null, null, 0L, stageId, stageId);
         }
 
@@ -787,8 +787,8 @@ public final class TrackGenerator {
         VariantDoc sidecar,
         long worldSeed,
         int pillarIndex,
-        /** The stage the pillar's Track Stage blocks resolve in; null ⇒ the default palette. */
-        @Nullable String stageId
+        /** The track stage the pillar's Track Stage blocks resolve in. */
+        @Nullable games.brennan.dungeontrain.template.TrackStage stageId
     ) {
         /** The entry this cell rolled when it is one that grows, else null. */
         @Nullable
@@ -851,7 +851,7 @@ public final class TrackGenerator {
     /** {@link #pillarPaintNamed} with the pillar's stage already resolved. */
     private static PillarPaint pillarPaintNamed(
         ServerLevel level, PillarSection section, CarriageDims dims, String name, long worldSeed, int pillarIndex,
-        @Nullable String stageId
+        @Nullable games.brennan.dungeontrain.template.TrackStage stageId
     ) {
         TrackKind kind = PillarTemplateStore.pillarKind(section);
         Optional<BlockState[][]> col = PillarTemplateStore.getColumnFor(level, section, dims, name);
@@ -1699,8 +1699,8 @@ public final class TrackGenerator {
         long worldSeed, int centerX
     ) {
         int stampOriginZ = !flipped ? originZ + STAIRS_Z - 1 : originZ;
-        // The stage this pillar's Track Stage blocks resolve in — the pillar's own spot.
-        String stageId = TrackStageResolution.stageAt(GateContext.atWorldX(level.getLevel(), centerX));
+        // The track stage this pillar's Track Stage blocks resolve in: its own spot's band.
+        games.brennan.dungeontrain.template.TrackStage stageId = TrackStageResolution.stageAt(GateContext.atWorldX(level.getLevel(), centerX));
 
         // Grown columns stay inside the shaft; the scope grows them once every copy is stamped, so a
         // copy stamped later cannot cut one off.
@@ -2189,7 +2189,7 @@ public final class TrackGenerator {
         long worldSeed, int centerX,
         String entranceName
     ) {
-        String stageId = TrackStageResolution.stageAt(GateContext.atWorldX(serverLevel, centerX));
+        games.brennan.dungeontrain.template.TrackStage stageId = TrackStageResolution.stageAt(GateContext.atWorldX(serverLevel, centerX));
         // 5×5 footprint centered on the 3×3 shaft.
         int minX = originX - 1;
         int minZ = originZ - 1;

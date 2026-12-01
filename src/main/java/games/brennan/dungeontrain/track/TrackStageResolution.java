@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.track;
 
 import games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks;
 import games.brennan.dungeontrain.template.GateContext;
-import games.brennan.dungeontrain.template.StageResolver;
+import games.brennan.dungeontrain.template.TrackStage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
@@ -13,9 +13,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Swaps Track Stage placeholder blocks ({@code trackstage_*}) for the real blocks of the stage a
- * track tile, pillar, adjunct or tunnel lands in. The stage is the one carriages use for the same
- * spot: {@link StageResolver} over the {@link GateContext} the variant pick already reads.
+ * Swaps Track Stage placeholder blocks ({@code trackstage_*}) for the real blocks of the
+ * {@link TrackStage} a track tile, pillar, adjunct or tunnel lands in: the band of the phase in the
+ * {@link GateContext} the variant pick already reads, so a crossfade's halves resolve apart.
  *
  * <p>Applied only on the generation paths ({@code TrackGenerator}, {@code TunnelPlacer}); editor
  * track plots are stamped elsewhere and keep their placeholders, so a save never loses them.</p>
@@ -24,21 +24,20 @@ public final class TrackStageResolution {
 
     private TrackStageResolution() {}
 
-    /** The stage for {@code ctx}, or null (no stage covers it ⇒ default palette). Silent. */
-    @Nullable
-    public static String stageAt(@Nullable GateContext ctx) {
-        return StageResolver.stageIdQuiet(ctx);
+    /** The track stage for {@code ctx}'s phase; {@link TrackStage#DEFAULT} with no context. */
+    public static TrackStage stageAt(@Nullable GateContext ctx) {
+        return ctx == null ? TrackStage.DEFAULT : TrackStage.forPhase(ctx.phase());
     }
 
-    /** {@code state} as stage {@code stageId}'s block when it is a Track Stage placeholder; else unchanged. */
-    public static BlockState resolve(@Nullable BlockState state, @Nullable String stageId) {
+    /** {@code state} as {@code stage}'s block when it is a Track Stage placeholder; else unchanged. */
+    public static BlockState resolve(@Nullable BlockState state, @Nullable TrackStage stage) {
         if (state == null || !TrackStagePlaceholderBlocks.isPlaceholder(state)) return state;
-        return TrackStagePlaceholderBlocks.resolve(state, stageId);
+        return TrackStagePlaceholderBlocks.resolve(state, stage);
     }
 
-    /** A template-stamp processor resolving Track Stage placeholders for {@code stageId}. */
-    public static StructureProcessor processor(@Nullable String stageId) {
-        return new Processor(stageId);
+    /** A template-stamp processor resolving Track Stage placeholders for {@code stage}. */
+    public static StructureProcessor processor(@Nullable TrackStage stage) {
+        return new Processor(stage);
     }
 
     /** Runtime-only (never serialised), like {@code train.StagePlaceholderProcessor}. */
@@ -47,10 +46,10 @@ public final class TrackStageResolution {
         private static final StructureProcessorType<Processor> TYPE =
             () -> com.mojang.serialization.MapCodec.unit(new Processor(null));
 
-        private final String stageId;
+        private final TrackStage stage;
 
-        Processor(String stageId) {
-            this.stageId = stageId;
+        Processor(TrackStage stage) {
+            this.stage = stage;
         }
 
         @Override
@@ -62,7 +61,7 @@ public final class TrackStageResolution {
             StructurePlaceSettings settings
         ) {
             if (target == null) return null;
-            BlockState resolved = resolve(target.state(), stageId);
+            BlockState resolved = resolve(target.state(), stage);
             if (resolved == target.state()) return target;
             return new StructureTemplate.StructureBlockInfo(target.pos(), resolved, target.nbt());
         }

@@ -1049,7 +1049,8 @@ public final class VariantOverlayRenderer {
         games.brennan.dungeontrain.template.StagePalette pal =
             games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.paletteFor(stageId);
         games.brennan.dungeontrain.template.StagePalette trackPal =
-            games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.paletteFor(stageId);
+            games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.paletteFor(
+                games.brennan.dungeontrain.template.TrackStage.DEFAULT);
         // Palette edits land in stages.json without moving the index generation, so the key
         // carries both palettes too.
         String key = "g" + StageBlockIndex.generation() + ":" + stageId + ":" + pal.hashCode()

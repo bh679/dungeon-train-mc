@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.block.stage;
 
 import games.brennan.dungeontrain.template.StagePalette;
+import games.brennan.dungeontrain.template.TrackStage;
+import games.brennan.dungeontrain.worldgen.TrainPhase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -67,16 +69,14 @@ final class TrackStagePlaceholderBlocksTest {
     }
 
     @Test
-    @DisplayName("an unbaked stage's Track Stage blocks read its Stage palette")
-    void effectivePaletteFallsBack() {
-        StagePalette stagePal = new StagePalette(List.of("minecraft:sand"), List.of(), List.of(), "", "", "oak");
-        StagePalette trackPal = new StagePalette(List.of("minecraft:gravel"), List.of(), List.of(), "", "", "oak");
-        var unbaked = new games.brennan.dungeontrain.template.Stage("desert", "desert",
-            games.brennan.dungeontrain.template.TemplateGate.DEFAULT, stagePal);
-        assertSame(stagePal, TrackStagePlaceholderBlocks.effectivePalette(unbaked));
-        assertSame(trackPal, TrackStagePlaceholderBlocks.effectivePalette(unbaked.withTrackPalette(trackPal)));
-        assertSame(StagePalette.DEFAULT, TrackStagePlaceholderBlocks.effectivePalette(
-            new games.brennan.dungeontrain.template.Stage("x", "x",
-                games.brennan.dungeontrain.template.TemplateGate.DEFAULT)));
+    @DisplayName("track stages follow the track bands: Nether, Deeper Dark, everything else Default")
+    void bandsByPhase() {
+        assertSame(TrackStage.NETHER, TrackStage.forPhase(TrainPhase.NETHER));
+        assertSame(TrackStage.DEEPER_DARK, TrackStage.forPhase(TrainPhase.DEEPER_DARK));
+        assertSame(TrackStage.DEFAULT, TrackStage.forPhase(TrainPhase.OVERWORLD));
+        assertSame(TrackStage.DEFAULT, TrackStage.forPhase(TrainPhase.END));
+        assertSame(TrackStage.DEFAULT, TrackStage.forPhase(null));
+        assertSame(TrackStage.DEEPER_DARK, TrackStage.byId(" Deeper_Dark ").orElseThrow());
+        assertTrue(TrackStage.byId("stone").isEmpty());
     }
 }
