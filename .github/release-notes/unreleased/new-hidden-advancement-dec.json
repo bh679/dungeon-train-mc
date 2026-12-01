@@ -1,0 +1,17 @@
+{
+  "id": "new-hidden-advancement-dec",
+  "version": "0.2162.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "advancements"
+  ],
+  "title": "A new advancement to find",
+  "summary": "There is one more advancement waiting somewhere on the line.",
+  "highlights": [],
+  "pr": 3049,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
