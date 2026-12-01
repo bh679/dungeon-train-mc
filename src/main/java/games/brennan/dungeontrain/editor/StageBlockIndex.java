@@ -276,10 +276,11 @@ public final class StageBlockIndex {
      * the stage placeholder blocks (they are what the tally <em>feeds</em> — counting them would let
      * a placeholder rank itself into a stage's palette and show up in the editor strips).
      */
-    private static String blockId(BlockState state) {
+    static String blockId(BlockState state) {
         if (state == null || state.isAir()) return null;
         if (CarriageVariantBlocks.isEmptyPlaceholder(state)) return null;
         if (StagePlaceholderBlocks.isPlaceholder(state)) return null;
+        if (games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.isPlaceholder(state)) return null;
         return BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
     }
 
@@ -288,7 +289,7 @@ public final class StageBlockIndex {
      * MC upgrade) — same log-and-degrade behaviour as {@code TrackTemplateStore.extractCells}.
      */
     @SuppressWarnings("unchecked")
-    private static List<StructureTemplate.Palette> palettesOf(StructureTemplate template) {
+    static List<StructureTemplate.Palette> palettesOf(StructureTemplate template) {
         try {
             Field field = palettesField;
             if (field == null) {

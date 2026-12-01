@@ -4,61 +4,65 @@
   "variants": [
     {
       "id": "library",
-      "weight": 3
+      "weight": 6
     },
     {
       "id": "armorer",
-      "weight": 2
+      "weight": 4
     },
     {
       "id": "smith",
-      "weight": 2
+      "weight": 4
     },
     {
       "id": "archer",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "archer2",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "weaponssmith",
-      "weight": 2
+      "weight": 4
     },
     {
       "id": "toolsmith",
-      "weight": 2
+      "weight": 4
     },
     {
       "id": "leatherworker",
-      "weight": 2
+      "weight": 4
     },
     {
       "id": "cleric",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "smirth2",
-      "weight": 3
+      "weight": 6
     },
     {
       "id": "lether2",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "piglingtrader",
-      "weight": 3,
+      "weight": 6,
       "phases": [
         "NETHER"
       ]
     },
     {
       "id": "piglingtrader2",
-      "weight": 2,
+      "weight": 4,
       "phases": [
         "NETHER"
       ]
+    },
+    {
+      "id": "ridingtrader",
+      "weight": 1
     }
   ]
 }

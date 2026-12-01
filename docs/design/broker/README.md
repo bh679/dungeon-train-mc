@@ -163,15 +163,8 @@ Original repaints on the villager layout (64x64):
 
 | Source | Rule | Why |
 |---|---|---|
-| **Broker stop** | Guaranteed: at least one broker every ≤100 carriages. Pure in (seed, carriage index), like `train/RestStopPlan` | Sellers can always find him again; everyone on a server finds him in the same carriages |
-| **Market carriages** | One of the 12 trader cells in `market.variants.json` may roll the broker | Bonus sightings |
-| **Other rooms** | None at first | Keeps him special |
+| **Where they spawn** | Only from Riding Trader eggs placed in carriage templates; no stops or spawning system of their own. Each is named from (seed, carriage, cell) by `train/BrokerSeating` | Brennan places every trader himself; everyone on a server finds him in the same carriages |
 
-- Broker stop: in its window, force the existing **`market`** contents (no new template, no
-  `house_credits` regen) and seat Ambrose in one fixed trader cell. A rest stop wins if both land on
-  the same carriage; the broker window slides to the next room-sized shell.
-- Nether and End: only if `market` is allowed there (to verify). Otherwise there is no guarantee in
-  those phases at first, the same as rest stops before their templates existed.
 - **News cue:** when a player with news (sale made, offers waiting, items to collect) comes within
   16 blocks of any broker, Ledger squawks, a bell rings, and Ambrose says one chat line. At most once
   per broker per player.

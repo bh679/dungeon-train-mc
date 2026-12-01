@@ -24,10 +24,7 @@
       "perk.dungeontrain.summon-lightning.desc",
       "perk.dungeontrain.convert-mob.desc",
       "perk.dungeontrain.reroll-trades.name",
-      "perk.dungeontrain.reroll-trades.desc",
-      "gui.dungeontrain.broker.reason.refused",
-      "gui.dungeontrain.broker.reason.listing_refused",
-      "gui.dungeontrain.broker.error.text_refused"
+      "perk.dungeontrain.reroll-trades.desc"
     ],
     "adventureitemnames": [],
     "playermob": [],

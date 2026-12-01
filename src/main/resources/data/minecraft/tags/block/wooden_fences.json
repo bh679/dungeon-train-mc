@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "dungeontrain:stage_fence"
+    "dungeontrain:stage_fence",
+    "dungeontrain:trackstage_fence"
   ]
 }

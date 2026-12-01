@@ -82,4 +82,17 @@ final class StageTest {
         assertTrue(!plain.toJson().has("group"), "an ungrouped stage writes no group");
         assertEquals("", Stage.fromJson("stone", JsonParser.parseString("{\"group\": 3}")).group(), "a non-string group is ignored");
     }
+
+    @Test
+    @DisplayName("withoutUserState drops overrides and locks but keeps the derived slots and colours")
+    void withoutUserState() {
+        StagePalette pal = new StagePalette(java.util.List.of("minecraft:sand"), java.util.List.of(),
+            java.util.List.of(), "", "", "spruce").withOverride("stage_block_1", "minecraft:gravel")
+            .withColours(java.util.List.of("minecraft:red_terracotta"), null);
+        StagePalette clean = pal.withoutUserState();
+        assertTrue(clean.overrides().isEmpty());
+        assertTrue(!clean.woodLocked() && !clean.stoneLocked());
+        assertEquals(pal.solid(), clean.solid());
+        assertEquals(pal.terracotta(), clean.terracotta());
+    }
 }

@@ -11081,6 +11081,9 @@
  "chat.dungeontrain.editor.baked_stage_palette_solid": [
   "chat"
  ],
+ "chat.dungeontrain.editor.baked_track_stage_palette": [
+  "chat"
+ ],
  "chat.dungeontrain.editor.stage_has_no_linked": [
   "chat"
  ],

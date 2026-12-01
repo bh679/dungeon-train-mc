@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_top_left",
+  "textures": {
+    "bottom": "dungeontrain:block/trackstage_door_bottom",
+    "top": "dungeontrain:block/trackstage_door_top"
+  }
+}

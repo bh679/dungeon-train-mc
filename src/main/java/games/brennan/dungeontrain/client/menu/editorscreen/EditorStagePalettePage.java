@@ -100,6 +100,29 @@ public final class EditorStagePalettePage {
         return out;
     }
 
+    /**
+     * {@code rows} for the stage's Track Stage blocks: every {@code stage_*} cell renamed to its
+     * {@code trackstage_*} twin, under a "Track palette" heading so the page says which set it edits.
+     */
+    public static List<Row> trackRows(List<Row> rows) {
+        List<Row> out = new ArrayList<>();
+        out.add(Row.heading(EditorScreenLang.text(EditorScreenLang.STAGES_PALETTE_TRACK_TITLE)));
+        for (Row r : rows) {
+            List<String> names = new ArrayList<>(r.names().size());
+            for (String n : r.names()) names.add(trackName(n));
+            out.add(new Row(r.kind(), r.text(), List.copyOf(names), r.familyOp()));
+        }
+        return out;
+    }
+
+    /** {@code stage_x} → {@code trackstage_x}; anything else unchanged. */
+    static String trackName(String name) {
+        return name.startsWith("stage_")
+            ? games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.PREFIX
+                + name.substring("stage_".length())
+            : name;
+    }
+
     /** {@code Wood: spruce} — with the lock after a family the author chose. */
     static String familyText(String labelKey, String family, boolean locked) {
         String text = EditorScreenLang.text(labelKey) + ": " + (family.isEmpty() ? "—" : family);

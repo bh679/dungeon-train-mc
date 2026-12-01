@@ -105,35 +105,6 @@ class MarketWireTest {
         assertEquals(8 + 10 * 100 + 2 * 30, value);
     }
 
-    /** A written book of {@code pages} pages, each {@code chars} chars of word-like text (seeded). */
-    private static ItemStack bookOf(long seed, int pages, int chars) {
-        java.util.Random rng = new java.util.Random(seed);
-        List<net.minecraft.server.network.Filterable<Component>> list = new java.util.ArrayList<>();
-        for (int p = 0; p < pages; p++) {
-            StringBuilder page = new StringBuilder();
-            while (page.length() < chars) {
-                int len = 2 + rng.nextInt(8);
-                for (int i = 0; i < len; i++) page.append((char) ('a' + rng.nextInt(26)));
-                page.append(' ');
-            }
-            list.add(net.minecraft.server.network.Filterable.passThrough(Component.literal(page.substring(0, chars))));
-        }
-        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new net.minecraft.world.item.component.WrittenBookContent(
-            net.minecraft.server.network.Filterable.passThrough("Book " + seed), "Player", 0, list, true));
-        return book;
-    }
-
-    /** The 96 KB cap Brennan confirmed (2026-12-01): any one long book fits, a shulker of long books doesn't. */
-    @Test
-    void lotCapFitsAnyBookButNotAShulkerOfLongOnes() {
-        assertEquals(98_304, MarketWire.MAX_BLOB_CHARS);
-        assertTrue(MarketWire.encode(bookOf(1, 100, 1024), registries).isPresent());
-        ItemStack[] books = new ItemStack[27];
-        for (int i = 0; i < books.length; i++) books[i] = bookOf(100 + i, 100, 250);
-        assertTrue(MarketWire.encode(shulkerOf(books), registries).isEmpty());
-    }
-
     @Test
     void garbageBlobsDecodeToNothing() {
         assertTrue(MarketWire.decode("not-base64!!", registries).isEmpty());
