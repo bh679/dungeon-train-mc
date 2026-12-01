@@ -6740,11 +6740,11 @@
   "gui.dungeontrain.broker.new": "새것",
   "gui.dungeontrain.broker.done.trade": "거래했습니다.",
   "gui.dungeontrain.broker.done.offer": "제안했습니다.",
-  "gui.dungeontrain.broker.done.withdraw": "제안을 철회했습니다. 위에서 받으세요.",
+  "gui.dungeontrain.broker.done.withdraw": "제안을 철회했습니다.",
   "gui.dungeontrain.broker.done.report": "신고했습니다. 고맙습니다.",
   "gui.dungeontrain.broker.done.list": "등록했습니다.",
-  "gui.dungeontrain.broker.done.cancel": "회수했습니다. 위에서 받으세요.",
-  "gui.dungeontrain.broker.done.accept": "수락했습니다. 위에서 대금을 받으세요.",
+  "gui.dungeontrain.broker.done.cancel": "회수했습니다.",
+  "gui.dungeontrain.broker.done.accept": "수락했습니다.",
   "gui.dungeontrain.broker.done.reject": "제안을 돌려보냈습니다.",
   "gui.dungeontrain.broker.done.collect": "받았습니다.",
   "gui.dungeontrain.broker.error.unavailable": "상인이 지금 시장에 연락할 수 없습니다.",
@@ -6776,7 +6776,8 @@
   "gui.dungeontrain.broker.note.placeholder": "메모 (선택)",
   "gui.dungeontrain.broker.book.search": "아이템 검색",
   "gui.dungeontrain.broker.book.empty": "아직 아무것도 없습니다. 제작할 수 있거나 손에 들어 본 아이템이 여기에 표시됩니다.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "제안을 철회했습니다. 아이템이 인벤토리로 돌아왔습니다.",
   "gui.dungeontrain.broker.list.tooltip": "탑승 상인이 에메랄드 %s개를 받고 대신 등록해 줍니다.",
-  "gui.dungeontrain.broker.done.cancel.returned": "회수했습니다. 인벤토리로 돌아왔습니다."
+  "gui.dungeontrain.broker.report.title": "이 판매 글을 신고하는 이유는 무엇인가요?",
+  "gui.dungeontrain.broker.report.reason.scam": "사기 또는 오해의 소지",
+  "gui.dungeontrain.broker.report.reason.spam": "스팸"
 }

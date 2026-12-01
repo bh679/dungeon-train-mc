@@ -6740,11 +6740,11 @@
   "gui.dungeontrain.broker.new": "新着",
   "gui.dungeontrain.broker.done.trade": "取引しました。",
   "gui.dungeontrain.broker.done.offer": "オファーを出しました。",
-  "gui.dungeontrain.broker.done.withdraw": "オファーを取り消しました。上で受け取ってください。",
+  "gui.dungeontrain.broker.done.withdraw": "オファーを取り消しました。",
   "gui.dungeontrain.broker.done.report": "報告しました。ありがとうございます。",
   "gui.dungeontrain.broker.done.list": "出品しました。",
-  "gui.dungeontrain.broker.done.cancel": "取り下げました。上で受け取ってください。",
-  "gui.dungeontrain.broker.done.accept": "受けました。代金を上で受け取ってください。",
+  "gui.dungeontrain.broker.done.cancel": "取り下げました。",
+  "gui.dungeontrain.broker.done.accept": "承諾しました。",
   "gui.dungeontrain.broker.done.reject": "オファーを返しました。",
   "gui.dungeontrain.broker.done.collect": "受け取りました。",
   "gui.dungeontrain.broker.error.unavailable": "行商人は今、市場に連絡できません。",
@@ -6776,7 +6776,8 @@
   "gui.dungeontrain.broker.note.placeholder": "メモ（任意）",
   "gui.dungeontrain.broker.book.search": "アイテムを検索",
   "gui.dungeontrain.broker.book.empty": "まだ何もありません。作れるアイテムや手に持ったことのあるアイテムがここに表示されます。",
-  "gui.dungeontrain.broker.done.withdraw.returned": "オファーを取り消しました。アイテムはインベントリに戻りました。",
   "gui.dungeontrain.broker.list.tooltip": "乗車商人がエメラルド%s個であなたの代わりに出品します。",
-  "gui.dungeontrain.broker.done.cancel.returned": "取り下げました。インベントリに戻りました。"
+  "gui.dungeontrain.broker.report.title": "この出品を通報する理由は？",
+  "gui.dungeontrain.broker.report.reason.scam": "詐欺・誤解を招く内容",
+  "gui.dungeontrain.broker.report.reason.spam": "スパム"
 }

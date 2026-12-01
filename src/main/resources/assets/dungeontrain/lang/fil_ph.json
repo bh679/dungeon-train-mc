@@ -6740,11 +6740,11 @@
   "gui.dungeontrain.broker.new": "Bago",
   "gui.dungeontrain.broker.done.trade": "Naipagpalit.",
   "gui.dungeontrain.broker.done.offer": "Naiwan ang alok.",
-  "gui.dungeontrain.broker.done.withdraw": "Binawi ang alok. Kunin ito sa itaas.",
+  "gui.dungeontrain.broker.done.withdraw": "Binawi ang alok.",
   "gui.dungeontrain.broker.done.report": "Na-report. Salamat.",
   "gui.dungeontrain.broker.done.list": "Nailista.",
-  "gui.dungeontrain.broker.done.cancel": "Binawi. Kunin ito sa itaas.",
-  "gui.dungeontrain.broker.done.accept": "Tinanggap. Kunin ang bayad mo sa itaas.",
+  "gui.dungeontrain.broker.done.cancel": "Binawi.",
+  "gui.dungeontrain.broker.done.accept": "Tinanggap.",
   "gui.dungeontrain.broker.done.reject": "Ibinalik ang alok.",
   "gui.dungeontrain.broker.done.collect": "Nakuha na.",
   "gui.dungeontrain.broker.error.unavailable": "Hindi maabot ng mangangalakal ang market ngayon.",
@@ -6776,7 +6776,8 @@
   "gui.dungeontrain.broker.note.placeholder": "Tala (opsyonal)",
   "gui.dungeontrain.broker.book.search": "Maghanap ng item",
   "gui.dungeontrain.broker.book.empty": "Wala pa rito. Lalabas dito ang mga item na kaya mong gawin o nahawakan mo na.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Binawi ang alok. Nasa inventory mo na ulit ang mga item mo.",
   "gui.dungeontrain.broker.list.tooltip": "Ilalista ito ng Sumasakay na Mangangalakal para sa iyo sa halagang %s esmeralda.",
-  "gui.dungeontrain.broker.done.cancel.returned": "Binawi. Nasa inventory mo na ulit."
+  "gui.dungeontrain.broker.report.title": "Bakit mo nirereport ang listing na ito?",
+  "gui.dungeontrain.broker.report.reason.scam": "Scam o nakakalinlang",
+  "gui.dungeontrain.broker.report.reason.spam": "Spam"
 }

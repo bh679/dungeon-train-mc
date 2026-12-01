@@ -6754,11 +6754,11 @@
   "gui.dungeontrain.broker.new": "新",
   "gui.dungeontrain.broker.done.trade": "交易完成。",
   "gui.dungeontrain.broker.done.offer": "已出價。",
-  "gui.dungeontrain.broker.done.withdraw": "出價已撤回。請在上方領取。",
+  "gui.dungeontrain.broker.done.withdraw": "出價已撤回。",
   "gui.dungeontrain.broker.done.report": "已檢舉。謝謝。",
   "gui.dungeontrain.broker.done.list": "已上架。",
-  "gui.dungeontrain.broker.done.cancel": "已撤回。請在上方領取。",
-  "gui.dungeontrain.broker.done.accept": "已接受。請在上方領取貨款。",
+  "gui.dungeontrain.broker.done.cancel": "已撤回。",
+  "gui.dungeontrain.broker.done.accept": "已接受。",
   "gui.dungeontrain.broker.done.reject": "出價已退回。",
   "gui.dungeontrain.broker.done.collect": "已領取。",
   "gui.dungeontrain.broker.error.unavailable": "商人現在聯絡不上市場。",
@@ -6790,7 +6790,8 @@
   "gui.dungeontrain.broker.note.placeholder": "備註（選填）",
   "gui.dungeontrain.broker.book.search": "搜尋物品",
   "gui.dungeontrain.broker.book.empty": "這裡還什麼都沒有。你能合成或拿過的物品會顯示在這裡。",
-  "gui.dungeontrain.broker.done.withdraw.returned": "出價已撤回。物品已回到你的物品欄。",
   "gui.dungeontrain.broker.list.tooltip": "乘車商人會代你掛單，收取%s顆綠寶石。",
-  "gui.dungeontrain.broker.done.cancel.returned": "已撤回。物品已回到你的物品欄。"
+  "gui.dungeontrain.broker.report.title": "你為什麼要檢舉這筆上架？",
+  "gui.dungeontrain.broker.report.reason.scam": "詐騙或誤導",
+  "gui.dungeontrain.broker.report.reason.spam": "垃圾訊息"
 }

@@ -6740,11 +6740,11 @@
   "gui.dungeontrain.broker.new": "Mới",
   "gui.dungeontrain.broker.done.trade": "Đã giao dịch.",
   "gui.dungeontrain.broker.done.offer": "Đã gửi đề nghị.",
-  "gui.dungeontrain.broker.done.withdraw": "Đã rút đề nghị. Nhận lại ở phía trên.",
+  "gui.dungeontrain.broker.done.withdraw": "Đã rút đề nghị.",
   "gui.dungeontrain.broker.done.report": "Đã báo cáo. Cảm ơn bạn.",
   "gui.dungeontrain.broker.done.list": "Đã rao bán.",
-  "gui.dungeontrain.broker.done.cancel": "Đã lấy lại. Nhận ở phía trên.",
-  "gui.dungeontrain.broker.done.accept": "Đã nhận. Lấy tiền của bạn ở phía trên.",
+  "gui.dungeontrain.broker.done.cancel": "Đã lấy lại.",
+  "gui.dungeontrain.broker.done.accept": "Đã nhận.",
   "gui.dungeontrain.broker.done.reject": "Đã trả lại đề nghị.",
   "gui.dungeontrain.broker.done.collect": "Đã nhận.",
   "gui.dungeontrain.broker.error.unavailable": "Thương nhân hiện không liên lạc được với chợ.",
@@ -6776,7 +6776,8 @@
   "gui.dungeontrain.broker.note.placeholder": "Ghi chú (không bắt buộc)",
   "gui.dungeontrain.broker.book.search": "Tìm vật phẩm",
   "gui.dungeontrain.broker.book.empty": "Chưa có gì. Những vật phẩm bạn chế tạo được hoặc từng cầm sẽ hiện ở đây.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Đã rút đề nghị. Vật phẩm đã về lại túi đồ của bạn.",
   "gui.dungeontrain.broker.list.tooltip": "Thương nhân trên tàu sẽ đăng bán món này giúp bạn với giá %s ngọc lục bảo.",
-  "gui.dungeontrain.broker.done.cancel.returned": "Đã rút lại. Món đồ đã về túi đồ của bạn."
+  "gui.dungeontrain.broker.report.title": "Vì sao bạn báo cáo món hàng này?",
+  "gui.dungeontrain.broker.report.reason.scam": "Lừa đảo hoặc gây hiểu lầm",
+  "gui.dungeontrain.broker.report.reason.spam": "Spam"
 }

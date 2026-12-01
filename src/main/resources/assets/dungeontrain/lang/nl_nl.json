@@ -6814,11 +6814,11 @@
   "gui.dungeontrain.broker.new": "Nieuw",
   "gui.dungeontrain.broker.done.trade": "Gehandeld.",
   "gui.dungeontrain.broker.done.offer": "Bod gedaan.",
-  "gui.dungeontrain.broker.done.withdraw": "Bod ingetrokken. Haal het hierboven op.",
+  "gui.dungeontrain.broker.done.withdraw": "Bod ingetrokken.",
   "gui.dungeontrain.broker.done.report": "Gemeld. Bedankt.",
   "gui.dungeontrain.broker.done.list": "Geplaatst.",
-  "gui.dungeontrain.broker.done.cancel": "Teruggenomen. Haal het hierboven op.",
-  "gui.dungeontrain.broker.done.accept": "Geaccepteerd. Haal je betaling hierboven op.",
+  "gui.dungeontrain.broker.done.cancel": "Teruggenomen.",
+  "gui.dungeontrain.broker.done.accept": "Geaccepteerd.",
   "gui.dungeontrain.broker.done.reject": "Bod teruggestuurd.",
   "gui.dungeontrain.broker.done.collect": "Opgehaald.",
   "gui.dungeontrain.broker.error.unavailable": "De handelaar kan de markt nu niet bereiken.",
@@ -6850,7 +6850,8 @@
   "gui.dungeontrain.broker.note.placeholder": "Notitie (optioneel)",
   "gui.dungeontrain.broker.book.search": "Voorwerpen zoeken",
   "gui.dungeontrain.broker.book.empty": "Nog niets. Voorwerpen die je kunt maken of al eens vasthad, verschijnen hier.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Bod ingetrokken. Je spullen zitten weer in je inventaris.",
   "gui.dungeontrain.broker.list.tooltip": "De Meerijdende handelaar biedt dit namens jou aan voor %s smaragden.",
-  "gui.dungeontrain.broker.done.cancel.returned": "Teruggenomen. Het zit weer in je inventaris."
+  "gui.dungeontrain.broker.report.title": "Waarom meld je dit aanbod?",
+  "gui.dungeontrain.broker.report.reason.scam": "Oplichting of misleidend",
+  "gui.dungeontrain.broker.report.reason.spam": "Spam"
 }

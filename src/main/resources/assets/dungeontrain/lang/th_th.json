@@ -6740,11 +6740,11 @@
   "gui.dungeontrain.broker.new": "ใหม่",
   "gui.dungeontrain.broker.done.trade": "แลกแล้ว",
   "gui.dungeontrain.broker.done.offer": "ยื่นข้อเสนอแล้ว",
-  "gui.dungeontrain.broker.done.withdraw": "ถอนข้อเสนอแล้ว รับคืนได้ด้านบน",
+  "gui.dungeontrain.broker.done.withdraw": "ถอนข้อเสนอแล้ว",
   "gui.dungeontrain.broker.done.report": "รายงานแล้ว ขอบคุณ",
   "gui.dungeontrain.broker.done.list": "ลงขายแล้ว",
-  "gui.dungeontrain.broker.done.cancel": "ถอนคืนแล้ว รับได้ด้านบน",
-  "gui.dungeontrain.broker.done.accept": "รับแล้ว รับเงินของคุณได้ด้านบน",
+  "gui.dungeontrain.broker.done.cancel": "ถอนคืนแล้ว",
+  "gui.dungeontrain.broker.done.accept": "รับแล้ว",
   "gui.dungeontrain.broker.done.reject": "ส่งข้อเสนอคืนแล้ว",
   "gui.dungeontrain.broker.done.collect": "รับแล้ว",
   "gui.dungeontrain.broker.error.unavailable": "ตอนนี้ผู้ค้าติดต่อตลาดไม่ได้",
@@ -6776,7 +6776,8 @@
   "gui.dungeontrain.broker.note.placeholder": "โน้ต (ไม่บังคับ)",
   "gui.dungeontrain.broker.book.search": "ค้นหาไอเทม",
   "gui.dungeontrain.broker.book.empty": "ยังไม่มีอะไรเลย ไอเทมที่คุณคราฟต์ได้หรือเคยถือไว้จะแสดงตรงนี้",
-  "gui.dungeontrain.broker.done.withdraw.returned": "ถอนข้อเสนอแล้ว ไอเทมกลับเข้าช่องเก็บของแล้ว",
   "gui.dungeontrain.broker.list.tooltip": "พ่อค้าบนรถไฟจะลงขายสิ่งนี้แทนคุณ โดยคิดมรกต %s เม็ด",
-  "gui.dungeontrain.broker.done.cancel.returned": "ถอนคืนแล้ว กลับเข้าช่องเก็บของแล้ว"
+  "gui.dungeontrain.broker.report.title": "ทำไมคุณถึงรายงานรายการนี้",
+  "gui.dungeontrain.broker.report.reason.scam": "หลอกลวงหรือชวนเข้าใจผิด",
+  "gui.dungeontrain.broker.report.reason.spam": "สแปม"
 }

@@ -35,6 +35,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     final ConsignUi ui = new ConsignUi();
     final BuyPane buy = new BuyPane(this);
     final SellPane sell = new SellPane(this);
+    final ReportPicker report = new ReportPicker(this);
     private boolean confirmingLeave;
     private boolean openedOnce;
     private int seenMessageSeq;
@@ -108,9 +109,12 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         if (confirmingLeave) {
             ui.beginFrame();
             drawLeaveConfirm(g, mouseX, mouseY);
+        } else if (report.isOpen()) {
+            ui.beginFrame();
+            report.draw(g, font, mouseX, mouseY);
         }
         drawHoverTooltip(g, mouseX, mouseY);
-        if (!confirmingLeave) renderTooltip(g, mouseX, mouseY);
+        if (!modal()) renderTooltip(g, mouseX, mouseY);
     }
 
     @Override
@@ -289,6 +293,11 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         }
     }
 
+    /** A box over the window (leave confirm, report reasons) that takes every click. */
+    private boolean modal() {
+        return confirmingLeave || report.isOpen();
+    }
+
     // ---- leaving -----------------------------------------------------------------------------
 
     private void drawLeaveConfirm(GuiGraphics g, int mouseX, int mouseY) {
@@ -339,6 +348,10 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
             if (key == GLFW.GLFW_KEY_ESCAPE) confirmingLeave = false;
             return true;
         }
+        if (report.isOpen()) {
+            if (leaving) report.close();
+            return true;
+        }
         if (leaving && view().undecided() > 0) {
             confirmingLeave = true;
             return true;
@@ -356,7 +369,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
                 return true;
             }
         }
-        if (confirmingLeave) return true;
+        if (modal()) return true;
         if (buy.ghostClick(view(), mouseX, mouseY, button)) return true;
         if (!menu.pane().isBuy() && sell.mouseClicked(mouseX, mouseY, button)) return true;
         return super.mouseClicked(mouseX, mouseY, button);
@@ -369,7 +382,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
-        if (confirmingLeave) return true;
+        if (modal()) return true;
         if (!menu.pane().isBuy() && sell.mouseScrolled(mouseX, mouseY, dy)) return true;
         int lx = leftPos + ConsignmentLayout.LIST_X;
         int ly = topPos + ConsignmentLayout.LIST_Y;

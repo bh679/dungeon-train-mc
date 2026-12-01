@@ -6885,11 +6885,11 @@
   "gui.dungeontrain.broker.new": "Нове",
   "gui.dungeontrain.broker.done.trade": "Обмін здійснено.",
   "gui.dungeontrain.broker.done.offer": "Пропозицію залишено.",
-  "gui.dungeontrain.broker.done.withdraw": "Пропозицію відкликано. Заберіть її вище.",
+  "gui.dungeontrain.broker.done.withdraw": "Пропозицію відкликано.",
   "gui.dungeontrain.broker.done.report": "Скаргу надіслано. Дякуємо.",
   "gui.dungeontrain.broker.done.list": "Виставлено.",
-  "gui.dungeontrain.broker.done.cancel": "Знято. Заберіть вище.",
-  "gui.dungeontrain.broker.done.accept": "Прийнято. Заберіть оплату вище.",
+  "gui.dungeontrain.broker.done.cancel": "Знято.",
+  "gui.dungeontrain.broker.done.accept": "Прийнято.",
   "gui.dungeontrain.broker.done.reject": "Пропозицію повернено.",
   "gui.dungeontrain.broker.done.collect": "Отримано.",
   "gui.dungeontrain.broker.error.unavailable": "Крамар зараз не може зв'язатися з ринком.",
@@ -6921,7 +6921,8 @@
   "gui.dungeontrain.broker.note.placeholder": "Нотатка (необов'язково)",
   "gui.dungeontrain.broker.book.search": "Пошук предметів",
   "gui.dungeontrain.broker.book.empty": "Поки порожньо. Тут з'являться предмети, які ви можете змайструвати або вже тримали в руках.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Пропозицію відкликано. Ваші предмети знову в інвентарі.",
   "gui.dungeontrain.broker.list.tooltip": "Попутний торговець виставить це від вашого імені. Плата в смарагдах: %s.",
-  "gui.dungeontrain.broker.done.cancel.returned": "Знято з продажу. Предмет знову в інвентарі."
+  "gui.dungeontrain.broker.report.title": "Чому ви скаржитеся на цей лот?",
+  "gui.dungeontrain.broker.report.reason.scam": "Шахрайство або обман",
+  "gui.dungeontrain.broker.report.reason.spam": "Спам"
 }

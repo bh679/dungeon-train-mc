@@ -6814,11 +6814,11 @@
   "gui.dungeontrain.broker.new": "Neu",
   "gui.dungeontrain.broker.done.trade": "Gehandelt.",
   "gui.dungeontrain.broker.done.offer": "Gebot abgegeben.",
-  "gui.dungeontrain.broker.done.withdraw": "Gebot zurückgezogen. Hol es oben ab.",
+  "gui.dungeontrain.broker.done.withdraw": "Gebot zurückgezogen.",
   "gui.dungeontrain.broker.done.report": "Gemeldet. Danke.",
   "gui.dungeontrain.broker.done.list": "Angeboten.",
-  "gui.dungeontrain.broker.done.cancel": "Zurückgenommen. Hol es oben ab.",
-  "gui.dungeontrain.broker.done.accept": "Angenommen. Hol deine Bezahlung oben ab.",
+  "gui.dungeontrain.broker.done.cancel": "Zurückgenommen.",
+  "gui.dungeontrain.broker.done.accept": "Angenommen.",
   "gui.dungeontrain.broker.done.reject": "Gebot zurückgeschickt.",
   "gui.dungeontrain.broker.done.collect": "Abgeholt.",
   "gui.dungeontrain.broker.error.unavailable": "Der Händler erreicht den Markt gerade nicht.",
@@ -6850,7 +6850,8 @@
   "gui.dungeontrain.broker.note.placeholder": "Notiz (optional)",
   "gui.dungeontrain.broker.book.search": "Gegenstände suchen",
   "gui.dungeontrain.broker.book.empty": "Noch nichts da. Gegenstände, die du herstellen kannst oder schon in der Hand hattest, erscheinen hier.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Gebot zurückgezogen. Deine Sachen sind wieder in deinem Inventar.",
   "gui.dungeontrain.broker.list.tooltip": "Der Mitfahrende Händler bietet das für dich an, für %s Smaragde.",
-  "gui.dungeontrain.broker.done.cancel.returned": "Zurückgenommen. Es ist wieder in deinem Inventar."
+  "gui.dungeontrain.broker.report.title": "Warum meldest du dieses Angebot?",
+  "gui.dungeontrain.broker.report.reason.scam": "Betrug oder irreführend",
+  "gui.dungeontrain.broker.report.reason.spam": "Spam"
 }

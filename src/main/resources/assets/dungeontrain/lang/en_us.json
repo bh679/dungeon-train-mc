@@ -6812,11 +6812,11 @@
   "gui.dungeontrain.broker.new": "New",
   "gui.dungeontrain.broker.done.trade": "Traded.",
   "gui.dungeontrain.broker.done.offer": "Offer left.",
-  "gui.dungeontrain.broker.done.withdraw": "Offer withdrawn. Collect it above.",
+  "gui.dungeontrain.broker.done.withdraw": "Offer withdrawn.",
   "gui.dungeontrain.broker.done.report": "Reported. Thank you.",
   "gui.dungeontrain.broker.done.list": "Listed.",
-  "gui.dungeontrain.broker.done.cancel": "Taken back. Collect it above.",
-  "gui.dungeontrain.broker.done.accept": "Accepted. Collect your payment above.",
+  "gui.dungeontrain.broker.done.cancel": "Taken back.",
+  "gui.dungeontrain.broker.done.accept": "Accepted.",
   "gui.dungeontrain.broker.done.reject": "Offer sent back.",
   "gui.dungeontrain.broker.done.collect": "Collected.",
   "gui.dungeontrain.broker.error.unavailable": "The trader can't reach the market right now.",
@@ -6848,7 +6848,8 @@
   "gui.dungeontrain.broker.note.placeholder": "Note (optional)",
   "gui.dungeontrain.broker.book.search": "Search items",
   "gui.dungeontrain.broker.book.empty": "Nothing yet. Items you can craft or have held show up here.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Offer withdrawn. Your items are back in your inventory.",
   "gui.dungeontrain.broker.list.tooltip": "The Riding Trader will list this on your behalf for %s emeralds.",
-  "gui.dungeontrain.broker.done.cancel.returned": "Taken back. It's in your inventory."
+  "gui.dungeontrain.broker.report.title": "Why are you reporting this listing?",
+  "gui.dungeontrain.broker.report.reason.scam": "Scam or misleading",
+  "gui.dungeontrain.broker.report.reason.spam": "Spam"
 }

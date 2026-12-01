@@ -17,7 +17,7 @@ import java.util.List;
 
 /**
  * Client → server: a press in the broker's window ({@link ConsignmentAction}). {@code arg} is the
- * listing, offer or lot id; {@code ask} is the exact ask typed into the ghost slots and {@code note} the typed note (List only). The
+ * listing, offer or lot id; {@code ask} is the exact ask typed into the ghost slots and {@code note} the typed note (List) or the report reason (Report). The
  * server re-checks everything ({@link ConsignmentActions}).
  */
 public record ConsignmentActionPacket(int containerId, ConsignmentAction action, String arg, List<ItemStack> ask,

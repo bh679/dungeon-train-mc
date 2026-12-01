@@ -6888,11 +6888,11 @@
   "gui.dungeontrain.broker.new": "Nowe",
   "gui.dungeontrain.broker.done.trade": "Wymieniono.",
   "gui.dungeontrain.broker.done.offer": "Oferta złożona.",
-  "gui.dungeontrain.broker.done.withdraw": "Oferta wycofana. Odbierz ją powyżej.",
+  "gui.dungeontrain.broker.done.withdraw": "Oferta wycofana.",
   "gui.dungeontrain.broker.done.report": "Zgłoszono. Dziękujemy.",
   "gui.dungeontrain.broker.done.list": "Wystawiono.",
-  "gui.dungeontrain.broker.done.cancel": "Zabrano. Odbierz to powyżej.",
-  "gui.dungeontrain.broker.done.accept": "Przyjęto. Odbierz zapłatę powyżej.",
+  "gui.dungeontrain.broker.done.cancel": "Zabrano.",
+  "gui.dungeontrain.broker.done.accept": "Przyjęto.",
   "gui.dungeontrain.broker.done.reject": "Oferta odesłana.",
   "gui.dungeontrain.broker.done.collect": "Odebrano.",
   "gui.dungeontrain.broker.error.unavailable": "Handlarz nie może teraz połączyć się z rynkiem.",
@@ -6924,7 +6924,8 @@
   "gui.dungeontrain.broker.note.placeholder": "Notatka (opcjonalnie)",
   "gui.dungeontrain.broker.book.search": "Szukaj przedmiotów",
   "gui.dungeontrain.broker.book.empty": "Na razie nic tu nie ma. Pojawią się tu przedmioty, które umiesz wytworzyć lub już trzymałeś w ręce.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Oferta wycofana. Twoje przedmioty wróciły do ekwipunku.",
   "gui.dungeontrain.broker.list.tooltip": "Podróżny handlarz wystawi to w twoim imieniu. Opłata w szmaragdach: %s.",
-  "gui.dungeontrain.broker.done.cancel.returned": "Wycofano. Przedmiot wrócił do ekwipunku."
+  "gui.dungeontrain.broker.report.title": "Dlaczego zgłaszasz to ogłoszenie?",
+  "gui.dungeontrain.broker.report.reason.scam": "Oszustwo lub wprowadzanie w błąd",
+  "gui.dungeontrain.broker.report.reason.spam": "Spam"
 }

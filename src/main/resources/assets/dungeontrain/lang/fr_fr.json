@@ -6814,11 +6814,11 @@
   "gui.dungeontrain.broker.new": "Nouveau",
   "gui.dungeontrain.broker.done.trade": "Échangé.",
   "gui.dungeontrain.broker.done.offer": "Offre déposée.",
-  "gui.dungeontrain.broker.done.withdraw": "Offre retirée. Récupérez-la en haut.",
+  "gui.dungeontrain.broker.done.withdraw": "Offre retirée.",
   "gui.dungeontrain.broker.done.report": "Signalé. Merci.",
   "gui.dungeontrain.broker.done.list": "Mis en vente.",
-  "gui.dungeontrain.broker.done.cancel": "Repris. Récupérez-le en haut.",
-  "gui.dungeontrain.broker.done.accept": "Acceptée. Récupérez votre paiement en haut.",
+  "gui.dungeontrain.broker.done.cancel": "Repris.",
+  "gui.dungeontrain.broker.done.accept": "Acceptée.",
   "gui.dungeontrain.broker.done.reject": "Offre renvoyée.",
   "gui.dungeontrain.broker.done.collect": "Récupéré.",
   "gui.dungeontrain.broker.error.unavailable": "Le marchand ne peut pas joindre le marché pour l'instant.",
@@ -6850,7 +6850,8 @@
   "gui.dungeontrain.broker.note.placeholder": "Note (facultatif)",
   "gui.dungeontrain.broker.book.search": "Rechercher des objets",
   "gui.dungeontrain.broker.book.empty": "Rien pour l'instant. Les objets que vous pouvez fabriquer ou que vous avez déjà eus en main apparaissent ici.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Offre retirée. Vos objets sont de retour dans votre inventaire.",
   "gui.dungeontrain.broker.list.tooltip": "Le Marchand voyageur le mettra en vente pour vous contre %s émeraudes.",
-  "gui.dungeontrain.broker.done.cancel.returned": "Repris. C'est de retour dans votre inventaire."
+  "gui.dungeontrain.broker.report.title": "Pourquoi signalez-vous cette annonce ?",
+  "gui.dungeontrain.broker.report.reason.scam": "Arnaque ou trompeur",
+  "gui.dungeontrain.broker.report.reason.spam": "Spam"
 }

@@ -6888,11 +6888,11 @@
   "gui.dungeontrain.broker.new": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "18fdd549b2ed367a"},
   "gui.dungeontrain.broker.done.trade": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "ca4bf03b534b663d"},
   "gui.dungeontrain.broker.done.offer": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "7cf1170c07ea603b"},
-  "gui.dungeontrain.broker.done.withdraw": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1c063e4ee7644f25"},
+  "gui.dungeontrain.broker.done.withdraw": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "711cfcec2e8365af"},
   "gui.dungeontrain.broker.done.report": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "e2f870ec73f58cd1"},
   "gui.dungeontrain.broker.done.list": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "a79eb8117b95ee1d"},
-  "gui.dungeontrain.broker.done.cancel": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "05d119614b0dc8d6"},
-  "gui.dungeontrain.broker.done.accept": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "ae983f8bcf1b400f"},
+  "gui.dungeontrain.broker.done.cancel": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "84383ab6f5919ce8"},
+  "gui.dungeontrain.broker.done.accept": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "7c37f8fc6a769283"},
   "gui.dungeontrain.broker.done.reject": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8699de2173f44e6c"},
   "gui.dungeontrain.broker.done.collect": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "86e660b346e2293e"},
   "gui.dungeontrain.broker.error.unavailable": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "2cb05de6ad44d3a4"},
@@ -6924,7 +6924,8 @@
   "gui.dungeontrain.broker.note.placeholder": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "f9b73e1abc37cf5b"},
   "gui.dungeontrain.broker.book.search": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "6ec81f92ee47cbe1"},
   "gui.dungeontrain.broker.book.empty": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8d72c8275a2f6aca"},
-  "gui.dungeontrain.broker.done.withdraw.returned": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "da5e46397b7a7fe4"},
   "gui.dungeontrain.broker.list.tooltip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "14fff66d757f6951"},
-  "gui.dungeontrain.broker.done.cancel.returned": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "ac1d53b0a0757c00"}
+  "gui.dungeontrain.broker.report.title": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "b517020b11316778"},
+  "gui.dungeontrain.broker.report.reason.scam": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8dcfde0bc3b41414"},
+  "gui.dungeontrain.broker.report.reason.spam": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "94a9eac404c8c6ff"}
 }

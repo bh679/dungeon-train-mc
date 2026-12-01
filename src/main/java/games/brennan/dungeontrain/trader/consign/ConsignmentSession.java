@@ -227,11 +227,15 @@ final class ConsignmentSession {
             });
     }
 
+    /** Listings read per refresh: the relay's batch limit (market.js PAGE_SIZE). */
+    private static final int PICK_READ = 20;
+
     private CompletableFuture<MarketResult> readPicks(JsonObject idsData) {
         List<String> open = new ArrayList<>();
         for (JsonElement e : ConsignmentView.arr(idsData, "ids")) open.add(e.getAsString());
         Set<String> mine = myListingIds();
-        List<String> picks = BrokerBrowse.pick(open, Function.identity(), mine::contains, browseSeed);
+        // Read more than are shown, so the list still fills after identical trades collapse to one row.
+        List<String> picks = BrokerBrowse.pick(open, Function.identity(), mine::contains, browseSeed, PICK_READ);
         if (picks.isEmpty()) {
             mergePicks(List.of());
             return done(MarketResult.success(null));
@@ -240,7 +244,7 @@ final class ConsignmentSession {
             if (!r.ok()) return r;
             List<JsonObject> rows = new ArrayList<>();
             for (JsonElement e : ConsignmentView.arr(r.data(), "listings")) if (e.isJsonObject()) rows.add(e.getAsJsonObject());
-            mergePicks(rows);
+            mergePicks(DistinctTrades.of(rows, selectedBuyId, BrokerBrowse.LIMIT));
             return r;
         });
     }

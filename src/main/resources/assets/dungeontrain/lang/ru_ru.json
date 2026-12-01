@@ -6888,11 +6888,11 @@
   "gui.dungeontrain.broker.new": "Новое",
   "gui.dungeontrain.broker.done.trade": "Обмен совершён.",
   "gui.dungeontrain.broker.done.offer": "Предложение оставлено.",
-  "gui.dungeontrain.broker.done.withdraw": "Предложение отозвано. Заберите его выше.",
+  "gui.dungeontrain.broker.done.withdraw": "Предложение отозвано.",
   "gui.dungeontrain.broker.done.report": "Жалоба отправлена. Спасибо.",
   "gui.dungeontrain.broker.done.list": "Выставлено.",
-  "gui.dungeontrain.broker.done.cancel": "Снято. Заберите выше.",
-  "gui.dungeontrain.broker.done.accept": "Принято. Заберите оплату выше.",
+  "gui.dungeontrain.broker.done.cancel": "Снято.",
+  "gui.dungeontrain.broker.done.accept": "Принято.",
   "gui.dungeontrain.broker.done.reject": "Предложение возвращено.",
   "gui.dungeontrain.broker.done.collect": "Получено.",
   "gui.dungeontrain.broker.error.unavailable": "Торговец сейчас не может связаться с рынком.",
@@ -6924,7 +6924,8 @@
   "gui.dungeontrain.broker.note.placeholder": "Заметка (необязательно)",
   "gui.dungeontrain.broker.book.search": "Поиск предметов",
   "gui.dungeontrain.broker.book.empty": "Пока пусто. Здесь появятся предметы, которые вы можете создать или уже держали в руках.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Предложение отозвано. Ваши предметы снова в инвентаре.",
   "gui.dungeontrain.broker.list.tooltip": "Поездной торговец выставит это от вашего имени. Плата в изумрудах: %s.",
-  "gui.dungeontrain.broker.done.cancel.returned": "Снято с продажи. Предмет снова в инвентаре."
+  "gui.dungeontrain.broker.report.title": "Почему вы жалуетесь на этот лот?",
+  "gui.dungeontrain.broker.report.reason.scam": "Мошенничество или обман",
+  "gui.dungeontrain.broker.report.reason.spam": "Спам"
 }

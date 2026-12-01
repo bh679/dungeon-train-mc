@@ -6754,11 +6754,11 @@
   "gui.dungeontrain.broker.new": "新",
   "gui.dungeontrain.broker.done.trade": "交易完成。",
   "gui.dungeontrain.broker.done.offer": "已出价。",
-  "gui.dungeontrain.broker.done.withdraw": "出价已撤回。请在上方领取。",
+  "gui.dungeontrain.broker.done.withdraw": "出价已撤回。",
   "gui.dungeontrain.broker.done.report": "已举报。谢谢。",
   "gui.dungeontrain.broker.done.list": "已挂单。",
-  "gui.dungeontrain.broker.done.cancel": "已撤回。请在上方领取。",
-  "gui.dungeontrain.broker.done.accept": "已接受。请在上方领取货款。",
+  "gui.dungeontrain.broker.done.cancel": "已撤回。",
+  "gui.dungeontrain.broker.done.accept": "已接受。",
   "gui.dungeontrain.broker.done.reject": "出价已退回。",
   "gui.dungeontrain.broker.done.collect": "已领取。",
   "gui.dungeontrain.broker.error.unavailable": "商人现在联系不上市场。",
@@ -6790,7 +6790,8 @@
   "gui.dungeontrain.broker.note.placeholder": "备注（可选）",
   "gui.dungeontrain.broker.book.search": "搜索物品",
   "gui.dungeontrain.broker.book.empty": "这里还什么都没有。你能合成或拿过的物品会显示在这里。",
-  "gui.dungeontrain.broker.done.withdraw.returned": "出价已撤回。物品已回到你的物品栏。",
   "gui.dungeontrain.broker.list.tooltip": "乘车商人会代你挂单，收取%s颗绿宝石。",
-  "gui.dungeontrain.broker.done.cancel.returned": "已撤回。物品已回到你的物品栏。"
+  "gui.dungeontrain.broker.report.title": "你为什么要举报这条挂单？",
+  "gui.dungeontrain.broker.report.reason.scam": "诈骗或误导",
+  "gui.dungeontrain.broker.report.reason.spam": "垃圾信息"
 }

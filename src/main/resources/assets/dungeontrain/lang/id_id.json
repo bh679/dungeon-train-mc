@@ -6740,11 +6740,11 @@
   "gui.dungeontrain.broker.new": "Baru",
   "gui.dungeontrain.broker.done.trade": "Ditukar.",
   "gui.dungeontrain.broker.done.offer": "Tawaran diajukan.",
-  "gui.dungeontrain.broker.done.withdraw": "Tawaran ditarik. Ambil di atas.",
+  "gui.dungeontrain.broker.done.withdraw": "Tawaran ditarik.",
   "gui.dungeontrain.broker.done.report": "Dilaporkan. Terima kasih.",
   "gui.dungeontrain.broker.done.list": "Dipasang.",
-  "gui.dungeontrain.broker.done.cancel": "Ditarik. Ambil di atas.",
-  "gui.dungeontrain.broker.done.accept": "Diterima. Ambil bayaranmu di atas.",
+  "gui.dungeontrain.broker.done.cancel": "Ditarik.",
+  "gui.dungeontrain.broker.done.accept": "Diterima.",
   "gui.dungeontrain.broker.done.reject": "Tawaran dikembalikan.",
   "gui.dungeontrain.broker.done.collect": "Diambil.",
   "gui.dungeontrain.broker.error.unavailable": "Pedagang tidak bisa menjangkau pasar sekarang.",
@@ -6776,7 +6776,8 @@
   "gui.dungeontrain.broker.note.placeholder": "Catatan (opsional)",
   "gui.dungeontrain.broker.book.search": "Cari barang",
   "gui.dungeontrain.broker.book.empty": "Belum ada apa-apa. Barang yang bisa kamu buat atau pernah kamu pegang muncul di sini.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Tawaran ditarik. Barangmu sudah kembali ke inventarismu.",
   "gui.dungeontrain.broker.list.tooltip": "Pedagang Penumpang akan menjualkan ini untukmu seharga %s zamrud.",
-  "gui.dungeontrain.broker.done.cancel.returned": "Ditarik. Sudah kembali ke inventarismu."
+  "gui.dungeontrain.broker.report.title": "Kenapa kamu melaporkan daftar ini?",
+  "gui.dungeontrain.broker.report.reason.scam": "Penipuan atau menyesatkan",
+  "gui.dungeontrain.broker.report.reason.spam": "Spam"
 }

@@ -6779,9 +6779,10 @@
       "gui.dungeontrain.broker.note.placeholder",
       "gui.dungeontrain.broker.book.search",
       "gui.dungeontrain.broker.book.empty",
-      "gui.dungeontrain.broker.done.withdraw.returned",
       "gui.dungeontrain.broker.list.tooltip",
-      "gui.dungeontrain.broker.done.cancel.returned"
+      "gui.dungeontrain.broker.report.title",
+      "gui.dungeontrain.broker.report.reason.scam",
+      "gui.dungeontrain.broker.report.reason.spam"
     ],
     "adventureitemnames": "*",
     "playermob": "*",

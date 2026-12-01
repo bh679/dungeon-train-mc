@@ -6814,11 +6814,11 @@
   "gui.dungeontrain.broker.new": "Novo",
   "gui.dungeontrain.broker.done.trade": "Negociado.",
   "gui.dungeontrain.broker.done.offer": "Oferta feita.",
-  "gui.dungeontrain.broker.done.withdraw": "Oferta retirada. Recolhe-a acima.",
+  "gui.dungeontrain.broker.done.withdraw": "Oferta retirada.",
   "gui.dungeontrain.broker.done.report": "Denunciado. Obrigado.",
   "gui.dungeontrain.broker.done.list": "Anunciado.",
-  "gui.dungeontrain.broker.done.cancel": "Retirado. Recolhe-o acima.",
-  "gui.dungeontrain.broker.done.accept": "Aceite. Recolhe o teu pagamento acima.",
+  "gui.dungeontrain.broker.done.cancel": "Retirado.",
+  "gui.dungeontrain.broker.done.accept": "Aceite.",
   "gui.dungeontrain.broker.done.reject": "Oferta devolvida.",
   "gui.dungeontrain.broker.done.collect": "Recolhido.",
   "gui.dungeontrain.broker.error.unavailable": "O vendedor não consegue chegar ao mercado agora.",
@@ -6850,7 +6850,8 @@
   "gui.dungeontrain.broker.note.placeholder": "Nota (opcional)",
   "gui.dungeontrain.broker.book.search": "Procurar itens",
   "gui.dungeontrain.broker.book.empty": "Ainda nada. Os itens que podes fabricar ou que já seguraste aparecem aqui.",
-  "gui.dungeontrain.broker.done.withdraw.returned": "Oferta retirada. Os teus itens voltaram ao inventário.",
   "gui.dungeontrain.broker.list.tooltip": "O Vendedor de bordo vai pôr isto à venda por ti por %s esmeraldas.",
-  "gui.dungeontrain.broker.done.cancel.returned": "Retirado. Voltou ao teu inventário."
+  "gui.dungeontrain.broker.report.title": "Porque estás a denunciar este anúncio?",
+  "gui.dungeontrain.broker.report.reason.scam": "Burla ou enganador",
+  "gui.dungeontrain.broker.report.reason.spam": "Spam"
 }

@@ -244,7 +244,10 @@ public final class MarketService {
         return simple(player, "/market/reject", "offerId", offerId);
     }
 
-    /** Accept an offer shown in the player's open visit. */
+    /**
+     * Accept an offer shown in the player's open visit. Once the relay confirms, the payment is collected
+     * straight into the inventory (whatever doesn't fit stays in the Collect box).
+     */
     public static CompletableFuture<MarketResult> accept(ServerPlayer player, String offerId) {
         String visitId = VISITS.get(player.getUUID());
         if (visitId == null) return CompletableFuture.completedFuture(MarketResult.failure("no_visit"));
@@ -252,7 +255,7 @@ public final class MarketService {
             JsonObject b = acc.body();
             b.addProperty("visitId", visitId);
             b.addProperty("offerId", offerId);
-            return mutate(player, c, "/market/accept", b);
+            return collectingReturned(player, mutate(player, c, "/market/accept", b));
         });
     }
 
@@ -295,10 +298,12 @@ public final class MarketService {
         return withAccount(player, (c, acc) -> MarketDelivery.collect(player.getServer(), c, player, acc, onlyLots));
     }
 
-    public static CompletableFuture<MarketResult> report(ServerPlayer player, String listingId) {
+    /** Report a listing, with why ({@code trader/consign/ListingReportReason}, checked by the caller). */
+    public static CompletableFuture<MarketResult> report(ServerPlayer player, String listingId, String reason) {
         return withAccount(player, (c, acc) -> {
             JsonObject b = acc.body();
             b.addProperty("listingId", listingId);
+            b.addProperty("reason", reason);
             return read(player, c, "/market/report", b);
         });
     }
