@@ -1,0 +1,17 @@
+{
+  "id": "market-item-size-limit",
+  "version": "0.2177.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "loot"
+  ],
+  "title": "Packs only so much",
+  "summary": "The Riding Trader now turns away an item too heavy with writing to carry before you hand it over, instead of after.",
+  "highlights": [],
+  "pr": 3068,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
