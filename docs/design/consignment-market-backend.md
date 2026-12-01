@@ -20,7 +20,7 @@ his screens call the service below.
 Proposed limits (not yet confirmed): 10 open offers per buyer, 20 per listing, 14-day listing expiry.
 
 Brokers (character session, Gate 1 approved): every broker is a different man on the same market;
-each shows 10 listings picked from the open set with his own seed. A player's own listings, offers
+each shows 8 listings picked from the open set with his own seed. A player's own listings, offers
 and Collect box are the same at every broker, so any broker's screen is "the next visit".
 
 ## Service API (`market/MarketService`)
