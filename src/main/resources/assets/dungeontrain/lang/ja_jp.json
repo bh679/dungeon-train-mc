@@ -5044,7 +5044,7 @@
   "chat.dungeontrain.editor.stand_dimensional_carriage_plot": "先に次元車両のプロットに立ってください — /dt editor portals。",
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "次元車両 '%s' は奥行き %s、幅 %s、高さ %s になりました%s。建てたものはそのまま残っています — 新しいサイズを保持するには /dt save。",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "次元車両 '%s' の %s は %s になりました。%s 建てたものはそのまま残っています — 新しいサイズを保持するには /dt save。",
-  "chat.dungeontrain.editor.stairs_platform_now": "階段の踊り場 '%s' は奥行き %s、幅 %s、高さ %s になりました。%s 建てたものはそのまま残っています。新しいサイズを保持するには /dt save を使ってください。",
+  "chat.dungeontrain.editor.stairs_platform_now": "階段の踊り場 '%s' は奥行き %s、幅 %s、高さ %s になりました。%s 新しいサイズを保持するには /dt save を使ってください。",
   "chat.dungeontrain.editor.stairs_platform_clamped": "（調整済み：踊り場は既定のサイズ以上、奥行き %s、幅 %s、高さ %s 以下です。）",
   "chat.dungeontrain.editor.stairs_platform_unknown": "不明な階段の踊り場：%s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "階段の踊り場の区画に立つか、次のように名前を指定してください：platform variant <名前>",

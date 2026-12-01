@@ -5107,7 +5107,7 @@
   "chat.dungeontrain.editor.stand_dimensional_carriage_plot": "Fica primeiro num lote de carruagem dimensional — /dt editor portals.",
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "A carruagem dimensional '%s' tem agora %s de comprimento, %s de largura, %s de altura%s. O que construíste continua lá — /dt save para manter o novo tamanho.",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "Carruagem dimensional '%s': %s é agora %s.%s O que construíste continua lá — /dt save para manter o novo tamanho.",
-  "chat.dungeontrain.editor.stairs_platform_now": "A plataforma da escada '%s' tem agora %s de comprimento, %s de largura, %s de altura.%s O que construíste continua lá. Usa /dt save para manter o novo tamanho.",
+  "chat.dungeontrain.editor.stairs_platform_now": "A plataforma da escada '%s' tem agora %s de comprimento, %s de largura, %s de altura.%s Usa /dt save para manter o novo tamanho.",
   "chat.dungeontrain.editor.stairs_platform_clamped": " (Ajustado: uma plataforma tem no mínimo o seu tamanho predefinido e no máximo %s de comprimento, %s de largura, %s de altura.)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "Plataforma da escada desconhecida: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "Coloca-te no lote de uma plataforma da escada, ou indica uma com: platform variant <nome>",

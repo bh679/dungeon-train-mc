@@ -76,4 +76,30 @@ final class StairsPlatformStampTest {
         assertEquals(22, StairsPlatformStamp.worldZ(21, anchor, 2, false));
         assertEquals(8, StairsPlatformStamp.worldZ(9, anchor, 2, true));
     }
+
+    @Test
+    @DisplayName("A marker that pulls the platform into the corridor is clipped out of it")
+    void corridorIsNeverWritten() {
+        // Corridor z 10..18; +Z platform whose box reaches back to z 17.
+        BoundingBox box = new BoundingBox(97, 64, 17, 103, 67, 22);
+        BoundingBox w = StairsPlatformStamp.writable(box, 10, 18, false, null);
+        assertEquals(new BoundingBox(97, 64, 19, 103, 67, 22), w);
+        // -Z platform reaching into the corridor from below.
+        BoundingBox minus = new BoundingBox(97, 64, 5, 103, 67, 11);
+        assertEquals(new BoundingBox(97, 64, 5, 103, 67, 9), StairsPlatformStamp.writable(minus, 10, 18, true, null));
+        // Entirely inside the corridor: nothing to write.
+        assertEquals(null, StairsPlatformStamp.writable(new BoundingBox(97, 64, 11, 103, 67, 15), 10, 18, false, null));
+    }
+
+    @Test
+    @DisplayName("A repair writes only inside its region")
+    void regionClips() {
+        BoundingBox box = new BoundingBox(97, 64, 20, 103, 67, 22);
+        BoundingBox region = new BoundingBox(100, -64, 16, 115, 319, 31);
+        assertEquals(new BoundingBox(100, 64, 20, 103, 67, 22),
+            StairsPlatformStamp.writable(box, 10, 18, false, region));
+        assertEquals(new BoundingBox(100, 64, 20, 103, 67, 22), TrackGenerator.intersect(box, region));
+        assertEquals(box, TrackGenerator.intersect(box, null));
+        assertEquals(null, TrackGenerator.intersect(box, new BoundingBox(200, 0, 0, 210, 10, 10)));
+    }
 }

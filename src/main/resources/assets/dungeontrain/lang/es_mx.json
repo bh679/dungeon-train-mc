@@ -5107,7 +5107,7 @@
   "chat.dungeontrain.editor.stand_dimensional_carriage_plot": "Párate primero en una parcela de vagón dimensional — /dt editor portals.",
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "El vagón dimensional '%s' ahora mide %s de largo, %s de ancho y %s de alto%s. Lo que construiste sigue ahí — /dt save para conservar el nuevo tamaño.",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "Vagón dimensional '%s': %s ahora es %s.%s Lo que construiste sigue ahí — /dt save para conservar el nuevo tamaño.",
-  "chat.dungeontrain.editor.stairs_platform_now": "La plataforma de escalera '%s' ahora mide %s de largo, %s de ancho y %s de alto.%s Lo que construiste sigue ahí. Usa /dt save para conservar el nuevo tamaño.",
+  "chat.dungeontrain.editor.stairs_platform_now": "La plataforma de escalera '%s' ahora mide %s de largo, %s de ancho y %s de alto.%s Usa /dt save para conservar el nuevo tamaño.",
   "chat.dungeontrain.editor.stairs_platform_clamped": " (Ajustado: una plataforma mide como mínimo su tamaño predeterminado y como máximo %s de largo, %s de ancho y %s de alto.)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "Plataforma de escalera desconocida: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "Párate en la parcela de una plataforma de escalera o nombra una con: platform variant <nombre>",

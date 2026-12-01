@@ -5044,7 +5044,7 @@
   "chat.dungeontrain.editor.stand_dimensional_carriage_plot": "Hãy đứng trong lô toa liên chiều trước — /dt editor portals.",
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "Toa liên chiều '%s' hiện dài %s, rộng %s, cao %s%s. Những gì bạn đã xây vẫn còn — /dt save để giữ kích thước mới.",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "Toa liên chiều '%s': %s hiện là %s.%s Những gì bạn đã xây vẫn còn — /dt save để giữ kích thước mới.",
-  "chat.dungeontrain.editor.stairs_platform_now": "Bục cầu thang '%s' hiện dài %s, rộng %s, cao %s.%s Những gì bạn đã xây vẫn còn. Dùng /dt save để giữ kích thước mới.",
+  "chat.dungeontrain.editor.stairs_platform_now": "Bục cầu thang '%s' hiện dài %s, rộng %s, cao %s.%s Dùng /dt save để giữ kích thước mới.",
   "chat.dungeontrain.editor.stairs_platform_clamped": " (Đã điều chỉnh: bục ít nhất bằng kích thước mặc định và tối đa dài %s, rộng %s, cao %s.)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "Bục cầu thang không xác định: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "Hãy đứng trong ô của một bục cầu thang, hoặc chỉ định bằng: platform variant <tên>",

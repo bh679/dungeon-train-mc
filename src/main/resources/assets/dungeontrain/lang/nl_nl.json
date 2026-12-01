@@ -5107,7 +5107,7 @@
   "chat.dungeontrain.editor.stand_dimensional_carriage_plot": "Ga eerst in een dimensionale-wagonperceel staan — /dt editor portals.",
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "Dimensionale wagon '%s' is nu %s lang, %s breed, %s hoog%s. Wat je hebt gebouwd staat er nog — /dt save om de nieuwe grootte te bewaren.",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "Dimensionale wagon '%s' %s is nu %s.%s Wat je hebt gebouwd staat er nog — /dt save om de nieuwe grootte te bewaren.",
-  "chat.dungeontrain.editor.stairs_platform_now": "Trapplatform '%s' is nu %s lang, %s breed, %s hoog.%s Wat je hebt gebouwd staat er nog. Gebruik /dt save om de nieuwe grootte te bewaren.",
+  "chat.dungeontrain.editor.stairs_platform_now": "Trapplatform '%s' is nu %s lang, %s breed, %s hoog.%s Gebruik /dt save om de nieuwe grootte te bewaren.",
   "chat.dungeontrain.editor.stairs_platform_clamped": " (Aangepast: een platform is minstens zo groot als de standaardgrootte en hoogstens %s lang, %s breed, %s hoog.)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "Onbekend trapplatform: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "Ga in het perceel van een trapplatform staan, of noem er een met: platform variant <naam>",

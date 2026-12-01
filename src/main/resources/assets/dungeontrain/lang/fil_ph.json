@@ -5044,7 +5044,7 @@
   "chat.dungeontrain.editor.stand_dimensional_carriage_plot": "Tumayo muna sa plot ng dimensional na bagon — /dt editor portals.",
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "Ang dimensional na bagon na '%s' ay %s na ang haba, %s ang lapad, %s ang taas%s. Nandiyan pa rin ang itinayo mo — /dt save para panatilihin ang bagong sukat.",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "Ang %s ng dimensional na bagon na '%s' ay %s na ngayon.%s Nandiyan pa rin ang itinayo mo — /dt save para panatilihin ang bagong sukat.",
-  "chat.dungeontrain.editor.stairs_platform_now": "Ang plataporma ng hagdan na '%s' ay %s na ang haba, %s ang lapad, %s ang taas.%s Nandiyan pa rin ang itinayo mo. Gamitin ang /dt save para panatilihin ang bagong sukat.",
+  "chat.dungeontrain.editor.stairs_platform_now": "Ang plataporma ng hagdan na '%s' ay %s na ang haba, %s ang lapad, %s ang taas.%s Gamitin ang /dt save para panatilihin ang bagong sukat.",
   "chat.dungeontrain.editor.stairs_platform_clamped": " (Inayos: ang plataporma ay hindi bababa sa default na sukat nito at hindi hihigit sa %s ang haba, %s ang lapad, %s ang taas.)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "Hindi kilalang plataporma ng hagdan: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "Tumayo sa plot ng isang plataporma ng hagdan, o pangalanan ang isa gamit ang: platform variant <pangalan>",

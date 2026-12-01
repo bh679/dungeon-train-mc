@@ -5170,7 +5170,7 @@
   "chat.dungeontrain.editor.stand_dimensional_carriage_plot": "Najpierw stań na działce wagonu wymiarowego — /dt editor portals.",
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "Wagon wymiarowy '%s' ma teraz %s długości, %s szerokości, %s wysokości%s. To, co zbudowałeś, nadal tam jest — /dt save, aby zachować nowy rozmiar.",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "Wagon wymiarowy '%s': %s wynosi teraz %s.%s To, co zbudowałeś, nadal tam jest — /dt save, aby zachować nowy rozmiar.",
-  "chat.dungeontrain.editor.stairs_platform_now": "Podest schodów '%s' ma teraz %s długości, %s szerokości, %s wysokości.%s To, co zbudowałeś, nadal tam jest. Użyj /dt save, aby zachować nowy rozmiar.",
+  "chat.dungeontrain.editor.stairs_platform_now": "Podest schodów '%s' ma teraz %s długości, %s szerokości, %s wysokości.%s Użyj /dt save, aby zachować nowy rozmiar.",
   "chat.dungeontrain.editor.stairs_platform_clamped": " (Dopasowano: podest ma co najmniej swój domyślny rozmiar i co najwyżej %s długości, %s szerokości, %s wysokości.)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "Nieznany podest schodów: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "Stań na działce podestu schodów albo wskaż jeden poleceniem: platform variant <nazwa>",

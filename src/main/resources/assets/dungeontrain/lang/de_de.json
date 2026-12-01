@@ -5107,7 +5107,7 @@
   "chat.dungeontrain.editor.stand_dimensional_carriage_plot": "Stell dich zuerst in ein Dimensionswaggon-Baufeld — /dt editor portals.",
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "Dimensionswaggon '%s' ist jetzt %s lang, %s breit, %s hoch%s. Was du gebaut hast, ist noch da — /dt save, um die neue Größe zu behalten.",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "Dimensionswaggon '%s' %s ist jetzt %s.%s Was du gebaut hast, ist noch da — /dt save, um die neue Größe zu behalten.",
-  "chat.dungeontrain.editor.stairs_platform_now": "Treppenplattform '%s' ist jetzt %s lang, %s breit, %s hoch.%s Was du gebaut hast, ist noch da. Nutze /dt save, um die neue Größe zu behalten.",
+  "chat.dungeontrain.editor.stairs_platform_now": "Treppenplattform '%s' ist jetzt %s lang, %s breit, %s hoch.%s Nutze /dt save, um die neue Größe zu behalten.",
   "chat.dungeontrain.editor.stairs_platform_clamped": " (Angepasst: Eine Plattform ist mindestens so groß wie ihre Standardgröße und höchstens %s lang, %s breit, %s hoch.)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "Unbekannte Treppenplattform: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "Stell dich in ein Treppenplattform-Grundstück oder nenne eine mit: platform variant <name>",

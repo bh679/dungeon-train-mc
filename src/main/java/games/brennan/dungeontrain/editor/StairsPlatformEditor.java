@@ -110,6 +110,29 @@ public final class StairsPlatformEditor {
         return target;
     }
 
+    /**
+     * The editor's Reset for a platform: drop any unsaved resize and restamp the plot from disk. The
+     * plot is erased at the size it stood at first, so rows a grow added do not survive the revert.
+     */
+    public static void resetToSaved(ServerLevel level, String name, CarriageDims dims) {
+        if (FreeSizeTemplates.hasPending(KIND, name)) {
+            for (String each : moving(name)) {
+                EditorPlotBox.erase(level, TrackSidePlots.plotOrigin(KIND, each, dims),
+                    TrackSidePlots.footprint(KIND, each, dims), EditorPlotCage.NOTIFY);
+            }
+            FreeSizeTemplates.revert(KIND, name);
+            for (String each : moving(name)) {
+                TrackSideEditors.adjunct(games.brennan.dungeontrain.track.PillarAdjunct.STAIRS_PLATFORM)
+                    .stampPlot(level, new games.brennan.dungeontrain.template.Template.Adjunct(
+                        games.brennan.dungeontrain.track.PillarAdjunct.STAIRS_PLATFORM, each), dims);
+            }
+            return;
+        }
+        TrackSideEditors.adjunct(games.brennan.dungeontrain.track.PillarAdjunct.STAIRS_PLATFORM)
+            .stampPlot(level, new games.brennan.dungeontrain.template.Template.Adjunct(
+                games.brennan.dungeontrain.track.PillarAdjunct.STAIRS_PLATFORM, name), dims);
+    }
+
     /** Erase every platform plot, at the largest box any of them could fill. */
     public static void clearAllPlots(ServerLevel level, CarriageDims dims) {
         Vec3i cap = KIND.maxSize(dims);

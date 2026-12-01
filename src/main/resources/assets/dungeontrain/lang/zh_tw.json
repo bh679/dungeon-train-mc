@@ -5058,7 +5058,7 @@
   "chat.dungeontrain.editor.stand_dimensional_carriage_plot": "請先站在維度車廂地塊中（/dt editor portals）。",
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "維度車廂 '%s' 現在為長 %s、寬 %s、高 %s%s。你建的東西都還在，執行 /dt save 以保留新尺寸。",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "維度車廂 '%s' 的 %s 現在為 %s。%s 你建的東西都還在，執行 /dt save 以保留新尺寸。",
-  "chat.dungeontrain.editor.stairs_platform_now": "樓梯平台 '%s' 現在為長 %s、寬 %s、高 %s。%s你建的東西都還在，執行 /dt save 以保留新尺寸。",
+  "chat.dungeontrain.editor.stairs_platform_now": "樓梯平台 '%s' 現在為長 %s、寬 %s、高 %s。%s執行 /dt save 以保留新尺寸。",
   "chat.dungeontrain.editor.stairs_platform_clamped": "（已調整：平台不小於預設尺寸，最大為長 %s、寬 %s、高 %s。）",
   "chat.dungeontrain.editor.stairs_platform_unknown": "未知的樓梯平台：%s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "請站在樓梯平台的地塊內，或用以下方式指定：platform variant <名稱>",

@@ -87,13 +87,37 @@ public final class StairsPlatformStamp {
     }
 
     /**
+     * The part of {@code box} a platform may write: never inside the line's corridor (the train's path,
+     * {@code corridorMinZ..corridorMaxZ}), and only inside {@code region} when one is given (a chunk's
+     * own columns, for the cross-chunk repair). Null when nothing is left.
+     */
+    @javax.annotation.Nullable
+    public static BoundingBox writable(BoundingBox box, int corridorMinZ, int corridorMaxZ, boolean flipped,
+                                       @javax.annotation.Nullable BoundingBox region) {
+        int minZ = box.minZ();
+        int maxZ = box.maxZ();
+        if (flipped) maxZ = Math.min(maxZ, corridorMinZ - 1);
+        else minZ = Math.max(minZ, corridorMaxZ + 1);
+        int minX = box.minX(), maxX = box.maxX(), minY = box.minY(), maxY = box.maxY();
+        if (region != null) {
+            minX = Math.max(minX, region.minX()); maxX = Math.min(maxX, region.maxX());
+            minY = Math.max(minY, region.minY()); maxY = Math.min(maxY, region.maxY());
+            minZ = Math.max(minZ, region.minZ()); maxZ = Math.min(maxZ, region.maxZ());
+        }
+        if (minX > maxX || minY > maxY || minZ > maxZ) return null;
+        return new BoundingBox(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    /**
      * Stamp the platform named {@code name}, optionally carving its box to air first (the down-stairs
-     * case, where it sits in rock and the tunnel wall). Returns the box it filled, or empty when there
-     * is no template — the staircase still stands without one.
+     * case, where it sits in rock and the tunnel wall). Writes are kept out of the corridor
+     * ({@link #writable}) and, when {@code region} is given, to that box. Returns the platform's whole
+     * box, or empty when there is no template — the staircase still stands without one.
      */
     public static Optional<BoundingBox> stamp(
         WorldGenLevel level, ServerLevel serverLevel, String name,
         int centerX, int stairsCentreZ, int deckY, boolean flipped, boolean carve,
+        int corridorMinZ, int corridorMaxZ, @javax.annotation.Nullable BoundingBox region,
         long worldSeed
     ) {
         Optional<StructureTemplate> templateOpt =
@@ -106,7 +130,10 @@ public final class StairsPlatformStamp {
         Vec3i size = template.getSize();
         BlockPos anchor = anchorOf(template);
         BoundingBox box = box(centerX, stairsCentreZ, deckY, size, anchor, flipped);
-        if (carve) carve(level, box, worldZ(stairsCentreZ, anchor, size.getZ() - 1, flipped));
+        BoundingBox write = writable(box, corridorMinZ, corridorMaxZ, flipped, region);
+        if (write == null) return Optional.of(box);
+        // Never dig below the deck row: under a down-stairs platform is the tunnel's own floor.
+        if (carve) carve(level, write, deckY, worldZ(stairsCentreZ, anchor, size.getZ() - 1, flipped));
 
         // The world position of template-local (0, 0, 0). Mirror.LEFT_RIGHT negates local Z about the
         // stamp origin, so on the -Z side local z still runs away from the line — the same trick the
@@ -114,7 +141,7 @@ public final class StairsPlatformStamp {
         BlockPos stampOrigin = new BlockPos(box.minX(), box.minY(), worldZ(stairsCentreZ, anchor, 0, flipped));
         StructurePlaceSettings settings = new StructurePlaceSettings()
             .setIgnoreEntities(true)
-            .setBoundingBox(box)
+            .setBoundingBox(write)
             // The anchor marker is authoring data, never a block in the world.
             .addProcessor(new net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor(
                 java.util.List.of(MARKER)))
@@ -127,7 +154,7 @@ public final class StairsPlatformStamp {
         template.placeInWorld(level, stampOrigin, stampOrigin, settings,
             StampRandom.at(level.getSeed(), stampOrigin), CarriageStampGuard.STAMP_FLAGS);
         TemplateDecor.replace(level, stampOrigin, template, settings, null);
-        applySidecar(level, name, size, box, stairsCentreZ, anchor, flipped, worldSeed, centerX);
+        applySidecar(level, name, size, box, write, stairsCentreZ, anchor, flipped, worldSeed, centerX);
         LOGGER.debug("[stairs.platform] centerX={} placed '{}' size={} anchor={} flipped={} carve={} box=[{} {} {} .. {} {} {}]",
             centerX, name, size, anchor.toShortString(), flipped, carve,
             box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
@@ -139,11 +166,11 @@ public final class StairsPlatformStamp {
      * tunnel wall, at the default depth) stays as the alcove's back wall, so a platform never opens
      * the tunnel onto bare rock faces it does not dress itself.
      */
-    private static void carve(WorldGenLevel level, BoundingBox box, int farZ) {
+    private static void carve(WorldGenLevel level, BoundingBox box, int floorY, int farZ) {
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = box.minX(); x <= box.maxX(); x++) {
-            for (int y = box.minY(); y <= box.maxY(); y++) {
+            for (int y = Math.max(box.minY(), floorY); y <= box.maxY(); y++) {
                 for (int z = box.minZ(); z <= box.maxZ(); z++) {
                     if (z == farZ) continue;
                     level.setBlock(pos.set(x, y, z), air, Block.UPDATE_CLIENTS);
@@ -154,7 +181,7 @@ public final class StairsPlatformStamp {
 
     /** The per-block variant picks, at the platform's own size — same pass as the stairs' and entrance's. */
     private static void applySidecar(
-        WorldGenLevel level, String name, Vec3i size, BoundingBox box,
+        WorldGenLevel level, String name, Vec3i size, BoundingBox box, BoundingBox write,
         int stairsCentreZ, BlockPos anchor, boolean flipped, long worldSeed, int centerX
     ) {
         VariantDoc sidecar = TrackVariantBlocks.loadFor(TrackKind.ADJUNCT_STAIRS_PLATFORM, name, size);
@@ -165,6 +192,7 @@ public final class StairsPlatformStamp {
                 BlockPos local = entry.localPos();
                 BlockPos wpos = new BlockPos(box.minX() + local.getX(), box.minY() + local.getY(),
                     worldZ(stairsCentreZ, anchor, local.getZ(), flipped));
+                if (!write.isInside(wpos)) continue;
                 VariantState picked = sidecar.resolve(local, worldSeed, centerX);
                 if (picked == null) continue;
                 if (picked.isMob()) {
@@ -175,7 +203,7 @@ public final class StairsPlatformStamp {
                 BlockState rotated = RotationApplier.apply(picked.state(), picked, local, worldSeed, centerX,
                     sidecar.lockIdAt(local), sidecar.rotationLockIdAt(local));
                 level.setBlock(wpos, rotated, Block.UPDATE_CLIENTS);
-                GrowthPass.note(growTarget, wpos, picked, rotated, local, worldSeed, centerX, box::isInside);
+                GrowthPass.note(growTarget, wpos, picked, rotated, local, worldSeed, centerX, write::isInside);
             }
         }
     }

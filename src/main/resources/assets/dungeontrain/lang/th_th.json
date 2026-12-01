@@ -5044,7 +5044,7 @@
   "chat.dungeontrain.editor.stand_dimensional_carriage_plot": "ยืนในแปลงตู้ข้ามมิติก่อน — /dt editor portals",
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "ตอนนี้ตู้ข้ามมิติ '%s' ยาว %s กว้าง %s สูง %s%s สิ่งที่คุณสร้างยังอยู่ — /dt save เพื่อเก็บขนาดใหม่",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "ตอนนี้ตู้ข้ามมิติ '%s' %s เป็น %s%s สิ่งที่คุณสร้างยังอยู่ — /dt save เพื่อเก็บขนาดใหม่",
-  "chat.dungeontrain.editor.stairs_platform_now": "ตอนนี้ชานพักบันได '%s' ยาว %s กว้าง %s สูง %s%s สิ่งที่คุณสร้างยังอยู่ ใช้ /dt save เพื่อเก็บขนาดใหม่",
+  "chat.dungeontrain.editor.stairs_platform_now": "ตอนนี้ชานพักบันได '%s' ยาว %s กว้าง %s สูง %s%s ใช้ /dt save เพื่อเก็บขนาดใหม่",
   "chat.dungeontrain.editor.stairs_platform_clamped": " (ปรับแล้ว: ชานพักมีขนาดอย่างน้อยเท่าขนาดเริ่มต้น และไม่เกิน ยาว %s กว้าง %s สูง %s)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "ไม่รู้จักชานพักบันได: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "ยืนในแปลงของชานพักบันได หรือระบุชื่อด้วย: platform variant <ชื่อ>",

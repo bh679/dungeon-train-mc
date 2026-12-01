@@ -233,6 +233,6 @@ public final class TrackTestScene {
         TrackGenerator.stampDownStairsWorldgen(level, level, template.get(), TrackGenerator.stairsSidecar(name),
             roll.nameFor(TrackKind.ADJUNCT_STAIRS_ENTRANCE, centreX),
             roll.nameFor(TrackKind.ADJUNCT_STAIRS_PLATFORM, centreX), centreX, /*flipped*/ true,
-            corner.getY() + TrackTestLayout.surfaceY(), g, roll.stairsSeed());
+            corner.getY() + TrackTestLayout.surfaceY(), g, roll.stairsSeed(), /*region*/ null);
     }
 }

@@ -18,6 +18,7 @@ import games.brennan.dungeontrain.train.TrainTransformProvider;
 import games.brennan.dungeontrain.tunnel.TunnelGenerator;
 import games.brennan.dungeontrain.tunnel.TunnelGeometry;
 import games.brennan.dungeontrain.tunnel.TunnelPlacer;
+import games.brennan.dungeontrain.world.DownStairsSiteData;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import games.brennan.dungeontrain.world.StairsLocationData;
 import games.brennan.dungeontrain.world.StairsRegistryData;
@@ -1663,11 +1664,11 @@ public final class TrackGenerator {
         // Platform first, so the stair column wins its own 3×3 (StairsPlatformStamp's contract).
         Optional<BoundingBox> platform = StairsPlatformStamp.stamp(level, serverLevel, platformName,
             centerX, upStairsCentreZ(flipped, g), upStairsTopInclusive(g), flipped, /*carve*/ false,
-            worldSeed);
+            g.trackZMin(), g.trackZMax(), /*region*/ null, worldSeed);
         stampStairsDescendingWorldgen(
             level, template, stairsSidecar,
             centerX - 1, upStairsOriginZ(flipped, g), upStairsTopInclusive(g), groundY,
-            flipped, worldSeed, centerX
+            flipped, worldSeed, centerX, /*region*/ null
         );
         return platform;
     }
@@ -1697,7 +1698,8 @@ public final class TrackGenerator {
         int originX, int originZ,
         int topInclusive, int floorY,
         boolean flipped,
-        long worldSeed, int centerX
+        long worldSeed, int centerX,
+        @Nullable BoundingBox region
     ) {
         int stampOriginZ = !flipped ? originZ + STAIRS_Z - 1 : originZ;
 
@@ -1716,10 +1718,15 @@ public final class TrackGenerator {
 
                 BlockPos copyOrigin = new BlockPos(originX, currentTop - (STAIRS_Y - 1), stampOriginZ);
 
-                BoundingBox clip = new BoundingBox(
+                BoundingBox clip = intersect(new BoundingBox(
                     originX, bottomY, originZ,
                     originX + STAIRS_X - 1, currentTop, originZ + STAIRS_Z - 1
-                );
+                ), region);
+                if (clip == null) {
+                    currentTop -= STAIRS_Y;
+                    continue;
+                }
+                final BoundingBox copyClip = clip;
 
                 StructurePlaceSettings settings = new StructurePlaceSettings()
                     .setIgnoreEntities(true)
@@ -1756,6 +1763,7 @@ public final class TrackGenerator {
                         int wx = originX + lx;
                         int wz = flipped ? (originZ + lz) : (originZ + STAIRS_Z - 1 - lz);
                         BlockPos wpos = new BlockPos(wx, wy, wz);
+                        if (!copyClip.isInside(wpos)) continue;
                         games.brennan.dungeontrain.editor.VariantState picked =
                             stairsSidecar.resolve(entry.localPos(), worldSeed, centerX);
                         if (picked == null) continue;
@@ -1798,7 +1806,18 @@ public final class TrackGenerator {
      *                  block at surfaceY-1 is the topmost solid; the carved
      *                  shaft spans bedY+2..surfaceY-1 inclusive).
      */
-    public record DownStairsTarget(int centerX, boolean flipped, int surfaceY) {}
+    public record DownStairsTarget(int centerX, boolean flipped, int surfaceY, long ownChunk) {}
+
+    /** {@code box} ∩ {@code region}; {@code box} itself when {@code region} is null; null when they miss. */
+    @Nullable
+    static BoundingBox intersect(BoundingBox box, @Nullable BoundingBox region) {
+        if (region == null) return box;
+        int minX = Math.max(box.minX(), region.minX()), maxX = Math.min(box.maxX(), region.maxX());
+        int minY = Math.max(box.minY(), region.minY()), maxY = Math.min(box.maxY(), region.maxY());
+        int minZ = Math.max(box.minZ(), region.minZ()), maxZ = Math.min(box.maxZ(), region.maxZ());
+        if (minX > maxX || minY > maxY || minZ > maxZ) return null;
+        return new BoundingBox(minX, minY, minZ, maxX, maxY, maxZ);
+    }
 
     /**
      * Per-chunk precompute for the down-stairs placement pass. Probes the
@@ -1921,7 +1940,7 @@ public final class TrackGenerator {
             anchorX, chosenX, side ? "-Z" : "+Z");
         LOGGER.info("[downstairs.elig] worldX={} chunk=({},{}) PASS surfaceY={} side={}",
             chosenX, chunkX, chunkZ, surfaceY, side ? "-Z" : "+Z");
-        targets.add(new DownStairsTarget(chosenX, side, surfaceY));
+        targets.add(new DownStairsTarget(chosenX, side, surfaceY, ChunkPos.asLong(chunkX, chunkZ)));
 
         return targets;
     }
@@ -1965,6 +1984,49 @@ public final class TrackGenerator {
         }
     }
 
+    /**
+     * Put back the tunnel-level part of any neighbouring down-stairs this chunk's tunnel pass just
+     * overwrote. Call after this chunk's tunnels and its own down-stairs are placed.
+     *
+     * <p>A shaft and its platform are stamped from one chunk but reach into the next (the shaft sits on
+     * a tunnel-section seam, the platform up to {@code TrackKind.STAIRS_PLATFORM_MAX} along X). When
+     * that next chunk decorates later, its tunnel sections write their own air and walls over them
+     * (and its entrance portals reach back a chunk). Re-stamping the carve, platform and stairs inside
+     * this chunk's write window makes the result the same whichever chunk generated first. A site this chunk stamped itself, or one stamped after
+     * (not recorded yet), needs nothing.</p>
+     */
+    public static void repairDownStairsAcrossChunks(
+        WorldGenLevel level, ServerLevel serverLevel, int chunkX, int chunkZ, TrackGeometry g
+    ) {
+        int chunkMinX = chunkX << 4;
+        int reach = TrackKind.STAIRS_PLATFORM_MAX.getX();
+        // The window this chunk's own pass may have written — its tunnel sections run into the next
+        // chunk and an entrance portal's extensions back into the previous one — and may write now.
+        int windowMinX = chunkMinX - 16;
+        int windowMaxX = chunkMinX + 31;
+        List<DownStairsSiteData.Site> near = DownStairsSiteData.get(serverLevel)
+            .within(windowMinX - reach, windowMaxX + reach);
+        if (near.isEmpty()) return;
+        long self = ChunkPos.asLong(chunkX, chunkZ);
+        BoundingBox region = new BoundingBox(windowMinX, level.getMinBuildHeight(), (chunkZ << 4) - 16,
+            windowMaxX, level.getMaxBuildHeight() - 1, (chunkZ << 4) + 31);
+        long worldSeed = level.getSeed();
+        for (DownStairsSiteData.Site site : near) {
+            if (site.ownChunk() == self) continue;
+            int centerX = site.centerX();
+            String stairsName = TrackVariantRegistry.pickName(
+                TrackKind.ADJUNCT_STAIRS, worldSeed, centerX, GateContext.atWorldX(serverLevel, centerX));
+            Optional<StructureTemplate> templateOpt =
+                PillarTemplateStore.getAdjunctFor(serverLevel, PillarAdjunct.STAIRS, stairsName);
+            if (templateOpt.isEmpty()) continue;
+            String platformName = TrackVariantRegistry.pickName(
+                TrackKind.ADJUNCT_STAIRS_PLATFORM, worldSeed, centerX, GateContext.atWorldX(serverLevel, centerX));
+            stampDownStairsWorldgen(level, serverLevel, templateOpt.get(), stairsSidecar(stairsName),
+                /*entrance*/ null, platformName, centerX, site.flipped(), site.surfaceY(), g, worldSeed, region);
+            GenDeterminismLog.log("downstairs", "repair worldX=%d fromChunk=%d,%d", centerX, chunkX, chunkZ);
+        }
+    }
+
     private static void placeDownStairsAtTarget(
         WorldGenLevel level,
         ServerLevel serverLevel,
@@ -1993,7 +2055,11 @@ public final class TrackGenerator {
             TrackKind.ADJUNCT_STAIRS_PLATFORM, worldSeed, centerX,
             GateContext.atWorldX(serverLevel, centerX));
         Optional<BoundingBox> platform = stampDownStairsWorldgen(level, serverLevel, templateOpt.get(),
-            stairsSidecar(stairsName), entranceName, platformName, centerX, flipped, surfaceY, g, worldSeed);
+            stairsSidecar(stairsName), entranceName, platformName, centerX, flipped, surfaceY, g, worldSeed,
+            /*region*/ null);
+        // So a neighbouring chunk whose tunnel pass runs later can put back what it overwrote.
+        DownStairsSiteData.get(serverLevel).record(
+            new DownStairsSiteData.Site(centerX, flipped, surfaceY, target.ownChunk()));
         platform.ifPresent(b -> StairsLocationData.get(serverLevel).record(platformBox(b,
             StairsLocationData.Kind.TUNNEL_STAIRS)));
 
@@ -2038,7 +2104,8 @@ public final class TrackGenerator {
         boolean flipped,
         int surfaceY,
         TrackGeometry g,
-        long worldSeed
+        long worldSeed,
+        @Nullable BoundingBox region
     ) {
         int originX = centerX - 1;
         // Down-stairs originZ is one block FURTHER from the corridor than
@@ -2062,6 +2129,7 @@ public final class TrackGenerator {
             for (int dz = 0; dz < STAIRS_Z; dz++) {
                 for (int y = floorY; y <= topInclusive; y++) {
                     pos.set(originX + dx, y, originZ + dz);
+                    if (region != null && !region.isInside(pos)) continue;
                     level.setBlock(pos, air, Block.UPDATE_CLIENTS);
                 }
             }
@@ -2072,7 +2140,7 @@ public final class TrackGenerator {
         // Y=surfaceY+1 (defensive against 1-block air pockets the probe
         // may have anchored on). Both anchor calls are no-ops for air,
         // cheap for non-fallables; only sand/gravel pay the convert cost.
-        for (int dx = 0; dx < STAIRS_X; dx++) {
+        for (int dx = 0; dx < STAIRS_X && region == null; dx++) {
             for (int dz = 0; dz < STAIRS_Z; dz++) {
                 FallingBlockAnchor.anchorAtWorldgen(level,
                     new BlockPos(originX + dx, surfaceY, originZ + dz));
@@ -2081,19 +2149,24 @@ public final class TrackGenerator {
             }
         }
 
-        LOGGER.info("[downstairs] PLACED centerX={} surfaceY={} floorY={} flipped={} side={}",
-            centerX, surfaceY, floorY, flipped, flipped ? "-Z" : "+Z");
+        if (region == null) {
+            LOGGER.info("[downstairs] PLACED centerX={} surfaceY={} floorY={} flipped={} side={}",
+                centerX, surfaceY, floorY, flipped, flipped ? "-Z" : "+Z");
+        }
 
         // The landing at the bottom: carved out of the rock and tunnel wall, stamped before the stairs
         // so the stair column wins its own 3×3 (StairsPlatformStamp's contract).
         Optional<BoundingBox> platform = StairsPlatformStamp.stamp(level, serverLevel, platformName,
-            centerX, downStairsCenterZ(flipped, g), floorY, flipped, /*carve*/ true, worldSeed);
+            centerX, downStairsCenterZ(flipped, g), floorY, flipped, /*carve*/ true,
+            g.trackZMin(), g.trackZMax(), region, worldSeed);
 
         stampStairsDescendingWorldgen(
             level, template, stairsSidecar,
             originX, originZ, topInclusive, floorY,
-            flipped, worldSeed, centerX
+            flipped, worldSeed, centerX, region
         );
+        // A repair only puts back what a later tunnel pass overwrote; the entrance is up at the surface.
+        if (region != null) return platform;
 
         // Above-ground entrance — visible marker showing where the stairs
         // emerge from the surface. Stamped after the stairs stamp so any

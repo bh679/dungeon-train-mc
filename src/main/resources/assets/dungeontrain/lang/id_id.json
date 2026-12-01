@@ -5044,7 +5044,7 @@
   "chat.dungeontrain.editor.stand_dimensional_carriage_plot": "Berdirilah di petak gerbong dimensi dulu — /dt editor portals.",
   "chat.dungeontrain.editor.dimensional_carriage_now_long": "Gerbong dimensi '%s' sekarang %s panjang, %s lebar, %s tinggi%s. Bangunanmu masih ada — /dt save untuk menyimpan ukuran baru.",
   "chat.dungeontrain.editor.dimensional_carriage_now_what": "Gerbong dimensi '%s' %s sekarang %s.%s Bangunanmu masih ada — /dt save untuk menyimpan ukuran baru.",
-  "chat.dungeontrain.editor.stairs_platform_now": "Platform tangga '%s' sekarang %s panjang, %s lebar, %s tinggi.%s Bangunanmu masih ada. Gunakan /dt save untuk menyimpan ukuran baru.",
+  "chat.dungeontrain.editor.stairs_platform_now": "Platform tangga '%s' sekarang %s panjang, %s lebar, %s tinggi.%s Gunakan /dt save untuk menyimpan ukuran baru.",
   "chat.dungeontrain.editor.stairs_platform_clamped": " (Disesuaikan: platform minimal seukuran bawaannya dan maksimal %s panjang, %s lebar, %s tinggi.)",
   "chat.dungeontrain.editor.stairs_platform_unknown": "Platform tangga tidak dikenal: %s",
   "chat.dungeontrain.editor.stairs_platform_not_in_plot": "Berdirilah di plot platform tangga, atau sebut salah satunya dengan: platform variant <nama>",
