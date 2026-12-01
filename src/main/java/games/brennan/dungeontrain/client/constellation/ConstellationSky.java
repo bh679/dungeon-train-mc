@@ -315,8 +315,8 @@ public final class ConstellationSky {
             }
 
             // 3. Blocks in a star's way: hidden whole, the patch solid over them (the rim's fade belongs
-            //    to open sky only). A block crossing over fades by time ({@link ConstellationBlockFade}):
-            //    each fade step is stamped and drawn on its own, at its own strength.
+            //    to open sky only). Blocks hide and show at once ({@link ConstellationBlockFade}),
+            //    so there is one step, at full strength.
             if (blocks) {
                 java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs = subLevels();
                 for (java.util.Map.Entry<Float, java.util.List<ConstellationOcclusion.Hidden>> step : fading.entrySet()) {
