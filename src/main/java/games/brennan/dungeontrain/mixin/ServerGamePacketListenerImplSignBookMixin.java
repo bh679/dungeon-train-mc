@@ -301,6 +301,7 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
 
             // Count it for the death-screen "books written" cargo icon (per-run tally).
             serverPlayer.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementBooksWritten();
+            games.brennan.dungeontrain.narrative.reply.ReplyUnlock.onBookWritten(serverPlayer);
 
             // Their self page no longer counts everything they have written. Dropped rather than
             // re-fetched here: the upload above is still in flight, and the next author room planned

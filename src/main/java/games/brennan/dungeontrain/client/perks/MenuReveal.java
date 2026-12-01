@@ -8,7 +8,8 @@ package games.brennan.dungeontrain.client.perks;
  * tree, then "select a perk", which stays until they hover
  * one. That hover brings the details bar in where the line was. After the select line has had its
  * time the classes list comes in, then the unlock points one {@link #STEP_MS} later.
- * {@link #skip} brings everything up at once. The menu opened in play uses {@link #allUp()}.
+ * {@link #skip} brings everything up at once (whether a press may skip is {@link DeathPerksPhase}'s call:
+ * never the first time the story plays). The menu opened in play uses {@link #allUp()}.
  *
  * <p>It opens on {@link #LEAD_IN_MS} of plain night blue, so the stars start only once the death
  * scene's fade into it has settled. Then one thing at a time: each beat's line fades in and is read
@@ -16,9 +17,9 @@ package games.brennan.dungeontrain.client.perks;
  * layer fade in ({@link #STAR_FADE_MS} for the stars, {@link #FADE_MS} for the rest); the next line
  * follows {@link #SETTLE_MS} after that layer is up.</p>
  *
- * <p>A player who has never unlocked a perk gets a guided first time: no skip to the end, but a click
- * or Space moves on to the next line ({@link #next}); the classes list (then the unlock points) waits
- * for their first unlock ({@link #onUnlock}).</p>
+ * <p>A player who has never unlocked a perk gets a guided first time: the menu takes input once the
+ * tree is there, and the classes list (then the unlock points) waits for their first unlock
+ * ({@link #onUnlock}).</p>
  *
  * <p>Pure but for the skip, hover and unlock times; times are {@code Util.getMillis()}.</p>
  */
@@ -51,17 +52,11 @@ final class MenuReveal {
     private final long openedAt;
     /** Each beat's reading time, ms, from when its line starts to appear; 0 for a beat with no line to tell. */
     private final long[] reading;
-    /** Each beat's whole time on screen: read, then its layer fades in, then a settle. Cut short by {@link #next}. */
+    /** Each beat's whole time on screen: read, then its layer fades in, then a settle. */
     private final long[] beats;
     private final boolean hasActive;
     private final boolean firstTime;
-    /** The lead-in, cut short when the first time moves on during it. */
-    private long leadIn = LEAD_IN_MS;
     private long skippedAt = -1;
-    /** Beats the player stepped past with a click or Space: their line went at once, and the next came in at once. */
-    private final boolean[] stepped = new boolean[BEATS];
-    /** When the last press stepped a line: the line that started at that moment is up at once. */
-    private long lastStepAt = -1;
     private long hoverAt = NEVER;
     private long unlockAt = NEVER;
 
@@ -89,8 +84,7 @@ final class MenuReveal {
 
     /** From beat {@code i}'s start to its layer's: the line is read on its own (never less than its fade-in). */
     private long layerDelay(int i) {
-        // A stepped beat's layer starts the moment it was stepped, under the next line.
-        return stepped[i] ? reading[i] : Math.max(FADE_MS, reading[i]);
+        return Math.max(FADE_MS, reading[i]);
     }
 
     /**
@@ -118,7 +112,7 @@ final class MenuReveal {
 
     /** When beat {@code i} starts. */
     long beatStart(int i) {
-        long t = openedAt + leadIn;
+        long t = openedAt + LEAD_IN_MS;
         for (int b = 0; b < i; b++) t += beats[b];
         return t;
     }
@@ -172,8 +166,7 @@ final class MenuReveal {
         if (i < 0) return 0;
         if (skippedAt >= 0) return 1;
         long start = beatStart(i);
-        // A line reached by a press is there at once; one left by a press is gone at once.
-        double in = start == lastStepAt ? 1 : Math.min(1, (now - start) / (double) FADE_MS);
+        double in = Math.min(1, (now - start) / (double) FADE_MS);
         if (i == BEAT_SELECT) return in; // stays until they hover a perk
         double out = Math.min(1, (start + beats[i] - now) / (double) LINE_OUT_MS);
         return Math.max(0, Math.min(in, out));
@@ -195,36 +188,9 @@ final class MenuReveal {
         return done(now) || firstTime && now >= startOf(Stage.CLASSES);
     }
 
-    /** A click or key during the build-up: everything comes up now. Never on the first time. */
+    /** A click or key during the build-up: everything comes up now. */
     void skip(long now) {
-        if (!firstTime && !done(now)) skippedAt = now;
-    }
-
-    /**
-     * First time: a click or Space moves straight to the next line, skipping the fades: the line being
-     * read goes now, its layer starts coming in now underneath, and the next line is up at once. The
-     * lead-in is cut short the same way. Nothing past the select line, which waits for a hover.
-     */
-    void next(long now) {
-        if (!firstTime) return;
-        if (now < beatStart(BEAT_STARS)) {
-            leadIn = Math.max(0, now - openedAt);
-            return;
-        }
-        int i = lineAt(now);
-        if (i < 0 || i >= BEAT_SELECT) return;
-        long start = beatStart(i);
-        if (now < start + layerDelay(i)) reading[i] = Math.max(0, now - start);
-        stepped[i] = true;
-        beats[i] = Math.max(1, now - start);
-        lastStepAt = start + beats[i];
-    }
-
-    /** First time and a line before "select a perk" is up (or still to come): {@link #next} has somewhere to go. */
-    boolean canStepLine(long now) {
-        if (!firstTime || hoverAt != NEVER && now >= hoverAt) return false;
-        int i = lineAt(now);
-        return i < BEAT_SELECT;
+        if (!done(now)) skippedAt = now;
     }
 
     /**

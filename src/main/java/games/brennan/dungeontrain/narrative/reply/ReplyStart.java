@@ -54,6 +54,7 @@ public final class ReplyStart {
 
     public static void begin(ServerPlayer player, int sharedId, int priorReplies) {
         if (player == null || sharedId <= 0) return;
+        if (!ReplyUnlock.isUnlocked(player)) return; // no book written yet, in any life: no Reply
         ItemStack held = matching(player.getMainHandItem(), sharedId);
         if (held == null) held = matching(player.getOffhandItem(), sharedId);
         if (held == null) return; // no longer holding that book: nothing to reply to
