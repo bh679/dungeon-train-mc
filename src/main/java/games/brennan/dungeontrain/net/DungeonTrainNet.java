@@ -33,7 +33,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "233";
+    public static final String PROTOCOL_VERSION = "234";
 
     private DungeonTrainNet() {}
 
@@ -87,6 +87,8 @@ public final class DungeonTrainNet {
         registrar.playToServer(EditorPlotActionPacket.TYPE, EditorPlotActionPacket.STREAM_CODEC, EditorPlotActionPacket::handle);
         registrar.playToClient(EditorTypeMenusPacket.TYPE, EditorTypeMenusPacket.STREAM_CODEC, EditorTypeMenusPacket::handle);
         registrar.playToClient(EditorMenusModePacket.TYPE, EditorMenusModePacket.STREAM_CODEC, EditorMenusModePacket::handle);
+        registrar.playToClient(EditorResidentCategoryPacket.TYPE, EditorResidentCategoryPacket.STREAM_CODEC,
+            EditorResidentCategoryPacket::handle);
         registrar.playToClient(EditorModeSettingsPacket.TYPE, EditorModeSettingsPacket.STREAM_CODEC, EditorModeSettingsPacket::handle);
         registrar.playToClient(EditorQuickTogglesPacket.TYPE, EditorQuickTogglesPacket.STREAM_CODEC, EditorQuickTogglesPacket::handle);
         registrar.playToClient(EditorMobGhostsPacket.TYPE, EditorMobGhostsPacket.STREAM_CODEC, EditorMobGhostsPacket::handle);

@@ -56,7 +56,9 @@ public final class StagePlaceholderItemRenderer extends BlockEntityWithoutLevelR
 
     private static Map<String, ModelResourceLocation> iconModels() {
         Map<String, ModelResourceLocation> out = new HashMap<>();
-        for (String name : StagePlaceholderBlocks.names()) {
+        java.util.List<String> names = new java.util.ArrayList<>(StagePlaceholderBlocks.names());
+        names.addAll(games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.names());
+        for (String name : names) {
             String path = StagePlaceholderIcons.iconModel(name);
             if (path != null) {
                 out.put(name, ModelResourceLocation.standalone(

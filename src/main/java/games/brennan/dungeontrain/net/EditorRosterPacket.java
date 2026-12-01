@@ -124,14 +124,24 @@ public record EditorRosterPacket(List<Group> groups, String stampedCategoryId, T
      *                    (the key the part commands take), in the index's stable order
      * @param group       the stage's family ({@code Stage.group()}), {@code ""} when it stands alone —
      *                    the Stages tab folds a family into one entry with a member dropdown
+     * @param trackPalette the stage's Track Stage palette ({@code trackstage_*} blocks), shown on the
+     *                    Track palette / Track stone pages while the editor is on Tracks
      */
     public record StageEntry(EditorTypeMenusPacket.Variant stage, List<StageBlocksSyncPacket.BlockCount> blocks,
-                             int totalUnique, List<String> parts, Palette palette, String group) {
+                             int totalUnique, List<String> parts, Palette palette, String group,
+                             Palette trackPalette) {
         public StageEntry {
             blocks = blocks == null ? List.of() : List.copyOf(blocks);
             parts = parts == null ? List.of() : List.copyOf(parts);
             palette = palette == null ? Palette.NONE : palette;
             group = group == null ? "" : group;
+            trackPalette = trackPalette == null ? Palette.NONE : trackPalette;
+        }
+
+        /** No track palette. */
+        public StageEntry(EditorTypeMenusPacket.Variant stage, List<StageBlocksSyncPacket.BlockCount> blocks,
+                          int totalUnique, List<String> parts, Palette palette, String group) {
+            this(stage, blocks, totalUnique, parts, palette, group, null);
         }
 
         /** Ungrouped. */
@@ -246,6 +256,28 @@ public record EditorRosterPacket(List<Group> groups, String stampedCategoryId, T
         }
     }
 
+    private static void encodePalette(FriendlyByteBuf buf, Palette pal) {
+        buf.writeVarInt(pal.entries().size());
+        for (StagePaletteSyncPacket.Entry e : pal.entries()) {
+            buf.writeUtf(e.name(), 64);
+            buf.writeUtf(e.blockId(), 256);
+            buf.writeBoolean(e.overridden());
+        }
+        buf.writeUtf(pal.wood(), 32);
+        buf.writeUtf(pal.stone(), 32);
+        buf.writeBoolean(pal.woodLocked());
+        buf.writeBoolean(pal.stoneLocked());
+    }
+
+    private static Palette decodePalette(FriendlyByteBuf buf) {
+        int ne = buf.readVarInt();
+        List<StagePaletteSyncPacket.Entry> entries = new ArrayList<>(ne);
+        for (int j = 0; j < ne; j++) {
+            entries.add(new StagePaletteSyncPacket.Entry(buf.readUtf(64), buf.readUtf(256), buf.readBoolean()));
+        }
+        return new Palette(entries, buf.readUtf(32), buf.readUtf(32), buf.readBoolean(), buf.readBoolean());
+    }
+
     /**
      * A stage's placeholder palette as the Stage Palette panel reads it: every placeholder's
      * effective block, the two family ids and whether the author locked them. {@link #NONE} for a
@@ -342,18 +374,9 @@ public record EditorRosterPacket(List<Group> groups, String stampedCategoryId, T
             buf.writeVarInt(s.totalUnique());
             buf.writeVarInt(s.parts().size());
             for (String part : s.parts()) buf.writeUtf(part, 128);
-            Palette pal = s.palette();
-            buf.writeVarInt(pal.entries().size());
-            for (StagePaletteSyncPacket.Entry e : pal.entries()) {
-                buf.writeUtf(e.name(), 64);
-                buf.writeUtf(e.blockId(), 256);
-                buf.writeBoolean(e.overridden());
-            }
-            buf.writeUtf(pal.wood(), 32);
-            buf.writeUtf(pal.stone(), 32);
-            buf.writeBoolean(pal.woodLocked());
-            buf.writeBoolean(pal.stoneLocked());
+            encodePalette(buf, s.palette());
             buf.writeUtf(s.group(), 32);
+            encodePalette(buf, s.trackPalette());
         }
         buf.writeVarInt(tunnelGroups.ungroupedWeight());
         List<String> ids = tunnelGroups.ids();
@@ -414,13 +437,9 @@ public record EditorRosterPacket(List<Group> groups, String stampedCategoryId, T
             int np = buf.readVarInt();
             List<String> parts = new ArrayList<>(np);
             for (int j = 0; j < np; j++) parts.add(buf.readUtf(128));
-            int ne = buf.readVarInt();
-            List<StagePaletteSyncPacket.Entry> entries = new ArrayList<>(ne);
-            for (int j = 0; j < ne; j++) {
-                entries.add(new StagePaletteSyncPacket.Entry(buf.readUtf(64), buf.readUtf(256), buf.readBoolean()));
-            }
-            Palette palette = new Palette(entries, buf.readUtf(32), buf.readUtf(32), buf.readBoolean(), buf.readBoolean());
-            stages.add(new StageEntry(stage, blocks, totalUnique, parts, palette, buf.readUtf(32)));
+            Palette palette = decodePalette(buf);
+            String group = buf.readUtf(32);
+            stages.add(new StageEntry(stage, blocks, totalUnique, parts, palette, group, decodePalette(buf)));
         }
         int ungroupedWeight = buf.readVarInt();
         int ng = buf.readVarInt();

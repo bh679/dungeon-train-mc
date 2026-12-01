@@ -93,7 +93,7 @@ public final class EditorRoster {
                 parts.add(part.part().kind().id() + ":" + part.part().name());
             }
             out.add(new EditorRosterPacket.StageEntry(row, counts, blocks.aggregated().size(), parts, paletteOf(stage.id()),
-                stage.group()));
+                stage.group(), trackPaletteOf(stage.id())));
         }
         return out;
     }
@@ -103,13 +103,21 @@ public final class EditorRoster {
      * effective block, plus the families and their locks — what the screen's Palette pages show.
      */
     static EditorRosterPacket.Palette paletteOf(String stageId) {
-        games.brennan.dungeontrain.template.StagePalette pal =
-            games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.paletteFor(stageId);
+        return paletteOf(games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.SET, stageId);
+    }
+
+    /** {@link #paletteOf} for the stage's Track Stage blocks — the Track palette / Track stone pages. */
+    static EditorRosterPacket.Palette trackPaletteOf(String stageId) {
+        return paletteOf(games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.SET, stageId);
+    }
+
+    private static EditorRosterPacket.Palette paletteOf(
+            games.brennan.dungeontrain.block.stage.PlaceholderBlockSet set, String stageId) {
+        games.brennan.dungeontrain.template.StagePalette pal = set.paletteFor(stageId);
         List<games.brennan.dungeontrain.net.StagePaletteSyncPacket.Entry> entries = new ArrayList<>();
-        for (games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.Placeholder p
-                : games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.placeholders()) {
+        for (games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.Placeholder p : set.placeholders()) {
             entries.add(new games.brennan.dungeontrain.net.StagePaletteSyncPacket.Entry(p.name(),
-                games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.effectiveTarget(p, pal),
+                games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.effectiveTarget(p, pal),
                 pal.override(p.name()) != null));
         }
         return new EditorRosterPacket.Palette(entries, pal.wood(), pal.stone(), pal.woodLocked(), pal.stoneLocked());

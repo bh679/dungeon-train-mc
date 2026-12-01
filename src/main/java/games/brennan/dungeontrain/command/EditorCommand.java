@@ -1788,6 +1788,10 @@ public final class EditorCommand {
                 .executes(c -> runStageBake(c.getSource(), "all"))
                 .then(Commands.argument("id", StringArgumentType.word()).suggests(STAGE_SUGGESTIONS)
                     .executes(c -> runStageBake(c.getSource(), StringArgumentType.getString(c, "id")))))
+            // Re-derive the stage's Track Stage palette from its linked track-side templates.
+            .then(Commands.literal("trackbake")
+                .then(Commands.argument("id", StringArgumentType.word()).suggests(STAGE_SUGGESTIONS)
+                    .executes(c -> runStageTrackBake(c.getSource(), StringArgumentType.getString(c, "id")))))
             // Chat listing of the stage's parts and their unique blocks (debug / discoverability).
             .then(Commands.literal("blocks")
                 .then(Commands.argument("id", StringArgumentType.word()).suggests(STAGE_SUGGESTIONS)
@@ -2044,6 +2048,24 @@ public final class EditorCommand {
             return 1;
         } catch (Throwable t) {
             return gateFail(source, "stage bake", rawId, t);
+        }
+    }
+
+    private static int runStageTrackBake(CommandSourceStack source, String rawId) {
+        String id = rawId == null ? "" : rawId.toLowerCase(java.util.Locale.ROOT);
+        try {
+            java.util.Optional<games.brennan.dungeontrain.template.StagePalette> baked =
+                games.brennan.dungeontrain.editor.TrackStagePaletteBaker.bake(source.getServer().overworld(), id);
+            if (baked.isEmpty()) {
+                source.sendFailure(Component.translatable("chat.dungeontrain.editor.no_such_stage", rawId).withStyle(ChatFormatting.RED));
+                return 0;
+            }
+            games.brennan.dungeontrain.template.StagePalette p = baked.get();
+            source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.baked_track_stage_palette",
+                id, p.solid().toString(), p.wood(), p.stone()).withStyle(ChatFormatting.GREEN), true);
+            return 1;
+        } catch (Throwable t) {
+            return gateFail(source, "stage trackbake", rawId, t);
         }
     }
 

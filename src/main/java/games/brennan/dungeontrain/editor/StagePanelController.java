@@ -156,14 +156,20 @@ public final class StagePanelController extends PlayerMenuController<String> {
             return;
         }
         ServerLevel overworld = player.getServer().overworld();
-        games.brennan.dungeontrain.template.StagePalette current = stage.get().palette() != null
-            ? stage.get().palette()
-            : StagePaletteBaker.deriveFor(overworld, stageId);
+        boolean track = packet.track();
+        games.brennan.dungeontrain.template.StagePalette current = track
+            ? TrackStagePaletteBaker.current(overworld, stage.get())
+            : stage.get().palette() != null
+                ? stage.get().palette()
+                : StagePaletteBaker.deriveFor(overworld, stageId);
+        List<String> names = track
+            ? games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.names()
+            : StagePlaceholderBlocks.names();
         String heldId = heldBlockId(player);
         games.brennan.dungeontrain.template.StagePalette next;
         switch (packet.op()) {
             case SET_OVERRIDE -> {
-                if (!StagePlaceholderBlocks.names().contains(packet.name())) {
+                if (!names.contains(packet.name())) {
                     actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.stage_panel.unknown_placeholder", packet.name()), ChatFormatting.RED);
                     return;
                 }
@@ -171,7 +177,9 @@ public final class StagePanelController extends PlayerMenuController<String> {
                     // Empty hand ⇒ clear — the same gesture as a CLEAR_OVERRIDE op.
                     next = current.withOverride(packet.name(), null);
                     actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.stage_panel.placeholder_reset", packet.name()), ChatFormatting.YELLOW);
-                } else if (heldId.startsWith(DungeonTrain.MOD_ID + ":stage_")) {
+                } else if (heldId.startsWith(DungeonTrain.MOD_ID + ":stage_")
+                        || heldId.startsWith(DungeonTrain.MOD_ID + ":"
+                            + games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.PREFIX)) {
                     actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.stage_panel.placeholder_to_placeholder"), ChatFormatting.RED);
                     return;
                 } else {
@@ -212,7 +220,8 @@ public final class StagePanelController extends PlayerMenuController<String> {
                 }
             }
             case REBAKE -> {
-                StagePaletteBaker.bake(overworld, stageId);
+                if (track) TrackStagePaletteBaker.bake(overworld, stageId);
+                else StagePaletteBaker.bake(overworld, stageId);
                 actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.stage_panel.palette_rebaked"), ChatFormatting.GREEN);
                 resyncAllOpen(player.getServer());
                 return;
@@ -220,7 +229,8 @@ public final class StagePanelController extends PlayerMenuController<String> {
             default -> { return; }
         }
         try {
-            StageStore.savePalettes(Map.of(stageId, next));
+            if (track) StageStore.saveTrackPalettes(Map.of(stageId, next));
+            else StageStore.savePalettes(Map.of(stageId, next));
         } catch (IOException e) {
             LOGGER.warn("[DungeonTrain] Stage palette edit failed for '{}': {}", stageId, e.toString());
             actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.save_failed", e.getMessage()), ChatFormatting.RED);

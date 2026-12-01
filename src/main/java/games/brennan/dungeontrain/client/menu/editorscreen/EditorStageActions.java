@@ -25,6 +25,7 @@ public final class EditorStageActions {
     static final String PREV = "prev";
     static final String NEXT = "next";
     static final String REBAKE = "rebake";
+    static final String REBAKE_TRACK = "rebake_track";
 
     private EditorStageActions() {}
 
@@ -73,6 +74,11 @@ public final class EditorStageActions {
         // Re-derive the placeholder palette from the linked parts; overrides and locks are kept.
         out.add(new EditorScreenActions.Icon(REBAKE, EditorScreenLang.STAGES_ICON_REBAKE,
             new CommandMenuEntry.Stay(REBAKE, "dungeontrain editor stage bake " + id), null));
+        // On Tracks & Tunnels only: the same for the stage's Track Stage palette.
+        if (games.brennan.dungeontrain.client.ClientEditorCategory.onTracks()) {
+            out.add(new EditorScreenActions.Icon(REBAKE_TRACK, EditorScreenLang.STAGES_ICON_REBAKE_TRACK,
+                new CommandMenuEntry.Stay(REBAKE_TRACK, "dungeontrain editor stage trackbake " + id), null));
+        }
         return out;
     }
 

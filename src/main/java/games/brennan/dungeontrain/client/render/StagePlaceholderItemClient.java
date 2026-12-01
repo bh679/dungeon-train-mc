@@ -40,7 +40,8 @@ public final class StagePlaceholderItemClient {
 
     @SubscribeEvent
     public static void onRegisterClientExtensions(RegisterClientExtensionsEvent event) {
-        Item[] items = StagePlaceholderBlocks.items().stream()
+        Item[] items = java.util.stream.Stream.concat(StagePlaceholderBlocks.items().stream(),
+                games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.items().stream())
             .map(DeferredItem<BlockItem>::get).toArray(Item[]::new);
         event.registerItem(new IClientItemExtensions() {
             private StagePlaceholderItemRenderer renderer;
@@ -65,7 +66,7 @@ public final class StagePlaceholderItemClient {
      */
     @SubscribeEvent
     public static void onRegisterBlockColors(RegisterColorHandlersEvent.Block event) {
-        for (DeferredBlock<Block> holder : StagePlaceholderBlocks.blocks()) {
+        for (DeferredBlock<Block> holder : allBlocks()) {
             Block block = holder.get();
             String name = BuiltInRegistries.BLOCK.getKey(block).getPath();
             event.register((state, level, pos, tintIndex) -> {
@@ -74,6 +75,13 @@ public final class StagePlaceholderItemClient {
                     : Minecraft.getInstance().getBlockColors().getColor(target, level, pos, tintIndex);
             }, block);
         }
+    }
+
+    /** Both placeholder sets' blocks: Stage ({@code stage_*}) and Track Stage ({@code trackstage_*}). */
+    private static java.util.List<DeferredBlock<Block>> allBlocks() {
+        java.util.List<DeferredBlock<Block>> all = new java.util.ArrayList<>(StagePlaceholderBlocks.blocks());
+        all.addAll(games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.blocks());
+        return all;
     }
 
     /** What {@code state} of placeholder {@code name} resolves to for the selected stage, or null. */
@@ -91,7 +99,7 @@ public final class StagePlaceholderItemClient {
     @SubscribeEvent
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
         Map<ModelResourceLocation, BakedModel> models = event.getModels();
-        for (DeferredBlock<Block> holder : StagePlaceholderBlocks.blocks()) {
+        for (DeferredBlock<Block> holder : allBlocks()) {
             Block block = holder.get();
             String name = BuiltInRegistries.BLOCK.getKey(block).getPath();
             for (BlockState state : block.getStateDefinition().getPossibleStates()) {
