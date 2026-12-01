@@ -197,10 +197,11 @@ public final class ConstellationSky {
             StarPadding.box(label[0], label[1], label[2], label[3], LABEL_HIDE_PADDING, LABEL_SPACING, samples);
         }
         java.util.List<Vector3f> out = new java.util.ArrayList<>();
+        float shown = Math.min(1f, shownReach());
         for (float[] at : samples) {
             float x = (at[0] - sq[0]) / sq[2];
             float y = -(at[1] - sq[1]) / sq[2];
-            if (x * x + y * y >= 1f) continue;
+            if (x * x + y * y >= shown * shown) continue;
             out.add(ConstellationGeometry.point(x, y).normalize());
         }
         return out;
@@ -663,9 +664,10 @@ public final class ConstellationSky {
         java.util.List<float[]> stars = screen.drawnStars();
         java.util.List<float[]> out = new java.util.ArrayList<>();
         float[] engine = null;
+        float shown = shownReach();
         for (float[] star : stars) {
-            out.add(new float[] {(star[0] - sq[0]) / sq[2], -(star[1] - sq[1]) / sq[2],
-                star[2] * StarPadding.STAR_PADDING / sq[2]});
+            float x = (star[0] - sq[0]) / sq[2], y = -(star[1] - sq[1]) / sq[2];
+            if (x * x + y * y <= shown * shown) out.add(new float[] {x, y, star[2] * StarPadding.STAR_PADDING / sq[2]});
             if (star.length > 3 && star[3] == 0) engine = star;
         }
         if (engine != null) {
@@ -896,6 +898,15 @@ public final class ConstellationSky {
 
     static float coreTarget(float reach) {
         return Math.max(ConstellationEdge.FEATHER_START, Math.min(reach, ConstellationOcclusion.MAX_REACH));
+    }
+
+    /**
+     * How far out the patch shows, in radii: everywhere while fully open; while the player looks away
+     * ({@link ConstellationGaze}), only the shrunk opening, so blocks and clouds past it stay as they are.
+     */
+    static float shownReach() {
+        float size = ConstellationClient.OPENING.size();
+        return size >= 1f ? Float.MAX_VALUE : size * ConstellationCrumble.extent(core);
     }
 
     /** Back to the smallest core: the patch has closed. */

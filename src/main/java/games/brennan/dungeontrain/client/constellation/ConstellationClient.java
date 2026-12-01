@@ -28,6 +28,8 @@ public final class ConstellationClient {
     static final ConstellationCrack.Opening OPENING = new ConstellationCrack.Opening();
     /** Eating a sky apple opens the crack before the carpet is down ({@link ConstellationEating}). */
     static final ConstellationEating EATING = new ConstellationEating();
+    /** After the apple: the sky stays open while looked at, and shrinks while looked away from. */
+    static final ConstellationGaze GAZE = new ConstellationGaze();
     private static float alpha;
     /** For the window block's punch: while the player stands in one, its own cubes are not punched. */
     private static boolean inside;
@@ -73,17 +75,26 @@ public final class ConstellationClient {
             alpha = 0f;
             return;
         }
+        if (player.isDeadOrDying() || !games.brennan.dungeontrain.client.PerkClientBalances.appleOpensSky()
+            || !ConstellationBlocks.active()) {
+            GAZE.close();
+        }
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         inside = !player.isSpectator() && ConstellationInside.test(mc.level, player, partial);
         long now = System.nanoTime();
         float dt = lastFrameNanos == 0L ? 0f : Math.min(0.25f, (now - lastFrameNanos) / 1.0e9f);
         lastFrameNanos = now;
         // The crack opens and closes the patch: shown at full strength while any of it is open.
-        // Eating a sky apple opens it bite by bite (on a carpet too, after it turned to face the player);
-        // the carpet it leaves keeps it open.
+        // Eating a sky apple opens it bite by bite, turned to face the player; once eaten, it stays open
+        // while they look into it (shrinking while they look away) until they click away from it. A
+        // constellation block they stand in (test worlds) holds it open too.
         boolean eating = EATING.active();
-        if (inside || !eating) OPENING.advance(dt, inside);
+        GAZE.look(ConstellationGeometry.hit(mc.gameRenderer.getMainCamera().getLookVector()), eating ? 0f : dt);
+        boolean held = inside || GAZE.open();
+        if (held || !eating) OPENING.advance(dt, held);
         if (eating) OPENING.openTo(EATING.progress(partial));
+        // shrunk only while the gaze alone holds it: eating, or a block stood in, shows it whole
+        OPENING.size(eating || inside || !GAZE.open() ? 1f : GAZE.size());
         boolean shown = OPENING.shown();
         alpha = shown ? 1f : 0f;
         if (shown) {
@@ -123,6 +134,7 @@ public final class ConstellationClient {
         ConstellationSky.tick();
         Minecraft mc = Minecraft.getInstance();
         tickEating(mc.player);
+        GAZE.points(games.brennan.dungeontrain.client.PerkClientBalances.activePoints(), net.minecraft.Util.getMillis());
         if (patchOpen() && mc.level != null && mc.player != null) {
             ConstellationOcclusion.update(mc.level, mc.player.getEyePosition(), ConstellationSky.starDirections(),
                 mc.player.getBoundingBox().deflate(1.0e-3));
@@ -143,12 +155,14 @@ public final class ConstellationClient {
         } else {
             EATING.tick(false, 0, 0);
         }
+        if (EATING.takeFinished()) GAZE.start(); // eaten: the gaze keeps it open from here
     }
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         OPENING.reset();
         EATING.reset();
+        GAZE.reset();
         alpha = 0f;
         inside = false;
         ConstellationSky.release();

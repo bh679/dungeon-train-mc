@@ -43,6 +43,8 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
         float p = op == null ? 1f : op.progress();
         float[][][] branches = op == null ? null : op.branches();
         int n = (int) Math.ceil(Math.max(ConstellationCrumble.extent(core), op == null ? 0f : 2.3f) / cell);
+        // Looked away from: the opening shrinks toward its middle, to a share of its full reach.
+        float shrunk = op == null || op.size() >= 1f ? -1f : op.size() * ConstellationCrumble.extent(core);
         // Which cells are night now: the tear's glow sits just outside them.
         boolean[][] nightCells = op == null ? null : new boolean[2 * n][2 * n];
         // Under a class title or perk name the patch stays solid: the rim crumbles round the words, never through them.
@@ -54,6 +56,7 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
                 if (op != null && p < 1f && ConstellationCrack.at(i, j, p, branches, op.seed()) != ConstellationCrack.OPEN) {
                     continue;
                 }
+                if (shrunk >= 0f && ConstellationCrack.pastShrunkEdge(i, j, shrunk, op.seed())) continue;
                 if (!labels[i + n][j + n] && !ConstellationCrumble.on(i, j, shape)) continue;
                 if (nightCells != null) nightCells[i + n][j + n] = true;
                 boolean pic = ConstellationSky.onPicture(x0, y0, sq, gw, gh)
