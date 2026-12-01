@@ -6849,5 +6849,6 @@
   "gui.dungeontrain.broker.list.tooltip": "Der Mitfahrende Händler bietet das für dich an, für %s Smaragde.",
   "gui.dungeontrain.broker.report.title": "Warum meldest du dieses Angebot?",
   "gui.dungeontrain.broker.report.reason.scam": "Betrug oder irreführend",
-  "gui.dungeontrain.broker.report.reason.spam": "Spam"
+  "gui.dungeontrain.broker.report.reason.spam": "Spam",
+  "gui.dungeontrain.broker.error.offer_closed": "Zu spät. Der Verkäufer hat über dieses Gebot schon entschieden."
 }

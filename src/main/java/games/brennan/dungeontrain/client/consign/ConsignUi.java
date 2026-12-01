@@ -49,7 +49,6 @@ final class ConsignUi {
     private static final ResourceLocation TRADE_ARROW = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow");
     private static final ResourceLocation TRADE_ARROW_OUT = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow_out_of_stock");
     private static final ResourceLocation SCROLLER = ResourceLocation.withDefaultNamespace("container/villager/scroller");
-    private static final ResourceLocation SCROLLER_DISABLED = ResourceLocation.withDefaultNamespace("container/villager/scroller_disabled");
     /** Staircase depth of the window's corners, as vanilla's GUI textures round them. */
     private static final int CORNER_CUT = 2;
     /** Where vanilla's trade button puts its two costs, its arrow and its result. */
@@ -221,7 +220,9 @@ final class ConsignUi {
      */
     static void tradeListPanel(GuiGraphics g, int x, int y, int w, int h, int dividerX) {
         inset(g, x, y, w, h, SLOT_BG);
+        // villager.png: the divider runs from the top edge down to the row above the bottom edge.
         g.fill(dividerX, y + 1, dividerX + 1, y + h - 1, SLOT_DARK);
+        g.fill(dividerX, y + h - 1, dividerX + 1, y + h, SLOT_BG);
     }
 
     // ---- vanilla's trade row (the right of the villager screen) --------------------------------
@@ -248,13 +249,19 @@ final class ConsignUi {
 
     /** Vanilla's 6 x 27 scroller in a track {@code h} tall, disabled when everything fits. */
     static void scroller(GuiGraphics g, int x, int y, int h, int rows, int visible, int scroll) {
+        // Always vanilla's light scroller, even when every row fits (vanilla greys it out then).
         if (rows <= visible) {
-            g.blitSprite(SCROLLER_DISABLED, x, y, 6, 27);
+            g.blitSprite(SCROLLER, x, y, 6, 27);
             return;
         }
+        // MerchantScreen#renderScroller's own steps (139 and 113 there, for its 7 rows of 20).
+        int steps = rows + 1 - visible;
+        int track = h - 1;
         int travel = h - 27;
-        int ty = y + travel * scroll / Math.max(1, rows - visible);
-        g.blitSprite(SCROLLER, x, ty, 6, 27);
+        int j = track - (27 + (steps - 1) * track / steps);
+        int step = 1 + j / steps + track / steps;
+        int m = scroll >= steps - 1 ? travel : Math.min(travel, scroll * step);
+        g.blitSprite(SCROLLER, x, y + m, 6, 27);
     }
 
     // ---- items -------------------------------------------------------------------------------

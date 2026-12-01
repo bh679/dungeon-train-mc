@@ -6775,5 +6775,6 @@
   "gui.dungeontrain.broker.list.tooltip": "乗車商人がエメラルド%s個であなたの代わりに出品します。",
   "gui.dungeontrain.broker.report.title": "この出品を通報する理由は？",
   "gui.dungeontrain.broker.report.reason.scam": "詐欺・誤解を招く内容",
-  "gui.dungeontrain.broker.report.reason.spam": "スパム"
+  "gui.dungeontrain.broker.report.reason.spam": "スパム",
+  "gui.dungeontrain.broker.error.offer_closed": "間に合いませんでした。出品者はすでにそのオファーを決めました。"
 }

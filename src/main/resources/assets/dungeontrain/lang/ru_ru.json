@@ -6923,5 +6923,6 @@
   "gui.dungeontrain.broker.list.tooltip": "Поездной торговец выставит это от вашего имени. Плата в изумрудах: %s.",
   "gui.dungeontrain.broker.report.title": "Почему вы жалуетесь на этот лот?",
   "gui.dungeontrain.broker.report.reason.scam": "Мошенничество или обман",
-  "gui.dungeontrain.broker.report.reason.spam": "Спам"
+  "gui.dungeontrain.broker.report.reason.spam": "Спам",
+  "gui.dungeontrain.broker.error.offer_closed": "Слишком поздно. Продавец уже решил судьбу этого предложения."
 }

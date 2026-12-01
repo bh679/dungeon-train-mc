@@ -1,6 +1,6 @@
 # The Riding Trader: character design (consignment trader)
 
-**Decided 2026-11-30:** the mob type is the **Riding Trader** (`dungeontrain:riding_trader`). Traders have no specified gender; each one rolls a gender-neutral name (a train, Minecraft or trade word plus a surname, e.g. "Junction Fenwick", "Redstone Hale", "Tally Blythe"). Every trader is a different person with access to the same trade pool, and shows 10 listings of it. **Decided 2026-11-30 (later):** no parrot. Each trader wears an **Edible Backpack** on their back and swings it round their right side to the front while you trade with them, then back again (renders 16 to 18; `PackSwing`, `EdibleBackpackLayer`). The painted satchel is gone from the kit; the quill, collar clasp and ink stay.
+**Decided 2026-11-30:** the mob type is the **Riding Trader** (`dungeontrain:riding_trader`). Traders have no specified gender; each one rolls a gender-neutral name (a train, Minecraft or trade word plus a surname, e.g. "Junction Fenwick", "Redstone Hale", "Tally Blythe"). Every trader is a different person with access to the same trade pool, and shows 8 listings of it (10 until 2026-12-01). **Decided 2026-11-30 (later):** no parrot. Each trader wears an **Edible Backpack** on their back and swings it round their right side to the front while you trade with them, then back again (renders 16 to 18; `PackSwing`, `EdibleBackpackLayer`). The painted satchel is gone from the kit; the quill, collar clasp and ink stay.
 
 ![pack options](16-pack-options.png)
 ![ways to wear it](17-edible-backpack-wear.png)

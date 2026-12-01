@@ -5249,7 +5249,8 @@
       "gui.dungeontrain.broker.list.tooltip",
       "gui.dungeontrain.broker.report.title",
       "gui.dungeontrain.broker.report.reason.scam",
-      "gui.dungeontrain.broker.report.reason.spam"
+      "gui.dungeontrain.broker.report.reason.spam",
+      "gui.dungeontrain.broker.error.offer_closed"
     ],
     "adventureitemnames": [
       "screen.adventureitemnames.spawn_chances.mob_hostile",

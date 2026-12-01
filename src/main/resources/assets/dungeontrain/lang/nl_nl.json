@@ -6849,5 +6849,6 @@
   "gui.dungeontrain.broker.list.tooltip": "De Meerijdende handelaar biedt dit namens jou aan voor %s smaragden.",
   "gui.dungeontrain.broker.report.title": "Waarom meld je dit aanbod?",
   "gui.dungeontrain.broker.report.reason.scam": "Oplichting of misleidend",
-  "gui.dungeontrain.broker.report.reason.spam": "Spam"
+  "gui.dungeontrain.broker.report.reason.spam": "Spam",
+  "gui.dungeontrain.broker.error.offer_closed": "Te laat. De verkoper heeft al over dat bod beslist."
 }

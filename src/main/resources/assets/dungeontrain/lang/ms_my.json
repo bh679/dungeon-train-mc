@@ -6775,5 +6775,6 @@
   "gui.dungeontrain.broker.list.tooltip": "Peniaga Penumpang akan menyenaraikan ini bagi pihak anda untuk %s zamrud.",
   "gui.dungeontrain.broker.report.title": "Kenapa anda melaporkan senarai ini?",
   "gui.dungeontrain.broker.report.reason.scam": "Penipuan atau mengelirukan",
-  "gui.dungeontrain.broker.report.reason.spam": "Spam"
+  "gui.dungeontrain.broker.report.reason.spam": "Spam",
+  "gui.dungeontrain.broker.error.offer_closed": "Sudah terlambat. Penjual sudah membuat keputusan tentang tawaran itu."
 }

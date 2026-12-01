@@ -20,8 +20,8 @@ import java.util.function.Predicate;
  */
 public final class BrokerBrowse {
 
-    /** Listings one broker shows (Brennan: "only 10 randomly selected per mob"). */
-    public static final int LIMIT = 10;
+    /** Listings one broker shows (Brennan: 10 at first, then "only list 8 items max"). */
+    public static final int LIMIT = 8;
 
     private BrokerBrowse() {}
 

@@ -167,14 +167,22 @@ final class BuyPane {
         drawSellerCard(g, font, l.seller(), sel == null ? 0 : sel.offerCount(), sold, x, cardY);
         int itemY = cardY + SELLER_CARD_H + 8;
         if (l.book() != null && !l.book().isBlank()) {
-            int noteY = cardY + SELLER_CARD_H + 3;
+            int noteY = cardY + SELLER_CARD_H + 2;
             int w = ConsignmentLayout.PANE_W - 2;
             book.draw(g, font, screen.ui, l.book(), x, noteY, w,
                 sold ? null : () -> screen.openReport(l.id()));
-            itemY = noteY + BookView.heightFor(font, l.book(), w) + 8;
+            // The result slot's frame starts 4 above the items: 2 clear of the note.
+            itemY = noteY + BookView.heightFor(font, l.book(), w) + 6;
         }
-        placePaymentSlots(x + 1, itemY);
-        drawPaymentSlots(g, font, v, l.ask(), x + 1, itemY);
+        List<ConsignmentView.Offer> mine = myOffersOn(v, sel, l.id());
+        if (mine.isEmpty()) {
+            placePaymentSlots(x + 1, itemY);
+            drawPaymentSlots(g, font, v, l.ask(), x + 1, itemY);
+        } else {
+            // Your offer waits: the slots show what you put up, and take nothing new.
+            hidePaymentSlots();
+            drawOfferedItems(g, font, mine.get(0), x + 1, itemY);
+        }
 
         int arrowX = x + 4 * 18 + 8;
         ConsignUi.bigTradeArrow(g, arrowX, itemY - 4, sold);
@@ -182,9 +190,39 @@ final class BuyPane {
         ConsignUi.resultSlot(g, resultX, itemY - 4);
         screen.ui.item(g, font, resultX + 5, itemY, l.item(), full, null);
 
-        List<ConsignmentView.Offer> mine = sel == null ? List.of() : sel.myOffers();
         // Centred under the result slot, as the result of the payment.
-        drawButton(g, font, l, mine, sold, resultX + 13, itemY + 26, mx, my);
+        drawButton(g, font, l, mine, sold, resultX + 13, itemY + 24, mx, my);
+    }
+
+    /** Your pending offers on {@code listingId}: from the selected listing once read, else your offer rows. */
+    private static List<ConsignmentView.Offer> myOffersOn(ConsignmentView v, ConsignmentView.Selected sel, String listingId) {
+        if (sel != null && !sel.myOffers().isEmpty()) return sel.myOffers();
+        return v.myOffers().stream().filter(o -> listingId.equals(o.listingId())).toList();
+    }
+
+    /** Moves the payment slots out of reach while your own offer is shown in their place. */
+    private void hidePaymentSlots() {
+        var menu = screen.getMenu();
+        for (int i = 0; i < ConsignmentMenu.OFFER_SLOTS; i++) {
+            var acc = (games.brennan.dungeontrain.mixin.client.SlotPositionAccessor) menu.slots.get(ConsignmentMenu.OFFER_FIRST + i);
+            acc.dungeontrain$setX(-10000);
+            acc.dungeontrain$setY(-10000);
+        }
+    }
+
+    /**
+     * The slot frames holding the items of your waiting offer, as they went in. Taking any one of them out
+     * withdraws the whole offer: every item goes back (straight into the inventory when there is room).
+     */
+    private void drawOfferedItems(GuiGraphics g, Font font, ConsignmentView.Offer offer, int itemX, int itemY) {
+        List<ConsignmentView.Item> items = offer.items();
+        Runnable withdraw = () -> screen.send(ConsignmentAction.WITHDRAW, offer.id());
+        for (int i = 0; i < ConsignmentMenu.OFFER_SLOTS; i++) {
+            int ix = itemX + (i % 4) * 18;
+            int iy = itemY + (i / 4) * 18;
+            ConsignUi.slot(g, ix, iy);
+            if (i < items.size()) screen.ui.item(g, font, ix, iy, items.get(i), null, withdraw);
+        }
     }
 
     /** Moves the menu's 8 payment slots (client side) to where this listing's pane puts them. */
@@ -282,6 +320,7 @@ final class BuyPane {
         if (button != 0 || !screen.getMenu().pane().isBuy() || selectedId == null) return false;
         ConsignmentView.Listing l = v.anyListing(selectedId);
         if (l == null || l.isBarter() || l.sold() || !screen.getMenu().getCarried().isEmpty()) return false;
+        if (!myOffersOn(v, null, l.id()).isEmpty()) return false;
         for (int i = 0; i < Math.min(l.ask().size(), ConsignmentMenu.OFFER_SLOTS); i++) {
             int ix = payX + (i % 4) * 18;
             int iy = payY + (i / 4) * 18;

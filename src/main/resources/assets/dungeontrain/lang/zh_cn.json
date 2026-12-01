@@ -6789,5 +6789,6 @@
   "gui.dungeontrain.broker.list.tooltip": "乘车商人会代你挂单，收取%s颗绿宝石。",
   "gui.dungeontrain.broker.report.title": "你为什么要举报这条挂单？",
   "gui.dungeontrain.broker.report.reason.scam": "诈骗或误导",
-  "gui.dungeontrain.broker.report.reason.spam": "垃圾信息"
+  "gui.dungeontrain.broker.report.reason.spam": "垃圾信息",
+  "gui.dungeontrain.broker.error.offer_closed": "太迟了。卖家已经处理了这个出价。"
 }

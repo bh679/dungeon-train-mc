@@ -6849,5 +6849,6 @@
   "gui.dungeontrain.broker.list.tooltip": "O Vendedor de bordo vai anunciar isso por você por %s esmeraldas.",
   "gui.dungeontrain.broker.report.title": "Por que você está denunciando este anúncio?",
   "gui.dungeontrain.broker.report.reason.scam": "Golpe ou enganoso",
-  "gui.dungeontrain.broker.report.reason.spam": "Spam"
+  "gui.dungeontrain.broker.report.reason.spam": "Spam",
+  "gui.dungeontrain.broker.error.offer_closed": "Tarde demais. O vendedor já decidiu sobre essa oferta."
 }

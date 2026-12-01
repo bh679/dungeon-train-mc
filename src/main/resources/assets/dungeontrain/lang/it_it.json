@@ -6849,5 +6849,6 @@
   "gui.dungeontrain.broker.list.tooltip": "Il Venditore viaggiante lo metterà in vendita per te per %s smeraldi.",
   "gui.dungeontrain.broker.report.title": "Perché segnali questo annuncio?",
   "gui.dungeontrain.broker.report.reason.scam": "Truffa o ingannevole",
-  "gui.dungeontrain.broker.report.reason.spam": "Spam"
+  "gui.dungeontrain.broker.report.reason.spam": "Spam",
+  "gui.dungeontrain.broker.error.offer_closed": "Troppo tardi. Il venditore ha già deciso su quell'offerta."
 }

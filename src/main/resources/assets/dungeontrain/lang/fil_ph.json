@@ -6775,5 +6775,6 @@
   "gui.dungeontrain.broker.list.tooltip": "Ilalista ito ng Sumasakay na Mangangalakal para sa iyo sa halagang %s esmeralda.",
   "gui.dungeontrain.broker.report.title": "Bakit mo nirereport ang listing na ito?",
   "gui.dungeontrain.broker.report.reason.scam": "Scam o nakakalinlang",
-  "gui.dungeontrain.broker.report.reason.spam": "Spam"
+  "gui.dungeontrain.broker.report.reason.spam": "Spam",
+  "gui.dungeontrain.broker.error.offer_closed": "Huli na. Nakapagpasya na ang nagbebenta sa alok na iyon."
 }
