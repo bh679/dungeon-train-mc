@@ -1,0 +1,22 @@
+{
+  "id": "track-stage-blocks",
+  "version": "0.2171.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "editor",
+    "train"
+  ],
+  "title": "Track Stage blocks",
+  "summary": "Track builders get their own set of stage blocks. Placed in a track, pillar, stairs or tunnel build, each one becomes the right block for the stretch of line it lands on, so one build fits the whole journey.",
+  "highlights": [
+    "New Track Stage Blocks tab while building tracks and tunnels",
+    "Each stretch of line has its own palette to tune in the Stages tab",
+    "Both stage block tabs now list the numbered blocks last"
+  ],
+  "pr": 3063,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

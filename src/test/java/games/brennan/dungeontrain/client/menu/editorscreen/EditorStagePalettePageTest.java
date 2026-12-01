@@ -78,4 +78,13 @@ final class EditorStagePalettePageTest {
     void noFamily() {
         assertTrue(EditorStagePalettePage.familyText(EditorScreenLang.STAGES_PALETTE_WOOD, "", false).endsWith("—"));
     }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("the track pages name each cell's Track Stage twin")
+    void trackNames() {
+        org.junit.jupiter.api.Assertions.assertEquals("trackstage_stone_mossy_wall",
+            EditorStagePalettePage.trackName("stage_stone_mossy_wall"));
+        org.junit.jupiter.api.Assertions.assertEquals("trackstage_block_1", EditorStagePalettePage.trackName("stage_block_1"));
+        org.junit.jupiter.api.Assertions.assertEquals("other", EditorStagePalettePage.trackName("other"));
+    }
 }

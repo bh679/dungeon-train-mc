@@ -56,7 +56,15 @@ public final class EditorStampedCategoryState {
         current = category;
         if (overworld != null) {
             DungeonTrainWorldData.get(overworld).setEditorStampedCategory(category == null ? "" : category.id());
+            // Clients gate the Track Stage Blocks tab on it (client.ClientEditorCategory).
+            net.neoforged.neoforge.network.PacketDistributor.sendToAllPlayers(packet());
         }
+    }
+
+    /** The resident category for the client, {@code ""} when none — sent on change and on login. */
+    public static games.brennan.dungeontrain.net.EditorResidentCategoryPacket packet() {
+        EditorCategory c = current;
+        return new games.brennan.dungeontrain.net.EditorResidentCategoryPacket(c == null ? "" : c.id());
     }
 
     /** Forget any resident category — labels should clear, no plot answers anywhere. */

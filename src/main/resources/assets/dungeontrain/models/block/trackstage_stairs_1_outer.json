@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "dungeontrain:block/trackstage_stairs_1_bottom",
+    "side": "dungeontrain:block/trackstage_stairs_1_half_side",
+    "top": "dungeontrain:block/trackstage_stairs_1_top"
+  }
+}

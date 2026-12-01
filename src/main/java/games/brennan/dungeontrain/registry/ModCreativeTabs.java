@@ -218,7 +218,39 @@ public final class ModCreativeTabs {
             .build()
     );
 
+    /**
+     * The Track Stage placeholder blocks ({@code trackstage_*}), laid out like Stage Blocks. Filled
+     * only while the editor's resident category is Tracks &amp; Tunnels
+     * ({@link games.brennan.dungeontrain.client.ClientEditorCategory}); an empty tab is not drawn, so
+     * everywhere else it is hidden. Contents are only ever built on the client.
+     */
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TRACK_STAGE_BLOCKS = TABS.register(
+        "track_stage_blocks",
+        () -> CreativeModeTab.builder()
+            .title(Component.translatable("gui.dungeontrain.creative_tab.track_stage_blocks"))
+            .icon(() -> new ItemStack(
+                games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.items().get(0).get()))
+            .displayItems((parameters, output) -> {
+                if (!tracksEditorOnClient()) return;
+                java.util.Map<String, Item> byName = new java.util.HashMap<>();
+                for (var item : games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.items()) {
+                    byName.put(item.getId().getPath(), item.get());
+                }
+                // Exactly the layout's items, as for Stage Blocks (CreativeStageBlocksLayoutMixin).
+                for (String name : games.brennan.dungeontrain.block.stage.StageBlocksTabLayout.trackNames()) {
+                    output.accept(byName.get(name));
+                }
+            })
+            .build()
+    );
+
     private ModCreativeTabs() {}
+
+    /** True on a client whose editor is on Tracks &amp; Tunnels; false on a dedicated server. */
+    private static boolean tracksEditorOnClient() {
+        return net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT
+            && games.brennan.dungeontrain.client.ClientEditorCategory.onTracks();
+    }
 
     /** Add another mod's item by id, skipping it when that mod's item isn't registered. */
     private static void acceptIfPresent(CreativeModeTab.Output output, ResourceLocation id) {

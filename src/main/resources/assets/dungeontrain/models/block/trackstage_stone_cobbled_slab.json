@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "dungeontrain:block/trackstage_stone_cobbled_bottom",
+    "side": "dungeontrain:block/trackstage_stone_cobbled_half_side",
+    "top": "dungeontrain:block/trackstage_stone_cobbled_top"
+  }
+}

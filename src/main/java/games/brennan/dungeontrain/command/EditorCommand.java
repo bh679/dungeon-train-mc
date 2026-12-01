@@ -1788,6 +1788,13 @@ public final class EditorCommand {
                 .executes(c -> runStageBake(c.getSource(), "all"))
                 .then(Commands.argument("id", StringArgumentType.word()).suggests(STAGE_SUGGESTIONS)
                     .executes(c -> runStageBake(c.getSource(), StringArgumentType.getString(c, "id")))))
+            // Re-derive a track stage's palette (default / nether / deeper_dark) from its band's templates.
+            .then(Commands.literal("trackbake")
+                .then(Commands.argument("id", StringArgumentType.word())
+                    .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                        java.util.Arrays.stream(games.brennan.dungeontrain.template.TrackStage.values())
+                            .map(games.brennan.dungeontrain.template.TrackStage::id), b))
+                    .executes(c -> runStageTrackBake(c.getSource(), StringArgumentType.getString(c, "id")))))
             // Chat listing of the stage's parts and their unique blocks (debug / discoverability).
             .then(Commands.literal("blocks")
                 .then(Commands.argument("id", StringArgumentType.word()).suggests(STAGE_SUGGESTIONS)
@@ -2044,6 +2051,25 @@ public final class EditorCommand {
             return 1;
         } catch (Throwable t) {
             return gateFail(source, "stage bake", rawId, t);
+        }
+    }
+
+    private static int runStageTrackBake(CommandSourceStack source, String rawId) {
+        String id = rawId == null ? "" : rawId.toLowerCase(java.util.Locale.ROOT);
+        try {
+            java.util.Optional<games.brennan.dungeontrain.template.TrackStage> stage =
+                games.brennan.dungeontrain.template.TrackStage.byId(id);
+            if (stage.isEmpty()) {
+                source.sendFailure(Component.translatable("chat.dungeontrain.editor.no_such_stage", rawId).withStyle(ChatFormatting.RED));
+                return 0;
+            }
+            games.brennan.dungeontrain.template.StagePalette p =
+                games.brennan.dungeontrain.editor.TrackStagePaletteBaker.bake(source.getServer().overworld(), stage.get());
+            source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.baked_track_stage_palette",
+                id, p.solid().toString(), p.wood(), p.stone()).withStyle(ChatFormatting.GREEN), true);
+            return 1;
+        } catch (Throwable t) {
+            return gateFail(source, "stage trackbake", rawId, t);
         }
     }
 

@@ -7,6 +7,13 @@
     "dungeontrain:stage_stone_polished_wall",
     "dungeontrain:stage_stone_cracked_wall",
     "dungeontrain:stage_stone_mossy_wall",
-    "dungeontrain:stage_stone_feature_wall"
+    "dungeontrain:stage_stone_feature_wall",
+    "dungeontrain:trackstage_stone_cobbled_wall",
+    "dungeontrain:trackstage_stone_wall",
+    "dungeontrain:trackstage_stone_bricks_wall",
+    "dungeontrain:trackstage_stone_polished_wall",
+    "dungeontrain:trackstage_stone_cracked_wall",
+    "dungeontrain:trackstage_stone_mossy_wall",
+    "dungeontrain:trackstage_stone_feature_wall"
   ]
 }

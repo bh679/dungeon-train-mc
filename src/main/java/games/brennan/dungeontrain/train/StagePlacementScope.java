@@ -70,8 +70,18 @@ public final class StagePlacementScope {
     /** {@code state} swapped for the in-scope stage's real block, per the class rules. */
     public static BlockState resolve(BlockState state) {
         Scope s = CURRENT.get();
-        if (s == null || !StagePlaceholderBlocks.isPlaceholder(state)) return state;
-        BlockState out = StagePlaceholderBlocks.resolve(state, s.stageId);
+        if (s == null) return state;
+        BlockState out;
+        if (StagePlaceholderBlocks.isPlaceholder(state)) {
+            out = StagePlaceholderBlocks.resolve(state, s.stageId);
+        } else if (games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.isPlaceholder(state)) {
+            // A Track Stage block in a carriage-side build: the Default track stage's palette, so it
+            // never reaches a live train as a placeholder.
+            out = games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.resolve(state,
+                games.brennan.dungeontrain.template.TrackStage.DEFAULT);
+        } else {
+            return state;
+        }
         if (out != state) s.swapped++;
         return out;
     }
