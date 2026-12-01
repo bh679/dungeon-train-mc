@@ -170,7 +170,7 @@ final class BuyPane {
             int noteY = cardY + SELLER_CARD_H + 3;
             int w = ConsignmentLayout.PANE_W - 2;
             book.draw(g, font, screen.ui, l.book(), x, noteY, w,
-                sold ? null : () -> screen.report.open(l.id()));
+                sold ? null : () -> screen.openReport(l.id()));
             itemY = noteY + BookView.heightFor(font, l.book(), w) + 8;
         }
         placePaymentSlots(x + 1, itemY);
