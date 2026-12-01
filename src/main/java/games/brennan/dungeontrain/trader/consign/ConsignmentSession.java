@@ -24,7 +24,7 @@ import java.util.function.Function;
  * One open broker window on the server: the seller's visit, and the market state the window shows.
  *
  * <p>The market has no push, so the session re-reads it every {@link #REFRESH_TICKS} and straight after
- * each action: the player's box (listings, offers, Collect), the broker's ten picks
+ * each action: the player's box (listings, offers, Collect), the broker's eight picks
  * ({@link BrokerBrowse#pick} over the open ids, the viewer's own skipped) and the selected Buy listing.
  * A pick that closes while selected stays in place, marked sold, until the player picks another row.</p>
  *

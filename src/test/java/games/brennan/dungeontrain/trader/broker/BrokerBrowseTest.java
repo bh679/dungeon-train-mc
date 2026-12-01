@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** {@link BrokerBrowse}: each broker shows 10 of the shared pool, his own 10. */
+/** {@link BrokerBrowse}: each broker shows LIMIT (8) of the shared pool, their own 8. */
 final class BrokerBrowseTest {
 
     private record Listing(String id, UUID seller) {}
@@ -32,12 +32,12 @@ final class BrokerBrowseTest {
     }
 
     @Test
-    @DisplayName("the same broker shows the same 10, in any input order")
+    @DisplayName("the same broker shows the same 8, in any input order")
     void stable() {
         List<Listing> open = pool(60, 0);
         List<Listing> reversed = new ArrayList<>(open);
         java.util.Collections.reverse(reversed);
-        assertEquals(10, pick(open, 5L).size());
+        assertEquals(BrokerBrowse.LIMIT, pick(open, 5L).size());
         assertEquals(pick(open, 5L), pick(reversed, 5L));
     }
 
@@ -56,14 +56,14 @@ final class BrokerBrowseTest {
     }
 
     @Test
-    @DisplayName("a sold listing is replaced and the other nine stay")
+    @DisplayName("a sold listing is replaced and the other seven stay")
     void refill() {
         List<Listing> open = new ArrayList<>(pool(60, 0));
         List<Listing> before = pick(open, 9L);
         Listing sold = before.get(3);
         open.remove(sold);
         List<Listing> after = pick(open, 9L);
-        assertEquals(10, after.size());
+        assertEquals(BrokerBrowse.LIMIT, after.size());
         assertFalse(after.contains(sold));
         List<Listing> kept = new ArrayList<>(before);
         kept.remove(sold);
@@ -75,7 +75,7 @@ final class BrokerBrowseTest {
     void bareIds() {
         List<String> ids = pool(40, 0).stream().map(Listing::id).toList();
         List<String> shown = BrokerBrowse.pick(ids, java.util.function.Function.identity(), id -> false, 3L);
-        assertEquals(10, shown.size());
+        assertEquals(BrokerBrowse.LIMIT, shown.size());
         assertEquals(shown, BrokerBrowse.pick(ids, java.util.function.Function.identity(), id -> false, 3L));
     }
 
@@ -86,7 +86,7 @@ final class BrokerBrowseTest {
     }
 
     @Test
-    @DisplayName("fewer than 10 open listings shows them all; none shows none")
+    @DisplayName("fewer than LIMIT open listings shows them all; none shows none")
     void small() {
         assertEquals(4, pick(pool(4, 0), 1L).size());
         assertTrue(pick(List.of(), 1L).isEmpty());

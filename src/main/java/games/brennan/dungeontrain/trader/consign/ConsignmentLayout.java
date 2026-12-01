@@ -5,17 +5,20 @@ package games.brennan.dungeontrain.trader.consign;
  * menu (real slot positions) and the screen (chrome, widgets), so the two can never drift apart.
  *
  * <pre>
- *  0 ┌ title (broker's name) ....... "For you" strip ┐
+ *  0 ┌ title (broker's name) ............. "Take all" ┐
  * 18 │ trade list     │ pane: Buy detail / Sell detail │
- *    │ (10 vanilla     ├ last action's outcome          │
- *152 │  trade rows)   │ player inventory               │
- *232 └────────────────┴────────────────────────────────┘
+ *    │ (9 vanilla     ├ last action's outcome          │
+ *138 │  trade rows)   │ player inventory               │
+ *218 └────────────────┴────────────────────────────────┘
+ *
+ * The pane's tallest content (a three-line note over a full payment grid and its button) ends at 124,
+ * so the outcome line sits straight under it and the inventory straight under that.
  * </pre>
  */
 public final class ConsignmentLayout {
 
     public static final int WIDTH = 276;
-    public static final int HEIGHT = 232;
+    public static final int HEIGHT = 218;
 
     public static final int TITLE_Y = 7;
 
@@ -24,7 +27,7 @@ public final class ConsignmentLayout {
     /** One trade button, as vanilla's villager screen draws them: 88 x 20. */
     public static final int LIST_W = 88;
     public static final int ROW_H = 20;
-    public static final int LIST_ROWS = 10;
+    public static final int LIST_ROWS = 9;
     /** Vanilla's scroller sits just right of the buttons. */
     public static final int SCROLL_X = LIST_X + LIST_W + 1;
 
@@ -59,11 +62,11 @@ public final class ConsignmentLayout {
 
     public static final int BUTTON_Y = PANE_Y + PANE_H - 13;
     /** One line above the inventory: the last action's outcome. */
-    public static final int BANNER_Y = 140;
+    public static final int BANNER_Y = 125;
 
     /** Where vanilla's trade screen puts the inventory: bottom right, beside the trade list. */
     public static final int INVENTORY_X = 108;
-    public static final int INVENTORY_Y = 152;
+    public static final int INVENTORY_Y = 138;
     public static final int HOTBAR_Y = INVENTORY_Y + 3 * PITCH + 4;
 
     private ConsignmentLayout() {}
