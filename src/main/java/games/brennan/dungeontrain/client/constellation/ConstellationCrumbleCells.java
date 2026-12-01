@@ -98,6 +98,28 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
             px, py, pz, reveal, line, sparks, glow);
     }
 
+    /**
+     * How far {@code (x, y)} (disc radii) is from the nearest night cell: 0 inside the tear, else the
+     * distance to its edge. {@code Float.MAX_VALUE} with no night at all.
+     */
+    float distanceToNight(float x, float y) {
+        float cell = ConstellationCrumble.CELL;
+        float best = Float.MAX_VALUE;
+        for (int[] cells : new int[][] {onPic, offPic}) {
+            for (int k = 0; k + 1 < cells.length; k += 2) {
+                float x0 = cells[k] * cell, y0 = cells[k + 1] * cell;
+                float dx = Math.max(0f, Math.max(x0 - x, x - (x0 + cell)));
+                float dy = Math.max(0f, Math.max(y0 - y, y - (y0 + cell)));
+                float d = dx * dx + dy * dy;
+                if (d < best) {
+                    if (d == 0f) return 0f;
+                    best = d;
+                }
+            }
+        }
+        return best == Float.MAX_VALUE ? best : (float) Math.sqrt(best);
+    }
+
     /** Index of corner {@code (i, j)} in {@link #px}, {@link #py} and {@link #pz}. */
     int corner(int i, int j) {
         return (i + n) * (2 * n + 1) + (j + n);

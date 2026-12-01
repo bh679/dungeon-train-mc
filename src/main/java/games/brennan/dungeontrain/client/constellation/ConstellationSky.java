@@ -926,6 +926,16 @@ public final class ConstellationSky {
         return ConstellationGaze.shownReach(size, starArea(), ConstellationCrumble.extent(core));
     }
 
+    /**
+     * How far a view ray meeting the disc at {@code hit} (radii, or null facing away) lands from the tear
+     * as last drawn: 0 inside it, else the distance to its edge in radii. Far off with no tear yet.
+     */
+    static float tearDistance(float[] hit) {
+        ConstellationCrumbleCells c = crumble;
+        if (hit == null || c == null || !c.crack()) return Float.MAX_VALUE;
+        return c.distanceToNight(hit[0], hit[1]);
+    }
+
     /** Back to the smallest core: the patch has closed. */
     static void resetCore() {
         core = ConstellationEdge.FEATHER_START;
