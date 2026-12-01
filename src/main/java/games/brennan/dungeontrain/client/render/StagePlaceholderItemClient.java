@@ -82,7 +82,8 @@ public final class StagePlaceholderItemClient {
         ResourceLocation rl = id == null ? null : ResourceLocation.tryParse(id);
         if (rl == null || !BuiltInRegistries.BLOCK.containsKey(rl)) return null;
         Block target = BuiltInRegistries.BLOCK.get(rl);
-        if (StagePlaceholderBlocks.isPlaceholder(target)) return null;
+        if (StagePlaceholderBlocks.isPlaceholder(target)
+            || games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.isPlaceholder(target)) return null;
         return StageBlockReplacer.transfer(state, target);
     }
 

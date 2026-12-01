@@ -150,7 +150,8 @@ public final class StagePlaceholderItemRenderer extends BlockEntityWithoutLevelR
         ResourceLocation rl = ResourceLocation.tryParse(id);
         if (rl == null || !BuiltInRegistries.BLOCK.containsKey(rl)) return null;
         Block b = BuiltInRegistries.BLOCK.get(rl);
-        return StagePlaceholderBlocks.isPlaceholder(b) ? null : b;
+        return StagePlaceholderBlocks.isPlaceholder(b)
+            || games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.isPlaceholder(b) ? null : b;
     }
 
     /**

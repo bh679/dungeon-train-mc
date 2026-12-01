@@ -43,6 +43,25 @@ public final class StageResolver {
      * whatever the install happens to have loaded.
      */
     public static String stageIdFor(int level, TrainPhase phase, List<Stage> stages) {
+        String id = stageIdQuiet(level, phase, stages);
+        if (id == null && stages != null && !stages.isEmpty()) {
+            LOGGER.warn("[DungeonTrain] No stage covers level={} phase={} — carriages there cannot be shared.",
+                    level, phase);
+        }
+        return id;
+    }
+
+    /**
+     * {@link #stageIdFor(GateContext)} without the "no stage covers" warning — for per-tile callers
+     * (Track Stage blocks on every track tile and pillar) where a gap would warn once per tile.
+     */
+    public static String stageIdQuiet(GateContext ctx) {
+        return ctx == null ? null
+            : stageIdQuiet(ctx.level(), ctx.phase(), games.brennan.dungeontrain.editor.StageStore.allStages());
+    }
+
+    /** The narrowest-band stage covering {@code level}/{@code phase}, or null, silently. */
+    public static String stageIdQuiet(int level, TrainPhase phase, List<Stage> stages) {
         if (stages == null || stages.isEmpty()) return null;
         Stage best = null;
         long bestWidth = Long.MAX_VALUE;
@@ -56,12 +75,7 @@ public final class StageResolver {
                 bestWidth = width;
             }
         }
-        if (best == null) {
-            LOGGER.warn("[DungeonTrain] No stage covers level={} phase={} — carriages there cannot be shared.",
-                    level, phase);
-            return null;
-        }
-        return best.id();
+        return best == null ? null : best.id();
     }
 
     /**

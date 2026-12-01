@@ -446,12 +446,16 @@ public final class TrackGenerator {
         Optional<BlockState[][][]> netherCells,
         VariantDoc netherSidecar,
         ServerLevel fadeOverworld,
-        long genSeed
+        long genSeed,
+        // The stages the Track Stage blocks resolve in: the Overworld half's, then the Nether
+        // half's (the same as the first outside the crossfade). Null ⇒ the default palette.
+        @Nullable String stageId,
+        @Nullable String netherStageId
     ) {
         /** Single-variant tile (no crossfade composite) — Nether source absent. */
         TilePaint(Optional<BlockState[][][]> cells, VariantDoc sidecar,
-                  long worldSeed, long tileIndex) {
-            this(cells, sidecar, worldSeed, tileIndex, Optional.empty(), null, null, 0L);
+                  long worldSeed, long tileIndex, @Nullable String stageId) {
+            this(cells, sidecar, worldSeed, tileIndex, Optional.empty(), null, null, 0L, stageId, stageId);
         }
 
         BlockState resolveSidecar(BlockState base, int xMod, int y, int zOff) {
@@ -516,13 +520,14 @@ public final class TrackGenerator {
          */
         BlockState resolveComposite(BlockState owBase, int xMod, int y, int zOff,
                                     int worldX, int worldY, int worldZ) {
-            BlockState ow = resolveSidecar(owBase, xMod, y, zOff);
+            BlockState ow = TrackStageResolution.resolve(resolveSidecar(owBase, xMod, y, zOff), stageId);
             if (fadeOverworld == null) return ow;          // no Nether source — single variant
             double ramp = NetherFade.rampAt(fadeOverworld, worldX);
             if (!NetherFade.selectsNether(genSeed, worldX, worldY, worldZ, ramp)) return ow;
             BlockState ntBase = (netherCells != null && netherCells.isPresent())
                 ? netherCells.get()[xMod][y][zOff] : owBase;
-            BlockState nt = resolveSidecar(netherSidecar, ntBase, xMod, y, zOff);
+            BlockState nt = TrackStageResolution.resolve(
+                resolveSidecar(netherSidecar, ntBase, xMod, y, zOff), netherStageId);
             return nt != null ? nt : ow;
         }
     }
@@ -541,23 +546,24 @@ public final class TrackGenerator {
         ServerLevel overworld = level.getServer().overworld();
         if (NetherFade.intersectsCrossfade(overworld, tileX, tileX + TrackPlacer.TILE_LENGTH - 1)) {
             long genSeed = DungeonTrainWorldData.get(overworld).getGenerationSeed();
-            String owName = TrackVariantRegistry.pickName(TrackKind.TILE, worldSeed, idx,
-                new GateContext(baseCtx.level(), NetherFade.basePhaseAt(overworld, tileX)));
-            String ntName = TrackVariantRegistry.pickName(TrackKind.TILE, worldSeed, idx,
-                new GateContext(baseCtx.level(), NetherFade.fadePhaseAt(overworld, tileX)));
+            GateContext owCtx = new GateContext(baseCtx.level(), NetherFade.basePhaseAt(overworld, tileX));
+            GateContext ntCtx = new GateContext(baseCtx.level(), NetherFade.fadePhaseAt(overworld, tileX));
+            String owName = TrackVariantRegistry.pickName(TrackKind.TILE, worldSeed, idx, owCtx);
+            String ntName = TrackVariantRegistry.pickName(TrackKind.TILE, worldSeed, idx, ntCtx);
             return new TilePaint(
                 TrackTemplateStore.getCellsFor(level, dims, owName),
                 TrackVariantBlocks.loadFor(TrackKind.TILE, owName, tileFootprint),
                 worldSeed, idx,
                 TrackTemplateStore.getCellsFor(level, dims, ntName),
                 TrackVariantBlocks.loadFor(TrackKind.TILE, ntName, tileFootprint),
-                overworld, genSeed);
+                overworld, genSeed,
+                TrackStageResolution.stageAt(owCtx), TrackStageResolution.stageAt(ntCtx));
         }
         String name = TrackVariantRegistry.pickName(TrackKind.TILE, worldSeed, idx, baseCtx);
         return new TilePaint(
             TrackTemplateStore.getCellsFor(level, dims, name),
             TrackVariantBlocks.loadFor(TrackKind.TILE, name, tileFootprint),
-            worldSeed, idx);
+            worldSeed, idx, TrackStageResolution.stageAt(baseCtx));
     }
 
     /**
@@ -569,7 +575,8 @@ public final class TrackGenerator {
         return new TilePaint(
             TrackTemplateStore.getCellsFor(level, dims, name),
             TrackVariantBlocks.loadFor(TrackKind.TILE, name, TrackKind.TILE.dims(dims)),
-            seed, idx);
+            seed, idx, TrackStageResolution.stageAt(
+                GateContext.atWorldX(level, (int) (idx * TrackPlacer.TILE_LENGTH), dims.length())));
     }
 
     /**
@@ -779,7 +786,9 @@ public final class TrackGenerator {
         Optional<BlockState[][]> column,
         VariantDoc sidecar,
         long worldSeed,
-        int pillarIndex
+        int pillarIndex,
+        /** The stage the pillar's Track Stage blocks resolve in; null ⇒ the default palette. */
+        @Nullable String stageId
     ) {
         /** The entry this cell rolled when it is one that grows, else null. */
         @Nullable
@@ -801,6 +810,10 @@ public final class TrackGenerator {
         }
 
         BlockState resolveSidecar(BlockState base, int row, int zIdx) {
+            return TrackStageResolution.resolve(resolveVariant(base, row, zIdx), stageId);
+        }
+
+        private BlockState resolveVariant(BlockState base, int row, int zIdx) {
             if (sidecar == null || sidecar.isEmpty() || base == null) return base;
             BlockPos local = new BlockPos(0, row, zIdx);
             games.brennan.dungeontrain.editor.VariantState picked = sidecar.resolve(
@@ -835,7 +848,8 @@ public final class TrackGenerator {
         Optional<BlockState[][]> col = PillarTemplateStore.getColumnFor(level, section, dims, name);
         VariantDoc sidecar = TrackVariantBlocks.loadFor(
             kind, name, new Vec3i(1, section.height(), dims.width()));
-        return new PillarPaint(col, sidecar, worldSeed, pillarIndex);
+        return new PillarPaint(col, sidecar, worldSeed, pillarIndex,
+            TrackStageResolution.stageAt(GateContext.atWorldX(level, pillarIndex)));
     }
 
     private static void placePillarSlice(
@@ -1677,6 +1691,8 @@ public final class TrackGenerator {
         long worldSeed, int centerX
     ) {
         int stampOriginZ = !flipped ? originZ + STAIRS_Z - 1 : originZ;
+        // The stage this pillar's Track Stage blocks resolve in — the pillar's own spot.
+        String stageId = TrackStageResolution.stageAt(GateContext.atWorldX(level.getLevel(), centerX));
 
         // Grown columns stay inside the shaft; the scope grows them once every copy is stamped, so a
         // copy stamped later cannot cut one off.
@@ -1708,6 +1724,7 @@ public final class TrackGenerator {
                 if (!flipped) settings.setMirror(Mirror.LEFT_RIGHT);
                 // Re-hang Fast Paintings block paintings under the mirror (they don't mirror themselves).
                 if (!flipped) settings.addProcessor(PaintingTransformProcessor.horizontal());
+                settings.addProcessor(TrackStageResolution.processor(stageId));
 
                 // Position-pure random — only consumed for container LootTableSeeds (see StampRandom).
                 template.placeInWorld(level, copyOrigin, copyOrigin, settings,
@@ -1741,11 +1758,12 @@ public final class TrackGenerator {
                             level.setBlock(wpos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                             continue;
                         }
-                        BlockState rotated = games.brennan.dungeontrain.editor.RotationApplier.apply(
-                            picked.state(), picked,
-                            entry.localPos(), worldSeed, centerX,
-                            stairsSidecar.lockIdAt(entry.localPos()),
-                            stairsSidecar.rotationLockIdAt(entry.localPos()));
+                        BlockState rotated = TrackStageResolution.resolve(
+                            games.brennan.dungeontrain.editor.RotationApplier.apply(
+                                picked.state(), picked,
+                                entry.localPos(), worldSeed, centerX,
+                                stairsSidecar.lockIdAt(entry.localPos()),
+                                stairsSidecar.rotationLockIdAt(entry.localPos())), stageId);
                         level.setBlock(wpos, rotated, Block.UPDATE_CLIENTS);
                         games.brennan.dungeontrain.editor.GrowthPass.note(growTarget, wpos, picked, rotated,
                             entry.localPos(), worldSeed, centerX, shaft::isInside);
@@ -2163,6 +2181,7 @@ public final class TrackGenerator {
         long worldSeed, int centerX,
         String entranceName
     ) {
+        String stageId = TrackStageResolution.stageAt(GateContext.atWorldX(serverLevel, centerX));
         // 5×5 footprint centered on the 3×3 shaft.
         int minX = originX - 1;
         int minZ = originZ - 1;
@@ -2192,6 +2211,7 @@ public final class TrackGenerator {
             if (!flipped) settings.setMirror(Mirror.LEFT_RIGHT);
             // Re-hang Fast Paintings block paintings under the mirror (they don't mirror themselves).
             if (!flipped) settings.addProcessor(PaintingTransformProcessor.horizontal());
+            settings.addProcessor(TrackStageResolution.processor(stageId));
             // Position-pure random — only consumed for container LootTableSeeds (see StampRandom).
             template.placeInWorld(level, stampOrigin, stampOrigin, settings,
                 StampRandom.at(level.getSeed(), stampOrigin), CarriageStampGuard.STAMP_FLAGS);
@@ -2221,10 +2241,12 @@ public final class TrackGenerator {
                             level.setBlock(wpos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                             continue;
                         }
-                        BlockState rotated = games.brennan.dungeontrain.editor.RotationApplier.apply(
-                            picked.state(), picked,
-                            entry.localPos(), worldSeed, centerX,
-                            sidecar.lockIdAt(entry.localPos()), sidecar.rotationLockIdAt(entry.localPos()));
+                        BlockState rotated = TrackStageResolution.resolve(
+                            games.brennan.dungeontrain.editor.RotationApplier.apply(
+                                picked.state(), picked,
+                                entry.localPos(), worldSeed, centerX,
+                                sidecar.lockIdAt(entry.localPos()), sidecar.rotationLockIdAt(entry.localPos())),
+                            stageId);
                         level.setBlock(wpos, rotated, Block.UPDATE_CLIENTS);
                         games.brennan.dungeontrain.editor.GrowthPass.note(growTarget, wpos, picked, rotated,
                             entry.localPos(), worldSeed, centerX, box::isInside);
@@ -2431,12 +2453,13 @@ public final class TrackGenerator {
             TilePaint paint = tilePaints.computeIfAbsent(
                 tileIndex,
                 idx -> {
-                    String name = TrackVariantRegistry.pickName(TrackKind.TILE, worldSeed, idx,
-                        GateContext.atWorldX(level, (int) (idx * TrackPlacer.TILE_LENGTH), dims.length()));
+                    GateContext ctx =
+                        GateContext.atWorldX(level, (int) (idx * TrackPlacer.TILE_LENGTH), dims.length());
+                    String name = TrackVariantRegistry.pickName(TrackKind.TILE, worldSeed, idx, ctx);
                     Optional<BlockState[][][]> cells = TrackTemplateStore.getCellsFor(level, dims, name);
                     VariantDoc sidecar =
                         TrackVariantBlocks.loadFor(TrackKind.TILE, name, tileFootprint);
-                    return new TilePaint(cells, sidecar, worldSeed, idx);
+                    return new TilePaint(cells, sidecar, worldSeed, idx, TrackStageResolution.stageAt(ctx));
                 }
             );
             placeTrackColumn(level, chunk, worldX, worldZ, g, paint, null);
