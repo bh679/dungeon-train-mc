@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client.consign;
 
+import games.brennan.dungeontrain.client.report.ReportReasonPicker;
+import games.brennan.dungeontrain.client.report.ReportReasonTrees;
 import games.brennan.dungeontrain.net.ConsignmentActionPacket;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.trader.consign.ConsignmentAction;
@@ -35,7 +37,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     final ConsignUi ui = new ConsignUi();
     final BuyPane buy = new BuyPane(this);
     final SellPane sell = new SellPane(this);
-    final ReportPicker report = new ReportPicker(this);
+    private final ReportReasonPicker report = new ReportReasonPicker();
     private boolean openedOnce;
     private int seenMessageSeq;
     private long messageUntil;
@@ -72,6 +74,12 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         send(action, arg, ask, "");
     }
 
+    /** Ask why the player is reporting {@code listingId}; Report sends it with the picked reason as the note. */
+    void openReport(String listingId) {
+        report.open(ReportReasonTrees.listingTitle(), ReportReasonTrees.listing(),
+            reason -> send(ConsignmentAction.REPORT, listingId, List.of(), reason));
+    }
+
     void send(ConsignmentAction action, String arg, List<ItemStack> ask, String note) {
         DungeonTrainNet.sendToServer(new ConsignmentActionPacket(menu.containerId, action, arg, ask, note));
     }
@@ -106,8 +114,9 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         placeForBook();
         super.render(g, mouseX, mouseY, partialTick);
         if (report.isOpen()) {
+            // Nothing under the box is hot while it is open.
             ui.beginFrame();
-            report.draw(g, font, mouseX, mouseY);
+            report.render(g, width, height, mouseX, mouseY, partialTick);
         }
         drawHoverTooltip(g, mouseX, mouseY);
         if (!modal()) renderTooltip(g, mouseX, mouseY);
@@ -312,7 +321,9 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         boolean leaving = key == GLFW.GLFW_KEY_ESCAPE
             || (minecraft != null && minecraft.options.keyInventory.matches(key, scan) && !sell.isTyping());
         if (report.isOpen()) {
-            if (leaving) report.close();
+            // Esc steps through the box (clear, back, close); the inventory key closes it outright.
+            if (key == GLFW.GLFW_KEY_ESCAPE) report.keyPressed(key);
+            else if (leaving) report.close();
             return true;
         }
         return super.keyPressed(key, scan, modifiers);
@@ -322,16 +333,28 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (report.mouseClicked(mouseX, mouseY, button)) return true;
         for (ConsignUi.Hot h : List.copyOf(ui.hots())) {
             if (h.onClick() != null && h.contains(mouseX, mouseY)) {
                 if (button == 0) h.onClick().run();
                 return true;
             }
         }
-        if (modal()) return true;
         if (buy.ghostClick(view(), mouseX, mouseY, button)) return true;
         if (!menu.pane().isBuy() && sell.mouseClicked(mouseX, mouseY, button)) return true;
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (modal()) return true;
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        if (modal()) return true;
+        return super.mouseDragged(mouseX, mouseY, button, dx, dy);
     }
 
     @Override
