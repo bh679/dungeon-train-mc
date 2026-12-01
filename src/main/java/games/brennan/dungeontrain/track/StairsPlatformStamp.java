@@ -139,6 +139,9 @@ public final class StairsPlatformStamp {
         if (write == null) return Optional.of(box);
         // Never dig below the deck row: under a down-stairs platform is the tunnel's own floor.
         if (carve) carve(level, write, deckY, worldZ(stairsCentreZ, anchor, size.getZ() - 1, flipped));
+        // The track band its Track Stage blocks resolve in: the staircase's own spot, as for the stairs.
+        games.brennan.dungeontrain.template.TrackStage stage = TrackStageResolution.stageAt(
+            games.brennan.dungeontrain.template.GateContext.atWorldX(serverLevel, centerX));
 
         // The world position of template-local (0, 0, 0). Mirror.LEFT_RIGHT negates local Z about the
         // stamp origin, so on the -Z side local z still runs away from the line — the same trick the
@@ -151,7 +154,8 @@ public final class StairsPlatformStamp {
             .addProcessor(new net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor(
                 java.util.List.of(MARKER)))
             // Dry like the stairs — don't inherit terrain water into waterloggable blocks.
-            .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
+            .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING)
+            .addProcessor(TrackStageResolution.processor(stage));
         if (flipped) {
             settings.setMirror(Mirror.LEFT_RIGHT);
             settings.addProcessor(PaintingTransformProcessor.horizontal());
@@ -159,7 +163,7 @@ public final class StairsPlatformStamp {
         template.placeInWorld(level, stampOrigin, stampOrigin, settings,
             StampRandom.at(level.getSeed(), stampOrigin), CarriageStampGuard.STAMP_FLAGS);
         TemplateDecor.replace(level, stampOrigin, template, settings, null);
-        applySidecar(level, name, size, box, write, stairsCentreZ, anchor, flipped, worldSeed, centerX);
+        applySidecar(level, name, size, box, write, stairsCentreZ, anchor, flipped, worldSeed, centerX, stage);
         LOGGER.debug("[stairs.platform] centerX={} placed '{}' size={} anchor={} flipped={} carve={} box=[{} {} {} .. {} {} {}]",
             centerX, name, size, anchor.toShortString(), flipped, carve,
             box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
@@ -223,7 +227,8 @@ public final class StairsPlatformStamp {
     /** The per-block variant picks, at the platform's own size — same pass as the stairs' and entrance's. */
     private static void applySidecar(
         WorldGenLevel level, String name, Vec3i size, BoundingBox box, BoundingBox write,
-        int stairsCentreZ, BlockPos anchor, boolean flipped, long worldSeed, int centerX
+        int stairsCentreZ, BlockPos anchor, boolean flipped, long worldSeed, int centerX,
+        games.brennan.dungeontrain.template.TrackStage stage
     ) {
         VariantDoc sidecar = TrackVariantBlocks.loadFor(TrackKind.ADJUNCT_STAIRS_PLATFORM, name, size);
         if (sidecar.isEmpty()) return;
@@ -241,8 +246,9 @@ public final class StairsPlatformStamp {
                     level.setBlock(wpos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                     continue;
                 }
-                BlockState rotated = RotationApplier.apply(picked.state(), picked, local, worldSeed, centerX,
-                    sidecar.lockIdAt(local), sidecar.rotationLockIdAt(local));
+                BlockState rotated = TrackStageResolution.resolve(
+                    RotationApplier.apply(picked.state(), picked, local, worldSeed, centerX,
+                        sidecar.lockIdAt(local), sidecar.rotationLockIdAt(local)), stage);
                 level.setBlock(wpos, rotated, Block.UPDATE_CLIENTS);
                 GrowthPass.note(growTarget, wpos, picked, rotated, local, worldSeed, centerX, write::isInside);
             }
