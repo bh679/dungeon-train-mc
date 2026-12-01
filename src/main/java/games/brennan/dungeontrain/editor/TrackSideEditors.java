@@ -138,6 +138,18 @@ public final class TrackSideEditors {
         int xs = adjunct.xSize();
         int ys = adjunct.ySize();
         int zs = adjunct.zSize();
+        if (adjunct == PillarAdjunct.STAIRS_PLATFORM) {
+            // A bare deck to build on, with the stair well (the corridor-side 3×3 at the centre)
+            // left open — what every platform has to leave room for.
+            int wellMinX = (xs - 3) / 2;
+            for (int dx = 0; dx < xs; dx++) {
+                for (int dz = 0; dz < zs; dz++) {
+                    boolean well = dx >= wellMinX && dx < wellMinX + 3 && dz < 3;
+                    if (!well) level.setBlock(origin.offset(dx, 0, dz), TrackPalette.PILLAR, 3);
+                }
+            }
+            return;
+        }
         if (adjunct != PillarAdjunct.STAIRS) {
             BlockState block = TrackPalette.PILLAR;
             for (int dx = 0; dx < xs; dx++) {

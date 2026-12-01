@@ -126,6 +126,16 @@ public final class EditorRoster {
      * them for the plot panel, so the two surfaces cannot disagree about a room.
      */
     private static EditorRosterPacket.Entry withRoomData(String categoryId, EditorRosterPacket.Entry entry) {
+        if (EditorCategory.TRACKS.id().equals(categoryId)
+                && TrackKind.ADJUNCT_STAIRS_PLATFORM.id().equals(entry.variant().modelId())) {
+            // A stairs platform's box is the author's too — its size, and no room settings.
+            games.brennan.dungeontrain.train.CarriageDims platformDims = ROOM_DIMS.get();
+            if (platformDims == null) return entry;
+            net.minecraft.core.Vec3i size = games.brennan.dungeontrain.track.variant.FreeSizeTemplates.sizeOf(
+                TrackKind.ADJUNCT_STAIRS_PLATFORM, entry.variant().modelName(), platformDims);
+            return entry.withRoom(games.brennan.dungeontrain.net.EditorStatusPacket.NO_MODE,
+                size.getX(), size.getZ(), size.getY());
+        }
         if (!EditorCategory.PORTALS.id().equals(categoryId)) return entry;
         games.brennan.dungeontrain.train.CarriageDims dims = ROOM_DIMS.get();
         if (dims == null) return entry;
