@@ -28,12 +28,19 @@ final class ConstellationGaze {
     static final float FULL = 0.98f;
     /** The last point spent: the sky closes this long after, like the server's views ({@code PerkViewsCloser}). */
     static final long CLOSE_AFTER_LAST_MS = 1500L;
+    /**
+     * Fresh from an apple the sky waits for the player: it neither shrinks nor closes on a click until
+     * they have looked into it once, or turned this far (degrees) from its middle.
+     */
+    static final float TURN_AWAY_DEG = 90f;
 
     private boolean open;
     private boolean looking;
     private float size = 1f;
     private int lastPoints;
     private long closeAt = -1L;
+    /** Has the player looked into it, or turned well away, since the apple? Until then it waits, full size. */
+    private boolean armed;
 
     /** An apple was eaten: the sky is open, full size, and stays open while looked at. */
     void start() {
@@ -41,6 +48,12 @@ final class ConstellationGaze {
         looking = true;
         size = 1f;
         closeAt = -1L;
+        armed = false;
+    }
+
+    /** Has the waiting after an apple ended ({@link #TURN_AWAY_DEG})? */
+    boolean armed() {
+        return armed;
     }
 
     /** Closed for good (until the next apple). */
@@ -107,23 +120,28 @@ final class ConstellationGaze {
     }
 
     /**
-     * One frame: the view ray meets the disc at {@code hit}, and looking into the sky reaches out to
-     * {@code reach} ({@link #reach}); the sky grows or shrinks by {@code dt} seconds.
+     * One frame: the view ray meets the disc at {@code hit}, {@code awayDeg} degrees from its middle, and
+     * looking into the sky reaches out to {@code reach} ({@link #reach}); the sky grows or shrinks by
+     * {@code dt} seconds. Fresh from an apple it stays full size until looked into or turned well away from.
      */
-    void look(float[] hit, float reach, float dt) {
+    void look(float[] hit, float awayDeg, float reach, float dt) {
         if (!open) return;
         looking = inside(hit, reach);
+        if (!armed) {
+            if (!looking && awayDeg < TURN_AWAY_DEG) return; // still waiting for the player, full size
+            armed = true;
+        }
         float step = Math.max(0f, dt) * (1f - SMALL) / RESIZE_SECONDS;
         size = looking ? Math.min(1f, size + step) : Math.max(SMALL, size - step);
     }
 
     /**
-     * A fresh press of either button. While open and looked away from, it closes the sky for good, and
-     * true is returned (the click still does what it would). {@code eating}: the press starts a cosmic
+     * A fresh press of either button. While open and looked away from (and no longer waiting after the
+     * apple), it closes the sky for good, and true is returned (the click still does what it would). {@code eating}: the press starts a cosmic
      * apple, which never counts.
      */
     boolean click(boolean eating) {
-        if (!open || looking || eating) return false;
+        if (!open || !armed || looking || eating) return false;
         close();
         return true;
     }

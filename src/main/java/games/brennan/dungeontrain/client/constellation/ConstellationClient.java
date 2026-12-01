@@ -94,7 +94,9 @@ public final class ConstellationClient {
         // constellation block they stand in (test worlds) holds it open too.
         boolean eating = EATING.active();
         float reach = ConstellationGaze.reach(GAZE.size(), ConstellationSky.starArea(), ConstellationSky.shownReach());
-        GAZE.look(ConstellationGeometry.hit(mc.gameRenderer.getMainCamera().getLookVector()), reach, eating ? 0f : dt);
+        Vector3f gaze = mc.gameRenderer.getMainCamera().getLookVector();
+        float awayDeg = (float) Math.toDegrees(gaze.angle(ConstellationGeometry.forward()));
+        GAZE.look(ConstellationGeometry.hit(gaze), awayDeg, reach, eating ? 0f : dt);
         boolean held = inside || GAZE.open();
         if (held || !eating) OPENING.advance(dt, held);
         if (eating) OPENING.openTo(EATING.progress(partial));
