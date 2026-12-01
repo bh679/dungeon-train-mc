@@ -75,14 +75,20 @@ public final class ConstellationSkyControls {
 
     /**
      * A fresh press of either button while looking away from the open sky closes it for good; the click
-     * still does what it would (mine, place, hit). The press that starts a cosmic apple never counts.
+     * still does what it would (mine, place, hit). The press that starts a cosmic apple never counts, and
+     * neither does that button until it is let go: held on past the last bite, it repeats the click (with
+     * the apple gone), which must not close the sky the apple just opened.
      */
     private static boolean clickedAway(Minecraft mc, InputEvent.InteractionKeyMappingTriggered event) {
         boolean fresh = event.isAttack() ? attackReleased : useReleased;
         if (!fresh || mc.player == null) return false;
         boolean apple = event.isUseItem()
             && games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(mc.player.getItemInHand(event.getHand()));
-        if (!ConstellationClient.GAZE.click(apple)) return false;
+        if (apple) {
+            useReleased = false; // held through the eat: not fresh again until let go
+            return false;
+        }
+        if (!ConstellationClient.GAZE.click(false)) return false;
         if (event.isAttack()) attackReleased = false;
         else useReleased = false;
         PerksScreen sky = ConstellationSky.screen();
