@@ -1,6 +1,7 @@
 {
   "homepage": "https://github.com/bh679/dungeon-train-mc",
   "1.21.1": {
+    "0.2160.0": "**New Feature \u00d72 \u00b7 Bug Fix \u00d71 \u00b7 Community \u00d71 \u00b7 Mobs \u00d71 \u00b7 Books \u00d71 \u00b7 Menus & UI \u00d71**\n\n### 0.2159.0\n\n**Reply when you are ready**\n\nThe Reply button on other players' books now appears once you have written a book of your own, in any life, and only while you carry a Book and Quill.\n\n- Write any book first, in this life or an earlier one, and Reply appears\n- No Book and Quill on you, no Reply button\n\n**Something keeps its own pace**\n\nSomewhere out of sight, the developer taught something new to listen.\n\n### 0.2158.0\n\n**Player mobs know how to deal with a Creaking**\n\nPlayer mobs now treat a Creaking the way it really dies. Bold ones go after its heart, the clever ones finding it fast; others sprint past it, and the most timid hide and wait for a way around, sometimes over the roof.",
     "0.2157.0": "**Bug Fix \u00d71**\n\n### 0.2156.0\n\n**Lower to the ground**\n\nSomething that hovered now settles where it should.",
     "0.2156.0": "**New Feature \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2156.0\n\n**Calmer wind down low**\n\nThe wind now eases off the lower you are below the train. Step down into a valley and it softens, and deep down it is barely a breeze.",
     "0.2155.0": "**New Feature \u00d71 \u00b7 Mobs \u00d71**\n\n### 0.2155.0\n\n**Echoes copy how quickly you swap items and loot chests**\n\nYour echo's Quickswap skill now comes from how you really handled items in that life: how fast you used an item after switching to it, and how quickly you worked through chests. It used to just copy your reaction speed.\n\n- Quick hands leave echoes that grab buckets, flint and tools fast\n- Slow looters leave echoes that fumble through chests",
@@ -24,11 +25,10 @@
     "0.2094.0": "**New Feature \u00d74 \u00b7 Bug Fix \u00d72**\n\n### 0.2092.0\n\n**Photos keep their pictures after a nap**\n\nPhotos you carry when you nap at a bed no longer turn blank when you wake, and the photos from your run before the nap still show when it ends.\n\n**At a glance**\n\nSomething secret now shows its tools.\n\n**A full basket**\n\nSomething secret never seems to run out.\n\n### 0.2090.0\n\n**Tidied away**\n\nSomething secret now tidies up after itself.\n\n**A thirst for more**\n\nSomething secret drinks deeper than it used to.\n\n### 0.2089.0\n\n**Higher still**\n\nSomething secret now reaches further the more you give it.",
     "0.2093.0": "**New Feature \u00d74 \u00b7 Bug Fix \u00d71**\n\n### 0.2092.0\n\n**At a glance**\n\nSomething secret now shows its tools.\n\n**A full basket**\n\nSomething secret never seems to run out.\n\n### 0.2090.0\n\n**Tidied away**\n\nSomething secret now tidies up after itself.\n\n**A thirst for more**\n\nSomething secret drinks deeper than it used to.\n\n### 0.2089.0\n\n**Higher still**\n\nSomething secret now reaches further the more you give it.",
     "0.2087.0": "**New Feature \u00d73 \u00b7 Bug Fix \u00d71 \u00b7 Menus & UI \u00d71**\n\n### 0.2085.0\n\n**Something secret**\n\nThe developer added something secret.\n\n**Backpack slots over status effects**\n\nLocked backpack slots no longer cover your status effects while Zombified.\n\n### 0.2082.0\n\n**Something secret**\n\nThe developer added something secret.\n\n**Something secret**\n\nThe developer added something secret.",
-    "0.2081.0": "**Bug Fix \u00d71 \u00b7 Train \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2081.0\n\n**Gentler start behind the train**\n\nThe carriage just behind where you start could hold a room meant for much later in the run, with its hostiles skipping the calm opening carriages. It now follows the same level rules as every other carriage.",
-    "0.2080.0": "**Bug Fix \u00d71 \u00b7 Advancements \u00d71**\n\n### 0.2080.0\n\n**Advancement fix**\n\nA hidden advancement was not unlocking in some fights. It does now."
+    "0.2081.0": "**Bug Fix \u00d71 \u00b7 Train \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2081.0\n\n**Gentler start behind the train**\n\nThe carriage just behind where you start could hold a room meant for much later in the run, with its hostiles skipping the calm opening carriages. It now follows the same level rules as every other carriage."
   },
   "promos": {
-    "1.21.1-latest": "0.2157.0",
-    "1.21.1-recommended": "0.2157.0"
+    "1.21.1-latest": "0.2160.0",
+    "1.21.1-recommended": "0.2160.0"
   }
 }

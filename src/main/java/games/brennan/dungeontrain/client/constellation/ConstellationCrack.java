@@ -285,14 +285,29 @@ final class ConstellationCrack {
         void advance(float dt, boolean inside) {
             float step = Math.max(0f, dt) * speed;
             if (inside) {
-                if (seconds <= 0f) {
-                    seed = 0x5eed + 7919 * ++count;
-                    branches = ConstellationCrack.branches(seed);
-                }
+                freshFromClosed();
                 seconds = Math.min(endSeconds(), seconds + step);
             } else {
                 seconds = Math.max(0f, seconds - step * CLOSE_RATE);
             }
+        }
+
+        /**
+         * Opened by eating a cosmic apple: at least {@code eaten} (0..1) of the way to fully open, so the
+         * crack is fully open on the last bite. Never past {@link #OPEN_SECONDS} (the carpet takes it on
+         * from there) and never back: a crack already further open stays.
+         */
+        void openTo(float eaten) {
+            float target = clamp01(eaten) * OPEN_SECONDS;
+            if (target <= 0f) return;
+            freshFromClosed();
+            seconds = Math.max(seconds, target);
+        }
+
+        private void freshFromClosed() {
+            if (seconds > 0f) return;
+            seed = 0x5eed + 7919 * ++count;
+            branches = ConstellationCrack.branches(seed);
         }
 
         /** Is any of the patch showing? */

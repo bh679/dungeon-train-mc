@@ -18,7 +18,7 @@ import net.minecraft.util.Mth;
  * (riding the carriage, then watching it leave), each cut fading through black, then a tilt up to
  * the sky that fades into the perks menu on its own (Space skips there sooner, but never in the
  * first {@link #MIN_SKIP_TICKS} ticks, and never on the player's first-ever death:
- * {@link DeathCutsceneSeen}). Left and Right step through the shots.
+ * {@link SeenOnceMarker#deathCutscene}). Left and Right step through the shots.
  *
  * <p>It also keeps the frame of death smooth. {@link NarrativeDeathScreen} needs this run's
  * ride photos decoded and uploaded to the GPU, and opening it straight away did that work on the
@@ -72,7 +72,7 @@ public final class DeathMomentScreen extends Screen {
         started = true;
         // Record Deaths (opt-in): keep the seconds before this death and the cinematic that follows.
         games.brennan.dungeontrain.client.live.deathrec.DeathRecorder.markDeath();
-        skipLocked = DeathCutsceneSeen.get().isFirstEver();
+        skipLocked = SeenOnceMarker.deathCutscene().isFirstEver();
         // Freeze now, not when the recap opens: no capture, flush or eviction may touch the
         // photos being decoded for it.
         RideSnapshotGallery.freeze();
@@ -130,7 +130,7 @@ public final class DeathMomentScreen extends Screen {
     private void handOver() {
         if (handedOver || minecraft == null) return;
         handedOver = true;
-        DeathCutsceneSeen.get().markSeen();
+        SeenOnceMarker.deathCutscene().markSeen();
         if (!games.brennan.dungeontrain.perks.PerksGate.isOnClient()) {
             // Perks off (PerksGate): straight to the recap, as before perks.
             minecraft.setScreen(new NarrativeDeathScreen());
