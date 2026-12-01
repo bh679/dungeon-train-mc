@@ -37,7 +37,12 @@ public abstract class CreativeStageBlocksLayoutMixin {
         method = {"selectTab", "refreshCurrentTabContents"},
         at = @At(value = "INVOKE", target = "Lnet/minecraft/core/NonNullList;addAll(Ljava/util/Collection;)Z"))
     private Collection<ItemStack> dungeontrain$padStageBlockRows(Collection<ItemStack> items) {
-        if (selectedTab != ModCreativeTabs.STAGE_BLOCKS.get()) return items;
-        return StageBlocksTabLayout.padded(List.copyOf(items), ItemStack.EMPTY);
+        if (selectedTab == ModCreativeTabs.STAGE_BLOCKS.get()) {
+            return StageBlocksTabLayout.padded(List.copyOf(items), ItemStack.EMPTY);
+        }
+        if (selectedTab == ModCreativeTabs.TRACK_STAGE_BLOCKS.get()) {
+            return StageBlocksTabLayout.trackPadded(List.copyOf(items), ItemStack.EMPTY);
+        }
+        return items;
     }
 }

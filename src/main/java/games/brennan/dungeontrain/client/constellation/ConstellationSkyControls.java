@@ -15,7 +15,7 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
- * Spending from the sky. Standing in a constellation block with the patch open, the perk star under
+ * Spending from the sky. Looking into the open patch (or standing in a constellation block), the perk star under
  * the crosshair is the menu's hovered star: a click (either button) selects it, keeping it in the
  * details bar, and a second click on the selected star puts a point into it, which sits over the hotbar while a star is hovered or kept.
  */
@@ -44,10 +44,12 @@ public final class ConstellationSkyControls {
     @SubscribeEvent
     public static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null || !usable()) return;
+        if (mc.screen != null) return;
+        if (!event.isUseItem() && !event.isAttack()) return;
+        if (clickedAway(mc, event)) return;
+        if (!usable()) return;
         PerksScreen sky = ConstellationSky.screen();
         if (sky == null) return;
-        if (!event.isUseItem() && !event.isAttack()) return;
         // Holding a button repeats the click every few ticks: only a fresh press counts, the repeats
         // are swallowed so a held button never selects and then activates.
         boolean fresh = event.isAttack() ? attackReleased : useReleased;
@@ -71,13 +73,64 @@ public final class ConstellationSkyControls {
         event.setCanceled(true);
     }
 
-    /** Eating a cosmic apple turns the patch to hang over the horizon the player is facing. */
+    /**
+     * A fresh press of either button while looking away from the open sky closes it for good; the click
+     * still does what it would (mine, place, hit). The press that starts a cosmic apple never counts, and
+     * neither does that button until it is let go: held on past the last bite, it repeats the click (with
+     * the apple gone), which must not close the sky the apple just opened.
+     */
+    private static boolean clickedAway(Minecraft mc, InputEvent.InteractionKeyMappingTriggered event) {
+        boolean fresh = event.isAttack() ? attackReleased : useReleased;
+        if (!fresh || mc.player == null) return false;
+        boolean apple = event.isUseItem()
+            && games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(mc.player.getItemInHand(event.getHand()));
+        if (apple) {
+            useReleased = false; // held through the eat: not fresh again until let go
+            return false;
+        }
+        if (!ConstellationClient.GAZE.click(false)) return false;
+        if (event.isAttack()) attackReleased = false;
+        else useReleased = false;
+        PerksScreen sky = ConstellationSky.screen();
+        if (sky != null) sky.skyDeselect();
+        return true;
+    }
+
+    /**
+     * Starting to eat a cosmic apple turns the patch to hang over the horizon the player is facing, as
+     * high as they are looking ({@link ConstellationGeometry#elevationFor}), so
+     * the crack the eating opens ({@link ConstellationEating}) is in front of them. A patch already open
+     * somewhere else (eating on the carpet, turned away) closes, and the eating opens a fresh crack in
+     * front of them; one already in front stays open.
+     */
     @SubscribeEvent
-    public static void onAteApple(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish event) {
+    public static void onStartApple(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Start event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.getEntity() != mc.player || !event.getEntity().level().isClientSide()) return;
         if (!games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(event.getItem())) return;
-        ConstellationGeometry.setHeading(mc.player.getYRot());
+        float yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
+        if (ConstellationClient.patchOpen() && ConstellationGeometry.movesFrom(yaw, pitch)) {
+            ConstellationClient.OPENING.reset(); // a fresh crack, where they are looking
+        }
+        ConstellationGeometry.aimAt(yaw, pitch);
+    }
+
+    /** Finishing one turns it too, unless the eating already opened it (it stays where it opened). */
+    @SubscribeEvent
+    public static void onAteApple(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish event) {
+        if (event.getEntity() == Minecraft.getInstance().player && event.getEntity().level().isClientSide()
+            && games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(event.getItem())) {
+            ConstellationClient.EATING.finished(); // hold the crack open while the carpet arrives
+        }
+        faceApple(event.getEntity(), event.getItem(), !ConstellationClient.patchOpen());
+    }
+
+    private static void faceApple(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.item.ItemStack item,
+                                  boolean turn) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!turn || entity != mc.player || !entity.level().isClientSide()) return;
+        if (!games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(item)) return;
+        ConstellationGeometry.aimAt(mc.player.getYRot(), mc.player.getXRot());
     }
 
     @SubscribeEvent
@@ -89,7 +142,8 @@ public final class ConstellationSkyControls {
         Minecraft mc = Minecraft.getInstance();
         PerksScreen sky = ConstellationSky.screen();
         boolean open = usable();
-        if (!open && sky != null) sky.skyDeselect(); // closing lets the kept star go
+        // closing lets the kept star go; looking away only hides the bar, the star stays kept
+        if (!ConstellationClient.patchOpen() && sky != null) sky.skyDeselect();
         boolean show = open && mc.screen == null && sky != null && sky.skyBarHasPerk();
         long now = net.minecraft.Util.getMillis();
         long dt = lastMs < 0 ? 0 : Math.min(250, now - lastMs);
@@ -100,11 +154,11 @@ public final class ConstellationSkyControls {
     }
 
     /**
-     * Can stars be picked, and the details bar show? Only while the player stands in a carpet: once they
-     * step out the constellation closes (the crack plays backwards) and the bar closes with it.
+     * Can stars be picked, and the details bar show? While the patch is open and the player looks into
+     * it at full size ({@link ConstellationGaze#usable}), or stands in a constellation block (test worlds).
      */
     static boolean usable() {
-        return ConstellationClient.patchOpen() && ConstellationClient.inside();
+        return ConstellationClient.patchOpen() && (ConstellationClient.inside() || ConstellationClient.GAZE.usable());
     }
 
     /** The bar's fade, one frame on: toward 1 while shown, toward 0 after. */

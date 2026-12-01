@@ -348,6 +348,15 @@ public final class ModItems {
             new Item.Properties().component(DataComponents.ENTITY_DATA, CustomData.of(bucklerBruteNbt())))
     );
 
+    /**
+     * The Riding Trader (consignment trader) spawn egg. A trader spawned from it rolls its own name and
+     * coat from its UUID, like one seated by the train. Shown in the vanilla Spawn Eggs tab.
+     */
+    public static final DeferredItem<Item> RIDING_TRADER_SPAWN_EGG = ITEMS.register(
+        "riding_trader_spawn_egg",
+        () -> new DeferredSpawnEggItem(ModEntities.BROKER, 0x2E2340, 0xD8C07A, new Item.Properties())
+    );
+
     private static CompoundTag bucklerBruteNbt() {
         CompoundTag nbt = new CompoundTag();
         nbt.putString("id", "minecraft:piglin_brute");
@@ -394,6 +403,7 @@ public final class ModItems {
             event.accept(KNOCKBACK_SLIME.get());
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(BUCKLER_PIGLIN_BRUTE_SPAWN_EGG.get());
+            event.accept(RIDING_TRADER_SPAWN_EGG.get());
         }
     }
 }

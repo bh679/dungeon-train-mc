@@ -2465,6 +2465,24 @@
       ]
     }
   },
+  "chat.dungeontrain.free_play.cause.server_command": {
+    "1": {
+      "label": "the command the server ran",
+      "examples": [
+        "/give",
+        "/effect"
+      ]
+    }
+  },
+  "chat.dungeontrain.free_play.cause.world_setting": {
+    "1": {
+      "label": "the setting's technical name",
+      "examples": [
+        "fallDamage",
+        "spawn-monsters"
+      ]
+    }
+  },
   "chat.dungeontrain.free_play.cause.command": {
     "1": {
       "label": "the command that was run",
@@ -8815,6 +8833,33 @@
       "examples": [
         "maze",
         "3"
+      ]
+    }
+  },
+  "chat.dungeontrain.editor.baked_track_stage_palette": {
+    "1": {
+      "label": "a stage id",
+      "examples": [
+        "stone",
+        "desert"
+      ]
+    },
+    "2": {
+      "label": "the solid block ids baked into the track palette",
+      "examples": [
+        "[minecraft:stone_bricks, minecraft:cobblestone]"
+      ]
+    },
+    "3": {
+      "label": "the wood family id",
+      "examples": [
+        "spruce"
+      ]
+    },
+    "4": {
+      "label": "the stone family id",
+      "examples": [
+        "stone_bricks"
       ]
     }
   },
@@ -19736,6 +19781,9 @@
   "gui.dungeontrain.warlock.call.refused": {
     "1": { "label": "a PlayerMob's name", "examples": ["Alex", "Notch"] }
   },
+  "gui.dungeontrain.broker.offers.many": {"1": {"label": "how many offers a listing has (2 or more)", "examples": ["2", "7"]}},
+  "gui.dungeontrain.broker.limit": {"1": {"label": "the most listings one player can have open", "examples": ["10"]}},
+  "gui.dungeontrain.broker.list.tooltip": {"1": {"label": "what the trader charges to list the item, in emeralds", "examples": ["1", "9"]}},
   "chat.dungeontrain.editor.stairs_platform_now": {
     "1": { "label": "the template's name", "examples": ["default", "wide_deck"] },
     "2": { "label": "a number of blocks", "examples": ["7", "11"] },

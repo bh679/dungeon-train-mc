@@ -25,8 +25,9 @@ import org.slf4j.Logger;
 import java.util.UUID;
 
 /**
- * Eating a cosmic apple puts a Constellation Window (the cosmic carpet) at the player's feet, never the
- * Perks menu; it is taken away the first
+ * The cosmic carpet: a Constellation Window put at the player's feet. Cosmic apples no longer place it
+ * (the sky now opens and closes with where the player looks, client side); this still takes away a
+ * carpet an earlier version left in a save. Once placed it is taken away the first
  * time they step out of it after putting a perk point in (from the sky or the menu), and on death or
  * logout. On a carriage it goes into the carriage's plot, so it rides with the train.
  */
@@ -258,11 +259,20 @@ public final class ConstellationWindowPlacement {
         return level.getBlockState(BlockPos.of(s.pos())).is(ModBlocks.CONSTELLATION_WINDOW.get());
     }
 
-    /** Does the player's body overlap the window's cell (in the carriage's frame when it has one)? */
+    /**
+     * The body as the carpet counts it: widened by {@link games.brennan.dungeontrain.block.ConstellationBlocks#CARPET_REACH}
+     * on X and Z, so the carpet stays while the player is anywhere in the 2x2 square centred on it.
+     */
+    static AABB reachOf(AABB body) {
+        double r = games.brennan.dungeontrain.block.ConstellationBlocks.CARPET_REACH;
+        return body.inflate(r, 0, r).deflate(1.0e-3);
+    }
+
+    /** Is the player in the window's 2x2 area, at its level (in the carriage's frame when it has one)? */
     private static boolean inCell(ServerPlayer player, ConstellationWindowSpot s) {
         BlockPos pos = BlockPos.of(s.pos());
         AABB cell = new AABB(pos);
-        AABB body = player.getBoundingBox().deflate(1.0e-3);
+        AABB body = reachOf(player.getBoundingBox());
         if (s.subLevel().isEmpty()) return body.intersects(cell);
         SubLevel sub = subLevel(player.serverLevel(), s.subLevel().get());
         if (sub == null) return false;

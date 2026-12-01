@@ -1,0 +1,16 @@
+{
+  "id": "perks-sky-halos-sparks-cheap",
+  "version": "0.2167.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "The sky's glow and sparks cost almost nothing",
+  "summary": "With the perk sky open, the soft clearing in the clouds round each star and the sparks along the tear's edge now take a tiny fraction of the time they used to, so your frame rate holds up better, in the open and on the train. They look exactly the same.",
+  "highlights": [],
+  "pr": 3059,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

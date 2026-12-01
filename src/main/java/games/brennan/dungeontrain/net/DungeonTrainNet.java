@@ -33,7 +33,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "232";
+    public static final String PROTOCOL_VERSION = "235";
 
     private DungeonTrainNet() {}
 
@@ -46,6 +46,9 @@ public final class DungeonTrainNet {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(DungeonTrain.MOD_ID).versioned(PROTOCOL_VERSION);
 
+        // The broker's consignment window (trader/consign): market state down, presses up.
+        registrar.playToClient(ConsignmentStatePacket.TYPE, ConsignmentStatePacket.STREAM_CODEC, ConsignmentStatePacket::handle);
+        registrar.playToServer(ConsignmentActionPacket.TYPE, ConsignmentActionPacket.STREAM_CODEC, ConsignmentActionPacket::handle);
         registrar.playToClient(VariantHoverPacket.TYPE, VariantHoverPacket.STREAM_CODEC, VariantHoverPacket::handle);
         registrar.playToClient(CarriageIndexPacket.TYPE, CarriageIndexPacket.STREAM_CODEC, CarriageIndexPacket::handle);
         registrar.playToClient(DeathScenePacket.TYPE, DeathScenePacket.STREAM_CODEC, DeathScenePacket::handle);
@@ -87,6 +90,8 @@ public final class DungeonTrainNet {
         registrar.playToServer(EditorPlotActionPacket.TYPE, EditorPlotActionPacket.STREAM_CODEC, EditorPlotActionPacket::handle);
         registrar.playToClient(EditorTypeMenusPacket.TYPE, EditorTypeMenusPacket.STREAM_CODEC, EditorTypeMenusPacket::handle);
         registrar.playToClient(EditorMenusModePacket.TYPE, EditorMenusModePacket.STREAM_CODEC, EditorMenusModePacket::handle);
+        registrar.playToClient(EditorResidentCategoryPacket.TYPE, EditorResidentCategoryPacket.STREAM_CODEC,
+            EditorResidentCategoryPacket::handle);
         registrar.playToClient(EditorModeSettingsPacket.TYPE, EditorModeSettingsPacket.STREAM_CODEC, EditorModeSettingsPacket::handle);
         registrar.playToClient(EditorQuickTogglesPacket.TYPE, EditorQuickTogglesPacket.STREAM_CODEC, EditorQuickTogglesPacket::handle);
         registrar.playToClient(EditorMobGhostsPacket.TYPE, EditorMobGhostsPacket.STREAM_CODEC, EditorMobGhostsPacket::handle);

@@ -85,6 +85,8 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_CUSTOM_CONTENT_CHOICE = "customContentChoice";
     private static final String TAG_PORTAL_RATE_TUNED = "portalRateTuned";
     private static final String TAG_KEEP_INVENTORY_USED = "keepInventoryUsed";
+    private static final String TAG_SERVER_COMMAND_FREE_PLAY = "serverCommandFreePlay";
+    private static final String TAG_WORLD_SETTING_FREE_PLAY = "worldSettingFreePlay";
     private static final String TAG_PLAYER_FREE_PLAY = "playerFreePlay";
     private static final String TAG_PERKS_TEST = "perksTest";
     private static final String TAG_PLAYER_FREE_PLAY_NAME = "playerFreePlayName";
@@ -317,6 +319,21 @@ public final class DungeonTrainWorldData extends SavedData {
      * back off does not give the world its stats back.</p>
      */
     private boolean keepInventoryUsed = false;
+
+    /**
+     * The first tainting command run on this world from the <b>server side</b> (console, RCON, a
+     * command block) — e.g. {@code "/give"} — or empty when there has been none. Non-empty means the
+     * whole world is Free Play. Read through {@code ServerCommandIntegrity}. <b>One-way.</b>
+     */
+    private String serverCommandFreePlay = "";
+
+    /**
+     * The first easier-than-normal world setting this world was seen running with — a game rule
+     * such as {@code fallDamage} or a {@code server.properties} field such as {@code spawn-monsters}
+     * — or empty when none. Non-empty means the whole world is Free Play. Read through
+     * {@code WorldSettingsIntegrity}. <b>One-way.</b>
+     */
+    private String worldSettingFreePlay = "";
 
     /**
      * True once any player on this world has gone Free Play for good (their {@code RUN_CHEATED}
@@ -621,6 +638,10 @@ public final class DungeonTrainWorldData extends SavedData {
         // Absent on every world saved before this was tracked → false. Those worlds latch on the
         // next tick anyway if the rule is still on, so nothing is missed.
         data.keepInventoryUsed = tag.getBoolean(TAG_KEEP_INVENTORY_USED);
+        // Absent on every world saved before these were tracked → "" (clean). A world still running
+        // with an easier setting latches again within a second of loading.
+        data.serverCommandFreePlay = tag.getString(TAG_SERVER_COMMAND_FREE_PLAY);
+        data.worldSettingFreePlay = tag.getString(TAG_WORLD_SETTING_FREE_PLAY);
         // Absent on every world saved before Free Play went world-wide → false, and the backfill
         // flag false too, so PlayerFreePlayIntegrity scans that world's players once on load.
         data.playerFreePlay = tag.getBoolean(TAG_PLAYER_FREE_PLAY);
@@ -781,6 +802,8 @@ public final class DungeonTrainWorldData extends SavedData {
         tag.putString(TAG_CUSTOM_CONTENT_CHOICE, customContentChoice.nbtId());
         tag.putBoolean(TAG_PORTAL_RATE_TUNED, portalRateTuned);
         tag.putBoolean(TAG_KEEP_INVENTORY_USED, keepInventoryUsed);
+        tag.putString(TAG_SERVER_COMMAND_FREE_PLAY, serverCommandFreePlay);
+        tag.putString(TAG_WORLD_SETTING_FREE_PLAY, worldSettingFreePlay);
         tag.putBoolean(TAG_PLAYER_FREE_PLAY, playerFreePlay);
         tag.putBoolean(TAG_PERKS_TEST, perksTest);
         tag.putString(TAG_PLAYER_FREE_PLAY_NAME, playerFreePlayName);
@@ -1273,6 +1296,30 @@ public final class DungeonTrainWorldData extends SavedData {
     public void markKeepInventoryUsed() {
         if (keepInventoryUsed) return;
         keepInventoryUsed = true;
+        setDirty();
+    }
+
+    /** The first server-side tainting command, or empty — see {@link #serverCommandFreePlay}. */
+    public String serverCommandFreePlay() {
+        return serverCommandFreePlay;
+    }
+
+    /** Record the first server-side tainting command. One-way: later calls keep the first label. */
+    public void markServerCommandFreePlay(String label) {
+        if (!serverCommandFreePlay.isEmpty() || label == null || label.isEmpty()) return;
+        serverCommandFreePlay = label;
+        setDirty();
+    }
+
+    /** The first easier world setting seen, or empty — see {@link #worldSettingFreePlay}. */
+    public String worldSettingFreePlay() {
+        return worldSettingFreePlay;
+    }
+
+    /** Record the first easier world setting seen. One-way: later calls keep the first label. */
+    public void markWorldSettingFreePlay(String label) {
+        if (!worldSettingFreePlay.isEmpty() || label == null || label.isEmpty()) return;
+        worldSettingFreePlay = label;
         setDirty();
     }
 

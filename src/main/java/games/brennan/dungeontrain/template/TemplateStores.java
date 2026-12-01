@@ -167,5 +167,6 @@ public final class TemplateStores {
         // gate every linked template resolves through (the store is global, so this is idempotent
         // when nothing changed on disk).
         games.brennan.dungeontrain.editor.StageStore.reload();
+        games.brennan.dungeontrain.editor.TrackStageStore.reload();
     }
 }

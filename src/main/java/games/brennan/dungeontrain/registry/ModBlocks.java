@@ -349,6 +349,8 @@ public final class ModBlocks {
      */
     static {
         StagePlaceholderBlocks.register(BLOCKS, BLOCK_ITEMS);
+        // The Track Stage set (trackstage_*): same catalogue, its own per-stage palette.
+        games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.register(BLOCKS, BLOCK_ITEMS);
         games.brennan.dungeontrain.block.flag.FlagPlaceholders.register(BLOCKS, BLOCK_ITEMS);
     }
 

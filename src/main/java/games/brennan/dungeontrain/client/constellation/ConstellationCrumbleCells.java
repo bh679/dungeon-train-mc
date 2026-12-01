@@ -20,13 +20,15 @@ import java.util.List;
  * @param offPic    night cells drawn as plain night (past the picture, or under it while the crack opens)
  * @param px        corner {@code (i, j)}'s point on the patch, at {@link #corner}; likewise {@code py}, {@code pz}
  * @param picReveal how strongly the picture shows over the night (below 1 while the crack opens)
- * @param tearLine  the tear's line round the night, empty with no crack
- * @param sparks    the tear's sparks, empty with no crack
+ * @param tear      the tear's line and spark spots, null with no crack (or no glow)
+ * @param tearTime  the clock the sparks roll at ({@link ConstellationTearSpots#roll})
+ * @param tearFlow  how the sparks move this frame
  * @param tearGlow  how strongly the tear glows, 0 with no crack
  */
 record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, int[] onPic, int[] offPic,
                                  float[] px, float[] py, float[] pz, float picReveal,
-                                 List<float[]> tearLine, List<float[]> sparks, float tearGlow) {
+                                 ConstellationTearSpots tear, double tearTime, ConstellationCrack.Flow tearFlow,
+                                 float tearGlow) {
 
     /**
      * Work out the rim for a middle of {@code core}.
@@ -43,6 +45,9 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
         float p = op == null ? 1f : op.progress();
         float[][][] branches = op == null ? null : op.branches();
         int n = (int) Math.ceil(Math.max(ConstellationCrumble.extent(core), op == null ? 0f : 2.3f) / cell);
+        // Looked away from: the opening shrinks toward its middle, to a share of its full reach.
+        float shrunk = op == null || op.size() >= 1f ? -1f
+            : ConstellationGaze.shownReach(op.size(), ConstellationSky.starArea(), ConstellationCrumble.extent(core));
         // Which cells are night now: the tear's glow sits just outside them.
         boolean[][] nightCells = op == null ? null : new boolean[2 * n][2 * n];
         // Under a class title or perk name the patch stays solid: the rim crumbles round the words, never through them.
@@ -54,6 +59,7 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
                 if (op != null && p < 1f && ConstellationCrack.at(i, j, p, branches, op.seed()) != ConstellationCrack.OPEN) {
                     continue;
                 }
+                if (shrunk >= 0f && ConstellationCrack.pastShrunkEdge(i, j, shrunk, op.seed())) continue;
                 if (!labels[i + n][j + n] && !ConstellationCrumble.on(i, j, shape)) continue;
                 if (nightCells != null) nightCells[i + n][j + n] = true;
                 boolean pic = ConstellationSky.onPicture(x0, y0, sq, gw, gh)
@@ -79,19 +85,41 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
                 pz[k] = at.z;
             }
         }
-        List<float[]> line = List.of(), sparks = List.of();
+        ConstellationTearSpots tear = null;
+        double time = 0.0;
         float reveal = 1f, glow = 0f;
         if (op != null) {
             reveal = ConstellationCrack.reveal(p);
             glow = ConstellationCrack.glow(op.seconds());
             if (glow > 0f) {
-                double time = (System.nanoTime() % 3_600_000_000_000L) / 1.0e9;
-                line = ConstellationCrack.line(nightCells, n, cell);
-                sparks = ConstellationCrack.sparks(nightCells, n, cell, op.seed(), time);
+                time = (System.nanoTime() % 3_600_000_000_000L) / 1.0e9;
+                tear = ConstellationTearSpots.of(nightCells, n, cell, op.seed());
             }
         }
         return new ConstellationCrumbleCells(frame, core, op != null, n, onPic.toIntArray(), offPic.toIntArray(),
-            px, py, pz, reveal, line, sparks, glow);
+            px, py, pz, reveal, tear, time, ConstellationCrack.flow(), glow);
+    }
+
+    /**
+     * How far {@code (x, y)} (disc radii) is from the nearest night cell: 0 inside the tear, else the
+     * distance to its edge. {@code Float.MAX_VALUE} with no night at all.
+     */
+    float distanceToNight(float x, float y) {
+        float cell = ConstellationCrumble.CELL;
+        float best = Float.MAX_VALUE;
+        for (int[] cells : new int[][] {onPic, offPic}) {
+            for (int k = 0; k + 1 < cells.length; k += 2) {
+                float x0 = cells[k] * cell, y0 = cells[k + 1] * cell;
+                float dx = Math.max(0f, Math.max(x0 - x, x - (x0 + cell)));
+                float dy = Math.max(0f, Math.max(y0 - y, y - (y0 + cell)));
+                float d = dx * dx + dy * dy;
+                if (d < best) {
+                    if (d == 0f) return 0f;
+                    best = d;
+                }
+            }
+        }
+        return best == Float.MAX_VALUE ? best : (float) Math.sqrt(best);
     }
 
     /** Index of corner {@code (i, j)} in {@link #px}, {@link #py} and {@link #pz}. */

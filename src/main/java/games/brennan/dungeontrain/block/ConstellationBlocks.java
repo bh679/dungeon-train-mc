@@ -14,13 +14,25 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * share: you can stand <em>in</em> one but never <em>on</em> one, and outside a perks-on world they
  * are not there at all.
  *
- * <p>Standing in one opens a patch of night sky holding the perks constellation, 45 degrees up — see
+ * <p>Standing in one opens a patch of night sky holding the perks constellation, 15 to 45 degrees up (as high as the player looked) — see
  * {@code client.constellation.ConstellationCrack}. The block itself only answers "is this a
  * constellation block, and is it switched on".</p>
  */
 public final class ConstellationBlocks {
 
     private ConstellationBlocks() {}
+
+    /**
+     * How far past each side of the cosmic carpet (the window block) a player still counts as in it,
+     * on X and Z: half a block, so the area is a 2x2 square centred on the carpet. It keeps the sky
+     * open (client) and keeps the carpet down (server). The haze block keeps its own 1x1.
+     */
+    public static final double CARPET_REACH = 0.5;
+
+    /** Is {@code state} a switched-on cosmic carpet (the window block)? */
+    public static boolean isLiveCarpet(BlockState state) {
+        return state.getBlock() instanceof ConstellationWindowBlock && active();
+    }
 
     /**
      * Are constellation blocks live in this world? Only where perks are on (today: perks test worlds).

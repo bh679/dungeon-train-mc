@@ -1,0 +1,16 @@
+{
+  "id": "perks-menu-draws-faster",
+  "version": "0.2167.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "The perk map draws faster",
+  "summary": "The perk map, in the menu and in the sky, takes a fraction of the time to draw each frame, so the frame rate holds up while you look at it. It looks exactly the same.",
+  "highlights": [],
+  "pr": 3057,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

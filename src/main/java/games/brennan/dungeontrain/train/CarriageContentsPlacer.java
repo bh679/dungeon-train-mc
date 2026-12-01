@@ -1538,7 +1538,11 @@ public final class CarriageContentsPlacer {
                 VariantState picked = sidecar.resolve(entry.localPos(), seed, carriagePIdx, diffTier);
                 if (picked == null || !picked.isMob()) continue;
                 BlockPos world = origin.offset(ContentsFlip.mapLocal(entry.localPos(), size, flip));
-                if (spawnVariantMob(level, world, picked, carriagePIdx, seed)) spawned++;
+                Entity mob = spawnVariantMobEntity(level, world, picked, carriagePIdx, seed,
+                    CarriageTestSession.isTestStamp(carriagePIdx));
+                if (mob == null) continue;
+                BrokerSeating.rollIdentity(mob, seed, carriagePIdx, entry.localPos());
+                spawned++;
             }
         }
         if (spawned > 0) {

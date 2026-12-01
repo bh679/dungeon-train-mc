@@ -134,18 +134,28 @@ final class ConstellationCrack {
      */
     static List<float[]> line(boolean[][] night, int n, float cell) {
         List<float[]> out = new ArrayList<>();
+        line(night, n, cell, (x0, y0, x1, y1) -> out.add(new float[] {x0, y0, x1, y1}));
+        return out;
+    }
+
+    /** Takes one of the line's rectangles, corners {@code (x0, y0)} and {@code (x1, y1)} in radii. */
+    interface RectSink {
+        void rect(float x0, float y0, float x1, float y1);
+    }
+
+    /** {@link #line(boolean[][], int, float)}, each rectangle handed to {@code out} in the same order. */
+    static void line(boolean[][] night, int n, float cell, RectSink out) {
         int size = night.length;
         for (int ci = 0; ci < size; ci++) {
             for (int cj = 0; cj < size; cj++) {
                 if (!night[ci][cj]) continue;
                 float x0 = (ci - n) * cell, y0 = (cj - n) * cell, x1 = x0 + cell, y1 = y0 + cell;
-                if (!isNight(night, ci + 1, cj)) out.add(new float[] {x1, y0 - LINE, x1 + LINE, y1 + LINE});
-                if (!isNight(night, ci - 1, cj)) out.add(new float[] {x0 - LINE, y0 - LINE, x0, y1 + LINE});
-                if (!isNight(night, ci, cj + 1)) out.add(new float[] {x0 - LINE, y1, x1 + LINE, y1 + LINE});
-                if (!isNight(night, ci, cj - 1)) out.add(new float[] {x0 - LINE, y0 - LINE, x1 + LINE, y0});
+                if (!isNight(night, ci + 1, cj)) out.rect(x1, y0 - LINE, x1 + LINE, y1 + LINE);
+                if (!isNight(night, ci - 1, cj)) out.rect(x0 - LINE, y0 - LINE, x0, y1 + LINE);
+                if (!isNight(night, ci, cj + 1)) out.rect(x0 - LINE, y1, x1 + LINE, y1 + LINE);
+                if (!isNight(night, ci, cj - 1)) out.rect(x0 - LINE, y0 - LINE, x1 + LINE, y0);
             }
         }
-        return out;
     }
 
     /**
@@ -155,69 +165,25 @@ final class ConstellationCrack {
      * spot rolls again {@link #TWINKLE} times a second, on its own beat, to light or not and to shift a
      * little, so the band never stands still. With a moving {@link #flow()} each spot's spark instead
      * travels {@link #TRAVEL} across the line, in or out, fading in and out, {@link #FLOW_RATE} trips a
-     * second. Worked out afresh each frame, so it follows the edge.
+     * second. Follows the edge: the spots are kept per night grid ({@link ConstellationTearSpots}), and
+     * only the rolls are done again each frame.
      */
     static List<float[]> sparks(boolean[][] night, int n, float cell, int seed, double time) {
         return sparks(night, n, cell, seed, time, flow);
     }
 
     static List<float[]> sparks(boolean[][] night, int n, float cell, int seed, double time, Flow how) {
-        float[] near = new float[2];
         List<float[]> out = new ArrayList<>();
-        int size = night.length;
-        float step = cell / SUB, middle = LINE / 2f;
-        for (int ci = 0; ci < size; ci++) {
-            for (int cj = 0; cj < size; cj++) {
-                boolean me = night[ci][cj];
-                if (!onEdge(night, ci, cj)) continue;
-                for (int a = 0; a < SUB; a++) {
-                    for (int b = 0; b < SUB; b++) {
-                        int fi = SUB * (ci - n) + a, fj = SUB * (cj - n) + b;
-                        float x = (fi + 0.5f) * step, y = (fj + 0.5f) * step;
-                        // From the night's edge: + out into the sky, - in over the night.
-                        float d = distanceTo(night, ci, cj, n, cell, x, y, !me, near);
-                        float edge = me ? -d : d;
-                        float f = Math.abs(edge - middle) / SPREAD;
-                        if (f > 1f) continue;
-                        float keep = Math.max(SPARSEST, 1f - f * f);
-                        if (how != Flow.STILL) {
-                            double trip = time * FLOW_RATE + hash(fi, fj, seed + 41);
-                            int k = (int) Math.floor(trip);
-                            float u = (float) (trip - k);
-                            if (hash(fi, fj, seed + 151 * k) >= keep) continue;
-                            // Out of the night, toward the sky.
-                            float nx = me ? near[0] - x : x - near[0], ny = me ? near[1] - y : y - near[1];
-                            float len = (float) Math.hypot(nx, ny);
-                            if (len < 1e-6f) {
-                                nx = x;
-                                ny = y;
-                                len = Math.max(1e-6f, (float) Math.hypot(x, y));
-                            }
-                            float off = (how == Flow.OUTWARD ? 1f : -1f) * (u - 0.5f) * TRAVEL;
-                            float jx = (hash(fi, fj, seed + 151 * k + 1) - 0.5f) * 2f * JITTER;
-                            float jy = (hash(fi, fj, seed + 151 * k + 2) - 0.5f) * 2f * JITTER;
-                            out.add(new float[] {x + nx / len * off + jx, y + ny / len * off + jy,
-                                (float) Math.sin(Math.PI * u)});
-                            continue;
-                        }
-                        int beat = (int) Math.floor(time * TWINKLE + hash(fi, fj, seed + 31) * 8.0);
-                        if (hash(fi, fj, seed + 131 * beat) >= keep) continue;
-                        float jx = (hash(fi, fj, seed + 131 * beat + 1) - 0.5f) * 2f * JITTER;
-                        float jy = (hash(fi, fj, seed + 131 * beat + 2) - 0.5f) * 2f * JITTER;
-                        out.add(new float[] {x + jx, y + jy, 1f});
-                    }
-                }
-            }
-        }
+        ConstellationTearSpots.of(night, n, cell, seed).roll(time, how, (x, y, a) -> out.add(new float[] {x, y, a}));
         return out;
     }
 
-    private static boolean isNight(boolean[][] night, int i, int j) {
+    static boolean isNight(boolean[][] night, int i, int j) {
         return i >= 0 && j >= 0 && i < night.length && j < night.length && night[i][j];
     }
 
     /** Does cell {@code (ci, cj)} touch a cell of the other kind (night next to sky, or sky next to night)? */
-    private static boolean onEdge(boolean[][] night, int ci, int cj) {
+    static boolean onEdge(boolean[][] night, int ci, int cj) {
         boolean me = night[ci][cj];
         for (int di = -1; di <= 1; di++) {
             for (int dj = -1; dj <= 1; dj++) {
@@ -232,7 +198,7 @@ final class ConstellationCrack {
      * ({@code toNight}) or sky (not), with the nearest point of it put in {@code near}. Past the grid's
      * edge counts as sky.
      */
-    private static float distanceTo(boolean[][] night, int ci, int cj, int n, float cell, float x, float y,
+    static float distanceTo(boolean[][] night, int ci, int cj, int n, float cell, float x, float y,
                                     boolean toNight, float[] near) {
         float best = Float.MAX_VALUE;
         for (int di = -1; di <= 1; di++) {
@@ -280,19 +246,44 @@ final class ConstellationCrack {
         private int seed = 0x5eed;
         private float[][][] branches;
         private int count;
+        private float size = 1f;
+
+        /** How big the opening is, as a share of its full size: below 1 while the player looks away ({@link ConstellationGaze}). */
+        float size() {
+            return size;
+        }
+
+        void size(float share) {
+            size = clamp01(share);
+        }
 
         /** Step by {@code dt} real seconds, forward while {@code inside}, else backward. From closed, new cracks. */
         void advance(float dt, boolean inside) {
             float step = Math.max(0f, dt) * speed;
             if (inside) {
-                if (seconds <= 0f) {
-                    seed = 0x5eed + 7919 * ++count;
-                    branches = ConstellationCrack.branches(seed);
-                }
+                freshFromClosed();
                 seconds = Math.min(endSeconds(), seconds + step);
             } else {
                 seconds = Math.max(0f, seconds - step * CLOSE_RATE);
             }
+        }
+
+        /**
+         * Opened by eating a cosmic apple: at least {@code eaten} (0..1) of the way to fully open, so the
+         * crack is fully open on the last bite. Never past {@link #OPEN_SECONDS} (the carpet takes it on
+         * from there) and never back: a crack already further open stays.
+         */
+        void openTo(float eaten) {
+            float target = clamp01(eaten) * OPEN_SECONDS;
+            if (target <= 0f) return;
+            freshFromClosed();
+            seconds = Math.max(seconds, target);
+        }
+
+        private void freshFromClosed() {
+            if (seconds > 0f) return;
+            seed = 0x5eed + 7919 * ++count;
+            branches = ConstellationCrack.branches(seed);
         }
 
         /** Is any of the patch showing? */
@@ -303,6 +294,7 @@ final class ConstellationCrack {
         /** Closed at once: leaving a world. */
         void reset() {
             seconds = 0f;
+            size = 1f;
         }
 
         /** How far open the cracks are, 0..1. */
@@ -354,7 +346,17 @@ final class ConstellationCrack {
         return Math.max(0f, Math.min(1f, v));
     }
 
-    private static float hash(int i, int j, int s) {
+    /**
+     * Where a shrunk opening's edge sits for cell {@code (i, j)}: at most {@code limit} radii out, give or
+     * take a cell's worth, so the edge crumbles like the rest of the tear rather than cutting a circle.
+     */
+    static boolean pastShrunkEdge(int i, int j, float limit, int seed) {
+        float cell = ConstellationCrumble.CELL;
+        float r = (float) Math.hypot((i + 0.5f) * cell, (j + 0.5f) * cell);
+        return r > limit + (hash(i, j, seed + 17) - 0.5f) * 2f * cell;
+    }
+
+    static float hash(int i, int j, int s) {
         int h = (i * 73856093) ^ (j * 19349663) ^ (s * 83492791);
         h ^= h >>> 13;
         h *= 0x5bd1e995;

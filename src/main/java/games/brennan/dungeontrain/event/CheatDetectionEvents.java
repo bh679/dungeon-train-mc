@@ -12,6 +12,8 @@ import games.brennan.dungeontrain.cheat.PlayerFreePlayIntegrity;
 import games.brennan.dungeontrain.cheat.ProfileIntegrity;
 import games.brennan.dungeontrain.cheat.PortalTuningIntegrity;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.cheat.ServerCommandIntegrity;
+import games.brennan.dungeontrain.cheat.WorldSettingsIntegrity;
 import games.brennan.dungeontrain.cheat.UnapprovedModIntegrity;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
@@ -109,8 +111,19 @@ public final class CheatDetectionEvents {
     @SubscribeEvent
     public static void onCommand(CommandEvent event) {
         CommandSourceStack source = event.getParseResults().getContext().getSource();
+        if (ServerCommandIntegrity.isServerSide(source)) {
+            // Console, RCON or a command block: nobody to ask, so the command runs and a cheat
+            // command puts the whole world into Free Play for good. A line that doesn't parse (a
+            // typo, an unknown command) runs nothing, and with no prompt to back out of it must not
+            // cost the world anything.
+            if (net.minecraft.commands.Commands.getParseException(event.getParseResults()) != null) return;
+            ServerCommandIntegrity.onServerSideCommand(source.getServer(),
+                event.getParseResults().getReader().getString(),
+                CommandAllowlist.label(event.getParseResults()));
+            return;
+        }
         ServerPlayer player = source.getPlayer();
-        if (player == null) return;                 // console / command block / function
+        if (player == null) return;                 // another mod's internal dispatch
         if (RunIntegrity.isPermanentlyCheated(player)) return; // already recorded — let it run (incl. re-dispatch)
         if (!CommandAllowlist.taints(event.getParseResults())) return;
 
@@ -370,6 +383,19 @@ public final class CheatDetectionEvents {
                 Component.translatable("chat.dungeontrain.free_play.cause.keep_inventory"));
             player.sendSystemMessage(Component.translatable("chat.dungeontrain.free_play.keep_inventory_on")
                 .withStyle(ChatFormatting.GRAY));
+        }
+        if (ServerCommandIntegrity.isWorldFreePlay()) {
+            // World-level: a cheat command was run from the server side (console, RCON, command
+            // block). Permanent and world-owned like the keepInventory block above, and it reaches
+            // players who ran nothing, so it explains itself on every join.
+            RunIntegrity.applyFreePlayEffect(player);
+            RunIntegrity.sendFreePlayNotice(player, ServerCommandIntegrity.cause());
+        }
+        if (WorldSettingsIntegrity.isWorldFreePlay()) {
+            // World-level: the world has run with an easier game rule or server setting. Same shape
+            // as the keepInventory block; turning the setting back does not undo it.
+            RunIntegrity.applyFreePlayEffect(player);
+            RunIntegrity.sendFreePlayNotice(player, WorldSettingsIntegrity.cause());
         }
         if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
             // Test mode, not Free Play: live play with perks on, saved to its own profile and kept off

@@ -70,7 +70,9 @@ public final class StagePlaceholderBakedModel implements BakedModel {
         ResourceLocation rl = ResourceLocation.tryParse(id);
         if (rl == null || !BuiltInRegistries.BLOCK.containsKey(rl)) return null;
         Block target = BuiltInRegistries.BLOCK.get(rl);
-        if (StagePlaceholderBlocks.isPlaceholder(target) || target == state.getBlock()) return null;
+        if (StagePlaceholderBlocks.isPlaceholder(target)
+            || games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.isPlaceholder(target)
+            || target == state.getBlock()) return null;
         return StageBlockReplacer.transfer(state, target);
     }
 

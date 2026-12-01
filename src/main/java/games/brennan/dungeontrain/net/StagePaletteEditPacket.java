@@ -17,13 +17,21 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * the next bake re-detects it); {@code REBAKE} re-derives the stage's palette, keeping overrides.
  *
  * <p>The server validates OP≥2 and that the player's stage panel is open on {@code stageId}.</p>
+ *
+ * <p>{@code track} edits the stage's Track Stage palette ({@code trackstage_*} blocks) instead — the
+ * editor screen's Track palette / Track stone pages.</p>
  */
-public record StagePaletteEditPacket(Op op, String stageId, String name, boolean fromScreen)
+public record StagePaletteEditPacket(Op op, String stageId, String name, boolean fromScreen, boolean track)
         implements CustomPacketPayload {
 
     /** The world-space panel's shape: the stage's panel must be open for the player. */
     public StagePaletteEditPacket(Op op, String stageId, String name) {
-        this(op, stageId, name, false);
+        this(op, stageId, name, false, false);
+    }
+
+    /** A Stage palette edit (not the track one). */
+    public StagePaletteEditPacket(Op op, String stageId, String name, boolean fromScreen) {
+        this(op, stageId, name, fromScreen, false);
     }
 
     // NOTE: ordinals are the wire format (encode writes op.ordinal()) — only ever APPEND.
@@ -40,11 +48,12 @@ public record StagePaletteEditPacket(Op op, String stageId, String name, boolean
         buf.writeUtf(stageId == null ? "" : stageId);
         buf.writeUtf(name == null ? "" : name);
         buf.writeBoolean(fromScreen);
+        buf.writeBoolean(track);
     }
 
     public static StagePaletteEditPacket decode(FriendlyByteBuf buf) {
         Op op = Op.values()[buf.readByte()];
-        return new StagePaletteEditPacket(op, buf.readUtf(64), buf.readUtf(64), buf.readBoolean());
+        return new StagePaletteEditPacket(op, buf.readUtf(64), buf.readUtf(64), buf.readBoolean(), buf.readBoolean());
     }
 
     @Override
