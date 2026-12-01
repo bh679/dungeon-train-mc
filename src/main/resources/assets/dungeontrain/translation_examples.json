@@ -8818,6 +8818,33 @@
       ]
     }
   },
+  "chat.dungeontrain.editor.baked_track_stage_palette": {
+    "1": {
+      "label": "a stage id",
+      "examples": [
+        "stone",
+        "desert"
+      ]
+    },
+    "2": {
+      "label": "the solid block ids baked into the track palette",
+      "examples": [
+        "[minecraft:stone_bricks, minecraft:cobblestone]"
+      ]
+    },
+    "3": {
+      "label": "the wood family id",
+      "examples": [
+        "spruce"
+      ]
+    },
+    "4": {
+      "label": "the stone family id",
+      "examples": [
+        "stone_bricks"
+      ]
+    }
+  },
   "chat.dungeontrain.editor.stage_has_no_linked": {
     "1": {
       "label": "a template or stage id",
