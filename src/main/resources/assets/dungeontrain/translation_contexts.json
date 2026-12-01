@@ -6466,6 +6466,9 @@
  "advancements.dungeontrain.dungeon_train.signed_shared_book.hint": [
   "advancement_screen"
  ],
+ "advancements.dungeontrain.dungeon_train.replied_shared_book.hint": [
+  "advancement_screen"
+ ],
  "advancements.dungeontrain.dungeon_train.submitted_death_note.hint": [
   "advancement_screen"
  ],
@@ -7327,7 +7330,15 @@
   "advancement_screen",
   "chat"
  ],
+ "advancements.dungeontrain.dungeon_train.replied_shared_book.title": [
+  "advancement",
+  "advancement_screen",
+  "chat"
+ ],
  "advancements.dungeontrain.dungeon_train.signed_shared_book.description": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.replied_shared_book.description": [
   "advancement_screen"
  ],
  "advancements.dungeontrain.dungeon_train.submitted_death_note.title": [
