@@ -197,10 +197,11 @@ public final class ConstellationSky {
             StarPadding.box(label[0], label[1], label[2], label[3], LABEL_HIDE_PADDING, LABEL_SPACING, samples);
         }
         java.util.List<Vector3f> out = new java.util.ArrayList<>();
+        float shown = Math.min(1f, shownReach());
         for (float[] at : samples) {
             float x = (at[0] - sq[0]) / sq[2];
             float y = -(at[1] - sq[1]) / sq[2];
-            if (x * x + y * y >= 1f) continue;
+            if (x * x + y * y >= shown * shown) continue;
             out.add(ConstellationGeometry.point(x, y).normalize());
         }
         return out;
@@ -663,9 +664,10 @@ public final class ConstellationSky {
         java.util.List<float[]> stars = screen.drawnStars();
         java.util.List<float[]> out = new java.util.ArrayList<>();
         float[] engine = null;
+        float shown = shownReach();
         for (float[] star : stars) {
-            out.add(new float[] {(star[0] - sq[0]) / sq[2], -(star[1] - sq[1]) / sq[2],
-                star[2] * StarPadding.STAR_PADDING / sq[2]});
+            float x = (star[0] - sq[0]) / sq[2], y = -(star[1] - sq[1]) / sq[2];
+            if (x * x + y * y <= shown * shown) out.add(new float[] {x, y, star[2] * StarPadding.STAR_PADDING / sq[2]});
             if (star.length > 3 && star[3] == 0) engine = star;
         }
         if (engine != null) {
@@ -676,6 +678,21 @@ public final class ConstellationSky {
             if (tierOne > 0) out.add(new float[] {(engine[0] - sq[0]) / sq[2], -(engine[1] - sq[1]) / sq[2], 2f * tierOne / sq[2]});
         }
         return out;
+    }
+
+    /**
+     * The star area, in patch radii: out to the farthest star drawn, with its cloud padding
+     * ({@link #starDiscs}). The whole disc with no picture yet.
+     */
+    static float starArea() {
+        if (texture == null || !(texture.screen() instanceof PerksScreen screen)) return ConstellationGaze.AREA;
+        float[] sq = SkyViewAccess.skySquare(texture.guiWidth(), texture.guiHeight());
+        float far = 0f;
+        for (float[] star : screen.drawnStars()) {
+            float x = (star[0] - sq[0]) / sq[2], y = -(star[1] - sq[1]) / sq[2];
+            far = Math.max(far, (float) Math.hypot(x, y) + star[2] * StarPadding.STAR_PADDING / sq[2]);
+        }
+        return far > 0f ? far : ConstellationGaze.AREA;
     }
 
     /**
@@ -896,6 +913,27 @@ public final class ConstellationSky {
 
     static float coreTarget(float reach) {
         return Math.max(ConstellationEdge.FEATHER_START, Math.min(reach, ConstellationOcclusion.MAX_REACH));
+    }
+
+    /**
+     * How far out the patch shows, in radii: everywhere while fully open; while the player looks away
+     * ({@link ConstellationGaze#shownReach}), only the shrunk opening, so blocks and clouds past it stay
+     * as they are.
+     */
+    static float shownReach() {
+        float size = ConstellationClient.OPENING.size();
+        if (size >= 1f) return Float.MAX_VALUE;
+        return ConstellationGaze.shownReach(size, starArea(), ConstellationCrumble.extent(core));
+    }
+
+    /**
+     * How far a view ray meeting the disc at {@code hit} (radii, or null facing away) lands from the tear
+     * as last drawn: 0 inside it, else the distance to its edge in radii. Far off with no tear yet.
+     */
+    static float tearDistance(float[] hit) {
+        ConstellationCrumbleCells c = crumble;
+        if (hit == null || c == null || !c.crack()) return Float.MAX_VALUE;
+        return c.distanceToNight(hit[0], hit[1]);
     }
 
     /** Back to the smallest core: the patch has closed. */

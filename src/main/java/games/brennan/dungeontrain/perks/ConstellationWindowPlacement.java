@@ -25,8 +25,9 @@ import org.slf4j.Logger;
 import java.util.UUID;
 
 /**
- * Eating a cosmic apple puts a Constellation Window (the cosmic carpet) at the player's feet, never the
- * Perks menu; it is taken away the first
+ * The cosmic carpet: a Constellation Window put at the player's feet. Cosmic apples no longer place it
+ * (the sky now opens and closes with where the player looks, client side); this still takes away a
+ * carpet an earlier version left in a save. Once placed it is taken away the first
  * time they step out of it after putting a perk point in (from the sky or the menu), and on death or
  * logout. On a carriage it goes into the carriage's plot, so it rides with the train.
  */

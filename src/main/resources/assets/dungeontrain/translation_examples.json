@@ -2465,6 +2465,24 @@
       ]
     }
   },
+  "chat.dungeontrain.free_play.cause.server_command": {
+    "1": {
+      "label": "the command the server ran",
+      "examples": [
+        "/give",
+        "/effect"
+      ]
+    }
+  },
+  "chat.dungeontrain.free_play.cause.world_setting": {
+    "1": {
+      "label": "the setting's technical name",
+      "examples": [
+        "fallDamage",
+        "spawn-monsters"
+      ]
+    }
+  },
   "chat.dungeontrain.free_play.cause.command": {
     "1": {
       "label": "the command that was run",

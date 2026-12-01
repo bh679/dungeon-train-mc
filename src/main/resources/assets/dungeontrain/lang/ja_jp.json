@@ -6316,6 +6316,8 @@
   "gui.dungeontrain.low_memory.ok": "わかった",
   "gui.dungeontrain.low_memory.dont_show": "今後表示しない",
   "chat.dungeontrain.free_play.cause.keep_inventory": "このワールドでは「インベントリを保持」が有効です。",
+  "chat.dungeontrain.free_play.cause.server_command": "サーバーがこのワールドで%sを実行した。",
+  "chat.dungeontrain.free_play.cause.world_setting": "このワールドでは%sが通常より易しく設定されています。",
   "chat.dungeontrain.free_play.cause.profile_tampered": "保存された進行状況のファイルがゲーム外で変更されました。",
   "chat.dungeontrain.free_play.cause.player": "%s がフリープレイになったため、このワールドの全員がフリープレイになりました。",
   "chat.dungeontrain.free_play.cause.player_used": "%s が %s を使ったため、このワールドの全員がフリープレイになりました。",

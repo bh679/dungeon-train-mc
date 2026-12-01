@@ -381,7 +381,8 @@
     "client.ClientLevelForcedAirMarkerMixin"
   ],
   "server": [
-    "DedicatedServerPropertiesLevelTypeMixin"
+    "DedicatedServerPropertiesLevelTypeMixin",
+    "DedicatedServerConsoleInputMixin"
   ],
   "injectors": {
     "defaultRequire": 1

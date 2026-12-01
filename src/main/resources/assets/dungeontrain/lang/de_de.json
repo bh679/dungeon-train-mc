@@ -6385,6 +6385,8 @@
   "gui.dungeontrain.low_memory.ok": "Verstanden",
   "gui.dungeontrain.low_memory.dont_show": "Nicht mehr anzeigen",
   "chat.dungeontrain.free_play.cause.keep_inventory": "In dieser Welt ist „Inventar behalten“ aktiviert.",
+  "chat.dungeontrain.free_play.cause.server_command": "Der Server hat in dieser Welt %s ausgeführt.",
+  "chat.dungeontrain.free_play.cause.world_setting": "In dieser Welt ist %s leichter als normal eingestellt.",
   "chat.dungeontrain.free_play.cause.profile_tampered": "Deine gespeicherten Fortschrittsdateien wurden außerhalb des Spiels verändert.",
   "chat.dungeontrain.free_play.cause.player": "%s ist ins Freie Spiel gewechselt, daher ist jetzt jeder in dieser Welt im Freien Spiel.",
   "chat.dungeontrain.free_play.cause.player_used": "%s hat %s verwendet, daher ist jetzt jeder in dieser Welt im Freien Spiel.",
