@@ -24,8 +24,8 @@ import java.util.List;
  * state comes from the server ({@link ConsignmentView}), the Buy and Sell panes draw it
  * ({@link BuyPane}, {@link SellPane}) and every press goes back as a {@link ConsignmentActionPacket}.
  *
- * <p>Leaving with offers undecided returns them to their buyers, so a deliberate close (Esc or the
- * inventory key) asks first; a listing row is blue while it has offers for you to decide.</p>
+ * <p>Leaving never sends an offer back: undecided offers wait until the trader despawns. A listing row
+ * is blue while it has offers for you to decide.</p>
  */
 public final class ConsignmentScreen extends AbstractContainerScreen<ConsignmentMenu> {
 
@@ -36,7 +36,6 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     final BuyPane buy = new BuyPane(this);
     final SellPane sell = new SellPane(this);
     final ReportPicker report = new ReportPicker(this);
-    private boolean confirmingLeave;
     private boolean openedOnce;
     private int seenMessageSeq;
     private long messageUntil;
@@ -106,10 +105,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         ui.beginFrame();
         placeForBook();
         super.render(g, mouseX, mouseY, partialTick);
-        if (confirmingLeave) {
-            ui.beginFrame();
-            drawLeaveConfirm(g, mouseX, mouseY);
-        } else if (report.isOpen()) {
+        if (report.isOpen()) {
             ui.beginFrame();
             report.draw(g, font, mouseX, mouseY);
         }
@@ -293,38 +289,9 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         }
     }
 
-    /** A box over the window (leave confirm, report reasons) that takes every click. */
+    /** A box over the window (the report reasons) that takes every click. */
     private boolean modal() {
-        return confirmingLeave || report.isOpen();
-    }
-
-    // ---- leaving -----------------------------------------------------------------------------
-
-    private void drawLeaveConfirm(GuiGraphics g, int mouseX, int mouseY) {
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 400);
-        g.fill(0, 0, width, height, 0xA0000000);
-        int w = 200;
-        int h = 74;
-        int x = (width - w) / 2;
-        int y = (height - h) / 2;
-        ConsignUi.bevel(g, x, y, w, h, ConsignUi.FACE);
-        int n = view().undecided();
-        Component title = Component.translatable(KEY + "leave.title", n);
-        g.drawString(font, title, x + (w - font.width(title)) / 2, y + 8, ConsignUi.TEXT, false);
-        int line = 0;
-        for (var seq : font.split(Component.translatable(KEY + "leave.body"), w - 16)) {
-            g.drawString(font, seq, x + 8, y + 22 + line++ * 10, ConsignUi.TEXT_DIM, false);
-        }
-        Component back = Component.translatable(KEY + "leave.back");
-        Component leave = Component.translatable(KEY + "leave.confirm");
-        int bw = ui.button(g, font, x + 8, y + h - 19, back, true, mouseX, mouseY,
-            () -> confirmingLeave = false, List.of());
-        ui.button(g, font, x + 8 + bw + 6, y + h - 19, leave, true, mouseX, mouseY, () -> {
-            confirmingLeave = false;
-            onClose();
-        }, List.of());
-        g.pose().popPose();
+        return report.isOpen();
     }
 
     @Override
@@ -344,16 +311,8 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         }
         boolean leaving = key == GLFW.GLFW_KEY_ESCAPE
             || (minecraft != null && minecraft.options.keyInventory.matches(key, scan) && !sell.isTyping());
-        if (confirmingLeave) {
-            if (key == GLFW.GLFW_KEY_ESCAPE) confirmingLeave = false;
-            return true;
-        }
         if (report.isOpen()) {
             if (leaving) report.close();
-            return true;
-        }
-        if (leaving && view().undecided() > 0) {
-            confirmingLeave = true;
             return true;
         }
         return super.keyPressed(key, scan, modifiers);

@@ -183,7 +183,7 @@ Original repaints on the villager layout (64x64):
 | Stays put | No wandering, no despawn timer, no invisibility potion at night (vanilla trader goals removed) |
 | Invulnerable | Only `/kill` and the void remove him. Mobs ignore him. He holds nothing, so nothing is lost |
 | Idle | Looks at the nearest player; slowly swaps what's in his crossed arms: book and quill, an emerald, nothing |
-| Interact | Right click opens the consignment screen (UI session). Opening it **is** the "visit" that settles offers |
+| Interact | Right click opens the consignment screen (UI session) and opens or continues the seller's "visit". Offers it showed can be accepted or rejected; any still undecided go back to their buyers only when the trader the visit belongs to despawns (closing the window, logging out or dying never sends them back) |
 | Can't be | Leashed, name-tagged, traded with vanilla trades, struck into a witch, raided |
 | Lives on the train | Spawned as a carriage contents mob like today's traders, so Sable carry and despawn snapshots already apply |
 

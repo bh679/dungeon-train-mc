@@ -6,9 +6,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -54,6 +56,18 @@ public final class BrokerEvents {
             if (player.isSpectator()) continue;
             cueIfNews(player);
         }
+    }
+
+    /**
+     * A trader despawned (removed for good: discarded with its carriage, or killed), not just unloaded: every
+     * seller whose visit it holds has their undecided offers sent back ({@code MarketService.traderGone}).
+     */
+    @SubscribeEvent
+    public static void onLeaveLevel(EntityLeaveLevelEvent event) {
+        if (!(event.getEntity() instanceof BrokerEntity broker) || !(event.getLevel() instanceof ServerLevel level)) return;
+        Entity.RemovalReason reason = broker.getRemovalReason();
+        if (reason == null || !reason.shouldDestroy()) return;
+        games.brennan.dungeontrain.market.MarketService.traderGone(level.getServer(), broker.getUUID());
     }
 
     @SubscribeEvent

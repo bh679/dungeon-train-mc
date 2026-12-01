@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelResource;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,9 +29,11 @@ import java.util.function.BiFunction;
  * relay refuses. A {@code pending} result means the relay couldn't be reached and the request will be
  * retried; the items are safe.</p>
  *
- * <p><b>Visits</b>: {@link #openVisit} when the seller's screen opens, {@link #closeVisit} when it
- * closes, however it closes. Offers that visit showed and that weren't accepted go back to their
- * buyers. Logging out or dying closes it too; a crash is closed by the relay after two minutes.</p>
+ * <p><b>Visits</b>: {@link #openVisit} when the seller opens a trader; opening one again continues the
+ * same visit. It ends only when the trader it was opened with despawns ({@link #traderGone}): then the
+ * offers it showed that the seller didn't accept or reject go back to their buyers. Closing the window,
+ * logging out, dying or a restart leave it open ({@link MarketVisits} keeps it with the player); the
+ * relay closes one left silent for 14 days.</p>
  *
  * <p>Off unless this is a dev build or the server runs with {@code -Ddungeontrain.market=true}; the
  * relay keeps the market dark on caps it hasn't been switched on for.</p>
@@ -41,7 +44,6 @@ public final class MarketService {
     public static final int MAX_STACKS = 8;
 
     private static volatile MarketClient client;
-    private static final Map<UUID, String> VISITS = new ConcurrentHashMap<>();
     /** Players with something waiting (box items or offers to decide), refreshed every 30 s. */
     private static final Map<UUID, Boolean> NEWS = new ConcurrentHashMap<>();
 
@@ -68,7 +70,7 @@ public final class MarketService {
     static void stop() {
         MarketClient c = client;
         client = null;
-        VISITS.clear();
+        MarketVisits.clear();
         NEWS.clear();
         if (c != null) c.shutdown();
     }
@@ -249,7 +251,7 @@ public final class MarketService {
      * straight into the inventory (whatever doesn't fit stays in the Collect box).
      */
     public static CompletableFuture<MarketResult> accept(ServerPlayer player, String offerId) {
-        String visitId = VISITS.get(player.getUUID());
+        String visitId = MarketVisits.get(player.getUUID()).map(MarketVisits.Visit::visitId).orElse(null);
         if (visitId == null) return CompletableFuture.completedFuture(MarketResult.failure("no_visit"));
         return withAccount(player, (c, acc) -> {
             JsonObject b = acc.body();
@@ -259,18 +261,51 @@ public final class MarketService {
         });
     }
 
-    /** The seller's screen opened: the pending offers it shows are the ones closing it returns. */
-    public static CompletableFuture<MarketResult> openVisit(ServerPlayer player) {
+    /**
+     * The seller opened {@code trader}'s screen: open their visit, or continue the open one. Every offer it
+     * has shown is one the seller can decide, and one that goes back if the visit's trader despawns. The
+     * visit follows the trader opened last.
+     */
+    public static CompletableFuture<MarketResult> openVisit(ServerPlayer player, @Nullable UUID trader) {
+        MinecraftServer server = player.getServer();
         UUID id = player.getUUID();
-        return withAccount(player, (c, acc) -> mutate(player, c, "/market/visit/open", acc.body()).thenApply(r -> {
-            if (r.ok() && r.data().has("visitId")) VISITS.put(id, r.data().get("visitId").getAsString());
+        return withAccount(player, (c, acc) -> mutate(player, c, "/market/visit/open", acc.body()).thenApplyAsync(r -> {
+            ServerPlayer p = server.getPlayerList().getPlayer(id);
+            if (p != null && r.ok() && r.data().has("visitId")) {
+                MarketVisits.put(p, new MarketVisits.Visit(r.data().get("visitId").getAsString(), trader));
+            }
             return r;
-        }));
+        }, server));
     }
 
-    /** The seller's screen closed, any way at all. */
+    /** {@link #openVisit} with no trader (the debug command): it then only ends by {@link #closeVisit}. */
+    public static CompletableFuture<MarketResult> openVisit(ServerPlayer player) {
+        return openVisit(player, null);
+    }
+
+    /** A trader despawned: end the visit of every seller whose visit belongs to it. */
+    public static void traderGone(MinecraftServer server, UUID trader) {
+        MarketVisits.markGone(trader);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (MarketVisits.get(p.getUUID()).map(v -> trader.equals(v.trader())).orElse(false)) closeVisit(p);
+        }
+    }
+
+    /** Logging in: pick the visit back up, and end it now if its trader despawned while they were away. */
+    static void resumeVisit(ServerPlayer player) {
+        MarketVisits.load(player).ifPresent(v -> {
+            if (MarketVisits.isGone(v.trader())) closeVisit(player);
+        });
+    }
+
+    /** Logging out: the visit stays open (saved with the player). */
+    static void forgetVisit(UUID player) {
+        MarketVisits.unload(player);
+    }
+
+    /** End the visit: the offers it showed that are still undecided go back to their buyers. */
     public static CompletableFuture<MarketResult> closeVisit(ServerPlayer player) {
-        String visitId = VISITS.remove(player.getUUID());
+        String visitId = MarketVisits.remove(player).map(MarketVisits.Visit::visitId).orElse(null);
         if (visitId == null) return CompletableFuture.completedFuture(MarketResult.success(null));
         UUID id = player.getUUID();
         return withAccount(player, (c, acc) -> {
@@ -290,7 +325,7 @@ public final class MarketService {
     }
 
     public static boolean hasOpenVisit(ServerPlayer player) {
-        return VISITS.containsKey(player.getUUID());
+        return MarketVisits.get(player.getUUID()).isPresent();
     }
 
     /** Collect the Collect box (or just {@code onlyLots}) into the inventory, as much as fits. */
@@ -316,7 +351,7 @@ public final class MarketService {
         MinecraftServer server = player.getServer();
         if (!isOpen() || server == null) return;
         MarketEscrows.retryAll(server, c, player, baseUrl());
-        String visitId = VISITS.get(player.getUUID());
+        String visitId = MarketVisits.get(player.getUUID()).map(MarketVisits.Visit::visitId).orElse(null);
         UUID id = player.getUUID();
         MarketAccount.resolve(player, baseUrl()).thenAcceptAsync(acc -> {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
