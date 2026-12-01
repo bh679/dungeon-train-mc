@@ -314,6 +314,7 @@ public final class ConstellationSky {
                     RenderSystem.stencilMask(0x00);
                     fillScreen(a);
                 }
+                if (edge.soft() && crackPlaying()) drawBlockTear(view, subs, cam, partialTick, alpha * crackReveal());
             }
         } finally {
             cracking = false;
@@ -370,10 +371,17 @@ public final class ConstellationSky {
      * a hair larger than the block so its faces win the depth test against the block's own, colour
      * writes off. Carriage blocks are placed with their carriage's render pose.
      */
-    private static void markHidden(Matrix4f view, java.util.List<ConstellationOcclusion.Hidden> hidden,
+    private static void markHidden(Matrix4f view, java.util.Collection<ConstellationOcclusion.Hidden> hidden,
                                    java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
                                    net.minecraft.world.phys.Vec3 cam, float partialTick) {
         games.brennan.dungeontrain.client.skybox.SkyboxStencil.beginMarkPass(HIDE_BIT);
+        drawHiddenCubes(view, hidden, subs, cam, partialTick);
+    }
+
+    /** The hidden blocks' cubes, colour writes off, in the caller's stencil state. */
+    private static void drawHiddenCubes(Matrix4f view, java.util.Collection<ConstellationOcclusion.Hidden> hidden,
+                                        java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
+                                        net.minecraft.world.phys.Vec3 cam, float partialTick) {
         RenderSystem.colorMask(false, false, false, false);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.disableCull();
@@ -413,6 +421,44 @@ public final class ConstellationSky {
             else mesh.close();
         }
         RenderSystem.colorMask(true, true, true, true);
+    }
+
+    /**
+     * The tear along the hidden blocks ({@link ConstellationBlockTear}), after their cover. Its line and
+     * sparks may land only where a block is drawn and not hidden: {@link #PATCH_BIT}, idle once the
+     * clouds are done, is set over every block pixel, cleared again over every hidden block at any fade
+     * level, then cleared as the tear draws, so each pixel is drawn once.
+     */
+    private static void drawBlockTear(Matrix4f view,
+                                      java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
+                                      net.minecraft.world.phys.Vec3 cam, float partialTick, float alpha) {
+        float a = alpha * ConstellationCrack.glow(ConstellationClient.OPENING.seconds());
+        java.util.Map<ConstellationOcclusion.Hidden, Float> levels = ConstellationBlockFade.levels();
+        java.util.List<ConstellationBlockTear.Edge> edges = ConstellationBlockTear.edgesOf(levels);
+        if (a <= 0f || edges.isEmpty()) return;
+        // every block pixel: the depth there is nearer than the far plane
+        games.brennan.dungeontrain.client.skybox.SkyboxStencil.beginMarkPass(PATCH_BIT);
+        RenderSystem.colorMask(false, false, false, false);
+        GL11.glDepthRange(1.0, 1.0);
+        RenderSystem.depthFunc(GL11.GL_GREATER);
+        fillScreen(1f);
+        RenderSystem.colorMask(true, true, true, true);
+        // but not the hidden ones
+        GL11.glDepthRange(0.0, 1.0);
+        RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, PATCH_BIT);
+        RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_ZERO);
+        drawHiddenCubes(view, levels.keySet(), subs, cam, partialTick);
+        // the tear, each pixel once
+        RenderSystem.stencilFunc(GL11.GL_EQUAL, PATCH_BIT, PATCH_BIT);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.depthMask(false);
+        float lineAngle = ConstellationCrack.LINE * ConstellationGeometry.radius() / ConstellationGeometry.DISTANCE;
+        double time = (System.nanoTime() % 3_600_000_000_000L) / 1.0e9;
+        ConstellationBlockTear.draw(view, edges, subs, cam, partialTick, a, lineAngle, time);
+        RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
+        clearPatchMark();
+        RenderSystem.stencilMask(0x00);
+        GL11.glDepthRange(1.0, 1.0);
     }
 
     /** Corner indices ({@code bit 0 = x, bit 1 = y, bit 2 = z}) of the cube's six faces. */
