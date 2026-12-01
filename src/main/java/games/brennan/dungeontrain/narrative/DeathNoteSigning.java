@@ -71,6 +71,7 @@ public final class DeathNoteSigning {
 
         // Count it as a written book for the death-screen cargo tally (a book was authored + signed).
         player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementBooksWritten();
+        games.brennan.dungeontrain.narrative.reply.ReplyUnlock.onBookWritten(player);
 
         if (targetName == null || targetName.isBlank()) {
             player.sendSystemMessage(Component.translatable(chatKey(kind, "no_name"))

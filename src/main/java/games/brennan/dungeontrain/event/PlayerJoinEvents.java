@@ -313,6 +313,8 @@ public final class PlayerJoinEvents {
         DungeonTrainNet.sendTo(player, suspendedFor > 0
                 ? BookSuspensionSyncPacket.of(suspendedFor, 0)
                 : BookSuspensionSyncPacket.cleared());
+        // Whether the Reply button exists: only once this player has written a book, in any life.
+        games.brennan.dungeontrain.narrative.reply.ReplyUnlock.sync(player);
         // Only queue the train-placement retry loop in worlds that actually have a train.
         // Otherwise every join to an editor or builder world burns MAX_RETRY_TICKS (5 s) of
         // per-tick lookups that can never succeed, and ends in a timeout log that reads like

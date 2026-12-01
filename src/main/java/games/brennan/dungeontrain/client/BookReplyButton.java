@@ -37,7 +37,8 @@ import java.util.List;
  * ({@link BookReplyStartPacket}, sent while the book is still held so the server can check it), then
  * closes the book. The server opens the editor once it is in the hand ({@link BookReplyEditorClient}).</p>
  *
- * <p>Held books only: never a lectern, never a copy, never a book without a relay pool id.</p>
+ * <p>Held books only: never a lectern, never a copy, never a book without a relay pool id. Only for a
+ * player who has written a book of their own in some life ({@link ReplyUnlockClient}).</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class BookReplyButton {
@@ -55,6 +56,10 @@ public final class BookReplyButton {
     @SubscribeEvent
     public static void onScreenInit(ScreenEvent.Init.Post event) {
         if (!(event.getScreen() instanceof BookViewScreen view) || view instanceof LecternScreen) return;
+        if (!ReplyUnlockClient.isUnlocked()) {
+            clear(); // never written a book, in any life: no Reply button at all
+            return;
+        }
         ItemStack held = heldSharedBook();
         if (held == null) {
             clear();
