@@ -71,12 +71,27 @@ public final class ConstellationSkyControls {
         event.setCanceled(true);
     }
 
-    /** Eating a cosmic apple turns the patch to hang over the horizon the player is facing. */
+    /**
+     * Starting to eat a cosmic apple turns the patch to hang over the horizon the player is facing, so
+     * the crack the eating opens ({@link ConstellationEating}) is in front of them. A patch already
+     * open (eating on the carpet) stays where it is, so it never jumps.
+     */
+    @SubscribeEvent
+    public static void onStartApple(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Start event) {
+        faceApple(event.getEntity(), event.getItem(), !ConstellationClient.patchOpen());
+    }
+
+    /** Finishing one turns it too, unless the eating already opened it (it stays where it opened). */
     @SubscribeEvent
     public static void onAteApple(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish event) {
+        faceApple(event.getEntity(), event.getItem(), !ConstellationClient.patchOpen());
+    }
+
+    private static void faceApple(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.item.ItemStack item,
+                                  boolean turn) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.getEntity() != mc.player || !event.getEntity().level().isClientSide()) return;
-        if (!games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(event.getItem())) return;
+        if (!turn || entity != mc.player || !entity.level().isClientSide()) return;
+        if (!games.brennan.dungeontrain.item.CosmicAppleItem.isCosmicApple(item)) return;
         ConstellationGeometry.setHeading(mc.player.getYRot());
     }
 
