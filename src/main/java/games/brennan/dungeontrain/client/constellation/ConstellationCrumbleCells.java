@@ -43,6 +43,9 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
         float p = op == null ? 1f : op.progress();
         float[][][] branches = op == null ? null : op.branches();
         int n = (int) Math.ceil(Math.max(ConstellationCrumble.extent(core), op == null ? 0f : 2.3f) / cell);
+        // Looked away from: the opening shrinks toward its middle, to a share of its full reach.
+        float shrunk = op == null || op.size() >= 1f ? -1f
+            : ConstellationGaze.shownReach(op.size(), ConstellationSky.starArea(), ConstellationCrumble.extent(core));
         // Which cells are night now: the tear's glow sits just outside them.
         boolean[][] nightCells = op == null ? null : new boolean[2 * n][2 * n];
         // Under a class title or perk name the patch stays solid: the rim crumbles round the words, never through them.
@@ -54,6 +57,7 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
                 if (op != null && p < 1f && ConstellationCrack.at(i, j, p, branches, op.seed()) != ConstellationCrack.OPEN) {
                     continue;
                 }
+                if (shrunk >= 0f && ConstellationCrack.pastShrunkEdge(i, j, shrunk, op.seed())) continue;
                 if (!labels[i + n][j + n] && !ConstellationCrumble.on(i, j, shape)) continue;
                 if (nightCells != null) nightCells[i + n][j + n] = true;
                 boolean pic = ConstellationSky.onPicture(x0, y0, sq, gw, gh)
@@ -92,6 +96,28 @@ record ConstellationCrumbleCells(long frame, float core, boolean crack, int n, i
         }
         return new ConstellationCrumbleCells(frame, core, op != null, n, onPic.toIntArray(), offPic.toIntArray(),
             px, py, pz, reveal, line, sparks, glow);
+    }
+
+    /**
+     * How far {@code (x, y)} (disc radii) is from the nearest night cell: 0 inside the tear, else the
+     * distance to its edge. {@code Float.MAX_VALUE} with no night at all.
+     */
+    float distanceToNight(float x, float y) {
+        float cell = ConstellationCrumble.CELL;
+        float best = Float.MAX_VALUE;
+        for (int[] cells : new int[][] {onPic, offPic}) {
+            for (int k = 0; k + 1 < cells.length; k += 2) {
+                float x0 = cells[k] * cell, y0 = cells[k + 1] * cell;
+                float dx = Math.max(0f, Math.max(x0 - x, x - (x0 + cell)));
+                float dy = Math.max(0f, Math.max(y0 - y, y - (y0 + cell)));
+                float d = dx * dx + dy * dy;
+                if (d < best) {
+                    if (d == 0f) return 0f;
+                    best = d;
+                }
+            }
+        }
+        return best == Float.MAX_VALUE ? best : (float) Math.sqrt(best);
     }
 
     /** Index of corner {@code (i, j)} in {@link #px}, {@link #py} and {@link #pz}. */
