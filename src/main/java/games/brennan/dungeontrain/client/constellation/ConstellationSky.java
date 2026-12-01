@@ -98,6 +98,7 @@ public final class ConstellationSky {
 
     /** Let the picture go: leaving a world, or the patch has closed. */
     static void release() {
+        ConstellationTearMask.release();
         if (texture != null) texture.close();
         texture = null;
         ConstellationSkyMeshes.close();
@@ -320,6 +321,7 @@ public final class ConstellationSky {
                     RenderSystem.stencilMask(0x00);
                     fillScreen(a);
                 }
+                if (edge.soft() && crackPlaying()) drawBlockTear(view, projection, subs, cam, partialTick, alpha * crackReveal());
             }
         } finally {
             cracking = false;
@@ -376,11 +378,21 @@ public final class ConstellationSky {
      * a hair larger than the block so its faces win the depth test against the block's own, colour
      * writes off. Carriage blocks are placed with their carriage's render pose.
      */
-    private static void markHidden(Matrix4f view, java.util.List<ConstellationOcclusion.Hidden> hidden,
+    private static void markHidden(Matrix4f view, java.util.Collection<ConstellationOcclusion.Hidden> hidden,
                                    java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
                                    net.minecraft.world.phys.Vec3 cam, float partialTick) {
         games.brennan.dungeontrain.client.skybox.SkyboxStencil.beginMarkPass(HIDE_BIT);
-        RenderSystem.colorMask(false, false, false, false);
+        drawHiddenCubes(view, hidden, subs, cam, partialTick, false);
+    }
+
+    /**
+     * The hidden blocks' cubes in the caller's stencil state, in the shader colour when {@code colour},
+     * else with colour writes off.
+     */
+    private static void drawHiddenCubes(Matrix4f view, java.util.Collection<ConstellationOcclusion.Hidden> hidden,
+                                        java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
+                                        net.minecraft.world.phys.Vec3 cam, float partialTick, boolean colour) {
+        if (!colour) RenderSystem.colorMask(false, false, false, false);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionShader);
@@ -419,6 +431,29 @@ public final class ConstellationSky {
             else mesh.close();
         }
         RenderSystem.colorMask(true, true, true, true);
+    }
+
+    /**
+     * The tear along the hidden blocks ({@link ConstellationTearMask}), after their cover: a mask of
+     * where they were cut away and where blocks still show, then the line and sparks on every shown
+     * block pixel next to the cut.
+     */
+    private static void drawBlockTear(Matrix4f view, Matrix4f projection,
+                                      java.util.Map<java.util.UUID, dev.ryanhcode.sable.sublevel.ClientSubLevel> subs,
+                                      net.minecraft.world.phys.Vec3 cam, float partialTick, float alpha) {
+        float a = alpha * ConstellationCrack.glow(ConstellationClient.OPENING.seconds());
+        java.util.Map<ConstellationOcclusion.Hidden, Float> levels = ConstellationBlockFade.levels();
+        if (a <= 0f || levels.isEmpty() || !ConstellationTearMask.beginMask()) return;
+        try {
+            ConstellationTearMask.cutColour();
+            drawHiddenCubes(view, levels.keySet(), subs, cam, partialTick, true);
+        } finally {
+            ConstellationTearMask.endMask();
+        }
+        float lineAngle = ConstellationCrack.LINE * ConstellationGeometry.radius() / ConstellationGeometry.DISTANCE;
+        double time = (System.nanoTime() % 3_600_000_000_000L) / 1.0e9;
+        ConstellationTearMask.drawEdges(projection, a, lineAngle, time);
+        GL11.glDepthRange(1.0, 1.0);
     }
 
     /** Corner indices ({@code bit 0 = x, bit 1 = y, bit 2 = z}) of the cube's six faces. */
