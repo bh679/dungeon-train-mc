@@ -166,6 +166,13 @@ public final class DebugCommand {
                 .then(Commands.literal("on").executes(ctx -> setBiomeMemo(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setBiomeMemo(ctx.getSource(), false)))
                 .then(Commands.literal("status").executes(ctx -> biomeMemoStatus(ctx.getSource()))))
+            // /dungeontrain debug postprocess-fluid <on|off|status> — toggles skipping provably inert
+            // fluid ticks when a new chunk starts ticking (InertFluidSource). OFF = vanilla ticks every
+            // post-process fluid mark — drives the Gate 2 A/B; status prints skipped/ticked counts.
+            .then(Commands.literal("postprocess-fluid")
+                .then(Commands.literal("on").executes(ctx -> setPostProcessFluid(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setPostProcessFluid(ctx.getSource(), false)))
+                .then(Commands.literal("status").executes(ctx -> postProcessFluidStatus(ctx.getSource()))))
             // /dungeontrain debug lost-city-memo <on|off|status> — toggles the per-chunk memo of the Lost City
             // start veto (LostCityChunkVeto). OFF = the pre-change per-call path, byte-identical output —
             // drives the Gate 2 A/B: same seed, compare the structure starts with it on vs off.
@@ -686,6 +693,28 @@ public final class DebugCommand {
         source.sendSuccess(() -> Component.literal(
             "[DungeonTrain] Worldgen band early-outs " + (on ? "ON" : "OFF")
         ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GOLD), false);
+        return 1;
+    }
+
+    private static int setPostProcessFluid(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.world.InertFluidSource.enabled = on;
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Post-process inert fluid skip " + (on
+                ? "ON (inert source ticks skipped)"
+                : "OFF (vanilla: every mark ticked, A/B mode)")
+        ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GOLD), true);
+        return 1;
+    }
+
+    private static int postProcessFluidStatus(CommandSourceStack source) {
+        boolean on = games.brennan.dungeontrain.world.InertFluidSource.enabled;
+        long skipped = games.brennan.dungeontrain.world.InertFluidSource.SKIPPED.get();
+        long ticked = games.brennan.dungeontrain.world.InertFluidSource.TICKED.get();
+        String line = "[DungeonTrain] Post-process inert fluid skip " + (on ? "ON" : "OFF")
+            + " skipped=" + skipped + " ticked=" + ticked;
+        LOGGER.info(line);
+        source.sendSuccess(() -> Component.literal(line)
+            .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GOLD), false);
         return 1;
     }
 

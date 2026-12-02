@@ -86,6 +86,7 @@
     "ChunkMapTwinSpaceSkipMixin",
     "ChunkMapUntouchedSaveSkipMixin",
     "LevelChunkLoadedAccessor",
+    "LevelChunkPostProcessFluidMixin",
     "EntityStorageUntouchedSkipMixin",
     "PortalForcerTouchMixin",
     "MinecraftServerSaveMixin",
