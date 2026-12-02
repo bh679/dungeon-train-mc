@@ -85,7 +85,7 @@ public final class EditorIcons {
             case EditorStageActions.DELETE -> TRASH;
             case EditorStageActions.PREV -> PREV;
             case EditorStageActions.NEXT -> NEXT;
-            case EditorStageActions.REBAKE -> BAKE;
+            case EditorStageActions.REBAKE, EditorStageActions.REBAKE_TRACK -> BAKE;
             // The test toolbar: Reseed wears the die Reroll Shell does, its two halves their own.
             case TestModeControls.RELOAD -> TEST_RELOAD;
             case TestModeControls.REROLL_OTHERS -> TEST_REROLL_OTHERS;

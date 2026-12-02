@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "dungeontrain:block/trackstage_stone_mossy_bottom",
+    "particle": "dungeontrain:block/trackstage_stone_mossy_side",
+    "side": "dungeontrain:block/trackstage_stone_mossy_side",
+    "top": "dungeontrain:block/trackstage_stone_mossy_top"
+  }
+}

@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.market;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.event.NetworkConsentMirror;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -35,8 +36,9 @@ import java.util.function.BiFunction;
  * logging out, dying or a restart leave it open ({@link MarketVisits} keeps it with the player); the
  * relay closes one left silent for 14 days.</p>
  *
- * <p>Off unless this is a dev build or the server runs with {@code -Ddungeontrain.market=true}; the
- * relay keeps the market dark on caps it hasn't been switched on for.</p>
+ * <p>On in every build; a server started with {@code -Ddungeontrain.market=false} turns it off. The
+ * relay keeps the market dark on caps it hasn't been switched on for. Nothing reaches the relay for a
+ * player who hasn't granted network access ({@link NetworkConsentMirror}).</p>
  */
 public final class MarketService {
 
@@ -44,13 +46,25 @@ public final class MarketService {
     public static final int MAX_STACKS = 8;
 
     private static volatile MarketClient client;
-    /** Players with something waiting (box items or offers to decide), refreshed every 30 s. */
-    private static final Map<UUID, Boolean> NEWS = new ConcurrentHashMap<>();
+    /**
+     * Per player, the display row of what a Riding Trader holds up for them: the oldest thing in their
+     * Collect box, else an item from the newest offer on their listings ({@link #waitingRow}).
+     * Refreshed every 30 seconds while they're online, after each visit closes and after collecting.
+     */
+    private static final Map<UUID, JsonObject> WAITING = new ConcurrentHashMap<>();
 
     private MarketService() {}
 
+    /** On unless the JVM runs with {@code -Ddungeontrain.market=false}. */
     public static boolean enabled() {
-        return DungeonTrain.isDevBuild() || Boolean.getBoolean("dungeontrain.market");
+        return enabledBy(System.getProperty(SWITCH));
+    }
+
+    /** The off switch's property name. */
+    static final String SWITCH = "dungeontrain.market";
+
+    static boolean enabledBy(@Nullable String value) {
+        return !"false".equalsIgnoreCase(value == null ? null : value.trim());
     }
 
     /** Whether the market is open in this world (enabled, started, and not a backup copy). */
@@ -71,7 +85,7 @@ public final class MarketService {
         MarketClient c = client;
         client = null;
         MarketVisits.clear();
-        NEWS.clear();
+        WAITING.clear();
         if (c != null) c.shutdown();
     }
 
@@ -113,14 +127,74 @@ public final class MarketService {
 
     /**
      * Whether something waits for this player at any broker (items to collect, offers to decide).
-     * Cached: refreshed every 30 seconds while they're online and after each visit. Never blocks.
+     * Cached ({@link #WAITING}); never blocks.
      */
     public static boolean hasNewsFor(UUID player) {
-        return isOpen() && NEWS.getOrDefault(player, false);
+        return isOpen() && WAITING.containsKey(player);
+    }
+
+    /** What a Riding Trader holds up for this player, or {@link ItemStack#EMPTY}. Never blocks. */
+    public static ItemStack waitingItemFor(UUID player) {
+        if (!isOpen()) return ItemStack.EMPTY;
+        JsonObject row = WAITING.get(player);
+        return row == null ? ItemStack.EMPTY : stackOf(row);
     }
 
     static void forgetNews(UUID player) {
-        NEWS.remove(player);
+        WAITING.remove(player);
+    }
+
+    /**
+     * The display row a trader holds up, from a {@code /market/box} answer: the oldest thing in the Collect
+     * box, else the first item of the newest offer on the player's listings; null when nothing waits.
+     * A row the market is still checking ({@code screen: "pending"}) is never picked: players are never
+     * shown that anything is being checked. Held offers never reach this answer at all. Pure.
+     */
+    @Nullable
+    static JsonObject waitingRow(@Nullable JsonObject box) {
+        if (box == null) return null;
+        if (box.has("box") && box.get("box").isJsonArray()) {
+            for (com.google.gson.JsonElement e : box.getAsJsonArray("box")) {
+                if (!e.isJsonObject()) continue;
+                JsonObject lot = e.getAsJsonObject();
+                if (lot.has("screen") && "pending".equals(lot.get("screen").getAsString())) continue;
+                if (lot.has("item") && lot.get("item").isJsonObject()) return lot.getAsJsonObject("item");
+            }
+        }
+        JsonObject newest = null;
+        long newestTs = Long.MIN_VALUE;
+        if (box.has("listings") && box.get("listings").isJsonArray()) {
+            for (com.google.gson.JsonElement l : box.getAsJsonArray("listings")) {
+                if (!l.isJsonObject() || !l.getAsJsonObject().has("offers")) continue;
+                for (com.google.gson.JsonElement o : l.getAsJsonObject().getAsJsonArray("offers")) {
+                    if (!o.isJsonObject()) continue;
+                    JsonObject offer = o.getAsJsonObject();
+                    long ts = offer.has("ts") ? offer.get("ts").getAsLong() : 0L;
+                    if (!offer.has("items") || offer.getAsJsonArray("items").isEmpty() || ts < newestTs) continue;
+                    com.google.gson.JsonElement first = offer.getAsJsonArray("items").get(0);
+                    if (!first.isJsonObject()) continue;
+                    newest = first.getAsJsonObject();
+                    newestTs = ts;
+                }
+            }
+        }
+        return newest;
+    }
+
+    /** A display row as a stack to hold up: its item and count (capped to a stack); empty when unknown. Pure. */
+    static ItemStack stackOf(JsonObject row) {
+        if (row == null || !row.has("id")) return ItemStack.EMPTY;
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(row.get("id").getAsString());
+        if (id == null) return ItemStack.EMPTY;
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id)
+            .filter(item -> item != net.minecraft.world.item.Items.AIR)
+            .map(item -> {
+                ItemStack stack = new ItemStack(item);
+                int count = row.has("count") ? row.get("count").getAsInt() : 1;
+                stack.setCount(Math.max(1, Math.min(count, stack.getMaxStackSize())));
+                return stack;
+            })
+            .orElse(ItemStack.EMPTY);
     }
 
     /** One listing, with its offer count and the player's own pending offers on it. */
@@ -291,10 +365,13 @@ public final class MarketService {
         }
     }
 
-    /** Logging in: pick the visit back up, and end it now if its trader despawned while they were away. */
+    /**
+     * Logging in: pick the visit back up, and end it now if its trader despawned while they were away
+     * and the player allows network access. Otherwise {@link #tick} ends it once they do.
+     */
     static void resumeVisit(ServerPlayer player) {
         MarketVisits.load(player).ifPresent(v -> {
-            if (MarketVisits.isGone(v.trader())) closeVisit(player);
+            if (MarketVisits.isGone(v.trader()) && NetworkConsentMirror.isGranted(player)) closeVisit(player);
         });
     }
 
@@ -318,9 +395,13 @@ public final class MarketService {
         });
     }
 
+    /** Re-read what waits for this player (the Collect box and offers), for the trader's held-up item. */
     private static void refreshNews(MarketClient c, UUID id, MarketAccount.Account acc) {
-        c.read("/market/news", acc.body()).thenAccept(r -> {
-            if (r.ok() && r.json().has("news")) NEWS.put(id, r.json().get("news").getAsBoolean());
+        c.read("/market/box", acc.body()).thenAccept(r -> {
+            if (!r.ok()) return;
+            JsonObject row = waitingRow(r.json());
+            if (row == null) WAITING.remove(id);
+            else WAITING.put(id, row);
         });
     }
 
@@ -330,7 +411,13 @@ public final class MarketService {
 
     /** Collect the Collect box (or just {@code onlyLots}) into the inventory, as much as fits. */
     public static CompletableFuture<MarketResult> collect(ServerPlayer player, List<String> onlyLots) {
-        return withAccount(player, (c, acc) -> MarketDelivery.collect(player.getServer(), c, player, acc, onlyLots));
+        UUID id = player.getUUID();
+        // Re-read what's waiting afterwards, so a trader stops holding up what was just collected.
+        return withAccount(player, (c, acc) -> MarketDelivery.collect(player.getServer(), c, player, acc, onlyLots)
+            .thenApply(r -> {
+                refreshNews(c, id, acc);
+                return r;
+            }));
     }
 
     /** Report a listing, with why ({@code trader/consign/ListingReportReason}, checked by the caller). */
@@ -349,7 +436,10 @@ public final class MarketService {
     static void tick(ServerPlayer player) {
         MarketClient c = client;
         MinecraftServer server = player.getServer();
-        if (!isOpen() || server == null) return;
+        if (!isOpen() || server == null || !NetworkConsentMirror.isGranted(player)) return;
+        if (MarketVisits.get(player.getUUID()).map(v -> MarketVisits.isGone(v.trader())).orElse(false)) {
+            closeVisit(player);
+        }
         MarketEscrows.retryAll(server, c, player, baseUrl());
         String visitId = MarketVisits.get(player.getUUID()).map(MarketVisits.Visit::visitId).orElse(null);
         UUID id = player.getUUID();

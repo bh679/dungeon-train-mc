@@ -78,6 +78,14 @@ public final class DebugCommand {
             // counts stage placeholder blocks that survived generation (expected: none) plus the
             // top real blocks, so a build's placeholders can be proven resolved without a client.
             .then(Commands.literal("stage-placeholders").executes(ctx -> runStagePlaceholderScan(ctx.getSource())))
+            // /dungeontrain debug track-stage-placeholders [radius] — counts Track Stage blocks
+            // (trackstage_*) left in the loaded chunks around the caller (expected: none outside the
+            // editor's track plots), and what the nearest one is, so a track stamp can be proven resolved.
+            .then(Commands.literal("track-stage-placeholders")
+                .executes(ctx -> runTrackStagePlaceholderScan(ctx.getSource(), 8))
+                .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 32))
+                    .executes(ctx -> runTrackStagePlaceholderScan(ctx.getSource(),
+                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius")))))
             // /dungeontrain debug editor-locate — the (category, model) the status HUD resolves for
             // the running player, plus the resident category; editor-layer — blocks standing in the
             // plot layer inside vs outside the resident category's plots (loaded chunks). Together
@@ -250,11 +258,10 @@ public final class DebugCommand {
             // at your feet until one rolls a skeleton jockey; reports whether the rider is in the level
             // and carries the contents tag (regression probe for the ghost-passenger bug).
             .then(Commands.literal("spider-jockey").executes(ctx -> SpiderJockeyDebug.run(ctx.getSource())))
-            // /dungeontrain debug brokers lineup|stops — one consignment broker per coat in front of you;
-            // the next broker-stop windows for this seed.
+            // /dungeontrain debug brokers lineup|pack: one consignment broker per coat in front of you;
+            // swing nearby traders' packs open or closed.
             .then(Commands.literal("brokers")
                 .then(Commands.literal("lineup").executes(ctx -> BrokerDebug.lineup(ctx.getSource())))
-                .then(Commands.literal("stops").executes(ctx -> BrokerDebug.stops(ctx.getSource())))
                 .then(Commands.literal("pack")
                     .then(Commands.literal("open").executes(ctx -> BrokerDebug.pack(ctx.getSource(), true)))
                     .then(Commands.literal("close").executes(ctx -> BrokerDebug.pack(ctx.getSource(), false)))))
@@ -976,6 +983,48 @@ public final class DebugCommand {
         LOGGER.info("[DungeonTrain] Stage placeholder scan: {} leaked across {} carriage(s); top {}",
             leaked, carriages, fTop);
         return leaked == 0 ? 1 : 0;
+    }
+
+    /** Count {@code trackstage_*} blocks in the loaded chunks within {@code radius} chunks of the caller. */
+    private static int runTrackStagePlaceholderScan(CommandSourceStack source, int radius) {
+        ServerLevel level = source.getLevel();
+        net.minecraft.world.level.ChunkPos centre = new net.minecraft.world.level.ChunkPos(
+            BlockPos.containing(source.getPosition()));
+        java.util.function.Predicate<BlockState> isTrackStage =
+            games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks::isPlaceholder;
+        int found = 0;
+        int chunks = 0;
+        BlockPos first = null;
+        for (int cx = centre.x - radius; cx <= centre.x + radius; cx++) {
+            for (int cz = centre.z - radius; cz <= centre.z + radius; cz++) {
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                chunks++;
+                net.minecraft.world.level.chunk.LevelChunkSection[] sections = chunk.getSections();
+                for (int i = 0; i < sections.length; i++) {
+                    net.minecraft.world.level.chunk.LevelChunkSection sec = sections[i];
+                    if (sec.hasOnlyAir() || !sec.maybeHas(isTrackStage)) continue;
+                    int baseY = net.minecraft.core.SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i));
+                    for (int x = 0; x < 16; x++) {
+                        for (int y = 0; y < 16; y++) {
+                            for (int z = 0; z < 16; z++) {
+                                if (!isTrackStage.test(sec.getBlockState(x, y, z))) continue;
+                                found++;
+                                if (first == null) first = new BlockPos(cx * 16 + x, baseY + y, cz * 16 + z);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        final int fFound = found;
+        final int fChunks = chunks;
+        final String where = first == null ? "" : " First at " + first.toShortString() + ".";
+        source.sendSuccess(() -> Component.literal("Track Stage placeholders: " + fFound + " in " + fChunks
+            + " loaded chunk(s)." + where)
+            .withStyle(fFound == 0 ? ChatFormatting.GREEN : ChatFormatting.RED), false);
+        LOGGER.info("[DungeonTrain] Track stage placeholder scan: {} in {} chunk(s){}", found, chunks, where);
+        return found == 0 ? 1 : 0;
     }
 
     /** See {@link games.brennan.dungeontrain.compat.TradeValuesCatalogDump}. Gated like the bridge. */

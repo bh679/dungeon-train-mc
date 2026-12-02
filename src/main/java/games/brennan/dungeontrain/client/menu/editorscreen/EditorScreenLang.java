@@ -99,11 +99,14 @@ public final class EditorScreenLang {
     public static final String STAGES_PALETTE_STONE = PREFIX + "stages.palette.stone";
     public static final String STAGES_PALETTE_COLOURS = PREFIX + "stages.palette.colours";
     public static final String STAGES_PALETTE_TITLE = PREFIX + "stages.palette.title";
+    /** Heads the Track palette and Track stone pages (Tracks only). */
+    public static final String STAGES_PALETTE_TRACK_TITLE = PREFIX + "stages.palette.track_title";
     public static final String STAGES_PALETTE_OVERRIDE = PREFIX + "stages.palette.override";
     public static final String STAGES_PALETTE_DERIVED = PREFIX + "stages.palette.derived";
     public static final String STAGES_PALETTE_CELL_TIP = PREFIX + "stages.palette.cell_tip";
     public static final String STAGES_PALETTE_FAMILY_TIP = PREFIX + "stages.palette.family_tip";
     public static final String STAGES_ICON_REBAKE = PREFIX + "stages.icon.rebake";
+    public static final String STAGES_ICON_REBAKE_TRACK = PREFIX + "stages.icon.rebake_track";
     /** The list's view toggle: what pressing it switches to. */
     public static final String STAGES_VIEW_GRID = PREFIX + "stages.view.grid";
     public static final String STAGES_VIEW_LIST = PREFIX + "stages.view.list";

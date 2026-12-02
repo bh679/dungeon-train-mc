@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "dungeontrain:block/trackstage_stone_bottom",
+    "side": "dungeontrain:block/trackstage_stone_half_side",
+    "top": "dungeontrain:block/trackstage_stone_top"
+  }
+}

@@ -111,6 +111,8 @@
     3060,
     3058,
     3062,
+    3065,
+    3067,
     3052
   ],
   "entries": [
@@ -222,6 +224,8 @@
     "perks-sky-torn-blocks",
     "perk-sky-no-stutter",
     "perks-sky-lighter-redraws",
+    "perks-sky-torn-blocks-no-sky-edges",
+    "perks-sky-crack-smoother",
     "perks-sky-follows-your-gaze"
   ]
 }

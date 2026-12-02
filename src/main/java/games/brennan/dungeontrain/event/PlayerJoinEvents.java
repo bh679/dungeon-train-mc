@@ -260,6 +260,8 @@ public final class PlayerJoinEvents {
         // rather than keeping whatever the last session left behind.
         DungeonTrainNet.sendTo(player, games.brennan.dungeontrain.net.EditorMenusModePacket.of(
             games.brennan.dungeontrain.editor.PartPositionMenuController.mode(player)));
+        // And the editor's resident category, which gates the Track Stage Blocks creative tab.
+        DungeonTrainNet.sendTo(player, games.brennan.dungeontrain.editor.EditorStampedCategoryState.packet());
         // And the X menu quick toggles (Mirror, Frame) — world-persisted, client default On for both.
         games.brennan.dungeontrain.editor.EditorQuickToggles.sendTo(player);
         // And the per-mode editor Settings (Observers, Redstone, TNT, Fluid flow, Auto fly, Mobs, each

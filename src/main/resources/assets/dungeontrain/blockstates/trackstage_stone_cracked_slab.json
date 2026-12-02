@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "dungeontrain:block/trackstage_stone_cracked_slab"
+    },
+    "type=double": {
+      "model": "dungeontrain:block/trackstage_stone_cracked_slab"
+    },
+    "type=top": {
+      "model": "dungeontrain:block/trackstage_stone_cracked_slab_top"
+    }
+  }
+}

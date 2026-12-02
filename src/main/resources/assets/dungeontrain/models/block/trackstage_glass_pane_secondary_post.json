@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/template_glass_pane_post",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "edge": "dungeontrain:block/trackstage_glass_pane_secondary_top",
+    "pane": "dungeontrain:block/trackstage_glass_secondary"
+  }
+}

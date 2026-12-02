@@ -59,6 +59,60 @@ class ConstellationCrumbleCellsTest {
         }
     }
 
+    /**
+     * The crack's test now runs last, and only near enough the middle to open: every cell must come out
+     * night exactly when the old order (crack first, then the shrunk edge, then the shape) said so, at
+     * every stage of the opening, shrunk or not, under labels or not, for a small core and a train's.
+     */
+    @Test
+    void crackTestLastPicksTheSameCellsAsBefore() {
+        float[] ps = {0f, 0.01f, 0.1f, 0.25f, 0.4f, 0.45f, 0.5f, 0.6f, 0.75f, 0.9f, 0.97f, 0.999f, 1f};
+        float[] shrunks = {-1f, 0.2f, 0.6f, 1.1f, 2.5f};
+        int[] seeds = {0x5eed + 7919, 0x5eed + 7919 * 2, 0x5eed + 7919 * 17, 1234};
+        List<float[]> discs = List.of(new float[] {0.31f, -0.52f, 0.11f}, new float[] {-0.9f, 0.4f, 0.2f},
+            new float[] {1.95f, 1.95f, 0.3f}, new float[] {2.6f, -0.2f, 0.25f});
+        long checked = 0, night = 0;
+        for (float core : new float[] {1.0f, 1.6f, 3.2f}) {
+            ConstellationCrumble.Shape shape = ConstellationCrumble.shape(core, 1500.0);
+            int n = (int) Math.ceil(Math.max(ConstellationCrumble.extent(core), 2.3f) / ConstellationCrumble.CELL);
+            boolean[][] labels = ConstellationCrumbleCells.labelGrid(discs, n, ConstellationCrumble.CELL);
+            for (int seed : seeds) {
+                float[][][] branches = ConstellationCrack.branches(seed);
+                for (float p : ps) {
+                    for (float shrunk : shrunks) {
+                        for (int i = -n; i < n; i++) {
+                            for (int j = -n; j < n; j++) {
+                                boolean label = labels[i + n][j + n];
+                                boolean expected = oldNight(i, j, label, shape, shrunk, p, branches, seed);
+                                assertEquals(expected, ConstellationCrumbleCells.night(i, j, label, shape, shrunk, p, branches, seed),
+                                    "cell " + i + "," + j + " p " + p + " shrunk " + shrunk + " seed " + seed + " core " + core);
+                                if (expected) night++;
+                                checked++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(true, checked > 1_000_000 && night > 10_000, "checked " + checked + " night " + night);
+        // No crack (the window block's sky): the shape alone.
+        ConstellationCrumble.Shape shape = ConstellationCrumble.shape(1f, 1500.0);
+        for (int i = -30; i < 30; i++) {
+            for (int j = -30; j < 30; j++) {
+                assertEquals(ConstellationCrumble.on(i, j, shape),
+                    ConstellationCrumbleCells.night(i, j, false, shape, -1f, 1f, null, 0));
+            }
+        }
+    }
+
+    /** The cell loop's tests in the order they ran before: the crack's first. The reference. */
+    private static boolean oldNight(int i, int j, boolean label, ConstellationCrumble.Shape shape, float shrunk,
+                                    float p, float[][][] branches, int seed) {
+        if (branches != null && p < 1f && ConstellationCrack.at(i, j, p, branches, seed) != ConstellationCrack.OPEN) return false;
+        if (shrunk >= 0f && ConstellationCrack.pastShrunkEdge(i, j, shrunk, seed)) return false;
+        return label || ConstellationCrumble.on(i, j, shape);
+    }
+
     /** The crumble's per-cell maths as it was before the per-frame shape: the reference. */
     private static final class OldCrumble {
         private static final double[][] WAVES = {
