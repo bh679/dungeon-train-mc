@@ -385,20 +385,25 @@ public final class MarketService {
         String visitId = MarketVisits.remove(player).map(MarketVisits.Visit::visitId).orElse(null);
         if (visitId == null) return CompletableFuture.completedFuture(MarketResult.success(null));
         UUID id = player.getUUID();
+        MinecraftServer server = player.getServer();
         return withAccount(player, (c, acc) -> {
             JsonObject b = acc.body();
             b.addProperty("visitId", visitId);
             return mutate(player, c, "/market/visit/close", b).thenApply(r -> {
-                refreshNews(c, id, acc);
+                refreshNews(server, c, id, acc);
                 return r;
             });
         });
     }
 
-    /** Re-read what waits for this player (the Collect box and offers), for the trader's held-up item. */
-    private static void refreshNews(MarketClient c, UUID id, MarketAccount.Account acc) {
+    /**
+     * Re-read what waits for this player (the Collect box and offers), for the trader's held-up item, and
+     * grant "your offer was accepted" when the box shows it ({@link MarketAdvancements#onBox}).
+     */
+    private static void refreshNews(@Nullable MinecraftServer server, MarketClient c, UUID id, MarketAccount.Account acc) {
         c.read("/market/box", acc.body()).thenAccept(r -> {
             if (!r.ok()) return;
+            MarketAdvancements.onBox(server, id, r.json());
             JsonObject row = waitingRow(r.json());
             if (row == null) WAITING.remove(id);
             else WAITING.put(id, row);
@@ -415,7 +420,7 @@ public final class MarketService {
         // Re-read what's waiting afterwards, so a trader stops holding up what was just collected.
         return withAccount(player, (c, acc) -> MarketDelivery.collect(player.getServer(), c, player, acc, onlyLots)
             .thenApply(r -> {
-                refreshNews(c, id, acc);
+                refreshNews(player.getServer(), c, id, acc);
                 return r;
             }));
     }
@@ -449,7 +454,7 @@ public final class MarketService {
             List<String> tokens = MarketEscrows.data(p).deliveredFor(acc.get().key());
             // Ack only what is saved: an ack, then a crash before the autosave, would lose the item.
             if (!tokens.isEmpty() && MarketSave.now(p)) MarketDelivery.ack(server, c, id, acc.get(), tokens);
-            refreshNews(c, id, acc.get());
+            refreshNews(server, c, id, acc.get());
             if (visitId != null) {
                 JsonObject b = acc.get().body();
                 b.addProperty("visitId", visitId);
