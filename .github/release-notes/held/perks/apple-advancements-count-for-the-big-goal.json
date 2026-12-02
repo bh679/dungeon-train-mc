@@ -1,0 +1,17 @@
+{
+  "id": "apple-advancements-count-for-the-big-goal",
+  "version": "0.2183.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "advancements"
+  ],
+  "title": "Apple advancements count",
+  "summary": "The advancements for finding the cosmic apples now count towards one of the train's biggest hidden goals, now that perks are here for everyone.",
+  "highlights": [],
+  "pr": 3077,
+  "date": "2026-12-02",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
