@@ -42140,6 +42140,22 @@
       "released": true,
       "released_in": "v0.2180.0",
       "released_at": "2026-12-02T00:23:51Z"
+    },
+    {
+      "id": "something-secret-3052",
+      "version": "0.2164.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Watch this space",
+      "summary": "The developer changed something secret. It is worth keeping an eye on.",
+      "highlights": [],
+      "pr": 3052,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2181.0",
+      "released_at": "2026-12-02T00:59:43Z"
     }
   ]
 }
