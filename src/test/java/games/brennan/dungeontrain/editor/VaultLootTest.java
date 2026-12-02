@@ -227,8 +227,8 @@ final class VaultLootTest {
         // Expected items per unlock: average fill (4) x weight / total weight.
         // Raised from 0.5% / 1.0% when the 2026-11-10 rebalance removed four items and kept the rest's weights;
         // lowered in the 2026-12-03 editor pass (Mace 20 -> 15, Heavy Core 40 -> 30).
-        assertEquals(0.0050, expectedPerUnlock(green, "mace"), 0.0005);
-        assertEquals(0.0100, expectedPerUnlock(green, "heavy_core"), 0.0005);
+        assertEquals(0.0063, expectedPerUnlock(green, "mace"), 0.0005);
+        assertEquals(0.0126, expectedPerUnlock(green, "heavy_core"), 0.0005);
     }
 
     @Test
@@ -265,17 +265,20 @@ final class VaultLootTest {
     }
 
     @Test
-    @DisplayName("the green vault's 2026-12-03 counts: apples 25-64, XP 40-64, enchanted apples 12-32, keys 1-2")
+    @DisplayName("the green vault's 2026-12-03 counts: apples 25-64, enchanted apples 12-32, keys 1-2; no carrots or XP")
     void greenVaultCounts() {
         ContainerContentsPool green = VaultLoot.defaultPool(VaultLoot.GREEN_KEY);
         String[][] items = {
-            {"minecraft", "golden_apple"}, {"minecraft", "experience_bottle"}, {"minecraft", "enchanted_golden_apple"},
-            {"dungeontrain", "dungeon_trial_key"}};
-        int[][] ranges = {{25, 64}, {40, 64}, {12, 32}, {1, 2}};
+            {"minecraft", "golden_apple"}, {"minecraft", "enchanted_golden_apple"}, {"dungeontrain", "dungeon_trial_key"}};
+        int[][] ranges = {{25, 64}, {12, 32}, {1, 2}};
         for (int i = 0; i < items.length; i++) {
             ContainerContentsEntry e = entry(green, items[i][0], items[i][1]);
             assertEquals(ranges[i][0], e.minCount(), items[i][1]);
             assertEquals(ranges[i][1], e.count(), items[i][1]);
+        }
+        for (String gone : List.of("golden_carrot", "experience_bottle")) {
+            ResourceLocation id = ResourceLocation.withDefaultNamespace(gone);
+            assertTrue(green.entries().stream().noneMatch(e -> e.itemId().equals(id)), gone + " left the green vault");
         }
     }
 
@@ -293,7 +296,7 @@ final class VaultLootTest {
     @DisplayName("the green vault keeps the heavy core and mace at their per-opening odds, and the spawn eggs at their weights")
     void greenVaultRaritiesKeepTheirOdds() {
         ContainerContentsPool green = VaultLoot.defaultPool(VaultLoot.GREEN_KEY);
-        assertEquals(11963, green.totalWeight()); // 2026-12-03 editor pass: Dungeon Trial Key and lime shulker added, backpack/camera/banner moved into the shulker, weights retuned
+        assertEquals(9529, green.totalWeight()); // 2026-12-03 editor pass: Dungeon Trial Key and lime shulker added, backpack/camera/banner moved into the shulker, carrots and XP removed, weights retuned
         assertEquals(30, entry(green, "minecraft", "heavy_core").weight());
         assertEquals(15, entry(green, "minecraft", "mace").weight());
         assertEquals(22, green.entries().stream().filter(e -> e.itemId().getPath().endsWith("_spawn_egg"))
