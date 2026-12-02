@@ -1,0 +1,15 @@
+{
+  "id": "advancement-earn-rule-fix",
+  "version": "0.2183.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Advancement fix",
+  "summary": "An advancement could be earned the wrong way. It now unlocks only as intended.",
+  "highlights": [],
+  "date": "2026-12-02",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
