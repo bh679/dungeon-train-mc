@@ -1,6 +1,6 @@
 {
   "id": "async-ride-photo-writes",
-  "version": "0.2187.0",
+  "version": "0.2188.0",
   "type": "perf",
   "tags": [
     "performance"
@@ -11,6 +11,7 @@
   "addresses": [
     "lag"
   ],
+  "pr": 3081,
   "date": "2026-12-02",
   "released": false,
   "released_in": null,
