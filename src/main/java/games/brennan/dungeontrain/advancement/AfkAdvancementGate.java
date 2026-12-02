@@ -53,6 +53,7 @@ public final class AfkAdvancementGate {
      */
     static final Set<ResourceLocation> EXEMPT = Stream.of(
         "dungeon_train/the_creator_answers",     // the developer's reply lands on the relay's schedule
+        "dungeon_train/a_successful_business_relationship",            // a stranger accepted your Riding Trader offer, whenever they got to it
         "enchiridion/called_it",                 // takeover vote result, usually while watching the stream
         "enchiridion/part_of_the_community",     // typed while watching a TV: standing still, mouse idle for the whole line
         "enchiridion/candid"                     // picking up a photo a PlayerMob tossed you

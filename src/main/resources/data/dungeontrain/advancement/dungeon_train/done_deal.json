@@ -1,5 +1,5 @@
 {
-  "parent": "dungeontrain:dungeon_train/opened_for_business",
+  "parent": "dungeontrain:dungeon_train/business_time",
   "display": {
     "icon": {
       "id": "minecraft:emerald_block"

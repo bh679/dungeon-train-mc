@@ -1,14 +1,14 @@
 {
-  "parent": "dungeontrain:dungeon_train/root",
+  "parent": "dungeontrain:dungeon_train/name_your_price",
   "display": {
     "icon": {
-      "id": "minecraft:emerald"
+      "id": "minecraft:ender_chest"
     },
     "title": {
-      "translate": "advancements.dungeontrain.dungeon_train.opened_for_business.title"
+      "translate": "advancements.dungeontrain.dungeon_train.a_successful_business_relationship.title"
     },
     "description": {
-      "translate": "advancements.dungeontrain.dungeon_train.opened_for_business.description"
+      "translate": "advancements.dungeontrain.dungeon_train.a_successful_business_relationship.description"
     },
     "frame": "task",
     "show_toast": true,
@@ -19,7 +19,7 @@
     "action": {
       "trigger": "dungeontrain:gameplay_action",
       "conditions": {
-        "actionId": "market_listed"
+        "actionId": "market_offer_accepted"
       }
     }
   },

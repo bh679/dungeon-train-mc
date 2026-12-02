@@ -33,10 +33,10 @@
     "dungeontrain:dungeon_train/tab_challenges": "dungeontrain:dungeon_train/carts_100"
   },
   "burrito": {
-    "dungeontrain:dungeon_train/opened_for_business": false,
+    "dungeontrain:dungeon_train/business_time": false,
     "dungeontrain:dungeon_train/done_deal": false,
     "dungeontrain:dungeon_train/name_your_price": false,
-    "dungeontrain:dungeon_train/they_took_it": false,
+    "dungeontrain:dungeon_train/a_successful_business_relationship": false,
     "dungeontrain:dungeon_train/the_creator_answers": false,
     "dungeontrain:dungeon_train/all_out_of_secrets": false,
     "dungeontrain:dungeon_train/the_enchiridion": true,

@@ -16,7 +16,8 @@ import java.util.UUID;
  * happens while the buyer is away, so it is read off the Collect box: the relay marks a lot that
  * arrived from an accepted offer with {@code viaOffer: true} (an exact-price purchase left in the box
  * carries the same {@code bought} reason without it). Market answers complete off the server thread,
- * so every grant is scheduled onto it.
+ * so every grant is scheduled onto it. "Your offer was accepted" is AFK-exempt
+ * ({@code AfkAdvancementGate#EXEMPT}): it arrives on the other player's schedule, often while this one is idle.
  */
 public final class MarketAdvancements {
 
