@@ -11,7 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 
 /**
  * Reply books as the relay serves them: an ordinary {@link PoolBook} plus where it sits in its chain.
@@ -32,7 +33,14 @@ public final class ReplyBooks {
     /** Bounded: a long session hears about many replies, and each entry is small. */
     static final int MAX_KNOWN = 2000;
 
-    private static final Map<Integer, ReplyBook> KNOWN = new ConcurrentHashMap<>();
+    /** Least recently used first: a full table drops its oldest entry, never the whole table. */
+    private static final Map<Integer, ReplyBook> KNOWN = Collections.synchronizedMap(
+        new LinkedHashMap<>(256, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<Integer, ReplyBook> eldest) {
+                return size() > MAX_KNOWN;
+            }
+        });
 
     private ReplyBooks() {}
 
@@ -87,8 +95,30 @@ public final class ReplyBooks {
     }
 
     static void remember(List<ReplyBook> replies) {
-        if (KNOWN.size() + replies.size() > MAX_KNOWN) KNOWN.clear();
         for (ReplyBook r : replies) KNOWN.put(r.id(), r);
+    }
+
+    static boolean isKnown(int bookId) {
+        return KNOWN.containsKey(bookId);
+    }
+
+    static int knownCount() {
+        return KNOWN.size();
+    }
+
+    /**
+     * Whether a mail answer says more letters follow this page: a positive {@code nextAfterId} (or
+     * {@code afterId}) cursor. An older relay sends neither.
+     */
+    static boolean hasMoreCursor(String body) {
+        try {
+            JsonElement root = JsonParser.parseString(body);
+            if (!root.isJsonObject()) return false;
+            JsonObject o = root.getAsJsonObject();
+            return intField(o, "nextAfterId") > 0 || intField(o, "afterId") > 0;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** Stamp {@code stack}'s chain source when {@code bookId} is a reply this server knows. */
