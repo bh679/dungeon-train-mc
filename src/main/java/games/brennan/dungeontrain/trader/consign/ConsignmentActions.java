@@ -2,7 +2,6 @@ package games.brennan.dungeontrain.trader.consign;
 
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.market.MarketAdvancements;
 import games.brennan.dungeontrain.market.MarketResult;
 import games.brennan.dungeontrain.market.MarketService;
 import games.brennan.dungeontrain.market.MarketWire;
@@ -67,24 +66,12 @@ public final class ConsignmentActions {
             session.requote();
             // Your own purchase isn't "sold while you were looking": let the row go.
             if (ok && action == ConsignmentAction.TRADE) session.select("");
-            if (ok) grantFor(player, action);
             String key = ok ? ConsignmentMessages.doneKey(action)
                 : ConsignmentMessages.errorKey(err != null || r == null ? "unreachable" : r.error());
             session.report(key, ok);
         });
     }
 
-
-    /** The Riding Trader advancement a confirmed action earns, if any ({@link MarketAdvancements}). */
-    private static void grantFor(ServerPlayer player, ConsignmentAction action) {
-        String id = switch (action) {
-            case LIST -> MarketAdvancements.LISTED;
-            case OFFER -> MarketAdvancements.MADE_OFFER;
-            case ACCEPT -> MarketAdvancements.ACCEPTED_OFFER;
-            default -> null;
-        };
-        if (id != null) MarketAdvancements.grant(player.getServer(), player.getUUID(), id);
-    }
 
     // ---- Buy -------------------------------------------------------------------------------------
 

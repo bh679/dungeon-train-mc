@@ -11,7 +11,8 @@ import java.util.UUID;
 
 /**
  * The Riding Trader's advancements, all {@code dungeontrain:gameplay_action} ids. Listing, offering and
- * accepting are granted when the market confirms the player's own action; "your offer was accepted"
+ * accepting are granted when the market confirms the player's own action ({@code MarketService#sell},
+ * {@code #offer}, {@code #accept}); "your offer was accepted"
  * happens while the buyer is away, so it is read off the Collect box: the relay marks a lot that
  * arrived from an accepted offer with {@code viaOffer: true} (an exact-price purchase left in the box
  * carries the same {@code bought} reason without it). Market answers complete off the server thread,
