@@ -475,8 +475,6 @@ public final class TrackGenerator {
             return row[p.getZ()];
         }
 
-        /** The entry this cell rolled when it is one that grows, else null (see {@link #noteTileColumn}). */
-        @Nullable
         /** The entry this cell rolled when it has a fence / wall connect mode, else null. */
         @Nullable
         games.brennan.dungeontrain.editor.VariantState connectingEntry(int xMod, int y, int zOff) {
@@ -487,6 +485,8 @@ public final class TrackGenerator {
             return picked != null && !picked.connect().isDefault() ? picked : null;
         }
 
+        /** The entry this cell rolled when it is one that grows, else null (see {@link #noteTileColumn}). */
+        @Nullable
         games.brennan.dungeontrain.editor.VariantState growingEntry(int xMod, int y, int zOff) {
             if (sidecar == null || sidecar.isEmpty()) return null;
             BlockPos local = new BlockPos(xMod, y, zOff);
