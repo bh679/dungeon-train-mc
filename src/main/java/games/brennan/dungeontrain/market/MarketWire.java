@@ -54,8 +54,7 @@ public final class MarketWire {
 
     /**
      * The stack's NBT as gzip + base64, or empty when the stack is empty or too large for one lot.
-     * Too large means over the blob cap, or (for text that compresses very well) more NBT than
-     * {@link #decode} will unpack: such a lot would be sold and then never collected.
+     * Every blob is read back with {@link #decode}'s limit first: a lot that can't be read can't be collected.
      */
     public static Optional<String> encode(ItemStack stack, HolderLookup.Provider registries) {
         if (stack.isEmpty()) return Optional.empty();

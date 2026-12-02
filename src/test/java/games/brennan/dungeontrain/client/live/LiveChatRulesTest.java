@@ -221,4 +221,12 @@ class LiveChatRulesTest {
         assertEquals("chat.dungeontrain.live.viewer_died", t.getKey());
         assertEquals("Steve was slain", ((Component) t.getArgs()[0]).getString());
     }
+
+    @Test
+    @DisplayName("a Twitch line read while not on air carries no delete cross: only the Live Eye holder deletes")
+    void noDeleteCrossOffAir() {
+        ChatLine twitch = new ChatLine(7, 0, "Viewer", null, "hi", Source.TWITCH);
+        String shown = LiveChatRules.line(twitch).getString();
+        assertFalse(shown.contains(LiveStreamerDelete.CROSS), shown);
+    }
 }

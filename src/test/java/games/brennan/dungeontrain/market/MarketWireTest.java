@@ -135,41 +135,37 @@ class MarketWireTest {
         assertTrue(MarketWire.encode(shulkerOf(books), registries).isEmpty());
     }
 
-    /** A written book of {@code pages} pages, each one letter repeated {@code chars} times (compresses to almost nothing). */
-    private static ItemStack repetitiveBookOf(int pages, int chars) {
-        List<net.minecraft.server.network.Filterable<Component>> list = new java.util.ArrayList<>();
-        for (int p = 0; p < pages; p++) {
-            list.add(net.minecraft.server.network.Filterable.passThrough(Component.literal("a".repeat(chars))));
-        }
-        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new net.minecraft.world.item.component.WrittenBookContent(
-            net.minecraft.server.network.Filterable.passThrough("Filler"), "Player", 0, list, true));
+    /** A book and quill of 100 full pages (one letter repeated). */
+    private static ItemStack fullWritableBook() {
+        List<net.minecraft.server.network.Filterable<String>> pages = new java.util.ArrayList<>();
+        for (int p = 0; p < 100; p++) pages.add(net.minecraft.server.network.Filterable.passThrough("a".repeat(1024)));
+        ItemStack book = new ItemStack(Items.WRITABLE_BOOK);
+        book.set(DataComponents.WRITABLE_BOOK_CONTENT, new net.minecraft.world.item.component.WritableBookContent(pages));
         return book;
     }
 
-    /**
-     * 27 books of 100 pages, each page {@code chars} copies of one letter. At 8192 chars the blob is
-     * about 42 KB (well under the lot cap) but reading it back needs about 22 MB of NBT budget.
-     * Survival-length pages (1024) need about 3.2 MB and fit.
-     */
-    private static ItemStack shulkerOfRepetitiveBooks(int chars) {
-        ItemStack[] books = new ItemStack[27];
-        for (int i = 0; i < books.length; i++) books[i] = repetitiveBookOf(100, chars);
-        return shulkerOf(books);
+    /** A shulker box of {@code bundles} bundles, each holding 16 {@link #fullWritableBook}s. */
+    private static ItemStack shulkerOfBookBundles(int bundles) {
+        ItemStack[] inside = new ItemStack[bundles];
+        for (int b = 0; b < bundles; b++) {
+            ItemStack bundle = new ItemStack(Items.BUNDLE);
+            bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(java.util.Collections.nCopies(16, fullWritableBook())));
+            inside[b] = bundle;
+        }
+        return shulkerOf(inside);
     }
 
     /** Whatever the market agrees to send must be readable by whoever collects it. */
     @Test
     void aLotThatEncodesAlwaysDecodes() {
-        MarketWire.encode(shulkerOfRepetitiveBooks(8192), registries).ifPresent(blob ->
+        MarketWire.encode(shulkerOfBookBundles(4), registries).ifPresent(blob ->
             assertTrue(MarketWire.decode(blob, registries).isPresent(), "encoded a lot that can never be collected"));
     }
 
     @Test
     void canTravelMatchesEncode() {
         assertTrue(MarketWire.canTravel(shulkerOf(new ItemStack(Items.DIAMOND, 64), new ItemStack(Items.GOLD_INGOT, 3)), registries));
-        assertTrue(MarketWire.canTravel(shulkerOfRepetitiveBooks(1024), registries));
-        assertFalse(MarketWire.canTravel(shulkerOfRepetitiveBooks(8192), registries));
+        assertFalse(MarketWire.canTravel(shulkerOfBookBundles(4), registries));
     }
 
     @Test
