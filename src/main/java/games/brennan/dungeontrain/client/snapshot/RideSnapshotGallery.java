@@ -72,8 +72,9 @@ public final class RideSnapshotGallery {
 
     /**
      * Collect finished background writes: each photo whose file landed points at it and releases its
-     * texture; a failed one stays in memory for a later window. Call every client tick. No-op while
-     * frozen, so no texture the death screen is drawing is released under it.
+     * texture; a failed one stays in memory for a later window. The director calls it in the same
+     * menu-open window that starts writes. No-op while frozen, so no texture the death screen is
+     * drawing is released under it.
      */
     public static synchronized void completeWrites() {
         if (frozen) return;
