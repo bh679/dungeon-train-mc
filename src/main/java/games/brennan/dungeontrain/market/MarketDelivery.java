@@ -25,9 +25,14 @@ import java.util.concurrent.CompletableFuture;
  *   <li><b>give</b>: each lot's item goes into the inventory and its token into {@link
  *       MarketPlayerData}; the player is saved at once ({@link MarketSave}), so the item and the token
  *       land together. A token already recorded is skipped: that lot is a redelivery.</li>
- *   <li><b>ack</b>: the relay drops the blobs. A lost ack is resent (the tokens stay recorded until
- *       acked), and a lot the relay hands this world again comes with the same token.</li>
+ *   <li><b>ack</b>: the relay drops the blobs. A lost ack is resent: a token is forgotten only once
+ *       the relay names it in its answer's {@code done}, never just because an ack came back ok.</li>
  * </ol>
+ *
+ * <p>Every claim also reports {@code held}: the tokens this player has been given and not yet had
+ * confirmed. The relay marks those delivered, and sends a lot this world does NOT hold back to the box
+ * only once the claim answer it went out in has expired, so a lot given here is never handed out again.
+ * A lot keeps its token for good, so a world that already gave it skips it whichever claim it comes in.</p>
  */
 public final class MarketDelivery {
 
@@ -43,8 +48,13 @@ public final class MarketDelivery {
     public static CompletableFuture<MarketResult> collect(MinecraftServer server, MarketClient client, ServerPlayer player,
                                                         MarketAccount.Account acc, List<String> onlyLots) {
         UUID id = player.getUUID();
-        int room = Math.min(MAX_PER_CLAIM, MarketGive.freeSlots(player));
+        MarketPlayerData data = MarketEscrows.data(player);
+        // Never claim more lots than there is room to remember tokens for: a forgotten token could let a
+        // lot come back.
+        if (data.deliveryRoom() == 0) return CompletableFuture.completedFuture(MarketResult.failure("pending"));
+        int room = Math.min(Math.min(MAX_PER_CLAIM, data.deliveryRoom()), MarketGive.freeSlots(player));
         if (room == 0) return CompletableFuture.completedFuture(MarketResult.failure("inventory_full"));
+        List<String> held = data.deliveredFor(acc.key());
         CompletableFuture<List<String>> lots = onlyLots.isEmpty()
             ? client.read("/market/box", acc.body()).thenApply(MarketDelivery::boxLotIds)
             : CompletableFuture.completedFuture(onlyLots);
@@ -56,6 +66,9 @@ public final class MarketDelivery {
             JsonArray arr = new JsonArray();
             take.forEach(arr::add);
             body.add("lotIds", arr);
+            JsonArray h = new JsonArray();
+            held.forEach(h::add);
+            body.add("held", h);
             return client.mutate("/market/claim", body)
                 .thenApplyAsync(reply -> give(server, client, id, acc, reply), server);
         });
@@ -91,6 +104,7 @@ public final class MarketDelivery {
         List<String> tokens = new ArrayList<>();
         int given = 0;
         for (MarketClaims.Lot lot : lots.get()) {
+            if (data.deliveryRoom() == 0 && !data.hasDelivered(lot.token())) break; // left DELIVERING to this world
             tokens.add(lot.token());
             if (data.hasDelivered(lot.token())) continue;
             Optional<ItemStack> stack = MarketWire.decode(lot.blob(), server.registryAccess());
@@ -109,7 +123,7 @@ public final class MarketDelivery {
         return MarketResult.success(count(given));
     }
 
-    /** Tell the relay these tokens arrived; forget them once it agrees. */
+    /** Tell the relay these tokens arrived; forget the ones its answer says are done. */
     public static void ack(MinecraftServer server, MarketClient client, UUID playerId, MarketAccount.Account acc, List<String> tokens) {
         if (tokens.isEmpty()) return;
         JsonObject body = acc.body();
@@ -119,10 +133,25 @@ public final class MarketDelivery {
         body.add("tokens", arr);
         List<String> sent = List.copyOf(tokens);
         client.mutate("/market/ack", body).thenAcceptAsync(r -> {
-            if (!r.ok()) return;
+            List<String> done = confirmed(r, sent);
+            if (done.isEmpty()) return;
             ServerPlayer p = server.getPlayerList().getPlayer(playerId);
-            if (p != null) MarketEscrows.setData(p, MarketEscrows.data(p).withoutDelivered(sent));
+            if (p != null) MarketEscrows.setData(p, MarketEscrows.data(p).withoutDelivered(done));
         }, server);
+    }
+
+    /**
+     * The tokens an ack answer lets this world forget: those in its {@code done} list (and only ones it
+     * was sent). An older relay without {@code done} confirmed all of them by answering ok. Pure.
+     */
+    static List<String> confirmed(MarketClient.Reply r, List<String> sent) {
+        if (!r.ok()) return List.of();
+        if (!r.json().has("done") || !r.json().get("done").isJsonArray()) return sent;
+        List<String> out = new ArrayList<>();
+        for (JsonElement e : r.json().getAsJsonArray("done")) {
+            if (e.isJsonPrimitive() && sent.contains(e.getAsString())) out.add(e.getAsString());
+        }
+        return out;
     }
 
     private static JsonObject count(int n) {

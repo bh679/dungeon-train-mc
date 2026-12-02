@@ -121,8 +121,9 @@ final class MarketDebug {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
         MarketPlayerData d = MarketEscrows.data(p);
         String text = "enabled=" + MarketService.enabled() + " open=" + MarketService.isOpen()
+            + " openForYou=" + MarketService.isOpenFor(p)
             + " escrows=" + d.escrows().size() + " delivered=" + d.delivered().size()
-            + " visit=" + MarketService.hasOpenVisit(p);
+            + " seq=" + d.seq() + " visit=" + MarketService.hasOpenVisit(p);
         LOGGER.info("[DungeonTrain] market debug: {}", text);
         ctx.getSource().sendSystemMessage(Component.literal("[market] " + text));
         return 1;
