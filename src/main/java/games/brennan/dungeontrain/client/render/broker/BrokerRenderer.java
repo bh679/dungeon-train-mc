@@ -31,6 +31,16 @@ public final class BrokerRenderer extends MobRenderer<BrokerEntity, VillagerMode
         return BrokerSkins.texture(broker.coat());
     }
 
+    /**
+     * Like a named villager: the name shows only while the player looks at them. {@code super} keeps
+     * vanilla's distance, hide-GUI, invisibility and team rules; the entity always asks to show its name
+     * ({@link BrokerEntity#shouldShowName}), so this hover check is what hides it otherwise.
+     */
+    @Override
+    protected boolean shouldShowName(BrokerEntity broker) {
+        return super.shouldShowName(broker) && broker == entityRenderDispatcher.crosshairPickEntity;
+    }
+
     @Override
     protected void scale(BrokerEntity broker, PoseStack poseStack, float partialTick) {
         poseStack.scale(SCALE, SCALE, SCALE);
