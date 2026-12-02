@@ -49,7 +49,7 @@ public final class MarketService {
     /**
      * Per player, the display row of what a Riding Trader holds up for them: the oldest thing in their
      * Collect box, else an item from the newest offer on their listings ({@link #waitingRow}).
-     * Refreshed every 30 seconds while they're online, after each visit closes and after collecting.
+     * Refreshed every 20 minutes while they're online, after each visit closes and after collecting.
      */
     private static final Map<UUID, JsonObject> WAITING = new ConcurrentHashMap<>();
 
@@ -255,7 +255,7 @@ public final class MarketService {
         }
         // A note may ride beside an exact ask; a note alone means offers only.
         if (book != null && !book.isBlank()) req.addProperty("book", book);
-        return escrowed(player, "list", List.of(stack), fee, req);
+        return granting(player, MarketAdvancements.LISTED, escrowed(player, "list", List.of(stack), fee, req));
     }
 
     /** Pay a listing's exact ask with {@code payment}; the item is collected on the spot. */
@@ -284,7 +284,7 @@ public final class MarketService {
         if (!canTravel(player, items)) return refused(player, items, TOO_BIG);
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);
-        return escrowed(player, "offer", items, 0, req);
+        return granting(player, MarketAdvancements.MADE_OFFER, escrowed(player, "offer", items, 0, req));
     }
 
     // ---- relay-side moves (no items in hand) -------------------------------------------------------
@@ -303,6 +303,17 @@ public final class MarketService {
      */
     public static CompletableFuture<MarketResult> cancel(ServerPlayer player, String listingId) {
         return collectingReturned(player, simple(player, "/market/cancel", "listingId", listingId));
+    }
+
+    /** Once the market confirms {@code call}, grant the player its Riding Trader advancement ({@link MarketAdvancements}). */
+    private static CompletableFuture<MarketResult> granting(ServerPlayer player, String actionId,
+                                                            CompletableFuture<MarketResult> call) {
+        MinecraftServer server = player.getServer();
+        UUID id = player.getUUID();
+        return call.thenApply(r -> {
+            if (r != null && r.ok()) MarketAdvancements.grant(server, id, actionId);
+            return r;
+        });
     }
 
     /** After an ok answer naming {@code lotIds} now in the player's box, collect them on the spot. */

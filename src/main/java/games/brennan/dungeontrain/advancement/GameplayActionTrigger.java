@@ -51,6 +51,9 @@ import java.util.Optional;
  *       ({@code StartingBookVoidToss})</li>
  *   <li>{@code retamed_drifted_pet} — tamed a stranger's pet that drifted in sitting in a carriage
  *       ({@code DriftedPetRetameEvents})</li>
+ *   <li>{@code market_listed} / {@code market_made_offer} — listed an item, left an offer at a Riding
+ *       Trader; {@code market_accepted_offer} / {@code market_offer_accepted} — collected the payment from
+ *       an offer the player accepted / the item their accepted offer won ({@code market/MarketAdvancements})</li>
  * </ul>
  *
  * <p>Dark Room tab ({@code enchiridion/}), the Live Feed and Vista TVs:

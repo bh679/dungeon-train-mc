@@ -41,6 +41,16 @@ class MarketClaimsTest {
         Optional<List<MarketClaims.Lot>> lots = MarketClaims.parse(doc(MarketClaims.KIND, UUID, ACCOUNT, WORLD, 2000), UUID, ACCOUNT, WORLD, 1000);
         assertTrue(lots.isPresent());
         assertEquals("QUJD", lots.get().get(0).blob());
+        assertEquals(null, lots.get().get(0).offer(), "an older relay's lot carries no offer mark");
+    }
+
+    @Test
+    void readsTheOfferMarkOfALotThatChangedHandsThroughAnAcceptedOffer() {
+        JsonObject o = com.google.gson.JsonParser.parseString(doc(MarketClaims.KIND, UUID, ACCOUNT, WORLD, 2000)).getAsJsonObject();
+        o.getAsJsonObject("doc").getAsJsonArray("lots").get(0).getAsJsonObject().addProperty("offer", "won");
+        Optional<List<MarketClaims.Lot>> lots = MarketClaims.parse(o.toString(), UUID, ACCOUNT, WORLD, 1000);
+        assertTrue(lots.isPresent());
+        assertEquals("won", lots.get().get(0).offer());
     }
 
     @Test
