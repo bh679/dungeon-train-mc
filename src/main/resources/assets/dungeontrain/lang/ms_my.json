@@ -6857,6 +6857,7 @@
   "gui.dungeontrain.broker.error.generic": "Tidak berjaya. Cuba lagi.",
   "gui.dungeontrain.broker.error.text_refused": "Saudagar tersinggung dengan mesej anda.",
   "gui.dungeontrain.broker.error.text_too_long": "Terlalu banyak tulisan padanya untuk pasaran.",
+  "gui.dungeontrain.broker.error.too_big": "Terlalu banyak untuk satu dagangan. Cuba keluarkan sebahagiannya.",
   "item.dungeontrain.riding_trader_spawn_egg": "Telur Kemunculan Peniaga Penumpang",
   "gui.dungeontrain.broker.trade.overpay": "Bayar Lebih",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "Berdagang sekarang. Penjual menyimpan lebihannya.",

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -132,6 +133,43 @@ class MarketWireTest {
         ItemStack[] books = new ItemStack[27];
         for (int i = 0; i < books.length; i++) books[i] = bookOf(100 + i, 100, 250);
         assertTrue(MarketWire.encode(shulkerOf(books), registries).isEmpty());
+    }
+
+    /** A written book of {@code pages} pages, each one letter repeated {@code chars} times (compresses to almost nothing). */
+    private static ItemStack repetitiveBookOf(int pages, int chars) {
+        List<net.minecraft.server.network.Filterable<Component>> list = new java.util.ArrayList<>();
+        for (int p = 0; p < pages; p++) {
+            list.add(net.minecraft.server.network.Filterable.passThrough(Component.literal("a".repeat(chars))));
+        }
+        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new net.minecraft.world.item.component.WrittenBookContent(
+            net.minecraft.server.network.Filterable.passThrough("Filler"), "Player", 0, list, true));
+        return book;
+    }
+
+    /**
+     * 27 books of 100 pages, each page {@code chars} copies of one letter. At 8192 chars the blob is
+     * about 42 KB (well under the lot cap) but reading it back needs about 22 MB of NBT budget.
+     * Survival-length pages (1024) need about 3.2 MB and fit.
+     */
+    private static ItemStack shulkerOfRepetitiveBooks(int chars) {
+        ItemStack[] books = new ItemStack[27];
+        for (int i = 0; i < books.length; i++) books[i] = repetitiveBookOf(100, chars);
+        return shulkerOf(books);
+    }
+
+    /** Whatever the market agrees to send must be readable by whoever collects it. */
+    @Test
+    void aLotThatEncodesAlwaysDecodes() {
+        MarketWire.encode(shulkerOfRepetitiveBooks(8192), registries).ifPresent(blob ->
+            assertTrue(MarketWire.decode(blob, registries).isPresent(), "encoded a lot that can never be collected"));
+    }
+
+    @Test
+    void canTravelMatchesEncode() {
+        assertTrue(MarketWire.canTravel(shulkerOf(new ItemStack(Items.DIAMOND, 64), new ItemStack(Items.GOLD_INGOT, 3)), registries));
+        assertTrue(MarketWire.canTravel(shulkerOfRepetitiveBooks(1024), registries));
+        assertFalse(MarketWire.canTravel(shulkerOfRepetitiveBooks(8192), registries));
     }
 
     @Test

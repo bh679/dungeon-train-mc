@@ -6857,6 +6857,7 @@
   "gui.dungeontrain.broker.error.generic": "ไม่สำเร็จ ลองอีกครั้ง",
   "gui.dungeontrain.broker.error.text_refused": "ผู้ค้าไม่พอใจข้อความของคุณ",
   "gui.dungeontrain.broker.error.text_too_long": "มีข้อความเขียนไว้มากเกินไปสำหรับตลาด",
+  "gui.dungeontrain.broker.error.too_big": "มากเกินไปสำหรับการแลกเปลี่ยนครั้งเดียว ลองเอาบางส่วนออก",
   "item.dungeontrain.riding_trader_spawn_egg": "ไข่เกิดพ่อค้าบนรถไฟ",
   "gui.dungeontrain.broker.trade.overpay": "จ่ายเกิน",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "แลกทันที ผู้ขายเก็บส่วนที่เกินไว้",

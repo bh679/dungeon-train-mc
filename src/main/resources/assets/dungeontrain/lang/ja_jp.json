@@ -6857,6 +6857,7 @@
   "gui.dungeontrain.broker.error.generic": "うまくいきませんでした。もう一度どうぞ。",
   "gui.dungeontrain.broker.error.text_refused": "行商人はあなたのメッセージに気分を害しました。",
   "gui.dungeontrain.broker.error.text_too_long": "市場に出すには書かれた内容が多すぎます。",
+  "gui.dungeontrain.broker.error.too_big": "一度に取引するには多すぎます。中身を少し取り出してください。",
   "item.dungeontrain.riding_trader_spawn_egg": "乗車商人のスポーンエッグ",
   "gui.dungeontrain.broker.trade.overpay": "上乗せ",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "すぐに取引します。多い分は売り手のものになります。",

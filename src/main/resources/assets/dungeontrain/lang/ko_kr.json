@@ -6857,6 +6857,7 @@
   "gui.dungeontrain.broker.error.generic": "실패했습니다. 다시 시도하세요.",
   "gui.dungeontrain.broker.error.text_refused": "상인이 당신의 메시지에 기분이 상했습니다.",
   "gui.dungeontrain.broker.error.text_too_long": "시장에 올리기에는 적힌 글이 너무 많습니다.",
+  "gui.dungeontrain.broker.error.too_big": "한 번에 거래하기에는 너무 많습니다. 일부를 꺼내 보세요.",
   "item.dungeontrain.riding_trader_spawn_egg": "탑승 상인 생성 알",
   "gui.dungeontrain.broker.trade.overpay": "더 내기",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "바로 거래합니다. 남는 만큼은 판매자가 가집니다.",

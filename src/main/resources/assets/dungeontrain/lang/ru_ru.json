@@ -7005,6 +7005,7 @@
   "gui.dungeontrain.broker.error.generic": "Не получилось. Попробуйте ещё раз.",
   "gui.dungeontrain.broker.error.text_refused": "Торговца оскорбило ваше сообщение.",
   "gui.dungeontrain.broker.error.text_too_long": "Для рынка на этом слишком много надписей.",
+  "gui.dungeontrain.broker.error.too_big": "Это слишком много для одной сделки. Попробуй вынуть часть.",
   "item.dungeontrain.riding_trader_spawn_egg": "Яйцо призыва поездного торговца",
   "gui.dungeontrain.broker.trade.overpay": "Переплатить",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "Обмен сразу. Излишек достаётся продавцу.",
