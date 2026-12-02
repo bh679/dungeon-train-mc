@@ -52,12 +52,12 @@ public class BrokerEntity extends WanderingTrader {
         SynchedEntityData.defineId(BrokerEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_COAT =
         SynchedEntityData.defineId(BrokerEntity.class, EntityDataSerializers.INT);
-    /** Ticks the pack stays at the front; 0 swings it back. */
-    private static final EntityDataAccessor<Integer> DATA_PACK_OPEN =
-        SynchedEntityData.defineId(BrokerEntity.class, EntityDataSerializers.INT);
-    /** Ticks left of the pack's "news" hop, for everyone watching. */
-    private static final EntityDataAccessor<Integer> DATA_EXCITED =
-        SynchedEntityData.defineId(BrokerEntity.class, EntityDataSerializers.INT);
+    /** Whether the pack is at the front. The server decides and writes it only when it changes. */
+    private static final EntityDataAccessor<Boolean> DATA_PACK_OPEN =
+        SynchedEntityData.defineId(BrokerEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Set to start the pack's "news" hop; each client counts the hop down itself. */
+    private static final EntityDataAccessor<Boolean> DATA_EXCITED =
+        SynchedEntityData.defineId(BrokerEntity.class, EntityDataSerializers.BOOLEAN);
 
     private static final String TAG = "DungeonTrainBroker";
     /** Ticks between changes of what they hold in their crossed arms. */
@@ -66,12 +66,38 @@ public class BrokerEntity extends WanderingTrader {
     public static final int EXCITED_TICKS = 60;
     /** How long a right-click holds the pack at the front when no trade screen is open. */
     public static final int TALK_PACK_TICKS = 100;
-    /** Stays open until {@link #closePack} (the trade screen closing). */
+    /** Stays open until {@link #closePack} (a debug hold; trade windows count as viewers instead). */
     public static final int PACK_OPEN_UNTIL_CLOSED = Integer.MAX_VALUE;
+    /** Seconds a carriage trader may stand off their carriage before they leave for good. */
+    static final int OFF_CARRIAGE_TICKS = 30 * 20;
+    /** How often the off-carriage check runs. */
+    private static final int CARRIAGE_CHECK_TICKS = 20;
 
     /** Client only: swing progress this tick and last tick, 0 = back, 1 = front. */
     private float packSwing;
     private float packSwingO;
+
+    /** Client only: ticks left of the hop. */
+    private int clientExcited;
+
+    /** Server: the trade windows open on this trader; the pack stays at the front while any is. */
+    private final java.util.Set<Object> viewers =
+        java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    /** Server: ticks a right-click with no window holds the pack at the front. */
+    private int talkTicks;
+    /** Server: held open by the debug command until {@link #closePack}. */
+    private boolean packHeld;
+    /** Server: ticks of the hop left, so the flag can be cleared. */
+    private int excitedLeft;
+
+    /** Server: the carriage last seen carrying this trader, and how long they've stood off it. */
+    @Nullable
+    private java.lang.ref.WeakReference<dev.ryanhcode.sable.sublevel.SubLevel> lastCarrier;
+    @Nullable
+    private UUID lastCarrierId;
+    private int offCarriageTicks;
+    /** Server: set when this trader leaves for good (off their carriage too long): a despawn, not a sweep. */
+    private boolean leaving;
 
     private long browseSeed;
     private boolean rolled;
@@ -92,8 +118,8 @@ public class BrokerEntity extends WanderingTrader {
         super.defineSynchedData(builder);
         builder.define(DATA_NAME, 0);
         builder.define(DATA_COAT, 0);
-        builder.define(DATA_PACK_OPEN, 0);
-        builder.define(DATA_EXCITED, 0);
+        builder.define(DATA_PACK_OPEN, false);
+        builder.define(DATA_EXCITED, false);
     }
 
     @Override
@@ -139,29 +165,64 @@ public class BrokerEntity extends WanderingTrader {
         return BrokerIdentity.Coat.byIndex(entityData.get(DATA_COAT));
     }
 
+    /** Client: ticks left of the pack's hop. */
     public int excitedTicks() {
-        return entityData.get(DATA_EXCITED);
+        return clientExcited;
     }
 
     /** Makes the pack hop on their back, seen by everyone nearby. */
     public void excite() {
-        entityData.set(DATA_EXCITED, EXCITED_TICKS);
+        excitedLeft = EXCITED_TICKS;
+        // Off then on, so a hop already showing starts again on every client.
+        entityData.set(DATA_EXCITED, false);
+        entityData.set(DATA_EXCITED, true);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_EXCITED.equals(key) && level().isClientSide && entityData.get(DATA_EXCITED)) clientExcited = EXCITED_TICKS;
     }
 
     // ---- the Edible Backpack ----
 
-    /** Swings the pack to the front for {@code ticks} ({@link #PACK_OPEN_UNTIL_CLOSED} to hold it). */
+    /**
+     * Swings the pack to the front for {@code ticks}; {@link #PACK_OPEN_UNTIL_CLOSED} holds it until
+     * {@link #closePack} (the debug command). Trade windows use {@link #addViewer} instead.
+     */
     public void openPack(int ticks) {
-        entityData.set(DATA_PACK_OPEN, Math.max(entityData.get(DATA_PACK_OPEN), Math.max(0, ticks)));
+        if (ticks == PACK_OPEN_UNTIL_CLOSED) packHeld = true;
+        else talkTicks = Math.max(talkTicks, Math.max(0, ticks));
+        syncPack();
     }
 
-    /** Swings the pack back onto their back. */
+    /** Swings the pack back onto their back, whoever is looking (the debug command). */
     public void closePack() {
-        entityData.set(DATA_PACK_OPEN, 0);
+        packHeld = false;
+        talkTicks = 0;
+        viewers.clear();
+        syncPack();
+    }
+
+    /** Server: a trade window opened on this trader ({@code viewer} is that window). */
+    public void addViewer(Object viewer) {
+        viewers.add(viewer);
+        syncPack();
+    }
+
+    /** Server: that trade window closed; the pack goes back once no window is left. Safe to repeat. */
+    public void removeViewer(Object viewer) {
+        viewers.remove(viewer);
+        syncPack();
+    }
+
+    private void syncPack() {
+        boolean open = packHeld || talkTicks > 0 || !viewers.isEmpty();
+        if (entityData.get(DATA_PACK_OPEN) != open) entityData.set(DATA_PACK_OPEN, open);
     }
 
     public boolean isPackOpen() {
-        return entityData.get(DATA_PACK_OPEN) > 0;
+        return entityData.get(DATA_PACK_OPEN);
     }
 
     /** Client: eased-in swing progress for this frame, 0 = on the back, 1 = at the front. */
@@ -175,6 +236,7 @@ public class BrokerEntity extends WanderingTrader {
         if (level().isClientSide) {
             packSwingO = packSwing;
             packSwing = PackSwing.step(packSwing, isPackOpen());
+            if (clientExcited > 0) clientExcited--;
         }
     }
 
@@ -196,11 +258,59 @@ public class BrokerEntity extends WanderingTrader {
         super.aiStep();
         if (level().isClientSide) return;
         if (!rolled) applyIdentity(BrokerIdentity.fromUuid(getUUID()));
-        int excited = entityData.get(DATA_EXCITED);
-        if (excited > 0) entityData.set(DATA_EXCITED, excited - 1);
-        int open = entityData.get(DATA_PACK_OPEN);
-        if (open > 0 && open != PACK_OPEN_UNTIL_CLOSED) entityData.set(DATA_PACK_OPEN, open - 1);
+        if (excitedLeft > 0 && --excitedLeft == 0) entityData.set(DATA_EXCITED, false);
+        if (talkTicks > 0 && --talkTicks == 0) syncPack();
+        if ((tickCount + getId()) % CARRIAGE_CHECK_TICKS == 0) checkCarriage();
         if (heldFor == null && (tickCount + getId()) % IDLE_ITEM_TICKS == 0) cycleIdleItem();
+    }
+
+    // ---- their carriage ----
+
+    /**
+     * Server: notes the carriage carrying them. A carriage trader who stands off their carriage (it still
+     * there) for {@link #OFF_CARRIAGE_TICKS} leaves for good, so the visits they hold end. One never seen
+     * carried, or whose carriage is gone, is left alone: the carriage's own cleanup and sweep own those.
+     */
+    private void checkCarriage() {
+        dev.ryanhcode.sable.sublevel.SubLevel now = games.brennan.dungeontrain.ship.sable.SableEntityCarry.carrier(this);
+        if (now != null && !now.isRemoved()) {
+            lastCarrier = new java.lang.ref.WeakReference<>(now);
+            lastCarrierId = now.getUniqueId();
+            offCarriageTicks = 0;
+            return;
+        }
+        dev.ryanhcode.sable.sublevel.SubLevel was = lastCarrier == null ? null : lastCarrier.get();
+        if (was == null || was.isRemoved() || !isCarriageTrader()) {
+            offCarriageTicks = 0;
+            return;
+        }
+        var b = was.boundingBox();
+        boolean aboard = games.brennan.dungeontrain.train.ContentsDespawnController.isAboard(false,
+            getX(), getY(), getZ(), b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ());
+        offCarriageTicks = aboard ? 0 : offCarriageTicks + CARRIAGE_CHECK_TICKS;
+        if (offCarriageTicks >= OFF_CARRIAGE_TICKS) {
+            leaving = true;
+            discard();
+        }
+    }
+
+    /** Spawned with a carriage (its contents tag), not by a command. */
+    private boolean isCarriageTrader() {
+        for (String tag : getTags()) {
+            if (tag.startsWith(games.brennan.dungeontrain.train.CarriageContentsPlacer.DT_CONTENTS_TAG_PREFIX)) return true;
+        }
+        return false;
+    }
+
+    /** Server: the carriage last seen carrying them, or null. */
+    @Nullable
+    public UUID lastCarrierId() {
+        return lastCarrierId;
+    }
+
+    /** Server: whether they left for good (stood off their carriage too long), rather than being swept. */
+    public boolean isLeaving() {
+        return leaving;
     }
 
     // ---- holding up what's waiting ----
@@ -259,6 +369,12 @@ public class BrokerEntity extends WanderingTrader {
             }
         }
         return InteractionResult.CONSUME;
+    }
+
+    /** Turning over what they hold is quiet: no equip game event for sculk sensors or a Warden. */
+    @Override
+    protected boolean doesEmitEquipEvent(EquipmentSlot slot) {
+        return false;
     }
 
     @Override

@@ -69,7 +69,7 @@ final class ItemBookPanel {
 
     /** The items, sorted by their name in the player's language, rebuilt only when the list changes. */
     private List<ItemStack> items(@Nullable List<String> ids) {
-        if (ids != lastIds) {
+        if (!java.util.Objects.equals(ids, lastIds)) {
             lastIds = ids;
             List<ItemStack> out = new ArrayList<>();
             if (ids != null) {
