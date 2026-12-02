@@ -69,7 +69,7 @@ public final class MarketEscrows {
                                                            MarketPlayerData.Escrow e, HolderLookup.Provider registries) {
         Optional<JsonObject> body = body(account, e, registries);
         if (body.isEmpty()) {
-            return CompletableFuture.completedFuture(new MarketClient.Reply(400, MarketClient.error("item_cannot_travel")));
+            return CompletableFuture.completedFuture(new MarketClient.Reply(400, MarketClient.error(MarketService.TOO_BIG)));
         }
         return client.mutate(ROUTES.get(e.kind()), body.get());
     }

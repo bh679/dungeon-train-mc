@@ -7026,6 +7026,7 @@
   "gui.dungeontrain.broker.error.generic": "Nie udało się. Spróbuj ponownie.",
   "gui.dungeontrain.broker.error.text_refused": "Twoja wiadomość obraziła handlarza.",
   "gui.dungeontrain.broker.error.text_too_long": "Jest na tym za dużo napisów jak na rynek.",
+  "gui.dungeontrain.broker.error.too_big": "To za dużo na jedną wymianę. Spróbuj coś z tego wyjąć.",
   "item.dungeontrain.riding_trader_spawn_egg": "Jajo spawnujące podróżnego handlarza",
   "gui.dungeontrain.broker.trade.overpay": "Przepłać",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "Wymienia od razu. Sprzedawca zatrzymuje nadwyżkę.",

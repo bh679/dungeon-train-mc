@@ -1,0 +1,23 @@
+{
+  "id": "perks-sky-follows-your-gaze",
+  "version": "0.2164.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "The sky follows your gaze",
+  "summary": "On sky view, a cosmic apple no longer leaves a cosmic carpet at your feet. The sky now stays open while you look into it. Look away and it shrinks to a small patch, and look back into that patch to open it up again. A freshly opened sky waits for you: it stays open until you have looked into it once, or turned well away from it. Click while looking away from it to close it for good, or spend your last point and it closes a moment later. Holding right-click after finishing the apple no longer closes it. Blocks between you and the stars now vanish and return at once, with no fade.",
+  "highlights": [
+    "No more cosmic carpet: the sky stays open while you look into it",
+    "Look away and it shrinks to a small patch; look into the patch to open it again",
+    "A new sky waits until you have looked at it, or turned well away",
+    "Click while looking away to close it for good",
+    "Blocks in the way of the stars vanish and return at once"
+  ],
+  "pr": 3052,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

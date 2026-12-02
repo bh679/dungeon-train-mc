@@ -6892,6 +6892,7 @@
   "gui.dungeontrain.broker.error.generic": "沒有成功。請再試一次。",
   "gui.dungeontrain.broker.error.text_refused": "商人被你的留言冒犯了。",
   "gui.dungeontrain.broker.error.text_too_long": "上面寫的內容太多，無法放到市場上。",
+  "gui.dungeontrain.broker.error.too_big": "一次交易的東西太多了。試著取出一部分。",
   "item.dungeontrain.riding_trader_spawn_egg": "乘車商人生怪蛋",
   "gui.dungeontrain.broker.trade.overpay": "多付",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "立即交易。多出的部分歸賣家。",

@@ -6952,6 +6952,7 @@
   "gui.dungeontrain.broker.error.generic": "Dat lukte niet. Probeer het opnieuw.",
   "gui.dungeontrain.broker.error.text_refused": "De handelaar voelde zich beledigd door je bericht.",
   "gui.dungeontrain.broker.error.text_too_long": "Er staat te veel tekst op voor de markt.",
+  "gui.dungeontrain.broker.error.too_big": "Dat is te veel voor één ruil. Haal er wat uit.",
   "item.dungeontrain.riding_trader_spawn_egg": "Spawnei voor meerijdende handelaar",
   "gui.dungeontrain.broker.trade.overpay": "Overbetalen",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "Handelt meteen. De verkoper houdt het teveel.",

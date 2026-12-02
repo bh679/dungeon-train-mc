@@ -6952,6 +6952,7 @@
   "gui.dungeontrain.broker.error.generic": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "d010a8621f3358d1"},
   "gui.dungeontrain.broker.error.text_refused": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1af615acced1639a"},
   "gui.dungeontrain.broker.error.text_too_long": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1ae7dc2cb42d4cfc"},
+  "gui.dungeontrain.broker.error.too_big": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "87506b1a202c42d6"},
   "item.dungeontrain.riding_trader_spawn_egg": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "ff2da4d2c25a948f"},
   "gui.dungeontrain.broker.trade.overpay": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "940962e51b05bc41"},
   "gui.dungeontrain.broker.trade.overpay.tooltip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "6b7e6f6f945b1571"},

@@ -6952,6 +6952,7 @@
   "gui.dungeontrain.broker.error.generic": "Das hat nicht geklappt. Versuch es erneut.",
   "gui.dungeontrain.broker.error.text_refused": "Der Händler war von deiner Nachricht beleidigt.",
   "gui.dungeontrain.broker.error.text_too_long": "Darauf steht zu viel Schrift für den Markt.",
+  "gui.dungeontrain.broker.error.too_big": "Das ist zu viel für einen Handel. Nimm etwas davon heraus.",
   "item.dungeontrain.riding_trader_spawn_egg": "Spawn-Ei für Mitfahrenden Händler",
   "gui.dungeontrain.broker.trade.overpay": "Überzahlen",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "Handelt sofort. Der Verkäufer behält den Rest.",
