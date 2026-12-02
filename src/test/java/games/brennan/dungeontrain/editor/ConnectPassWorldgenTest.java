@@ -51,20 +51,20 @@ final class ConnectPassWorldgenTest {
     }
 
     @Test
-    @DisplayName("Auto: a wall placed with no arms joins the wall beside it once the scope closes")
+    @DisplayName("Auto: a wall placed with no arms joins the solid block beside it once the scope closes")
     void autoJoinsNeighbour() {
+        // A full block, not a second wall: wall-to-wall joins go through the #walls block tag, which a
+        // unit test has no data pack to fill. A sturdy face joins without any tag.
         Map<BlockPos, BlockState> blocks = new HashMap<>();
         LevelAccessor level = level(blocks);
         BlockPos a = new BlockPos(0, 64, 0);
-        BlockPos b = a.east();
         blocks.put(a, bareWall());
-        blocks.put(b, bareWall());
+        blocks.put(a.east(), Blocks.STONE_BRICKS.defaultBlockState());
         try (ConnectPass.Scope s = ConnectPass.open()) {
             ConnectPass.note(level, a, VariantConnect.Mode.AUTO, bareWall());
-            ConnectPass.note(level, b, VariantConnect.Mode.AUTO, bareWall());
         }
         assertNotEquals(WallSide.NONE, blocks.get(a).getValue(BlockStateProperties.EAST_WALL));
-        assertNotEquals(WallSide.NONE, blocks.get(b).getValue(BlockStateProperties.WEST_WALL));
+        assertEquals(WallSide.NONE, blocks.get(a).getValue(BlockStateProperties.WEST_WALL));
     }
 
     @Test
