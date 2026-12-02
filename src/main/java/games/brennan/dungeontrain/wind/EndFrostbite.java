@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.wind;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.effects.speedster.SpeedsterPerks;
 import games.brennan.dungeontrain.portal.PortalTwinSpace;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.sable.SableManagedShip;
@@ -48,6 +49,10 @@ import org.joml.primitives.AABBdc;
  * carriage blocks on every side ({@link TrainExposure#enclosed}) saves you. A flatbed, a coupling pad, an open
  * roof or standing in a doorway all leave you freezing, and a tunnel does not help: the End has no wind to hide
  * from, and no warmth to find outside four walls.</p>
+ *
+ * <p><b>Wind Resistance slows it too.</b> The Speedster perk multiplies the frost gained (not vanilla's thaw)
+ * by {@link SpeedsterPerks#windFactor}, the same 0.9 per rank that cuts the wind's push, so the time to freeze solid
+ * is divided by it. It stacks with leather and never makes a player immune.</p>
  *
  * <p>No frost in a dimensional carriage (portal twin space): it is somewhere else entirely, so a player there
  * thaws at vanilla's pace.</p>
@@ -131,8 +136,19 @@ public final class EndFrostbite {
     /** {@link #frostRate(double, long, long, long, int)} with {@code leatherPieces} worn. */
     static double frostRate(double endSky, long cycleIndex, long blocksIn, long halfLife, int ticksToFreeze,
             int leatherPieces) {
+        return frostRate(endSky, cycleIndex, blocksIn, halfLife, ticksToFreeze, leatherPieces, 1.0);
+    }
+
+    /**
+     * {@link #frostRate(double, long, long, long, int, int)} with the net frost scaled by {@code resistFactor}
+     * ({@code 0..1}, the Wind Resistance multiplier): vanilla's thaw add-back is untouched, so only the gain slows.
+     */
+    static double frostRate(double endSky, long cycleIndex, long blocksIn, long halfLife, int ticksToFreeze,
+            int leatherPieces, double resistFactor) {
         if (cycleIndex < FIRST_FREEZING_CYCLE || !(endSky > 0.0)) return 0.0;
-        return (VANILLA_THAW + netRate(blocksIn, halfLife, ticksToFreeze, leatherPieces)) * Math.min(1.0, endSky);
+        double resist = Math.max(0.0, Math.min(1.0, resistFactor));
+        double net = netRate(blocksIn, halfLife, ticksToFreeze, leatherPieces) * resist;
+        return (VANILLA_THAW + net) * Math.min(1.0, endSky);
     }
 
     /** Whole frost to add on tick {@code gameTime} so that the ticks average {@code rate}: no per-player state. */
@@ -152,7 +168,7 @@ public final class EndFrostbite {
         WorldGenCycle cycle = WorldGenCycle.fromConfig();
         int fx = frostX(cycle, x);
         double rate = frostRate(WindZones.endSkyAt(x), cycle.cycleIndex(fx), blocksIn(cycle, fx), halfLife(cycle),
-                player.getTicksRequiredToFreeze(), leatherPieces(player));
+                player.getTicksRequiredToFreeze(), leatherPieces(player), SpeedsterPerks.windFactor(player));
         int frost = frostThisTick(rate, level.getGameTime());
         if (frost == 0 || !inTheCold(level, player)) return;
         int cap = player.getTicksRequiredToFreeze() + OVERSHOOT;
