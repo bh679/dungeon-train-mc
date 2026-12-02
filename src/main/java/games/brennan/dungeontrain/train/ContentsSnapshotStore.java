@@ -64,30 +64,31 @@ public final class ContentsSnapshotStore {
     private static final String SUBDIR = "dungeontrain/contents-despawn";
     private static final String EXT = ".nbt";
 
-    /** Dev builds: {@code -Ddungeontrain.snapshotWriteDelayMs=<ms>} fakes a slow disk for timing tests. */
+    /** Dev builds: fake write delay, set by {@code /dungeontrain debug contentsdespawn disk slow <ms>}. */
     static final String DEV_WRITE_DELAY_PROPERTY = "dungeontrain.snapshotWriteDelayMs";
-    /** Dev builds: {@code -Ddungeontrain.snapshotWriteFail=true} makes every snapshot write fail. */
+    /** Dev builds: every write fails, set by {@code /dungeontrain debug contentsdespawn disk fail}. */
     static final String DEV_WRITE_FAIL_PROPERTY = "dungeontrain.snapshotWriteFail";
 
-    static {
-        if (games.brennan.dungeontrain.DungeonTrain.isDevBuild()) {
-            ContentsSnapshotWriter.setDiskHook(file -> {
-                long delay = Long.getLong(DEV_WRITE_DELAY_PROPERTY, 0L);
-                if (delay > 0) {
-                    try {
-                        Thread.sleep(delay);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    }
-                }
-                if (Boolean.getBoolean(DEV_WRITE_FAIL_PROPERTY)) {
-                    throw new IOException("forced by -D" + DEV_WRITE_FAIL_PROPERTY);
-                }
-            });
-        }
-    }
-
     private ContentsSnapshotStore() {}
+
+    /** Dev builds: fake a slow ({@code delayMs}) or failing disk under the writer. The debug command's seam. */
+    public static void setDevDisk(int delayMs, boolean fail) {
+        System.setProperty(DEV_WRITE_DELAY_PROPERTY, Integer.toString(Math.max(0, delayMs)));
+        System.setProperty(DEV_WRITE_FAIL_PROPERTY, Boolean.toString(fail));
+        ContentsSnapshotWriter.setDiskHook(delayMs <= 0 && !fail ? null : file -> {
+            long delay = Long.getLong(DEV_WRITE_DELAY_PROPERTY, 0L);
+            if (delay > 0) {
+                try {
+                    Thread.sleep(delay);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            if (Boolean.getBoolean(DEV_WRITE_FAIL_PROPERTY)) {
+                throw new IOException("forced by /dungeontrain debug contentsdespawn disk fail");
+            }
+        });
+    }
 
     private static Path dimDirectory(ServerLevel level) {
         Path worldRoot = level.getServer().getWorldPath(LevelResource.ROOT);
@@ -97,7 +98,7 @@ public final class ContentsSnapshotStore {
     }
 
     private static Path fileFor(ServerLevel level, UUID subLevelId) {
-        return dimDirectory(level).resolve(subLevelId + EXT);
+        return fileIn(dimDirectory(level), subLevelId);
     }
 
     /**
@@ -126,7 +127,11 @@ public final class ContentsSnapshotStore {
 
     /** Read a group's snapshot, or {@code null} if none exists / it could not be parsed. */
     public static ContentsEntitySnapshot read(ServerLevel level, UUID subLevelId) {
-        Path file = fileFor(level, subLevelId);
+        return readFile(fileFor(level, subLevelId));
+    }
+
+    /** {@link #read}'s core, on a path: the queue first, then the disk. */
+    static ContentsEntitySnapshot readFile(Path file) {
         ContentsSnapshotWriter.Queued queued = ContentsSnapshotWriter.pending(file);
         if (queued != null) {
             // Still on its way to (or from) the disk: the queue is the truth. A copy, because callers
@@ -143,16 +148,17 @@ public final class ContentsSnapshotStore {
             // stops retrying it every tick it is in restore range.
             LOGGER.warn("[DungeonTrain] Failed to read contents-despawn snapshot {}: {} — discarding",
                 file, e.toString());
-            delete(level, subLevelId);
+            ContentsSnapshotWriter.delete(file);
             return null;
         }
     }
 
-    /** Remove a group's snapshot. No-op when there isn't one. Reads as gone at once; the file goes off-thread. */
+    /**
+     * Remove a group's snapshot. Reads as gone at once; the file goes off-thread. Queued even when
+     * there may be nothing there, so no disk check runs on the server thread.
+     */
     public static void delete(ServerLevel level, UUID subLevelId) {
-        Path file = fileFor(level, subLevelId);
-        if (ContentsSnapshotWriter.pending(file) == null && !Files.exists(file)) return;
-        ContentsSnapshotWriter.delete(file);
+        ContentsSnapshotWriter.delete(fileFor(level, subLevelId));
     }
 
     /**
@@ -172,15 +178,30 @@ public final class ContentsSnapshotStore {
      */
     public static void clear(ServerLevel level) {
         Path dim = dimDirectory(level);
+        int cleared = clearDirectory(dim, id -> CarriagePets.rescueFromSnapshot(level, id, java.util.List.of()));
+        if (cleared > 0) {
+            LOGGER.info("[DungeonTrain] Cleared {} contents-despawn snapshots under {}", cleared, dim);
+        }
+    }
+
+    /**
+     * {@link #clear}'s core, on a path. {@code rescue} runs once per group with a snapshot (queued or
+     * on disk) while it can still be read; then every one is deleted through the writer's queue, so a
+     * write still in flight cannot land after its delete.
+     *
+     * @return number of groups cleared
+     */
+    static int clearDirectory(Path dim, java.util.function.Consumer<UUID> rescue) {
         Set<UUID> ids = snapshotIds(dim);
-        // Pets first, from whichever copy is the truth (the queue or the file), each group once.
-        for (UUID id : ids) CarriagePets.rescueFromSnapshot(level, id, java.util.List.of());
-        // Through the writer's queue, so a write still in flight cannot land after its delete.
+        for (UUID id : ids) rescue.accept(id);
         for (UUID id : ids) ContentsSnapshotWriter.delete(dim.resolve(id + EXT));
         deleteStrayTmpFiles(dim);
-        if (!ids.isEmpty()) {
-            LOGGER.info("[DungeonTrain] Cleared {} contents-despawn snapshots under {}", ids.size(), dim);
-        }
+        return ids.size();
+    }
+
+    /** The snapshot file for {@code subLevelId} under {@code dim}. */
+    static Path fileIn(Path dim, UUID subLevelId) {
+        return dim.resolve(subLevelId + EXT);
     }
 
     /**

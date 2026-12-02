@@ -150,8 +150,8 @@ public record ContentsEntitySnapshot(
             return -1;
         }
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("[despawn] captured pIdx={} entities={} capture={} ms queue={} ms",
-                provider.getPIdx(), captured.size(),
+            LOGGER.debug("[despawn] captured pIdx={} entities={} types={} capture={} ms queue={} ms",
+                provider.getPIdx(), captured.size(), typeCounts(captured),
                 String.format("%.2f", (capturedNanos - captureStarted) / 1_000_000.0),
                 String.format("%.2f", (System.nanoTime() - capturedNanos) / 1_000_000.0));
         }
@@ -233,6 +233,8 @@ public record ContentsEntitySnapshot(
                 // because capture discards the originals — but a duplicate can still appear if the
                 // same world was loaded twice or a chunk resurrected a copy. Re-identify and retry
                 // once; a mob with a new UUID is far better than a dropped one.
+                LOGGER.warn("[DungeonTrain] Contents-despawn restore: {} {} for pIdx={} is already loaded — restoring it under a new UUID",
+                    nbt.getString("id"), entity.getUUID(), snapshot.anchorPIdx());
                 entity.getSelfAndPassengers().forEach(e -> e.setUUID(UUID.randomUUID()));
                 if (!level.tryAddFreshEntityWithPassengers(entity)) {
                     LOGGER.warn("[DungeonTrain] Contents-despawn restore: level rejected entity id={} for pIdx={} — dropped",
@@ -292,6 +294,13 @@ public record ContentsEntitySnapshot(
         Vector3d world = ship.shipToWorld(
             new Vector3d(pos.getDouble(0), pos.getDouble(1), pos.getDouble(2)));
         return new Vec3(world.x, world.y, world.z);
+    }
+
+    /** {@code minecraft:villager=3, minecraft:wolf=1}, for the debug capture line. */
+    private static String typeCounts(List<CompoundTag> captured) {
+        java.util.Map<String, Integer> counts = new java.util.TreeMap<>();
+        for (CompoundTag tag : captured) counts.merge(tag.getString("id"), 1, Integer::sum);
+        return counts.toString();
     }
 
     /** A copy whose entity tags are independent of this one's. */
