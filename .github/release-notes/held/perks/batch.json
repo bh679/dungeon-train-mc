@@ -112,7 +112,8 @@
     3058,
     3062,
     3065,
-    3067
+    3067,
+    3052
   ],
   "entries": [
     "alchemist-perks",
@@ -224,6 +225,7 @@
     "perk-sky-no-stutter",
     "perks-sky-lighter-redraws",
     "perks-sky-torn-blocks-no-sky-edges",
-    "perks-sky-crack-smoother"
+    "perks-sky-crack-smoother",
+    "perks-sky-follows-your-gaze"
   ]
 }

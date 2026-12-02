@@ -42119,6 +42119,43 @@
       "released": true,
       "released_in": "v0.2179.0",
       "released_at": "2026-12-01T16:36:59Z"
+    },
+    {
+      "id": "streamer-deletes-stream-chat",
+      "version": "0.2180.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Streamers can delete chat messages",
+      "summary": "While you hold the Live Eye, you can delete a Twitch or Kick message right from the in-game chat. It disappears from your stream's chat and from Twitch or Kick.",
+      "highlights": [
+        "Click the red [\u2715] after a Twitch or Kick message, then confirm",
+        "Only the player on air can delete"
+      ],
+      "pr": 3072,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2180.0",
+      "released_at": "2026-12-02T00:23:51Z"
+    },
+    {
+      "id": "something-secret-3052",
+      "version": "0.2164.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Watch this space",
+      "summary": "The developer changed something secret. It is worth keeping an eye on.",
+      "highlights": [],
+      "pr": 3052,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2181.0",
+      "released_at": "2026-12-02T00:59:43Z"
     }
   ]
 }

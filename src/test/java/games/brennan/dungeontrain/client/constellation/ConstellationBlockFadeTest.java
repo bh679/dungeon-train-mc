@@ -16,30 +16,15 @@ class ConstellationBlockFadeTest {
     private static final ConstellationOcclusion.Hidden B = new ConstellationOcclusion.Hidden(null, 2L);
 
     @Test
-    void hidesOverHalfASecond() {
-        Map<ConstellationOcclusion.Hidden, Float> m = ConstellationBlockFade.step(Map.of(), List.of(A), 0.25f);
-        assertEquals(0.5f, m.get(A), 1e-5f);
-        m = ConstellationBlockFade.step(m, List.of(A), 0.25f);
-        assertEquals(1f, m.get(A), 1e-5f);
-        m = ConstellationBlockFade.step(m, List.of(A), 1f);
-        assertEquals(1f, m.get(A), 1e-5f, "stays whole, never past");
+    void hidesAtOnce() {
+        Map<ConstellationOcclusion.Hidden, Float> m = ConstellationBlockFade.step(Map.of(), List.of(A), 0f);
+        assertEquals(Map.of(A, 1f), m, "hidden whole the frame it is in the way, even with no time passed");
     }
 
     @Test
-    void showsAgainOverHalfASecondThenIsForgotten() {
-        Map<ConstellationOcclusion.Hidden, Float> m = Map.of(A, 1f);
-        m = ConstellationBlockFade.step(m, List.of(B), 0.1f);
-        assertEquals(0.8f, m.get(A), 1e-5f);
-        assertEquals(0.2f, m.get(B), 1e-5f);
-        m = ConstellationBlockFade.step(m, List.of(B), 0.4f);
-        assertFalse(m.containsKey(A));
-    }
-
-    @Test
-    void aBlockTurningBackMidFadeCarriesOnFromWhereItIs() {
-        Map<ConstellationOcclusion.Hidden, Float> m = Map.of(A, 0.4f);
-        m = ConstellationBlockFade.step(m, List.of(A), 0.1f);
-        assertEquals(0.6f, m.get(A), 1e-5f);
+    void showsAgainAtOnce() {
+        Map<ConstellationOcclusion.Hidden, Float> m = ConstellationBlockFade.step(Map.of(A, 1f), List.of(B), 0.01f);
+        assertEquals(Map.of(B, 1f), m, "A shows the frame it leaves the way; B hides whole");
     }
 
     @Test
@@ -69,8 +54,7 @@ class ConstellationBlockFadeTest {
             ConstellationBlockFade.advance(inTheWay, 0.1f);
             assertSame(whole, ConstellationBlockFade.levels());
             ConstellationBlockFade.advance(List.of(B), 0.1f);
-            assertEquals(0.8f, ConstellationBlockFade.levels().get(A), 1e-5f);
-            assertEquals(0.2f, ConstellationBlockFade.levels().get(B), 1e-5f);
+            assertEquals(Map.of(B, 1f), ConstellationBlockFade.levels());
         } finally {
             ConstellationBlockFade.clear();
         }
