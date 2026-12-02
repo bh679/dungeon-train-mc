@@ -42234,6 +42234,23 @@
       "released": true,
       "released_in": "v0.2186.0",
       "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "new-hidden-advancements-1202",
+      "version": "0.2183.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "New advancements to find",
+      "summary": "A few more hidden advancements are waiting somewhere on the train.",
+      "highlights": [],
+      "pr": 3076,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2187.0",
+      "released_at": "2026-12-02T13:19:49Z"
     }
   ]
 }
