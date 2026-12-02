@@ -25,7 +25,8 @@ public final class MarketClaims {
     public static final String KIND = "market-claim";
 
     /** One lot handed to this world. */
-    public record Lot(String id, String token, String blob) {}
+    /** {@code offer}: "won" / "paid" when the lot changed hands through an accepted offer, else null. */
+    public record Lot(String id, String token, String blob, @javax.annotation.Nullable String offer) {}
 
     private MarketClaims() {}
 
@@ -57,7 +58,8 @@ public final class MarketClaims {
             List<Lot> out = new ArrayList<>();
             for (JsonElement e : lots) {
                 JsonObject l = e.getAsJsonObject();
-                out.add(new Lot(l.get("id").getAsString(), l.get("token").getAsString(), l.get("blob").getAsString()));
+                String offer = l.has("offer") && l.get("offer").isJsonPrimitive() ? l.get("offer").getAsString() : null;
+                out.add(new Lot(l.get("id").getAsString(), l.get("token").getAsString(), l.get("blob").getAsString(), offer));
             }
             return Optional.of(List.copyOf(out));
         } catch (RuntimeException e) {
