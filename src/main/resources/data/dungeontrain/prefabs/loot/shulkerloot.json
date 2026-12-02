@@ -31,7 +31,7 @@
     { "id": "minecraft:ender_pearl", "count": 12, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
     { "id": "minecraft:gunpowder", "count": 25, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "minCount": 12 },
     { "id": "minecraft:experience_bottle", "count": 64, "weight": 1, "randDur": false, "durChance": 100, "randEnch": false, "enchChance": 0, "minCount": 20 },
-    { "id": "minecraft:golden_carrot", "count": 12, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "minCount": 3 },
+    { "id": "minecraft:golden_carrot", "count": 64, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "minCount": 6 },
     { "id": "minecraft:diamond_sword", "count": 1, "weight": 1, "randDur": false, "durChance": 100, "randEnch": true, "enchChance": 70 },
     { "id": "minecraft:netherite_sword", "count": 1, "weight": 1, "randDur": false, "durChance": 100, "randEnch": true, "enchChance": 60 },
     { "id": "minecraft:bow", "count": 1, "weight": 1, "randDur": false, "durChance": 100, "randEnch": true, "enchChance": 50 },
