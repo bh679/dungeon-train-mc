@@ -23,7 +23,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -75,8 +74,35 @@ public final class StairsPlatformPending extends SavedData {
     /** Chunk ({@link ChunkPos#toLong}) → platforms still owed to it. */
     private final Map<Long, List<Job>> byChunk = new HashMap<>();
 
-    /** Chunks to look at on the next server tick, per level: just loaded, or just filed. */
-    private static final Map<ResourceKey<Level>, Set<Long>> TO_CHECK = new ConcurrentHashMap<>();
+    /**
+     * Chunks to look at each server tick, per level: just loaded, just filed, or waiting for neighbours.
+     * Value = game time the tick first saw the key ({@link #UNSEEN} until then).
+     */
+    private static final Map<ResourceKey<Level>, Map<Long, Long>> TO_CHECK = new ConcurrentHashMap<>();
+
+    /** Not yet seen by a tick. */
+    private static final long UNSEEN = Long.MIN_VALUE;
+
+    /**
+     * How long a key whose own chunk is not loaded stays queued. {@code ChunkEvent.Load} fires while the
+     * chunk is still being promoted, before {@code getChunkNow} can return it, so a key must survive a
+     * few ticks of "not loaded" or it would be lost with no later event to queue it again.
+     */
+    static final long UNLOADED_GRACE_TICKS = 100;
+
+    /** What the tick does with a queued key. */
+    enum Step { STAMP, WAIT, DROP }
+
+    /**
+     * {@link Step#STAMP} once the chunk and its neighbours are all loaded; {@link Step#WAIT} while its own
+     * chunk is loaded (a neighbour is still coming) or it was queued less than {@link #UNLOADED_GRACE_TICKS}
+     * ago; else {@link Step#DROP} — the chunk is gone, and its next {@code ChunkEvent.Load} queues it again.
+     */
+    static Step step(boolean ready, boolean ownChunkLoaded, long ticksQueued) {
+        if (ready) return Step.STAMP;
+        if (ownChunkLoaded || ticksQueued < UNLOADED_GRACE_TICKS) return Step.WAIT;
+        return Step.DROP;
+    }
 
     private StairsPlatformPending() {}
 
@@ -101,16 +127,17 @@ public final class StairsPlatformPending extends SavedData {
      * thread files can never land in a set the tick has just thrown away.
      */
     private static void queue(ResourceKey<Level> dimension, java.util.Collection<Long> keys) {
-        TO_CHECK.compute(dimension, (k, set) -> {
-            Set<Long> out = set != null ? set : ConcurrentHashMap.newKeySet();
-            out.addAll(keys);
+        TO_CHECK.compute(dimension, (k, map) -> {
+            Map<Long, Long> out = map != null ? map : new ConcurrentHashMap<>();
+            // A re-queue (a neighbour arrived) restarts the grace: the chunk is evidently near.
+            for (long key : keys) out.put(key, UNSEEN);
             return out;
         });
     }
 
     /** Forget the level's check set once it is empty, so the tick can return at once again. */
     private static void dropIfDrained(ResourceKey<Level> dimension) {
-        TO_CHECK.computeIfPresent(dimension, (k, set) -> set.isEmpty() ? null : set);
+        TO_CHECK.computeIfPresent(dimension, (k, map) -> map.isEmpty() ? null : map);
     }
 
     /** The 3×3 chunks centred on {@code chunkKey} ({@link ChunkPos#toLong}), the centre first. */
@@ -166,22 +193,26 @@ public final class StairsPlatformPending extends SavedData {
     public static void onServerTick(ServerTickEvent.Post event) {
         if (TO_CHECK.isEmpty()) return;
         for (ServerLevel level : event.getServer().getAllLevels()) {
-            Set<Long> keys = TO_CHECK.get(level.dimension());
+            Map<Long, Long> keys = TO_CHECK.get(level.dimension());
             if (keys == null) continue;
             if (keys.isEmpty()) {
                 dropIfDrained(level.dimension());
                 continue;
             }
             StairsPlatformPending data = get(level);
-            for (Iterator<Long> it = keys.iterator(); it.hasNext(); ) {
-                long key = it.next();
+            long now = level.getGameTime();
+            java.util.function.LongPredicate loaded =
+                k -> level.getChunkSource().getChunkNow(ChunkPos.getX(k), ChunkPos.getZ(k)) != null;
+            for (Iterator<Map.Entry<Long, Long>> it = keys.entrySet().iterator(); it.hasNext(); ) {
+                Map.Entry<Long, Long> entry = it.next();
+                long key = entry.getKey();
                 int cx = ChunkPos.getX(key);
                 int cz = ChunkPos.getZ(key);
+                if (entry.getValue() == UNSEEN) entry.setValue(now);
+                Step step = step(ready(key, loaded), loaded.test(key), now - entry.getValue());
+                if (step == Step.WAIT) continue;
                 it.remove();
-                // It, or a neighbour, is not loaded yet: the missing chunk's ChunkEvent.Load queues it again.
-                if (!ready(key, k -> level.getChunkSource().getChunkNow(ChunkPos.getX(k), ChunkPos.getZ(k)) != null)) {
-                    continue;
-                }
+                if (step == Step.DROP) continue;
                 List<Job> jobs = data.take(key);
                 if (jobs == null) continue;
                 BoundingBox region = new BoundingBox(cx << 4, level.getMinBuildHeight(), cz << 4,

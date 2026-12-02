@@ -58,4 +58,16 @@ final class StairsPlatformPendingTest {
                 "should wait while chunk " + ChunkPos.getX(missing) + "," + ChunkPos.getZ(missing) + " is unloaded");
         }
     }
+
+    @Test
+    @DisplayName("stamp when ready; wait while its chunk is loaded or for the grace after a load; else drop")
+    void step() {
+        long grace = StairsPlatformPending.UNLOADED_GRACE_TICKS;
+        assertEquals(StairsPlatformPending.Step.STAMP, StairsPlatformPending.step(true, true, 0));
+        assertEquals(StairsPlatformPending.Step.WAIT, StairsPlatformPending.step(false, true, 100_000));
+        // ChunkEvent.Load fires before getChunkNow can see the chunk: a fresh key must not be lost.
+        assertEquals(StairsPlatformPending.Step.WAIT, StairsPlatformPending.step(false, false, 0));
+        assertEquals(StairsPlatformPending.Step.WAIT, StairsPlatformPending.step(false, false, grace - 1));
+        assertEquals(StairsPlatformPending.Step.DROP, StairsPlatformPending.step(false, false, grace));
+    }
 }
