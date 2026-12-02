@@ -132,6 +132,7 @@ public final class MarketEvents {
      * held-up item and keep the visit alive now, rather than at the next 20-minute pass. Once a minute at most.
      */
     public static void traderOpened(ServerPlayer player) {
+        if (player.hasDisconnected()) return;
         long now = player.server.getTickCount();
         Long last = LAST_OPENED.get(player.getUUID());
         if (last != null && now - last < OPENED_GAP_TICKS) return;
@@ -147,7 +148,8 @@ public final class MarketEvents {
      * @param box the box the window read last (for the market's cue when it can take one)
      */
     public static void traderWindowClosed(ServerPlayer player, JsonObject box, boolean acted) {
-        if (!acted) return;
+        // A window closed by the player leaving: the next login's pass covers it.
+        if (!acted || player.hasDisconnected()) return;
         UUID id = player.getUUID();
         long now = player.server.getTickCount();
         Long last = LAST_CLOSED.get(id);

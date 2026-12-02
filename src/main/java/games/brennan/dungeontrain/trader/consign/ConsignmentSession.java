@@ -63,6 +63,8 @@ final class ConsignmentSession {
     private boolean closed;
     private boolean inFlight;
     private boolean dirty = true;
+    /** Only the selected listing needs reading (the player picked a row). */
+    private boolean selectDirty;
     private long lastReadAt = Long.MIN_VALUE / 2;
     private int lastReadSignature;
     private boolean pushPending;
@@ -143,7 +145,9 @@ final class ConsignmentSession {
             send();
         }
         if (now - lastReadAt >= backoff.interval()) dirty = true;
-        if (dirty && !inFlight && now - lastReadAt >= MIN_READ_GAP_TICKS) refresh();
+        if (inFlight || now - lastReadAt < MIN_READ_GAP_TICKS) return;
+        if (dirty) refresh();
+        else if (selectDirty) refreshSelected();
     }
 
     void close() {
@@ -171,7 +175,8 @@ final class ConsignmentSession {
         selected = null;
         // A sold row leaves the list once the player looks elsewhere.
         lastPicks = lastPicks.stream().filter(l -> !ConsignmentView.bool(l, "sold")).toList();
-        dirty = true;
+        // Only the listing itself needs reading; the rest of the market is read on its own schedule.
+        selectDirty = true;
         push();
         return true;
     }
@@ -288,6 +293,12 @@ final class ConsignmentSession {
 
     /** An action finished: show its outcome and read the market again soon. */
     void report(String langKey, boolean ok) {
+        if (closed) {
+            // The window closed before the answer: the trader's held-up item is read again all the same.
+            acted = true;
+            MarketEvents.traderWindowClosed(player, lastBox, true);
+            return;
+        }
         message = langKey;
         messageOk = ok;
         messageSeq++;
@@ -299,27 +310,36 @@ final class ConsignmentSession {
 
     // ---- reading the market ----------------------------------------------------------------------
 
+    /** Read just the selected listing (the player picked another row). */
+    private void refreshSelected() {
+        selectDirty = false;
+        lastReadAt = now();
+        inFlight = true;
+        readSelected().whenComplete((r, err) -> {
+            inFlight = false;
+            push();
+        });
+    }
+
     private void refresh() {
         dirty = false;
+        selectDirty = false;
         lastReadAt = now();
         if (!status.equals("ok") && !status.equals("loading") && !MarketService.isOpen()) {
             push();
             return;
         }
         inFlight = true;
-        int[] signature = new int[1];
         MarketService.box(player)
             .thenCompose(box -> {
                 if (!box.ok()) return CompletableFuture.completedFuture(box);
                 lastBox = box.data();
-                signature[0] = lastBox.toString().hashCode();
                 // SEAM(market picks route): when the relay answers a broker's picks for a seed, read those
                 // here instead of every open id plus the listings by id.
                 return MarketService.openListingIds(player);
             })
             .thenCompose(ids -> {
                 if (!ids.ok() || !ids.data().has("ids")) return done(ids);
-                signature[0] = 31 * signature[0] + ids.data().get("ids").toString().hashCode();
                 return readPicks(ids.data());
             })
             .thenCompose(picks -> picks.ok() ? readSelected() : done(picks))
@@ -328,8 +348,12 @@ final class ConsignmentSession {
                 if (err != null || r == null) status = "unreachable";
                 else status = r.ok() ? "ok" : (r.error().isEmpty() ? "unavailable" : r.error());
                 requote();
-                backoff.onRead(signature[0] != lastReadSignature);
-                lastReadSignature = signature[0];
+                // Changed means changed on screen: the box, the trader's rows or the listing on show,
+                // not any listing anywhere in the market.
+                int signature = java.util.Objects.hash(lastBox.toString(), lastPicks.toString(),
+                    selected == null ? "" : selected.toString());
+                backoff.onRead(signature != lastReadSignature);
+                lastReadSignature = signature;
                 push();
             });
     }
@@ -396,6 +420,8 @@ final class ConsignmentSession {
             return done(MarketResult.success(null));
         }
         return MarketService.listing(player, id).thenApply(r -> {
+            // A failed read (busy, unreachable) says nothing about the listing: keep what was shown.
+            if (!r.ok() && !CLOSED_ANSWERS.contains(r.error())) return MarketResult.success(null);
             boolean sold = lastPicks.stream().anyMatch(l -> id.equals(ConsignmentView.str(l, "id"))
                 && ConsignmentView.bool(l, "sold"));
             JsonObject sel = r.ok() ? r.data().deepCopy() : new JsonObject();
@@ -407,6 +433,9 @@ final class ConsignmentSession {
             return MarketResult.success(null);
         });
     }
+
+    /** Answers to a listing read that mean it is no longer open. */
+    private static final Set<String> CLOSED_ANSWERS = Set.of("no_listing", "listing_closed", "not_found");
 
     private static CompletableFuture<MarketResult> done(MarketResult r) {
         return CompletableFuture.completedFuture(r);
@@ -439,9 +468,12 @@ final class ConsignmentSession {
             JsonObject slim = o.getAsJsonObject("sel").deepCopy();
             slim.remove("blob");
             o.add("sel", slim);
-            o.addProperty("message", ConsignmentMessages.errorKey(TOO_BIG));
-            o.addProperty("messageOk", false);
-            o.addProperty("messageSeq", ++messageSeq);
+            message = ConsignmentMessages.errorKey(TOO_BIG);
+            messageOk = false;
+            messageSeq++;
+            o.addProperty("message", message);
+            o.addProperty("messageOk", messageOk);
+            o.addProperty("messageSeq", messageSeq);
             json = o.toString();
         }
         if (json.length() > ConsignmentStatePacket.MAX_JSON) {

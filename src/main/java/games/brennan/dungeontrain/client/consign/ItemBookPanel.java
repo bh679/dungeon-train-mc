@@ -69,8 +69,11 @@ final class ItemBookPanel {
 
     /** The items, sorted by their name in the player's language, rebuilt only when the list changes. */
     private List<ItemStack> items(@Nullable List<String> ids) {
-        if (!java.util.Objects.equals(ids, lastIds)) {
-            lastIds = ids;
+        // Each push brings a new list object: compare by content once, then remember the new object.
+        if (ids == lastIds) return filtered();
+        boolean same = java.util.Objects.equals(ids, lastIds);
+        lastIds = ids;
+        if (!same) {
             List<ItemStack> out = new ArrayList<>();
             if (ids != null) {
                 for (String id : ids) {
@@ -82,6 +85,10 @@ final class ItemBookPanel {
             out.sort((a, b) -> a.getHoverName().getString().compareToIgnoreCase(b.getHoverName().getString()));
             sorted = List.copyOf(out);
         }
+        return filtered();
+    }
+
+    private List<ItemStack> filtered() {
         if (search.isBlank()) return sorted;
         String q = search.toLowerCase(Locale.ROOT).strip();
         return sorted.stream().filter(st -> st.getHoverName().getString().toLowerCase(Locale.ROOT).contains(q)

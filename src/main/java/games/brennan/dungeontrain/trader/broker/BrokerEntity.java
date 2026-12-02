@@ -284,14 +284,27 @@ public class BrokerEntity extends WanderingTrader {
             offCarriageTicks = 0;
             return;
         }
-        var b = was.boundingBox();
-        boolean aboard = games.brennan.dungeontrain.train.ContentsDespawnController.isAboard(false,
-            getX(), getY(), getZ(), b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ());
-        offCarriageTicks = aboard ? 0 : offCarriageTicks + CARRIAGE_CHECK_TICKS;
+        offCarriageTicks = aboardAnyCarriage() ? 0 : offCarriageTicks + CARRIAGE_CHECK_TICKS;
         if (offCarriageTicks >= OFF_CARRIAGE_TICKS) {
             leaving = true;
             discard();
         }
+    }
+
+    /**
+     * Standing on any carriage, by the sweep's own test (feet within its box), not only the one last seen
+     * carrying them: a trader who ran onto the next carriage group is still aboard.
+     */
+    private boolean aboardAnyCarriage() {
+        if (!(level() instanceof ServerLevel server)) return true;
+        for (games.brennan.dungeontrain.ship.ManagedShip ship : games.brennan.dungeontrain.ship.Shipyards.of(server).findAll()) {
+            var b = ship.worldAABB();
+            if (games.brennan.dungeontrain.train.ContentsDespawnController.isAboard(false,
+                    getX(), getY(), getZ(), b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Spawned with a carriage (its contents tag), not by a command. */
