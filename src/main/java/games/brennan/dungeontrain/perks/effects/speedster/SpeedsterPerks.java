@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
  * The Speedster class's tier 2/3 perks: ids and the pure maths behind each effect. Every function takes the
  * perk's rank (active points, 0 when the perk is not active) and returns a multiplier or impulse; rank 0 is
  * always vanilla. The hooks live in {@link SpeedsterEvents}, {@code mixin/PlayerSprintHungerMixin} and
- * {@code wind/WindPush}.
+ * {@code wind/WindPush} (and {@code wind/EndFrostbite}, where Wind Resistance also slows the End's frost).
  *
  * <p>Tuning constants are collected here so balancing is a one-file change.</p>
  */
@@ -36,7 +36,7 @@ public final class SpeedsterPerks {
      * figure is 4.9; a bare sprint-jump carried 3.84 blocks.
      */
     public static final double BLOCKS_PER_IMPULSE = 4.9;
-    /** Wind Resistance: wind push is multiplied by this once per rank (never immune). */
+    /** Wind Resistance: wind push and End frost gain are multiplied by this once per rank (never immune). */
     public static final double WIND_KEEP_PER_RANK = 0.90;
 
     private SpeedsterPerks() {}
@@ -49,6 +49,7 @@ public final class SpeedsterPerks {
         PerkStats.register(SPRINT_SPEED, "sprint_speed", r -> PerkStats.plus(sprintSpeedBonus(r) * 100, Unit.PERCENT));
         PerkStats.register(SPRINT_JUMP, "jump_distance", r -> PerkStats.plus(sprintJumpBlocks(r), Unit.BLOCKS));
         PerkStats.register(WIND_RESISTANCE, "wind_push", r -> PerkStats.num(-(1.0 - windFactor(r)) * 100, Unit.PERCENT));
+        PerkStats.register(WIND_RESISTANCE, "end_frost", r -> PerkStats.num(-(1.0 - windFactor(r)) * 100, Unit.PERCENT));
     }
 
     // ---- pure maths ----------------------------------------------------------------------------------------
@@ -78,7 +79,7 @@ public final class SpeedsterPerks {
         return sprintJumpBlocks(rank) / BLOCKS_PER_IMPULSE;
     }
 
-    /** Multiplier on the wind's push: 0.9^rank (0.9, 0.81, … 0.35 at rank 10), never immune. */
+    /** Multiplier on the wind's push and the End's frost gain: 0.9^rank (0.9, 0.81, … 0.35 at rank 10), never immune. */
     public static double windFactor(int rank) {
         return Math.pow(WIND_KEEP_PER_RANK, clampRank(rank));
     }

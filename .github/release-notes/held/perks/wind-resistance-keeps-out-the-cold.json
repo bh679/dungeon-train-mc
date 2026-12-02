@@ -1,0 +1,20 @@
+{
+  "id": "wind-resistance-keeps-out-the-cold",
+  "version": "0.2183.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Wind Resistance keeps out the cold",
+  "summary": "Wind Resistance now also slows the frost that creeps over you out on the train, by the same 10% per rank, compounding, that it takes off the wind. It stacks with leather armour and never makes you immune. The perk card shows the new End frost line next to Wind push.",
+  "highlights": [
+    "Frost builds 10% slower per rank, compounding",
+    "Stacks with leather armour"
+  ],
+  "pr": 3075,
+  "date": "2026-12-02",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
