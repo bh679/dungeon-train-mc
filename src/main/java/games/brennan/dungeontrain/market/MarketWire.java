@@ -47,10 +47,15 @@ public final class MarketWire {
     public static final int MAX_BLOB_CHARS = 98_304;
     private static final int MAX_TEXT_CHARS = 32_768;
     private static final int MAX_DEPTH = 3;
+    /** NBT budget for reading a lot back. {@link #encode} reads every blob with it too, so it never sends one {@link #decode} refuses. */
+    private static final long MAX_READ_BYTES = 4L << 20;
 
     private MarketWire() {}
 
-    /** The stack's NBT as gzip + base64, or empty when the stack is empty or too large for one lot. */
+    /**
+     * The stack's NBT as gzip + base64, or empty when the stack is empty or too large for one lot.
+     * Every blob is read back with {@link #decode}'s limit first: a lot that can't be read can't be collected.
+     */
     public static Optional<String> encode(ItemStack stack, HolderLookup.Provider registries) {
         if (stack.isEmpty()) return Optional.empty();
         try {
@@ -58,23 +63,35 @@ public final class MarketWire {
             if (!(tag instanceof CompoundTag compound)) return Optional.empty();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             NbtIo.writeCompressed(compound, out);
-            String b64 = Base64.getEncoder().encodeToString(out.toByteArray());
-            return b64.length() > MAX_BLOB_CHARS ? Optional.empty() : Optional.of(b64);
+            byte[] raw = out.toByteArray();
+            String b64 = Base64.getEncoder().encodeToString(raw);
+            if (b64.length() > MAX_BLOB_CHARS) return Optional.empty();
+            readCompressed(raw);
+            return Optional.of(b64);
         } catch (IOException | RuntimeException e) {
             return Optional.empty();
         }
+    }
+
+    /** True when the market can carry {@code stack} as one lot and hand it back intact. */
+    public static boolean canTravel(ItemStack stack, HolderLookup.Provider registries) {
+        return encode(stack, registries).isPresent();
     }
 
     /** The stack a blob holds, or empty when it can't be read (never throws). */
     public static Optional<ItemStack> decode(String b64, HolderLookup.Provider registries) {
         if (b64 == null || b64.isEmpty() || b64.length() > MAX_BLOB_CHARS) return Optional.empty();
         try {
-            byte[] raw = StrictBase64.decode(b64);
-            CompoundTag tag = NbtIo.readCompressed(new ByteArrayInputStream(raw), NbtAccounter.create(4L << 20));
+            CompoundTag tag = readCompressed(StrictBase64.decode(b64));
             return ItemStack.parse(registries, tag).filter(s -> !s.isEmpty());
         } catch (IOException | RuntimeException e) {
             return Optional.empty();
         }
+    }
+
+    /** Unpack within {@link #MAX_READ_BYTES}; throws (NbtAccounterException is a RuntimeException) when over. */
+    private static CompoundTag readCompressed(byte[] raw) throws IOException {
+        return NbtIo.readCompressed(new ByteArrayInputStream(raw), NbtAccounter.create(MAX_READ_BYTES));
     }
 
     /** The display row the relay shows and matches on. {@code valueSixteenths} is for the UI only. */

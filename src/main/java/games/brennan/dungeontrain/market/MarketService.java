@@ -238,6 +238,7 @@ public final class MarketService {
                                                      String book, int openBefore) {
         if (stack == null || stack.isEmpty()) return CompletableFuture.completedFuture(MarketResult.failure("no_items"));
         if (!isOpen()) return refused(player, List.of(stack), "unavailable");
+        if (!canTravel(player, List.of(stack))) return refused(player, List.of(stack), TOO_BIG);
         if (ask != null && !ask.isEmpty() && clean(ask) == null) return refused(player, List.of(stack), "bad_ask");
         ask = ask == null ? null : clean(ask);
         boolean hasAsk = ask != null && !ask.isEmpty();
@@ -262,6 +263,7 @@ public final class MarketService {
         List<ItemStack> payment = clean(handed);
         if (payment == null) return refused(player, nonEmpty(handed), "bad_items");
         if (!isOpen()) return refused(player, payment, "unavailable");
+        if (!canTravel(player, payment)) return refused(player, payment, TOO_BIG);
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);
         MinecraftServer server = player.getServer();
@@ -279,6 +281,7 @@ public final class MarketService {
         List<ItemStack> items = clean(handed);
         if (items == null) return refused(player, nonEmpty(handed), "bad_items");
         if (!isOpen()) return refused(player, items, "unavailable");
+        if (!canTravel(player, items)) return refused(player, items, TOO_BIG);
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);
         return escrowed(player, "offer", items, 0, req);
@@ -477,6 +480,14 @@ public final class MarketService {
             return MarketEscrows.send(c, acc.get(), e, server.registryAccess())
                 .thenApplyAsync(r -> MarketEscrows.settle(server, id, e, r), server);
         }, server);
+    }
+
+    /** Refusal code for a stack too big for one lot ({@link MarketWire#canTravel}). */
+    static final String TOO_BIG = "too_big";
+
+    /** Checked before anything is taken or escrowed, so a stack too big for one lot never leaves the player. */
+    private static boolean canTravel(ServerPlayer player, List<ItemStack> items) {
+        return items.stream().allMatch(s -> MarketWire.canTravel(s, player.registryAccess()));
     }
 
     /** The non-empty stacks, copied; null when there are none or more than the market takes. */

@@ -6940,6 +6940,7 @@
   "gui.dungeontrain.broker.error.generic": "Non ha funzionato. Riprova.",
   "gui.dungeontrain.broker.error.text_refused": "Il mercante si è offeso per il tuo messaggio.",
   "gui.dungeontrain.broker.error.text_too_long": "C'è troppo testo scritto lì sopra per il mercato.",
+  "gui.dungeontrain.broker.error.too_big": "È troppo per un solo scambio. Prova a toglierne una parte.",
   "item.dungeontrain.riding_trader_spawn_egg": "Uovo generatore di venditore viaggiante",
   "gui.dungeontrain.broker.trade.overpay": "Paga di più",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "Scambia subito. Il venditore tiene il resto.",

@@ -7011,6 +7011,7 @@
   "gui.dungeontrain.broker.error.generic": "Не вдалося. Спробуйте ще раз.",
   "gui.dungeontrain.broker.error.text_refused": "Крамаря образило ваше повідомлення.",
   "gui.dungeontrain.broker.error.text_too_long": "Для ринку на цьому забагато написів.",
+  "gui.dungeontrain.broker.error.too_big": "Це забагато для одного обміну. Спробуй вийняти частину.",
   "item.dungeontrain.riding_trader_spawn_egg": "Яйце призову попутного торговця",
   "gui.dungeontrain.broker.trade.overpay": "Переплатити",
   "gui.dungeontrain.broker.trade.overpay.tooltip": "Обмін одразу. Надлишок лишається продавцю.",
