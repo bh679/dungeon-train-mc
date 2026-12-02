@@ -135,21 +135,24 @@ class MarketWireTest {
         assertTrue(MarketWire.encode(shulkerOf(books), registries).isEmpty());
     }
 
-    /** A book and quill of 100 full pages (one letter repeated). */
-    private static ItemStack fullWritableBook() {
-        List<net.minecraft.server.network.Filterable<String>> pages = new java.util.ArrayList<>();
-        for (int p = 0; p < 100; p++) pages.add(net.minecraft.server.network.Filterable.passThrough("a".repeat(1024)));
-        ItemStack book = new ItemStack(Items.WRITABLE_BOOK);
-        book.set(DataComponents.WRITABLE_BOOK_CONTENT, new net.minecraft.world.item.component.WritableBookContent(pages));
+    /** A signed book of 100 full pages (one letter repeated), titled {@code title}. */
+    private static ItemStack fullWrittenBook(String title) {
+        List<net.minecraft.server.network.Filterable<Component>> pages = new java.util.ArrayList<>();
+        for (int p = 0; p < 100; p++) pages.add(net.minecraft.server.network.Filterable.passThrough(Component.literal("a".repeat(1024))));
+        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new net.minecraft.world.item.component.WrittenBookContent(
+            net.minecraft.server.network.Filterable.passThrough(title), "Player", 0, pages, true));
         return book;
     }
 
-    /** A shulker box of {@code bundles} bundles, each holding 16 {@link #fullWritableBook}s. */
+    /** A shulker box of {@code bundles} bundles, each holding 16 different {@link #fullWrittenBook}s (a full bundle). */
     private static ItemStack shulkerOfBookBundles(int bundles) {
         ItemStack[] inside = new ItemStack[bundles];
         for (int b = 0; b < bundles; b++) {
+            List<ItemStack> books = new java.util.ArrayList<>();
+            for (int k = 0; k < 16; k++) books.add(fullWrittenBook("Book " + b + "-" + k));
             ItemStack bundle = new ItemStack(Items.BUNDLE);
-            bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(java.util.Collections.nCopies(16, fullWritableBook())));
+            bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(books));
             inside[b] = bundle;
         }
         return shulkerOf(inside);
