@@ -39,12 +39,13 @@ class ReplyBooksLruTest {
     }
 
     @Test
-    void readsTheCursorWhenOffered() {
-        assertTrue(ReplyBooks.hasMoreCursor("{\"books\":[],\"nextAfterId\":12}"));
-        assertTrue(ReplyBooks.hasMoreCursor("{\"books\":[],\"afterId\":3}"));
-        assertFalse(ReplyBooks.hasMoreCursor("{\"books\":[]}"), "an older relay");
-        assertFalse(ReplyBooks.hasMoreCursor("{\"books\":[],\"nextAfterId\":null}"));
-        assertFalse(ReplyBooks.hasMoreCursor("nope"));
+    void readsTheNextCursorAndPeekDigest() {
+        assertEquals(12, ReplyBooks.nextCursor("{\"books\":[],\"next\":12}"));
+        assertEquals(0, ReplyBooks.nextCursor("{\"books\":[],\"next\":null}"), "the last page");
+        assertEquals(0, ReplyBooks.nextCursor("{\"books\":[]}"), "an older relay");
+        assertEquals(0, ReplyBooks.nextCursor("nope"));
+        assertEquals("abcd", ReplyBooks.digest("{\"count\":2,\"newest\":9,\"digest\":\"abcd\"}"));
+        assertEquals(null, ReplyBooks.digest("{\"count\":2}"));
     }
 
     @Test

@@ -107,17 +107,27 @@ public final class ReplyBooks {
     }
 
     /**
-     * Whether a mail answer says more letters follow this page: a positive {@code nextAfterId} (or
-     * {@code afterId}) cursor. An older relay sends neither.
+     * The mail answer's {@code next} cursor: pass it as {@code afterId} for the next page of the SAME pass;
+     * 0 on the last page, or from a relay too old to page.
      */
-    static boolean hasMoreCursor(String body) {
+    static int nextCursor(String body) {
         try {
             JsonElement root = JsonParser.parseString(body);
-            if (!root.isJsonObject()) return false;
-            JsonObject o = root.getAsJsonObject();
-            return intField(o, "nextAfterId") > 0 || intField(o, "afterId") > 0;
+            return root.isJsonObject() ? Math.max(0, intField(root.getAsJsonObject(), "next")) : 0;
         } catch (RuntimeException e) {
-            return false;
+            return 0;
+        }
+    }
+
+    /** The peek answer's {@code digest}, or null when it has none. */
+    static String digest(String body) {
+        try {
+            JsonElement root = JsonParser.parseString(body);
+            if (!root.isJsonObject()) return null;
+            JsonElement d = root.getAsJsonObject().get("digest");
+            return d != null && d.isJsonPrimitive() ? d.getAsString() : null;
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 

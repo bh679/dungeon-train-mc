@@ -31,9 +31,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *       failed fetch.</li>
  *   <li><b>Mail</b> — replies to books this player wrote, for the mailbox ({@link ReplyMail}). Only for a
  *       player who gave network consent, and only once their held ids are in ({@link MailLoginGate}).
- *       A poll every minute asks only for letters the server does not hold yet ({@link MailExclude}), so
- *       letters waiting unheld are not downloaded again; a full refresh at login and every
- *       {@link #MAIL_FULL_MS} lets a reply that was withdrawn leave the cache.</li>
+ *       A poll every minute first asks the relay's cheap peek whether their mail changed, and then asks
+ *       only for letters the server does not hold yet ({@link MailExclude}), so letters waiting unheld are
+ *       not downloaded again; a full refresh at login and every {@link #MAIL_FULL_MS} lets a reply that was
+ *       withdrawn leave the cache. A relay without peek or paging is polled as before.</li>
  * </ul>
  * Everything here is read from memory; nothing on the game thread waits on the network. A fetch result
  * for a player who has logged out (or logged in again since) is dropped.
@@ -63,10 +64,12 @@ public final class ReplyCaches {
         long lastFull;
         /** Fetch the next page on the next pass, not in a minute. */
         boolean soon;
-        /** Every letter of theirs up to here is one they already have for good. */
+        /** The relay's {@code next} from the last page of the pass in progress; 0 starts a new pass. */
         int afterId;
-        /** Every letter of theirs up to here has been seen (the relay serves oldest first). */
-        int seenTo;
+        /** The peek digest at the last finished fetch; null until one. */
+        String digest;
+        /** The relay answered peek with 404 this login: skip peeking. */
+        boolean noPeek;
     }
 
     private ReplyCaches() {}
@@ -141,12 +144,43 @@ public final class ReplyCaches {
         MailPoll poll = POLLS.computeIfAbsent(id, k -> new MailPoll());
         boolean full = poll.lastFull == 0 || now - poll.lastFull >= MAIL_FULL_MS;
         if (!full && !poll.soon && now - poll.lastPoll < MAIL_INTERVAL_MS) return;
+        if (full) poll.afterId = 0;
         if (!MAIL_IN_FLIGHT.add(id)) return;
         poll.lastPoll = now;
         poll.soon = false;
         if (full) poll.lastFull = now;
 
-        List<ReplyBooks.ReplyBook> cached = mail(id);
+        boolean kid = ContentModeMirror.isKid(player);
+        boolean politicalAllowed = !PoliticalFilterMirror.isEnabled(player);
+        String uuid = id.toString().replace("-", "");
+        long gen = ReplyMail.GATE.generation(id);
+        if (poll.afterId > 0 || poll.noPeek) { // mid-pass, or a relay without peek
+            fetchMail(server, player, poll, full, uuid, kid, politicalAllowed, gen, null);
+            return;
+        }
+        // Peek first; a plain poll then downloads only when the player's mail changed. A full refresh
+        // always downloads, and records the digest for the polls after it.
+        ReplyRelay.peekMail(uuid, kid, politicalAllowed).whenComplete((peek, err) -> server.execute(() -> {
+            ServerPlayer online = server.getPlayerList().getPlayer(id);
+            MailPoll current = POLLS.get(id);
+            if (online == null || current == null || ReplyMail.GATE.generation(id) != gen) {
+                MAIL_IN_FLIGHT.remove(id);
+                return;
+            }
+            if (peek != null && !peek.supported()) current.noPeek = true;
+            if (!full && peek != null && peek.supported() && peek.digest().equals(current.digest)) {
+                MAIL_IN_FLIGHT.remove(id); // nothing changed: no download
+                return;
+            }
+            fetchMail(server, online, current, full, uuid, kid, politicalAllowed, gen,
+                peek != null && peek.supported() ? peek.digest() : null);
+        }));
+    }
+
+    /** One mail page, then {@link #applyMail} on the server thread. Holds {@link #MAIL_IN_FLIGHT}. */
+    private static void fetchMail(MinecraftServer server, ServerPlayer player, MailPoll poll, boolean full,
+                                  String uuid, boolean kid, boolean politicalAllowed, long gen, String digest) {
+        UUID id = player.getUUID();
         List<Integer> alsoHad = new ArrayList<>();
         for (ReplyBooks.ReplyBook r : poll.known.values()) {
             if (ReplyMail.had(player, r)) alsoHad.add(r.id());
@@ -154,21 +188,22 @@ public final class ReplyCaches {
         if (!full) {
             // A poll asks only for what the server does not hold: letters waiting unheld, or travelling,
             // are not downloaded again.
-            for (ReplyBooks.ReplyBook r : cached) alsoHad.add(r.id());
+            for (ReplyBooks.ReplyBook r : mail(id)) alsoHad.add(r.id());
             alsoHad.addAll(poll.known.keySet());
         }
         List<Integer> exclude = MailExclude.build(ReplyMail.held(id), alsoHad, MailExclude.MAX);
-        long gen = ReplyMail.GATE.generation(id);
         int afterId = full ? 0 : poll.afterId;
-        ReplyRelay.fetchMail(id.toString().replace("-", ""), exclude, ContentModeMirror.isKid(player),
-                        !PoliticalFilterMirror.isEnabled(player), afterId)
+        ReplyRelay.fetchMail(uuid, exclude, kid, politicalAllowed, afterId)
                 .whenComplete((page, err) -> server.execute(() -> {
                     MAIL_IN_FLIGHT.remove(id);
                     ServerPlayer online = server.getPlayerList().getPlayer(id);
                     if (page == null || online == null || ReplyMail.GATE.generation(id) != gen) return;
                     MailPoll current = POLLS.get(id);
                     if (current == null) return;
-                    applyMail(online, current, page, full);
+                    applyMail(online, current, page, full && afterId == 0);
+                    // A digest stands for a finished pass only: while pages remain (or a page held nothing
+                    // new), the next poll must fetch, not compare.
+                    current.digest = current.soon ? null : digest != null ? digest : current.digest;
                 }));
     }
 
@@ -183,7 +218,6 @@ public final class ReplyCaches {
         for (ReplyBooks.ReplyBook r : page.books()) {
             byId.put(r.id(), r);
             poll.known.put(r.id(), r);
-            poll.seenTo = Math.max(poll.seenTo, r.id());
             if (!ReplyMail.had(player, r)) allHad = false;
         }
         // Letters held for good need no place in the cache (the known table still names them as mail).
@@ -191,9 +225,11 @@ public final class ReplyCaches {
         byId.values().removeIf(r -> held.contains(r.id()));
         List<ReplyBooks.ReplyBook> fresh = List.copyOf(byId.values());
         List<ReplyBooks.ReplyBook> old = MAIL.put(id, fresh);
-        poll.afterId = MailCursor.advance(poll.afterId, poll.seenTo, poll.known.values().stream()
-                .filter(r -> !ReplyMail.had(player, r)).map(ReplyBooks.ReplyBook::id).toList());
-        poll.soon = page.more() || allHad;
+        // The relay's cursor pages through ONE pass and is dropped at its end (never kept as a high-water
+        // mark: a reply can be approved after higher ids exist). Without it, a page the player already had
+        // in full still asks again soon; the exclude list then skips it.
+        poll.afterId = page.next();
+        poll.soon = page.next() > 0 || allHad;
         if (!sameIds(old, fresh)) ReplyMail.fireChanged(id);
     }
 

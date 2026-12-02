@@ -45,8 +45,14 @@ public final class ReplyRelay {
 
     static final RelaySupport SUPPORT = new RelaySupport();
 
-    /** One page of mail. {@code more}: the relay said there are more letters after this page. */
-    record MailPage(List<ReplyBooks.ReplyBook> books, boolean more) {}
+    /** One page of mail. {@code next} &gt; 0: fetch the next page of this pass with {@code afterId = next}. */
+    record MailPage(List<ReplyBooks.ReplyBook> books, int next) {}
+
+    /**
+     * What {@code /books/mail/peek} said: {@code digest} changes whenever the player's mail does.
+     * {@code supported} false: an older relay without peek (not a sign that replies are unsupported).
+     */
+    record MailPeek(boolean supported, String digest) {}
 
     private ReplyRelay() {}
 
@@ -91,7 +97,8 @@ public final class ReplyRelay {
      * ({@link MailExclude}), so the relay skips them and the rest of their mail still comes. {@code kidSafe}
      * and {@code political} (true = political allowed, as on the unlocked route) let a newer relay filter
      * too; the mod filters as well ({@link MailFilter}), so an older relay that ignores them is still safe.
-     * {@code afterId} &gt; 0: only letters after that id (a relay that does not know the cursor ignores it).
+     * {@code afterId} &gt; 0: the previous page's {@code next}, within one pass only; never kept between
+     * passes, since a reply can be approved after higher ids exist (a relay that does not page ignores it).
      */
     static CompletableFuture<MailPage> fetchMail(String uuid, List<Integer> exclude, boolean kidSafe,
                                                  boolean politicalAllowed, int afterId) {
@@ -110,7 +117,35 @@ public final class ReplyRelay {
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
                 .build();
         return send(req, "mail").thenApply(b -> b == null ? null
-                : new MailPage(ReplyBooks.parseResponse(b), ReplyBooks.hasMoreCursor(b)));
+                : new MailPage(ReplyBooks.parseResponse(b), ReplyBooks.nextCursor(b)));
+    }
+
+    /**
+     * Cheap: has this player's mail changed? Never touches {@link #SUPPORT}: a relay without peek answers
+     * 404 here and still knows replies. Null on a network error.
+     */
+    static CompletableFuture<MailPeek> peekMail(String uuid, boolean kidSafe, boolean politicalAllowed) {
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", uuid);
+        body.addProperty("kidSafe", kidSafe);
+        body.addProperty("political", politicalAllowed);
+        try {
+            HttpRequest req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + "/books/mail/peek"))
+                    .timeout(TIMEOUT)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
+                    .build();
+            return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).handle((resp, err) -> {
+                if (err != null) return null;
+                if (resp.statusCode() == 404) return new MailPeek(false, null);
+                if (resp.statusCode() / 100 != 2) return null;
+                String digest = ReplyBooks.digest(resp.body());
+                return digest == null ? new MailPeek(false, null) : new MailPeek(true, digest);
+            });
+        } catch (Throwable t) {
+            return CompletableFuture.completedFuture(null);
+        }
     }
 
     /** The body of an answer in the reply shape, or null (recording what it says about support). */
