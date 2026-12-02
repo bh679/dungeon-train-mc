@@ -42156,6 +42156,84 @@
       "released": true,
       "released_in": "v0.2181.0",
       "released_at": "2026-12-02T00:59:43Z"
+    },
+    {
+      "id": "advancement-earn-rule-fix",
+      "version": "0.2183.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Advancement fix",
+      "summary": "An advancement could be earned the wrong way. It now unlocks only as intended.",
+      "highlights": [],
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "riding-trader-fix-1202",
+      "version": "0.2182.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Riding Trader fix",
+      "summary": "Riding Traders are a little more careful with what they carry.",
+      "highlights": [],
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "riding-trader-name-on-hover",
+      "version": "0.2186.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Riding Trader names on hover",
+      "summary": "A Riding Trader's name now shows only while you look at them, just like a named villager's.",
+      "highlights": [],
+      "pr": 3078,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "something-secret-3075",
+      "version": "0.2183.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Thicker skin",
+      "summary": "Something secret now keeps the cold out a little longer.",
+      "highlights": [],
+      "pr": 3075,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "something-secret-3077",
+      "version": "0.2183.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Slow to ripen",
+      "summary": "Something secret will count for more, once its time comes.",
+      "highlights": [],
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
     }
   ]
 }
