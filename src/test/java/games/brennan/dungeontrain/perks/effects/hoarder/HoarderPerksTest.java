@@ -31,6 +31,38 @@ class HoarderPerksTest {
     }
 
     @Test
+    @DisplayName("Luck: the perk decides a roll only when it beats the player's own Luck")
+    void luckPerkDecides() {
+        assertEquals(true, HoarderLuck.perkDecides(0f, 1));
+        assertEquals(true, HoarderLuck.perkDecides(1f, 2));
+        assertEquals(false, HoarderLuck.perkDecides(0f, 0));
+        assertEquals(false, HoarderLuck.perkDecides(1f, 1));
+        assertEquals(false, HoarderLuck.perkDecides(2f, 1));
+        assertEquals(true, HoarderLuck.perkDecides(-1f, 1)); // Bad Luck never blocks the perk
+    }
+
+    @Test
+    @DisplayName("Luck: the 3 s effect a roll grants never counts as the player's own Luck on the next roll")
+    void luckGrantNotCarriedOver() {
+        // Perk's Luck I, 40 ticks left of a grant that ends in 40: left out.
+        assertEquals(0f, HoarderLuck.ownLuckExcludingGrant(1f, 0, 40, 40), 1e-6);
+        // Perk's Luck II with a hidden perk Luck I that ends later: still left out.
+        assertEquals(0f, HoarderLuck.ownLuckExcludingGrant(2f, 1, 30, 60), 1e-6);
+        // A potion drunk on top lasts longer than the grant: the player's own.
+        assertEquals(1f, HoarderLuck.ownLuckExcludingGrant(1f, 0, 3000, 40), 1e-6);
+        // Grant ran out: whatever is active is the player's own.
+        assertEquals(1f, HoarderLuck.ownLuckExcludingGrant(1f, 0, 3000, 0), 1e-6);
+        // No active effect: the attribute alone.
+        assertEquals(1f, HoarderLuck.ownLuckExcludingGrant(1f, -1, 0, 40), 1e-6);
+    }
+
+    @Test
+    @DisplayName("Luck: the effect lasts 3 seconds")
+    void luckEffectLength() {
+        assertEquals(60, HoarderLuck.EFFECT_TICKS);
+    }
+
+    @Test
     @DisplayName("Looting: 10% a point; 10 points make +1 certain, then +2 is the chance")
     void lootingOverflow() {
         assertEquals(10, HoarderLooting.percent(1));

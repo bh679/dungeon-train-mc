@@ -76,7 +76,8 @@ public final class LuckyLootEvents {
         if (!(be instanceof Container container) || !LuckyBonusRoller.hasBonus(be)) return;
 
         List<ItemStack> candidates = LuckyBonusRoller.takeBonus(be, level.registryAccess());
-        // Hoarder Luck perk: some containers roll as if the opener had Luck (I, then II past 20 points)
+        // Hoarder Luck perk: some containers roll as if the opener had Luck (I, then II past 20 points);
+        // a roll the perk decides also gives the Luck effect for 3 seconds (HoarderLuck#luckFor)
         float luck = HoarderLuck.luckFor(player, level.getRandom());
         int wanted = LuckyBonusRoller.bonusCountFor(luck, level.getRandom());
         if (wanted <= 0 || candidates.isEmpty()) return;

@@ -6,10 +6,12 @@ import games.brennan.dungeontrain.difficulty.VaultStatBoost;
 import games.brennan.dungeontrain.editor.LuckyBonusRoller;
 import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.dungeontrain.loot.VaultFinds;
+import games.brennan.dungeontrain.perks.effects.hoarder.HoarderLuck;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
@@ -29,7 +31,8 @@ import java.util.List;
  * A vault that carries a DT loot pool ({@link VaultLoot}) rewards from that pool, rolled for the
  * player unlocking it, and shows the pool's items spinning inside. A vault without one is left to
  * vanilla's loot table. Either way the reward's stats get the vault's boost ({@link VaultStatBoost}),
- * and a player with Luck gets some or all of a second roll on top ({@link LuckyBonusRoller#vaultExtraCount}).
+ * and a player with Luck (their own, or the Hoarder Luck perk's roll, {@link HoarderLuck}) gets some or all
+ * of a second roll on top ({@link LuckyBonusRoller#vaultExtraCount}).
  * Everything else (the key check, taking the key, remembering who has been rewarded) stays vanilla.
  */
 @Mixin(VaultBlockEntity.Server.class)
@@ -73,15 +76,18 @@ public abstract class VaultServerMixin {
 
     /**
      * {@code rewards} plus what Luck keeps of one more roll ({@link LuckyBonusRoller#vaultExtraCount}):
-     * the vault's pool rolled again on a pass of its own, or vanilla's loot table rolled again.
+     * the vault's pool rolled again on a pass of its own, or vanilla's loot table rolled again. The Luck is
+     * rolled once per unlock and counts the Hoarder Luck perk ({@link HoarderLuck#luckFor}).
      */
     private static List<ItemStack> withLuckyRolls(List<ItemStack> rewards, ServerLevel level, VaultConfig config,
                                                   BlockPos pos, Player player) {
-        if (player.getLuck() <= 0f || rewards.isEmpty()) return rewards;
+        if (rewards.isEmpty()) return rewards;
+        float luck = player instanceof ServerPlayer sp ? HoarderLuck.luckFor(sp, level.getRandom()) : player.getLuck();
+        if (luck <= 0f) return rewards;
         List<ItemStack> extra = VaultLoot.rollForPlayer(level.getBlockEntity(pos), player.getUUID(),
                 level.registryAccess(), 1)
             .orElseGet(() -> resolveItemsToEject(level, config, pos, player));
-        int kept = LuckyBonusRoller.vaultExtraCount(player.getLuck(), extra.size(), level.getRandom());
+        int kept = LuckyBonusRoller.vaultExtraCount(luck, extra.size(), level.getRandom());
         if (kept <= 0) return rewards;
         List<ItemStack> all = new ArrayList<>(rewards);
         all.addAll(extra.subList(0, kept));
