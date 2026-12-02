@@ -129,6 +129,12 @@ public final class TrackSidePlotEditor<T extends Template> extends PlotEditor<T>
     }
 
     @Override protected void erase(ServerLevel level, BlockPos origin, T t, CarriageDims dims) {
+        if (spec.kind().freeSizeAboveFloor() && size(t, dims).equals(Vec3i.ZERO)) {
+            // An empty ("nothing") variant has no box of its own, but its plot may still hold the
+            // blocks of whatever it was before — a copy of the default. Clear the default box.
+            EditorPlotBox.erase(level, origin, spec.kind().dims(dims), EditorPlotCage.NOTIFY);
+            return;
+        }
         if (spec.eraser() == null) {
             super.erase(level, origin, t, dims);
         } else {
