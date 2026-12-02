@@ -96,7 +96,6 @@
     "12,2,0": { "lockId": 2, "states": ["dungeontrain:trackstage_stone_bricks", {"state": "dungeontrain:trackstage_stone_polished", "rotation": {"mode": "lock", "dirs": ["west"]}}] },
     "11,2,0": { "lockId": 2, "states": ["dungeontrain:trackstage_stone_bricks", {"state": "dungeontrain:trackstage_stone_polished", "rotation": {"mode": "lock", "dirs": ["west"]}}] },
     "10,2,0": { "lockId": 2, "states": ["dungeontrain:trackstage_stone_bricks", {"state": "dungeontrain:trackstage_stone_polished", "rotation": {"mode": "lock", "dirs": ["west"]}}] },
-    "0,2,0": { "lockId": 2, "states": ["dungeontrain:trackstage_stone_bricks", {"state": "dungeontrain:trackstage_stone_polished", "rotation": {"mode": "lock", "dirs": ["west"]}}] },
-    "13,2,0": { "lockId": 3, "states": [{"state": "dungeontrain:stage_stone_bricks_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]", "rotation": {"mode": "lock", "dirs": ["south"]}, "half": "bottom"}, {"state": "minecraft:deepslate_brick_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]", "rotation": {"mode": "lock", "dirs": ["south"]}, "half": "bottom"}] }
+    "0,2,0": { "lockId": 2, "states": ["dungeontrain:trackstage_stone_bricks", {"state": "dungeontrain:trackstage_stone_polished", "rotation": {"mode": "lock", "dirs": ["west"]}}] }
   }
 }
