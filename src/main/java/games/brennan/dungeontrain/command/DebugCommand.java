@@ -177,7 +177,11 @@ public final class DebugCommand {
             // (UntouchedChunkSaves): an untouched chunk with no player near it is not saved.
             // `touch` marks the chunk you stand in as changed by a player, so it is always saved.
             .then(Commands.literal("chunk-saves").executes(ctx -> chunkSavesStatus(ctx.getSource()))
-                .then(Commands.literal("touch").executes(ctx -> touchChunk(ctx.getSource()))))
+                .then(Commands.literal("touch").executes(ctx -> touchChunk(ctx.getSource())))
+                // `pacer on|off`: ChunkSavePacer (per-tick budgeted chunk saves), to measure autosaves with and without it
+                .then(Commands.literal("pacer")
+                    .then(Commands.literal("on").executes(ctx -> setChunkSavePacer(ctx.getSource(), true)))
+                    .then(Commands.literal("off").executes(ctx -> setChunkSavePacer(ctx.getSource(), false)))))
             // /dungeontrain debug disk-memo <on|off|verify|status> — toggles DiskTestMemo, which skips the disk
             // feature's repeated block tests (WWOO's cliff disks). OFF = vanilla's path; VERIFY re-runs the real
             // test on every remembered answer and counts mismatches (expect 0). status prints and resets counts.
@@ -716,6 +720,12 @@ public final class DebugCommand {
         return 1;
     }
 
+    private static int setChunkSavePacer(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.world.ChunkSavePacer.setEnabled(on);
+        source.sendSuccess(() -> Component.literal("[DungeonTrain] Chunk save pacer " + (on ? "on" : "off")), true);
+        return 1;
+    }
+
     private static int chunkSavesStatus(CommandSourceStack source) {
         long dropped = games.brennan.dungeontrain.worldgen.UntouchedChunkSaves.dropped();
         long kept = games.brennan.dungeontrain.worldgen.UntouchedChunkSaves.kept();
@@ -728,6 +738,7 @@ public final class DebugCommand {
             "[DungeonTrain] Chunk saves: dropped=" + dropped + " chunks, kept=" + kept + " saves, roomChunks=" + rooms + " held, judged="
                 + judged + " saves, terrain cached=" + cacheHits + " worked out=" + cacheMisses
                 + (off ? " (dropUntouchedWorldGen is off: nothing is dropped)" : "")
+                + "; " + games.brennan.dungeontrain.world.AutosaveStats.summary()
         ), false);
         return 1;
     }
