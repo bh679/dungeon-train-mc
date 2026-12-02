@@ -36,4 +36,13 @@ final class TrackStageResolutionTest {
         BlockState stone = Blocks.STONE.defaultBlockState();
         assertSame(stone, TrackStageResolution.resolve(stone, TrackStage.DEFAULT));
     }
+
+    @Test
+    @DisplayName("A variant's \"nothing\" marker is air in every band, never a block in the world")
+    void nothingMarkerIsAir() {
+        BlockState marker = games.brennan.dungeontrain.editor.CarriageVariantBlocks.emptyPlaceholder();
+        for (TrackStage stage : TrackStage.values()) {
+            assertSame(Blocks.AIR.defaultBlockState(), TrackStageResolution.resolve(marker, stage), stage.id());
+        }
+    }
 }

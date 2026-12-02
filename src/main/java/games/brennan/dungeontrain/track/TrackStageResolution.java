@@ -33,6 +33,11 @@ public final class TrackStageResolution {
     /** {@code state} as {@code stage}'s block when it is a Track Stage placeholder; else unchanged. */
     public static BlockState resolve(@Nullable BlockState state, @Nullable TrackStage stage) {
         if (state == null) return null;
+        // A variant row's "nothing" option (the empty-placeholder marker) is air in the world — as on
+        // carriages (VariantPlaceholderAirProcessor) and tunnels (MultiBlockVariants) — never the marker.
+        if (games.brennan.dungeontrain.editor.CarriageVariantBlocks.isEmptyPlaceholder(state)) {
+            return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        }
         if (TrackStagePlaceholderBlocks.isPlaceholder(state)) return TrackStagePlaceholderBlocks.resolve(state, stage);
         // A carriage Stage block in a track piece has no carriage stage to resolve by. It resolves as
         // its Track Stage twin would, by the band's palette — rather than standing in the world as a
