@@ -15,7 +15,7 @@
     { "id": "minecraft:totem_of_undying", "count": 1, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
     { "id": "ediblebackpacks:golden_edible_backpack", "count": 1, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
     { "id": "ediblebackpacks:edible_backpack", "count": 1, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
-    { "id": "exposure_polaroid:instant_camera", "count": 1, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+    { "id": "exposure_polaroid:instant_camera", "count": 6, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
     { "id": "dungeontrain:random_good_potion", "count": 1, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
     { "id": "dungeontrain:random_totem", "count": 1, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
     { "id": "minecraft:diamond_pickaxe", "count": 1, "weight": 1, "randDur": false, "durChance": 100, "randEnch": true, "enchChance": 60 },
