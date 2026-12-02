@@ -53,6 +53,8 @@ public final class AutosaveStats {
     private static long lastMs;
     private static int lastDirty;
     private static long pacerTotal;
+    private static long lastTotalMs;
+    private static long slowestTotalMs;
 
     private AutosaveStats() {}
 
@@ -67,6 +69,15 @@ public final class AutosaveStats {
 
     public static boolean inAutosave() {
         return inAutosave;
+    }
+
+    /** The whole autosave (chunks, entities, Sable, level data, players) took {@code ms}. */
+    public static void noteAutosave(long ms) {
+        String line = "[DT-AutoSave] autosave took " + ms + " ms (pacer " + (ChunkSavePacer.isEnabled() ? "on" : "off") + ")";
+        if (ms >= SLOW_AUTOSAVE_LOG_MS) LOGGER.warn(line);
+        else LOGGER.info(line);
+        lastTotalMs = ms;
+        slowestTotalMs = Math.max(slowestTotalMs, ms);
     }
 
     /** One {@code processUnloads} pass: whether vanilla's incremental saver had time this tick. */
@@ -138,7 +149,8 @@ public final class AutosaveStats {
 
     /** One line for {@code /dungeontrain debug chunk-saves}. */
     public static String summary() {
-        return "autosaves=" + autosaves + " last=" + lastMs + " ms (" + lastDirty + " dirty) slowest=" + slowestMs
+        return "autosaves=" + autosaves + " total last=" + lastTotalMs + " ms slowest=" + slowestTotalMs
+            + " ms; chunk pass last=" + lastMs + " ms (" + lastDirty + " dirty) slowest=" + slowestMs
             + " ms, pacer " + (ChunkSavePacer.isEnabled() ? "on" : "off") + " wrote " + pacerTotal + " chunks";
     }
 
@@ -152,5 +164,7 @@ public final class AutosaveStats {
         lastMs = 0;
         lastDirty = 0;
         pacerTotal = 0;
+        lastTotalMs = 0;
+        slowestTotalMs = 0;
     }
 }

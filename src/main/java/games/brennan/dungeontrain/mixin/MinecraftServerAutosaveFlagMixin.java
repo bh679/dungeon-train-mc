@@ -21,10 +21,12 @@ public abstract class MinecraftServerAutosaveFlagMixin {
     private boolean dungeontrain$markAutosave(MinecraftServer server, boolean suppressLog, boolean flush,
                                               boolean forced, Operation<Boolean> original) {
         AutosaveStats.setInAutosave(true);
+        long start = System.nanoTime();
         try {
             return original.call(server, suppressLog, flush, forced);
         } finally {
             AutosaveStats.setInAutosave(false);
+            AutosaveStats.noteAutosave((System.nanoTime() - start) / 1_000_000L);
         }
     }
 }
