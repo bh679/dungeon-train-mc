@@ -1,0 +1,17 @@
+{
+  "id": "new-hidden-advancements-1202",
+  "version": "0.2183.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "advancements"
+  ],
+  "title": "New advancements to find",
+  "summary": "A few more hidden advancements are waiting somewhere on the train.",
+  "highlights": [],
+  "pr": 3076,
+  "date": "2026-12-02",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
