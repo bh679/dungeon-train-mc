@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * DT's loot hands out Dungeon Totems ({@code dungeontrain:random_totem}) wherever it used to hand out
- * the vanilla Totem of Undying, except ominous vaults, which keep the vanilla one. The ominous pools
+ * the vanilla Totem of Undying, except ominous and green vaults, which keep the vanilla one. The ominous pools
  * baked into templates ({@code contents/*.variants.json} and {@code .nbt}) are left alone, so only the
  * hand-editable loot lists are pinned here.
  */
@@ -40,14 +40,16 @@ final class RandomTotemLootTest {
     }
 
     @Test
-    @DisplayName("prefabs: green vault, vase and pot roll random totems; the ominous vault keeps vanilla")
+    @DisplayName("prefabs: vase and pot roll random totems; the ominous and green vaults keep vanilla")
     void prefabsSplitOnOminous() throws IOException {
-        for (String name : List.of("green_trial_vault", "ancient_vase", "pot")) {
+        for (String name : List.of("ancient_vase", "pot")) {
             String body = read("prefabs/loot/" + name + ".json");
             assertTrue(body.contains(RANDOM) && !body.contains(VANILLA), name + " should roll the random totem");
         }
-        String ominous = read("prefabs/loot/ominous_trial_vault.json");
-        assertTrue(ominous.contains(VANILLA) && !ominous.contains(RANDOM), "ominous vaults keep the vanilla totem");
+        for (String name : List.of("ominous_trial_vault", "green_trial_vault")) {
+            String body = read("prefabs/loot/" + name + ".json");
+            assertTrue(body.contains(VANILLA) && !body.contains(RANDOM), name + " should keep the vanilla totem");
+        }
     }
 
     private static String read(String rel) throws IOException {
