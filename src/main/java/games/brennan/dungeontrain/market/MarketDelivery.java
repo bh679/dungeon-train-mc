@@ -114,6 +114,9 @@ public final class MarketDelivery {
                 continue;
             }
             MarketGive.give(player, stack.get());
+            // A deal closed through an accepted offer: its advancement comes with the collected lot.
+            String earned = MarketAdvancements.forCollected(lot.offer());
+            if (earned != null) MarketAdvancements.grant(server, playerId, earned);
             data = data.withDelivered(acc.key(), lot.token());
             given++;
         }

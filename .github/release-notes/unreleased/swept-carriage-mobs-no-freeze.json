@@ -1,0 +1,20 @@
+{
+  "id": "swept-carriage-mobs-no-freeze",
+  "version": "0.2188.0",
+  "type": "perf",
+  "tags": [
+    "performance",
+    "mobs"
+  ],
+  "title": "Smoother ride past full carriages",
+  "summary": "Riding away from carriages full of mobs no longer freezes the game, even on a slow disk.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 3082,
+  "date": "2026-12-02",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
