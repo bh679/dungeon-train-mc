@@ -103,8 +103,8 @@ public final class ContentsDespawnController {
     static final int AWAY_GRACE_TICKS = 100;
 
     /**
-     * Cap on sweeps per tick. A sweep is the only expensive operation here (one AABB entity query,
-     * N entity serialisations, one compressed file write), so a backlog of abandoned carriages drains
+     * Cap on sweeps per tick. A sweep is the only expensive operation here (one AABB entity query and
+     * N entity serialisations; the compressed file write is queued off the server thread), so a backlog of abandoned carriages drains
      * over about a second instead of spiking a single tick. The distance test itself is unbudgeted —
      * it is the same handful of double operations per group as the spawn gate.
      */
@@ -289,6 +289,8 @@ public final class ContentsDespawnController {
                 switch (decide(ENABLED, distSq, !snap, snap, provider.getContentsAwayTicks())) {
                     case DESPAWN -> {
                         if (swept >= MAX_SWEEPS_PER_TICK) break;
+                        // The snapshot disk is failing or behind: hold off, the mobs stay live.
+                        if (ContentsSnapshotStore.hasBacklog()) break;
                         CarriagePets.onCarriageUnloading(level, carriage.ship());
                         int captured = ContentsEntitySnapshot.captureAndDiscard(level, carriage);
                         if (captured < 0) break; // sweep abandoned; entities untouched
