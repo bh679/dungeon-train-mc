@@ -206,18 +206,9 @@ public final class MarketService {
         });
     }
 
-    /**
-     * The player's Collect box, their listings (with offers) and their open offers. Also where a trader's
-     * screen first sees a lot won by an accepted offer, so it grants that advancement too
-     * ({@link MarketAdvancements#onBox}): the background refresh only runs every 20 minutes.
-     */
+    /** The player's Collect box, their listings (with offers) and their open offers. */
     public static CompletableFuture<MarketResult> box(ServerPlayer player) {
-        MinecraftServer server = player.getServer();
-        UUID id = player.getUUID();
-        return withAccount(player, (c, acc) -> read(player, c, "/market/box", acc.body()).thenApply(r -> {
-            if (r.ok()) MarketAdvancements.onBox(server, id, r.data());
-            return r;
-        }));
+        return withAccount(player, (c, acc) -> read(player, c, "/market/box", acc.body()));
     }
 
     /** What listing {@code stack} would cost right now: {@code open, max, percent, fee, value}. */
@@ -354,7 +345,7 @@ public final class MarketService {
             JsonObject b = acc.body();
             b.addProperty("visitId", visitId);
             b.addProperty("offerId", offerId);
-            return granting(player, MarketAdvancements.ACCEPTED_OFFER, collectingReturned(player, mutate(player, c, "/market/accept", b)));
+            return collectingReturned(player, mutate(player, c, "/market/accept", b));
         });
     }
 
@@ -408,25 +399,20 @@ public final class MarketService {
         String visitId = MarketVisits.remove(player).map(MarketVisits.Visit::visitId).orElse(null);
         if (visitId == null) return CompletableFuture.completedFuture(MarketResult.success(null));
         UUID id = player.getUUID();
-        MinecraftServer server = player.getServer();
         return withAccount(player, (c, acc) -> {
             JsonObject b = acc.body();
             b.addProperty("visitId", visitId);
             return mutate(player, c, "/market/visit/close", b).thenApply(r -> {
-                refreshNews(server, c, id, acc);
+                refreshNews(c, id, acc);
                 return r;
             });
         });
     }
 
-    /**
-     * Re-read what waits for this player (the Collect box and offers), for the trader's held-up item, and
-     * grant "your offer was accepted" when the box shows it ({@link MarketAdvancements#onBox}).
-     */
-    private static void refreshNews(@Nullable MinecraftServer server, MarketClient c, UUID id, MarketAccount.Account acc) {
+    /** Re-read what waits for this player (the Collect box and offers), for the trader's held-up item. */
+    private static void refreshNews(MarketClient c, UUID id, MarketAccount.Account acc) {
         c.read("/market/box", acc.body()).thenAccept(r -> {
             if (!r.ok()) return;
-            MarketAdvancements.onBox(server, id, r.json());
             JsonObject row = waitingRow(r.json());
             if (row == null) WAITING.remove(id);
             else WAITING.put(id, row);
@@ -443,7 +429,7 @@ public final class MarketService {
         // Re-read what's waiting afterwards, so a trader stops holding up what was just collected.
         return withAccount(player, (c, acc) -> MarketDelivery.collect(player.getServer(), c, player, acc, onlyLots)
             .thenApply(r -> {
-                refreshNews(player.getServer(), c, id, acc);
+                refreshNews(c, id, acc);
                 return r;
             }));
     }
@@ -477,7 +463,7 @@ public final class MarketService {
             List<String> tokens = MarketEscrows.data(p).deliveredFor(acc.get().key());
             // Ack only what is saved: an ack, then a crash before the autosave, would lose the item.
             if (!tokens.isEmpty() && MarketSave.now(p)) MarketDelivery.ack(server, c, id, acc.get(), tokens);
-            refreshNews(server, c, id, acc.get());
+            refreshNews(c, id, acc.get());
             if (visitId != null) {
                 JsonObject b = acc.get().body();
                 b.addProperty("visitId", visitId);

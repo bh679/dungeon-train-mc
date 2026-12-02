@@ -1,43 +1,27 @@
 package games.brennan.dungeontrain.market;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
-/** "Your offer was accepted" is read off the Collect box: {@link MarketAdvancements#hasAcceptedOffer}. */
+/** The deal-closing advancements come with the collected lot's offer mark: {@link MarketAdvancements#forCollected}. */
 class MarketAdvancementsTest {
 
-    private static JsonObject json(String s) {
-        return JsonParser.parseString(s).getAsJsonObject();
+    @Test
+    void collectingWhatAnAcceptedOfferWonEarnsASuccessfulBusinessRelationship() {
+        assertEquals(MarketAdvancements.OFFER_ACCEPTED, MarketAdvancements.forCollected("won"));
     }
 
     @Test
-    void aLotFromAnAcceptedOfferEarnsIt() {
-        assertTrue(MarketAdvancements.hasAcceptedOffer(json(
-            "{\"box\":[{\"id\":\"a\",\"reason\":\"bought\",\"viaOffer\":true,\"item\":{\"id\":\"minecraft:dirt\"}}]}")));
+    void collectingThePaymentFromAnOfferYouAcceptedEarnsDoneDeal() {
+        assertEquals(MarketAdvancements.ACCEPTED_OFFER, MarketAdvancements.forCollected("paid"));
     }
 
     @Test
-    void anExactBuyLeftInTheBoxDoesNot() {
-        assertFalse(MarketAdvancements.hasAcceptedOffer(json(
-            "{\"box\":[{\"id\":\"a\",\"reason\":\"bought\",\"item\":{\"id\":\"minecraft:dirt\"}}]}")));
-    }
-
-    @Test
-    void aLotStillBeingCheckedStillCounts() {
-        // The offer was accepted; only showing the item waits on screening.
-        assertTrue(MarketAdvancements.hasAcceptedOffer(json(
-            "{\"box\":[{\"id\":\"a\",\"reason\":\"bought\",\"viaOffer\":true,\"screen\":\"pending\"}]}")));
-    }
-
-    @Test
-    void anOlderRelayOrAnOddAnswerGrantsNothing() {
-        assertFalse(MarketAdvancements.hasAcceptedOffer(null));
-        assertFalse(MarketAdvancements.hasAcceptedOffer(json("{}")));
-        assertFalse(MarketAdvancements.hasAcceptedOffer(json("{\"box\":{}}")));
-        assertFalse(MarketAdvancements.hasAcceptedOffer(json("{\"box\":[1,{\"viaOffer\":\"true\"},{\"viaOffer\":false}]}")));
+    void anExactBuyOrAnOlderRelayEarnsNothing() {
+        assertNull(MarketAdvancements.forCollected(null));
+        assertNull(MarketAdvancements.forCollected(""));
+        assertNull(MarketAdvancements.forCollected("bought"));
     }
 }

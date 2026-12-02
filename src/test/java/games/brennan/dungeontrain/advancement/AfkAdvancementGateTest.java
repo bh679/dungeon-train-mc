@@ -40,7 +40,6 @@ final class AfkAdvancementGateTest {
         assertTrue(AfkAdvancementGate.isExempt(rl("dungeon_train/the_creator_answers")));
         assertTrue(AfkAdvancementGate.isExempt(rl("enchiridion/called_it")));
         assertTrue(AfkAdvancementGate.isExempt(rl("enchiridion/candid")));
-        assertTrue(AfkAdvancementGate.isExempt(rl("dungeon_train/a_successful_business_relationship")));
     }
 
     @Test

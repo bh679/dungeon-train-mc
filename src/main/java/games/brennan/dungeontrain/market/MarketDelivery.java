@@ -46,10 +46,7 @@ public final class MarketDelivery {
         int room = Math.min(MAX_PER_CLAIM, MarketGive.freeSlots(player));
         if (room == 0) return CompletableFuture.completedFuture(MarketResult.failure("inventory_full"));
         CompletableFuture<List<String>> lots = onlyLots.isEmpty()
-            ? client.read("/market/box", acc.body()).thenApply(r -> {
-                if (r.ok()) MarketAdvancements.onBox(server, id, r.json());
-                return boxLotIds(r);
-            })
+            ? client.read("/market/box", acc.body()).thenApply(MarketDelivery::boxLotIds)
             : CompletableFuture.completedFuture(onlyLots);
         return lots.thenCompose(ids -> {
             List<String> take = ids.subList(0, Math.min(room, ids.size()));
@@ -103,6 +100,9 @@ public final class MarketDelivery {
                 continue;
             }
             MarketGive.give(player, stack.get());
+            // A deal closed through an accepted offer: its advancement comes with the collected lot.
+            String earned = MarketAdvancements.forCollected(lot.offer());
+            if (earned != null) MarketAdvancements.grant(server, playerId, earned);
             data = data.withDelivered(acc.key(), lot.token());
             given++;
         }
