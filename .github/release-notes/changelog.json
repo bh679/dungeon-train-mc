@@ -42017,6 +42017,223 @@
       "released": true,
       "released_in": "v0.2174.0",
       "released_at": "2026-12-01T14:31:56Z"
+    },
+    {
+      "id": "market-item-size-limit",
+      "version": "0.2177.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Packs only so much",
+      "summary": "The Riding Trader now turns away an item too heavy with writing to carry before you hand it over, instead of after.",
+      "highlights": [],
+      "pr": 3068,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2178.0",
+      "released_at": "2026-12-01T16:03:05Z"
+    },
+    {
+      "id": "riding-trader-offended",
+      "version": "0.2175.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Riding Traders take offence",
+      "summary": "Riding Traders won't carry items whose writing offends them. Names, lore or books they object to are handed straight back.",
+      "highlights": [],
+      "pr": 3066,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2178.0",
+      "released_at": "2026-12-01T16:03:05Z"
+    },
+    {
+      "id": "riding-traders-open-trade-menu",
+      "version": "0.2177.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "loot",
+        "ui"
+      ],
+      "title": "Riding Traders now open their trade menu",
+      "summary": "Riding Traders now open their trade menu.",
+      "highlights": [],
+      "pr": 3069,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2178.0",
+      "released_at": "2026-12-01T16:03:05Z"
+    },
+    {
+      "id": "something-secret-3067",
+      "version": "0.2175.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Without a hitch",
+      "summary": "Something secret now unfolds and folds away again without weighing on your frame rate.",
+      "highlights": [],
+      "pr": 3067,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2178.0",
+      "released_at": "2026-12-01T16:03:05Z"
+    },
+    {
+      "id": "riding-trader-empty-lines",
+      "version": "0.2179.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Riding Trader small talk",
+      "summary": "An empty Riding Trader now has a few short words for you instead of a long notice.",
+      "highlights": [],
+      "pr": 3071,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2179.0",
+      "released_at": "2026-12-01T16:36:59Z"
+    },
+    {
+      "id": "riding-trader-holds-waiting-item",
+      "version": "0.2179.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Riding Traders hold up what's waiting for you",
+      "summary": "Walk up to a Riding Trader with a sale or an offer waiting and they hold it up in their arms, instead of ringing a bell.",
+      "highlights": [],
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2179.0",
+      "released_at": "2026-12-01T16:36:59Z"
+    },
+    {
+      "id": "streamer-deletes-stream-chat",
+      "version": "0.2180.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Streamers can delete chat messages",
+      "summary": "While you hold the Live Eye, you can delete a Twitch or Kick message right from the in-game chat. It disappears from your stream's chat and from Twitch or Kick.",
+      "highlights": [
+        "Click the red [\u2715] after a Twitch or Kick message, then confirm",
+        "Only the player on air can delete"
+      ],
+      "pr": 3072,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2180.0",
+      "released_at": "2026-12-02T00:23:51Z"
+    },
+    {
+      "id": "something-secret-3052",
+      "version": "0.2164.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Watch this space",
+      "summary": "The developer changed something secret. It is worth keeping an eye on.",
+      "highlights": [],
+      "pr": 3052,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2181.0",
+      "released_at": "2026-12-02T00:59:43Z"
+    },
+    {
+      "id": "advancement-earn-rule-fix",
+      "version": "0.2183.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Advancement fix",
+      "summary": "An advancement could be earned the wrong way. It now unlocks only as intended.",
+      "highlights": [],
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "riding-trader-fix-1202",
+      "version": "0.2182.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Riding Trader fix",
+      "summary": "Riding Traders are a little more careful with what they carry.",
+      "highlights": [],
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "riding-trader-name-on-hover",
+      "version": "0.2186.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Riding Trader names on hover",
+      "summary": "A Riding Trader's name now shows only while you look at them, just like a named villager's.",
+      "highlights": [],
+      "pr": 3078,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "something-secret-3075",
+      "version": "0.2183.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Thicker skin",
+      "summary": "Something secret now keeps the cold out a little longer.",
+      "highlights": [],
+      "pr": 3075,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "something-secret-3077",
+      "version": "0.2183.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Slow to ripen",
+      "summary": "Something secret will count for more, once its time comes.",
+      "highlights": [],
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
     }
   ]
 }

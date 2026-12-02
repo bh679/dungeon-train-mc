@@ -5,9 +5,11 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.market.MarketResult;
 import games.brennan.dungeontrain.market.MarketService;
 import games.brennan.dungeontrain.market.MarketWire;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -47,8 +49,8 @@ public final class ConsignmentActions {
             return;
         }
         CompletableFuture<MarketResult> call = switch (action) {
-            case TRADE -> trade(player, menu, arg);
-            case OFFER -> offer(player, menu, arg);
+            case TRADE -> trade(player, menu, session, arg);
+            case OFFER -> offer(player, menu, session, arg);
             case WITHDRAW -> MarketService.withdrawOffer(player, arg);
             case REPORT -> ListingReportReason.isValid(note)
                 ? MarketService.report(player, arg, note) : failed("bad_reason");
@@ -79,7 +81,9 @@ public final class ConsignmentActions {
      * Pay a listing from the payment slots: exactly the ask trades, the ask plus more overpays (the
      * seller keeps the extra). The market checks the payment; a refusal hands the items back.
      */
-    private static CompletableFuture<MarketResult> trade(ServerPlayer player, ConsignmentMenu menu, String listingId) {
+    private static CompletableFuture<MarketResult> trade(ServerPlayer player, ConsignmentMenu menu,
+                                                         ConsignmentSession session, String listingId) {
+        if (unreadable(session.selectedBlob(listingId), player.registryAccess())) return failed("no_listing");
         List<ItemStack> payment = menu.takeOfferItems();
         if (payment.isEmpty()) return failed("no_items");
         return MarketService.buy(player, listingId, payment);
@@ -129,7 +133,9 @@ public final class ConsignmentActions {
             && MarketWire.componentHash(st, player.registryAccess()).equals(hash);
     }
 
-    private static CompletableFuture<MarketResult> offer(ServerPlayer player, ConsignmentMenu menu, String listingId) {
+    private static CompletableFuture<MarketResult> offer(ServerPlayer player, ConsignmentMenu menu,
+                                                         ConsignmentSession session, String listingId) {
+        if (unreadable(session.selectedBlob(listingId), player.registryAccess())) return failed("no_listing");
         List<ItemStack> items = menu.takeOfferItems();
         if (items.isEmpty()) return failed("no_items");
         return MarketService.offer(player, listingId, items);
@@ -173,6 +179,14 @@ public final class ConsignmentActions {
             out.add(s.copy());
         }
         return out.size() > MarketService.MAX_STACKS ? null : out;
+    }
+
+    /**
+     * True when a listing's item, as last read, can't be read back in this world: it could never be
+     * collected, so nothing is paid or offered for it. No blob yet (not read) leaves it to the market.
+     */
+    static boolean unreadable(@Nullable String blob, HolderLookup.Provider registries) {
+        return blob != null && !blob.isEmpty() && MarketWire.decode(blob, registries).isEmpty();
     }
 
     private static CompletableFuture<MarketResult> failed(String code) {

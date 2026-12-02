@@ -64,7 +64,13 @@ public final class MarketDelivery {
     static List<String> boxLotIds(MarketClient.Reply reply) {
         List<String> out = new ArrayList<>();
         if (!reply.ok() || !reply.json().has("box")) return out;
-        for (JsonElement e : reply.json().getAsJsonArray("box")) out.add(e.getAsJsonObject().get("id").getAsString());
+        for (JsonElement e : reply.json().getAsJsonArray("box")) {
+            JsonObject b = e.getAsJsonObject();
+            // A payment stack whose writing the market is still reviewing can't be claimed yet: asking
+            // for it would only spend one of this claim's slots on nothing.
+            if (b.has("screen") && "pending".equals(b.get("screen").getAsString())) continue;
+            out.add(b.get("id").getAsString());
+        }
         return out;
     }
 

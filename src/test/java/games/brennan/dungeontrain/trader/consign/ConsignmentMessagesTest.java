@@ -38,4 +38,13 @@ class ConsignmentMessagesTest {
         assertEquals(ConsignmentMessages.GENERIC, ConsignmentMessages.errorKey(null));
         assertEquals(ConsignmentMessages.PREFIX_ERROR + "listing_closed", ConsignmentMessages.errorKey("listing_closed"));
     }
+
+    @Test
+    void writingTheMarketRefusesHasItsOwnLine() throws Exception {
+        assertEquals("gui.dungeontrain.broker.error.text_refused", ConsignmentMessages.errorKey("text_refused"));
+        assertEquals("gui.dungeontrain.broker.error.text_too_long", ConsignmentMessages.errorKey("text_too_long"));
+        JsonObject en = english();
+        assertTrue(en.has("gui.dungeontrain.broker.reason.refused"));
+        assertTrue(en.has("gui.dungeontrain.broker.reason.listing_refused"));
+    }
 }

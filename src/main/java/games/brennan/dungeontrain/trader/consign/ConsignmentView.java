@@ -103,6 +103,9 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
         List<BoxEntry> box = new ArrayList<>();
         for (JsonElement e : arr(o, "box")) {
             JsonObject b = e.getAsJsonObject();
+            // A payment stack whose writing the market hasn't cleared yet can't be collected. It stays
+            // out of sight until it can: players are never told anything is being checked.
+            if ("pending".equals(str(b, "screen"))) continue;
             box.add(new BoxEntry(str(b, "id"), str(b, "reason"), item(obj(b, "item"))));
         }
         return new ConsignmentView(str(o, "status"), listings(arr(o, "buy")), sel, listings(arr(o, "mine")),

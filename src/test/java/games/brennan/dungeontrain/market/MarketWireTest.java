@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -103,6 +104,71 @@ class MarketWireTest {
         ItemStack box = shulkerOf(new ItemStack(Items.DIAMOND, 10), new ItemStack(Items.GOLD_INGOT, 2));
         long value = MarketValue.of(box, s -> s.is(Items.DIAMOND) ? 100 : s.is(Items.GOLD_INGOT) ? 30 : 8, 0);
         assertEquals(8 + 10 * 100 + 2 * 30, value);
+    }
+
+    /** A written book of {@code pages} pages, each {@code chars} chars of word-like text (seeded). */
+    private static ItemStack bookOf(long seed, int pages, int chars) {
+        java.util.Random rng = new java.util.Random(seed);
+        List<net.minecraft.server.network.Filterable<Component>> list = new java.util.ArrayList<>();
+        for (int p = 0; p < pages; p++) {
+            StringBuilder page = new StringBuilder();
+            while (page.length() < chars) {
+                int len = 2 + rng.nextInt(8);
+                for (int i = 0; i < len; i++) page.append((char) ('a' + rng.nextInt(26)));
+                page.append(' ');
+            }
+            list.add(net.minecraft.server.network.Filterable.passThrough(Component.literal(page.substring(0, chars))));
+        }
+        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new net.minecraft.world.item.component.WrittenBookContent(
+            net.minecraft.server.network.Filterable.passThrough("Book " + seed), "Player", 0, list, true));
+        return book;
+    }
+
+    /** The 96 KB cap Brennan confirmed (2026-12-01): any one long book fits, a shulker of long books doesn't. */
+    @Test
+    void lotCapFitsAnyBookButNotAShulkerOfLongOnes() {
+        assertEquals(98_304, MarketWire.MAX_BLOB_CHARS);
+        assertTrue(MarketWire.encode(bookOf(1, 100, 1024), registries).isPresent());
+        ItemStack[] books = new ItemStack[27];
+        for (int i = 0; i < books.length; i++) books[i] = bookOf(100 + i, 100, 250);
+        assertTrue(MarketWire.encode(shulkerOf(books), registries).isEmpty());
+    }
+
+    /** A signed book of 100 full pages (one letter repeated), titled {@code title}. */
+    private static ItemStack fullWrittenBook(String title) {
+        List<net.minecraft.server.network.Filterable<Component>> pages = new java.util.ArrayList<>();
+        for (int p = 0; p < 100; p++) pages.add(net.minecraft.server.network.Filterable.passThrough(Component.literal("a".repeat(1024))));
+        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new net.minecraft.world.item.component.WrittenBookContent(
+            net.minecraft.server.network.Filterable.passThrough(title), "Player", 0, pages, true));
+        return book;
+    }
+
+    /** A shulker box of {@code bundles} bundles, each holding 16 different {@link #fullWrittenBook}s (a full bundle). */
+    private static ItemStack shulkerOfBookBundles(int bundles) {
+        ItemStack[] inside = new ItemStack[bundles];
+        for (int b = 0; b < bundles; b++) {
+            List<ItemStack> books = new java.util.ArrayList<>();
+            for (int k = 0; k < 16; k++) books.add(fullWrittenBook("Book " + b + "-" + k));
+            ItemStack bundle = new ItemStack(Items.BUNDLE);
+            bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(books));
+            inside[b] = bundle;
+        }
+        return shulkerOf(inside);
+    }
+
+    /** Whatever the market agrees to send must be readable by whoever collects it. */
+    @Test
+    void aLotThatEncodesAlwaysDecodes() {
+        MarketWire.encode(shulkerOfBookBundles(4), registries).ifPresent(blob ->
+            assertTrue(MarketWire.decode(blob, registries).isPresent(), "encoded a lot that can never be collected"));
+    }
+
+    @Test
+    void canTravelMatchesEncode() {
+        assertTrue(MarketWire.canTravel(shulkerOf(new ItemStack(Items.DIAMOND, 64), new ItemStack(Items.GOLD_INGOT, 3)), registries));
+        assertFalse(MarketWire.canTravel(shulkerOfBookBundles(4), registries));
     }
 
     @Test
