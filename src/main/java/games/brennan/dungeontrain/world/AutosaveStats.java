@@ -40,7 +40,7 @@ public final class AutosaveStats {
     }
 
     /** What the autosave found before it wrote anything. */
-    record Dirty(int visible, int dirty, int touched, int portalHeld) {}
+    record Dirty(int visible, int dirty, int touched, int portalHeld, int generating) {}
 
     private static final Map<String, Window> WINDOWS = new HashMap<>();
     private static boolean inAutosave;
@@ -100,16 +100,20 @@ public final class AutosaveStats {
 
     /** The autosave's chunk pass for {@code level} starts: counts what is waiting. */
     public static void beginChunkPass(ServerLevel level, Iterable<ChunkHolder> holders) {
-        int visible = 0, dirty = 0, touched = 0, held = 0;
+        int visible = 0, dirty = 0, touched = 0, held = 0, generating = 0;
         for (ChunkHolder holder : holders) {
             visible++;
             ChunkAccess chunk = holder.getLatestChunk();
             if (chunk == null || !chunk.isUnsaved()) continue;
+            if (!ChunkSavePacer.isPeriodicallySaved(chunk)) {
+                generating++; // still generating: only its unload save writes it
+                continue;
+            }
             dirty++;
             if (TouchedChunks.isTouched(level, chunk)) touched++;
             else if (PortalRoomSaveHold.isHeld(chunk.getPos().toLong())) held++;
         }
-        pending = new Dirty(visible, dirty, touched, held);
+        pending = new Dirty(visible, dirty, touched, held, generating);
         passStartNanos = System.nanoTime();
     }
 
@@ -120,7 +124,7 @@ public final class AutosaveStats {
         int stillDirty = 0;
         for (ChunkHolder holder : holders) {
             ChunkAccess chunk = holder.getLatestChunk();
-            if (chunk != null && chunk.isUnsaved()) stillDirty++;
+            if (chunk != null && chunk.isUnsaved() && ChunkSavePacer.isPeriodicallySaved(chunk)) stillDirty++;
         }
         Window w = window(level);
         String line = format(level.dimension().location().toString(), ms, pending, stillDirty, w);
@@ -142,6 +146,7 @@ public final class AutosaveStats {
         return "[DT-AutoSave] " + dimension + " chunks took " + ms + " ms: visible " + dirty.visible()
             + ", dirty " + dirty.dirty() + " (touched " + dirty.touched() + ", portal " + dirty.portalHeld()
             + ", other " + other + "), written " + written + ", left dirty " + stillDirty
+            + ", still generating " + dirty.generating()
             + "; since last autosave: vanilla wrote " + w.vanillaWritten + ", pacer wrote " + w.pacerWritten
             + " (pacer " + (ChunkSavePacer.isEnabled() ? "on" : "off") + "), vanilla saver starved "
             + w.starvedTicks + "/" + w.ticks + " ticks (" + starvedPct + "%)";

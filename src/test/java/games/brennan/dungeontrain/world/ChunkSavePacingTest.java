@@ -32,9 +32,9 @@ class ChunkSavePacingTest {
         w.ticks = 6000;
         w.starvedTicks = 4500;
         String line = AutosaveStats.format("minecraft:overworld", 42,
-            new AutosaveStats.Dirty(3800, 120, 5, 2), 20, w);
+            new AutosaveStats.Dirty(3800, 120, 5, 2, 300), 20, w);
         assertTrue(line.startsWith("[DT-AutoSave] minecraft:overworld chunks took 42 ms"), line);
-        assertTrue(line.contains("dirty 120 (touched 5, portal 2, other 113), written 100, left dirty 20"), line);
+        assertTrue(line.contains("dirty 120 (touched 5, portal 2, other 113), written 100, left dirty 20, still generating 300"), line);
         assertTrue(line.contains("vanilla wrote 12, pacer wrote 900"), line);
         assertTrue(line.contains("starved 4500/6000 ticks (75%)"), line);
     }

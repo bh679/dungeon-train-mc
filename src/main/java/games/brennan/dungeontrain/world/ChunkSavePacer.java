@@ -9,6 +9,8 @@ import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
@@ -91,7 +93,7 @@ public final class ChunkSavePacer {
             }
             ChunkHolder holder = chunks.dungeontrain$getVisibleChunkIfPresent(cursor.next());
             ChunkAccess chunk = holder == null ? null : holder.getLatestChunk();
-            if (chunk != null && chunk.isUnsaved()) {
+            if (chunk != null && chunk.isUnsaved() && isPeriodicallySaved(chunk)) {
                 if (saver.dungeontrain$saveChunkIfNeeded(holder)) AutosaveStats.notePacerWrite(level);
                 sinceClock = CLOCK_CHECK_EVERY; // a save attempt may have been slow: read the clock now
             }
@@ -100,6 +102,15 @@ public final class ChunkSavePacer {
                 if (System.nanoTime() >= deadline) return false;
             }
         }
+    }
+
+    /**
+     * Whether a periodic save can write {@code chunk}: vanilla's {@code saveChunkIfNeeded} writes only a
+     * full {@link LevelChunk} or an {@link ImposterProtoChunk}. A chunk still generating stays dirty until
+     * its unload save.
+     */
+    public static boolean isPeriodicallySaved(ChunkAccess chunk) {
+        return chunk instanceof LevelChunk || chunk instanceof ImposterProtoChunk;
     }
 
     private static long[] keysOf(ChunkMapChunksInvoker chunks) {
