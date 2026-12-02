@@ -40,6 +40,21 @@ class ChunkSavePacingTest {
     }
 
     @Test
+    void levelLineNamesWhereTheTimeWent() {
+        java.util.Map<String, Long> data = new java.util.HashMap<>();
+        data.put("a.dat", 5_000_000L);
+        data.put("b.dat", 90_000_000L);
+        data.put("c.dat", 1_000_000L);
+        data.put("d.dat", 20_000_000L);
+        String slowest = AutosaveStats.slowestSavedData(data, 3);
+        assertEquals("b.dat 90 ms, d.dat 20 ms, a.dat 5 ms", slowest);
+        String line = AutosaveStats.formatLevel("minecraft:overworld", 1700, new long[] {116, 1300, 20, 4}, 834, slowest);
+        assertTrue(line.contains("saved data 116 ms (b.dat 90 ms"), line);
+        assertTrue(line.contains("chunk cache 1300 ms (chunks 834, distance/other 466)"), line);
+        assertTrue(line.endsWith("other 260 ms"), line);
+    }
+
+    @Test
     void budgetIsAFewMilliseconds() {
         assertTrue(ChunkSavePacer.BUDGET_NANOS_PER_TICK <= 5_000_000L);
         assertTrue(AutosaveStats.SLOW_AUTOSAVE_LOG_MS <= 250);

@@ -42,7 +42,17 @@ public final class AutosaveStats {
     /** What the autosave found before it wrote anything. */
     record Dirty(int visible, int dirty, int touched, int portalHeld, int generating) {}
 
+    /** The calls {@code ServerLevel.save} makes, timed by {@code ServerLevelAutosavePhasesMixin}. */
+    public enum Phase { SAVED_DATA, CHUNK_CACHE, ENTITIES, SAVE_EVENT }
+
+    /** Slowest SavedData files named per level line. */
+    private static final int SAVED_DATA_SHOWN = 3;
+
     private static final Map<String, Window> WINDOWS = new HashMap<>();
+    private static final long[] PHASE_NANOS = new long[Phase.values().length];
+    private static final Map<String, Long> SAVED_DATA_NANOS = new HashMap<>();
+    private static long levelSaveStartNanos;
+    private static long lastChunkPassMs;
     private static boolean inAutosave;
     private static Dirty pending;
     private static long passStartNanos;
@@ -78,6 +88,59 @@ public final class AutosaveStats {
         else LOGGER.info(line);
         lastTotalMs = ms;
         slowestTotalMs = Math.max(slowestTotalMs, ms);
+    }
+
+    /** One level's {@code ServerLevel.save} begins inside the autosave. */
+    public static void beginLevelSave() {
+        java.util.Arrays.fill(PHASE_NANOS, 0L);
+        SAVED_DATA_NANOS.clear();
+        lastChunkPassMs = 0;
+        levelSaveStartNanos = System.nanoTime();
+    }
+
+    public static void addPhase(Phase phase, long nanos) {
+        if (inAutosave) PHASE_NANOS[phase.ordinal()] += nanos;
+    }
+
+    /** One SavedData file ({@code name}) took {@code nanos} to serialise. */
+    public static void noteSavedData(String name, long nanos) {
+        SAVED_DATA_NANOS.merge(name, nanos, Long::sum);
+    }
+
+    /** One level's {@code ServerLevel.save} has ended: logs where its time went. */
+    public static void endLevelSave(ServerLevel level) {
+        long totalMs = (System.nanoTime() - levelSaveStartNanos) / 1_000_000L;
+        String line = formatLevel(level.dimension().location().toString(), totalMs, phaseMs(), lastChunkPassMs,
+            slowestSavedData(SAVED_DATA_NANOS, SAVED_DATA_SHOWN));
+        if (totalMs >= SLOW_AUTOSAVE_LOG_MS) LOGGER.warn(line);
+        else LOGGER.debug(line);
+    }
+
+    private static long[] phaseMs() {
+        long[] ms = new long[PHASE_NANOS.length];
+        for (int i = 0; i < ms.length; i++) ms[i] = PHASE_NANOS[i] / 1_000_000L;
+        return ms;
+    }
+
+    /** The {@code count} slowest SavedData files, "name N ms" each. Level-free so it is unit-testable. */
+    static String slowestSavedData(Map<String, Long> nanosByName, int count) {
+        return nanosByName.entrySet().stream()
+            .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+            .limit(count)
+            .map(e -> e.getKey() + " " + (e.getValue() / 1_000_000L) + " ms")
+            .collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    /** One level's line. Level-free so it is unit-testable. */
+    static String formatLevel(String dimension, long totalMs, long[] phaseMs, long chunkPassMs, String slowestData) {
+        long sum = 0;
+        for (long ms : phaseMs) sum += ms;
+        long chunkCache = phaseMs[Phase.CHUNK_CACHE.ordinal()];
+        return "[DT-AutoSave] " + dimension + " level save took " + totalMs + " ms: saved data "
+            + phaseMs[Phase.SAVED_DATA.ordinal()] + " ms (" + (slowestData.isEmpty() ? "none dirty" : slowestData)
+            + "), chunk cache " + chunkCache + " ms (chunks " + chunkPassMs + ", distance/other "
+            + Math.max(0, chunkCache - chunkPassMs) + "), entities " + phaseMs[Phase.ENTITIES.ordinal()]
+            + " ms, save event " + phaseMs[Phase.SAVE_EVENT.ordinal()] + " ms, other " + Math.max(0, totalMs - sum) + " ms";
     }
 
     /** One {@code processUnloads} pass: whether vanilla's incremental saver had time this tick. */
@@ -132,6 +195,7 @@ public final class AutosaveStats {
         else LOGGER.debug(line);
         autosaves++;
         lastMs = ms;
+        lastChunkPassMs = ms;
         lastDirty = pending.dirty();
         slowestMs = Math.max(slowestMs, ms);
         WINDOWS.put(level.dimension().location().toString(), new Window());

@@ -92,6 +92,8 @@
     "PortalForcerTouchMixin",
     "MinecraftServerSaveMixin",
     "MinecraftServerAutosaveFlagMixin",
+    "ServerLevelAutosavePhasesMixin",
+    "SavedDataAutosaveTimingMixin",
     "MultiNoiseBiomeSourceMixin",
     "MultiNoiseBiomeSourceAccessor",
     "NoiseBasedChunkGeneratorMixin",
