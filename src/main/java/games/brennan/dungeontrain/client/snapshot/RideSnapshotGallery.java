@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.snapshot;
 
 import com.mojang.logging.LogUtils;
+import net.minecraft.Util;
 import org.slf4j.Logger;
 
 import java.util.ArrayDeque;
@@ -13,7 +14,8 @@ import java.util.Set;
 /**
  * Store of the run's ride photos. Photos start in memory (a live texture); when the game has
  * headroom and a menu is open the director drains them to disk via {@link #flushSomeToDisk}
- * ({@link RideSnapshot#flush()} releases the texture), freeing VRAM/RAM mid-run. Two caps,
+ * (the PNG is written off the client thread; {@link #completeWrites()} then releases the texture),
+ * freeing VRAM/RAM mid-run. Two caps,
  * decided by {@link SnapshotRetention}, bound the store: at most {@code maxInMemory} unflushed
  * photos in memory (oldest dropped if no offload window is available — the old fixed-ring
  * behaviour) and at most {@code maxOnDisk} retained in total (oldest discarded, deleting its
@@ -50,20 +52,36 @@ public final class RideSnapshotGallery {
     }
 
     /**
-     * Offload up to {@code budget} of the oldest in-memory photos to disk, releasing their
-     * textures. No-op while frozen (death screen open). Returns how many were flushed.
+     * Start offloading up to {@code budget} of the oldest in-memory photos to disk. The PNG encode and
+     * file write run on {@link Util#ioPool()}; {@link #completeWrites()} releases each texture once its
+     * file has landed. Writes still running count against the budget, so with a budget of 1 only one
+     * write (and one pixel copy) is ever in flight. No-op while frozen (death screen open). Returns how
+     * many writes were started.
      */
     public static synchronized int flushSomeToDisk(int budget) {
         if (frozen || budget <= 0) return 0;
-        int done = 0;
+        int room = budget;
+        for (RideSnapshot s : SHOTS) if (s.isWriting()) room--;
+        int started = 0;
         for (RideSnapshot s : SHOTS) {
-            if (done >= budget) break;
-            if (s.isInMemoryUnflushed() && s.flush()) done++;
+            if (started >= room) break;
+            if (s.isInMemoryUnflushed() && s.startFlush(Util.ioPool())) started++;
         }
+        return started;
+    }
+
+    /**
+     * Collect finished background writes: each photo whose file landed points at it and releases its
+     * texture; a failed one stays in memory for a later window. Call every client tick. No-op while
+     * frozen, so no texture the death screen is drawing is released under it.
+     */
+    public static synchronized void completeWrites() {
+        if (frozen) return;
+        int done = 0;
+        for (RideSnapshot s : SHOTS) if (s.completeFlush()) done++;
         if (done > 0) {
             LOGGER.debug("[DungeonTrain] Offloaded {} ride snapshot(s) to disk (gallery={})", done, SHOTS.size());
         }
-        return done;
     }
 
     public static synchronized List<RideSnapshot> all() {

@@ -156,6 +156,9 @@ public final class RideSnapshotDirector {
         ClientLevel level = mc.level;
         LocalPlayer player = mc.player;
         if (level == null || player == null) return;
+        // Collect ride photos whose background PNG write has landed (releases their textures).
+        // Frozen while the death screen draws, so nothing is released under it.
+        RideSnapshotGallery.completeWrites();
         // Dead → the death screen is drawing this run's photos (the gallery is frozen). Never
         // capture or flush here: releasing a texture mid-blit would blank the backdrop.
         if (mc.screen instanceof NarrativeDeathScreen || mc.screen instanceof DeathMomentScreen) return;
@@ -186,8 +189,8 @@ public final class RideSnapshotDirector {
                 || screen instanceof ChatScreen;
 
         // Opportunistic disk offload: when a menu is open AND the game has headroom (high FPS/TPS),
-        // drain in-memory photos to disk — one per tick so each PNG encode is a single small hitch
-        // the player won't notice behind the menu. Frees VRAM/RAM during the run; the death screen
+        // drain in-memory photos to disk, one write at a time. The PNG encode runs on a worker (it took
+        // over a second on the render thread on some machines); this tick only copies the pixels. Frees VRAM/RAM during the run; the death screen
         // reloads from disk. Independent of the aboard gate: opening a menu anywhere drains the backlog.
         if (ClientDisplayConfig.isRideSnapshotDiskOffloadEnabled() && fallbackMenuOpen
                 && !RideSnapshotGallery.isFrozen() && performanceHighEnoughToFlush(mc)) {

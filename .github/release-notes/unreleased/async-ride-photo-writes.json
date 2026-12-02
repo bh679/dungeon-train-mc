@@ -1,0 +1,18 @@
+{
+  "id": "async-ride-photo-writes",
+  "version": "0.2187.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Smoother menus on long rides",
+  "summary": "Opening your inventory or a chest no longer freezes the game for a second while your ride photos are saved.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "date": "2026-12-02",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
