@@ -233,7 +233,9 @@ public final class StairsPlatformStamp {
         VariantDoc sidecar = TrackVariantBlocks.loadFor(TrackKind.ADJUNCT_STAIRS_PLATFORM, name, size);
         if (sidecar.isEmpty()) return;
         GrowthPass.Target growTarget = GrowthPass.worldgen(level);
-        try (GrowthPass.Scope grown = GrowthPass.open()) {
+        try (GrowthPass.Scope grown = GrowthPass.open();
+             games.brennan.dungeontrain.editor.ConnectPass.Scope connects =
+                 games.brennan.dungeontrain.editor.ConnectPass.open()) {
             for (var entry : sidecar.entries()) {
                 BlockPos local = entry.localPos();
                 BlockPos wpos = new BlockPos(box.minX() + local.getX(), box.minY() + local.getY(),
@@ -250,6 +252,8 @@ public final class StairsPlatformStamp {
                     RotationApplier.apply(picked.state(), picked, local, worldSeed, centerX,
                         sidecar.lockIdAt(local), sidecar.rotationLockIdAt(local)), stage);
                 level.setBlock(wpos, rotated, Block.UPDATE_CLIENTS);
+                // Fence / wall / pane rows join (Auto) or keep their picked arms (Lock) once all are in.
+                games.brennan.dungeontrain.editor.ConnectPass.note(level, wpos, picked, rotated);
                 GrowthPass.note(growTarget, wpos, picked, rotated, local, worldSeed, centerX, write::isInside);
             }
         }

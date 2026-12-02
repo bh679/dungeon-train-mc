@@ -477,6 +477,16 @@ public final class TrackGenerator {
 
         /** The entry this cell rolled when it is one that grows, else null (see {@link #noteTileColumn}). */
         @Nullable
+        /** The entry this cell rolled when it has a fence / wall connect mode, else null. */
+        @Nullable
+        games.brennan.dungeontrain.editor.VariantState connectingEntry(int xMod, int y, int zOff) {
+            if (sidecar == null || sidecar.isEmpty()) return null;
+            BlockPos local = new BlockPos(xMod, y, zOff);
+            if (!sidecar.connectsAt(local)) return null;
+            games.brennan.dungeontrain.editor.VariantState picked = sidecar.resolve(local, worldSeed, (int) tileIndex);
+            return picked != null && !picked.connect().isDefault() ? picked : null;
+        }
+
         games.brennan.dungeontrain.editor.VariantState growingEntry(int xMod, int y, int zOff) {
             if (sidecar == null || sidecar.isEmpty()) return null;
             BlockPos local = new BlockPos(xMod, y, zOff);
@@ -674,6 +684,11 @@ public final class TrackGenerator {
         for (int row = 0; row <= 1; row++) {
             BlockState placed = row == 0 ? bedState : railState;
             if (placed == null) continue;
+            games.brennan.dungeontrain.editor.VariantState connecting = paint.connectingEntry(xMod, row, zOff);
+            if (connecting != null && target.reader() instanceof net.minecraft.world.level.LevelAccessor acc) {
+                games.brennan.dungeontrain.editor.ConnectPass.note(acc,
+                    new BlockPos(x, row == 0 ? g.bedY() : g.railY(), z), connecting, placed);
+            }
             games.brennan.dungeontrain.editor.VariantState entry = paint.growingEntry(xMod, row, zOff);
             if (entry == null) continue;
             games.brennan.dungeontrain.editor.GrowthPass.note(target,
@@ -804,6 +819,11 @@ public final class TrackGenerator {
         /** Note a written pillar cell for {@link games.brennan.dungeontrain.editor.GrowthPass}, if it grows. */
         void noteGrowth(WorldGenLevel level, BlockPos pos, BlockState placed, int row, int zIdx,
                         java.util.function.Predicate<BlockPos> within) {
+            if (sidecar != null && !sidecar.isEmpty() && sidecar.connectsAt(new BlockPos(0, row, zIdx))) {
+                games.brennan.dungeontrain.editor.VariantState picked =
+                    sidecar.resolve(new BlockPos(0, row, zIdx), worldSeed, pillarIndex);
+                if (picked != null) games.brennan.dungeontrain.editor.ConnectPass.note(level, pos.immutable(), picked, placed);
+            }
             games.brennan.dungeontrain.editor.VariantState entry = growingEntry(row, zIdx);
             if (entry == null) return;
             games.brennan.dungeontrain.editor.GrowthPass.note(games.brennan.dungeontrain.editor.GrowthPass.worldgen(level),
@@ -1307,7 +1327,8 @@ public final class TrackGenerator {
         // A grown column stays inside this slice: ground up to the cap under the bed.
         java.util.function.Predicate<BlockPos> within =
             p -> p.getX() == worldX && p.getY() >= deepestGroundY && p.getY() <= topInclusive;
-        try (games.brennan.dungeontrain.editor.GrowthPass.Scope grown = games.brennan.dungeontrain.editor.GrowthPass.open()) {
+        try (games.brennan.dungeontrain.editor.GrowthPass.Scope grown = games.brennan.dungeontrain.editor.GrowthPass.open();
+             games.brennan.dungeontrain.editor.ConnectPass.Scope connects = games.brennan.dungeontrain.editor.ConnectPass.open()) {
             for (int z = g.trackZMin(); z <= g.trackZMax(); z++) {
                 int zIdx = z - zMin;
                 for (int i = 0; i < placeBotH; i++) {
@@ -1448,7 +1469,8 @@ public final class TrackGenerator {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         // A grown column stays in this arch column, hanging no lower than a full-length vine.
         java.util.function.Predicate<BlockPos> within = p -> p.getX() == worldX && p.getY() <= topInclusive;
-        try (games.brennan.dungeontrain.editor.GrowthPass.Scope grown = games.brennan.dungeontrain.editor.GrowthPass.open()) {
+        try (games.brennan.dungeontrain.editor.GrowthPass.Scope grown = games.brennan.dungeontrain.editor.GrowthPass.open();
+             games.brennan.dungeontrain.editor.ConnectPass.Scope connects = games.brennan.dungeontrain.editor.ConnectPass.open()) {
             for (int z = g.trackZMin(); z <= g.trackZMax(); z++) {
                 int zIdx = z - zMin;
                 for (int i = 0; i < count; i++) {
@@ -1733,7 +1755,8 @@ public final class TrackGenerator {
             originX + STAIRS_X - 1, topInclusive, originZ + STAIRS_Z - 1);
         games.brennan.dungeontrain.editor.GrowthPass.Target growTarget =
             games.brennan.dungeontrain.editor.GrowthPass.worldgen(level);
-        try (games.brennan.dungeontrain.editor.GrowthPass.Scope grown = games.brennan.dungeontrain.editor.GrowthPass.open()) {
+        try (games.brennan.dungeontrain.editor.GrowthPass.Scope grown = games.brennan.dungeontrain.editor.GrowthPass.open();
+             games.brennan.dungeontrain.editor.ConnectPass.Scope connects = games.brennan.dungeontrain.editor.ConnectPass.open()) {
             int currentTop = topInclusive;
             while (currentTop >= floorY) {
                 int remaining = currentTop - floorY + 1;
@@ -1804,6 +1827,7 @@ public final class TrackGenerator {
                                 stairsSidecar.lockIdAt(entry.localPos()),
                                 stairsSidecar.rotationLockIdAt(entry.localPos())), stageId);
                         level.setBlock(wpos, rotated, Block.UPDATE_CLIENTS);
+                        games.brennan.dungeontrain.editor.ConnectPass.note(level, wpos, picked, rotated);
                         games.brennan.dungeontrain.editor.GrowthPass.note(growTarget, wpos, picked, rotated,
                             entry.localPos(), worldSeed, centerX, shaft::isInside);
                     }
@@ -2355,7 +2379,8 @@ public final class TrackGenerator {
                     minZ + PillarAdjunct.STAIRS_ENTRANCE.zSize() - 1);
                 games.brennan.dungeontrain.editor.GrowthPass.Target growTarget =
                     games.brennan.dungeontrain.editor.GrowthPass.worldgen(level);
-                try (games.brennan.dungeontrain.editor.GrowthPass.Scope grown = games.brennan.dungeontrain.editor.GrowthPass.open()) {
+                try (games.brennan.dungeontrain.editor.GrowthPass.Scope grown = games.brennan.dungeontrain.editor.GrowthPass.open();
+             games.brennan.dungeontrain.editor.ConnectPass.Scope connects = games.brennan.dungeontrain.editor.ConnectPass.open()) {
                     for (var entry : sidecar.entries()) {
                         int lx = entry.localPos().getX();
                         int ly = entry.localPos().getY();
@@ -2379,6 +2404,7 @@ public final class TrackGenerator {
                                 sidecar.lockIdAt(entry.localPos()), sidecar.rotationLockIdAt(entry.localPos())),
                             stageId);
                         level.setBlock(wpos, rotated, Block.UPDATE_CLIENTS);
+                        games.brennan.dungeontrain.editor.ConnectPass.note(level, wpos, picked, rotated);
                         games.brennan.dungeontrain.editor.GrowthPass.note(growTarget, wpos, picked, rotated,
                             entry.localPos(), worldSeed, centerX, box::isInside);
                     }

@@ -420,6 +420,7 @@ public final class TunnelPlacer {
         GrowthPass.Target growTarget = GrowthPass.worldgen(level);
         java.util.function.Predicate<BlockPos> within = GrowthPass.inside(origin, LENGTH, HEIGHT, WIDTH);
         try (GrowthPass.Scope grown = GrowthPass.open();
+             games.brennan.dungeontrain.editor.ConnectPass.Scope connects = games.brennan.dungeontrain.editor.ConnectPass.open();
              games.brennan.dungeontrain.editor.VariantConditions.Scope conds = games.brennan.dungeontrain.editor.VariantConditions.open(games.brennan.dungeontrain.editor.VariantConditions.stamped(level,
                  local -> new BlockPos(mirrorX ? origin.getX() + LENGTH - 1 - local.getX() : origin.getX() + local.getX(),
                      origin.getY() + local.getY(), origin.getZ() + local.getZ()),
@@ -463,6 +464,7 @@ public final class TunnelPlacer {
                         level, wWorld, placedState, w.entry().blockEntityNbt(),
                         "tunnel:" + kind.id() + ":" + name, w.localPos(), worldSeed, tileIndex,
                         diffIndex, w.entry().linkedLootPrefabId());
+                    games.brennan.dungeontrain.editor.ConnectPass.note(level, wWorld, w.entry(), placedState);
                     GrowthPass.note(growTarget, wWorld, w.entry(), placedState, w.localPos(), worldSeed, tileIndex, within);
                 }
             }
@@ -530,6 +532,7 @@ public final class TunnelPlacer {
         java.util.function.Predicate<BlockPos> within = GrowthPass.inside(origin, LENGTH, HEIGHT, WIDTH)
             .and(pos -> !Shipyards.of(level).isInShip(pos));
         try (GrowthPass.Scope grown = GrowthPass.open();
+             games.brennan.dungeontrain.editor.ConnectPass.Scope connects = games.brennan.dungeontrain.editor.ConnectPass.open();
              games.brennan.dungeontrain.editor.VariantConditions.Scope conds = games.brennan.dungeontrain.editor.VariantConditions.open(games.brennan.dungeontrain.editor.VariantConditions.stamped(level,
                  local -> new BlockPos(mirrorX ? origin.getX() + LENGTH - 1 - local.getX() : origin.getX() + local.getX(),
                      origin.getY() + local.getY(), origin.getZ() + local.getZ()),
@@ -574,6 +577,7 @@ public final class TunnelPlacer {
                         "tunnel:" + kind.id() + ":" + name, w.localPos(), worldSeed, tileIndex,
                         diffIndex, w.entry().linkedLootPrefabId());
                     if (grow) {
+                        games.brennan.dungeontrain.editor.ConnectPass.note(level, wWorld, w.entry(), placedState);
                         GrowthPass.note(level, wWorld, w.entry(), placedState, w.localPos(), worldSeed, tileIndex, within);
                     }
                 }
