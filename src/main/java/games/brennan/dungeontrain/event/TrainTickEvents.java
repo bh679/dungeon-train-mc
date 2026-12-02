@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.event;
 
+import games.brennan.dungeontrain.train.AppenderPhases;
+
 import games.brennan.dungeontrain.ship.sable.DeadRiderAnchors;
 import games.brennan.dungeontrain.ship.sable.DeadRiderServerCarry;
 import games.brennan.dungeontrain.util.AsyncPerfLog;
@@ -96,6 +98,8 @@ public final class TrainTickEvents {
     private static final Logger LOGGER = LoggerFactory.getLogger(TrainTickEvents.class);
     /** Per-tick budget threshold above which a sub-task breakdown logs at DEBUG. */
     private static final long STUCK_TIMING_THRESHOLD_MS = 5;
+    /** An appender tick this slow also writes its phase split ({@code [stuck.appender]}), unthrottled. */
+    private static final long STUCK_APPENDER_THRESHOLD_MS = 50;
 
     /**
      * Diagnostic radius (blocks) for the {@code near=} field in the
@@ -315,12 +319,14 @@ public final class TrainTickEvents {
         DeadRiderServerCarry.tick(level);
 
         long t0 = System.nanoTime();
+        long c0 = AppenderPhases.cpuNow();
 
         // Append-only carriage spawner — adds carriages ahead of (or behind)
         // the player as they move, never erases. Each new carriage is its
         // own Sable sub-level. See plans/wild-leaping-taco.md (Gate B.1).
         TrainCarriageAppender.onLevelTick(level);
         long tAfterAppender = System.nanoTime();
+        long cAfterAppender = AppenderPhases.cpuNow();
 
         VariantOverlayRenderer.onLevelTick(level);
         long tAfterOverlay = System.nanoTime();
@@ -510,6 +516,14 @@ public final class TrainTickEvents {
         long totalMs = (tAfterTunnels - t0) / 1_000_000;
         // Throttled: on a lagging machine every tick crosses the threshold, and a line per tick was
         // itself part of the cost. slowTicks= counts the slow ticks the window's one line stands for.
+        long appenderMs = (tAfterAppender - t0) / 1_000_000;
+        if (appenderMs >= STUCK_APPENDER_THRESHOLD_MS) {
+            // Not throttled like [stuck.timing] below, whose one line per 2 s can fall to any other slow
+            // tick and hide this one. cpu= is the server thread's own CPU over the appender: far below
+            // appender= means the machine was busy, not that the mod did that much work.
+            AsyncPerfLog.debug(PERF_LOGGER, "[stuck.appender] tick={} appender={}ms cpu={}ms {}",
+                level.getGameTime(), appenderMs, (cAfterAppender - c0) / 1_000_000, AppenderPhases.summary());
+        }
         java.util.OptionalLong slowTicks = totalMs >= STUCK_TIMING_THRESHOLD_MS
             ? STUCK_TIMING_LOG.record() : java.util.OptionalLong.empty();
         if (slowTicks.isPresent()) {

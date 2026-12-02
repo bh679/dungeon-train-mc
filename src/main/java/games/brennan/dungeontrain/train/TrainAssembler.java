@@ -497,8 +497,17 @@ public final class TrainAssembler {
         // arms hold for the carriage's life. The finally drops a capture a failed lift left open.
         ConnectPass.beginLiftCapture();
         try {
-            return CarriageStampGuard.call(() -> ColliderBatch.call(() ->
-                spawnGroupGuarded(level, origin, velocity, anchorPIdx, groupSize, dims, trainId)));
+            long[] stampDone = new long[1];
+            return CarriageStampGuard.call(() -> {
+                ManagedShip ship = ColliderBatch.call(() -> {
+                    ManagedShip built = spawnGroupGuarded(level, origin, velocity, anchorPIdx, groupSize, dims, trainId);
+                    stampDone[0] = System.nanoTime();
+                    return built;
+                });
+                // The collider batch's one rebuild of every touched section runs as the scope closes.
+                if (stampDone[0] != 0L) AppenderPhases.add(AppenderPhases.Phase.COLLIDER, stampDone[0]);
+                return ship;
+            });
         } finally {
             ConnectPass.endLiftCapture();
         }
@@ -574,6 +583,7 @@ public final class TrainAssembler {
         }
 
         long tStart = System.nanoTime();
+        long cPhase = AppenderPhases.cpuNow();
         int length = dims.length();
         int halfPadLen = CarriagePlacer.halfPadLen(dims);
         boolean wrapWithPads = groupSize > 1;
@@ -599,7 +609,8 @@ public final class TrainAssembler {
             ? placedAnchorWorldX : Trains.gateWorldXOrRecord(trainId, anchorPIdx, placedAnchorWorldX);
 
         int cleared = clearSubLevelVolume(level, origin, subLevelLength, dims);
-        long tAfterClear = System.nanoTime();
+        long tAfterClear = AppenderPhases.add(AppenderPhases.Phase.CLEAR, tStart);
+        cPhase = AppenderPhases.addCpu(AppenderPhases.Phase.CLEAR, cPhase);
         if (cleared > 0) {
             LOGGER.debug("[DungeonTrain] Cleared {} world blocks in sub-level footprint anchorPIdx={} groupSize={} subLevelLength={} at {}",
                 cleared, anchorPIdx, groupSize, subLevelLength, origin);
@@ -868,7 +879,8 @@ public final class TrainAssembler {
             StagePlacementScope.run(stageBySlot[groupSize - 1], () -> blocks.addAll(CarriagePlacer.placeHalfFlatbedPad(
                 level, frontPadOrigin, CarriagePlacer.HalfPadSide.FRONT, dims, padFlatbed)));
         }
-        long tAfterPlace = System.nanoTime();
+        long tAfterPlace = AppenderPhases.add(AppenderPhases.Phase.PLACE, tAfterClear);
+        cPhase = AppenderPhases.addCpu(AppenderPhases.Phase.PLACE, cPhase);
 
         // What this group was built with, for its carriages' ids. Recorded here, where the gate and
         // every verdict are known, because nothing later can work them out again (see GroupRecord).
@@ -893,7 +905,8 @@ public final class TrainAssembler {
         }
 
         ManagedShip ship = Shipyards.of(level).assemble(blocks, 1.0);
-        long tAfterAssemble = System.nanoTime();
+        long tAfterAssemble = AppenderPhases.add(AppenderPhases.Phase.ASSEMBLE, tAfterPlace);
+        cPhase = AppenderPhases.addCpu(AppenderPhases.Phase.ASSEMBLE, cPhase);
 
         // Resolve the sub-level's shipyard origin = the back pad's
         // lowest-X corner in shipyard coords (or, for groupSize == 1,
@@ -1121,7 +1134,8 @@ public final class TrainAssembler {
                 appleSlot >= 0 && !appleOwed, groupSize,
                 firstAppleOwed == games.brennan.dungeontrain.perks.FirstAppleBoost.Owed.MARKERS);
         }
-        long tAfterContents = System.nanoTime();
+        long tAfterContents = AppenderPhases.add(AppenderPhases.Phase.CONTENTS, tAfterAssemble);
+        AppenderPhases.addCpu(AppenderPhases.Phase.CONTENTS, cPhase);
 
         TrainTransformProvider provider = new TrainTransformProvider(
             velocity, shipyardOrigin, level.dimension(), anchorPIdx, groupSize, dims, trainId);
