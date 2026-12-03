@@ -82,7 +82,7 @@ public final class ConsignmentActions {
             case WITHDRAW -> MarketService.withdrawOffer(player, arg);
             case REPORT -> ListingReportReason.isValid(note)
                 ? MarketService.report(player, arg, note) : failed("bad_reason");
-            case LIST -> list(player, menu, session, ask, note);
+            case LIST -> list(player, menu, session, ask, parsePrice(arg), note);
             case CANCEL -> MarketService.cancel(player, arg);
             case ACCEPT -> MarketService.accept(player, arg);
             case REJECT -> MarketService.reject(player, arg);
@@ -101,9 +101,11 @@ public final class ConsignmentActions {
     private static CompletableFuture<MarketResult> trade(ServerPlayer player, ConsignmentMenu menu,
                                                          ConsignmentSession session, String listingId) {
         if (unreadable(session.selectedBlob(listingId), player.registryAccess())) return failed("no_listing");
+        // An emerald price comes out of the inventory (MarketService.buy), not the slots.
+        int price = session.selectedPrice(listingId);
         List<ItemStack> payment = menu.takeOfferItems();
-        if (payment.isEmpty()) return failed("no_items");
-        return MarketService.buy(player, listingId, payment);
+        if (payment.isEmpty() && price == 0) return failed("no_items");
+        return MarketService.buy(player, listingId, payment, price);
     }
 
     // ---- ghost slots -----------------------------------------------------------------------------
@@ -165,17 +167,30 @@ public final class ConsignmentActions {
      * the seller will take); an ask with a note shows buyers both.
      */
     private static CompletableFuture<MarketResult> list(ServerPlayer player, ConsignmentMenu menu,
-                                                        ConsignmentSession session, List<ItemStack> askIn, String noteIn) {
+                                                        ConsignmentSession session, List<ItemStack> askIn, int price,
+                                                        String noteIn) {
         if (menu.ownItem(ConsignmentMenu.SELL_SLOT).isEmpty()) return failed("no_items");
         List<ItemStack> ask = cleanAsk(askIn);
         if (ask == null) return failed("bad_ask");
         String note = cleanNote(noteIn);
-        if (ask.isEmpty() && note == null) return failed("no_terms");
+        if (price < 0) return failed("bad_price");
+        if (ask.isEmpty() && price == 0 && note == null) return failed("no_terms");
         // The fee follows the open-listing count in the quote; with none read yet the market isn't
         // answering, so don't guess a count the relay would refuse as fee_changed.
         if (!session.hasQuote()) return failed("unreachable");
         ItemStack stack = menu.takeOwn(ConsignmentMenu.SELL_SLOT);
-        return MarketService.sell(player, stack, ask.isEmpty() ? null : ask, note, session.quotedOpen());
+        return MarketService.sell(player, stack, ask.isEmpty() ? null : ask, price, note, session.quotedOpen());
+    }
+
+    /** A listing's emerald price, sent in the LIST action's arg: 0 when blank, -1 when not a price. */
+    static int parsePrice(String arg) {
+        if (arg == null || arg.isBlank()) return 0;
+        try {
+            long p = Long.parseLong(arg.strip());
+            return p >= 0 && p <= EmeraldPrice.MAX ? (int) p : -1;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     /** The typed note, without formatting codes, trimmed and capped; null when blank. */

@@ -12,6 +12,7 @@ import games.brennan.dungeontrain.market.MarketEscrows;
 import games.brennan.dungeontrain.market.MarketPlayerData;
 import games.brennan.dungeontrain.market.MarketResult;
 import games.brennan.dungeontrain.market.MarketService;
+import games.brennan.dungeontrain.trader.consign.EmeraldPrice;
 import games.brennan.dungeontrain.market.MarketWire;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -59,11 +60,16 @@ final class MarketDebug {
                     .then(Commands.argument("open", IntegerArgumentType.integer(0, 9))
                         .executes(ctx -> run(ctx, p -> MarketService.sell(p, takeHeld(p),
                             List.of(new ItemStack(Items.EMERALD, IntegerArgumentType.getInteger(ctx, "emeralds"))),
-                            null, IntegerArgumentType.getInteger(ctx, "open")))))))
+                            0, null, IntegerArgumentType.getInteger(ctx, "open")))))))
+            .then(Commands.literal("sell-price")
+                .then(Commands.argument("emeralds", IntegerArgumentType.integer(1, EmeraldPrice.MAX))
+                    .then(Commands.argument("open", IntegerArgumentType.integer(0, 9))
+                        .executes(ctx -> run(ctx, p -> MarketService.sell(p, takeHeld(p), List.of(),
+                            IntegerArgumentType.getInteger(ctx, "emeralds"), null, IntegerArgumentType.getInteger(ctx, "open")))))))
             .then(Commands.literal("sell-book")
                 .then(Commands.argument("open", IntegerArgumentType.integer(0, 9))
                     .then(Commands.argument("text", StringArgumentType.greedyString())
-                        .executes(ctx -> run(ctx, p -> MarketService.sell(p, takeHeld(p), List.of(),
+                        .executes(ctx -> run(ctx, p -> MarketService.sell(p, takeHeld(p), List.of(), 0,
                             StringArgumentType.getString(ctx, "text"), IntegerArgumentType.getInteger(ctx, "open")))))))
             .then(Commands.literal("browse").executes(ctx -> run(ctx, p -> MarketService.browse(p, 0, "")))
                 .then(Commands.argument("page", IntegerArgumentType.integer(0, 1000))
@@ -135,16 +141,19 @@ final class MarketDebug {
         ServerPlayer player = src.getPlayerOrException();
         String id = StringArgumentType.getString(ctx, "id");
         MarketService.listing(player, id).thenAccept(r -> {
-            if (!r.ok() || !r.data().has("ask") || !r.data().get("ask").isJsonArray()) {
+            int price = r.ok() && r.data().has("price") && r.data().get("price").isJsonPrimitive()
+                ? r.data().get("price").getAsInt() : 0;
+            boolean hasAsk = r.ok() && r.data().has("ask") && r.data().get("ask").isJsonArray();
+            if (!r.ok() || (!hasAsk && price == 0)) {
                 reply(src, r.ok() ? MarketResult.failure("no_exact_ask") : r);
                 return;
             }
-            List<ItemStack> payment = takeAsk(player, r.data().getAsJsonArray("ask"));
+            List<ItemStack> payment = hasAsk ? takeAsk(player, r.data().getAsJsonArray("ask")) : List.of();
             if (payment == null) {
                 reply(src, MarketResult.failure("you don't have the asked items"));
                 return;
             }
-            MarketService.buy(player, id, payment).thenAccept(b -> reply(src, b));
+            MarketService.buy(player, id, payment, price).thenAccept(b -> reply(src, b));
         });
         return 1;
     }

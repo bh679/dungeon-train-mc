@@ -49,4 +49,27 @@ class PaymentCheckTest {
         assertEquals(Result.SHORT, PaymentCheck.classify(ask, List.of(DIAMONDS_12)));
         assertEquals(Result.EXACT, PaymentCheck.classify(ask, List.of(DIAMONDS_12, DIAMONDS_12)));
     }
+
+    @Test
+    void anEmeraldPriceAloneTradesWithEmptySlotsWhenTheInventoryCoversIt() {
+        assertEquals(Result.EXACT, PaymentCheck.classify(List.of(), List.of(), 596, 596));
+        assertEquals(Result.NEED_EMERALDS, PaymentCheck.classify(List.of(), List.of(), 596, 595));
+        // Extra stacks in the slots ride along as an overpay.
+        assertEquals(Result.OVER, PaymentCheck.classify(List.of(), List.of(BLAZE_4), 596, 1000));
+    }
+
+    @Test
+    void aPriceWithAnItemAskNeedsBoth() {
+        assertEquals(Result.EXACT, PaymentCheck.classify(ASK, List.of(DIAMONDS_12, BLAZE_4), 70, 70));
+        assertEquals(Result.NEED_EMERALDS, PaymentCheck.classify(ASK, List.of(DIAMONDS_12, BLAZE_4), 70, 10));
+        assertEquals(Result.NEED_EMERALDS, PaymentCheck.classify(ASK, List.of(), 70, 70));
+        // Slots that don't pay the item ask are an offer, whatever the inventory holds.
+        assertEquals(Result.SHORT, PaymentCheck.classify(ASK, List.of(DIAMONDS_12), 70, 0));
+    }
+
+    @Test
+    void noPriceIsTheOldCheck() {
+        assertEquals(PaymentCheck.classify(ASK, List.of(DIAMONDS_12, BLAZE_4)),
+            PaymentCheck.classify(ASK, List.of(DIAMONDS_12, BLAZE_4), 0, 0));
+    }
 }

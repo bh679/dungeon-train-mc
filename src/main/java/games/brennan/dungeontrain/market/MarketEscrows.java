@@ -75,10 +75,13 @@ public final class MarketEscrows {
     }
 
     static Optional<JsonObject> body(MarketAccount.Account account, MarketPlayerData.Escrow e, HolderLookup.Provider registries) {
-        if (!ROUTES.containsKey(e.kind()) || e.items().isEmpty()) return Optional.empty();
+        if (!ROUTES.containsKey(e.kind())) return Optional.empty();
+        JsonObject req = MarketClient.parse(e.request());
+        // A buy of an emerald price alone carries no stacks: the price travels as paidEmeralds.
+        boolean countOnly = "buy".equals(e.kind()) && req != null && req.has("paidEmeralds");
+        if (e.items().isEmpty() && !countOnly) return Optional.empty();
         JsonObject b = account.body();
         b.addProperty("idem", e.idem());
-        JsonObject req = MarketClient.parse(e.request());
         if (req != null) req.entrySet().forEach(en -> b.add(en.getKey(), en.getValue()));
         JsonArray lots = new JsonArray();
         for (ItemStack stack : e.items()) {
@@ -124,15 +127,13 @@ public final class MarketEscrows {
         return data(player).escrows().stream().anyMatch(x -> x.idem().equals(idem));
     }
 
-    /** Hand items and a fee (in emeralds) straight back. */
+    /**
+     * Hand items and emeralds held with them straight back: a listing's fee, or a buy's emerald price
+     * (as blocks past a stack, {@link games.brennan.dungeontrain.trader.consign.EmeraldPrice#stacks}).
+     */
     static void giveBack(ServerPlayer player, List<ItemStack> items, int fee) {
         for (ItemStack stack : items) MarketGive.give(player, stack.copy());
-        int left = fee;
-        while (left > 0) {
-            int n = Math.min(left, Items.EMERALD.getDefaultMaxStackSize());
-            MarketGive.give(player, new ItemStack(Items.EMERALD, n));
-            left -= n;
-        }
+        for (ItemStack s : games.brennan.dungeontrain.trader.consign.EmeraldPrice.stacks(fee)) MarketGive.give(player, s);
     }
 
     /** Hand an escrow's items and fee back and drop the record. */

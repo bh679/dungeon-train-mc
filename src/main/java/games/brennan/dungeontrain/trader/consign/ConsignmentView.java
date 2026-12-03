@@ -40,10 +40,12 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
     /** An offer; {@code listing} is set on the viewer's own offers (the listing it is on), else null. */
     public record Offer(String id, String listingId, String buyer, List<Item> items, @Nullable Listing listing) {}
 
-    public record Listing(String id, String seller, @Nullable Item item, List<Item> ask, @Nullable String book,
+    /** {@code price}: the emerald price paid from the inventory ({@link EmeraldPrice}), 0 for none. */
+    public record Listing(String id, String seller, @Nullable Item item, List<Item> ask, int price, @Nullable String book,
                           List<Offer> offers, boolean sold) {
+        /** Offers only: no item ask and no emerald price. */
         public boolean isBarter() {
-            return ask.isEmpty();
+            return ask.isEmpty() && price <= 0;
         }
     }
 
@@ -140,7 +142,7 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
             List<Item> ask = new ArrayList<>();
             for (JsonElement x : arr(l, "ask")) if (x.isJsonObject()) ask.add(item(x.getAsJsonObject()));
             out.add(new Listing(str(l, "id"), SellerText.plain(str(l, "seller")), item(obj(l, "item")), List.copyOf(ask),
-                SellerText.plain(nullableStr(l, "book")), offers(arr(l, "offers")), bool(l, "sold")));
+                EmeraldPrice.clamp(num(l, "price")), SellerText.plain(nullableStr(l, "book")), offers(arr(l, "offers")), bool(l, "sold")));
         }
         return List.copyOf(out);
     }

@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.trader.consign.ConsignmentMenu;
 import games.brennan.dungeontrain.trader.consign.ConsignmentPane;
 import games.brennan.dungeontrain.trader.consign.PaymentCheck;
 import games.brennan.dungeontrain.trader.consign.ConsignmentView;
+import games.brennan.dungeontrain.trader.consign.EmeraldPrice;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -117,12 +118,15 @@ final class BuyPane {
             g.renderItem(BOOK_ICON, rx + ConsignUi.ROW_COST_A, iy);
             screen.ui.hot(rx + ConsignUi.ROW_COST_A, iy, 16, 16, pick, List.of(Component.translatable(KEY + "barter")));
         } else {
-            screen.ui.item(g, font, rx + ConsignUi.ROW_COST_A, iy, l.ask().get(0), null, pick);
-            if (l.ask().size() > 1) screen.ui.item(g, font, rx + ConsignUi.ROW_COST_B, iy, l.ask().get(1), null, pick);
-            if (l.ask().size() > 2) {
+            // The emerald price (blocks, then loose emeralds) comes first, then the asked items.
+            List<ConsignmentView.Item> cost = new java.util.ArrayList<>(priceItems(l.price()));
+            cost.addAll(l.ask());
+            screen.ui.item(g, font, rx + ConsignUi.ROW_COST_A, iy, cost.get(0), null, pick);
+            if (cost.size() > 1) screen.ui.item(g, font, rx + ConsignUi.ROW_COST_B, iy, cost.get(1), null, pick);
+            if (cost.size() > 2) {
                 g.pose().pushPose();
                 g.pose().translate(0, 0, 200);
-                g.drawString(font, "+" + (l.ask().size() - 2), rx + ConsignUi.ROW_COST_B + 17, iy, 0xFFFFFF55, true);
+                g.drawString(font, "+" + (cost.size() - 2), rx + ConsignUi.ROW_COST_B + 17, iy, 0xFFFFFF55, true);
                 g.pose().popPose();
             }
         }
@@ -178,6 +182,7 @@ final class BuyPane {
         if (mine.isEmpty()) {
             placePaymentSlots(x + 1, itemY);
             drawPaymentSlots(g, font, v, l.ask(), x + 1, itemY);
+            if (l.price() > 0) drawPrice(g, font, l.price(), x + 1, itemY + 2 * 18 + 2);
         } else {
             // Your offer waits: the slots show what you put up, and take nothing new.
             hidePaymentSlots();
@@ -192,6 +197,42 @@ final class BuyPane {
 
         // Centred under the result slot, as the result of the payment.
         drawButton(g, font, l, mine, sold, resultX + 13, itemY + 24, mx, my);
+    }
+
+    /** The emerald price as display rows: blocks (one row, however many) then the loose emeralds. */
+    static List<ConsignmentView.Item> priceItems(int price) {
+        if (price <= 0) return List.of();
+        List<ConsignmentView.Item> out = new java.util.ArrayList<>();
+        int blocks = EmeraldPrice.blocksShown(price);
+        int loose = EmeraldPrice.looseShown(price);
+        if (blocks > 0) out.add(new ConsignmentView.Item("minecraft:emerald_block", blocks, "", "", "", 0));
+        if (loose > 0) out.add(new ConsignmentView.Item("minecraft:emerald", loose, "", "", "", 0));
+        return out;
+    }
+
+    /**
+     * Under the payment slots: the emerald price, which Trade takes from your inventory (emeralds and
+     * blocks alike, with change), so it never goes in the slots.
+     */
+    private void drawPrice(GuiGraphics g, Font font, int price, int x, int y) {
+        List<ConsignmentView.Item> items = priceItems(price);
+        for (int i = 0; i < items.size(); i++) {
+            ItemStack s = ConsignUi.stackOf(items.get(i));
+            g.renderItem(s, x + i * 18, y);
+            g.renderItemDecorations(font, s, x + i * 18, y);
+        }
+        int tx = x + items.size() * 18 + 2;
+        Component total = Component.translatable(KEY + "price.total", price);
+        g.drawString(font, ConsignUi.fit(font, total.getString(), ConsignmentLayout.PANE_W - (tx - x) - 4), tx, y + 4,
+            ConsignUi.TEXT, false);
+        screen.ui.hot(x, y, ConsignmentLayout.PANE_W - 4, 16, null, List.of(total,
+            Component.translatable(KEY + "price.buy_hint").withColor(0xFFA0A0A0)));
+    }
+
+    /** Emeralds your inventory holds, counting each emerald block as 9. */
+    private static long emeraldsHeld() {
+        var p = Minecraft.getInstance().player;
+        return p == null ? 0 : EmeraldPrice.valueOf(p.getInventory().items);
     }
 
     /** Your pending offers on {@code listingId}: from the selected listing once read, else your offer rows. */
@@ -271,10 +312,12 @@ final class BuyPane {
     /** Trade, Offer or Overpay, from what the slots hold; Withdraw when your own offer already waits. */
     private void drawButton(GuiGraphics g, Font font, ConsignmentView.Listing l, List<ConsignmentView.Offer> mine,
                             boolean sold, int centerX, int by, int mx, int my) {
-        PaymentCheck.Result r = mine.isEmpty() ? PaymentCheck.classify(askStacks(l.ask()), slotStacks()) : null;
+        long held = emeraldsHeld();
+        PaymentCheck.Result r = mine.isEmpty()
+            ? PaymentCheck.classify(askStacks(l.ask()), slotStacks(), l.price(), held) : null;
         Component label = !mine.isEmpty() ? Component.translatable(KEY + "offer.withdraw")
             : switch (r) {
-                case EXACT -> Component.translatable(KEY + "trade");
+                case EXACT, NEED_EMERALDS -> Component.translatable(KEY + "trade");
                 case OVER -> Component.translatable(KEY + "trade.overpay");
                 default -> Component.translatable(KEY + "offer");
             };
@@ -286,6 +329,8 @@ final class BuyPane {
             return;
         }
         switch (r) {
+            case NEED_EMERALDS -> screen.ui.button(g, font, bx, by, Component.translatable(KEY + "trade"), false, mx, my,
+                () -> {}, List.of(Component.translatable(KEY + "price.short", Math.max(1, l.price() - held))));
             case EXACT -> screen.ui.button(g, font, bx, by, Component.translatable(KEY + "trade"), !sold, mx, my,
                 () -> screen.send(ConsignmentAction.TRADE, l.id()), List.of());
             case OVER -> screen.ui.button(g, font, bx, by, Component.translatable(KEY + "trade.overpay"),
@@ -330,7 +375,7 @@ final class BuyPane {
     boolean ghostClick(ConsignmentView v, double mx, double my, int button) {
         if (button != 0 || !screen.getMenu().pane().isBuy() || selectedId == null) return false;
         ConsignmentView.Listing l = v.anyListing(selectedId);
-        if (l == null || l.isBarter() || l.sold() || !screen.getMenu().getCarried().isEmpty()) return false;
+        if (l == null || l.ask().isEmpty() || l.sold() || !screen.getMenu().getCarried().isEmpty()) return false;
         if (!myOffersOn(v, null, l.id()).isEmpty()) return false;
         for (int i = 0; i < Math.min(l.ask().size(), ConsignmentMenu.OFFER_SLOTS); i++) {
             int ix = payX + (i % 4) * 18;
