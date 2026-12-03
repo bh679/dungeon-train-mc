@@ -583,7 +583,8 @@ public final class TrainAssembler {
         }
 
         long tStart = System.nanoTime();
-        long cPhase = AppenderPhases.cpuNow();
+        long cStart = AppenderPhases.cpuNow();
+        long cPhase = cStart;
         int length = dims.length();
         int halfPadLen = CarriagePlacer.halfPadLen(dims);
         boolean wrapWithPads = groupSize > 1;
@@ -880,7 +881,9 @@ public final class TrainAssembler {
                 level, frontPadOrigin, CarriagePlacer.HalfPadSide.FRONT, dims, padFlatbed)));
         }
         long tAfterPlace = AppenderPhases.add(AppenderPhases.Phase.PLACE, tAfterClear);
+        long cBeforePlace = cPhase;
         cPhase = AppenderPhases.addCpu(AppenderPhases.Phase.PLACE, cPhase);
+        long cpuPlace = cPhase - cBeforePlace;
 
         // What this group was built with, for its carriages' ids. Recorded here, where the gate and
         // every verdict are known, because nothing later can work them out again (see GroupRecord).
@@ -906,7 +909,9 @@ public final class TrainAssembler {
 
         ManagedShip ship = Shipyards.of(level).assemble(blocks, 1.0);
         long tAfterAssemble = AppenderPhases.add(AppenderPhases.Phase.ASSEMBLE, tAfterPlace);
+        long cBeforeAssemble = cPhase;
         cPhase = AppenderPhases.addCpu(AppenderPhases.Phase.ASSEMBLE, cPhase);
+        long cpuAssemble = cPhase - cBeforeAssemble;
 
         // Resolve the sub-level's shipyard origin = the back pad's
         // lowest-X corner in shipyard coords (or, for groupSize == 1,
@@ -1135,7 +1140,8 @@ public final class TrainAssembler {
                 firstAppleOwed == games.brennan.dungeontrain.perks.FirstAppleBoost.Owed.MARKERS);
         }
         long tAfterContents = AppenderPhases.add(AppenderPhases.Phase.CONTENTS, tAfterAssemble);
-        AppenderPhases.addCpu(AppenderPhases.Phase.CONTENTS, cPhase);
+        long cAfterContents = AppenderPhases.addCpu(AppenderPhases.Phase.CONTENTS, cPhase);
+        long cpuContents = cAfterContents - cPhase;
 
         TrainTransformProvider provider = new TrainTransformProvider(
             velocity, shipyardOrigin, level.dimension(), anchorPIdx, groupSize, dims, trainId);
@@ -1173,7 +1179,7 @@ public final class TrainAssembler {
         // A second spawn of the same anchorPIdx must show the SAME stages and the SAME enclosed
         // variants as the first — that equality is what Trains.gateWorldXOrRecord buys, and how the
         // "different stage at render distance" regression would announce itself again.
-        LOGGER.info("[DungeonTrain] Spawned group anchorPIdx={} groupSize={} enclosed=[{}] stages=[{}] whole={} gateX={} placedX={} pads={} trainId={} ship id={} shipyardOrigin={} blocks={} timing(ms): clear={} place={} assemble={} contents={} total={}",
+        LOGGER.info("[DungeonTrain] Spawned group anchorPIdx={} groupSize={} enclosed=[{}] stages=[{}] whole={} gateX={} placedX={} pads={} trainId={} ship id={} shipyardOrigin={} blocks={} timing(ms): clear={} place={} assemble={} contents={} total={} cpu(ms): place={} assemble={} contents={} total={}",
             anchorPIdx, groupSize, summariseVariants(enclosedBySlot),
             summariseStages(stageBySlot), summariseWhole(groupPick, roomBySlot), groupAnchorWorldX, placedAnchorWorldX,
             wrapWithPads ? "back+front" : "none",
@@ -1182,7 +1188,9 @@ public final class TrainAssembler {
             (tAfterPlace - tAfterClear) / 1_000_000,
             (tAfterAssemble - tAfterPlace) / 1_000_000,
             (tAfterContents - tAfterAssemble) / 1_000_000,
-            (tEnd - tStart) / 1_000_000);
+            (tEnd - tStart) / 1_000_000,
+            cpuPlace / 1_000_000, cpuAssemble / 1_000_000, cpuContents / 1_000_000,
+            (AppenderPhases.cpuNow() - cStart) / 1_000_000);
 
         return ship;
     }
