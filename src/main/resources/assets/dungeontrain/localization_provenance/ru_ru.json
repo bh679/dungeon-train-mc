@@ -1282,6 +1282,8 @@
       "gui.dungeontrain.bug_response.tips.dh",
       "gui.dungeontrain.bug_response.tips.dh.button",
       "gui.dungeontrain.bug_response.tips.dh.absent",
+      "gui.dungeontrain.bug_response.tips.dh.off",
+      "gui.dungeontrain.bug_response.tips.dh.settings",
       "gui.dungeontrain.bug_response.tips.not_installed",
       "gui.dungeontrain.bug_response.tips.render_distance",
       "gui.dungeontrain.bug_response.tips.render_distance.ok",

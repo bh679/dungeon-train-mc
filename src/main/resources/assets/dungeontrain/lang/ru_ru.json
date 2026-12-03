@@ -1665,6 +1665,8 @@
   "gui.dungeontrain.bug_response.tips.dh": "Включён Distant Horizons, и он нагружает сильнее всего",
   "gui.dungeontrain.bug_response.tips.dh.button": "Выключить DH",
   "gui.dungeontrain.bug_response.tips.dh.absent": "Distant Horizons не установлен, поэтому ничего не нагружает",
+  "gui.dungeontrain.bug_response.tips.dh.off": "Distant Horizons установлен, но отрисовка выключена, так что нагрузка небольшая",
+  "gui.dungeontrain.bug_response.tips.dh.settings": "Настройки DH",
   "gui.dungeontrain.bug_response.tips.not_installed": "Не установлен",
   "gui.dungeontrain.bug_response.tips.render_distance": "Дальность прорисовки %1$s, попробуйте %2$s",
   "gui.dungeontrain.bug_response.tips.render_distance.ok": "Дальность прорисовки %s, это достаточно легко",

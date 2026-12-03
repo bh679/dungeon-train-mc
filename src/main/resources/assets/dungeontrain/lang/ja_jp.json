@@ -1566,6 +1566,8 @@
   "gui.dungeontrain.bug_response.tips.dh": "Distant Horizons がオンで、これが一番重い原因です",
   "gui.dungeontrain.bug_response.tips.dh.button": "DH をオフ",
   "gui.dungeontrain.bug_response.tips.dh.absent": "Distant Horizons は入っていないので負荷はありません",
+  "gui.dungeontrain.bug_response.tips.dh.off": "Distant Horizons は導入済みですが描画がオフなので、負荷はわずかです",
+  "gui.dungeontrain.bug_response.tips.dh.settings": "DH の設定",
   "gui.dungeontrain.bug_response.tips.not_installed": "未インストール",
   "gui.dungeontrain.bug_response.tips.render_distance": "描画距離が %1$s です。%2$s を試してみて",
   "gui.dungeontrain.bug_response.tips.render_distance.ok": "描画距離は %s で、十分軽いです",

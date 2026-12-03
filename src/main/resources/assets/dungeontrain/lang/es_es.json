@@ -1613,6 +1613,8 @@
   "gui.dungeontrain.bug_response.tips.dh": "Distant Horizons está activado y es lo que más consume",
   "gui.dungeontrain.bug_response.tips.dh.button": "Desactivar DH",
   "gui.dungeontrain.bug_response.tips.dh.absent": "Distant Horizons no está instalado, así que no consume nada",
+  "gui.dungeontrain.bug_response.tips.dh.off": "Distant Horizons está instalado con el renderizado desactivado, así que cuesta poco",
+  "gui.dungeontrain.bug_response.tips.dh.settings": "Ajustes de DH",
   "gui.dungeontrain.bug_response.tips.not_installed": "No instalado",
   "gui.dungeontrain.bug_response.tips.render_distance": "La distancia de renderizado es %1$s, prueba con %2$s",
   "gui.dungeontrain.bug_response.tips.render_distance.ok": "La distancia de renderizado es %s, suficientemente ligera",

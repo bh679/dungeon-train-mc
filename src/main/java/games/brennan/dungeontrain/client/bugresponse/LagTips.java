@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.bugresponse;
 
+import games.brennan.dungeontrain.client.DistantHorizonsRendering;
 import games.brennan.dungeontrain.client.DungeonTrainSettingsScreen;
 import games.brennan.dungeontrain.client.GraphicsCapabilities;
 import games.brennan.dungeontrain.client.shader.IrisPackControl;
@@ -89,17 +90,32 @@ public final class LagTips {
         return tips;
     }
 
+    /** What the Distant Horizons tip says, from whether DH is installed and whether it is drawing. */
+    enum DhState { ABSENT, RENDERING_OFF, RENDERING_ON }
+
+    /**
+     * Installed and drawing counts as applying: then it is always the biggest cost. Installed with its
+     * rendering switched off costs next to nothing, so the tip stands down. When the switch cannot be
+     * read (DH's config not ready), assume it is drawing, as before.
+     */
+    static DhState dhState(boolean installed, @Nullable Boolean renderingEnabled) {
+        if (!installed) return DhState.ABSENT;
+        return Boolean.FALSE.equals(renderingEnabled) ? DhState.RENDERING_OFF : DhState.RENDERING_ON;
+    }
+
     private static Tip distantHorizons(Screen parent) {
-        // Installed counts as applying: when it is loaded it is always the biggest cost.
-        if (!GraphicsCapabilities.distantHorizonsActive()) {
+        boolean installed = GraphicsCapabilities.distantHorizonsActive();
+        DhState state = dhState(installed, installed ? DistantHorizonsRendering.enabled() : null);
+        if (state == DhState.ABSENT) {
             return new Tip("dh", Component.translatable(KEY + "dh.absent"), null, null,
                     Component.translatable(KEY + "not_installed"), false);
         }
+        boolean on = state == DhState.RENDERING_ON;
         boolean canOpen = distantHorizonsSettingsFactory().isPresent();
-        return new Tip("dh", Component.translatable(KEY + "dh"),
-                canOpen ? Component.translatable(KEY + "dh.button") : null,
+        return new Tip("dh", Component.translatable(KEY + (on ? "dh" : "dh.off")),
+                canOpen ? Component.translatable(KEY + (on ? "dh.button" : "dh.settings")) : null,
                 canOpen ? () -> openDistantHorizonsSettings(parent) : null,
-                null, true);
+                null, on);
     }
 
     private static Tip renderDistance(Minecraft mc, Screen parent) {

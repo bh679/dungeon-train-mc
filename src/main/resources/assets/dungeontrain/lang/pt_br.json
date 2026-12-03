@@ -1613,6 +1613,8 @@
   "gui.dungeontrain.bug_response.tips.dh": "Distant Horizons está ligado, e é o que mais pesa",
   "gui.dungeontrain.bug_response.tips.dh.button": "Desligar DH",
   "gui.dungeontrain.bug_response.tips.dh.absent": "Distant Horizons não está instalado, então não pesa nada",
+  "gui.dungeontrain.bug_response.tips.dh.off": "Distant Horizons está instalado com a renderização desligada, então custa pouco",
+  "gui.dungeontrain.bug_response.tips.dh.settings": "Configurações do DH",
   "gui.dungeontrain.bug_response.tips.not_installed": "Não instalado",
   "gui.dungeontrain.bug_response.tips.render_distance": "A distância de renderização é %1$s, tente %2$s",
   "gui.dungeontrain.bug_response.tips.render_distance.ok": "A distância de renderização é %s, leve o bastante",

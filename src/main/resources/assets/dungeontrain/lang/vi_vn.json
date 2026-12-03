@@ -1566,6 +1566,8 @@
   "gui.dungeontrain.bug_response.tips.dh": "Distant Horizons đang bật, và nó tốn tài nguyên nhất",
   "gui.dungeontrain.bug_response.tips.dh.button": "Tắt DH",
   "gui.dungeontrain.bug_response.tips.dh.absent": "Distant Horizons chưa được cài nên không tốn gì",
+  "gui.dungeontrain.bug_response.tips.dh.off": "Distant Horizons đã được cài nhưng tắt hiển thị, nên tốn rất ít",
+  "gui.dungeontrain.bug_response.tips.dh.settings": "Cài đặt DH",
   "gui.dungeontrain.bug_response.tips.not_installed": "Chưa cài đặt",
   "gui.dungeontrain.bug_response.tips.render_distance": "Khoảng cách hiển thị là %1$s, thử %2$s xem",
   "gui.dungeontrain.bug_response.tips.render_distance.ok": "Khoảng cách hiển thị là %s, đủ nhẹ rồi",

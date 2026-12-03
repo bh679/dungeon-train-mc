@@ -1566,6 +1566,8 @@
   "gui.dungeontrain.bug_response.tips.dh": "Distant Horizons가 켜져 있고, 이게 가장 무거워요",
   "gui.dungeontrain.bug_response.tips.dh.button": "DH 끄기",
   "gui.dungeontrain.bug_response.tips.dh.absent": "Distant Horizons가 설치되어 있지 않아서 부담이 없어요",
+  "gui.dungeontrain.bug_response.tips.dh.off": "Distant Horizons가 설치되어 있지만 렌더링이 꺼져 있어 부담이 적습니다",
+  "gui.dungeontrain.bug_response.tips.dh.settings": "DH 설정",
   "gui.dungeontrain.bug_response.tips.not_installed": "설치 안 됨",
   "gui.dungeontrain.bug_response.tips.render_distance": "렌더 거리가 %1$s예요, %2$s로 해 보세요",
   "gui.dungeontrain.bug_response.tips.render_distance.ok": "렌더 거리가 %s예요, 충분히 가벼워요",

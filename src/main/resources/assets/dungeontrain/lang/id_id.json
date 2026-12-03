@@ -1566,6 +1566,8 @@
   "gui.dungeontrain.bug_response.tips.dh": "Distant Horizons aktif, dan itu yang paling berat",
   "gui.dungeontrain.bug_response.tips.dh.button": "Matikan DH",
   "gui.dungeontrain.bug_response.tips.dh.absent": "Distant Horizons tidak terpasang, jadi tidak membebani",
+  "gui.dungeontrain.bug_response.tips.dh.off": "Distant Horizons terpasang dengan rendering mati, jadi bebannya kecil",
+  "gui.dungeontrain.bug_response.tips.dh.settings": "Pengaturan DH",
   "gui.dungeontrain.bug_response.tips.not_installed": "Tidak terpasang",
   "gui.dungeontrain.bug_response.tips.render_distance": "Jarak render %1$s, coba %2$s",
   "gui.dungeontrain.bug_response.tips.render_distance.ok": "Jarak render %s, sudah cukup ringan",

@@ -1613,6 +1613,8 @@
   "gui.dungeontrain.bug_response.tips.dh": "Distant Horizons ist an und kostet am meisten Leistung",
   "gui.dungeontrain.bug_response.tips.dh.button": "DH ausschalten",
   "gui.dungeontrain.bug_response.tips.dh.absent": "Distant Horizons ist nicht installiert und kostet daher nichts",
+  "gui.dungeontrain.bug_response.tips.dh.off": "Distant Horizons ist installiert, aber das Rendern ist aus und kostet daher wenig",
+  "gui.dungeontrain.bug_response.tips.dh.settings": "DH-Einstellungen",
   "gui.dungeontrain.bug_response.tips.not_installed": "Nicht installiert",
   "gui.dungeontrain.bug_response.tips.render_distance": "Sichtweite ist %1$s, probier %2$s",
   "gui.dungeontrain.bug_response.tips.render_distance.ok": "Sichtweite ist %s, das ist leicht genug",

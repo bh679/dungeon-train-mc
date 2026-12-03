@@ -1862,6 +1862,8 @@
   "gui.dungeontrain.bug_response.tips.dh": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "796658d9b12250b2"},
   "gui.dungeontrain.bug_response.tips.dh.button": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "cc54c2c3f507f2ce"},
   "gui.dungeontrain.bug_response.tips.dh.absent": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "76c763a3673b97a1"},
+  "gui.dungeontrain.bug_response.tips.dh.off": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "92a0560753e045c9"},
+  "gui.dungeontrain.bug_response.tips.dh.settings": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8d1a7386bd941585"},
   "gui.dungeontrain.bug_response.tips.not_installed": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "d177cdc09a4ea3f3"},
   "gui.dungeontrain.bug_response.tips.render_distance": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "9a5a4c6248e36f49"},
   "gui.dungeontrain.bug_response.tips.render_distance.ok": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "75db66f899a190cb"},

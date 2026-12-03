@@ -1613,6 +1613,8 @@
   "gui.dungeontrain.bug_response.tips.dh": "Distant Horizons est activé, et c'est ce qui coûte le plus",
   "gui.dungeontrain.bug_response.tips.dh.button": "Désactiver DH",
   "gui.dungeontrain.bug_response.tips.dh.absent": "Distant Horizons n'est pas installé, il ne coûte donc rien",
+  "gui.dungeontrain.bug_response.tips.dh.off": "Distant Horizons est installé avec le rendu désactivé, il coûte donc peu",
+  "gui.dungeontrain.bug_response.tips.dh.settings": "Paramètres DH",
   "gui.dungeontrain.bug_response.tips.not_installed": "Non installé",
   "gui.dungeontrain.bug_response.tips.render_distance": "La distance d'affichage est de %1$s, essaie %2$s",
   "gui.dungeontrain.bug_response.tips.render_distance.ok": "La distance d'affichage est de %s, c'est assez léger",
