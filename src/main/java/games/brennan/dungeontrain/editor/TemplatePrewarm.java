@@ -47,8 +47,11 @@ public final class TemplatePrewarm {
     static final boolean ENABLED =
         !"false".equalsIgnoreCase(System.getProperty("dungeontrain.templatePrewarm", "true"));
 
-    private static volatile Thread worker;
-    private static volatile boolean stopRequested;
+    /** The running warm-up, so a stop can reach it; each run checks its own flag, never a shared one. */
+    private static volatile Run current;
+
+    /** Set on the warm-up thread so the stores' per-file INFO lines stay out of the log. */
+    private static final ThreadLocal<Boolean> QUIET = ThreadLocal.withInitial(() -> false);
 
     private TemplatePrewarm() {}
 
@@ -60,30 +63,57 @@ public final class TemplatePrewarm {
         }
         ServerLevel level = event.getServer().overworld();
         if (level == null) return;
-        stopRequested = false;
-        Thread thread = new Thread(() -> run(level), "DungeonTrain-template-prewarm");
+        Run run = new Run();
+        Thread thread = new Thread(() -> run.go(level), "DungeonTrain-template-prewarm");
         thread.setDaemon(true);
+        // A hint only: not every OS lowers a Java thread's priority.
         thread.setPriority(Thread.MIN_PRIORITY);
-        worker = thread;
+        run.thread = thread;
+        current = run;
         thread.start();
+    }
+
+    /**
+     * True on the warm-up thread. The stores' per-file "Loaded …" INFO lines check it: hundreds of them
+     * at once would push the rest of the session out of the 512 KB log tail a bug report uploads.
+     */
+    public static boolean isQuietThread() {
+        return QUIET.get();
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
-        stopRequested = true;
-        Thread thread = worker;
-        worker = null;
-        if (thread != null) thread.interrupt();
+        Run run = current;
+        current = null;
+        if (run != null) {
+            run.stopRequested = true;
+            if (run.thread != null) run.thread.interrupt();
+        }
     }
 
-    private static void run(ServerLevel level) {
+    /** One warm-up: its thread and its own stop flag, so a quick stop-then-start never mixes two runs. */
+    private static final class Run {
+        volatile boolean stopRequested;
+        volatile Thread thread;
+
+        void go(ServerLevel level) {
+            QUIET.set(true);
+            try {
+                warm(level, this);
+            } finally {
+                QUIET.remove();
+            }
+        }
+    }
+
+    private static void warm(ServerLevel level, Run run) {
         long start = System.nanoTime();
-        Counts counts = new Counts();
+        Counts counts = new Counts(run);
         try {
             // Contents first: the largest phase of a spawn. Then shells, then parts.
             List<CarriageContents> contents = CarriageContentsRegistry.allContents();
             for (CarriageContents c : contents) {
-                if (stopRequested) break;
+                if (run.stopRequested) break;
                 String id = c.id();
                 counts.add(() -> CarriageContentsStore.prewarm(level, id));
                 counts.add(() -> VariantSidecarStore.prewarm(CarriageContentsVariantBlocks.address(id)));
@@ -91,7 +121,7 @@ public final class TemplatePrewarm {
             }
             List<CarriageVariant> shells = CarriageVariantRegistry.allVariants();
             for (CarriageVariant v : shells) {
-                if (stopRequested) break;
+                if (run.stopRequested) break;
                 String id = v.id();
                 counts.add(() -> CarriageTemplateStore.prewarm(level, id));
                 counts.add(() -> VariantSidecarStore.prewarm(CarriageVariantBlocks.address(id)));
@@ -99,14 +129,14 @@ public final class TemplatePrewarm {
             }
             for (CarriagePartKind kind : CarriagePartKind.values()) {
                 for (String name : CarriagePartRegistry.names(kind)) {
-                    if (stopRequested) break;
+                    if (run.stopRequested) break;
                     counts.add(() -> CarriagePartTemplateStore.prewarm(level, kind, name));
                     counts.add(() -> VariantSidecarStore.prewarm(CarriagePartVariantBlocks.address(kind, name)));
                     counts.add(() -> ContainerContentsStore.prewarm(BlockVariantPlot.partKey(kind, name)));
                 }
             }
             LOGGER.info("[DungeonTrain] Template prewarm {}: {} contents, {} shells; {} loaded, {} already cached or absent, {} failed in {} ms",
-                stopRequested ? "stopped" : "done", contents.size(), shells.size(),
+                run.stopRequested ? "stopped" : "done", contents.size(), shells.size(),
                 counts.loaded, counts.skipped, counts.failed, (System.nanoTime() - start) / 1_000_000L);
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Template prewarm gave up after {} loaded: {}", counts.loaded, e.toString());
@@ -115,12 +145,17 @@ public final class TemplatePrewarm {
 
     /** Tally of one warm-up; a throwing step is counted and passed over. */
     private static final class Counts {
+        private final Run run;
         int loaded;
         int skipped;
         int failed;
 
+        Counts(Run run) {
+            this.run = run;
+        }
+
         void add(BooleanSupplier step) {
-            if (stopRequested) return;
+            if (run.stopRequested) return;
             try {
                 if (step.getAsBoolean()) loaded++;
                 else skipped++;

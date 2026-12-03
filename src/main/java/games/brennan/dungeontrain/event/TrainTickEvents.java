@@ -100,6 +100,12 @@ public final class TrainTickEvents {
     private static final long STUCK_TIMING_THRESHOLD_MS = 5;
     /** An appender tick this slow also writes its phase split ({@code [stuck.appender]}), unthrottled. */
     private static final long STUCK_APPENDER_THRESHOLD_MS = 50;
+    /**
+     * Its own throttle, apart from {@link #STUCK_TIMING_LOG}'s, so a slow tick of another subsystem can never
+     * swallow an appender line; one line a second at most, slowTicks= counting the rest, for a machine so
+     * loaded that every appender tick crosses the threshold.
+     */
+    private static final ThrottledLog STUCK_APPENDER_LOG = new ThrottledLog(1_000);
 
     /**
      * Diagnostic radius (blocks) for the {@code near=} field in the
@@ -517,12 +523,14 @@ public final class TrainTickEvents {
         // Throttled: on a lagging machine every tick crosses the threshold, and a line per tick was
         // itself part of the cost. slowTicks= counts the slow ticks the window's one line stands for.
         long appenderMs = (tAfterAppender - t0) / 1_000_000;
-        if (appenderMs >= STUCK_APPENDER_THRESHOLD_MS) {
-            // Not throttled like [stuck.timing] below, whose one line per 2 s can fall to any other slow
-            // tick and hide this one. cpu= is the server thread's own CPU over the appender: far below
-            // appender= means the machine was busy, not that the mod did that much work.
-            AsyncPerfLog.debug(PERF_LOGGER, "[stuck.appender] tick={} appender={}ms cpu={}ms {}",
-                level.getGameTime(), appenderMs, (cAfterAppender - c0) / 1_000_000, AppenderPhases.summary());
+        java.util.OptionalLong slowAppenderTicks = appenderMs >= STUCK_APPENDER_THRESHOLD_MS
+            ? STUCK_APPENDER_LOG.record() : java.util.OptionalLong.empty();
+        if (slowAppenderTicks.isPresent()) {
+            // cpu= is the server thread's own CPU over the appender: far below appender= means the machine
+            // was busy, not that the mod did that much work.
+            AsyncPerfLog.debug(PERF_LOGGER, "[stuck.appender] tick={} appender={}ms cpu={}ms {} slowTicks={}",
+                level.getGameTime(), appenderMs, (cAfterAppender - c0) / 1_000_000, AppenderPhases.summary(),
+                slowAppenderTicks.getAsLong());
         }
         java.util.OptionalLong slowTicks = totalMs >= STUCK_TIMING_THRESHOLD_MS
             ? STUCK_TIMING_LOG.record() : java.util.OptionalLong.empty();

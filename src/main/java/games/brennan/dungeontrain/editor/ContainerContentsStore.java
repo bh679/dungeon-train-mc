@@ -813,8 +813,10 @@ public final class ContainerContentsStore {
             for (BlockPos linked : linksOut.keySet()) {
                 out.remove(linked);
             }
-            LOGGER.info("[DungeonTrain] Loaded container contents store {} ({} cells, {} links) from {}",
-                plotKey, out.size(), linksOut.size(), origin);
+            if (!TemplatePrewarm.isQuietThread()) {
+                LOGGER.info("[DungeonTrain] Loaded container contents store {} ({} cells, {} links) from {}",
+                    plotKey, out.size(), linksOut.size(), origin);
+            }
             return new ContainerContentsStore(plotKey, out, linksOut);
         } catch (Exception e) {
             LOGGER.error("[DungeonTrain] Failed to parse container contents store {}: {}", origin, e.toString());
