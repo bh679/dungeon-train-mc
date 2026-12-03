@@ -11,9 +11,13 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 /**
@@ -21,7 +25,10 @@ import java.util.function.Supplier;
  *
  * <p>Every MUTATION runs on one thread, one at a time, and takes its ledger counter on that thread just
  * before it is sent. The relay closes a world whose counter fails to rise, so two calls racing (or a
- * retry overtaking a newer call) would close a perfectly good world. Reads run on the shared HTTP pool.
+ * retry overtaking a newer call) would close a perfectly good world. Reads run on their own small pool
+ * (never the common ForkJoinPool, which a 12 s wait would starve). Both queues are bounded: a request
+ * that doesn't fit answers at once as unreachable ({@code status 0}, retryable), so escrowed items
+ * simply stay in escrow for the next retry.
  * A retry always takes a NEW counter and keeps its idempotency key: the relay answers a repeated key
  * before it looks at the counter.</p>
  */
@@ -30,6 +37,9 @@ public final class MarketClient {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Duration TIMEOUT = Duration.ofSeconds(12);
     private static final int MAX_BODY_CHARS = 2_000_000; // a claim answer: up to ~900 KB of blobs, JSON-escaped inside `signed`
+    static final int READ_THREADS = 2;
+    static final int READ_QUEUE = 32;
+    static final int MUTATION_QUEUE = 64;
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .version(HttpClient.Version.HTTP_1_1)
@@ -60,15 +70,32 @@ public final class MarketClient {
     private final Supplier<String> baseUrl;
     private final MarketLedger ledger;
     private final ExecutorService mutations;
+    private final ExecutorService reads;
 
     public MarketClient(Supplier<String> baseUrl, MarketLedger ledger) {
         this.baseUrl = baseUrl;
         this.ledger = ledger;
-        this.mutations = Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "DungeonTrain-market");
+        this.mutations = bounded("DungeonTrain-market", 1, MUTATION_QUEUE);
+        this.reads = bounded("DungeonTrain-market-read", READ_THREADS, READ_QUEUE);
+    }
+
+    /** A fixed pool of daemon threads with a bounded queue; a full queue rejects. */
+    static ExecutorService bounded(String name, int threads, int queue) {
+        AtomicInteger n = new AtomicInteger();
+        return new ThreadPoolExecutor(threads, threads, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(queue), r -> {
+            Thread t = new Thread(r, threads == 1 ? name : name + "-" + n.incrementAndGet());
             t.setDaemon(true);
             return t;
-        });
+        }, new ThreadPoolExecutor.AbortPolicy());
+    }
+
+    /** Run {@code task} on {@code pool}; a full (or shut) pool answers "unreachable" at once instead of throwing. */
+    static CompletableFuture<Reply> submit(ExecutorService pool, Supplier<Reply> task) {
+        try {
+            return CompletableFuture.supplyAsync(task, pool);
+        } catch (RejectedExecutionException e) {
+            return CompletableFuture.completedFuture(new Reply(0, null));
+        }
     }
 
     public MarketLedger ledger() {
@@ -77,12 +104,12 @@ public final class MarketClient {
 
     /** A read (browse, listing, box, heartbeat, report): no counter, no ordering. */
     public CompletableFuture<Reply> read(String sub, JsonObject body) {
-        return CompletableFuture.supplyAsync(() -> send(sub, body));
+        return submit(reads, () -> send(sub, body));
     }
 
     /** A mutation: ordered, counted, and closes the ledger if the relay says this world is a backup. */
     public CompletableFuture<Reply> mutate(String sub, JsonObject body) {
-        return CompletableFuture.supplyAsync(() -> {
+        return submit(mutations, () -> {
             long counter = ledger.next();
             if (counter < 0) return new Reply(200, error("world_closed"));
             JsonObject b = body.deepCopy();
@@ -96,11 +123,12 @@ public final class MarketClient {
                 ledger.markClosed();
             }
             return r;
-        }, mutations);
+        });
     }
 
     public void shutdown() {
         mutations.shutdown();
+        reads.shutdown();
     }
 
     private Reply send(String sub, JsonObject body) {

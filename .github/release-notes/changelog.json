@@ -42234,6 +42234,98 @@
       "released": true,
       "released_in": "v0.2186.0",
       "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "new-hidden-advancements-1202",
+      "version": "0.2183.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "New advancements to find",
+      "summary": "A few more hidden advancements are waiting somewhere on the train.",
+      "highlights": [],
+      "pr": 3076,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2187.0",
+      "released_at": "2026-12-02T13:19:49Z"
+    },
+    {
+      "id": "async-ride-photo-writes",
+      "version": "0.2188.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother menus on long rides",
+      "summary": "Opening your inventory or a chest no longer freezes the game for a second while your ride photos are saved.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3081,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2191.0",
+      "released_at": "2026-12-02T22:32:31Z"
+    },
+    {
+      "id": "shader-pack-ride-freeze",
+      "version": "0.2189.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance",
+        "compatibility"
+      ],
+      "title": "Smoother rides with shader packs",
+      "summary": "Fixed a freeze of a few seconds that could hit while riding with a shader pack, after changing the pack or its settings.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3084,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2191.0",
+      "released_at": "2026-12-02T22:32:31Z"
+    },
+    {
+      "id": "swept-carriage-mobs-no-freeze",
+      "version": "0.2188.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "mobs"
+      ],
+      "title": "Smoother ride past full carriages",
+      "summary": "Riding away from carriages full of mobs no longer freezes the game, even on a slow disk.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3082,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2191.0",
+      "released_at": "2026-12-02T22:32:31Z"
+    },
+    {
+      "id": "trader-steadier",
+      "version": "0.2187.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Riding Trader reliability",
+      "summary": "The Riding Trader is steadier and safer to trade with.",
+      "highlights": [],
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2191.0",
+      "released_at": "2026-12-02T22:32:31Z"
     }
   ]
 }

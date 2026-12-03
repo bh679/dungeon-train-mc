@@ -1,12 +1,14 @@
 package games.brennan.dungeontrain.template;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.mixin.StructureTemplateAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
@@ -28,6 +30,7 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -331,9 +334,7 @@ public final class TemplateDecor {
     public static int spawn(ServerLevelAccessor level, BlockPos origin, StructureTemplate template,
                             @Nullable StructurePlaceSettings settings, @Nullable Consumer<Entity> mark,
                             Rule rule) {
-        CompoundTag saved = template.save(new CompoundTag());
-        if (!saved.contains("entities", Tag.TAG_LIST)) return 0;
-        ListTag entries = saved.getList("entities", Tag.TAG_COMPOUND);
+        List<CompoundTag> entries = entityEntries(template);
         if (entries.isEmpty()) return 0;
 
         Mirror mirror = settings == null ? Mirror.NONE : settings.getMirror();
@@ -346,7 +347,7 @@ public final class TemplateDecor {
 
         int spawned = 0;
         for (int i = 0; i < entries.size(); i++) {
-            CompoundTag entry = entries.getCompound(i);
+            CompoundTag entry = entries.get(i);
             if (!isDecor(entry, rule)) continue;
             try {
                 if (spawnOne(level, origin, entry, mirror, rotation, pivot, clip, mark)) spawned++;
@@ -356,6 +357,38 @@ public final class TemplateDecor {
             }
         }
         return spawned;
+    }
+
+    /**
+     * A template's {@code entities} entries, in the exact shape {@link StructureTemplate#save} writes
+     * them: {@code pos} (three doubles), {@code blockPos} (a LIST of three ints) and {@code nbt} when
+     * the info has one — shared, not copied, as {@code save} shares it.
+     *
+     * <p>Read straight off the template rather than through {@code save}, which serialises every
+     * block of the template on each stamp only for this list to be read out of it. Most templates
+     * carry no entities, so the common case is one empty-list check.</p>
+     */
+    static List<CompoundTag> entityEntries(StructureTemplate template) {
+        List<StructureTemplate.StructureEntityInfo> infos =
+            ((StructureTemplateAccessor) template).dungeontrain$entityInfoList();
+        if (infos.isEmpty()) return List.of();
+        List<CompoundTag> entries = new ArrayList<>(infos.size());
+        for (StructureTemplate.StructureEntityInfo info : infos) {
+            CompoundTag entry = new CompoundTag();
+            ListTag pos = new ListTag();
+            pos.add(DoubleTag.valueOf(info.pos.x));
+            pos.add(DoubleTag.valueOf(info.pos.y));
+            pos.add(DoubleTag.valueOf(info.pos.z));
+            entry.put("pos", pos);
+            ListTag blockPos = new ListTag();
+            blockPos.add(IntTag.valueOf(info.blockPos.getX()));
+            blockPos.add(IntTag.valueOf(info.blockPos.getY()));
+            blockPos.add(IntTag.valueOf(info.blockPos.getZ()));
+            entry.put("blockPos", blockPos);
+            if (info.nbt != null) entry.put("nbt", info.nbt);
+            entries.add(entry);
+        }
+        return entries;
     }
 
     private static boolean spawnOne(ServerLevelAccessor level, BlockPos origin, CompoundTag entry,

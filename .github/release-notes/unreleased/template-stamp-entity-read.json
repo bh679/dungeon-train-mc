@@ -1,0 +1,17 @@
+{
+  "id": "template-stamp-entity-read",
+  "version": "0.2189.0",
+  "type": "perf",
+  "tags": [
+    "performance",
+    "internal"
+  ],
+  "title": "Lighter carriage and track building",
+  "summary": "Building carriages, tracks and rooms as the train travels takes a little less work, so there are fewer small hitches.",
+  "highlights": [],
+  "pr": 3086,
+  "date": "2026-12-03",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
