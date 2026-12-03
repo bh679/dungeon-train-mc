@@ -304,20 +304,24 @@ public final class ContainerContentsMenuController extends PlayerMenuController<
                 best.fillMin(), best.fillMax())
             : null;
         DungeonTrainNet.sendTo(player,
-            buildSyncPacket(plot, localPos, worldPos, face, up, pool.tier(tier), containerSize, link, vaultKey, tiers));
+            buildSyncPacket(plot, localPos, worldPos, face, up, pool, tier, vault, containerSize, link, vaultKey, tiers));
     }
 
     private static ContainerContentsSyncPacket buildSyncPacket(
         BlockVariantPlot plot, BlockPos localPos, BlockPos worldPos,
-        Direction face, Vec3 up, ContainerContentsPool pool, int containerSize,
-        String link, String vaultKey, @Nullable ContainerContentsSyncPacket.Tiers tiers
+        Direction face, Vec3 up, ContainerContentsPool whole, ContainerContentsPool.Tier tier, boolean vault,
+        int containerSize, String link, String vaultKey, @Nullable ContainerContentsSyncPacket.Tiers tiers
     ) {
+        ContainerContentsPool pool = whole.tier(tier);
+        // The % cell's odds: a vault rolls up to VAULT_SLOTS picks per tier, anything else its own slots.
+        int slots = vault ? VaultLoot.VAULT_SLOTS : Math.max(1, containerSize);
         Vec3 normal = MenuPanelGeometry.normalOf(face);
         Vec3 anchor = MenuPanelGeometry.faceAnchor(worldPos, face);
         Vec3 right = MenuPanelGeometry.right(up, normal);
 
         List<ContainerContentsSyncPacket.Entry> entries = new ArrayList<>(pool.entries().size());
-        for (ContainerContentsEntry e : pool.entries()) {
+        for (int i = 0; i < pool.entries().size(); i++) {
+            ContainerContentsEntry e = pool.entries().get(i);
             entries.add(new ContainerContentsSyncPacket.Entry(
                 e.itemId().toString(), e.count(), e.minCount(), e.weight(),
                 e.randomDurability(), e.durabilityChance(),
@@ -333,7 +337,9 @@ public final class ContainerContentsMenuController extends PlayerMenuController<
                 e.enchants() == null ? 0 : e.enchants().levelMax(),
                 BookEnchantsMenuOps.syncList(e.enchants()),
                 e.includeLuck(),
-                e.hasContents() ? e.contents() : ""));
+                e.hasContents() ? e.contents() : "",
+                LootChance.basisPoints(LootChance.tierChance(whole, tier, i, slots, vault)),
+                LootChance.basisPoints(LootChance.allChance(whole, e, slots, vault))));
         }
         return new ContainerContentsSyncPacket(plot.key(), localPos, entries,
             pool.fillMin(), pool.fillMax(), containerSize, anchor, right, up, link, vaultKey, tiers);

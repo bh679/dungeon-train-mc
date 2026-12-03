@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.menu.containercontents;
 
 import games.brennan.dungeontrain.client.menu.MenuLang;
+import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.menu.CommandMenuState;
 import games.brennan.dungeontrain.client.menu.CountRangeInputScreen;
@@ -249,6 +250,8 @@ public final class ContainerContentsMenuInputHandler {
                 ContainerContentsEditPacket.Op.UNLINK, plotKey, local, -1, "", 0));
             case VAULT_KEY -> DungeonTrainNet.sendToServer(new ContainerContentsEditPacket(
                 ContainerContentsEditPacket.Op.CYCLE_VAULT_KEY, plotKey, local, -1, "", 0));
+            case ENTRY_PERCENT -> ClientDisplayConfig.setLootPercentMode(
+                ClientDisplayConfig.getLootPercentMode().next());
             case TIER_TAB -> {
                 var tiers = ContainerContentsMenu.tiers();
                 if (tiers == null || tiers.shown() == hit.index()) return;

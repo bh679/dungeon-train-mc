@@ -88,6 +88,8 @@ public final class ContainerContentsMenu {
         LINK_UNLINK,
         /** The Key row on a vault — click to step the key that unlocks it. */
         VAULT_KEY,
+        /** A row's % cell — click to step every row's % through tier / all / hidden (client only). */
+        ENTRY_PERCENT,
         /** A vault's Basic / Best tab ({@code index} is the tier ordinal) — click to edit that tier. */
         TIER_TAB
     }

@@ -19,6 +19,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import games.brennan.dungeontrain.editor.BookEnchants;
 import games.brennan.dungeontrain.editor.ContainerContentsEnchants;
+import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.config.LootPercentMode;
 import games.brennan.dungeontrain.editor.ContainerContentsPool;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -105,6 +107,10 @@ public final class ContainerContentsMenuRenderer {
      * wider pre-icon column width rather than the compact grid one.
      */
     static final double SEARCH_COLUMN_WIDTH = 1.9;
+    /** The % cell's width while it shows a chance ("22.1% t1"), and while hidden to a dot. */
+    static final double PERCENT_CELL_WIDTH = 0.62;
+    static final double PERCENT_DOT_WIDTH = 0.08;
+
     /** Narrowest a root-grid column draws: {@link #COLUMN_WIDTH} plus 40%, the extra going to the name area. */
     static final double MIN_COLUMN_WIDTH = COLUMN_WIDTH * 1.4;
 
@@ -140,6 +146,21 @@ public final class ContainerContentsMenuRenderer {
     static double tierRowTop(double halfH) {
         return halfH - HEADER_HEIGHT - (hasLinkRow() ? LINK_ROW_HEIGHT : 0.0)
             - (hasVaultKeyRow() ? LINK_ROW_HEIGHT : 0.0);
+    }
+
+    /** The % cell's width in the current mode. */
+    static double percentCellWidth() {
+        return ClientDisplayConfig.getLootPercentMode() == LootPercentMode.HIDE ? PERCENT_DOT_WIDTH : PERCENT_CELL_WIDTH;
+    }
+
+    /** The % cell's text: "22.1% t1" (tier, on a vault), "22.1%", or "." when hidden. */
+    static String percentLabel(ContainerContentsSyncPacket.Entry entry) {
+        LootPercentMode mode = ClientDisplayConfig.getLootPercentMode();
+        if (mode == LootPercentMode.HIDE) return ".";
+        int bp = mode == LootPercentMode.ALL ? entry.allPct() : entry.tierPct();
+        String pct = String.format(java.util.Locale.ROOT, "%.1f%%", bp / 100.0);
+        ContainerContentsSyncPacket.Tiers tiers = ContainerContentsMenu.tiers();
+        return mode == LootPercentMode.TIER && tiers != null ? pct + " t" + (tiers.shown() + 1) : pct;
     }
 
     /** A tier's roll range for its tab: "3-5", "1", or "1-all". */
@@ -417,8 +438,10 @@ public final class ContainerContentsMenuRenderer {
             double weightL = weightR - WEIGHT_CELL_WIDTH;
             double countR = weightL;
             double countL = countR - COUNT_CELL_WIDTH;
+            double pctR = countL;
+            double pctL = pctR - percentCellWidth();
             double iconL = colXL;
-            double iconR = countL;
+            double iconR = pctL;
 
             // Icon cell — click to reveal / hide the item name beside it. The
             // hit region spans the revealed name too, so a second click on the
@@ -435,6 +458,13 @@ public final class ContainerContentsMenuRenderer {
                     iconL + ICON_CELL_WIDTH + NAME_PAD / 2.0, rowCY,
                     iconHover ? 0xFF000000 : 0xFFFFFFFF);
             }
+
+            // % cell — the row's chance; click to step every row through tier / all / hidden.
+            boolean pctHover = hovered.kind() == ContainerContentsMenu.CellKind.ENTRY_PERCENT && hovered.index() == i;
+            drawQuad(ps, buffer, pctL + 0.005, rowBottom + 0.005,
+                pctR - 0.005, rowTop - 0.005, pctHover ? 0xC0FFCC33 : 0x30B38B40);
+            drawCenteredText(ps, buffer, font, percentLabel(entry),
+                (pctL + pctR) / 2.0, rowCY, pctHover ? 0xFF000000 : 0xFFFFE07A);
 
             // Count cell
             boolean countHover = hovered.kind() == ContainerContentsMenu.CellKind.ENTRY_COUNT_PLUS && hovered.index() == i;
@@ -721,7 +751,7 @@ public final class ContainerContentsMenuRenderer {
         double[] colWidth = new double[cols];
         double sumW = 0;
         for (int c = 0; c < cols; c++) {
-            colWidth[c] = Math.max(MIN_COLUMN_WIDTH, COLUMN_WIDTH + colNameW[c]);
+            colWidth[c] = Math.max(MIN_COLUMN_WIDTH, COLUMN_WIDTH + percentCellWidth() + colNameW[c]);
             sumW += colWidth[c];
         }
         // A narrow grid still fills MIN_PANEL_WIDTH so the header and toolbar

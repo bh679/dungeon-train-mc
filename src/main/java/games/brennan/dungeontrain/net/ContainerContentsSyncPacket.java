@@ -85,6 +85,8 @@ public record ContainerContentsSyncPacket(
      * is the level range they roll at (0 = top level), and {@code bookEnchList} the builder's on/off
      * list, enchantment id to on, or {@code null} while the pool keeps the default rule.
      * {@code contents} is the loot prefab a shulker box entry is packed from, {@code ""} when none.
+     * {@code tierPct} is the chance (basis points, 0-10000) the row's tier gives its item at least once,
+     * {@code allPct} the chance the whole container (both tiers on a vault) does ({@code LootChance}).
      */
     public record Entry(String itemId, int count, int minCount, int weight,
                         boolean randomDurability, int durabilityChance,
@@ -92,7 +94,21 @@ public record ContainerContentsSyncPacket(
                         int slotOverride, String potionId, boolean scaleWithDistance,
                         int potionForm, String bookTitle, int bookEnchMin, int bookEnchMax,
                         int bookLevelMin, int bookLevelMax, @Nullable Map<String, Boolean> bookEnchList,
-                        boolean includeLuck, String contents) {
+                        boolean includeLuck, String contents, int tierPct, int allPct) {
+
+        /** No odds: {@code tierPct} / {@code allPct} 0 (the menu's % cell then reads 0%). */
+        public Entry(String itemId, int count, int minCount, int weight,
+                     boolean randomDurability, int durabilityChance,
+                     boolean randomEnchantment, int enchantmentChance,
+                     int slotOverride, String potionId, boolean scaleWithDistance,
+                     int potionForm, String bookTitle, int bookEnchMin, int bookEnchMax,
+                     int bookLevelMin, int bookLevelMax, @Nullable Map<String, Boolean> bookEnchList,
+                     boolean includeLuck, String contents) {
+            this(itemId, count, minCount, weight, randomDurability, durabilityChance,
+                randomEnchantment, enchantmentChance, slotOverride, potionId, scaleWithDistance,
+                potionForm, bookTitle, bookEnchMin, bookEnchMax, bookLevelMin, bookLevelMax, bookEnchList,
+                includeLuck, contents, 0, 0);
+        }
 
         /** Back-compat: an entry packed from no loot prefab. */
         public Entry(String itemId, int count, int minCount, int weight,
@@ -249,6 +265,8 @@ public record ContainerContentsSyncPacket(
                 });
             }
             buf.writeUtf(e.contents() == null ? "" : e.contents(), 64);
+            buf.writeVarInt(e.tierPct());
+            buf.writeVarInt(e.allPct());
         }
         if (linkedPrefabId == null || linkedPrefabId.isEmpty()) {
             buf.writeBoolean(false);
@@ -315,7 +333,8 @@ public record ContainerContentsSyncPacket(
                 for (int j = 0; j < listSize; j++) bookEnchList.put(buf.readUtf(256), buf.readBoolean());
             }
             entries.add(new Entry(id, count, minCount, weight, randDur, durChance, randEnch, enchChance, slotOverride, potionId, scale, form, bookTitle,
-                bookEnchMin, bookEnchMax, bookLevelMin, bookLevelMax, bookEnchList, luck, buf.readUtf(64)));
+                bookEnchMin, bookEnchMax, bookLevelMin, bookLevelMax, bookEnchList, luck, buf.readUtf(64),
+                buf.readVarInt(), buf.readVarInt()));
         }
         String link = buf.readBoolean() ? buf.readUtf(64) : null;
         String vaultKey = buf.readBoolean() ? buf.readUtf(256) : null;
