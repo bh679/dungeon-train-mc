@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The loot (C) menu's % cell: the chance a pool's roll, or a whole two-tier vault, gives an item. */
 final class LootChanceTest {
@@ -67,20 +68,19 @@ final class LootChanceTest {
     }
 
     @Test
-    @DisplayName("the committed green vault: shulkers 28.0% all, heavy core 1.3% all, Best shulkers 25.0% tier")
-    void greenVaultMatchesTheTables() {
+    @DisplayName("the bundled green vault: a one-roll Best row's tier % is its weight share, and its all % never less")
+    void greenVaultTiersAgree() {
+        // Weights change with every editor pass, so this checks relationships, not the tuned numbers.
         ContainerContentsPool green = VaultLoot.defaultPool(VaultLoot.GREEN_KEY);
         ContainerContentsPool best = green.tier(ContainerContentsPool.Tier.BEST);
+        assertEquals(1, best.fillMin());
+        assertEquals(1, best.fillMax());
+        int total = best.totalWeight();
         for (int i = 0; i < best.size(); i++) {
             ContainerContentsEntry e = best.entries().get(i);
-            if (e.hasContents()) {
-                assertEquals(25.0, 100 * LootChance.tierChance(green, ContainerContentsPool.Tier.BEST, i,
-                    VaultLoot.VAULT_SLOTS, true), 0.05, e.contents());
-                assertEquals(28.0, 100 * LootChance.allChance(green, e, VaultLoot.VAULT_SLOTS, true), 0.05, e.contents());
-            }
-            if (e.itemId().getPath().equals("heavy_core")) {
-                assertEquals(1.3, 100 * LootChance.allChance(green, e, VaultLoot.VAULT_SLOTS, true), 0.05);
-            }
+            double tier = LootChance.tierChance(green, ContainerContentsPool.Tier.BEST, i, VaultLoot.VAULT_SLOTS, true);
+            assertEquals((double) e.weight() / total, tier, 1e-9, e.itemId().toString());
+            assertTrue(LootChance.allChance(green, e, VaultLoot.VAULT_SLOTS, true) >= tier - 1e-9, e.itemId().toString());
         }
     }
 

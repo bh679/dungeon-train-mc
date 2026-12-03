@@ -237,6 +237,6 @@ final class ContainerContentsEnchantsTest {
         ContainerContentsEntry mending = green.entries().stream()
             .filter(x -> x.itemId().equals(ENCHANTED_BOOK)).findFirst().orElseThrow();
         assertEquals(BookEnchants.exact(Map.of(MENDING, 1)), mending.enchants());
-        assertEquals(243, mending.weight());
+        assertEquals(350, mending.weight()); // 243 until the 2026-12-03 tier pass
     }
 }
