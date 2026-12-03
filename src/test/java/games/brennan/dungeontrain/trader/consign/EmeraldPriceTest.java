@@ -68,6 +68,11 @@ class EmeraldPriceTest {
         ItemStack named = new ItemStack(Items.EMERALD, 5);
         named.set(DataComponents.CUSTOM_NAME, Component.literal("Lucky"));
         assertFalse(EmeraldPrice.isPlain(named));
+        ItemStack stamped = new ItemStack(Items.EMERALD_BLOCK, 2);
+        net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
+        t.put(games.brennan.dungeontrain.provenance.ItemProvenance.TAG, new net.minecraft.nbt.CompoundTag());
+        stamped.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(t));
+        assertEquals(18, EmeraldPrice.valueOf(stamped));
         assertEquals(0, EmeraldPrice.valueOf(named));
     }
 

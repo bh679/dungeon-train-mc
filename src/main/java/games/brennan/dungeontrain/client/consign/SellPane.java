@@ -207,7 +207,7 @@ final class SellPane {
                 g.renderItemDecorations(font, ghosts[i], gx, gy);
                 g.fill(gx, gy, gx + 16, gy + 16, 0x408B8B8B);
                 if (priceGhost[i]) {
-                    screen.ui.hot(gx, gy, 16, 16, null, List.of(Component.translatable(KEY + "price.total", price),
+                    screen.ui.hot(gx, gy, 16, 16, null, List.of(Component.translatable(KEY + (price == 1 ? "price.total.one" : "price.total"), price),
                         Component.translatable(KEY + "price.sell_hint").withColor(0xFFA0A0A0)));
                 } else {
                     screen.ui.hotItem(gx, gy, ghosts[i], null);

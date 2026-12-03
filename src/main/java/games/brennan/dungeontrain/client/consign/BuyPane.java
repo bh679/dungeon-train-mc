@@ -222,7 +222,7 @@ final class BuyPane {
             g.renderItemDecorations(font, s, x + i * 18, y);
         }
         int tx = x + items.size() * 18 + 2;
-        Component total = Component.translatable(KEY + "price.total", price);
+        Component total = Component.translatable(KEY + (price == 1 ? "price.total.one" : "price.total"), price);
         g.drawString(font, ConsignUi.fit(font, total.getString(), ConsignmentLayout.PANE_W - (tx - x) - 4), tx, y + 4,
             ConsignUi.TEXT, false);
         screen.ui.hot(x, y, ConsignmentLayout.PANE_W - 4, 16, null, List.of(total,
@@ -330,7 +330,8 @@ final class BuyPane {
         }
         switch (r) {
             case NEED_EMERALDS -> screen.ui.button(g, font, bx, by, Component.translatable(KEY + "trade"), false, mx, my,
-                () -> {}, List.of(Component.translatable(KEY + "price.short", Math.max(1, l.price() - held))));
+                () -> {}, List.of(l.price() - held <= 1 ? Component.translatable(KEY + "price.short.one")
+                    : Component.translatable(KEY + "price.short", l.price() - held)));
             case EXACT -> screen.ui.button(g, font, bx, by, Component.translatable(KEY + "trade"), !sold, mx, my,
                 () -> screen.send(ConsignmentAction.TRADE, l.id()), List.of());
             case OVER -> screen.ui.button(g, font, bx, by, Component.translatable(KEY + "trade.overpay"),

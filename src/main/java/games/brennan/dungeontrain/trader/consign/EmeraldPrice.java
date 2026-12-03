@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.trader.consign;
 
+import games.brennan.dungeontrain.provenance.ItemProvenance;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
@@ -25,10 +27,19 @@ public final class EmeraldPrice {
 
     private EmeraldPrice() {}
 
-    /** A plain emerald or emerald block (no name, lore or other component). */
+    /**
+     * A plain emerald or emerald block: no name, lore or other component. DT's first-holder history
+     * ({@link ItemProvenance#TAG}) doesn't count, as in {@code MarketWire.componentHash}.
+     */
     public static boolean isPlain(ItemStack s) {
-        return s != null && !s.isEmpty() && (s.is(Items.EMERALD) || s.is(Items.EMERALD_BLOCK))
-            && s.getComponentsPatch().isEmpty();
+        if (s == null || s.isEmpty() || !(s.is(Items.EMERALD) || s.is(Items.EMERALD_BLOCK))) return false;
+        var patch = s.getComponentsPatch();
+        if (patch.isEmpty()) return true;
+        if (patch.size() != 1) return false;
+        var data = patch.get(DataComponents.CUSTOM_DATA);
+        if (data == null || data.isEmpty()) return false;
+        var tag = data.get().copyTag();
+        return tag.getAllKeys().stream().allMatch(ItemProvenance.TAG::equals);
     }
 
     /** What a stack is worth in emeralds: its count, nine times for blocks; 0 for anything else. */

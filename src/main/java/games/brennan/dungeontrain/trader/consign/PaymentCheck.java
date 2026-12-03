@@ -28,16 +28,19 @@ public final class PaymentCheck {
     private PaymentCheck() {}
 
     /**
-     * With an emerald {@code price} the buyer has {@code have} of (emeralds + blocks x 9 in the inventory):
-     * the slots pay the item ask as above, or with no item ask are empty (Trade) or extra (Overpay). A
-     * price the inventory can't cover is {@link Result#NEED_EMERALDS} unless the slots already make an offer.
+     * With an emerald {@code price} the buyer has {@code have} of (emeralds + blocks x 9 in the inventory).
+     * Price only: empty slots trade (or need emeralds); anything in the slots is an offer. Price and item
+     * ask: the slots are judged as above, and a trade or overpay also needs the inventory to cover the price.
      */
     public static Result classify(List<Stack> ask, List<Stack> slots, int price, long have) {
         if (price <= 0) return classify(ask, slots);
         boolean slotsEmpty = slots.stream().noneMatch(s -> s != null && s.count() > 0);
-        Result items = ask.isEmpty() ? (slotsEmpty ? Result.EXACT : Result.OVER)
-            : slotsEmpty ? Result.SHORT : classify(ask, slots);
-        if (items == Result.SHORT) return slotsEmpty ? Result.NEED_EMERALDS : Result.SHORT;
+        if (ask.isEmpty()) {
+            if (!slotsEmpty) return Result.SHORT;
+            return have >= price ? Result.EXACT : Result.NEED_EMERALDS;
+        }
+        Result items = classify(ask, slots);
+        if (items == Result.EMPTY || items == Result.SHORT) return items;
         return have >= price ? items : Result.NEED_EMERALDS;
     }
 

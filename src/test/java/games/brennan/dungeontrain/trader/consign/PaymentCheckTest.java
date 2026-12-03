@@ -54,15 +54,16 @@ class PaymentCheckTest {
     void anEmeraldPriceAloneTradesWithEmptySlotsWhenTheInventoryCoversIt() {
         assertEquals(Result.EXACT, PaymentCheck.classify(List.of(), List.of(), 596, 596));
         assertEquals(Result.NEED_EMERALDS, PaymentCheck.classify(List.of(), List.of(), 596, 595));
-        // Extra stacks in the slots ride along as an overpay.
-        assertEquals(Result.OVER, PaymentCheck.classify(List.of(), List.of(BLAZE_4), 596, 1000));
+        // With no item ask, anything in the slots is an offer, not an overpay on top of the price.
+        assertEquals(Result.SHORT, PaymentCheck.classify(List.of(), List.of(BLAZE_4), 596, 1000));
     }
 
     @Test
     void aPriceWithAnItemAskNeedsBoth() {
         assertEquals(Result.EXACT, PaymentCheck.classify(ASK, List.of(DIAMONDS_12, BLAZE_4), 70, 70));
         assertEquals(Result.NEED_EMERALDS, PaymentCheck.classify(ASK, List.of(DIAMONDS_12, BLAZE_4), 70, 10));
-        assertEquals(Result.NEED_EMERALDS, PaymentCheck.classify(ASK, List.of(), 70, 70));
+        assertEquals(Result.EMPTY, PaymentCheck.classify(ASK, List.of(), 70, 70));
+        assertEquals(Result.OVER, PaymentCheck.classify(ASK, List.of(DIAMONDS_12, BLAZE_4, new Stack("minecraft:apple", "c", 4)), 70, 70));
         // Slots that don't pay the item ask are an offer, whatever the inventory holds.
         assertEquals(Result.SHORT, PaymentCheck.classify(ASK, List.of(DIAMONDS_12), 70, 0));
     }
