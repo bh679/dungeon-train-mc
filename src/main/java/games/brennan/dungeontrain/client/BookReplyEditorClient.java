@@ -73,11 +73,17 @@ public final class BookReplyEditorClient {
 
     @SubscribeEvent
     public static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
+        // Always sent, even empty: the server holds this player's mail back until it arrives.
+        List<Integer> held;
         try {
-            List<Integer> held = new ArrayList<>(BookReplyStore.heldMail());
-            if (!held.isEmpty()) DungeonTrainNet.sendToServer(new MailHeldSyncPacket(held));
+            held = new ArrayList<>(BookReplyStore.heldMail());
+        } catch (Throwable t) {
+            held = new ArrayList<>(); // nothing held is the safe state; the mailbox may offer a letter again
+        }
+        try {
+            DungeonTrainNet.sendToServer(new MailHeldSyncPacket(held));
         } catch (Throwable ignored) {
-            // nothing held is the safe state; the mailbox may offer a letter again
+            // the server opens the gate by itself after a short wait
         }
     }
 }
