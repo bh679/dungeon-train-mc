@@ -25,7 +25,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * Starts and stops the market with the server, picks a seller's open visit back up at login, and every
  * 20 minutes retries what is still in flight and refreshes the trader's news cue. Every player on every
  * server runs this, so the pass is kept rare; each trade action still talks to the relay at once. Opening a
- * trader's window runs the same pass early (rate-limited), and closing one after a trade refreshes the cue.
+ * trader's window retries what is due early (rate-limited), and closing one after a trade refreshes the cue
+ * from the box it read.
  *
  * <p>Also where the trader entity tells the market what became of a trader: swept off a carriage nobody is
  * near ({@link #brokerSwept}), or back in the world ({@link EntityJoinLevelEvent}).</p>
@@ -40,15 +41,10 @@ public final class MarketEvents {
     static final int EVERY_TICKS = 20 * 60 * 20;
     /** Fewest ticks between two early passes when a player opens a trader (1 min). */
     static final int OPENED_GAP_TICKS = 20 * 60;
-    /** Fewest ticks between two cue refreshes after a window closes (10 s); a later one waits, not dropped. */
-    static final int CLOSED_GAP_TICKS = 20 * 10;
 
     /** Server tick each player's next background pass is due: kept by UUID, so a respawn doesn't restart it. */
     private static final Map<UUID, Long> NEXT_PASS = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_OPENED = new ConcurrentHashMap<>();
-    private static final Map<UUID, Long> LAST_CLOSED = new ConcurrentHashMap<>();
-    /** A cue refresh that had to wait, and the tick it is due. */
-    private static final Map<UUID, Long> CLOSED_PENDING = new ConcurrentHashMap<>();
 
     private MarketEvents() {}
 
@@ -70,8 +66,6 @@ public final class MarketEvents {
         MarketService.stop();
         NEXT_PASS.clear();
         LAST_OPENED.clear();
-        LAST_CLOSED.clear();
-        CLOSED_PENDING.clear();
     }
 
     @SubscribeEvent
@@ -89,8 +83,6 @@ public final class MarketEvents {
             MarketService.forgetNews(id);
             NEXT_PASS.remove(id);
             LAST_OPENED.remove(id);
-            LAST_CLOSED.remove(id);
-            CLOSED_PENDING.remove(id);
         }
     }
 
@@ -99,12 +91,6 @@ public final class MarketEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         long now = player.server.getTickCount();
         UUID id = player.getUUID();
-        Long pending = CLOSED_PENDING.get(id);
-        if (pending != null && now >= pending) {
-            CLOSED_PENDING.remove(id);
-            LAST_CLOSED.put(id, now);
-            if (MarketService.isOpen()) MarketService.tick(player);
-        }
         long due = NEXT_PASS.computeIfAbsent(id, k -> now + FIRST_TICK);
         if (now < due) return;
         NEXT_PASS.put(id, now + EVERY_TICKS);
@@ -128,8 +114,8 @@ public final class MarketEvents {
     }
 
     /**
-     * {@code player} opened a trader's window: retry what the market answered "try again" to, refresh the
-     * held-up item and keep the visit alive now, rather than at the next 20-minute pass. Once a minute at most.
+     * {@code player} opened a trader's window: retry now what the market answered "try again" to, rather
+     * than at the next 20-minute pass. At most once every {@link #OPENED_GAP_TICKS}.
      */
     public static void traderOpened(ServerPlayer player) {
         if (player.hasDisconnected()) return;
@@ -137,28 +123,18 @@ public final class MarketEvents {
         Long last = LAST_OPENED.get(player.getUUID());
         if (last != null && now - last < OPENED_GAP_TICKS) return;
         LAST_OPENED.put(player.getUUID(), now);
-        if (MarketService.isOpen()) MarketService.tick(player);
+        MarketService.retryDue(player);
     }
 
     /**
-     * {@code player} closed a trader's window, after a trade in it ({@code acted}): what the trader holds up
-     * for them is read again (it may have been rejected, accepted, withdrawn or collected). At most once every
-     * {@link #CLOSED_GAP_TICKS}; a refresh asked for sooner runs when that time is up.
+     * {@code player} closed a trader's window: what the trader holds up for them follows the box the window
+     * read last (an offer rejected, accepted or withdrawn, a lot collected), with no extra relay read.
      *
-     * @param box the box the window read last (for the market's cue when it can take one)
+     * @param box the box the window read last
+     * @param acted whether a trade was made in the window (otherwise nothing it showed has changed)
      */
     public static void traderWindowClosed(ServerPlayer player, JsonObject box, boolean acted) {
-        // A window closed by the player leaving: the next login's pass covers it.
-        if (!acted || player.hasDisconnected()) return;
-        UUID id = player.getUUID();
-        long now = player.server.getTickCount();
-        Long last = LAST_CLOSED.get(id);
-        if (last != null && now - last < CLOSED_GAP_TICKS) {
-            CLOSED_PENDING.put(id, last + CLOSED_GAP_TICKS);
-            return;
-        }
-        LAST_CLOSED.put(id, now);
-        // TODO(market session): MarketService.noteBox(id, box) would set the cue from this box with no relay read.
-        if (MarketService.isOpen()) MarketService.tick(player);
+        if (!acted || player.hasDisconnected() || !box.has("box")) return;
+        MarketService.noteBox(player.getUUID(), box);
     }
 }

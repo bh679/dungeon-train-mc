@@ -153,7 +153,17 @@ final class ConsignmentSession {
     void close() {
         if (closed) return;
         closed = true;
-        MarketEvents.traderWindowClosed(player, lastBox, acted);
+        if (!acted) return;
+        // The box last read is current unless a read after the last trade is still due or on its way.
+        if (dirty || inFlight) readBoxForCue();
+        else MarketEvents.traderWindowClosed(player, lastBox, true);
+    }
+
+    /** One more read of the box, for what the trader holds up, after the window closed mid-trade. */
+    private void readBoxForCue() {
+        MarketService.box(player).thenAccept(r -> {
+            if (r.ok()) MarketEvents.traderWindowClosed(player, r.data(), true);
+        });
     }
 
     /** A pane change: nothing new to read, only the fee to work out again for the sell slot. */
@@ -296,7 +306,7 @@ final class ConsignmentSession {
         if (closed) {
             // The window closed before the answer: the trader's held-up item is read again all the same.
             acted = true;
-            MarketEvents.traderWindowClosed(player, lastBox, true);
+            readBoxForCue();
             return;
         }
         message = langKey;
@@ -334,13 +344,12 @@ final class ConsignmentSession {
             .thenCompose(box -> {
                 if (!box.ok()) return CompletableFuture.completedFuture(box);
                 lastBox = box.data();
-                // SEAM(market picks route): when the relay answers a broker's picks for a seed, read those
-                // here instead of every open id plus the listings by id.
-                return MarketService.openListingIds(player);
-            })
-            .thenCompose(ids -> {
-                if (!ids.ok() || !ids.data().has("ids")) return done(ids);
-                return readPicks(ids.data());
+                // The relay picks this broker's rows itself; an older relay without that answers with
+                // every open id, and the picks are made here.
+                return MarketService.picks(player, browseSeed, PICK_READ).thenCompose(picked -> picked.ok() && picked.data().has("ids")
+                    ? readPicks(picked.data(), true)
+                    : MarketService.openListingIds(player).thenCompose(ids ->
+                        ids.ok() && ids.data().has("ids") ? readPicks(ids.data(), false) : done(ids)));
             })
             .thenCompose(picks -> picks.ok() ? readSelected() : done(picks))
             .whenComplete((r, err) -> {
@@ -361,17 +370,24 @@ final class ConsignmentSession {
     /** Listings read per refresh: the relay's batch limit (market.js PAGE_SIZE). */
     private static final int PICK_READ = 20;
 
-    private CompletableFuture<MarketResult> readPicks(JsonObject idsData) {
-        List<String> open = new ArrayList<>();
-        for (JsonElement e : ConsignmentView.arr(idsData, "ids")) open.add(e.getAsString());
-        openIds = new HashSet<>(open);
+    /**
+     * @param idsData  {@code {ids:[…]}}: the broker's picks as the relay chose them ({@code picked}), else
+     *                 every open listing id, picked from here
+     */
+    private CompletableFuture<MarketResult> readPicks(JsonObject idsData, boolean picked) {
+        List<String> ids = new ArrayList<>();
+        for (JsonElement e : ConsignmentView.arr(idsData, "ids")) ids.add(e.getAsString());
+        // Only the full open set says a listing has closed; the relay's picks don't.
+        openIds = picked ? null : new HashSet<>(ids);
         // Your own listings, and ones you have an offer on (shown above as your offer), aren't picks;
         // a withdrawn offer's listing comes back as soon as the offer is gone.
         Set<String> mine = myListingIds();
         Set<String> offered = myOfferListingIds();
         mine.addAll(offered);
         // Read more than are shown, so the list still fills after identical trades collapse to one row.
-        List<String> picks = BrokerBrowse.pick(open, Function.identity(), mine::contains, browseSeed, PICK_READ);
+        List<String> picks = picked
+            ? ids.stream().filter(id -> !mine.contains(id)).toList()
+            : BrokerBrowse.pick(ids, Function.identity(), mine::contains, browseSeed, PICK_READ);
         if (picks.isEmpty()) {
             mergePicks(List.of(), offered);
             return done(MarketResult.success(null));
@@ -394,7 +410,9 @@ final class ConsignmentSession {
         List<JsonObject> next = new ArrayList<>(rows);
         String id = selectedBuyId;
         if (id != null && !offered.contains(id) && rows.stream().noneMatch(r -> id.equals(ConsignmentView.str(r, "id")))) {
-            boolean stillOpen = openIds != null && openIds.contains(id);
+            // Without the open set (the relay picked the rows) it counts as open until the listing itself
+            // reads as closed (readSelected).
+            boolean stillOpen = openIds == null || openIds.contains(id);
             for (int i = 0; i < lastPicks.size(); i++) {
                 JsonObject old = lastPicks.get(i);
                 if (!id.equals(ConsignmentView.str(old, "id"))) continue;
@@ -429,9 +447,26 @@ final class ConsignmentSession {
             if (!r.ok() || !"ACTIVE".equals(ConsignmentView.str(sel, "state"))) sold = true;
             sel.addProperty("sold", sold);
             // The player may have picked another row while this was read.
-            if (id.equals(selectedBuyId)) selected = sel;
+            if (id.equals(selectedBuyId)) {
+                selected = sel;
+                if (sold) markPickSold(id);
+            }
             return MarketResult.success(null);
         });
+    }
+
+    /** The market says listing {@code id} has closed: its row shows sold, and the payment slots go back. */
+    private void markPickSold(String id) {
+        List<JsonObject> next = new ArrayList<>(lastPicks);
+        for (int i = 0; i < next.size(); i++) {
+            JsonObject row = next.get(i);
+            if (!id.equals(ConsignmentView.str(row, "id")) || ConsignmentView.bool(row, "sold")) continue;
+            JsonObject sold = row.deepCopy();
+            sold.addProperty("sold", true);
+            next.set(i, sold);
+            if (menu.pane().isBuy()) menu.handBackOfferSlots(player);
+        }
+        lastPicks = List.copyOf(next);
     }
 
     /** Answers to a listing read that mean it is no longer open. */
