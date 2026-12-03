@@ -253,8 +253,18 @@ public final class CarriageTestCommand {
         stampFlatbed(overworld, origin, dims, shellSeed);
         CarriagePlacer.placeForTest(overworld, originA, plan.shell(), plan.contents(), dims, shellSeed,
             contentsSeed, CarriageTestSession.TEST_INDEX, /*flatbedAtBack*/ true, /*flatbedAtFront*/ false);
-        CarriagePlacer.placeForTest(overworld, originB, planB.shell(), planB.contents(), dims, shellSeedB,
-            contentsSeedB, CarriageTestSession.TEST_INDEX, /*flatbedAtBack*/ false, /*flatbedAtFront*/ false);
+        // A Half template's two copies are the pair it makes on the train: copy B rolls its own cells,
+        // but its lock groups land as copy A's (HalfCarriageSelection#pairScope does the same there).
+        boolean halfPair = CarriagePlacer.sizeOf(plan.shell()) == games.brennan.dungeontrain.train.ContentsSize.HALF
+            && CarriagePlacer.sizeOf(planB.shell()) == games.brennan.dungeontrain.train.ContentsSize.HALF;
+        try (games.brennan.dungeontrain.editor.LockRollKey.Scope pair = games.brennan.dungeontrain.editor.LockRollKey.open()) {
+            if (halfPair) {
+                pair.map(shellSeedB, CarriageTestSession.TEST_INDEX, shellSeed, CarriageTestSession.TEST_INDEX)
+                    .map(contentsSeedB, CarriageTestSession.TEST_INDEX, contentsSeed, CarriageTestSession.TEST_INDEX);
+            }
+            CarriagePlacer.placeForTest(overworld, originB, planB.shell(), planB.contents(), dims, shellSeedB,
+                contentsSeedB, CarriageTestSession.TEST_INDEX, /*flatbedAtBack*/ false, /*flatbedAtFront*/ false);
+        }
 
         arrive(overworld, player, origin, sizeOf(dims), previous, id);
 

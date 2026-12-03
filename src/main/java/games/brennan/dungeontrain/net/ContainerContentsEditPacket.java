@@ -84,7 +84,12 @@ public record ContainerContentsEditPacket(Op op, String plotKey, BlockPos localP
          * Pack a shulker box entry from the loot prefab the author holds, or empty it when they hold no
          * loot prefab. The prefab id comes from the server's view of the held item, never the packet.
          */
-        SET_CONTENTS
+        SET_CONTENTS,
+        /**
+         * Show a vault's tier on the menu's tab: {@code delta} is the {@link
+         * games.brennan.dungeontrain.editor.ContainerContentsPool.Tier} ordinal. Later edits act on that tier.
+         */
+        SELECT_TIER
     }
 
     public static final Type<ContainerContentsEditPacket> TYPE =

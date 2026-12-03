@@ -259,9 +259,12 @@ public final class RotationApplier {
         BlockState placed = apply(base, entry.rotation(), entry.half(), entry.active(),
             localPos, worldSeed, carriageIndex, lockId, rotationLockId);
         long key = posOrLockKey(localPos, lockId);
-        placed = entry.candles().apply(placed, key, worldSeed, carriageIndex);
-        placed = entry.pot().apply(placed, key, worldSeed, carriageIndex);
-        placed = entry.charges().apply(placed, key, worldSeed, carriageIndex);
+        // A lock group's rolls follow its pair key (LockRollKey); an unlocked cell keeps its own.
+        long keySeed = LockRollKey.seed(lockId, worldSeed, carriageIndex);
+        int keyIndex = LockRollKey.index(lockId, worldSeed, carriageIndex);
+        placed = entry.candles().apply(placed, key, keySeed, keyIndex);
+        placed = entry.pot().apply(placed, key, keySeed, keyIndex);
+        placed = entry.charges().apply(placed, key, keySeed, keyIndex);
         // Keyed on the bed's head cell (not this cell) so both halves roll the same colour.
         placed = entry.bedColours().apply(placed, localPos, lockId, worldSeed, carriageIndex);
         return TrappedChestRoll.apply(placed, entry.trapped(), localPos, worldSeed, carriageIndex);
@@ -277,7 +280,8 @@ public final class RotationApplier {
                                         BlockState placed, VariantState entry,
                                         BlockPos localPos, long worldSeed, int carriageIndex, int lockId) {
         if (!games.brennan.dungeontrain.nap.RespawnObelisks.isBottom(placed)) return;
-        int gems = entry.charges().rollCount(posOrLockKey(localPos, lockId), worldSeed, carriageIndex,
+        int gems = entry.charges().rollCount(posOrLockKey(localPos, lockId),
+            LockRollKey.seed(lockId, worldSeed, carriageIndex), LockRollKey.index(lockId, worldSeed, carriageIndex),
             VariantCharges.MAX_GEMS);
         games.brennan.dungeontrain.nap.RespawnObeliskGems.get(level).set(world, gems);
     }
@@ -583,8 +587,8 @@ public final class RotationApplier {
         long posOrLock = lockId > 0
             ? (long) lockId * 0xBF58476D1CE4E5B9L
             : (((long) localPos.getX() * 31L + localPos.getY()) * 31L + localPos.getZ()) * 0xBF58476D1CE4E5B9L;
-        long seed = worldSeed
-            ^ ((long) carriageIndex * 0x9E3779B97F4A7C15L)
+        long seed = LockRollKey.seed(lockId, worldSeed, carriageIndex)
+            ^ ((long) LockRollKey.index(lockId, worldSeed, carriageIndex) * 0x9E3779B97F4A7C15L)
             ^ posOrLock
             ^ ROT_SEED_SALT;
         int idx = new Random(seed).nextInt(options.size());
@@ -631,8 +635,8 @@ public final class RotationApplier {
                 long posOrLock = lockId > 0
                     ? (long) lockId * 0xBF58476D1CE4E5B9L
                     : (((long) localPos.getX() * 31L + localPos.getY()) * 31L + localPos.getZ()) * 0xBF58476D1CE4E5B9L;
-                long seed = worldSeed
-                    ^ ((long) carriageIndex * 0x9E3779B97F4A7C15L)
+                long seed = LockRollKey.seed(lockId, worldSeed, carriageIndex)
+                    ^ ((long) LockRollKey.index(lockId, worldSeed, carriageIndex) * 0x9E3779B97F4A7C15L)
                     ^ posOrLock
                     ^ FLIP_SEED_SALT;
                 top = new Random(seed).nextBoolean();

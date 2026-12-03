@@ -1289,7 +1289,9 @@ public final class TrainCarriageAppender {
         int fired = 0;
         for (PendingContentsEntitySpawn p : pending) {
             if (p == null) continue;
-            try {
+            // A Half pair's second half: its locked mob cells follow the first half's roll, as its blocks did.
+            try (games.brennan.dungeontrain.editor.LockRollKey.Scope pair = games.brennan.dungeontrain.editor.LockRollKey.open()
+                     .map(p.config().seed(), p.carriageIndex(), p.config().seed(), p.lockIndex())) {
                 CarriagePlacer.applyContentsEntitiesAt(level,
                     p.shipyardOrigin(), p.variant(), p.dims(), p.config(), p.carriageIndex(), p.groupAnchorWorldX());
                 fired++;

@@ -386,6 +386,8 @@ public final class BuilderProfilePrefabConflictScreen extends Screen {
     }
 
     private static Component itemName(String id) {
+        // A vault's Best-tier lines carry LootPrefabDiff.BEST_LABEL; they follow their own Fill line.
+        if (id.startsWith(LootPrefabDiff.BEST_LABEL)) id = id.substring(LootPrefabDiff.BEST_LABEL.length()).trim();
         ResourceLocation rl = ResourceLocation.tryParse(id);
         Item item = rl == null ? null : BuiltInRegistries.ITEM.getOptional(rl).orElse(null);
         return item == null ? Component.literal(id) : item.getDescription();

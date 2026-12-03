@@ -288,6 +288,7 @@ public final class PillarTemplateStore {
         return switch (adjunct) {
             case STAIRS -> TrackKind.ADJUNCT_STAIRS;
             case STAIRS_ENTRANCE -> TrackKind.ADJUNCT_STAIRS_ENTRANCE;
+            case STAIRS_PLATFORM -> TrackKind.ADJUNCT_STAIRS_PLATFORM;
         };
     }
 

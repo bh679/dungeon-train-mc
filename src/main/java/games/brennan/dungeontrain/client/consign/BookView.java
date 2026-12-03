@@ -31,8 +31,25 @@ final class BookView {
 
     /** How tall the note is for {@code text}: one row per line, up to {@link #MAX_LINES} (then it pages). */
     static int heightFor(Font font, String text, int w) {
-        int lines = Math.max(1, Math.min(MAX_LINES, font.split(FormattedText.of(text), w - SIDE - 4).size()));
+        int lines = Math.max(1, Math.min(MAX_LINES, wrap(font, text, w).size()));
         return lines * LINE_H + 5;
+    }
+
+    /** The last note wrapped, kept so a long one isn't wrapped again every frame. */
+    @Nullable private static String wrappedText;
+    private static int wrappedWidth = -1;
+    @Nullable private static Font wrappedFont;
+    private static List<FormattedCharSequence> wrapped = List.of();
+
+    /** {@code text} wrapped to the box {@code w} wide, as plain text (formatting codes were stripped at parse). */
+    private static List<FormattedCharSequence> wrap(Font font, String text, int w) {
+        if (font != wrappedFont || w != wrappedWidth || !text.equals(wrappedText)) {
+            wrapped = font.split(FormattedText.of(text), w - SIDE - 4);
+            wrappedText = text;
+            wrappedWidth = w;
+            wrappedFont = font;
+        }
+        return wrapped;
     }
 
     /**
@@ -43,7 +60,7 @@ final class BookView {
         int h = heightFor(font, text, w);
         g.fill(x, y, x + w, y + h, ConsignUi.BOOK_EDGE);
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, ConsignUi.BOOK_FACE);
-        List<FormattedCharSequence> lines = font.split(FormattedText.of(text), w - SIDE - 4);
+        List<FormattedCharSequence> lines = wrap(font, text, w);
         int pages = Math.max(1, (lines.size() + MAX_LINES - 1) / MAX_LINES);
         page = Math.min(page, pages - 1);
         for (int i = 0; i < MAX_LINES && page * MAX_LINES + i < lines.size(); i++) {

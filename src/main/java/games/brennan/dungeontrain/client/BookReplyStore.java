@@ -1,19 +1,15 @@
 package games.brennan.dungeontrain.client;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.Map;
+import java.nio.file.StandardCopyOption;
 import java.util.Set;
 
 /**
@@ -22,87 +18,95 @@ import java.util.Set;
  * <ul>
  *   <li>how many replies the player has signed to each chain (by its original's pool id), so the next
  *       one is numbered when the relay can't say;</li>
- *   <li>which reply letters they have already held, so the mailbox never offers one twice.</li>
+ *   <li>which reply letters they have already held, so the mailbox never offers one twice (the newest
+ *       {@link BookReplyRecords#MAX_HELD}).</li>
  * </ul>
- * Kept apart from {@code ClientDisplayConfig}: these are records, not settings. No-throw.
+ * Saved whole to a temp file and moved into place, with the previous copy kept as {@code .bak}; a file
+ * that will not parse is set aside as {@code .corrupt} and the backup read instead, so a bad write never
+ * forgets every held letter. Kept apart from {@code ClientDisplayConfig}: these are records, not
+ * settings. No-throw.
  */
 public final class BookReplyStore {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String FILE = "dungeontrain-book-replies.json";
-    private static final int MAX_HELD = 10_000;
 
-    private static Map<Integer, Integer> counts;
-    private static Set<Integer> held;
+    private static BookReplyRecords records;
 
     private BookReplyStore() {}
 
     public static synchronized int repliesTo(int rootId) {
         load();
-        return counts.getOrDefault(rootId, 0);
+        return records.counts.getOrDefault(rootId, 0);
     }
 
     public static synchronized void recordReply(int rootId) {
         if (rootId <= 0) return;
         load();
-        counts.merge(rootId, 1, Integer::sum);
+        records.counts.merge(rootId, 1, Integer::sum);
         save();
     }
 
     public static synchronized Set<Integer> heldMail() {
         load();
-        return Set.copyOf(held);
+        return Set.copyOf(records.held);
     }
 
     public static synchronized void markHeld(int id) {
-        if (id <= 0) return;
         load();
-        if (held.size() >= MAX_HELD || !held.add(id)) return;
-        save();
+        if (records.markHeld(id)) save();
     }
 
     private static Path path() {
         return FMLPaths.CONFIGDIR.get().resolve(FILE);
     }
 
+    private static Path sibling(String suffix) {
+        Path p = path();
+        return p.resolveSibling(p.getFileName() + suffix);
+    }
+
     private static void load() {
-        if (counts != null) return;
-        counts = new LinkedHashMap<>();
-        held = new LinkedHashSet<>();
+        if (records != null) return;
+        records = read(path());
+        if (records != null) return;
+        if (Files.exists(path())) {
+            try {
+                Files.move(path(), sibling(".corrupt"), StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException e) {
+                LOGGER.warn("[DungeonTrain] could not set aside unreadable {}: {}", FILE, e.toString());
+            }
+        }
+        records = read(sibling(".bak"));
+        if (records != null) {
+            LOGGER.warn("[DungeonTrain] {} unreadable, using its backup", FILE);
+            return;
+        }
+        records = new BookReplyRecords();
+    }
+
+    /** The records in {@code p}, or null when it is missing or unreadable. */
+    private static BookReplyRecords read(Path p) {
         try {
-            Path p = path();
-            if (!Files.exists(p)) return;
-            JsonElement root = JsonParser.parseString(Files.readString(p, StandardCharsets.UTF_8));
-            if (!root.isJsonObject()) return;
-            JsonObject o = root.getAsJsonObject();
-            if (o.has("replies") && o.get("replies").isJsonObject()) {
-                for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("replies").entrySet()) {
-                    int id = Integer.parseInt(e.getKey());
-                    int n = e.getValue().getAsInt();
-                    if (id > 0 && n > 0) counts.put(id, n);
-                }
-            }
-            if (o.has("heldMail") && o.get("heldMail").isJsonArray()) {
-                for (JsonElement e : o.getAsJsonArray("heldMail")) {
-                    int id = e.getAsInt();
-                    if (id > 0) held.add(id);
-                }
-            }
+            if (!Files.exists(p)) return null;
+            return BookReplyRecords.parse(Files.readString(p, StandardCharsets.UTF_8));
         } catch (Exception e) {
-            LOGGER.warn("[DungeonTrain] {} unreadable, starting fresh: {}", FILE, e.toString());
+            LOGGER.warn("[DungeonTrain] {} unreadable: {}", p.getFileName(), e.toString());
+            return null;
         }
     }
 
     private static void save() {
+        Path main = path();
+        Path tmp = sibling(".tmp");
         try {
-            JsonObject o = new JsonObject();
-            JsonObject replies = new JsonObject();
-            counts.forEach((k, v) -> replies.addProperty(Integer.toString(k), v));
-            o.add("replies", replies);
-            JsonArray arr = new JsonArray();
-            held.forEach(arr::add);
-            o.add("heldMail", arr);
-            Files.writeString(path(), o.toString(), StandardCharsets.UTF_8);
+            Files.writeString(tmp, records.toJson(), StandardCharsets.UTF_8);
+            if (Files.exists(main)) Files.copy(main, sibling(".bak"), StandardCopyOption.REPLACE_EXISTING);
+            try {
+                Files.move(tmp, main, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(tmp, main, StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (Exception e) {
             LOGGER.warn("[DungeonTrain] could not save {}: {}", FILE, e.toString());
         }

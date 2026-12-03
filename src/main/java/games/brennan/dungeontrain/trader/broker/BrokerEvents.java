@@ -19,6 +19,9 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.List;
 import java.util.UUID;
+import javax.annotation.Nullable;
+import com.mojang.logging.LogUtils;
+import org.slf4j.Logger;
 
 /**
  * Game-bus behaviour around brokers: name tags are refused (they keep their own name), and the news cue,
@@ -37,6 +40,7 @@ public final class BrokerEvents {
 
     /** Traders currently holding up someone's item, so they can be let go when that stops. */
     private static final Map<BrokerEntity, Boolean> HOLDING = new WeakHashMap<>();
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private BrokerEvents() {}
 
@@ -55,15 +59,49 @@ public final class BrokerEvents {
     }
 
     /**
-     * A trader despawned (removed for good: discarded with its carriage, or killed), not just unloaded: every
-     * seller whose visit it holds has their undecided offers sent back ({@code MarketService.traderGone}).
+     * A trader removed for good: killed, discarded with their carriage, or left their carriage too long
+     * ({@link BrokerEntity#isLeaving}). Every seller whose visit they hold has their undecided offers sent
+     * back ({@code MarketService.traderGone}). Unloading isn't removal. Nor is the contents sweep, which
+     * discards the mobs of a carriage nobody is near and puts them back, same id, when someone is: that is
+     * told to the market as a sweep ({@code MarketEvents.brokerSwept}), and only a sweep the trader can't come
+     * back from ends their visits.
      */
     @SubscribeEvent
     public static void onLeaveLevel(EntityLeaveLevelEvent event) {
         if (!(event.getEntity() instanceof BrokerEntity broker) || !(event.getLevel() instanceof ServerLevel level)) return;
         Entity.RemovalReason reason = broker.getRemovalReason();
         if (reason == null || !reason.shouldDestroy()) return;
+        if (reason == Entity.RemovalReason.DISCARDED && !broker.isLeaving()) {
+            UUID carriage = carriageOf(broker);
+            boolean swept = carriage == null || sweptInto(level, carriage, broker.getUUID());
+            if (swept) {
+                LOGGER.info("[DungeonTrain] Riding Trader {} swept (carriage {})", broker.getUUID(), carriage);
+                games.brennan.dungeontrain.market.MarketEvents.brokerSwept(broker.getUUID(),
+                    level.dimension().location().toString(), carriage);
+                return;
+            }
+        }
+        LOGGER.info("[DungeonTrain] Riding Trader {} gone ({}{})", broker.getUUID(), reason, broker.isLeaving() ? ", left carriage" : "");
         games.brennan.dungeontrain.market.MarketService.traderGone(level.getServer(), broker.getUUID());
+    }
+
+    /** The carriage carrying the trader now, else the one last seen carrying them, else null. */
+    @Nullable
+    private static UUID carriageOf(BrokerEntity broker) {
+        dev.ryanhcode.sable.sublevel.SubLevel now = games.brennan.dungeontrain.ship.sable.SableEntityCarry.carrier(broker);
+        if (now != null) return now.getUniqueId();
+        return broker.lastCarrierId();
+    }
+
+    /** Whether the contents sweep just saved {@code trader} into that carriage's snapshot. */
+    private static boolean sweptInto(ServerLevel level, UUID carriage, UUID trader) {
+        games.brennan.dungeontrain.train.ContentsEntitySnapshot snapshot =
+            games.brennan.dungeontrain.train.ContentsSnapshotStore.read(level, carriage);
+        if (snapshot == null) return false;
+        for (net.minecraft.nbt.CompoundTag e : snapshot.entities()) {
+            if (e.hasUUID("UUID") && trader.equals(e.getUUID("UUID"))) return true;
+        }
+        return false;
     }
 
     @SubscribeEvent

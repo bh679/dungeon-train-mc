@@ -18,6 +18,7 @@ public enum TrackTestPiece {
     PILLAR_TOP("pillar_top", TrackKind.PILLAR_TOP),
     STAIRS("adjunct_stairs", TrackKind.ADJUNCT_STAIRS),
     STAIRS_ENTRANCE("adjunct_stairs_entrance", TrackKind.ADJUNCT_STAIRS_ENTRANCE),
+    STAIRS_PLATFORM("adjunct_stairs_platform", TrackKind.ADJUNCT_STAIRS_PLATFORM),
     TUNNEL_SECTION("tunnel_section", TrackKind.TUNNEL_SECTION),
     TUNNEL_PORTAL("tunnel_portal", TrackKind.TUNNEL_PORTAL);
 
