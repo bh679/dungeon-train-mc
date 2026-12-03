@@ -96,6 +96,9 @@ public final class PhotoAdvancementEvents {
             ModAdvancementTriggers.PHOTO_SUBJECT.get().trigger(player,
                     PhotoSubjects.keys(facts(player, data, inFrame), PhotoScene.of(player, inFrame)));
             SelfieChallengeHints.send(player, event, data.getOrDefault(Frame.SELFIE, false));
+            if (SelfieStreamTv.earns(player, data.getOrDefault(Frame.SELFIE, false))) {
+                ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(player, EnchiridionAdvancements.SELFIE_WITH_OWN_STREAM);
+            }
             BeaconPhotoHints.onShot(player, event);
             PhotoCounts.record(player, PhotoSubjectTally.of(player, inFrame));
             PhotoFinalMoments.remember(player, event.getFrame(), inFrame);

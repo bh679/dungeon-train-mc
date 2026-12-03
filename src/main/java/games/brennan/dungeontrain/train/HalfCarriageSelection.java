@@ -142,13 +142,25 @@ public final class HalfCarriageSelection {
             CarriagePlacer.stampTemplateAt(level, second, pick.second().template(), /*relight*/ false);
             fillGap(level, runOrigin, pick, dims);
             CarriagePlacer.applyVariantBlocks(level, runOrigin, pick.first().shell(), dims, seed, anchorPIdx);
-            CarriagePlacer.applyVariantBlocks(level, second, pick.second().shell(), dims, seed, anchorPIdx + groupSize - 1);
+            // The second half rolls its own cells, but its lock groups land as the first half's.
+            try (games.brennan.dungeontrain.editor.LockRollKey.Scope pair = pairScope(seed, anchorPIdx, groupSize)) {
+                CarriagePlacer.applyVariantBlocks(level, second, pick.second().shell(), dims, seed, anchorPIdx + groupSize - 1);
+            }
             Set<BlockPos> placed = new HashSet<>();
             for (int i = 0; i < Math.max(1, groupSize); i++) {
                 placed.addAll(CarriagePlacer.collectFootprint(level, runOrigin.offset(i * dims.length(), 0, 0), dims));
             }
             return placed;
         });
+    }
+
+    /**
+     * The scope a pair's second half stamps under: its lock groups ({@code seed}, last slot) roll at the
+     * first half's key ({@code seed}, {@code anchorPIdx}), so a group id lands the same in both halves.
+     */
+    public static games.brennan.dungeontrain.editor.LockRollKey.Scope pairScope(long seed, int anchorPIdx, int groupSize) {
+        return games.brennan.dungeontrain.editor.LockRollKey.open()
+            .map(seed, anchorPIdx + Math.max(1, groupSize) - 1, seed, anchorPIdx);
     }
 
     private static void fillGap(ServerLevel level, BlockPos runOrigin, HalfPick pick, CarriageDims dims) {
