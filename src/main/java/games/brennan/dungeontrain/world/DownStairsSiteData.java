@@ -30,12 +30,28 @@ public final class DownStairsSiteData extends SavedData {
     public static final String NAME = "dungeontrain_down_stairs_sites";
     private static final String TAG_SITES = "sites";
 
-    /** One stamped shaft. {@code ownChunk} is {@code ChunkPos.asLong} of the chunk that stamped it. */
-    public record Site(int centerX, boolean flipped, int surfaceY, long ownChunk) {}
+    /**
+     * One stamped shaft. {@code ownChunk} is {@code ChunkPos.asLong} of the chunk that stamped it;
+     * {@code minX..maxX} is the X span of the shaft and its platform together, so a chunk whose window
+     * misses it skips the site without re-stamping anything.
+     */
+    public record Site(int centerX, boolean flipped, int surfaceY, long ownChunk, int minX, int maxX) {
+
+        /** Whether any of this site's blocks can lie in world X {@code [windowMinX, windowMaxX]}. */
+        public boolean reaches(int windowMinX, int windowMaxX) {
+            return minX <= windowMaxX && maxX >= windowMinX;
+        }
+    }
+
+    /**
+     * How far a site recorded before spans were saved may reach either side of its centre: the
+     * largest platform allowed, so an older world re-stamps every site it did before.
+     */
+    public static final int LEGACY_REACH = games.brennan.dungeontrain.track.variant.TrackKind.STAIRS_PLATFORM_MAX.getX();
 
     private final NavigableMap<Integer, Site> sites = new TreeMap<>();
 
-    private DownStairsSiteData() {}
+    DownStairsSiteData() {}
 
     public static DownStairsSiteData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(
@@ -54,12 +70,15 @@ public final class DownStairsSiteData extends SavedData {
         return new ArrayList<>(sites.subMap(minX, true, maxX, true).values());
     }
 
-    private static DownStairsSiteData load(CompoundTag tag) {
+    static DownStairsSiteData load(CompoundTag tag) {
         DownStairsSiteData data = new DownStairsSiteData();
         ListTag list = tag.getList(TAG_SITES, Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag e = list.getCompound(i);
-            Site s = new Site(e.getInt("x"), e.getBoolean("side"), e.getInt("surfaceY"), e.getLong("chunk"));
+            int x = e.getInt("x");
+            boolean hasSpan = e.contains("minX", Tag.TAG_INT) && e.contains("maxX", Tag.TAG_INT);
+            Site s = new Site(x, e.getBoolean("side"), e.getInt("surfaceY"), e.getLong("chunk"),
+                hasSpan ? e.getInt("minX") : x - LEGACY_REACH, hasSpan ? e.getInt("maxX") : x + LEGACY_REACH);
             data.sites.put(s.centerX(), s);
         }
         return data;
@@ -75,6 +94,8 @@ public final class DownStairsSiteData extends SavedData {
             entry.putBoolean("side", s.flipped());
             entry.putInt("surfaceY", s.surfaceY());
             entry.putLong("chunk", s.ownChunk());
+            entry.putInt("minX", s.minX());
+            entry.putInt("maxX", s.maxX());
             list.add(entry);
         }
         tag.put(TAG_SITES, list);
