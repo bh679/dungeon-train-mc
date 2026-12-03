@@ -209,22 +209,16 @@ final class ConsignmentSession {
     }
 
     /**
-     * The emerald price of {@code listingId} as last read (0 for none, or when it isn't the listing on
-     * show). The relay checks the amount paid against its own record, so a stale read only refuses.
+     * The ask of the listing on show as the payment slots show it (display rows): its item rows, then its
+     * emerald price as stacks ({@link EmeraldPrice#rows}); empty for a barter listing or none.
      */
-    int selectedPrice(String listingId) {
-        JsonObject row = selected;
-        if (row == null || !listingId.equals(ConsignmentView.str(row, "id"))) row = pickRow(listingId);
-        return row == null ? 0 : EmeraldPrice.clamp(ConsignmentView.num(row, "price"));
-    }
-
-    /** The ask of the listing on show (display rows), or empty for a barter listing or none. */
     List<JsonObject> selectedAsk() {
         List<JsonObject> out = new ArrayList<>();
         JsonObject row = selected;
         if (row == null && selectedBuyId != null) row = pickRow(selectedBuyId);
         if (row == null) return out;
         for (JsonElement e : ConsignmentView.arr(row, "ask")) if (e.isJsonObject()) out.add(e.getAsJsonObject());
+        out.addAll(EmeraldPrice.rows(EmeraldPrice.clamp(ConsignmentView.num(row, "price"))));
         return out;
     }
 

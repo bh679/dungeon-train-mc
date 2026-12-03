@@ -148,12 +148,16 @@ final class MarketDebug {
                 reply(src, r.ok() ? MarketResult.failure("no_exact_ask") : r);
                 return;
             }
-            List<ItemStack> payment = hasAsk ? takeAsk(player, r.data().getAsJsonArray("ask")) : List.of();
+            // The item rows, then the price as the slots show it (exact stacks of emeralds and blocks).
+            List<JsonElement> rows = new ArrayList<>();
+            if (hasAsk) r.data().getAsJsonArray("ask").forEach(rows::add);
+            rows.addAll(EmeraldPrice.rows(EmeraldPrice.clamp(price)));
+            List<ItemStack> payment = takeAsk(player, rows);
             if (payment == null) {
                 reply(src, MarketResult.failure("you don't have the asked items"));
                 return;
             }
-            MarketService.buy(player, id, payment, price).thenAccept(b -> reply(src, b));
+            MarketService.buy(player, id, payment).thenAccept(b -> reply(src, b));
         });
         return 1;
     }

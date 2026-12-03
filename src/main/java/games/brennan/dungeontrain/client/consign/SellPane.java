@@ -22,8 +22,8 @@ import java.util.List;
  * one listing's offers, to accept or reject, or the new-listing form: the sell slot, an exact ask typed
  * into ghost slots (nothing is taken), a typed note, and the broker's cut.
  * Emeralds or emerald blocks put in an ask slot become the listing's emerald price instead
- * ({@link EmeraldPrice}): one number, shown as emeralds up to a stack and as blocks plus the loose
- * emeralds past it, which the buyer pays from their inventory.
+ * ({@link EmeraldPrice}): one number, shown in the free ask slots as real stacks (emeralds up to a
+ * stack, blocks and the loose emeralds past it), which the buyer pays in the payment slots.
  * Offers that arrived after the window opened wait for the next visit and have no buttons.
  */
 final class SellPane {
@@ -35,9 +35,9 @@ final class SellPane {
 
     private final ConsignmentScreen screen;
     private final ItemStack[] ghosts = new ItemStack[ConsignmentMenu.OFFER_SLOTS];
-    /** Which ghosts show the emerald price (its block slot and its loose-emerald slot), not an asked item. */
+    /** Which ghosts show the emerald price (its stacks), not an asked item. */
     private final boolean[] priceGhost = new boolean[ConsignmentMenu.OFFER_SLOTS];
-    /** The emerald price, 0 for none; it is drawn from {@link #priceSlot}. */
+    /** The emerald price, 0 for none; its stacks are drawn from {@link #priceSlot} on. */
     private int price;
     private int priceSlot = -1;
     @Nullable private String selectedId;
@@ -288,34 +288,29 @@ final class SellPane {
     }
 
     /**
-     * Draws the price into the ghosts: emeralds up to a stack, else blocks (the count may pass 64: it is
-     * a label, not a stack) and the loose emeralds in the next free slot. With no free slot for the loose
-     * ones the price drops to whole blocks; with no slot at all it goes.
+     * Draws the price into the free ghosts as the real stacks the buyer pays
+     * ({@link EmeraldPrice#stacks}): emeralds up to a stack, past it full stacks of blocks, the rest of
+     * the blocks, then the loose emeralds, starting at {@link #priceSlot}. A price that won't fit beside
+     * the asked items drops to what does ({@link EmeraldPrice#fitting}); with no free slot it goes.
      */
     private void layoutPrice() {
         clearPriceGhosts();
+        int start = priceSlot >= 0 && ghosts[priceSlot].isEmpty() ? priceSlot : nextFree(-1);
+        int free = 0;
+        for (ItemStack g : ghosts) if (g.isEmpty()) free++;
+        price = start < 0 ? 0 : EmeraldPrice.fitting(price, free);
         if (price <= 0) {
-            priceSlot = -1;
-            return;
-        }
-        int at = priceSlot >= 0 && ghosts[priceSlot].isEmpty() ? priceSlot : nextFree(-1);
-        if (at < 0) {
             price = 0;
             priceSlot = -1;
             return;
         }
-        priceSlot = at;
-        int blocks = EmeraldPrice.blocksShown(price);
-        int loose = EmeraldPrice.looseShown(price);
-        if (blocks == 0) {
-            putPriceGhost(at, Items.EMERALD, loose);
-            return;
+        priceSlot = start;
+        int at = start;
+        for (ItemStack st : EmeraldPrice.stacks(price)) {
+            putPriceGhost(at, st.getItem(), st.getCount());
+            at = nextFree(at);
+            if (at < 0) break;
         }
-        putPriceGhost(at, Items.EMERALD_BLOCK, blocks);
-        if (loose == 0) return;
-        int next = nextFree(at);
-        if (next < 0) price = blocks * EmeraldPrice.PER_BLOCK;
-        else putPriceGhost(next, Items.EMERALD, loose);
     }
 
     private void putPriceGhost(int i, net.minecraft.world.item.Item item, int count) {

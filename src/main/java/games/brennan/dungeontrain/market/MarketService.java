@@ -295,7 +295,7 @@ public final class MarketService {
 
     /**
      * List {@code stack} with an exact {@code ask} (stacks wanted, not taken), an emerald {@code price}
-     * (0 for none; the buyer pays it from their inventory, {@link EmeraldPrice}), a {@code book} note of
+     * (0 for none; the buyer pays it in the payment slots, {@link EmeraldPrice}), a {@code book} note of
      * what else the seller will take, or both; at least one. A note alone means offers only. {@code openBefore} is the {@code open} from the {@link #quote} the player
      * saw; the fee is charged from it, and the relay refuses ({@code fee_changed}) if it went stale.
      */
@@ -315,7 +315,8 @@ public final class MarketService {
         if (!hasAsk && !hasPrice && (book == null || book.isBlank())) return refused(player, List.of(stack), "no_terms");
         int fee = MarketFee.emeralds(MarketValue.of(stack), openBefore);
         if (fee < 0) return refused(player, List.of(stack), "too_many_listings");
-        if (!MarketGive.takeEmeralds(player, fee)) return refused(player, List.of(stack), "need_emeralds");
+        // The trader's fee is the seller's alone, taken from the inventory: emeralds or blocks, with change.
+        if (!MarketGive.takeEmeraldValue(player, fee)) return refused(player, List.of(stack), "need_emeralds");
         JsonObject req = new JsonObject();
         req.addProperty("openBefore", openBefore);
         if (hasAsk) {
@@ -330,24 +331,19 @@ public final class MarketService {
     }
 
     /**
-     * Pay a listing's exact ask with {@code payment} (the slots) and its emerald {@code price} (0 for
-     * none), which is taken from the inventory here and held in escrow with the payment, so a refusal
-     * gives it back; the item is collected on the spot.
+     * Pay a listing's exact ask with {@code payment}, its emerald price included (emeralds and blocks
+     * by value, {@link EmeraldPrice}); the item is collected on the spot.
      */
-    public static CompletableFuture<MarketResult> buy(ServerPlayer player, String listingId, List<ItemStack> handed,
-                                                    int price) {
-        List<ItemStack> payment = nonEmpty(handed).stream().map(ItemStack::copy).toList();
-        if (payment.size() > MAX_STACKS || price < 0 || price > EmeraldPrice.MAX) return refused(player, payment, "bad_items");
-        if (payment.isEmpty() && price == 0) return refused(player, payment, "bad_items");
+    public static CompletableFuture<MarketResult> buy(ServerPlayer player, String listingId, List<ItemStack> handed) {
+        List<ItemStack> payment = clean(handed);
+        if (payment == null) return refused(player, nonEmpty(handed), "bad_items");
         if (!isOpenFor(player)) return refused(player, payment, "unavailable");
         if (payment.stream().anyMatch(Untradable::holds)) return refused(player, payment, UNTRADABLE);
         if (!canTravel(player, payment)) return refused(player, payment, TOO_BIG);
-        if (price > 0 && !MarketGive.takeEmeraldValue(player, price)) return refused(player, payment, "need_price");
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);
-        if (price > 0) req.addProperty("paidEmeralds", price);
         MinecraftServer server = player.getServer();
-        return escrowed(player, "buy", payment, price, req).thenCompose(r -> {
+        return escrowed(player, "buy", payment, 0, req).thenCompose(r -> {
             if (!r.ok() || !r.data().has("lotId")) return CompletableFuture.completedFuture(r);
             String lotId = r.data().get("lotId").getAsString();
             ServerPlayer p = server.getPlayerList().getPlayer(player.getUUID());

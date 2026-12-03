@@ -101,11 +101,9 @@ public final class ConsignmentActions {
     private static CompletableFuture<MarketResult> trade(ServerPlayer player, ConsignmentMenu menu,
                                                          ConsignmentSession session, String listingId) {
         if (unreadable(session.selectedBlob(listingId), player.registryAccess())) return failed("no_listing");
-        // An emerald price comes out of the inventory (MarketService.buy), not the slots.
-        int price = session.selectedPrice(listingId);
         List<ItemStack> payment = menu.takeOfferItems();
-        if (payment.isEmpty() && price == 0) return failed("no_items");
-        return MarketService.buy(player, listingId, payment, price);
+        if (payment.isEmpty()) return failed("no_items");
+        return MarketService.buy(player, listingId, payment);
     }
 
     // ---- ghost slots -----------------------------------------------------------------------------
@@ -140,8 +138,34 @@ public final class ConsignmentActions {
     }
 
     private static int fillOne(ServerPlayer player, ConsignmentMenu menu, JsonObject want, int i) {
-        return menu.fillFromInventory(player, i, ItemStack.EMPTY, Math.max(1, ConsignmentView.num(want, "count")),
+        int flash = menu.fillFromInventory(player, i, ItemStack.EMPTY, Math.max(1, ConsignmentView.num(want, "count")),
             matcher(player, want));
+        if (flash != ConsignmentMenu.FLASH_MISSING) return flash;
+        // A price stack the inventory has none of: the same value in the other kind, when it makes a stack.
+        JsonObject other = otherMoney(want);
+        return other == null ? flash
+            : menu.fillFromInventory(player, i, ItemStack.EMPTY, ConsignmentView.num(other, "count"), matcher(player, other));
+    }
+
+    /**
+     * A plain emerald or emerald block row as the same value in the other kind (9 emeralds a block), or
+     * null when it isn't money or doesn't come out as one whole stack.
+     */
+    static @Nullable JsonObject otherMoney(JsonObject want) {
+        String id = ConsignmentView.str(want, "id");
+        String hash = ConsignmentView.str(want, "hash");
+        int count = ConsignmentView.num(want, "count");
+        long value = EmeraldPrice.moneyValue(id, hash, count);
+        if (value <= 0) return null;
+        // A block row becomes 9 emeralds each (one stack at most); an emerald row whole blocks.
+        boolean toBlocks = value == count;
+        if (toBlocks ? value % EmeraldPrice.PER_BLOCK != 0 : value > EmeraldPrice.STACK) return null;
+        int n = (int) (toBlocks ? value / EmeraldPrice.PER_BLOCK : value);
+        JsonObject r = new JsonObject();
+        r.addProperty("id", toBlocks ? "minecraft:emerald_block" : "minecraft:emerald");
+        r.addProperty("count", n);
+        r.addProperty("hash", toBlocks ? EmeraldPrice.BLOCK_HASH : EmeraldPrice.EMERALD_HASH);
+        return r;
     }
 
     /** Same item and same components hash as an asked display row. */

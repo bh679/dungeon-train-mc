@@ -10,20 +10,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A listing's emerald price: one number of emeralds, beside or instead of the item ask, paid from the
- * buyer's inventory rather than the payment slots. Emeralds and emerald blocks are the same money (a
- * block is 9): up to a stack a price shows as emeralds, past it as blocks with the loose emeralds left
- * over (596 = 66 blocks + 2 emeralds). Only plain ones count; a renamed emerald is just an item.
+ * A listing's emerald price: one number of emeralds, beside or instead of the item ask. It shows in the
+ * 8 slots as real stacks ({@link #stacks}: 596 = 64 blocks, 2 blocks, 2 emeralds) and the buyer pays it
+ * there, in emeralds and emerald blocks mixed as they like (a block is 9). Only plain ones are money; a
+ * renamed emerald is just an item. The Riding Trader's fee is separate: the seller pays it from the
+ * inventory when listing, and it takes blocks too ({@link #plan}).
  *
  * <p>The relay's cap ({@code LIMITS.MAX_PRICE} in dp-relay market-validate.js) is {@link #MAX}, and it
- * mints the seller's lots in the same shape as {@link #stacks}.</p>
+ * knows plain emeralds by the same two hashes ({@link #EMERALD_HASH}, {@link #BLOCK_HASH}).</p>
  */
 public final class EmeraldPrice {
 
     public static final int PER_BLOCK = 9;
     public static final int STACK = 64;
-    /** 64 lots of 64 blocks: more than a full inventory of blocks. */
-    public static final int MAX = STACK * STACK * PER_BLOCK;
+    /** Every one of the 8 slots a full stack of blocks. */
+    public static final int MAX = 8 * STACK * PER_BLOCK;
+    /**
+     * {@code MarketWire.componentHash} of a plain emerald and a plain emerald block: how a payment's
+     * money is told from its items. dp-relay market-validate.js EMERALD_VALUE carries the same two.
+     */
+    public static final String EMERALD_HASH = "1381086560";
+    public static final String BLOCK_HASH = "180575279";
+    private static final String EMERALD_ID = "minecraft:emerald";
+    private static final String BLOCK_ID = "minecraft:emerald_block";
 
     private EmeraldPrice() {}
 
@@ -78,6 +87,36 @@ public final class EmeraldPrice {
             loose -= n;
         }
         return out;
+    }
+
+    /** What a payment row (item id, component hash, count) is worth in emeralds; 0 when it isn't money. */
+    public static long moneyValue(String id, String hash, int count) {
+        if (EMERALD_ID.equals(id) && EMERALD_HASH.equals(hash)) return count;
+        if (BLOCK_ID.equals(id) && BLOCK_HASH.equals(hash)) return (long) count * PER_BLOCK;
+        return 0;
+    }
+
+    /** {@code price} as ask display rows ({@code id, count, hash, name}) in {@link #stacks} order. */
+    public static List<com.google.gson.JsonObject> rows(int price) {
+        List<com.google.gson.JsonObject> out = new ArrayList<>();
+        for (ItemStack s : stacks(price)) {
+            boolean block = s.is(Items.EMERALD_BLOCK);
+            com.google.gson.JsonObject r = new com.google.gson.JsonObject();
+            r.addProperty("id", block ? BLOCK_ID : EMERALD_ID);
+            r.addProperty("count", s.getCount());
+            r.addProperty("hash", block ? BLOCK_HASH : EMERALD_HASH);
+            r.addProperty("name", block ? "Block of Emerald" : "Emerald");
+            out.add(r);
+        }
+        return out;
+    }
+
+    /** The biggest price up to {@code price} whose {@link #stacks} fit in {@code slots} slots. */
+    public static int fitting(int price, int slots) {
+        if (slots <= 0 || price <= 0) return 0;
+        int p = Math.min(clamp(price), slots * STACK * PER_BLOCK);
+        if (stacks(p).size() > slots) p -= p % PER_BLOCK; // drop the loose emeralds: whole blocks fit
+        return stacks(p).size() <= slots ? p : 0;
     }
 
     /** How a payment comes out of an inventory: blocks and loose emeralds taken, and the change given back. */

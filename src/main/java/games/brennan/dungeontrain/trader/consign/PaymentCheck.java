@@ -10,38 +10,50 @@ import java.util.List;
  * count, as the market matches a payment; a bigger stack in an asked slot is an offer, not an overpay.
  * A barter listing (no ask) is always an offer.
  *
- * <p>An emerald price ({@link EmeraldPrice}) isn't in the slots: Trade takes it from the inventory, so
- * {@link #classify(List, List, int, long)} only asks whether the inventory holds that much.</p>
+ * <p>An emerald price ({@link EmeraldPrice}) is paid by value: plain emeralds and emerald blocks in
+ * the slots, in any mix, as the market counts them ({@link #classify(List, List, int)}).</p>
  */
 public final class PaymentCheck {
 
-    /** {@code NEED_EMERALDS}: the slots would do, but the inventory can't cover the emerald price. */
-    public enum Result { EMPTY, EXACT, OVER, SHORT, NEED_EMERALDS }
+    public enum Result { EMPTY, EXACT, OVER, SHORT }
 
     /** One stack: item id, components hash (the market's match key) and count. */
     public record Stack(String id, String hash, int count) {
         boolean sameKind(Stack o) {
             return id.equals(o.id) && hash.equals(o.hash);
         }
+
+        long money() {
+            return EmeraldPrice.moneyValue(id, hash, count);
+        }
     }
 
     private PaymentCheck() {}
 
     /**
-     * With an emerald {@code price} the buyer has {@code have} of (emeralds + blocks x 9 in the inventory).
-     * Price only: empty slots trade (or need emeralds); anything in the slots is an offer. Price and item
-     * ask: the slots are judged as above, and a trade or overpay also needs the inventory to cover the price.
+     * With an emerald {@code price} (0 for none): the item rows are met stack for stack from the slots'
+     * other stacks, and the plain emeralds and blocks must add up to the price. Exactly that is a trade;
+     * more money or extra stacks an overpay.
      */
-    public static Result classify(List<Stack> ask, List<Stack> slots, int price, long have) {
+    public static Result classify(List<Stack> ask, List<Stack> slots, int price) {
         if (price <= 0) return classify(ask, slots);
-        boolean slotsEmpty = slots.stream().noneMatch(s -> s != null && s.count() > 0);
-        if (ask.isEmpty()) {
-            if (!slotsEmpty) return Result.SHORT;
-            return have >= price ? Result.EXACT : Result.NEED_EMERALDS;
+        List<Stack> paid = slots.stream().filter(s -> s != null && s.count() > 0).toList();
+        if (paid.isEmpty()) return Result.EMPTY;
+        List<Stack> left = new ArrayList<>();
+        long money = 0;
+        for (Stack s : paid) {
+            long v = s.money();
+            if (v > 0) money += v;
+            else left.add(s);
         }
-        Result items = classify(ask, slots);
-        if (items == Result.EMPTY || items == Result.SHORT) return items;
-        return have >= price ? items : Result.NEED_EMERALDS;
+        for (Stack want : ask) {
+            Stack match = null;
+            for (Stack s : left) if (s.sameKind(want) && s.count() == want.count()) { match = s; break; }
+            if (match == null) return Result.SHORT;
+            left.remove(match);
+        }
+        if (money < price) return Result.SHORT;
+        return left.isEmpty() && money == price ? Result.EXACT : Result.OVER;
     }
 
     public static Result classify(List<Stack> ask, List<Stack> slots) {

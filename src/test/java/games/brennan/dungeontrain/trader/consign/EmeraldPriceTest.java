@@ -22,13 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EmeraldPriceTest {
 
-    /**
-     * The mod's 32-bit hash of a plain emerald and a plain emerald block. dp-relay's market-emeralds.js
-     * LEGACY_HASH carries the same two values for the lots it mints: change both together.
-     */
-    static final String EMERALD_HASH = "1381086560";
-    static final String EMERALD_BLOCK_HASH = "180575279";
-
     @BeforeAll
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
@@ -93,40 +86,47 @@ class EmeraldPriceTest {
     void clampKeepsAPriceInRange() {
         assertEquals(0, EmeraldPrice.clamp(-4));
         assertEquals(EmeraldPrice.MAX, EmeraldPrice.clamp(Long.MAX_VALUE));
-        assertEquals(36_864, EmeraldPrice.MAX);
-    }
-
-    @Test
-    void relayHashesMatch() {
-        HolderLookup.Provider registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-        assertEquals(EMERALD_HASH, MarketWire.componentHash(new ItemStack(Items.EMERALD), registries));
-        assertEquals(EMERALD_BLOCK_HASH, MarketWire.componentHash(new ItemStack(Items.EMERALD_BLOCK), registries));
+        assertEquals(4_608, EmeraldPrice.MAX);
     }
 
     /**
-     * Lots dp-relay mints for a 596 price (market-emeralds.js lots(596), copied verbatim): the mod reads
-     * each back as the stack its row names, and its hash2 is the relay's.
+     * The hashes a plain emerald and a plain emerald block are known by. dp-relay's market-validate.js
+     * EMERALD_VALUE carries the same two values to count a price paid: change both together.
      */
     @Test
-    void relayMintedLotsDecodeAsTheirRows() {
+    void relayHashesMatch() {
         HolderLookup.Provider registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-        String[][] lots = {
-            {"H4sIAAAAAAAAE+NiYOBgYMpMYRDPzcxLTS5KTCuxSs1NLUrMSYlPyslPzmZmYE3OL80rYWBgcGAAAFMrPzAuAAAA", "minecraft:emerald_block", "64",
-                "58d5ff396637aae790abbdf8a632cbe1c7c9b86643541215d404d04e82d27953"},
-            {"H4sIAAAAAAAAE+NiYOBgYMpMYRDPzcxLTS5KTCuxSs1NLUrMSYlPyslPzmZmYE3OL80rYWBgYGIAANQGcPIuAAAA", "minecraft:emerald_block", "2",
-                "58d5ff396637aae790abbdf8a632cbe1c7c9b86643541215d404d04e82d27953"},
-            {"H4sIAAAAAAAAE+NiYOBgYMpMYRDMzcxLTS5KTCuxSs1NLUrMSWFmYE3OL80rYWBgYGIAAEzcpEwoAAAA", "minecraft:emerald", "2",
-                "818aa395091265f76892f207abd677e0e2d7d4702c8dcd9d5b03e38e53e19fa6"},
-        };
-        int total = 0;
-        for (String[] l : lots) {
-            ItemStack s = MarketWire.decode(l[0], registries).orElseThrow();
-            assertEquals(l[1], BuiltInRegistries.ITEM.getKey(s.getItem()).toString());
-            assertEquals(Integer.parseInt(l[2]), s.getCount());
-            assertTrue(EmeraldPrice.isPlain(s));
-            assertEquals(l[3], games.brennan.dungeontrain.market.MarketHash.ofBlob(l[0]).orElseThrow());
-            total += EmeraldPrice.valueOf(s);
-        }
+        assertEquals("1381086560", EmeraldPrice.EMERALD_HASH);
+        assertEquals("180575279", EmeraldPrice.BLOCK_HASH);
+        assertEquals(EmeraldPrice.EMERALD_HASH, MarketWire.componentHash(new ItemStack(Items.EMERALD), registries));
+        assertEquals(EmeraldPrice.BLOCK_HASH, MarketWire.componentHash(new ItemStack(Items.EMERALD_BLOCK), registries));
+    }
+
+    @Test
+    void aPriceFitsTheSlotsLeftBesideTheAskedItems() {
+        assertEquals(596, EmeraldPrice.fitting(596, 3));
+        // Two slots: the loose emeralds go, the blocks stay.
+        assertEquals(594, EmeraldPrice.fitting(596, 2));
+        // One slot: a full stack of blocks at most.
+        assertEquals(576, EmeraldPrice.fitting(596, 1));
+        assertEquals(40, EmeraldPrice.fitting(40, 1));
+        assertEquals(0, EmeraldPrice.fitting(40, 0));
+        assertEquals(EmeraldPrice.MAX, EmeraldPrice.fitting(Integer.MAX_VALUE, 8));
+        assertEquals(6 * 64 * 9, EmeraldPrice.fitting(EmeraldPrice.MAX, 6));
+    }
+
+    @Test
+    void rowsAreTheStacksAsTheMarketMatchesThem() {
+        List<com.google.gson.JsonObject> r = EmeraldPrice.rows(596);
+        assertEquals(3, r.size());
+        assertEquals("minecraft:emerald_block", r.get(0).get("id").getAsString());
+        assertEquals(64, r.get(0).get("count").getAsInt());
+        assertEquals(EmeraldPrice.BLOCK_HASH, r.get(1).get("hash").getAsString());
+        assertEquals(EmeraldPrice.EMERALD_HASH, r.get(2).get("hash").getAsString());
+        long total = 0;
+        for (var row : r) total += EmeraldPrice.moneyValue(row.get("id").getAsString(), row.get("hash").getAsString(), row.get("count").getAsInt());
         assertEquals(596, total);
+        assertEquals(0, EmeraldPrice.moneyValue("minecraft:emerald", "other", 5));
+        assertEquals(0, EmeraldPrice.moneyValue("minecraft:diamond", EmeraldPrice.EMERALD_HASH, 5));
     }
 }

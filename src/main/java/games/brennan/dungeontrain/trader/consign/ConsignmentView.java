@@ -40,12 +40,27 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
     /** An offer; {@code listing} is set on the viewer's own offers (the listing it is on), else null. */
     public record Offer(String id, String listingId, String buyer, List<Item> items, @Nullable Listing listing) {}
 
-    /** {@code price}: the emerald price paid from the inventory ({@link EmeraldPrice}), 0 for none. */
+    /** {@code price}: the emerald price, paid in the payment slots ({@link EmeraldPrice}), 0 for none. */
     public record Listing(String id, String seller, @Nullable Item item, List<Item> ask, int price, @Nullable String book,
                           List<Offer> offers, boolean sold) {
         /** Offers only: no item ask and no emerald price. */
         public boolean isBarter() {
             return ask.isEmpty() && price <= 0;
+        }
+
+        /** What the payment slots show: the asked items, then the price as its stacks of emeralds and blocks. */
+        public List<Item> cost() {
+            if (price <= 0) return ask;
+            List<Item> out = new java.util.ArrayList<>(ask);
+            for (com.google.gson.JsonObject r : EmeraldPrice.rows(price)) {
+                out.add(new Item(str(r, "id"), (int) num(r, "count"), str(r, "hash"), str(r, "name"), "", 0));
+            }
+            return out;
+        }
+
+        /** Whether payment slot {@code i} shows part of the emerald price rather than an asked item. */
+        public boolean isPriceSlot(int i) {
+            return price > 0 && i >= ask.size() && i < cost().size();
         }
     }
 

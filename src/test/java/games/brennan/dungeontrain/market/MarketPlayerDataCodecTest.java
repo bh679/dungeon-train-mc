@@ -58,18 +58,6 @@ class MarketPlayerDataCodecTest {
     }
 
     @Test
-    void aPriceOnlyBuyKeepsItsEmeraldsAndItsCountThroughASave() {
-        // An emerald price comes out of the inventory: no stacks, the emeralds held as the fee.
-        MarketPlayerData.Escrow e = new MarketPlayerData.Escrow("idem2", "unproven:x", "buy", List.of(), 596,
-            "{\"listingId\":\"l1\",\"paidEmeralds\":596}", 7L);
-        MarketPlayerData.Escrow back = decode(encode(MarketPlayerData.EMPTY.withEscrow(e))).escrows().get(0);
-        assertEquals(0, back.items().size());
-        assertEquals(596, back.fee());
-        assertTrue(back.readable());
-        assertTrue(back.request().contains("\"paidEmeralds\":596"));
-    }
-
-    @Test
     void anItemFromAMissingModIsKeptRawAndTheRestStillReads() {
         CompoundTag root = (CompoundTag) encode(sample());
         ListTag items = root.getList("escrows", Tag.TAG_COMPOUND).getCompound(0).getList("items", Tag.TAG_COMPOUND);
