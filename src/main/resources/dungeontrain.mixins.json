@@ -9,6 +9,7 @@
     "CraftingResultQuickMoveMixin",
     "CombiningPredicateAccessor",
     "MinecraftServerStorageAccessor",
+    "PlayerListSaveInvoker",
     "EnderChestSlotCosmicAppleMixin",
     "CosmicAppleEnderChestRefusalMixin",
     "DiskFeatureTestMemoMixin",

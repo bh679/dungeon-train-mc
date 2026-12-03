@@ -105,6 +105,12 @@ public final class ContainerContentsStore {
      */
     private static final Map<String, Path> PATH_OVERRIDES = new HashMap<>();
 
+    /**
+     * Bumped under the lock by every write, invalidation and clear; {@link #prewarm} puts only if it
+     * has not moved while the document was read outside the lock.
+     */
+    private static long generation;
+
     private final String plotKey;
     private final Map<BlockPos, ContainerContentsPool> pools;
     private final Map<BlockPos, String> links;
@@ -138,6 +144,7 @@ public final class ContainerContentsStore {
      * {@link #save} — an unnamed draft has no bundled resource to keep in lockstep with.</p>
      */
     public static synchronized void setPathOverride(String plotKey, @Nullable Path file) {
+        generation++;
         if (plotKey == null) return;
         Path previous = file == null ? PATH_OVERRIDES.remove(plotKey) : PATH_OVERRIDES.put(plotKey, file);
         if (!Objects.equals(previous, file)) CACHE.remove(plotKey);
@@ -146,13 +153,43 @@ public final class ContainerContentsStore {
     public static synchronized ContainerContentsStore loadFor(String plotKey) {
         ContainerContentsStore cached = CACHE.get(plotKey);
         if (cached != null) return cached;
-        ContainerContentsStore loaded = loadFromDisk(plotKey);
+        ContainerContentsStore loaded = loadFromDisk(plotKey, PATH_OVERRIDES.get(plotKey));
         CACHE.put(plotKey, loaded);
         return loaded;
     }
 
+    /**
+     * Load {@code plotKey}'s store into the cache from a background thread, without holding the lock
+     * while it is read and parsed. Puts only while the key is absent and no write, invalidation or
+     * clear happened in between; otherwise {@link #loadFor} does its own load later.
+     *
+     * @return whether a store was put in the cache
+     */
+    public static boolean prewarm(String plotKey) {
+        if (plotKey == null) return false;
+        long seen;
+        Path override;
+        synchronized (ContainerContentsStore.class) {
+            if (CACHE.containsKey(plotKey)) return false;
+            seen = generation;
+            override = PATH_OVERRIDES.get(plotKey);
+        }
+        ContainerContentsStore loaded;
+        try {
+            loaded = loadFromDisk(plotKey, override);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        synchronized (ContainerContentsStore.class) {
+            if (generation != seen || CACHE.containsKey(plotKey)) return false;
+            CACHE.put(plotKey, loaded);
+            return true;
+        }
+    }
+
     /** Drop session cache (test / world-unload hook). */
     public static synchronized void clearCache() {
+        generation++;
         CACHE.clear();
     }
 
@@ -163,6 +200,7 @@ public final class ContainerContentsStore {
      * re-stamp sees the last-saved state.
      */
     public static synchronized void invalidate(String plotKey) {
+        generation++;
         if (plotKey != null) CACHE.remove(plotKey);
     }
 
@@ -422,6 +460,7 @@ public final class ContainerContentsStore {
      * @throws IOException if the source tree isn't writable or the copy fails.
      */
     public static synchronized boolean promoteFor(String plotKey) throws IOException {
+        generation++;
         Path src = configPathFor(plotKey);
         if (!Files.isRegularFile(src)) return false;
         if (!sourceTreeAvailable()) {
@@ -441,6 +480,7 @@ public final class ContainerContentsStore {
      * @return {@code true} if there was a file to move.
      */
     public static synchronized boolean rename(String fromKey, String toKey) throws IOException {
+        generation++;
         Path from = configPathFor(fromKey);
         if (!Files.isRegularFile(from)) return false;
         Path to = configPathFor(toKey);
@@ -459,6 +499,7 @@ public final class ContainerContentsStore {
      * @return {@code true} if a file was removed.
      */
     public static synchronized boolean deleteConfig(String plotKey) throws IOException {
+        generation++;
         Path file = configPathFor(plotKey);
         boolean existed = Files.deleteIfExists(file);
         CACHE.remove(plotKey);
@@ -474,6 +515,7 @@ public final class ContainerContentsStore {
      *         no writable source tree.
      */
     public static synchronized boolean deleteFromSource(String plotKey) throws IOException {
+        generation++;
         if (!sourceTreeAvailable()) return false;
         Path file = sourcePathFor(plotKey);
         boolean existed = SourceTreeFiles.deleteWithClasspathTwin(file);
@@ -620,8 +662,7 @@ public final class ContainerContentsStore {
         return sb.toString();
     }
 
-    private static ContainerContentsStore loadFromDisk(String plotKey) {
-        Path override = PATH_OVERRIDES.get(plotKey);
+    private static ContainerContentsStore loadFromDisk(String plotKey, @Nullable Path override) {
         if (override != null) {
             // No bundled-resource fallback: an overridden key is a draft that belongs to one world,
             // and there is no shipped document it could sensibly fall back to.
@@ -772,8 +813,10 @@ public final class ContainerContentsStore {
             for (BlockPos linked : linksOut.keySet()) {
                 out.remove(linked);
             }
-            LOGGER.info("[DungeonTrain] Loaded container contents store {} ({} cells, {} links) from {}",
-                plotKey, out.size(), linksOut.size(), origin);
+            if (!TemplatePrewarm.isQuietThread()) {
+                LOGGER.info("[DungeonTrain] Loaded container contents store {} ({} cells, {} links) from {}",
+                    plotKey, out.size(), linksOut.size(), origin);
+            }
             return new ContainerContentsStore(plotKey, out, linksOut);
         } catch (Exception e) {
             LOGGER.error("[DungeonTrain] Failed to parse container contents store {}: {}", origin, e.toString());

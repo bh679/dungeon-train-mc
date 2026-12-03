@@ -451,6 +451,8 @@ public final class DungeonTrainNet {
         // Network-access consent (community shared books): client → server login sync of the player's
         // Discord Presence "use the internet?" consent, so the server can gate book uploads.
         registrar.playToServer(NetworkConsentSyncPacket.TYPE, NetworkConsentSyncPacket.STREAM_CODEC, NetworkConsentSyncPacket::handle);
+        // The Riding Trader: the player's own unproven-account secret, fetched by their client (market/MarketKeys).
+        registrar.playToServer(MarketKeyPacket.TYPE, MarketKeyPacket.STREAM_CODEC, MarketKeyPacket::handle);
         registrar.playToServer(ContentModeSyncPacket.TYPE, ContentModeSyncPacket.STREAM_CODEC, ContentModeSyncPacket::handle);
         registrar.playToServer(TributeWebhookSyncPacket.TYPE, TributeWebhookSyncPacket.STREAM_CODEC, TributeWebhookSyncPacket::handle);
 

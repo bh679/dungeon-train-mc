@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.trader.consign.Untradable;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -49,7 +50,8 @@ public final class MarketService {
     /**
      * Per player, the display row of what a Riding Trader holds up for them: the oldest thing in their
      * Collect box, else an item from the newest offer on their listings ({@link #waitingRow}).
-     * Refreshed every 30 seconds while they're online, after each visit closes and after collecting.
+     * Refreshed on the background pass (every 20 minutes while they're online, {@code MarketEvents}),
+     * after each visit closes and after collecting. A refresh that lands after they logged out is dropped.
      */
     private static final Map<UUID, JsonObject> WAITING = new ConcurrentHashMap<>();
 
@@ -73,11 +75,31 @@ public final class MarketService {
         return enabled() && c != null && !c.ledger().isClosed();
     }
 
+    /** This world's ledger while the market runs, else null. */
+    @Nullable
+    static MarketLedger ledger() {
+        MarketClient c = client;
+        return c == null ? null : c.ledger();
+    }
+
+    /**
+     * Whether {@code player} may trade here: the world is open and their own saved file is not older than
+     * the ledger's record of it ({@link MarketLedger#admits}). Server thread.
+     */
+    public static boolean isOpenFor(ServerPlayer player) {
+        MarketLedger l = ledger();
+        if (!enabled() || l == null) return false;
+        MarketPlayerData d = MarketEscrows.data(player);
+        return l.admits(player.getUUID(), d.worldId(), d.seq()) == MarketLedger.Admission.OPEN;
+    }
+
     // ---- lifecycle (MarketEvents) ------------------------------------------------------------------
 
     static void start(MinecraftServer server) {
         if (!enabled()) return;
-        MarketLedger ledger = MarketLedger.load(server.getWorldPath(LevelResource.ROOT).resolve("data"));
+        String marked = MarketWorldMark.read(server);
+        MarketLedger ledger = MarketLedger.load(server.getWorldPath(LevelResource.ROOT).resolve("data"), marked);
+        if (marked == null && !ledger.isClosed()) MarketWorldMark.write(server, ledger.worldId());
         client = new MarketClient(MarketService::baseUrl, ledger);
     }
 
@@ -114,6 +136,21 @@ public final class MarketService {
         return withAccount(player, (c, acc) -> read(player, c, "/market/open-ids", acc.body()));
     }
 
+    /**
+     * The listing ids a broker with {@code browseSeed} shows this player, chosen by the relay exactly as
+     * {@code BrokerBrowse.pick} would over every open id (their own listings left out), so the window
+     * never needs the whole open set. Data: {@code {ids:[…]}}; an older relay answers 404 (use
+     * {@link #openListingIds} then).
+     */
+    public static CompletableFuture<MarketResult> picks(ServerPlayer player, long browseSeed, int limit) {
+        return withAccount(player, (c, acc) -> {
+            JsonObject b = acc.body();
+            b.addProperty("seed", Long.toString(browseSeed)); // a string: JSON numbers lose precision past 2^53
+            b.addProperty("limit", Math.max(1, Math.min(20, limit)));
+            return read(player, c, "/market/picks", b);
+        });
+    }
+
     /** The listings among {@code ids} (up to 20) still open, in that order. Data: {@code {listings:[…]}}. */
     public static CompletableFuture<MarketResult> listingsByIds(ServerPlayer player, List<String> ids) {
         return withAccount(player, (c, acc) -> {
@@ -142,6 +179,22 @@ public final class MarketService {
 
     static void forgetNews(UUID player) {
         WAITING.remove(player);
+    }
+
+    /**
+     * Refresh what a trader holds up for {@code player} from a {@code /market/box} answer the caller
+     * already has (the open trader window reads it anyway), with no extra relay read. Server thread,
+     * player online.
+     */
+    public static void noteBox(UUID player, @Nullable JsonObject boxData) {
+        JsonObject row = waitingRow(boxData);
+        if (row == null) WAITING.remove(player);
+        else WAITING.put(player, row);
+    }
+
+    /** Whether a held-up row is cached for {@code player}, whatever the market's state. For tests. */
+    static boolean hasWaitingRow(UUID player) {
+        return WAITING.containsKey(player);
     }
 
     /**
@@ -211,20 +264,30 @@ public final class MarketService {
         return withAccount(player, (c, acc) -> read(player, c, "/market/box", acc.body()));
     }
 
-    /** What listing {@code stack} would cost right now: {@code open, max, percent, fee, value}. */
+    /** What listing {@code stack} would cost right now: {@code open, max, percent, fee, value}. Reads the box. */
     public static CompletableFuture<MarketResult> quote(ServerPlayer player, ItemStack stack) {
         long value = MarketValue.of(stack);
-        return box(player).thenApply(r -> {
-            if (!r.ok()) return r;
-            int open = r.data().get("open").getAsInt();
-            JsonObject q = new JsonObject();
-            q.addProperty("open", open);
-            q.addProperty("max", MarketFee.MAX_OPEN_LISTINGS);
-            q.addProperty("percent", MarketFee.percent(open));
-            q.addProperty("fee", MarketFee.emeralds(value, open));
-            q.addProperty("value", value);
-            return MarketResult.success(q);
-        });
+        return box(player).thenApply(r -> r.ok() ? MarketResult.success(quoteFor(value, r.data().get("open").getAsInt())) : r);
+    }
+
+    /**
+     * {@link #quote} for a caller that already has the player's open listing count (from a box it just
+     * read): no relay call. Completes at once.
+     */
+    public static CompletableFuture<MarketResult> quote(ServerPlayer player, ItemStack stack, int openKnown) {
+        if (!isOpenFor(player)) return CompletableFuture.completedFuture(MarketResult.failure("unavailable"));
+        return CompletableFuture.completedFuture(MarketResult.success(quoteFor(MarketValue.of(stack), Math.max(0, openKnown))));
+    }
+
+    /** The quote body for an item worth {@code value} with {@code open} listings open. Pure. */
+    static JsonObject quoteFor(long value, int open) {
+        JsonObject q = new JsonObject();
+        q.addProperty("open", open);
+        q.addProperty("max", MarketFee.MAX_OPEN_LISTINGS);
+        q.addProperty("percent", MarketFee.percent(open));
+        q.addProperty("fee", MarketFee.emeralds(value, open));
+        q.addProperty("value", value);
+        return q;
     }
 
     // ---- items handed in ---------------------------------------------------------------------------
@@ -237,7 +300,10 @@ public final class MarketService {
     public static CompletableFuture<MarketResult> sell(ServerPlayer player, ItemStack stack, List<ItemStack> ask,
                                                      String book, int openBefore) {
         if (stack == null || stack.isEmpty()) return CompletableFuture.completedFuture(MarketResult.failure("no_items"));
-        if (!isOpen()) return refused(player, List.of(stack), "unavailable");
+        if (!isOpenFor(player)) return refused(player, List.of(stack), "unavailable");
+        if (Untradable.holds(stack) || (ask != null && ask.stream().anyMatch(s -> s != null && Untradable.holds(s)))) {
+            return refused(player, List.of(stack), UNTRADABLE);
+        }
         if (!canTravel(player, List.of(stack))) return refused(player, List.of(stack), TOO_BIG);
         if (ask != null && !ask.isEmpty() && clean(ask) == null) return refused(player, List.of(stack), "bad_ask");
         ask = ask == null ? null : clean(ask);
@@ -255,14 +321,15 @@ public final class MarketService {
         }
         // A note may ride beside an exact ask; a note alone means offers only.
         if (book != null && !book.isBlank()) req.addProperty("book", book);
-        return escrowed(player, "list", List.of(stack), fee, req);
+        return granting(player, MarketAdvancements.LISTED, escrowed(player, "list", List.of(stack), fee, req));
     }
 
     /** Pay a listing's exact ask with {@code payment}; the item is collected on the spot. */
     public static CompletableFuture<MarketResult> buy(ServerPlayer player, String listingId, List<ItemStack> handed) {
         List<ItemStack> payment = clean(handed);
         if (payment == null) return refused(player, nonEmpty(handed), "bad_items");
-        if (!isOpen()) return refused(player, payment, "unavailable");
+        if (!isOpenFor(player)) return refused(player, payment, "unavailable");
+        if (payment.stream().anyMatch(Untradable::holds)) return refused(player, payment, UNTRADABLE);
         if (!canTravel(player, payment)) return refused(player, payment, TOO_BIG);
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);
@@ -280,11 +347,12 @@ public final class MarketService {
     public static CompletableFuture<MarketResult> offer(ServerPlayer player, String listingId, List<ItemStack> handed) {
         List<ItemStack> items = clean(handed);
         if (items == null) return refused(player, nonEmpty(handed), "bad_items");
-        if (!isOpen()) return refused(player, items, "unavailable");
+        if (!isOpenFor(player)) return refused(player, items, "unavailable");
+        if (items.stream().anyMatch(Untradable::holds)) return refused(player, items, UNTRADABLE);
         if (!canTravel(player, items)) return refused(player, items, TOO_BIG);
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);
-        return escrowed(player, "offer", items, 0, req);
+        return granting(player, MarketAdvancements.MADE_OFFER, escrowed(player, "offer", items, 0, req));
     }
 
     // ---- relay-side moves (no items in hand) -------------------------------------------------------
@@ -303,6 +371,17 @@ public final class MarketService {
      */
     public static CompletableFuture<MarketResult> cancel(ServerPlayer player, String listingId) {
         return collectingReturned(player, simple(player, "/market/cancel", "listingId", listingId));
+    }
+
+    /** Once the market confirms {@code call}, grant the player its Riding Trader advancement ({@link MarketAdvancements}). */
+    private static CompletableFuture<MarketResult> granting(ServerPlayer player, String actionId,
+                                                            CompletableFuture<MarketResult> call) {
+        MinecraftServer server = player.getServer();
+        UUID id = player.getUUID();
+        return call.thenApply(r -> {
+            if (r != null && r.ok()) MarketAdvancements.grant(server, id, actionId);
+            return r;
+        });
     }
 
     /** After an ok answer naming {@code lotIds} now in the player's box, collect them on the spot. */
@@ -392,20 +471,32 @@ public final class MarketService {
             JsonObject b = acc.body();
             b.addProperty("visitId", visitId);
             return mutate(player, c, "/market/visit/close", b).thenApply(r -> {
-                refreshNews(c, id, acc);
+                refreshNews(player.getServer(), c, id, acc);
                 return r;
             });
         });
     }
 
-    /** Re-read what waits for this player (the Collect box and offers), for the trader's held-up item. */
-    private static void refreshNews(MarketClient c, UUID id, MarketAccount.Account acc) {
-        c.read("/market/box", acc.body()).thenAccept(r -> {
-            if (!r.ok()) return;
-            JsonObject row = waitingRow(r.json());
-            if (row == null) WAITING.remove(id);
-            else WAITING.put(id, row);
-        });
+    /**
+     * Re-read what waits for this player (the Collect box and offers), for the trader's held-up item.
+     * Applied on the server thread, and only while they're still online: a late answer must not bring
+     * back a row their logout cleared.
+     */
+    private static void refreshNews(MinecraftServer server, MarketClient c, UUID id, MarketAccount.Account acc) {
+        if (server == null) return;
+        c.read("/market/box", acc.body()).thenAcceptAsync(r -> applyNews(id, r, server.getPlayerList().getPlayer(id) != null), server);
+    }
+
+    /** Apply one news answer. Package-private for tests. */
+    static void applyNews(UUID id, MarketClient.Reply r, boolean online) {
+        if (!online) {
+            WAITING.remove(id);
+            return;
+        }
+        if (!r.ok()) return;
+        JsonObject row = waitingRow(r.json());
+        if (row == null) WAITING.remove(id);
+        else WAITING.put(id, row);
     }
 
     public static boolean hasOpenVisit(ServerPlayer player) {
@@ -418,7 +509,7 @@ public final class MarketService {
         // Re-read what's waiting afterwards, so a trader stops holding up what was just collected.
         return withAccount(player, (c, acc) -> MarketDelivery.collect(player.getServer(), c, player, acc, onlyLots)
             .thenApply(r -> {
-                refreshNews(c, id, acc);
+                refreshNews(player.getServer(), c, id, acc);
                 return r;
             }));
     }
@@ -435,11 +526,24 @@ public final class MarketService {
 
     // ---- background (MarketEvents) -----------------------------------------------------------------
 
+    /**
+     * Retry this player's escrowed requests that are due (older than {@link MarketEscrows#RETRY_AFTER_MS}),
+     * now rather than at the next background pass. For the trader window to call when a trader opens, so
+     * a request left pending (the relay was unreachable) is settled before the player looks at the box.
+     * Server thread; does nothing when the market isn't open for them or they haven't allowed network access.
+     */
+    public static void retryDue(ServerPlayer player) {
+        MarketClient c = client;
+        MinecraftServer server = player.getServer();
+        if (c == null || server == null || !isOpenFor(player) || !NetworkConsentMirror.isGranted(player)) return;
+        MarketEscrows.retryAll(server, c, player, baseUrl());
+    }
+
     /** Retry unconfirmed requests and unacknowledged deliveries; keep an open visit alive. */
     static void tick(ServerPlayer player) {
         MarketClient c = client;
         MinecraftServer server = player.getServer();
-        if (!isOpen() || server == null || !NetworkConsentMirror.isGranted(player)) return;
+        if (!isOpenFor(player) || server == null || !NetworkConsentMirror.isGranted(player)) return;
         if (MarketVisits.get(player.getUUID()).map(v -> MarketVisits.isGone(v.trader())).orElse(false)) {
             closeVisit(player);
         }
@@ -452,7 +556,7 @@ public final class MarketService {
             List<String> tokens = MarketEscrows.data(p).deliveredFor(acc.get().key());
             // Ack only what is saved: an ack, then a crash before the autosave, would lose the item.
             if (!tokens.isEmpty() && MarketSave.now(p)) MarketDelivery.ack(server, c, id, acc.get(), tokens);
-            refreshNews(c, id, acc.get());
+            refreshNews(server, c, id, acc.get());
             if (visitId != null) {
                 JsonObject b = acc.get().body();
                 b.addProperty("visitId", visitId);
@@ -484,6 +588,8 @@ public final class MarketService {
 
     /** Refusal code for a stack too big for one lot ({@link MarketWire#canTravel}). */
     static final String TOO_BIG = "too_big";
+    /** Refusal code for a stack that is, or holds, an item the market never takes ({@link Untradable}). */
+    static final String UNTRADABLE = "untradable";
 
     /** Checked before anything is taken or escrowed, so a stack too big for one lot never leaves the player. */
     private static boolean canTravel(ServerPlayer player, List<ItemStack> items) {
@@ -519,7 +625,7 @@ public final class MarketService {
             BiFunction<MarketClient, MarketAccount.Account, CompletableFuture<MarketResult>> fn) {
         MarketClient c = client;
         MinecraftServer server = player.getServer();
-        if (!isOpen() || server == null) return CompletableFuture.completedFuture(MarketResult.failure("unavailable"));
+        if (!isOpenFor(player) || server == null) return CompletableFuture.completedFuture(MarketResult.failure("unavailable"));
         return MarketAccount.resolve(player, baseUrl()).thenComposeAsync((Optional<MarketAccount.Account> acc) ->
             acc.isEmpty() ? CompletableFuture.completedFuture(MarketResult.failure("not_signed_in")) : fn.apply(c, acc.get()),
             server);

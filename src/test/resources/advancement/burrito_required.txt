@@ -1,5 +1,6 @@
 dungeontrain:dungeon_train/a_new_way_out
 dungeontrain:dungeon_train/a_silent_friend
+dungeontrain:dungeon_train/a_successful_business_relationship
 dungeontrain:dungeon_train/all_at_once
 dungeontrain:dungeon_train/all_others
 dungeontrain:dungeon_train/apple_a_day
@@ -9,6 +10,7 @@ dungeontrain:dungeon_train/back_from_the_brink
 dungeontrain:dungeon_train/burned_leaderboard_book
 dungeontrain:dungeon_train/burned_stat_book
 dungeontrain:dungeon_train/burned_unread
+dungeontrain:dungeon_train/business_time
 dungeontrain:dungeon_train/carts_100
 dungeontrain:dungeon_train/carts_1000
 dungeontrain:dungeon_train/carts_10000
@@ -20,6 +22,7 @@ dungeontrain:dungeon_train/come_along_with_me
 dungeontrain:dungeon_train/contained_loop
 dungeontrain:dungeon_train/cross_country
 dungeontrain:dungeon_train/deathnote_self_target
+dungeontrain:dungeon_train/done_deal
 dungeontrain:dungeon_train/double_down
 dungeontrain:dungeon_train/drift_came_back
 dungeontrain:dungeon_train/drift_first_marks
@@ -53,6 +56,7 @@ dungeontrain:dungeon_train/million_metre_club
 dungeontrain:dungeon_train/murderous_intent
 dungeontrain:dungeon_train/naked_and_afraid
 dungeontrain:dungeon_train/naked_and_unafraid
+dungeontrain:dungeon_train/name_your_price
 dungeontrain:dungeon_train/no_break_100
 dungeontrain:dungeon_train/no_break_1000
 dungeontrain:dungeon_train/no_container_100
@@ -144,6 +148,7 @@ dungeontrain:enchiridion/darkroom
 dungeontrain:enchiridion/end_credits
 dungeontrain:enchiridion/familiar_faces
 dungeontrain:enchiridion/family_photo
+dungeontrain:enchiridion/feedback_loop
 dungeontrain:enchiridion/field_guide
 dungeontrain:enchiridion/final_moments
 dungeontrain:enchiridion/found_footage
@@ -206,5 +211,6 @@ dungeontrain:enchiridion/travel_brochure
 dungeontrain:enchiridion/village_gossip
 dungeontrain:enchiridion/voyeur
 dungeontrain:enchiridion/war_correspondent
+dungeontrain:enchiridion/watching_you
 dungeontrain:enchiridion/wildlife_photographer
 dungeontrain:enchiridion/wither_watcher

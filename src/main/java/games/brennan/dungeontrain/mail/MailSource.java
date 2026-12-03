@@ -25,6 +25,14 @@ public interface MailSource {
     /** The written book for one letter. */
     ItemStack toBook(MailLetter letter, ServerPlayer player);
 
-    /** The letter left the mailbox for this player: never offer it again. Idempotent. */
+    /** The player has the letter (it went into their inventory, or they picked it up): never offer it again. Idempotent. */
     void markHeld(ServerPlayer player, String letterId);
+
+    /**
+     * The letter left the mailbox as an item, not yet picked up: don't offer it while it travels. A
+     * source that cannot tell when its letters are picked up treats this as held.
+     */
+    default void markInTransit(ServerPlayer player, String letterId) {
+        markHeld(player, letterId);
+    }
 }

@@ -691,6 +691,8 @@ public final class PortalCarriageEvents {
         // The ServerStopping captures are all queued by now. Nobody is left to feel the wait.
         PortalRoomMemory.flushSaves();
         PortalRoomMemory.clearSession();
+        // Same for swept carriage mobs: the next start hands back the pets frozen in these files.
+        games.brennan.dungeontrain.train.ContentsSnapshotStore.flushOnServerStopped();
         games.brennan.dungeontrain.portal.PortalCorridorResync.clear();
         // Each pairing holds its carriage's plot; a pair key names a different carriage next world.
         games.brennan.dungeontrain.portal.PortalPairIndex.clear();

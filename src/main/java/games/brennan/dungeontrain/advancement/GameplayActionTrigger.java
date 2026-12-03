@@ -51,6 +51,9 @@ import java.util.Optional;
  *       ({@code StartingBookVoidToss})</li>
  *   <li>{@code retamed_drifted_pet} — tamed a stranger's pet that drifted in sitting in a carriage
  *       ({@code DriftedPetRetameEvents})</li>
+ *   <li>{@code market_listed} / {@code market_made_offer} — listed an item, left an offer at a Riding
+ *       Trader; {@code market_accepted_offer} / {@code market_offer_accepted} — collected the payment from
+ *       an offer the player accepted / the item their accepted offer won ({@code market/MarketAdvancements})</li>
  * </ul>
  *
  * <p>Dark Room tab ({@code enchiridion/}), the Live Feed and Vista TVs:
@@ -62,6 +65,7 @@ import java.util.Optional;
  *   <li>{@code switched_tv_channel} — clicked a placed TV from Stream 1 to Stream 2 while a second stream was live</li>
  *   <li>{@code toggled_held_tv} — switched a held TV on or off ({@code TvHeldTogglePacket})</li>
  *   <li>{@code held_tv_while_live} — switched a held TV on while livestreaming with the Live Eye</li>
+ *   <li>{@code selfie_with_own_stream} — a Live Eye selfie with a TV showing your own stream behind you</li>
  *   <li>{@code tv_to_live_eye} — swapped a worn TV for a Live Eye while someone else was live, and went live</li>
  *   <li>{@code gifted_live_eye} — offered their Live Eye to a viewer who never had one ({@code LiveGiftClient})</li>
  *   <li>{@code voted_live_takeover} / {@code voted_live_takeover_winner} — cast a counted vote in a Live Eye

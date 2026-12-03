@@ -50,4 +50,9 @@ public final class ReplyMailSource implements MailSource {
     public void markHeld(ServerPlayer player, String letterId) {
         ReplyMail.markHeld(player, letterId);
     }
+
+    @Override
+    public void markInTransit(ServerPlayer player, String letterId) {
+        ReplyMail.markInTransit(player, letterId);
+    }
 }
