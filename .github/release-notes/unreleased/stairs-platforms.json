@@ -18,8 +18,19 @@
     "Fixed an editor undo that could wipe block variants you had added since"
   ],
   "pr": 3079,
-  "date": "2026-12-02",
+  "date": "2026-12-03",
   "released": false,
   "released_in": null,
-  "released_at": null
+  "released_at": null,
+  "major": true,
+  "notable": true,
+  "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms.gif",
+  "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms.loop.mp4",
+  "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms.mp4",
+  "video_cover": 2.0,
+  "videos": {
+    "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-feed.mp4",
+    "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-story.mp4",
+    "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-story.mp4"
+  }
 }
