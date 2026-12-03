@@ -277,6 +277,40 @@ public final class VaultLoot {
     }
 
     /**
+     * How many of {@code player}'s reward stacks ({@link #rollForPlayer} pass 0) are Basic: the rest,
+     * at the end, are the Best tier's. Empty for a vault without a pool.
+     */
+    public static OptionalInt rollBasicCount(BlockEntity be, UUID player, HolderLookup.Provider registries) {
+        CompoundTag vault = vaultTag(be);
+        if (vault == null) return OptionalInt.empty();
+        ContainerContentsPool pool = poolOf(vault);
+        if (pool == null) return OptionalInt.empty();
+        if (!pool.hasBest()) return OptionalInt.of(Integer.MAX_VALUE);
+        int[] p = vault.getIntArray(TAG_POS);
+        BlockPos localPos = p.length == 3 ? new BlockPos(p[0], p[1], p[2]) : BlockPos.ZERO;
+        long seed = rollSeed(vault.getLong(TAG_SEED), player, 0);
+        int stored = vault.getInt(TAG_DIFF);
+        int diff = isGreenKey(pool.vaultKey()) ? greenDiff(stored) : stored;
+        return OptionalInt.of(rollTiers(pool.withBest(null), localPos, seed, vault.getInt(TAG_CARRIAGE), diff, 0,
+            registries).size());
+    }
+
+    /**
+     * The list to hand vanilla's vault so the player sees the Basic items first, then Luck's extras, and the
+     * Best items last. Vanilla ejects from the END of its list ({@code VaultServerData#popNextItemToEject}),
+     * so this is basic + luck + best, reversed. {@code basicCount} is clamped to the reward's size.
+     */
+    public static List<ItemStack> ejectOrder(List<ItemStack> reward, int basicCount, List<ItemStack> luckExtras) {
+        int split = Math.max(0, Math.min(basicCount, reward.size()));
+        List<ItemStack> out = new java.util.ArrayList<>(reward.size() + luckExtras.size());
+        out.addAll(reward.subList(0, split));
+        out.addAll(luckExtras);
+        out.addAll(reward.subList(split, reward.size()));
+        java.util.Collections.reverse(out);
+        return List.copyOf(out);
+    }
+
+    /**
      * One reward from {@code pool}: its Basic picks, then on {@code pass} 0 its Best tier's picks, so the
      * Best items always come out last. Falls back to the key's default loot rather than come up empty.
      */

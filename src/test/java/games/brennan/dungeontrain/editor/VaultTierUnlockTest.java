@@ -102,6 +102,50 @@ final class VaultTierUnlockTest {
         assertTrue(distinct.size() > 20, "players get different rewards: " + distinct.size());
     }
 
+    /** The order the vault throws items out: vanilla pops its list from the end. */
+    private static List<ItemStack> ejected(List<ItemStack> handedToVanilla) {
+        List<ItemStack> out = new java.util.ArrayList<>(handedToVanilla);
+        java.util.Collections.reverse(out);
+        return out;
+    }
+
+    @Test
+    @DisplayName("ejected: Basic first in roll order, then Luck's extras, the Best items last")
+    void ejectsBestLast() {
+        VaultBlockEntity be = placed(tiered(1, 2));
+        for (UUID player : players()) {
+            List<ItemStack> reward = VaultLoot.rollForPlayer(be, player, registries).orElseThrow();
+            List<ItemStack> luck = VaultLoot.rollForPlayer(be, player, registries, 1).orElseThrow();
+            int basic = VaultLoot.rollBasicCount(be, player, registries).orElseThrow();
+            List<ItemStack> out = ejected(VaultLoot.ejectOrder(reward, basic, luck));
+            assertEquals(reward.size() + luck.size(), out.size());
+            for (int i = 0; i < basic; i++) assertTrue(ItemStack.matches(reward.get(i), out.get(i)), "Basic first: " + out);
+            for (int i = 0; i < luck.size(); i++) assertTrue(ItemStack.matches(luck.get(i), out.get(basic + i)), "then Luck: " + out);
+            for (int i = basic + luck.size(); i < out.size(); i++) assertTrue(isBest(out.get(i)), "Best last: " + out);
+            assertTrue(isBest(out.getLast()), "the very last item is Best: " + out);
+
+            List<ItemStack> noLuck = ejected(VaultLoot.ejectOrder(reward, basic, List.of()));
+            for (int i = 0; i < reward.size(); i++) assertTrue(ItemStack.matches(reward.get(i), noLuck.get(i)), "roll order: " + noLuck);
+        }
+    }
+
+    @Test
+    @DisplayName("a pool with no Best tier ejects its reward in roll order, Luck's extras after")
+    void noBestEjectsInRollOrder() {
+        VaultBlockEntity be = placed(tiered(1, 1).withBest(null));
+        UUID player = players().get(0);
+        List<ItemStack> reward = VaultLoot.rollForPlayer(be, player, registries).orElseThrow();
+        List<ItemStack> luck = VaultLoot.rollForPlayer(be, player, registries, 1).orElseThrow();
+        int basic = VaultLoot.rollBasicCount(be, player, registries).orElseThrow();
+        List<ItemStack> out = ejected(VaultLoot.ejectOrder(reward, basic, luck));
+        List<ItemStack> expected = new java.util.ArrayList<>(reward);
+        expected.addAll(luck);
+        assertEquals(expected.size(), out.size());
+        for (int i = 0; i < out.size(); i++) assertTrue(ItemStack.matches(expected.get(i), out.get(i)));
+        assertTrue(VaultLoot.rollBasicCount(new VaultBlockEntity(BlockPos.ZERO, Blocks.VAULT.defaultBlockState()),
+            player, registries).isEmpty(), "a vanilla vault has no pool split");
+    }
+
     @Test
     @DisplayName("Luck's extra roll (pass 1) never carries a Best item")
     void luckPassIsBasicOnly() {
