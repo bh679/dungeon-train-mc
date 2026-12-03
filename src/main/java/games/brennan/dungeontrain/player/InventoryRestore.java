@@ -73,6 +73,15 @@ public final class InventoryRestore {
             }
             runState = RunRestore.decode(restore.run());
         }
+        if (restore.enderChest() != null && restore.all().isEmpty() && restore.xpLevels() < 0
+                && restore.run() == null && !EnderChestRestore.matchesLiveSlot(player, restore.enderChest())) {
+            // Chest-only: skipping the chest would waste the whole restore, so it waits for a login
+            // in that slot (the right difficulty, say). Admin-only, so no chat line.
+            LOGGER.warn("[DungeonTrain] Inventory restore {} for {} held: its Ender Chest is for slot '{}', live is '{}'",
+                restore.id(), name, restore.enderChest().slot(),
+                games.brennan.dungeontrain.compat.EnderChestLockBridge.effectiveSlotKey(player));
+            return;
+        }
         Path dir = PlayerDataPaths.dir(PlayerDataPaths.OUTBOX);
         if (isApplied(dir, restore.id())) {
             LOGGER.info("[DungeonTrain] Inventory restore {} already applied on this install; re-acking", restore.id());
@@ -86,12 +95,13 @@ public final class InventoryRestore {
             return;
         }
         Outcome outcome = place(player, restore);
+        if (restore.enderChest() != null) outcome = placeChest(player, restore, outcome);
         if (runState != null && RunRestore.apply(player, restore.run(), runState)) {
             outcome = outcome.withRelocatedX(restore.run().x());
         }
-        LOGGER.info("[DungeonTrain] Inventory restore {} applied for {} ({}): placed={} displaced={} skipped={} xpLevels={}",
+        LOGGER.info("[DungeonTrain] Inventory restore {} applied for {} ({}): placed={} displaced={} skipped={} xpLevels={} chestPlaced={}",
             restore.id(), name, player.getUUID(), outcome.placed(), outcome.displaced(), outcome.skipped(),
-            restore.xpLevels());
+            restore.xpLevels(), outcome.chestPlaced());
         player.sendSystemMessage(Component.translatable(outcome.displaced() > 0
                 ? "chat.dungeontrain.restore.applied_with_chest" : "chat.dungeontrain.restore.applied")
             .withStyle(ChatFormatting.GREEN));
@@ -127,6 +137,24 @@ public final class InventoryRestore {
         player.inventoryMenu.broadcastChanges();
         return new Outcome(true, null, plan.placements().size(), plan.displaced().size(),
             plan.skipped() + unreadable);
+    }
+
+    /** The Ender Chest half (EnderChestRestore); skipped and reported when the live slot differs. */
+    private static Outcome placeChest(ServerPlayer player, Restore restore, Outcome outcome) {
+        List<ItemStack> displaced = new ArrayList<>();
+        int placed = EnderChestRestore.apply(player, restore.enderChest(), displaced);
+        if (placed < 0) {
+            String live = games.brennan.dungeontrain.compat.EnderChestLockBridge.effectiveSlotKey(player);
+            LOGGER.warn("[DungeonTrain] Inventory restore {}: Ender Chest for slot '{}' skipped, live slot is '{}'",
+                restore.id(), restore.enderChest().slot(), live);
+            return outcome.withChest(0, "chest_slot_mismatch:" + live);
+        }
+        for (List<ItemStack> group : RestorePlacement.packIntoChests(displaced)) {
+            player.getInventory().placeItemBackInInventory(chestOf(group));
+        }
+        player.inventoryMenu.broadcastChanges();
+        return new Outcome(outcome.applied(), outcome.reason(), outcome.placed(),
+            outcome.displaced() + displaced.size(), outcome.skipped(), outcome.relocatedX(), placed);
     }
 
     private static ItemStack parse(HolderLookup.Provider registries, Stack s) {
