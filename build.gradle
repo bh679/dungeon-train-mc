@@ -310,6 +310,11 @@ neoForge {
             if (project.hasProperty('colliderBatch')) {
                 systemProperty 'dungeontrain.colliderBatch', project.property('colliderBatch').toString()
             }
+            // Template-prewarm A/B seam: -PtemplatePrewarm=false leaves every carriage template to load
+            // lazily on the spawn tick, as before editor/TemplatePrewarm.
+            if (project.hasProperty('templatePrewarm')) {
+                systemProperty 'dungeontrain.templatePrewarm', project.property('templatePrewarm').toString()
+            }
             // Versions-page seam: ./gradlew runClient -PmockInstalledVersion=0.800.0 makes the page
             // (and its boot prompt) treat that as the installed version, so the behind state can be
             // seen against real Modrinth/CurseForge listings on a dev build that is ahead of
@@ -457,6 +462,11 @@ neoForge {
             // bootstrap spawn can be measured on Sable's per-block path.
             if (project.hasProperty('colliderBatch')) {
                 systemProperty 'dungeontrain.colliderBatch', project.property('colliderBatch').toString()
+            }
+            // Template-prewarm A/B seam: -PtemplatePrewarm=false leaves every carriage template to load
+            // lazily on the spawn tick, as before editor/TemplatePrewarm.
+            if (project.hasProperty('templatePrewarm')) {
+                systemProperty 'dungeontrain.templatePrewarm', project.property('templatePrewarm').toString()
             }
             if (project.hasProperty('perfSeed')) {
                 systemProperty 'dungeontrain.perfSeed', project.property('perfSeed').toString()
