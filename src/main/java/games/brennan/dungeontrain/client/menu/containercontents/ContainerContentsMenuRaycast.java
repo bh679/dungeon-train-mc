@@ -116,6 +116,11 @@ public final class ContainerContentsMenuRaycast {
             }
             return new ContainerContentsMenu.Hit(ContainerContentsMenu.CellKind.LINK_INDICATOR, -1);
         }
+        // Tier tabs (only on a vault), the last of the top rows: left half Basic, right half Best.
+        double tierTop = ContainerContentsMenuRenderer.tierRowTop(halfH);
+        if (ContainerContentsMenuRenderer.hasTierRow() && hitY > linkBottom && hitY <= tierTop) {
+            return new ContainerContentsMenu.Hit(ContainerContentsMenu.CellKind.TIER_TAB, hitX < 0 ? 0 : 1);
+        }
         // Vault Key row (only on a vault), below the link row.
         if (ContainerContentsMenuRenderer.hasVaultKeyRow() && hitY > linkBottom) {
             return new ContainerContentsMenu.Hit(ContainerContentsMenu.CellKind.VAULT_KEY, -1);
@@ -237,6 +242,7 @@ public final class ContainerContentsMenuRaycast {
         double weightL = weightR - ContainerContentsMenuRenderer.WEIGHT_CELL_WIDTH;
         double countR = weightL;
         double countL = countR - ContainerContentsMenuRenderer.COUNT_CELL_WIDTH;
+        double pctL = countL - ContainerContentsMenuRenderer.percentCellWidth();
 
         if (hitX >= xCellL) return new ContainerContentsMenu.Hit(ContainerContentsMenu.CellKind.ENTRY_REMOVE_X, idx);
         if (hitX >= slotL && hitX <= slotR)
@@ -245,7 +251,9 @@ public final class ContainerContentsMenuRaycast {
             return new ContainerContentsMenu.Hit(ContainerContentsMenu.CellKind.ENTRY_WEIGHT_PLUS, idx);
         if (hitX >= countL && hitX <= countR)
             return new ContainerContentsMenu.Hit(ContainerContentsMenu.CellKind.ENTRY_COUNT_PLUS, idx);
-        // Everything left of the count cell is the icon cell — which, on an
+        if (hitX >= pctL && hitX < countL)
+            return new ContainerContentsMenu.Hit(ContainerContentsMenu.CellKind.ENTRY_PERCENT, idx);
+        // Everything left of the % cell is the icon cell — which, on an
         // expanded row, also covers the revealed name.
         return new ContainerContentsMenu.Hit(ContainerContentsMenu.CellKind.ENTRY_ICON, idx);
     }

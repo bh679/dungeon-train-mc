@@ -3958,6 +3958,8 @@
       "gui.dungeontrain.editor_menu.container.title_at",
       "gui.dungeontrain.editor_menu.container.linked",
       "gui.dungeontrain.editor_menu.container.vault_key",
+      "gui.dungeontrain.editor_menu.container.tier_basic",
+      "gui.dungeontrain.editor_menu.container.tier_best",
       "gui.dungeontrain.editor_menu.container.add_title",
       "gui.dungeontrain.editor_menu.container.slot_in",
       "gui.dungeontrain.editor_menu.container.slot_fuel",
