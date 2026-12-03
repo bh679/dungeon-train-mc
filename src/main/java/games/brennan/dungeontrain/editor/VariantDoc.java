@@ -431,6 +431,16 @@ public final class VariantDoc {
         return false;
     }
 
+    /** Whether any row at {@code localPos} has a non-default fence / wall connect mode. */
+    public boolean connectsAt(BlockPos localPos) {
+        List<VariantState> states = entries.get(localPos);
+        if (states == null) return false;
+        for (VariantState s : states) {
+            if (!s.connect().isDefault()) return true;
+        }
+        return false;
+    }
+
     public String contextId() { return contextId; }
 
     public MirrorDefaults defaults() { return defaults; }

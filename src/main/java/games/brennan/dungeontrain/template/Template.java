@@ -1105,6 +1105,14 @@ public sealed interface Template
         @Override public String variantName() { return name; }
         @Override public Optional<TrackKind> trackKind() { return Optional.of(PillarTemplateStore.adjunctKind(adjunct)); }
         @Override public TrackSide withName(String other) { return new Adjunct(adjunct, other); }
+        @Override public void resetEditorPlot(ServerLevel level, CarriageDims dims) {
+            // A platform's Reset also drops an unsaved resize, as a dimensional room's does.
+            if (adjunct == PillarAdjunct.STAIRS_PLATFORM) {
+                games.brennan.dungeontrain.editor.StairsPlatformEditor.resetToSaved(level, name, dims);
+            } else {
+                restampPlot(level, dims);
+            }
+        }
         @Override public Optional<String> plotKey() { return Optional.of(BlockVariantPlot.trackKey(PillarTemplateStore.adjunctKind(adjunct), name)); }
         @Override public Optional<String> dirtyKey() { return Optional.of(id() + "." + name); }
         @Override public Optional<String> snapshotKey() { return Optional.of(EditorPlotSnapshots.key(PlotCategory.TRACKS.id(), id() + ":" + name)); }
@@ -1130,8 +1138,10 @@ public sealed interface Template
         @Override public BlockPos editorPlotOrigin(ServerLevel level, CarriageDims dims) {
             return TrackSideEditors.adjunct(adjunct).origin(this, dims);
         }
+        /** The variant's own size — a stairs platform is as big as its author made it. */
         @Override public Vec3i plotSize(CarriageDims dims) {
-            return new Vec3i(adjunct.xSize(), adjunct.ySize(), adjunct.zSize());
+            return games.brennan.dungeontrain.editor.TrackSidePlots.footprint(
+                PillarTemplateStore.adjunctKind(adjunct), name, dims);
         }
     }
 

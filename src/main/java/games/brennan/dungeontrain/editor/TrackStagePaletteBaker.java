@@ -68,10 +68,28 @@ public final class TrackStagePaletteBaker {
 
     /** {@link #tallyFor} with each block's cell count, most-used first. */
     public static Map<String, Integer> usage(ServerLevel level, TrackStage stage) {
+        Map<String, Integer> line = usage(level, stage, LINE_KINDS);
+        if (!line.isEmpty()) return line;
+        // A band with no line templates of its own still bakes, from whatever track-side kinds it has.
+        java.util.EnumSet<TrackKind> all = java.util.EnumSet.allOf(TrackKind.class);
+        all.remove(TrackKind.PORTAL_ROOM);
+        return usage(level, stage, all);
+    }
+
+    /**
+     * The kinds a band's look is taken from: the line itself — track tiles, the pillar sections and
+     * the staircases up them. Not tunnels, stair entrances or platforms: those are dressing, and the
+     * tunnels alone hold more blocks than everything else together, so counting them made the
+     * overworld band's palette stone bricks and copper when its pillars and track are deepslate,
+     * basalt and cobblestone.
+     */
+    static final java.util.Set<TrackKind> LINE_KINDS = java.util.EnumSet.of(TrackKind.TILE,
+        TrackKind.PILLAR_TOP, TrackKind.PILLAR_MIDDLE, TrackKind.PILLAR_BOTTOM, TrackKind.ADJUNCT_STAIRS);
+
+    private static Map<String, Integer> usage(ServerLevel level, TrackStage stage, java.util.Set<TrackKind> kinds) {
         CarriageDims dims = DungeonTrainWorldData.get(level).dims();
         Map<String, Integer> counts = new HashMap<>();
-        for (TrackKind kind : TrackKind.values()) {
-            if (kind == TrackKind.PORTAL_ROOM) continue;
+        for (TrackKind kind : kinds) {
             for (String name : TrackVariantRegistry.namesFor(kind)) {
                 if (!inBand(TrackVariantWeights.gateFor(kind, name), stage)) continue;
                 Optional<StructureTemplate> template = TrackVariantStore.get(level, kind, name, dims);

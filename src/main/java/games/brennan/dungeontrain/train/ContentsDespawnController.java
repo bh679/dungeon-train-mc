@@ -234,7 +234,7 @@ public final class ContentsDespawnController {
      * @param feetY             mob feet Y
      * @param z                 mob centre Z
      */
-    static boolean isAboard(boolean carriedByThisShip, double x, double feetY, double z,
+    public static boolean isAboard(boolean carriedByThisShip, double x, double feetY, double z,
                             double minX, double minY, double minZ,
                             double maxX, double maxY, double maxZ) {
         if (carriedByThisShip) return true;

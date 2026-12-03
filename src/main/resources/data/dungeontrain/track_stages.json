@@ -37,29 +37,29 @@
   },
   "default": {
     "solid": [
-      "minecraft:stone_bricks",
-      "minecraft:waxed_cut_copper",
-      "minecraft:mud_bricks",
-      "minecraft:polished_basalt",
-      "minecraft:terracotta",
-      "minecraft:cobblestone",
-      "minecraft:waxed_chiseled_copper",
-      "minecraft:sea_lantern",
+      "minecraft:polished_deepslate",
       "minecraft:deepslate_bricks",
-      "minecraft:stripped_mangrove_log"
+      "minecraft:polished_basalt",
+      "minecraft:cobbled_deepslate",
+      "minecraft:deepslate_tiles",
+      "minecraft:cobblestone",
+      "minecraft:andesite",
+      "minecraft:tuff_bricks",
+      "minecraft:polished_tuff",
+      "minecraft:dark_oak_log"
     ],
     "stairs": [
-      "minecraft:stone_brick_stairs",
-      "minecraft:waxed_cut_copper_stairs"
+      "minecraft:deepslate_brick_stairs",
+      "minecraft:cobblestone_stairs"
     ],
     "slabs": [
-      "minecraft:stone_brick_slab",
-      "minecraft:waxed_cut_copper_slab"
+      "minecraft:deepslate_brick_slab",
+      "minecraft:cobblestone_slab"
     ],
     "button": "minecraft:stone_button",
     "pressurePlate": "minecraft:stone_pressure_plate",
-    "wood": "mangrove",
-    "stone": "stone",
+    "wood": "dark_oak",
+    "stone": "deepslate",
     "terracotta": [
       "minecraft:terracotta",
       "minecraft:terracotta",
@@ -69,7 +69,9 @@
       "minecraft:white_concrete",
       "minecraft:light_gray_concrete",
       "minecraft:gray_concrete"
-    ]
+    ],
+    "woodLocked": true,
+    "stoneLocked": true
   },
   "nether": {
     "solid": [

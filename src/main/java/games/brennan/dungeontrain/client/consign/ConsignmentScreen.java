@@ -158,7 +158,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         }
         drawBannerRow(g, v);
         if (menu.pane().isNewListing()) {
-            sell.book.draw(g, font, ui, Math.max(2, leftPos - ItemBookPanel.W - 2), topPos, v.book(), mouseX, mouseY,
+            sell.book.draw(g, font, ui, itemBookX(), topPos, v.book(), mouseX, mouseY,
                 sell::pickFromBook);
         } else if (sell.book.isOpen()) {
             sell.book.close();
@@ -312,7 +312,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     }
 
     private void drawHoverTooltip(GuiGraphics g, int mouseX, int mouseY) {
-        for (ConsignUi.Hot h : ui.hots()) {
+        for (ConsignUi.Hot h : topmostFirst()) {
             if (!h.contains(mouseX, mouseY)) continue;
             if (h.item() != null) {
                 g.renderTooltip(font, h.item(), mouseX, mouseY);
@@ -323,6 +323,29 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
                 return;
             }
         }
+    }
+
+    private int itemBookX() {
+        return Math.max(2, leftPos - ItemBookPanel.W - 2);
+    }
+
+    /** Whether the mouse is over the open item book. */
+    private boolean overItemBook(double mx, double my) {
+        if (!menu.pane().isNewListing() || !sell.book.isOpen()) return false;
+        int x = itemBookX();
+        return mx >= x && mx < x + ItemBookPanel.W && my >= topPos && my < topPos + ItemBookPanel.H;
+    }
+
+    private boolean insideItemBook(ConsignUi.Hot h) {
+        int x = itemBookX();
+        return h.x() >= x && h.x() + h.w() <= x + ItemBookPanel.W && h.y() >= topPos && h.y() + h.h() <= topPos + ItemBookPanel.H;
+    }
+
+    /** The hot regions, the last drawn (on top) first: where panels overlap, the top one gets the mouse. */
+    private List<ConsignUi.Hot> topmostFirst() {
+        List<ConsignUi.Hot> out = new java.util.ArrayList<>(ui.hots());
+        java.util.Collections.reverse(out);
+        return out;
     }
 
     /** A box over the window (the report reasons) that takes every click. */
@@ -361,12 +384,16 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (report.mouseClicked(mouseX, mouseY, button)) return true;
-        for (ConsignUi.Hot h : List.copyOf(ui.hots())) {
+        boolean overBook = overItemBook(mouseX, mouseY);
+        for (ConsignUi.Hot h : topmostFirst()) {
+            // Where the item book overlaps the window (a narrow screen), only the book takes clicks.
+            if (overBook && !insideItemBook(h)) continue;
             if (h.onClick() != null && h.contains(mouseX, mouseY)) {
                 if (button == 0) h.onClick().run();
                 return true;
             }
         }
+        if (overBook) return true;
         if (buy.ghostClick(view(), mouseX, mouseY, button)) return true;
         if (!menu.pane().isBuy() && sell.mouseClicked(mouseX, mouseY, button)) return true;
         return super.mouseClicked(mouseX, mouseY, button);

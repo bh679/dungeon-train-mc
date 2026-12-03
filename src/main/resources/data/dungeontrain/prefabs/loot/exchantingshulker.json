@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 5,
+  "block": "minecraft:cyan_shulker_box",
+  "category": "loot",
+  "fillMin": 7,
+  "entries": [
+    { "id": "minecraft:experience_bottle", "count": 64, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+    { "id": "minecraft:book", "count": 1, "weight": 12, "randDur": true, "durChance": 100, "randEnch": false, "enchChance": 25, "bookEnchants": { "min": 1, "max": 1 } }
+  ]
+}

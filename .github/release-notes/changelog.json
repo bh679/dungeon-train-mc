@@ -42379,6 +42379,123 @@
       "released": true,
       "released_in": "v0.2194.0",
       "released_at": "2026-12-03T09:42:42Z"
+    },
+    {
+      "id": "half-carriage-pair-matching",
+      "version": "0.2196.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Half carriage fix",
+      "summary": "Both halves of a split carriage now pick the same style for the details they share.",
+      "highlights": [],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2197.0",
+      "released_at": "2026-12-03T10:52:53Z"
+    },
+    {
+      "id": "mail-fixes-dec",
+      "version": "0.2195.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Mail fixes",
+      "summary": "Mail arrives more reliably.",
+      "highlights": [],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2197.0",
+      "released_at": "2026-12-03T10:52:53Z"
+    },
+    {
+      "id": "vault-loot-tiers",
+      "version": "0.2197.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor",
+        "loot",
+        "ui",
+        "balance"
+      ],
+      "title": "Vault rewards",
+      "summary": "Vaults now save their best reward for last, and green vaults hand out a richer, more varied mix.",
+      "highlights": [
+        "Every vault ends on a special final reward",
+        "Green vault rewards reworked",
+        "Builders: the loot menu shows each item's chance"
+      ],
+      "pr": 3095,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2197.0",
+      "released_at": "2026-12-03T10:52:53Z"
+    },
+    {
+      "id": "riding-trader-window-fixes",
+      "version": "0.2196.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance",
+        "community",
+        "loot",
+        "ui"
+      ],
+      "title": "Riding Trader fixes",
+      "summary": "Offers you are deciding at a Riding Trader now wait for you when you walk away, die or rejoin, and the trade window runs smoother.",
+      "highlights": [
+        "Walk away from a Riding Trader and come back: the offers you were deciding are still there.",
+        "Dying and rejoining no longer ends your visit with a trader.",
+        "A trader's backpack stays open while anyone is trading with them.",
+        "A listing you have selected no longer shows as sold while it is still for sale.",
+        "The trade window is smoother and asks the market less often.",
+        "Other trade window fixes."
+      ],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2199.0",
+      "released_at": "2026-12-03T11:56:40Z"
+    },
+    {
+      "id": "stairs-platforms",
+      "version": "0.2198.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor",
+        "world"
+      ],
+      "title": "Platforms where the stairs meet the track",
+      "summary": "Staircases up to the line now end in a platform beside the track, and stairs down into tunnels open onto a landing.",
+      "highlights": [
+        "Pillar stairs end in a platform at track level, so stepping off the train is easier",
+        "Tunnel stairs open onto a landing beside the line",
+        "Platforms come in several designs, and some stairs have none",
+        "Builders can design their own platforms in the editor and resize them, from small landings to big stations",
+        "Walls, fences and panes in track and tunnel builds can now join up, or keep the sides you pick",
+        "Fixed an editor undo that could wipe block variants you had added since"
+      ],
+      "pr": 3079,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2199.0",
+      "released_at": "2026-12-03T11:56:40Z",
+      "major": true,
+      "notable": true,
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms.gif",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms.loop.mp4",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms.mp4",
+      "video_cover": 2.0,
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-story.mp4"
+      }
     }
   ]
 }
