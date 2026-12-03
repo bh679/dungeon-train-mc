@@ -23,7 +23,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -35,6 +34,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * the rest here, one entry per chunk it still covers. When that chunk is loaded, whether it generated
  * before the stairs or after, the server thread stamps the platform clipped to its columns, and the
  * entry is spent. Either order ends with the same blocks.</p>
+ *
+ * <p>It waits for the chunk's eight neighbours too. The stamp writes on the live level, and each write
+ * shape-updates and reads the blocks beside it, one block past the chunk's edge. An owed chunk usually
+ * loads at the edge of what is loaded, so stamping it alone made the server thread generate the
+ * neighbours on the spot: seconds-long ticks on a ride. With all nine loaded, nothing it touches can.</p>
  *
  * <p>Per level, saved, so a platform waiting on an unvisited chunk survives a restart.</p>
  */
@@ -70,8 +74,35 @@ public final class StairsPlatformPending extends SavedData {
     /** Chunk ({@link ChunkPos#toLong}) → platforms still owed to it. */
     private final Map<Long, List<Job>> byChunk = new HashMap<>();
 
-    /** Chunks to look at on the next server tick, per level: just loaded, or just filed. */
-    private static final Map<ResourceKey<Level>, Set<Long>> TO_CHECK = new ConcurrentHashMap<>();
+    /**
+     * Chunks to look at each server tick, per level: just loaded, just filed, or waiting for neighbours.
+     * Value = game time the tick first saw the key ({@link #UNSEEN} until then).
+     */
+    private static final Map<ResourceKey<Level>, Map<Long, Long>> TO_CHECK = new ConcurrentHashMap<>();
+
+    /** Not yet seen by a tick. */
+    private static final long UNSEEN = Long.MIN_VALUE;
+
+    /**
+     * How long a key whose own chunk is not loaded stays queued. {@code ChunkEvent.Load} fires while the
+     * chunk is still being promoted, before {@code getChunkNow} can return it, so a key must survive a
+     * few ticks of "not loaded" or it would be lost with no later event to queue it again.
+     */
+    static final long UNLOADED_GRACE_TICKS = 100;
+
+    /** What the tick does with a queued key. */
+    enum Step { STAMP, WAIT, DROP }
+
+    /**
+     * {@link Step#STAMP} once the chunk and its neighbours are all loaded; {@link Step#WAIT} while its own
+     * chunk is loaded (a neighbour is still coming) or it was queued less than {@link #UNLOADED_GRACE_TICKS}
+     * ago; else {@link Step#DROP} — the chunk is gone, and its next {@code ChunkEvent.Load} queues it again.
+     */
+    static Step step(boolean ready, boolean ownChunkLoaded, long ticksQueued) {
+        if (ready) return Step.STAMP;
+        if (ownChunkLoaded || ticksQueued < UNLOADED_GRACE_TICKS) return Step.WAIT;
+        return Step.DROP;
+    }
 
     private StairsPlatformPending() {}
 
@@ -88,7 +119,49 @@ public final class StairsPlatformPending extends SavedData {
             for (long c : chunks) data.byChunk.computeIfAbsent(c, k -> new ArrayList<>()).add(job);
             data.setDirty();
         }
-        TO_CHECK.computeIfAbsent(level.dimension(), k -> ConcurrentHashMap.newKeySet()).addAll(chunks);
+        queue(level.dimension(), chunks);
+    }
+
+    /**
+     * Add {@code keys} to the level's check set. Atomic with {@link #dropIfDrained}, so a key a worldgen
+     * thread files can never land in a set the tick has just thrown away.
+     */
+    private static void queue(ResourceKey<Level> dimension, java.util.Collection<Long> keys) {
+        TO_CHECK.compute(dimension, (k, map) -> {
+            Map<Long, Long> out = map != null ? map : new ConcurrentHashMap<>();
+            // A re-queue (a neighbour arrived) restarts the grace: the chunk is evidently near.
+            for (long key : keys) out.put(key, UNSEEN);
+            return out;
+        });
+    }
+
+    /** Forget the level's check set once it is empty, so the tick can return at once again. */
+    private static void dropIfDrained(ResourceKey<Level> dimension) {
+        TO_CHECK.computeIfPresent(dimension, (k, map) -> map.isEmpty() ? null : map);
+    }
+
+    /** The 3×3 chunks centred on {@code chunkKey} ({@link ChunkPos#toLong}), the centre first. */
+    static long[] neighbourhood(long chunkKey) {
+        int cx = ChunkPos.getX(chunkKey);
+        int cz = ChunkPos.getZ(chunkKey);
+        long[] out = new long[9];
+        out[0] = chunkKey;
+        int i = 1;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                out[i++] = ChunkPos.asLong(cx + dx, cz + dz);
+            }
+        }
+        return out;
+    }
+
+    /** True once {@code chunkKey} and all eight chunks around it are {@code loaded}: safe to stamp on the live level. */
+    static boolean ready(long chunkKey, java.util.function.LongPredicate loaded) {
+        for (long k : neighbourhood(chunkKey)) {
+            if (!loaded.test(k)) return false;
+        }
+        return true;
     }
 
     private synchronized List<Job> take(long chunk) {
@@ -104,29 +177,42 @@ public final class StairsPlatformPending extends SavedData {
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        long key = event.getChunk().getPos().toLong();
-        if (!get(level).owes(key)) return;
+        // This chunk may be the owed one, or the last neighbour an owed one was waiting for.
+        StairsPlatformPending data = get(level);
+        List<Long> owed = null;
+        for (long key : neighbourhood(event.getChunk().getPos().toLong())) {
+            if (!data.owes(key)) continue;
+            if (owed == null) owed = new ArrayList<>(1);
+            owed.add(key);
+        }
         // Not inline: the chunk is mid-promotion here. The tick stamps it once it is published.
-        TO_CHECK.computeIfAbsent(level.dimension(), k -> ConcurrentHashMap.newKeySet()).add(key);
+        if (owed != null) queue(level.dimension(), owed);
     }
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         if (TO_CHECK.isEmpty()) return;
         for (ServerLevel level : event.getServer().getAllLevels()) {
-            Set<Long> keys = TO_CHECK.get(level.dimension());
-            if (keys == null || keys.isEmpty()) continue;
+            Map<Long, Long> keys = TO_CHECK.get(level.dimension());
+            if (keys == null) continue;
+            if (keys.isEmpty()) {
+                dropIfDrained(level.dimension());
+                continue;
+            }
             StairsPlatformPending data = get(level);
-            for (Iterator<Long> it = keys.iterator(); it.hasNext(); ) {
-                long key = it.next();
+            long now = level.getGameTime();
+            java.util.function.LongPredicate loaded =
+                k -> level.getChunkSource().getChunkNow(ChunkPos.getX(k), ChunkPos.getZ(k)) != null;
+            for (Iterator<Map.Entry<Long, Long>> it = keys.entrySet().iterator(); it.hasNext(); ) {
+                Map.Entry<Long, Long> entry = it.next();
+                long key = entry.getKey();
                 int cx = ChunkPos.getX(key);
                 int cz = ChunkPos.getZ(key);
-                // Not loaded yet: it waits for its own ChunkEvent.Load.
-                if (level.getChunkSource().getChunkNow(cx, cz) == null) {
-                    it.remove();
-                    continue;
-                }
+                if (entry.getValue() == UNSEEN) entry.setValue(now);
+                Step step = step(ready(key, loaded), loaded.test(key), now - entry.getValue());
+                if (step == Step.WAIT) continue;
                 it.remove();
+                if (step == Step.DROP) continue;
                 List<Job> jobs = data.take(key);
                 if (jobs == null) continue;
                 BoundingBox region = new BoundingBox(cx << 4, level.getMinBuildHeight(), cz << 4,
@@ -142,6 +228,7 @@ public final class StairsPlatformPending extends SavedData {
                     }
                 }
             }
+            dropIfDrained(level.dimension());
         }
     }
 
