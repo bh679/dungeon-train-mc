@@ -148,6 +148,7 @@ dungeontrain:enchiridion/darkroom
 dungeontrain:enchiridion/end_credits
 dungeontrain:enchiridion/familiar_faces
 dungeontrain:enchiridion/family_photo
+dungeontrain:enchiridion/feedback_loop
 dungeontrain:enchiridion/field_guide
 dungeontrain:enchiridion/final_moments
 dungeontrain:enchiridion/found_footage
@@ -210,5 +211,6 @@ dungeontrain:enchiridion/travel_brochure
 dungeontrain:enchiridion/village_gossip
 dungeontrain:enchiridion/voyeur
 dungeontrain:enchiridion/war_correspondent
+dungeontrain:enchiridion/watching_you
 dungeontrain:enchiridion/wildlife_photographer
 dungeontrain:enchiridion/wither_watcher

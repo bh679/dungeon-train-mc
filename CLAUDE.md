@@ -227,6 +227,7 @@ example does NOT apply to this project.
 Step-by-step guides, read these when doing the job:
 - Shipping a release: [docs/guides/release.md](docs/guides/release.md) (includes the required localhost preview)
 - Making and publishing a mod of ours: [docs/guides/newmod.md](docs/guides/newmod.md)
+- Adding or changing an advancement: [docs/guides/newadvancement.md](docs/guides/newadvancement.md) (every new one outside The Secrete Menu counts towards the Everything Burrito)
 - Editing a live store page: [docs/guides/editmod.md](docs/guides/editmod.md)
 
 Not every Gate 3 merge ships a public release. Tags exist only for releases — there is

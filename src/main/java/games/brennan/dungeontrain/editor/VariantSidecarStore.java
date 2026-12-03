@@ -37,6 +37,12 @@ public final class VariantSidecarStore {
     /** Session cache keyed on {@link VariantAddress#cacheKey()}. Holds whole documents, never views. */
     private static final Map<String, VariantDoc> CACHE = new HashMap<>();
 
+    /**
+     * Bumped under the lock by every write, invalidation and clear; {@link #prewarm} puts only if it
+     * has not moved while the document was read outside the lock.
+     */
+    private static long generation;
+
     private VariantSidecarStore() {}
 
     // ---------- Load ----------
@@ -54,6 +60,34 @@ public final class VariantSidecarStore {
             CACHE.put(key, cached);
         }
         return cached.croppedTo(footprint);
+    }
+
+    /**
+     * Load {@code address}'s whole document into the cache from a background thread, without holding
+     * the lock while it is read and parsed. Puts only while the key is absent and no write,
+     * invalidation or clear happened in between; otherwise the ordinary {@link #loadFor} path does its
+     * own load later, as if this had never run.
+     *
+     * @return whether a document was put in the cache
+     */
+    public static boolean prewarm(VariantAddress address) {
+        String key = address.cacheKey();
+        long seen;
+        synchronized (VariantSidecarStore.class) {
+            if (CACHE.containsKey(key)) return false;
+            seen = generation;
+        }
+        VariantDoc loaded;
+        try {
+            loaded = loadFromDisk(address);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        synchronized (VariantSidecarStore.class) {
+            if (generation != seen || CACHE.containsKey(key)) return false;
+            CACHE.put(key, loaded);
+            return true;
+        }
     }
 
     /** The whole sidecar at {@code address} as it is on disk right now, bypassing the cache. */
@@ -89,6 +123,7 @@ public final class VariantSidecarStore {
      * A view saves the whole document it was cut from.
      */
     public static synchronized void save(VariantAddress address, VariantDoc doc) throws IOException {
+        generation++;
         VariantDoc whole = wholeOf(doc);
         writeUser(address, whole);
         address.afterWrite();
@@ -115,6 +150,7 @@ public final class VariantSidecarStore {
      * next build. Throws when the checkout is not present or not writable.
      */
     public static synchronized void saveToSource(VariantAddress address, VariantDoc doc) throws IOException {
+        generation++;
         VariantDoc whole = wholeOf(doc);
         Path file = address.sourcePath();
         if (file == null) {
@@ -137,6 +173,7 @@ public final class VariantSidecarStore {
      * afterwards so the empty-means-delete rule and the dev write-through apply.
      */
     public static synchronized void restore(VariantAddress address, String json) throws IOException {
+        generation++;
         Path file = address.userPath();
         Files.createDirectories(file.getParent());
         Files.writeString(file, json, StandardCharsets.UTF_8);
@@ -152,6 +189,7 @@ public final class VariantSidecarStore {
 
     /** Delete the user-tier sidecar and forget the cached document. True if a file existed. */
     public static synchronized boolean delete(VariantAddress address) throws IOException {
+        generation++;
         Path file = address.userPath();
         boolean existed = Files.deleteIfExists(file);
         CACHE.remove(address.cacheKey());
@@ -169,6 +207,7 @@ public final class VariantSidecarStore {
      * was dropped. Returns false when there was nothing to carry.
      */
     public static synchronized boolean rename(VariantAddress from, VariantAddress to) throws IOException {
+        generation++;
         Path src = from.userPath();
         Path dst = to.userPath();
         VariantDoc.forgetWarnings(from.contextId());
@@ -195,6 +234,7 @@ public final class VariantSidecarStore {
 
     /** Forget the cached document so the next load re-reads disk (editor enter, manual edit, undo restore). */
     public static synchronized void invalidate(VariantAddress address) {
+        generation++;
         CACHE.remove(address.cacheKey());
         VariantDoc.forgetWarnings(address.contextId());
         address.afterWrite();
@@ -202,6 +242,7 @@ public final class VariantSidecarStore {
 
     /** Drop every cached document — server stop / test hook. */
     public static synchronized void clearCache() {
+        generation++;
         CACHE.clear();
         VariantDoc.clearWarnings();
         StageBlockIndex.invalidateAll();

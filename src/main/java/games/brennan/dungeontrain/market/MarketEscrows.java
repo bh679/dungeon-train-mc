@@ -107,7 +107,7 @@ public final class MarketEscrows {
         if (reply.retryable()) return MarketResult.failure("pending");
         if (player == null) return MarketResult.failure(reply.error());
         // A retry and the original call can both come back refused; only the first may refund.
-        if (!holds(player, e.idem())) return MarketResult.failure(reply.error());
+        if (!holds(player, e.idem()) || !e.readable()) return MarketResult.failure(reply.error());
         refund(player, e);
         return MarketResult.failure(reply.error());
     }
@@ -147,7 +147,10 @@ public final class MarketEscrows {
     /** Resend every escrow older than {@link #RETRY_AFTER_MS}. Server thread. */
     public static void retryAll(MinecraftServer server, MarketClient client, ServerPlayer player, String baseUrl) {
         long now = System.currentTimeMillis();
+        // An escrow holding a stack this game can't read (its mod is gone) waits: sending it short would be a
+        // different request under the same key, and refunding it would hand back only part of it.
         List<MarketPlayerData.Escrow> due = data(player).escrows().stream()
+            .filter(MarketPlayerData.Escrow::readable)
             .filter(e -> now - e.ts() >= RETRY_AFTER_MS).toList();
         if (due.isEmpty()) return;
         UUID id = player.getUUID();

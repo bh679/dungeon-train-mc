@@ -57,23 +57,47 @@ public final class MailSources {
         }
     }
 
+    /** A letter taken out of the source: its id and its book. Not yet held or in transit. */
+    public record Taken(String letterId, ItemStack book) {}
+
     /**
-     * Take one letter out: the book, already marked held. Empty when there is none, or the source failed
-     * (then nothing is marked, so the letter is offered again).
+     * Take one letter out: its book, NOT yet marked. The caller marks it {@link #held} once the owner has
+     * it, or {@link #inTransit} once it is out as an item. Empty when there is none, or the source failed.
      */
-    public static Optional<ItemStack> take(ServerPlayer player) {
+    public static Optional<Taken> take(ServerPlayer player) {
         MailSource s = source;
         Optional<MailSource.MailLetter> letter = next(player);
         if (s == null || letter.isEmpty()) return Optional.empty();
         try {
             ItemStack book = s.toBook(letter.get(), player);
             if (book == null || book.isEmpty()) return Optional.empty();
-            s.markHeld(player, letter.get().letterId());
-            return Optional.of(book);
+            return Optional.of(new Taken(letter.get().letterId(), book));
         } catch (RuntimeException e) {
             LOGGER.warn("[DT-Mailbox] could not take letter {} for {}", letter.get().letterId(),
                 player.getGameProfile().getName(), e);
             return Optional.empty();
+        }
+    }
+
+    /** The owner has the letter now. */
+    public static void held(ServerPlayer player, String letterId) {
+        MailSource s = source;
+        if (s == null) return;
+        try {
+            s.markHeld(player, letterId);
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DT-Mailbox] markHeld failed for {}", player.getGameProfile().getName(), e);
+        }
+    }
+
+    /** The letter is out as an item, for the owner to pick up. */
+    public static void inTransit(ServerPlayer player, String letterId) {
+        MailSource s = source;
+        if (s == null) return;
+        try {
+            s.markInTransit(player, letterId);
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DT-Mailbox] markInTransit failed for {}", player.getGameProfile().getName(), e);
         }
     }
 }

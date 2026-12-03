@@ -11,7 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 
 /**
  * Reply books as the relay serves them: an ordinary {@link PoolBook} plus where it sits in its chain.
@@ -32,7 +33,14 @@ public final class ReplyBooks {
     /** Bounded: a long session hears about many replies, and each entry is small. */
     static final int MAX_KNOWN = 2000;
 
-    private static final Map<Integer, ReplyBook> KNOWN = new ConcurrentHashMap<>();
+    /** Least recently used first: a full table drops its oldest entry, never the whole table. */
+    private static final Map<Integer, ReplyBook> KNOWN = Collections.synchronizedMap(
+        new LinkedHashMap<>(256, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<Integer, ReplyBook> eldest) {
+                return size() > MAX_KNOWN;
+            }
+        });
 
     private ReplyBooks() {}
 
@@ -87,8 +95,40 @@ public final class ReplyBooks {
     }
 
     static void remember(List<ReplyBook> replies) {
-        if (KNOWN.size() + replies.size() > MAX_KNOWN) KNOWN.clear();
         for (ReplyBook r : replies) KNOWN.put(r.id(), r);
+    }
+
+    static boolean isKnown(int bookId) {
+        return KNOWN.containsKey(bookId);
+    }
+
+    static int knownCount() {
+        return KNOWN.size();
+    }
+
+    /**
+     * The mail answer's {@code next} cursor: pass it as {@code afterId} for the next page of the SAME pass;
+     * 0 on the last page, or from a relay too old to page.
+     */
+    static int nextCursor(String body) {
+        try {
+            JsonElement root = JsonParser.parseString(body);
+            return root.isJsonObject() ? Math.max(0, intField(root.getAsJsonObject(), "next")) : 0;
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    /** The peek answer's {@code digest}, or null when it has none. */
+    static String digest(String body) {
+        try {
+            JsonElement root = JsonParser.parseString(body);
+            if (!root.isJsonObject()) return null;
+            JsonElement d = root.getAsJsonObject().get("digest");
+            return d != null && d.isJsonPrimitive() ? d.getAsString() : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** Stamp {@code stack}'s chain source when {@code bookId} is a reply this server knows. */
