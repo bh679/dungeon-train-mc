@@ -1,0 +1,16 @@
+{
+  "id": "echest-relay-backup",
+  "version": "0.2197.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Your items are safer",
+  "summary": "With internet features on, your Ender Chest and inventory are now backed up online, so items lost to a bug or a crash can be put back.",
+  "highlights": [],
+  "pr": 3096,
+  "date": "2026-12-03",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
