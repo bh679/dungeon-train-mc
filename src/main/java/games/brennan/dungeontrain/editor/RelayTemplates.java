@@ -63,6 +63,7 @@ public final class RelayTemplates {
             case PILLAR_BOTTOM -> new Template.Pillar(PillarSection.BOTTOM, name);
             case ADJUNCT_STAIRS -> new Template.Adjunct(PillarAdjunct.STAIRS, name);
             case ADJUNCT_STAIRS_ENTRANCE -> new Template.Adjunct(PillarAdjunct.STAIRS_ENTRANCE, name);
+            case ADJUNCT_STAIRS_PLATFORM -> new Template.Adjunct(PillarAdjunct.STAIRS_PLATFORM, name);
             case TUNNEL_SECTION -> new Template.Tunnel(TunnelVariant.SECTION, name);
             case TUNNEL_PORTAL -> new Template.Tunnel(TunnelVariant.PORTAL, name);
             case PORTAL_ROOM -> new Template.PortalRoom(name);

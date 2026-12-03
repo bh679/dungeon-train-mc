@@ -1,0 +1,17 @@
+{
+  "id": "wandering-trader-band-stock",
+  "version": "0.2202.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "loot"
+  ],
+  "title": "Wandering trader fix",
+  "summary": "Wandering traders no longer sell plants and blocks from places the train hasn't reached yet.",
+  "highlights": [],
+  "pr": 3098,
+  "date": "2026-12-03",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
