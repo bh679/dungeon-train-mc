@@ -33,6 +33,8 @@ final class ContentsSnapshotStoreTest {
 
     @BeforeEach
     void stallTheDisk() {
+        // No background retries mid-test: these tests drive retries through flush().
+        ContentsSnapshotWriter.setTimingsForTests(600_000L, 600_000L, 60_000L, 3);
         disk = new CountDownLatch(1);
         CountDownLatch held = disk;
         ContentsSnapshotWriter.runOnWriterForTests(() -> {
@@ -49,6 +51,7 @@ final class ContentsSnapshotStoreTest {
         disk.countDown();
         ContentsSnapshotWriter.flush();
         ContentsSnapshotWriter.forgetSession();
+        ContentsSnapshotWriter.resetTimingsForTests();
     }
 
     private void land() {
