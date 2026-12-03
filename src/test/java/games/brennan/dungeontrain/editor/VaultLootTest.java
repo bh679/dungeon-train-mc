@@ -227,8 +227,8 @@ final class VaultLootTest {
         // Expected items per unlock: average fill (4) x weight / total weight.
         // Raised from 0.5% / 1.0% when the 2026-11-10 rebalance removed four items and kept the rest's weights;
         // lowered in the 2026-12-03 editor pass (Mace 20 -> 15, Heavy Core 40 -> 30).
-        assertEquals(0.0066, expectedPerUnlock(green, "mace"), 0.0005);
-        assertEquals(0.0133, expectedPerUnlock(green, "heavy_core"), 0.0005);
+        assertEquals(0.0062, expectedPerUnlock(green, "mace"), 0.0005);
+        assertEquals(0.0123, expectedPerUnlock(green, "heavy_core"), 0.0005);
     }
 
     @Test
@@ -297,7 +297,7 @@ final class VaultLootTest {
     @DisplayName("the green vault keeps the heavy core and mace at their per-opening odds, and the spawn eggs at their weights")
     void greenVaultRaritiesKeepTheirOdds() {
         ContainerContentsPool green = VaultLoot.defaultPool(VaultLoot.GREEN_KEY);
-        assertEquals(9048, green.totalWeight()); // 2026-12-03 editor pass: Dungeon Trial Key and lime shulker added, backpack/camera/banner moved into the shulker, carrots and XP removed, books cut to a 20% per-vault chance, weights retuned
+        assertEquals(9748, green.totalWeight()); // 2026-12-03 editor pass: Dungeon Trial Key and lime shulker added, backpack/camera/banner moved into the shulker, carrots and XP removed, books cut to a 20% per-vault chance, light gray dungeon shulker added, weights retuned
         assertEquals(30, entry(green, "minecraft", "heavy_core").weight());
         assertEquals(15, entry(green, "minecraft", "mace").weight());
         assertEquals(22, green.entries().stream().filter(e -> e.itemId().getPath().endsWith("_spawn_egg"))

@@ -51,6 +51,7 @@
     { "id": "minecraft:potion", "count": 2, "weight": 158, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "potion": "dungeontrain:strong_luck" },
     { "id": "minecraft:splash_potion", "count": 2, "weight": 243, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "potion": "minecraft:luck" },
     { "id": "minecraft:splash_potion", "count": 2, "weight": 122, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "potion": "dungeontrain:strong_luck" },
-    { "id": "minecraft:lime_shulker_box", "count": 1, "weight": 950, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "contents": "shulkerloot" }
+    { "id": "minecraft:lime_shulker_box", "count": 1, "weight": 950, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "contents": "shulkerloot" },
+    { "id": "minecraft:light_gray_shulker_box", "count": 1, "weight": 700, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "contents": "dungeonshulker" }
   ]
 }
