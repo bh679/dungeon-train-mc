@@ -54,7 +54,12 @@
     { "id": "minecraft:cyan_shulker_box", "count": 1, "weight": 100, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "contents": "exchantingshulker" },
     { "id": "minecraft:trial_key", "count": 6, "weight": 250, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
     { "id": "minecraft:ominous_trial_key", "count": 3, "weight": 250, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
-    { "id": "minecraft:experience_bottle", "count": 64, "weight": 250, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "minCount": 20 }
+    { "id": "minecraft:experience_bottle", "count": 64, "weight": 250, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "minCount": 20 },
+    { "id": "minecraft:golden_carrot", "count": 64, "weight": 609, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "minCount": 20 },
+    { "id": "minecraft:crossbow", "count": 1, "weight": 365, "randDur": false, "durChance": 100, "randEnch": true, "enchChance": 100 },
+    { "id": "ediblebackpacks:golden_edible_backpack", "count": 1, "weight": 288, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+    { "id": "dungeontrain:random_totem", "count": 7, "weight": 183, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "minCount": 3 },
+    { "id": "minecraft:flow_banner_pattern", "count": 5, "weight": 122, "randDur": false, "durChance": 100, "randEnch": false, "enchChance": 0, "minCount": 1 }
   ],
   "best": {
     "fillMin": 1,
@@ -76,7 +81,7 @@
       { "id": "minecraft:blaze_spawn_egg", "count": 1, "weight": 2, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
       { "id": "minecraft:creaking_spawn_egg", "count": 1, "weight": 2, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
       { "id": "minecraft:sulfur_cube_spawn_egg", "count": 1, "weight": 1, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
-      { "id": "minecraft:lime_shulker_box", "count": 1, "weight": 800, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "contents": "green_trial_vault" },
+      { "id": "minecraft:lime_shulker_box", "count": 1, "weight": 800, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "contents": "shulkerloot" },
       { "id": "minecraft:light_gray_shulker_box", "count": 1, "weight": 800, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "contents": "dungeonshulker" },
       { "id": "minecraft:cyan_shulker_box", "count": 1, "weight": 800, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "contents": "exchantingshulker" },
       { "id": "minecraft:enchanted_book", "count": 2, "weight": 200, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "enchants": {"minecraft:mending": 1} }
