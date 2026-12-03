@@ -1,0 +1,21 @@
+{
+  "id": "playermob-0-140-0",
+  "version": "0.2203.0",
+  "type": "perf",
+  "tags": [
+    "performance",
+    "compatibility",
+    "mobs"
+  ],
+  "title": "Marching player mobs no longer freeze the server",
+  "summary": "Player mobs walking from carriage to carriage used to search for a path many times a second, and on a busy train that could freeze the server for seconds at a time. They now look for a new route far less often, so the train stays smooth with a crowd of them aboard.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 3093,
+  "date": "2026-12-03",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
