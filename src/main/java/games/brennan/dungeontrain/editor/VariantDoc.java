@@ -277,7 +277,9 @@ public final class VariantDoc {
                 if (!cell.scope().isDefault()) outScopes.put(posI, cell.scope());
                 if (cell.rotationFree()) outFree.add(posI);
             }
-            LOGGER.info("[DungeonTrain] Loaded {} variant entries for {} from {}", out.size(), ctx, origin);
+            if (!TemplatePrewarm.isQuietThread()) {
+                LOGGER.info("[DungeonTrain] Loaded {} variant entries for {} from {}", out.size(), ctx, origin);
+            }
         }
         return withSpans(new VariantDoc(out, outLocks, outRolls, outScopes, defaults, pick, ctx, address,
             mirrorX, mirrorY, mirrorZ, mirrorVariants, null), outSpans, outFree);

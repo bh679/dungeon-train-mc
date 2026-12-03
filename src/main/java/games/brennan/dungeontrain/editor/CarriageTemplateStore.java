@@ -184,6 +184,11 @@ public final class CarriageTemplateStore {
      * single answer to what that is — but getting it wrong is now a miss for that caller rather than
      * a session-long outage for everyone.</p>
      */
+    /** Background warm-up of shell {@code id}'s template; see {@link ThreeTierStore#prewarm}. */
+    public static boolean prewarm(ServerLevel level, String id) {
+        return STORE.prewarm(id, StoreCodec.DecodeContext.of(level));
+    }
+
     public static Optional<StructureTemplate> get(ServerLevel level, CarriageVariant variant, CarriageDims dims) {
         boolean first = !STORE.isCached(variant.id());
         Optional<StructureTemplate> loaded = STORE.get(variant.id(), level);

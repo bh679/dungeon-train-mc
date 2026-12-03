@@ -30,15 +30,26 @@ class MarketPlayerDataTest {
     }
 
     @Test
-    void deliveredTokensAreRememberedOnceAndBounded() {
+    void deliveredTokensAreRememberedOnceAndNeverEvicted() {
         MarketPlayerData d = MarketPlayerData.EMPTY.withDelivered("a", "t").withDelivered("a", "t");
         assertEquals(1, d.delivered().size());
         for (int i = 0; i < MarketPlayerData.MAX_DELIVERED + 10; i++) d = d.withDelivered(i % 2 == 0 ? "a" : "b", "t" + i);
-        assertEquals(MarketPlayerData.MAX_DELIVERED, d.delivered().size());
-        assertFalse(d.hasDelivered("t0"), "oldest dropped first");
-        assertTrue(d.withoutDelivered(List.of("t" + (MarketPlayerData.MAX_DELIVERED + 9))).delivered().size() < MarketPlayerData.MAX_DELIVERED);
-        assertTrue(d.deliveredFor("a").stream().allMatch(t -> Integer.parseInt(t.substring(1)) % 2 == 0),
+        assertTrue(d.hasDelivered("t0"), "an unconfirmed token is never dropped to make room");
+        assertEquals(0, d.deliveryRoom(), "a full record claims nothing more");
+        assertEquals(MarketPlayerData.MAX_DELIVERED + 11, d.delivered().size());
+        List<String> confirmed = java.util.stream.IntStream.range(0, 20).mapToObj(i -> "t" + i).toList();
+        assertEquals(9, d.withoutDelivered(confirmed).deliveryRoom(), "room comes back as the relay confirms");
+        assertTrue(d.deliveredFor("a").stream().allMatch(t -> t.equals("t") || Integer.parseInt(t.substring(1)) % 2 == 0),
             "acks go only as the account a lot was delivered under");
+    }
+
+    @Test
+    void aStampMakesTheRecordWorthSavingAndKeepsEverythingElse() {
+        MarketPlayerData d = MarketPlayerData.EMPTY.withEscrow(escrow("k1")).withStamp("w".repeat(32), 4);
+        assertEquals(4, d.seq());
+        assertEquals(1, d.escrows().size());
+        assertFalse(MarketPlayerData.EMPTY.withStamp("w", 1).isEmpty());
+        assertEquals(4, d.withoutEscrow("k1").withDelivered("a", "t").seq(), "changes keep the stamp");
     }
 
     @Test

@@ -19,7 +19,8 @@ import net.minecraft.server.level.ServerPlayer;
  *   <li>{@code mail clear}: drop them.</li>
  *   <li>{@code place}: deliver your mailbox now (needs mail and a carriage).</li>
  *   <li>{@code clear}: take your mailbox away.</li>
- *   <li>{@code status}: the source, your unheld count and your mailbox spot.</li>
+ *   <li>{@code status}: the source, your unheld count, login gate / held / in transit, and your mailbox spot.</li>
+ *   <li>{@code mine [owner]}: break your mailbox (or try to break {@code owner}'s) as mining it would.</li>
  * </ul>
  */
 final class MailboxDebugCommand {
@@ -44,7 +45,18 @@ final class MailboxDebugCommand {
             .then(Commands.literal("press")
                 .executes(ctx -> press(ctx.getSource()))
             )
-            .then(Commands.literal("mine").executes(ctx -> mine(ctx.getSource())));
+            .then(Commands.literal("mine").executes(ctx -> mine(ctx.getSource()))
+                .then(Commands.argument("owner", net.minecraft.commands.arguments.EntityArgument.player())
+                    .executes(ctx -> mineOf(ctx.getSource(),
+                        net.minecraft.commands.arguments.EntityArgument.getPlayer(ctx, "owner")))));
+    }
+
+    /** Try to break another player's mailbox through your own game mode (a non-owner is refused). */
+    private static int mineOf(CommandSourceStack source, ServerPlayer owner) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        boolean broke = MailboxDelivery.mineAs(player, owner);
+        source.sendSuccess(() -> Component.literal(broke ? "Mailbox mined." : "Mailbox not mined."), false);
+        return broke ? 1 : 0;
     }
 
     /** Break your mailbox as finishing mining it would (your game mode, your held tool). */
@@ -111,7 +123,9 @@ final class MailboxDebugCommand {
         String src = MailSources.current().map(s -> s.getClass().getSimpleName()).orElse("none");
         boolean has = MailSources.hasUnheldMail(player);
         String spot = MailboxDelivery.describe(player);
-        source.sendSuccess(() -> Component.literal("Mail source: " + src + ", unheld mail: " + has + ", mailbox: " + spot), false);
+        String reply = games.brennan.dungeontrain.narrative.reply.ReplyMail.describe(player);
+        source.sendSuccess(() -> Component.literal("Mail source: " + src + ", unheld mail: " + has + " (" + reply
+            + "), mailbox: " + spot), false);
         return has ? 1 : 0;
     }
 }
