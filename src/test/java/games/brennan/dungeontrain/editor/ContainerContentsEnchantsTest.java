@@ -232,8 +232,8 @@ final class ContainerContentsEnchantsTest {
         assertEquals(Boolean.FALSE, list.get(ResourceLocation.withDefaultNamespace("binding_curse")));
         assertEquals(Boolean.FALSE, list.get(ResourceLocation.withDefaultNamespace("vanishing_curse")));
         assertEquals(Boolean.TRUE, list.get(ResourceLocation.withDefaultNamespace("sharpness")));
-        assertEquals(4, rich.minCount());
-        assertEquals(8, rich.count());
+        assertEquals(2, rich.minCount());
+        assertEquals(4, rich.count());
         ContainerContentsEntry mending = green.entries().stream()
             .filter(x -> x.itemId().equals(ENCHANTED_BOOK)).findFirst().orElseThrow();
         assertEquals(BookEnchants.exact(Map.of(MENDING, 1)), mending.enchants());
