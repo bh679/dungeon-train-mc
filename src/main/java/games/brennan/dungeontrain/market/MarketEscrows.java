@@ -141,8 +141,8 @@ public final class MarketEscrows {
         giveBack(player, e.items(), e.fee());
         setData(player, data(player).withoutEscrow(e.idem()));
         MarketSave.now(player);
-        LOGGER.info("[DungeonTrain] Market: returned {} item stack(s) to {} ({})", e.items().size(),
-            player.getGameProfile().getName(), e.kind());
+        LOGGER.info("[DungeonTrain] Market: returned {} item stack(s) and {} emerald(s) to {} ({})", e.items().size(),
+            e.fee(), player.getGameProfile().getName(), e.kind());
     }
 
     /** Resend every escrow older than {@link #RETRY_AFTER_MS}. Server thread. */

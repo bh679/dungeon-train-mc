@@ -102,4 +102,31 @@ class EmeraldPriceTest {
         assertEquals(EMERALD_HASH, MarketWire.componentHash(new ItemStack(Items.EMERALD), registries));
         assertEquals(EMERALD_BLOCK_HASH, MarketWire.componentHash(new ItemStack(Items.EMERALD_BLOCK), registries));
     }
+
+    /**
+     * Lots dp-relay mints for a 596 price (market-emeralds.js lots(596), copied verbatim): the mod reads
+     * each back as the stack its row names, and its hash2 is the relay's.
+     */
+    @Test
+    void relayMintedLotsDecodeAsTheirRows() {
+        HolderLookup.Provider registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        String[][] lots = {
+            {"H4sIAAAAAAAAE+NiYOBgYMpMYRDPzcxLTS5KTCuxSs1NLUrMSYlPyslPzmZmYE3OL80rYWBgcGAAAFMrPzAuAAAA", "minecraft:emerald_block", "64",
+                "58d5ff396637aae790abbdf8a632cbe1c7c9b86643541215d404d04e82d27953"},
+            {"H4sIAAAAAAAAE+NiYOBgYMpMYRDPzcxLTS5KTCuxSs1NLUrMSYlPyslPzmZmYE3OL80rYWBgYGIAANQGcPIuAAAA", "minecraft:emerald_block", "2",
+                "58d5ff396637aae790abbdf8a632cbe1c7c9b86643541215d404d04e82d27953"},
+            {"H4sIAAAAAAAAE+NiYOBgYMpMYRDMzcxLTS5KTCuxSs1NLUrMSWFmYE3OL80rYWBgYGIAAEzcpEwoAAAA", "minecraft:emerald", "2",
+                "818aa395091265f76892f207abd677e0e2d7d4702c8dcd9d5b03e38e53e19fa6"},
+        };
+        int total = 0;
+        for (String[] l : lots) {
+            ItemStack s = MarketWire.decode(l[0], registries).orElseThrow();
+            assertEquals(l[1], BuiltInRegistries.ITEM.getKey(s.getItem()).toString());
+            assertEquals(Integer.parseInt(l[2]), s.getCount());
+            assertTrue(EmeraldPrice.isPlain(s));
+            assertEquals(l[3], games.brennan.dungeontrain.market.MarketHash.ofBlob(l[0]).orElseThrow());
+            total += EmeraldPrice.valueOf(s);
+        }
+        assertEquals(596, total);
+    }
 }
