@@ -7,7 +7,7 @@
     "train"
   ],
   "title": "Half carriage fix",
-  "summary": "The two halves of a split carriage now match each other's matching details.",
+  "summary": "Both halves of a split carriage now pick the same style for the details they share.",
   "highlights": [],
   "date": "2026-12-03",
   "released": false,
