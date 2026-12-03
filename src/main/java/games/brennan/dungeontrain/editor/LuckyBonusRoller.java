@@ -50,6 +50,10 @@ public final class LuckyBonusRoller {
     public static final int MAX_LUCKY_BONUS = LUCK_II_MAX_BONUS;
     /** Luck attribute value at which the Luck II range applies. */
     private static final float LUCK_II_THRESHOLD = 2.0f;
+    /** Extra rolls of a vault's Best tier Luck I adds (Best twice in all). */
+    public static final int LUCK_I_VAULT_BEST_EXTRA = 1;
+    /** Extra rolls of a vault's Best tier Luck II and up adds (Best three times in all). */
+    public static final int LUCK_II_VAULT_BEST_EXTRA = 2;
     /** A vase bakes (and a lucky breaker can claim) exactly this many bonus stacks. */
     public static final int VASE_BONUS = 1;
 
@@ -150,7 +154,8 @@ public final class LuckyBonusRoller {
     }
 
     /**
-     * How many of a vault's extra reward roll ({@code extraRolled} items) a player unlocking it keeps:
+     * How many of a vault's extra Basic roll ({@code extraRolled} items) a player unlocking it keeps, for a
+     * vault with no Best tier (one with a Best tier repeats that instead, {@link #vaultBestExtraRolls}):
      * all of it with Luck II and up (double the drops), half with Luck I (1.5x; an odd count rounds
      * up on a coin flip so the average stays exact), none otherwise (Bad Luck never removes items).
      */
@@ -159,6 +164,16 @@ public final class LuckyBonusRoller {
         if (luck >= LUCK_II_THRESHOLD) return extraRolled;
         int half = extraRolled / 2;
         return extraRolled % 2 == 1 && random.nextBoolean() ? half + 1 : half;
+    }
+
+    /**
+     * How many extra times a vault's Best tier rolls for a player unlocking it: once more with Luck I
+     * (Best twice), twice more with Luck II and up (Best three times), never otherwise (Bad Luck never
+     * removes items). Fixed, not random, so a lucky player always gets the same reward.
+     */
+    public static int vaultBestExtraRolls(float luck) {
+        if (luck <= 0f) return 0;
+        return luck >= LUCK_II_THRESHOLD ? LUCK_II_VAULT_BEST_EXTRA : LUCK_I_VAULT_BEST_EXTRA;
     }
 
     /**

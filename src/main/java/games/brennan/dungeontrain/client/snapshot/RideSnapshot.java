@@ -50,6 +50,7 @@ public final class RideSnapshot {
     private CompletableFuture<NativeImage> preload; // off-thread disk decode awaiting its GPU upload in texture()
     /** Background PNG write of a pixel copy; the texture stays live until it lands (see {@link #startFlush}). */
     private final OffloadWrite<Path> write = new OffloadWrite<>();
+    private int failedWrites;              // background writes that failed; see OffloadOrder
 
     /** Live (in-memory) capture: keeps the {@link DynamicTexture} so its pixels can be flushed later. */
     public RideSnapshot(DynamicTexture texture, ResourceLocation textureId,
@@ -108,6 +109,11 @@ public final class RideSnapshot {
     /** In memory, holding a live texture, not flushed and not being written: a candidate for offloading. */
     public boolean isInMemoryUnflushed() {
         return diskPath == null && liveTexture != null && !write.isRunning();
+    }
+
+    /** Background disk writes of this photo that failed; the gallery stops at {@link OffloadOrder#MAX_FAILURES}. */
+    public int writeFailures() {
+        return failedWrites;
     }
 
     /** A background disk write has been started and not yet collected by {@link #completeFlush()}. */
@@ -278,6 +284,7 @@ public final class RideSnapshot {
      */
     public boolean completeFlush() {
         OffloadWrite.Result<Path> r = write.poll();
+        if (r.status() == OffloadWrite.Status.FAILED) failedWrites++;
         if (r.status() != OffloadWrite.Status.DONE) return false;
         this.diskPath = r.value();   // set before the release: the file now belongs to this photo
         releaseTexture();            // frees VRAM; texture() reloads from disk on demand

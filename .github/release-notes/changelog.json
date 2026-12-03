@@ -42549,6 +42549,121 @@
       "released": true,
       "released_in": "v0.2202.0",
       "released_at": "2026-12-03T12:51:14Z"
+    },
+    {
+      "id": "carriage-loot-world-switch",
+      "version": "0.2207.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Carriage chests follow the world you are in",
+      "summary": "After switching worlds or content packs, carriage chests now always fill from the current world's loot, not the one you played before.",
+      "highlights": [],
+      "pr": 3103,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "nether-star-beacon-value",
+      "version": "0.2205.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Beacons and Nether Stars trade for much more",
+      "summary": "Villagers now pay properly for a Nether Star, and a beacon is worth what goes into it.",
+      "highlights": [
+        "A Nether Star now trades for about 24 emeralds, up from less than one",
+        "A beacon is worth its materials, so it trades for about the same"
+      ],
+      "pr": 3102,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "playermob-0-140-0",
+      "version": "0.2203.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "compatibility",
+        "mobs"
+      ],
+      "title": "Marching player mobs search for paths far less often",
+      "summary": "Player mobs walking from carriage to carriage used to search for a path many times a second, which added a lot of lag on a busy train. They now look for a new route far less often, so a train full of them runs much more smoothly.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3093,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "ride-photo-offload-edge-cases",
+      "version": "0.2204.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance"
+      ],
+      "title": "Ride photo saving fix",
+      "summary": "Ride photos no longer go missing from your gallery after a long ride, and a photo that can't be saved no longer holds up the rest or keeps retrying in the background.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3105,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "shader-band-change-smoothing",
+      "version": "0.2208.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance",
+        "compatibility"
+      ],
+      "title": "Smoother shader pack band changes",
+      "summary": "Shader packs now finish their setup before you need it, so changing a pack or its settings mid-ride no longer leaves a small hitch for later.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3104,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "vault-tier-dev-command",
+      "version": "0.2203.0",
+      "type": "test",
+      "tags": [
+        "internal"
+      ],
+      "title": "Dev command improvement",
+      "summary": "Behind-the-scenes checks for vault rewards.",
+      "highlights": [],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
     }
   ]
 }
