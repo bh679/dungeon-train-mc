@@ -139,6 +139,14 @@ final class ConsignmentSession {
         return null;
     }
 
+    /** The item blob of {@code listingId} as last read, or null when it isn't the listing on show or hasn't been read. */
+    @Nullable
+    String selectedBlob(String listingId) {
+        JsonObject row = selected;
+        if (row == null || !listingId.equals(ConsignmentView.str(row, "id"))) return null;
+        return ConsignmentView.nullableStr(row, "blob");
+    }
+
     /** The ask of the listing on show (display rows), or empty for a barter listing or none. */
     List<JsonObject> selectedAsk() {
         List<JsonObject> out = new ArrayList<>();

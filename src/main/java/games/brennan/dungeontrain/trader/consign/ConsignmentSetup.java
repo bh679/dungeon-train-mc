@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.trader.consign;
 
+import games.brennan.dungeontrain.event.NetworkConsentMirror;
 import games.brennan.dungeontrain.market.MarketService;
 import games.brennan.dungeontrain.trader.broker.BrokerEntity;
 import games.brennan.dungeontrain.trader.broker.ConsignmentScreens;
@@ -9,8 +10,9 @@ import net.minecraft.world.SimpleMenuProvider;
 
 /**
  * Plugs the consignment window into the broker ({@link ConsignmentScreens}): right clicking any broker
- * opens it, and his news cue asks the market. Only where the market runs (dev builds, or release jars
- * started with {@code -Ddungeontrain.market=true}); elsewhere a broker keeps his "no business" line.
+ * opens it, and his news cue asks the market. Only where the market runs (every build, unless the server
+ * starts with {@code -Ddungeontrain.market=false}) and only for players who allow network access; anyone
+ * else gets the broker's "no business" line.
  */
 public final class ConsignmentSetup {
 
@@ -18,8 +20,10 @@ public final class ConsignmentSetup {
 
     public static void register() {
         if (!MarketService.enabled()) return;
+        ConsignmentScreens.setGate(NetworkConsentMirror::isGranted);
         ConsignmentScreens.setOpener(ConsignmentSetup::open);
         ConsignmentScreens.setNewsSource(MarketService::hasNewsFor);
+        ConsignmentScreens.setWaitingItemSource(MarketService::waitingItemFor);
     }
 
     static void open(ServerPlayer player, BrokerEntity broker) {

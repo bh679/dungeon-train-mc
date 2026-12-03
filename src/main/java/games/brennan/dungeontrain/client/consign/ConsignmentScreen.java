@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * The trader's window over the shared market: one vanilla trade list on the left (green rows to
@@ -47,6 +48,11 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     private int listScroll;
     /** Vanilla's own label (merchant.trades), so it reads exactly as the villager screen does. */
     private static final Component TRADES_LABEL = Component.translatable("merchant.trades");
+    /** How many {@code empty.buy.N} lines there are; one is picked per opening of the menu. */
+    static final int EMPTY_BUY_LINES = 4;
+    /** Picked once here, so the line holds still while the menu is open. */
+    private final Component emptyBuyLine = Component.translatable(
+        KEY + "empty.buy." + (1 + ThreadLocalRandom.current().nextInt(EMPTY_BUY_LINES)));
 
     public ConsignmentScreen(ConsignmentMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -203,7 +209,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         if (v.buy().isEmpty() && !"loading".equals(v.status()) && rows < ConsignmentLayout.LIST_ROWS) {
             int ty = topPos + ConsignmentLayout.LIST_Y + rows * ConsignmentLayout.ROW_H + 4;
             int line = 0;
-            for (var seq : font.split(Component.translatable(KEY + "empty.buy"), ConsignmentLayout.LIST_W - 6)) {
+            for (var seq : font.split(emptyBuyLine,ConsignmentLayout.LIST_W - 6)) {
                 g.drawString(font, seq, rx + 3, ty + line++ * 10, 0xFFE0E0E0, true);
             }
         }
@@ -244,7 +250,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     static String reasonKey(String reason) {
         return switch (reason) {
             case "sold", "bought", "cancelled", "expired", "not_accepted", "rejected", "withdrawn",
-                 "listing_sold", "listing_cancelled", "listing_expired" -> reason;
+                 "listing_sold", "listing_cancelled", "listing_expired", "refused", "listing_refused" -> reason;
             default -> "other";
         };
     }

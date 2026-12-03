@@ -121,7 +121,8 @@ public final class LiveChatRules {
      * {@code [Live] <icon> Name: text} — the prefix grey, the source icon, the text plain, the name
      * coloured by room so the reader knows where to answer: Discord aqua, Twitch light purple, another
      * world green. Plain literals with no click or hover events, cleaned again here in case a line was
-     * built elsewhere; the one exception is {@link LiveBotReport}'s {@code [⚑]} after a Kick or Twitch line.
+     * built elsewhere; the one exception is the streamer's {@link LiveStreamerDelete} {@code [✕]}, or else
+     * {@link LiveBotReport}'s {@code [⚑]}, after a Kick or Twitch line.
      */
     public static MutableComponent line(ChatLine line) {
         return line(line, line.content(), Style.EMPTY.withColor(ChatFormatting.WHITE));
@@ -149,9 +150,11 @@ public final class LiveChatRules {
             .append(Component.literal(": ").withStyle(ChatFormatting.GRAY));
         if (flag != null) out.append(flag).append(" ");
         out.append(Component.literal(clean(content, MAX_CONTENT)).withStyle(contentStyle));
-        // A Discord-linked reader can report a Kick or Twitch line as a bot (LiveBotReport): the only click on the line.
-        MutableComponent report = LiveBotReport.chip(line);
-        if (report != null) out.append(Component.literal(" ")).append(report);
+        // The only click on the line: the streamer's [✕] (LiveStreamerDelete) on a Kick or Twitch line, else a
+        // Discord-linked reader's bot report [⚑] (LiveBotReport).
+        MutableComponent action = LiveStreamerDelete.chip(line);
+        if (action == null) action = LiveBotReport.chip(line);
+        if (action != null) out.append(Component.literal(" ")).append(action);
         return out;
     }
 

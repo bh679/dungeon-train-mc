@@ -19738,6 +19738,45 @@
       ]
     }
   },
+  "chat.dungeontrain.live_streamer_delete.confirm": {
+    "1": {
+      "label": "the name of the Kick or Twitch account whose message is being deleted",
+      "examples": [
+        "spammer_4421"
+      ]
+    },
+    "2": {
+      "label": "the streaming site the message came from",
+      "examples": [
+        "Kick",
+        "Twitch"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_streamer_delete.done": {
+    "1": {
+      "label": "the name of the Kick or Twitch account whose message was deleted",
+      "examples": [
+        "spammer_4421"
+      ]
+    },
+    "2": {
+      "label": "the streaming site the message came from",
+      "examples": [
+        "Kick",
+        "Twitch"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_streamer_delete.local": {
+    "1": {
+      "label": "the streaming site that kept the message",
+      "examples": [
+        "Kick",
+        "Twitch"
+      ]
+    }
+  },
   "chat.dungeontrain.live_bot_report.relink": {
     "1": {
       "label": "the in-game command that gives a link code",

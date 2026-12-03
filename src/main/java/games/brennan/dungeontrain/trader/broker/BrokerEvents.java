@@ -3,10 +3,9 @@ package games.brennan.dungeontrain.trader.broker;
 import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -15,16 +14,18 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
  * Game-bus behaviour around brokers: name tags are refused (they keep their own name), and the news cue,
- * where a trader rings a bell, their pack rustles and hops, once for a player who has news
- * waiting (a sale, offers to decide, items to collect) when that player comes within
- * {@link #CUE_RADIUS} blocks.
+ * where a trader holds up, in their crossed arms, the item waiting for a player at the market (the oldest
+ * thing in their Collect box, else an item from the newest offer on their listings) while that player is
+ * within {@link #CUE_RADIUS} blocks. Quiet, and seen by everyone nearby; a trader near two such players
+ * holds up the nearer one's. Nothing the market is still checking is ever held up.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class BrokerEvents {
@@ -33,11 +34,9 @@ public final class BrokerEvents {
     public static final double CUE_RADIUS = 16.0;
     /** Ticks between news checks. */
     private static final int CUE_INTERVAL = 20;
-    /** Cues remembered before the set is cleared, so it cannot grow without bound. */
-    private static final int MAX_REMEMBERED_CUES = 4096;
 
-    /** {@code broker UUID + player UUID} pairs already cued: at most once per broker per player. */
-    private static final Set<String> CUED = new HashSet<>();
+    /** Traders currently holding up someone's item, so they can be let go when that stops. */
+    private static final Map<BrokerEntity, Boolean> HOLDING = new WeakHashMap<>();
 
     private BrokerEvents() {}
 
@@ -52,10 +51,7 @@ public final class BrokerEvents {
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % CUE_INTERVAL != 0) return;
-        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-            if (player.isSpectator()) continue;
-            cueIfNews(player);
-        }
+        holdWaitingItems(event.getServer().getPlayerList().getPlayers());
     }
 
     /**
@@ -72,34 +68,49 @@ public final class BrokerEvents {
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
-        CUED.clear();
+        HOLDING.clear();
     }
 
-    private static void cueIfNews(ServerPlayer player) {
-        if (!(player.level() instanceof ServerLevel level)) return;
-        List<BrokerEntity> near = level.getEntitiesOfClass(BrokerEntity.class,
-            player.getBoundingBox().inflate(CUE_RADIUS), BrokerEntity::isAlive);
-        if (near.isEmpty()) return;
-        UUID playerId = player.getUUID();
-        BrokerEntity nearest = null;
-        double best = Double.MAX_VALUE;
-        for (BrokerEntity broker : near) {
-            if (CUED.contains(key(broker, playerId))) continue;
-            double d = broker.distanceToSqr(player);
-            if (d < best) {
-                best = d;
-                nearest = broker;
+    /**
+     * One pass: each player with something waiting picks the nearest trader within {@link #CUE_RADIUS};
+     * a trader picked by several holds up the nearest player's item. Traders no longer picked let go.
+     * A player looking at a trader's window doesn't count (the window shows what's waiting).
+     */
+    static void holdWaitingItems(List<ServerPlayer> players) {
+        Map<BrokerEntity, ServerPlayer> chosen = new HashMap<>();
+        Map<BrokerEntity, Double> chosenDist = new HashMap<>();
+        Map<ServerPlayer, ItemStack> items = new HashMap<>();
+        for (ServerPlayer player : players) {
+            if (player.isSpectator() || !(player.level() instanceof ServerLevel level)) continue;
+            if (player.containerMenu instanceof games.brennan.dungeontrain.trader.consign.ConsignmentMenu) continue;
+            ItemStack waiting = ConsignmentScreens.waitingItemFor(player.getUUID());
+            if (waiting.isEmpty()) continue;
+            BrokerEntity nearest = null;
+            double best = Double.MAX_VALUE;
+            for (BrokerEntity broker : level.getEntitiesOfClass(BrokerEntity.class,
+                    player.getBoundingBox().inflate(CUE_RADIUS), BrokerEntity::isAlive)) {
+                double d = broker.distanceToSqr(player);
+                if (d < best) {
+                    best = d;
+                    nearest = broker;
+                }
+            }
+            if (nearest == null) continue;
+            Double other = chosenDist.get(nearest);
+            if (other != null && other <= best) continue;
+            chosen.put(nearest, player);
+            chosenDist.put(nearest, best);
+            items.put(player, waiting);
+        }
+        for (BrokerEntity broker : List.copyOf(HOLDING.keySet())) {
+            if (!chosen.containsKey(broker)) {
+                broker.release();
+                HOLDING.remove(broker);
             }
         }
-        if (nearest == null || !ConsignmentScreens.hasNewsFor(playerId)) return;
-        if (CUED.size() >= MAX_REMEMBERED_CUES) CUED.clear();
-        CUED.add(key(nearest, playerId));
-        nearest.excite();
-        level.playSound(null, nearest.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 1.0f, 1.0f);
-        level.playSound(null, nearest.blockPosition(), SoundEvents.BUNDLE_INSERT, SoundSource.NEUTRAL, 1.0f, 1.0f);
-    }
-
-    private static String key(BrokerEntity broker, UUID player) {
-        return broker.getUUID() + "/" + player;
+        chosen.forEach((broker, player) -> {
+            broker.holdFor(player.getUUID(), items.get(player));
+            HOLDING.put(broker, Boolean.TRUE);
+        });
     }
 }

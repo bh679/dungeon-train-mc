@@ -33,4 +33,12 @@ final class LiveFeedClientBodiesTest {
         JsonObject three = LiveFeedClient.chatSendBody(ME, "Alice", "yes", 3);
         assertEquals(3, three.get("weight").getAsInt());
     }
+
+    @Test
+    void streamerDeleteCarriesTokenLineAndOnlyANamedRoom() {
+        JsonObject one = LiveFeedClient.chatStreamerDeleteBody("tok", null, 9);
+        assertEquals("{\"token\":\"tok\",\"line\":9}", one.toString());
+        JsonObject second = LiveFeedClient.chatStreamerDeleteBody("tok", LiveFeedClient.CHANNEL_SECOND, 9);
+        assertEquals("second", second.get("room").getAsString());
+    }
 }

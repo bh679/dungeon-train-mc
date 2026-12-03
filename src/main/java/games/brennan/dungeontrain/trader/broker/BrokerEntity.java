@@ -30,6 +30,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 /**
  * A Riding Trader (consignment broker). Every one is a different person ({@link BrokerIdentity}: name,
@@ -72,6 +75,9 @@ public class BrokerEntity extends WanderingTrader {
 
     private long browseSeed;
     private boolean rolled;
+    /** Server: the player whose waiting item they hold up, or null (then they turn over their idle items). */
+    @Nullable
+    private UUID heldFor;
 
     public BrokerEntity(EntityType<? extends WanderingTrader> type, Level level) {
         super(type, level);
@@ -194,7 +200,37 @@ public class BrokerEntity extends WanderingTrader {
         if (excited > 0) entityData.set(DATA_EXCITED, excited - 1);
         int open = entityData.get(DATA_PACK_OPEN);
         if (open > 0 && open != PACK_OPEN_UNTIL_CLOSED) entityData.set(DATA_PACK_OPEN, open - 1);
-        if ((tickCount + getId()) % IDLE_ITEM_TICKS == 0) cycleIdleItem();
+        if (heldFor == null && (tickCount + getId()) % IDLE_ITEM_TICKS == 0) cycleIdleItem();
+    }
+
+    // ---- holding up what's waiting ----
+
+    /**
+     * Server: hold up {@code stack} (a display copy, never dropped: drop chances are 0) for {@code player},
+     * the item waiting for them at the market. Replaces the idle book and emerald until {@link #release}.
+     */
+    public void holdFor(UUID player, ItemStack stack) {
+        if (stack.isEmpty()) {
+            release();
+            return;
+        }
+        heldFor = player;
+        if (!ItemStack.isSameItemSameComponents(getMainHandItem(), stack) || getMainHandItem().getCount() != stack.getCount()) {
+            setItemSlot(EquipmentSlot.MAINHAND, stack.copy());
+        }
+    }
+
+    /** Server: stop holding up anyone's item; the idle book and emerald come back. Safe to call any time. */
+    public void release() {
+        if (heldFor == null) return;
+        heldFor = null;
+        setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+    }
+
+    /** Server: whose waiting item they hold up, or null. */
+    @Nullable
+    public UUID heldFor() {
+        return heldFor;
     }
 
     /** Book and quill, an emerald, nothing: what they turn over in their crossed arms. */
