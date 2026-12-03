@@ -1,0 +1,15 @@
+{
+  "id": "vault-tier-dev-command",
+  "version": "0.2203.0",
+  "type": "test",
+  "tags": [
+    "internal"
+  ],
+  "title": "Dev command improvement",
+  "summary": "Behind-the-scenes checks for vault rewards.",
+  "highlights": [],
+  "date": "2026-12-03",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
