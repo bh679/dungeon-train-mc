@@ -24,17 +24,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerLevel.class)
 public abstract class ServerLevelAutosavePhasesMixin {
 
-    @Inject(method = "save", at = @At("HEAD"))
+    @Inject(require = 0, method = "save", at = @At("HEAD"))
     private void dungeontrain$beginLevelSave(ProgressListener progress, boolean flush, boolean skipSave, CallbackInfo ci) {
         if (AutosaveStats.inAutosave()) AutosaveStats.beginLevelSave();
     }
 
-    @Inject(method = "save", at = @At("RETURN"))
+    @Inject(require = 0, method = "save", at = @At("RETURN"))
     private void dungeontrain$endLevelSave(ProgressListener progress, boolean flush, boolean skipSave, CallbackInfo ci) {
         if (AutosaveStats.inAutosave()) AutosaveStats.endLevelSave((ServerLevel) (Object) this);
     }
 
-    @WrapOperation(method = "save", at = @At(value = "INVOKE",
+    @WrapOperation(require = 0, method = "save", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/server/level/ServerLevel;saveLevelData()V"))
     private void dungeontrain$timeLevelData(ServerLevel self, Operation<Void> original) {
         long t = System.nanoTime();
@@ -45,7 +45,7 @@ public abstract class ServerLevelAutosavePhasesMixin {
         }
     }
 
-    @WrapOperation(method = "save", at = @At(value = "INVOKE",
+    @WrapOperation(require = 0, method = "save", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/server/level/ServerChunkCache;save(Z)V"))
     private void dungeontrain$timeChunkCache(ServerChunkCache cache, boolean flush, Operation<Void> original) {
         long t = System.nanoTime();
@@ -56,7 +56,7 @@ public abstract class ServerLevelAutosavePhasesMixin {
         }
     }
 
-    @WrapOperation(method = "save", at = @At(value = "INVOKE",
+    @WrapOperation(require = 0, method = "save", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/world/level/entity/PersistentEntitySectionManager;autoSave()V"))
     private void dungeontrain$timeEntities(PersistentEntitySectionManager<?> manager, Operation<Void> original) {
         long t = System.nanoTime();
@@ -67,7 +67,7 @@ public abstract class ServerLevelAutosavePhasesMixin {
         }
     }
 
-    @WrapOperation(method = "save", at = @At(value = "INVOKE",
+    @WrapOperation(require = 0, method = "save", at = @At(value = "INVOKE",
         target = "Lnet/neoforged/bus/api/IEventBus;post(Lnet/neoforged/bus/api/Event;)Lnet/neoforged/bus/api/Event;"))
     private Event dungeontrain$timeSaveEvent(IEventBus bus, Event event, Operation<Event> original) {
         long t = System.nanoTime();

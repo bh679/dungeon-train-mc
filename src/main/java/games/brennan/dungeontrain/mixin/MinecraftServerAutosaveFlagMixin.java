@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(MinecraftServer.class)
 public abstract class MinecraftServerAutosaveFlagMixin {
 
-    @WrapOperation(method = "tickServer", at = @At(value = "INVOKE",
+    @WrapOperation(require = 0, method = "tickServer", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/server/MinecraftServer;saveEverything(ZZZ)Z"))
     private boolean dungeontrain$markAutosave(MinecraftServer server, boolean suppressLog, boolean flush,
                                               boolean forced, Operation<Boolean> original) {

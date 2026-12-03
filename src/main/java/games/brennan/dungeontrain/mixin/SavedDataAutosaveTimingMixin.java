@@ -21,12 +21,12 @@ public abstract class SavedDataAutosaveTimingMixin {
     @Unique
     private long dungeontrain$saveStart;
 
-    @Inject(method = "save(Ljava/io/File;Lnet/minecraft/core/HolderLookup$Provider;)V", at = @At("HEAD"))
+    @Inject(require = 0, method = "save(Ljava/io/File;Lnet/minecraft/core/HolderLookup$Provider;)V", at = @At("HEAD"))
     private void dungeontrain$startTimer(File file, HolderLookup.Provider registries, CallbackInfo ci) {
         dungeontrain$saveStart = System.nanoTime();
     }
 
-    @Inject(method = "save(Ljava/io/File;Lnet/minecraft/core/HolderLookup$Provider;)V", at = @At("RETURN"))
+    @Inject(require = 0, method = "save(Ljava/io/File;Lnet/minecraft/core/HolderLookup$Provider;)V", at = @At("RETURN"))
     private void dungeontrain$stopTimer(File file, HolderLookup.Provider registries, CallbackInfo ci) {
         if (AutosaveStats.inAutosave()) AutosaveStats.noteSavedData(file.getName(), System.nanoTime() - dungeontrain$saveStart);
     }

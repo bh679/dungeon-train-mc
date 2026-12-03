@@ -17,8 +17,11 @@ import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.LongSupplier;
 
 /**
  * Writes dirty chunks a few at a time every tick, so the periodic autosave finds almost nothing left to do.
@@ -47,8 +50,11 @@ public final class ChunkSavePacer {
     /** Time spent writing chunks per server tick, across all levels. About 2 to 4 chunks. */
     static final long BUDGET_NANOS_PER_TICK = 3_000_000L;
 
-    /** Clean chunks skipped between clock reads, so a pass over clean chunks costs no clock calls each. */
-    private static final int CLOCK_CHECK_EVERY = 32;
+    /** Clean chunks passed over between clock reads, so a pass over clean chunks costs few clock calls. */
+    static final int CLOCK_CHECK_EVERY = 32;
+
+    /** Ticks between snapshots of a level's chunk keys once a pass is done: at most one per second. */
+    static final int RENEW_EVERY_TICKS = 20;
 
     private static volatile boolean enabled = true;
 
@@ -65,43 +71,95 @@ public final class ChunkSavePacer {
         enabled = value;
     }
 
+    /** One level's chunks as {@link #pace} sees them. Level-free so the loop is unit-testable. */
+    interface Chunks {
+        /** The keys of every loaded chunk, for a new pass. */
+        long[] snapshot();
+
+        /** Whether a save of {@code key} could write it now: dirty, fully generated, not cooling down. */
+        boolean wantsSave(long key);
+
+        /** Saves {@code key} through vanilla's {@code saveChunkIfNeeded}; true if it was written. */
+        boolean save(long key);
+    }
+
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         if (!enabled || !server.isRunning()) return;
+        long tick = server.getTickCount();
         long deadline = System.nanoTime() + BUDGET_NANOS_PER_TICK;
+        List<ServerLevel> levels = new ArrayList<>();
         for (ServerLevel level : server.getAllLevels()) {
-            if (level.noSave()) continue;
-            if (!paceLevel(level, deadline)) return;
+            if (!level.noSave()) levels.add(level);
+        }
+        // A different level goes first each tick, so a backlog in one never starves the others.
+        int n = levels.size();
+        for (int i = 0; i < n; i++) {
+            ServerLevel level = levels.get((int) ((tick + i) % n));
+            PaceCursor cursor = CURSORS.computeIfAbsent(level.dimension().location().toString(), k -> new PaceCursor());
+            if (pace(cursor, chunksOf(level), System::nanoTime, deadline, tick)) return;
         }
     }
 
-    /** Saves dirty chunks in {@code level} until {@code deadline}; false once the budget is spent. */
-    private static boolean paceLevel(ServerLevel level, long deadline) {
-        ChunkMap map = level.getChunkSource().chunkMap;
-        ChunkMapChunksInvoker chunks = (ChunkMapChunksInvoker) map;
-        ChunkMapSaveInvoker saver = (ChunkMapSaveInvoker) map;
-        PaceCursor cursor = CURSORS.computeIfAbsent(level.dimension().location().toString(), k -> new PaceCursor());
-        boolean renewed = false;
+    /**
+     * Walks {@code cursor} saving the chunks that want it until {@code deadline}. The clock is read before
+     * every save, so no save starts once the budget is spent, and every {@link #CLOCK_CHECK_EVERY} chunks
+     * passed over. A finished pass takes a new snapshot at most every {@link #RENEW_EVERY_TICKS}.
+     *
+     * @return true once the budget is spent, false if this level has nothing more to do this tick
+     */
+    static boolean pace(PaceCursor cursor, Chunks chunks, LongSupplier clock, long deadline, long tick) {
         int sinceClock = 0;
         while (true) {
             if (!cursor.hasNext()) {
-                if (renewed) return true; // one full pass this tick: nothing more to find here
-                cursor.reset(keysOf(chunks));
-                renewed = true;
-                if (!cursor.hasNext()) return true;
+                if (tick - cursor.lastResetTick < RENEW_EVERY_TICKS) return false;
+                cursor.reset(chunks.snapshot(), tick);
+                if (!cursor.hasNext()) return false;
             }
-            ChunkHolder holder = chunks.dungeontrain$getVisibleChunkIfPresent(cursor.next());
-            ChunkAccess chunk = holder == null ? null : holder.getLatestChunk();
-            if (chunk != null && chunk.isUnsaved() && isPeriodicallySaved(chunk)) {
-                if (saver.dungeontrain$saveChunkIfNeeded(holder)) AutosaveStats.notePacerWrite(level);
-                sinceClock = CLOCK_CHECK_EVERY; // a save attempt may have been slow: read the clock now
-            }
-            if (++sinceClock >= CLOCK_CHECK_EVERY) {
+            long key = cursor.peek();
+            if (chunks.wantsSave(key)) {
+                if (clock.getAsLong() >= deadline) return true;
+                cursor.advance();
+                chunks.save(key);
                 sinceClock = 0;
-                if (System.nanoTime() >= deadline) return false;
+            } else {
+                cursor.advance();
+                if (++sinceClock >= CLOCK_CHECK_EVERY) {
+                    sinceClock = 0;
+                    if (clock.getAsLong() >= deadline) return true;
+                }
             }
         }
+    }
+
+    private static Chunks chunksOf(ServerLevel level) {
+        ChunkMap map = level.getChunkSource().chunkMap;
+        ChunkMapChunksInvoker holders = (ChunkMapChunksInvoker) map;
+        ChunkMapSaveInvoker saver = (ChunkMapSaveInvoker) map;
+        return new Chunks() {
+            @Override
+            public long[] snapshot() {
+                return keysOf(holders);
+            }
+
+            @Override
+            public boolean wantsSave(long key) {
+                ChunkHolder holder = holders.dungeontrain$getVisibleChunkIfPresent(key);
+                ChunkAccess chunk = holder == null ? null : holder.getLatestChunk();
+                if (chunk == null || !chunk.isUnsaved() || !isPeriodicallySaved(chunk)) return false;
+                // Vanilla's 10 s cooldown, also set by "Smaller saves" on a chunk it skipped.
+                return saver.dungeontrain$chunkSaveCooldowns().getOrDefault(key, -1L) <= System.currentTimeMillis();
+            }
+
+            @Override
+            public boolean save(long key) {
+                ChunkHolder holder = holders.dungeontrain$getVisibleChunkIfPresent(key);
+                if (holder == null || !saver.dungeontrain$saveChunkIfNeeded(holder)) return false;
+                AutosaveStats.notePacerWrite(level);
+                return true;
+            }
+        };
     }
 
     /**

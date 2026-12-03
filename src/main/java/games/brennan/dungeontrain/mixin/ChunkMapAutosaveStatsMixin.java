@@ -19,7 +19,8 @@ import java.util.function.BooleanSupplier;
  * Feeds {@link AutosaveStats}: how often vanilla's incremental chunk saver at the end of
  * {@code processUnloads} had time to run and how many chunks it wrote, and what the periodic autosave's
  * chunk pass ({@code saveAllChunks(false)} while {@link AutosaveStats#inAutosave()}) found and cost.
- * Observes only: nothing vanilla does here changes.
+ * Every hook is {@code require = 0}: if another mod or a NeoForge patch moves a call site, that
+ * number reads 0 instead of the game failing to start. Observes only: nothing vanilla does here changes.
  */
 @Mixin(ChunkMap.class)
 public abstract class ChunkMapAutosaveStatsMixin {
@@ -29,12 +30,12 @@ public abstract class ChunkMapAutosaveStatsMixin {
     @Shadow
     protected abstract Iterable<ChunkHolder> getChunks();
 
-    @Inject(method = "processUnloads", at = @At("HEAD"))
+    @Inject(require = 0, method = "processUnloads", at = @At("HEAD"))
     private void dungeontrain$noteSaverTime(BooleanSupplier hasMoreTime, CallbackInfo ci) {
         AutosaveStats.noteVanillaTick(this.level, hasMoreTime.getAsBoolean());
     }
 
-    @WrapOperation(method = "processUnloads", at = @At(value = "INVOKE",
+    @WrapOperation(require = 0, method = "processUnloads", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/server/level/ChunkMap;saveChunkIfNeeded(Lnet/minecraft/server/level/ChunkHolder;)Z"))
     private boolean dungeontrain$countVanillaWrite(ChunkMap self, ChunkHolder holder, Operation<Boolean> original) {
         boolean written = original.call(self, holder);
@@ -42,12 +43,12 @@ public abstract class ChunkMapAutosaveStatsMixin {
         return written;
     }
 
-    @Inject(method = "saveAllChunks", at = @At("HEAD"))
+    @Inject(require = 0, method = "saveAllChunks", at = @At("HEAD"))
     private void dungeontrain$beginAutosavePass(boolean flush, CallbackInfo ci) {
         if (!flush && AutosaveStats.inAutosave()) AutosaveStats.beginChunkPass(this.level, getChunks());
     }
 
-    @Inject(method = "saveAllChunks", at = @At("RETURN"))
+    @Inject(require = 0, method = "saveAllChunks", at = @At("RETURN"))
     private void dungeontrain$endAutosavePass(boolean flush, CallbackInfo ci) {
         if (!flush && AutosaveStats.inAutosave()) AutosaveStats.endChunkPass(this.level, getChunks());
     }

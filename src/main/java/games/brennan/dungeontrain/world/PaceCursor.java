@@ -11,19 +11,30 @@ final class PaceCursor {
 
     private long[] keys = new long[0];
     private int index;
+    /** Server tick of the last {@link #reset}, so a finished pass waits before the next snapshot. */
+    long lastResetTick = Long.MIN_VALUE / 2;
 
     boolean hasNext() {
         return index < keys.length;
+    }
+
+    long peek() {
+        return keys[index];
+    }
+
+    void advance() {
+        index++;
     }
 
     long next() {
         return keys[index++];
     }
 
-    /** Starts a new pass over {@code snapshot}. */
-    void reset(long[] snapshot) {
+    /** Starts a new pass over {@code snapshot}, taken at server tick {@code tick}. */
+    void reset(long[] snapshot, long tick) {
         keys = snapshot;
         index = 0;
+        lastResetTick = tick;
     }
 
     int remaining() {

@@ -28,8 +28,11 @@ public final class AutosaveStats {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("DungeonTrain/AutoSave");
 
-    /** An autosave chunk pass at least this long logs at WARN. */
-    public static final long SLOW_AUTOSAVE_LOG_MS = 250;
+    /**
+     * An autosave (or one level's part of it) at least this long logs at WARN, so a release log shows the
+     * freezes players feel and stays quiet otherwise; shorter ones go to {@code debug.log} only.
+     */
+    public static final long SLOW_AUTOSAVE_LOG_MS = 1_000;
 
     /** Counters for one level since its previous autosave. */
     static final class Window {
@@ -85,7 +88,7 @@ public final class AutosaveStats {
     public static void noteAutosave(long ms) {
         String line = "[DT-AutoSave] autosave took " + ms + " ms (pacer " + (ChunkSavePacer.isEnabled() ? "on" : "off") + ")";
         if (ms >= SLOW_AUTOSAVE_LOG_MS) LOGGER.warn(line);
-        else LOGGER.info(line);
+        else LOGGER.debug(line);
         lastTotalMs = ms;
         slowestTotalMs = Math.max(slowestTotalMs, ms);
     }

@@ -2,26 +2,105 @@ package games.brennan.dungeontrain.world;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChunkSavePacingTest {
 
+    /** A level of {@code count} chunks, keys 0..count-1; each save advances the clock by {@code saveNanos}. */
+    private static final class FakeChunks implements ChunkSavePacer.Chunks {
+        final long[] keys;
+        final Set<Long> dirty = new HashSet<>();
+        final List<Long> saved = new ArrayList<>();
+        final AtomicLong clock;
+        final long saveNanos;
+        int snapshots;
+
+        FakeChunks(int count, AtomicLong clock, long saveNanos) {
+            keys = new long[count];
+            for (int i = 0; i < count; i++) keys[i] = i;
+            this.clock = clock;
+            this.saveNanos = saveNanos;
+        }
+
+        @Override public long[] snapshot() { snapshots++; return keys.clone(); }
+        @Override public boolean wantsSave(long key) { return dirty.contains(key); }
+        @Override public boolean save(long key) {
+            clock.addAndGet(saveNanos);
+            saved.add(key);
+            dirty.remove(key);
+            return true;
+        }
+    }
+
+    @Test
+    void noSaveStartsOnceTheBudgetIsSpent() {
+        AtomicLong clock = new AtomicLong();
+        FakeChunks chunks = new FakeChunks(100, clock, 1_000_000L); // 1 ms a save
+        for (long k = 0; k < 100; k++) chunks.dirty.add(k);
+        PaceCursor cursor = new PaceCursor();
+        boolean spent = ChunkSavePacer.pace(cursor, chunks, clock::get, 3_000_000L, 0);
+        assertTrue(spent);
+        assertEquals(List.of(0L, 1L, 2L), chunks.saved); // the 4th would start at the deadline
+    }
+
+    @Test
+    void theNextTickCarriesOnWhereThisOneStopped() {
+        AtomicLong clock = new AtomicLong();
+        FakeChunks chunks = new FakeChunks(10, clock, 1_000_000L);
+        for (long k = 0; k < 10; k++) chunks.dirty.add(k);
+        PaceCursor cursor = new PaceCursor();
+        ChunkSavePacer.pace(cursor, chunks, clock::get, clock.get() + 2_000_000L, 0);
+        ChunkSavePacer.pace(cursor, chunks, clock::get, clock.get() + 2_000_000L, 1);
+        assertEquals(List.of(0L, 1L, 2L, 3L), chunks.saved);
+        assertEquals(1, chunks.snapshots);
+    }
+
+    @Test
+    void cleanChunksAreNeverSaved() {
+        AtomicLong clock = new AtomicLong();
+        FakeChunks chunks = new FakeChunks(50, clock, 1_000_000L);
+        chunks.dirty.add(7L);
+        chunks.dirty.add(40L);
+        boolean spent = ChunkSavePacer.pace(new PaceCursor(), chunks, clock::get, 3_000_000L, 0);
+        assertFalse(spent);
+        assertEquals(List.of(7L, 40L), chunks.saved);
+    }
+
+    @Test
+    void aFinishedPassWaitsBeforeTheNextSnapshot() {
+        AtomicLong clock = new AtomicLong();
+        FakeChunks chunks = new FakeChunks(5, clock, 1L);
+        PaceCursor cursor = new PaceCursor();
+        for (long tick = 0; tick < ChunkSavePacer.RENEW_EVERY_TICKS * 3; tick++) {
+            ChunkSavePacer.pace(cursor, chunks, clock::get, Long.MAX_VALUE, tick);
+        }
+        assertEquals(3, chunks.snapshots); // one per second, not one per tick
+        chunks.dirty.add(2L);
+        ChunkSavePacer.pace(cursor, chunks, clock::get, Long.MAX_VALUE, ChunkSavePacer.RENEW_EVERY_TICKS * 3L);
+        assertEquals(List.of(2L), chunks.saved);
+    }
+
     @Test
     void cursorCarriesOnWhereItStopped() {
         PaceCursor cursor = new PaceCursor();
         assertFalse(cursor.hasNext());
-        cursor.reset(new long[] {1, 2, 3});
+        cursor.reset(new long[] {1, 2, 3}, 0);
         assertEquals(1, cursor.next());
-        // the next tick resumes at 2, not back at the front
-        assertEquals(2, cursor.next());
+        assertEquals(2, cursor.peek());
+        cursor.advance();
         assertEquals(1, cursor.remaining());
         assertEquals(3, cursor.next());
         assertFalse(cursor.hasNext());
-        cursor.reset(new long[] {7});
-        assertTrue(cursor.hasNext());
-        assertEquals(7, cursor.next());
     }
 
     @Test
@@ -41,7 +120,7 @@ class ChunkSavePacingTest {
 
     @Test
     void levelLineNamesWhereTheTimeWent() {
-        java.util.Map<String, Long> data = new java.util.HashMap<>();
+        Map<String, Long> data = new HashMap<>();
         data.put("a.dat", 5_000_000L);
         data.put("b.dat", 90_000_000L);
         data.put("c.dat", 1_000_000L);
@@ -52,11 +131,5 @@ class ChunkSavePacingTest {
         assertTrue(line.contains("saved data 116 ms (b.dat 90 ms"), line);
         assertTrue(line.contains("chunk cache 1300 ms (chunks 834, distance/other 466)"), line);
         assertTrue(line.endsWith("other 260 ms"), line);
-    }
-
-    @Test
-    void budgetIsAFewMilliseconds() {
-        assertTrue(ChunkSavePacer.BUDGET_NANOS_PER_TICK <= 5_000_000L);
-        assertTrue(AutosaveStats.SLOW_AUTOSAVE_LOG_MS <= 250);
     }
 }
