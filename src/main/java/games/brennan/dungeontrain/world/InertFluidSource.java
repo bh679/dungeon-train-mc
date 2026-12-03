@@ -5,7 +5,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -27,8 +29,13 @@ import java.util.concurrent.atomic.AtomicLong;
  *       is false for a same-type source and for a block that fails {@code canHoldFluid}. With an
  *       empty map nothing is set.</li>
  *   <li>Every DT {@code FlowingFluid*Mixin} and Sable's sub-level hook only veto (return false), so
- *       none can add a spread.</li>
+ *       none can add a spread. Sable's sets false only when the block below is air, which is never
+ *       inert here.</li>
  * </ul>
+ * <p>Only vanilla water and lava qualify: a modded fluid may override {@code tick} or {@code spread},
+ * so its marks always tick. A skipped tick also skips the {@code getNewLiquid} calls on the
+ * neighbours, and with them NeoForge's {@code canCreateFluidSource} query; its answer cannot change
+ * the outcome here, because every neighbour is already a source or a wall.</p>
  * <p>Measured A/B on the same run: 0 of ~500,000 inert ticks spread, and the mean post-process cost
  * fell from 10.6 to 1.7 ms per chunk. The test reads five neighbours, all inside the radius-1 ring
  * that {@code prepareTickingChunk} has already brought to FULL, so it never loads a chunk.</p>
@@ -49,7 +56,7 @@ public final class InertFluidSource {
 
     /** True when ticking {@code fluid} at {@code pos} cannot change any block. */
     public static boolean isInert(BlockGetter level, BlockPos pos, FluidState fluid) {
-        if (!fluid.isSource()) {
+        if (!fluid.isSource() || !isVanillaWaterOrLava(fluid.getType())) {
             return false;
         }
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -60,6 +67,10 @@ public final class InertFluidSource {
             }
         }
         return true;
+    }
+
+    private static boolean isVanillaWaterOrLava(Fluid type) {
+        return type == Fluids.WATER || type == Fluids.LAVA;
     }
 
     /** A neighbour the source can neither flow into nor be changed by. */

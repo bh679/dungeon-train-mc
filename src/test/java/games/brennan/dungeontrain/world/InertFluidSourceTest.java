@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -151,5 +152,54 @@ final class InertFluidSourceTest {
     void flowingCentre() {
         BlockState flowing = Fluids.FLOWING_WATER.getFlowing(7, false).createLegacyBlock();
         assertFalse(inert(cell(flowing, WATER, WATER)));
+    }
+    @Test
+    @DisplayName("waterlogged slab in an ocean is inert, like a water source")
+    void waterloggedCentre() {
+        BlockState slab = Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.WATERLOGGED, true);
+        assertTrue(inert(cell(slab, WATER, WATER)));
+    }
+
+    @Test
+    @DisplayName("lava below water: a different fluid, not inert")
+    void lavaBelowWater() {
+        assertFalse(inert(cell(WATER, LAVA, WATER)));
+    }
+
+    @Test
+    @DisplayName("nothing below (out of the world reads as air): not inert")
+    void voidBelow() {
+        FakeLevel level = new FakeLevel().set(POS, WATER);
+        for (Direction d : SIDES) {
+            level.set(POS.relative(d), WATER);
+        }
+        assertFalse(inert(level));
+    }
+
+    @Test
+    @DisplayName("sign, ladder and cobweb beside: no collision, so treated as open, not inert")
+    void nonSolidNonHolders() {
+        assertFalse(inert(cell(WATER, STONE, WATER).set(POS.east(), Blocks.OAK_SIGN.defaultBlockState())));
+        assertFalse(inert(cell(WATER, STONE, WATER).set(POS.east(), Blocks.LADDER.defaultBlockState())));
+        assertFalse(inert(cell(WATER, STONE, WATER).set(POS.east(), Blocks.COBWEB.defaultBlockState())));
+    }
+
+    @Test
+    @DisplayName("bubble column beside holds a water source, so it walls like water")
+    void bubbleColumnBeside() {
+        assertTrue(inert(cell(WATER, STONE, WATER).set(POS.north(), Blocks.BUBBLE_COLUMN.defaultBlockState())));
+    }
+
+    @Test
+    @DisplayName("magma block below is solid, so it walls")
+    void magmaBelow() {
+        assertTrue(inert(cell(WATER, Blocks.MAGMA_BLOCK.defaultBlockState(), WATER)));
+    }
+
+    @Test
+    @DisplayName("only vanilla water and lava qualify: an empty fluid is never inert")
+    void nonVanillaFluid() {
+        FakeLevel level = cell(WATER, WATER, WATER);
+        assertFalse(InertFluidSource.isInert(level, POS, Fluids.EMPTY.defaultFluidState()));
     }
 }
