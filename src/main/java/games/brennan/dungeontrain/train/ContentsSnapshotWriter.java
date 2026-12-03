@@ -61,7 +61,13 @@ final class ContentsSnapshotWriter {
 
     private static final long DEFAULT_RETRY_BASE_MS = 5_000L;
     private static final long DEFAULT_RETRY_MAX_MS = 60_000L;
-    private static final long DEFAULT_NO_PROGRESS_LIMIT_MS = 60_000L;
+    /**
+     * Generous on purpose. By the time the flush runs the world save has already gone through, so a
+     * disk that never answers would have stalled the stop before this point; what reaches here is a
+     * disk that is slow, and one write on it can take minutes (a pet-less write already started cannot
+     * be cancelled, and the pets' write waits behind it). Giving up early is what loses the pets.
+     */
+    private static final long DEFAULT_NO_PROGRESS_LIMIT_MS = 5 * 60_000L;
     private static final int DEFAULT_FLUSH_RETRIES = 3;
     private static final long FLUSH_LOG_EVERY_MS = 10_000L;
     private static final long FLUSH_POLL_MS = 100L;
