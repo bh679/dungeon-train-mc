@@ -7757,6 +7757,24 @@
       ]
     }
   },
+  "gui.dungeontrain.editor_menu.container.tier_basic": {
+    "1": {
+      "label": "how many picks the vault's Basic tier rolls: one number, or a min-max range",
+      "examples": [
+        "3-5",
+        "1"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_menu.container.tier_best": {
+    "1": {
+      "label": "how many picks the vault's Best tier rolls: one number, or a min-max range",
+      "examples": [
+        "3-5",
+        "1"
+      ]
+    }
+  },
   "gui.dungeontrain.editor_menu.block_variant.trap_pct": {
     "1": {
       "label": "the percent chance the chest spawns as a trapped chest (a whole number, the % sign follows)",
