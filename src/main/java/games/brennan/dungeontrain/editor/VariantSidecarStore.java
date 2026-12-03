@@ -77,12 +77,8 @@ public final class VariantSidecarStore {
             if (CACHE.containsKey(key)) return false;
             seen = generation;
         }
-        VariantDoc loaded;
-        try {
-            loaded = loadFromDisk(address);
-        } catch (RuntimeException e) {
-            return false;
-        }
+        // A throw propagates (nothing is cached), so the warm-up counts it as a failure.
+        VariantDoc loaded = loadFromDisk(address);
         synchronized (VariantSidecarStore.class) {
             if (generation != seen || CACHE.containsKey(key)) return false;
             CACHE.put(key, loaded);

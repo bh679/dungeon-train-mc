@@ -24,14 +24,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.OptionalInt;
 
 /**
  * A vault that carries a DT loot pool ({@link VaultLoot}) rewards from that pool, rolled for the
  * player unlocking it, and shows the pool's items spinning inside. A vault without one is left to
  * vanilla's loot table. Either way the reward's stats get the vault's boost ({@link VaultStatBoost}),
- * and a player with Luck gets some or all of a second roll on top ({@link LuckyBonusRoller#vaultExtraCount}).
- * A pool vault ejects its Basic items first, Luck's extras next and its Best items last ({@link VaultLoot#ejectOrder}).
+ * and a player with Luck gets the Best tier rolled again ({@link LuckyBonusRoller#vaultBestExtraRolls}), or
+ * some or all of a second roll on a vault with no Best tier ({@link LuckyBonusRoller#vaultExtraCount}).
+ * A pool vault ejects its Basic items first and its Best items last ({@link VaultLoot#ejectOrder}).
  * Everything else (the key check, taking the key, remembering who has been rewarded) stays vanilla.
  */
 @Mixin(VaultBlockEntity.Server.class)
@@ -67,35 +67,53 @@ public abstract class VaultServerMixin {
                                                                  @Local(argsOnly = true) BlockPos pos,
                                                                  @Local(argsOnly = true) BlockState state,
                                                                  @Local(argsOnly = true) Player player) {
-        List<ItemStack> extras = luckyExtras(rewards, level, config, pos, player);
-        // A pool vault comes out Basic first, Luck's extras next, Best last (vanilla ejects from the list's end).
-        OptionalInt basic = VaultLoot.rollBasicCount(level.getBlockEntity(pos), player.getUUID(), level.registryAccess());
-        List<ItemStack> all;
-        if (basic.isPresent()) {
-            all = VaultLoot.ejectOrder(rewards, basic.getAsInt(), extras);
-        } else {
-            all = new ArrayList<>(rewards);
-            all.addAll(extras);
-        }
+        List<ItemStack> all = withLuckyRolls(rewards, level, config, pos, player);
+        // Vanilla ejects from the list's end: a pool vault's list is reversed so Basic comes out first, Best last.
+        if (VaultLoot.hasPool(level.getBlockEntity(pos))) all = VaultLoot.ejectOrder(all);
         List<ItemStack> boosted = VaultStatBoost.boosted(all, VaultStatBoost.tierOf(state));
         VaultFinds.onRewards(level, pos, state, player, boosted);
         return boosted;
     }
 
     /**
-     * What Luck keeps of one more roll ({@link LuckyBonusRoller#vaultExtraCount}): the vault's pool rolled
-     * again on a pass of its own, or vanilla's loot table rolled again. Empty without Luck.
+     * {@code rewards} plus Luck's bonus. A vault whose pool has a Best tier rolls that tier again, once
+     * with Luck I and twice with Luck II and up ({@link LuckyBonusRoller#vaultBestExtraRolls}), after the
+     * reward so the Best items stay last. Any other vault (no DT pool, or no Best tier) adds what Luck
+     * keeps of one more Basic roll ({@link LuckyBonusRoller#vaultExtraCount}): the pool rolled again on a
+     * pass of its own, or vanilla's loot table rolled again.
      */
-    private static List<ItemStack> luckyExtras(List<ItemStack> rewards, ServerLevel level, VaultConfig config,
-                                               BlockPos pos, Player player) {
-        if (player.getLuck() <= 0f || rewards.isEmpty()) return List.of();
+    private static List<ItemStack> withLuckyRolls(List<ItemStack> rewards, ServerLevel level, VaultConfig config,
+                                                  BlockPos pos, Player player) {
+        if (player.getLuck() <= 0f || rewards.isEmpty()) return rewards;
+        List<ItemStack> bonus = luckyBestRolls(level, pos, player);
+        if (bonus.isEmpty()) bonus = luckyBasicRoll(level, config, pos, player);
+        if (bonus.isEmpty()) return rewards;
+        List<ItemStack> all = new ArrayList<>(rewards);
+        all.addAll(bonus);
+        player.displayClientMessage(Component.translatable(MSG_VAULT_BONUS, bonus.size()), true);
+        return List.copyOf(all);
+    }
+
+    /** Luck's extra Best rolls (passes 1..n); empty for a vault with no Best tier. */
+    private static List<ItemStack> luckyBestRolls(ServerLevel level, BlockPos pos, Player player) {
+        int extra = LuckyBonusRoller.vaultBestExtraRolls(player.getLuck());
+        List<ItemStack> out = new ArrayList<>();
+        for (int pass = 1; pass <= extra; pass++) {
+            List<ItemStack> roll = VaultLoot.rollBestForPlayer(level.getBlockEntity(pos), player.getUUID(),
+                level.registryAccess(), pass).orElse(List.of());
+            if (roll.isEmpty() && pass == 1) return List.of();
+            out.addAll(roll);
+        }
+        return out;
+    }
+
+    /** What Luck keeps of one more Basic roll, for a vault with no Best tier. */
+    private static List<ItemStack> luckyBasicRoll(ServerLevel level, VaultConfig config, BlockPos pos, Player player) {
         List<ItemStack> extra = VaultLoot.rollForPlayer(level.getBlockEntity(pos), player.getUUID(),
                 level.registryAccess(), 1)
             .orElseGet(() -> resolveItemsToEject(level, config, pos, player));
         int kept = LuckyBonusRoller.vaultExtraCount(player.getLuck(), extra.size(), level.getRandom());
-        if (kept <= 0) return List.of();
-        player.displayClientMessage(Component.translatable(MSG_VAULT_BONUS, kept), true);
-        return List.copyOf(extra.subList(0, kept));
+        return kept <= 0 ? List.of() : extra.subList(0, kept);
     }
 
     @Inject(method = "getRandomDisplayItemFromLootTable", at = @At("HEAD"), cancellable = true)
