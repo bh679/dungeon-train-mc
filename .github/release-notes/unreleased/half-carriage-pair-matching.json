@@ -1,0 +1,16 @@
+{
+  "id": "half-carriage-pair-matching",
+  "version": "0.2196.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train"
+  ],
+  "title": "Half carriage fix",
+  "summary": "The two halves of a split carriage now match each other's matching details.",
+  "highlights": [],
+  "date": "2026-12-03",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
