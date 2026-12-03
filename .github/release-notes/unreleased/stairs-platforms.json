@@ -1,0 +1,36 @@
+{
+  "id": "stairs-platforms",
+  "version": "0.2198.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "editor",
+    "world"
+  ],
+  "title": "Platforms where the stairs meet the track",
+  "summary": "Staircases up to the line now end in a platform beside the track, and stairs down into tunnels open onto a landing.",
+  "highlights": [
+    "Pillar stairs end in a platform at track level, so stepping off the train is easier",
+    "Tunnel stairs open onto a landing beside the line",
+    "Platforms come in several designs, and some stairs have none",
+    "Builders can design their own platforms in the editor and resize them, from small landings to big stations",
+    "Walls, fences and panes in track and tunnel builds can now join up, or keep the sides you pick",
+    "Fixed an editor undo that could wipe block variants you had added since"
+  ],
+  "pr": 3079,
+  "date": "2026-12-03",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "major": true,
+  "notable": true,
+  "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms.gif",
+  "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms.loop.mp4",
+  "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms.mp4",
+  "video_cover": 2.0,
+  "videos": {
+    "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-feed.mp4",
+    "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-story.mp4",
+    "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-story.mp4"
+  }
+}

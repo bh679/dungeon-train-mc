@@ -103,6 +103,29 @@ public final class EditorConfigDiff {
         return out;
     }
 
+    /** The current text of {@code relPath} under the active write directory; null when absent. */
+    @javax.annotation.Nullable
+    public static String read(String relPath) {
+        return read(UserContentPaths.activeWriteDir(), relPath);
+    }
+
+    /**
+     * Testable form of {@link #read(String)}. An unreadable file answers a marker no snapshot can
+     * equal, so a step over it reads as stale rather than as "matches".
+     */
+    @javax.annotation.Nullable
+    static String read(Path root, String relPath) {
+        Path file = root.resolve(relPath);
+        if (!Files.isRegularFile(file)) return null;
+        try {
+            return Files.readString(file, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOGGER.warn("[DungeonTrain] EditorConfigDiff: cannot read {} for an undo check: {}",
+                relPath, e.toString());
+            return "<unreadable file>";
+        }
+    }
+
     /**
      * Put one file back to {@code json} — writing it, or deleting it when
      * {@code json} is null — and drop the cache of whichever store owns it.

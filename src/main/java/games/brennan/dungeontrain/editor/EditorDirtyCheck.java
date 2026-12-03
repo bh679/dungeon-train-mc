@@ -266,10 +266,12 @@ public final class EditorDirtyCheck {
                 String key = PillarEditor.adjunctSnapshotKey(adjunct, name);
                 java.util.Map<BlockPos, BlockState> snapshot = EditorPlotSnapshots.get(key);
 
-                Vec3i fp = new Vec3i(adjunct.xSize(), adjunct.ySize(), adjunct.zSize());
+                // The variant's own size: a stairs platform is as big as its author made it.
+                Vec3i fp = TrackSidePlots.footprint(kind, name, dims);
                 Set<BlockPos> skip = variantCellPositions(
                     TrackVariantBlocks.loadFor(kind, name, fp).entries());
                 boolean unsaved = EditorPlotSnapshots.sidecarEdited(key)
+                    || games.brennan.dungeontrain.track.variant.FreeSizeTemplates.hasPending(kind, name)
                     || (snapshot != null && !regionMatchesSnapshot(key, level, origin, fp.getX(), fp.getY(), fp.getZ(), snapshot, skip));
 
                 boolean unpromoted = devmode
@@ -550,8 +552,8 @@ public final class EditorDirtyCheck {
                     adj = PillarAdjunct.valueOf(prefix.substring("adjunct_".length()).toUpperCase(java.util.Locale.ROOT));
                 } catch (IllegalArgumentException e) { return out; }
                 BlockPos origin = PillarEditor.plotOriginAdjunct(new games.brennan.dungeontrain.template.PillarAdjunctTemplateId(adj, name), dims);
-                Vec3i fp = new Vec3i(adj.xSize(), adj.ySize(), adj.zSize());
                 TrackKind kind = PillarTemplateStore.adjunctKind(adj);
+                Vec3i fp = TrackSidePlots.footprint(kind, name, dims);
                 Set<BlockPos> skip = variantCellPositions(TrackVariantBlocks.loadFor(kind, name, fp).entries());
                 collectDiffs(overworld, origin, fp.getX(), fp.getY(), fp.getZ(),
                     EditorPlotSnapshots.get(PillarEditor.adjunctSnapshotKey(adj, name)), skip, out);
