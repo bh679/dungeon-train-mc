@@ -79,6 +79,29 @@ final class GoodBadPotionTiersTest {
     }
 
     @Test
+    void cursePotions_onlyDeepInTheRandomAndBadTables() {
+        ResourceLocation morphing = ContainerContentsRoller.MORPHING_POTION;
+        ResourceLocation zombification = ContainerContentsRoller.ZOMBIFICATION_POTION;
+        List<List<ResourceLocation>> random = ContainerContentsRoller.potionEffectTiersView();
+        assertEquals(List.of(3), tiersHolding(random, morphing));
+        assertEquals(List.of(5), tiersHolding(random, zombification));
+        List<List<ResourceLocation>> bad = ContainerContentsRoller.badPotionTiersView();
+        assertEquals(List.of(2), tiersHolding(bad, morphing));
+        assertEquals(List.of(3), tiersHolding(bad, zombification));
+        for (List<List<ResourceLocation>> tiers : List.of(
+                ContainerContentsRoller.goodPotionTiersView(), ContainerContentsRoller.arrowEffectTiersView())) {
+            List<ResourceLocation> flat = ContainerContentsRoller.flattenTiers(tiers);
+            assertFalse(flat.contains(morphing) || flat.contains(zombification), "never a good potion or an arrow");
+        }
+    }
+
+    private static List<Integer> tiersHolding(List<List<ResourceLocation>> tiers, ResourceLocation id) {
+        List<Integer> out = new java.util.ArrayList<>();
+        for (int t = 0; t < tiers.size(); t++) if (tiers.get(t).contains(id)) out.add(t);
+        return out;
+    }
+
+    @Test
     void entry_luckDefaultsOffAndSurvivesCopies() {
         ContainerContentsEntry e = new ContainerContentsEntry(
             ResourceLocation.fromNamespaceAndPath("dungeontrain", "random_good_potion"), 1, 1);

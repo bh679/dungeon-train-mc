@@ -255,6 +255,15 @@ public final class ContainerContentsRoller {
         ResourceLocation.fromNamespaceAndPath(games.brennan.dungeontrain.DungeonTrain.MOD_ID, "strong_luck");
 
     /**
+     * Dungeon Totems' curse potions: drink one (or get splashed or shot) and you become a zombie until
+     * cured, or a random animal for a while. Deep tiers of the random and random-bad tables only, never
+     * the good or arrow tables. Without Dungeon Totems the ids don't resolve and simply drop out of the
+     * roll ({@link #resolvePotions}'s {@code ifPresent}).
+     */
+    static final ResourceLocation MORPHING_POTION = ResourceLocation.fromNamespaceAndPath("dungeontotems", "morphing");
+    static final ResourceLocation ZOMBIFICATION_POTION = ResourceLocation.fromNamespaceAndPath("dungeontotems", "zombification");
+
+    /**
      * Ordered, escalating tiers of vanilla potions for the
      * {@code dungeontrain:random_potion} placeholder found in loot. Unlike
      * the offensive arrow table these span ALL effect kinds (beneficial +
@@ -272,9 +281,9 @@ public final class ContainerContentsRoller {
         tierIds("weakness", "healing", "night_vision", "water_breathing"),                       // T0 — carts 0–49
         tierIds("slowness", "swiftness", "leaping", "fire_resistance"),                          // T1 — carts 50–99
         tierIds("poison", "regeneration", "invisibility", "slow_falling"),                       // T2 — carts 100–149
-        tierIds("harming", "strength", "infested", "luck"),                                      // T3 — carts 150–199
+        with(tierIds("harming", "strength", "infested", "luck"), MORPHING_POTION),               // T3 — carts 150–199
         tierIds("strong_poison", "strong_healing", "strong_swiftness", "weaving"),               // T4 — carts 200–249
-        withStrongLuck(tierIds("strong_harming", "strong_regeneration", "strong_strength", "oozing", "strong_leaping")) // T5 — carts 250+
+        with(withStrongLuck(tierIds("strong_harming", "strong_regeneration", "strong_strength", "oozing", "strong_leaping")), ZOMBIFICATION_POTION) // T5 — carts 250+
     );
 
     /** Test seam: read-only view of the configured potion-effect tiers. */
@@ -312,8 +321,8 @@ public final class ContainerContentsRoller {
     private static final List<List<ResourceLocation>> BAD_POTION_TIERS = List.of(
         tierIds("weakness", "slowness", "infested"),            // T0 — carts 0–49
         tierIds("poison", "weaving", "oozing"),                 // T1 — carts 50–99
-        tierIds("harming", "strong_slowness", "wind_charged"),  // T2 — carts 100–149
-        tierIds("strong_poison", "strong_harming", "weaving")   // T3 — carts 150+ (weaving is two tiers back, so no adjacent repeat)
+        with(tierIds("harming", "strong_slowness", "wind_charged"), MORPHING_POTION),           // T2 — carts 100–149
+        with(tierIds("strong_poison", "strong_harming", "weaving"), ZOMBIFICATION_POTION)       // T3 — carts 150+ (weaving is two tiers back, so no adjacent repeat)
     );
 
     /** Test seam: read-only view of the bad-potion tiers. */
@@ -362,6 +371,12 @@ public final class ContainerContentsRoller {
         for (ResourceLocation id : ids) {
             if (!LUCK_POTION.equals(id) && !STRONG_LUCK_POTION.equals(id)) out.add(id);
         }
+        return List.copyOf(out);
+    }
+
+    private static List<ResourceLocation> with(List<ResourceLocation> tier, ResourceLocation extra) {
+        List<ResourceLocation> out = new ArrayList<>(tier);
+        out.add(extra);
         return List.copyOf(out);
     }
 
