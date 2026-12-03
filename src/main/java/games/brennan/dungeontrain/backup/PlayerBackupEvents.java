@@ -18,11 +18,16 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import org.slf4j.Logger;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -30,6 +35,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * Backs a player's Ender Chest and playerdata up to the relay each time they leave a world: Save &amp;
  * Quit in singleplayer and a logout on a server both fire {@link PlayerEvent.PlayerLoggedOutEvent}, as
  * does every player on a server that is stopping.
+ *
+ * <p>Also while they play: each change to their live Ender Chest restarts a 30 s countdown, and when it
+ * runs out the same snapshot (chest, inventory, playerdata) goes up as an {@code echest_change} backup.
+ * Never within 2 min of the previous one; changes in that window wait for it ({@link BackupDebounce}).</p>
  *
  * <p>Only with internet consent. {@link NetworkConsentMirror} forgets the player during logout, so the
  * answer is read at {@link EventPriority#HIGHEST} and the backup taken at {@link EventPriority#LOWEST},
@@ -47,6 +56,10 @@ public final class PlayerBackupEvents {
     /** Players leaving with consent granted, between the HIGHEST and LOWEST logout handlers. */
     private static final Set<UUID> LEAVING_WITH_CONSENT = ConcurrentHashMap.newKeySet();
     private static volatile boolean stopping = false;
+    /** Ender Chest change countdowns; server thread only. */
+    private static final BackupDebounce DEBOUNCE = new BackupDebounce();
+    /** Chest containers already carrying our listener (weak: they go with their player object). */
+    private static final Set<Container> WATCHED = Collections.newSetFromMap(new WeakHashMap<>());
 
     private PlayerBackupEvents() {}
 
@@ -71,14 +84,57 @@ public final class PlayerBackupEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void backUp(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        DEBOUNCE.forget(player.getUUID()); // this backup covers any pending chest change
         if (!LEAVING_WITH_CONSENT.remove(player.getUUID())) return;
+        takeBackup(player, stopping ? "server_stop" : "logout");
+    }
+
+    // --- Ender Chest change backups ------------------------------------------------------------
+
+    /** Watch the live chest once ECP has filled it (LOWEST), so loading it at login is not a "change". */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) watch(player);
+    }
+
+    /** Respawn and dimension return make a new player object with a new chest container. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onClone(PlayerEvent.Clone event) {
+        if (event.getEntity() instanceof ServerPlayer player) watch(player);
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        if (stopping || server.getTickCount() % 20 != 0) return;
+        long now = System.currentTimeMillis();
+        for (UUID uuid : DEBOUNCE.due(now)) {
+            ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+            if (player == null) {
+                DEBOUNCE.forget(uuid);
+                continue;
+            }
+            DEBOUNCE.ran(uuid, now);
+            if (NetworkConsentMirror.isGranted(player)) takeBackup(player, "echest_change");
+        }
+    }
+
+    private static void watch(ServerPlayer player) {
+        PlayerEnderChestContainer chest = player.getEnderChestInventory();
+        if (!WATCHED.add(chest)) return;
+        UUID uuid = player.getUUID();
+        chest.addListener(c -> DEBOUNCE.changed(uuid, System.currentTimeMillis()));
+    }
+
+    private static void takeBackup(ServerPlayer player, String trigger) {
         try {
-            PlayerBackupSnapshot.Captured captured = capture(player, stopping ? "server_stop" : "logout");
+            PlayerBackupSnapshot.Captured captured = capture(player, trigger);
             UUID uuid = player.getUUID();
             PlayerBackupSpool.get().submit(uuid, () -> PlayerBackupSnapshot.finish(captured, readEcpStore(uuid)));
         } catch (RuntimeException e) {
-            // A backup must never get in the way of leaving the world.
-            LOGGER.warn("[DungeonTrain] Player backup for {} skipped: {}", player.getName().getString(), e.toString());
+            // A backup must never get in the way of play or of leaving the world.
+            LOGGER.warn("[DungeonTrain] Player backup ({}) for {} skipped: {}", trigger,
+                player.getName().getString(), e.toString());
         }
     }
 
