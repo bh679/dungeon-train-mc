@@ -4617,6 +4617,8 @@
   "gui.dungeontrain.editor_menu.container.title_at": "容器内容 @ %s",
   "gui.dungeontrain.editor_menu.container.linked": "已关联：%s",
   "gui.dungeontrain.editor_menu.container.vault_key": "钥匙：%s",
+  "gui.dungeontrain.editor_menu.container.tier_basic": "基础 · 抽取 %s",
+  "gui.dungeontrain.editor_menu.container.tier_best": "最佳 · 抽取 %s",
   "gui.dungeontrain.editor_menu.container.add_title": "添加物品",
   "gui.dungeontrain.editor_menu.container.slot_in": "输入",
   "gui.dungeontrain.editor_menu.container.slot_fuel": "燃料",

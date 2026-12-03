@@ -116,6 +116,11 @@ public final class ContainerContentsMenuRaycast {
             }
             return new ContainerContentsMenu.Hit(ContainerContentsMenu.CellKind.LINK_INDICATOR, -1);
         }
+        // Tier tabs (only on a vault), the last of the top rows: left half Basic, right half Best.
+        double tierTop = ContainerContentsMenuRenderer.tierRowTop(halfH);
+        if (ContainerContentsMenuRenderer.hasTierRow() && hitY > linkBottom && hitY <= tierTop) {
+            return new ContainerContentsMenu.Hit(ContainerContentsMenu.CellKind.TIER_TAB, hitX < 0 ? 0 : 1);
+        }
         // Vault Key row (only on a vault), below the link row.
         if (ContainerContentsMenuRenderer.hasVaultKeyRow() && hitY > linkBottom) {
             return new ContainerContentsMenu.Hit(ContainerContentsMenu.CellKind.VAULT_KEY, -1);

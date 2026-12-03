@@ -35,6 +35,7 @@ import org.slf4j.Logger;
 
 import static games.brennan.dungeontrain.editor.EditorFeedback.actionBar;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -67,7 +68,17 @@ public final class ContainerContentsMenuController extends PlayerMenuController<
      * {@link LootPrefabStore#CATEGORY_ITEM_FRAME} for the corresponding entity.
      * The save flow reads this to route prefabs to the right creative tab.
      */
-    record OpenMenu(String plotKey, BlockPos localPos, Direction face, Vec3 up, String category) {}
+    record OpenMenu(String plotKey, BlockPos localPos, Direction face, Vec3 up, String category,
+                    ContainerContentsPool.Tier tier) {
+        /** A freshly opened menu shows a vault's Basic tier. */
+        OpenMenu(String plotKey, BlockPos localPos, Direction face, Vec3 up, String category) {
+            this(plotKey, localPos, face, up, category, ContainerContentsPool.Tier.BASIC);
+        }
+
+        OpenMenu withTier(ContainerContentsPool.Tier t) {
+            return new OpenMenu(plotKey, localPos, face, up, category, t);
+        }
+    }
 
     public static final ContainerContentsMenuController INSTANCE = new ContainerContentsMenuController();
 
@@ -183,7 +194,8 @@ public final class ContainerContentsMenuController extends PlayerMenuController<
     private static void prefillVault(ServerLevel level, BlockVariantPlot plot, BlockPos localPos, BlockPos worldPos) {
         if (!VaultLoot.isVault(level.getBlockState(worldPos))) return;
         ContainerContentsStore store = ContainerContentsStore.loadFor(plot.key());
-        if (store.linkAt(localPos) != null || !store.poolAt(localPos).isEmpty()) return;
+        ContainerContentsPool existing = store.poolAt(localPos);
+        if (store.linkAt(localPos) != null || !existing.isEmpty() || existing.best() != null) return;
         ContainerContentsPool pool = VaultLoot.defaultPool(ContainerContentsPool.DEFAULT_VAULT_KEY);
         if (pool.isEmpty()) return;
         store.putPool(localPos, pool);
@@ -281,15 +293,24 @@ public final class ContainerContentsMenuController extends PlayerMenuController<
         String link = store.linkAt(localPos);
         BlockState state = player.serverLevel().getBlockState(worldPos);
         int containerSize = ContainerContentsRoller.slotsForContainer(state);
-        String vaultKey = VaultLoot.isVault(state) ? pool.vaultKey() : null;
+        boolean vault = VaultLoot.isVault(state);
+        String vaultKey = vault ? pool.vaultKey() : null;
+        // A vault shows one of its two tiers; the other tier's roll range rides along for its tab label.
+        ContainerContentsPool.Tier tier = vault ? openTier(player) : ContainerContentsPool.Tier.BASIC;
+        ContainerContentsPool basic = pool.tier(ContainerContentsPool.Tier.BASIC);
+        ContainerContentsPool best = pool.tier(ContainerContentsPool.Tier.BEST);
+        ContainerContentsSyncPacket.Tiers tiers = vault
+            ? new ContainerContentsSyncPacket.Tiers(tier.ordinal(), basic.fillMin(), basic.fillMax(),
+                best.fillMin(), best.fillMax())
+            : null;
         DungeonTrainNet.sendTo(player,
-            buildSyncPacket(plot, localPos, worldPos, face, up, pool, containerSize, link, vaultKey));
+            buildSyncPacket(plot, localPos, worldPos, face, up, pool.tier(tier), containerSize, link, vaultKey, tiers));
     }
 
     private static ContainerContentsSyncPacket buildSyncPacket(
         BlockVariantPlot plot, BlockPos localPos, BlockPos worldPos,
         Direction face, Vec3 up, ContainerContentsPool pool, int containerSize,
-        String link, String vaultKey
+        String link, String vaultKey, @Nullable ContainerContentsSyncPacket.Tiers tiers
     ) {
         Vec3 normal = MenuPanelGeometry.normalOf(face);
         Vec3 anchor = MenuPanelGeometry.faceAnchor(worldPos, face);
@@ -315,7 +336,7 @@ public final class ContainerContentsMenuController extends PlayerMenuController<
                 e.hasContents() ? e.contents() : ""));
         }
         return new ContainerContentsSyncPacket(plot.key(), localPos, entries,
-            pool.fillMin(), pool.fillMax(), containerSize, anchor, right, up, link, vaultKey);
+            pool.fillMin(), pool.fillMax(), containerSize, anchor, right, up, link, vaultKey, tiers);
     }
 
     /**
@@ -382,11 +403,21 @@ public final class ContainerContentsMenuController extends PlayerMenuController<
                 localPos);
             return;
         }
+        if (packet.op() == ContainerContentsEditPacket.Op.SELECT_TIER) {
+            selectTier(player, plot, localPos, ContainerContentsPool.Tier.byId(packet.delta()));
+            return;
+        }
         INSTANCE.armUndo(player);
 
         ContainerContentsStore store = ContainerContentsStore.loadFor(plot.key());
-        ContainerContentsPool current = store.poolAt(localPos);
+        ContainerContentsPool whole = store.poolAt(localPos);
+        // A vault's menu edits the tier on its open tab; everything else has only the one.
+        ContainerContentsPool.Tier tier = VaultLoot.isVault(level.getBlockState(plot.origin().offset(localPos)))
+            ? openTier(player) : ContainerContentsPool.Tier.BASIC;
+        ContainerContentsPool current = whole.tier(tier);
         ContainerContentsPool next = current;
+        // Set by the ops that act on the whole pool (key, Basic's Clear) rather than the open tier.
+        boolean wholePool = false;
         boolean dirty = false;
 
         switch (packet.op()) {
@@ -443,7 +474,9 @@ public final class ContainerContentsMenuController extends PlayerMenuController<
             }
             case CLEAR -> {
                 if (current.isEmpty()) return;
+                // Clearing Basic clears the whole pool, as before tiers; clearing Best empties Best alone.
                 next = ContainerContentsPool.empty();
+                wholePool = tier == ContainerContentsPool.Tier.BASIC;
                 dirty = true;
             }
             case BUMP_WEIGHT -> {
@@ -657,7 +690,7 @@ public final class ContainerContentsMenuController extends PlayerMenuController<
                 dirty = true;
             }
             case CYCLE_VAULT_KEY -> {
-                String nextKey = VaultLoot.nextKey(current.vaultKey());
+                String nextKey = VaultLoot.nextKey(whole.vaultKey());
                 String linkedId = store.linkAt(localPos);
                 // Linked to one of the two default vault prefabs: link the other one. Writing the
                 // other default's loot into the linked prefab would overwrite that prefab's loot.
@@ -678,7 +711,8 @@ public final class ContainerContentsMenuController extends PlayerMenuController<
                 }
                 // Any other linked prefab only changes its key; a local pool that is still its
                 // key's default loot follows the vault type to the other default.
-                next = linkedId == null ? VaultLoot.withKey(current, nextKey) : current.withVaultKey(nextKey);
+                next = linkedId == null ? VaultLoot.withKey(whole, nextKey) : whole.withVaultKey(nextKey);
+                wholePool = true;
                 dirty = true;
             }
             case UNLINK -> {
@@ -700,6 +734,7 @@ public final class ContainerContentsMenuController extends PlayerMenuController<
         }
 
         if (!dirty) return;
+        if (!wholePool) next = whole.withTier(tier, next);
 
         // If this position is linked, route the mutation to the template
         // instead of writing a local pool. The store's link map already
@@ -766,6 +801,21 @@ public final class ContainerContentsMenuController extends PlayerMenuController<
             DungeonTrainNet.sendTo(player, ContainerContentsSyncPacket.empty());
             return;
         }
+        resyncSameFace(player, plot, localPos);
+    }
+
+    /** The vault tier the player's open menu shows; Basic when no menu is open. */
+    private static ContainerContentsPool.Tier openTier(ServerPlayer player) {
+        OpenMenu open = INSTANCE.open(player);
+        return open == null ? ContainerContentsPool.Tier.BASIC : open.tier();
+    }
+
+    /** Switch the open menu to {@code tier}'s tab and re-send it. Not an edit: nothing is saved. */
+    private static void selectTier(ServerPlayer player, BlockVariantPlot plot, BlockPos localPos,
+                                   ContainerContentsPool.Tier tier) {
+        OpenMenu open = INSTANCE.open(player);
+        if (open == null || !open.localPos().equals(localPos) || open.tier() == tier) return;
+        INSTANCE.put(player, open.withTier(tier));
         resyncSameFace(player, plot, localPos);
     }
 

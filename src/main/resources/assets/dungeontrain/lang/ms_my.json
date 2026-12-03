@@ -4603,6 +4603,8 @@
   "gui.dungeontrain.editor_menu.container.title_at": "Kandungan Bekas @ %s",
   "gui.dungeontrain.editor_menu.container.linked": "Dipautkan: %s",
   "gui.dungeontrain.editor_menu.container.vault_key": "Kunci: %s",
+  "gui.dungeontrain.editor_menu.container.tier_basic": "Asas · cabutan %s",
+  "gui.dungeontrain.editor_menu.container.tier_best": "Terbaik · cabutan %s",
   "gui.dungeontrain.editor_menu.container.add_title": "Tambah Item",
   "gui.dungeontrain.editor_menu.container.slot_in": "masuk",
   "gui.dungeontrain.editor_menu.container.slot_fuel": "bahan api",

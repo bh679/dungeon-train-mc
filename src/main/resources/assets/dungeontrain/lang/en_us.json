@@ -5415,6 +5415,8 @@
   "gui.dungeontrain.editor_menu.container.title_at": "Container Contents @ %s",
   "gui.dungeontrain.editor_menu.container.linked": "Linked: %s",
   "gui.dungeontrain.editor_menu.container.vault_key": "Key: %s",
+  "gui.dungeontrain.editor_menu.container.tier_basic": "Basic · rolls %s",
+  "gui.dungeontrain.editor_menu.container.tier_best": "Best · rolls %s",
   "gui.dungeontrain.editor_menu.container.add_title": "Add Item",
   "gui.dungeontrain.editor_menu.container.slot_in": "in",
   "gui.dungeontrain.editor_menu.container.slot_fuel": "fuel",

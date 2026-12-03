@@ -4665,6 +4665,8 @@
   "gui.dungeontrain.editor_menu.container.title_at": "Conteúdo do contentor @ %s",
   "gui.dungeontrain.editor_menu.container.linked": "Ligado: %s",
   "gui.dungeontrain.editor_menu.container.vault_key": "Chave: %s",
+  "gui.dungeontrain.editor_menu.container.tier_basic": "Básico · sorteios %s",
+  "gui.dungeontrain.editor_menu.container.tier_best": "Melhor · sorteios %s",
   "gui.dungeontrain.editor_menu.container.add_title": "Adicionar item",
   "gui.dungeontrain.editor_menu.container.slot_in": "entrada",
   "gui.dungeontrain.editor_menu.container.slot_fuel": "combust.",

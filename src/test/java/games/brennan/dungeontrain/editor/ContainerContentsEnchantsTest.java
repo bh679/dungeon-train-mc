@@ -225,15 +225,15 @@ final class ContainerContentsEnchantsTest {
         ContainerContentsPool green = VaultLoot.defaultPool(VaultLoot.GREEN_KEY);
         ContainerContentsEntry rich = green.entries().stream().filter(x -> x.itemId().equals(BOOK)).findFirst().orElseThrow();
         assertEquals(1, rich.enchants().randomMin());
-        assertEquals(7, rich.enchants().randomMax());
+        assertEquals(2, rich.enchants().randomMax()); // 1-7 until 2026-12-03: more books, fewer enchants each
         assertTrue(rich.enchants().isTopLevelOnly());
         Map<ResourceLocation, Boolean> list = rich.enchants().list();
         assertEquals(Boolean.FALSE, list.get(MENDING));
         assertEquals(Boolean.FALSE, list.get(ResourceLocation.withDefaultNamespace("binding_curse")));
         assertEquals(Boolean.FALSE, list.get(ResourceLocation.withDefaultNamespace("vanishing_curse")));
         assertEquals(Boolean.TRUE, list.get(ResourceLocation.withDefaultNamespace("sharpness")));
-        assertEquals(1, rich.minCount());
-        assertEquals(3, rich.count());
+        assertEquals(4, rich.minCount());
+        assertEquals(8, rich.count());
         ContainerContentsEntry mending = green.entries().stream()
             .filter(x -> x.itemId().equals(ENCHANTED_BOOK)).findFirst().orElseThrow();
         assertEquals(BookEnchants.exact(Map.of(MENDING, 1)), mending.enchants());

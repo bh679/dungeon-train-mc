@@ -249,6 +249,12 @@ public final class ContainerContentsMenuInputHandler {
                 ContainerContentsEditPacket.Op.UNLINK, plotKey, local, -1, "", 0));
             case VAULT_KEY -> DungeonTrainNet.sendToServer(new ContainerContentsEditPacket(
                 ContainerContentsEditPacket.Op.CYCLE_VAULT_KEY, plotKey, local, -1, "", 0));
+            case TIER_TAB -> {
+                var tiers = ContainerContentsMenu.tiers();
+                if (tiers == null || tiers.shown() == hit.index()) return;
+                DungeonTrainNet.sendToServer(new ContainerContentsEditPacket(
+                    ContainerContentsEditPacket.Op.SELECT_TIER, plotKey, local, -1, "", hit.index()));
+            }
             // LINK_INDICATOR is informational — no click action.
             default -> {}
         }

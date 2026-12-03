@@ -87,7 +87,9 @@ public final class ContainerContentsMenu {
         /** The 'X' on the link sub-row — click to unlink. */
         LINK_UNLINK,
         /** The Key row on a vault — click to step the key that unlocks it. */
-        VAULT_KEY
+        VAULT_KEY,
+        /** A vault's Basic / Best tab ({@code index} is the tier ordinal) — click to edit that tier. */
+        TIER_TAB
     }
 
     public record Hit(CellKind kind, int index) {
@@ -116,6 +118,8 @@ public final class ContainerContentsMenu {
     @Nullable private static String linkedPrefabId;
     /** The vault's unlock key, or null when the target is not a vault. */
     @Nullable private static String vaultKey;
+    /** A vault's tier tabs, or null when the target has none (anything but a vault). */
+    @Nullable private static ContainerContentsSyncPacket.Tiers tiers;
 
     /**
      * Entry indices whose name is currently revealed beside the icon. Cleared
@@ -156,6 +160,7 @@ public final class ContainerContentsMenu {
     public static Vec3 anchorNormal() { return anchorNormal; }
     @Nullable public static String linkedPrefabId() { return linkedPrefabId; }
     @Nullable public static String vaultKey() { return vaultKey; }
+    @Nullable public static ContainerContentsSyncPacket.Tiers tiers() { return tiers; }
     public static Screen screen() { return screen; }
     public static String searchBuffer() { return searchBuffer; }
     public static int bookRow() { return bookRow; }
@@ -179,6 +184,7 @@ public final class ContainerContentsMenu {
             entries = Collections.emptyList();
             linkedPrefabId = null;
             vaultKey = null;
+            tiers = null;
             screen = Screen.ROOT;
             searchBuffer = "";
             hovered = Hit.NONE;
@@ -188,6 +194,8 @@ public final class ContainerContentsMenu {
         boolean newCell = !packet.plotKey().equals(plotKey)
             || !packet.localPos().equals(localPos);
         boolean sizeChanged = packet.entries().size() != entries.size();
+        // Another tier's tab is another list: its rows are not this one's.
+        boolean tierChanged = tierShown(packet.tiers()) != tierShown(tiers);
         boolean wasActive = active;
         active = true;
         if (!wasActive) {
@@ -205,11 +213,12 @@ public final class ContainerContentsMenu {
         anchorNormal = anchorRight.cross(anchorUp).normalize();
         linkedPrefabId = packet.linkedPrefabId();
         vaultKey = packet.vaultKey();
-        if (newCell) {
+        tiers = packet.tiers();
+        if (newCell || tierChanged) {
             screen = Screen.ROOT;
             searchBuffer = "";
         }
-        if (newCell || sizeChanged) expandedRows.clear();
+        if (newCell || sizeChanged || tierChanged) expandedRows.clear();
         // A removed row takes its list with it.
         if (screen == Screen.BOOK_ENCHANTS && (bookRow < 0 || bookRow >= entries.size())) screen = Screen.ROOT;
         hovered = Hit.NONE;
@@ -218,6 +227,10 @@ public final class ContainerContentsMenu {
         if (!wasActive && space.isScreenspace()) {
             Minecraft.getInstance().setScreen(new ContainerContentsMenuScreen());
         }
+    }
+
+    private static int tierShown(@Nullable ContainerContentsSyncPacket.Tiers t) {
+        return t == null ? -1 : t.shown();
     }
 
     /** Pop our screen if it is the active one — guarded so another mod's GUI isn't clobbered. */

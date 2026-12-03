@@ -25,7 +25,7 @@ import java.util.Map;
  * {@code linkedPrefabId != null}, the menu also draws a link sub-row that
  * names the linked loot prefab and offers an unlink action. When
  * {@code vaultKey != null} the target is a vault, and the menu draws a Key row
- * naming the item that unlocks it.</p>
+ * naming the item that unlocks it, and {@code tiers} its Basic / Best tabs.</p>
  *
  * <p>Inactive packet ({@code localPos == null}): close the menu.</p>
  */
@@ -40,8 +40,24 @@ public record ContainerContentsSyncPacket(
     Vec3 anchorRight,
     Vec3 anchorUp,
     @Nullable String linkedPrefabId,
-    @Nullable String vaultKey
+    @Nullable String vaultKey,
+    @Nullable Tiers tiers
 ) implements CustomPacketPayload {
+
+    /**
+     * A vault's two loot tiers for the menu's tabs: {@code shown} is the {@code ContainerContentsPool.Tier}
+     * ordinal whose entries and fill this packet carries; each tier's roll range labels its tab.
+     */
+    public record Tiers(int shown, int basicMin, int basicMax, int bestMin, int bestMax) {}
+
+    /** Vault without tier tabs (the pre-tier wire shape, kept for callers). */
+    public ContainerContentsSyncPacket(String plotKey, @Nullable BlockPos localPos, List<Entry> entries,
+                                       int fillMin, int fillMax, int containerSize,
+                                       Vec3 anchorPos, Vec3 anchorRight, Vec3 anchorUp,
+                                       @Nullable String linkedPrefabId, @Nullable String vaultKey) {
+        this(plotKey, localPos, entries, fillMin, fillMax, containerSize, anchorPos, anchorRight, anchorUp,
+            linkedPrefabId, vaultKey, null);
+    }
 
     /** Not a vault: no Key row. */
     public ContainerContentsSyncPacket(String plotKey, @Nullable BlockPos localPos, List<Entry> entries,
@@ -246,6 +262,14 @@ public record ContainerContentsSyncPacket(
             buf.writeBoolean(true);
             buf.writeUtf(vaultKey, 256);
         }
+        buf.writeBoolean(tiers != null);
+        if (tiers != null) {
+            buf.writeByte(tiers.shown());
+            buf.writeInt(tiers.basicMin());
+            buf.writeInt(tiers.basicMax());
+            buf.writeInt(tiers.bestMin());
+            buf.writeInt(tiers.bestMax());
+        }
     }
 
     public static ContainerContentsSyncPacket decode(FriendlyByteBuf buf) {
@@ -295,8 +319,11 @@ public record ContainerContentsSyncPacket(
         }
         String link = buf.readBoolean() ? buf.readUtf(64) : null;
         String vaultKey = buf.readBoolean() ? buf.readUtf(256) : null;
+        Tiers tiers = buf.readBoolean()
+            ? new Tiers(buf.readByte(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt())
+            : null;
         return new ContainerContentsSyncPacket(key, local, entries, fillMin, fillMax, containerSize, anchor, right, up, link,
-            vaultKey);
+            vaultKey, tiers);
     }
 
     @Override

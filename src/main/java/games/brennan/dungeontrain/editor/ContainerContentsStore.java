@@ -201,7 +201,7 @@ public final class ContainerContentsStore {
         // Drop only when truly default (no entries AND default fill range) so
         // a player who sets Fill before adding any items doesn't lose the
         // setting between clicks.
-        if (pool == null || (pool.isEmpty() && pool.isDefaultRange() && pool.isDefaultVaultKey())) {
+        if (pool == null || (pool.isEmpty() && pool.isDefaultRange() && pool.isDefaultVaultKey() && pool.best() == null)) {
             pools.remove(localPos);
             links.remove(localPos);
         } else {
@@ -601,6 +601,7 @@ public final class ContainerContentsStore {
                 firstEntry = false;
             }
             sb.append("\n      ]");
+            LootPrefabStore.appendBest(sb, pool.best(), "      ");
             sb.append("\n    }");
             first = false;
         }
@@ -682,6 +683,7 @@ public final class ContainerContentsStore {
                     int fillMin = 0;
                     int fillMax = ContainerContentsPool.FILL_ALL;
                     String vaultKey = ContainerContentsPool.DEFAULT_VAULT_KEY;
+                    ContainerContentsPool best = null;
                     if (value.isJsonArray()) {
                         // Legacy form (no fill fields).
                         arr = value.getAsJsonArray();
@@ -697,6 +699,7 @@ public final class ContainerContentsStore {
                         if (po.has("fillMin")) fillMin = po.get("fillMin").getAsInt();
                         if (po.has("fillMax")) fillMax = po.get("fillMax").getAsInt();
                         if (po.has("vaultKey")) vaultKey = po.get("vaultKey").getAsString();
+                        best = LootPrefabStore.parseBest(po);
                         if (!po.has("entries") || !po.get("entries").isJsonArray()) continue;
                         arr = po.getAsJsonArray("entries");
                     } else {
@@ -748,8 +751,8 @@ public final class ContainerContentsStore {
                             eo.has("contents") && eo.get("contents").isJsonPrimitive()
                                 ? eo.get("contents").getAsString() : null));
                     }
-                    if (!entries.isEmpty()) {
-                        out.put(pos.immutable(), new ContainerContentsPool(entries, fillMin, fillMax, vaultKey));
+                    if (!entries.isEmpty() || (best != null && !best.isEmpty())) {
+                        out.put(pos.immutable(), new ContainerContentsPool(entries, fillMin, fillMax, vaultKey, best));
                     }
                 }
             }
