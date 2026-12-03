@@ -2073,6 +2073,8 @@ public final class TrackGenerator {
         long worldSeed = level.getSeed();
         for (DownStairsSiteData.Site site : near) {
             if (site.ownChunk() == self) continue;
+            // Its shaft and platform lie wholly outside this window: re-stamping would write nothing.
+            if (!site.reaches(windowMinX, windowMaxX)) continue;
             int centerX = site.centerX();
             String stairsName = TrackVariantRegistry.pickName(
                 TrackKind.ADJUNCT_STAIRS, worldSeed, centerX, GateContext.atWorldX(serverLevel, centerX));
@@ -2085,6 +2087,18 @@ public final class TrackGenerator {
                 /*entrance*/ null, platformName, centerX, site.flipped(), site.surfaceY(), g, worldSeed, region);
             GenDeterminismLog.log("downstairs", "repair worldX=%d fromChunk=%d,%d", centerX, chunkX, chunkZ);
         }
+    }
+
+    /** West edge of a down-stairs site: its 3-wide shaft, or its platform when that reaches further. */
+    static int downStairsMinX(int centerX, Optional<BoundingBox> platform) {
+        int shaft = centerX - 1;
+        return platform.map(b -> Math.min(shaft, b.minX())).orElse(shaft);
+    }
+
+    /** East edge of a down-stairs site: its 3-wide shaft, or its platform when that reaches further. */
+    static int downStairsMaxX(int centerX, Optional<BoundingBox> platform) {
+        int shaft = centerX - 1 + STAIRS_X - 1;
+        return platform.map(b -> Math.max(shaft, b.maxX())).orElse(shaft);
     }
 
     private static void placeDownStairsAtTarget(
@@ -2118,8 +2132,8 @@ public final class TrackGenerator {
             stairsSidecar(stairsName), entranceName, platformName, centerX, flipped, surfaceY, g, worldSeed,
             /*region*/ null);
         // So a neighbouring chunk whose tunnel pass runs later can put back what it overwrote.
-        DownStairsSiteData.get(serverLevel).record(
-            new DownStairsSiteData.Site(centerX, flipped, surfaceY, target.ownChunk()));
+        DownStairsSiteData.get(serverLevel).record(new DownStairsSiteData.Site(centerX, flipped, surfaceY,
+            target.ownChunk(), downStairsMinX(centerX, platform), downStairsMaxX(centerX, platform)));
         platform.ifPresent(b -> StairsLocationData.get(serverLevel).record(platformBox(b,
             StairsLocationData.Kind.TUNNEL_STAIRS)));
 
