@@ -77,6 +77,35 @@ class TemplateDecorEntityEntriesTest {
         }
     }
 
+    /**
+     * Every template the mod ships, read the new way and the old way. The bundled set is what every
+     * stamp site actually hands {@code spawn}, so this is the identity check on real data: the portal
+     * rooms and whole rooms with paintings and frames, and the hundreds with no entities at all.
+     */
+    @Test
+    void everyBundledTemplateMatchesSave() throws java.io.IOException {
+        java.nio.file.Path root = games.brennan.dungeontrain.RepoPaths.resources().resolve("data/dungeontrain");
+        List<java.nio.file.Path> files;
+        try (java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files.walk(root)) {
+            files = walk.filter(p -> p.toString().endsWith(".nbt")).sorted().toList();
+        }
+        int withEntities = 0;
+        for (java.nio.file.Path file : files) {
+            CompoundTag tag = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            StructureTemplate t = new StructureTemplate();
+            t.load(BuiltInRegistries.BLOCK.asLookup(), tag);
+            if (!TemplateDecor.entityEntries(t).isEmpty()) withEntities++;
+            ListTag saved = t.save(new CompoundTag()).getList("entities", Tag.TAG_COMPOUND);
+            List<CompoundTag> read = TemplateDecor.entityEntries(t);
+            assertEquals(saved.size(), read.size(), file.toString());
+            for (int i = 0; i < saved.size(); i++) {
+                assertEquals(saved.getCompound(i), read.get(i), file + " entry " + i);
+            }
+        }
+        assertTrue(files.size() > 100, "found only " + files.size() + " bundled templates under " + root);
+        assertTrue(withEntities > 0, "no bundled template carries entities: the check proved nothing");
+    }
+
     @Test
     void noEntitiesIsEmpty() {
         StructureTemplate t = template();
