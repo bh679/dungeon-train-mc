@@ -48,6 +48,10 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
     private ConsignmentPane pane;
     /** Client only: the latest state from the server (null until the first packet). */
     @Nullable private ConsignmentView view;
+    /** Client only: the last state as JSON, so a push that leaves the listing or book out keeps them. */
+    @Nullable private com.google.gson.JsonObject viewJson;
+    /** Client only: the payment slots are hidden behind the viewer's own offer. */
+    private boolean clientPaymentLocked;
 
     public static ConsignmentMenu fromNetwork(int id, Inventory inventory, RegistryFriendlyByteBuf buf) {
         String name = buf.readUtf(MAX_NAME_LENGTH);
@@ -68,6 +72,8 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
         this.pane = pane;
         this.broker = broker;
         this.session = player == null || broker == null ? null : new ConsignmentSession(this, player, broker);
+        // Server: this window holds the trader's pack open until it closes, whoever else is looking.
+        if (session != null) broker.addViewer(this);
         addSlot(new PaneSlot(SELL_SLOT, ConsignmentLayout.SELL_X, ConsignmentLayout.SELL_Y));
         addSlot(new PaneSlot(BOOK_SLOT, ConsignmentLayout.ASK_X, ConsignmentLayout.ASK_Y));
         for (int i = 0; i < OFFER_SLOTS; i++) {
@@ -105,6 +111,29 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
 
     public void acceptView(ConsignmentView next) {
         this.view = next;
+    }
+
+    /** Client: the last state JSON received, or null. */
+    @Nullable
+    public com.google.gson.JsonObject viewJson() {
+        return viewJson;
+    }
+
+    public void acceptViewJson(com.google.gson.JsonObject json) {
+        this.viewJson = json;
+    }
+
+    /** Client: the payment slots are hidden (your own offer is shown in their place) or shown again. */
+    public void setClientPaymentLocked(boolean locked) {
+        this.clientPaymentLocked = locked;
+    }
+
+    /**
+     * Whether the payment slots take nothing right now: the viewer's own offer on the selected listing is
+     * shown in their place, so an item could only go somewhere they can't see.
+     */
+    public boolean paymentLocked() {
+        return session != null ? session.selectedHasMyOffer() : clientPaymentLocked;
     }
 
     @Nullable
@@ -154,6 +183,7 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
      * flash: none when the slot now holds the full count, short when some, missing when none.
      */
     int fillFromInventory(Player player, int i, ItemStack ask, int want, java.util.function.Predicate<ItemStack> matches) {
+        if (paymentLocked()) return FLASH_NONE;
         int slot = OFFER_FIRST + i;
         ItemStack current = own.getItem(slot);
         if (!current.isEmpty() && !matches.test(current)) {
@@ -165,7 +195,7 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
         var inv = player.getInventory();
         for (int k = 0; k < inv.items.size() && need > 0; k++) {
             ItemStack st = inv.items.get(k);
-            if (st.isEmpty() || !matches.test(st)) continue;
+            if (st.isEmpty() || Untradable.holds(st) || !matches.test(st)) continue;
             int take = Math.min(need, st.getCount());
             ItemStack moved = st.split(take);
             if (current.isEmpty()) current = moved;
@@ -180,13 +210,13 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
 
     /** Puts up to {@code want} of the matching item from the inventory on the cursor. False when there is none. */
     boolean pickToCursor(Player player, int want, java.util.function.Predicate<ItemStack> matches) {
-        if (!getCarried().isEmpty()) return false;
+        if (!getCarried().isEmpty() || paymentLocked()) return false;
         var inv = player.getInventory();
         ItemStack carried = ItemStack.EMPTY;
         int need = want;
         for (int k = 0; k < inv.items.size() && need > 0; k++) {
             ItemStack st = inv.items.get(k);
-            if (st.isEmpty() || !matches.test(st)) continue;
+            if (st.isEmpty() || Untradable.holds(st) || !matches.test(st)) continue;
             if (!carried.isEmpty() && !ItemStack.isSameItemSameComponents(carried, st)) continue;
             ItemStack moved = st.split(Math.min(need, st.getCount()));
             if (carried.isEmpty()) carried = moved;
@@ -249,9 +279,9 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
     public void removed(Player player) {
         super.removed(player);
         if (session != null) session.close();
-        // However the window closes, the trader swings their backpack back.
-        if (broker != null && player instanceof net.minecraft.server.level.ServerPlayer sp) {
-            games.brennan.dungeontrain.trader.broker.ConsignmentScreens.closed(sp, broker);
+        // However the window closes, it stops holding the trader's backpack open.
+        if (broker != null && session != null && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            games.brennan.dungeontrain.trader.broker.ConsignmentScreens.closed(sp, broker, this);
         }
         clearContainer(player, own);
     }
@@ -274,7 +304,7 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
 
     private boolean moveIntoPane(ItemStack moving) {
         return switch (pane) {
-            case BUY_VIEW, BUY_OFFER -> moveItemStackTo(moving, OFFER_FIRST, OWN_SLOTS, false);
+            case BUY_VIEW, BUY_OFFER -> !paymentLocked() && moveItemStackTo(moving, OFFER_FIRST, OWN_SLOTS, false);
             case SELL_NEW_BARTER -> isBook(moving) && own.getItem(BOOK_SLOT).isEmpty()
                 ? moveItemStackTo(moving, BOOK_SLOT, BOOK_SLOT + 1, false)
                 : moveItemStackTo(moving, SELL_SLOT, SELL_SLOT + 1, false);
@@ -297,6 +327,7 @@ public final class ConsignmentMenu extends AbstractContainerMenu {
         @Override
         public boolean mayPlace(ItemStack stack) {
             if (!isLive(getContainerSlot()) || Untradable.holds(stack)) return false;
+            if (getContainerSlot() >= OFFER_FIRST && paymentLocked()) return false;
             return getContainerSlot() != BOOK_SLOT || isBook(stack);
         }
 
