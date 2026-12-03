@@ -2174,6 +2174,9 @@ public final class TrainCarriageAppender {
                     LOGGER.info("[DungeonTrain] Distance gate: pIdx={} player within {} blocks — firing deferred contents-entity spawn",
                         provider.getPIdx(), SPAWN_RADIUS_BLOCKS);
                     firePendingContentsEntitySpawns(level, provider, carriage.ship().subLevelId());
+                    // One group per tick: two groups' entities in one tick stacked into one hitch. Any
+                    // other group in range fires next tick, with the player still up to 48 blocks away.
+                    return;
                 }
             }
         }
