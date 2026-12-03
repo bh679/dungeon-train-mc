@@ -632,8 +632,9 @@ public final class CarriageVariantBlocks {
             if (w < 1) w = 1;
             total += w;
         }
-        long seed = worldSeed
-            ^ ((long) carriageIndex * 0x9E3779B97F4A7C15L)
+        // A Half pair's second stamp rolls its groups at the first stamp's key (LockRollKey).
+        long seed = LockRollKey.seed(lockId, worldSeed, carriageIndex)
+            ^ ((long) LockRollKey.index(lockId, worldSeed, carriageIndex) * 0x9E3779B97F4A7C15L)
             ^ ((long) lockId * 0xBF58476D1CE4E5B9L);
         int draw = new Random(seed).nextInt(total);
         int acc = 0;
@@ -657,8 +658,9 @@ public final class CarriageVariantBlocks {
     /** {@link #pickIndexFromLockGroup} with the zero rule of {@link #pickIndexFromWeightsAllowZero}. */
     public static int pickIndexFromLockGroupAllowZero(int lockId, long worldSeed, int carriageIndex, int[] weights) {
         if (lockId <= 0) throw new IllegalArgumentException("lockId must be > 0");
-        long seed = worldSeed
-            ^ ((long) carriageIndex * 0x9E3779B97F4A7C15L)
+        // A Half pair's second stamp rolls its groups at the first stamp's key (LockRollKey).
+        long seed = LockRollKey.seed(lockId, worldSeed, carriageIndex)
+            ^ ((long) LockRollKey.index(lockId, worldSeed, carriageIndex) * 0x9E3779B97F4A7C15L)
             ^ ((long) lockId * 0xBF58476D1CE4E5B9L);
         return drawAllowZero(new Random(seed), weights);
     }

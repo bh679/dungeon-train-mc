@@ -30,6 +30,8 @@ import net.minecraft.core.BlockPos;
  *                       train may have moved a few blocks by the time this fires, so re-deriving the
  *                       world-X live could flip the phase across a band boundary. See
  *                       {@link games.brennan.dungeontrain.template.GateContext#forCarriageAtWorldX}.
+ * @param lockIndex      The index this carriage's lock groups roll at: {@code carriageIndex}, except a
+ *                       Half pair's second half, whose groups follow the first half's ({@code anchorPIdx}).
  */
 public record PendingContentsEntitySpawn(
     BlockPos shipyardOrigin,
@@ -37,6 +39,12 @@ public record PendingContentsEntitySpawn(
     CarriageDims dims,
     CarriageGenerationConfig config,
     int carriageIndex,
-    int groupAnchorWorldX
+    int groupAnchorWorldX,
+    int lockIndex
 ) {
+    /** A carriage whose lock groups roll at its own index. */
+    public PendingContentsEntitySpawn(BlockPos shipyardOrigin, CarriageVariant variant, CarriageDims dims,
+                                      CarriageGenerationConfig config, int carriageIndex, int groupAnchorWorldX) {
+        this(shipyardOrigin, variant, dims, config, carriageIndex, groupAnchorWorldX, carriageIndex);
+    }
 }
