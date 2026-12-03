@@ -55,6 +55,9 @@ public final class TemplatePrewarm {
 
     private TemplatePrewarm() {}
 
+    /** The overworld while a server is up (set at ServerStarted, cleared at stopping): what a re-warm uses. */
+    private static volatile ServerLevel startedLevel;
+
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
         if (!ENABLED) {
@@ -63,6 +66,24 @@ public final class TemplatePrewarm {
         }
         ServerLevel level = event.getServer().overworld();
         if (level == null) return;
+        startedLevel = level;
+        start(level);
+    }
+
+    /**
+     * Warm again after {@code TemplateStores.reloadAll} has dropped every cache (an import, a package
+     * switch, a backup restore, a custom-content choice change mid-session). A no-op before the server
+     * has started: the start-up warm-up comes after those reloads anyway. A run still going is stopped
+     * first; the clear already bumped every store's generation, so its in-flight result is not kept.
+     */
+    public static void rewarm() {
+        ServerLevel level = startedLevel;
+        if (level == null || !ENABLED) return;
+        stop();
+        start(level);
+    }
+
+    private static synchronized void start(ServerLevel level) {
         Run run = new Run();
         Thread thread = new Thread(() -> run.go(level), "DungeonTrain-template-prewarm");
         thread.setDaemon(true);
@@ -83,12 +104,19 @@ public final class TemplatePrewarm {
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
+        startedLevel = null;
+        stop();
+    }
+
+    /**
+     * Ask the running warm-up to stop after the item it is on. Never interrupts the thread: a read
+     * through an interruptible channel (a user-tier file, the mod jar's file system) would fail or
+     * close that channel, and a store would cache its fallback instead of the real file.
+     */
+    private static synchronized void stop() {
         Run run = current;
         current = null;
-        if (run != null) {
-            run.stopRequested = true;
-            if (run.thread != null) run.thread.interrupt();
-        }
+        if (run != null) run.stopRequested = true;
     }
 
     /** One warm-up: its thread and its own stop flag, so a quick stop-then-start never mixes two runs. */
@@ -135,7 +163,7 @@ public final class TemplatePrewarm {
                     counts.add(() -> ContainerContentsStore.prewarm(BlockVariantPlot.partKey(kind, name)));
                 }
             }
-            LOGGER.info("[DungeonTrain] Template prewarm {}: {} contents, {} shells; {} loaded, {} already cached or absent, {} failed in {} ms",
+            LOGGER.info("[DungeonTrain] Template prewarm {}: {} contents, {} shells; {} loaded, {} skipped (cached or absent), {} failed in {} ms",
                 run.stopRequested ? "stopped" : "done", contents.size(), shells.size(),
                 counts.loaded, counts.skipped, counts.failed, (System.nanoTime() - start) / 1_000_000L);
         } catch (RuntimeException e) {

@@ -281,7 +281,7 @@ public final class VaultLoot {
      * One reward from {@code pool}: its Basic picks, then on {@code pass} 0 its Best tier's picks, so the
      * Best items always come out last. Falls back to the key's default loot rather than come up empty.
      */
-    static List<ItemStack> rollTiers(ContainerContentsPool pool, BlockPos localPos, long seed, int carriage,
+    public static List<ItemStack> rollTiers(ContainerContentsPool pool, BlockPos localPos, long seed, int carriage,
                                      int diff, int pass, HolderLookup.Provider registries) {
         // At least one item: vanilla refuses the key on an empty reward, and the roll is the same
         // for this player every time, so an empty one would lock them out of this vault for good.

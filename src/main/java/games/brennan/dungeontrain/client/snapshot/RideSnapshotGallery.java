@@ -52,7 +52,8 @@ public final class RideSnapshotGallery {
     }
 
     /**
-     * Start offloading up to {@code budget} of the oldest in-memory photos to disk. The PNG encode and
+     * Start offloading up to {@code budget} in-memory photos to disk, in {@link OffloadOrder} (oldest
+     * first, a photo whose write failed yields, and one that failed too often is left in memory). The PNG encode and
      * file write run on {@link Util#ioPool()}; {@link #completeWrites()} releases each texture once its
      * file has landed. Writes still running count against the budget, so with a budget of 1 only one
      * write (and one pixel copy) is ever in flight. No-op while frozen (death screen open). Returns how
@@ -62,10 +63,19 @@ public final class RideSnapshotGallery {
         if (frozen || budget <= 0) return 0;
         int room = budget;
         for (RideSnapshot s : SHOTS) if (s.isWriting()) room--;
+        List<RideSnapshot> shots = new ArrayList<>(SHOTS);
+        boolean[] candidate = new boolean[shots.size()];
+        int[] failures = new int[shots.size()];
+        for (int i = 0; i < shots.size(); i++) {
+            candidate[i] = shots.get(i).isInMemoryUnflushed();
+            failures[i] = shots.get(i).writeFailures();
+        }
         int started = 0;
-        for (RideSnapshot s : SHOTS) {
-            if (started >= room) break;
-            if (s.isInMemoryUnflushed() && s.startFlush(Util.ioPool())) started++;
+        while (started < room) {
+            int next = OffloadOrder.pick(candidate, failures, OffloadOrder.MAX_FAILURES);
+            if (next < 0) break;
+            candidate[next] = false; // one attempt per photo per call, started or not
+            if (shots.get(next).startFlush(Util.ioPool())) started++;
         }
         return started;
     }
@@ -121,10 +131,17 @@ public final class RideSnapshotGallery {
         if (n > 0) LOGGER.debug("[DungeonTrain] Ride gallery cleared ({} shots released)", n);
     }
 
-    /** Apply the {@link SnapshotRetention} decision, fully discarding the chosen (oldest) photos. */
+    /**
+     * Apply the {@link SnapshotRetention} decision, fully discarding the chosen (oldest) photos. A photo
+     * whose background write has already landed is collected first, so it counts (and is kept) as on
+     * disk rather than being dropped as an in-memory photo with its file deleted. Collecting releases
+     * that photo's texture, which is safe here: {@code add} runs from a capture, never under a screen
+     * that draws photos, and nothing is collected while frozen.
+     */
     private static void enforceCaps(int maxInMemory, int maxOnDisk) {
         int n = SHOTS.size();
         if (n == 0) return;
+        if (!frozen) for (RideSnapshot s : SHOTS) s.completeFlush();
         boolean[] onDisk = new boolean[n];
         int i = 0;
         for (RideSnapshot s : SHOTS) onDisk[i++] = s.isFlushed();

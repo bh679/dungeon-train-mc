@@ -92,6 +92,8 @@ public final class TemplateStores {
         LOGGER.info(
             "[DungeonTrain] Reload complete — {} package(s) processed, {} new file(s), {} skipped, {} rejected.",
             totals.packagesProcessed(), totals.filesImported(), totals.filesSkipped(), totals.filesRejected());
+        // Every cache is cold again: warm them in the background, as at server start.
+        games.brennan.dungeontrain.editor.TemplatePrewarm.rewarm();
         return new Summary(totals.packagesProcessed(), totals.filesImported(),
             totals.filesSkipped(), totals.filesRejected());
     }

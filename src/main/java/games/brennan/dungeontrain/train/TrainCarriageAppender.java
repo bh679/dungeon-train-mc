@@ -1253,8 +1253,10 @@ public final class TrainCarriageAppender {
     /**
      * Spawn the contents entities for every enclosed carriage in this
      * group, using the pending records stashed by
-     * {@code TrainAssembler.spawnGroup}. Fired exactly once per group, at
-     * the moment {@link TrainTransformProvider#markPlacedSuccessfully} flips.
+     * {@code TrainAssembler.spawnGroup}. Fired exactly once per group, by
+     * {@link #tickPendingEntitySpawnDistanceGate} once the group has been
+     * {@link TrainTransformProvider#markPlacedSuccessfully placed} and a player
+     * is within {@link #SPAWN_RADIUS_BLOCKS}.
      *
      * <p>Why now: by this point the placement-collision tracker has run
      * {@link #CLEAN_TICKS_FOR_SUCCESS} consecutive non-colliding ticks, so
@@ -2176,8 +2178,9 @@ public final class TrainCarriageAppender {
                     LOGGER.info("[DungeonTrain] Distance gate: pIdx={} player within {} blocks — firing deferred contents-entity spawn",
                         provider.getPIdx(), SPAWN_RADIUS_BLOCKS);
                     firePendingContentsEntitySpawns(level, provider, carriage.ship().subLevelId());
-                    // One group per tick: two groups' entities in one tick stacked into one hitch. Any
-                    // other group in range fires next tick, with the player still up to 48 blocks away.
+                    // One group per tick, per level on purpose: the tick is the level's, and two groups'
+                    // entities in one tick stacked into one hitch. Any other group in range, near this
+                    // player or another, fires next tick, with its player still up to 48 blocks away.
                     return;
                 }
             }
