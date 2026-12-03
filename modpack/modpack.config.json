@@ -71,18 +71,18 @@
       "mod_ids": [
         "playermob"
       ],
-      "sha1": "8ba890b31e0239d2bab5c0fa58e2ef23c91843bf",
+      "sha1": "f08367839acfeeb716bdcc3fe1cdb151ef4a2ec7",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1559379,
-      "file_id": 9942782,
+      "file_id": 9990710,
       "required": true,
       "dependency_type": "required",
-      "version": "0.139.0",
+      "version": "0.140.0",
       "gradle_property": "playermob_min_version",
       "modrinth_project": "interactive-player-mobs",
-      "modrinth_version": "rwwNFBcV",
+      "modrinth_version": "aggZRZi4",
       "modrinth_pin": false
     },
     {

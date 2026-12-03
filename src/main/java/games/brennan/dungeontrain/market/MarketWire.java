@@ -34,9 +34,11 @@ import java.util.Optional;
  * One item as the market carries it: an opaque blob (the stack's full NBT, gzip + base64) beside a
  * small display row and the plain text inside the item.
  *
- * <p>The relay never opens the blob. It shows the display row when people browse and compares display
- * rows for an exact ask, so the row's {@code hash} ({@link #componentHash}) is what makes two stacks
- * "the same item". It must come out the same in every world and every JVM, which vanilla's
+ * <p>The relay shows the display row when people browse. An exact ask matches on {@code hash2}
+ * ({@link MarketHash}), which the relay works out again from each payment's own blob, so a payer can't
+ * claim to be another item; asks made before {@code hash2} still carry only the older 32-bit
+ * {@code hash} ({@link #componentHash}), which the trader window also uses to find matching stacks in
+ * an inventory. Both come out the same in every world and every JVM, which vanilla's
  * {@code ItemStack.hashItemAndComponents} does not (it mixes in object identity hashes). The text (custom name, lore, book pages, and the same for whatever
  * is inside a shulker box or bundle) travels beside the blob so the relay can screen what strangers
  * will read.</p>
@@ -96,10 +98,16 @@ public final class MarketWire {
 
     /** The display row the relay shows and matches on. {@code valueSixteenths} is for the UI only. */
     public static JsonObject display(ItemStack stack, int valueSixteenths, HolderLookup.Provider registries) {
+        return display(stack, valueSixteenths, registries, encode(stack, registries));
+    }
+
+    /** {@link #display} for a stack already encoded as {@code blob} (empty: no {@code hash2}). */
+    static JsonObject display(ItemStack stack, int valueSixteenths, HolderLookup.Provider registries, Optional<String> blob) {
         JsonObject d = new JsonObject();
         d.addProperty("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         d.addProperty("count", stack.getCount());
         d.addProperty("hash", componentHash(stack, registries));
+        blob.flatMap(MarketHash::ofBlob).ifPresent(h -> d.addProperty("hash2", h));
         d.addProperty("name", clip(stack.getHoverName().getString(), 100));
         d.addProperty("summary", clip(summary(stack), 300));
         d.addProperty("value", Math.max(0, valueSixteenths));
@@ -146,7 +154,7 @@ public final class MarketWire {
         return encode(stack, registries).map(blob -> {
             JsonObject o = new JsonObject();
             o.addProperty("blob", blob);
-            o.add("display", display(stack, valueSixteenths, registries));
+            o.add("display", display(stack, valueSixteenths, registries, Optional.of(blob)));
             o.addProperty("text", clip(String.join("\n", text(stack, 0)), MAX_TEXT_CHARS));
             return o;
         });

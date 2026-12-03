@@ -30,7 +30,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * building an ask (with the items they can craft). Lives at
  * {@code <gameDir>/dungeontrain/stats/<uuid>-items.json} beside the Terra Omnia biome store it is
  * modelled on ({@code advancement/GlobalBiomeProgress}): grow-only, merged with the file on every write,
- * an unreadable file moved aside rather than lost, and never reset. Item ids only.
+ * an unparseable file moved aside rather than lost, and never reset. Item ids only.
+ *
+ * <p>The file is read off the server thread ({@link #preload} at login, else on first use): until it has
+ * been read, {@link #items} answers with what this session has added, and the read is merged in when it
+ * lands. A file that can't be read (an I/O error), or can't be moved aside, is never written over.</p>
  */
 public final class GlobalItemsSeen {
 
@@ -45,6 +49,15 @@ public final class GlobalItemsSeen {
 
     /** Each cached player's held items, as an immutable set replaced whole on every addition. */
     private static final Map<UUID, Set<ResourceLocation>> CACHE = new ConcurrentHashMap<>();
+    /** Players whose file is being, or has been, read. */
+    private static final Set<UUID> LOADING = ConcurrentHashMap.newKeySet();
+
+    /** What reading a file found: its items, or that it couldn't be read or couldn't be parsed. */
+    private record ReadResult(Set<ResourceLocation> items, boolean ioError, boolean parseError) {
+        static ReadResult ok(Set<ResourceLocation> items) {
+            return new ReadResult(items, false, false);
+        }
+    }
 
     private GlobalItemsSeen() {}
 
@@ -53,9 +66,28 @@ public final class GlobalItemsSeen {
         return PlayerDataPaths.dir(PlayerDataPaths.STATS).resolve(uuid + FILE_NAME_SUFFIX);
     }
 
-    /** Every item {@code uuid} has held, in any life or world. */
+    /** Every item {@code uuid} has held, in any life or world, as far as read so far. Never reads on this thread. */
     public static Set<ResourceLocation> items(UUID uuid) {
-        return CACHE.computeIfAbsent(uuid, GlobalItemsSeen::load);
+        preload(uuid);
+        return CACHE.getOrDefault(uuid, Set.of());
+    }
+
+    /** Start reading {@code uuid}'s file in the background (login); once per session. */
+    public static void preload(UUID uuid) {
+        if (!LOADING.add(uuid)) return;
+        Util.ioPool().execute(() -> {
+            ReadResult read = read(file(uuid));
+            if (read.ioError()) {
+                // Try again on the next use rather than settle for nothing.
+                LOADING.remove(uuid);
+                return;
+            }
+            CACHE.merge(uuid, read.items(), (have, loaded) -> {
+                Set<ResourceLocation> next = new LinkedHashSet<>(loaded);
+                next.addAll(have);
+                return Set.copyOf(next);
+            });
+        });
     }
 
     /**
@@ -67,7 +99,7 @@ public final class GlobalItemsSeen {
         Set<ResourceLocation> have = items(uuid);
         if (have.containsAll(ids)) return false;
         Set<ResourceLocation> grown = CACHE.compute(uuid, (k, old) -> {
-            Set<ResourceLocation> next = new LinkedHashSet<>(old != null ? old : load(k));
+            Set<ResourceLocation> next = new LinkedHashSet<>(old != null ? old : Set.of());
             next.addAll(ids);
             return Set.copyOf(next);
         });
@@ -78,39 +110,45 @@ public final class GlobalItemsSeen {
     /** Drop the cached copy (logout). Nothing is lost: every addition was already written. */
     public static void evict(UUID uuid) {
         CACHE.remove(uuid);
+        LOADING.remove(uuid);
     }
 
-    private static Set<ResourceLocation> load(UUID uuid) {
-        Set<ResourceLocation> read = read(file(uuid));
-        return read != null ? read : Set.of();
-    }
-
-    /** The held items in {@code path}: empty when there is no file, {@code null} when it can't be read. */
-    private static Set<ResourceLocation> read(Path path) {
-        if (!Files.isRegularFile(path)) return Set.of();
+    /** The held items in {@code path}: empty when there is no file; flags an I/O or parse failure. */
+    private static ReadResult read(Path path) {
+        if (!Files.isRegularFile(path)) return ReadResult.ok(Set.of());
         try (Reader reader = Files.newBufferedReader(path)) {
             JsonElement element = JsonParser.parseReader(reader);
             var result = Data.CODEC.parse(JsonOps.INSTANCE, element);
             if (result.error().isPresent()) {
                 LOGGER.error("[DungeonTrain] GlobalItemsSeen: parse failed for {}: {}",
                     path, result.error().get().message());
-                return null;
+                return new ReadResult(Set.of(), false, true);
             }
-            return result.result().map(d -> Set.copyOf(d.items())).orElse(Set.of());
-        } catch (IOException | RuntimeException e) {
+            return ReadResult.ok(result.result().map(d -> Set.copyOf(d.items())).orElse(Set.of()));
+        } catch (IOException e) {
             LOGGER.error("[DungeonTrain] GlobalItemsSeen: couldn't read {}: {}", path, e.toString());
-            return null;
+            return new ReadResult(Set.of(), true, false);
+        } catch (RuntimeException e) {
+            // Not JSON at all: the same as a file that doesn't parse.
+            LOGGER.error("[DungeonTrain] GlobalItemsSeen: couldn't parse {}: {}", path, e.toString());
+            return new ReadResult(Set.of(), false, true);
         }
     }
 
-    /** Move an unreadable file aside, so writing a fresh one never destroys what it held. */
-    private static void keepUnreadable(Path path) {
+    /**
+     * Move an unparseable file aside, so writing a fresh one never destroys what it held.
+     *
+     * @return whether it was moved (false: leave the file alone and don't write)
+     */
+    private static boolean keepUnreadable(Path path) {
         Path aside = path.resolveSibling(path.getFileName() + ".unreadable-" + System.currentTimeMillis());
         try {
             Files.move(path, aside);
             LOGGER.error("[DungeonTrain] GlobalItemsSeen: kept unreadable {} as {}", path, aside);
+            return true;
         } catch (IOException e) {
-            LOGGER.error("[DungeonTrain] GlobalItemsSeen: couldn't move unreadable {} aside: {}", path, e.toString());
+            LOGGER.error("[DungeonTrain] GlobalItemsSeen: couldn't move unreadable {} aside, not saving: {}", path, e.toString());
+            return false;
         }
     }
 
@@ -121,11 +159,14 @@ public final class GlobalItemsSeen {
      */
     private static synchronized void save(UUID uuid, Set<ResourceLocation> items) {
         Path path = file(uuid);
-        Set<ResourceLocation> onDisk = read(path);
-        if (onDisk == null) {
-            keepUnreadable(path);
-            onDisk = Set.of();
+        ReadResult read = read(path);
+        if (read.ioError()) {
+            // It may hold more than this session knows: never write over a file that couldn't be read.
+            LOGGER.error("[DungeonTrain] GlobalItemsSeen: not saving {}; the next addition tries again", path);
+            return;
         }
+        if (read.parseError() && !keepUnreadable(path)) return;
+        Set<ResourceLocation> onDisk = read.items();
         Set<ResourceLocation> merged = new LinkedHashSet<>(onDisk);
         merged.addAll(items);
         var result = Data.CODEC.encodeStart(JsonOps.INSTANCE, new Data(List.copyOf(merged)));

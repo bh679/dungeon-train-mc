@@ -128,6 +128,11 @@ public final class CarriageContentsStore {
         STORE.clearCache();
     }
 
+    /** Background warm-up of {@code id}'s template; see {@link ThreeTierStore#prewarm}. */
+    public static boolean prewarm(ServerLevel level, String id) {
+        return STORE.prewarm(id, StoreCodec.DecodeContext.of(level));
+    }
+
     /**
      * Look up the template for {@code contents} constrained by the world's
      * interior dims. Returns empty if nothing on disk matches — caller falls

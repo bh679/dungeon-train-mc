@@ -39,13 +39,18 @@ public final class MarketAccount {
             return (proven() ? "proven:" : "unproven:") + uuid32;
         }
 
-        /** {@code uuid, name, mode[, serverId]}: the identity part of every request body. */
+        /**
+         * {@code uuid, name, mode[, serverId | secret]}: the identity part of every request body. An
+         * unproven account sends the secret its player's client gave this server ({@link MarketKeys}),
+         * when there is one.
+         */
         public JsonObject body() {
             JsonObject o = new JsonObject();
             o.addProperty("uuid", uuid32);
             o.addProperty("name", name);
             o.addProperty("mode", mode);
             if (serverId != null) o.addProperty("serverId", serverId);
+            else MarketKeys.get(uuid32).ifPresent(k -> o.addProperty("secret", k));
             return o;
         }
     }

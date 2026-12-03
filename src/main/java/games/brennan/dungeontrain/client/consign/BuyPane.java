@@ -203,6 +203,8 @@ final class BuyPane {
     /** Moves the payment slots out of reach while your own offer is shown in their place. */
     private void hidePaymentSlots() {
         var menu = screen.getMenu();
+        // Nothing goes into them while they're hidden: a shift-click would send an item out of sight.
+        menu.setClientPaymentLocked(true);
         for (int i = 0; i < ConsignmentMenu.OFFER_SLOTS; i++) {
             var acc = (games.brennan.dungeontrain.mixin.client.SlotPositionAccessor) menu.slots.get(ConsignmentMenu.OFFER_FIRST + i);
             acc.dungeontrain$setX(-10000);
@@ -230,6 +232,7 @@ final class BuyPane {
         payX = itemX;
         payY = itemY;
         var menu = screen.getMenu();
+        menu.setClientPaymentLocked(false);
         for (int i = 0; i < ConsignmentMenu.OFFER_SLOTS; i++) {
             var acc = (games.brennan.dungeontrain.mixin.client.SlotPositionAccessor) menu.slots.get(ConsignmentMenu.OFFER_FIRST + i);
             acc.dungeontrain$setX(itemX - screen.left() + (i % 4) * 18);
@@ -268,8 +271,9 @@ final class BuyPane {
     /** Trade, Offer or Overpay, from what the slots hold; Withdraw when your own offer already waits. */
     private void drawButton(GuiGraphics g, Font font, ConsignmentView.Listing l, List<ConsignmentView.Offer> mine,
                             boolean sold, int centerX, int by, int mx, int my) {
+        PaymentCheck.Result r = mine.isEmpty() ? PaymentCheck.classify(askStacks(l.ask()), slotStacks()) : null;
         Component label = !mine.isEmpty() ? Component.translatable(KEY + "offer.withdraw")
-            : switch (PaymentCheck.classify(askStacks(l.ask()), slotStacks())) {
+            : switch (r) {
                 case EXACT -> Component.translatable(KEY + "trade");
                 case OVER -> Component.translatable(KEY + "trade.overpay");
                 default -> Component.translatable(KEY + "offer");
@@ -281,7 +285,6 @@ final class BuyPane {
                 () -> screen.send(ConsignmentAction.WITHDRAW, offerId), List.of());
             return;
         }
-        PaymentCheck.Result r = PaymentCheck.classify(askStacks(l.ask()), slotStacks());
         switch (r) {
             case EXACT -> screen.ui.button(g, font, bx, by, Component.translatable(KEY + "trade"), !sold, mx, my,
                 () -> screen.send(ConsignmentAction.TRADE, l.id()), List.of());
@@ -298,6 +301,10 @@ final class BuyPane {
         return ask.stream().map(a -> new PaymentCheck.Stack(a.id(), a.hash(), a.count())).toList();
     }
 
+    /** Each payment slot's stack as last hashed, and its hash: hashing serialises the stack, so only on change. */
+    private final ItemStack[] hashedStacks = new ItemStack[ConsignmentMenu.OFFER_SLOTS];
+    private final PaymentCheck.Stack[] hashedRows = new PaymentCheck.Stack[ConsignmentMenu.OFFER_SLOTS];
+
     private List<PaymentCheck.Stack> slotStacks() {
         Minecraft mc = Minecraft.getInstance();
         List<PaymentCheck.Stack> out = new java.util.ArrayList<>();
@@ -305,8 +312,12 @@ final class BuyPane {
         for (int i = 0; i < ConsignmentMenu.OFFER_SLOTS; i++) {
             ItemStack st = screen.getMenu().ownItem(ConsignmentMenu.OFFER_FIRST + i);
             if (st.isEmpty()) continue;
-            out.add(new PaymentCheck.Stack(BuiltInRegistries.ITEM.getKey(st.getItem()).toString(),
-                MarketWire.componentHash(st, mc.level.registryAccess()), st.getCount()));
+            if (hashedStacks[i] == null || !ItemStack.matches(hashedStacks[i], st)) {
+                hashedStacks[i] = st.copy();
+                hashedRows[i] = new PaymentCheck.Stack(BuiltInRegistries.ITEM.getKey(st.getItem()).toString(),
+                    MarketWire.componentHash(st, mc.level.registryAccess()), st.getCount());
+            }
+            out.add(hashedRows[i]);
         }
         return out;
     }

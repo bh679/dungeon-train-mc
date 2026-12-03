@@ -21,12 +21,23 @@ public final class DistinctTrades {
 
     /** The first {@code limit} distinct trades of {@code rows}, in order; {@code keepId}'s row is always kept. */
     public static List<JsonObject> of(List<JsonObject> rows, String keepId, int limit) {
+        if (limit <= 0) return List.of();
         List<JsonObject> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
+        JsonObject kept = null;
         for (JsonObject row : rows) {
-            if (out.size() >= limit) break;
             boolean keep = keepId != null && keepId.equals(ConsignmentView.str(row, "id"));
-            if (seen.add(key(row)) || keep) out.add(row);
+            boolean distinct = seen.add(key(row));
+            if (keep) {
+                kept = row;
+                if (out.size() < limit) out.add(row);
+            } else if (distinct && out.size() < limit) {
+                out.add(row);
+            }
+        }
+        // The kept row came after the list filled: it takes the last place that isn't it.
+        if (kept != null && !out.contains(kept)) {
+            out.set(out.size() - 1, kept);
         }
         return out;
     }

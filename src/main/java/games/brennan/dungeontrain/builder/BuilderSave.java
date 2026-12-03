@@ -241,8 +241,8 @@ public final class BuilderSave {
         if (name == null || name.isEmpty()) {
             return Result.failed("this build has no name yet");
         }
-        BlockPos origin = BuilderTrackPlot.origin(kind, dims);
-        Vec3i footprint = BuilderTrackPlot.footprint(kind, dims);
+        BlockPos origin = BuilderTrackPlot.origin(kind, name, dims);
+        Vec3i footprint = BuilderTrackPlot.footprint(kind, name, dims);
         try {
             VariantDoc sidecar = TrackVariantBlocks.loadFor(kind, name, footprint);
             mirrorTrackBeforeCapture(level, kind, name, origin, footprint, sidecar);

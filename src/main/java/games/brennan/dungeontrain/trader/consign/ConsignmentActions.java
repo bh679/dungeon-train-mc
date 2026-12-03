@@ -41,14 +41,42 @@ public final class ConsignmentActions {
             return;
         }
         if (action == ConsignmentAction.BOOK) {
-            session.book(ItemBook.forPlayer(player));
+            // Built once per window: the client keeps it until the window closes.
+            if (!session.hasBook()) session.book(ItemBook.forPlayer(player));
             return;
         }
+        long now = session.now();
         if (action == ConsignmentAction.FILL || action == ConsignmentAction.FILL_ALL || action == ConsignmentAction.PICK) {
-            ghost(player, menu, session, action, arg);
+            if (session.throttle().tryLocal(now)) ghost(player, menu, session, action, arg);
             return;
         }
-        CompletableFuture<MarketResult> call = switch (action) {
+        // One market action at a time per window, with a short pause between them.
+        if (!session.throttle().tryMarket(now)) return;
+        CompletableFuture<MarketResult> call;
+        try {
+            call = marketCall(player, menu, session, action, arg, ask, note);
+        } catch (RuntimeException e) {
+            session.throttle().marketDone(now);
+            throw e;
+        }
+        call.whenComplete((r, err) -> {
+            session.throttle().marketDone(session.now());
+            if (err != null) LOGGER.warn("[DungeonTrain] Broker: {} failed for {}", action, player.getGameProfile().getName(), err);
+            boolean ok = err == null && r != null && r.ok();
+            // Any market action can change how many listings are open, and so the next listing's fee.
+            session.requote();
+            // Your own purchase isn't "sold while you were looking": let the row go.
+            if (ok && action == ConsignmentAction.TRADE) session.select("");
+            String key = ok ? ConsignmentMessages.doneKey(action)
+                : ConsignmentMessages.errorKey(err != null || r == null ? "unreachable" : r.error());
+            session.report(key, ok);
+        });
+    }
+
+    private static CompletableFuture<MarketResult> marketCall(ServerPlayer player, ConsignmentMenu menu,
+                                                              ConsignmentSession session, ConsignmentAction action,
+                                                              String arg, List<ItemStack> ask, String note) {
+        return switch (action) {
             case TRADE -> trade(player, menu, session, arg);
             case OFFER -> offer(player, menu, session, arg);
             case WITHDRAW -> MarketService.withdrawOffer(player, arg);
@@ -61,17 +89,6 @@ public final class ConsignmentActions {
             case COLLECT -> MarketService.collect(player, arg.isEmpty() ? List.of() : List.of(arg));
             case SELECT, FILL, FILL_ALL, PICK, BOOK -> CompletableFuture.completedFuture(MarketResult.success(null));
         };
-        call.whenComplete((r, err) -> {
-            if (err != null) LOGGER.warn("[DungeonTrain] Broker: {} failed for {}", action, player.getGameProfile().getName(), err);
-            boolean ok = err == null && r != null && r.ok();
-            // Any market action can change how many listings are open, and so the next listing's fee.
-            session.requote();
-            // Your own purchase isn't "sold while you were looking": let the row go.
-            if (ok && action == ConsignmentAction.TRADE) session.select("");
-            String key = ok ? ConsignmentMessages.doneKey(action)
-                : ConsignmentMessages.errorKey(err != null || r == null ? "unreachable" : r.error());
-            session.report(key, ok);
-        });
     }
 
 
@@ -161,10 +178,10 @@ public final class ConsignmentActions {
         return MarketService.sell(player, stack, ask.isEmpty() ? null : ask, note, session.quotedOpen());
     }
 
-    /** The typed note, trimmed and capped; null when blank. */
+    /** The typed note, without formatting codes, trimmed and capped; null when blank. */
     static String cleanNote(String note) {
         if (note == null) return null;
-        String t = note.strip();
+        String t = SellerText.plain(note).strip();
         if (t.isEmpty()) return null;
         return t.length() > MAX_NOTE ? t.substring(0, MAX_NOTE) : t;
     }

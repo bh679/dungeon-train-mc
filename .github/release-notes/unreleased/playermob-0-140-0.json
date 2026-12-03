@@ -1,0 +1,21 @@
+{
+  "id": "playermob-0-140-0",
+  "version": "0.2203.0",
+  "type": "perf",
+  "tags": [
+    "performance",
+    "compatibility",
+    "mobs"
+  ],
+  "title": "Marching player mobs search for paths far less often",
+  "summary": "Player mobs walking from carriage to carriage used to search for a path many times a second, which added a lot of lag on a busy train. They now look for a new route far less often, so a train full of them runs much more smoothly.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 3093,
+  "date": "2026-12-03",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -1,0 +1,31 @@
+{
+  "parent": "dungeontrain:dungeon_train/business_time",
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_ingot"
+    },
+    "title": {
+      "translate": "advancements.dungeontrain.dungeon_train.name_your_price.title"
+    },
+    "description": {
+      "translate": "advancements.dungeontrain.dungeon_train.name_your_price.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "action": {
+      "trigger": "dungeontrain:gameplay_action",
+      "conditions": {
+        "actionId": "market_made_offer"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "action"
+    ]
+  ]
+}
