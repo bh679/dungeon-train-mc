@@ -53,13 +53,11 @@ public final class MarketClient {
         }
 
         /**
-         * Transport failure, 5xx/429, or 401/403: the request may or may not have landed; retry with the
-         * same key. "Not allowed" (a proof that failed this time, an account secret this server doesn't
-         * have yet) says who is asking, never whether an earlier send of the same request ran, so it must
-         * not be read as a refusal that hands the escrow back.
+         * Whether to send the request again with the same key. Only an answer (200) or a plain refusal of
+         * the request itself (400, 409, 413) settles it; anything else leaves it to be tried again.
          */
         public boolean retryable() {
-            return status == 0 || status == 401 || status == 403 || status == 429 || status >= 500;
+            return status != 200 && status != 400 && status != 409 && status != 413;
         }
 
         public String error() {

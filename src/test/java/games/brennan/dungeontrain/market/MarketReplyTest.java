@@ -17,7 +17,7 @@ class MarketReplyTest {
     }
 
     @Test
-    void anAnswerThatDoesNotSayWhetherTheRequestRanIsTriedAgain() {
+    void otherAnswersAreTriedAgain() {
         assertTrue(new MarketClient.Reply(0, null).retryable(), "never reached the relay");
         assertTrue(reply(429, "rate_limited").retryable());
         assertTrue(reply(500, "server_error").retryable());
@@ -25,12 +25,14 @@ class MarketReplyTest {
         assertTrue(reply(401, "not_proven").retryable());
         assertTrue(reply(403, "not_proven").retryable());
         assertTrue(reply(403, "secret_required").retryable());
+        assertTrue(reply(404, "market_closed").retryable());
+        assertTrue(reply(302, null).retryable());
     }
 
     @Test
-    void aRefusalOrAnAnswerSettlesIt() {
+    void anAnswerOrARefusalSettlesIt() {
         assertFalse(reply(400, "bad_item").retryable());
-        assertFalse(reply(404, "market_closed").retryable());
+        assertFalse(reply(413, "request_too_large").retryable());
         assertFalse(reply(409, "listing_closed").retryable());
         assertFalse(reply(200, null).retryable());
         assertTrue(reply(200, null).ok());
