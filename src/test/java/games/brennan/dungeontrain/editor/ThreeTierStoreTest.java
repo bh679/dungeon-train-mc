@@ -233,6 +233,17 @@ final class ThreeTierStoreTest {
     }
 
     @Test
+    @DisplayName("a decode that throws during prewarm caches nothing")
+    void prewarmThrowPropagates() {
+        ThreeTierStore<String, Doc> s = store();
+        midDecode.set(() -> { throw new IllegalStateException("boom"); });
+        // The store's loaders turn a codec failure into a logged, absent value; only a throw outside
+        // them (the user-tier lookup, say) now reaches the warm-up, which counts it as failed.
+        assertFalse(s.prewarm("shipped", StoreCodec.DecodeContext.NONE));
+        assertFalse(s.isCached("shipped"), "nothing cached, so the server thread loads it itself later");
+    }
+
+    @Test
     @DisplayName("an invalidate that lands while prewarm decodes wins: the next get re-reads")
     void prewarmLosesToInvalidate() throws IOException {
         ThreeTierStore<String, Doc> s = store();
@@ -462,7 +473,7 @@ final class ThreeTierStoreTest {
         assertTrue(stores.contains("StoreRegistry.clearAll()"),
             "TemplateStores.clearCaches must loop StoreRegistry — the hand-kept list it replaced missed five caches");
         for (String hand : List.of("TrackTemplateStore", "LootPrefabStore", "BlockVariantPrefabStore",
-                "CarriageContentsGroupStore", "TrackVariantGroupStore")) {
+                "CarriageContentsGroupStore", "TrackVariantGroupStore", "ContainerContentsStore")) {
             String src = Files.readString(base.resolve("editor/" + hand + ".java"), StandardCharsets.UTF_8);
             assertTrue(src.contains("StoreRegistry.register(\"" + hand + "\""),
                 hand + " keeps a cache of its own shape and must register it by hand");

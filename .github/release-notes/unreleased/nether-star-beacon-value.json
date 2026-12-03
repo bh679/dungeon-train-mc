@@ -1,0 +1,21 @@
+{
+  "id": "nether-star-beacon-value",
+  "version": "0.2205.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Beacons and Nether Stars trade for much more",
+  "summary": "Villagers now pay properly for a Nether Star, and a beacon is worth what goes into it.",
+  "highlights": [
+    "A Nether Star now trades for about 24 emeralds, up from less than one",
+    "A beacon is worth its materials, so it trades for about the same"
+  ],
+  "pr": 3102,
+  "date": "2026-12-03",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

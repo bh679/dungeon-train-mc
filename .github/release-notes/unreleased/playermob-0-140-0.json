@@ -7,8 +7,8 @@
     "compatibility",
     "mobs"
   ],
-  "title": "Marching player mobs no longer freeze the server",
-  "summary": "Player mobs walking from carriage to carriage used to search for a path many times a second, and on a busy train that could freeze the server for seconds at a time. They now look for a new route far less often, so the train stays smooth with a crowd of them aboard.",
+  "title": "Marching player mobs search for paths far less often",
+  "summary": "Player mobs walking from carriage to carriage used to search for a path many times a second, which added a lot of lag on a busy train. They now look for a new route far less often, so a train full of them runs much more smoothly.",
   "highlights": [],
   "addresses": [
     "lag"
