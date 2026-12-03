@@ -470,7 +470,7 @@ public final class ShaderWorld {
             preparePipeline.invoke(manager, idNether);
             preparePipeline.invoke(manager, idEnd);
             if (real != null) preparePipeline.invoke(manager, real);
-            LOGGER.info("[DungeonTrain] Pre-warmed the shader pack's Nether and End pipelines in {} ms",
+            LOGGER.info("[DungeonTrain] Pre-warmed the shader pack's Nether, End and Overworld pipelines in {} ms",
                 (System.nanoTime() - t0) / 1_000_000L);
             return true;
         } catch (Throwable t) {
@@ -515,7 +515,12 @@ public final class ShaderWorld {
                 Class<?> namespacedId = Class.forName("net.irisshaders.iris.shaderpack.materialmap.NamespacedId");
                 Class<?> pipelineManager = Class.forName("net.irisshaders.iris.pipeline.PipelineManager");
                 preparePipeline = pipelineManager.getMethod("preparePipeline", namespacedId);
-                getPipelineGeneration = pipelineManager.getMethod("getVersionCounterForSodiumShaderReload");
+                try {
+                    getPipelineGeneration = pipelineManager.getMethod("getVersionCounterForSodiumShaderReload");
+                } catch (NoSuchMethodException noCounter) {
+                    LOGGER.warn("[DungeonTrain] Iris pipeline generation unavailable; shader pipelines "
+                        + "re-warm once per login only: {}", noCounter.toString());
+                }
             } catch (ClassNotFoundException absent) {
                 // No Iris: the mixin never applied either, so nothing will ask.
             } catch (Throwable t) {
