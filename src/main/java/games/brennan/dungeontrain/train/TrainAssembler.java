@@ -1035,8 +1035,12 @@ public final class TrainAssembler {
                 if (halfOffset >= 0) {
                     BlockPos halfShipyardOrigin = shipyardOrigin.offset(enclosedStartOffset + halfOffset, 0, 0);
                     HalfCarriageSelection.Half half = slot == 0 ? halfPick.first() : halfPick.second();
-                    CarriagePlacer.applyContentsBlocksAt(level, halfShipyardOrigin, half.shell(), dims,
-                        genCfg, carriagePIdx, groupAnchorWorldX);
+                    // Both halves' lock groups roll at the pair's key (the second half's is remapped).
+                    try (games.brennan.dungeontrain.editor.LockRollKey.Scope pair =
+                             HalfCarriageSelection.pairScope(genCfg.seed(), anchorPIdx, groupSize)) {
+                        CarriagePlacer.applyContentsBlocksAt(level, halfShipyardOrigin, half.shell(), dims,
+                            genCfg, carriagePIdx, groupAnchorWorldX);
+                    }
                     // The drawn half first; a first half with no free container hands it to the second.
                     boolean firstHalf = appleSlot < (groupSize + 1) / 2;
                     int halfLength = slot == 0 ? halfPick.secondOffset() : groupSize * length - halfPick.secondOffset();
@@ -1049,7 +1053,7 @@ public final class TrainAssembler {
                             1, genCfg, anchorPIdx);
                     }
                     pendingEntities[slot] = new PendingContentsEntitySpawn(
-                        halfShipyardOrigin, half.shell(), dims, genCfg, carriagePIdx, groupAnchorWorldX);
+                        halfShipyardOrigin, half.shell(), dims, genCfg, carriagePIdx, groupAnchorWorldX, anchorPIdx);
                     pendingWholeDecor[slot] = new PendingWholeDecorSpawn(
                         halfShipyardOrigin, half.template(), carriagePIdx, 1);
                 }
@@ -1234,7 +1238,10 @@ public final class TrainAssembler {
             CarriagePlacer.spawnWholeDecorAt(level, runOrigin, halfPick.first().template(), anchorPIdx, 1, dims);
             int last = anchorPIdx + groupSize - 1;
             BlockPos secondOrigin = runOrigin.offset(halfPick.secondOffset(), 0, 0);
-            furnish(level, secondOrigin, halfPick.second().shell(), dims, genCfg, last, groupAnchorWorldX);
+            try (games.brennan.dungeontrain.editor.LockRollKey.Scope pair =
+                     HalfCarriageSelection.pairScope(genCfg.seed(), anchorPIdx, groupSize)) {
+                furnish(level, secondOrigin, halfPick.second().shell(), dims, genCfg, last, groupAnchorWorldX);
+            }
             CarriagePlacer.spawnWholeDecorAt(level, secondOrigin, halfPick.second().template(), last, 1, dims);
             return;
         }

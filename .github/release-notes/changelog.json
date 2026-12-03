@@ -42326,6 +42326,59 @@
       "released": true,
       "released_in": "v0.2191.0",
       "released_at": "2026-12-02T22:32:31Z"
+    },
+    {
+      "id": "carriage-template-warmup",
+      "version": "0.2193.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "train"
+      ],
+      "title": "Smoother train as new carriages appear",
+      "summary": "The game now gets every carriage's furnishings ready while the world loads, so the train no longer stalls for a moment the first time it adds a carriage of a new kind.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3089,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2194.0",
+      "released_at": "2026-12-03T09:42:42Z"
+    },
+    {
+      "id": "new-advancement-dec",
+      "version": "0.2193.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "New advancement",
+      "summary": "There is a new advancement to find.",
+      "highlights": [],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2194.0",
+      "released_at": "2026-12-03T09:42:42Z"
+    },
+    {
+      "id": "template-stamp-entity-read",
+      "version": "0.2189.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "internal"
+      ],
+      "title": "Lighter carriage and track building",
+      "summary": "Building carriages, tracks and rooms as the train travels takes a little less work, so there are fewer small hitches.",
+      "highlights": [],
+      "pr": 3086,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2194.0",
+      "released_at": "2026-12-03T09:42:42Z"
     }
   ]
 }
