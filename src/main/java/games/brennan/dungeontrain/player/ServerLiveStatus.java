@@ -81,6 +81,15 @@ public final class ServerLiveStatus {
     }
 
     /**
+     * Whether {@code name} holds the second stream (Two Streams): a second stream is live and the relay's
+     * last answer names them for it. False when there is no second stream, so a lone streamer is the first.
+     */
+    public static boolean isSecondStreamer(MinecraftServer server, String name) {
+        String second = relaySecondStreamer;
+        return name != null && second != null && second.equalsIgnoreCase(name) && isSecondStreamLive(server);
+    }
+
+    /**
      * A stream on this server just ended or was cut off: while the last answer had a second stream,
      * ask the relay again on the next tick, so Stream 2 goes away within seconds rather than at the
      * next 30 s poll. A failed poll still keeps the old answer until {@link #STALE_MS}.
