@@ -1,6 +1,7 @@
 {
   "homepage": "https://github.com/bh679/dungeon-train-mc",
   "1.21.1": {
+    "0.2220.0": "**Bug Fix \u00d71**\n\n### 0.2220.0\n\n**Rest fix**\n\nWaking from a rest holds up better if the game closes unexpectedly.",
     "0.2219.0": "**New Feature \u00d71 \u00b7 Loot \u00d71**\n\n### 0.2216.0\n\n**New vault rewards**\n\nGreen and ominous vaults can now hand out something new. Drink with care.",
     "0.2218.0": "**Bug Fix \u00d73 \u00b7 Compatibility \u00d71**\n\n### 0.2216.0\n\n**Better Distant Horizons tip**\n\nThe lag tips no longer tell you to turn off Distant Horizons when it's already off, and say what will actually help.\n\n**Market fix**\n\nFixed the market not opening for some players.\n\n### 0.2210.0\n\n**Riding Trader reliability**\n\nThe Riding Trader is steadier when a trade has to be tried again.",
     "0.2215.0": "**Bug Fix \u00d71 \u00b7 Performance \u00d71 \u00b7 Community \u00d71 \u00b7 World \u00d71 \u00b7 Loot \u00d71 \u00b7 Menus & UI \u00d71**\n\n### 0.2215.0\n\n**Riding Traders take big emerald prices**\n\nYou can now ask more than a stack of emeralds at a Riding Trader. Big prices show as emerald blocks plus the loose emeralds, and buyers can pay in any mix of emeralds and emerald blocks.\n\n- Prices past 64 emeralds show as emerald blocks\n- Pay with emeralds, emerald blocks, or both\n- The listing fee takes emerald blocks too, with change back\n\n### 0.2212.0\n\n**Fewer freezes as new seas load**\n\nThe game no longer stalls for seconds while oceans and lakes ahead of the train finish generating, especially after joining, respawning or travelling far.",
@@ -24,11 +25,10 @@
     "0.2162.0": "**New Feature \u00d73 \u00b7 Advancements \u00d71**\n\n### 0.2162.0\n\n**A new advancement to find**\n\nThere is one more advancement waiting somewhere on the line.\n\n### 0.2161.0\n\n**A taste of something**\n\nSomething secret is now easier to find, one bite at a time.\n\n### 0.2156.0\n\n**Same from every angle**\n\nSomething secret now looks the same however you choose to see it.",
     "0.2160.0": "**New Feature \u00d72 \u00b7 Bug Fix \u00d71 \u00b7 Community \u00d71 \u00b7 Mobs \u00d71 \u00b7 Books \u00d71 \u00b7 Menus & UI \u00d71**\n\n### 0.2159.0\n\n**Reply when you are ready**\n\nThe Reply button on other players' books now appears once you have written a book of your own, in any life, and only while you carry a Book and Quill.\n\n- Write any book first, in this life or an earlier one, and Reply appears\n- No Book and Quill on you, no Reply button\n\n**Something keeps its own pace**\n\nSomewhere out of sight, the developer taught something new to listen.\n\n### 0.2158.0\n\n**Player mobs know how to deal with a Creaking**\n\nPlayer mobs now treat a Creaking the way it really dies. Bold ones go after its heart, the clever ones finding it fast; others sprint past it, and the most timid hide and wait for a way around, sometimes over the roof.",
     "0.2157.0": "**Bug Fix \u00d71**\n\n### 0.2156.0\n\n**Lower to the ground**\n\nSomething that hovered now settles where it should.",
-    "0.2156.0": "**New Feature \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2156.0\n\n**Calmer wind down low**\n\nThe wind now eases off the lower you are below the train. Step down into a valley and it softens, and deep down it is barely a breeze.",
-    "0.2155.0": "**New Feature \u00d71 \u00b7 Mobs \u00d71**\n\n### 0.2155.0\n\n**Echoes copy how quickly you swap items and loot chests**\n\nYour echo's Quickswap skill now comes from how you really handled items in that life: how fast you used an item after switching to it, and how quickly you worked through chests. It used to just copy your reaction speed.\n\n- Quick hands leave echoes that grab buckets, flint and tools fast\n- Slow looters leave echoes that fumble through chests"
+    "0.2156.0": "**New Feature \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2156.0\n\n**Calmer wind down low**\n\nThe wind now eases off the lower you are below the train. Step down into a valley and it softens, and deep down it is barely a breeze."
   },
   "promos": {
-    "1.21.1-latest": "0.2219.0",
-    "1.21.1-recommended": "0.2219.0"
+    "1.21.1-latest": "0.2220.0",
+    "1.21.1-recommended": "0.2220.0"
   }
 }
