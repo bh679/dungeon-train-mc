@@ -94,6 +94,13 @@ public final class ContainerContentsStore {
     /** Session cache keyed by plot key. */
     private static final Map<String, ContainerContentsStore> CACHE = new HashMap<>();
 
+    static {
+        // Dropped by TemplateStores.clearCaches() with every other store cache. Without it a package
+        // switch, import, backup restore or a world with the other custom-content choice kept the
+        // previous content's loot pools, and the template warm-up then skipped them as cached.
+        StoreRegistry.register("ContainerContentsStore", ContainerContentsStore::clearCache);
+    }
+
     /**
      * Plot keys whose document lives somewhere other than the config dir, keyed to that file.
      *
@@ -174,12 +181,8 @@ public final class ContainerContentsStore {
             seen = generation;
             override = PATH_OVERRIDES.get(plotKey);
         }
-        ContainerContentsStore loaded;
-        try {
-            loaded = loadFromDisk(plotKey, override);
-        } catch (RuntimeException e) {
-            return false;
-        }
+        // A throw propagates (nothing is cached), so the warm-up counts it as a failure.
+        ContainerContentsStore loaded = loadFromDisk(plotKey, override);
         synchronized (ContainerContentsStore.class) {
             if (generation != seen || CACHE.containsKey(plotKey)) return false;
             CACHE.put(plotKey, loaded);

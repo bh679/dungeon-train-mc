@@ -19840,6 +19840,7 @@
   },
   "gui.dungeontrain.broker.offers.many": {"1": {"label": "how many offers a listing has (2 or more)", "examples": ["2", "7"]}},
   "gui.dungeontrain.broker.limit": {"1": {"label": "the most listings one player can have open", "examples": ["10"]}},
+  "gui.dungeontrain.broker.price.total": {"1": {"label": "a listing's price, in emeralds", "examples": ["596", "20"]}},
   "gui.dungeontrain.broker.list.tooltip": {"1": {"label": "what the trader charges to list the item, in emeralds", "examples": ["1", "9"]}},
   "chat.dungeontrain.editor.stairs_platform_now": {
     "1": { "label": "the template's name", "examples": ["default", "wide_deck"] },

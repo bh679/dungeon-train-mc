@@ -82,7 +82,7 @@ public final class ConsignmentActions {
             case WITHDRAW -> MarketService.withdrawOffer(player, arg);
             case REPORT -> ListingReportReason.isValid(note)
                 ? MarketService.report(player, arg, note) : failed("bad_reason");
-            case LIST -> list(player, menu, session, ask, note);
+            case LIST -> list(player, menu, session, ask, parsePrice(arg), note);
             case CANCEL -> MarketService.cancel(player, arg);
             case ACCEPT -> MarketService.accept(player, arg);
             case REJECT -> MarketService.reject(player, arg);
@@ -138,8 +138,34 @@ public final class ConsignmentActions {
     }
 
     private static int fillOne(ServerPlayer player, ConsignmentMenu menu, JsonObject want, int i) {
-        return menu.fillFromInventory(player, i, ItemStack.EMPTY, Math.max(1, ConsignmentView.num(want, "count")),
+        int flash = menu.fillFromInventory(player, i, ItemStack.EMPTY, Math.max(1, ConsignmentView.num(want, "count")),
             matcher(player, want));
+        if (flash != ConsignmentMenu.FLASH_MISSING) return flash;
+        // A price stack the inventory has none of: the same value in the other kind, when it makes a stack.
+        JsonObject other = otherMoney(want);
+        return other == null ? flash
+            : menu.fillFromInventory(player, i, ItemStack.EMPTY, ConsignmentView.num(other, "count"), matcher(player, other));
+    }
+
+    /**
+     * A plain emerald or emerald block row as the same value in the other kind (9 emeralds a block), or
+     * null when it isn't money or doesn't come out as one whole stack.
+     */
+    static @Nullable JsonObject otherMoney(JsonObject want) {
+        String id = ConsignmentView.str(want, "id");
+        String hash = ConsignmentView.str(want, "hash");
+        int count = ConsignmentView.num(want, "count");
+        long value = EmeraldPrice.moneyValue(id, hash, count);
+        if (value <= 0) return null;
+        // A block row becomes 9 emeralds each (one stack at most); an emerald row whole blocks.
+        boolean toBlocks = value == count;
+        if (toBlocks ? value % EmeraldPrice.PER_BLOCK != 0 : value > EmeraldPrice.STACK) return null;
+        int n = (int) (toBlocks ? value / EmeraldPrice.PER_BLOCK : value);
+        JsonObject r = new JsonObject();
+        r.addProperty("id", toBlocks ? "minecraft:emerald_block" : "minecraft:emerald");
+        r.addProperty("count", n);
+        r.addProperty("hash", toBlocks ? EmeraldPrice.BLOCK_HASH : EmeraldPrice.EMERALD_HASH);
+        return r;
     }
 
     /** Same item and same components hash as an asked display row. */
@@ -165,17 +191,32 @@ public final class ConsignmentActions {
      * the seller will take); an ask with a note shows buyers both.
      */
     private static CompletableFuture<MarketResult> list(ServerPlayer player, ConsignmentMenu menu,
-                                                        ConsignmentSession session, List<ItemStack> askIn, String noteIn) {
+                                                        ConsignmentSession session, List<ItemStack> askIn, int price,
+                                                        String noteIn) {
         if (menu.ownItem(ConsignmentMenu.SELL_SLOT).isEmpty()) return failed("no_items");
         List<ItemStack> ask = cleanAsk(askIn);
         if (ask == null) return failed("bad_ask");
         String note = cleanNote(noteIn);
-        if (ask.isEmpty() && note == null) return failed("no_terms");
+        // The price is paid in the same slots as the asked stacks: both together must fit.
+        if (price < 0 || price > EmeraldPrice.MAX
+            || ask.size() + EmeraldPrice.stacks(price).size() > ConsignmentMenu.OFFER_SLOTS) return failed("bad_price");
+        if (ask.isEmpty() && price == 0 && note == null) return failed("no_terms");
         // The fee follows the open-listing count in the quote; with none read yet the market isn't
         // answering, so don't guess a count the relay would refuse as fee_changed.
         if (!session.hasQuote()) return failed("unreachable");
         ItemStack stack = menu.takeOwn(ConsignmentMenu.SELL_SLOT);
-        return MarketService.sell(player, stack, ask.isEmpty() ? null : ask, note, session.quotedOpen());
+        return MarketService.sell(player, stack, ask.isEmpty() ? null : ask, price, note, session.quotedOpen());
+    }
+
+    /** A listing's emerald price, sent in the LIST action's arg: 0 when blank, -1 when not a price. */
+    static int parsePrice(String arg) {
+        if (arg == null || arg.isBlank()) return 0;
+        try {
+            long p = Long.parseLong(arg.strip());
+            return p >= 0 && p <= EmeraldPrice.MAX ? (int) p : -1;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     /** The typed note, without formatting codes, trimmed and capped; null when blank. */

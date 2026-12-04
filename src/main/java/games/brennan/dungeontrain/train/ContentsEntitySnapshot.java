@@ -310,6 +310,15 @@ public record ContentsEntitySnapshot(
         return new ContentsEntitySnapshot(subLevelId, trainId, anchorPIdx, capturedGameTick, List.copyOf(copies));
     }
 
+    /** How many of the captured entities have an owner (tamed pets): the only part a restart keeps. */
+    public int petCount() {
+        int pets = 0;
+        for (CompoundTag tag : entities) {
+            if (tag.hasUUID(CarriagePets.NBT_OWNER)) pets++;
+        }
+        return pets;
+    }
+
     public CompoundTag toNbt() {
         CompoundTag tag = new CompoundTag();
         tag.putInt(NBT_VERSION, CURRENT_VERSION);

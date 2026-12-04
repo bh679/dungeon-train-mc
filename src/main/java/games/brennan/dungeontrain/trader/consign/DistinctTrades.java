@@ -45,7 +45,7 @@ public final class DistinctTrades {
     /** What makes two listings the same trade. */
     static String key(JsonObject row) {
         StringBuilder k = new StringBuilder();
-        k.append(stack(row.get("item"))).append('|');
+        k.append(stack(row.get("item"))).append('|').append(ConsignmentView.num(row, "price")).append('|');
         JsonElement ask = row.get("ask");
         if (ask != null && ask.isJsonArray()) {
             for (JsonElement e : (JsonArray) ask) k.append(stack(e)).append(',');

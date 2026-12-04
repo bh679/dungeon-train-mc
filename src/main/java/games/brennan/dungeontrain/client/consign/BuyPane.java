@@ -117,12 +117,14 @@ final class BuyPane {
             g.renderItem(BOOK_ICON, rx + ConsignUi.ROW_COST_A, iy);
             screen.ui.hot(rx + ConsignUi.ROW_COST_A, iy, 16, 16, pick, List.of(Component.translatable(KEY + "barter")));
         } else {
-            screen.ui.item(g, font, rx + ConsignUi.ROW_COST_A, iy, l.ask().get(0), null, pick);
-            if (l.ask().size() > 1) screen.ui.item(g, font, rx + ConsignUi.ROW_COST_B, iy, l.ask().get(1), null, pick);
-            if (l.ask().size() > 2) {
+            // The asked items, then the emerald price's stacks, as the payment slots show them.
+            List<ConsignmentView.Item> cost = l.cost();
+            screen.ui.item(g, font, rx + ConsignUi.ROW_COST_A, iy, cost.get(0), null, pick);
+            if (cost.size() > 1) screen.ui.item(g, font, rx + ConsignUi.ROW_COST_B, iy, cost.get(1), null, pick);
+            if (cost.size() > 2) {
                 g.pose().pushPose();
                 g.pose().translate(0, 0, 200);
-                g.drawString(font, "+" + (l.ask().size() - 2), rx + ConsignUi.ROW_COST_B + 17, iy, 0xFFFFFF55, true);
+                g.drawString(font, "+" + (cost.size() - 2), rx + ConsignUi.ROW_COST_B + 17, iy, 0xFFFFFF55, true);
                 g.pose().popPose();
             }
         }
@@ -177,7 +179,7 @@ final class BuyPane {
         List<ConsignmentView.Offer> mine = myOffersOn(v, sel, l.id());
         if (mine.isEmpty()) {
             placePaymentSlots(x + 1, itemY);
-            drawPaymentSlots(g, font, v, l.ask(), x + 1, itemY);
+            drawPaymentSlots(g, font, v, l, x + 1, itemY);
         } else {
             // Your offer waits: the slots show what you put up, and take nothing new.
             hidePaymentSlots();
@@ -241,7 +243,8 @@ final class BuyPane {
     }
 
     /** Slot frames, the ask as ghosts in the empty asked slots, and the last ghost fill's flashes. */
-    private void drawPaymentSlots(GuiGraphics g, Font font, ConsignmentView v, List<ConsignmentView.Item> ask, int itemX, int itemY) {
+    private void drawPaymentSlots(GuiGraphics g, Font font, ConsignmentView v, ConsignmentView.Listing l, int itemX, int itemY) {
+        List<ConsignmentView.Item> ask = l.cost();
         if (v.flashSeq() != lastFlashSeq) {
             lastFlashSeq = v.flashSeq();
             flashes = v.flash().clone();
@@ -262,8 +265,14 @@ final class BuyPane {
                 g.pose().translate(0, 0, 250);
                 g.fill(ix, iy, ix + 16, iy + 16, 0x998B8B8B);
                 g.pose().popPose();
-                screen.ui.hot(ix, iy, 16, 16, null, List.of(Component.literal(ask.get(i).name()),
-                    Component.translatable(KEY + "ghost.tooltip").withColor(0xFFA0A0A0)));
+                // A price stack says the whole price, and that emeralds and blocks pay it alike.
+                List<Component> tip = l.isPriceSlot(i)
+                    ? List.of(Component.translatable(KEY + (l.price() == 1 ? "price.total.one" : "price.total"), l.price()),
+                        Component.translatable(KEY + "price.buy_hint").withColor(0xFFA0A0A0),
+                        Component.translatable(KEY + "ghost.tooltip").withColor(0xFFA0A0A0))
+                    : List.of(Component.literal(ask.get(i).name()),
+                        Component.translatable(KEY + "ghost.tooltip").withColor(0xFFA0A0A0));
+                screen.ui.hot(ix, iy, 16, 16, null, tip);
             }
         }
     }
@@ -271,7 +280,8 @@ final class BuyPane {
     /** Trade, Offer or Overpay, from what the slots hold; Withdraw when your own offer already waits. */
     private void drawButton(GuiGraphics g, Font font, ConsignmentView.Listing l, List<ConsignmentView.Offer> mine,
                             boolean sold, int centerX, int by, int mx, int my) {
-        PaymentCheck.Result r = mine.isEmpty() ? PaymentCheck.classify(askStacks(l.ask()), slotStacks()) : null;
+        PaymentCheck.Result r = mine.isEmpty()
+            ? PaymentCheck.classify(askStacks(l.ask()), slotStacks(), l.price()) : null;
         Component label = !mine.isEmpty() ? Component.translatable(KEY + "offer.withdraw")
             : switch (r) {
                 case EXACT -> Component.translatable(KEY + "trade");
@@ -330,9 +340,9 @@ final class BuyPane {
     boolean ghostClick(ConsignmentView v, double mx, double my, int button) {
         if (button != 0 || !screen.getMenu().pane().isBuy() || selectedId == null) return false;
         ConsignmentView.Listing l = v.anyListing(selectedId);
-        if (l == null || l.isBarter() || l.sold() || !screen.getMenu().getCarried().isEmpty()) return false;
+        if (l == null || l.cost().isEmpty() || l.sold() || !screen.getMenu().getCarried().isEmpty()) return false;
         if (!myOffersOn(v, null, l.id()).isEmpty()) return false;
-        for (int i = 0; i < Math.min(l.ask().size(), ConsignmentMenu.OFFER_SLOTS); i++) {
+        for (int i = 0; i < Math.min(l.cost().size(), ConsignmentMenu.OFFER_SLOTS); i++) {
             int ix = payX + (i % 4) * 18;
             int iy = payY + (i / 4) * 18;
             if (mx < ix - 1 || mx >= ix + 17 || my < iy - 1 || my >= iy + 17) continue;
