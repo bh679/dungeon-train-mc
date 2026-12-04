@@ -1,0 +1,23 @@
+{
+  "id": "riding-trader-emerald-block-prices",
+  "version": "0.2215.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "community",
+    "loot",
+    "ui"
+  ],
+  "title": "Riding Traders take big emerald prices",
+  "summary": "You can now ask more than a stack of emeralds at a Riding Trader. Big prices show as emerald blocks plus the loose emeralds, and buyers can pay in any mix of emeralds and emerald blocks.",
+  "highlights": [
+    "Prices past 64 emeralds show as emerald blocks",
+    "Pay with emeralds, emerald blocks, or both",
+    "The listing fee takes emerald blocks too, with change back"
+  ],
+  "pr": 3112,
+  "date": "2026-12-04",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

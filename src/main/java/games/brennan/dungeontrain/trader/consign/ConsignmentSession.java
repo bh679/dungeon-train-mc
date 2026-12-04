@@ -208,13 +208,17 @@ final class ConsignmentSession {
         return ConsignmentView.nullableStr(row, "blob");
     }
 
-    /** The ask of the listing on show (display rows), or empty for a barter listing or none. */
+    /**
+     * The ask of the listing on show as the payment slots show it (display rows): its item rows, then its
+     * emerald price as stacks ({@link EmeraldPrice#rows}); empty for a barter listing or none.
+     */
     List<JsonObject> selectedAsk() {
         List<JsonObject> out = new ArrayList<>();
         JsonObject row = selected;
         if (row == null && selectedBuyId != null) row = pickRow(selectedBuyId);
         if (row == null) return out;
         for (JsonElement e : ConsignmentView.arr(row, "ask")) if (e.isJsonObject()) out.add(e.getAsJsonObject());
+        out.addAll(EmeraldPrice.rows(EmeraldPrice.clamp(ConsignmentView.num(row, "price"))));
         return out;
     }
 
