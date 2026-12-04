@@ -16,14 +16,16 @@ class HoarderPerksTest {
     }
 
     @Test
-    @DisplayName("Luck: 5% a point; 20 points make Luck I certain, then Luck II is the chance")
+    @DisplayName("Luck: 10% a point; 10 points make Luck I certain, then Luck II is the chance")
     void luckOverflow() {
-        assertEquals(5, HoarderLuck.percent(1));
-        assertEquals(100, HoarderLuck.percent(20));
+        assertEquals(10, HoarderLuck.percent(1));
+        assertEquals(100, HoarderLuck.percent(10));
+        assertEquals(200, HoarderLuck.percent(20));
         RandomSource random = RandomSource.create(3);
         for (int i = 0; i < 100; i++) {
-            assertEquals(1, HoarderLuck.rollLevels(20, random));
-            int l = HoarderLuck.rollLevels(21, random);
+            assertEquals(1, HoarderLuck.rollLevels(10, random));
+            assertEquals(2, HoarderLuck.rollLevels(20, random));
+            int l = HoarderLuck.rollLevels(11, random);
             assertEquals(true, l == 1 || l == 2);
         }
         assertEquals(2.0f, HoarderLuck.effectiveLuck(2.0f, 1), 1e-6);
@@ -77,12 +79,12 @@ class HoarderPerksTest {
     @DisplayName("overflow chips: chance below 100%, then 'always' plus the next level's chance")
     void overflowChips() {
         PerkStats.Stat chance = stat("luck", "luck_chance"), always = stat("luck", "luck_always");
-        assertEquals(5.0, ((PerkStats.Num) chance.valueAt(1)).value(), 1e-9);
+        assertEquals(10.0, ((PerkStats.Num) chance.valueAt(1)).value(), 1e-9);
         assertNull(always.valueAt(1));
-        assertNull(chance.valueAt(20));
-        assertNotNull(always.valueAt(20));
-        assertEquals(5.0, ((PerkStats.Num) chance.valueAt(21)).value(), 1e-9);
-        assertEquals(1, always.labelArgsAt(21).length);
+        assertNull(chance.valueAt(10));
+        assertNotNull(always.valueAt(10));
+        assertEquals(10.0, ((PerkStats.Num) chance.valueAt(11)).value(), 1e-9);
+        assertEquals(1, always.labelArgsAt(11).length);
         PerkStats.Stat lootChance = stat("looting", "looting_chance");
         assertEquals(1, lootChance.labelArgsAt(1)[0]);
         assertEquals(2, lootChance.labelArgsAt(11)[0]);

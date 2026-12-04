@@ -11,7 +11,7 @@ import java.util.function.IntUnaryOperator;
 /**
  * Declares the Hoarder's tier 3 perks ({@link HoarderLuck}, {@link HoarderLooting}). Both ride the overflow
  * curve, so each shows up to two chips: from 100% the level that is certain ("Luck I always"), then the
- * chance of the next level ("Luck I chance 5%", later "Luck II chance 5%").
+ * chance of the next level ("Luck I chance 10%", later "Luck II chance 10%").
  */
 public final class HoarderPerks {
 
