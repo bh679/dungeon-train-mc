@@ -89,6 +89,8 @@ public final class VaultLoot {
     private static final long PLAYER_MIX_LO = 0xC2B2AE3D27D4EB4FL;
     /** Seed salt per extra roll, so a lucky player's second roll ({@code pass} 1) differs from the first. */
     private static final long PASS_MIX = 0xD6E8FEB86659FD93L;
+    /** Seed salt for a player's Luck coin at a vault, independent of every roll's picks. */
+    private static final long COIN_MIX = 0x5851F42D4C957F2DL;
     /** Seed salt for the Best tier's roll, so its picks are independent of the Basic ones. */
     private static final long BEST_MIX = 0x8BB84B93962EACC9L;
 
@@ -254,7 +256,7 @@ public final class VaultLoot {
 
     /**
      * Roll number {@code pass} of {@code player}'s reward: pass 0 is the reward itself, a later pass
-     * is a Basic Luck extra ({@link LuckyBonusRoller#vaultExtraCount}, for a pool with no Best tier). Each
+     * is one of Luck's extra Basic rolls ({@link VaultLuck#planFor}). Each
      * pass is its own fixed roll.
      */
     public static Optional<List<ItemStack>> rollForPlayer(BlockEntity be, UUID player,
@@ -327,7 +329,7 @@ public final class VaultLoot {
 
     /**
      * Roll number {@code pass} of {@code player}'s Best tier alone: pass 0 is the reward's own Best roll,
-     * a later pass one of Luck's extra Best rolls ({@link LuckyBonusRoller#vaultBestExtraRolls}). Each pass
+     * a later pass one of Luck's extra Best rolls ({@link VaultLuck#planFor}). Each pass
      * is its own fixed roll. Empty for a vault with no DT pool, no Best tier, or a Best tier that rolls
      * nothing (0-0), so the caller can fall back to a Basic extra.
      */
@@ -349,6 +351,17 @@ public final class VaultLoot {
             for (ItemStack stack : best) ItemProvenance.markFresh(stack, pIdx);
         }
         return Optional.of(best);
+    }
+
+    /**
+     * The coin that settles {@code player}'s Luck chance at this vault ({@link VaultLuck#planFor}): fixed per
+     * vault and player, like the rolls themselves, so a lucky player always gets the same reward. A vault
+     * with no DT data (a vanilla one) seeds it from its position.
+     */
+    public static boolean luckCoin(BlockEntity be, UUID player) {
+        CompoundTag vault = vaultTag(be);
+        long base = vault != null ? vault.getLong(TAG_SEED) : be.getBlockPos().asLong();
+        return RandomSource.create(rollSeed(base, player, 0) ^ COIN_MIX).nextBoolean();
     }
 
     /** Does {@code be} carry a DT pool? False for a vanilla vault, which keeps its loot table. */

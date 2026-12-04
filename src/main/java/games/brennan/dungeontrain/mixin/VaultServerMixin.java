@@ -3,15 +3,18 @@ package games.brennan.dungeontrain.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import games.brennan.dungeontrain.difficulty.VaultStatBoost;
-import games.brennan.dungeontrain.editor.LuckyBonusRoller;
 import games.brennan.dungeontrain.editor.VaultLoot;
+import games.brennan.dungeontrain.editor.VaultLuck;
 import games.brennan.dungeontrain.loot.VaultFinds;
+import games.brennan.dungeontrain.perks.effects.hoarder.HoarderLuck;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.entity.vault.VaultConfig;
 import net.minecraft.world.level.block.state.BlockState;
@@ -29,8 +32,8 @@ import java.util.List;
  * A vault that carries a DT loot pool ({@link VaultLoot}) rewards from that pool, rolled for the
  * player unlocking it, and shows the pool's items spinning inside. A vault without one is left to
  * vanilla's loot table. Either way the reward's stats get the vault's boost ({@link VaultStatBoost}),
- * and a player with Luck gets the Best tier rolled again ({@link LuckyBonusRoller#vaultBestExtraRolls}), or
- * some or all of a second roll on a vault with no Best tier ({@link LuckyBonusRoller#vaultExtraCount}).
+ * and the luck the player unlocks it with (their own, or the Hoarder Luck perk's roll, {@link HoarderLuck}) adds
+ * extra Best and Basic rolls on top, or with Bad Luck holds back some Basic items ({@link VaultLuck}).
  * A pool vault ejects its Basic items first and its Best items last ({@link VaultLoot#ejectOrder}).
  * Everything else (the key check, taking the key, remembering who has been rewarded) stays vanilla.
  */
@@ -39,6 +42,8 @@ public abstract class VaultServerMixin {
 
     /** Action-bar line shown when Luck adds to a vault's reward; {@code %s} = items added. */
     private static final String MSG_VAULT_BONUS = "chat.dungeontrain.lucky_loot.vault_bonus";
+    /** Action-bar line shown when Bad Luck holds back part of a vault's reward; {@code %s} = items held back. */
+    private static final String MSG_VAULT_CRUMBLE = "chat.dungeontrain.lucky_loot.vault_crumble";
 
     @Shadow
     private static List<ItemStack> resolveItemsToEject(ServerLevel level, VaultConfig config, BlockPos pos,
@@ -76,17 +81,34 @@ public abstract class VaultServerMixin {
     }
 
     /**
-     * {@code rewards} plus Luck's bonus. A vault whose pool has a Best tier rolls that tier again, once
-     * with Luck I and twice with Luck II and up ({@link LuckyBonusRoller#vaultBestExtraRolls}), after the
-     * reward so the Best items stay last. Any other vault (no DT pool, or no Best tier) adds what Luck
-     * keeps of one more Basic roll ({@link LuckyBonusRoller#vaultExtraCount}): the pool rolled again on a
-     * pass of its own, or vanilla's loot table rolled again.
+     * {@code rewards} as Luck changes them, the luck rolled once per unlock with the Hoarder Luck perk counted
+     * ({@link HoarderLuck#luckFor}). Luck appends its extra rolls ({@link VaultLuck#planFor}): Basic ones, then
+     * Best ones, so the Best items stay last. Bad Luck holds back some of the reward's Basic items.
      */
     private static List<ItemStack> withLuckyRolls(List<ItemStack> rewards, ServerLevel level, VaultConfig config,
                                                   BlockPos pos, Player player) {
-        if (player.getLuck() <= 0f || rewards.isEmpty()) return rewards;
-        List<ItemStack> bonus = luckyBestRolls(level, pos, player);
-        if (bonus.isEmpty()) bonus = luckyBasicRoll(level, config, pos, player);
+        if (rewards.isEmpty()) return rewards;
+        float luck = player instanceof ServerPlayer sp ? HoarderLuck.luckFor(sp, level.getRandom()) : player.getLuck();
+        if (luck < 0f) return withBadLuck(rewards, luck, level, pos, player);
+        BlockEntity be = level.getBlockEntity(pos);
+        if (be == null) return rewards;
+        VaultLuck.Plan plan = VaultLuck.planFor(luck, VaultLoot.luckCoin(be, player.getUUID()));
+        if (plan.total() <= 0) return rewards;
+        List<ItemStack> best = new ArrayList<>();
+        int basicRolls = plan.basic();
+        for (int pass = 1; pass <= plan.best(); pass++) {
+            List<ItemStack> roll = VaultLoot.rollBestForPlayer(be, player.getUUID(), level.registryAccess(), pass)
+                .orElse(List.of());
+            // No Best tier (or one that rolls nothing): that roll is a Basic one instead.
+            if (roll.isEmpty()) basicRolls++;
+            else best.addAll(roll);
+        }
+        List<ItemStack> bonus = new ArrayList<>();
+        for (int pass = 1; pass <= basicRolls; pass++) {
+            bonus.addAll(VaultLoot.rollForPlayer(be, player.getUUID(), level.registryAccess(), pass)
+                .orElseGet(() -> resolveItemsToEject(level, config, pos, player)));
+        }
+        bonus.addAll(best);
         if (bonus.isEmpty()) return rewards;
         List<ItemStack> all = new ArrayList<>(rewards);
         all.addAll(bonus);
@@ -94,26 +116,21 @@ public abstract class VaultServerMixin {
         return List.copyOf(all);
     }
 
-    /** Luck's extra Best rolls (passes 1..n); empty for a vault with no Best tier. */
-    private static List<ItemStack> luckyBestRolls(ServerLevel level, BlockPos pos, Player player) {
-        int extra = LuckyBonusRoller.vaultBestExtraRolls(player.getLuck());
-        List<ItemStack> out = new ArrayList<>();
-        for (int pass = 1; pass <= extra; pass++) {
-            List<ItemStack> roll = VaultLoot.rollBestForPlayer(level.getBlockEntity(pos), player.getUUID(),
-                level.registryAccess(), pass).orElse(List.of());
-            if (roll.isEmpty() && pass == 1) return List.of();
-            out.addAll(roll);
-        }
-        return out;
-    }
-
-    /** What Luck keeps of one more Basic roll, for a vault with no Best tier. */
-    private static List<ItemStack> luckyBasicRoll(ServerLevel level, VaultConfig config, BlockPos pos, Player player) {
-        List<ItemStack> extra = VaultLoot.rollForPlayer(level.getBlockEntity(pos), player.getUUID(),
-                level.registryAccess(), 1)
-            .orElseGet(() -> resolveItemsToEject(level, config, pos, player));
-        int kept = LuckyBonusRoller.vaultExtraCount(player.getLuck(), extra.size(), level.getRandom());
-        return kept <= 0 ? List.of() : extra.subList(0, kept);
+    /**
+     * {@code rewards} without the Basic items Bad Luck holds back ({@link VaultLuck#basicLostFor}). The reward
+     * lists its Basic items first and its Best ones last, so only the front part is ever trimmed.
+     */
+    private static List<ItemStack> withBadLuck(List<ItemStack> rewards, float luck, ServerLevel level, BlockPos pos,
+                                               Player player) {
+        int bestCount = VaultLoot.rollBestForPlayer(level.getBlockEntity(pos), player.getUUID(),
+            level.registryAccess(), 0).map(List::size).orElse(0);
+        int basicCount = Math.max(0, rewards.size() - bestCount);
+        int lost = VaultLuck.basicLostFor(luck, basicCount, rewards.size(), level.getRandom());
+        if (lost <= 0) return rewards;
+        List<ItemStack> all = new ArrayList<>(rewards);
+        for (int i = 0; i < lost; i++) all.remove(level.getRandom().nextInt(basicCount - i));
+        player.displayClientMessage(Component.translatable(MSG_VAULT_CRUMBLE, lost), true);
+        return List.copyOf(all);
     }
 
     @Inject(method = "getRandomDisplayItemFromLootTable", at = @At("HEAD"), cancellable = true)

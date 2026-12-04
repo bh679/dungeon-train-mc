@@ -1,0 +1,23 @@
+{
+  "id": "luck-past-two-and-bad-luck",
+  "version": "0.2218.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Luck keeps paying past Luck II, and Bad Luck bites",
+  "summary": "Every Luck level now counts in lucky chests, barrels, vases and vaults, up to Luck V. Chests add more bonus items per level, vases can drop a second extra item, and vaults roll their best rewards again. The Luck perk rolls 10% per rank, counts for vaults, and flashes the Luck effect for 3 seconds when it lands. Bad Luck now costs you: some of a chest's items crumble, a vase's item can turn to dust, and a vault holds back part of its common reward. You always keep at least one item, and a vault's best reward is always paid.",
+  "highlights": [
+    "Luck V: 14 to 20 extra chest items",
+    "Vases: a quarter of an item more per Luck level",
+    "Vaults: half an extra roll per Luck level, best rewards first",
+    "Bad Luck takes items away, never the last one"
+  ],
+  "pr": 3116,
+  "date": "2026-12-04",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

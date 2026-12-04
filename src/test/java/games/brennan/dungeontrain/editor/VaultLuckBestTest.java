@@ -33,6 +33,8 @@ final class VaultLuckBestTest {
     private static final BlockPos CELL = new BlockPos(4, 1, 3);
     private static final long SEED = 123456789L;
     private static final int PLAYERS = 200;
+    /** The most extra Best rolls Luck ever adds: Luck V, a coin flip landing Best ({@link VaultLuck#planFor}). */
+    private static final int MAX_BEST_EXTRA = VaultLuck.planFor(5f, true).best();
 
     private static HolderLookup.Provider registries;
 
@@ -89,7 +91,7 @@ final class VaultLuckBestTest {
             List<ItemStack> reward = VaultLoot.rollForPlayer(be, player, registries).orElseThrow();
             assertTrue(same(own, reward.subList(reward.size() - own.size(), reward.size())),
                 "pass 0 is the reward's own Best roll: " + own + " in " + reward);
-            for (int pass = 1; pass <= LuckyBonusRoller.LUCK_II_VAULT_BEST_EXTRA; pass++) {
+            for (int pass = 1; pass <= MAX_BEST_EXTRA; pass++) {
                 List<ItemStack> extra = VaultLoot.rollBestForPlayer(be, player, registries, pass).orElseThrow();
                 assertTrue(extra.size() >= 1 && extra.size() <= 2, "Best picks " + extra);
                 assertTrue(extra.stream().allMatch(VaultLuckBestTest::isBest), "Best only " + extra);
@@ -112,5 +114,23 @@ final class VaultLuckBestTest {
         }
         VaultBlockEntity vanilla = new VaultBlockEntity(BlockPos.ZERO, Blocks.VAULT.defaultBlockState());
         assertEquals(java.util.Optional.empty(), VaultLoot.rollBestForPlayer(vanilla, UUID.randomUUID(), registries, 1));
+    }
+
+    @Test
+    @DisplayName("Luck coin: fixed per vault and player, about half heads, and set for a vanilla vault too")
+    void luckCoinIsFixedPerPlayer() {
+        VaultBlockEntity be = placed(tiered(1, 2));
+        VaultBlockEntity vanilla = new VaultBlockEntity(new BlockPos(10, 64, -3), Blocks.VAULT.defaultBlockState());
+        int heads = 0;
+        int vanillaHeads = 0;
+        for (UUID player : players()) {
+            boolean coin = VaultLoot.luckCoin(be, player);
+            assertEquals(coin, VaultLoot.luckCoin(be, player), "same player, same coin");
+            assertEquals(VaultLoot.luckCoin(vanilla, player), VaultLoot.luckCoin(vanilla, player));
+            if (coin) heads++;
+            if (VaultLoot.luckCoin(vanilla, player)) vanillaHeads++;
+        }
+        assertTrue(heads > PLAYERS * 0.35 && heads < PLAYERS * 0.65, "heads " + heads + "/" + PLAYERS);
+        assertTrue(vanillaHeads > PLAYERS * 0.35 && vanillaHeads < PLAYERS * 0.65, "vanilla heads " + vanillaHeads);
     }
 }
