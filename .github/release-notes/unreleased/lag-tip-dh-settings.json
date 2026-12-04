@@ -1,0 +1,17 @@
+{
+  "id": "lag-tip-dh-settings",
+  "version": "0.2216.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "compatibility"
+  ],
+  "title": "Better Distant Horizons tip",
+  "summary": "The lag tips no longer tell you to turn off Distant Horizons when it's already off, and say what will actually help.",
+  "highlights": [],
+  "pr": 3114,
+  "date": "2026-12-04",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
