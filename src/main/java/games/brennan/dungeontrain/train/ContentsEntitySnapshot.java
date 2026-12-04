@@ -166,9 +166,13 @@ public record ContentsEntitySnapshot(
         return captured.size();
     }
 
+    /** {@link #restore}'s answer while the snapshot file is still being read on the reader thread. */
+    public static final int RESTORE_LOADING = -2;
+
     /**
-     * Put a group's mobs back. Returns the number restored, or -1 if the restore was deferred and
-     * should be retried next tick.
+     * Put a group's mobs back. Returns the number restored, -1 if the restore was deferred and
+     * should be retried next tick, or {@link #RESTORE_LOADING} while the snapshot is still being read
+     * from disk (also retried next tick, but not a deferral: forcing can't help it).
      *
      * <p><b>Deferred while frozen.</b> A soft-frozen carriage stops advancing its pose
      * ({@code SableManagedShip.applyTickOutput} early-returns). The risk is not the parked pose
@@ -186,12 +190,16 @@ public record ContentsEntitySnapshot(
         ManagedShip ship = carriage.ship();
         TrainTransformProvider provider = carriage.provider();
         if (!ship.isResident()) return -1;
+        // Asked first, so a file still on disk starts loading (off this thread) while the carriage
+        // may still be frozen.
+        ContentsSnapshotReader.Result loaded = ContentsSnapshotStore.load(level, ship.subLevelId());
         if (!force && ship instanceof SableManagedShip sable && sable.subLevel() != null
             && PhysicsFreeze.isFrozen(sable.subLevel())) {
             return -1;
         }
+        if (loaded.state() == ContentsSnapshotReader.State.LOADING) return RESTORE_LOADING;
 
-        ContentsEntitySnapshot snapshot = ContentsSnapshotStore.read(level, ship.subLevelId());
+        ContentsEntitySnapshot snapshot = loaded.snapshot();
         if (snapshot == null) {
             // Empty carriage, or a snapshot that could not be read (the store already dropped it).
             // Either way the group is live again.

@@ -144,6 +144,9 @@ final class ContentsSnapshotWriter {
 
     private static void enqueue(Path file, Queued queued) {
         PENDING.put(file, queued);
+        if (queued.isDelete()) ContentsSnapshotIndex.remove(file);
+        else ContentsSnapshotIndex.put(file, queued.snapshot);
+        ContentsSnapshotReader.forget(file);
         WRITER.execute(() -> run(file, queued));
     }
 
@@ -301,6 +304,8 @@ final class ContentsSnapshotWriter {
     static void forgetSession() {
         int left = PENDING.size();
         PENDING.clear();
+        ContentsSnapshotIndex.clear();
+        ContentsSnapshotReader.clear();
         if (left > 0) {
             LOGGER.warn("[DungeonTrain] Contents-despawn snapshots: {} operations never reached the disk", left);
         }
