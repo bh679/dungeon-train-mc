@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.editor;
 
-import games.brennan.dungeontrain.portal.PortalRoomSizes;
 import games.brennan.dungeontrain.track.PillarSection;
 import games.brennan.dungeontrain.track.variant.TrackKind;
 import games.brennan.dungeontrain.track.variant.TrackVariantRegistry;
@@ -74,6 +73,14 @@ public final class TrackSidePlots {
      * a category switch — but the column keeps the two apart when reading the layout.
      */
     public static final int X_PORTALS = X_PILLARS + 1 + EditorLayout.GAP;        // +1+5 = 33
+    /**
+     * Stairs platforms: the last track-side column, because a platform is authored up to
+     * {@link TrackKind#STAIRS_PLATFORM_MAX} long and its sub-variants run on {@code +X} from it — only
+     * the last column can grow that way. Same X as {@link #X_PORTALS}, which is safe for the same
+     * reason the portal column gives: the two belong to different editor categories and are never
+     * stamped at the same time.
+     */
+    public static final int X_PLATFORMS = X_PILLARS + 1 + EditorLayout.GAP;      // +1+5 = 38
 
     private TrackSidePlots() {}
 
@@ -141,8 +148,7 @@ public final class TrackSidePlots {
      * rather than the kind — a portal room is whatever size its author made it.</p>
      */
     public static Vec3i footprint(TrackKind kind, String name, CarriageDims dims) {
-        if (!kind.freeSizeAboveFloor()) return kind.dims(dims);
-        return PortalRoomSizes.sizeOf(name, dims);
+        return games.brennan.dungeontrain.track.variant.FreeSizeTemplates.sizeOf(kind, name, dims);
     }
 
     /**
@@ -198,7 +204,7 @@ public final class TrackSidePlots {
             : names.indexOf(name);
         if (idx < 0) idx = 0;
 
-        if (kind.freeSizeAboveFloor()) {
+        if (kind == TrackKind.PORTAL_ROOM) {
             int z = Z_BASELINE;
             for (int i = 0; i < idx; i++) {
                 z += slotZ(kind, names.get(i), dims);
@@ -206,7 +212,9 @@ public final class TrackSidePlots {
             return z;
         }
 
-        int step = footprint(kind, dims).getZ() + EditorLayout.GAP;
+        // A fixed stride sized to the kind's largest footprint: the kind's own for a fixed-size kind,
+        // the cap for a stairs platform — so resizing one platform never moves another's plot.
+        int step = kind.maxSize(dims).getZ() + EditorLayout.GAP;
         return Z_BASELINE + idx * step;
     }
 
@@ -278,6 +286,7 @@ public final class TrackSidePlots {
             case ADJUNCT_STAIRS -> Y_BASELINE;
             case ADJUNCT_STAIRS_ENTRANCE -> Y_BASELINE
                 + games.brennan.dungeontrain.track.PillarAdjunct.STAIRS.ySize() + EditorLayout.GAP;
+            case ADJUNCT_STAIRS_PLATFORM -> Y_BASELINE;
             case PILLAR_BOTTOM -> Y_BASELINE;
             case PILLAR_MIDDLE -> Y_BASELINE + PillarSection.BOTTOM.height() + EditorLayout.GAP;
             case PILLAR_TOP -> Y_BASELINE
@@ -293,6 +302,7 @@ public final class TrackSidePlots {
             case TILE -> X_TRACK;
             case TUNNEL_SECTION, TUNNEL_PORTAL -> X_TUNNELS;
             case ADJUNCT_STAIRS, ADJUNCT_STAIRS_ENTRANCE -> X_STAIRS;
+            case ADJUNCT_STAIRS_PLATFORM -> X_PLATFORMS;
             case PILLAR_TOP, PILLAR_MIDDLE, PILLAR_BOTTOM -> X_PILLARS;
             case PORTAL_ROOM -> X_PORTALS;
         };

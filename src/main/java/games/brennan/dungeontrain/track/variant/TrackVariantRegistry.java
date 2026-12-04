@@ -199,6 +199,7 @@ public final class TrackVariantRegistry {
         GROUP_WARNED.clear();
         // Room sizes are read off templates, so they belong to the world that was just closed.
         games.brennan.dungeontrain.portal.PortalRoomSizes.clear();
+        FreeSizeTemplates.clear();
     }
 
     /**
@@ -615,6 +616,9 @@ public final class TrackVariantRegistry {
         ADJUNCT_ADAPTERS.put(PillarAdjunct.STAIRS_ENTRANCE,
             makeAdapter(TrackKind.ADJUNCT_STAIRS_ENTRANCE, TemplateKind.STAIRS_ENTRANCE,
                 n -> new Template.Adjunct(PillarAdjunct.STAIRS_ENTRANCE, n)));
+        ADJUNCT_ADAPTERS.put(PillarAdjunct.STAIRS_PLATFORM,
+            makeAdapter(TrackKind.ADJUNCT_STAIRS_PLATFORM, TemplateKind.STAIRS_PLATFORM,
+                n -> new Template.Adjunct(PillarAdjunct.STAIRS_PLATFORM, n)));
     }
 
     private static final EnumMap<TunnelVariant, TemplateRegistry<Template.Tunnel>> TUNNEL_ADAPTERS

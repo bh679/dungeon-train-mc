@@ -89,6 +89,8 @@ public final class VaultLoot {
     private static final long PLAYER_MIX_LO = 0xC2B2AE3D27D4EB4FL;
     /** Seed salt per extra roll, so a lucky player's second roll ({@code pass} 1) differs from the first. */
     private static final long PASS_MIX = 0xD6E8FEB86659FD93L;
+    /** Seed salt for the Best tier's roll, so its picks are independent of the Basic ones. */
+    private static final long BEST_MIX = 0x8BB84B93962EACC9L;
 
     /** Parsed pools by their text: the display item re-reads the pool every couple of seconds. */
     private static final int POOL_CACHE_SIZE = 64;
@@ -164,7 +166,8 @@ public final class VaultLoot {
     }
 
     static boolean sameLoot(ContainerContentsPool a, ContainerContentsPool b) {
-        return a.fillMin() == b.fillMin() && a.fillMax() == b.fillMax() && a.entries().equals(b.entries());
+        return a.fillMin() == b.fillMin() && a.fillMax() == b.fillMax() && a.entries().equals(b.entries())
+            && java.util.Objects.equals(a.best(), b.best());
     }
 
     /** {@code state} as the vault type {@code pool}'s key makes: ominous or green for those keys. */
@@ -251,7 +254,8 @@ public final class VaultLoot {
 
     /**
      * Roll number {@code pass} of {@code player}'s reward: pass 0 is the reward itself, a later pass
-     * is a Luck extra ({@link LuckyBonusRoller#vaultExtraCount}). Each pass is its own fixed roll.
+     * is a Basic Luck extra ({@link LuckyBonusRoller#vaultExtraCount}, for a pool with no Best tier). Each
+     * pass is its own fixed roll.
      */
     public static Optional<List<ItemStack>> rollForPlayer(BlockEntity be, UUID player,
                                                           HolderLookup.Provider registries, int pass) {
@@ -265,21 +269,75 @@ public final class VaultLoot {
         int carriage = vault.getInt(TAG_CARRIAGE);
         int stored = vault.getInt(TAG_DIFF);
         int diff = isGreenKey(pool.vaultKey()) ? greenDiff(stored) : stored;
+        List<ItemStack> rolled = rollTiers(pool, localPos, seed, carriage, diff, pass, registries);
+        if (vault.contains(TAG_TRAIN_CARRIAGE)) {
+            OptionalInt pIdx = OptionalInt.of(vault.getInt(TAG_TRAIN_CARRIAGE));
+            for (ItemStack stack : rolled) ItemProvenance.markFresh(stack, pIdx);
+        }
+        return Optional.of(rolled);
+    }
+
+    /**
+     * One reward from {@code pool}: its Basic picks, then on {@code pass} 0 its Best tier's picks, so the
+     * Best items always come out last. Falls back to the key's default loot rather than come up empty.
+     */
+    public static List<ItemStack> rollTiers(ContainerContentsPool pool, BlockPos localPos, long seed, int carriage,
+                                     int diff, int pass, HolderLookup.Provider registries) {
         // At least one item: vanilla refuses the key on an empty reward, and the roll is the same
         // for this player every time, so an empty one would lock them out of this vault for good.
         ContainerContentsPool atLeastOne = pool.withFillMin(Math.max(1, pool.fillMin()));
         // Split: a reward rolled above the item's stack size ("totem 3-7") pays out as several items.
         List<ItemStack> rolled = ContainerContentsRoller.rollStacks(atLeastOne, VAULT_SLOTS, localPos, seed,
             carriage, diff, true, registries);
+        // The Best tier rolls last, on the reward itself only: a Basic Luck extra (pass > 0) is Basic alone.
+        if (pass == 0 && pool.hasBest()) {
+            List<ItemStack> best = rollBest(pool, localPos, seed, carriage, diff, registries);
+            if (!best.isEmpty()) {
+                List<ItemStack> both = new java.util.ArrayList<>(rolled.size() + best.size());
+                both.addAll(rolled);
+                both.addAll(best);
+                rolled = both;
+            }
+        }
         if (rolled.isEmpty()) {
             rolled = ContainerContentsRoller.rollStacks(defaultPool(pool.vaultKey()), VAULT_SLOTS, localPos, seed,
                 carriage, diff, true, registries);
         }
+        return rolled;
+    }
+
+    /** {@code pool}'s Best tier rolled alone on {@code seed} (a pass's roll seed); empty with no Best tier. */
+    private static List<ItemStack> rollBest(ContainerContentsPool pool, BlockPos localPos, long seed, int carriage,
+                                            int diff, HolderLookup.Provider registries) {
+        if (!pool.hasBest()) return List.of();
+        return ContainerContentsRoller.rollStacks(pool.best(), VAULT_SLOTS, localPos, seed ^ BEST_MIX, carriage,
+            diff, true, registries);
+    }
+
+    /**
+     * Roll number {@code pass} of {@code player}'s Best tier alone: pass 0 is the reward's own Best roll,
+     * a later pass one of Luck's extra Best rolls ({@link LuckyBonusRoller#vaultBestExtraRolls}). Each pass
+     * is its own fixed roll. Empty for a vault with no DT pool, no Best tier, or a Best tier that rolls
+     * nothing (0-0), so the caller can fall back to a Basic extra.
+     */
+    public static Optional<List<ItemStack>> rollBestForPlayer(BlockEntity be, UUID player,
+                                                              HolderLookup.Provider registries, int pass) {
+        CompoundTag vault = vaultTag(be);
+        if (vault == null) return Optional.empty();
+        ContainerContentsPool pool = poolOf(vault);
+        if (pool == null || !pool.hasBest()) return Optional.empty();
+        int[] p = vault.getIntArray(TAG_POS);
+        BlockPos localPos = p.length == 3 ? new BlockPos(p[0], p[1], p[2]) : BlockPos.ZERO;
+        long seed = rollSeed(vault.getLong(TAG_SEED), player, pass);
+        int stored = vault.getInt(TAG_DIFF);
+        int diff = isGreenKey(pool.vaultKey()) ? greenDiff(stored) : stored;
+        List<ItemStack> best = rollBest(pool, localPos, seed, vault.getInt(TAG_CARRIAGE), diff, registries);
+        if (best.isEmpty()) return Optional.empty();
         if (vault.contains(TAG_TRAIN_CARRIAGE)) {
             OptionalInt pIdx = OptionalInt.of(vault.getInt(TAG_TRAIN_CARRIAGE));
-            for (ItemStack stack : rolled) ItemProvenance.markFresh(stack, pIdx);
+            for (ItemStack stack : best) ItemProvenance.markFresh(stack, pIdx);
         }
-        return Optional.of(rolled);
+        return Optional.of(best);
     }
 
     /** Does {@code be} carry a DT pool? False for a vanilla vault, which keeps its loot table. */

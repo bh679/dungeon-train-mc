@@ -373,6 +373,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.EnumValue<EditorMenuSpace> TEMPLATE_BLOCKS_MENU_SPACE;
     /** Where the C (container contents) menu draws. See {@link #COMMAND_MENU_SPACE}. */
     public static final ModConfigSpec.EnumValue<EditorMenuSpace> CONTAINER_CONTENTS_MENU_SPACE;
+    /** What the C menu's % cell shows on each loot row: its tier's chance, the whole container's, or a dot. */
+    public static final ModConfigSpec.EnumValue<LootPercentMode> LOOT_PERCENT_MODE;
     /** Where the Z (block variant) menu draws. See {@link #COMMAND_MENU_SPACE}. */
     public static final ModConfigSpec.EnumValue<EditorMenuSpace> BLOCK_VARIANT_MENU_SPACE;
 
@@ -525,6 +527,7 @@ public final class ClientDisplayConfig {
         COMMAND_MENU_SPACE = pair.getLeft().commandMenuSpace;
         TEMPLATE_BLOCKS_MENU_SPACE = pair.getLeft().templateBlocksMenuSpace;
         CONTAINER_CONTENTS_MENU_SPACE = pair.getLeft().containerContentsMenuSpace;
+        LOOT_PERCENT_MODE = pair.getLeft().lootPercentMode;
         BLOCK_VARIANT_MENU_SPACE = pair.getLeft().blockVariantMenuSpace;
         EDITOR_SCREEN_THEME = pair.getLeft().editorScreenTheme;
         PLACEHOLDER_COLLISION = pair.getLeft().placeholderCollision;
@@ -803,6 +806,11 @@ public final class ClientDisplayConfig {
                          "WORLDSPACE: C edits one block cell, so the in-world panel sits beside the very",
                          "container being edited, which a centred GUI panel cannot show.")
                 .defineEnum("containerContentsMenuSpace", DEFAULT_CONTAINER_CONTENTS_MENU_SPACE);
+        ModConfigSpec.EnumValue<LootPercentMode> lootPercentMode = b
+                .comment("What the C (container contents) menu's % cell shows on each loot row: TIER (the chance",
+                         "this tier's rolls give the item), ALL (the chance the whole container does, both of a",
+                         "vault's tiers), or HIDE (a dot). Clicking the cell steps to the next.")
+                .defineEnum("lootPercentMode", LootPercentMode.TIER);
         ModConfigSpec.EnumValue<EditorMenuSpace> blockVariantMenuSpace = b
                 .comment("Where the Z (block variant) menu draws. See commandMenuSpace. Defaults to",
                          "WORLDSPACE for the same reason as containerContentsMenuSpace.")
@@ -1094,7 +1102,7 @@ public final class ClientDisplayConfig {
                 configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, updateNoticeChat, eventReminders,
                 lowMemoryNoticeChat, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
                 starLayout,
-                commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace,
+                commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
                 blockVariantMenuSpace,
                 editorScreenTheme, placeholderCollision,
                 confirmBuildRestore, humanOnlyTranslations, newRunDifficulty);
@@ -2517,6 +2525,18 @@ public final class ClientDisplayConfig {
         setMenuSpace(CONTAINER_CONTENTS_MENU_SPACE, value);
     }
 
+    /** The C menu's % cell mode. Pre-load, {@link LootPercentMode#TIER}. */
+    public static LootPercentMode getLootPercentMode() {
+        return isLoaded() ? LOOT_PERCENT_MODE.get() : LootPercentMode.TIER;
+    }
+
+    /** Persist the C menu's % cell mode. Idempotent: skips the TOML write when unchanged. */
+    public static void setLootPercentMode(LootPercentMode value) {
+        if (!isLoaded() || value == null || LOOT_PERCENT_MODE.get() == value) return;
+        LOOT_PERCENT_MODE.set(value);
+        LOOT_PERCENT_MODE.save();
+    }
+
     /** Shared body of the three setters above — the three differ only in which value they write. */
     private static void setMenuSpace(ModConfigSpec.EnumValue<EditorMenuSpace> slot, EditorMenuSpace value) {
         if (!isLoaded() || value == null) return;
@@ -2616,6 +2636,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.EnumValue<EditorMenuSpace> commandMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> templateBlocksMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> containerContentsMenuSpace,
+            ModConfigSpec.EnumValue<LootPercentMode> lootPercentMode,
             ModConfigSpec.EnumValue<EditorMenuSpace> blockVariantMenuSpace,
             ModConfigSpec.EnumValue<EditorScreenTheme> editorScreenTheme,
             ModConfigSpec.EnumValue<PlaceholderCollision> placeholderCollision,

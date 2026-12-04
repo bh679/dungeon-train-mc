@@ -19,7 +19,8 @@ final class BuilderTrackGhostShapes {
 
     /** Bolts onto the side of a pillar and repeats downward to the ground. */
     static boolean isAdjunct(TrackKind kind) {
-        return kind == TrackKind.ADJUNCT_STAIRS || kind == TrackKind.ADJUNCT_STAIRS_ENTRANCE;
+        return kind == TrackKind.ADJUNCT_STAIRS || kind == TrackKind.ADJUNCT_STAIRS_ENTRANCE
+            || kind == TrackKind.ADJUNCT_STAIRS_PLATFORM;
     }
 
     /** Wraps the line, and is only ever seen as one piece of a run. */

@@ -98,6 +98,7 @@ public final class TrackSideEditors {
             case PILLAR_BOTTOM -> pillar(PillarSection.BOTTOM);
             case ADJUNCT_STAIRS -> adjunct(PillarAdjunct.STAIRS);
             case ADJUNCT_STAIRS_ENTRANCE -> adjunct(PillarAdjunct.STAIRS_ENTRANCE);
+            case ADJUNCT_STAIRS_PLATFORM -> adjunct(PillarAdjunct.STAIRS_PLATFORM);
             case TUNNEL_SECTION -> tunnel(TunnelVariant.SECTION);
             case TUNNEL_PORTAL -> tunnel(TunnelVariant.PORTAL);
             case PORTAL_ROOM -> throw new IllegalArgumentException("Portal rooms are not a track-side kind");
@@ -137,6 +138,21 @@ public final class TrackSideEditors {
         int xs = adjunct.xSize();
         int ys = adjunct.ySize();
         int zs = adjunct.zSize();
+        if (adjunct == PillarAdjunct.STAIRS_PLATFORM) {
+            // A bare deck to build on, with the stair well (the corridor-side 3×3 at the centre)
+            // left open, and the bedrock anchor marker at its centre.
+            int wellMinX = (xs - 3) / 2;
+            for (int dx = 0; dx < xs; dx++) {
+                for (int dz = 0; dz < zs; dz++) {
+                    boolean well = dx >= wellMinX && dx < wellMinX + 3 && dz < 3;
+                    if (!well) level.setBlock(origin.offset(dx, 0, dz), TrackPalette.PILLAR, 3);
+                }
+            }
+            // The anchor marker: the stairs' centre top. Move it to move the platform against the stairs.
+            level.setBlock(origin.offset(wellMinX + 1, 0, Math.min(1, zs - 1)),
+                games.brennan.dungeontrain.track.StairsPlatformStamp.MARKER.defaultBlockState(), 3);
+            return;
+        }
         if (adjunct != PillarAdjunct.STAIRS) {
             BlockState block = TrackPalette.PILLAR;
             for (int dx = 0; dx < xs; dx++) {

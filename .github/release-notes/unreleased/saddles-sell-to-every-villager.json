@@ -1,0 +1,17 @@
+{
+  "id": "saddles-sell-to-every-villager",
+  "version": "0.2203.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "compatibility",
+    "loot"
+  ],
+  "title": "Saddles sell to every villager",
+  "summary": "Villagers who pay in iron now buy saddles too, paying emeralds instead.",
+  "highlights": [],
+  "date": "2026-12-03",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

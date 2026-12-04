@@ -136,7 +136,16 @@ public final class DebugCommand {
             .then(Commands.literal("contentsdespawn")
                 .then(Commands.literal("on").executes(ctx -> setContentsDespawn(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setContentsDespawn(ctx.getSource(), false)))
-                .then(Commands.literal("status").executes(ctx -> contentsDespawnStatus(ctx.getSource()))))
+                .then(Commands.literal("status").executes(ctx -> contentsDespawnStatus(ctx.getSource())))
+                // disk <normal|slow <ms>|fail> — dev builds: fake a slow or failing disk under the
+                // snapshot writer, to prove the sweep never waits on it and never loses a mob.
+                .then(Commands.literal("disk")
+                    .then(Commands.literal("normal").executes(ctx -> setSnapshotDisk(ctx.getSource(), 0, false)))
+                    .then(Commands.literal("fail").executes(ctx -> setSnapshotDisk(ctx.getSource(), 0, true)))
+                    .then(Commands.literal("slow")
+                        .then(Commands.argument("ms", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 600_000))
+                            .executes(ctx -> setSnapshotDisk(ctx.getSource(),
+                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "ms"), false))))))
             // /dungeontrain debug gen-timing <on|off|status> — toggles the [gen.timing] chunk-gen
             // attribution profiler (see GenProfiler). Default ON in dev, OFF in prod. Grep [gen.timing]
             // in latest.log while riding to read per-chunk DT gen-cost buckets.
@@ -184,7 +193,11 @@ public final class DebugCommand {
             // (UntouchedChunkSaves): an untouched chunk with no player near it is not saved.
             // `touch` marks the chunk you stand in as changed by a player, so it is always saved.
             .then(Commands.literal("chunk-saves").executes(ctx -> chunkSavesStatus(ctx.getSource()))
-                .then(Commands.literal("touch").executes(ctx -> touchChunk(ctx.getSource()))))
+                .then(Commands.literal("touch").executes(ctx -> touchChunk(ctx.getSource())))
+                // `pacer on|off`: ChunkSavePacer (per-tick budgeted chunk saves), to measure autosaves with and without it
+                .then(Commands.literal("pacer")
+                    .then(Commands.literal("on").executes(ctx -> setChunkSavePacer(ctx.getSource(), true)))
+                    .then(Commands.literal("off").executes(ctx -> setChunkSavePacer(ctx.getSource(), false)))))
             // /dungeontrain debug disk-memo <on|off|verify|status> — toggles DiskTestMemo, which skips the disk
             // feature's repeated block tests (WWOO's cliff disks). OFF = vanilla's path; VERIFY re-runs the real
             // test on every remembered answer and counts mismatches (expect 0). status prints and resets counts.
@@ -618,10 +631,22 @@ public final class DebugCommand {
 
     private static int contentsDespawnStatus(CommandSourceStack source) {
         source.sendSuccess(() -> Component.literal(String.format(
-            "[DungeonTrain] Contents-despawn %s — groups=%d away=%d snapshotted=%d entitiesHeld=%d",
+            "[DungeonTrain] Contents-despawn %s — groups=%d away=%d snapshotted=%d entitiesHeld=%d writeBacklog=%b",
             ContentsDespawnController.ENABLED ? "ON" : "OFF",
             ContentsDespawnController.lastGroups(), ContentsDespawnController.lastAway(),
-            ContentsDespawnController.lastSnapshotted(), ContentsDespawnController.lastEntitiesHeld())), false);
+            ContentsDespawnController.lastSnapshotted(), ContentsDespawnController.lastEntitiesHeld(),
+            games.brennan.dungeontrain.train.ContentsSnapshotStore.hasBacklog())), false);
+        return 1;
+    }
+
+    private static int setSnapshotDisk(CommandSourceStack source, int delayMs, boolean fail) {
+        if (!games.brennan.dungeontrain.DungeonTrain.isDevBuild()) {
+            source.sendFailure(Component.literal("[DungeonTrain] Snapshot disk faking is dev builds only"));
+            return 0;
+        }
+        games.brennan.dungeontrain.train.ContentsSnapshotStore.setDevDisk(delayMs, fail);
+        source.sendSuccess(() -> Component.literal(String.format(
+            "[DungeonTrain] Contents-despawn snapshot disk: delay=%d ms fail=%b", delayMs, fail)), true);
         return 1;
     }
 
@@ -745,6 +770,12 @@ public final class DebugCommand {
         return 1;
     }
 
+    private static int setChunkSavePacer(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.world.ChunkSavePacer.setEnabled(on);
+        source.sendSuccess(() -> Component.literal("[DungeonTrain] Chunk save pacer " + (on ? "on" : "off")), true);
+        return 1;
+    }
+
     private static int chunkSavesStatus(CommandSourceStack source) {
         long dropped = games.brennan.dungeontrain.worldgen.UntouchedChunkSaves.dropped();
         long kept = games.brennan.dungeontrain.worldgen.UntouchedChunkSaves.kept();
@@ -757,6 +788,7 @@ public final class DebugCommand {
             "[DungeonTrain] Chunk saves: dropped=" + dropped + " chunks, kept=" + kept + " saves, roomChunks=" + rooms + " held, judged="
                 + judged + " saves, terrain cached=" + cacheHits + " worked out=" + cacheMisses
                 + (off ? " (dropUntouchedWorldGen is off: nothing is dropped)" : "")
+                + "; " + games.brennan.dungeontrain.world.AutosaveStats.summary()
         ), false);
         return 1;
     }

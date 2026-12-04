@@ -1985,7 +1985,7 @@ public final class ContainerContentsRoller {
     static ContainerContentsPool withoutContents(ContainerContentsPool pool) {
         List<ContainerContentsEntry> out = new ArrayList<>(pool.size());
         for (ContainerContentsEntry e : pool.entries()) out.add(e.contents() == null ? e : e.withContents(null));
-        return new ContainerContentsPool(out, pool.fillMin(), pool.fillMax(), pool.vaultKey());
+        return new ContainerContentsPool(out, pool.fillMin(), pool.fillMax(), pool.vaultKey(), pool.best());
     }
 
     /** Swap where {@code contents} prefab ids resolve; tests only. Returns the lookup it replaced. */

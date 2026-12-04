@@ -43,6 +43,12 @@ public final class ItemsSeenEvents {
         if (!st.isEmpty()) into.add(BuiltInRegistries.ITEM.getKey(st.getItem()));
     }
 
+    /** Read the player's held items in the background now, so the item book has them when asked. */
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        GlobalItemsSeen.preload(event.getEntity().getUUID());
+    }
+
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         GlobalItemsSeen.evict(event.getEntity().getUUID());

@@ -103,12 +103,19 @@ public final class ContentsDespawnController {
     static final int AWAY_GRACE_TICKS = 100;
 
     /**
-     * Cap on sweeps per tick. A sweep is the only expensive operation here (one AABB entity query,
-     * N entity serialisations, one compressed file write), so a backlog of abandoned carriages drains
+     * Cap on sweeps per tick. A sweep is the only expensive operation here (one AABB entity query and
+     * N entity serialisations; the compressed file write is queued off the server thread), so a backlog of abandoned carriages drains
      * over about a second instead of spiking a single tick. The distance test itself is unbudgeted —
      * it is the same handful of double operations per group as the spawn gate.
      */
     static final int MAX_SWEEPS_PER_TICK = 2;
+
+    /**
+     * Once a tick's sweeps have spent this long on the server thread, the rest wait for the next tick.
+     * One carriage of 30-odd villagers costs about 30 ms to capture (entity serialisation, which has
+     * to happen on the server thread), so two in one tick would blow a 50 ms tick on their own.
+     */
+    static final long SWEEP_BUDGET_NANOS = 25_000_000L;
 
     /** Restores are cheap and latency-sensitive (a player is standing right there), so a wider cap. */
     static final int MAX_RESTORES_PER_TICK = 4;
@@ -227,7 +234,7 @@ public final class ContentsDespawnController {
      * @param feetY             mob feet Y
      * @param z                 mob centre Z
      */
-    static boolean isAboard(boolean carriedByThisShip, double x, double feetY, double z,
+    public static boolean isAboard(boolean carriedByThisShip, double x, double feetY, double z,
                             double minX, double minY, double minZ,
                             double maxX, double maxY, double maxZ) {
         if (carriedByThisShip) return true;
@@ -259,6 +266,7 @@ public final class ContentsDespawnController {
         int entitiesHeld = 0;
         int swept = 0;
         int restored = 0;
+        long sweepNanos = 0;
 
         for (List<Trains.Carriage> train : trainsById.values()) {
             for (Trains.Carriage carriage : train) {
@@ -289,8 +297,13 @@ public final class ContentsDespawnController {
                 switch (decide(ENABLED, distSq, !snap, snap, provider.getContentsAwayTicks())) {
                     case DESPAWN -> {
                         if (swept >= MAX_SWEEPS_PER_TICK) break;
+                        // The snapshot disk is failing or behind: hold off, the mobs stay live.
+                        if (ContentsSnapshotStore.hasBacklog()) break;
+                        if (sweepNanos >= SWEEP_BUDGET_NANOS) break;
+                        long sweepStarted = System.nanoTime();
                         CarriagePets.onCarriageUnloading(level, carriage.ship());
                         int captured = ContentsEntitySnapshot.captureAndDiscard(level, carriage);
+                        sweepNanos += System.nanoTime() - sweepStarted;
                         if (captured < 0) break; // sweep abandoned; entities untouched
                         provider.setContentsDespawned(true);
                         swept++;

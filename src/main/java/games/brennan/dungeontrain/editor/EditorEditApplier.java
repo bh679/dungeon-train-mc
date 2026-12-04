@@ -78,7 +78,9 @@ public final class EditorEditApplier {
         // is standing there, the plot has been re-stamped or filled from
         // elsewhere and applying this step would write stale geometry over
         // whatever replaced it.
-        if (step.isStale(level::getBlockState)) {
+        // Files too: a config file edited outside the history since (a variant sidecar saves on every
+        // edit) would otherwise be overwritten — or deleted, for a file the step created.
+        if (step.isStale(level::getBlockState, EditorConfigDiff::read)) {
             EditorEditHistory.clearPlot(player.getUUID(), plotKey);
             return new Result(Outcome.STALE, step.label(), plotKey);
         }

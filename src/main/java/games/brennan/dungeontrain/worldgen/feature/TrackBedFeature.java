@@ -164,6 +164,9 @@ public class TrackBedFeature extends Feature<NoneFeatureConfiguration> {
             // bottom 3 stair rows overwrite tunnel-template airspace
             // cells that would otherwise clobber the stair stamp.
             TrackGenerator.placeDownStairsForTargets(level, serverLevel, downStairsTargets, g);
+            // ...and put back any neighbour's shaft and platform this chunk's tunnels just overwrote,
+            // so the result does not depend on which chunk generated first.
+            TrackGenerator.repairDownStairsAcrossChunks(level, serverLevel, chunkPos.x, chunkPos.z, g);
             return true;
         } catch (Throwable t) {
             LOGGER.error("[DungeonTrain] TrackBedFeature.place failed at chunk {}", ctx.origin(), t);

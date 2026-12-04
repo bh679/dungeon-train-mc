@@ -44,6 +44,7 @@ FILES = {
     "pillars/bottom/weights.json": "pillar_bottom",
     "pillars/adjunct_stairs/weights.json": "adjunct_stairs",
     "pillars/adjunct_stairs_entrance/weights.json": "adjunct_stairs_entrance",
+    "pillars/adjunct_stairs_platform/weights.json": "adjunct_stairs_platform",
     "portals/room/weights.json": "portal_room",
 }
 

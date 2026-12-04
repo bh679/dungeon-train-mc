@@ -59,6 +59,13 @@ public final class ThreeTierStore<K, V> {
     /** Per-id cache; {@code Optional.empty()} means "both tiers missing" and short-circuits. */
     private final Map<String, Optional<V>> cache = new HashMap<>();
 
+    /**
+     * Bumped by every write, invalidation and clear, under the lock. {@link #prewarm} reads it before
+     * decoding outside the lock and puts its result only if it has not moved, so a background load
+     * can never put back what an editor save or a reload has just replaced or dropped.
+     */
+    private long generation;
+
     ThreeTierStore(StoreDescriptor<K, V> descriptor) {
         this.d = descriptor;
         StoreRegistry.register(descriptor.name, this::clearCache);
@@ -112,8 +119,8 @@ public final class ThreeTierStore<K, V> {
         if (cached != null) return cached;
         Optional<V> loaded;
         try {
-            loaded = loadFromUser(key, id, ctx);
-            if (loaded.isEmpty()) loaded = loadFromResource(key, id, ctx);
+            loaded = loadFromUser(key, id, ctx, false);
+            if (loaded.isEmpty()) loaded = loadFromResource(key, id, ctx, false);
         } catch (RuntimeException e) {
             // A unit test without Forge paths, or a registry missing mid-shutdown: degrade to absent
             // so the read path stays robust, as the group stores always did.
@@ -124,9 +131,38 @@ public final class ThreeTierStore<K, V> {
         return loaded;
     }
 
+    /**
+     * Load {@code key} into the cache from a background thread, without holding the lock while the
+     * file is read and decoded (a carriage spawn on the server thread must never wait on it).
+     *
+     * <p>Puts only a value that was found, only while the key is still absent, and only if no write,
+     * invalidation or clear happened in between ({@link #generation}). Anything else is left to the
+     * ordinary {@link #get} path, exactly as if this had never run. Quiet: no per-file log line.</p>
+     *
+     * @return whether a value was put in the cache
+     */
+    public boolean prewarm(K key, DecodeContext ctx) {
+        if (key == null) return false;
+        String id = d.id.apply(key);
+        long seen;
+        synchronized (this) {
+            if (cache.containsKey(id)) return false;
+            seen = generation;
+        }
+        // A throw propagates (nothing is cached), so the warm-up counts it as a failure.
+        Optional<V> loaded = loadFromUser(key, id, ctx, true);
+        if (loaded.isEmpty()) loaded = loadFromResource(key, id, ctx, true);
+        if (loaded.isEmpty()) return false;
+        synchronized (this) {
+            if (generation != seen || cache.containsKey(id)) return false;
+            cache.put(id, loaded);
+            return true;
+        }
+    }
+
     /** The bundled tier only, uncached — what a reset-to-default re-stamps from. */
     public Optional<V> getBundled(K key, DecodeContext ctx) {
-        return loadFromResource(key, d.id.apply(key), ctx);
+        return loadFromResource(key, d.id.apply(key), ctx, false);
     }
 
     public Optional<V> getBundled(K key) {
@@ -174,6 +210,7 @@ public final class ThreeTierStore<K, V> {
      * {@code onSave}, then mirror to the source tree per {@link SourcePolicy} (best-effort).
      */
     public synchronized void save(K key, V value) throws IOException {
+        generation++;
         String id = d.id.apply(key);
         Path file = fileFor(key);
         Files.createDirectories(file.getParent());
@@ -219,6 +256,7 @@ public final class ThreeTierStore<K, V> {
      * @return whether the active package's file existed
      */
     public synchronized boolean delete(K key) throws IOException {
+        generation++;
         if (key == null) return false;
         String id = d.id.apply(key);
         Path file = fileFor(key);
@@ -246,6 +284,7 @@ public final class ThreeTierStore<K, V> {
      * bundled-only key is shadowed, not renamed).
      */
     public synchronized boolean rename(K source, K target) throws IOException {
+        generation++;
         Path src = fileFor(source);
         Path dst = fileFor(target);
         if (!Files.isRegularFile(src)) return false;
@@ -261,23 +300,27 @@ public final class ThreeTierStore<K, V> {
     // ---- cache ---------------------------------------------------------------------------------
 
     public synchronized void invalidate(K key) {
+        generation++;
         if (key == null) return;
         cache.remove(d.id.apply(key));
     }
 
     /** Drop the entry under this raw id — for the facades whose {@code invalidate(String)} predates typed keys. */
     public synchronized void invalidateId(String id) {
+        generation++;
         if (id == null) return;
         cache.remove(id);
     }
 
     public synchronized void clearCache() {
+        generation++;
         cache.clear();
         d.onClear.run();
     }
 
     /** Test seam: put {@code value} in the cache without touching the filesystem. */
     public synchronized void injectForTesting(K key, V value) {
+        generation++;
         if (key == null || value == null) return;
         cache.put(d.id.apply(key), Optional.of(value));
     }
@@ -307,13 +350,13 @@ public final class ThreeTierStore<K, V> {
 
     // ---- loaders -------------------------------------------------------------------------------
 
-    private Optional<V> loadFromUser(K key, String id, DecodeContext ctx) {
+    private Optional<V> loadFromUser(K key, String id, DecodeContext ctx, boolean quiet) {
         Path file = d.userTier.findFile(d.subdir.apply(key), d.fileName.apply(key));
         if (file == null) return Optional.empty();
         try (InputStream in = Files.newInputStream(file)) {
             V v = d.codec.decode(in, d.logNoun + " " + id, ctx);
             if (v == null) return Optional.empty();
-            LOGGER.info("[DungeonTrain] Loaded {} {} from config {}", d.logNoun, id, file);
+            if (!quiet) LOGGER.info("[DungeonTrain] Loaded {} {} from config {}", d.logNoun, id, file);
             return Optional.of(v);
         } catch (IOException | RuntimeException e) {
             LOGGER.error("[DungeonTrain] Failed to read {} {} at {}: {}", d.logNoun, id, file, e.toString());
@@ -321,13 +364,13 @@ public final class ThreeTierStore<K, V> {
         }
     }
 
-    private Optional<V> loadFromResource(K key, String id, DecodeContext ctx) {
+    private Optional<V> loadFromResource(K key, String id, DecodeContext ctx, boolean quiet) {
         String resource = d.bundledResource.apply(key);
         try (InputStream in = ThreeTierStore.class.getResourceAsStream(resource)) {
             if (in == null) return Optional.empty();
             V v = d.codec.decode(in, "bundled " + d.logNoun + " " + id, ctx);
             if (v == null) return Optional.empty();
-            LOGGER.info("[DungeonTrain] Loaded {} {} from bundled {}", d.logNoun, id, resource);
+            if (!quiet) LOGGER.info("[DungeonTrain] Loaded {} {} from bundled {}", d.logNoun, id, resource);
             return Optional.of(v);
         } catch (IOException | RuntimeException e) {
             LOGGER.error("[DungeonTrain] Failed to read bundled {} {} at {}: {}", d.logNoun, id, resource, e.toString());

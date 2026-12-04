@@ -386,9 +386,9 @@ public final class EditorPlotPanelInputHandler {
                     category == PlotCategory.CHUNK_FRAMES
                         ? games.brennan.dungeontrain.portal.chunkframe.ChunkFrameMeta.MAX_WEIGHT : 100, false,
                     token -> EditorPlotTeleport.weightCommandFor(category, entry.modelId(), entry.modelName(), token));
-            case LENGTH_NUMBER -> dimension(category, "length", "length", entry.roomLength());
-            case WIDTH_NUMBER -> dimension(category, "width", "width", entry.roomWidth());
-            case HEIGHT_NUMBER -> dimension(category, "height", "height", entry.roomHeight());
+            case LENGTH_NUMBER -> dimension(entry, "length", "length", entry.roomLength());
+            case WIDTH_NUMBER -> dimension(entry, "width", "width", entry.roomWidth());
+            case HEIGHT_NUMBER -> dimension(entry, "height", "height", entry.roomHeight());
             case EXIT_EVERY_NUMBER -> roomNumber(category, NumberTitle.of("exit_every"),
                 PortalRoomSettings.parse(entry.roomMode()).exits().every(),
                 PortalRoomExits.MIN_EVERY, PortalRoomExits.MAX_EVERY,
@@ -442,7 +442,15 @@ public final class EditorPlotPanelInputHandler {
         return NumberField.ofTokens(NumberTitle.of("min_level"), minLv, 0, max, false, commandFor);
     }
 
-    private static NumberField dimension(PlotCategory category, String axis, String title, int value) {
+    private static NumberField dimension(EditorPlotLabelsPacket.Entry entry, String axis, String title, int value) {
+        PlotCategory category = entry.plotCategory();
+        if (EditorPlotLabelsRenderer.isStairsPlatformPanel(entry)) {
+            // The server clamps to the platform's floor and cap and says so; this is the parser's window.
+            net.minecraft.core.Vec3i max = games.brennan.dungeontrain.track.variant.TrackKind.STAIRS_PLATFORM_MAX;
+            return NumberField.ofTokens(NumberTitle.of(title), value, 1,
+                Math.max(max.getX(), Math.max(max.getY(), max.getZ())), false,
+                token -> EditorPlotTeleport.STAIRS_PLATFORM_COMMAND + " " + axis + " " + token);
+        }
         return roomNumber(category, NumberTitle.of(title), value,
             Math.min(PortalRoomLayout.MIN_LENGTH, PortalRoomLayout.MIN_HEIGHT),
             Math.max(PortalRoomLayout.MAX_LENGTH, Math.max(PortalRoomLayout.MAX_WIDTH, PortalRoomLayout.MAX_HEIGHT)),

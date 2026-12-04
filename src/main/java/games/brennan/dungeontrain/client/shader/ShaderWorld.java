@@ -127,6 +127,7 @@ public final class ShaderWorld {
     private static Method getPipelineManager;
     private static Method preparePipeline;
     private static Method getCurrentDimension;
+    private static Method getPipelineGeneration;
 
     private ShaderWorld() {}
 
@@ -449,15 +450,17 @@ public final class ShaderWorld {
     // --- Pre-warm -----------------------------------------------------------------------------------
 
     /**
-     * Ask Iris to build the Nether and End pipelines now, so the first band entry does not pay the
-     * shader compile mid-fade. Render thread only; a no-op without Iris or without a pack. Iris
-     * caches one pipeline per id and returns the cached one thereafter, and the per-frame lookup
-     * restores the real dimension's pipeline on the next render.
+     * Ask Iris to build the Nether and End pipelines now, so a band entry does not pay the shader
+     * compile mid-fade. Render thread only; a no-op without Iris or without a pack. Iris caches one
+     * pipeline per id and returns the cached one thereafter, and the real dimension's pipeline is
+     * prepared last so it is the one left current.
+     *
+     * @return whether both pipelines were built (or already cached)
      */
-    public static void prewarm() {
-        if (!ShaderCompat.active()) return;
+    public static boolean prewarm() {
+        if (!ShaderCompat.active()) return false;
         resolveIris();
-        if (getPipelineManager == null || preparePipeline == null || getCurrentDimension == null) return;
+        if (getPipelineManager == null || preparePipeline == null || getCurrentDimension == null) return false;
         World was = reporting;
         try {
             reporting = null;
@@ -467,12 +470,34 @@ public final class ShaderWorld {
             preparePipeline.invoke(manager, idNether);
             preparePipeline.invoke(manager, idEnd);
             if (real != null) preparePipeline.invoke(manager, real);
-            LOGGER.info("[DungeonTrain] Pre-warmed the shader pack's Nether and End pipelines in {} ms",
+            LOGGER.info("[DungeonTrain] Pre-warmed the shader pack's Nether, End and Overworld pipelines in {} ms",
                 (System.nanoTime() - t0) / 1_000_000L);
+            return true;
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Shader pipeline pre-warm failed: {}", t.toString());
+            return false;
         } finally {
             reporting = was;
+        }
+    }
+
+    /**
+     * Iris' pipeline generation: {@code PipelineManager.getVersionCounterForSodiumShaderReload()},
+     * which {@code destroyPipeline()} bumps every time it throws the whole per-dimension cache away
+     * (pack change, pack option change, and every level change: Iris' {@code iris$resetPipeline}
+     * compares dimension ids by reference, and {@code getCurrentDimension()} builds a new one per call).
+     * Nothing else empties that cache, so an unchanged generation means the pipelines warmed under it
+     * are still there. {@code -1} without Iris, or if the counter cannot be read.
+     */
+    public static long pipelineGeneration() {
+        resolveIris();
+        if (getPipelineManager == null || getPipelineGeneration == null) return -1L;
+        try {
+            Object manager = getPipelineManager.invoke(null);
+            if (manager == null) return -1L;
+            return ((Number) getPipelineGeneration.invoke(manager)).longValue();
+        } catch (Throwable t) {
+            return -1L;
         }
     }
 
@@ -490,6 +515,12 @@ public final class ShaderWorld {
                 Class<?> namespacedId = Class.forName("net.irisshaders.iris.shaderpack.materialmap.NamespacedId");
                 Class<?> pipelineManager = Class.forName("net.irisshaders.iris.pipeline.PipelineManager");
                 preparePipeline = pipelineManager.getMethod("preparePipeline", namespacedId);
+                try {
+                    getPipelineGeneration = pipelineManager.getMethod("getVersionCounterForSodiumShaderReload");
+                } catch (NoSuchMethodException noCounter) {
+                    LOGGER.warn("[DungeonTrain] Iris pipeline generation unavailable; shader pipelines "
+                        + "re-warm once per login only: {}", noCounter.toString());
+                }
             } catch (ClassNotFoundException absent) {
                 // No Iris: the mixin never applied either, so nothing will ask.
             } catch (Throwable t) {

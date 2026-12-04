@@ -5,6 +5,8 @@ import games.brennan.dungeontrain.train.ForcedConnectCells;
 import games.brennan.dungeontrain.worldgen.SilentBlockOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -39,7 +41,7 @@ import java.util.List;
  */
 public final class ConnectPass {
 
-    private record Pending(ServerLevel level, BlockPos pos, VariantConnect.Mode mode, int arms) {}
+    private record Pending(LevelAccessor level, BlockPos pos, VariantConnect.Mode mode, int arms) {}
 
     private static final class Frame {
         int depth;
@@ -87,7 +89,7 @@ public final class ConnectPass {
      * {@code mode}. Default is ignored. Resolved when the outermost scope closes, or immediately
      * when none is open.
      */
-    public static void note(ServerLevel level, BlockPos pos, VariantConnect.Mode mode, BlockState placed) {
+    public static void note(LevelAccessor level, BlockPos pos, VariantConnect.Mode mode, BlockState placed) {
         if (mode == null || mode.isDefault() || !VariantConnect.canConnect(placed)) return;
         int arms = VariantConnect.armMask(placed);
         Frame frame = FRAME.get();
@@ -103,15 +105,17 @@ public final class ConnectPass {
      * Auto sign row ({@link VariantSign#auto}), its mount ({@link SignMountPass}). Same scope rules:
      * resolved when the outermost scope closes, after every connect, or straight away with none open.
      */
-    public static void note(ServerLevel level, BlockPos pos, VariantState entry, BlockState placed) {
+    public static void note(LevelAccessor level, BlockPos pos, VariantState entry, BlockState placed) {
         note(level, pos, entry.connect(), placed);
+        // Sign mounting needs a live level; worldgen (track pieces) has none to mount against.
+        if (!(level instanceof ServerLevel serverLevel)) return;
         if (!entry.sign().auto() || !SignVariants.isSign(placed)) return;
         BlockPos at = pos.immutable();
         Frame frame = FRAME.get();
         if (frame.depth > 0) {
-            frame.later.add(() -> SignMountPass.apply(level, at));
+            frame.later.add(() -> SignMountPass.apply(serverLevel, at));
         } else {
-            SignMountPass.apply(level, at);
+            SignMountPass.apply(serverLevel, at);
         }
     }
 
@@ -119,7 +123,11 @@ public final class ConnectPass {
      * Resolve the block at {@code pos}: Auto re-derives its arms, Lock sets exactly {@code arms}
      * and registers the cell so they hold (see class doc). Writes only when the arms change.
      */
-    public static void apply(ServerLevel level, BlockPos pos, VariantConnect.Mode mode, int arms) {
+    public static void apply(LevelAccessor accessor, BlockPos pos, VariantConnect.Mode mode, int arms) {
+        if (!(accessor instanceof ServerLevel level)) {
+            applyWorldgen(accessor, pos, mode, arms);
+            return;
+        }
         BlockState current = level.getBlockState(pos);
         if (!VariantConnect.canConnect(current)) return;
         if (mode == VariantConnect.Mode.AUTO) {
@@ -131,6 +139,23 @@ public final class ConnectPass {
         BlockState locked = VariantConnect.force(current, arms);
         if (locked != current) SilentBlockOps.setBlockSilentNoCascade(level, pos, locked, null);
         hold(level, pos, arms);
+    }
+
+    /**
+     * The worldgen form of {@link #apply}, for track-side pieces written into a generating region (or
+     * any level that is not a live {@link ServerLevel}). Plain writes with no neighbour updates, as
+     * every worldgen stamp does, and no hold: a track piece is an ordinary world block, not a carriage
+     * cell, so a locked arm is kept by worldgen but a later neighbour change may still re-shape it.
+     */
+    private static void applyWorldgen(LevelAccessor level, BlockPos pos, VariantConnect.Mode mode, int arms) {
+        BlockState current = level.getBlockState(pos);
+        if (!VariantConnect.canConnect(current)) return;
+        BlockState next = switch (mode) {
+            case AUTO -> VariantConnect.resolve(current, mode, level, pos);
+            case LOCK -> VariantConnect.force(current, arms);
+            default -> current;
+        };
+        if (next != current) level.setBlock(pos, next, Block.UPDATE_CLIENTS);
     }
 
     private static void hold(ServerLevel level, BlockPos pos, int arms) {
