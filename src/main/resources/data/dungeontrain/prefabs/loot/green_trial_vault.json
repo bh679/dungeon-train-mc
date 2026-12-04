@@ -59,7 +59,9 @@
     { "id": "minecraft:crossbow", "count": 1, "weight": 365, "randDur": false, "durChance": 100, "randEnch": true, "enchChance": 100 },
     { "id": "ediblebackpacks:golden_edible_backpack", "count": 1, "weight": 288, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
     { "id": "dungeontrain:random_totem", "count": 7, "weight": 250, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "minCount": 3 },
-    { "id": "minecraft:flow_banner_pattern", "count": 5, "weight": 122, "randDur": false, "durChance": 100, "randEnch": false, "enchChance": 0 }
+    { "id": "minecraft:flow_banner_pattern", "count": 5, "weight": 122, "randDur": false, "durChance": 100, "randEnch": false, "enchChance": 0 },
+    { "id": "minecraft:potion", "count": 1, "weight": 200, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "potion": "dungeontotems:zombification" },
+    { "id": "minecraft:potion", "count": 1, "weight": 200, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "potion": "dungeontotems:morphing" }
   ],
   "best": {
     "fillMin": 1,

@@ -240,7 +240,7 @@ final class VaultLootTest {
         ContainerContentsPool ominous = VaultLoot.defaultPool(VaultLoot.OMINOUS_KEY);
         assertEquals(2, ominous.fillMin());
         assertEquals(4, ominous.fillMax());
-        assertEquals(2312, ominous.totalWeight()); // 2345 less the Mirror (weight 1, 2026-11-12), less 63 from the camera/backpack cut (2026-11-22), plus 43 for the diamond spear (2026-11-25), less 18 in the 2026-12-03 tier pass (mace, trident, key, heavy core)
+        assertEquals(2322, ominous.totalWeight()); // 2345 less the Mirror (weight 1, 2026-11-12), less 63 from the camera/backpack cut (2026-11-22), plus 43 for the diamond spear (2026-11-25), less 18 in the 2026-12-03 tier pass (mace, trident, key, heavy core), plus 10 for the Zombification and Morphing potions (5 each, 2026-12-04)
         assertEquals(0.0013, expectedPerUnlock(ominous, "heavy_core"), 0.0005);
 
         Set<ResourceLocation> removed = Set.of(
@@ -297,7 +297,7 @@ final class VaultLootTest {
     @DisplayName("the green vault keeps the heavy core and mace at their per-opening odds, and the spawn eggs at their weights")
     void greenVaultRaritiesKeepTheirOdds() {
         ContainerContentsPool green = VaultLoot.defaultPool(VaultLoot.GREEN_KEY);
-        assertEquals(9497, green.totalWeight()); // 2026-12-03 editor passes: key and three shulkers added, books 20% per vault, weights retuned with the Best tier; carrot, crossbow, golden backpack, random totem and flow banner back at half weight
+        assertEquals(9897, green.totalWeight()); // 2026-12-03 editor passes: key and three shulkers added, books 20% per vault, weights retuned with the Best tier; carrot, crossbow, golden backpack, random totem and flow banner back at half weight; plus 400 for the Zombification and Morphing potions (200 each, 2026-12-04)
         assertEquals(10, entry(green, "minecraft", "heavy_core").weight());
         assertEquals(5, entry(green, "minecraft", "mace").weight());
         assertEquals(22, green.entries().stream().filter(e -> e.itemId().getPath().endsWith("_spawn_egg"))
