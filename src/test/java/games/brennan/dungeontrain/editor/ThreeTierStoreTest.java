@@ -59,6 +59,9 @@ final class ThreeTierStoreTest {
     private final List<String> deleted = new ArrayList<>();
     private final List<String> renamed = new ArrayList<>();
     private final AtomicInteger cleared = new AtomicInteger();
+    /** Runs inside the codec's decode, once; how a test lands a write in the middle of a prewarm. */
+    private final java.util.concurrent.atomic.AtomicReference<Runnable> midDecode =
+        new java.util.concurrent.atomic.AtomicReference<>();
 
     private final StoreDescriptor.UserTier userTier = new StoreDescriptor.UserTier() {
         @Override public Path writeDir(String subdir) { return active.resolve(subdir); }
@@ -82,6 +85,8 @@ final class ThreeTierStoreTest {
         StoreCodec<Doc> counting = new StoreCodec<>() {
             @Override public Doc decode(InputStream in, String what, DecodeContext ctx) throws IOException {
                 decodes.incrementAndGet();
+                Runnable hook = midDecode.getAndSet(null);
+                if (hook != null) hook.run();
                 return json.decode(in, what, ctx);
             }
             @Override public void encode(Doc value, Path file) throws IOException { json.encode(value, file); }
@@ -179,6 +184,72 @@ final class ThreeTierStoreTest {
         s.clearCache();
         assertFalse(s.isCached("shipped"));
         assertEquals(1, cleared.get());
+    }
+
+    // ---- prewarm ---------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("prewarm caches a found value, so the next get decodes nothing")
+    void prewarmLoads() {
+        ThreeTierStore<String, Doc> s = store();
+        assertTrue(s.prewarm("shipped", StoreCodec.DecodeContext.NONE));
+        assertEquals(Optional.of(new Doc("bundled")), s.get("shipped"));
+        assertEquals(1, decodes.get(), "the get was served from the warmed cache");
+    }
+
+    @Test
+    @DisplayName("prewarm leaves a cached key alone and never caches an absence")
+    void prewarmSkips() {
+        ThreeTierStore<String, Doc> s = store();
+        s.get("shipped");
+        assertFalse(s.prewarm("shipped", StoreCodec.DecodeContext.NONE), "already cached");
+        assertEquals(1, decodes.get());
+        assertFalse(s.prewarm("nowhere", StoreCodec.DecodeContext.NONE));
+        assertFalse(s.isCached("nowhere"), "a miss is left to get, which caches it as before");
+    }
+
+    @Test
+    @DisplayName("a clear that lands while prewarm decodes wins: nothing is put back")
+    void prewarmLosesToClear() {
+        ThreeTierStore<String, Doc> s = store();
+        midDecode.set(s::clearCache);
+        assertFalse(s.prewarm("shipped", StoreCodec.DecodeContext.NONE));
+        assertFalse(s.isCached("shipped"), "a reload during the warm-up must not be undone");
+    }
+
+    @Test
+    @DisplayName("a save that lands while prewarm decodes wins: the saved value stays cached")
+    void prewarmLosesToSave() {
+        ThreeTierStore<String, Doc> s = store();
+        midDecode.set(() -> {
+            try {
+                s.save("shipped", new Doc("edited"));
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
+        assertFalse(s.prewarm("shipped", StoreCodec.DecodeContext.NONE));
+        assertEquals(Optional.of(new Doc("edited")), s.peekCached("shipped"));
+    }
+
+    @Test
+    @DisplayName("a decode that throws during prewarm caches nothing")
+    void prewarmThrowPropagates() {
+        ThreeTierStore<String, Doc> s = store();
+        midDecode.set(() -> { throw new IllegalStateException("boom"); });
+        // The store's loaders turn a codec failure into a logged, absent value; only a throw outside
+        // them (the user-tier lookup, say) now reaches the warm-up, which counts it as failed.
+        assertFalse(s.prewarm("shipped", StoreCodec.DecodeContext.NONE));
+        assertFalse(s.isCached("shipped"), "nothing cached, so the server thread loads it itself later");
+    }
+
+    @Test
+    @DisplayName("an invalidate that lands while prewarm decodes wins: the next get re-reads")
+    void prewarmLosesToInvalidate() throws IOException {
+        ThreeTierStore<String, Doc> s = store();
+        midDecode.set(() -> s.invalidate("shipped"));
+        assertFalse(s.prewarm("shipped", StoreCodec.DecodeContext.NONE));
+        assertFalse(s.isCached("shipped"));
     }
 
     @Test
@@ -402,7 +473,7 @@ final class ThreeTierStoreTest {
         assertTrue(stores.contains("StoreRegistry.clearAll()"),
             "TemplateStores.clearCaches must loop StoreRegistry — the hand-kept list it replaced missed five caches");
         for (String hand : List.of("TrackTemplateStore", "LootPrefabStore", "BlockVariantPrefabStore",
-                "CarriageContentsGroupStore", "TrackVariantGroupStore")) {
+                "CarriageContentsGroupStore", "TrackVariantGroupStore", "ContainerContentsStore")) {
             String src = Files.readString(base.resolve("editor/" + hand + ".java"), StandardCharsets.UTF_8);
             assertTrue(src.contains("StoreRegistry.register(\"" + hand + "\""),
                 hand + " keeps a cache of its own shape and must register it by hand");

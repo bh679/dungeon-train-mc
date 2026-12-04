@@ -35,7 +35,9 @@ public enum TemplateKind {
     /** An official Lost City building — Big Lost City's, view-only; see {@code building.LostCityReferences}. */
     LOST_CITY,
     /** A relay build parked in the editor's Workbench, committed to no kind yet — see {@code Template.Staged}. */
-    STAGED;
+    STAGED,
+    /** The platform at the track end of a staircase — see {@code PillarAdjunct.STAIRS_PLATFORM}. */
+    STAIRS_PLATFORM;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

@@ -117,8 +117,8 @@ public final class RedstoneToggle {
         long posOrLock = lockId > 0
             ? (long) lockId * 0xBF58476D1CE4E5B9L
             : (((long) localPos.getX() * 31L + localPos.getY()) * 31L + localPos.getZ()) * 0xBF58476D1CE4E5B9L;
-        long seed = worldSeed
-            ^ ((long) carriageIndex * 0x9E3779B97F4A7C15L)
+        long seed = LockRollKey.seed(lockId, worldSeed, carriageIndex)
+            ^ ((long) LockRollKey.index(lockId, worldSeed, carriageIndex) * 0x9E3779B97F4A7C15L)
             ^ posOrLock
             ^ ACTIVE_SEED_SALT;
         return new Random(seed).nextBoolean();

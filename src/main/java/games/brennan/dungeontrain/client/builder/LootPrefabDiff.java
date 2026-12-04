@@ -35,6 +35,9 @@ public final class LootPrefabDiff {
     /** What kind of thing a line describes — the screen picks the lang key by it. */
     public enum Kind { BLOCK, FILL, ENTRY, UNREADABLE }
 
+    /** Label prefix for a vault's Best-tier lines ({@link ContainerContentsPool#best()}). */
+    public static final String BEST_LABEL = "best:";
+
     /**
      * One line of one column.
      *
@@ -73,6 +76,13 @@ public final class LootPrefabDiff {
         for (ContainerContentsEntry e : d.pool().entries()) {
             out.add(new Line(Kind.ENTRY, State.ONLY_HERE, e.itemId().toString(), e.count(), e.weight()));
         }
+        ContainerContentsPool best = d.pool().best();
+        if (best != null) {
+            out.add(new Line(Kind.FILL, State.ONLY_HERE, BEST_LABEL, best.fillMin(), best.fillMax()));
+            for (ContainerContentsEntry e : best.entries()) {
+                out.add(new Line(Kind.ENTRY, State.ONLY_HERE, BEST_LABEL + " " + e.itemId(), e.count(), e.weight()));
+            }
+        }
         return out;
     }
 
@@ -87,10 +97,25 @@ public final class LootPrefabDiff {
         out.add(new Line(Kind.FILL,
                 a.fillMin() == b.fillMin() && a.fillMax() == b.fillMax() ? State.SAME : State.CHANGED,
                 "", a.fillMin(), a.fillMax()));
+        addEntryLines(out, a.entries(), b.entries(), "");
+        if (a.best() != null || b.best() != null) {
+            ContainerContentsPool ab = a.tier(ContainerContentsPool.Tier.BEST);
+            ContainerContentsPool bb = b.tier(ContainerContentsPool.Tier.BEST);
+            out.add(new Line(Kind.FILL,
+                    ab.fillMin() == bb.fillMin() && ab.fillMax() == bb.fillMax() ? State.SAME : State.CHANGED,
+                    BEST_LABEL, ab.fillMin(), ab.fillMax()));
+            addEntryLines(out, ab.entries(), bb.entries(), BEST_LABEL + " ");
+        }
+        return out;
+    }
+
+    /** One line per entry of {@code mine}, each judged against {@code others}; labels start with {@code prefix}. */
+    private static void addEntryLines(List<Line> out, List<ContainerContentsEntry> mine,
+                                      List<ContainerContentsEntry> others, String prefix) {
         // Entries of the same item on the other side, in order, consumed as they are matched — so two
         // "diamond" entries on each side pair up first-with-first rather than both with the first.
-        Map<String, List<ContainerContentsEntry>> theirs = byItem(b.entries());
-        for (ContainerContentsEntry e : a.entries()) {
+        Map<String, List<ContainerContentsEntry>> theirs = byItem(others);
+        for (ContainerContentsEntry e : mine) {
             List<ContainerContentsEntry> candidates = theirs.get(matchKey(e));
             State state;
             if (candidates == null || candidates.isEmpty()) {
@@ -99,9 +124,8 @@ public final class LootPrefabDiff {
                 ContainerContentsEntry match = candidates.remove(0);
                 state = e.equals(match) ? State.SAME : State.CHANGED;
             }
-            out.add(new Line(Kind.ENTRY, state, e.itemId().toString(), e.count(), e.weight()));
+            out.add(new Line(Kind.ENTRY, state, prefix + e.itemId(), e.count(), e.weight()));
         }
-        return out;
     }
 
     private static Map<String, List<ContainerContentsEntry>> byItem(List<ContainerContentsEntry> entries) {

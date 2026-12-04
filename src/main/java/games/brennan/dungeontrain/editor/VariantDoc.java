@@ -277,7 +277,9 @@ public final class VariantDoc {
                 if (!cell.scope().isDefault()) outScopes.put(posI, cell.scope());
                 if (cell.rotationFree()) outFree.add(posI);
             }
-            LOGGER.info("[DungeonTrain] Loaded {} variant entries for {} from {}", out.size(), ctx, origin);
+            if (!TemplatePrewarm.isQuietThread()) {
+                LOGGER.info("[DungeonTrain] Loaded {} variant entries for {} from {}", out.size(), ctx, origin);
+            }
         }
         return withSpans(new VariantDoc(out, outLocks, outRolls, outScopes, defaults, pick, ctx, address,
             mirrorX, mirrorY, mirrorZ, mirrorVariants, null), outSpans, outFree);
@@ -425,6 +427,16 @@ public final class VariantDoc {
         if (states == null) return false;
         for (VariantState s : states) {
             if (!s.growth().isDefault() || !s.painting().isDefault()) return true;
+        }
+        return false;
+    }
+
+    /** Whether any row at {@code localPos} has a non-default fence / wall connect mode. */
+    public boolean connectsAt(BlockPos localPos) {
+        List<VariantState> states = entries.get(localPos);
+        if (states == null) return false;
+        for (VariantState s : states) {
+            if (!s.connect().isDefault()) return true;
         }
         return false;
     }

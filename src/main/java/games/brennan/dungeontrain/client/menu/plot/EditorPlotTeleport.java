@@ -52,6 +52,9 @@ public final class EditorPlotTeleport {
      * is spliced in. That is safe because the dimension rows only render while the player is inside
      * the plot.</p>
      */
+    /** Root of the stairs platform resize commands, acting on the platform plot the player stands in. */
+    public static final String STAIRS_PLATFORM_COMMAND = "dungeontrain editor tracks platform";
+
     public static String dimensionCommandFor(PlotCategory category, String axis, String dir) {
         if (category == null || !category.hasRoomBox()) return null;
         return "dungeontrain editor portals " + axis + " " + dir;

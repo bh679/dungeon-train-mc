@@ -395,6 +395,8 @@ public final class EditorSaveAsKinds {
                 TunnelEditor.stampPlot(level, TunnelPlacer.TunnelVariant.PORTAL);
             }
             case ADJUNCT_STAIRS -> PillarEditor.stampPlot(level, PillarAdjunct.STAIRS, dims);
+            case ADJUNCT_STAIRS_ENTRANCE -> PillarEditor.stampPlot(level, PillarAdjunct.STAIRS_ENTRANCE, dims);
+            case ADJUNCT_STAIRS_PLATFORM -> PillarEditor.stampPlot(level, PillarAdjunct.STAIRS_PLATFORM, dims);
             case PORTAL_ROOM -> PortalRoomEditor.stampAllPlots(level, dims);
         }
     }

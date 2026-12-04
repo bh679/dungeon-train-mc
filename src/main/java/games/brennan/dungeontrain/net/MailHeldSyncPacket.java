@@ -13,8 +13,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Client → server, on login: the reply letters this player has already held (kept on their machine,
- * so it follows them across worlds). Public pool ids only, like {@link SharedBookReadSyncPacket}.
+ * Client → server, once per login (sent even when empty): the reply letters this player has already held
+ * (kept on their machine, so it follows them across worlds). Public pool ids only, like
+ * {@link SharedBookReadSyncPacket}. The server takes the first one of each login and ignores the rest
+ * ({@link ReplyMail#syncHeld}), and holds the player's mail back until it has arrived.
  */
 public record MailHeldSyncPacket(List<Integer> ids) implements CustomPacketPayload {
 

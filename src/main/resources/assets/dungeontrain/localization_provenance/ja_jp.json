@@ -9,10 +9,13 @@
   },
   "source_changed": {
     "dungeontrain": [
+      "gui.dungeontrain.bug_response.tips.dh.background",
       "gui.dungeontrain.ai_policy.subtitle",
       "gui.dungeontrain.ai_policy.used.6",
       "gui.dungeontrain.ai_policy.explainers.names.title",
       "gui.dungeontrain.editor_screen.sheet.oversized_blocks",
+      "chat.dungeontrain.editor.stairs_platform_now",
+      "chat.dungeontrain.editor.stairs_platform_clamped",
       "entity.dungeontrain.riding_trader",
       "item.dungeontrain.cosmic_apple.tooltip",
       "item.dungeontrain.celestial_bite.tooltip",

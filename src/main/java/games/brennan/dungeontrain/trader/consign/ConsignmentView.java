@@ -40,10 +40,27 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
     /** An offer; {@code listing} is set on the viewer's own offers (the listing it is on), else null. */
     public record Offer(String id, String listingId, String buyer, List<Item> items, @Nullable Listing listing) {}
 
-    public record Listing(String id, String seller, @Nullable Item item, List<Item> ask, @Nullable String book,
+    /** {@code price}: the emerald price, paid in the payment slots ({@link EmeraldPrice}), 0 for none. */
+    public record Listing(String id, String seller, @Nullable Item item, List<Item> ask, int price, @Nullable String book,
                           List<Offer> offers, boolean sold) {
+        /** Offers only: no item ask and no emerald price. */
         public boolean isBarter() {
-            return ask.isEmpty();
+            return ask.isEmpty() && price <= 0;
+        }
+
+        /** What the payment slots show: the asked items, then the price as its stacks of emeralds and blocks. */
+        public List<Item> cost() {
+            if (price <= 0) return ask;
+            List<Item> out = new java.util.ArrayList<>(ask);
+            for (com.google.gson.JsonObject r : EmeraldPrice.rows(price)) {
+                out.add(new Item(str(r, "id"), (int) num(r, "count"), str(r, "hash"), str(r, "name"), "", 0));
+            }
+            return out;
+        }
+
+        /** Whether payment slot {@code i} shows part of the emerald price rather than an asked item. */
+        public boolean isPriceSlot(int i) {
+            return price > 0 && i >= ask.size() && i < cost().size();
         }
     }
 
@@ -139,8 +156,8 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
             JsonObject l = e.getAsJsonObject();
             List<Item> ask = new ArrayList<>();
             for (JsonElement x : arr(l, "ask")) if (x.isJsonObject()) ask.add(item(x.getAsJsonObject()));
-            out.add(new Listing(str(l, "id"), str(l, "seller"), item(obj(l, "item")), List.copyOf(ask),
-                nullableStr(l, "book"), offers(arr(l, "offers")), bool(l, "sold")));
+            out.add(new Listing(str(l, "id"), SellerText.plain(str(l, "seller")), item(obj(l, "item")), List.copyOf(ask),
+                EmeraldPrice.clamp(num(l, "price")), SellerText.plain(nullableStr(l, "book")), offers(arr(l, "offers")), bool(l, "sold")));
         }
         return List.copyOf(out);
     }
@@ -154,7 +171,7 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
             for (JsonElement i : arr(x, "items")) if (i.isJsonObject()) items.add(item(i.getAsJsonObject()));
             JsonObject on = obj(x, "listing");
             Listing listing = on == null ? null : listings(wrap(on)).stream().findFirst().orElse(null);
-            out.add(new Offer(str(x, "id"), str(x, "listingId"), str(x, "buyer"), List.copyOf(items), listing));
+            out.add(new Offer(str(x, "id"), str(x, "listingId"), SellerText.plain(str(x, "buyer")), List.copyOf(items), listing));
         }
         return List.copyOf(out);
     }
@@ -162,7 +179,7 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
     @Nullable
     private static Item item(@Nullable JsonObject d) {
         if (d == null) return null;
-        return new Item(str(d, "id"), Math.max(1, num(d, "count")), str(d, "hash"), str(d, "name"),
+        return new Item(str(d, "id"), Math.max(1, num(d, "count")), str(d, "hash"), SellerText.plain(str(d, "name")),
             str(d, "summary"), num(d, "value"));
     }
 

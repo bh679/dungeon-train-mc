@@ -147,6 +147,27 @@ public final class EditorEditHistory {
             return false;
         }
 
+        /**
+         * {@link #isStale(Function)}, and also true when any config file no longer holds what this
+         * step left in it ({@code fileReader} answers a file's current text, or null when absent).
+         *
+         * <p>Files need this as much as cells do. Restoring a file writes its {@code before} side,
+         * and for a file the step created that is a delete — so without the check, undoing
+         * "Created X from Y" deleted X's variant sidecar however much had been authored in it since,
+         * because that sidecar saves on every edit outside this history. Refusing is recoverable;
+         * a silent overwrite is not.</p>
+         */
+        public boolean isStale(Function<BlockPos, BlockState> stateReader,
+                               Function<String, String> fileReader) {
+            if (isStale(stateReader)) return true;
+            for (FileSnapshot file : files) {
+                String now = fileReader.apply(file.relPath());
+                String expected = file.afterJson();
+                if (expected == null ? now != null : !expected.equals(now)) return true;
+            }
+            return false;
+        }
+
         /** This step with before / after swapped — what redo needs after an undo. */
         public Step inverted() {
             List<Cell> flipped = new ArrayList<>(cells.size());
