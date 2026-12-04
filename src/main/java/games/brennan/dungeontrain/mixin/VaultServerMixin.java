@@ -31,6 +31,7 @@ import java.util.List;
  * vanilla's loot table. Either way the reward's stats get the vault's boost ({@link VaultStatBoost}),
  * and a player with Luck gets the Best tier rolled again ({@link LuckyBonusRoller#vaultBestExtraRolls}), or
  * some or all of a second roll on a vault with no Best tier ({@link LuckyBonusRoller#vaultExtraCount}).
+ * A pool vault ejects its Basic items first and its Best items last ({@link VaultLoot#ejectOrder}).
  * Everything else (the key check, taking the key, remembering who has been rewarded) stays vanilla.
  */
 @Mixin(VaultBlockEntity.Server.class)
@@ -67,6 +68,8 @@ public abstract class VaultServerMixin {
                                                                  @Local(argsOnly = true) BlockState state,
                                                                  @Local(argsOnly = true) Player player) {
         List<ItemStack> all = withLuckyRolls(rewards, level, config, pos, player);
+        // Vanilla ejects from the list's end: a pool vault's list is reversed so Basic comes out first, Best last.
+        if (VaultLoot.hasPool(level.getBlockEntity(pos))) all = VaultLoot.ejectOrder(all);
         List<ItemStack> boosted = VaultStatBoost.boosted(all, VaultStatBoost.tierOf(state));
         VaultFinds.onRewards(level, pos, state, player, boosted);
         return boosted;

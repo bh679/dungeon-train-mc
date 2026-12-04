@@ -278,6 +278,17 @@ public final class VaultLoot {
     }
 
     /**
+     * {@code reward} (in the order the player should see it: Basic, then Best, then Luck's Best rolls) as the
+     * list to hand vanilla's vault, which ejects from the END of its list
+     * ({@code VaultServerData#popNextItemToEject}): the same items, reversed.
+     */
+    public static List<ItemStack> ejectOrder(List<ItemStack> reward) {
+        List<ItemStack> out = new java.util.ArrayList<>(reward);
+        java.util.Collections.reverse(out);
+        return List.copyOf(out);
+    }
+
+    /**
      * One reward from {@code pool}: its Basic picks, then on {@code pass} 0 its Best tier's picks, so the
      * Best items always come out last. Falls back to the key's default loot rather than come up empty.
      */

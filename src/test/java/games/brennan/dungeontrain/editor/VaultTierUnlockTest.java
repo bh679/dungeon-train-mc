@@ -102,6 +102,41 @@ final class VaultTierUnlockTest {
         assertTrue(distinct.size() > 20, "players get different rewards: " + distinct.size());
     }
 
+    /** The order the vault throws items out: vanilla pops its list from the end. */
+    private static List<ItemStack> ejected(List<ItemStack> handedToVanilla) {
+        List<ItemStack> out = new java.util.ArrayList<>(handedToVanilla);
+        java.util.Collections.reverse(out);
+        return out;
+    }
+
+    @Test
+    @DisplayName("ejected: the reward in roll order, Basic first, then Best, Luck's Best rolls last")
+    void ejectsBestLast() {
+        VaultBlockEntity be = placed(tiered(1, 2));
+        for (UUID player : players()) {
+            List<ItemStack> reward = VaultLoot.rollForPlayer(be, player, registries).orElseThrow();
+            List<ItemStack> withLuck = new java.util.ArrayList<>(reward);
+            for (int pass = 1; pass <= 2; pass++) {
+                withLuck.addAll(VaultLoot.rollBestForPlayer(be, player, registries, pass).orElseThrow());
+            }
+            List<ItemStack> out = ejected(VaultLoot.ejectOrder(withLuck));
+            assertEquals(withLuck.size(), out.size());
+            for (int i = 0; i < out.size(); i++) assertTrue(ItemStack.matches(withLuck.get(i), out.get(i)), "roll order: " + out);
+            assertFalse(isBest(out.getFirst()), "the first item out is Basic: " + out);
+            assertTrue(isBest(out.getLast()), "the last item out is Best: " + out);
+        }
+    }
+
+    @Test
+    @DisplayName("a pool with no Best tier ejects its reward in roll order")
+    void noBestEjectsInRollOrder() {
+        VaultBlockEntity be = placed(tiered(1, 1).withBest(null));
+        UUID player = players().get(0);
+        List<ItemStack> reward = VaultLoot.rollForPlayer(be, player, registries).orElseThrow();
+        List<ItemStack> out = ejected(VaultLoot.ejectOrder(reward));
+        for (int i = 0; i < out.size(); i++) assertTrue(ItemStack.matches(reward.get(i), out.get(i)));
+    }
+
     @Test
     @DisplayName("Luck's extra roll (pass 1) never carries a Best item")
     void luckPassIsBasicOnly() {
