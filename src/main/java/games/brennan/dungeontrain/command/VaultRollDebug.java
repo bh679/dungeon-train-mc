@@ -5,7 +5,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.ContainerContentsEnchants;
 import games.brennan.dungeontrain.editor.ContainerContentsPool;
-import games.brennan.dungeontrain.editor.ContainerContentsRoller;
 import games.brennan.dungeontrain.editor.VaultLoot;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -27,9 +26,10 @@ import java.util.TreeMap;
 
 /**
  * {@code /dungeontrain debug vault-roll <trial|ominous|green> [times]}: rolls a vault type's default
- * reward {@code times} times, as {@code times} different players unlocking it, and logs every item
- * (enchanted books with their stored enchantments). Chat gets a per-item tally. For checking a vault
- * pool's odds and contents on a real server, where enchantment tags are bound.
+ * reward {@code times} times, as {@code times} different players unlocking it, both tiers as a placed
+ * vault rolls them ({@link VaultLoot#rollTiers}), and logs every item (enchanted books with their stored
+ * enchantments), with {@code ||} before the Best tier's items. Chat gets a per-item tally. For checking a
+ * vault pool's odds and contents on a real server, where enchantment tags are bound.
  */
 final class VaultRollDebug {
 
@@ -76,11 +76,18 @@ final class VaultRollDebug {
         long worldSeed = source.getLevel().getSeed();
         Map<String, Integer> tally = new TreeMap<>();
         for (int i = 0; i < times; i++) {
-            List<ItemStack> reward = ContainerContentsRoller.rollStacks(pool, VaultLoot.VAULT_SLOTS,
-                BlockPos.ZERO, worldSeed ^ (0x9E3779B97F4A7C15L * (i + 1)), 0, 0, true,
+            long seed = worldSeed ^ (0x9E3779B97F4A7C15L * (i + 1));
+            List<ItemStack> reward = VaultLoot.rollTiers(pool, BlockPos.ZERO, seed, 0, 0, 0,
                 source.getLevel().registryAccess());
+            // Same seed, Basic alone: its length is where the Best tier's items start.
+            int bestFrom = pool.hasBest()
+                ? VaultLoot.rollTiers(pool.withBest(null), BlockPos.ZERO, seed, 0, 0, 0,
+                    source.getLevel().registryAccess()).size()
+                : reward.size();
             StringBuilder line = new StringBuilder();
-            for (ItemStack stack : reward) {
+            for (int s = 0; s < reward.size(); s++) {
+                ItemStack stack = reward.get(s);
+                if (s == bestFrom) line.append("|| ");
                 String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
                 tally.merge(id, 1, Integer::sum);
                 line.append(stack.getCount()).append('x').append(id);

@@ -107,6 +107,8 @@ public final class EditorTemplateJump {
             case ADJUNCT_STAIRS -> "dungeontrain editor pillar enter " + PillarAdjunct.STAIRS.id();
             case ADJUNCT_STAIRS_ENTRANCE ->
                     "dungeontrain editor pillar enter " + PillarAdjunct.STAIRS_ENTRANCE.id();
+            case ADJUNCT_STAIRS_PLATFORM ->
+                    "dungeontrain editor pillar enter " + PillarAdjunct.STAIRS_PLATFORM.id();
             case PORTAL_ROOM -> enter(PlotCategory.PORTALS, kind.id(), id);
         };
     }

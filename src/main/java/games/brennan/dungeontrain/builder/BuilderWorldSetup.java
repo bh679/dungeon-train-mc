@@ -999,8 +999,8 @@ public final class BuilderWorldSetup {
         resetScene(level, data, dims, mode);
         data.setBuilderMode(mode.id());
 
-        BlockPos origin = BuilderTrackPlot.origin(kind, dims);
-        Vec3i size = BuilderTrackPlot.footprint(kind, dims);
+        BlockPos origin = BuilderTrackPlot.origin(kind, name, dims);
+        Vec3i size = BuilderTrackPlot.footprint(kind, name, dims);
         forceChunksFor(level, origin, size);
 
         if (!stampTrackTemplate(level, kind, name, origin, dims)) {

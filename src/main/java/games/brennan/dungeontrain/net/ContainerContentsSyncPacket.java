@@ -25,7 +25,7 @@ import java.util.Map;
  * {@code linkedPrefabId != null}, the menu also draws a link sub-row that
  * names the linked loot prefab and offers an unlink action. When
  * {@code vaultKey != null} the target is a vault, and the menu draws a Key row
- * naming the item that unlocks it.</p>
+ * naming the item that unlocks it, and {@code tiers} its Basic / Best tabs.</p>
  *
  * <p>Inactive packet ({@code localPos == null}): close the menu.</p>
  */
@@ -40,8 +40,24 @@ public record ContainerContentsSyncPacket(
     Vec3 anchorRight,
     Vec3 anchorUp,
     @Nullable String linkedPrefabId,
-    @Nullable String vaultKey
+    @Nullable String vaultKey,
+    @Nullable Tiers tiers
 ) implements CustomPacketPayload {
+
+    /**
+     * A vault's two loot tiers for the menu's tabs: {@code shown} is the {@code ContainerContentsPool.Tier}
+     * ordinal whose entries and fill this packet carries; each tier's roll range labels its tab.
+     */
+    public record Tiers(int shown, int basicMin, int basicMax, int bestMin, int bestMax) {}
+
+    /** Vault without tier tabs (the pre-tier wire shape, kept for callers). */
+    public ContainerContentsSyncPacket(String plotKey, @Nullable BlockPos localPos, List<Entry> entries,
+                                       int fillMin, int fillMax, int containerSize,
+                                       Vec3 anchorPos, Vec3 anchorRight, Vec3 anchorUp,
+                                       @Nullable String linkedPrefabId, @Nullable String vaultKey) {
+        this(plotKey, localPos, entries, fillMin, fillMax, containerSize, anchorPos, anchorRight, anchorUp,
+            linkedPrefabId, vaultKey, null);
+    }
 
     /** Not a vault: no Key row. */
     public ContainerContentsSyncPacket(String plotKey, @Nullable BlockPos localPos, List<Entry> entries,
@@ -69,6 +85,8 @@ public record ContainerContentsSyncPacket(
      * is the level range they roll at (0 = top level), and {@code bookEnchList} the builder's on/off
      * list, enchantment id to on, or {@code null} while the pool keeps the default rule.
      * {@code contents} is the loot prefab a shulker box entry is packed from, {@code ""} when none.
+     * {@code tierPct} is the chance (basis points, 0-10000) the row's tier gives its item at least once,
+     * {@code allPct} the chance the whole container (both tiers on a vault) does ({@code LootChance}).
      */
     public record Entry(String itemId, int count, int minCount, int weight,
                         boolean randomDurability, int durabilityChance,
@@ -76,7 +94,21 @@ public record ContainerContentsSyncPacket(
                         int slotOverride, String potionId, boolean scaleWithDistance,
                         int potionForm, String bookTitle, int bookEnchMin, int bookEnchMax,
                         int bookLevelMin, int bookLevelMax, @Nullable Map<String, Boolean> bookEnchList,
-                        boolean includeLuck, String contents) {
+                        boolean includeLuck, String contents, int tierPct, int allPct) {
+
+        /** No odds: {@code tierPct} / {@code allPct} 0 (the menu's % cell then reads 0%). */
+        public Entry(String itemId, int count, int minCount, int weight,
+                     boolean randomDurability, int durabilityChance,
+                     boolean randomEnchantment, int enchantmentChance,
+                     int slotOverride, String potionId, boolean scaleWithDistance,
+                     int potionForm, String bookTitle, int bookEnchMin, int bookEnchMax,
+                     int bookLevelMin, int bookLevelMax, @Nullable Map<String, Boolean> bookEnchList,
+                     boolean includeLuck, String contents) {
+            this(itemId, count, minCount, weight, randomDurability, durabilityChance,
+                randomEnchantment, enchantmentChance, slotOverride, potionId, scaleWithDistance,
+                potionForm, bookTitle, bookEnchMin, bookEnchMax, bookLevelMin, bookLevelMax, bookEnchList,
+                includeLuck, contents, 0, 0);
+        }
 
         /** Back-compat: an entry packed from no loot prefab. */
         public Entry(String itemId, int count, int minCount, int weight,
@@ -233,6 +265,8 @@ public record ContainerContentsSyncPacket(
                 });
             }
             buf.writeUtf(e.contents() == null ? "" : e.contents(), 64);
+            buf.writeVarInt(e.tierPct());
+            buf.writeVarInt(e.allPct());
         }
         if (linkedPrefabId == null || linkedPrefabId.isEmpty()) {
             buf.writeBoolean(false);
@@ -245,6 +279,14 @@ public record ContainerContentsSyncPacket(
         } else {
             buf.writeBoolean(true);
             buf.writeUtf(vaultKey, 256);
+        }
+        buf.writeBoolean(tiers != null);
+        if (tiers != null) {
+            buf.writeByte(tiers.shown());
+            buf.writeInt(tiers.basicMin());
+            buf.writeInt(tiers.basicMax());
+            buf.writeInt(tiers.bestMin());
+            buf.writeInt(tiers.bestMax());
         }
     }
 
@@ -291,12 +333,16 @@ public record ContainerContentsSyncPacket(
                 for (int j = 0; j < listSize; j++) bookEnchList.put(buf.readUtf(256), buf.readBoolean());
             }
             entries.add(new Entry(id, count, minCount, weight, randDur, durChance, randEnch, enchChance, slotOverride, potionId, scale, form, bookTitle,
-                bookEnchMin, bookEnchMax, bookLevelMin, bookLevelMax, bookEnchList, luck, buf.readUtf(64)));
+                bookEnchMin, bookEnchMax, bookLevelMin, bookLevelMax, bookEnchList, luck, buf.readUtf(64),
+                buf.readVarInt(), buf.readVarInt()));
         }
         String link = buf.readBoolean() ? buf.readUtf(64) : null;
         String vaultKey = buf.readBoolean() ? buf.readUtf(256) : null;
+        Tiers tiers = buf.readBoolean()
+            ? new Tiers(buf.readByte(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt())
+            : null;
         return new ContainerContentsSyncPacket(key, local, entries, fillMin, fillMax, containerSize, anchor, right, up, link,
-            vaultKey);
+            vaultKey, tiers);
     }
 
     @Override

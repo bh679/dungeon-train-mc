@@ -67,18 +67,18 @@ public final class ConsignmentScreens {
     public static boolean open(ServerPlayer player, BrokerEntity broker) {
         BiConsumer<ServerPlayer, BrokerEntity> handler = opener;
         if (handler == null || !gate.test(player)) return false;
-        broker.openPack(BrokerEntity.PACK_OPEN_UNTIL_CLOSED);
+        // The window itself holds the pack open while it is open (BrokerEntity#addViewer).
         broker.release(); // the window shows what's waiting now; no need to hold it up as well
         handler.accept(player, broker);
         return true;
     }
 
     /**
-     * Call when {@code player} closes a trader's consignment screen: the trader swings their pack back
-     * onto their back. Safe to call more than once.
+     * Call when {@code player} closes the consignment window {@code viewer} on a trader: the pack swings
+     * back once no window is left open on them. Safe to call more than once.
      */
-    public static void closed(ServerPlayer player, BrokerEntity broker) {
-        if (broker != null && broker.isAlive()) broker.closePack();
+    public static void closed(ServerPlayer player, BrokerEntity broker, Object viewer) {
+        if (broker != null) broker.removeViewer(viewer);
     }
 
     /** Whether {@code player} has anything new at the brokers. Never throws. */

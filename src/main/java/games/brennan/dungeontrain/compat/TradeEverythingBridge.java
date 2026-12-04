@@ -66,6 +66,14 @@ public final class TradeEverythingBridge {
     private static final int HONEY_BLOCK_VALUE_SIXTEENTHS = 22;
 
     /**
+     * Nether Star — 32 emeralds. Uncraftable, so TE would price it by its UNCOMMON
+     * rarity (8 sixteenths, half an emerald) — a Wither kill traded like a scute. The
+     * beacon has no price of its own: TE derives it from its recipe, so it follows
+     * the star (5 glass + 3 obsidian + this = 529, about 33 emeralds).
+     */
+    static final int NETHER_STAR_VALUE_SIXTEENTHS = 512;
+
+    /**
      * Value that pays out exactly one emerald per multiple — the same 22 as the
      * honey block. {@code 22n × 0.75 = 16.5n} floors to n emeralds for every n < 32.
      */
@@ -194,6 +202,8 @@ public final class TradeEverythingBridge {
             ResourceLocation.withDefaultNamespace("bookshelf"), BOOKSHELF_VALUE_256THS);
         TradeEverythingApi.setItemOverride(
             ResourceLocation.withDefaultNamespace("honey_block"), HONEY_BLOCK_VALUE_SIXTEENTHS);
+        TradeEverythingApi.setItemOverride(
+            ResourceLocation.withDefaultNamespace("nether_star"), NETHER_STAR_VALUE_SIXTEENTHS);
         VILLAGER_STOCK_VALUES_256THS.forEach((path, value) ->
             TradeEverythingApi.setItemOverride256ths(ResourceLocation.withDefaultNamespace(path), value));
 
@@ -229,7 +239,7 @@ public final class TradeEverythingBridge {
         if (RandomTotemTable.contains(id)) return true;
         if (KEY_PAYOUT_EMERALDS.containsKey(id.toString())) return true;
         String s = id.toString();
-        return s.equals("minecraft:bookshelf") || s.equals("minecraft:honey_block")
+        return s.equals("minecraft:bookshelf") || s.equals("minecraft:honey_block") || s.equals("minecraft:nether_star")
             || s.equals("ediblebackpacks:edible_backpack") || s.equals("ediblebackpacks:golden_edible_backpack")
             || s.equals(DisabledModContent.INSTANT_CAMERA) || PHOTOGRAPH_IDS.contains(s);
     }

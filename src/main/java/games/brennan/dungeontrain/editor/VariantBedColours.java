@@ -95,7 +95,8 @@ public record VariantBedColours(int mask) {
      */
     public BlockState apply(BlockState state, BlockPos localPos, int lockId, long worldSeed, int carriageIndex) {
         if (isDefault() || !isWhiteBed(state)) return state;
-        return apply(state, RotationApplier.posOrLockKey(headPos(state, localPos), lockId), worldSeed, carriageIndex);
+        return apply(state, RotationApplier.posOrLockKey(headPos(state, localPos), lockId),
+            LockRollKey.seed(lockId, worldSeed, carriageIndex), LockRollKey.index(lockId, worldSeed, carriageIndex));
     }
 
     /** {@link #apply(BlockState, BlockPos, int, long, int)} with the roll key given outright (preview). */
