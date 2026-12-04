@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.bugresponse;
 
+import games.brennan.dungeontrain.client.DistantHorizonsRendering;
 import games.brennan.dungeontrain.client.DungeonTrainSettingsScreen;
 import games.brennan.dungeontrain.client.GraphicsCapabilities;
 import games.brennan.dungeontrain.client.shader.IrisPackControl;
@@ -89,15 +90,44 @@ public final class LagTips {
         return tips;
     }
 
+    /**
+     * What the Distant Horizons tip says: not installed; drawing; not drawing but still building distant
+     * terrain; or neither, where only its background work is left.
+     */
+    enum DhState { ABSENT, RENDERING_ON, GENERATING, BACKGROUND_ONLY }
+
+    /**
+     * Measured (Dec 2026, DH 3.3.3, one ride): with rendering off DH's own threads still took ~19% of
+     * the machine while generating distant terrain, and ~9% with generation disabled too (its render
+     * loader runs whatever the settings say). So every installed state applies; each gets its own
+     * advice. A setting that cannot be read (DH's config not ready) counts as on, DH's default.
+     */
+    static DhState dhState(boolean installed, @Nullable Boolean renderingEnabled,
+                           @Nullable Boolean generationDisabled) {
+        if (!installed) return DhState.ABSENT;
+        if (!Boolean.FALSE.equals(renderingEnabled)) return DhState.RENDERING_ON;
+        return Boolean.TRUE.equals(generationDisabled) ? DhState.BACKGROUND_ONLY : DhState.GENERATING;
+    }
+
     private static Tip distantHorizons(Screen parent) {
-        // Installed counts as applying: when it is loaded it is always the biggest cost.
-        if (!GraphicsCapabilities.distantHorizonsActive()) {
-            return new Tip("dh", Component.translatable(KEY + "dh.absent"), null, null,
-                    Component.translatable(KEY + "not_installed"), false);
-        }
+        boolean installed = GraphicsCapabilities.distantHorizonsActive();
+        DhState state = installed
+                ? dhState(true, DistantHorizonsRendering.enabled(), DistantHorizonsRendering.generationDisabled())
+                : DhState.ABSENT;
         boolean canOpen = distantHorizonsSettingsFactory().isPresent();
-        return new Tip("dh", Component.translatable(KEY + "dh"),
-                canOpen ? Component.translatable(KEY + "dh.button") : null,
+        return switch (state) {
+            case ABSENT -> new Tip("dh", Component.translatable(KEY + "dh.absent"), null, null,
+                    Component.translatable(KEY + "not_installed"), false);
+            case RENDERING_ON -> dhSettingsTip(parent, "dh", "dh.button", canOpen);
+            case GENERATING -> dhSettingsTip(parent, "dh.generating", "dh.settings", canOpen);
+            case BACKGROUND_ONLY -> new Tip("dh", Component.translatable(KEY + "dh.background"), null, null,
+                    Component.translatable(KEY + "dh.remove_hint"), true);
+        };
+    }
+
+    private static Tip dhSettingsTip(Screen parent, String textKey, String buttonKey, boolean canOpen) {
+        return new Tip("dh", Component.translatable(KEY + textKey),
+                canOpen ? Component.translatable(KEY + buttonKey) : null,
                 canOpen ? () -> openDistantHorizonsSettings(parent) : null,
                 null, true);
     }
