@@ -321,6 +321,9 @@ public final class ContentsDespawnController {
                         // strictly better than a mob that never comes back.
                         boolean force = provider.getContentsRestoreDeferredTicks() >= RESTORE_STARVED_WARN_TICKS;
                         int count = ContentsEntitySnapshot.restore(level, carriage, force);
+                        // Still reading the file off-thread: not a stuck freeze, so it doesn't count
+                        // toward forcing, and it doesn't use up this tick's restores.
+                        if (count == ContentsEntitySnapshot.RESTORE_LOADING) break;
                         if (count < 0) {
                             // Deferred — almost always a still-frozen carriage whose pose has not
                             // caught up. Retried next tick; complain once when it looks stuck.

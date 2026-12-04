@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.market;
 
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.train.ContentsEntitySnapshot;
 import games.brennan.dungeontrain.train.ContentsSnapshotStore;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -163,12 +162,8 @@ final class MarketVisits {
         if (server == null || dim == null || swept.subLevel() == null) return true;
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, dim));
         if (level == null) return false;
-        ContentsEntitySnapshot snapshot = ContentsSnapshotStore.read(level, swept.subLevel());
-        if (snapshot == null) return false;
-        for (CompoundTag e : snapshot.entities()) {
-            if (e.hasUUID("UUID") && trader.equals(e.getUUID("UUID"))) return true;
-        }
-        return false;
+        // From memory, never the disk: this runs on the server thread every market tick of an open visit.
+        return ContentsSnapshotStore.holds(level, swept.subLevel(), trader);
     }
 
     private static void setDirty() {

@@ -2,8 +2,6 @@ package games.brennan.dungeontrain.train;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
@@ -50,8 +48,10 @@ import java.util.stream.Stream;
  * hard crash left behind.
  *
  * <p><b>Disk work is off the server thread.</b> Writes and deletes are queued on
- * {@link ContentsSnapshotWriter}; until a write lands, the queued snapshot is what {@link #read}
- * returns. The server stopping flushes the queue ({@link #flushOnServerStopped}).</p>
+ * {@link ContentsSnapshotWriter}; until a write lands, the queued snapshot is what {@link #load}
+ * returns. Reads during play never touch the disk on the server thread either: what a snapshot
+ * holds is kept in memory ({@link ContentsSnapshotIndex}), and a restore loads the file on a reader
+ * thread ({@link #load}). The server stopping flushes the queue ({@link #flushOnServerStopped}).</p>
  *
  * <p><b>Not cross-restart state.</b> After a server restart no kinematic driver exists, so
  * {@code TrainBootstrapEvents} rebuilds the train from scratch and the bootstrap wipe empties this
@@ -75,6 +75,14 @@ public final class ContentsSnapshotStore {
     public static void setDevDisk(int delayMs, boolean fail) {
         System.setProperty(DEV_WRITE_DELAY_PROPERTY, Integer.toString(Math.max(0, delayMs)));
         System.setProperty(DEV_WRITE_FAIL_PROPERTY, Boolean.toString(fail));
+        // Reads are slowed too (never failed: a failed read drops the snapshot, which would lose mobs).
+        ContentsSnapshotReader.setReadHook(delayMs <= 0 ? null : file -> {
+            try {
+                Thread.sleep(Long.getLong(DEV_WRITE_DELAY_PROPERTY, 0L));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
         ContentsSnapshotWriter.setDiskHook(delayMs <= 0 && !fail ? null : file -> {
             long delay = Long.getLong(DEV_WRITE_DELAY_PROPERTY, 0L);
             if (delay > 0) {
@@ -105,7 +113,7 @@ public final class ContentsSnapshotStore {
      * Persist one group's snapshot, off the server thread.
      *
      * <p>The snapshot is queued on {@link ContentsSnapshotWriter} and is readable through
-     * {@link #read} from this moment on, so the caller may discard the live entities as soon as this
+     * {@link #load} and {@link #holds} from this moment on, so the caller may discard the live entities as soon as this
      * returns {@code true}. A write that later fails is held in memory, not dropped: there is no
      * regeneration path for a swept mob's state, so the degraded mode must be "the mobs are held
      * until a player comes back", never "the mobs are gone".</p>
@@ -125,32 +133,55 @@ public final class ContentsSnapshotStore {
         return ContentsSnapshotWriter.hasBacklog();
     }
 
-    /** Read a group's snapshot, or {@code null} if none exists / it could not be parsed. */
-    public static ContentsEntitySnapshot read(ServerLevel level, UUID subLevelId) {
-        return readFile(fileFor(level, subLevelId));
+    /**
+     * A group's snapshot for {@link ContentsEntitySnapshot#restore}, without reading the disk on this
+     * thread: ready (queued, or read already), absent, or loading (ask again next tick). See
+     * {@link ContentsSnapshotReader}.
+     */
+    static ContentsSnapshotReader.Result load(ServerLevel level, UUID subLevelId) {
+        return ContentsSnapshotReader.load(fileFor(level, subLevelId));
     }
 
-    /** {@link #read}'s core, on a path: the queue first, then the disk. */
+    /**
+     * Whether this session's snapshot of the group holds the entity {@code entityId}. From memory
+     * ({@link ContentsSnapshotIndex}), never the disk: false when the group has no snapshot.
+     */
+    public static boolean holds(ServerLevel level, UUID subLevelId, UUID entityId) {
+        ContentsSnapshotIndex.Entry entry = ContentsSnapshotIndex.get(fileFor(level, subLevelId));
+        return entry != null && entry.entityIds().contains(entityId);
+    }
+
+    /** Copies of the pets in this session's snapshot of the group, from memory; empty when it has none. */
+    public static java.util.List<CompoundTag> pets(ServerLevel level, UUID subLevelId) {
+        return petsIn(ContentsSnapshotIndex.get(fileFor(level, subLevelId)));
+    }
+
+    static java.util.List<CompoundTag> petsIn(ContentsSnapshotIndex.Entry entry) {
+        if (entry == null) return java.util.List.of();
+        java.util.List<CompoundTag> copies = new java.util.ArrayList<>(entry.pets().size());
+        for (CompoundTag pet : entry.pets()) copies.add(pet.copy());
+        return copies;
+    }
+
+    /**
+     * The pets in a group's snapshot, read from the disk when this session has no entry for it. For
+     * the bootstrap wipe only ({@link #clear}), whose files a previous session wrote.
+     */
+    private static java.util.List<CompoundTag> petsIncludingDisk(Path file) {
+        ContentsSnapshotIndex.Entry entry = ContentsSnapshotIndex.get(file);
+        if (entry != null) return petsIn(entry);
+        ContentsEntitySnapshot snapshot = readFile(file);
+        if (snapshot == null) return java.util.List.of();
+        return petsIn(ContentsSnapshotIndex.entryFor(snapshot));
+    }
+
+    /** A synchronous read on a path: the queue first, then the disk. Bootstrap wipe and tests only. */
     static ContentsEntitySnapshot readFile(Path file) {
         ContentsSnapshotWriter.Queued queued = ContentsSnapshotWriter.pending(file);
         if (queued != null) {
-            // Still on its way to (or from) the disk: the queue is the truth. A copy, because callers
-            // hand these tags on (pets go to PendingPets) while the writer may still be reading them.
             return queued.isDelete() ? null : queued.snapshot().deepCopy();
         }
-        if (!Files.isRegularFile(file)) return null;
-        try {
-            CompoundTag tag = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
-            return ContentsEntitySnapshot.fromNbt(tag);
-        } catch (IOException | RuntimeException e) {
-            // RuntimeException covers a truncated / hand-edited file that parses as NBT but not as
-            // our schema. Either way the snapshot is unrecoverable; drop the file so the group
-            // stops retrying it every tick it is in restore range.
-            LOGGER.warn("[DungeonTrain] Failed to read contents-despawn snapshot {}: {} — discarding",
-                file, e.toString());
-            ContentsSnapshotWriter.delete(file);
-            return null;
-        }
+        return ContentsSnapshotReader.readNow(file);
     }
 
     /**
@@ -185,7 +216,8 @@ public final class ContentsSnapshotStore {
      */
     public static void clear(ServerLevel level) {
         Path dim = dimDirectory(level);
-        int cleared = clearDirectory(dim, id -> CarriagePets.rescueFromSnapshot(level, id, java.util.List.of()));
+        int cleared = clearDirectory(dim, id ->
+            CarriagePets.rescuePets(level, petsIncludingDisk(fileIn(dim, id)), java.util.List.of()));
         if (cleared > 0) {
             LOGGER.info("[DungeonTrain] Cleared {} contents-despawn snapshots under {}", cleared, dim);
         }
