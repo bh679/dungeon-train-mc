@@ -5,27 +5,34 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** The Distant Horizons lag tip only offers "Turn off DH" while DH is actually drawing. */
+/** The Distant Horizons lag tip gives the advice that fits what DH is doing. */
 class LagTipsDhTest {
 
     @Test
-    void notInstalledIsAbsentWhateverTheSwitchSays() {
-        assertEquals(DhState.ABSENT, LagTips.dhState(false, null));
-        assertEquals(DhState.ABSENT, LagTips.dhState(false, true));
+    void notInstalledIsAbsentWhateverTheSettingsSay() {
+        assertEquals(DhState.ABSENT, LagTips.dhState(false, null, null));
+        assertEquals(DhState.ABSENT, LagTips.dhState(false, true, false));
     }
 
     @Test
-    void installedWithRenderingOffStandsDown() {
-        assertEquals(DhState.RENDERING_OFF, LagTips.dhState(true, false));
+    void drawingIsRenderingOnWhateverGenerationSays() {
+        assertEquals(DhState.RENDERING_ON, LagTips.dhState(true, true, false));
+        assertEquals(DhState.RENDERING_ON, LagTips.dhState(true, true, true));
     }
 
     @Test
-    void installedAndRenderingIsTheBiggestCost() {
-        assertEquals(DhState.RENDERING_ON, LagTips.dhState(true, true));
+    void renderingOffButStillGenerating() {
+        assertEquals(DhState.GENERATING, LagTips.dhState(true, false, false));
     }
 
     @Test
-    void unreadableSwitchKeepsTheTip() {
-        assertEquals(DhState.RENDERING_ON, LagTips.dhState(true, null));
+    void renderingAndGenerationBothOffLeavesOnlyBackgroundWork() {
+        assertEquals(DhState.BACKGROUND_ONLY, LagTips.dhState(true, false, true));
+    }
+
+    @Test
+    void unreadableSettingsCountAsDhDefaults() {
+        assertEquals(DhState.RENDERING_ON, LagTips.dhState(true, null, null));
+        assertEquals(DhState.GENERATING, LagTips.dhState(true, false, null));
     }
 }

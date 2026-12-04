@@ -9,6 +9,7 @@
   },
   "source_changed": {
     "dungeontrain": [
+      "gui.dungeontrain.bug_response.tips.dh.background",
       "gui.dungeontrain.ai_policy.subtitle",
       "gui.dungeontrain.ai_policy.not_ai.2",
       "gui.dungeontrain.ai_policy.not_ai.6",

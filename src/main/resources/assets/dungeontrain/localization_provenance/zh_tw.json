@@ -1570,7 +1570,9 @@
       "gui.dungeontrain.bug_response.tips.dh",
       "gui.dungeontrain.bug_response.tips.dh.button",
       "gui.dungeontrain.bug_response.tips.dh.absent",
-      "gui.dungeontrain.bug_response.tips.dh.off",
+      "gui.dungeontrain.bug_response.tips.dh.generating",
+      "gui.dungeontrain.bug_response.tips.dh.background",
+      "gui.dungeontrain.bug_response.tips.dh.remove_hint",
       "gui.dungeontrain.bug_response.tips.dh.settings",
       "gui.dungeontrain.bug_response.tips.not_installed",
       "gui.dungeontrain.bug_response.tips.render_distance",
@@ -6915,6 +6917,7 @@
   },
   "source_changed": {
     "dungeontrain": [
+      "gui.dungeontrain.bug_response.tips.dh.background",
       "gui.dungeontrain.support.button",
       "gui.dungeontrain.support.financial.desc",
       "gui.dungeontrain.ai_policy.subtitle",
