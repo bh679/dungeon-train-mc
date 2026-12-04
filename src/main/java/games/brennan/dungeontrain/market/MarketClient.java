@@ -52,9 +52,12 @@ public final class MarketClient {
             return status == 200 && json != null && !json.has("error");
         }
 
-        /** Transport failure or 5xx/429: the request may or may not have landed; retry with the same key. */
+        /**
+         * Whether to send the request again with the same key. Only an answer (200) or a plain refusal of
+         * the request itself (400, 409, 413) settles it; anything else leaves it to be tried again.
+         */
         public boolean retryable() {
-            return status == 0 || status == 429 || status >= 500;
+            return status != 200 && status != 400 && status != 409 && status != 413;
         }
 
         public String error() {
