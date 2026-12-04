@@ -1,0 +1,22 @@
+{
+  "id": "luck-perk-vaults-and-charm",
+  "version": "0.2220.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Luck reaches vaults, and you can feel it land",
+  "summary": "The Luck perk now works on vaults as well as chests, barrels and vases, and it climbs twice as fast: each rank adds a 10% chance of Luck I, which is certain from rank 10, with Luck II certain from rank 20. Whenever the perk makes a container lucky you get the Luck effect for 3 seconds, so you can see it happen.",
+  "highlights": [
+    "Vaults count, not just chests and vases",
+    "10% per rank: Luck I certain at rank 10, Luck II at rank 20",
+    "A lucky roll shows the Luck effect for 3 seconds"
+  ],
+  "pr": 3117,
+  "date": "2026-12-04",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
