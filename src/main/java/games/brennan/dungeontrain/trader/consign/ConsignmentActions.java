@@ -197,7 +197,9 @@ public final class ConsignmentActions {
         List<ItemStack> ask = cleanAsk(askIn);
         if (ask == null) return failed("bad_ask");
         String note = cleanNote(noteIn);
-        if (price < 0) return failed("bad_price");
+        // The price is paid in the same slots as the asked stacks: both together must fit.
+        if (price < 0 || price > EmeraldPrice.MAX
+            || ask.size() + EmeraldPrice.stacks(price).size() > ConsignmentMenu.OFFER_SLOTS) return failed("bad_price");
         if (ask.isEmpty() && price == 0 && note == null) return failed("no_terms");
         // The fee follows the open-listing count in the quote; with none read yet the market isn't
         // answering, so don't guess a count the relay would refuse as fee_changed.

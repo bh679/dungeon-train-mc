@@ -382,7 +382,10 @@ final class SellPane {
                 int times = net.minecraft.client.gui.screens.Screen.hasControlDown() ? 64
                     : net.minecraft.client.gui.screens.Screen.hasShiftDown() ? 8 : 1;
                 long next = price + (long) (dy > 0 ? 1 : -1) * unit * times;
+                int before = price;
                 setPrice(priceSlot, Math.max(1, next));
+                // Past what the free slots hold the price stops; scrolling up never lowers it.
+                if (dy > 0 && price < before) setPrice(priceSlot, before);
                 return true;
             }
             int step = net.minecraft.client.gui.screens.Screen.hasShiftDown() ? 8 : 1;

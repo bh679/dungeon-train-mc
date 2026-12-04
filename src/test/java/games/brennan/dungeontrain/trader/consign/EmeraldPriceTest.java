@@ -67,6 +67,12 @@ class EmeraldPriceTest {
         stamped.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(t));
         assertEquals(18, EmeraldPrice.valueOf(stamped));
         assertEquals(0, EmeraldPrice.valueOf(named));
+        // A provenance-stamped stack hashes as a plain one, so it pays a price as the market counts it.
+        HolderLookup.Provider registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        assertEquals(EmeraldPrice.BLOCK_HASH, MarketWire.componentHash(stamped, registries));
+        ItemStack stampedEm = new ItemStack(Items.EMERALD, 7);
+        stampedEm.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(t.copy()));
+        assertEquals(EmeraldPrice.EMERALD_HASH, MarketWire.componentHash(stampedEm, registries));
     }
 
     @Test
@@ -113,6 +119,30 @@ class EmeraldPriceTest {
         assertEquals(0, EmeraldPrice.fitting(40, 0));
         assertEquals(EmeraldPrice.MAX, EmeraldPrice.fitting(Integer.MAX_VALUE, 8));
         assertEquals(6 * 64 * 9, EmeraldPrice.fitting(EmeraldPrice.MAX, 6));
+    }
+
+    @Test
+    void aPriceGhostFillsWithTheOtherKindAtTheSameValue() {
+        com.google.gson.JsonObject fullStack = EmeraldPrice.rows(603).get(0); // 64 blocks: 576 emeralds is no one stack
+        assertNull(ConsignmentActions.otherMoney(fullStack));
+        com.google.gson.JsonObject r = ConsignmentActions.otherMoney(row("minecraft:emerald_block", EmeraldPrice.BLOCK_HASH, 7));
+        assertEquals("minecraft:emerald", r.get("id").getAsString());
+        assertEquals(63, r.get("count").getAsInt());
+        assertEquals(EmeraldPrice.EMERALD_HASH, r.get("hash").getAsString());
+        r = ConsignmentActions.otherMoney(row("minecraft:emerald", EmeraldPrice.EMERALD_HASH, 63));
+        assertEquals("minecraft:emerald_block", r.get("id").getAsString());
+        assertEquals(7, r.get("count").getAsInt());
+        assertNull(ConsignmentActions.otherMoney(row("minecraft:emerald", EmeraldPrice.EMERALD_HASH, 2)));
+        assertNull(ConsignmentActions.otherMoney(row("minecraft:diamond", "x", 9)));
+        assertNull(ConsignmentActions.otherMoney(row("minecraft:emerald", "renamed", 9)));
+    }
+
+    private static com.google.gson.JsonObject row(String id, String hash, int count) {
+        com.google.gson.JsonObject r = new com.google.gson.JsonObject();
+        r.addProperty("id", id);
+        r.addProperty("hash", hash);
+        r.addProperty("count", count);
+        return r;
     }
 
     @Test
