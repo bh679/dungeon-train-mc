@@ -42794,6 +42794,53 @@
       "released": true,
       "released_in": "v0.2215.0",
       "released_at": "2026-12-04T02:13:48Z"
+    },
+    {
+      "id": "trader-steadier-two",
+      "version": "0.2210.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Riding Trader reliability",
+      "summary": "The Riding Trader is steadier when a trade has to be tried again.",
+      "highlights": [],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2218.0",
+      "released_at": "2026-12-04T14:32:42Z"
+    },
+    {
+      "id": "lag-tip-dh-settings",
+      "version": "0.2216.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "Better Distant Horizons tip",
+      "summary": "The lag tips no longer tell you to turn off Distant Horizons when it's already off, and say what will actually help.",
+      "highlights": [],
+      "pr": 3114,
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2218.0",
+      "released_at": "2026-12-04T14:32:42Z"
+    },
+    {
+      "id": "market-fix-2026-12-04",
+      "version": "0.2216.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Market fix",
+      "summary": "Fixed the market not opening for some players.",
+      "highlights": [],
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2218.0",
+      "released_at": "2026-12-04T14:32:42Z"
     }
   ]
 }
