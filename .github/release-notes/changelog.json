@@ -42496,6 +42496,262 @@
         "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-story.mp4",
         "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-story.mp4"
       }
+    },
+    {
+      "id": "echest-relay-backup",
+      "version": "0.2197.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Your items are safer",
+      "summary": "With internet features on, your Ender Chest and inventory are now backed up online, so items lost to a bug or a crash can be put back.",
+      "highlights": [],
+      "pr": 3096,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2202.0",
+      "released_at": "2026-12-03T12:51:14Z"
+    },
+    {
+      "id": "first-villager-hitch",
+      "version": "0.2200.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "mobs"
+      ],
+      "title": "No stutter at the first villager carriage",
+      "summary": "Villager trade prices are now worked out while the world loads, so the game no longer pauses for a moment when the first villager carriage comes into reach.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3097,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2202.0",
+      "released_at": "2026-12-03T12:51:14Z"
+    },
+    {
+      "id": "wandering-trader-band-stock",
+      "version": "0.2202.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Wandering trader fix",
+      "summary": "Wandering traders no longer sell plants and blocks from places the train hasn't reached yet.",
+      "highlights": [],
+      "pr": 3098,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2202.0",
+      "released_at": "2026-12-03T12:51:14Z"
+    },
+    {
+      "id": "carriage-loot-world-switch",
+      "version": "0.2207.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Carriage chests follow the world you are in",
+      "summary": "After switching worlds or content packs, carriage chests now always fill from the current world's loot, not the one you played before.",
+      "highlights": [],
+      "pr": 3103,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "nether-star-beacon-value",
+      "version": "0.2205.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Beacons and Nether Stars trade for much more",
+      "summary": "Villagers now pay properly for a Nether Star, and a beacon is worth what goes into it.",
+      "highlights": [
+        "A Nether Star now trades for about 24 emeralds, up from less than one",
+        "A beacon is worth its materials, so it trades for about the same"
+      ],
+      "pr": 3102,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "playermob-0-140-0",
+      "version": "0.2203.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "compatibility",
+        "mobs"
+      ],
+      "title": "Marching player mobs search for paths far less often",
+      "summary": "Player mobs walking from carriage to carriage used to search for a path many times a second, which added a lot of lag on a busy train. They now look for a new route far less often, so a train full of them runs much more smoothly.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3093,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "ride-photo-offload-edge-cases",
+      "version": "0.2204.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance"
+      ],
+      "title": "Ride photo saving fix",
+      "summary": "Ride photos no longer go missing from your gallery after a long ride, and a photo that can't be saved no longer holds up the rest or keeps retrying in the background.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3105,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "shader-band-change-smoothing",
+      "version": "0.2208.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance",
+        "compatibility"
+      ],
+      "title": "Smoother shader pack band changes",
+      "summary": "Shader packs now finish their setup before you need it, so changing a pack or its settings mid-ride no longer leaves a small hitch for later.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3104,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "vault-tier-dev-command",
+      "version": "0.2203.0",
+      "type": "test",
+      "tags": [
+        "internal"
+      ],
+      "title": "Dev command improvement",
+      "summary": "Behind-the-scenes checks for vault rewards.",
+      "highlights": [],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "lucky-vault-rewards",
+      "version": "0.2203.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Luckier vaults",
+      "summary": "Luck now brings more of a vault's best rewards.",
+      "highlights": [
+        "Luck I doubles a vault's best reward",
+        "Luck II and up triples it"
+      ],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2213.0",
+      "released_at": "2026-12-04T01:53:13Z"
+    },
+    {
+      "id": "pets-kept-slow-disk-quit",
+      "version": "0.2211.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Pets kept when quitting on a slow disk",
+      "summary": "Pets left on carriages far behind you are no longer lost if you quit while the game is still saving them on a slow disk.",
+      "highlights": [],
+      "pr": 3109,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2213.0",
+      "released_at": "2026-12-04T01:53:13Z"
+    },
+    {
+      "id": "saddles-sell-to-every-villager",
+      "version": "0.2203.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "loot"
+      ],
+      "title": "Saddles sell to every villager",
+      "summary": "Villagers who pay in iron now buy saddles too, paying emeralds instead.",
+      "highlights": [],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2213.0",
+      "released_at": "2026-12-04T01:53:13Z"
+    },
+    {
+      "id": "smooth-autosave-chunk-saves",
+      "version": "0.2187.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother autosaves",
+      "summary": "No more freeze of several seconds every few minutes while riding the train. The world now saves a little at a time instead of all at once.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2213.0",
+      "released_at": "2026-12-04T01:53:13Z"
+    },
+    {
+      "id": "vault-reward-order",
+      "version": "0.2210.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Vault reward order fix",
+      "summary": "A vault's special reward now comes out last, after the rest of its loot.",
+      "highlights": [],
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2213.0",
+      "released_at": "2026-12-04T01:53:13Z"
     }
   ]
 }

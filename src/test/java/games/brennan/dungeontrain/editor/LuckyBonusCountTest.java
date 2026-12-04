@@ -99,4 +99,14 @@ final class LuckyBonusCountTest {
         double mean = sum / (double) SAMPLES;
         assertTrue(mean > 1.45 && mean < 1.55, "Luck I mean of 3 extras " + mean);
     }
+
+    @Test
+    @DisplayName("vault Best rolls: Luck I rolls Best once more (twice in all), Luck II and up twice more")
+    void vaultBestExtras() {
+        assertEquals(0, LuckyBonusRoller.vaultBestExtraRolls(0f));
+        assertEquals(0, LuckyBonusRoller.vaultBestExtraRolls(-1f));
+        assertEquals(1, LuckyBonusRoller.vaultBestExtraRolls(1f));
+        assertEquals(2, LuckyBonusRoller.vaultBestExtraRolls(2f));
+        assertEquals(2, LuckyBonusRoller.vaultBestExtraRolls(3f));
+    }
 }

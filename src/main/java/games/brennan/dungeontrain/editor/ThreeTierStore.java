@@ -149,13 +149,9 @@ public final class ThreeTierStore<K, V> {
             if (cache.containsKey(id)) return false;
             seen = generation;
         }
-        Optional<V> loaded;
-        try {
-            loaded = loadFromUser(key, id, ctx, true);
-            if (loaded.isEmpty()) loaded = loadFromResource(key, id, ctx, true);
-        } catch (RuntimeException e) {
-            return false;
-        }
+        // A throw propagates (nothing is cached), so the warm-up counts it as a failure.
+        Optional<V> loaded = loadFromUser(key, id, ctx, true);
+        if (loaded.isEmpty()) loaded = loadFromResource(key, id, ctx, true);
         if (loaded.isEmpty()) return false;
         synchronized (this) {
             if (generation != seen || cache.containsKey(id)) return false;

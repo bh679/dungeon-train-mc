@@ -50,7 +50,7 @@ public final class CarriagePets {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /** Vanilla's save keys for an owned entity's owner and its sit order ({@code TamableAnimal}). */
-    private static final String NBT_OWNER = "Owner";
+    static final String NBT_OWNER = "Owner";
     private static final String NBT_SITTING = "Sitting";
 
     /** What becomes of one pet when its carriage is removed. */

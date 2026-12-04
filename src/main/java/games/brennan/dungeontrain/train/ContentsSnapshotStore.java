@@ -162,10 +162,17 @@ public final class ContentsSnapshotStore {
     }
 
     /**
-     * Wait for every queued snapshot to reach the disk, then forget the queue. For the server
-     * stopping only: the next start hands back the pets frozen in these files.
+     * Get every queued pet onto the disk, then forget the queue. For the server stopping only: the
+     * next start empties this folder and hands back the pets frozen in these files, so a queued
+     * snapshot with no pet in it is deleted instead of written. The rest are waited for however slow
+     * the disk is ({@link ContentsSnapshotWriter#flush}); anything that still cannot be written is
+     * logged as an error.
      */
     public static void flushOnServerStopped() {
+        int dropped = ContentsSnapshotWriter.dropPetlessWrites();
+        if (dropped > 0) {
+            LOGGER.info("[DungeonTrain] Server stopping: {} queued contents-despawn snapshots hold no pets; deleting them instead", dropped);
+        }
         ContentsSnapshotWriter.flush();
         ContentsSnapshotWriter.forgetSession();
     }
