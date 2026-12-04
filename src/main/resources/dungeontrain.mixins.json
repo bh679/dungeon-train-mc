@@ -89,6 +89,7 @@
     "ChunkMapSaveInvoker",
     "ChunkMapAutosaveStatsMixin",
     "LevelChunkLoadedAccessor",
+    "LevelChunkPostProcessFluidMixin",
     "EntityStorageUntouchedSkipMixin",
     "PortalForcerTouchMixin",
     "MinecraftServerSaveMixin",
