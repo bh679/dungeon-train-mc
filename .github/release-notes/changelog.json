@@ -42752,6 +42752,48 @@
       "released": true,
       "released_in": "v0.2213.0",
       "released_at": "2026-12-04T01:53:13Z"
+    },
+    {
+      "id": "inert-fluid-postprocess-skip",
+      "version": "0.2212.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "world"
+      ],
+      "title": "Fewer freezes as new seas load",
+      "summary": "The game no longer stalls for seconds while oceans and lakes ahead of the train finish generating, especially after joining, respawning or travelling far.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2215.0",
+      "released_at": "2026-12-04T02:13:48Z"
+    },
+    {
+      "id": "riding-trader-emerald-block-prices",
+      "version": "0.2215.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "loot",
+        "ui"
+      ],
+      "title": "Riding Traders take big emerald prices",
+      "summary": "You can now ask more than a stack of emeralds at a Riding Trader. Big prices show as emerald blocks plus the loose emeralds, and buyers can pay in any mix of emeralds and emerald blocks.",
+      "highlights": [
+        "Prices past 64 emeralds show as emerald blocks",
+        "Pay with emeralds, emerald blocks, or both",
+        "The listing fee takes emerald blocks too, with change back"
+      ],
+      "pr": 3112,
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2215.0",
+      "released_at": "2026-12-04T02:13:48Z"
     }
   ]
 }
