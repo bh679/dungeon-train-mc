@@ -28,6 +28,9 @@ class HoarderPerksTest {
         }
         assertEquals(2.0f, HoarderLuck.effectiveLuck(2.0f, 1), 1e-6);
         assertEquals(1.0f, HoarderLuck.effectiveLuck(0.0f, 1), 1e-6);
+        // Bad Luck stays when the perk rolls nothing, and a perk roll above it replaces it
+        assertEquals(-2.0f, HoarderLuck.effectiveLuck(-2.0f, 0), 1e-6);
+        assertEquals(1.0f, HoarderLuck.effectiveLuck(-2.0f, 1), 1e-6);
     }
 
     @Test

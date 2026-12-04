@@ -40,22 +40,27 @@ public final class LuckyBonusRoller {
     /** NeoForge's per-BE persistent-data compound (see {@code BlockEntity#getPersistentData}). */
     static final String NBT_NEOFORGE_DATA = "NeoForgeData";
 
-    /** Luck I claims this many candidates (inclusive range). */
-    public static final int LUCK_I_MIN_BONUS = 3;
-    public static final int LUCK_I_MAX_BONUS = 7;
-    /** Luck II and up claims this many candidates (inclusive range). */
-    public static final int LUCK_II_MIN_BONUS = 5;
-    public static final int LUCK_II_MAX_BONUS = 10;
-    /** How many candidate stacks are baked per chest — the most Luck can ever add. */
-    public static final int MAX_LUCKY_BONUS = LUCK_II_MAX_BONUS;
-    /** Luck attribute value at which the Luck II range applies. */
-    private static final float LUCK_II_THRESHOLD = 2.0f;
-    /** Extra rolls of a vault's Best tier Luck I adds (Best twice in all). */
-    public static final int LUCK_I_VAULT_BEST_EXTRA = 1;
-    /** Extra rolls of a vault's Best tier Luck II and up adds (Best three times in all). */
-    public static final int LUCK_II_VAULT_BEST_EXTRA = 2;
-    /** A vase bakes (and a lucky breaker can claim) exactly this many bonus stacks. */
-    public static final int VASE_BONUS = 1;
+    /**
+     * Bonus items a lucky opener claims per Luck level (inclusive ranges): row 0 is Luck I, the last row
+     * Luck V and up. Luck I and II keep their original 3-7 and 5-10; each level past that adds 3 to both ends.
+     */
+    private static final int[][] CHEST_BONUS = {{3, 7}, {5, 10}, {8, 13}, {11, 16}, {14, 20}};
+    /** The highest Luck level with its own row; stronger Luck rolls as this one. */
+    public static final int MAX_LUCK_LEVEL = CHEST_BONUS.length;
+    /**
+     * How many candidate stacks are baked per chest: the most Luck can ever add. Each candidate is
+     * seeded by its own slot key, so raising this only appends candidates: the first ones are unchanged.
+     */
+    public static final int MAX_LUCKY_BONUS = CHEST_BONUS[CHEST_BONUS.length - 1][1];
+    /** A vase's bonus: a quarter of an item per Luck level, on top of a quarter (Luck I = half an item). */
+    private static final int VASE_QUARTERS_BASE = 1;
+    /**
+     * Bad Luck I and II-and-up: how many of a chest's rolled items crumble (inclusive ranges). A chest
+     * always keeps at least one ({@link #crumbleCountFor}).
+     */
+    private static final int[][] CHEST_CRUMBLE = {{1, 3}, {3, 6}};
+    /** A vase bakes (and a lucky breaker can claim) at most this many bonus stacks. */
+    public static final int VASE_BONUS = 2;
 
     /**
      * Slot key base for the bonus rolls. Real container slots top out at 54, so bonus
@@ -143,47 +148,61 @@ public final class LuckyBonusRoller {
     }
 
     /**
-     * How many of the candidates a lucky opener claims: Luck I rolls 3–7, Luck II and up
-     * rolls 5–10. Zero for no or negative luck (Bad Luck never removes items).
+     * The Luck level {@code luck} rolls as: 0 for none, 1 for Luck I up to {@link #MAX_LUCK_LEVEL}; Bad Luck
+     * is the matching negative level (-1 for Bad Luck I, -2 for Bad Luck II and worse).
+     */
+    public static int levelOf(float luck) {
+        if (luck >= 1f) return Math.min(MAX_LUCK_LEVEL, (int) Math.floor(luck));
+        if (luck <= -1f) return -Math.min(CHEST_CRUMBLE.length, (int) Math.floor(-luck));
+        return 0;
+    }
+
+    /**
+     * How many of the candidates a lucky opener claims: Luck I rolls 3-7, Luck II 5-10, Luck III 8-13,
+     * Luck IV 11-16, Luck V and up 14-20. Zero for no Luck or Bad Luck ({@link #crumbleCountFor} covers that).
      */
     public static int bonusCountFor(float luck, RandomSource random) {
-        if (luck <= 0f) return 0;
-        int min = luck >= LUCK_II_THRESHOLD ? LUCK_II_MIN_BONUS : LUCK_I_MIN_BONUS;
-        int max = luck >= LUCK_II_THRESHOLD ? LUCK_II_MAX_BONUS : LUCK_I_MAX_BONUS;
-        return min + random.nextInt(max - min + 1);
+        int level = levelOf(luck);
+        if (level <= 0) return 0;
+        int[] range = CHEST_BONUS[level - 1];
+        return range[0] + random.nextInt(range[1] - range[0] + 1);
     }
 
     /**
-     * How many of a vault's extra Basic roll ({@code extraRolled} items) a player unlocking it keeps, for a
-     * vault with no Best tier (one with a Best tier repeats that instead, {@link #vaultBestExtraRolls}):
-     * all of it with Luck II and up (double the drops), half with Luck I (1.5x; an odd count rounds
-     * up on a coin flip so the average stays exact), none otherwise (Bad Luck never removes items).
+     * How many of a chest's {@code rolledItems} crumble for a Bad Luck opener: Bad Luck I loses 1-3, Bad
+     * Luck II and worse 3-6, but at least one item always stays. Zero without Bad Luck.
      */
-    public static int vaultExtraCount(float luck, int extraRolled, RandomSource random) {
-        if (luck <= 0f || extraRolled <= 0) return 0;
-        if (luck >= LUCK_II_THRESHOLD) return extraRolled;
-        int half = extraRolled / 2;
-        return extraRolled % 2 == 1 && random.nextBoolean() ? half + 1 : half;
+    public static int crumbleCountFor(float luck, int rolledItems, RandomSource random) {
+        int level = levelOf(luck);
+        if (level >= 0 || rolledItems <= 1) return 0;
+        int[] range = CHEST_CRUMBLE[-level - 1];
+        int wanted = range[0] + random.nextInt(range[1] - range[0] + 1);
+        return Math.min(wanted, rolledItems - 1);
     }
 
     /**
-     * How many extra times a vault's Best tier rolls for a player unlocking it: once more with Luck I
-     * (Best twice), twice more with Luck II and up (Best three times), never otherwise (Bad Luck never
-     * removes items). Fixed, not random, so a lucky player always gets the same reward.
-     */
-    public static int vaultBestExtraRolls(float luck) {
-        if (luck <= 0f) return 0;
-        return luck >= LUCK_II_THRESHOLD ? LUCK_II_VAULT_BEST_EXTRA : LUCK_I_VAULT_BEST_EXTRA;
-    }
-
-    /**
-     * How many of a vase's candidates a lucky breaker claims: with any Luck at all, the single
-     * baked stack half the time; zero otherwise (Bad Luck never removes items). A coin flip
-     * rather than a tiered range because a vase only ever holds one item to begin with.
+     * How many of a vase's candidates a lucky breaker claims. Each Luck level is worth a quarter of an item
+     * on top of a quarter: Luck I half an item (a 50% chance of one), II 75%, III one for sure, IV one plus a
+     * 25% chance of a second, V and up one plus 50%. Zero without Luck.
      */
     public static int vaseBonusFor(float luck, RandomSource random) {
-        if (luck <= 0f) return 0;
-        return random.nextBoolean() ? VASE_BONUS : 0;
+        int level = levelOf(luck);
+        if (level <= 0) return 0;
+        int quarters = VASE_QUARTERS_BASE + level;
+        int whole = quarters / 4;
+        int rest = quarters % 4;
+        int count = whole + (rest > 0 && random.nextInt(4) < rest ? 1 : 0);
+        return Math.min(count, VASE_BONUS);
+    }
+
+    /**
+     * Whether a Bad Luck breaker's vase loses its own item: half the time with Bad Luck I, always with Bad
+     * Luck II and worse. Never without Bad Luck.
+     */
+    public static boolean vaseCrumbles(float luck, RandomSource random) {
+        int level = levelOf(luck);
+        if (level >= 0) return false;
+        return level <= -2 || random.nextBoolean();
     }
 
     private static ContainerContentsPool withoutBookPlaceholders(ContainerContentsPool pool) {

@@ -13,7 +13,9 @@ import net.minecraft.world.effect.MobEffects;
  * {@code event/LuckyLootEvents} and {@code mixin/VaultServerMixin}) rolls its bonus as if the player had
  * Luck. Each point is {@value #PERCENT_PER_RANK}% on the overflow curve ({@link PerkOverflow}): up to 20
  * points that is the chance of Luck I; past 20 Luck I is certain and the rest is the chance of Luck II,
- * and so on up. The player's own Luck (potions, attribute) still counts when it is higher.
+ * and so on up. Every level counts: chests, vases and vaults each get more per Luck level up to Luck V
+ * ({@code LuckyBonusRoller}, {@code VaultLuck}). The player's own Luck (potions, attribute) still counts when it
+ * is higher, and a perk roll above a player's Bad Luck replaces it.
  *
  * <p>When the perk decides a roll (it rolled more Luck than the player already had) the player gets the
  * Luck effect at that level for {@value #EFFECT_TICKS} ticks, so they see it land. That effect raises
@@ -44,9 +46,12 @@ public final class HoarderLuck {
         return PerkOverflow.rollSteps(percent(rank), random);
     }
 
-    /** The luck a roll uses: the higher of the player's own and the perk's levels. */
+    /**
+     * The luck a roll uses: the higher of the player's own and the perk's levels. A perk roll of nothing
+     * leaves the player's own luck as it is, Bad Luck included.
+     */
     public static float effectiveLuck(float playerLuck, int perkLevels) {
-        return Math.max(playerLuck, perkLevels);
+        return perkLevels > 0 ? Math.max(playerLuck, perkLevels) : playerLuck;
     }
 
     /** Whether the perk's roll decided this container: it gave more Luck than the player had. */
