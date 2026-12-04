@@ -34,9 +34,11 @@ import java.util.Optional;
  * One item as the market carries it: an opaque blob (the stack's full NBT, gzip + base64) beside a
  * small display row and the plain text inside the item.
  *
- * <p>The relay never opens the blob. It shows the display row when people browse and compares display
- * rows for an exact ask, so the row's {@code hash} ({@link #componentHash}) is what makes two stacks
- * "the same item". It must come out the same in every world and every JVM, which vanilla's
+ * <p>The relay shows the display row when people browse. An exact ask matches on {@code hash2}
+ * ({@link MarketHash}), which the relay works out again from each payment's own blob, so a payer can't
+ * claim to be another item; asks made before {@code hash2} still carry only the older 32-bit
+ * {@code hash} ({@link #componentHash}), which the trader window also uses to find matching stacks in
+ * an inventory. Both come out the same in every world and every JVM, which vanilla's
  * {@code ItemStack.hashItemAndComponents} does not (it mixes in object identity hashes). The text (custom name, lore, book pages, and the same for whatever
  * is inside a shulker box or bundle) travels beside the blob so the relay can screen what strangers
  * will read.</p>
@@ -47,10 +49,15 @@ public final class MarketWire {
     public static final int MAX_BLOB_CHARS = 98_304;
     private static final int MAX_TEXT_CHARS = 32_768;
     private static final int MAX_DEPTH = 3;
+    /** NBT budget for reading a lot back. {@link #encode} reads every blob with it too, so it never sends one {@link #decode} refuses. */
+    private static final long MAX_READ_BYTES = 4L << 20;
 
     private MarketWire() {}
 
-    /** The stack's NBT as gzip + base64, or empty when the stack is empty or too large for one lot. */
+    /**
+     * The stack's NBT as gzip + base64, or empty when the stack is empty or too large for one lot.
+     * Every blob is read back with {@link #decode}'s limit first: a lot that can't be read can't be collected.
+     */
     public static Optional<String> encode(ItemStack stack, HolderLookup.Provider registries) {
         if (stack.isEmpty()) return Optional.empty();
         try {
@@ -58,31 +65,49 @@ public final class MarketWire {
             if (!(tag instanceof CompoundTag compound)) return Optional.empty();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             NbtIo.writeCompressed(compound, out);
-            String b64 = Base64.getEncoder().encodeToString(out.toByteArray());
-            return b64.length() > MAX_BLOB_CHARS ? Optional.empty() : Optional.of(b64);
+            byte[] raw = out.toByteArray();
+            String b64 = Base64.getEncoder().encodeToString(raw);
+            if (b64.length() > MAX_BLOB_CHARS) return Optional.empty();
+            readCompressed(raw);
+            return Optional.of(b64);
         } catch (IOException | RuntimeException e) {
             return Optional.empty();
         }
+    }
+
+    /** True when the market can carry {@code stack} as one lot and hand it back intact. */
+    public static boolean canTravel(ItemStack stack, HolderLookup.Provider registries) {
+        return encode(stack, registries).isPresent();
     }
 
     /** The stack a blob holds, or empty when it can't be read (never throws). */
     public static Optional<ItemStack> decode(String b64, HolderLookup.Provider registries) {
         if (b64 == null || b64.isEmpty() || b64.length() > MAX_BLOB_CHARS) return Optional.empty();
         try {
-            byte[] raw = StrictBase64.decode(b64);
-            CompoundTag tag = NbtIo.readCompressed(new ByteArrayInputStream(raw), NbtAccounter.create(4L << 20));
+            CompoundTag tag = readCompressed(StrictBase64.decode(b64));
             return ItemStack.parse(registries, tag).filter(s -> !s.isEmpty());
         } catch (IOException | RuntimeException e) {
             return Optional.empty();
         }
     }
 
+    /** Unpack within {@link #MAX_READ_BYTES}; throws (NbtAccounterException is a RuntimeException) when over. */
+    private static CompoundTag readCompressed(byte[] raw) throws IOException {
+        return NbtIo.readCompressed(new ByteArrayInputStream(raw), NbtAccounter.create(MAX_READ_BYTES));
+    }
+
     /** The display row the relay shows and matches on. {@code valueSixteenths} is for the UI only. */
     public static JsonObject display(ItemStack stack, int valueSixteenths, HolderLookup.Provider registries) {
+        return display(stack, valueSixteenths, registries, encode(stack, registries));
+    }
+
+    /** {@link #display} for a stack already encoded as {@code blob} (empty: no {@code hash2}). */
+    static JsonObject display(ItemStack stack, int valueSixteenths, HolderLookup.Provider registries, Optional<String> blob) {
         JsonObject d = new JsonObject();
         d.addProperty("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         d.addProperty("count", stack.getCount());
         d.addProperty("hash", componentHash(stack, registries));
+        blob.flatMap(MarketHash::ofBlob).ifPresent(h -> d.addProperty("hash2", h));
         d.addProperty("name", clip(stack.getHoverName().getString(), 100));
         d.addProperty("summary", clip(summary(stack), 300));
         d.addProperty("value", Math.max(0, valueSixteenths));
@@ -129,7 +154,7 @@ public final class MarketWire {
         return encode(stack, registries).map(blob -> {
             JsonObject o = new JsonObject();
             o.addProperty("blob", blob);
-            o.add("display", display(stack, valueSixteenths, registries));
+            o.add("display", display(stack, valueSixteenths, registries, Optional.of(blob)));
             o.addProperty("text", clip(String.join("\n", text(stack, 0)), MAX_TEXT_CHARS));
             return o;
         });

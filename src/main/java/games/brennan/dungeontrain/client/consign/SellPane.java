@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.trader.consign.ConsignmentLayout;
 import games.brennan.dungeontrain.trader.consign.ConsignmentMenu;
 import games.brennan.dungeontrain.trader.consign.ConsignmentPane;
 import games.brennan.dungeontrain.trader.consign.ConsignmentView;
+import games.brennan.dungeontrain.trader.consign.EmeraldPrice;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -20,6 +21,9 @@ import java.util.List;
  * Sell: your listings on the left (each with its offer count) and a "New" row; on the right either
  * one listing's offers, to accept or reject, or the new-listing form: the sell slot, an exact ask typed
  * into ghost slots (nothing is taken), a typed note, and the broker's cut.
+ * Emeralds or emerald blocks put in an ask slot become the listing's emerald price instead
+ * ({@link EmeraldPrice}): one number, shown in the free ask slots as real stacks (emeralds up to a
+ * stack, blocks and the loose emeralds past it), which the buyer pays in the payment slots.
  * Offers that arrived after the window opened wait for the next visit and have no buttons.
  */
 final class SellPane {
@@ -31,6 +35,11 @@ final class SellPane {
 
     private final ConsignmentScreen screen;
     private final ItemStack[] ghosts = new ItemStack[ConsignmentMenu.OFFER_SLOTS];
+    /** Which ghosts show the emerald price (its stacks), not an asked item. */
+    private final boolean[] priceGhost = new boolean[ConsignmentMenu.OFFER_SLOTS];
+    /** The emerald price, 0 for none; its stacks are drawn from {@link #priceSlot} on. */
+    private int price;
+    private int priceSlot = -1;
     @Nullable private String selectedId;
     private int offerScroll;
 
@@ -197,7 +206,12 @@ final class SellPane {
                 g.renderItem(ghosts[i], gx, gy);
                 g.renderItemDecorations(font, ghosts[i], gx, gy);
                 g.fill(gx, gy, gx + 16, gy + 16, 0x408B8B8B);
-                screen.ui.hotItem(gx, gy, ghosts[i], null);
+                if (priceGhost[i]) {
+                    screen.ui.hot(gx, gy, 16, 16, null, List.of(Component.translatable(KEY + (price == 1 ? "price.total.one" : "price.total"), price),
+                        Component.translatable(KEY + "price.sell_hint").withColor(0xFFA0A0A0)));
+                } else {
+                    screen.ui.hotItem(gx, gy, ghosts[i], null);
+                }
             }
         }
     }
@@ -206,18 +220,21 @@ final class SellPane {
         ConsignmentMenu menu = screen.getMenu();
         int by = screen.top() + LIST_ROW_Y;
         boolean hasItem = !menu.ownItem(ConsignmentMenu.SELL_SLOT).isEmpty();
-        boolean hasTerms = !askStacks().isEmpty() || !note.text().isBlank();
+        boolean hasTerms = !askStacks().isEmpty() || price > 0 || !note.text().isBlank();
         boolean full = v.maxOpen() > 0 && v.open() >= v.maxOpen();
         ConsignmentView.Quote q = v.quote();
         boolean ready = hasItem && hasTerms && !full && q != null;
         // The price sits in the button; hovering says what it buys.
-        ItemStack price = hasItem && q != null ? EMERALD.copyWithCount(Math.max(1, q.fee())) : ItemStack.EMPTY;
+        ItemStack cut = hasItem && q != null ? EMERALD.copyWithCount(Math.max(1, q.fee())) : ItemStack.EMPTY;
         List<Component> tip = full ? List.of(Component.translatable(KEY + "limit", v.maxOpen()))
             : ready ? List.of(Component.translatable(KEY + "list.tooltip", q.fee()))
             : List.of(Component.translatable(KEY + "list.needs"));
-        screen.ui.priceButton(g, font, screen.left() + ConsignmentLayout.SELL_X - 5, by, Component.translatable(KEY + "list"), price, ready, mx, my, () -> {
-            screen.send(ConsignmentAction.LIST, "", askStacks(), note.text());
+        screen.ui.priceButton(g, font, screen.left() + ConsignmentLayout.SELL_X - 5, by, Component.translatable(KEY + "list"), cut, ready, mx, my, () -> {
+            screen.send(ConsignmentAction.LIST, price > 0 ? Integer.toString(price) : "", askStacks(), note.text());
             java.util.Arrays.fill(ghosts, ItemStack.EMPTY);
+            java.util.Arrays.fill(priceGhost, false);
+            price = 0;
+            priceSlot = -1;
             note.clear();
             book.close();
         }, tip);
@@ -227,15 +244,87 @@ final class SellPane {
     void pickFromBook(net.minecraft.world.item.Item item) {
         int i = book.target();
         if (i >= 0 && i < ghosts.length && !games.brennan.dungeontrain.trader.consign.Untradable.is(item)) {
-            ghosts[i] = new ItemStack(item);
+            ItemStack picked = new ItemStack(item);
+            if (EmeraldPrice.isPlain(picked)) setPrice(i, EmeraldPrice.valueOf(picked));
+            else putItem(i, picked);
         }
         book.close();
     }
 
+    /** The asked items, without the emerald price (that travels as one number). */
     private List<ItemStack> askStacks() {
         List<ItemStack> out = new ArrayList<>();
-        for (ItemStack s : ghosts) if (!s.isEmpty()) out.add(s.copy());
+        for (int i = 0; i < ghosts.length; i++) if (!priceGhost[i] && !ghosts[i].isEmpty()) out.add(ghosts[i].copy());
         return out;
+    }
+
+    // ---- the emerald price -------------------------------------------------------------------
+
+    /** An asked item in slot {@code i}; a price shown there moves to the next free slots. */
+    private void putItem(int i, ItemStack stack) {
+        boolean wasPrice = priceGhost[i];
+        if (wasPrice) clearPriceGhosts();
+        ghosts[i] = stack;
+        if (wasPrice && priceSlot == i) priceSlot = -1;
+        layoutPrice();
+    }
+
+    /** The price becomes {@code value} emeralds, drawn from slot {@code i} (an item there gives way). */
+    private void setPrice(int i, long value) {
+        clearPriceGhosts();
+        if (!ghosts[i].isEmpty()) ghosts[i] = ItemStack.EMPTY;
+        price = EmeraldPrice.clamp(value);
+        priceSlot = price > 0 ? i : -1;
+        layoutPrice();
+    }
+
+    private void clearPriceGhosts() {
+        for (int i = 0; i < ghosts.length; i++) {
+            if (priceGhost[i]) {
+                ghosts[i] = ItemStack.EMPTY;
+                priceGhost[i] = false;
+            }
+        }
+    }
+
+    /**
+     * Draws the price into the free ghosts as the real stacks the buyer pays
+     * ({@link EmeraldPrice#stacks}): emeralds up to a stack, past it full stacks of blocks, the rest of
+     * the blocks, then the loose emeralds, starting at {@link #priceSlot}. A price that won't fit beside
+     * the asked items drops to what does ({@link EmeraldPrice#fitting}); with no free slot it goes.
+     */
+    private void layoutPrice() {
+        clearPriceGhosts();
+        int start = priceSlot >= 0 && ghosts[priceSlot].isEmpty() ? priceSlot : nextFree(-1);
+        int free = 0;
+        for (ItemStack g : ghosts) if (g.isEmpty()) free++;
+        price = start < 0 ? 0 : EmeraldPrice.fitting(price, free);
+        if (price <= 0) {
+            price = 0;
+            priceSlot = -1;
+            return;
+        }
+        priceSlot = start;
+        int at = start;
+        for (ItemStack st : EmeraldPrice.stacks(price)) {
+            putPriceGhost(at, st.getItem(), st.getCount());
+            at = nextFree(at);
+            if (at < 0) break;
+        }
+    }
+
+    private void putPriceGhost(int i, net.minecraft.world.item.Item item, int count) {
+        ghosts[i] = new ItemStack(item, count);
+        priceGhost[i] = true;
+    }
+
+    /** The first empty ghost after {@code from} (wrapping), or -1. */
+    private int nextFree(int from) {
+        for (int k = 1; k <= ghosts.length; k++) {
+            int i = Math.floorMod(from + k, ghosts.length);
+            if (i != from && ghosts[i].isEmpty()) return i;
+        }
+        return -1;
     }
 
     // ---- ghost slots -------------------------------------------------------------------------
@@ -266,10 +355,13 @@ final class SellPane {
         note.mouseClicked(-1, -1);
         ItemStack carried = screen.getMenu().getCarried();
         if (button == 1) {
-            ghosts[i] = ItemStack.EMPTY;
+            if (priceGhost[i]) setPrice(i, 0);
+            else ghosts[i] = ItemStack.EMPTY;
         } else if (!carried.isEmpty()) {
+            // Emeralds and emerald blocks set the price; anything else is an asked item.
             // The trader never deals in Cosmic Apples, so one can't be asked for either.
-            if (!games.brennan.dungeontrain.trader.consign.Untradable.holds(carried)) ghosts[i] = carried.copy();
+            if (EmeraldPrice.isPlain(carried)) setPrice(i, EmeraldPrice.valueOf(carried));
+            else if (!games.brennan.dungeontrain.trader.consign.Untradable.holds(carried)) putItem(i, carried.copy());
         } else {
             book.open(i);
             if (screen.view().book() == null) screen.send(ConsignmentAction.BOOK, "");
@@ -277,11 +369,25 @@ final class SellPane {
         return true;
     }
 
-    /** Scrolling over an ask slot changes its count; over the offers, scrolls them. */
+    /**
+     * Scrolling over an ask slot changes its count; over the price, the price (one emerald on the
+     * emerald slot, one block on the block slot; shift x8, ctrl x64); over the offers, scrolls them.
+     */
     boolean mouseScrolled(double mx, double my, double dy) {
         int i = ghostAt(mx, my);
         if (i >= 0) {
             if (ghosts[i].isEmpty()) return true;
+            if (priceGhost[i]) {
+                int unit = ghosts[i].is(Items.EMERALD_BLOCK) ? EmeraldPrice.PER_BLOCK : 1;
+                int times = net.minecraft.client.gui.screens.Screen.hasControlDown() ? 64
+                    : net.minecraft.client.gui.screens.Screen.hasShiftDown() ? 8 : 1;
+                long next = price + (long) (dy > 0 ? 1 : -1) * unit * times;
+                int before = price;
+                setPrice(priceSlot, Math.max(1, next));
+                // Past what the free slots hold the price stops; scrolling up never lowers it.
+                if (dy > 0 && price < before) setPrice(priceSlot, before);
+                return true;
+            }
             int step = net.minecraft.client.gui.screens.Screen.hasShiftDown() ? 8 : 1;
             int next = ghosts[i].getCount() + (dy > 0 ? step : -step);
             ghosts[i] = ghosts[i].copyWithCount(Math.max(1, Math.min(ghosts[i].getMaxStackSize(), next)));

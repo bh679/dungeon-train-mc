@@ -490,7 +490,7 @@
    "id": "wind-resistance",
    "cls": "c8",
    "name": "Wind Resistance",
-   "desc": "Wind pushes you 10% less per rank, compounding.",
+   "desc": "Wind pushes you 10% less per rank, compounding, and the End's cold freezes you 10% less per rank.",
    "x": 298.6,
    "y": 652.2,
    "at3d": [

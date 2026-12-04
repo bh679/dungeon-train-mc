@@ -2,7 +2,6 @@ package games.brennan.dungeontrain.editor;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.portal.PortalRoomCopiesVariant;
-import games.brennan.dungeontrain.portal.PortalRoomSizes;
 import games.brennan.dungeontrain.track.variant.TrackKind;
 import games.brennan.dungeontrain.track.variant.TrackVariantBlocks;
 import games.brennan.dungeontrain.track.variant.TrackVariantGroup;
@@ -198,11 +197,9 @@ public final class TrackVariantRename {
         // Both names' stores, through each template's own list of what it caches.
         RelayTemplates.trackSide(kind, from).invalidateSidecarCaches();
         RelayTemplates.trackSide(kind, to).invalidateSidecarCaches();
-        if (kind == TrackKind.PORTAL_ROOM) {
-            // The room's size is filed under its name; drop the stale entry so the next read measures
-            // the template rather than trusting a number left behind by the old one.
-            PortalRoomSizes.forget(from);
-        }
+        // A free-size variant's size is filed under its name; drop the stale entry so the next read
+        // measures the template rather than trusting a number left behind by the old one.
+        games.brennan.dungeontrain.track.variant.FreeSizeTemplates.forget(kind, from);
     }
 
     // ---------- files ----------

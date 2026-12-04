@@ -58,6 +58,8 @@ public final class EnchiridionAdvancements {
     /** Paid Tribute to a photo someone else took. */
     public static final String TRIBUTED_OTHERS_PHOTO = "tributed_others_photo";
     public static final String PHOTOGRAPHED_BY_PLAYERMOB = "photographed_by_playermob";
+    /** A Live Eye selfie with a TV showing the streamer's own stream behind them ({@code compat/photo/SelfieStreamTv}). */
+    public static final String SELFIE_WITH_OWN_STREAM = "selfie_with_own_stream";
     /** Opened a found photo (or paid it Tribute) — "Found Footage", parent of the found-photo advancements. */
     public static final String VIEWED_FOUND_PHOTO = "viewed_found_photo";
     /** A creature that was in a player's photo died within a second of the shot — "Final Moments". */

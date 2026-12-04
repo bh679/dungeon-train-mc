@@ -284,6 +284,14 @@ public final class EditorPlotLabels {
         for (PillarAdjunct a : PillarAdjunct.values()) {
             addTrackKindLabels(out, PillarTemplateStore.adjunctKind(a), dims);
         }
+        // A stairs platform's box is the author's to choose, so its label carries the live size for
+        // the [-] N [+] rows — and nothing else a room carries.
+        for (int i = 0; i < out.size(); i++) {
+            Label l = out.get(i);
+            if (TrackKind.ADJUNCT_STAIRS_PLATFORM.id().equals(l.modelId())) {
+                out.set(i, withSizeOnly(l, TrackSidePlots.footprint(TrackKind.ADJUNCT_STAIRS_PLATFORM, l.modelName(), dims)));
+            }
+        }
 
         // Tunnels — section + portal, each with their named variants.
         for (TunnelVariant v : TunnelVariant.values()) {
@@ -402,6 +410,14 @@ public final class EditorPlotLabels {
             l.modelId(), l.modelName(), l.inPlot(), l.isUser(), l.isImported(),
             size.getX(), size.getZ(), size.getY(), mode, copiesFloorBlock, copiesRoofBlock,
             copiesFloorHeight);
+    }
+
+    /** {@code l} carrying a box size and no room settings — a stairs platform's label. */
+    private static Label withSizeOnly(Label l, Vec3i size) {
+        return new Label(l.worldPos(), l.name(), l.weight(), l.category(),
+            l.modelId(), l.modelName(), l.inPlot(), l.isUser(), l.isImported(),
+            size.getX(), size.getZ(), size.getY(), games.brennan.dungeontrain.net.EditorPlotLabelsPacket.NO_MODE,
+            "", "", 1);
     }
 
     private static void addTrackKindLabels(List<Label> out, TrackKind kind, CarriageDims dims) {

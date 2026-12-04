@@ -29,6 +29,12 @@ import java.util.UUID;
  * decided by
  * {@link games.brennan.dungeontrain.cheat.RunIntegrity#persistsAdvancement} in
  * {@code AchievementEvents}.</p>
+ *
+ * <p><b>Only after death.</b> Discord Presence fires the seam after any answer once every question has
+ * been answered, wherever it came from: the death screen, {@code /feedback}, or DT's {@code /bug}.
+ * Only an answer given between lives ({@link DeadPlayerAdvancementGate#isAfterDeath}: on the death
+ * screen, or on the tribute room visit that follows) earns it. A player who finished the survey while
+ * alive earns it on their next death-screen answer, as DP offers the whole survey on every death.</p>
  */
 public final class SurveyAdvancement {
 
@@ -51,7 +57,17 @@ public final class SurveyAdvancement {
         if (server == null) return;
         ServerPlayer player = server.getPlayerList().getPlayer(playerId);
         if (player == null) return;
+        if (!shouldGrant(DeadPlayerAdvancementGate.isAfterDeath(player))) {
+            LOGGER.debug("[DungeonTrain] Survey completed by {} while alive; 'The Great Beyond' needs an answer after death",
+                player.getName().getString());
+            return;
+        }
         grant(player);
+    }
+
+    /** Does a survey completion earn the advancement? Only when answered after death. */
+    static boolean shouldGrant(boolean afterDeath) {
+        return afterDeath;
     }
 
     /**

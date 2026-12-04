@@ -625,12 +625,37 @@ public final class EditorScreenActions {
      * stood-in requirement it always had.</p>
      */
     public static List<CommandMenuEntry> roomRows(Ctx ctx) {
+        if (ctx.hasSelection() && ctx.category() == PlotCategory.TRACKS) return stairsPlatformRows(ctx);
         if (!ctx.hasSelection() || ctx.category() != PlotCategory.PORTALS) return List.of();
         if (ctx.standingInSelection()) return EditorMenuScreen.portalRows();
         EditorRosterIndex.Extras x = ctx.extras();
         if (!x.hasRoom()) return List.of();
         return EditorMenuScreen.portalRows(x.roomMode(), x.roomLength(), x.roomWidth(), x.roomHeight(),
             games.brennan.dungeontrain.client.menu.EditorMenuPortalRows.prefixFor(ctx.selection().modelName()));
+    }
+
+    /**
+     * Length / width / height for a selected stairs platform — the one Tracks template whose box the
+     * author chooses — from its roster entry, sent to {@code tracks platform variant <name>}.
+     */
+    private static List<CommandMenuEntry> stairsPlatformRows(Ctx ctx) {
+        if (!games.brennan.dungeontrain.client.menu.EditorPlotLabelsRenderer.STAIRS_PLATFORM_MODEL_ID
+                .equals(ctx.selection().modelId())) {
+            return List.of();
+        }
+        EditorRosterIndex.Extras x = ctx.extras();
+        if (x.roomLength() == games.brennan.dungeontrain.net.EditorStatusPacket.NO_SIZE) return List.of();
+        String prefix = games.brennan.dungeontrain.client.menu.plot.EditorPlotTeleport.STAIRS_PLATFORM_COMMAND
+            + " variant " + ctx.selection().modelName();
+        List<CommandMenuEntry> out = new java.util.ArrayList<>();
+        java.util.function.Consumer<CommandMenuEntry> add = e -> { if (e != null) out.add(e); };
+        add.accept(games.brennan.dungeontrain.client.menu.EditorMenuPortalRows.sizeRowFor("length",
+            games.brennan.dungeontrain.client.menu.MenuLang.t("editor.length"), x.roomLength(), prefix));
+        add.accept(games.brennan.dungeontrain.client.menu.EditorMenuPortalRows.sizeRowFor("width",
+            games.brennan.dungeontrain.client.menu.MenuLang.t("editor.width"), x.roomWidth(), prefix));
+        add.accept(games.brennan.dungeontrain.client.menu.EditorMenuPortalRows.sizeRowFor("height",
+            games.brennan.dungeontrain.client.menu.MenuLang.t("editor.height"), x.roomHeight(), prefix));
+        return out;
     }
 
     /** The selection's settings tag, from the same source {@link #roomRows} reads. */

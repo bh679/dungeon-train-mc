@@ -81,9 +81,11 @@ public record ContentsEntitySnapshot(
      * Sweep one group: enumerate its contents mobs, serialise them, discard the live entities, and
      * write the snapshot to disk.
      *
-     * <p><b>Ordering matters.</b> The file is written <i>before</i> the caller flips the provider's
-     * despawned flag, and the entities are discarded only once serialisation has succeeded. If the
-     * write fails nothing is discarded and the sweep is abandoned — the mobs stay live. The failure
+     * <p><b>Ordering matters.</b> The snapshot is handed to {@link ContentsSnapshotStore#write}
+     * <i>before</i> anything is discarded. The store queues the file write off the server thread and
+     * serves the queued snapshot to every read until the file lands (holding it in memory if the
+     * write fails), so once it accepts, the snapshot is the mobs. If it refuses (the disk is failing
+     * or behind) nothing is discarded and the sweep is abandoned — the mobs stay live. The failure
      * mode is "this carriage keeps costing tick time", never "these mobs are gone".</p>
      *
      * @return number of root entities captured, or -1 if the sweep was abandoned (nothing changed)
@@ -101,6 +103,7 @@ public record ContentsEntitySnapshot(
             return 0;
         }
 
+        long captureStarted = System.nanoTime();
         List<CompoundTag> captured = new ArrayList<>(candidates.size());
         List<Entity> roots = new ArrayList<>(candidates.size());
         for (Mob mob : candidates) {
@@ -141,9 +144,16 @@ public record ContentsEntitySnapshot(
             ship.subLevelId(), provider.getTrainId(), provider.getPIdx(),
             level.getGameTime(), captured);
 
+        long capturedNanos = System.nanoTime();
         if (!ContentsSnapshotStore.write(level, snapshot)) {
-            // Write failed — leave every entity exactly where it is.
+            // The disk is failing or behind — leave every entity exactly where it is.
             return -1;
+        }
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("[despawn] captured pIdx={} entities={} types={} capture={} ms queue={} ms",
+                provider.getPIdx(), captured.size(), typeCounts(captured),
+                String.format("%.2f", (capturedNanos - captureStarted) / 1_000_000.0),
+                String.format("%.2f", (System.nanoTime() - capturedNanos) / 1_000_000.0));
         }
 
         for (Entity root : roots) {
@@ -223,6 +233,8 @@ public record ContentsEntitySnapshot(
                 // because capture discards the originals — but a duplicate can still appear if the
                 // same world was loaded twice or a chunk resurrected a copy. Re-identify and retry
                 // once; a mob with a new UUID is far better than a dropped one.
+                LOGGER.warn("[DungeonTrain] Contents-despawn restore: {} {} for pIdx={} is already loaded — restoring it under a new UUID",
+                    nbt.getString("id"), entity.getUUID(), snapshot.anchorPIdx());
                 entity.getSelfAndPassengers().forEach(e -> e.setUUID(UUID.randomUUID()));
                 if (!level.tryAddFreshEntityWithPassengers(entity)) {
                     LOGGER.warn("[DungeonTrain] Contents-despawn restore: level rejected entity id={} for pIdx={} — dropped",
@@ -282,6 +294,29 @@ public record ContentsEntitySnapshot(
         Vector3d world = ship.shipToWorld(
             new Vector3d(pos.getDouble(0), pos.getDouble(1), pos.getDouble(2)));
         return new Vec3(world.x, world.y, world.z);
+    }
+
+    /** {@code minecraft:villager=3, minecraft:wolf=1}, for the debug capture line. */
+    private static String typeCounts(List<CompoundTag> captured) {
+        java.util.Map<String, Integer> counts = new java.util.TreeMap<>();
+        for (CompoundTag tag : captured) counts.merge(tag.getString("id"), 1, Integer::sum);
+        return counts.toString();
+    }
+
+    /** A copy whose entity tags are independent of this one's. */
+    public ContentsEntitySnapshot deepCopy() {
+        List<CompoundTag> copies = new ArrayList<>(entities.size());
+        for (CompoundTag tag : entities) copies.add(tag.copy());
+        return new ContentsEntitySnapshot(subLevelId, trainId, anchorPIdx, capturedGameTick, List.copyOf(copies));
+    }
+
+    /** How many of the captured entities have an owner (tamed pets): the only part a restart keeps. */
+    public int petCount() {
+        int pets = 0;
+        for (CompoundTag tag : entities) {
+            if (tag.hasUUID(CarriagePets.NBT_OWNER)) pets++;
+        }
+        return pets;
     }
 
     public CompoundTag toNbt() {

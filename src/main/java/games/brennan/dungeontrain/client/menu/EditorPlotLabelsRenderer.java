@@ -396,9 +396,22 @@ public final class EditorPlotLabelsRenderer {
      */
     public static boolean hasDimensionRows(EditorPlotLabelsPacket.Entry entry) {
         return entry.inPlot()
-            && isRoomPanel(entry)
+            && (isRoomPanel(entry) || isStairsPlatformPanel(entry))
             && entry.roomLength() != EditorPlotLabelsPacket.NO_SIZE;
     }
+
+    /**
+     * Whether {@code entry} is a stairs platform's panel — the one Tracks plot whose box the author
+     * chooses. It gets the dimension rows and nothing else a room has: no walls, copies or sky.
+     */
+    public static boolean isStairsPlatformPanel(EditorPlotLabelsPacket.Entry entry) {
+        return entry.plotCategory() == PlotCategory.TRACKS
+            && STAIRS_PLATFORM_MODEL_ID.equals(entry.modelId());
+    }
+
+    /** {@code Template.Adjunct#id()} for the stairs platform — {@code "adjunct_" + PillarAdjunct id}. */
+    public static final String STAIRS_PLATFORM_MODEL_ID =
+        "adjunct_" + games.brennan.dungeontrain.track.PillarAdjunct.STAIRS_PLATFORM.id();
 
     /** The value a dimension row displays, or {@code -1} if {@code kind} is not a dimension row. */
     public static int dimensionValue(EditorPlotLabelsPacket.Entry entry, RowKind kind) {

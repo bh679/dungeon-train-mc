@@ -103,6 +103,23 @@ class EndFrostbiteTest {
     }
 
     @Test
+    void windResistanceScalesOnlyTheFrostGain() {
+        double base = EndFrostbite.frostRate(1.0, 1L, 0L, HALF_LIFE, TICKS_TO_FREEZE, 0);
+        assertEquals(base, EndFrostbite.frostRate(1.0, 1L, 0L, HALF_LIFE, TICKS_TO_FREEZE, 0, 1.0), 1e-12,
+                "rank 0 (factor 1) is unchanged");
+        double net = base - EndFrostbite.VANILLA_THAW;
+        for (double factor : new double[] {0.9, 0.5, Math.pow(0.9, 10)}) {
+            double resisted = EndFrostbite.frostRate(1.0, 1L, 0L, HALF_LIFE, TICKS_TO_FREEZE, 0, factor);
+            assertEquals(EndFrostbite.VANILLA_THAW + net * factor, resisted, 1e-12, "factor " + factor);
+            assertTrue(resisted > EndFrostbite.VANILLA_THAW, "never immune at factor " + factor);
+        }
+        double halfSky = EndFrostbite.frostRate(0.5, 1L, 0L, HALF_LIFE, TICKS_TO_FREEZE, 2, 0.5);
+        assertEquals((EndFrostbite.VANILLA_THAW + EndFrostbite.netRate(0L, HALF_LIFE, TICKS_TO_FREEZE, 2) * 0.5) * 0.5,
+                halfSky, 1e-12, "stacks with leather and the sky fade");
+        assertEquals(0.0, EndFrostbite.frostRate(1.0, 0L, 0L, HALF_LIFE, TICKS_TO_FREEZE, 0, 0.5));
+    }
+
+    @Test
     void statelessStepAveragesTheRate() {
         for (double rate : new double[] {0.1167, 2.1167, 2.5, 2.9999, 3.0}) {
             long sum = 0;

@@ -18,7 +18,8 @@ public final class ConsignmentMessages {
         "unavailable", "unreachable", "not_signed_in", "need_emeralds", "too_many_listings", "fee_changed",
         "listing_closed", "no_listing", "wrong_payment", "missing_items", "own_listing", "too_many_offers",
         "listing_full", "inventory_full", "world_closed", "pending", "no_terms", "no_items", "bad_items",
-        "bad_ask", "no_visit", "offer_closed", "text_refused", "text_too_long");
+        "bad_ask", "no_visit", "offer_closed", "text_refused", "text_too_long", "too_big",
+        "bad_price");
 
     private ConsignmentMessages() {}
 

@@ -68,10 +68,14 @@ public final class MailboxDelivery {
     /** How many groups ahead of the player's are tried before their own. */
     static final int GROUPS_AHEAD = 3;
 
+    /** Players whose mailbox found no room lately: not looked for again every second. */
+    static final DeliveryBackoff BACKOFF = new DeliveryBackoff();
+
     private MailboxDelivery() {}
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
+        MailboxBlock.clearPutBack();
         if (event.getServer().getTickCount() % CHECK_TICKS != 0) return;
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             try {
@@ -89,10 +93,18 @@ public final class MailboxDelivery {
             keep(player, s);
             return;
         }
-        if (MailSources.hasUnheldMail(player)) deliver(player, true);
+        if (!MailSources.hasUnheldMail(player)) return;
+        SubLevel frame = Sable.HELPER.getTrackingSubLevel(player);
+        if (frame == null || frame.isRemoved()) return;
+        long now = System.currentTimeMillis();
+        if (BACKOFF.skip(player.getUUID(), frame.getUniqueId(), now)) return;
+        if (!deliver(player, true)) BACKOFF.failed(player.getUUID(), frame.getUniqueId(), now);
     }
 
-    /** A placed mailbox: still there? Forget it when it is not; light it again when new mail came. */
+    /**
+     * A placed mailbox: still there? Forget it when it is not; light it again when new mail came, and put
+     * the lamp out when no letter is left for it and no burst is running (mail held some other way).
+     */
     private static void keep(ServerPlayer player, MailboxSpot s) {
         ServerLevel level = player.serverLevel();
         if (!level.dimension().equals(s.dimension())) {
@@ -109,15 +121,22 @@ public final class MailboxDelivery {
             forget(player);
             return;
         }
-        if (!state.getValue(MailboxBlock.LIT) && MailSources.hasUnheldMail(player)) { // new mail: slot opens
+        boolean mail = MailSources.hasUnheldMail(player);
+        boolean lit = state.getValue(MailboxBlock.LIT);
+        if (!lit && mail) { // new mail: slot opens
             level.setBlock(pos, state.setValue(MailboxBlock.LIT, true), Block.UPDATE_CLIENTS);
             announce(player);
+        } else if (lit && !mail && !(level.getBlockEntity(pos) instanceof MailboxBlockEntity be && be.burst())) {
+            level.setBlock(pos, state.setValue(MailboxBlock.LIT, false), Block.UPDATE_CLIENTS);
+            net.minecraft.world.phys.Vec3 at = games.brennan.dungeontrain.ship.PlotWorldPositions.worldCenter(level, pos);
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.6F, 1.3F);
         }
     }
 
     /**
      * Put a mailbox in for the player now (the tick, or {@code /dungeontrain debug mailbox place}). False
      * when they are not on a carriage or no group near them has room. {@code announce}: the chat line.
+     * The tick backs off after a miss ({@link #BACKOFF}); a direct call (the debug command) always looks.
      */
     public static boolean deliver(ServerPlayer player, boolean announce) {
         ServerLevel level = player.serverLevel();
@@ -137,11 +156,13 @@ public final class MailboxDelivery {
             Optional<MailboxSpotFinder.Spot> found = findIn(level, group);
             if (found.isEmpty()) continue;
             BlockPos at = start(group).offset(found.get().x(), found.get().y(), found.get().z());
-            LOGGER.info("[DT-Mailbox] spot {} in group {} (dims {}, carriages {})", found.get(),
+            LOGGER.debug("[DT-Mailbox] spot {} in group {} (dims {}, carriages {})", found.get(),
                 group.provider().getPIdx(), group.provider().dims(), group.provider().getGroupSize());
-            return place(player, level, group, at, found.get().facing(), announce);
+            boolean ok = place(player, level, group, at, found.get().facing(), announce);
+            if (ok) BACKOFF.clear(player.getUUID());
+            return ok;
         }
-        LOGGER.info("[DT-Mailbox] no room for {}'s mailbox near carriage group {}",
+        LOGGER.debug("[DT-Mailbox] no room for {}'s mailbox near carriage group {}",
             player.getGameProfile().getName(), own.provider().getPIdx());
         return false;
     }
@@ -277,8 +298,13 @@ public final class MailboxDelivery {
 
     /** Debug: break the player's mailbox through their own game mode, as finishing mining it does. */
     public static boolean mineAsPlayer(ServerPlayer player) {
-        BlockPos pos = loadedMailbox(player);
-        return pos != null && player.gameMode.destroyBlock(pos);
+        return mineAs(player, player);
+    }
+
+    /** Debug: {@code miner} tries to break {@code owner}'s mailbox through their own game mode. */
+    public static boolean mineAs(ServerPlayer miner, ServerPlayer owner) {
+        BlockPos pos = loadedMailbox(owner);
+        return pos != null && miner.serverLevel() == owner.serverLevel() && miner.gameMode.destroyBlock(pos);
     }
 
     /** The player's mailbox spot in words, for {@code /dungeontrain debug mailbox status}. */
@@ -338,6 +364,7 @@ public final class MailboxDelivery {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        BACKOFF.clear(event.getEntity().getUUID());
         if (event.getEntity() instanceof ServerPlayer player) safeRemove(player);
     }
 

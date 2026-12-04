@@ -12,6 +12,8 @@ import org.slf4j.Logger;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -44,8 +46,12 @@ import java.util.stream.Stream;
  * Written by {@link ContentsEntitySnapshot#captureAndDiscard}; deleted on successful restore, on
  * group cull (from {@code TrainCarriageAppender}'s unregister branch), and wholesale by
  * {@link #clear} from {@code TrainAssembler.deleteExistingTrains} beside
- * {@link CarriagePersistenceStore#clear}. {@link #pruneOrphans} reclaims anything a hard crash left
- * behind.
+ * {@link CarriagePersistenceStore#clear}. {@link #pruneStaleFromPreviousSession} reclaims anything a
+ * hard crash left behind.
+ *
+ * <p><b>Disk work is off the server thread.</b> Writes and deletes are queued on
+ * {@link ContentsSnapshotWriter}; until a write lands, the queued snapshot is what {@link #read}
+ * returns. The server stopping flushes the queue ({@link #flushOnServerStopped}).</p>
  *
  * <p><b>Not cross-restart state.</b> After a server restart no kinematic driver exists, so
  * {@code TrainBootstrapEvents} rebuilds the train from scratch and the bootstrap wipe empties this
@@ -58,7 +64,31 @@ public final class ContentsSnapshotStore {
     private static final String SUBDIR = "dungeontrain/contents-despawn";
     private static final String EXT = ".nbt";
 
+    /** Dev builds: fake write delay, set by {@code /dungeontrain debug contentsdespawn disk slow <ms>}. */
+    static final String DEV_WRITE_DELAY_PROPERTY = "dungeontrain.snapshotWriteDelayMs";
+    /** Dev builds: every write fails, set by {@code /dungeontrain debug contentsdespawn disk fail}. */
+    static final String DEV_WRITE_FAIL_PROPERTY = "dungeontrain.snapshotWriteFail";
+
     private ContentsSnapshotStore() {}
+
+    /** Dev builds: fake a slow ({@code delayMs}) or failing disk under the writer. The debug command's seam. */
+    public static void setDevDisk(int delayMs, boolean fail) {
+        System.setProperty(DEV_WRITE_DELAY_PROPERTY, Integer.toString(Math.max(0, delayMs)));
+        System.setProperty(DEV_WRITE_FAIL_PROPERTY, Boolean.toString(fail));
+        ContentsSnapshotWriter.setDiskHook(delayMs <= 0 && !fail ? null : file -> {
+            long delay = Long.getLong(DEV_WRITE_DELAY_PROPERTY, 0L);
+            if (delay > 0) {
+                try {
+                    Thread.sleep(delay);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            if (Boolean.getBoolean(DEV_WRITE_FAIL_PROPERTY)) {
+                throw new IOException("forced by /dungeontrain debug contentsdespawn disk fail");
+            }
+        });
+    }
 
     private static Path dimDirectory(ServerLevel level) {
         Path worldRoot = level.getServer().getWorldPath(LevelResource.ROOT);
@@ -68,35 +98,46 @@ public final class ContentsSnapshotStore {
     }
 
     private static Path fileFor(ServerLevel level, UUID subLevelId) {
-        return dimDirectory(level).resolve(subLevelId + EXT);
+        return fileIn(dimDirectory(level), subLevelId);
     }
 
     /**
-     * Persist one group's snapshot.
+     * Persist one group's snapshot, off the server thread.
      *
-     * <p>Returns {@code false} on any I/O failure so the caller can <b>abort the sweep without
-     * discarding the entities</b>. That is the one invariant worth being strict about here: the
-     * degraded mode must be "the mobs stay live and keep costing tick time", never "the mobs are
-     * gone". This is deliberately stricter than {@link CarriagePersistenceStore#save}, which
-     * logs-and-continues because its fallback is regenerating the carriage — there is no
-     * regeneration path for a swept mob's state.</p>
+     * <p>The snapshot is queued on {@link ContentsSnapshotWriter} and is readable through
+     * {@link #read} from this moment on, so the caller may discard the live entities as soon as this
+     * returns {@code true}. A write that later fails is held in memory, not dropped: there is no
+     * regeneration path for a swept mob's state, so the degraded mode must be "the mobs are held
+     * until a player comes back", never "the mobs are gone".</p>
+     *
+     * <p>Returns {@code false}, and queues nothing, while the disk is failing or behind
+     * ({@link #hasBacklog}). The caller then abandons the sweep and the mobs stay live, which is
+     * the old degraded mode and keeps memory bounded on a bad disk.</p>
      */
     public static boolean write(ServerLevel level, ContentsEntitySnapshot snapshot) {
-        Path file = fileFor(level, snapshot.subLevelId());
-        try {
-            Files.createDirectories(file.getParent());
-            NbtIo.writeCompressed(snapshot.toNbt(), file);
-            return true;
-        } catch (IOException e) {
-            LOGGER.warn("[DungeonTrain] Failed to write contents-despawn snapshot to {}: {}",
-                file, e.toString());
-            return false;
-        }
+        if (ContentsSnapshotWriter.hasBacklog()) return false;
+        ContentsSnapshotWriter.write(fileFor(level, snapshot.subLevelId()), snapshot);
+        return true;
+    }
+
+    /** The disk is failing or behind on snapshot writes; new sweeps should wait. */
+    public static boolean hasBacklog() {
+        return ContentsSnapshotWriter.hasBacklog();
     }
 
     /** Read a group's snapshot, or {@code null} if none exists / it could not be parsed. */
     public static ContentsEntitySnapshot read(ServerLevel level, UUID subLevelId) {
-        Path file = fileFor(level, subLevelId);
+        return readFile(fileFor(level, subLevelId));
+    }
+
+    /** {@link #read}'s core, on a path: the queue first, then the disk. */
+    static ContentsEntitySnapshot readFile(Path file) {
+        ContentsSnapshotWriter.Queued queued = ContentsSnapshotWriter.pending(file);
+        if (queued != null) {
+            // Still on its way to (or from) the disk: the queue is the truth. A copy, because callers
+            // hand these tags on (pets go to PendingPets) while the writer may still be reading them.
+            return queued.isDelete() ? null : queued.snapshot().deepCopy();
+        }
         if (!Files.isRegularFile(file)) return null;
         try {
             CompoundTag tag = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
@@ -107,20 +148,33 @@ public final class ContentsSnapshotStore {
             // stops retrying it every tick it is in restore range.
             LOGGER.warn("[DungeonTrain] Failed to read contents-despawn snapshot {}: {} — discarding",
                 file, e.toString());
-            delete(level, subLevelId);
+            ContentsSnapshotWriter.delete(file);
             return null;
         }
     }
 
-    /** Remove a group's snapshot. No-op when there isn't one. */
+    /**
+     * Remove a group's snapshot. Reads as gone at once; the file goes off-thread. Queued even when
+     * there may be nothing there, so no disk check runs on the server thread.
+     */
     public static void delete(ServerLevel level, UUID subLevelId) {
-        Path file = fileFor(level, subLevelId);
-        try {
-            Files.deleteIfExists(file);
-        } catch (IOException e) {
-            LOGGER.warn("[DungeonTrain] Failed to delete contents-despawn snapshot {}: {}",
-                file, e.toString());
+        ContentsSnapshotWriter.delete(fileFor(level, subLevelId));
+    }
+
+    /**
+     * Get every queued pet onto the disk, then forget the queue. For the server stopping only: the
+     * next start empties this folder and hands back the pets frozen in these files, so a queued
+     * snapshot with no pet in it is deleted instead of written. The rest are waited for however slow
+     * the disk is ({@link ContentsSnapshotWriter#flush}); anything that still cannot be written is
+     * logged as an error.
+     */
+    public static void flushOnServerStopped() {
+        int dropped = ContentsSnapshotWriter.dropPetlessWrites();
+        if (dropped > 0) {
+            LOGGER.info("[DungeonTrain] Server stopping: {} queued contents-despawn snapshots hold no pets; deleting them instead", dropped);
         }
+        ContentsSnapshotWriter.flush();
+        ContentsSnapshotWriter.forgetSession();
     }
 
     /**
@@ -131,12 +185,30 @@ public final class ContentsSnapshotStore {
      */
     public static void clear(ServerLevel level) {
         Path dim = dimDirectory(level);
-        if (!Files.isDirectory(dim)) return;
-        rescuePets(level, dim);
-        int deleted = deleteMatching(level, dim, path -> true);
-        if (deleted > 0) {
-            LOGGER.info("[DungeonTrain] Cleared {} contents-despawn snapshots under {}", deleted, dim);
+        int cleared = clearDirectory(dim, id -> CarriagePets.rescueFromSnapshot(level, id, java.util.List.of()));
+        if (cleared > 0) {
+            LOGGER.info("[DungeonTrain] Cleared {} contents-despawn snapshots under {}", cleared, dim);
         }
+    }
+
+    /**
+     * {@link #clear}'s core, on a path. {@code rescue} runs once per group with a snapshot (queued or
+     * on disk) while it can still be read; then every one is deleted through the writer's queue, so a
+     * write still in flight cannot land after its delete.
+     *
+     * @return number of groups cleared
+     */
+    static int clearDirectory(Path dim, java.util.function.Consumer<UUID> rescue) {
+        Set<UUID> ids = snapshotIds(dim);
+        for (UUID id : ids) rescue.accept(id);
+        for (UUID id : ids) ContentsSnapshotWriter.delete(dim.resolve(id + EXT));
+        deleteStrayTmpFiles(dim);
+        return ids.size();
+    }
+
+    /** The snapshot file for {@code subLevelId} under {@code dim}. */
+    static Path fileIn(Path dim, UUID subLevelId) {
+        return dim.resolve(subLevelId + EXT);
     }
 
     /**
@@ -153,45 +225,44 @@ public final class ContentsSnapshotStore {
         clear(level);
     }
 
-    /**
-     * Hand back the pets frozen in every snapshot about to be cleared. A player's pet must outlive the
-     * train it was swept from — and every server start clears these before its owner has joined, so
-     * most go to {@code PendingPets} to wait.
-     */
-    private static void rescuePets(ServerLevel level, Path dim) {
-        try (Stream<Path> files = Files.list(dim)) {
-            for (Path file : files.toList()) {
-                String name = file.getFileName().toString();
-                if (!name.endsWith(EXT)) continue;
-                try {
-                    UUID subLevelId = UUID.fromString(name.substring(0, name.length() - EXT.length()));
-                    CarriagePets.rescueFromSnapshot(level, subLevelId, java.util.List.of());
-                } catch (IllegalArgumentException notASnapshot) {
-                    // Not one of ours — leave it to the delete pass's own filter.
-                }
+    /** Every group with a snapshot under {@code dim}: queued writes and files on disk, each once. */
+    private static Set<UUID> snapshotIds(Path dim) {
+        Set<UUID> ids = new LinkedHashSet<>();
+        for (Path queued : ContentsSnapshotWriter.pendingWritesIn(dim)) addId(ids, queued);
+        if (Files.isDirectory(dim)) {
+            try (Stream<Path> files = Files.list(dim)) {
+                files.forEach(file -> addId(ids, file));
+            } catch (IOException e) {
+                LOGGER.warn("[DungeonTrain] Failed to list contents-despawn dir {}: {}", dim, e.toString());
             }
-        } catch (IOException e) {
-            LOGGER.warn("[DungeonTrain] Failed to list contents-despawn dir {} for pets: {}", dim, e.toString());
+        }
+        return ids;
+    }
+
+    private static void addId(Set<UUID> ids, Path file) {
+        String name = file.getFileName().toString();
+        if (!name.endsWith(EXT)) return;
+        try {
+            ids.add(UUID.fromString(name.substring(0, name.length() - EXT.length())));
+        } catch (IllegalArgumentException notASnapshot) {
+            // Not one of ours.
         }
     }
 
-    /** Walk the dim dir and delete every {@code .nbt} whose bare filename passes {@code predicate}. */
-    private static int deleteMatching(ServerLevel level, Path dim, java.util.function.Predicate<String> predicate) {
-        int deleted = 0;
+    /** {@code .tmp} files a crash left mid-write. Ones the writer still owns are re-deleted by its queue. */
+    private static void deleteStrayTmpFiles(Path dim) {
+        if (!Files.isDirectory(dim)) return;
         try (Stream<Path> files = Files.list(dim)) {
             for (Path file : files.toList()) {
-                String name = file.getFileName().toString();
-                if (!name.endsWith(EXT)) continue;
-                if (!predicate.test(name.substring(0, name.length() - EXT.length()))) continue;
+                if (!file.getFileName().toString().endsWith(EXT + ContentsSnapshotWriter.TMP_SUFFIX)) continue;
                 try {
-                    if (Files.deleteIfExists(file)) deleted++;
+                    Files.deleteIfExists(file);
                 } catch (IOException ignore) {
-                    // Per-file failures are non-fatal — the next clear retries.
+                    // The next clear retries.
                 }
             }
         } catch (IOException e) {
             LOGGER.warn("[DungeonTrain] Failed to list contents-despawn dir {}: {}", dim, e.toString());
         }
-        return deleted;
     }
 }

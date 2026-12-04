@@ -416,6 +416,22 @@ def test_book_paths_parse():
     assert "dungeon_train/the_enchiridion" in books and "dungeon_train/taking_notes" in books, books
 
 
+APPLE_CHAIN = {"dungeontrain:dungeon_train/cosmic_apple", "dungeontrain:dungeon_train/celestial_bite",
+               "dungeontrain:dungeon_train/violet_core"}
+
+
+def test_perks_launch_parse():
+    assert {"dungeontrain:" + p for p in capstone_rules.perks_launch_paths()} == APPLE_CHAIN
+    assert capstone_rules.perks_launched() in (True, False)
+
+
+def test_perks_launch_adds_exactly_the_apple_chain():
+    tabs = MOD.load_tabs(MOD.TABS_FILE)
+    before = set(capstone_rules.golden_burrito(MOD.ADV_DIR, tabs, launched=False).split())
+    after = set(capstone_rules.golden_burrito(MOD.ADV_DIR, tabs, launched=True).split())
+    assert after - before == APPLE_CHAIN and before <= after, (after - before, before - after)
+
+
 def test_burrito_mirror_matches_golden():
     """The Java side (AdvancementTabsTest) checks the same file, so the two rules can't drift apart."""
     assert burrito_set() == GOLDEN.read_text(), "run: python3 scripts/advancements/editor/test_apply.py --regen-golden"

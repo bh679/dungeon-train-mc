@@ -34,7 +34,11 @@ import java.util.function.Consumer;
  *   Stack = { "slot": 0, "id": "minecraft:…", "count": 1, "nbt": "&lt;SNBT&gt;" }
  *   Run   = { "x": 9140.6, "runState": "&lt;SNBT of dungeontrain:player_run_state&gt;",
  *             "longWayBackMaxCarriage": 237 }   (optional; returns the player to that depth)
- * POST /restore/ack  { uuid, id, state: "applied"|"declined", reason, placed, displaced, skipped, relocatedX }
+ *   EnderChest = { "slot": "&lt;ECP slot key&gt;", "items": [Stack] }  (optional; from a relay backup.
+ *             Asked for with {@code &ec=1}: the relay holds such a restore back from older jars,
+ *             which would apply the items and lose the chest.)
+ * POST /restore/ack  { uuid, id, state: "applied"|"declined", reason, placed, displaced, skipped, relocatedX,
+ *                      chestPlaced }
  * </pre>
  *
  * <p>Restores are queued by hand on the relay's admin explorer, only after Brennan has seen a bug
@@ -70,12 +74,20 @@ public final class InventoryRestoreClient {
      */
     public record Run(double x, String runState, int longWayBackMaxCarriage) {}
 
+    /** One Ender Chest slot's contents, for the ECP slot key {@code slot}. Stack slots are 0..80. */
+    public record EnderChest(String slot, List<Stack> items) {}
+
     /**
      * A pending restore. {@code xpLevels} is negative when the admin didn't set one; {@code run} is
      * null unless the admin also asked to return the player to their depth.
      */
     public record Restore(String id, List<Stack> inventory, List<Stack> armor, List<Stack> offhand, int xpLevels,
-                          Run run) {
+                          Run run, EnderChest enderChest) {
+        public Restore(String id, List<Stack> inventory, List<Stack> armor, List<Stack> offhand, int xpLevels,
+                       Run run) {
+            this(id, inventory, armor, offhand, xpLevels, run, null);
+        }
+
         public List<Stack> all() {
             List<Stack> out = new ArrayList<>(inventory);
             out.addAll(armor);
@@ -90,7 +102,7 @@ public final class InventoryRestoreClient {
      */
     public static void fetch(UUID player, Consumer<Restore> callback) {
         try {
-            String url = DungeonTrain.relayBaseUrl() + "/restore/pending?uuid=" + noDashes(player);
+            String url = DungeonTrain.relayBaseUrl() + "/restore/pending?uuid=" + noDashes(player) + "&ec=1";
             HttpRequest req = HttpRequest.newBuilder(URI.create(url))
                     .timeout(REQUEST_TIMEOUT)
                     .header("Accept", "application/json")
@@ -120,13 +132,20 @@ public final class InventoryRestoreClient {
     }
 
     /** What happened to a restore, as reported back to the relay. */
-    public record Outcome(boolean applied, String reason, int placed, int displaced, int skipped, Double relocatedX) {
+    public record Outcome(boolean applied, String reason, int placed, int displaced, int skipped, Double relocatedX,
+                          Integer chestPlaced) {
         public Outcome(boolean applied, String reason, int placed, int displaced, int skipped) {
-            this(applied, reason, placed, displaced, skipped, null);
+            this(applied, reason, placed, displaced, skipped, null, null);
         }
 
         public Outcome withRelocatedX(double x) {
-            return new Outcome(applied, reason, placed, displaced, skipped, x);
+            return new Outcome(applied, reason, placed, displaced, skipped, x, chestPlaced);
+        }
+
+        /** {@code reason} is only filled in when it had none (a chest skipped on a slot mismatch). */
+        public Outcome withChest(int placedInChest, String why) {
+            String r = reason == null || reason.isBlank() ? why : reason;
+            return new Outcome(applied, r, placed, displaced, skipped, relocatedX, placedInChest);
         }
     }
 
@@ -145,6 +164,7 @@ public final class InventoryRestoreClient {
         o.addProperty("displaced", outcome.displaced());
         o.addProperty("skipped", outcome.skipped());
         if (outcome.relocatedX() != null) o.addProperty("relocatedX", outcome.relocatedX());
+        if (outcome.chestPlaced() != null) o.addProperty("chestPlaced", outcome.chestPlaced());
         return o.toString();
     }
 
@@ -194,8 +214,10 @@ public final class InventoryRestoreClient {
         if (id.isBlank()) return null;
         int xp = r.has("xpLevels") && r.get("xpLevels").isJsonPrimitive() ? r.get("xpLevels").getAsInt() : -1;
         Run run = run(r);
-        Restore restore = new Restore(id, stacks(r, "inventory"), stacks(r, "armor"), stacks(r, "offhand"), xp, run);
-        return restore.all().isEmpty() && xp < 0 && run == null ? null : restore;
+        EnderChest chest = enderChest(r);
+        Restore restore = new Restore(id, stacks(r, "inventory"), stacks(r, "armor"), stacks(r, "offhand"), xp, run,
+            chest);
+        return restore.all().isEmpty() && xp < 0 && run == null && chest == null ? null : restore;
     }
 
     /**
@@ -213,6 +235,16 @@ public final class InventoryRestoreClient {
         int lwb = o.has("longWayBackMaxCarriage") && o.get("longWayBackMaxCarriage").isJsonPrimitive()
             ? o.get("longWayBackMaxCarriage").getAsInt() : -1;
         return new Run(x, state, lwb);
+    }
+
+    /** The optional {@code enderChest} block, or null when absent or malformed. */
+    private static EnderChest enderChest(JsonObject r) {
+        if (!r.has("enderChest") || !r.get("enderChest").isJsonObject()) return null;
+        JsonObject o = r.getAsJsonObject("enderChest");
+        if (!o.has("slot") || !o.get("slot").isJsonPrimitive()) return null;
+        String slot = o.get("slot").getAsString();
+        if (slot.isBlank()) return null;
+        return new EnderChest(slot, stacks(o, "items"));
     }
 
     /** Stacks under {@code key}; an entry missing its slot or SNBT is dropped, never guessed at. */

@@ -56,6 +56,31 @@ class DistinctTradesTest {
     }
 
     @Test
+    void theSelectedRowIsKeptWhenItComesAfterTheLimit() {
+        List<JsonObject> rows = List.of(
+            row("a", "minecraft:bow", 1, null, "x"),
+            row("b", "minecraft:arrow", 1, null, "x"),
+            row("c", "minecraft:stick", 1, null, "x"),
+            row("d", "minecraft:apple", 1, null, "x"));
+        assertEquals(List.of("a", "b", "d"), ids(DistinctTrades.of(rows, "d", 3)));
+        assertEquals(List.of("a", "b", "c"), ids(DistinctTrades.of(rows, "zz", 3)));
+    }
+
+    @Test
+    void aSelectedDuplicatePastTheLimitIsKept() {
+        List<JsonObject> rows = List.of(
+            row("a", "minecraft:bow", 1, null, "x"),
+            row("b", "minecraft:arrow", 1, null, "x"),
+            row("c", "minecraft:bow", 1, null, "x"));
+        assertEquals(List.of("a", "c"), ids(DistinctTrades.of(rows, "c", 2)));
+    }
+
+    @Test
+    void noRoomMeansNoRows() {
+        assertEquals(List.of(), ids(DistinctTrades.of(List.of(row("a", "minecraft:bow", 1, null, "x")), "a", 0)));
+    }
+
+    @Test
     void reportReasonsMatchTheRelay() {
         assertEquals(List.of("scam", "spam", "sexual", "self_harm", "pii", "violence", "hate", "harassment",
             "illicit", "profanity"), ListingReportReason.ALL);
