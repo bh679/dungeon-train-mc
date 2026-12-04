@@ -325,10 +325,17 @@ public final class LiveHlsSession implements IMediaSession {
         Fetched f;
         try {
             f = fetchPlaylist();
-        } catch (IOException | IllegalArgumentException e) {
+        } catch (IOException e) {
+            // No answer at all: counts against the viewer's route (LiveRoutePicker moves on after a few).
+            LiveRoutePicker.reportRead(mediaUrl, false);
+            LOGGER.debug("[DungeonTrain] live decoder: playlist check for {} failed: {}", mediaUrl, e.toString());
+            return false;
+        } catch (IllegalArgumentException e) {
             LOGGER.debug("[DungeonTrain] live decoder: playlist check for {} failed: {}", mediaUrl, e.toString());
             return false;
         }
+        // Any answer, even a 404 (a playlist host that just restarted), proves the route reaches its server.
+        LiveRoutePicker.reportRead(mediaUrl, true);
         if (f.status() != 200) {
             LOGGER.debug("[DungeonTrain] live decoder: playlist check for {} answered {}", mediaUrl, f.status());
             return false;
@@ -337,6 +344,15 @@ public final class LiveHlsSession implements IMediaSession {
         refused = true;
         LOGGER.warn("[DungeonTrain] live decoder: refusing {}: it lists entries other than its own segments", mediaUrl);
         return false;
+    }
+
+    /**
+     * A replay run has no playlist check, so its frames speak for the route. A run with none never counts
+     * against it: an expired clip fails on every route alike (the relay can name one), and would otherwise walk
+     * every off-air TV off Cloudflare. Only a live playlist's check moves a viewer.
+     */
+    private void reportReplayRun(long framesThisRun) {
+        if (framesThisRun > 0) LiveRoutePicker.reportRead(mediaUrl, true);
     }
 
     /**
@@ -472,6 +488,7 @@ public final class LiveHlsSession implements IMediaSession {
                         backoffMs = 2000;
                     }
                 }
+                if (replay && !local && !closed) reportReplayRun(framesThisRun);
                 if (!closed && p.waitFor(2, TimeUnit.SECONDS) && reachedEnd(p.exitValue(), framesThisRun, replay, true)) {
                     // A clean exit: the end of the stream, or its playlist vanished. Only ENDLIST is the end.
                     if (playlistEnded()) {

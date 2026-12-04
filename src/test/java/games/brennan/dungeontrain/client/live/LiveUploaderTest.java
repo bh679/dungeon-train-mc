@@ -30,7 +30,7 @@ class LiveUploaderTest {
     Path dir;
 
     /** Stands in for the relay and R2: signs every file, fails the segments it is told to. */
-    private static final class FakeStorage implements LiveUploader.Storage {
+    private static class FakeStorage implements LiveUploader.Storage {
         final Set<String> failing = new HashSet<>();
         final List<String> published = new ArrayList<>();
         final List<String> segmentPuts = new ArrayList<>();
@@ -437,5 +437,33 @@ class LiveUploaderTest {
         } finally {
             LiveMic.endStream();
         }
+    }
+
+    @Test
+    void aRouteFailureMovesTheSamePieceToTheNextRouteAtOnce() throws Exception {
+        // Storage that cannot be reached directly; "https://fallback.invalid/…" stands in for a route around it.
+        List<String> urls = new ArrayList<>();
+        FakeStorage s = new FakeStorage() {
+            @Override
+            public CompletableFuture<Result> upload(SignedPut target, Path file) {
+                urls.add(target.url());
+                if (!target.url().startsWith("https://fallback.invalid/")) {
+                    return CompletableFuture.completedFuture(new Result(0, null, new java.net.http.HttpConnectTimeoutException("blocked")));
+                }
+                return super.upload(target, file);
+            }
+        };
+        AtomicReference<Boolean> moved = new AtomicReference<>(false);
+        List<Boolean> reports = new ArrayList<>();
+        LiveUploader u = new LiveUploader(dir, "tok", x -> { }, s, () -> tick, new LiveUploadHealth(10), false,
+            t -> moved.get() ? new SignedPut("https://fallback.invalid/" + t.url().substring(8), t.headers(), t.expiresAt()) : t,
+            (url, ok) -> { reports.add(ok); if (!ok) moved.set(true); });
+        encoderWrites(0, 1, false);
+        u.pass(false);
+        assertEquals(List.of("https://r2.invalid/seg00000.ts", "https://fallback.invalid/r2.invalid/seg00000.ts"), urls,
+            "retried on the new route in the same pass");
+        assertEquals(List.of("seg00000.ts"), s.last().segments(), "and the playlist went out");
+        assertEquals(List.of(false, true, true), reports, "segment failed, then served; playlist served");
+        assertEquals(1, u.segmentsUploaded());
     }
 }

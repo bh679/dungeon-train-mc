@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.client.live.FfmpegSupport;
 import games.brennan.dungeontrain.client.live.LiveFeedTexture;
 import games.brennan.dungeontrain.client.live.LiveFrameShape;
 import games.brennan.dungeontrain.client.live.LiveHlsSession;
+import games.brennan.dungeontrain.client.live.LiveRoutePicker;
 import games.brennan.dungeontrain.client.snapshot.DeathBackgroundPainter;
 import games.brennan.dungeontrain.config.LiveFeedClientConfig;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient;
@@ -56,10 +57,12 @@ final class MenuLiveFeed {
             close();
             return false;
         }
-        if (session == null || !url.equals(playing) || session.refused()) {
+        String plain = s.mediaUrlFor(DECODE_WIDTH);
+        // On the viewer's route (LiveRoutePicker): a new route is a new session, as a new stream is.
+        String media = LiveRoutePicker.read(plain != null ? plain : url);
+        if (session == null || !url.equals(playing) || !media.equals(session.mediaUrl()) || session.refused()) {
             close();
-            String media = s.mediaUrlFor(DECODE_WIDTH);
-            session = new LiveHlsSession(url, media != null ? media : url, DECODE_WIDTH, LiveFeedClientConfig.heightFor(DECODE_WIDTH), false);
+            session = new LiveHlsSession(url, media, DECODE_WIDTH, LiveFeedClientConfig.heightFor(DECODE_WIDTH), false);
             playing = url;
         }
         session.touch(ffmpeg);

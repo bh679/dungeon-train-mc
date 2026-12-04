@@ -840,6 +840,8 @@ public final class LiveFeedClient {
     /** file name → signed PUT, in request order; empty on a malformed reply. */
     public static Map<String, SignedPut> parsePresign(Result r) {
         Map<String, SignedPut> out = new LinkedHashMap<>();
+        // The same routes ride the presign heartbeat, so a streamer hears them without a TV polling status.
+        LiveRoutes.noteReply(r, DungeonTrain.isDevBuild());
         if (!r.ok() || !r.body().has("urls") || !r.body().get("urls").isJsonObject()) return out;
         for (Map.Entry<String, JsonElement> e : r.body().getAsJsonObject("urls").entrySet()) {
             if (!e.getValue().isJsonObject()) continue;
@@ -1537,6 +1539,8 @@ public final class LiveFeedClient {
 
     public static Status parseStatus(Result r) {
         if (!r.ok()) return Status.OFFLINE;
+        // The relay's routes around Cloudflare ride every status (LiveRoutes); none listed turns them off.
+        LiveRoutes.noteReply(r, DungeonTrain.isDevBuild());
         return parseStatus(r, r.body(), true);
     }
 

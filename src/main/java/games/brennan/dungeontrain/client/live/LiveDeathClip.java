@@ -233,8 +233,12 @@ public final class LiveDeathClip {
                 LOGGER.info("[DungeonTrain] live: death clip not uploaded (relay said {})", r.status());
                 return java.util.concurrent.CompletableFuture.completedFuture(null);
             }
-            return LiveFeedClient.upload(target, clip).thenAccept(u ->
-                LOGGER.info("[DungeonTrain] live: death clip uploaded ({})", u.status()));
+            // Through the streamer's upload route (LiveRoutePicker), like the stream's own segments.
+            SignedPut routed = LiveRoutePicker.upload(target);
+            return LiveFeedClient.upload(routed, clip).thenAccept(u -> {
+                LiveRoutePicker.reportUpload(routed.url(), !LiveRoutePicker.routeFailed(u, !routed.url().equals(target.url())));
+                LOGGER.info("[DungeonTrain] live: death clip uploaded ({})", u.status());
+            });
         }).exceptionally(e -> {
             LOGGER.warn("[DungeonTrain] live: death clip upload failed: {}", e.toString());
             return null;
