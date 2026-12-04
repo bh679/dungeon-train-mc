@@ -42858,6 +42858,36 @@
       "released": true,
       "released_in": "v0.2219.0",
       "released_at": "2026-12-04T14:45:31Z"
+    },
+    {
+      "id": "rest-fix-wake-save",
+      "version": "0.2220.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Rest fix",
+      "summary": "Waking from a rest holds up better if the game closes unexpectedly.",
+      "highlights": [],
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2220.0",
+      "released_at": "2026-12-04T15:35:27Z"
+    },
+    {
+      "id": "something-secret-3116",
+      "version": "0.2218.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fortune favours the patient",
+      "summary": "Something secret now keeps on giving, and has a darker side too.",
+      "highlights": [],
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2220.0",
+      "released_at": "2026-12-04T15:35:27Z"
     }
   ]
 }
