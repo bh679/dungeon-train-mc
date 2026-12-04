@@ -124,15 +124,13 @@ public final class MarketEscrows {
         return data(player).escrows().stream().anyMatch(x -> x.idem().equals(idem));
     }
 
-    /** Hand items and a fee (in emeralds) straight back. */
+    /**
+     * Hand items and a fee (in emeralds, which may have been paid in blocks) straight back: as blocks
+     * past a stack ({@link games.brennan.dungeontrain.trader.consign.EmeraldPrice#stacks}).
+     */
     static void giveBack(ServerPlayer player, List<ItemStack> items, int fee) {
         for (ItemStack stack : items) MarketGive.give(player, stack.copy());
-        int left = fee;
-        while (left > 0) {
-            int n = Math.min(left, Items.EMERALD.getDefaultMaxStackSize());
-            MarketGive.give(player, new ItemStack(Items.EMERALD, n));
-            left -= n;
-        }
+        for (ItemStack s : games.brennan.dungeontrain.trader.consign.EmeraldPrice.stacks(fee)) MarketGive.give(player, s);
     }
 
     /** Hand an escrow's items and fee back and drop the record. */
@@ -140,8 +138,8 @@ public final class MarketEscrows {
         giveBack(player, e.items(), e.fee());
         setData(player, data(player).withoutEscrow(e.idem()));
         MarketSave.now(player);
-        LOGGER.info("[DungeonTrain] Market: returned {} item stack(s) to {} ({})", e.items().size(),
-            player.getGameProfile().getName(), e.kind());
+        LOGGER.info("[DungeonTrain] Market: returned {} item stack(s) and {} emerald(s) to {} ({})", e.items().size(),
+            e.fee(), player.getGameProfile().getName(), e.kind());
     }
 
     /** Resend every escrow older than {@link #RETRY_AFTER_MS}. Server thread. */

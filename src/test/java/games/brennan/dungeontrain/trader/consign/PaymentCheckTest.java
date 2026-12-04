@@ -49,4 +49,54 @@ class PaymentCheckTest {
         assertEquals(Result.SHORT, PaymentCheck.classify(ask, List.of(DIAMONDS_12)));
         assertEquals(Result.EXACT, PaymentCheck.classify(ask, List.of(DIAMONDS_12, DIAMONDS_12)));
     }
+
+    private static Stack em(int n) {
+        return new Stack("minecraft:emerald", EmeraldPrice.EMERALD_HASH, n);
+    }
+
+    private static Stack blocks(int n) {
+        return new Stack("minecraft:emerald_block", EmeraldPrice.BLOCK_HASH, n);
+    }
+
+    @Test
+    void anyMixOfEmeraldsAndBlocksThatAddsUpPaysAPrice() {
+        // AshSeven's 596, as the slots show it, and other mixes of the same value.
+        assertEquals(Result.EXACT, PaymentCheck.classify(List.of(), List.of(blocks(64), blocks(2), em(2)), 596));
+        assertEquals(Result.EXACT, PaymentCheck.classify(List.of(), List.of(blocks(60), em(56)), 596));
+        assertEquals(Result.EXACT, PaymentCheck.classify(List.of(), List.of(em(2), blocks(66)), 596));
+        assertEquals(Result.EXACT, PaymentCheck.classify(List.of(), List.of(em(40)), 40));
+    }
+
+    @Test
+    void lessIsAnOfferAndMoreAnOverpay() {
+        assertEquals(Result.EMPTY, PaymentCheck.classify(List.of(), List.of(), 596));
+        assertEquals(Result.SHORT, PaymentCheck.classify(List.of(), List.of(blocks(66), em(1)), 596));
+        assertEquals(Result.SHORT, PaymentCheck.classify(List.of(), List.of(BLAZE_4), 596));
+        assertEquals(Result.OVER, PaymentCheck.classify(List.of(), List.of(blocks(67)), 596));
+        assertEquals(Result.OVER, PaymentCheck.classify(List.of(), List.of(blocks(64), blocks(2), em(2), BLAZE_4), 596));
+    }
+
+    @Test
+    void onlyPlainEmeraldsAreMoney() {
+        // A named or otherwise changed emerald has another hash: it is just an item.
+        assertEquals(Result.SHORT, PaymentCheck.classify(List.of(), List.of(new Stack("minecraft:emerald", "named", 40)), 40));
+    }
+
+    @Test
+    void aPriceWithAnItemAskNeedsBoth() {
+        assertEquals(Result.EXACT, PaymentCheck.classify(ASK, List.of(DIAMONDS_12, BLAZE_4, blocks(7), em(7)), 70));
+        assertEquals(Result.EXACT, PaymentCheck.classify(ASK, List.of(em(64), DIAMONDS_12, em(6), BLAZE_4), 70));
+        assertEquals(Result.SHORT, PaymentCheck.classify(ASK, List.of(DIAMONDS_12, BLAZE_4), 70));
+        assertEquals(Result.SHORT, PaymentCheck.classify(ASK, List.of(DIAMONDS_12, blocks(8)), 70));
+        assertEquals(Result.OVER, PaymentCheck.classify(ASK, List.of(DIAMONDS_12, BLAZE_4, blocks(8)), 70));
+        assertEquals(Result.OVER, PaymentCheck.classify(ASK,
+            List.of(DIAMONDS_12, BLAZE_4, blocks(7), em(7), new Stack("minecraft:apple", "c", 4)), 70));
+    }
+
+    @Test
+    void noPriceIsTheOldCheck() {
+        assertEquals(PaymentCheck.classify(ASK, List.of(DIAMONDS_12, BLAZE_4)),
+            PaymentCheck.classify(ASK, List.of(DIAMONDS_12, BLAZE_4), 0));
+        assertEquals(Result.SHORT, PaymentCheck.classify(List.of(), List.of(em(40)), 0));
+    }
 }
