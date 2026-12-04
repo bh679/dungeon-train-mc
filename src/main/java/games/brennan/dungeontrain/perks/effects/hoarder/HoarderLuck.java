@@ -11,8 +11,8 @@ import net.minecraft.world.effect.MobEffects;
 /**
  * Hoarder tier 3 "Luck": a container the player opens (a lucky chest, a vase or a vault, see
  * {@code event/LuckyLootEvents} and {@code mixin/VaultServerMixin}) rolls its bonus as if the player had
- * Luck. Each point is {@value #PERCENT_PER_RANK}% on the overflow curve ({@link PerkOverflow}): up to 20
- * points that is the chance of Luck I; past 20 Luck I is certain and the rest is the chance of Luck II,
+ * Luck. Each point is {@value #PERCENT_PER_RANK}% on the overflow curve ({@link PerkOverflow}): up to 10
+ * points that is the chance of Luck I; past 10 Luck I is certain and the rest is the chance of Luck II,
  * and so on up. The player's own Luck (potions, attribute) still counts when it is higher.
  *
  * <p>When the perk decides a roll (it rolled more Luck than the player already had) the player gets the
@@ -26,7 +26,7 @@ import net.minecraft.world.effect.MobEffects;
 public final class HoarderLuck {
 
     public static final String PERK_ID = "luck";
-    public static final int PERCENT_PER_RANK = 5;
+    public static final int PERCENT_PER_RANK = 10;
     /** How long the Luck effect a lucky roll grants lasts: 3 seconds. */
     public static final int EFFECT_TICKS = 60;
     /** Player persistent data: the game tick the latest perk-granted Luck effect ends. */
@@ -34,7 +34,7 @@ public final class HoarderLuck {
 
     private HoarderLuck() {}
 
-    /** The overflow percentage at {@code rank}: 5% per point, uncapped. */
+    /** The overflow percentage at {@code rank}: 10% per point, uncapped. */
     public static int percent(int rank) {
         return rank <= 0 ? 0 : rank * PERCENT_PER_RANK;
     }
