@@ -223,7 +223,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         ItemStack stack = ConsignUi.stackOf(e.item());
         g.renderItem(stack, rx + ConsignUi.ROW_COST_A, ry + 2);
         g.renderItemDecorations(font, stack, rx + ConsignUi.ROW_COST_A, ry + 2);
-        String name = e.item() == null ? "" : e.item().name();
+        String name = ConsignUi.nameOf(e.item()).getString();
         g.drawString(font, ConsignUi.fit(font, name, ConsignmentLayout.LIST_W - 30), rx + 26, ry + 6, 0xFFFFFFFF, true);
         ui.hot(rx, ry, ConsignmentLayout.LIST_W, ConsignmentLayout.ROW_H, take, List.of(
             Component.literal(name),

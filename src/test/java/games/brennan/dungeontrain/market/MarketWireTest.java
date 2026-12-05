@@ -6,11 +6,16 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.component.ItemContainerContents;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -175,5 +180,67 @@ class MarketWireTest {
     void garbageBlobsDecodeToNothing() {
         assertTrue(MarketWire.decode("not-base64!!", registries).isEmpty());
         assertTrue(MarketWire.decode("QUJD", registries).isEmpty());
+    }
+
+    /** A plain item's name travels as its key with English beside it, so viewers read their own language. */
+    @Test
+    void plainNamesTravelAsKeyWithEnglish() {
+        JsonObject book = MarketWire.display(new ItemStack(Items.BOOK, 2), 0, registries);
+        assertEquals("item.minecraft.book", book.get("key").getAsString());
+        assertEquals("Book", book.get("name").getAsString());
+
+        ItemStack potion = PotionContents.createItemStack(Items.POTION, Potions.HEALING);
+        JsonObject p = MarketWire.display(potion, 0, registries);
+        assertEquals("item.minecraft.potion.effect.healing", p.get("key").getAsString());
+        assertEquals("Potion of Healing", p.get("name").getAsString());
+    }
+
+    /** A custom name (an AIN name is one) is the seller's text: no key, sent as written. */
+    @Test
+    void customNamesTravelAsTextWithoutKey() {
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.set(DataComponents.CUSTOM_NAME, Component.literal("Grimthorn's Bite"));
+        JsonObject d = MarketWire.display(sword, 0, registries);
+        assertFalse(d.has("key"));
+        assertEquals("Grimthorn's Bite", d.get("name").getAsString());
+
+        ItemStack keyed = new ItemStack(Items.STONE);
+        keyed.set(DataComponents.CUSTOM_NAME, Component.translatable("item.minecraft.diamond"));
+        assertFalse(MarketWire.display(keyed, 0, registries).has("key"), "a custom name never becomes a key");
+    }
+
+    /** A name with arguments carries text the key can't (a player head's owner): it travels as text. */
+    @Test
+    void namesWithArgumentsTravelAsText() {
+        ItemStack odd = new ItemStack(Items.PAPER);
+        odd.set(DataComponents.ITEM_NAME, Component.translatable("block.minecraft.player_head.named", "Steve"));
+        JsonObject d = MarketWire.display(odd, 0, registries);
+        assertFalse(d.has("key"));
+        assertTrue(d.get("name").getAsString().contains("Steve"));
+    }
+
+    /**
+     * A singleplayer world runs in the player's language; the stored name must still be English.
+     * The game here "speaks Spanish": every key reads back as "Libro".
+     */
+    @Test
+    void storedNameIsEnglishWhateverTheGamesLanguage() {
+        boolean english = EnglishNames.gameLanguageIsEnglish;
+        EnglishNames.gameLanguageIsEnglish = false; // as in singleplayer: read the en_us files
+        Language before = Language.getInstance();
+        Language.inject(new Language() {
+            @Override public String getOrDefault(String key, String fallback) { return "Libro"; }
+            @Override public boolean has(String key) { return true; }
+            @Override public boolean isDefaultRightToLeft() { return false; }
+            @Override public FormattedCharSequence getVisualOrder(FormattedText text) { return FormattedCharSequence.EMPTY; }
+        });
+        try {
+            assertEquals("Libro", new ItemStack(Items.BOOK).getHoverName().getString(), "the fake language is live");
+            assertEquals("Book", MarketWire.display(new ItemStack(Items.BOOK), 0, registries).get("name").getAsString());
+            assertEquals("Book", EnglishNames.of("item.minecraft.book").orElseThrow(), "en_us table loads");
+        } finally {
+            Language.inject(before);
+            EnglishNames.gameLanguageIsEnglish = english;
+        }
     }
 }

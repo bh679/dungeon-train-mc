@@ -2,10 +2,12 @@ package games.brennan.dungeontrain.client.consign;
 
 import games.brennan.dungeontrain.market.MarketWire;
 import games.brennan.dungeontrain.trader.consign.ConsignmentView;
+import games.brennan.dungeontrain.trader.consign.ItemNames;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -275,6 +277,23 @@ final class ConsignUi {
             .orElseGet(() -> new ItemStack(Items.BARRIER));
     }
 
+    /** A row's name in this player's language where the row allows it ({@link ItemNames}). */
+    static Component nameOf(@Nullable ConsignmentView.Item item) {
+        if (item == null) return Component.empty();
+        ItemStack standIn = stackOf(item);
+        return ItemNames.resolve(item, standIn, pristineHash(item.id(), standIn), Language.getInstance()::has);
+    }
+
+    /** Hash of a fresh stack of {@code id}, worked out once per id (names are drawn every frame). */
+    private static final Map<String, String> PRISTINE = new HashMap<>();
+
+    @Nullable
+    private static String pristineHash(String id, ItemStack standIn) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || standIn.isEmpty()) return null;
+        return PRISTINE.computeIfAbsent(id, k -> MarketWire.componentHash(standIn, mc.level.registryAccess()));
+    }
+
     /** The full stack from a listing's blob, decoded once per blob. */
     ItemStack decode(@Nullable String blob) {
         Minecraft mc = Minecraft.getInstance();
@@ -293,7 +312,7 @@ final class ConsignUi {
         if (full != null && !full.isEmpty()) {
             hotItem(x, y, stack, onClick);
         } else {
-            hot(x, y, 16, 16, onClick, item == null ? List.of() : List.of(Component.literal(item.name())));
+            hot(x, y, 16, 16, onClick, item == null ? List.of() : List.of(nameOf(item)));
         }
     }
 

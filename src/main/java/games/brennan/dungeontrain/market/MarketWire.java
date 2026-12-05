@@ -11,6 +11,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -108,10 +109,30 @@ public final class MarketWire {
         d.addProperty("count", stack.getCount());
         d.addProperty("hash", componentHash(stack, registries));
         blob.flatMap(MarketHash::ofBlob).ifPresent(h -> d.addProperty("hash2", h));
-        d.addProperty("name", clip(stack.getHoverName().getString(), 100));
+        Optional<String> key = nameKey(stack);
+        key.ifPresent(k -> d.addProperty("key", k));
+        String name = key.flatMap(EnglishNames::of).orElseGet(() -> stack.getHoverName().getString());
+        d.addProperty("name", clip(name, 100));
         d.addProperty("summary", clip(summary(stack), 300));
         d.addProperty("value", Math.max(0, valueSixteenths));
         return d;
+    }
+
+    /** What a translation key the market carries may look like (the relay checks the same). */
+    public static final java.util.regex.Pattern KEY_PATTERN = java.util.regex.Pattern.compile("[a-z0-9_.-]{1,128}");
+
+    /**
+     * The translation key of the stack's name when it is the game's own name for the item, so each
+     * viewer can read it in their language: no custom name (an AIN name is one), and a hover name that
+     * is one key with no arguments and nothing appended. Empty otherwise: that name travels as text.
+     */
+    static Optional<String> nameKey(ItemStack stack) {
+        if (stack.isEmpty() || stack.has(DataComponents.CUSTOM_NAME)) return Optional.empty();
+        Component name = stack.getHoverName();
+        if (!name.getSiblings().isEmpty()) return Optional.empty();
+        if (!(name.getContents() instanceof TranslatableContents t)) return Optional.empty();
+        if (t.getArgs().length > 0 || t.getFallback() != null) return Optional.empty();
+        return KEY_PATTERN.matcher(t.getKey()).matches() ? Optional.of(t.getKey()) : Optional.empty();
     }
 
     /**
