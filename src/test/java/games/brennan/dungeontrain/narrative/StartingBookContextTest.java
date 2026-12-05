@@ -80,7 +80,8 @@ final class StartingBookContextTest {
         // grand-slam check) to keep such folders from holding those milestones hostage. Two kinds
         // qualify: dimension-routed (NETHER/END — their starting dimension is no longer selectable
         // at world creation, see #639) and the note-story folders (delivered only when a Death Note
-        // or Love Note this player signed lands in someone else's world).
+        // or Love Note this player signed lands in someone else's world), plus the Duel Note letters
+        // (mailed when someone fights one of this player's echoes).
         Set<StartingBookContext> speciallyRouted = EnumSet.noneOf(StartingBookContext.class);
         for (StartingBookContext ctx : StartingBookContext.values()) {
             if (ctx.achievementSetId().isPresent()) speciallyRouted.add(ctx);
@@ -89,7 +90,9 @@ final class StartingBookContextTest {
             StartingBookContext.CURSED, StartingBookContext.CURSED_FULFILLED,
             StartingBookContext.CURSED_DEFIED,
             StartingBookContext.LOVED, StartingBookContext.LOVED_BETRAYED,
-            StartingBookContext.LOVED_TURNED), speciallyRouted);
+            StartingBookContext.LOVED_TURNED,
+            StartingBookContext.DUEL_WON_KILL, StartingBookContext.DUEL_WON_FRIEND,
+            StartingBookContext.DUEL_LOST), speciallyRouted);
 
         for (StartingBookContext ctx : EnumSet.of(StartingBookContext.DEFAULT,
                 StartingBookContext.NEW_WORLD, StartingBookContext.JOINED_WORLD, StartingBookContext.RESPAWN)) {

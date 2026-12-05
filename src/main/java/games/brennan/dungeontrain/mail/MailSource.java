@@ -35,4 +35,12 @@ public interface MailSource {
     default void markInTransit(ServerPlayer player, String letterId) {
         markHeld(player, letterId);
     }
+
+    /**
+     * Whether {@code letterId} is one of this source's letters. Only consulted for sources added with
+     * {@code MailSources.addExtra}, which must claim a prefix no other source uses.
+     */
+    default boolean owns(String letterId) {
+        return false;
+    }
 }

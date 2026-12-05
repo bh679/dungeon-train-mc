@@ -73,7 +73,19 @@ public enum StartingBookContext {
      * A landed Love Note that ended in the target's death. Only reachable when the target attacked
      * the echo first and it defended itself — a loving echo never opens hostilities.
      */
-    LOVED_TURNED("loved_turned");
+    LOVED_TURNED("loved_turned"),
+
+    /**
+     * Duel Note letters, delivered to the <em>echo's</em> player by mailbox (not by a welcome strike):
+     * the one who called their echo killed it.
+     */
+    DUEL_WON_KILL("duel_won_kill"),
+
+    /** …or won it over, and it gave them everything. */
+    DUEL_WON_FRIEND("duel_won_friend"),
+
+    /** …or their echo won the duel. */
+    DUEL_LOST("duel_lost");
 
     /** Folder name relative to {@code .../starting_books/}. Empty for DEFAULT. */
     private final String folderName;
@@ -172,6 +184,8 @@ public enum StartingBookContext {
             // Likewise the loved folders — earned by someone else reaching your Love Note's target,
             // not by playing on. Their own set id, so the two note cycles don't share a seen-store.
             case LOVED, LOVED_BETRAYED, LOVED_TURNED -> Optional.of("loved_starting_books");
+            // Duel letters are mail about someone else's duel with your echo, never a welcome book.
+            case DUEL_WON_KILL, DUEL_WON_FRIEND, DUEL_LOST -> Optional.of("duel_letters");
             default -> Optional.empty();
         };
     }
@@ -209,5 +223,10 @@ public enum StartingBookContext {
      */
     public boolean isNoteStory() {
         return isCursed() || isLoved();
+    }
+
+    /** A Duel Note letter folder: mailed to the echo's player, never struck as a welcome book. */
+    public boolean isDuelLetter() {
+        return this == DUEL_WON_KILL || this == DUEL_WON_FRIEND || this == DUEL_LOST;
     }
 }

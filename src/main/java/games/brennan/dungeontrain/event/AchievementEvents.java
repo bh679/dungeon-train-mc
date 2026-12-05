@@ -864,7 +864,7 @@ public final class AchievementEvents {
             // when a Death Note or Love Note this player signed lands in someone else's world, so
             // requiring them would make a solo player's grand slam depend on other people's lives.
             // They are collectible, just not part of this set.
-            if (ctx.isNoteStory()) continue;
+            if (ctx.isNoteStory() || ctx.isDuelLetter()) continue;  // earned through others' runs
             List<RandomBookFile> books = StartingBookRegistry.booksIn(ctx);
             if (books.isEmpty()) continue;
             anyBook = true;

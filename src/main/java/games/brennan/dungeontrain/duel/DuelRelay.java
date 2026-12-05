@@ -61,7 +61,7 @@ public final class DuelRelay {
 
     /** One settled duel fought against the asking player's echo. */
     public record Landed(int id, String authorName, String echoName, int carriage, String outcome,
-                         JsonObject encounter) {}
+                         long outcomeTs, JsonObject encounter) {}
 
     /**
      * Open a duel against {@code targetName}'s next echo at or beyond {@code carriage}. Completes on
@@ -200,7 +200,8 @@ public final class DuelRelay {
                 int carriage = d.has("carriage") && !d.get("carriage").isJsonNull() ? d.get("carriage").getAsInt() : 0;
                 JsonObject enc = d.has("encounter") && d.get("encounter").isJsonObject()
                         ? d.getAsJsonObject("encounter") : null;
-                out.add(new Landed(id, str(d, "authorName"), str(d, "echoName"), carriage, outcome, enc));
+                long ts = d.has("outcomeTs") && !d.get("outcomeTs").isJsonNull() ? d.get("outcomeTs").getAsLong() : 0L;
+                out.add(new Landed(id, str(d, "authorName"), str(d, "echoName"), carriage, outcome, ts, enc));
             }
         } catch (RuntimeException e) {
             return List.copyOf(out);

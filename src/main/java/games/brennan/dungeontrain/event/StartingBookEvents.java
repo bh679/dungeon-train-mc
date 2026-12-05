@@ -1146,6 +1146,22 @@ public final class StartingBookEvents {
      * {@link CursedStoryTag}, so reading it retires nothing.</p>
      */
     public static void forceFireForTest(ServerPlayer player, StartingBookContext context) {
+        if (context.isDuelLetter()) {
+            // A duel letter normally arrives by mailbox; the preview just hands it over.
+            Integer carriage = games.brennan.dungeontrain.train.TrainCarriageAppender
+                .lastCarriageIndex(player.getUUID());
+            Optional<ItemStack> book = games.brennan.dungeontrain.narrative.DuelLetterFactory.build(
+                player.getGameProfile().getName(), carriage == null ? 0 : carriage,
+                games.brennan.dungeontrain.narrative.DuelLetterFactory.outcomeOf(context),
+                games.brennan.dungeontrain.narrative.DuelLetterFactory.stubEncounter(context),
+                player.serverLevel().getGameTime());
+            if (book.isEmpty()) {
+                LOGGER.warn("[DungeonTrain] StartingBook: no duel letters authored for {}", context);
+                return;
+            }
+            if (!player.getInventory().add(book.get())) player.drop(book.get(), false, false);
+            return;
+        }
         if (context.isNoteStory()) {
             long seed = player.serverLevel().getGameTime() ^ player.getUUID().getLeastSignificantBits();
             Optional<ItemStack> book = CursedBookFactory.roll(seed, stubStory(player, context),
