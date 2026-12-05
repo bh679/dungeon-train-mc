@@ -1,0 +1,12 @@
+{
+  "id": "everything_it_had",
+  "title": "Everything It Had",
+  "author": "Brennan Hatton",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "They're friends now.\n\nYour echo and %TARGET%.\n%PAGE%\nYou never got along with anyone that well while you were alive.\n%PAGE%\nIt's still with them, for the rest of their run.\n\nThen it's done, and it won't ride again.",
+    "Sword. Armour. Whatever was in its pockets.\n\nAll of it, handed over.\n%PAGE%\nNobody asked it to.\n\nIt chose to.\n%PAGE%\nThat life is retired now.\n\nIt retired rich in the one way that doesn't count.",
+    "It was supposed to be a duel.\n%PAGE%\nSomewhere in the middle of it, someone stopped swinging.\n\nThen the other one did.\n%PAGE%\nIt won't ride for you again.\n\nBut it walked a while with %TARGET%.\n\nThat's not nothing."
+  ]
+}
