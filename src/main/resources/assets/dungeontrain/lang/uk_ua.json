@@ -860,6 +860,7 @@
   "chat.dungeontrain.deathnote.no_name": "Записка смерті не знаходить імені; вона згорає дотла.",
   "chat.dungeontrain.deathnote.taken": "Записка смерті бере %s. Коли ти загинеш, твоє відлуння полюватиме на них.",
   "chat.dungeontrain.duelnote.already": "Відлуння %s уже відповіло на одну з твоїх Дуельних записок; ця згорає дотла.",
+  "chat.dungeontrain.duelnote.limit": "У цьому житті ти вже викликав когось на дуель. Дуельна записка згорає дотла.",
   "chat.dungeontrain.duelnote.no_echo": "Попереду не чекає жодне відлуння %s. Дуельна записка згорає дотла.",
   "chat.dungeontrain.duelnote.no_name": "Дуельна записка не знаходить імені; вона згорає дотла.",
   "chat.dungeontrain.duelnote.no_train": "Дуельній записці потрібен потяг, на який можна вказати. Книга з пером повертається до тебе.",

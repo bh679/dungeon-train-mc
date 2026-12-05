@@ -748,6 +748,7 @@
   "chat.dungeontrain.deathnote.no_name": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "d2a1eac4da14e224"},
   "chat.dungeontrain.deathnote.taken": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "2660f9b5e958b661"},
   "chat.dungeontrain.duelnote.already": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "924338364aaee0e8"},
+  "chat.dungeontrain.duelnote.limit": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "9bc3aed688d84893"},
   "chat.dungeontrain.duelnote.no_echo": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "c4d625561c1a3096"},
   "chat.dungeontrain.duelnote.no_name": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "f03f3a39ce0c7d68"},
   "chat.dungeontrain.duelnote.no_train": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "dc5f80a05ce9705b"},

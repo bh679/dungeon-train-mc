@@ -719,6 +719,7 @@
   "chat.dungeontrain.deathnote.no_name": "デスノートは名を見つけられず、燃え尽きて無になる。",
   "chat.dungeontrain.deathnote.taken": "デスノートは%sを記した。君が倒れたとき、君のエコーが彼らを狩る。",
   "chat.dungeontrain.duelnote.already": "%sのエコーはすでに君のデュエルノートに応えている。これは燃え尽きて無になる。",
+  "chat.dungeontrain.duelnote.limit": "この命ではすでに決闘を挑んでいる。デュエルノートは燃え尽きて無になる。",
   "chat.dungeontrain.duelnote.no_echo": "%sのエコーはこの先で待っていない。デュエルノートは燃え尽きて無になる。",
   "chat.dungeontrain.duelnote.no_name": "デュエルノートは名を見つけられず、燃え尽きて無になる。",
   "chat.dungeontrain.duelnote.no_train": "デュエルノートには指し示す列車が必要だ。本と羽根ペンは君の手に戻る。",

@@ -719,6 +719,7 @@
   "chat.dungeontrain.deathnote.no_name": "데스노트가 이름을 찾지 못한다; 흔적도 없이 타 버린다.",
   "chat.dungeontrain.deathnote.taken": "데스노트가 %s을(를) 거둔다. 네가 쓰러지면, 네 메아리가 그를 쫓을 것이다.",
   "chat.dungeontrain.duelnote.already": "%s의 메아리는 이미 너의 듀얼노트에 응했다; 이것은 흔적도 없이 타 버린다.",
+  "chat.dungeontrain.duelnote.limit": "이번 생에서는 이미 결투를 불렀다. 듀얼노트가 흔적도 없이 타 버린다.",
   "chat.dungeontrain.duelnote.no_echo": "%s의 메아리는 앞에서 기다리고 있지 않다. 듀얼노트는 흔적도 없이 타 버린다.",
   "chat.dungeontrain.duelnote.no_name": "듀얼노트가 이름을 찾지 못한다; 흔적도 없이 타 버린다.",
   "chat.dungeontrain.duelnote.no_train": "듀얼노트는 가리킬 열차가 필요하다. 책과 깃펜이 네게 돌아온다.",

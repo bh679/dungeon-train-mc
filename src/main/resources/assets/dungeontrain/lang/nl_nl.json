@@ -748,6 +748,7 @@
   "chat.dungeontrain.deathnote.no_name": "De Death Note vindt geen naam; hij verbrandt tot niets.",
   "chat.dungeontrain.deathnote.taken": "De Death Note neemt %s. Wanneer je valt, zal je echo hen achtervolgen.",
   "chat.dungeontrain.duelnote.already": "De echo van %s heeft al op een Duelnotitie van jou gereageerd; deze verbrandt tot niets.",
+  "chat.dungeontrain.duelnote.limit": "Je hebt in dit leven al een duel uitgeroepen. De Duelnotitie verbrandt tot niets.",
   "chat.dungeontrain.duelnote.no_echo": "Er wacht geen echo van %s verderop. De Duelnotitie verbrandt tot niets.",
   "chat.dungeontrain.duelnote.no_name": "De Duelnotitie vindt geen naam; ze verbrandt tot niets.",
   "chat.dungeontrain.duelnote.no_train": "De Duelnotitie heeft een trein nodig om naar te wijzen. Je boek en veer komt bij je terug.",

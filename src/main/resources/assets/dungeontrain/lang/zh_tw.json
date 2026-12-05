@@ -719,6 +719,7 @@
   "chat.dungeontrain.deathnote.no_name": "死亡筆記找不到任何名字，隨即燃燒殆盡。",
   "chat.dungeontrain.deathnote.taken": "死亡筆記選定了 %s。當你倒下，你的回聲便會追獵此人。",
   "chat.dungeontrain.duelnote.already": "%s 的回聲已回應過你的一本決鬥筆記，此冊隨即燃燒殆盡。",
+  "chat.dungeontrain.duelnote.limit": "你這一生已經發起過一場決鬥了。決鬥筆記隨即燃燒殆盡。",
   "chat.dungeontrain.duelnote.no_echo": "前方沒有 %s 的回聲在等候。決鬥筆記隨即燃燒殆盡。",
   "chat.dungeontrain.duelnote.no_name": "決鬥筆記找不到任何名字，隨即燃燒殆盡。",
   "chat.dungeontrain.duelnote.no_train": "決鬥筆記需要一列火車來指引方向。你的書與羽毛筆回到了你手中。",

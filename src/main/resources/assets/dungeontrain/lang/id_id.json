@@ -719,6 +719,7 @@
   "chat.dungeontrain.deathnote.no_name": "Catatan Kematian tak menemukan nama; ia terbakar hingga tiada.",
   "chat.dungeontrain.deathnote.taken": "Catatan Kematian mengambil %s. Saat kau tumbang, gemamu akan memburu mereka.",
   "chat.dungeontrain.duelnote.already": "Gema %s sudah menjawab salah satu Catatan Duel-mu; yang ini terbakar hingga tiada.",
+  "chat.dungeontrain.duelnote.limit": "Kamu sudah memanggil satu duel dalam hidup ini. Catatan Duel terbakar hingga tiada.",
   "chat.dungeontrain.duelnote.no_echo": "Tak ada gema %s yang menunggu di depanmu. Catatan Duel terbakar hingga tiada.",
   "chat.dungeontrain.duelnote.no_name": "Catatan Duel tak menemukan nama; ia terbakar hingga tiada.",
   "chat.dungeontrain.duelnote.no_train": "Catatan Duel butuh kereta untuk ditunjuk. Buku dan penamu kembali kepadamu.",

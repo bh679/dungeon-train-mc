@@ -782,6 +782,7 @@
   "chat.dungeontrain.deathnote.no_name": "Тетрадь смерти не нашла имени, она сгорает без смысла.",
   "chat.dungeontrain.deathnote.taken": "Тетрадь смерти забирает %s. После смерти ваше эхо будет охотиться за ним.",
   "chat.dungeontrain.duelnote.already": "Эхо %s уже ответило на одну из твоих Тетрадей дуэли; эта Тетрадь сгорает дотла.",
+  "chat.dungeontrain.duelnote.limit": "В этой жизни ты уже вызвал кого-то на дуэль. Тетрадь дуэли сгорает дотла.",
   "chat.dungeontrain.duelnote.no_echo": "Впереди не ждёт ни одно эхо %s. Тетрадь дуэли сгорает дотла.",
   "chat.dungeontrain.duelnote.no_name": "Тетрадь дуэли не находит имени и сгорает дотла.",
   "chat.dungeontrain.duelnote.no_train": "Тетради дуэли нужен поезд, на который можно указать. Книга с пером возвращается к тебе.",

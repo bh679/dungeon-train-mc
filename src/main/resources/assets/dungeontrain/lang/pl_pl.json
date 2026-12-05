@@ -777,6 +777,7 @@
   "chat.dungeontrain.deathnote.no_name": "Notatnik Śmierci nie znajduje imienia; spala się do cna.",
   "chat.dungeontrain.deathnote.taken": "Notatnik Śmierci zabiera %s. Gdy padniesz, twoje echo będzie ich ścigać.",
   "chat.dungeontrain.duelnote.already": "Echo %s odpowiedziało już na jeden z twoich Notesów pojedynku; ten spala się do cna.",
+  "chat.dungeontrain.duelnote.limit": "W tym życiu już wyzwałeś kogoś na pojedynek. Notes pojedynku spala się do cna.",
   "chat.dungeontrain.duelnote.no_echo": "Żadne echo %s nie czeka przed tobą. Notes pojedynku spala się do cna.",
   "chat.dungeontrain.duelnote.no_name": "Notes pojedynku nie znajduje imienia; spala się do cna.",
   "chat.dungeontrain.duelnote.no_train": "Notes pojedynku potrzebuje pociągu, w który może wskazać. Książka z piórem wraca do ciebie.",

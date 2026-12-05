@@ -860,6 +860,7 @@
   "chat.dungeontrain.deathnote.no_name": "Caietul morții nu găsește niciun nume; arde până nu mai rămâne nimic.",
   "chat.dungeontrain.deathnote.taken": "Caietul morții îl ia pe %s. Când vei cădea, ecoul tău îl va vâna.",
   "chat.dungeontrain.duelnote.already": "Ecoul lui %s a răspuns deja unui Bilet de duel de-al tău; ăsta arde până nu mai rămâne nimic.",
+  "chat.dungeontrain.duelnote.limit": "Ai chemat deja un duel în această viață. Biletul de duel arde până nu mai rămâne nimic.",
   "chat.dungeontrain.duelnote.no_echo": "Niciun ecou al lui %s nu te așteaptă mai în față. Biletul de duel arde până nu mai rămâne nimic.",
   "chat.dungeontrain.duelnote.no_name": "Biletul de duel nu găsește niciun nume; arde până nu mai rămâne nimic.",
   "chat.dungeontrain.duelnote.no_train": "Biletul de duel are nevoie de un tren spre care să arate. Cartea cu pană se întoarce la tine.",

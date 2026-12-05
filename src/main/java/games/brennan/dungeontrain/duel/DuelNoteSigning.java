@@ -50,6 +50,12 @@ public final class DuelNoteSigning {
         ItemStack refund = writable.copyWithCount(1);
         writable.shrink(1);
 
+        if (DuelLifeLimit.used(player)) {
+            // One duel per life: this life has called its echo already.
+            burn(player, title, author, pages);
+            say(player, "limit");
+            return;
+        }
         if (targetName == null || targetName.isBlank()) {
             burn(player, title, author, pages);
             say(player, "no_name");
@@ -86,6 +92,13 @@ public final class DuelNoteSigning {
             case FOUND -> {
                 DuelRelay.Echo echo = result.echo();
                 PendingDuels pending = PendingDuels.get(server.overworld());
+                boolean dev = title == null;               // a dev start has no book, and no limit
+                if (!dev && DuelLifeLimit.used(player)) {
+                    // A second note signed before the first one's answer landed: one duel per life.
+                    burn(player, title, author, pages);
+                    say(player, "limit");
+                    return;
+                }
                 if (pending.hasEcho(authorId, echo.ownerId(), echo.carriage())) {
                     // Already called this life: the note burns, but one echo answers one duel.
                     if (player != null) {
@@ -97,6 +110,7 @@ public final class DuelNoteSigning {
                 pending.add(new PendingDuels.PendingDuel(authorId,
                     result.duelId(), echo.ownerId(), echo.name().isBlank() ? targetName : echo.name(),
                     echo.carriage(), echo.skinUrl(), echo.snapshot()));
+                if (!dev) DuelLifeLimit.markUsed(player);
                 LOGGER.info("[DungeonTrain] Duel {}: {} called the echo of {} (carriage {}, from {}).",
                     result.duelId(), author, echo.name(), echo.carriage(), fromCarriage);
                 if (player != null) {

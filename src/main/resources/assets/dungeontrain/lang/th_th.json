@@ -719,6 +719,7 @@
   "chat.dungeontrain.deathnote.no_name": "สมุดมรณะไม่พบชื่อใด มันมอดไหม้จนไม่เหลือ",
   "chat.dungeontrain.deathnote.taken": "สมุดมรณะรับ %s ไว้ เมื่อคุณล้มลง เสียงสะท้อนของคุณจะไล่ล่าพวกเขา",
   "chat.dungeontrain.duelnote.already": "เสียงสะท้อนของ %s ตอบรับสมุดดวลของคุณไปแล้ว เล่มนี้จึงมอดไหม้จนไม่เหลือ",
+  "chat.dungeontrain.duelnote.limit": "ชีวิตนี้คุณเรียกดวลไปแล้วหนึ่งครั้ง สมุดดวลมอดไหม้จนไม่เหลือ",
   "chat.dungeontrain.duelnote.no_echo": "ไม่มีเสียงสะท้อนของ %s รออยู่ข้างหน้า สมุดดวลมอดไหม้จนไม่เหลือ",
   "chat.dungeontrain.duelnote.no_name": "สมุดดวลไม่พบชื่อใด มันมอดไหม้จนไม่เหลือ",
   "chat.dungeontrain.duelnote.no_train": "สมุดดวลต้องมีขบวนรถไฟให้ชี้ไป หนังสือและขนนกกลับคืนสู่คุณ",

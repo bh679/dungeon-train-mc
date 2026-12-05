@@ -748,6 +748,7 @@
   "chat.dungeontrain.deathnote.no_name": "La Nota di Morte non trova alcun nome; brucia fino a svanire.",
   "chat.dungeontrain.deathnote.taken": "La Nota di Morte reclama %s. Quando cadrai, il tuo eco gli darà la caccia.",
   "chat.dungeontrain.duelnote.already": "L'eco di %s ha già risposto a una tua Nota di Duello; questa brucia fino a svanire.",
+  "chat.dungeontrain.duelnote.limit": "Hai già lanciato un duello in questa vita. La Nota di Duello brucia fino a svanire.",
   "chat.dungeontrain.duelnote.no_echo": "Nessun eco di %s ti aspetta più avanti. La Nota di Duello brucia fino a svanire.",
   "chat.dungeontrain.duelnote.no_name": "La Nota di Duello non trova alcun nome; brucia fino a svanire.",
   "chat.dungeontrain.duelnote.no_train": "La Nota di Duello ha bisogno di un treno verso cui puntare. Il tuo libro e penna torna da te.",

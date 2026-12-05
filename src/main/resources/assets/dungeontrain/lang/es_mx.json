@@ -748,6 +748,7 @@
   "chat.dungeontrain.deathnote.no_name": "La Nota de Muerte no encuentra ningún nombre; se consume hasta la nada.",
   "chat.dungeontrain.deathnote.taken": "La Nota de Muerte reclama a %s. Cuando caigas, tu eco los perseguirá.",
   "chat.dungeontrain.duelnote.already": "El eco de %s ya respondió a una Nota de duelo tuya; esta se consume hasta la nada.",
+  "chat.dungeontrain.duelnote.limit": "Ya convocaste un duelo en esta vida. La Nota de duelo se consume hasta la nada.",
   "chat.dungeontrain.duelnote.no_echo": "Ningún eco de %s te espera más adelante. La Nota de duelo se consume hasta la nada.",
   "chat.dungeontrain.duelnote.no_name": "La Nota de duelo no encuentra ningún nombre; se consume hasta la nada.",
   "chat.dungeontrain.duelnote.no_train": "La Nota de duelo necesita un tren al cual apuntar. Tu libro y pluma regresa a ti.",

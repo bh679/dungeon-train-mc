@@ -748,6 +748,7 @@
   "chat.dungeontrain.deathnote.no_name": "Die Todesnotiz findet keinen Namen; sie verbrennt zu nichts.",
   "chat.dungeontrain.deathnote.taken": "Die Todesnotiz nimmt %s. Wenn du fällst, wird dein Echo sie jagen.",
   "chat.dungeontrain.duelnote.already": "Das Echo von %s hat schon auf eine deiner Duellnotizen geantwortet; diese hier verbrennt zu nichts.",
+  "chat.dungeontrain.duelnote.limit": "Du hast in diesem Leben schon ein Duell gefordert. Die Duellnotiz verbrennt zu nichts.",
   "chat.dungeontrain.duelnote.no_echo": "Kein Echo von %s wartet vor dir. Die Duellnotiz verbrennt zu nichts.",
   "chat.dungeontrain.duelnote.no_name": "Die Duellnotiz findet keinen Namen; sie verbrennt zu nichts.",
   "chat.dungeontrain.duelnote.no_train": "Die Duellnotiz braucht einen Zug, in den sie weisen kann. Du bekommst dein Buch und Feder zurück.",

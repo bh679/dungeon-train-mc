@@ -748,6 +748,7 @@
   "chat.dungeontrain.deathnote.no_name": "O Caderno da Morte não encontra nome algum; ele queima até virar nada.",
   "chat.dungeontrain.deathnote.taken": "O Caderno da Morte leva %s. Quando você cair, seu eco sairá à caça dessa pessoa.",
   "chat.dungeontrain.duelnote.already": "O eco de %s já respondeu a uma Nota de Duelo sua; esta queima até virar nada.",
+  "chat.dungeontrain.duelnote.limit": "Você já convocou um duelo nesta vida. A Nota de Duelo queima até virar nada.",
   "chat.dungeontrain.duelnote.no_echo": "Nenhum eco de %s espera por você mais adiante. A Nota de Duelo queima até virar nada.",
   "chat.dungeontrain.duelnote.no_name": "A Nota de Duelo não encontra nenhum nome; queima até virar nada.",
   "chat.dungeontrain.duelnote.no_train": "A Nota de Duelo precisa de um trem para apontar. Seu livro e pena volta para você.",

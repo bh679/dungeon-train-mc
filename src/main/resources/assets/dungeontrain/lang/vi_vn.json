@@ -719,6 +719,7 @@
   "chat.dungeontrain.deathnote.no_name": "Cuốn Sổ Tử Thần không tìm thấy cái tên nào; nó cháy thành hư vô.",
   "chat.dungeontrain.deathnote.taken": "Cuốn Sổ Tử Thần lấy %s. Khi bạn gục ngã, vọng ảnh của bạn sẽ truy đuổi họ.",
   "chat.dungeontrain.duelnote.already": "Vọng ảnh của %s đã đáp lại một Chiến Thư của bạn rồi; cuốn này cháy thành hư vô.",
+  "chat.dungeontrain.duelnote.limit": "Bạn đã gửi một lời thách đấu trong kiếp này rồi. Chiến Thư cháy thành hư vô.",
   "chat.dungeontrain.duelnote.no_echo": "Không có vọng ảnh nào của %s chờ phía trước bạn. Chiến Thư cháy thành hư vô.",
   "chat.dungeontrain.duelnote.no_name": "Chiến Thư không tìm thấy cái tên nào; nó cháy thành hư vô.",
   "chat.dungeontrain.duelnote.no_train": "Chiến Thư cần một đoàn tàu để chỉ về. Sách và bút lông quay về với bạn.",

@@ -719,6 +719,7 @@
   "chat.dungeontrain.deathnote.no_name": "死亡笔记没有找到任何名字，随即燃烧殆尽。",
   "chat.dungeontrain.deathnote.taken": "死亡笔记已选定 %s。你倒下之后，自己的回声便会追猎此人。",
   "chat.dungeontrain.duelnote.already": "%s 的回声已回应过你的一封战书，此册随即燃烧殆尽。",
+  "chat.dungeontrain.duelnote.limit": "你这一生已经发起过一场决斗了。战书随即燃烧殆尽。",
   "chat.dungeontrain.duelnote.no_echo": "前方没有 %s 的回声在等候。战书随即燃烧殆尽。",
   "chat.dungeontrain.duelnote.no_name": "战书没有找到任何名字，随即燃烧殆尽。",
   "chat.dungeontrain.duelnote.no_train": "战书需要一列火车来指明方向。你的书与笔回到了你手中。",

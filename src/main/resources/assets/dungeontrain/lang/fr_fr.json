@@ -748,6 +748,7 @@
   "chat.dungeontrain.deathnote.no_name": "La Note de Mort ne trouve aucun nom ; elle se consume jusqu'au néant.",
   "chat.dungeontrain.deathnote.taken": "La Note de Mort prend %s. Quand tu tomberas, ton écho les traquera.",
   "chat.dungeontrain.duelnote.already": "L'écho de %s a déjà répondu à l'une de tes Notes de Duel ; celle-ci se consume jusqu'au néant.",
+  "chat.dungeontrain.duelnote.limit": "Tu as déjà lancé un duel dans cette vie. La Note de Duel se consume jusqu'au néant.",
   "chat.dungeontrain.duelnote.no_echo": "Aucun écho de %s ne t'attend plus loin. La Note de Duel se consume jusqu'au néant.",
   "chat.dungeontrain.duelnote.no_name": "La Note de Duel ne trouve aucun nom ; elle se consume jusqu'au néant.",
   "chat.dungeontrain.duelnote.no_train": "La Note de Duel a besoin d'un train vers lequel pointer. Ton livre et plume te revient.",
