@@ -97,6 +97,22 @@ class LiveHlsSessionTest {
     }
 
     @Test
+    void liveRunsReconnectButNeverAsAStreamedInput() {
+        for (boolean catchup : new boolean[] {true, false}) {
+            for (int[] ports : new int[][] {{0, 0}, {41234, 0}, {41234, 41235}}) {
+                String live = String.join(" ",
+                    LiveHlsSession.args("https://x/live.m3u8", 640, 360, false, catchup, ports[0], ports[1]));
+                assertTrue(live.contains("-reconnect 1 "), "a dropped connection still reconnects: " + live);
+                assertTrue(live.contains("-reconnect_delay_max 5"), live);
+                // FFmpeg 9.1 loops forever on a chunked playlist with this flag and decodes nothing.
+                assertFalse(live.contains("-reconnect_streamed"), live);
+            }
+        }
+        String replay = String.join(" ", LiveHlsSession.args("https://x/seg.ts", 640, 360, true, true));
+        assertFalse(replay.contains("-reconnect"), "a replay loops its own segment: " + replay);
+    }
+
+    @Test
     void withSoundTheFirstAudioTrackGoesToTheLoopbackPortAsMonoPcm() {
         for (boolean replay : new boolean[] {false, true}) {
             List<String> a = List.of(LiveHlsSession.args("https://x/live.m3u8", 640, 360, replay, true, 41234));
