@@ -51,7 +51,14 @@ public final class DuelArrival {
             Integer cur = TrainCarriageAppender.lastCarriageIndex(player.getUUID());
             if (cur == null) continue;
             for (PendingDuels.PendingDuel duel : pending.reached(player.getUUID(), cur, ARRIVAL_LEAD)) {
-                arrive(player, pending, duel, cur);
+                try {
+                    arrive(player, pending, duel, cur);
+                } catch (RuntimeException e) {
+                    // A duel whose spawn throws would throw again every scan, and again after every
+                    // reload: drop it rather than retry forever.
+                    LOGGER.warn("[DungeonTrain] Duel {}: arrival failed, duel dropped", duel.duelId(), e);
+                    pending.remove(duel.duelId());
+                }
             }
         }
     }

@@ -6,7 +6,7 @@ import net.minecraft.nbt.NbtIo;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.util.Base64;
+import games.brennan.dungeontrain.util.StrictBase64;
 
 /**
  * Decodes the reincarnation pool's wire snapshot — standard base64 of gzip-compressed NBT, the
@@ -25,7 +25,7 @@ public final class DuelSnapshot {
     public static CompoundTag decode(String base64Gzip) {
         if (base64Gzip == null || base64Gzip.isBlank()) return null;
         try {
-            byte[] gz = Base64.getDecoder().decode(base64Gzip.trim());
+            byte[] gz = StrictBase64.decode(base64Gzip.trim());
             return NbtIo.readCompressed(new ByteArrayInputStream(gz), NbtAccounter.create(MAX_NBT_BYTES));
         } catch (IOException | RuntimeException e) {
             return null;

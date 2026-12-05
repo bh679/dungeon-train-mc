@@ -46,7 +46,6 @@ public final class DuelNoteSigning {
     public static void handleSigning(ServerPlayer player, String title, String author, List<String> pages,
                                      ItemStack writable) {
         String targetName = DeathNoteTitle.firstLineTarget(pages);
-        ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(player, "submitted_duel_note");
 
         ItemStack refund = writable.copyWithCount(1);
         writable.shrink(1);
@@ -145,6 +144,8 @@ public final class DuelNoteSigning {
     /** Drop the signed note, tagged to soul-burn like a Death Note, in the Duel Note's own colour. */
     private static void burn(ServerPlayer player, String title, String author, List<String> pages) {
         if (title == null) return;                       // a dev start has no book
+        // Earned only when the note is spent: a note handed back unused has not been signed away.
+        ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(player, "submitted_duel_note");
         ItemStack book = BookFactory.buildPlainBook(title, author, pages);
         DeathNoteBookTag.stamp(book);
         book.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(NoteKind.DUEL.modelData()));

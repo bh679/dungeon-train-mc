@@ -14,5 +14,7 @@ public enum EndReason {
     /** The primary player died to something other than this echo while the encounter was open. */
     YOU_DIED,
     /** The echo passed out of the world (the train moved on / it unloaded) — left behind. */
-    LEFT_BEHIND
+    LEFT_BEHIND,
+    /** The primary player won the echo over (a Duel Note befriended to the full): it stays, but the story is done. */
+    BEFRIENDED
 }

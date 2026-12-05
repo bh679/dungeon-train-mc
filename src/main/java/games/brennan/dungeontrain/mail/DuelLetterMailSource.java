@@ -26,7 +26,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Duel Note letters, served to the mailbox next to replies ({@link MailSources#addExtra}). When
  * someone fought a duel against one of this player's echoes and it settled, the relay holds it for
- * them ({@code GET /duels/landed}); this fetches those on login and respawn, under the same consent
+ * them ({@code GET /duels/landed}); this fetches those with every Death Note relay pull (login and
+ * every few carriages, {@code DeathNoteRefreshEvents#refresh}) and on respawn, under the same consent
  * gate as every Death Note call, and writes each one as a letter ({@link DuelLetterFactory}).
  *
  * <p>Once the letter is held it is marked read on the relay, and for a won duel the life it came from
@@ -54,11 +55,6 @@ public final class DuelLetterMailSource implements MailSource {
         CACHE.clear();
         HELD.clear();
         MailSources.addExtra(INSTANCE);
-    }
-
-    @SubscribeEvent
-    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) refresh(player);
     }
 
     @SubscribeEvent

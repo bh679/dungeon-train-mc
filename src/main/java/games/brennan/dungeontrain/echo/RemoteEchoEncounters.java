@@ -399,6 +399,11 @@ public final class RemoteEchoEncounters {
      * Dev/test helper: end every open journal now ({@link EndReason#LEFT_BEHIND}), posting each
      * story. Returns how many were ended. Used only by the dev-only encounter test command.
      */
+    /** A Duel Note echo was won over: its story is complete, though the echo stays on the train. */
+    public static void onDuelEchoBefriended(ServerLevel level, UUID echoId) {
+        endEcho(level, echoId, EndReason.BEFRIENDED);
+    }
+
     public static int devEndAll(MinecraftServer server) {
         int ended = 0;
         for (EchoEncounter enc : new ArrayList<>(ACTIVE.values())) {

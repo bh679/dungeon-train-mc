@@ -2,7 +2,9 @@ package games.brennan.dungeontrain.duel;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.advancement.ModAdvancementTriggers;
+import games.brennan.dungeontrain.compat.DisabledModContent;
 import games.brennan.dungeontrain.event.DeathNoteGate;
+import games.brennan.dungeontrain.provenance.ProvenanceSweep;
 import games.brennan.dungeontrain.train.DeathNoteEchoSpawner;
 import games.brennan.playermob.entity.FeelingLedger;
 import games.brennan.playermob.entity.PlayerMobEntity;
@@ -84,29 +86,39 @@ public final class DuelOutcomes {
         handOver(echo, signer);
         if (echo.getTarget() == signer) echo.setTarget(null);
         report(data, signer, DuelRelay.OUTCOME_WON_FRIEND);
+        if (signer.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            games.brennan.dungeontrain.echo.RemoteEchoEncounters.onDuelEchoBefriended(level, echo.getUUID());
+        }
         ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(signer, "duel_won_friend");
         LOGGER.info("[DungeonTrain] Duel {}: {} won the echo over.", duelId(data), signer.getGameProfile().getName());
         return true;
     }
 
-    /** Move every stack the echo holds, worn or carried, to {@code to}; what will not fit drops at their feet. */
+    /**
+     * Move every stack the echo holds, worn or carried, to {@code to}; what will not fit drops at their
+     * feet. Follows the rules a death drop follows: mob-only items stay with the echo
+     * ({@code MobOnlyItems}), and what is handed over is marked as new gear from the echo's carriage
+     * ({@code ProvenanceSweep}).
+     */
     private static void handOver(PlayerMobEntity echo, ServerPlayer to) {
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = echo.getItemBySlot(slot);
-            if (stack.isEmpty()) continue;
+            if (stack.isEmpty() || DisabledModContent.isMobOnlyItem(stack)) continue;
             echo.setItemSlot(slot, ItemStack.EMPTY);
-            give(to, stack.copy());
+            give(echo, to, stack.copy());
         }
         SimpleContainer pack = echo.getInventory();
         for (int i = 0; i < pack.getContainerSize(); i++) {
-            ItemStack stack = pack.removeItemNoUpdate(i);
-            if (!stack.isEmpty()) give(to, stack);
+            if (pack.getItem(i).isEmpty() || DisabledModContent.isMobOnlyItem(pack.getItem(i))) continue;
+            give(echo, to, pack.removeItemNoUpdate(i));
         }
         pack.setChanged();
     }
 
-    private static void give(ServerPlayer to, ItemStack stack) {
-        if (!to.getInventory().add(stack) && !stack.isEmpty()) to.drop(stack, false, false);
+    private static void give(PlayerMobEntity from, ServerPlayer to, ItemStack stack) {
+        ProvenanceSweep.markMobGear(from, stack);
+        to.getInventory().add(stack);                    // may take only part of the stack
+        if (!stack.isEmpty()) to.drop(stack, false, false);
     }
 
     private static boolean isSigner(CompoundTag data, ServerPlayer player) {

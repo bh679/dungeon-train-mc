@@ -63,7 +63,7 @@ public final class CursedEncounterPayload {
         return switch (reason) {
             case ECHO_SLAIN_BY_YOU, ECHO_SLAIN -> "target_killed_echo";
             case YOU_SLAIN_BY_ECHO -> "echo_killed_target";
-            case YOU_DIED, LEFT_BEHIND -> null;
+            case YOU_DIED, LEFT_BEHIND, BEFRIENDED -> null;
         };
     }
 

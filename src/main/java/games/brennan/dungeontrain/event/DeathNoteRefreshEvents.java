@@ -185,5 +185,7 @@ public final class DeathNoteRefreshEvents {
         // Same trip, opposite direction: the curses this player WROTE that have since landed and are
         // owed a story (see CursedStoryPool + the cursed welcome book).
         CursedStoryPool.refreshForPlayer(player.getUUID());
+        // And duels fought against this player's echoes, owed a mailbox letter.
+        games.brennan.dungeontrain.mail.DuelLetterMailSource.refresh(player);
     }
 }

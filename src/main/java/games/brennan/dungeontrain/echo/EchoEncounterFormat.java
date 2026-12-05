@@ -149,6 +149,7 @@ final class EchoEncounterFormat {
             case YOU_SLAIN_BY_ECHO -> "The echo of " + source + " struck " + playerName + " down.";
             case YOU_DIED -> playerName + " fell, and the echo of " + source + " wandered on.";
             case LEFT_BEHIND -> "The train rolled on, and the echo of " + source + " was left behind.";
+            case BEFRIENDED -> "The echo of " + source + " gave " + playerName + " everything it had, and stayed.";
         };
     }
 }
