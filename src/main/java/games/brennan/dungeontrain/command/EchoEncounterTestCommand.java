@@ -99,6 +99,12 @@ public final class EchoEncounterTestCommand {
             .then(Commands.literal("duel")
                 .then(Commands.argument("name", StringArgumentType.word())
                     .executes(ctx -> duel(ctx, StringArgumentType.getString(ctx, "name")))))
+            .then(Commands.literal("duelsign")
+                .then(Commands.argument("name", StringArgumentType.word())
+                    .executes(ctx -> duelSign(ctx, StringArgumentType.getString(ctx, "name"), ""))
+                    .then(Commands.argument("message", StringArgumentType.greedyString())
+                        .executes(ctx -> duelSign(ctx, StringArgumentType.getString(ctx, "name"),
+                            StringArgumentType.getString(ctx, "message"))))))
             .then(Commands.literal("duelmail")
                 .executes(EchoEncounterTestCommand::duelMail))
             .then(Commands.literal("dnpull")
@@ -337,6 +343,28 @@ public final class EchoEncounterTestCommand {
             return 0;
         }
         games.brennan.dungeontrain.duel.DuelNoteSigning.startForDev(player, name);
+        return 1;
+    }
+
+    /**
+     * Dev-only: sign a Duel Note exactly as the book-signing packet does, from a fresh book and quill.
+     * Page 1 is {@code name}, then {@code message}'s lines ({@code |} starts a new line). Exercises the
+     * real path: the once-per-life limit, the relay call with the message, the burn or the refund.
+     */
+    private static int duelSign(CommandContext<CommandSourceStack> ctx, String name, String message) {
+        ServerPlayer player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFailure(Component.literal("Run this as a player."));
+            return 0;
+        }
+        StringBuilder page = new StringBuilder(name);
+        for (String line : message.split("\\|")) {
+            if (!line.isBlank()) page.append('\n').append(line.trim());
+        }
+        net.minecraft.world.item.ItemStack quill =
+            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WRITABLE_BOOK);
+        games.brennan.dungeontrain.duel.DuelNoteSigning.handleSigning(player, "Duel Note",
+            player.getGameProfile().getName(), java.util.List.of(page.toString()), quill);
         return 1;
     }
 
