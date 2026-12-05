@@ -58,6 +58,8 @@ final class ConsignmentSession {
     private final long browseSeed;
     private final java.util.UUID traderId;
     private final Set<String> shown = new HashSet<>();
+    /** The visit has not opened yet (its request failed); the next read opens it first. */
+    private boolean visitPending;
     private final ActionThrottle throttle = new ActionThrottle();
     private final PollBackoff backoff = new PollBackoff();
     private String status = "loading";
@@ -118,16 +120,27 @@ final class ConsignmentSession {
         // Anything of theirs the market answered "try again" to is retried now, not at the next pass.
         MarketEvents.traderOpened(player);
         inFlight = true;
-        MarketService.openVisit(player, traderId).whenComplete((r, err) -> {
+        openVisit().whenComplete((r, err) -> {
             inFlight = false;
             if (err != null || r == null) {
                 status = "unreachable";
             } else if (!r.ok()) {
                 status = r.error().isEmpty() ? "unavailable" : r.error();
-            } else {
-                shown.addAll(offerIds(r.data()));
             }
             dirty = true;
+            // Show a failure now, not after the next read (which may wait out a timeout of its own).
+            if (!status.equals("loading")) push();
+        });
+    }
+
+    /**
+     * Open (or continue) the visit and note the offers it shows. Until one succeeds the next read tries
+     * again first, so a relay that timed out when the window opened still gets its visit once it answers.
+     */
+    private CompletableFuture<MarketResult> openVisit() {
+        return MarketService.openVisit(player, traderId).whenComplete((r, err) -> {
+            visitPending = err != null || r == null || !r.ok();
+            if (!visitPending) shown.addAll(offerIds(r.data()));
         });
     }
 
@@ -365,7 +378,9 @@ final class ConsignmentSession {
             return;
         }
         inFlight = true;
-        MarketService.box(player)
+        // The visit failed to open earlier: open it first; whatever it answers, the box read still runs.
+        (visitPending ? openVisit().handle((v, e) -> v) : CompletableFuture.<MarketResult>completedFuture(null))
+            .thenCompose(v -> MarketService.box(player))
             .thenCompose(box -> {
                 if (!box.ok()) return CompletableFuture.completedFuture(box);
                 lastBox = box.data();
@@ -390,7 +405,10 @@ final class ConsignmentSession {
                 // not any listing anywhere in the market.
                 int signature = java.util.Objects.hash(lastBox.toString(), lastPicks.toString(),
                     selected == null ? "" : selected.toString());
-                backoff.onRead(signature != lastReadSignature);
+                // A read the market didn't answer retries at the shortest wait, so its return shows at
+                // once; a refusal is an answer and backs off as usual.
+                if (status.equals("unreachable")) backoff.onFailedRead();
+                else backoff.onRead(signature != lastReadSignature);
                 lastReadSignature = signature;
                 push();
             });

@@ -147,6 +147,10 @@ public final class ResumeWatchdog {
             return;
         }
 
+        // A pause longer than the owner proof's cache would make the next trader window wait on a
+        // fresh relay + Mojang round trip: start it now, in the background, while the player turns around.
+        games.brennan.dungeontrain.market.MarketService.warmOwnerProofs(server);
+
         // Nobody near a train (e.g. reading books in a portal room's Stat Room): there is no rider to
         // fling, so skip the hold and the force-loads it would cost on every resume.
         if (!TrainCarriageAppender.anyPlayerNearLoadedTrain(server)) {

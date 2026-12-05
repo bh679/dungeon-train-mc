@@ -21,6 +21,11 @@ final class PollBackoff {
         step = changed ? 0 : Math.min(step + 1, STEPS.length - 1);
     }
 
+    /** A read failed (market unreachable or refused): try again at the shortest wait until it answers. */
+    void onFailedRead() {
+        step = 0;
+    }
+
     /** Something happened in the window (an action): read again at the shortest wait. */
     void reset() {
         step = 0;

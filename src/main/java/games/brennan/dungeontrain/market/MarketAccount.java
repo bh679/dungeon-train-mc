@@ -91,6 +91,15 @@ public final class MarketAccount {
     }
 
     /**
+     * The refusal for a {@link #resolve} that came back empty. Only a player who must prove can get
+     * none, and {@link #mustProve} already confirmed their client is signed in as them, so an empty
+     * answer means the relay (or Mojang) did not answer in time: "try again", never "sign in".
+     */
+    static String missingAccountError(boolean mustProve) {
+        return mustProve ? "unreachable" : "not_signed_in";
+    }
+
+    /**
      * Version 3 (name-based) uuids are what offline mode gives a player. Mojang accounts are always
      * version 4, so this never moves a provable account to the unproven box.
      */
