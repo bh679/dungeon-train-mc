@@ -254,9 +254,15 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
             // each language's instruction-book title).
             NoteKind noteKind = NoteKind.of(titleStr,
                     DeathNoteTitleLocalization.all(NoteKind.DEATH),
-                    DeathNoteTitleLocalization.all(NoteKind.LOVE));
+                    DeathNoteTitleLocalization.all(NoteKind.LOVE),
+                    DeathNoteTitleLocalization.all(NoteKind.DUEL));
             if (noteKind != null && dungeontrain$isNoteKindEnabled(noteKind)) {
-                DeathNoteSigning.handleSigning(serverPlayer, noteKind, titleStr, author, pageStrs, writable);
+                if (noteKind == NoteKind.DUEL) {
+                    games.brennan.dungeontrain.duel.DuelNoteSigning.handleSigning(
+                            serverPlayer, titleStr, author, pageStrs, writable);
+                } else {
+                    DeathNoteSigning.handleSigning(serverPlayer, noteKind, titleStr, author, pageStrs, writable);
+                }
                 ci.cancel();
                 DUNGEONTRAIN$LOGGER.debug("[DungeonTrain] Note: {} signed a {}", author, noteKind.trophyTitle());
                 return;
@@ -395,7 +401,10 @@ public abstract class ServerGamePacketListenerImplSignBookMixin {
         }
     }
 
-    /** Each note kind has its own feature flag, so either mechanic can be turned off independently. */
+    /**
+     * Death and Love Notes each have their own feature flag, so either mechanic can be turned off
+     * independently; a Duel Note rides the Death Note's (it is the same family of curse).
+     */
     private static boolean dungeontrain$isNoteKindEnabled(NoteKind kind) {
         return kind == NoteKind.LOVE
             ? games.brennan.dungeontrain.config.DungeonTrainConfig.isLoveNotesEnabled()

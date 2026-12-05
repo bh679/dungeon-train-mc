@@ -156,6 +156,7 @@ public final class RemoteEchoEncounters {
         EchoEncounter enc = new EchoEncounter(echoId, level.dimension(), authorId, authorName,
                 target.getUUID(), deathCarriage, level.getGameTime(), highlights);
         enc.deathNoteId = noteId;
+        enc.duel = kind == NoteKind.DUEL;
         enc.log(EchoEvent.SPAWNED);
         enc.lastOnDeck = CarriageDeck.isOnCarriageDeck(Trains.allCarriages(level), mob);
         ACTIVE.put(echoId, enc);
@@ -467,6 +468,13 @@ public final class RemoteEchoEncounters {
             ServerPlayer target = level.getServer().getPlayerList().getPlayer(enc.primaryPlayerId);
             if (target == null || !DeathNoteGate.canSync(target)) return;
             long seconds = Math.max(0L, (level.getGameTime() - enc.spawnTick) / 20L);
+            if (enc.duel) {
+                // A duel's ending is reported by DeathNoteEvents; the journal only tells the story.
+                games.brennan.dungeontrain.duel.DuelRelay.reportEncounter(enc.deathNoteId,
+                        CursedEncounterPayload.build(beatNames(enc), enc.bestItems, enc.acquiredItems,
+                                reason, seconds));
+                return;
+            }
             DeathNoteReporter.reportEncounter(enc.deathNoteId,
                     CursedEncounterPayload.outcomeFor(reason),
                     CursedEncounterPayload.build(beatNames(enc), enc.bestItems, enc.acquiredItems,

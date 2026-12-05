@@ -86,6 +86,9 @@ public final class DeathNoteEchoController {
             if (!echo.isAlive()) { ACTIVE.remove(e.getKey()); continue; }
             ServerPlayer target = level.getServer().getPlayerList().getPlayer(e.getValue().targetUuid());
             if (target == null) continue;                                    // target offline
+            if (e.getValue().kind() == NoteKind.DUEL) {
+                games.brennan.dungeontrain.duel.DuelOutcomes.tickBefriend(echo, target);
+            }
             steer(echo, target, e.getValue().kind());
             speak(level, echo, target);
         }
@@ -111,6 +114,8 @@ public final class DeathNoteEchoController {
         }
         // A Love Note echo is never given a target — it arrived to greet them, and PlayerMob's
         // social goals take it from here off the feeling the spawner seeded.
+        // A duel echo that was won over is a friend now: it keeps walking with them but never fights.
+        if (kind == NoteKind.DUEL && games.brennan.dungeontrain.duel.DuelOutcomes.isBefriended(echo)) return;
         if (kind != NoteKind.LOVE && Math.abs(echoIdx - targetIdx) <= 1) {
             echo.setTarget(target);                                       // engage even an invulnerable target
         }

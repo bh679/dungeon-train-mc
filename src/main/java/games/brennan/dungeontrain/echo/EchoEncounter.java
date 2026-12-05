@@ -52,6 +52,9 @@ final class EchoEncounter {
      */
     int deathNoteId = 0;
 
+    /** When set, {@link #deathNoteId} is a Duel Note's relay duel id, and the journal goes to the duel. */
+    boolean duel = false;
+
     private final List<EchoEvent> beats = new ArrayList<>();
     private final EnumSet<EchoEvent> seen = EnumSet.noneOf(EchoEvent.class);
 

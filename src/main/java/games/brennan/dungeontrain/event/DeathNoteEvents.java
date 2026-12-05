@@ -108,6 +108,12 @@ public final class DeathNoteEvents {
         String author = data.contains(DeathNoteEchoSpawner.KEY_AUTHOR)
                 ? data.getString(DeathNoteEchoSpawner.KEY_AUTHOR) : "Unknown";
         NoteKind kind = kindOf(data);
+        if (kind == NoteKind.DUEL) {
+            // A duel has its own endings and its own relay row; no trophy, no curse report.
+            games.brennan.dungeontrain.duel.DuelOutcomes.onEchoKilledBy(echo,
+                    KillCredit.resolveKiller(echo, event.getSource()).orElse(null) instanceof ServerPlayer p ? p : null);
+            return;
+        }
         // The note landed but the echo did not survive it — tell the relay so the author's story
         // book knows how it ended. Write-once relay-side, so whoever landed the killing blow, this
         // is the ending.
@@ -191,6 +197,10 @@ public final class DeathNoteEvents {
         CompoundTag data = echo.getPersistentData();
         if (!data.contains(DeathNoteEchoSpawner.KEY_TARGET)) return;      // an ordinary PlayerMob kill
         if (!victim.getUUID().toString().equals(data.getString(DeathNoteEchoSpawner.KEY_TARGET))) return;
+        if (kindOf(data) == NoteKind.DUEL) {
+            games.brennan.dungeontrain.duel.DuelOutcomes.onSignerKilled(echo, victim);
+            return;
+        }
         reportOutcome(echo, data, DeathNoteReporter.OUTCOME_ECHO_KILLED_TARGET);
         LOGGER.debug("[DungeonTrain] DeathNote: echo killed its target {}", victim.getName().getString());
     }

@@ -122,6 +122,22 @@ public final class DeathNoteEchoSpawner {
                                          String authorUuid, String authorName, String authorSkinRef,
                                          int deathCarriage, int noteId, NoteKind kind,
                                          List<String> spokenLines, String authorGear) {
+        return spawnForTarget(level, target, authorUuid, authorName, authorSkinRef, deathCarriage, noteId,
+                kind, spokenLines, authorGear, null);
+    }
+
+    /**
+     * As above, embodying a recorded life: when {@code echoSnapshot} is non-null (a Duel Note's echo,
+     * the reincarnation pool's PlayerMob save data) the mob becomes exactly that life — its skin, gear,
+     * traits and inventory — via PlayerMob's own {@code applyCustomData}, and the author skin / author
+     * gear steps are skipped. Here "author" names the echo's player and {@code target} the one it
+     * hunts (the duel's signer).
+     */
+    public static boolean spawnForTarget(ServerLevel level, ServerPlayer target,
+                                         String authorUuid, String authorName, String authorSkinRef,
+                                         int deathCarriage, int noteId, NoteKind kind,
+                                         List<String> spokenLines, String authorGear,
+                                         CompoundTag echoSnapshot) {
         Trains.Carriage group = groupContaining(level, target);
         if (group == null) {
             LOGGER.debug("[DungeonTrain] DeathNote echo: {} not on a resolvable carriage group yet — deferring.",
@@ -145,7 +161,7 @@ public final class DeathNoteEchoSpawner {
         }
         BlockPos floorPos = spot.get();
         return spawn(level, floorPos, deathCarriage, authorUuid, authorName, authorSkinRef, target,
-                noteId, kind, spokenLines, authorGear);
+                noteId, kind, spokenLines, authorGear, echoSnapshot);
     }
 
     /**
@@ -232,7 +248,7 @@ public final class DeathNoteEchoSpawner {
     private static boolean spawn(ServerLevel level, BlockPos floorPos, int carriagePIdx,
                                  String authorUuidStr, String authorNameStr, String authorSkinRef,
                                  ServerPlayer target, int noteId, NoteKind kind,
-                                 List<String> spokenLines, String authorGear) {
+                                 List<String> spokenLines, String authorGear, CompoundTag echoSnapshot) {
         UUID targetUuid = target.getUUID();
         try {
             Optional<EntityType<?>> typeOpt = EntityType.byString(PLAYER_MOB_ID.toString());
@@ -255,10 +271,17 @@ public final class DeathNoteEchoSpawner {
                 // defaults are fine for the echo
             }
 
+            // A recorded life (Duel Note): become it wholesale — PlayerMob's own embodiment call, the
+            // same one a random reincarnation uses. Must come before everything below, which it would
+            // otherwise overwrite (it reloads skin, inventory, traits and feelings).
+            if (echoSnapshot != null) {
+                mob.applyCustomData(echoSnapshot.copy());
+            }
+
             // Bake the author's identity so this reads + registers as their echo (EchoIdentity).
             UUID authorUuid = parseUuid(authorUuidStr);
             String authorName = (authorNameStr == null || authorNameStr.isBlank()) ? "Unknown" : authorNameStr;
-            if (authorUuid != null) {
+            if (authorUuid != null && echoSnapshot == null) {
                 bakeSkin(mob, authorUuid, authorName, authorSkinRef);
             }
             mob.setCustomName(Component.translatable("echo.dungeontrain.mob_name", authorName));
@@ -268,7 +291,9 @@ public final class DeathNoteEchoSpawner {
             // Only a note without captured gear (older jar / relay) falls back to difficulty gear,
             // which lands a curse's FIGHT/FLEE self-assessment on FIGHT (a Love Note: armed FOR them).
             CompoundTag gear = NoteAuthorGear.decode(authorGear);
-            if (gear != null) {
+            if (echoSnapshot != null) {
+                mob.addTag(DifficultyApplier.APPLIED_TAG); // the recorded life's own gear, nothing rolled on top
+            } else if (gear != null) {
                 int placed = NoteAuthorGear.applyTo(mob, gear, level.registryAccess());
                 mob.addTag(DifficultyApplier.APPLIED_TAG); // nothing may roll difficulty gear onto it later
                 LOGGER.debug("[DungeonTrain] Note echo of {} wears the author's death gear ({} stack(s)).",
@@ -283,7 +308,7 @@ public final class DeathNoteEchoSpawner {
             // (GREET + gifts + defends). Full NBT round-trip so the baked skin + gear above are
             // preserved (only the Feelings tag is added).
             seedFeeling(mob, targetUuid,
-                    kind == NoteKind.LOVE ? FeelingLedger.MAX : FeelingLedger.MIN);
+                    kind == NoteKind.LOVE ? FeelingLedger.MAX : FeelingLedger.MIN); // DEATH and DUEL both hate
 
             // Carriage-contents tag so the train kill-ahead sweep spares it; + our echo markers.
             mob.addTag(CarriageContentsPlacer.contentsTagFor(carriagePIdx));
