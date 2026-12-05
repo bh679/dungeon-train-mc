@@ -42996,6 +42996,128 @@
       "released": true,
       "released_in": "v0.2227.0",
       "released_at": "2026-12-05T03:13:58Z"
+    },
+    {
+      "id": "decide-new-offers-at-once",
+      "version": "0.2230.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "loot"
+      ],
+      "title": "Decide on new offers straight away",
+      "summary": "An offer that arrives while you're at a Riding Trader can now be accepted or turned down right there, instead of waiting for your next visit.",
+      "highlights": [],
+      "pr": 3127,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "love-note-echo-consequence",
+      "version": "0.2228.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Love Notes",
+      "summary": "Think twice before raising a hand against someone who came all this way to find you.",
+      "highlights": [],
+      "pr": 3125,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "note-stories-by-mailbox",
+      "version": "0.2229.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "books"
+      ],
+      "title": "Note stories by mail",
+      "summary": "When a Death Note or Love Note you wrote finds the player it was meant for, the story of what happened now arrives in your mailbox on the train. It no longer takes the place of your welcome book.",
+      "highlights": [],
+      "pr": 3126,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "player-state-touch-up",
+      "version": "0.2233.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "A small fair play fix.",
+      "highlights": [],
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "riding-trader-after-pause",
+      "version": "0.2233.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot",
+        "ui"
+      ],
+      "title": "Riding Traders after a pause",
+      "summary": "Talking to a Riding Trader right after unpausing no longer leaves its window empty or says you need to sign in. When the market is slow to answer, the window says so and fills in by itself as soon as it does.",
+      "highlights": [],
+      "pr": 3130,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "riding-trader-min-listing-fee",
+      "version": "0.2231.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "ui",
+        "balance"
+      ],
+      "title": "Riding Trader listing fee",
+      "summary": "The Riding Trader now charges at least 10 emeralds to list an item, and the List button just shows the listing fee.",
+      "highlights": [],
+      "pr": 3129,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "rooms-remember-you-between-runs",
+      "version": "0.2228.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Rooms remember you between runs",
+      "summary": "A room that's meant to come first in its set no longer greets you again at the start of every run. Once you've been in, the rooms that follow it come next, in every new world.",
+      "highlights": [],
+      "pr": 3128,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
     }
   ]
 }
