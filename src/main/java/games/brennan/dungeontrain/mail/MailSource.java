@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Where the mailbox gets a player's mail. The mailbox never stores letters: it asks this, one letter at a
- * time, at the moment it dispenses one. The book Reply feature owns the real mail (reply storage, who may
+ * time, at the moment it dispenses one. The book Reply feature and the note stories own the real mail (reply storage, who may
  * see which reply, what "held" means); {@link ReplyMailSource} passes it through. The dev stub that
  * {@code /dungeontrain debug mailbox mail add} fills stands in for testing.
  */

@@ -28,6 +28,7 @@ class MailSourcesTakeTest {
     @AfterEach
     void unregister() {
         MailSources.register(null);
+        MailSources.registerNotes(null);
     }
 
     private static final class Recording implements MailSource {
@@ -80,5 +81,75 @@ class MailSourcesTakeTest {
         MailSources.register(src);
         MailSources.inTransit(null, "42");
         assertEquals(List.of("42"), src.held);
+    }
+
+    /** A source with a fixed list of letters; ignores ids that aren't in it; empty books for {@code blank}. */
+    private static final class Letters implements MailSource {
+        final List<String> ids;
+        final List<String> blank;
+        final List<String> held = new ArrayList<>();
+
+        Letters(List<String> ids, List<String> blank) {
+            this.ids = new ArrayList<>(ids);
+            this.blank = blank;
+        }
+
+        @Override public boolean hasUnheldMail(ServerPlayer player) { return !ids.isEmpty(); }
+        @Override public List<MailLetter> unheldMailFor(ServerPlayer player) {
+            return ids.stream().map(id -> new MailLetter(id, "t", "a", 0L)).toList();
+        }
+        @Override public ItemStack toBook(MailLetter letter, ServerPlayer player) {
+            if (blank.contains(letter.letterId())) {
+                ids.remove(letter.letterId()); // as NoteStoryMailSource does: skipped this life
+                return ItemStack.EMPTY;
+            }
+            return new ItemStack(Items.WRITTEN_BOOK);
+        }
+        @Override public void markHeld(ServerPlayer player, String letterId) {
+            if (ids.remove(letterId)) held.add(letterId);
+        }
+    }
+
+    @Test
+    void noteStoriesComeBeforeReplies() {
+        MailSources.register(new Letters(List.of("7"), List.of()));
+        MailSources.registerNotes(new Letters(List.of("note-3"), List.of()));
+        assertEquals("note-3", MailSources.take(null).orElseThrow().letterId());
+    }
+
+    @Test
+    void heldGoesOnlyToTheSourceThatOwnsTheLetter() {
+        Letters replies = new Letters(List.of("7"), List.of());
+        Letters notes = new Letters(List.of("note-3"), List.of());
+        MailSources.register(replies);
+        MailSources.registerNotes(notes);
+        MailSources.held(null, "note-3");
+        assertEquals(List.of("note-3"), notes.held);
+        assertTrue(replies.held.isEmpty());
+        assertEquals("7", MailSources.take(null).orElseThrow().letterId(), "replies next");
+    }
+
+    @Test
+    void aStoryWithNoBookIsPassedOverAndDoesNotJam() {
+        MailSources.register(new Letters(List.of("7"), List.of()));
+        Letters notes = new Letters(List.of("note-3", "note-4"), List.of("note-3"));
+        MailSources.registerNotes(notes);
+        assertEquals("note-4", MailSources.take(null).orElseThrow().letterId());
+        MailSources.held(null, "note-4");
+        assertEquals("7", MailSources.take(null).orElseThrow().letterId());
+    }
+
+    @Test
+    void aSourceThatKeepsOfferingAnEmptyBookFallsThroughToTheNext() {
+        MailSources.register(new Letters(List.of("7"), List.of()));
+        MailSources.registerNotes(new MailSource() {
+            @Override public boolean hasUnheldMail(ServerPlayer player) { return true; }
+            @Override public List<MailLetter> unheldMailFor(ServerPlayer player) {
+                return List.of(new MailLetter("note-9", "t", "a", 0L));
+            }
+            @Override public ItemStack toBook(MailLetter letter, ServerPlayer player) { return ItemStack.EMPTY; }
+            @Override public void markHeld(ServerPlayer player, String letterId) {}
+        });
+        assertEquals("7", MailSources.take(null).orElseThrow().letterId());
     }
 }
