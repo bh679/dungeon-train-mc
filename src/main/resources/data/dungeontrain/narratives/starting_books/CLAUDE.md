@@ -28,6 +28,9 @@ This folder is partitioned by **lifecycle context** via subfolders. The subfolde
 | `loved/` | `LOVED` | A **Love Note** this player wrote has landed and the ending was never reported. Unlike `cursed/`, this is the *good* ending — no ending reported means there was no fight. Also the fallback when an outcome folder below is empty. |
 | `loved_betrayed/` | `LOVED_BETRAYED` | …and the target killed the echo that came to love them. |
 | `loved_turned/` | `LOVED_TURNED` | …and the echo killed the target. Only reachable when the target attacked first and it defended itself. |
+| `duel_won_kill/` | `DUEL_WON_KILL` | **Mailed, not struck.** Someone named this player in a Duel Note and killed the echo it called. The letter reaches the *echo's* player by train mailbox (`mail/DuelLetterMailSource`). |
+| `duel_won_friend/` | `DUEL_WON_FRIEND` | …mailed: the duel's signer won the echo over until it gave them everything. |
+| `duel_lost/` | `DUEL_LOST` | …mailed: the echo won its duel. |
 
 Fallback rule: an empty or zero-weight context pool falls through to DEFAULT. So if you ship no `respawn/` books, every respawn rolls from DEFAULT. **The six note-story folders are the exception** — they never fall through to DEFAULT (an outcome folder falls back to its own kind's no-outcome pool, `cursed/` or `loved/`, and if that is empty too the strike is simply skipped), because handing out a cheerful welcome book in place of a note's story would be worse than handing out nothing. A curse never falls back to love prose, or the reverse.
 
@@ -41,6 +44,16 @@ Note-story books are the only starting books that are *earned*, and the only one
 - **Not part of any collection milestone** — see `StartingBookContext.achievementSetId()`. Don't write one assuming players will "collect" it.
 - **Voice, cursed:** the reader is the *curser*. They wrote a name in a book and the name came true. Don't congratulate them, and don't scold them — the corpus's warm-unreliable narrator has more than enough room to sit with what they did.
 - **Voice, loved:** the reader wrote a name *kindly* and then died before anything came of it. These sit with **love they weren't there for**: something with their face was good to someone on their behalf, in a world they will never see, and all they get is the report. `loved/` should be the warmest thing the mod says to a player and should still ache. `loved_turned/` must neither blame the author nor let them off — the target swung first.
+
+### The duel letter folders
+
+`duel_won_kill/`, `duel_won_friend/` and `duel_lost/` are letters, not welcome books: they are delivered by the
+train mailbox, are keepable (no starting-book stamp, so they never burn), and never fall back to another pool
+(an empty folder means no letter). The reader is the player whose **echo was called**; they were not there and
+did not choose the fight. Same tokens as a note story (`narrative/DuelLetterFactory` reuses
+`CursedBookFactory.fill`), with `%TARGET%` = the player who signed the Duel Note, `%CARRIAGE%` = where the echo
+died, and `%DAYS%` always `0` (avoid it). Preview with `/dungeontrain narrative startingbook fire duel_won_kill`
+(and `duel_won_friend`, `duel_lost`): the letter goes straight into your inventory.
 
 Code: `narrative/CursedBookFactory` (routing + tokens, both kinds), `narrative/CursedStoryPool` (what landed, carrying its `NoteKind`), `event/StartingBookEvents.fireCursedStrike`.
 
