@@ -1,0 +1,17 @@
+{
+  "id": "playermob-0-143-0",
+  "version": "0.2225.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "compatibility",
+    "mobs"
+  ],
+  "title": "Player mobs keep marching after crossing a carriage gap",
+  "summary": "Player mobs that hop across to the next carriage group now carry straight on exploring the train, instead of standing idle for a few seconds after they land.",
+  "highlights": [],
+  "date": "2026-12-05",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
