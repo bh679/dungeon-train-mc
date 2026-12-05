@@ -86,7 +86,7 @@ public final class PortalRoomVisits {
         DungeonTrainWorldData.get(level).rememberVisitRuledPick(pairKey, room);
         if (rider == null) return;
         PortalRoomPairMarks current = marks(rider);
-        setMarks(rider, current.reserve(pairKey, room), current);
+        setMarks(rider, current.reserveUnlessCounted(pairKey, room), current);
     }
 
     /** {@code player} was swapped into {@code pairKey}'s twin, which stands {@code room}. */

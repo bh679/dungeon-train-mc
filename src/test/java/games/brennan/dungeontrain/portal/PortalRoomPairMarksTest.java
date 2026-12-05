@@ -85,4 +85,12 @@ class PortalRoomPairMarksTest {
         assertEquals("10|r", marks.reserved().get(0));
         assertFalse(marks.isCounted(0, "r"));
     }
+
+    @Test
+    @DisplayName("a pair re-stamped after a restart is not reserved again once its room was walked into")
+    void restampAfterVisitNotReserved() {
+        PortalRoomPairMarks entered = PortalRoomPairMarks.EMPTY.markCounted(9, "cmra_lobby");
+        assertSame(entered, entered.reserveUnlessCounted(9, "cmra_lobby"));
+        assertEquals(List.of("9|cmra_lobby"), PortalRoomPairMarks.EMPTY.reserveUnlessCounted(9, "cmra_lobby").reserved());
+    }
 }

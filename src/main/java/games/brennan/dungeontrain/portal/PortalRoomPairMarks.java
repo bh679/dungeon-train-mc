@@ -58,6 +58,14 @@ public record PortalRoomPairMarks(List<String> reserved, List<String> counted) {
         return new PortalRoomPairMarks(capped(next), counted);
     }
 
+    /**
+     * {@link #reserve} unless the player already walked into {@code room} at {@code pairKey}: a pair
+     * re-stamped after a restart must not count the room a second time for the player's other rolls.
+     */
+    public PortalRoomPairMarks reserveUnlessCounted(int pairKey, String room) {
+        return isCounted(pairKey, room) ? this : reserve(pairKey, room);
+    }
+
     /** {@code pairKey}'s reservation dropped. */
     public PortalRoomPairMarks release(int pairKey) {
         List<String> next = withoutPair(reserved, pairKey);
