@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.portal;
 
 import com.mojang.logging.LogUtils;
-import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.ProtectionHolds;
 import games.brennan.dungeontrain.event.PlayerJoinEvents;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.SpawnDeckHoldPacket;
@@ -12,24 +12,16 @@ import games.brennan.dungeontrain.train.Trains;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The last way out of a room whose train is gone: put the player back on the train.
@@ -56,7 +48,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * just rescued onto. The invulnerability window that covers the same moment is the other half of
  * that borrowing.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class PortalRoomRescue {
 
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -102,15 +93,6 @@ public final class PortalRoomRescue {
 
     /** Pair key → its current episode's budget. Server thread only, like the rest of the tick walk. */
     private static final Map<Integer, Wake> WAKES = new HashMap<>();
-
-    /**
-     * Rescued player → the tick their invulnerability ends.
-     *
-     * <p>Only players this class made invulnerable are in here, and only they are ever cleared —
-     * a player who was already invulnerable (creative, or an in-flight {@code /dtp}) is left alone
-     * rather than having the flag switched off underneath them.</p>
-     */
-    private static final Map<UUID, Long> INVULNERABLE_UNTIL = new ConcurrentHashMap<>();
 
     private PortalRoomRescue() {}
 
@@ -175,55 +157,14 @@ public final class PortalRoomRescue {
      * the difference here is that nobody asked for the teleport, so hurting them with it would be
      * doubly unfair.</p>
      *
-     * <p>Same length as the hold, and never applied to somebody who was already invulnerable, so this
-     * cannot switch off a creative player's flag when it expires.</p>
+     * <p>Same length as the hold, and held in memory only ({@link ProtectionHolds}), so neither a quit
+     * nor a crash can save it to the character.</p>
+     *
+     * @param now unused since the hold moved to {@link ProtectionHolds}, which keeps its own clock;
+     *     kept so the bridges calling this need no change
      */
     public static void holdHarmless(ServerPlayer player, long now) {
-        player.resetFallDistance();
-        if (player.isInvulnerable()) return;
-        player.setInvulnerable(true);
-        INVULNERABLE_UNTIL.put(player.getUUID(), now + SpawnDeckHoldPacket.DEFAULT_HOLD_TICKS);
-    }
-
-    /**
-     * End the invulnerability windows that have run their course.
-     *
-     * <p>Its own subscriber rather than a call from {@code PortalCarriageEvents.onLevelTick}, which
-     * returns early when no player is in the level or portals are switched off — either of which
-     * would leave a rescued player invulnerable indefinitely. Same shape as
-     * {@code DtpPlacementService}, and a no-op map check when nobody is mid-arrival.</p>
-     */
-    @SubscribeEvent
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-        if (level.dimension() != Level.OVERWORLD) return;
-        if (INVULNERABLE_UNTIL.isEmpty()) return;
-
-        MinecraftServer server = level.getServer();
-        long now = level.getGameTime();
-        for (Iterator<Map.Entry<UUID, Long>> it = INVULNERABLE_UNTIL.entrySet().iterator();
-             it.hasNext(); ) {
-            Map.Entry<UUID, Long> entry = it.next();
-            if (now < entry.getValue()) continue;
-            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
-            if (player != null) player.setInvulnerable(false);
-            it.remove();
-        }
-    }
-
-    /**
-     * Drop a leaving player's window, flag and all.
-     *
-     * <p>The flag is saved to the player's NBT, so a rescue immediately followed by a disconnect —
-     * including the disconnect every player gets when the server stops — must not be allowed to
-     * write it to disk and hand somebody a permanently invulnerable character.</p>
-     */
-    @SubscribeEvent
-    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (INVULNERABLE_UNTIL.remove(event.getEntity().getUUID()) != null
-                && event.getEntity() instanceof ServerPlayer player) {
-            player.setInvulnerable(false);
-        }
+        ProtectionHolds.hold(player, ProtectionHolds.Reason.RESCUE, SpawnDeckHoldPacket.DEFAULT_HOLD_TICKS);
     }
 
     /**
@@ -355,13 +296,11 @@ public final class PortalRoomRescue {
     /**
      * Forget every budget. Called when the server stops, with the rest of the portal state.
      *
-     * <p>The invulnerability windows are not ended here — by this point every player has already been
-     * disconnected, and {@link #onPlayerLogout} cleared each flag as they went. This only drops what
-     * is left so a pair key cannot mean somebody else's train in the next world opened.</p>
+     * <p>Drops what is left so a pair key cannot mean somebody else's train in the next world opened.
+     * Rescue holds end with {@link ProtectionHolds}, which forgets them on its own.</p>
      */
     public static void clear() {
         WAKES.clear();
-        INVULNERABLE_UNTIL.clear();
     }
 
     /**

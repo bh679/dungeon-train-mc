@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.event;
 
+import games.brennan.dungeontrain.cheat.ProtectionHolds;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
@@ -251,7 +252,7 @@ public final class RespawnDimensionEvents {
         player.teleportTo(target, sp.x(), sp.y(), sp.z(), sp.yaw(), sp.pitch());
         player.resetFallDistance();
         // DtpPlacementService clears this on landing or timeout, exactly as it does for /dtp.
-        player.setInvulnerable(true);
+        ProtectionHolds.hold(player, ProtectionHolds.Reason.PLACEMENT, ProtectionHolds.Reason.PLACEMENT.maxTicks());
         DtpPlacementService.enqueue(player, target, sp.x());
     }
 
