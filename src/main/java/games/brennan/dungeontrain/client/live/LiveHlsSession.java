@@ -457,7 +457,7 @@ public final class LiveHlsSession implements IMediaSession {
                     throw new IOException("playlist not reachable");
                 }
                 LOGGER.info("[DungeonTrain] live decoder: {} at {}x{}{}", mediaUrl, width, height,
-                    mediaUrl.equals(playlistUrl) ? "" : " (a rendition of " + playlistUrl + ")");
+                    mediaUrl.equals(playlistUrl) ? "" : " (for " + playlistUrl + ")");
                 audioMissing = false;
                 micMapFailed = false;
                 sound = local || noAudio ? null : new ServerSocket(0, 1, AUDIO_HOST);

@@ -98,6 +98,18 @@ class LiveRoutePickerTest {
     }
 
     @Test
+    void aLaneThatDidNotServeKeepsItsSavedRoute() throws IOException {
+        Files.createDirectories(file().getParent());
+        Files.writeString(file(), "{\"view\":\"cloudflare\",\"upload\":\"lightsail\"}");
+        LiveRoutePicker.reset(file(), null);
+        fail(Lane.VIEW, LiveRoutePicker.FAILURES_TO_MOVE);
+        LiveRoutePicker.reportRead(LiveRoutePicker.read(CF_PLAYLIST), true); // watching only, no stream
+        String saved = Files.readString(file());
+        assertTrue(saved.contains("\"view\":\"hetzner\""), saved);
+        assertTrue(saved.contains("\"upload\":\"lightsail\""), saved);
+    }
+
+    @Test
     void theRelaysOffSwitchWinsOverTheSavedRoute() throws IOException {
         Files.createDirectories(file().getParent());
         Files.writeString(file(), "{\"view\":\"lightsail\",\"upload\":\"lightsail\"}");

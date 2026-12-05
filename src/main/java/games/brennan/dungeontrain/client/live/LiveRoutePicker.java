@@ -302,10 +302,12 @@ public final class LiveRoutePicker {
     private static void save() {
         JsonObject o = new JsonObject();
         synchronized (LiveRoutePicker.class) {
-            o.addProperty(Lane.VIEW.key, VIEW.current);
-            o.addProperty(Lane.UPLOAD.key, UPLOAD.current);
-            savedView = VIEW.current;
-            savedUpload = UPLOAD.current;
+            // A lane that has not served this launch keeps what it saved last time: a viewing-only
+            // launch must not reset the upload route to Cloudflare, and the other way round.
+            savedView = VIEW.confirmed.isEmpty() ? savedView : VIEW.current;
+            savedUpload = UPLOAD.confirmed.isEmpty() ? savedUpload : UPLOAD.current;
+            if (savedView != null) o.addProperty(Lane.VIEW.key, savedView);
+            if (savedUpload != null) o.addProperty(Lane.UPLOAD.key, savedUpload);
         }
         try {
             Path f = fileSupplier.get();
