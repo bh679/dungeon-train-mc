@@ -1,0 +1,31 @@
+{
+  "parent": "dungeontrain:dungeon_train/remote_echo_kill",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_sword"
+    },
+    "title": {
+      "translate": "advancements.dungeontrain.dungeon_train.duel_laid_to_rest.title"
+    },
+    "description": {
+      "translate": "advancements.dungeontrain.dungeon_train.duel_laid_to_rest.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "action": {
+      "trigger": "dungeontrain:gameplay_action",
+      "conditions": {
+        "actionId": "duel_won_kill"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "action"
+    ]
+  ]
+}

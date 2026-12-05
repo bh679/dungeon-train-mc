@@ -96,6 +96,11 @@ public final class EchoEncounterTestCommand {
                 .executes(ctx -> noteEcho(ctx, NoteKind.DEATH)))
             .then(Commands.literal("lovenote")
                 .executes(ctx -> noteEcho(ctx, NoteKind.LOVE)))
+            .then(Commands.literal("duel")
+                .then(Commands.argument("name", StringArgumentType.word())
+                    .executes(ctx -> duel(ctx, StringArgumentType.getString(ctx, "name")))))
+            .then(Commands.literal("duelmail")
+                .executes(EchoEncounterTestCommand::duelMail))
             .then(Commands.literal("dnpull")
                 .executes(EchoEncounterTestCommand::dnpull))
             .then(Commands.literal("finish")
@@ -320,6 +325,30 @@ public final class EchoEncounterTestCommand {
         source.sendSuccess(() -> Component.literal(
                 "[echotest] forced a Death Note relay pull for " + player.getGameProfile().getName()
                     + " — any curse targeting you will spawn its echo when you reach that carriage.")
+            .withStyle(ChatFormatting.AQUA), false);
+        return 1;
+    }
+
+    /** Dev-only: start a real duel (relay included) against {@code name}'s next echo, no book needed. */
+    private static int duel(CommandContext<CommandSourceStack> ctx, String name) {
+        ServerPlayer player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFailure(Component.literal("Run this as a player."));
+            return 0;
+        }
+        games.brennan.dungeontrain.duel.DuelNoteSigning.startForDev(player, name);
+        return 1;
+    }
+
+    /** Dev-only: re-read this player's settled duels from the relay, so their letters can come by mailbox. */
+    private static int duelMail(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFailure(Component.literal("Run this as a player."));
+            return 0;
+        }
+        games.brennan.dungeontrain.mail.DuelLetterMailSource.refresh(player);
+        ctx.getSource().sendSuccess(() -> Component.literal("[echotest] duel letters re-read from the relay.")
             .withStyle(ChatFormatting.AQUA), false);
         return 1;
     }

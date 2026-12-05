@@ -214,7 +214,10 @@
     "dungeontrain:enchiridion/photobomb": true,
     "dungeontrain:dungeon_train/void_starting_book": true,
     "dungeontrain:dungeon_train/come_along_with_me": true,
-    "dungeontrain:dungeon_train/replied_shared_book": true
+    "dungeontrain:dungeon_train/replied_shared_book": true,
+    "dungeontrain:dungeon_train/submitted_duel_note": true,
+    "dungeontrain:dungeon_train/duel_laid_to_rest": true,
+    "dungeontrain:dungeon_train/duel_buried_hatchet": true
   },
   "visibility": {
     "dungeontrain:enchiridion/cave_painting": "always",

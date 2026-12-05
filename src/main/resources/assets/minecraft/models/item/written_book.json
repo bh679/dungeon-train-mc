@@ -11,6 +11,10 @@
     {
       "predicate": { "custom_model_data": 2 },
       "model": "dungeontrain:item/love_note_book"
+    },
+    {
+      "predicate": { "custom_model_data": 3 },
+      "model": "dungeontrain:item/duel_note_book"
     }
   ]
 }

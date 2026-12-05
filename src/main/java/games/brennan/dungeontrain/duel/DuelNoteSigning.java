@@ -121,8 +121,30 @@ public final class DuelNoteSigning {
         }
     }
 
+    /**
+     * Dev only ({@code /dtechotest duel <name>}): ask the relay for {@code targetName}'s next echo from
+     * here and arm the duel exactly as a signed note would, with no book involved.
+     */
+    public static void startForDev(ServerPlayer player, String targetName) {
+        Integer carriage = TrainCarriageAppender.lastCarriageIndex(player.getUUID());
+        if (carriage == null) {
+            say(player, "no_train");
+            return;
+        }
+        say(player, "waiting", targetName);
+        UUID authorId = player.getUUID();
+        MinecraftServer server = player.getServer();
+        int fromCarriage = carriage;
+        DuelRelay.start(authorId, player.getGameProfile().getName(), targetName, fromCarriage,
+                RunIntegrity.isOffRecord(player))
+            .thenAccept(result -> server.execute(() ->
+                finish(server, authorId, null, player.getGameProfile().getName(), List.of(), null,
+                    targetName, fromCarriage, result)));
+    }
+
     /** Drop the signed note, tagged to soul-burn like a Death Note, in the Duel Note's own colour. */
     private static void burn(ServerPlayer player, String title, String author, List<String> pages) {
+        if (title == null) return;                       // a dev start has no book
         ItemStack book = BookFactory.buildPlainBook(title, author, pages);
         DeathNoteBookTag.stamp(book);
         book.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(NoteKind.DUEL.modelData()));
@@ -132,6 +154,7 @@ public final class DuelNoteSigning {
     }
 
     private static void giveBack(ServerPlayer player, ItemStack refund) {
+        if (refund == null) return;                      // a dev start has no book
         if (!player.getInventory().add(refund)) player.drop(refund, false, false);
     }
 

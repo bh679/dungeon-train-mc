@@ -35,7 +35,7 @@ public final class ReplyUnlock {
     /** DT advancements earned by signing a book that counts as written. */
     static final List<String> SIGNING_ADVANCEMENTS =
         List.of("dungeon_train/signed_shared_book", "dungeon_train/submitted_death_note",
-                "dungeon_train/submitted_love_note");
+                "dungeon_train/submitted_love_note", "dungeon_train/submitted_duel_note");
 
     private ReplyUnlock() {}
 

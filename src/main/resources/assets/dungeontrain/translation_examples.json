@@ -1750,6 +1750,42 @@
       ]
     }
   },
+  "chat.dungeontrain.duelnote.already": {
+    "1": {
+      "label": "the player named on the Duel Note",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.duelnote.no_echo": {
+    "1": {
+      "label": "the player named on the Duel Note",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.duelnote.taken": {
+    "1": {
+      "label": "the player named on the Duel Note",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.duelnote.waiting": {
+    "1": {
+      "label": "the player named on the Duel Note",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.deathnote.taken": {
     "1": {
       "label": "the player named on the Death Note",
