@@ -41,8 +41,9 @@ import java.util.function.Function;
  *
  * <p>Opening the window opens the seller's visit, or continues the one already open. Closing the window
  * leaves it open: it ends only when this trader despawns ({@link MarketService#traderGone}), and then the
- * offers it showed that the seller didn't decide go back. Offers arriving while the window is open are not
- * in {@link #shown}, so the screen marks them for the next time it opens.</p>
+ * offers it showed that the seller didn't decide go back. An offer arriving while the window is open joins
+ * the visit at the next read ({@link #joinNewOffers}), so it can be decided at once; only if that fails is
+ * it left out of {@link #shown}, and the screen marks it for the next time it opens.</p>
  */
 final class ConsignmentSession {
 
@@ -139,13 +140,32 @@ final class ConsignmentSession {
     private CompletableFuture<MarketResult> openVisit() {
         return MarketService.openVisit(player, traderId).whenComplete((r, err) -> {
             visitPending = err != null || r == null || !r.ok();
-            if (visitPending) return;
-            for (JsonElement l : ConsignmentView.arr(r.data(), "listings")) {
-                if (!l.isJsonObject()) continue;
-                for (JsonElement o : ConsignmentView.arr(l.getAsJsonObject(), "offers")) {
-                    if (o.isJsonObject()) shown.add(ConsignmentView.str(o.getAsJsonObject(), "id"));
-                }
+            if (!visitPending) shown.addAll(offerIds(r.data()));
+        });
+    }
+
+    /** Every offer id under {@code data.listings[].offers}: the shape of both the visit and the box. */
+    static Set<String> offerIds(JsonObject data) {
+        Set<String> ids = new HashSet<>();
+        for (JsonElement l : ConsignmentView.arr(data, "listings")) {
+            if (!l.isJsonObject()) continue;
+            for (JsonElement o : ConsignmentView.arr(l.getAsJsonObject(), "offers")) {
+                if (o.isJsonObject()) ids.add(ConsignmentView.str(o.getAsJsonObject(), "id"));
             }
+        }
+        return ids;
+    }
+
+    /**
+     * Offers that reached the box since the visit opened join it now: opening the visit again continues
+     * it and adds every pending offer to what it has shown, so they can be decided in this window and go
+     * back with the rest if the trader despawns. A failed open leaves them for the next visit, as before.
+     */
+    private CompletableFuture<Void> joinNewOffers(JsonObject box) {
+        if (shown.containsAll(offerIds(box))) return CompletableFuture.completedFuture(null);
+        return MarketService.openVisit(player, traderId).handle((r, err) -> {
+            if (err == null && r != null && r.ok()) shown.addAll(offerIds(r.data()));
+            return null;
         });
     }
 
@@ -364,6 +384,10 @@ final class ConsignmentSession {
             .thenCompose(box -> {
                 if (!box.ok()) return CompletableFuture.completedFuture(box);
                 lastBox = box.data();
+                return joinNewOffers(lastBox).thenApply(x -> box);
+            })
+            .thenCompose(box -> {
+                if (!box.ok()) return CompletableFuture.completedFuture(box);
                 // The relay picks this broker's rows itself; an older relay without that answers with
                 // every open id, and the picks are made here.
                 return MarketService.picks(player, browseSeed, PICK_READ).thenCompose(picked -> picked.ok() && picked.data().has("ids")

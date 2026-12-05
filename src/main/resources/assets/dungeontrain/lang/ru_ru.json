@@ -7058,7 +7058,7 @@
   "gui.dungeontrain.broker.note.placeholder": "Заметка (необязательно)",
   "gui.dungeontrain.broker.book.search": "Поиск предметов",
   "gui.dungeontrain.broker.book.empty": "Пока пусто. Здесь появятся предметы, которые вы можете создать или уже держали в руках.",
-  "gui.dungeontrain.broker.list.tooltip": "Поездной торговец выставит это от вашего имени. Плата в изумрудах: %s.",
+  "gui.dungeontrain.broker.list.tooltip": "Плата за размещение (изумруды): %s",
   "gui.dungeontrain.broker.report.title": "Почему вы жалуетесь на этот лот?",
   "gui.dungeontrain.broker.report.reason.scam": "Мошенничество или обман",
   "gui.dungeontrain.broker.report.reason.spam": "Спам",

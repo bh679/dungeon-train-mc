@@ -163,4 +163,54 @@ final class OrderedGroupRollTest {
         assertEquals(VisitRules.MAX_AFTER_VISITS, r.afterVisits());
         assertEquals(0, r.laterWeight());
     }
+
+    /** The shipped CMRA group, read through the real parser. */
+    private static List<TrackVariantGroup.Member> shippedCmra() throws java.io.IOException {
+        JsonObject json;
+        try (java.io.InputStream in = OrderedGroupRollTest.class.getResourceAsStream(
+                "/data/dungeontrain/portals/room/crma.group.json")) {
+            assertTrue(in != null, "crma.group.json is not on the classpath");
+            json = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                .getAsJsonObject();
+        }
+        TrackVariantGroup group = TrackVariantGroup.fromJson(json);
+        assertTrue(group.usesVisitRules());
+        assertEquals(0, group.selfWeight());
+        return group.members();
+    }
+
+    private static Set<String> shippedPool(List<TrackVariantGroup.Member> members, Map<String, Integer> counts) {
+        Set<String> out = new HashSet<>();
+        for (OrderedGroupRoll.Weighted w : OrderedGroupRoll.pool(0, members, members, visits(counts)).members()) {
+            out.add(w.member().id());
+        }
+        return out;
+    }
+
+    @Test
+    @DisplayName("shipped crma.group.json: reception, then a hallway, then the warped hallway, then all open")
+    void shippedCmraOrder() throws java.io.IOException {
+        List<TrackVariantGroup.Member> members = shippedCmra();
+        assertEquals(Set.of("cmra_lobby"), shippedPool(members, Map.of()));
+        assertEquals(Set.of("cmra_hallway_basic", "cmra_hallway_alcove_breakroom", "cmra_hallway_alcove_01"),
+            shippedPool(members, Map.of("cmra_lobby", 1)));
+        assertEquals(Set.of("cmra_hallway_basic_warped"),
+            shippedPool(members, Map.of("cmra_lobby", 1, "cmra_hallway_alcove_01", 1)));
+        assertEquals(Set.of("cmra_lobby", "cmra_hallway_basic", "cmra_hallway_alcove_breakroom",
+                "cmra_hallway_alcove_01", "cmra_hallway_basic_warped"),
+            shippedPool(members, Map.of("cmra_lobby", 1, "cmra_hallway_alcove_01", 1, "cmra_hallway_basic_warped", 1)));
+    }
+
+    @Test
+    @DisplayName("shipped crma.group.json: the reception draws at its reduced weight once visited")
+    void shippedCmraLobbyReducedWeight() throws java.io.IOException {
+        List<TrackVariantGroup.Member> members = shippedCmra();
+        Map<String, Integer> done = Map.of("cmra_lobby", 1, "cmra_hallway_basic", 1, "cmra_hallway_basic_warped", 1);
+        OrderedGroupRoll.Pool pool = OrderedGroupRoll.pool(0, members, members, visits(done));
+        int lobby = pool.members().stream().filter(w -> w.member().id().equals("cmra_lobby"))
+            .findFirst().orElseThrow().weight();
+        int total = pool.members().stream().mapToInt(OrderedGroupRoll.Weighted::weight).sum();
+        assertEquals(2, lobby);
+        assertTrue(lobby * 50 < total, "reception should be under 2% of CMRA rolls, was " + lobby + "/" + total);
+    }
 }

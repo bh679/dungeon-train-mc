@@ -98,13 +98,19 @@ public final class FarStartAdvancement {
      * {@code StartingBookEvents.findAndRemoveBurnableBook}, this only reads.
      */
     private static boolean holdsStartingBook(ServerPlayer player) {
-        if (StartingBookTag.isStartingBook(player.getMainHandItem())) return true;
-        if (StartingBookTag.isStartingBook(player.getOffhandItem())) return true;
+        if (isWelcomeBook(player.getMainHandItem())) return true;
+        if (isWelcomeBook(player.getOffhandItem())) return true;
         Inventory inv = player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
-            if (StartingBookTag.isStartingBook(inv.getItem(i))) return true;
+            if (isWelcomeBook(inv.getItem(i))) return true;
         }
         return false;
+    }
+
+    /** The book the welcome strike gave: a starting book, but not a note story that came by mailbox. */
+    private static boolean isWelcomeBook(net.minecraft.world.item.ItemStack stack) {
+        return StartingBookTag.isStartingBook(stack)
+            && !games.brennan.dungeontrain.narrative.CursedStoryTag.isCursedBook(stack);
     }
 
     /**

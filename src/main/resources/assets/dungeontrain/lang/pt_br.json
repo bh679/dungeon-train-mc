@@ -6984,7 +6984,7 @@
   "gui.dungeontrain.broker.note.placeholder": "Nota (opcional)",
   "gui.dungeontrain.broker.book.search": "Buscar itens",
   "gui.dungeontrain.broker.book.empty": "Nada ainda. Os itens que você pode fabricar ou já segurou aparecem aqui.",
-  "gui.dungeontrain.broker.list.tooltip": "O Vendedor de bordo vai anunciar isso por você por %s esmeraldas.",
+  "gui.dungeontrain.broker.list.tooltip": "Taxa de anúncio: %s esmeraldas",
   "gui.dungeontrain.broker.report.title": "Por que você está denunciando este anúncio?",
   "gui.dungeontrain.broker.report.reason.scam": "Golpe ou enganoso",
   "gui.dungeontrain.broker.report.reason.spam": "Spam",

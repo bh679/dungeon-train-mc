@@ -19,8 +19,8 @@ import java.util.function.Consumer;
  * <ol>
  *   <li><b>Outcome-routed pool.</b> How the curse ended picks the folder
  *       ({@link #contextFor}); an outcome folder with no books authored falls back to the plain
- *       {@link StartingBookContext#CURSED} pool. It never falls back to DEFAULT — a cursed strike
- *       handing out an ordinary welcome book would be a worse bug than no strike at all.</li>
+ *       {@link StartingBookContext#CURSED} pool. It never falls back to DEFAULT — a note story
+ *       arriving as an ordinary welcome book would be a worse bug than no story at all.</li>
  *   <li><b>Token substitution.</b> The authored variant is a template: {@code %TARGET%},
  *       {@code %CARRIAGE%} and {@code %DAYS%} are filled from the curse before the book is built,
  *       so the same authored prose tells each player's own story.</li>
@@ -76,8 +76,8 @@ public final class CursedBookFactory {
      * stamp it as both a starting book and this curse's story.
      *
      * <p>Returns empty when no cursed book is authored at all (neither the outcome folder nor the
-     * CURSED fallback has content) — the caller then skips the strike rather than substituting an
-     * unrelated welcome book.</p>
+     * CURSED fallback has content) — the mailbox then skips the story for this life rather than
+     * substituting an unrelated welcome book.</p>
      *
      * @param seed     roll seed (same shape as the other welcome rolls)
      * @param story    the landed curse being told

@@ -7055,7 +7055,7 @@
   "gui.dungeontrain.broker.note.placeholder": "Нотатка (необов'язково)",
   "gui.dungeontrain.broker.book.search": "Пошук предметів",
   "gui.dungeontrain.broker.book.empty": "Поки порожньо. Тут з'являться предмети, які ви можете змайструвати або вже тримали в руках.",
-  "gui.dungeontrain.broker.list.tooltip": "Попутний торговець виставить це від вашого імені. Плата в смарагдах: %s.",
+  "gui.dungeontrain.broker.list.tooltip": "Плата за розміщення (смарагди): %s",
   "gui.dungeontrain.broker.report.title": "Чому ви скаржитеся на цей лот?",
   "gui.dungeontrain.broker.report.reason.scam": "Шахрайство або обман",
   "gui.dungeontrain.broker.report.reason.spam": "Спам",

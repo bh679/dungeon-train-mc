@@ -6910,7 +6910,7 @@
   "gui.dungeontrain.broker.note.placeholder": "โน้ต (ไม่บังคับ)",
   "gui.dungeontrain.broker.book.search": "ค้นหาไอเทม",
   "gui.dungeontrain.broker.book.empty": "ยังไม่มีอะไรเลย ไอเทมที่คุณคราฟต์ได้หรือเคยถือไว้จะแสดงตรงนี้",
-  "gui.dungeontrain.broker.list.tooltip": "พ่อค้าบนรถไฟจะลงขายสิ่งนี้แทนคุณ โดยคิดมรกต %s เม็ด",
+  "gui.dungeontrain.broker.list.tooltip": "ค่าลงขาย: มรกต %s เม็ด",
   "gui.dungeontrain.broker.report.title": "ทำไมคุณถึงรายงานรายการนี้",
   "gui.dungeontrain.broker.report.reason.scam": "หลอกลวงหรือชวนเข้าใจผิด",
   "gui.dungeontrain.broker.report.reason.spam": "สแปม",

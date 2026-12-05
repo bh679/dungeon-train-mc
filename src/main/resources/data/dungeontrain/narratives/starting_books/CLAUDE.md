@@ -29,20 +29,20 @@ This folder is partitioned by **lifecycle context** via subfolders. The subfolde
 | `loved_betrayed/` | `LOVED_BETRAYED` | …and the target killed the echo that came to love them. |
 | `loved_turned/` | `LOVED_TURNED` | …and the echo killed the target. Only reachable when the target attacked first and it defended itself. |
 
-Fallback rule: an empty or zero-weight context pool falls through to DEFAULT. So if you ship no `respawn/` books, every respawn rolls from DEFAULT. **The six note-story folders are the exception** — they never fall through to DEFAULT (an outcome folder falls back to its own kind's no-outcome pool, `cursed/` or `loved/`, and if that is empty too the strike is simply skipped), because handing out a cheerful welcome book in place of a note's story would be worse than handing out nothing. A curse never falls back to love prose, or the reverse.
+Fallback rule: an empty or zero-weight context pool falls through to DEFAULT. So if you ship no `respawn/` books, every respawn rolls from DEFAULT. **The six note-story folders are the exception** — they never fall through to DEFAULT (an outcome folder falls back to its own kind's no-outcome pool, `cursed/` or `loved/`, and if that is empty too the story is skipped for that life), because handing out a cheerful welcome book in place of a note's story would be worse than handing out nothing. A curse never falls back to love prose, or the reverse.
 
 ### The note-story folders in detail
 
 Note-story books are the only starting books that are *earned*, and the only ones written as templates. Everything below applies to both kinds; `CursedBookFactory` serves both, routing on `NoteKind` + outcome.
 
-- **When:** the author's next welcome strike after the note lands, **and** mid-life as they cross from one cart into the next if it lands while they're already playing.
-- **One story per note:** reading the book retires that note's story permanently. An unread book just burns and the same story is offered again at the next strike. A player with several landed notes gets one book per strike, oldest first.
+- **When:** as mail. Once the note lands, the author's mailbox turns up on the train (or lights up) and hands the story over, ahead of any book replies. Note stories never take the welcome strike.
+- **One story per note:** reading the book retires that note's story permanently. An unread book just burns and the same story comes back in the mailbox next life. A player with several landed notes gets one book per press, oldest first.
 - **Cycling:** the variant shown is one this installation hasn't seen before where possible, so a serial author gets fresh prose each time. The two kinds keep **separate** seen-stores (`cursed_starting_books` / `loved_starting_books`), so a curser's history never consumes a lover's fresh prose.
 - **Not part of any collection milestone** — see `StartingBookContext.achievementSetId()`. Don't write one assuming players will "collect" it.
 - **Voice, cursed:** the reader is the *curser*. They wrote a name in a book and the name came true. Don't congratulate them, and don't scold them — the corpus's warm-unreliable narrator has more than enough room to sit with what they did.
 - **Voice, loved:** the reader wrote a name *kindly* and then died before anything came of it. These sit with **love they weren't there for**: something with their face was good to someone on their behalf, in a world they will never see, and all they get is the report. `loved/` should be the warmest thing the mod says to a player and should still ache. `loved_turned/` must neither blame the author nor let them off — the target swung first.
 
-Code: `narrative/CursedBookFactory` (routing + tokens, both kinds), `narrative/CursedStoryPool` (what landed, carrying its `NoteKind`), `event/StartingBookEvents.fireCursedStrike`.
+Code: `narrative/CursedBookFactory` (routing + tokens, both kinds), `narrative/CursedStoryPool` (what landed, carrying its `NoteKind`), `mail/NoteStoryMailSource` (mailbox delivery). Dev: `/dungeontrain debug mailbox mail note [death|love] [outcome]`.
 
 ---
 
