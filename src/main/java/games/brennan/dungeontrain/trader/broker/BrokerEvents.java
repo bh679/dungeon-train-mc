@@ -95,13 +95,7 @@ public final class BrokerEvents {
 
     /** Whether the contents sweep just saved {@code trader} into that carriage's snapshot. */
     private static boolean sweptInto(ServerLevel level, UUID carriage, UUID trader) {
-        games.brennan.dungeontrain.train.ContentsEntitySnapshot snapshot =
-            games.brennan.dungeontrain.train.ContentsSnapshotStore.read(level, carriage);
-        if (snapshot == null) return false;
-        for (net.minecraft.nbt.CompoundTag e : snapshot.entities()) {
-            if (e.hasUUID("UUID") && trader.equals(e.getUUID("UUID"))) return true;
-        }
-        return false;
+        return games.brennan.dungeontrain.train.ContentsSnapshotStore.holds(level, carriage, trader);
     }
 
     @SubscribeEvent

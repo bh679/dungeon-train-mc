@@ -280,7 +280,7 @@
    "id": "luck",
    "cls": "c5",
    "name": "Luck",
-   "desc": "Lucky chests and vases roll with Luck I 5% of the time per rank (always at rank 20, then a chance of Luck II).",
+   "desc": "Lucky chests, vases and vaults roll with Luck I 10% of the time per rank (always at rank 10, then a chance of higher Luck, one level more every 10 ranks); a lucky roll gives the Luck effect for 3 seconds.",
    "x": 118.2,
    "y": 363.7,
    "at3d": [

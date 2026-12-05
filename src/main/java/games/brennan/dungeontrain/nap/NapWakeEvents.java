@@ -87,8 +87,8 @@ public final class NapWakeEvents {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        // Left before finishing: the nap's gear is in this world now, so it can't stay to wake again.
-        NapWake.finishLoading(event.getEntity().getUUID());
+        // Left before finishing: the nap's gear is in this world now; once saved here it can't wake again.
+        if (event.getEntity() instanceof ServerPlayer player) NapWake.finishLoading(player);
         TURNING.remove(event.getEntity().getUUID());
         NapWakeGrace.close(event.getEntity().getUUID());
     }
@@ -121,9 +121,9 @@ public final class NapWakeEvents {
         NapWakeGrace.tick(PlayerJoinEvents::isPlacementPending);
         MinecraftServer server = event.getServer();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (NapWake.isLoading(player.getUUID()) && player.tickCount >= 20
+            if (NapWake.isLoading(player) && player.tickCount >= 20
                     && !PlayerJoinEvents.isPlacementPending(player.getUUID())) {
-                NapWake.finishLoading(player.getUUID());
+                NapWake.finishLoading(player);
             }
         }
         if (TURNING.isEmpty()) return;

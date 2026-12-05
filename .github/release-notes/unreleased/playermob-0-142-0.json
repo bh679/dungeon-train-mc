@@ -1,0 +1,18 @@
+{
+  "id": "playermob-0-142-0",
+  "version": "0.2222.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "compatibility",
+    "mobs"
+  ],
+  "title": "Player mobs cross between carriage groups",
+  "summary": "Player mobs marching along the train now walk up to the gap at the end of a carriage group and hop it cleanly onto the next one, instead of getting stuck there or hopping in place. They also only greet players on the same train, so they no longer walk off the side to say hello, and they never leap off the end of the train when the next carriages are far away.",
+  "highlights": [],
+  "pr": 3120,
+  "date": "2026-12-04",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

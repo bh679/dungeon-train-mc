@@ -6989,7 +6989,7 @@
   },
   "chat.dungeontrain.lucky_loot.bonus": {
     "1": {
-      "label": "how many extra items the Luck effect added (3 to 10)",
+      "label": "how many extra items the Luck effect added (3 to 20)",
       "examples": [
         "3",
         "10"
@@ -7002,6 +7002,32 @@
       "examples": [
         "1",
         "4"
+      ]
+    }
+  },
+  "chat.dungeontrain.lucky_loot.vase_bonus_many": {
+    "1": {
+      "label": "how many extra items fell out of the vase (always more than one)",
+      "examples": [
+        "2"
+      ]
+    }
+  },
+  "chat.dungeontrain.lucky_loot.crumble": {
+    "1": {
+      "label": "how many of the chest's items Bad Luck destroyed (1 to 6)",
+      "examples": [
+        "1",
+        "4"
+      ]
+    }
+  },
+  "chat.dungeontrain.lucky_loot.vault_crumble": {
+    "1": {
+      "label": "how many items Bad Luck took from the vault's reward",
+      "examples": [
+        "1",
+        "3"
       ]
     }
   },

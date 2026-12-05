@@ -192,6 +192,27 @@ class CrashNapBuilderTest {
         assertEquals("inventory-here", built(build(dir)).player().getString("marker"));
     }
 
+    /**
+     * What the wake save ({@link NapWakeSave}) leaves when the game dies straight after a nap is used up:
+     * the player file, a level.dat with no player in it, the world's saved data, and no chunks or
+     * autosave. The life still comes back, at its depth and nap count.
+     */
+    @Test
+    void aWorldSavedOnlyByTheWakeSaveComesBack(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        level(dir, null, HARD);
+        Path pd = dir.resolve("playerdata");
+        Files.createDirectories(pd);
+        NbtIo.writeCompressed(player(24_042.5, "minecraft:overworld", 20f, -90f), pd.resolve(OWNER + ".dat"));
+        gate(dir, Double.NaN, 1);
+        CrashNapBuilder.Built b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
+        assertEquals("inventory-here", b.nap().player().getString("marker"));
+        assertEquals(24_042.5, b.nap().x(), 1e-9, "no train X recorded yet: the saved position");
+        assertEquals(1640, b.nap().worldDepth());
+        assertEquals(1, PlayerRunState.napSavesIn(b.nap().runExtras()));
+        assertEquals("survival-hard", b.slot());
+    }
+
     @Test
     void aFreePlayRunGoesToTheFreePlaySlot(@TempDir Path dir) throws Exception {
         crashedRun(dir);

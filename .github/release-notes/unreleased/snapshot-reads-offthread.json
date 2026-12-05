@@ -1,0 +1,21 @@
+{
+  "id": "snapshot-reads-offthread",
+  "version": "0.2222.0",
+  "type": "perf",
+  "tags": [
+    "performance",
+    "train",
+    "mobs"
+  ],
+  "title": "Smoother return to carriages you left behind",
+  "summary": "Walking back to carriages you left far behind no longer makes the game hitch while their mobs come back.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 3119,
+  "date": "2026-12-04",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

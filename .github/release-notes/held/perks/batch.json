@@ -115,7 +115,8 @@
     3067,
     3052,
     3075,
-    3077
+    3077,
+    3116
   ],
   "entries": [
     "alchemist-perks",
@@ -230,6 +231,7 @@
     "perks-sky-crack-smoother",
     "perks-sky-follows-your-gaze",
     "wind-resistance-keeps-out-the-cold",
-    "apple-advancements-count-for-the-big-goal"
+    "apple-advancements-count-for-the-big-goal",
+    "luck-past-two-and-bad-luck"
   ]
 }

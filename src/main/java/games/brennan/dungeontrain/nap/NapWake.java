@@ -47,8 +47,8 @@ import java.util.UUID;
  * </ol>
  *
  * <p>The nap is used up once the player has finished loading in ({@link #finishLoading}): placed on
- * the train, or gone mid-load with its gear already in this world. A load that crashes part way
- * keeps it for the next run. {@link NapWakeEvents} turns the woken player to face the way they were heading.</p>
+ * the train, or gone mid-load with its gear already in this world, and saved here. A load that
+ * crashes before that save keeps it for the next run. {@link NapWakeEvents} turns the woken player to face the way they were heading.</p>
  */
 public final class NapWake {
 
@@ -295,23 +295,62 @@ public final class NapWake {
     }
 
     /**
-     * The woken player has finished loading in (placed on the train, or left mid-load with the nap's
-     * gear now in this world): the nap is used up, its file removed and its id recorded so a copy
-     * can't wake again. Safe to call more than once.
+     * The woken player has finished loading in (placed on the train, or leaving mid-load with the nap's
+     * gear now in this world): their life is saved into this world ({@link NapWakeSave}), and only then is
+     * the nap used up, its file removed and its id recorded so a copy can't wake again. Until the save
+     * lands the nap stays pending and bound here, so a crash in between wakes it again on the next start
+     * ({@link NapBinding}); a save that fails is tried again {@link #SAVE_RETRY_TICKS} later. Safe to call
+     * more than once.
      */
-    public static void finishLoading(UUID player) {
-        Plan plan = LOADING.remove(player);
+    public static void finishLoading(ServerPlayer player) {
+        UUID id = player.getUUID();
+        Plan plan = LOADING.get(id);
         if (plan == null) return;
-        try {
-            NapStore.local().consume(plan.owner(), plan.slot(), plan.nap());
-            LOGGER.info("[DungeonTrain] Nap {} loaded in and used up", plan.nap().napId());
-        } catch (Exception e) {
-            LOGGER.error("[DungeonTrain] Nap {} could not be marked used; its file is removed anyway", plan.nap().napId(), e);
+        if (useUp(NapStore.local(), plan.owner(), plan.slot(), plan.nap(), () -> NapWakeSave.now(player))) {
+            LOADING.remove(id);
+            RETRY_AT.remove(id);
+        } else {
+            RETRY_AT.put(id, player.tickCount + SAVE_RETRY_TICKS);
         }
     }
 
-    static boolean isLoading(UUID player) {
-        return LOADING.containsKey(player);
+    /** Ticks between tries at saving a woken player whose save failed. */
+    static final int SAVE_RETRY_TICKS = 100;
+    /** Player tick count before which a failed wake save isn't tried again. Server thread. */
+    private static final Map<UUID, Integer> RETRY_AT = new HashMap<>();
+
+    /**
+     * Saves the woken life ({@code saveLife}), then uses the nap up. True when it was used up; false,
+     * leaving the nap pending and its file in place, when the life could not be saved.
+     */
+    static boolean useUp(NapStore store, UUID owner, String slot, NapSnapshot nap, java.util.function.BooleanSupplier saveLife) {
+        boolean saved;
+        try {
+            saved = saveLife.getAsBoolean();
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Nap {}: woken player could not be saved", nap.napId(), e);
+            saved = false;
+        }
+        if (!saved) {
+            LOGGER.warn("[DungeonTrain] Nap {} loaded in but the player is not saved here yet; the nap is kept until they are",
+                nap.napId());
+            return false;
+        }
+        try {
+            store.consume(owner, slot, nap);
+            LOGGER.info("[DungeonTrain] Nap {} loaded in, saved here and used up", nap.napId());
+        } catch (Exception e) {
+            LOGGER.error("[DungeonTrain] Nap {} could not be marked used; its file is removed anyway", nap.napId(), e);
+        }
+        return true;
+    }
+
+    /** Whether {@code player} is still loading in from a nap and due a try at using it up. */
+    static boolean isLoading(ServerPlayer player) {
+        UUID id = player.getUUID();
+        if (!LOADING.containsKey(id)) return false;
+        Integer retryAt = RETRY_AT.get(id);
+        return retryAt == null || player.tickCount >= retryAt;
     }
 
     /** Where the join placement should put {@code player} on the train, once: a woken nap's X, else null. */
@@ -340,6 +379,7 @@ public final class NapWake {
         planned = null;
         plannedThisStart = false;
         LOADING.clear();
+        RETRY_AT.clear();
         WOKEN.clear();
         PLACE_AT.clear();
         NOT_WOKEN.clear();
