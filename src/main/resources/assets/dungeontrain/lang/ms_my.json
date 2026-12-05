@@ -6910,7 +6910,7 @@
   "gui.dungeontrain.broker.note.placeholder": "Nota (pilihan)",
   "gui.dungeontrain.broker.book.search": "Cari barang",
   "gui.dungeontrain.broker.book.empty": "Belum ada apa-apa. Barang yang boleh anda tukang atau pernah anda pegang akan muncul di sini.",
-  "gui.dungeontrain.broker.list.tooltip": "Peniaga Penumpang akan menyenaraikan ini bagi pihak anda untuk %s zamrud.",
+  "gui.dungeontrain.broker.list.tooltip": "Yuran penyenaraian: %s zamrud",
   "gui.dungeontrain.broker.report.title": "Kenapa anda melaporkan senarai ini?",
   "gui.dungeontrain.broker.report.reason.scam": "Penipuan atau mengelirukan",
   "gui.dungeontrain.broker.report.reason.spam": "Spam",
