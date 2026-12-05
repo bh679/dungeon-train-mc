@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.portal;
 
+import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.TrackVariantGroupStore;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.track.variant.TrackKind;
@@ -7,13 +8,12 @@ import games.brennan.dungeontrain.track.variant.TrackVariantGroup;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.slf4j.Logger;
 
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.ToIntFunction;
 
 /**
@@ -21,22 +21,22 @@ import java.util.function.ToIntFunction;
  * seen again, weight after the Xth visit — {@link games.brennan.dungeontrain.track.variant.VisitRules}).
  *
  * <p><b>What counts as a visit:</b> being swapped into the pair's twin, once per pair per player.
- * Counts live on the player ({@link ModDataAttachments#PORTAL_ROOM_VISITS}, kept across deaths).</p>
+ * Counts live on the player ({@link ModDataAttachments#PORTAL_ROOM_VISITS}, kept across deaths) and
+ * are mirrored across worlds by {@link GlobalRoomVisits}: every run is a new world, and without the
+ * mirror each run would start at the group's first step again. Login merges the two.</p>
  *
  * <p><b>Reservations:</b> a room rolled for a rider and stamped, but not yet walked into, counts as
  * visited for that rider's next rolls — two dimensional carriages planned before the player reaches
- * either must not both be the lobby. In memory only; dropped on entry and at shutdown. An evicted
- * pair keeps its room and may come back, so it keeps its reservation and entry marks too.</p>
+ * either must not both be the lobby. Kept on the player with the counted marks
+ * ({@link PortalRoomPairMarks}), so a save and quit keeps them; they stay in their world. An evicted
+ * pair keeps its room and may come back, so it keeps its reservation and counted mark too.</p>
  *
  * <p><b>Restart:</b> a pair whose room came out of a visit-ruled roll is remembered in
  * {@link DungeonTrainWorldData#visitRuledPick}, so re-planning after a restart lands on the same room.</p>
  */
 public final class PortalRoomVisits {
 
-    private record Reservation(UUID rider, String room) {}
-
-    private static final Map<Integer, Reservation> RESERVED = new ConcurrentHashMap<>();
-    private static final Set<String> COUNTED = ConcurrentHashMap.newKeySet();
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private PortalRoomVisits() {}
 
@@ -56,6 +56,14 @@ public final class PortalRoomVisits {
         return player.getData(ModDataAttachments.PORTAL_ROOM_VISITS.get());
     }
 
+    private static PortalRoomPairMarks marks(ServerPlayer player) {
+        return player.getData(ModDataAttachments.PORTAL_ROOM_PAIR_MARKS.get());
+    }
+
+    private static void setMarks(ServerPlayer player, PortalRoomPairMarks next, PortalRoomPairMarks current) {
+        if (next != current) player.setData(ModDataAttachments.PORTAL_ROOM_PAIR_MARKS.get(), next);
+    }
+
     /**
      * The visit counts a roll for {@code rider} at {@code pairKey} reads: stored visits plus one for
      * each room reserved for them at another pair. {@code null} with no rider — the roll then
@@ -63,12 +71,12 @@ public final class PortalRoomVisits {
      */
     public static ToIntFunction<String> viewFor(ServerPlayer rider, int pairKey) {
         if (rider == null) return null;
-        Map<String, Integer> stored = counts(rider);
-        Map<String, Integer> reserved = new HashMap<>();
-        UUID id = rider.getUUID();
-        RESERVED.forEach((key, r) -> {
-            if (key != pairKey && r.rider().equals(id)) reserved.merge(r.room(), 1, Integer::sum);
-        });
+        return view(counts(rider), marks(rider), pairKey);
+    }
+
+    /** {@link #viewFor} over plain inputs. */
+    static ToIntFunction<String> view(Map<String, Integer> stored, PortalRoomPairMarks marks, int pairKey) {
+        Map<String, Integer> reserved = marks.reservedCountsExcept(pairKey);
         return room -> stored.getOrDefault(room, 0) + reserved.getOrDefault(room, 0);
     }
 
@@ -76,16 +84,34 @@ public final class PortalRoomVisits {
     public static void onStamped(ServerLevel level, int pairKey, String room, ServerPlayer rider) {
         if (!isRuled(room)) return;
         DungeonTrainWorldData.get(level).rememberVisitRuledPick(pairKey, room);
-        if (rider != null) RESERVED.put(pairKey, new Reservation(rider.getUUID(), room));
+        if (rider == null) return;
+        PortalRoomPairMarks current = marks(rider);
+        setMarks(rider, current.reserve(pairKey, room), current);
     }
 
     /** {@code player} was swapped into {@code pairKey}'s twin, which stands {@code room}. */
     public static void onEntered(ServerPlayer player, int pairKey, String room) {
-        Reservation r = RESERVED.get(pairKey);
-        if (r != null && r.rider().equals(player.getUUID())) RESERVED.remove(pairKey);
-        if (!isRuled(room)) return;
-        if (!COUNTED.add(player.getUUID() + "|" + pairKey + "|" + room)) return;
-        player.setData(ModDataAttachments.PORTAL_ROOM_VISITS.get(), increment(counts(player), room));
+        PortalRoomPairMarks current = marks(player);
+        PortalRoomPairMarks next = current.release(pairKey);
+        if (!isRuled(room) || next.isCounted(pairKey, room)) {
+            setMarks(player, next, current);
+            return;
+        }
+        setMarks(player, next.markCounted(pairKey, room), current);
+        Map<String, Integer> counts = increment(counts(player), room);
+        player.setData(ModDataAttachments.PORTAL_ROOM_VISITS.get(), counts);
+        GlobalRoomVisits.merge(player.getUUID(), counts);
+    }
+
+    /**
+     * {@code player} joined this world: carry their visits from earlier worlds in, and this world's
+     * out. A Free Play run counts too — a visit is no reward, and the player has seen the room.
+     */
+    public static void onLogin(ServerPlayer player) {
+        Map<String, Integer> world = counts(player);
+        Map<String, Integer> merged = GlobalRoomVisits.mergeCounts(world, GlobalRoomVisits.read(player.getUUID()));
+        if (!merged.equals(world)) player.setData(ModDataAttachments.PORTAL_ROOM_VISITS.get(), merged);
+        GlobalRoomVisits.merge(player.getUUID(), merged);
     }
 
     /** {@code counts} with {@code room} one higher — a new map, the attachment is never mutated. */
@@ -95,16 +121,15 @@ public final class PortalRoomVisits {
         return Map.copyOf(next);
     }
 
-    /** Wipe {@code player}'s visit counts (debug command). */
+    /** Wipe {@code player}'s visit counts, here and in the cross-world copy (debug command). */
     public static void reset(ServerPlayer player) {
         player.setData(ModDataAttachments.PORTAL_ROOM_VISITS.get(), Map.of());
-        UUID id = player.getUUID();
-        RESERVED.values().removeIf(r -> r.rider().equals(id));
-        COUNTED.removeIf(k -> k.startsWith(id + "|"));
-    }
-
-    public static void clear() {
-        RESERVED.clear();
-        COUNTED.clear();
+        player.setData(ModDataAttachments.PORTAL_ROOM_PAIR_MARKS.get(), PortalRoomPairMarks.EMPTY);
+        try {
+            GlobalRoomVisits.deleteFor(player.getUUID());
+        } catch (IOException e) {
+            LOGGER.warn("[DungeonTrain] Couldn't delete the cross-world room visits of {}: {}",
+                player.getName().getString(), e.toString());
+        }
     }
 }

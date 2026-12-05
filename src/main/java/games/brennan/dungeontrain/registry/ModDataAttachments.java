@@ -666,6 +666,20 @@ public final class ModDataAttachments {
         );
 
     /**
+     * This player's per-pair marks for visit-ruled rooms in this world: rooms stamped for them and not
+     * yet walked into, and pairs whose visit was already counted — see
+     * {@code portal/PortalRoomPairMarks}. On the player so a save and quit keeps them; {@code copyOnDeath}
+     * like the visit counts they go with.
+     */
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.portal.PortalRoomPairMarks>>
+        PORTAL_ROOM_PAIR_MARKS = TYPES.register("portal_room_pair_marks",
+            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.portal.PortalRoomPairMarks.EMPTY)
+                .serialize(games.brennan.dungeontrain.portal.PortalRoomPairMarks.CODEC, marks -> !marks.isEmpty())
+                .copyOnDeath()
+                .build()
+        );
+
+    /**
      * The consignment trader market's items in flight for this player (escrowed requests, delivered
      * tokens awaiting an ack) — see {@code market/MarketPlayerData}. On the player so it saves in the same
      * file as the inventory; {@code copyOnDeath} so nothing in flight is lost.
