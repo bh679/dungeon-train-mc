@@ -379,9 +379,10 @@ final class ConsignmentSession {
                 // not any listing anywhere in the market.
                 int signature = java.util.Objects.hash(lastBox.toString(), lastPicks.toString(),
                     selected == null ? "" : selected.toString());
-                // A failed read retries at the shortest wait: the market coming back should show at once.
-                if (status.equals("ok")) backoff.onRead(signature != lastReadSignature);
-                else backoff.onFailedRead();
+                // A read the market didn't answer retries at the shortest wait, so its return shows at
+                // once; a refusal is an answer and backs off as usual.
+                if (status.equals("unreachable")) backoff.onFailedRead();
+                else backoff.onRead(signature != lastReadSignature);
                 lastReadSignature = signature;
                 push();
             });
