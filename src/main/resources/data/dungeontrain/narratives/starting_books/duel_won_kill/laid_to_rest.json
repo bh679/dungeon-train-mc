@@ -1,0 +1,13 @@
+{
+  "id": "laid_to_rest",
+  "title": "Laid to Rest",
+  "author": "Brennan Hatton",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "They won.\n\nThat life of yours won't ride again.\nNot for them.\nNot for anyone.\n%PAGE%\nIt kept going long after you stopped.\n\nMaybe it was tired.\n%PAGE%\nTake a moment for it.\n\nNobody else will.",
+    "It's over.\n\nThey won, and that echo is gone for good.\n%PAGE%\nSomewhere at carriage %CARRIAGE% there is one fewer of you.\n\nThe train will not fill the seat.\n%PAGE%\nYou can stop wondering where it went.",
+    "They took everything it was carrying.\n\nEvery last thing that life picked up.\n%PAGE%\nIt won't ride again.\n\nSomewhere a stranger is wearing what you died in.\n%PAGE%\nStrange thing, to be inherited while you're still alive.",
+    "You lost.\n\nWell. It lost.\n\nSame thing, from out here.\n%PAGE%\nThat life is finished now.\nProperly finished.\n%PAGE%\n%TARGET% asked for a fight, and got one.\n\nBe glad it was a good one."
+  ]
+}
