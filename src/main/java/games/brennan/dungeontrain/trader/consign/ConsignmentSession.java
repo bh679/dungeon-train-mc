@@ -127,6 +127,8 @@ final class ConsignmentSession {
                 status = r.error().isEmpty() ? "unavailable" : r.error();
             }
             dirty = true;
+            // Show a failure now, not after the next read (which may wait out a timeout of its own).
+            if (!status.equals("loading")) push();
         });
     }
 
