@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.compat;
 
+import com.mojang.logging.LogUtils;
 import games.brennan.dungeontotems.api.DungeonTotemsApi;
 import games.brennan.dungeontrain.event.PlayerJoinEvents;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
@@ -10,6 +11,8 @@ import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
+import org.slf4j.Logger;
 
 import java.util.Optional;
 
@@ -32,10 +35,36 @@ import java.util.Optional;
  *
  * <p>The hard reference to {@code DungeonTotemsApi} lives only in {@link #install()}; the caller
  * ({@code DungeonTrain.commonSetup}) gates on {@code ModList.isLoaded} and catches {@link Throwable}.</p>
+ *
+ * <p>{@link #vowOfPeace} puts the Pacifism curse on a player through {@code DungeonTotemsApi#curseAsSaved}
+ * (Dungeon Totems 0.31.0+); its hard reference lives in {@link Hard}, behind the same guard.</p>
  */
 public final class DungeonTotemsBridge {
 
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     private DungeonTotemsBridge() {}
+
+    /**
+     * Puts Dungeon Totems' Vow of Peace on {@code player} for {@code ticks}, as a Pacifism save leaves
+     * it: hurting anything drops them to half a heart rather than killing them. False, and nothing
+     * happens, when Dungeon Totems is absent or too old to have the API.
+     */
+    public static boolean vowOfPeace(ServerPlayer player, int ticks) {
+        if (ticks <= 0 || !ModList.get().isLoaded("dungeontotems")) return false;
+        try {
+            return Hard.curseAsSaved(player, "pacifism", ticks);
+        } catch (Throwable t) {
+            LOGGER.warn("Dungeon Totems Vow of Peace failed for {}", player.getScoreboardName(), t);
+            return false;
+        }
+    }
+
+    private static final class Hard {
+        static boolean curseAsSaved(ServerPlayer player, String curse, int ticks) {
+            return DungeonTotemsApi.curseAsSaved(player, curse, ticks);
+        }
+    }
 
     public static void install() {
         DungeonTotemsApi.setRescueTarget(DungeonTotemsBridge::deckSpot);
