@@ -85,7 +85,10 @@ public enum StartingBookContext {
     DUEL_WON_FRIEND("duel_won_friend"),
 
     /** …or their echo won the duel. */
-    DUEL_LOST("duel_lost");
+    DUEL_LOST("duel_lost"),
+
+    /** The openings every duel letter starts with, whatever the outcome; an ending folder above follows. */
+    DUEL_OPENING("duel_opening");
 
     /** Folder name relative to {@code .../starting_books/}. Empty for DEFAULT. */
     private final String folderName;
@@ -185,7 +188,7 @@ public enum StartingBookContext {
             // not by playing on. Their own set id, so the two note cycles don't share a seen-store.
             case LOVED, LOVED_BETRAYED, LOVED_TURNED -> Optional.of("loved_starting_books");
             // Duel letters are mail about someone else's duel with your echo, never a welcome book.
-            case DUEL_WON_KILL, DUEL_WON_FRIEND, DUEL_LOST -> Optional.of("duel_letters");
+            case DUEL_WON_KILL, DUEL_WON_FRIEND, DUEL_LOST, DUEL_OPENING -> Optional.of("duel_letters");
             default -> Optional.empty();
         };
     }
@@ -227,6 +230,6 @@ public enum StartingBookContext {
 
     /** A Duel Note letter folder: mailed to the echo's player, never struck as a welcome book. */
     public boolean isDuelLetter() {
-        return this == DUEL_WON_KILL || this == DUEL_WON_FRIEND || this == DUEL_LOST;
+        return this == DUEL_WON_KILL || this == DUEL_WON_FRIEND || this == DUEL_LOST || this == DUEL_OPENING;
     }
 }

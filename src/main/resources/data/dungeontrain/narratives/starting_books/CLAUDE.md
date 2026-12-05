@@ -31,6 +31,7 @@ This folder is partitioned by **lifecycle context** via subfolders. The subfolde
 | `duel_won_kill/` | `DUEL_WON_KILL` | **Mailed, not struck.** Someone named this player in a Duel Note and killed the echo it called. The letter reaches the *echo's* player by train mailbox (`mail/DuelLetterMailSource`). |
 | `duel_won_friend/` | `DUEL_WON_FRIEND` | …mailed: the duel's signer won the echo over until it gave them everything. |
 | `duel_lost/` | `DUEL_LOST` | …mailed: the echo won its duel. |
+| `duel_opening/` | `DUEL_OPENING` | Not a letter on its own: the shared opening pages every duel letter starts with. One is picked apart from the outcome folder's ending and joined to it with a page break. |
 
 Fallback rule: an empty or zero-weight context pool falls through to DEFAULT. So if you ship no `respawn/` books, every respawn rolls from DEFAULT. **The six note-story folders are the exception** — they never fall through to DEFAULT (an outcome folder falls back to its own kind's no-outcome pool, `cursed/` or `loved/`, and if that is empty too the strike is simply skipped), because handing out a cheerful welcome book in place of a note's story would be worse than handing out nothing. A curse never falls back to love prose, or the reverse.
 
@@ -51,7 +52,9 @@ Note-story books are the only starting books that are *earned*, and the only one
 train mailbox, are keepable (no starting-book stamp, so they never burn), and never fall back to another pool
 (an empty folder means no letter). The reader is the player whose **echo was called**; they were not there and
 did not choose the fight. Same tokens as a note story (`narrative/DuelLetterFactory` reuses
-`CursedBookFactory.fill`), with `%TARGET%` = the player who signed the Duel Note, `%CARRIAGE%` = where the echo
+`CursedBookFactory.fill`). A letter is an opening from `duel_opening/` (it carries the `%STORY%` page, so
+endings should not repeat it), a page break, then an ending from the outcome's folder; the ending's book title is
+the letter's title. Tokens: `%TARGET%` = the player who signed the Duel Note, `%CARRIAGE%` = where the echo
 died, and `%DAYS%` always `0` (avoid it). Preview with `/dungeontrain narrative startingbook fire duel_won_kill`
 (and `duel_won_friend`, `duel_lost`): the letter goes straight into your inventory.
 

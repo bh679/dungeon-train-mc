@@ -57,18 +57,44 @@ public final class DuelLetterFactory {
                                             JsonObject encounter, long seed) {
         Optional<StartingBookContext> context = contextFor(outcome);
         if (context.isEmpty()) return Optional.empty();
-        List<RandomBookFile> books = new ArrayList<>();
-        for (RandomBookFile b : StartingBookRegistry.booksIn(context.get())) {
-            if (b.weight() > 0 && !b.variants().isEmpty()) books.add(b);
-        }
-        if (books.isEmpty()) return Optional.empty();
-        RandomBookFile book = books.get(Math.floorMod(StartingBookFactory.mix(seed, 0x0D0E1L), books.size()));
+        List<RandomBookFile> endings = usable(context.get());
+        if (endings.isEmpty()) return Optional.empty();
+        RandomBookFile book = pick(endings, seed, 0x0D0E1L);
         int variant = Math.floorMod(StartingBookFactory.mix(seed, 0x0D0E2L), book.variants().size());
+        String body = compose(opening(seed), book.variants().get(variant));
         CursedStoryPool.Story story = story(authorName, carriage, outcome, encounter);
-        String body = CursedBookFactory.fill(book.variants().get(variant), story);
         RandomBookFile titled = new RandomBookFile(book.id(), CursedBookFactory.fill(book.title(), story),
             book.author(), book.generation(), book.weight(), book.variants());
-        return Optional.of(StartingBookFactory.buildUnstampedBook(titled, body, variant));
+        return Optional.of(StartingBookFactory.buildUnstampedBook(titled, CursedBookFactory.fill(body, story), variant));
+    }
+
+    /**
+     * One of the shared openings ({@code duel_opening/}), chosen apart from the ending so every
+     * outcome draws on all of them; empty when none is authored, and the ending then stands alone.
+     */
+    private static String opening(long seed) {
+        List<RandomBookFile> openings = usable(StartingBookContext.DUEL_OPENING);
+        if (openings.isEmpty()) return "";
+        RandomBookFile book = pick(openings, seed, 0x0D0E3L);
+        return book.variants().get(Math.floorMod(StartingBookFactory.mix(seed, 0x0D0E4L), book.variants().size()));
+    }
+
+    /** Opening, then ending, a page apart. Package-private for tests. */
+    static String compose(String opening, String ending) {
+        if (opening == null || opening.isBlank()) return ending;
+        return opening + "\n%PAGE%\n" + ending;
+    }
+
+    private static List<RandomBookFile> usable(StartingBookContext context) {
+        List<RandomBookFile> out = new ArrayList<>();
+        for (RandomBookFile b : StartingBookRegistry.booksIn(context)) {
+            if (b.weight() > 0 && !b.variants().isEmpty()) out.add(b);
+        }
+        return out;
+    }
+
+    private static RandomBookFile pick(List<RandomBookFile> books, long seed, long salt) {
+        return books.get(Math.floorMod(StartingBookFactory.mix(seed, salt), books.size()));
     }
 
     /** A note story shaped from the duel, so the shared narrative tells it. Package-private for tests. */

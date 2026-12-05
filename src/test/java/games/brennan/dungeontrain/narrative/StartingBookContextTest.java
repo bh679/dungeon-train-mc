@@ -92,7 +92,7 @@ final class StartingBookContextTest {
             StartingBookContext.LOVED, StartingBookContext.LOVED_BETRAYED,
             StartingBookContext.LOVED_TURNED,
             StartingBookContext.DUEL_WON_KILL, StartingBookContext.DUEL_WON_FRIEND,
-            StartingBookContext.DUEL_LOST), speciallyRouted);
+            StartingBookContext.DUEL_LOST, StartingBookContext.DUEL_OPENING), speciallyRouted);
 
         for (StartingBookContext ctx : EnumSet.of(StartingBookContext.DEFAULT,
                 StartingBookContext.NEW_WORLD, StartingBookContext.JOINED_WORLD, StartingBookContext.RESPAWN)) {

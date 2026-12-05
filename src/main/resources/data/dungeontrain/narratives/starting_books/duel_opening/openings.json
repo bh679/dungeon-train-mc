@@ -1,0 +1,13 @@
+{
+  "id": "openings",
+  "title": "A Duel",
+  "author": "Brennan Hatton",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "Someone called for you.\n\nWell.\nFor your echo.\n%PAGE%\n%TARGET% wrote your name in a book, and walked the train to carriage %CARRIAGE%, where one of you was still waiting.\n%PAGE%\n%STORY%",
+    "You weren't there.\n\nThat's the first thing to know.\n%PAGE%\nSomewhere on the line, %TARGET% signed a book with your name in it.\n\nAt carriage %CARRIAGE%, the part of you that never got off the train stood up.\n%PAGE%\n%STORY%",
+    "You were challenged.\n\nYou accepted.\n\nYou didn't know.\n%PAGE%\n%TARGET% asked the train for you by name. The train answered with the you it still had: the one at carriage %CARRIAGE%.\n%PAGE%\n%STORY%",
+    "This is about a fight.\n\nYours, technically.\n%PAGE%\n%TARGET% wanted a word with you.\n\nYou were busy being elsewhere, so your echo at carriage %CARRIAGE% took the meeting.\n%PAGE%\n%STORY%"
+  ]
+}
