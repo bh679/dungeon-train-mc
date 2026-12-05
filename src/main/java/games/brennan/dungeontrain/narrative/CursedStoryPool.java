@@ -118,12 +118,59 @@ public final class CursedStoryPool {
 
     /** Pure scan behind {@link #peek}: the first story neither read nor delivered this life. */
     static Optional<Story> firstUntold(List<Story> stories, Set<String> read, Set<Integer> delivered) {
+        List<Story> all = allUntold(stories, read, delivered);
+        return all.isEmpty() ? Optional.empty() : Optional.of(all.get(0));
+    }
+
+    /**
+     * Every story {@code authorUuid} is owed, has not read and has not been handed this life, oldest
+     * first: the mailbox's letters ({@code mail.NoteStoryMailSource}). Same filters as {@link #peek}.
+     */
+    public static List<Story> untold(UUID authorUuid) {
+        List<Story> stories = STORIES.get(authorUuid);
+        if (stories == null || stories.isEmpty()) return List.of();
+        return allUntold(stories, PlayerPlayedMarker.readCursedStories(authorUuid),
+            DELIVERED.getOrDefault(authorUuid, Set.of()));
+    }
+
+    /** Pure scan behind {@link #untold}. */
+    static List<Story> allUntold(List<Story> stories, Set<String> read, Set<Integer> delivered) {
+        List<Story> out = new ArrayList<>();
         for (Story s : stories) {
             if (read.contains(Integer.toString(s.id()))) continue;
             if (delivered.contains(s.id())) continue;
-            return Optional.of(s);
+            out.add(s);
         }
-        return Optional.empty();
+        return List.copyOf(out);
+    }
+
+    /**
+     * Ids at or above this are dev test stories ({@code /dungeontrain debug mailbox mail note}): never
+     * latched as read, locally or on the relay, so testing leaves no trace.
+     */
+    public static final int DEV_STUB_ID_BASE = 2_000_000_000;
+
+    private static final java.util.concurrent.atomic.AtomicInteger NEXT_DEV_STUB =
+        new java.util.concurrent.atomic.AtomicInteger(DEV_STUB_ID_BASE);
+
+    public static boolean isDevStub(int id) {
+        return id >= DEV_STUB_ID_BASE;
+    }
+
+    /**
+     * Dev builds: add a made-up story for {@code authorUuid}, after any real ones. A relay refresh
+     * replaces the snapshot and drops it. Returns the story.
+     */
+    public static Story addDevStub(UUID authorUuid, String targetName, NoteKind kind, String outcome) {
+        long now = System.currentTimeMillis();
+        Story stub = new Story(NEXT_DEV_STUB.getAndIncrement(), targetName, 42, now - 3L * 86_400_000L, now,
+            outcome == null ? "" : outcome, null, kind);
+        STORIES.merge(authorUuid, List.of(stub), (had, add) -> {
+            List<Story> next = new ArrayList<>(had);
+            next.addAll(add);
+            return List.copyOf(next);
+        });
+        return stub;
     }
 
     /** Record that story {@code id}'s book was just handed to {@code authorUuid} this life. */
