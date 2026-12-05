@@ -16,11 +16,21 @@ import java.util.Optional;
  * {@code %ENDING%} the duel's encounter journal, told to "you" (the echo's player), and
  * {@code %DAYS%} is always 0.
  *
+ * <p>{@code %MESSAGE%} is the duel note's own message (what its signer wrote under the name), one
+ * line per line. It is filled after every other token, so nothing the signer wrote is read as a
+ * token. With no message, the whole page holding {@code %MESSAGE%} is left out.</p>
+ *
  * <p>The letter is a keepable book: no starting-book stamp, so it does not burn when closed.</p>
  */
 public final class DuelLetterFactory {
 
     private DuelLetterFactory() {}
+
+    /** Token for the duel note's message; the page holding it is dropped when there is none. */
+    static final String MESSAGE_TOKEN = "%MESSAGE%";
+
+    /** The message a preview letter carries, so the page can be seen. */
+    public static final List<String> STUB_MESSAGE = List.of("You took my sword.", "I want it back.");
 
     /** The folder a duel outcome's letter comes from, or empty for an outcome this build does not know. */
     public static Optional<StartingBookContext> contextFor(String outcome) {
@@ -54,7 +64,7 @@ public final class DuelLetterFactory {
      * books. {@code encounter} is the relay's journal object (null when none was reported).
      */
     public static Optional<ItemStack> build(String authorName, int carriage, String outcome,
-                                            JsonObject encounter, long seed) {
+                                            JsonObject encounter, List<String> message, long seed) {
         Optional<StartingBookContext> context = contextFor(outcome);
         if (context.isEmpty()) return Optional.empty();
         List<RandomBookFile> endings = usable(context.get());
@@ -65,7 +75,8 @@ public final class DuelLetterFactory {
         CursedStoryPool.Story story = story(authorName, carriage, outcome, encounter);
         RandomBookFile titled = new RandomBookFile(book.id(), CursedBookFactory.fill(book.title(), story),
             book.author(), book.generation(), book.weight(), book.variants());
-        return Optional.of(StartingBookFactory.buildUnstampedBook(titled, CursedBookFactory.fill(body, story), variant));
+        String filled = withMessage(CursedBookFactory.fill(body, story), message);
+        return Optional.of(StartingBookFactory.buildUnstampedBook(titled, filled, variant));
     }
 
     /**
@@ -83,6 +94,28 @@ public final class DuelLetterFactory {
     static String compose(String opening, String ending) {
         if (opening == null || opening.isBlank()) return ending;
         return opening + "\n%PAGE%\n" + ending;
+    }
+
+    /**
+     * Put {@code message} where {@link #MESSAGE_TOKEN} stands, or, with no message, leave out every
+     * page that holds the token. A {@code %PAGE%} the signer wrote is defused so it cannot break the
+     * letter's pages. Package-private for tests.
+     */
+    static String withMessage(String body, List<String> message) {
+        List<String> lines = new ArrayList<>();
+        if (message != null) {
+            for (String line : message) {
+                if (line == null || line.isBlank()) continue;
+                lines.add(line.trim().replace("%PAGE%", "PAGE"));
+            }
+        }
+        if (!lines.isEmpty()) return body.replace(MESSAGE_TOKEN, String.join("\n", lines));
+        if (!body.contains(MESSAGE_TOKEN)) return body;
+        List<String> kept = new ArrayList<>();
+        for (String page : StartingBookFactory.PAGE_BREAK.split(body, -1)) {
+            if (!page.contains(MESSAGE_TOKEN)) kept.add(page);
+        }
+        return String.join("\n%PAGE%\n", kept);
     }
 
     private static List<RandomBookFile> usable(StartingBookContext context) {

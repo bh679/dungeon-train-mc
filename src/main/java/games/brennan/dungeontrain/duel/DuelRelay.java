@@ -61,14 +61,14 @@ public final class DuelRelay {
 
     /** One settled duel fought against the asking player's echo. */
     public record Landed(int id, String authorName, String echoName, int carriage, String outcome,
-                         long outcomeTs, JsonObject encounter) {}
+                         long outcomeTs, JsonObject encounter, List<String> message) {}
 
     /**
      * Open a duel against {@code targetName}'s next echo at or beyond {@code carriage}. Completes on
      * the HTTP thread with FOUND / NONE, or FAILED for any transport or protocol error.
      */
     public static CompletableFuture<StartResult> start(UUID authorId, String authorName, String targetName,
-                                                       int carriage, boolean freePlay) {
+                                                       int carriage, boolean freePlay, List<String> message) {
         try {
             JsonObject body = new JsonObject();
             body.addProperty("authorUuid", authorId == null ? "" : authorId.toString().replace("-", ""));
@@ -76,6 +76,9 @@ public final class DuelRelay {
             body.addProperty("targetName", targetName);
             body.addProperty("carriage", carriage);
             body.addProperty("freePlay", freePlay);
+            JsonArray lines = new JsonArray();
+            if (message != null) for (String line : message) lines.add(line);
+            body.add("body", lines);
             HttpRequest req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + "/duels/start"))
                     .timeout(REQUEST_TIMEOUT)
                     .header("Content-Type", "application/json")
@@ -201,10 +204,21 @@ public final class DuelRelay {
                 JsonObject enc = d.has("encounter") && d.get("encounter").isJsonObject()
                         ? d.getAsJsonObject("encounter") : null;
                 long ts = d.has("outcomeTs") && !d.get("outcomeTs").isJsonNull() ? d.get("outcomeTs").getAsLong() : 0L;
-                out.add(new Landed(id, str(d, "authorName"), str(d, "echoName"), carriage, outcome, ts, enc));
+                out.add(new Landed(id, str(d, "authorName"), str(d, "echoName"), carriage, outcome, ts, enc,
+                        lines(d, "message")));
             }
         } catch (RuntimeException e) {
             return List.copyOf(out);
+        }
+        return List.copyOf(out);
+    }
+
+    /** A string array field, non-strings and blanks skipped; empty when absent. */
+    private static List<String> lines(JsonObject o, String key) {
+        if (!o.has(key) || !o.get(key).isJsonArray()) return List.of();
+        List<String> out = new ArrayList<>();
+        for (JsonElement e : o.getAsJsonArray(key)) {
+            if (e.isJsonPrimitive() && !e.getAsString().isBlank()) out.add(e.getAsString());
         }
         return List.copyOf(out);
     }

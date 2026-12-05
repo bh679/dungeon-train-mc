@@ -41,12 +41,16 @@ class DuelRelayParseTest {
     void landedSkipsMalformedEntries() {
         List<DuelRelay.Landed> got = DuelRelay.parseLanded(
             "{\"duels\":[{\"id\":4,\"authorName\":\"Me\",\"echoName\":\"Rival\",\"carriage\":120,"
-                + "\"outcome\":\"duel_won_kill\",\"outcomeTs\":99,\"encounter\":{\"end\":\"ECHO_SLAIN_BY_YOU\"}},"
+                + "\"outcome\":\"duel_won_kill\",\"outcomeTs\":99,\"encounter\":{\"end\":\"ECHO_SLAIN_BY_YOU\"},"
+                + "\"message\":[\"Give it back.\",\"\",7,\"Now.\"]},"
                 + "{\"id\":0,\"outcome\":\"duel_lost\"},{\"id\":5}]}");
         assertEquals(1, got.size());
         assertEquals("duel_won_kill", got.get(0).outcome());
         assertEquals(99L, got.get(0).outcomeTs());
         assertNotNull(got.get(0).encounter());
+        assertEquals(List.of("Give it back.", "7", "Now."), got.get(0).message());
+        assertTrue(DuelRelay.parseLanded(
+            "{\"duels\":[{\"id\":6,\"outcome\":\"duel_lost\"}]}").get(0).message().isEmpty());
         assertTrue(DuelRelay.parseLanded("nope").isEmpty());
     }
 

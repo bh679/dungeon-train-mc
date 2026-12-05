@@ -25,6 +25,7 @@ export const STUB = {
     + 'You traded blows across two carriages before the lanterns went out. It did not walk away.',
   '%GEAR%': 'It still carried a netherite axe.',
   '%ENDING%': 'It did not walk away.',
+  '%MESSAGE%': 'You took my sword.\nI want it back.',
 };
 
 /** Tokens present in a body, in the order they first appear — used to badge the editor. */

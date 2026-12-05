@@ -71,7 +71,8 @@ public final class DuelNoteSigning {
         UUID authorId = player.getUUID();
         MinecraftServer server = player.getServer();
         int fromCarriage = carriage;
-        DuelRelay.start(authorId, author, targetName, fromCarriage, RunIntegrity.isOffRecord(player))
+        DuelRelay.start(authorId, author, targetName, fromCarriage, RunIntegrity.isOffRecord(player),
+                games.brennan.dungeontrain.narrative.NoteSpokenLines.fromPages(pages))
             .thenAccept(result -> server.execute(() ->
                 finish(server, authorId, title, author, pages, refund, targetName, fromCarriage, result)));
     }
@@ -135,7 +136,7 @@ public final class DuelNoteSigning {
         MinecraftServer server = player.getServer();
         int fromCarriage = carriage;
         DuelRelay.start(authorId, player.getGameProfile().getName(), targetName, fromCarriage,
-                RunIntegrity.isOffRecord(player))
+                RunIntegrity.isOffRecord(player), List.of())
             .thenAccept(result -> server.execute(() ->
                 finish(server, authorId, null, player.getGameProfile().getName(), List.of(), null,
                     targetName, fromCarriage, result)));

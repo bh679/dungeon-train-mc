@@ -55,7 +55,10 @@ did not choose the fight. Same tokens as a note story (`narrative/DuelLetterFact
 `CursedBookFactory.fill`). A letter is an opening from `duel_opening/` (it carries the `%STORY%` page, so
 endings should not repeat it), a page break, then an ending from the outcome's folder; the ending's book title is
 the letter's title. Tokens: `%TARGET%` = the player who signed the Duel Note, `%CARRIAGE%` = where the echo
-died, and `%DAYS%` always `0` (avoid it). Preview with `/dungeontrain narrative startingbook fire duel_won_kill`
+died, and `%DAYS%` always `0` (avoid it). Duel letters alone also take `%MESSAGE%`: what the signer wrote under
+the name, one line per line. Give it a page of its own in each opening, before `%STORY%`, with a framing line
+("%TARGET% brought a message."); when the note had no message, or the relay withheld it, that whole page is left
+out, so nothing on it may be needed elsewhere. Preview with `/dungeontrain narrative startingbook fire duel_won_kill`
 (and `duel_won_friend`, `duel_lost`): the letter goes straight into your inventory.
 
 Code: `narrative/CursedBookFactory` (routing + tokens, both kinds), `narrative/CursedStoryPool` (what landed, carrying its `NoteKind`), `event/StartingBookEvents.fireCursedStrike`.

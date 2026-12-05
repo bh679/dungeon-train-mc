@@ -105,7 +105,7 @@ public final class DuelLetterMailSource implements MailSource {
     public ItemStack toBook(MailLetter letter, ServerPlayer player) {
         DuelRelay.Landed l = find(player.getUUID(), idOf(letter.letterId()));
         if (l == null) return ItemStack.EMPTY;
-        return DuelLetterFactory.build(l.authorName(), l.carriage(), l.outcome(), l.encounter(), l.id())
+        return DuelLetterFactory.build(l.authorName(), l.carriage(), l.outcome(), l.encounter(), l.message(), l.id())
             .orElse(ItemStack.EMPTY);
     }
 

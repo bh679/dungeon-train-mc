@@ -1154,6 +1154,7 @@ public final class StartingBookEvents {
                 player.getGameProfile().getName(), carriage == null ? 0 : carriage,
                 games.brennan.dungeontrain.narrative.DuelLetterFactory.outcomeOf(context),
                 games.brennan.dungeontrain.narrative.DuelLetterFactory.stubEncounter(context),
+                games.brennan.dungeontrain.narrative.DuelLetterFactory.STUB_MESSAGE,
                 player.serverLevel().getGameTime());
             if (book.isEmpty()) {
                 LOGGER.warn("[DungeonTrain] StartingBook: no duel letters authored for {}", context);
