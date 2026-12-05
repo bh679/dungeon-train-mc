@@ -14,7 +14,7 @@ class ConsignmentViewTest {
     private static final String STATE = """
         {"status":"ok",
          "buy":[{"id":"a1","seller":"Kestrel_7","item":{"id":"minecraft:diamond_sword","count":1,"hash":"h","name":"Diamond Sword","summary":"enchanted","value":80},
-                 "ask":[{"id":"minecraft:diamond","count":12,"hash":"d","name":"Diamond","summary":"","value":16}],"book":null},
+                 "ask":[{"id":"minecraft:diamond","count":12,"hash":"d","name":"Diamond","key":"item.minecraft.diamond","summary":"","value":16}],"book":null},
                 {"id":"b2","seller":"Mossy","item":{"id":"minecraft:netherite_chestplate","count":1},"ask":null,"book":"Pearls please","sold":true}],
          "sel":{"id":"a1","state":"ACTIVE","blob":"AAA","offerCount":2,"myOffers":[],"sold":false},
          "mine":[{"id":"m1","item":{"id":"minecraft:bow","count":1},"ask":null,"book":"food",
@@ -44,6 +44,14 @@ class ConsignmentViewTest {
         assertEquals(3, v.messageSeq());
         assertEquals("m1", v.mineListing("m1").id());
         assertNull(v.buyListing("nope"));
+    }
+
+    /** A row's name key reaches the screen; a row without one (older mods) reads as "". */
+    @Test
+    void readsTheNameKey() {
+        ConsignmentView v = ConsignmentView.parse(STATE);
+        assertEquals("item.minecraft.diamond", v.buy().get(0).ask().get(0).key());
+        assertEquals("", v.buy().get(0).item().key());
     }
 
     @Test

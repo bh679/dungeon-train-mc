@@ -280,9 +280,18 @@ final class ConsignUi {
     /** A row's name in this player's language where the row allows it ({@link ItemNames}). */
     static Component nameOf(@Nullable ConsignmentView.Item item) {
         if (item == null) return Component.empty();
+        ItemStack standIn = stackOf(item);
+        return ItemNames.resolve(item, standIn, pristineHash(item.id(), standIn), Language.getInstance()::has);
+    }
+
+    /** Hash of a fresh stack of {@code id}, worked out once per id (names are drawn every frame). */
+    private static final Map<String, String> PRISTINE = new HashMap<>();
+
+    @Nullable
+    private static String pristineHash(String id, ItemStack standIn) {
         Minecraft mc = Minecraft.getInstance();
-        return ItemNames.resolve(item, stackOf(item), mc.level == null ? null : mc.level.registryAccess(),
-            Language.getInstance()::has);
+        if (mc.level == null || standIn.isEmpty()) return null;
+        return PRISTINE.computeIfAbsent(id, k -> MarketWire.componentHash(standIn, mc.level.registryAccess()));
     }
 
     /** The full stack from a listing's blob, decoded once per blob. */

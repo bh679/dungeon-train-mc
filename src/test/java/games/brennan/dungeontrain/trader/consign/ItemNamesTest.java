@@ -25,6 +25,8 @@ class ItemNamesTest {
 
     private static HolderLookup.Provider registries;
     private static final Predicate<String> KNOWS_ALL = k -> true;
+    /** A hash no listed row below carries: those rows are not plain items. */
+    private static final String PRISTINE = "999";
 
     @BeforeAll
     static void bootstrap() {
@@ -46,7 +48,7 @@ class ItemNamesTest {
     void plainItemUsesTheGamesOwnNameEvenWithoutAKey() {
         ItemStack stone = new ItemStack(Items.COBBLESTONE, 3);
         String hash = MarketWire.componentHash(stone, registries);
-        Component c = ItemNames.resolve(row(stone, hash, "Roca", ""), stone, registries, KNOWS_ALL);
+        Component c = ItemNames.resolve(row(stone, hash, "Roca", ""), stone, hash, KNOWS_ALL);
         assertEquals("block.minecraft.cobblestone", keyOf(c));
     }
 
@@ -54,7 +56,7 @@ class ItemNamesTest {
     void aKeyUnderTheItemsOwnKeyIsShownTranslated() {
         ItemStack potion = new ItemStack(Items.POTION);
         Component c = ItemNames.resolve(row(potion, "123", "Poción de curación", "item.minecraft.potion.effect.healing"),
-            potion, registries, KNOWS_ALL);
+            potion, PRISTINE, KNOWS_ALL);
         assertEquals("item.minecraft.potion.effect.healing", keyOf(c));
     }
 
@@ -62,7 +64,7 @@ class ItemNamesTest {
     @Test
     void aKeyForAnotherItemFallsBackToTheName() {
         ItemStack dirt = new ItemStack(Items.DIRT);
-        Component c = ItemNames.resolve(row(dirt, "123", "Muddy", "item.minecraft.diamond"), dirt, registries, KNOWS_ALL);
+        Component c = ItemNames.resolve(row(dirt, "123", "Muddy", "item.minecraft.diamond"), dirt, PRISTINE, KNOWS_ALL);
         assertInstanceOf(PlainTextContents.class, c.getContents());
         assertEquals("Muddy", c.getString());
     }
@@ -71,14 +73,14 @@ class ItemNamesTest {
     void aKeyTheViewerDoesntKnowFallsBackToTheName() {
         ItemStack potion = new ItemStack(Items.POTION);
         Component c = ItemNames.resolve(row(potion, "123", "Odd Potion", "item.minecraft.potion.effect.unknown_x"),
-            potion, registries, k -> false);
+            potion, PRISTINE, k -> false);
         assertEquals("Odd Potion", c.getString());
     }
 
     @Test
     void customNamedRowsShowTheirText() {
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
-        Component c = ItemNames.resolve(row(sword, "123", "Grimthorn's Bite", ""), sword, registries, KNOWS_ALL);
+        Component c = ItemNames.resolve(row(sword, "123", "Grimthorn's Bite", ""), sword, PRISTINE, KNOWS_ALL);
         assertEquals("Grimthorn's Bite", c.getString());
     }
 

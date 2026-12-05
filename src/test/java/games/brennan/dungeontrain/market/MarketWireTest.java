@@ -6,6 +6,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
@@ -214,5 +217,30 @@ class MarketWireTest {
         JsonObject d = MarketWire.display(odd, 0, registries);
         assertFalse(d.has("key"));
         assertTrue(d.get("name").getAsString().contains("Steve"));
+    }
+
+    /**
+     * A singleplayer world runs in the player's language; the stored name must still be English.
+     * The game here "speaks Spanish": every key reads back as "Libro".
+     */
+    @Test
+    void storedNameIsEnglishWhateverTheGamesLanguage() {
+        boolean english = EnglishNames.gameLanguageIsEnglish;
+        EnglishNames.gameLanguageIsEnglish = false; // as in singleplayer: read the en_us files
+        Language before = Language.getInstance();
+        Language.inject(new Language() {
+            @Override public String getOrDefault(String key, String fallback) { return "Libro"; }
+            @Override public boolean has(String key) { return true; }
+            @Override public boolean isDefaultRightToLeft() { return false; }
+            @Override public FormattedCharSequence getVisualOrder(FormattedText text) { return FormattedCharSequence.EMPTY; }
+        });
+        try {
+            assertEquals("Libro", new ItemStack(Items.BOOK).getHoverName().getString(), "the fake language is live");
+            assertEquals("Book", MarketWire.display(new ItemStack(Items.BOOK), 0, registries).get("name").getAsString());
+            assertEquals("Book", EnglishNames.of("item.minecraft.book").orElseThrow(), "en_us table loads");
+        } finally {
+            Language.inject(before);
+            EnglishNames.gameLanguageIsEnglish = english;
+        }
     }
 }

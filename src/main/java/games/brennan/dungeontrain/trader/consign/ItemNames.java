@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.trader.consign;
 
 import games.brennan.dungeontrain.market.MarketWire;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -25,15 +24,14 @@ public final class ItemNames {
     private ItemNames() {}
 
     /**
-     * @param standIn   the bare stack of the row's id ({@code ConsignUi.stackOf})
-     * @param registries for the plain-item hash; null skips that step
-     * @param known     whether the viewer's language has a key
+     * @param standIn     the bare stack of the row's id ({@code ConsignUi.stackOf})
+     * @param pristineHash {@link MarketWire#componentHash} of {@code standIn}; null skips that step
+     * @param known       whether the viewer's language has a key
      */
-    public static Component resolve(ConsignmentView.Item item, ItemStack standIn,
-                                    @Nullable HolderLookup.Provider registries, Predicate<String> known) {
+    public static Component resolve(ConsignmentView.Item item, ItemStack standIn, @Nullable String pristineHash,
+                                    Predicate<String> known) {
         if (standIn.isEmpty()) return Component.literal(item.name());
-        if (registries != null && !item.hash().isEmpty()
-            && item.hash().equals(MarketWire.componentHash(standIn, registries))) {
+        if (pristineHash != null && !item.hash().isEmpty() && item.hash().equals(pristineHash)) {
             return standIn.getHoverName();
         }
         String key = item.key();

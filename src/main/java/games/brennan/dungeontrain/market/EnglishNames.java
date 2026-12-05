@@ -2,7 +2,9 @@ package games.brennan.dungeontrain.market;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.locale.Language;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforgespi.language.IModFileInfo;
 import org.slf4j.Logger;
 
@@ -30,12 +32,18 @@ public final class EnglishNames {
     private static final String VANILLA = "assets/minecraft/lang/en_us.json";
 
     private static volatile Map<String, String> table;
+    /** A dedicated server's own language is already en_us, mods' files included: no second copy. Tests turn it off. */
+    static boolean gameLanguageIsEnglish = FMLEnvironment.dist == Dist.DEDICATED_SERVER;
 
     private EnglishNames() {}
 
     /** The English text of {@code key}, or empty when no en_us file has it. */
     public static Optional<String> of(String key) {
         if (key == null || key.isEmpty()) return Optional.empty();
+        if (gameLanguageIsEnglish) {
+            Language lang = Language.getInstance();
+            return lang.has(key) ? Optional.of(lang.getOrDefault(key)) : Optional.empty();
+        }
         return Optional.ofNullable(table().get(key));
     }
 
@@ -43,7 +51,12 @@ public final class EnglishNames {
         Map<String, String> t = table;
         if (t != null) return t;
         synchronized (EnglishNames.class) {
-            if (table == null) table = Map.copyOf(load());
+            if (table == null) {
+                long start = System.nanoTime();
+                table = Map.copyOf(load());
+                LOGGER.info("[DungeonTrain] Market: loaded {} English names in {} ms", table.size(),
+                    (System.nanoTime() - start) / 1_000_000);
+            }
             return table;
         }
     }
