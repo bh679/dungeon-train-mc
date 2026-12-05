@@ -1,0 +1,18 @@
+{
+  "id": "decide-new-offers-at-once",
+  "version": "0.2230.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "community",
+    "loot"
+  ],
+  "title": "Decide on new offers straight away",
+  "summary": "An offer that arrives while you're at a Riding Trader can now be accepted or turned down right there, instead of waiting for your next visit.",
+  "highlights": [],
+  "pr": 3127,
+  "date": "2026-12-05",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
