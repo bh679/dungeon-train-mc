@@ -118,6 +118,13 @@ public final class StairsPlatformMobs extends SavedData {
 
     /** File the mob owed at {@code worldPos}. Safe from worldgen threads; a repeat of a known cell is ignored. */
     public static void queue(ServerLevel level, BlockPos worldPos, Entry entry) {
+        // A Track Test stamps the live level on the server thread: spawn at once, so a quick re-roll's
+        // clear never misses a mob that arrives a tick later into the next scene. Not recorded, so a
+        // re-run spawns again.
+        if (entry.asAuthored() && level.getServer().isSameThread() && level.isPositionEntityTicking(worldPos)) {
+            spawn(level, worldPos, entry);
+            return;
+        }
         StairsPlatformMobs data = get(level);
         if (data.offer(worldPos.asLong(), entry)) data.setDirty();
     }
