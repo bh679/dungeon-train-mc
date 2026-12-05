@@ -44,6 +44,16 @@ public final class ModCreativeTabs {
     static final ResourceLocation EXPOSURE_GLASS_PHOTOGRAPH_FRAME =
         ResourceLocation.fromNamespaceAndPath("exposure", "glass_photograph_frame");
 
+    /**
+     * The special potions the train hands out or will: vanilla Luck, DT's Luck II, and Dungeon Totems'
+     * Zombification and Morphing (looked up by id; absent without Dungeon Totems).
+     */
+    static final java.util.List<ResourceLocation> NARRATIVE_POTIONS = java.util.List.of(
+        ResourceLocation.withDefaultNamespace("luck"),
+        ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "strong_luck"),
+        ResourceLocation.fromNamespaceAndPath("dungeontotems", "zombification"),
+        ResourceLocation.fromNamespaceAndPath("dungeontotems", "morphing"));
+
     /** Edible Backpacks' two items, looked up by id like {@link #VISTA_TELEVISION}. */
     static final ResourceLocation EDIBLE_BACKPACK =
         ResourceLocation.fromNamespaceAndPath("ediblebackpacks", "edible_backpack");
@@ -138,6 +148,7 @@ public final class ModCreativeTabs {
      *       lectern variant (also remains in vanilla FUNCTIONAL_BLOCKS for
      *       discoverability).</li>
      *   <li>Vanilla bookshelf and chiseled bookshelf.</li>
+     *   <li>{@link #NARRATIVE_POTIONS}: Luck, Luck II, Zombification and Morphing, as drinkable potions.</li>
      *   <li>{@link ModItems#RANDOM_PLAYERPHOTO} — placeholder that substitutes
      *       a community photo from the relay pool when a container rolls.</li>
      *   <li>{@link ModItems#RANDOM_PLAYERPHOTOALBUM} / {@link ModItems#YOUR_PHOTOALBUM} — someone
@@ -166,6 +177,7 @@ public final class ModCreativeTabs {
                 }
                 output.accept(ModItems.RANDOM_GOOD_POTION.get());
                 output.accept(ModItems.RANDOM_BAD_POTION.get());
+                acceptPotions(output, parameters.holders(), NARRATIVE_POTIONS);
                 output.accept(ModItems.RANDOM_POTTERY_SHERD.get());
                 output.accept(ModItems.RANDOM_GOAT_HORN.get());
                 output.accept(ModItems.RANDOM_TOTEM.get());
@@ -218,9 +230,51 @@ public final class ModCreativeTabs {
             .build()
     );
 
+    /**
+     * The Track Stage placeholder blocks ({@code trackstage_*}), laid out like Stage Blocks. Filled
+     * only while the editor's resident category is Tracks &amp; Tunnels
+     * ({@link games.brennan.dungeontrain.client.ClientEditorCategory}); an empty tab is not drawn, so
+     * everywhere else it is hidden. Contents are only ever built on the client.
+     */
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TRACK_STAGE_BLOCKS = TABS.register(
+        "track_stage_blocks",
+        () -> CreativeModeTab.builder()
+            .title(Component.translatable("gui.dungeontrain.creative_tab.track_stage_blocks"))
+            .icon(() -> new ItemStack(
+                games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.items().get(0).get()))
+            .displayItems((parameters, output) -> {
+                if (!tracksEditorOnClient()) return;
+                java.util.Map<String, Item> byName = new java.util.HashMap<>();
+                for (var item : games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.items()) {
+                    byName.put(item.getId().getPath(), item.get());
+                }
+                // Exactly the layout's items, as for Stage Blocks (CreativeStageBlocksLayoutMixin).
+                for (String name : games.brennan.dungeontrain.block.stage.StageBlocksTabLayout.trackNames()) {
+                    output.accept(byName.get(name));
+                }
+            })
+            .build()
+    );
+
     private ModCreativeTabs() {}
 
+    /** True on a client whose editor is on Tracks &amp; Tunnels; false on a dedicated server. */
+    private static boolean tracksEditorOnClient() {
+        return net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT
+            && games.brennan.dungeontrain.client.ClientEditorCategory.onTracks();
+    }
+
     /** Add another mod's item by id, skipping it when that mod's item isn't registered. */
+    /** Each potion in {@code ids} that is registered, as a drinkable bottle; unknown ids are skipped. */
+    private static void acceptPotions(CreativeModeTab.Output output, net.minecraft.core.HolderLookup.Provider holders,
+                                      java.util.List<ResourceLocation> ids) {
+        var potions = holders.lookupOrThrow(Registries.POTION);
+        for (ResourceLocation id : ids) {
+            potions.get(net.minecraft.resources.ResourceKey.create(Registries.POTION, id)).ifPresent(potion ->
+                output.accept(net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, potion)));
+        }
+    }
+
     private static void acceptIfPresent(CreativeModeTab.Output output, ResourceLocation id) {
         Item item = BuiltInRegistries.ITEM.get(id);
         if (item != Items.AIR) output.accept(item);

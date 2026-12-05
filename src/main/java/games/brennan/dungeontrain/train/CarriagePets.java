@@ -50,7 +50,7 @@ public final class CarriagePets {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /** Vanilla's save keys for an owned entity's owner and its sit order ({@code TamableAnimal}). */
-    private static final String NBT_OWNER = "Owner";
+    static final String NBT_OWNER = "Owner";
     private static final String NBT_SITTING = "Sitting";
 
     /** What becomes of one pet when its carriage is removed. */
@@ -197,9 +197,13 @@ public final class CarriagePets {
      * @param drifting footprints of this carriage's drifting slots the relay holds
      */
     public static void rescueFromSnapshot(ServerLevel level, UUID subLevelId, List<DriftFootprint> drifting) {
-        ContentsEntitySnapshot snapshot = ContentsSnapshotStore.read(level, subLevelId);
-        if (snapshot == null) return;
-        for (CompoundTag stored : snapshot.entities()) {
+        // From memory: the snapshot's pets are kept beside the queue, so no file is read here.
+        rescuePets(level, ContentsSnapshotStore.pets(level, subLevelId), drifting);
+    }
+
+    /** {@link #rescueFromSnapshot}'s core, on the pets' tags (each the caller's own copy). */
+    static void rescuePets(ServerLevel level, List<CompoundTag> pets, List<DriftFootprint> drifting) {
+        for (CompoundTag stored : pets) {
             if (!stored.hasUUID(NBT_OWNER)) continue;
             String id = stored.getString("id");
             try {

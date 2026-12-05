@@ -212,6 +212,28 @@ public final class NapStore {
         }
     }
 
+    /**
+     * Every waiting nap's tag, as stored (read only: nothing is checked, sealed or deleted). For
+     * looking up what the naps still carry; throws when the folder or a nap file can't be read, so a
+     * caller never takes a partial list for the whole.
+     */
+    public List<CompoundTag> waitingTags() throws IOException {
+        List<CompoundTag> out = new ArrayList<>();
+        if (!Files.isDirectory(dir)) return out;
+        try (var files = Files.list(dir)) {
+            for (Path f : (Iterable<Path>) files::iterator) {
+                NapName name = NapName.of(f);
+                if (name == null || !Files.isRegularFile(f)) continue;
+                NapSeal.Opened opened = NapSeal.open(NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()),
+                    NapSeal.scope(name.player(), name.slot()));
+                if (opened != null) out.add(opened.body());
+            }
+        } catch (RuntimeException e) {
+            throw new IOException("nap files unreadable", e);
+        }
+        return out;
+    }
+
     /** A nap file's name, {@code <uuid>-<slot>.dat}; null for anything else. */
     record NapName(UUID player, String slot) {
         static NapName of(Path file) {

@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.registry;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.engine.EngineBlockEntity;
+import games.brennan.dungeontrain.block.entity.EngineStarBlockEntity;
 import games.brennan.dungeontrain.block.entity.PhotographFrameBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -25,6 +26,18 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EngineBlockEntity>> ENGINE_BLOCK =
         BLOCK_ENTITY_TYPES.register("drifting_engine_block", () -> BlockEntityType.Builder
             .of(EngineBlockEntity::new, ModBlocks.ENGINE_BLOCK.get())
+            .build(null));
+
+    /** The Engine Star's marker — see {@link EngineStarBlockEntity}. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EngineStarBlockEntity>> ENGINE_STAR =
+        BLOCK_ENTITY_TYPES.register("engine_star", () -> BlockEntityType.Builder
+            .of(EngineStarBlockEntity::new, ModBlocks.ENGINE_STAR.get())
+            .build(null));
+
+    /** The mailbox's owner and button state (no letters) — see {@link games.brennan.dungeontrain.block.mail.MailboxBlockEntity}. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<games.brennan.dungeontrain.block.mail.MailboxBlockEntity>> MAILBOX =
+        BLOCK_ENTITY_TYPES.register("mailbox", () -> BlockEntityType.Builder
+            .of(games.brennan.dungeontrain.block.mail.MailboxBlockEntity::new, ModBlocks.MAILBOX.get())
             .build(null));
 
     private ModBlockEntities() {}

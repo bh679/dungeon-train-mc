@@ -40145,14 +40145,3001 @@
       "tags": [
         "fix"
       ],
-      "title": "Back-end changes",
-      "summary": "Back-end changes.",
+      "title": "A quiet improvement",
+      "summary": "Something behind the curtain works a little better now.",
       "highlights": [],
       "pr": 2933,
       "date": "2026-11-28",
       "released": true,
       "released_in": "v0.2065.0",
       "released_at": "2026-11-28T08:31:18Z"
+    },
+    {
+      "id": "tribute-tv-leave-crash",
+      "version": "0.2066.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Crash fix",
+      "summary": "Fixed a crash when leaving the game after a run ended.",
+      "highlights": [],
+      "pr": 2936,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2066.0",
+      "released_at": "2026-11-28T09:39:52Z"
+    },
+    {
+      "id": "back-end-changes-2940",
+      "version": "0.2070.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Within limits",
+      "summary": "Something secret learned where its edges are.",
+      "highlights": [],
+      "pr": 2940,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2075.0",
+      "released_at": "2026-11-28T12:47:10Z"
+    },
+    {
+      "id": "back-end-changes-2944",
+      "version": "0.2073.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A brighter glimmer",
+      "summary": "Something hidden shines differently now.",
+      "highlights": [],
+      "pr": 2944,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2075.0",
+      "released_at": "2026-11-28T12:47:10Z"
+    },
+    {
+      "id": "back-end-chest-timing",
+      "version": "0.2074.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Sooner than before",
+      "summary": "Something secret now comes around much more often.",
+      "highlights": [],
+      "pr": 2945,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2075.0",
+      "released_at": "2026-11-28T12:47:10Z"
+    },
+    {
+      "id": "back-end-item-list-fix",
+      "version": "0.2067.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Noted, quietly",
+      "summary": "The train is keeping a closer eye on something. That's all for now.",
+      "highlights": [],
+      "pr": 2937,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2075.0",
+      "released_at": "2026-11-28T12:47:10Z"
+    },
+    {
+      "id": "class-perk-name-translations",
+      "version": "0.2071.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Found in translation",
+      "summary": "A few hidden words now read the way they should, in more languages.",
+      "highlights": [],
+      "pr": 2942,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2075.0",
+      "released_at": "2026-11-28T12:47:10Z"
+    },
+    {
+      "id": "perks-bar-active-count",
+      "version": "0.2069.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A gentle nudge",
+      "summary": "Something now speaks up a little more clearly, for those who know where to look.",
+      "highlights": [],
+      "pr": 2939,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2075.0",
+      "released_at": "2026-11-28T12:47:10Z"
+    },
+    {
+      "id": "reroll-keeps-trade-anything-row",
+      "version": "0.2071.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Nothing lost in the shuffle",
+      "summary": "A secret no longer misplaces something when it is asked twice.",
+      "highlights": [],
+      "pr": 2941,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2075.0",
+      "released_at": "2026-11-28T12:47:10Z"
+    },
+    {
+      "id": "tribute-room-live-building",
+      "version": "0.2072.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Room to grow",
+      "summary": "Something of yours has a little more room for you in it.",
+      "highlights": [],
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2075.0",
+      "released_at": "2026-11-28T12:47:10Z",
+      "pr": 2943
+    },
+    {
+      "id": "tribute-tv-hide-leave-line",
+      "version": "0.2068.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Screen fix",
+      "summary": "Removed a button that could take you out of your world by mistake.",
+      "highlights": [],
+      "pr": 2938,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2075.0",
+      "released_at": "2026-11-28T12:47:10Z"
+    },
+    {
+      "id": "colourful-tropical-fish",
+      "version": "0.2077.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor",
+        "mobs",
+        "loot"
+      ],
+      "title": "Colourful tropical fish",
+      "summary": "Tropical fish on the train now come in all their colours, and one of the libraries has more on its shelves.",
+      "highlights": [
+        "Tropical fish swim in many patterns instead of plain white.",
+        "Builders can add a fish straight from its bucket in the block variant menu."
+      ],
+      "pr": 2947,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2079.0",
+      "released_at": "2026-11-28T14:33:04Z"
+    },
+    {
+      "id": "debuff-aura-aggressive-only",
+      "version": "0.2078.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Calmer company",
+      "summary": "A hidden force has learned to leave the peaceful alone.",
+      "highlights": [],
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2079.0",
+      "released_at": "2026-11-28T14:33:04Z"
+    },
+    {
+      "id": "hidden-advancements-nov-2026",
+      "version": "0.2078.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "New hidden advancements",
+      "summary": "A handful of new hidden advancements are out there to find.",
+      "highlights": [],
+      "pr": 2950,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2079.0",
+      "released_at": "2026-11-28T14:33:04Z"
+    },
+    {
+      "id": "rest-stop-respawn-mostly-full",
+      "version": "0.2076.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Rest stops are usually ready for you",
+      "summary": "The respawn point at some rest stops now almost always comes fully charged.",
+      "highlights": [],
+      "pr": 2946,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2079.0",
+      "released_at": "2026-11-28T14:33:04Z"
+    },
+    {
+      "id": "tribute-tv-single-click",
+      "version": "0.2078.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "One at a time",
+      "summary": "Something hidden now listens to you once, not twice.",
+      "highlights": [],
+      "pr": 2949,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2079.0",
+      "released_at": "2026-11-28T14:33:04Z"
+    },
+    {
+      "id": "advancement-credit-fix",
+      "version": "0.2080.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "advancements"
+      ],
+      "title": "Advancement fix",
+      "summary": "A hidden advancement was not unlocking in some fights. It does now.",
+      "highlights": [],
+      "pr": 2951,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2080.0",
+      "released_at": "2026-11-28T15:01:03Z"
+    },
+    {
+      "id": "carriage-behind-spawn-level-gate",
+      "version": "0.2081.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train",
+        "balance"
+      ],
+      "title": "Gentler start behind the train",
+      "summary": "The carriage just behind where you start could hold a room meant for much later in the run, with its hostiles skipping the calm opening carriages. It now follows the same level rules as every other carriage.",
+      "highlights": [],
+      "pr": 2952,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2081.0",
+      "released_at": "2026-11-28T16:07:31Z"
+    },
+    {
+      "id": "cosmic-apple-drop-rework",
+      "version": "0.2082.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Ripening differently",
+      "summary": "Something rare has changed where, and when, it turns up.",
+      "highlights": [],
+      "pr": 2953,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2087.0",
+      "released_at": "2026-11-29T04:00:51Z"
+    },
+    {
+      "id": "something-secret-2954",
+      "version": "0.2082.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Swapped out",
+      "summary": "One secret made way for another, and nothing put into the first was lost.",
+      "highlights": [],
+      "pr": 2954,
+      "date": "2026-11-28",
+      "released": true,
+      "released_in": "v0.2087.0",
+      "released_at": "2026-11-29T04:00:51Z"
+    },
+    {
+      "id": "something-secret-2956",
+      "version": "0.2085.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Greater than the sum",
+      "summary": "Something small can now become something bigger, for a price.",
+      "highlights": [],
+      "pr": 2956,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2087.0",
+      "released_at": "2026-11-29T04:00:51Z"
+    },
+    {
+      "id": "zombified-backpack-slots-over-effects",
+      "version": "0.2085.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Backpack slots over status effects",
+      "summary": "Locked backpack slots no longer cover your status effects while Zombified.",
+      "highlights": [],
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2087.0",
+      "released_at": "2026-11-29T04:00:51Z"
+    },
+    {
+      "id": "something-secret-2960",
+      "version": "0.2089.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Higher still",
+      "summary": "Something secret now reaches further the more you give it.",
+      "highlights": [],
+      "pr": 2960,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2093.0",
+      "released_at": "2026-11-29T08:09:10Z"
+    },
+    {
+      "id": "something-secret-2961",
+      "version": "0.2090.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tidied away",
+      "summary": "Something secret now tidies up after itself.",
+      "highlights": [],
+      "pr": 2961,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2093.0",
+      "released_at": "2026-11-29T08:09:10Z"
+    },
+    {
+      "id": "something-secret-2962",
+      "version": "0.2090.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A thirst for more",
+      "summary": "Something secret drinks deeper than it used to.",
+      "highlights": [],
+      "pr": 2962,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2093.0",
+      "released_at": "2026-11-29T08:09:10Z"
+    },
+    {
+      "id": "something-secret-2963",
+      "version": "0.2092.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "At a glance",
+      "summary": "Something secret now shows its tools.",
+      "highlights": [],
+      "pr": 2963,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2093.0",
+      "released_at": "2026-11-29T08:09:10Z"
+    },
+    {
+      "id": "something-secret-2964",
+      "version": "0.2092.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A full basket",
+      "summary": "Something secret never seems to run out.",
+      "highlights": [],
+      "pr": 2964,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2093.0",
+      "released_at": "2026-11-29T08:09:10Z"
+    },
+    {
+      "id": "photos-keep-pictures-through-nap",
+      "version": "0.2092.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Photos keep their pictures after a nap",
+      "summary": "Photos you carry when you nap at a bed no longer turn blank when you wake, and the photos from your run before the nap still show when it ends.",
+      "highlights": [],
+      "pr": 2965,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2094.0",
+      "released_at": "2026-11-29T08:14:32Z"
+    },
+    {
+      "id": "something-secret-2966",
+      "version": "0.2094.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Odd things in flight",
+      "summary": "Something secret has learned a few new tricks mid-air.",
+      "highlights": [],
+      "pr": 2966,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2098.0",
+      "released_at": "2026-11-29T10:37:35Z"
+    },
+    {
+      "id": "something-secret-2967",
+      "version": "0.2095.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Close at hand",
+      "summary": "Something secret now hangs in the air around you.",
+      "highlights": [],
+      "pr": 2967,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2098.0",
+      "released_at": "2026-11-29T10:37:35Z"
+    },
+    {
+      "id": "something-secret-2969",
+      "version": "0.2097.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Somewhere up there",
+      "summary": "The developer hid something new above your head.",
+      "highlights": [],
+      "pr": 2969,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2098.0",
+      "released_at": "2026-11-29T10:37:35Z"
+    },
+    {
+      "id": "perks-channel-release-step",
+      "version": "0.2100.0",
+      "type": "ci",
+      "tags": [
+        "internal"
+      ],
+      "title": "Release tooling tweak",
+      "summary": "A small behind-the-scenes change to how releases are announced.",
+      "highlights": [],
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "something-secret-2968",
+      "version": "0.2097.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Emptied and refilled",
+      "summary": "Something secret can be poured back out and filled again.",
+      "highlights": [],
+      "pr": 2968,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "something-secret-2970",
+      "version": "0.2097.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Louder still",
+      "summary": "Something secret keeps getting louder the more you give it.",
+      "highlights": [],
+      "pr": 2970,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "something-secret-2973",
+      "version": "0.2100.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Easier going",
+      "summary": "Something secret now asks a little less of the patient.",
+      "highlights": [],
+      "pr": 2973,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "something-secret-2975",
+      "version": "0.2104.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Knows when to go",
+      "summary": "Something secret now tidies itself away when you leave it behind.",
+      "highlights": [],
+      "pr": 2975,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "something-secret-2976",
+      "version": "0.2105.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Seen your way",
+      "summary": "Something secret can now be seen in more than one way.",
+      "highlights": [],
+      "pr": 2976,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "weaponmaster-key-unbound",
+      "version": "0.2102.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "compatibility",
+        "ui"
+      ],
+      "title": "Weapon Master key unbound",
+      "summary": "The Weapon Master settings screen no longer opens when you press V. Its key now starts unbound; you can set one in Controls if you want it.",
+      "highlights": [],
+      "pr": 2974,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2105.0",
+      "released_at": "2026-11-29T12:10:25Z"
+    },
+    {
+      "id": "mob-spears-rarer",
+      "version": "0.2106.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Fewer spears on mobs",
+      "summary": "Mobs now carry spears half as often as swords.",
+      "highlights": [],
+      "pr": 2979,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2108.0",
+      "released_at": "2026-11-29T12:50:21Z"
+    },
+    {
+      "id": "modrinth-dependency-pins",
+      "version": "0.2105.0",
+      "type": "ci",
+      "tags": [
+        "compatibility",
+        "internal"
+      ],
+      "title": "Modrinth installs pick working versions",
+      "summary": "Adding Dungeon Train on its own to an instance in the Modrinth app now installs versions of its required mods that are known to work with it, not just the newest ones. For the smoothest setup, the Dungeon Train Pack is still the easiest way to play.",
+      "highlights": [],
+      "pr": 2977,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2108.0",
+      "released_at": "2026-11-29T12:50:21Z"
+    },
+    {
+      "id": "something-secret-2978",
+      "version": "0.2106.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Mind the odds",
+      "summary": "Something secret now weighs how much fight is left in you.",
+      "highlights": [],
+      "pr": 2978,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2108.0",
+      "released_at": "2026-11-29T12:50:21Z"
+    },
+    {
+      "id": "something-secret-2981",
+      "version": "0.2109.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Renamed under the stars",
+      "summary": "Something secret was quietly renamed and rearranged.",
+      "highlights": [],
+      "pr": 2981,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2110.0",
+      "released_at": "2026-11-29T13:44:46Z"
+    },
+    {
+      "id": "vista-56-ffmpeg-crash",
+      "version": "0.2110.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "Crash fix for newer Vista versions",
+      "summary": "Fixed a crash a few seconds after launch for players with a newer version of Vista installed.",
+      "highlights": [],
+      "pr": 2983,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2110.0",
+      "released_at": "2026-11-29T13:44:46Z"
+    },
+    {
+      "id": "player-mobs-use-dungeon-totems",
+      "version": "0.2110.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Player mobs use their totems",
+      "summary": "Player mobs now hold their best totem when a fight turns against them, and Dungeon Totems work on them just as they do on you, curse and all. They always reach for the kindest totem they carry, and keep its rule while they hold it.",
+      "highlights": [
+        "A Totem of Undying always comes first",
+        "A mob on a diet eats only melon, a restrained one leaves chests alone, and a peaceful one stops fighting",
+        "A mob holding a Totem of Breathlessness puts it away when its air runs out"
+      ],
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2114.0",
+      "released_at": "2026-11-29T16:02:13Z"
+    },
+    {
+      "id": "sable-2-0-6-support",
+      "version": "0.2111.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "Works with the latest Sable",
+      "summary": "Dungeon Train runs on Sable 2.0.6. If your launcher updated Sable and Dungeon Train stopped loading, it loads again. The modpack also moves to the newest Sable: Ragdolls.",
+      "highlights": [],
+      "pr": 2980,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2114.0",
+      "released_at": "2026-11-29T16:02:13Z"
+    },
+    {
+      "id": "something-secret-2985",
+      "version": "0.2113.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Someone has been counting",
+      "summary": "The developer spent the evening adding up something that isn't ready to show.",
+      "highlights": [],
+      "pr": 2985,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2114.0",
+      "released_at": "2026-11-29T16:02:13Z"
+    },
+    {
+      "id": "modrinth-no-corpse-mod",
+      "version": "0.2115.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "One body per death on Modrinth installs",
+      "summary": "Adding Dungeon Train on its own to an instance in the Modrinth app no longer installs an extra corpse mod that left a body behind for every mob and gave players two bodies when they died. If you already have Sable: Ragdoll Corpse in your instance, remove it.",
+      "highlights": [],
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2118.0",
+      "released_at": "2026-11-29T16:57:32Z",
+      "pr": 2988
+    },
+    {
+      "id": "something-secret-2986",
+      "version": "0.2115.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Easier to tally",
+      "summary": "Something secret keeps a neater count now.",
+      "highlights": [],
+      "pr": 2986,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2118.0",
+      "released_at": "2026-11-29T16:57:32Z"
+    },
+    {
+      "id": "something-secret-2987",
+      "version": "0.2115.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A small courtesy",
+      "summary": "Something the developer is keeping quiet about now knows when to step back.",
+      "highlights": [],
+      "pr": 2987,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2118.0",
+      "released_at": "2026-11-29T16:57:32Z"
+    },
+    {
+      "id": "something-secret-2989",
+      "version": "0.2117.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Points the way",
+      "summary": "Something secret now shows you where you went wrong.",
+      "highlights": [],
+      "pr": 2989,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2118.0",
+      "released_at": "2026-11-29T16:57:32Z"
+    },
+    {
+      "id": "room-frame-photos",
+      "version": "0.2121.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community"
+      ],
+      "title": "Picture fix",
+      "summary": "Some picture frames showed a placeholder image instead of a photo from another player. They now show real photos.",
+      "highlights": [],
+      "pr": 2993,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2122.0",
+      "released_at": "2026-11-29T17:42:29Z"
+    },
+    {
+      "id": "something-secret-2990",
+      "version": "0.2117.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Your stars, your way",
+      "summary": "Something secret can now be laid out to suit you.",
+      "highlights": [],
+      "pr": 2990,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2122.0",
+      "released_at": "2026-11-29T17:42:29Z"
+    },
+    {
+      "id": "something-secret-2991",
+      "version": "0.2120.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Up from below",
+      "summary": "Something secret now climbs up out of the floor to meet you.",
+      "highlights": [],
+      "pr": 2991,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2122.0",
+      "released_at": "2026-11-29T17:42:29Z"
+    },
+    {
+      "id": "something-secret-2992",
+      "version": "0.2120.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Handle with care",
+      "summary": "Something secret is more fragile than it looks.",
+      "highlights": [],
+      "pr": 2992,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2122.0",
+      "released_at": "2026-11-29T17:42:29Z"
+    },
+    {
+      "id": "something-secret-2994",
+      "version": "0.2120.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Room to breathe",
+      "summary": "Something secret now makes room for its neighbours.",
+      "highlights": [],
+      "pr": 2994,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2126.0",
+      "released_at": "2026-11-29T19:47:49Z"
+    },
+    {
+      "id": "something-secret-2995",
+      "version": "0.2125.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tidied the night",
+      "summary": "The developer quietly put a few secret things back where they belong.",
+      "highlights": [],
+      "pr": 2995,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2126.0",
+      "released_at": "2026-11-29T19:47:49Z"
+    },
+    {
+      "id": "something-secret-2996",
+      "version": "0.2124.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Nothing in the way",
+      "summary": "Something secret now clears a little more room to be read.",
+      "highlights": [],
+      "pr": 2996,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2126.0",
+      "released_at": "2026-11-29T19:47:49Z"
+    },
+    {
+      "id": "something-secret-2997",
+      "version": "0.2124.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Straight on",
+      "summary": "Something secret now meets your eye straight on, and keeps your feet on the ground.",
+      "highlights": [],
+      "pr": 2997,
+      "date": "2026-11-29",
+      "released": true,
+      "released_in": "v0.2126.0",
+      "released_at": "2026-11-29T19:47:49Z"
+    },
+    {
+      "id": "photo-badge-description-fix",
+      "version": "0.2128.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "advancements",
+        "ui"
+      ],
+      "title": "Photo badge fix",
+      "summary": "Hovering an earned badge on a found photo now shows what that advancement was for, instead of placeholder text.",
+      "highlights": [],
+      "pr": 3001,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2129.0",
+      "released_at": "2026-11-30T03:55:47Z"
+    },
+    {
+      "id": "something-secret-2998",
+      "version": "0.2127.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A heavier hand",
+      "summary": "Something secret now strikes harder than it used to.",
+      "highlights": [],
+      "pr": 2998,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2129.0",
+      "released_at": "2026-11-30T03:55:47Z"
+    },
+    {
+      "id": "something-secret-2999",
+      "version": "0.2127.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Nothing carried over",
+      "summary": "Something secret no longer leaves a mark on the life that comes after it.",
+      "highlights": [],
+      "pr": 2999,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2129.0",
+      "released_at": "2026-11-30T03:55:47Z"
+    },
+    {
+      "id": "something-secret-3000",
+      "version": "0.2127.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Time stands still",
+      "summary": "Something secret now lets the world wait while you think it over.",
+      "highlights": [],
+      "pr": 3000,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2129.0",
+      "released_at": "2026-11-30T03:55:47Z"
+    },
+    {
+      "id": "death-photos-keep-quiet",
+      "version": "0.2131.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Quieter photos after a fall",
+      "summary": "Looking through your photos after a fall no longer brings the train roaring back, and the world behind them no longer flickers through.",
+      "highlights": [],
+      "pr": 3002,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2132.0",
+      "released_at": "2026-11-30T04:40:04Z"
+    },
+    {
+      "id": "mobs-no-corpses",
+      "version": "0.2131.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "mobs"
+      ],
+      "title": "Mobs no longer leave corpses",
+      "summary": "Mobs you kill no longer leave a body behind. They die the way they used to.",
+      "highlights": [],
+      "pr": 3003,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2132.0",
+      "released_at": "2026-11-30T04:40:04Z"
+    },
+    {
+      "id": "something-secret-3004",
+      "version": "0.2132.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Has a word to say",
+      "summary": "Something secret now speaks up when it won't go where you put it.",
+      "highlights": [],
+      "pr": 3004,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2132.0",
+      "released_at": "2026-11-30T04:40:04Z"
+    },
+    {
+      "id": "mob-dig-no-hand-drops",
+      "version": "0.2138.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Digging mobs drop what your hands would",
+      "summary": "Mobs that dig through the train bare-handed no longer leave stone and other tool-only blocks behind as drops. They get what a player would get with the same hands or tool.",
+      "highlights": [],
+      "pr": 3012,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2139.0",
+      "released_at": "2026-11-30T06:24:54Z"
+    },
+    {
+      "id": "something-secret-3005",
+      "version": "0.2133.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Wider skies",
+      "summary": "Something secret now takes up more of the sky.",
+      "highlights": [],
+      "pr": 3005,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2139.0",
+      "released_at": "2026-11-30T06:24:54Z"
+    },
+    {
+      "id": "something-secret-3006",
+      "version": "0.2133.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Between the lines",
+      "summary": "Something secret now waits its turn before handing out any rewards.",
+      "highlights": [],
+      "pr": 3006,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2139.0",
+      "released_at": "2026-11-30T06:24:54Z"
+    },
+    {
+      "id": "something-secret-3007",
+      "version": "0.2133.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Finding its footing",
+      "summary": "Something out there now knows where it belongs.",
+      "highlights": [],
+      "pr": 3007,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2139.0",
+      "released_at": "2026-11-30T06:24:54Z"
+    },
+    {
+      "id": "something-secret-3008",
+      "version": "0.2135.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A loose end tied off",
+      "summary": "The developer tidied up a loose end somewhere you may not have been yet.",
+      "highlights": [],
+      "pr": 3008,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2139.0",
+      "released_at": "2026-11-30T06:24:54Z"
+    },
+    {
+      "id": "something-secret-3013",
+      "version": "0.2139.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Better together",
+      "summary": "Something secret now holds on to what it already had.",
+      "highlights": [],
+      "pr": 3013,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2139.0",
+      "released_at": "2026-11-30T06:24:54Z"
+    },
+    {
+      "id": "enchantments-never-top-out",
+      "version": "0.2141.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Enchantments keep growing",
+      "summary": "Gear enchanted past its usual limit keeps getting better instead of topping out.",
+      "highlights": [
+        "Heavy protection keeps softening every blow.",
+        "Very strong Lure rods catch fish again."
+      ],
+      "pr": 3014,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2141.0",
+      "released_at": "2026-11-30T06:45:27Z"
+    },
+    {
+      "id": "ragdolls-update-no-mob-bodies",
+      "version": "0.2133.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "Ragdoll fixes",
+      "summary": "Player ragdolls pick up their latest fixes for Modrinth players.",
+      "highlights": [],
+      "pr": 3011,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2141.0",
+      "released_at": "2026-11-30T06:45:27Z"
+    },
+    {
+      "id": "something-secret-3015",
+      "version": "0.2141.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A steadier pulse",
+      "summary": "Something unseen now keeps a steadier rhythm.",
+      "highlights": [],
+      "pr": 3015,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2141.0",
+      "released_at": "2026-11-30T06:45:27Z"
+    },
+    {
+      "id": "book-reply-button",
+      "version": "0.2135.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "books",
+        "ui"
+      ],
+      "title": "Got Mail?",
+      "summary": "Introducing the mailbox. Send and receive letters to and from your favourite authors.\n\nAlso - something secret is coming. ;)",
+      "pr": 3010,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2147.0",
+      "released_at": "2026-11-30T11:02:30Z",
+      "major": true,
+      "description": "Introducing the mailbox. Send and receive letters to and from your favourite authors.\n\nAlso - something secret is coming. ;)",
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail.gif",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail.mp4",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail.loop.mp4",
+      "video_cover": 0.3,
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/got-mail-story.mp4"
+      },
+      "bilibili": {
+        "title": {
+          "zh": "\u4f60\u6709\u65b0\u4fe1\u4ef6\u5417\uff1f",
+          "en": "Got Mail?"
+        },
+        "description": {
+          "zh": "\u90ae\u7bb1\u767b\u573a\u3002\u4e0e\u4f60\u6700\u559c\u6b22\u7684\u4f5c\u8005\u4e92\u76f8\u6536\u53d1\u4fe1\u4ef6\u3002\n\n\u53e6\u5916\uff0c\u6709\u4e2a\u79d8\u5bc6\u5373\u5c06\u5230\u6765\u3002;)",
+          "en": "Introducing the mailbox. Send and receive letters to and from your favourite authors.\n\nAlso - something secret is coming. ;)"
+        },
+        "tags": {
+          "zh": [
+            "\u6211\u7684\u4e16\u754c",
+            "Minecraft",
+            "\u6a21\u7ec4",
+            "Dungeon Train",
+            "\u90ae\u7bb1",
+            "\u94dc",
+            "\u5217\u8f66",
+            "MC\u6a21\u7ec4"
+          ],
+          "en": [
+            "Minecraft",
+            "mod",
+            "Dungeon Train",
+            "mailbox",
+            "copper",
+            "train",
+            "letters",
+            "NeoForge"
+          ]
+        },
+        "by": "Claude Opus 5.5"
+      }
+    },
+    {
+      "id": "something-secret-3019",
+      "version": "0.2143.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Lighter on its feet",
+      "summary": "Something that keeps to itself has picked up its pace.",
+      "highlights": [],
+      "pr": 3019,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2147.0",
+      "released_at": "2026-11-30T11:02:30Z"
+    },
+    {
+      "id": "something-secret-3020",
+      "version": "0.2143.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Easier to read",
+      "summary": "Something secret now shows what it holds at a glance.",
+      "highlights": [],
+      "pr": 3020,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2147.0",
+      "released_at": "2026-11-30T11:02:30Z"
+    },
+    {
+      "id": "something-secret-3021",
+      "version": "0.2143.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Well read",
+      "summary": "Something secret now rewards a bigger library.",
+      "highlights": [],
+      "pr": 3021,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2147.0",
+      "released_at": "2026-11-30T11:02:30Z"
+    },
+    {
+      "id": "something-secret-3022",
+      "version": "0.2143.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Some things stay where they are",
+      "summary": "Something secret now keeps to its own side.",
+      "highlights": [],
+      "pr": 3022,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2147.0",
+      "released_at": "2026-11-30T11:02:30Z"
+    },
+    {
+      "id": "keys-sell-for-more",
+      "version": "0.2149.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Keys sell for more",
+      "summary": "Vault keys are now worth a lot more when you sell them to villagers.",
+      "highlights": [],
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2149.0",
+      "released_at": "2026-11-30T13:12:05Z"
+    },
+    {
+      "id": "playermob-dig-drops-follow-tool",
+      "version": "0.2143.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Player mobs digging snow drop what their tools would",
+      "summary": "Player mobs clearing snow on the train no longer get snowballs their bare hands couldn't harvest. With the right tool they get the block, and Silk Touch and Fortune now count.",
+      "highlights": [],
+      "pr": 3017,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2149.0",
+      "released_at": "2026-11-30T13:12:05Z"
+    },
+    {
+      "id": "copper-shaded-mailbox",
+      "version": "0.2150.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Copper mailbox makeover",
+      "summary": "Mailboxes now look like real copper, with the same grain and sheen as copper blocks. Weathered and oxidized mailboxes gather patina along their seams, just like copper does.",
+      "highlights": [],
+      "pr": 3027,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2151.0",
+      "released_at": "2026-11-30T14:46:33Z"
+    },
+    {
+      "id": "something-secret-3028",
+      "version": "0.2151.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smooth as glass",
+      "summary": "Something secret now runs much more smoothly.",
+      "highlights": [],
+      "pr": 3028,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2151.0",
+      "released_at": "2026-11-30T14:46:33Z"
+    },
+    {
+      "id": "zombified-villagers-fear-offhand-stew",
+      "version": "0.2152.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Villagers fear the undead, even you",
+      "summary": "When you've been turned into a zombie, villagers now run from you as they would from any zombie. You can also use what you hold in your off hand again, cameras included, and eat suspicious stew for its effect, though it won't fill you up.",
+      "highlights": [],
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2152.0",
+      "released_at": "2026-11-30T15:36:28Z"
+    },
+    {
+      "id": "modpack-dungeon-totems-0-29",
+      "version": "0.2153.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Modpack follows the latest Dungeon Totems",
+      "summary": "The CurseForge modpack now ships the same Dungeon Totems as the mod itself, so pack players get the villager, off hand and stew changes too.",
+      "highlights": [],
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2154.0",
+      "released_at": "2026-11-30T16:11:23Z"
+    },
+    {
+      "id": "room-walls-open",
+      "version": "0.2153.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor"
+      ],
+      "title": "Open doorways in dimensional carriage rooms",
+      "summary": "Builders can now leave out the wall around a dimensional carriage room's doors in Void, World Border and Endless Open rooms. Rooms you make from now on start that way.",
+      "highlights": [
+        "New Room Walls setting in the editor: Filled or Open",
+        "Existing rooms keep their walls"
+      ],
+      "pr": 3033,
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2154.0",
+      "released_at": "2026-11-30T16:11:23Z"
+    },
+    {
+      "id": "echo-quickswap-from-item-handling",
+      "version": "0.2155.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Echoes copy how quickly you swap items and loot chests",
+      "summary": "Your echo's Quickswap skill now comes from how you really handled items in that life: how fast you used an item after switching to it, and how quickly you worked through chests. It used to just copy your reaction speed.",
+      "highlights": [
+        "Quick hands leave echoes that grab buckets, flint and tools fast",
+        "Slow looters leave echoes that fumble through chests"
+      ],
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2155.0",
+      "released_at": "2026-11-30T17:19:57Z"
+    },
+    {
+      "id": "wind-weaker-below-train",
+      "version": "0.2156.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "balance"
+      ],
+      "title": "Calmer wind down low",
+      "summary": "The wind now eases off the lower you are below the train. Step down into a valley and it softens, and deep down it is barely a breeze.",
+      "highlights": [],
+      "pr": 3038,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2156.0",
+      "released_at": "2026-12-01T02:39:56Z"
+    },
+    {
+      "id": "something-secret-3039",
+      "version": "0.2156.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Lower to the ground",
+      "summary": "Something that hovered now settles where it should.",
+      "highlights": [],
+      "pr": 3039,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2157.0",
+      "released_at": "2026-12-01T02:53:37Z"
+    },
+    {
+      "id": "playermob-creaking-handling",
+      "version": "0.2158.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Player mobs know how to deal with a Creaking",
+      "summary": "Player mobs now treat a Creaking the way it really dies. Bold ones go after its heart, the clever ones finding it fast; others sprint past it, and the most timid hide and wait for a way around, sometimes over the roof.",
+      "highlights": [],
+      "pr": 3043,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2160.0",
+      "released_at": "2026-12-01T06:53:31Z"
+    },
+    {
+      "id": "reply-button-after-first-book",
+      "version": "0.2159.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "books",
+        "ui"
+      ],
+      "title": "Reply when you are ready",
+      "summary": "The Reply button on other players' books now appears once you have written a book of your own, in any life, and only while you carry a Book and Quill.",
+      "highlights": [
+        "Write any book first, in this life or an earlier one, and Reply appears",
+        "No Book and Quill on you, no Reply button"
+      ],
+      "pr": 3046,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2160.0",
+      "released_at": "2026-12-01T06:53:31Z"
+    },
+    {
+      "id": "something-secret-3045",
+      "version": "0.2159.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Something keeps its own pace",
+      "summary": "Somewhere out of sight, the developer taught something new to listen.",
+      "highlights": [],
+      "pr": 3045,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2160.0",
+      "released_at": "2026-12-01T06:53:31Z"
+    },
+    {
+      "id": "new-hidden-advancement-dec",
+      "version": "0.2162.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "A new advancement to find",
+      "summary": "There is one more advancement waiting somewhere on the line.",
+      "highlights": [],
+      "pr": 3049,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2162.0",
+      "released_at": "2026-12-01T07:34:24Z"
+    },
+    {
+      "id": "something-secret-3047",
+      "version": "0.2156.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Same from every angle",
+      "summary": "Something secret now looks the same however you choose to see it.",
+      "highlights": [],
+      "pr": 3047,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2162.0",
+      "released_at": "2026-12-01T07:34:24Z"
+    },
+    {
+      "id": "something-secret-3048",
+      "version": "0.2161.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A taste of something",
+      "summary": "Something secret is now easier to find, one bite at a time.",
+      "highlights": [],
+      "pr": 3048,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2162.0",
+      "released_at": "2026-12-01T07:34:24Z"
+    },
+    {
+      "id": "respawn-obelisk-save-fix",
+      "version": "0.2163.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Respawn fix",
+      "summary": "Saving at a respawn spot works again.",
+      "highlights": [],
+      "pr": 3050,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2163.0",
+      "released_at": "2026-12-01T08:07:31Z"
+    },
+    {
+      "id": "fair-play-update-2026-12",
+      "version": "0.2166.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2166.0",
+      "released_at": "2026-12-01T09:49:54Z"
+    },
+    {
+      "id": "something-secret-3051",
+      "version": "0.2164.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Make a wish",
+      "summary": "The developer tucked something new away, just for those who look up at the right moment.",
+      "highlights": [],
+      "pr": 3051,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2166.0",
+      "released_at": "2026-12-01T09:49:54Z"
+    },
+    {
+      "id": "riding-trader",
+      "version": "0.2144.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "community",
+        "mobs",
+        "loot"
+      ],
+      "title": "Riding Trader",
+      "summary": "A new mob appears on the train. Carrying the goods of other players. Look to make a trade? They will help facilitate... for a fee. The trader also speaks of secrets coming. What is it exactly? They aren't sure.",
+      "highlights": [],
+      "date": "2026-11-30",
+      "released": true,
+      "released_in": "v0.2171.0",
+      "released_at": "2026-12-01T12:38:35Z",
+      "major": true,
+      "description": "A new mob appears on the train. Carrying the goods of other players. Look to make a trade? They will help facilitate... for a fee.\n\nThe trader also speaks of secrets coming. What is it exactly? They aren't sure.",
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader.gif",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader.mp4",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader.loop.mp4",
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/riding-trader-story.mp4"
+      },
+      "bilibili": {
+        "title": {
+          "zh": "\u9a91\u884c\u5546\u4eba",
+          "en": "Riding Trader"
+        },
+        "description": {
+          "zh": "\u5217\u8f66\u4e0a\u51fa\u73b0\u4e86\u4e00\u4e2a\u65b0\u751f\u7269\uff0c\u5e26\u7740\u5176\u4ed6\u73a9\u5bb6\u7684\u8d27\u7269\u3002\u60f3\u505a\u7b14\u4ea4\u6613\uff1f\u4ed6\u4f1a\u5e2e\u4f60\u7275\u7ebf\u2026\u2026\u5f53\u7136\uff0c\u8981\u6536\u70b9\u8d39\u7528\u3002\n\n\u5546\u4eba\u8fd8\u8bf4\u6709\u79d8\u5bc6\u5373\u5c06\u5230\u6765\u3002\u5230\u5e95\u662f\u4ec0\u4e48\uff1f\u4ed6\u81ea\u5df1\u4e5f\u8bf4\u4e0d\u6e05\u3002",
+          "en": "A new mob appears on the train, carrying the goods of other players. Looking to make a trade? They will help facilitate... for a fee.\n\nThe trader also speaks of secrets coming. What is it exactly? They aren't sure."
+        },
+        "tags": {
+          "zh": [
+            "\u6211\u7684\u4e16\u754c",
+            "Minecraft",
+            "\u6a21\u7ec4",
+            "Dungeon Train",
+            "\u5546\u4eba",
+            "\u4ea4\u6613",
+            "\u5217\u8f66",
+            "MC\u6a21\u7ec4"
+          ],
+          "en": [
+            "Minecraft",
+            "mod",
+            "Dungeon Train",
+            "trader",
+            "trading",
+            "train",
+            "player market",
+            "NeoForge"
+          ]
+        },
+        "by": "Claude Opus 5.5"
+      }
+    },
+    {
+      "id": "shared-report-box",
+      "version": "0.2144.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Tidier report box",
+      "summary": "Reporting a found photo opens a tidier box: Cancel, or Back on an inner page, on the left and Report on the right, greyed until you pick a reason.",
+      "highlights": [],
+      "pr": 3041,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2171.0",
+      "released_at": "2026-12-01T12:38:35Z"
+    },
+    {
+      "id": "something-secret-3057",
+      "version": "0.2167.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Fewer strokes",
+      "summary": "The developer redrew something secret with a lighter hand, so it costs your frame rate less.",
+      "highlights": [],
+      "pr": 3057,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2171.0",
+      "released_at": "2026-12-01T12:38:35Z"
+    },
+    {
+      "id": "something-secret-3058",
+      "version": "0.2167.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "A steadier gaze",
+      "summary": "Something secret no longer trips over itself while you look at it, so your frame keeps its footing.",
+      "highlights": [],
+      "pr": 3058,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2171.0",
+      "released_at": "2026-12-01T12:38:35Z"
+    },
+    {
+      "id": "something-secret-3059",
+      "version": "0.2167.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Softer glow",
+      "summary": "Something the developer is keeping secret now glows on for less, so your frame rate barely notices it.",
+      "highlights": [],
+      "pr": 3059,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2171.0",
+      "released_at": "2026-12-01T12:38:35Z"
+    },
+    {
+      "id": "something-secret-3060",
+      "version": "0.2167.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Frayed at the edges",
+      "summary": "Something secret now frays wherever it meets the world.",
+      "highlights": [],
+      "pr": 3060,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2171.0",
+      "released_at": "2026-12-01T12:38:35Z"
+    },
+    {
+      "id": "something-secret-3062",
+      "version": "0.2171.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Something got lighter",
+      "summary": "The developer tuned something secret so it sits more easily on your frame rate.",
+      "highlights": [],
+      "pr": 3062,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2171.0",
+      "released_at": "2026-12-01T12:38:35Z"
+    },
+    {
+      "id": "riding-trader-shops",
+      "version": "0.2173.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train",
+        "mobs"
+      ],
+      "title": "Riding Traders settle in",
+      "summary": "Riding Traders no longer wait at set stops along the train. Look for them in shops and market carriages instead.",
+      "highlights": [],
+      "pr": 3064,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2174.0",
+      "released_at": "2026-12-01T14:31:56Z"
+    },
+    {
+      "id": "something-secret-3065",
+      "version": "0.2173.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Clean breaks",
+      "summary": "Something secret now only frays where there is something left to tear.",
+      "highlights": [],
+      "pr": 3065,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2174.0",
+      "released_at": "2026-12-01T14:31:56Z"
+    },
+    {
+      "id": "track-stage-blocks",
+      "version": "0.2171.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor",
+        "train"
+      ],
+      "title": "Track Stage blocks",
+      "summary": "Track builders get their own set of stage blocks. Placed in a track, pillar, stairs or tunnel build, each one becomes the right block for the stretch of line it lands on, so one build fits the whole journey.",
+      "highlights": [
+        "New Track Stage Blocks tab while building tracks and tunnels",
+        "Each stretch of line has its own palette to tune in the Stages tab",
+        "Both stage block tabs now list the numbered blocks last"
+      ],
+      "pr": 3063,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2174.0",
+      "released_at": "2026-12-01T14:31:56Z"
+    },
+    {
+      "id": "market-item-size-limit",
+      "version": "0.2177.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Packs only so much",
+      "summary": "The Riding Trader now turns away an item too heavy with writing to carry before you hand it over, instead of after.",
+      "highlights": [],
+      "pr": 3068,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2178.0",
+      "released_at": "2026-12-01T16:03:05Z"
+    },
+    {
+      "id": "riding-trader-offended",
+      "version": "0.2175.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Riding Traders take offence",
+      "summary": "Riding Traders won't carry items whose writing offends them. Names, lore or books they object to are handed straight back.",
+      "highlights": [],
+      "pr": 3066,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2178.0",
+      "released_at": "2026-12-01T16:03:05Z"
+    },
+    {
+      "id": "riding-traders-open-trade-menu",
+      "version": "0.2177.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "loot",
+        "ui"
+      ],
+      "title": "Riding Traders now open their trade menu",
+      "summary": "Riding Traders now open their trade menu.",
+      "highlights": [],
+      "pr": 3069,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2178.0",
+      "released_at": "2026-12-01T16:03:05Z"
+    },
+    {
+      "id": "something-secret-3067",
+      "version": "0.2175.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Without a hitch",
+      "summary": "Something secret now unfolds and folds away again without weighing on your frame rate.",
+      "highlights": [],
+      "pr": 3067,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2178.0",
+      "released_at": "2026-12-01T16:03:05Z"
+    },
+    {
+      "id": "riding-trader-empty-lines",
+      "version": "0.2179.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Riding Trader small talk",
+      "summary": "An empty Riding Trader now has a few short words for you instead of a long notice.",
+      "highlights": [],
+      "pr": 3071,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2179.0",
+      "released_at": "2026-12-01T16:36:59Z"
+    },
+    {
+      "id": "riding-trader-holds-waiting-item",
+      "version": "0.2179.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Riding Traders hold up what's waiting for you",
+      "summary": "Walk up to a Riding Trader with a sale or an offer waiting and they hold it up in their arms, instead of ringing a bell.",
+      "highlights": [],
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2179.0",
+      "released_at": "2026-12-01T16:36:59Z"
+    },
+    {
+      "id": "streamer-deletes-stream-chat",
+      "version": "0.2180.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Streamers can delete chat messages",
+      "summary": "While you hold the Live Eye, you can delete a Twitch or Kick message right from the in-game chat. It disappears from your stream's chat and from Twitch or Kick.",
+      "highlights": [
+        "Click the red [\u2715] after a Twitch or Kick message, then confirm",
+        "Only the player on air can delete"
+      ],
+      "pr": 3072,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2180.0",
+      "released_at": "2026-12-02T00:23:51Z"
+    },
+    {
+      "id": "something-secret-3052",
+      "version": "0.2164.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Watch this space",
+      "summary": "The developer changed something secret. It is worth keeping an eye on.",
+      "highlights": [],
+      "pr": 3052,
+      "date": "2026-12-01",
+      "released": true,
+      "released_in": "v0.2181.0",
+      "released_at": "2026-12-02T00:59:43Z"
+    },
+    {
+      "id": "advancement-earn-rule-fix",
+      "version": "0.2183.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Advancement fix",
+      "summary": "An advancement could be earned the wrong way. It now unlocks only as intended.",
+      "highlights": [],
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "riding-trader-fix-1202",
+      "version": "0.2182.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Riding Trader fix",
+      "summary": "Riding Traders are a little more careful with what they carry.",
+      "highlights": [],
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "riding-trader-name-on-hover",
+      "version": "0.2186.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Riding Trader names on hover",
+      "summary": "A Riding Trader's name now shows only while you look at them, just like a named villager's.",
+      "highlights": [],
+      "pr": 3078,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "something-secret-3075",
+      "version": "0.2183.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Thicker skin",
+      "summary": "Something secret now keeps the cold out a little longer.",
+      "highlights": [],
+      "pr": 3075,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "something-secret-3077",
+      "version": "0.2183.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Slow to ripen",
+      "summary": "Something secret will count for more, once its time comes.",
+      "highlights": [],
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2186.0",
+      "released_at": "2026-12-02T12:22:10Z"
+    },
+    {
+      "id": "new-hidden-advancements-1202",
+      "version": "0.2183.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "New advancements to find",
+      "summary": "A few more hidden advancements are waiting somewhere on the train.",
+      "highlights": [],
+      "pr": 3076,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2187.0",
+      "released_at": "2026-12-02T13:19:49Z"
+    },
+    {
+      "id": "async-ride-photo-writes",
+      "version": "0.2188.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother menus on long rides",
+      "summary": "Opening your inventory or a chest no longer freezes the game for a second while your ride photos are saved.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3081,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2191.0",
+      "released_at": "2026-12-02T22:32:31Z"
+    },
+    {
+      "id": "shader-pack-ride-freeze",
+      "version": "0.2189.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance",
+        "compatibility"
+      ],
+      "title": "Smoother rides with shader packs",
+      "summary": "Fixed a freeze of a few seconds that could hit while riding with a shader pack, after changing the pack or its settings.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3084,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2191.0",
+      "released_at": "2026-12-02T22:32:31Z"
+    },
+    {
+      "id": "swept-carriage-mobs-no-freeze",
+      "version": "0.2188.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "mobs"
+      ],
+      "title": "Smoother ride past full carriages",
+      "summary": "Riding away from carriages full of mobs no longer freezes the game, even on a slow disk.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3082,
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2191.0",
+      "released_at": "2026-12-02T22:32:31Z"
+    },
+    {
+      "id": "trader-steadier",
+      "version": "0.2187.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Riding Trader reliability",
+      "summary": "The Riding Trader is steadier and safer to trade with.",
+      "highlights": [],
+      "date": "2026-12-02",
+      "released": true,
+      "released_in": "v0.2191.0",
+      "released_at": "2026-12-02T22:32:31Z"
+    },
+    {
+      "id": "carriage-template-warmup",
+      "version": "0.2193.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "train"
+      ],
+      "title": "Smoother train as new carriages appear",
+      "summary": "The game now gets every carriage's furnishings ready while the world loads, so the train no longer stalls for a moment the first time it adds a carriage of a new kind.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3089,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2194.0",
+      "released_at": "2026-12-03T09:42:42Z"
+    },
+    {
+      "id": "new-advancement-dec",
+      "version": "0.2193.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "New advancement",
+      "summary": "There is a new advancement to find.",
+      "highlights": [],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2194.0",
+      "released_at": "2026-12-03T09:42:42Z"
+    },
+    {
+      "id": "template-stamp-entity-read",
+      "version": "0.2189.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "internal"
+      ],
+      "title": "Lighter carriage and track building",
+      "summary": "Building carriages, tracks and rooms as the train travels takes a little less work, so there are fewer small hitches.",
+      "highlights": [],
+      "pr": 3086,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2194.0",
+      "released_at": "2026-12-03T09:42:42Z"
+    },
+    {
+      "id": "half-carriage-pair-matching",
+      "version": "0.2196.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Half carriage fix",
+      "summary": "Both halves of a split carriage now pick the same style for the details they share.",
+      "highlights": [],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2197.0",
+      "released_at": "2026-12-03T10:52:53Z"
+    },
+    {
+      "id": "mail-fixes-dec",
+      "version": "0.2195.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Mail fixes",
+      "summary": "Mail arrives more reliably.",
+      "highlights": [],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2197.0",
+      "released_at": "2026-12-03T10:52:53Z"
+    },
+    {
+      "id": "vault-loot-tiers",
+      "version": "0.2197.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor",
+        "loot",
+        "ui",
+        "balance"
+      ],
+      "title": "Vault rewards",
+      "summary": "Vaults now save their best reward for last, and green vaults hand out a richer, more varied mix.",
+      "highlights": [
+        "Every vault ends on a special final reward",
+        "Green vault rewards reworked",
+        "Builders: the loot menu shows each item's chance"
+      ],
+      "pr": 3095,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2197.0",
+      "released_at": "2026-12-03T10:52:53Z"
+    },
+    {
+      "id": "riding-trader-window-fixes",
+      "version": "0.2196.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance",
+        "community",
+        "loot",
+        "ui"
+      ],
+      "title": "Riding Trader fixes",
+      "summary": "Offers you are deciding at a Riding Trader now wait for you when you walk away, die or rejoin, and the trade window runs smoother.",
+      "highlights": [
+        "Walk away from a Riding Trader and come back: the offers you were deciding are still there.",
+        "Dying and rejoining no longer ends your visit with a trader.",
+        "A trader's backpack stays open while anyone is trading with them.",
+        "A listing you have selected no longer shows as sold while it is still for sale.",
+        "The trade window is smoother and asks the market less often.",
+        "Other trade window fixes."
+      ],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2199.0",
+      "released_at": "2026-12-03T11:56:40Z"
+    },
+    {
+      "id": "stairs-platforms",
+      "version": "0.2198.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "editor",
+        "world"
+      ],
+      "title": "Platforms where the stairs meet the track",
+      "summary": "Staircases up to the line now end in a platform beside the track, and stairs down into tunnels open onto a landing.",
+      "highlights": [
+        "Pillar stairs end in a platform at track level, so stepping off the train is easier",
+        "Tunnel stairs open onto a landing beside the line",
+        "Platforms come in several designs, and some stairs have none",
+        "Builders can design their own platforms in the editor and resize them, from small landings to big stations",
+        "Walls, fences and panes in track and tunnel builds can now join up, or keep the sides you pick",
+        "Fixed an editor undo that could wipe block variants you had added since"
+      ],
+      "pr": 3079,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2199.0",
+      "released_at": "2026-12-03T11:56:40Z",
+      "major": true,
+      "notable": true,
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms.gif",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms.loop.mp4",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms.mp4",
+      "video_cover": 2.0,
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/stairs-platforms-story.mp4"
+      }
+    },
+    {
+      "id": "echest-relay-backup",
+      "version": "0.2197.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Your items are safer",
+      "summary": "With internet features on, your Ender Chest and inventory are now backed up online, so items lost to a bug or a crash can be put back.",
+      "highlights": [],
+      "pr": 3096,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2202.0",
+      "released_at": "2026-12-03T12:51:14Z"
+    },
+    {
+      "id": "first-villager-hitch",
+      "version": "0.2200.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "mobs"
+      ],
+      "title": "No stutter at the first villager carriage",
+      "summary": "Villager trade prices are now worked out while the world loads, so the game no longer pauses for a moment when the first villager carriage comes into reach.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3097,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2202.0",
+      "released_at": "2026-12-03T12:51:14Z"
+    },
+    {
+      "id": "wandering-trader-band-stock",
+      "version": "0.2202.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Wandering trader fix",
+      "summary": "Wandering traders no longer sell plants and blocks from places the train hasn't reached yet.",
+      "highlights": [],
+      "pr": 3098,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2202.0",
+      "released_at": "2026-12-03T12:51:14Z"
+    },
+    {
+      "id": "carriage-loot-world-switch",
+      "version": "0.2207.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Carriage chests follow the world you are in",
+      "summary": "After switching worlds or content packs, carriage chests now always fill from the current world's loot, not the one you played before.",
+      "highlights": [],
+      "pr": 3103,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "nether-star-beacon-value",
+      "version": "0.2205.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Beacons and Nether Stars trade for much more",
+      "summary": "Villagers now pay properly for a Nether Star, and a beacon is worth what goes into it.",
+      "highlights": [
+        "A Nether Star now trades for about 24 emeralds, up from less than one",
+        "A beacon is worth its materials, so it trades for about the same"
+      ],
+      "pr": 3102,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "playermob-0-140-0",
+      "version": "0.2203.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "compatibility",
+        "mobs"
+      ],
+      "title": "Marching player mobs search for paths far less often",
+      "summary": "Player mobs walking from carriage to carriage used to search for a path many times a second, which added a lot of lag on a busy train. They now look for a new route far less often, so a train full of them runs much more smoothly.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3093,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "ride-photo-offload-edge-cases",
+      "version": "0.2204.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance"
+      ],
+      "title": "Ride photo saving fix",
+      "summary": "Ride photos no longer go missing from your gallery after a long ride, and a photo that can't be saved no longer holds up the rest or keeps retrying in the background.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3105,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "shader-band-change-smoothing",
+      "version": "0.2208.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance",
+        "compatibility"
+      ],
+      "title": "Smoother shader pack band changes",
+      "summary": "Shader packs now finish their setup before you need it, so changing a pack or its settings mid-ride no longer leaves a small hitch for later.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3104,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "vault-tier-dev-command",
+      "version": "0.2203.0",
+      "type": "test",
+      "tags": [
+        "internal"
+      ],
+      "title": "Dev command improvement",
+      "summary": "Behind-the-scenes checks for vault rewards.",
+      "highlights": [],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2209.0",
+      "released_at": "2026-12-03T14:03:48Z"
+    },
+    {
+      "id": "lucky-vault-rewards",
+      "version": "0.2203.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Luckier vaults",
+      "summary": "Luck now brings more of a vault's best rewards.",
+      "highlights": [
+        "Luck I doubles a vault's best reward",
+        "Luck II and up triples it"
+      ],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2213.0",
+      "released_at": "2026-12-04T01:53:13Z"
+    },
+    {
+      "id": "pets-kept-slow-disk-quit",
+      "version": "0.2211.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Pets kept when quitting on a slow disk",
+      "summary": "Pets left on carriages far behind you are no longer lost if you quit while the game is still saving them on a slow disk.",
+      "highlights": [],
+      "pr": 3109,
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2213.0",
+      "released_at": "2026-12-04T01:53:13Z"
+    },
+    {
+      "id": "saddles-sell-to-every-villager",
+      "version": "0.2203.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "loot"
+      ],
+      "title": "Saddles sell to every villager",
+      "summary": "Villagers who pay in iron now buy saddles too, paying emeralds instead.",
+      "highlights": [],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2213.0",
+      "released_at": "2026-12-04T01:53:13Z"
+    },
+    {
+      "id": "smooth-autosave-chunk-saves",
+      "version": "0.2187.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother autosaves",
+      "summary": "No more freeze of several seconds every few minutes while riding the train. The world now saves a little at a time instead of all at once.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2213.0",
+      "released_at": "2026-12-04T01:53:13Z"
+    },
+    {
+      "id": "vault-reward-order",
+      "version": "0.2210.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot"
+      ],
+      "title": "Vault reward order fix",
+      "summary": "A vault's special reward now comes out last, after the rest of its loot.",
+      "highlights": [],
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2213.0",
+      "released_at": "2026-12-04T01:53:13Z"
+    },
+    {
+      "id": "inert-fluid-postprocess-skip",
+      "version": "0.2212.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "world"
+      ],
+      "title": "Fewer freezes as new seas load",
+      "summary": "The game no longer stalls for seconds while oceans and lakes ahead of the train finish generating, especially after joining, respawning or travelling far.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2215.0",
+      "released_at": "2026-12-04T02:13:48Z"
+    },
+    {
+      "id": "riding-trader-emerald-block-prices",
+      "version": "0.2215.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "loot",
+        "ui"
+      ],
+      "title": "Riding Traders take big emerald prices",
+      "summary": "You can now ask more than a stack of emeralds at a Riding Trader. Big prices show as emerald blocks plus the loose emeralds, and buyers can pay in any mix of emeralds and emerald blocks.",
+      "highlights": [
+        "Prices past 64 emeralds show as emerald blocks",
+        "Pay with emeralds, emerald blocks, or both",
+        "The listing fee takes emerald blocks too, with change back"
+      ],
+      "pr": 3112,
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2215.0",
+      "released_at": "2026-12-04T02:13:48Z"
+    },
+    {
+      "id": "trader-steadier-two",
+      "version": "0.2210.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Riding Trader reliability",
+      "summary": "The Riding Trader is steadier when a trade has to be tried again.",
+      "highlights": [],
+      "date": "2026-12-03",
+      "released": true,
+      "released_in": "v0.2218.0",
+      "released_at": "2026-12-04T14:32:42Z"
+    },
+    {
+      "id": "lag-tip-dh-settings",
+      "version": "0.2216.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility"
+      ],
+      "title": "Better Distant Horizons tip",
+      "summary": "The lag tips no longer tell you to turn off Distant Horizons when it's already off, and say what will actually help.",
+      "highlights": [],
+      "pr": 3114,
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2218.0",
+      "released_at": "2026-12-04T14:32:42Z"
+    },
+    {
+      "id": "market-fix-2026-12-04",
+      "version": "0.2216.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Market fix",
+      "summary": "Fixed the market not opening for some players.",
+      "highlights": [],
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2218.0",
+      "released_at": "2026-12-04T14:32:42Z"
+    },
+    {
+      "id": "vault-rewards-2026-12-04",
+      "version": "0.2216.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot"
+      ],
+      "title": "New vault rewards",
+      "summary": "Green and ominous vaults can now hand out something new. Drink with care.",
+      "highlights": [],
+      "pr": 3113,
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2219.0",
+      "released_at": "2026-12-04T14:45:31Z"
+    },
+    {
+      "id": "rest-fix-wake-save",
+      "version": "0.2220.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Rest fix",
+      "summary": "Waking from a rest holds up better if the game closes unexpectedly.",
+      "highlights": [],
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2220.0",
+      "released_at": "2026-12-04T15:35:27Z"
+    },
+    {
+      "id": "something-secret-3116",
+      "version": "0.2218.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fortune favours the patient",
+      "summary": "Something secret now keeps on giving, and has a darker side too.",
+      "highlights": [],
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2220.0",
+      "released_at": "2026-12-04T15:35:27Z"
+    },
+    {
+      "id": "playermob-0-142-0",
+      "version": "0.2222.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "mobs"
+      ],
+      "title": "Player mobs cross between carriage groups",
+      "summary": "Player mobs marching along the train now walk up to the gap at the end of a carriage group and hop it cleanly onto the next one, instead of getting stuck there or hopping in place. They also only greet players on the same train, so they no longer walk off the side to say hello, and they never leap off the end of the train when the next carriages are far away.",
+      "highlights": [],
+      "pr": 3120,
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2226.0",
+      "released_at": "2026-12-05T02:38:11Z"
+    },
+    {
+      "id": "snapshot-reads-offthread",
+      "version": "0.2222.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "train",
+        "mobs"
+      ],
+      "title": "Smoother return to carriages you left behind",
+      "summary": "Walking back to carriages you left far behind no longer makes the game hitch while their mobs come back.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3119,
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2226.0",
+      "released_at": "2026-12-05T02:38:11Z"
+    },
+    {
+      "id": "live-feed-more-networks",
+      "version": "0.2220.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Live streams on more networks",
+      "summary": "Live streams and TVs now work for more players whose network couldn't reach them.",
+      "highlights": [],
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2226.0",
+      "released_at": "2026-12-05T02:38:11Z"
+    },
+    {
+      "id": "live-tvs-ffmpeg9",
+      "version": "0.2225.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "compatibility"
+      ],
+      "title": "Live TVs play again",
+      "summary": "Live TVs and the live title-screen backdrop stayed blank for players with the newest FFmpeg. They show the stream again.",
+      "highlights": [],
+      "pr": 3122,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2226.0",
+      "released_at": "2026-12-05T02:38:11Z"
+    },
+    {
+      "id": "playermob-0-143-0",
+      "version": "0.2225.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "mobs"
+      ],
+      "title": "Player mobs keep marching after crossing a carriage gap",
+      "summary": "Player mobs that hop across to the next carriage group now carry straight on exploring the train, instead of standing idle for a few seconds after they land.",
+      "highlights": [],
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2226.0",
+      "released_at": "2026-12-05T02:38:11Z"
+    },
+    {
+      "id": "stairs-platform-occupants",
+      "version": "0.2227.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "world",
+        "mobs"
+      ],
+      "title": "Stairs platforms have occupants",
+      "summary": "Some stairs platforms beside the line now have someone waiting on them.",
+      "highlights": [],
+      "pr": 3124,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2227.0",
+      "released_at": "2026-12-05T03:13:58Z"
+    },
+    {
+      "id": "decide-new-offers-at-once",
+      "version": "0.2230.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "loot"
+      ],
+      "title": "Decide on new offers straight away",
+      "summary": "An offer that arrives while you're at a Riding Trader can now be accepted or turned down right there, instead of waiting for your next visit.",
+      "highlights": [],
+      "pr": 3127,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "love-note-echo-consequence",
+      "version": "0.2228.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Love Notes",
+      "summary": "Think twice before raising a hand against someone who came all this way to find you.",
+      "highlights": [],
+      "pr": 3125,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "note-stories-by-mailbox",
+      "version": "0.2229.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "books"
+      ],
+      "title": "Note stories by mail",
+      "summary": "When a Death Note or Love Note you wrote finds the player it was meant for, the story of what happened now arrives in your mailbox on the train. It no longer takes the place of your welcome book.",
+      "highlights": [],
+      "pr": 3126,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "player-state-touch-up",
+      "version": "0.2233.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "A small fair play fix.",
+      "highlights": [],
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "riding-trader-after-pause",
+      "version": "0.2233.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot",
+        "ui"
+      ],
+      "title": "Riding Traders after a pause",
+      "summary": "Talking to a Riding Trader right after unpausing no longer leaves its window empty or says you need to sign in. When the market is slow to answer, the window says so and fills in by itself as soon as it does.",
+      "highlights": [],
+      "pr": 3130,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "riding-trader-min-listing-fee",
+      "version": "0.2231.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "ui",
+        "balance"
+      ],
+      "title": "Riding Trader listing fee",
+      "summary": "The Riding Trader now charges at least 10 emeralds to list an item, and the List button just shows the listing fee.",
+      "highlights": [],
+      "pr": 3129,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "rooms-remember-you-between-runs",
+      "version": "0.2228.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Rooms remember you between runs",
+      "summary": "A room that's meant to come first in its set no longer greets you again at the start of every run. Once you've been in, the rooms that follow it come next, in every new world.",
+      "highlights": [],
+      "pr": 3128,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2233.0",
+      "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "market-item-names-your-language",
+      "version": "0.2234.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "translations",
+        "loot",
+        "ui"
+      ],
+      "title": "Market items in your language",
+      "summary": "Items for sale at the Riding Trader now show their names in your own language, not the language of the player who listed them. Items someone has named keep the name they were given.",
+      "highlights": [
+        "Listings already for sale are fixed too"
+      ],
+      "pr": 3132,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2235.0",
+      "released_at": "2026-12-05T16:20:41Z"
     }
   ]
 }

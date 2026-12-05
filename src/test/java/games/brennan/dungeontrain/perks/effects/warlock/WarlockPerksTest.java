@@ -12,6 +12,8 @@ class WarlockPerksTest {
     void everythingIsOffAtRankZero() {
         assertEquals(0f, WarlockPerks.throwDamage(0));
         assertEquals(0, WarlockPerks.throwEffectTicks(0));
+        assertEquals(0f, WarlockPerks.throwBlastPower(0));
+        assertEquals(0.0, WarlockPerks.eggChancePercent(0, 20f));
         assertEquals(0, WarlockPerks.teleportCooldownTicks(0));
         assertEquals(0f, WarlockPerks.lightningDamage(0));
         assertEquals(0f, WarlockPerks.lightningCost(0));
@@ -37,6 +39,73 @@ class WarlockPerksTest {
         for (int r = 1; r < 100; r++) { // one decimal: past ~100 points a step can round to the same tenth
             assertTrue(WarlockPerks.throwEffectTicks(r + 1) > WarlockPerks.throwEffectTicks(r), "rank " + r);
         }
+    }
+
+    @Test
+    void fireChargeBlastGrowsHalfOnTriangularPointsWithNoCap() {
+        assertEquals(1.0f, WarlockPerks.throwBlastPower(1));
+        assertEquals(1.0f, WarlockPerks.throwBlastPower(2));
+        assertEquals(1.5f, WarlockPerks.throwBlastPower(3));
+        assertEquals(2.0f, WarlockPerks.throwBlastPower(6));
+        assertEquals(2.5f, WarlockPerks.throwBlastPower(10));
+        assertEquals(3.0f, WarlockPerks.throwBlastPower(15));
+        assertEquals(4.0f, WarlockPerks.throwBlastPower(28));
+        assertEquals(4.5f, WarlockPerks.throwBlastPower(36));
+        assertEquals(5.5f, WarlockPerks.throwBlastPower(55));
+        assertEquals(7.5f, WarlockPerks.throwBlastPower(105));
+    }
+
+    @Test
+    void eggChickenChanceIsFourHundredOverHealthLeftRaisedATenthPerPoint() {
+        assertEquals(20.0, WarlockPerks.eggChancePercent(1, 20f), 1e-9);  // full zombie
+        assertEquals(24.0, WarlockPerks.eggChancePercent(3, 20f), 1e-9);
+        assertEquals(38.0, WarlockPerks.eggChancePercent(10, 20f), 1e-9);
+        assertEquals(78.0, WarlockPerks.eggChancePercent(30, 20f), 1e-9);
+        assertEquals(4.0, WarlockPerks.eggChancePercent(1, 100f), 1e-9);  // iron golem
+        assertEquals(40.0, WarlockPerks.eggChancePercent(1, 10f), 1e-9);
+        assertEquals(100.0, WarlockPerks.eggChancePercent(1, 4f), 1e-9);  // capped
+        assertEquals(100.0, WarlockPerks.eggChancePercent(1, 1f), 1e-9);
+        assertEquals(100.0, WarlockPerks.eggChancePercent(20, 10f), 1e-9);
+        assertEquals(100.0, WarlockPerks.eggChancePercent(5, 0f), 1e-9);
+    }
+
+    @Test
+    void eachThrowDoesItsOwnThing() {
+        int r = 10;
+        var snow = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.SNOWBALL, r);
+        assertEquals(WarlockPerks.ThrowEffect.FREEZE, snow.effect());
+        assertEquals(1, snow.slowness());
+        assertEquals(WarlockPerks.throwEffectTicks(r), snow.ticks());
+        var slime = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.SLIMEBALL, r);
+        assertEquals(WarlockPerks.ThrowEffect.SLOW, slime.effect());
+        assertEquals(2, slime.slowness());
+        var magma = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.MAGMA_CREAM, r);
+        assertEquals(WarlockPerks.ThrowEffect.IGNITE, magma.effect());
+        assertEquals(WarlockPerks.throwEffectTicks(r), magma.ticks());
+        var fire = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.FIRE_CHARGE, r);
+        assertEquals(WarlockPerks.ThrowEffect.EXPLODE, fire.effect());
+        assertEquals(2.5f, fire.blastPower());
+        var egg = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.EGG, 3);
+        assertEquals(WarlockPerks.ThrowEffect.CHICKEN, egg.effect());
+        assertEquals(WarlockPerks.throwEffectTicks(3), egg.ticks());
+        assertEquals(WarlockPerks.ThrowEffect.PUSH, WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.WIND_CHARGE, r).effect());
+        for (var kind : WarlockPerks.ThrowKind.values()) {
+            assertEquals(WarlockPerks.throwDamage(r), WarlockPerks.throwOutcome(kind, r).damageHp(), kind.name());
+        }
+    }
+
+    @Test
+    void snowballHoldsFullyFrozenForTheTime() {
+        // vanilla melts two frozen ticks a tick; 140 is a player's freeze point
+        assertEquals(140 + 80, ThrowablesEvents.frozenTicksFor(140, 40));
+    }
+
+    @Test
+    void chickComesBackWhenDueOrOnAnotherWorldsClock() {
+        assertTrue(ThrowableChicks.timeUp(100, 200, 100));
+        assertTrue(ThrowableChicks.timeUp(100, 200, 150));
+        assertTrue(!ThrowableChicks.timeUp(300, 200, 150));
+        assertTrue(ThrowableChicks.timeUp(10_000, 200, 150)); // further off than it ever lasts
     }
 
     @Test

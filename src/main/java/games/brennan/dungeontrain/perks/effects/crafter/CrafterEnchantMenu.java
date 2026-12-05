@@ -24,6 +24,13 @@ public interface CrafterEnchantMenu {
      */
     boolean dungeontrain$takeReenchantClick();
 
+    /**
+     * Enchant Max: whether the table should hint "More bookshelves" (the player has the perk and the
+     * shelves hold back its top bonus, {@link EnchantTableReach#wantsMoreShelves}). Set on the server,
+     * synced to the client through one extra data slot.
+     */
+    boolean dungeontrain$wantsMoreShelves();
+
     /** {@link #dungeontrain$rollPower()} value marking a row whose rolls were all filtered out ("Nothing new"). */
     int NOTHING_NEW = -1;
 }

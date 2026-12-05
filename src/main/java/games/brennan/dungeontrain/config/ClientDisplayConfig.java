@@ -355,6 +355,10 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue HIDE_OTHER_ADVANCEMENT_TABS;
     /** Only advancements in Dungeon Train's tabs pop a card — see {@link #isHideOtherAdvancementCards()}. */
     public static final ModConfigSpec.BooleanValue HIDE_OTHER_ADVANCEMENT_CARDS;
+    /** Which layout the 3D Engine Star draws in, by id — see {@link #getStarLayout()}. */
+    public static final ModConfigSpec.ConfigValue<String> STAR_LAYOUT;
+    /** The Engine Star layouts a player can pick (client/enginestar/EngineStarLayoutChoice ids); the first is the default. */
+    public static final List<String> STAR_LAYOUT_IDS = List.of("bands", "petals", "even", "dome", "steps", "wave");
 
     /**
      * Where each of the editor's three author-facing menus draws — see {@link EditorMenuSpace}.
@@ -369,6 +373,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.EnumValue<EditorMenuSpace> TEMPLATE_BLOCKS_MENU_SPACE;
     /** Where the C (container contents) menu draws. See {@link #COMMAND_MENU_SPACE}. */
     public static final ModConfigSpec.EnumValue<EditorMenuSpace> CONTAINER_CONTENTS_MENU_SPACE;
+    /** What the C menu's % cell shows on each loot row: its tier's chance, the whole container's, or a dot. */
+    public static final ModConfigSpec.EnumValue<LootPercentMode> LOOT_PERCENT_MODE;
     /** Where the Z (block variant) menu draws. See {@link #COMMAND_MENU_SPACE}. */
     public static final ModConfigSpec.EnumValue<EditorMenuSpace> BLOCK_VARIANT_MENU_SPACE;
 
@@ -517,9 +523,11 @@ public final class ClientDisplayConfig {
         DEV_HUD = pair.getLeft().devHud;
         HIDE_OTHER_ADVANCEMENT_TABS = pair.getLeft().hideOtherAdvancementTabs;
         HIDE_OTHER_ADVANCEMENT_CARDS = pair.getLeft().hideOtherAdvancementCards;
+        STAR_LAYOUT = pair.getLeft().starLayout;
         COMMAND_MENU_SPACE = pair.getLeft().commandMenuSpace;
         TEMPLATE_BLOCKS_MENU_SPACE = pair.getLeft().templateBlocksMenuSpace;
         CONTAINER_CONTENTS_MENU_SPACE = pair.getLeft().containerContentsMenuSpace;
+        LOOT_PERCENT_MODE = pair.getLeft().lootPercentMode;
         BLOCK_VARIANT_MENU_SPACE = pair.getLeft().blockVariantMenuSpace;
         EDITOR_SCREEN_THEME = pair.getLeft().editorScreenTheme;
         PLACEHOLDER_COLLISION = pair.getLeft().placeholderCollision;
@@ -798,6 +806,11 @@ public final class ClientDisplayConfig {
                          "WORLDSPACE: C edits one block cell, so the in-world panel sits beside the very",
                          "container being edited, which a centred GUI panel cannot show.")
                 .defineEnum("containerContentsMenuSpace", DEFAULT_CONTAINER_CONTENTS_MENU_SPACE);
+        ModConfigSpec.EnumValue<LootPercentMode> lootPercentMode = b
+                .comment("What the C (container contents) menu's % cell shows on each loot row: TIER (the chance",
+                         "this tier's rolls give the item), ALL (the chance the whole container does, both of a",
+                         "vault's tiers), or HIDE (a dot). Clicking the cell steps to the next.")
+                .defineEnum("lootPercentMode", LootPercentMode.TIER);
         ModConfigSpec.EnumValue<EditorMenuSpace> blockVariantMenuSpace = b
                 .comment("Where the Z (block variant) menu draws. See commandMenuSpace. Defaults to",
                          "WORLDSPACE for the same reason as containerContentsMenuSpace.")
@@ -1045,6 +1058,14 @@ public final class ClientDisplayConfig {
                 .define("hideOtherCards", true);
         b.pop();
 
+        b.push("perks");
+        ModConfigSpec.ConfigValue<String> starLayout = b
+                .comment("How the stars round The Engine are arranged when you look at your perks in 3D. Only",
+                         "changes your own view; the perks are the same. Set in Options > Dungeon Train > Train",
+                         "(shown where perks are on). " + String.join(" | ", STAR_LAYOUT_IDS) + ". Default bands.")
+                .define("starLayout", STAR_LAYOUT_IDS.get(0), v -> v instanceof String str && STAR_LAYOUT_IDS.contains(str));
+        b.pop();
+
         b.push("run");
         ModConfigSpec.ConfigValue<String> newRunDifficulty = b
                 .comment("The difficulty every new world starts on: the title screen's New World, the reboard",
@@ -1080,7 +1101,8 @@ public final class ClientDisplayConfig {
                 customContentLastAnswer,
                 configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, updateNoticeChat, eventReminders,
                 lowMemoryNoticeChat, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
-                commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace,
+                starLayout,
+                commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
                 blockVariantMenuSpace,
                 editorScreenTheme, placeholderCollision,
                 confirmBuildRestore, humanOnlyTranslations, newRunDifficulty);
@@ -1647,6 +1669,19 @@ public final class ClientDisplayConfig {
      */
     public static boolean isHideOtherAdvancementCards() {
         return !isLoaded() || HIDE_OTHER_ADVANCEMENT_CARDS.get();
+    }
+
+    /** The 3D Engine Star's layout id (one of {@link #STAR_LAYOUT_IDS}); the default until the config loads. */
+    public static String getStarLayout() {
+        if (!isLoaded()) return STAR_LAYOUT_IDS.get(0);
+        String id = STAR_LAYOUT.get();
+        return STAR_LAYOUT_IDS.contains(id) ? id : STAR_LAYOUT_IDS.get(0);
+    }
+
+    public static void setStarLayout(String id) {
+        if (!isLoaded() || !STAR_LAYOUT_IDS.contains(id)) return;
+        STAR_LAYOUT.set(id);
+        STAR_LAYOUT.save();
     }
 
     public static void setHideOtherAdvancementCards(boolean value) {
@@ -2490,6 +2525,18 @@ public final class ClientDisplayConfig {
         setMenuSpace(CONTAINER_CONTENTS_MENU_SPACE, value);
     }
 
+    /** The C menu's % cell mode. Pre-load, {@link LootPercentMode#TIER}. */
+    public static LootPercentMode getLootPercentMode() {
+        return isLoaded() ? LOOT_PERCENT_MODE.get() : LootPercentMode.TIER;
+    }
+
+    /** Persist the C menu's % cell mode. Idempotent: skips the TOML write when unchanged. */
+    public static void setLootPercentMode(LootPercentMode value) {
+        if (!isLoaded() || value == null || LOOT_PERCENT_MODE.get() == value) return;
+        LOOT_PERCENT_MODE.set(value);
+        LOOT_PERCENT_MODE.save();
+    }
+
     /** Shared body of the three setters above — the three differ only in which value they write. */
     private static void setMenuSpace(ModConfigSpec.EnumValue<EditorMenuSpace> slot, EditorMenuSpace value) {
         if (!isLoaded() || value == null) return;
@@ -2585,9 +2632,11 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue devHud,
             ModConfigSpec.BooleanValue hideOtherAdvancementTabs,
             ModConfigSpec.BooleanValue hideOtherAdvancementCards,
+            ModConfigSpec.ConfigValue<String> starLayout,
             ModConfigSpec.EnumValue<EditorMenuSpace> commandMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> templateBlocksMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> containerContentsMenuSpace,
+            ModConfigSpec.EnumValue<LootPercentMode> lootPercentMode,
             ModConfigSpec.EnumValue<EditorMenuSpace> blockVariantMenuSpace,
             ModConfigSpec.EnumValue<EditorScreenTheme> editorScreenTheme,
             ModConfigSpec.EnumValue<PlaceholderCollision> placeholderCollision,

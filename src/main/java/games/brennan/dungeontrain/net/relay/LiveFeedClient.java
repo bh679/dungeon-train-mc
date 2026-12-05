@@ -840,6 +840,8 @@ public final class LiveFeedClient {
     /** file name → signed PUT, in request order; empty on a malformed reply. */
     public static Map<String, SignedPut> parsePresign(Result r) {
         Map<String, SignedPut> out = new LinkedHashMap<>();
+        // The same routes ride the presign heartbeat, so a streamer hears them without a TV polling status.
+        LiveRoutes.noteReply(r, DungeonTrain.isDevBuild());
         if (!r.ok() || !r.body().has("urls") || !r.body().get("urls").isJsonObject()) return out;
         for (Map.Entry<String, JsonElement> e : r.body().getAsJsonObject("urls").entrySet()) {
             if (!e.getValue().isJsonObject()) continue;
@@ -1029,6 +1031,23 @@ public final class LiveFeedClient {
         if (room != null) body.addProperty("room", room);
         body.addProperty("line", seq);
         return body;
+    }
+
+    /**
+     * The streamer on air (their upload {@code token}) deletes Kick or Twitch line {@code seq} of their own stream's
+     * room. The relay picks the room from the token, and refuses with 409 wrong_room when {@code room} (where the line
+     * was read; null with one stream up) is another. 200 {@code {ok, source, upstream}}; 403 forbidden | not_deletable;
+     * 404 no_line (or an older relay); 429 rate_limited.
+     */
+    public static CompletableFuture<Result> chatStreamerDelete(String base, String token, @Nullable String room, long seq) {
+        return post(base, "/live/chat/streamer-delete", chatStreamerDeleteBody(token, room, seq));
+    }
+
+    static JsonObject chatStreamerDeleteBody(String token, @Nullable String room, long seq) {
+        JsonObject body = new JsonObject();
+        body.addProperty("token", token);
+        body.addProperty("line", seq);
+        return withRoom(body, room);
     }
 
     static JsonObject chatSendBody(UUID uuid, String name, String content, @Nullable String room) {
@@ -1520,6 +1539,8 @@ public final class LiveFeedClient {
 
     public static Status parseStatus(Result r) {
         if (!r.ok()) return Status.OFFLINE;
+        // The relay's routes around Cloudflare ride every status (LiveRoutes); none listed turns them off.
+        LiveRoutes.noteReply(r, DungeonTrain.isDevBuild());
         return parseStatus(r, r.body(), true);
     }
 

@@ -171,6 +171,33 @@ final class PerkDetailsBar {
         return unlockOnly || activeOnly ? 0 : 1;
     }
 
+    /** A greyed control under the mouse whose perk's path is shut, and whether it puts in an active point. */
+    record ShutPath(PerkTree.Perk perk, boolean activate) {}
+
+    /**
+     * Under the mouse, the greyed tab (Unlock on death, Activate in play) or the greyed Activate button,
+     * greyed because its perk's path is shut: the perk and which rule, so the click can say why on the stars
+     * ({@link PathDenial}). Null for anything else, which a greyed control still swallows silently.
+     */
+    ShutPath shutPathAt(double mx, double my, PerkMenuSnapshot snap) {
+        PerkTree.Perk p = perk;
+        if (p == null || p.isRoot()) return null;
+        boolean onTab = greyedUnder(unlockButton, mx, my), onButton = greyedUnder(activateButton, mx, my);
+        if (!onTab && !onButton) return null;
+        boolean activate = onButton || activeOnly;
+        PerkRegistry.bootstrap();
+        if (!PerkRegistry.isBuilt(p.id())) return null;
+        if (!activate) return tree.reachableNow(p.id(), snap::isUnlocked) ? null : new ShutPath(p, false);
+        int level = snap.unlockLevel(p.id());
+        if (level <= 0 || snap.points(p.id()) >= level) return null;
+        return tree.activeReachable(p.id(), other -> snap.points(other) > 0) ? null : new ShutPath(p, true);
+    }
+
+    private static boolean greyedUnder(Button b, double mx, double my) {
+        return b != null && !b.active && mx >= b.getX() && mx < b.getX() + b.getWidth() && my >= b.getY()
+            && my < b.getY() + b.getHeight();
+    }
+
     /** Over the Unlock tab standing on the bar's top edge. */
     boolean tabContains(double mx, double my) {
         // by bounds, not isMouseOver, which ignores a greyed tab
@@ -320,8 +347,8 @@ final class PerkDetailsBar {
         List<PerkTree.Perk> perks = tree.perksOf(c.id());
         g.fill(0, top + 1, STRIPE, top + HEIGHT, (a << 24) | (c.colour() & 0xFFFFFF));
         int x = PAD + STRIPE, y = top + PAD;
-        g.drawString(font, c.name(), x, y, (a << 24) | (c.colour() & 0xFFFFFF), true);
-        int column = leftColumn(c.name());
+        g.drawString(font, PerkNames.cls(c), x, y, (a << 24) | (c.colour() & 0xFFFFFF), true);
+        int column = leftColumn(PerkNames.cls(c));
         renderSegments(g, snap, perks, c.colour(), x, y + LINE + 4, column - 12, a);
         int split = x + column;
         divider(g, split, a);
@@ -361,13 +388,13 @@ final class PerkDetailsBar {
     /** Wide enough for the name, or for its point blocks if they run longer. */
     private int cardWidth(PerkTree.Perk p, PerkMenuSnapshot snap) {
         int level = snap.unlockLevel(p.id());
-        int blocks = Math.min(level, PointsGraph.MAX_SEGMENTS) * (BLOCK_W + 1) - 1;
+        int blocks = PointsGraph.forPerk(snap.points(p.id()), level, 0).naturalWidth(BLOCK_W, BLOCK_H);
         return CARD_PAD * 2 + Math.max(font.width(text.name(p)), blocks);
     }
 
     /**
-     * One perk's card, {@code w} wide in its column: the name, and under it one block per point it can
-     * hold (filled per point, outlined while empty), the way a star's ring shows them. Edged and faintly
+     * One perk's card, {@code w} wide in its column: the name, and under it its points the way a star's ring
+     * shows them: stars for completed fifties, moons for completed fives, then the five being filled (one block per point). Edged and faintly
      * filled in the class colour once unlocked; dark and muted while locked. A null perk draws {@code more}.
      */
     private void card(GuiGraphics g, int x, int y, int w, PerkTree.Perk p, PerkMenuSnapshot snap, int colour,
@@ -391,9 +418,9 @@ final class PerkDetailsBar {
         g.drawString(font, name, tx, ty, (a << 24) | ((on ? SkyPalette.FG : SkyPalette.MUTED) & 0xFFFFFF), false);
         if (!on) return;
         int points = snap.points(p.id()), room = w - CARD_PAD * 2;
-        int shown = Math.min(level, PointsGraph.MAX_SEGMENTS);
-        int gw = Math.min(room, shown * (BLOCK_W + PointsGraph.GAP) - PointsGraph.GAP + (level > shown ? PointsGraph.PLUS_W + 1 : 0));
-        new PointsGraph(points, level - points, 0, level)
+        PointsGraph cardGraph = PointsGraph.forPerk(points, level, 0);
+        int gw = Math.min(room, cardGraph.naturalWidth(BLOCK_W, BLOCK_H));
+        cardGraph
             .render(g, font, tx, y + h - 2 - BLOCK_H, Math.max(gw, room / 2), BLOCK_H, colour, a / 255.0, -1, 0.5F);
     }
 
@@ -442,8 +469,15 @@ final class PerkDetailsBar {
         if (perk == null) {
             // Opened with P before anything is unlocked: nothing here can be used yet, so say so
             // instead of inviting a click. The death screen's menu (where unlocking happens) keeps the hint.
+            // In game with perks unlocked and an apple point to spend: count what's unlocked and active.
             boolean notReady = activeOnly && snap.unlocked().isEmpty();
-            Component hint = Component.translatable(KEY + (notReady ? "not_ready" : "hint"));
+            boolean canActivate = activeOnly && !notReady && snap.activePoints() > 0;
+            int unlocked = snap.unlocked().size();
+            int active = snap.active().size();
+            Component hint = notReady ? Component.translatable(KEY + "not_ready")
+                : canActivate && active == 0 ? Component.translatable(KEY + "no_active", unlocked)
+                : canActivate ? Component.translatable(KEY + "some_active", unlocked, active)
+                : Component.translatable(KEY + "hint");
             int colour = ((int) (a * 0.8) << 24) | (SkyPalette.MUTED & 0xFFFFFF);
             java.util.List<net.minecraft.util.FormattedCharSequence> lines = font.split(hint, Math.max(40, width - 2 * STRIPE - 24));
             int lineH = font.lineHeight + 2;
@@ -473,7 +507,7 @@ final class PerkDetailsBar {
         int contentRight = width - PAD - (BUTTON_W + GAP) * buttonCount() - (callButton != null ? CALL_W + GAP : 0) - 6;
         String name = text.name(p);
         g.drawString(font, name, x, y, (a << 24) | (colour & 0xFFFFFF), true);
-        String cls = tree.perkClass(p.cls()).map(PerkTree.PerkClass::name).orElse("").toUpperCase(Locale.ROOT)
+        String cls = tree.perkClass(p.cls()).map(PerkNames::cls).orElse("").toUpperCase(Locale.ROOT)
             + " · " + Component.translatable(KEY + "tier", p.tier()).getString().toUpperCase(Locale.ROOT) + (locked ? "  •" : "");
         int clsW = (int) Math.ceil(font.width(cls) * CLASS_SCALE);
         g.pose().pushPose();
@@ -527,8 +561,9 @@ final class PerkDetailsBar {
         // the chips stop short of the centred "why not" line at the foot of the bar, shrinking to fit
         int chipRight = unlockReason == null ? contentRight
             : Math.min(contentRight, (width - font.width(unlockReason)) / 2 - CHIP_GAP);
-        int chipsEnd = stats.isEmpty() ? x
-            : renderStats(g, stats, statPoints, unlockPreview(p, snap), x, chipY, chipRight, a);
+        List<net.minecraft.world.item.ItemStack> icons = StatChips.stacks(PerkStats.icons(p.id()));
+        int chipsEnd = stats.isEmpty() && icons.isEmpty() ? x
+            : renderStats(g, stats, icons, statPoints, unlockPreview(p, snap), x, chipY, chipRight, a);
         followingHit = null;
         if (FollowingChip.shows(p.id(), snap.unlockLevel(p.id()))) {
             // on the free line under the description when there is one, else after the chips
@@ -556,23 +591,26 @@ final class PerkDetailsBar {
      * The stat chips at the perk's points now; with a graph block or the Unlock tab hovered, each previews
      * that value in gold ({@link StatChips}).
      */
-    private int renderStats(GuiGraphics g, List<PerkStats.Stat> stats, int points, int unlockPreview, int x, int y, int right,
-                            int a) {
+    private int renderStats(GuiGraphics g, List<PerkStats.Stat> stats, List<net.minecraft.world.item.ItemStack> icons,
+                            int points, int unlockPreview, int x, int y, int right, int a) {
         int preview = previewPoints(unlockPreview);
-        return StatChips.render(g, font, stats, points, preview, x, y, right, CHIP_H, CHIP_PAD, CHIP_GAP, CHIP_BG,
-            SkyPalette.FG, SkyPalette.GOLD, a);
+        // the icon chip opens to its whole list once the perk is kept, or while the mouse is on it
+        StatChips.Bounds was = StatChips.lastIconChip();
+        boolean expanded = locked || (was != null && was.contains(mouseX, mouseY));
+        return StatChips.render(g, font, stats, icons, expanded, net.minecraft.Util.getMillis(), points, preview,
+            x, y, right, CHIP_H, CHIP_PAD, CHIP_GAP, CHIP_BG, SkyPalette.FG, SkyPalette.GOLD, a);
     }
 
     /** The points a hovered Unlock tab or graph block would give, or -1. */
     private int previewPoints(int unlockPreview) {
         return unlockPreview >= 0 ? unlockPreview
-            : graphHover >= 0 && graph != null && graphHover < graph.layout(graphW).segments() ? graphHover + 1 : -1;
+            : graph != null && graph.holdsPoints(graphW, GRAPH_H, graphHover) ? graph.pointsAt(graphHover) : -1;
     }
 
-    /** A perk's points, its empty room, and one dark block for the next unlock. */
+    /** A perk's points as stars (fifties), moons (fives) and the five being filled, and one dark block for the next unlock. */
     private static PointsGraph perkGraph(PerkTree.Perk p, PerkMenuSnapshot snap) {
         int level = snap.unlockLevel(p.id()), points = Math.min(snap.points(p.id()), level);
-        return new PointsGraph(points, level - points, 1, level);
+        return PointsGraph.forPerk(points, level, 1);
     }
 
     /** The mouse moved: light the graph block under it. */
@@ -580,8 +618,8 @@ final class PerkDetailsBar {
         mouseX = mx;
         mouseY = my;
         // lit only where a click acts: a block that takes a point, never one that would need unlocking
-        boolean acts = !unlockOnly && overGraph(mx, my) && graph.at(graphW, mx - graphX) != PointsGraph.Kind.LOCKED;
-        graphHover = acts ? graph.indexAt(graphW, mx - graphX) : -1;
+        boolean acts = !unlockOnly && overGraph(mx, my) && graph.at(graphW, GRAPH_H, mx - graphX) != PointsGraph.Kind.LOCKED;
+        graphHover = acts ? graph.indexAt(graphW, GRAPH_H, mx - graphX) : -1;
     }
 
     private boolean overGraph(double mx, double my) {
@@ -600,8 +638,8 @@ final class PerkDetailsBar {
             return true;
         }
         if (unlockOnly || !overGraph(mx, my)) return false;
-        PointsGraph.Kind k = graph.at(graphW, mx - graphX);
-        if (k == PointsGraph.Kind.LOCKED || k == null && (!graph.layout(graphW).bar() || graph.open == 0)) return false;
+        PointsGraph.Kind k = graph.at(graphW, GRAPH_H, mx - graphX);
+        if (k == PointsGraph.Kind.LOCKED || k == null && (!graph.layout(graphW, GRAPH_H).bar() || graph.open == 0)) return false;
         activate.accept(perk);
         return true;
     }

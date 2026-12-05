@@ -1,0 +1,17 @@
+{
+  "id": "perks-engine-star",
+  "version": "0.2095.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "The Engine Star",
+  "summary": "Eating a cosmic apple now opens a window of night sky at your feet, and your perks hang around you as a constellation of stars. Look at a star to read it, click it twice to spend a point. Walked paths glow, the next steps you can take stand out, and looking at a star lights the quickest way to it. Class names float beside their stars; click one to see the whole class. The window closes once you walk away with no points left to spend.",
+  "highlights": [],
+  "pr": 2967,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

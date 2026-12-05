@@ -359,7 +359,9 @@ public final class LiveFeedSource implements IVideoSource {
      */
     private LiveHlsSession sessionFor(String url, boolean replay, Status status, FFmpeg ffmpeg) {
         int width = decodeWidth();
-        String media = mediaUrlFor(url, replay, status, width);
+        // On the viewer's route (LiveRoutePicker): a change of route is a change of media, so the new route's
+        // session decodes alongside and takes over at its first frame. The url stays the stream's identity.
+        String media = LiveRoutePicker.read(mediaUrlFor(url, replay, status, width));
         int soundTrack = replay ? LiveSoundTrack.MIX : LiveSoundTrack.forViewer(status.mic());
         LiveHlsSession s = session;
         if (s != null && matches(s, url, media, replay, width, soundTrack)) {

@@ -73,4 +73,16 @@ final class StageBlocksTabLayoutTest {
         List<String> some = List.of("stage_block_1", "stage_fence");
         assertSame(some, StageBlocksTabLayout.padded(some, GAP));
     }
+
+    @Test
+    @DisplayName("the numbered blocks and shapes run along the bottom of both tabs")
+    void numberedRowsLast() {
+        List<List<String>> rows = StageBlocksTabLayout.rows();
+        assertEquals(List.of("stage_block_1", "stage_block_2", "stage_block_3", "stage_block_4", "stage_block_5",
+            "stage_block_6", "stage_block_7", "stage_block_8", "stage_block_9"), rows.get(rows.size() - 2));
+        assertEquals("stage_pressure_plate", rows.get(rows.size() - 1).get(rows.get(rows.size() - 1).size() - 1));
+        assertEquals("stage_log", rows.get(0).get(0));
+        List<List<String>> track = StageBlocksTabLayout.trackRows();
+        assertEquals("trackstage_block_1", track.get(track.size() - 2).get(0));
+    }
 }

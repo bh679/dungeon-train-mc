@@ -315,7 +315,10 @@ jobs:
             exposure(required)
             exposure-polaroid(required)
             sable-ragdolls(required)
-            sableragdoll-patch(required)
+            # OPTIONAL, not required: Patch lists Sable: Ragdoll Corpse as required on Modrinth, so
+            # a required Patch made the app install Corpse with DT, which gave every mob a corpse
+            # and players a second body. The pack still ships Patch (modpack.config.json).
+            sableragdoll-patch(optional)
             vista_tv(required)
             wwoo(required)
             cristel-lib(required)
@@ -433,6 +436,23 @@ jobs:
           retry-attempts: 2
           retry-delay: 10000
           fail-mode: warn
+
+      # Pin the new Modrinth version's required third-party dependencies to the versions the
+      # Modrinth modpack ships (modpack.config.json). mc-publish declares them by project only,
+      # so adding the DT mod to an instance in the Modrinth app pulled the NEWEST of each: in
+      # Nov 2026 that was Sable 2.0.6 (DT exact-pins 2.0.5) and Vista 5.6.12 (crash). The app
+      # installs exactly a dependency's version_id when one is set. Our own siblings stay unpinned.
+      # Every release, cascade ticks included. A failure only warns: the version is already live
+      # with project-level deps, and pin-modrinth-deps.yml can re-run it for that version id.
+      - name: Pin Modrinth dependency versions
+        if: ${{ success() && steps.publish_check.outputs.modrinth == 'true' && steps.mcpublish.outputs.modrinth-version != '' }}
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          DT_MODRINTH_VERSION: ${{ steps.mcpublish.outputs.modrinth-version }}
+        run: |
+          if ! python3 scripts/modpack/pin-modrinth-deps.py --version-id "$DT_MODRINTH_VERSION"; then
+            echo "::warning::Could not pin Modrinth dependency versions for $DT_MODRINTH_VERSION. Mod-page installs get the newest dependencies until pin-modrinth-deps.yml is run with version_id=$DT_MODRINTH_VERSION."
+          fi
 
       # Mirror REAL (operator-dispatched) mod releases into the CurseForge modpack.
       # Dispatches release-modpack.yml (which polls until CurseForge has APPROVED the
@@ -623,6 +643,21 @@ jobs:
           DUNGEONTRAIN_RELAY_ADMIN_BASE: ${{ secrets.RELAY_ADMIN_BASE }}
           RELEASE_TAG: ${{ env.RELEASE_TAG }}
         run: python3 scripts/release-notes/notify-highlights.py --tag "$RELEASE_TAG"
+
+      # The real perk notes this release shipped (held/perks/ entries added since the previous
+      # release) go to the private Value Adders perks channel. Publicly they ship as "something
+      # secret". Every release, cascade ticks included, so NOT gated on notify_discord (the channel is
+      # private; a tick with no new perk entries posts nothing). Skips (green) when the secret is unset.
+      # Preview or seed by hand:
+      #   DRY_RUN=1 python3 scripts/release-notes/notify-perks-channel.py --tag vX   (--all = whole backlog)
+      - name: Post perk notes to the Value Adders perks channel
+        if: ${{ always() && steps.gh_release.outcome == 'success' && inputs.test_release == false }}
+        continue-on-error: true
+        env:
+          DISCORD_PERKS_WEBHOOK_URL: ${{ secrets.DISCORD_PERKS_WEBHOOK_URL }}
+          RELEASE_TAG: ${{ env.RELEASE_TAG }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release-notes/notify-perks-channel.py --tag "$RELEASE_TAG"
 
       # Keep the relay's copy of that webhook current (its number milestones post to #highlights
       # too), so a rotated secret reaches it without anyone remembering. Same gate; never blocks.

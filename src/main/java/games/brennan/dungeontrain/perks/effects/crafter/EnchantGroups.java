@@ -12,9 +12,11 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /**
- * The ten enchantment groups Enchant Max and Enchant Bonus open one point at a time, in order:
- * protection, melee damage, Efficiency, Unbreaking, ranged, luck, movement, fire, knockback, then
- * Thorns and the trident's. Each is a tag, {@code dungeontrain:perk_group_<n>} (1 to 10), so a pack can
+ * The eleven enchantment groups Enchant Max and Enchant Bonus open a share at a time, in order:
+ * protection, Efficiency, luck, movement, ranged, knockback, Unbreaking, melee damage, Thorns, the
+ * trident's, then fire. The order makes every level's shares land as designed (half at +2 is protection
+ * to ranged, a third at +3 is protection to luck ...: {@link CrafterPerks#groupsAtTop}). Each is a tag,
+ * {@code dungeontrain:perk_group_<n>} (1 to 11), so a pack can
  * add its own enchantments to a group. Single-level enchantments (Silk Touch, Mending ...) are in none.
  */
 public final class EnchantGroups {

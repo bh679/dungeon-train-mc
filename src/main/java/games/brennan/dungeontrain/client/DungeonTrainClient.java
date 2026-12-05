@@ -18,6 +18,7 @@ import games.brennan.dungeontrain.client.live.FfmpegHint;
 import games.brennan.dungeontrain.client.live.LiveTakeoverOffer;
 import games.brennan.dungeontrain.client.live.LiveTakeoverChat;
 import games.brennan.dungeontrain.client.live.LiveBotReport;
+import games.brennan.dungeontrain.client.live.LiveStreamerDelete;
 import games.brennan.dungeontrain.client.live.LiveChatFlip;
 import games.brennan.dungeontrain.client.live.LiveGiftClient;
 import games.brennan.dungeontrain.client.live.LiveReportButton;
@@ -54,6 +55,7 @@ public final class DungeonTrainClient {
         LiveGiftClient.registerClicks();
         LiveChatFlip.registerClicks();
         LiveBotReport.registerClicks();
+        LiveStreamerDelete.registerClicks();
         LiveReportButton.registerClicks();
         LiveOptionsCommand.registerClicks();
         LiveMicHint.registerClicks();
@@ -141,5 +143,6 @@ public final class DungeonTrainClient {
         event.register(ModMenuTypes.ENGINE_BLOCK.get(), EngineScreen::new);
         event.register(ModMenuTypes.DRIFT_GIFT.get(), DriftGiftScreen::new);
         event.register(ModMenuTypes.POCKET_BREWING.get(), games.brennan.dungeontrain.client.perks.PocketBrewingScreen::new);
+        event.register(ModMenuTypes.CONSIGNMENT.get(), games.brennan.dungeontrain.client.consign.ConsignmentScreen::new);
     }
 }

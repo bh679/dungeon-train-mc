@@ -60,6 +60,8 @@ public final class SharedCarriageChangeFilter {
      * only flips {@link #TRANSIENT_PROPERTIES} on the same block.
      */
     public static boolean isBuildChange(BlockState oldState, BlockState newState, boolean onRelay) {
+        // An Engine Star going down or away under a player is not building (it never uploads either).
+        if (CarriageBlockSnapshot.isPlayerOnly(oldState) || CarriageBlockSnapshot.isPlayerOnly(newState)) return false;
         if (!onRelay && newState.isAir() && isLootContainer(oldState)) return false;
         return !isTransientFlip(oldState, newState);
     }

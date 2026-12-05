@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Engine Star 3D editor (local)</title>
+<style>
+  :root { color-scheme: dark; --bg: #0e1220; --panel: #161b2e; --line: #2a3150; --text: #e8ebf5; --muted: #9aa3c0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 1fr 280px; grid-template-rows: auto 1fr;
+         background: var(--bg); color: var(--text); font: 13px/1.5 system-ui, sans-serif; }
+  header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 12px;
+           border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0 8px 0 0; }
+  label { color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  button, select, input { font: inherit; color: var(--text); background: #232a45; border: 1px solid var(--line);
+                          border-radius: 6px; padding: 4px 9px; }
+  button:hover { border-color: #4a5580; }
+  button.primary { background: #3a4fa8; border-color: #5268c8; }
+  #cv { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  aside { background: var(--panel); border-left: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .card h2 { font-size: 13px; margin: 0 0 6px; }
+  .fields { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; }
+  .fields input { width: 100%; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .key span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  #msg.bad { color: #ff8080; } #msg.good { color: #7fe39a; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Engine Star</h1>
+  <div class="row"><button id="vOrbit">Orbit</button><button id="vEye">Player's eye</button><button id="centre" title="Back to The Engine (F)">Centre</button></div>
+  <label>State <select id="state">
+    <option value="all">All points in</option><option value="some">Some points</option>
+    <option value="unlocked">Unlocked, no points</option><option value="fresh">Fresh life</option></select></label>
+  <label>Style <select id="style"></select></label>
+  <label>Sky <select id="sky"><option value="night">Night</option><option value="day">Day</option></select></label>
+  <label><input type="checkbox" id="spin"> Spin</label>
+  <label>Turn <input type="range" id="spinAngle" min="0" max="359" value="0"></label>
+  <label><input type="checkbox" id="snap"> Snap 5</label>
+  <label title="Off: moving a star swings the perks further out in its class round The Engine with it. On: the star moves alone. Hold Shift to flip it for one move."><input type="checkbox" id="alone"> Move without children <span class="muted">(Shift)</span></label>
+  <label title="The arrows face The Engine: Around circles it, Over rises over it, Out moves away from it. Hold Cmd to flip it for one move."><input type="checkbox" id="relative"> Move relative to centre <span class="muted">(Cmd)</span></label>
+</header>
+<canvas id="cv"></canvas>
+<aside>
+  <div class="card" id="panel" hidden>
+    <h2 id="selName"></h2>
+    <div class="muted" id="selCls"></div>
+    <div class="fields" style="margin-top:8px">
+      <span>x</span><input id="in-x" type="number" step="1" min="0" max="800">
+      <span>y</span><input id="in-y" type="number" step="1" min="0" max="800">
+      <span>lift</span><input id="in-lift" type="number" step="1" min="-400" max="400">
+    </div>
+    <label style="margin-top:6px" title="Its own place in the 3D Engine Star, so moving it in 3D leaves the 2D menu, sky and nap alone"><input type="checkbox" id="own3d"> Own 3D place (free of the flat map)</label>
+    <div class="muted" id="selWorld" style="margin-top:6px"></div>
+    <div class="muted" id="selBranch"></div>
+  </div>
+  <div class="card key">
+    <h2>Move gizmo</h2>
+    <div><span style="background:#ff4d4d"></span>X arrow</div>
+    <div><span style="background:#3fdc6a"></span>Y arrow (up and down)</div>
+    <div><span style="background:#4d8dff"></span>Z arrow</div>
+    <div><span style="background:#4d8dff;opacity:.6"></span><span style="background:#3fdc6a;opacity:.6"></span><span style="background:#ff4d4d;opacity:.6"></span>Plane squares (XY, XZ, YZ): move in two axes at once</div>
+    <p class="muted">Unless Move without children is on (or Shift is held), the stars further out in the selected star's
+      class (dashed rings) turn round The Engine with it, keeping their distances. Typed x / y / lift move the star alone.
+      With Move relative to centre (or Cmd held), the arrows become Around, Over and Out, and Around and Over orbit
+      The Engine at the star's distance.</p>
+    <p class="muted">x and y are the star's place on the flat map (2D menu, sky, nap). Lift only raises it in the 3D Engine Star. Dragging a star here gives it its own 3D place and never moves the flat map.
+      Click a star to select it. Drag empty space to orbit, middle-drag to pan, scroll to zoom, F (or Centre) to come back to The Engine. Esc deselects, Ctrl+Z undoes, Ctrl+S saves.</p>
+  </div>
+  <div class="card">
+    <h2>Layouts</h2>
+    <select id="preset" style="width:100%"></select>
+    <div class="row" style="margin-top:6px"><button id="presetPrev" title="Previous preset">◀</button><button id="presetNext" title="Next preset">▶</button></div>
+    <p class="muted" id="presetAbout">The layouts the game offers. The default (bands) is the saved tree you edit here; the other five are the Options alternatives, shown as the game draws them.</p>
+  </div>
+  <div class="card">
+    <h2>Tier 1 ring</h2>
+    <p class="muted">Every tier-1 star on one plane through The Engine, all the same distance out, each keeping its
+      compass direction. Its branch swings with it unless Move without children is on.</p>
+    <div class="fields">
+      <span>Distance</span><input id="ringRadius" type="number" step="1" min="1" max="400">
+      <span>Tilt</span><span class="row"><input id="ringTilt" type="range" min="-89" max="89" value="30" style="flex:1"><span id="ringTiltOut">30°</span></span>
+      <span>Rises to</span><span class="row"><input id="ringLean" type="range" min="0" max="359" value="0" style="flex:1"><span id="ringLeanOut">0°</span></span>
+    </div>
+    <div class="row" style="margin-top:8px"><button id="ringApply">Apply</button><button id="ringDone" hidden>Done</button></div>
+    <p class="muted">Distance is in map units (the flat map is 800 across). "Rises to" is the compass way the plane
+      tilts up: 0° is the map's right, 90° its bottom.</p>
+  </div>
+  <div class="card">
+    <div id="changes" class="muted">No unsaved moves</div>
+    <div class="row" style="margin-top:8px">
+      <button class="primary" id="save">Save</button><button id="undo">Undo</button>
+      <button id="revert">Revert</button><button id="reload">Reload</button>
+      <button id="rebase" hidden>Reload, keeping my moves</button>
+    </div>
+    <p id="msg" class="muted"></p>
+  </div>
+</aside>
+<script type="module" src="app.js"></script>
+</body>
+</html>

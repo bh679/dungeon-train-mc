@@ -1,0 +1,22 @@
+{
+  "id": "perks-sky-crack-smoother",
+  "version": "0.2175.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "A smoother tear in the sky",
+  "summary": "The sky now tears open and closes up again more smoothly. The crack costs far less while it spreads and while it seals, most of all on the train, and it looks exactly the same as before.",
+  "highlights": [
+    "Smoother opening and closing, with an apple or without",
+    "Biggest gain on the train"
+  ],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 3067,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

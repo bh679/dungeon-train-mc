@@ -8,9 +8,13 @@
   "mixins": [
     "CraftingResultQuickMoveMixin",
     "CombiningPredicateAccessor",
+    "MinecraftServerStorageAccessor",
+    "PlayerListSaveInvoker",
     "EnderChestSlotCosmicAppleMixin",
+    "CosmicAppleEnderChestRefusalMixin",
     "DiskFeatureTestMemoMixin",
     "NotPredicateAccessor",
+    "VaultServerDataInvoker",
     "PlacedFeatureDiskMemoMixin",
     "StateTestingPredicateAccessor",
     "WorldGenRegionDiskMemoMixin",
@@ -78,13 +82,20 @@
     "ChunkMapSpawnRangeInvoker",
     "ServerGamePacketListenerFloatAccessor",
     "ProjectileOwnerAccessor",
+    "MobBucketItemAccessor",
     "ChunkMapMixin",
     "ChunkMapTwinSpaceSkipMixin",
     "ChunkMapUntouchedSaveSkipMixin",
+    "ChunkMapSaveInvoker",
+    "ChunkMapAutosaveStatsMixin",
     "LevelChunkLoadedAccessor",
+    "LevelChunkPostProcessFluidMixin",
     "EntityStorageUntouchedSkipMixin",
     "PortalForcerTouchMixin",
     "MinecraftServerSaveMixin",
+    "MinecraftServerAutosaveFlagMixin",
+    "ServerLevelAutosavePhasesMixin",
+    "SavedDataAutosaveTimingMixin",
     "MultiNoiseBiomeSourceMixin",
     "MultiNoiseBiomeSourceAccessor",
     "NoiseBasedChunkGeneratorMixin",
@@ -98,6 +109,7 @@
     "AlbumMenuMixin",
     "AlbumItemOpenMixin",
     "AlbumSignC2SPMixin",
+    "ExposureIdentifierUniqueIdMixin",
     "LivingEntityLastEquipmentAccessor",
     "EndIslandDensityFunctionMixin",
     "ChunkGeneratorDecorationMixin",
@@ -186,6 +198,9 @@
     "StructureManagerNoSyncLoadMixin",
     "LivingEntityClimbPushMixin",
     "CombatRulesArmorCurveMixin",
+    "CombatRulesMagicAbsorbMixin",
+    "FishingHookLureMixin",
+    "AbstractArrowFlameMixin",
     "RapierPipelineNoSyncLoadMixin",
     "RapierPipelineBlockChangeNoLoadMixin",
     "RapierNativeLockedDllMixin",
@@ -238,6 +253,7 @@
     "BlockDropsEnchantOwnerMixin"
   ],
   "client": [
+    "client.LevelRendererEntityTargetAccessor",
     "client.MinecraftEmergencyCrashMixin",
     "client.ExposureClientInitOnceMixin",
     "client.ExposurePolaroidClientInitOnceMixin",
@@ -322,6 +338,7 @@
     "client.GameRendererSnapshotMixin",
     "client.ToastInstanceRectMixin",
     "client.LevelRendererVoidSkyMixin",
+    "client.LevelRendererConstellationCloudMixin",
     "client.FogRendererRoomSkyMixin",
     "client.GameRendererCrossfadeMixin",
     "client.LevelRendererSkyboxDepthMixin",
@@ -371,7 +388,8 @@
     "client.ClientLevelForcedAirMarkerMixin"
   ],
   "server": [
-    "DedicatedServerPropertiesLevelTypeMixin"
+    "DedicatedServerPropertiesLevelTypeMixin",
+    "DedicatedServerConsoleInputMixin"
   ],
   "injectors": {
     "defaultRequire": 1

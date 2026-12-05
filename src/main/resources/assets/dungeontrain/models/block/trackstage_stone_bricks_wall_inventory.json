@@ -1,0 +1,8 @@
+{
+  "parent": "dungeontrain:block/trackstage_wall_inventory_template",
+  "textures": {
+    "bottom": "dungeontrain:block/trackstage_stone_bricks_wall_bottom",
+    "side": "dungeontrain:block/trackstage_stone_bricks_wall_side",
+    "top": "dungeontrain:block/trackstage_stone_bricks_wall_top"
+  }
+}

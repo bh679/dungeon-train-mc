@@ -171,6 +171,8 @@ public final class VariantClipboardItem extends Item {
     /** A vault's unlock key; absent means the default trial key. */
     private static final String NBT_POOL_VAULT_KEY = "vkey";
     private static final String NBT_POOL_ENTRIES = "e";
+    /** A vault pool's Best tier, encoded like the pool itself ({@link ContainerContentsPool#best()}). */
+    private static final String NBT_POOL_BEST = "best";
     private static final String NBT_POOL_ENTRY_ID = "id";
     private static final String NBT_POOL_ENTRY_COUNT = "c";
     private static final String NBT_POOL_ENTRY_WEIGHT = "w";
@@ -602,6 +604,7 @@ public final class VariantClipboardItem extends Item {
             tag.putString(NBT_POOL_VAULT_KEY, pool.vaultKey());
         }
         ListTag entries = new ListTag();
+        if (pool.best() != null) tag.put(NBT_POOL_BEST, encodePool(pool.best()));
         for (ContainerContentsEntry e : pool.entries()) {
             CompoundTag et = new CompoundTag();
             et.putString(NBT_POOL_ENTRY_ID, e.itemId().toString());
@@ -666,7 +669,13 @@ public final class VariantClipboardItem extends Item {
                         ? et.getString(NBT_POOL_ENTRY_CONTENTS) : null));
             }
         }
-        return new ContainerContentsPool(entries, fillMin, fillMax, vaultKey);
+        ContainerContentsPool best = null;
+        if (pt.contains(NBT_POOL_BEST, Tag.TAG_COMPOUND)) {
+            CompoundTag wrap = new CompoundTag();
+            wrap.put(NBT_POOL, pt.getCompound(NBT_POOL_BEST));
+            best = decodePool(wrap);
+        }
+        return new ContainerContentsPool(entries, fillMin, fillMax, vaultKey, best);
     }
 
     /** Decode the variant list from an ItemStack's NBT. Empty list when malformed. */

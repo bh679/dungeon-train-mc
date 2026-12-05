@@ -65,6 +65,13 @@ public abstract class CameraCinematicMixin {
             this.setRotation(death.yaw(), death.pitch());
             return;
         }
+        // Arriving in the tribute room: square on to the TV, easing to the player's eyes.
+        CinematicCameraController.Pose arrival = games.brennan.dungeontrain.client.tributeroom.TributeArrivalCamera.pose(partialTick);
+        if (arrival != null) {
+            this.setPosition(arrival.pos());
+            this.setRotation(arrival.yaw(), arrival.pitch());
+            return;
+        }
         if (!CinematicCameraController.isActive()) return;
         CinematicCameraController.Pose pose = CinematicCameraController.computePose(partialTick);
         this.setPosition(pose.pos());

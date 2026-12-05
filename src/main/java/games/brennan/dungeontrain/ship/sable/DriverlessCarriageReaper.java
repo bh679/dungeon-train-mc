@@ -49,7 +49,7 @@ import org.slf4j.Logger;
  * the world loads, before any tick, are handled ahead of the bootstrap train so it never builds into
  * them.</p>
  *
- * <p>Server thread only. Bytecode-verified against {@code sable-2.0.5+mc1.21.1}; re-verify the
+ * <p>Server thread only. Bytecode-verified against {@code sable-2.0.6+mc1.21.1}; re-verify the
  * funnel in {@code SubLevelHoldingChunkMapLoadMixin} on any {@code sable_version} bump.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)

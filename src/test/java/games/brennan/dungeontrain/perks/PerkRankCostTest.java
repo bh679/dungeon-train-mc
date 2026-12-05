@@ -8,9 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 final class PerkRankCostTest {
 
     private static int total(int ranks) {
-        int sum = 0;
-        for (int r = 0; r < ranks; r++) sum += PerkRankCost.nextCost(r);
-        return sum;
+        return PerkRankCost.totalCost(ranks);
     }
 
     @Test
@@ -27,26 +25,38 @@ final class PerkRankCostTest {
     }
 
     @Test
-    @DisplayName("after the runs each rank jumps by one more than the last")
-    void growingJumps() {
+    @DisplayName("after the runs each rank costs one more than the last")
+    void onePerRankAfterRuns() {
         assertEquals(11, PerkRankCost.nextCost(55));
-        assertEquals(13, PerkRankCost.nextCost(56));
-        assertEquals(16, PerkRankCost.nextCost(57));
-        assertEquals(20, PerkRankCost.nextCost(58));
+        assertEquals(12, PerkRankCost.nextCost(56));
+        assertEquals(13, PerkRankCost.nextCost(57));
+        assertEquals(14, PerkRankCost.nextCost(58));
+        assertEquals(25, PerkRankCost.nextCost(69));
     }
 
     @Test
     @DisplayName("totals match the agreed curve")
     void totals() {
+        assertEquals(0, total(0));
         assertEquals(10, total(10));
+        assertEquals(12, total(11));
         assertEquals(31, total(20));
         assertEquals(176, total(50));
         assertEquals(220, total(55));
+        assertEquals(490, total(70), "220 + 11 to 25");
+    }
+
+    @Test
+    @DisplayName("the refund for one more rank is that rank's price")
+    void totalStepsByNextCost() {
+        for (int n = 0; n < 80; n++) {
+            assertEquals(PerkRankCost.nextCost(n), total(n + 1) - total(n));
+        }
     }
 
     @Test
     @DisplayName("never overflows on absurd counts")
     void clamps() {
-        assertEquals(Integer.MAX_VALUE, PerkRankCost.nextCost(Integer.MAX_VALUE));
+        assertEquals(Integer.MAX_VALUE - 44, PerkRankCost.nextCost(Integer.MAX_VALUE), "10 + (MAX - 54), no wrap");
     }
 }

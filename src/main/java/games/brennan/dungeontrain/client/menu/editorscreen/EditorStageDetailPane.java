@@ -138,25 +138,36 @@ final class EditorStageDetailPane {
         blockCols = grid.cols();
         int cellRows = Math.max(1, r.h() / CELL);
         EditorRosterPacket.Palette palette = stage == null ? EditorRosterPacket.Palette.NONE : stage.palette();
+        // A track stage (listed on Tracks & Tunnels) shows its band's trackstage_* palette.
+        boolean track = stage != null && stage.track();
         paletteRows = stage == null ? List.of() : EditorStagePalettePage.paletteRows(palette, blockCols);
         stoneRows = stage == null ? List.of() : EditorStagePalettePage.stoneRows(palette);
+        if (track) {
+            paletteRows = EditorStagePalettePage.trackRows(paletteRows);
+            stoneRows = EditorStagePalettePage.trackRows(stoneRows);
+        }
         int blockRows = stage == null ? 0 : (stage.blocks().size() + blockCols - 1) / blockCols;
-        // Every section keeps a page even when empty, so the pager can say so.
-        pages = new SectionPages<>(List.of(
+        // Every section keeps a page even when empty, so the pager can say so. A track stage links no
+        // templates, so it has no Templates page.
+        List<SectionPages.Section<SectionKind>> sections = new ArrayList<>(List.of(
             SectionPages.Section.always(SectionKind.OVERVIEW, 1, 1),
             SectionPages.Section.always(SectionKind.PALETTE, paletteRows.size(), cellRows),
             SectionPages.Section.always(SectionKind.STONE, stoneRows.size(), cellRows),
-            SectionPages.Section.always(SectionKind.BLOCKS, blockRows, grid.rows()),
-            SectionPages.Section.always(SectionKind.TEMPLATES, templates.size(), r.h() / ROW_H)));
+            SectionPages.Section.always(SectionKind.BLOCKS, blockRows, grid.rows())));
+        if (!track) sections.add(SectionPages.Section.always(SectionKind.TEMPLATES, templates.size(), r.h() / ROW_H));
+        pages = new SectionPages<>(List.copyOf(sections));
         page = pages.clamp(page);
 
         carriages = carriagesOf(index);
         if (carriageIdx < 0) carriageIdx = Math.max(0, carriages.indexOf(DEFAULT_CARRIAGE));
         carriageIdx = carriages.isEmpty() ? 0 : Math.floorMod(carriageIdx, carriages.size());
-        modelKey = stage == null || carriages.isEmpty() ? null
+        modelKey = stage == null || track || carriages.isEmpty() ? null
             : new StagePreviews.Key(stage.id(), carriages.get(carriageIdx), seed);
         if (stage == null) {
             icons = List.of();
+            sheetLines = List.of();
+        } else if (track) {
+            icons = EditorStageActions.trackIcons(stage);
             sheetLines = List.of();
         } else {
             icons = EditorStageActions.icons(stage, games.brennan.dungeontrain.client.menu.ClientStages.isSelected(stage.id()),
@@ -248,12 +259,14 @@ final class EditorStageDetailPane {
         if (hit.kind() == HitKind.CELL) {
             String name = cellName(hit);
             return name == null ? null
-                : new StagePaletteEditPacket(StagePaletteEditPacket.Op.SET_OVERRIDE, stage.id(), name, true);
+                : new StagePaletteEditPacket(StagePaletteEditPacket.Op.SET_OVERRIDE, stage.id(), name, true,
+                    stage.track());
         }
         if (hit.kind() == HitKind.FAMILY) {
             List<EditorStagePalettePage.Row> rows = paletteRowsShown();
             if (hit.index() < 0 || hit.index() >= rows.size() || rows.get(hit.index()).familyOp() == null) return null;
-            return new StagePaletteEditPacket(rows.get(hit.index()).familyOp(), stage.id(), "", true);
+            return new StagePaletteEditPacket(rows.get(hit.index()).familyOp(), stage.id(), "", true,
+                stage.track());
         }
         return null;
     }
@@ -292,7 +305,8 @@ final class EditorStageDetailPane {
     /** Icons over the model of one carriage stamped with the stage, and the gate sheet under it. */
     private void drawOverview(GuiGraphics g, Font font, EditorScreenTheme theme, float yaw) {
         drawIcons(g);
-        drawModel(g, font, theme, yaw);
+        // A track stage stamps no carriage: no model, so no "Nothing selected" under its icons.
+        if (stage == null || !stage.track()) drawModel(g, font, theme, yaw);
         sheetCells = TemplateDataSheet.place(sheetLines, layout.sheet(), font);
         TemplateDataSheet.draw(g, font, layout.sheet(), sheetLines, sheetCells,
             hovered.kind() == HitKind.SHEET ? hovered.index() : -1);

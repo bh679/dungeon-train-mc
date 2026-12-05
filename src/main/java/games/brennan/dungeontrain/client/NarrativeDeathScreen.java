@@ -317,6 +317,8 @@ public final class NarrativeDeathScreen extends Screen {
     private final PhotoStripPage photoStrip = new PhotoStripPage();
     // Fullscreen view of one photo; while open it takes every click, key and wheel event.
     private final PhotoViewerOverlay photoViewer = new PhotoViewerOverlay();
+    /** True only while {@link #openChild} swaps in a screen that returns here, so removed() keeps the engine fade. */
+    private boolean openingChild;
     // Photo count the page set was built with — camera frames ride in the death packet, which can
     // land a tick after the screen opens, so tick() rebuilds when this goes stale.
     private int lastPhotoCount = -1;
@@ -2466,6 +2468,12 @@ public final class NarrativeDeathScreen extends Screen {
             updateRect = drawBevel(g, bx + baW + gap, y, upW, baH, updateLabel,
                     BTN_UPD_BG, BTN_UPD_LIGHT, BTN_DARK, 0xFFFFFFFF);
         }
+        // Another player's recap on a tribute TV: none of the ways out are the viewer's. Leave the
+        // line would take them out of their own world, so the page ends at the epitaph.
+        if (foreign) {
+            platformLeaveRect = null;
+            return y;
+        }
         y += baH + 8;
         // Leave the line — smaller, secondary, beneath it. Hold Shift to convert it
         // into a "Quit Game" button (darker, lighter text + bevel) that quits to desktop.
@@ -3246,8 +3254,18 @@ public final class NarrativeDeathScreen extends Screen {
         }
     }
 
+    /** Open a screen that returns here on close, keeping the page's engine fade while it is up. */
+    private void openChild(Screen child) {
+        openingChild = true;
+        try {
+            Minecraft.getInstance().setScreen(child);
+        } finally {
+            openingChild = false;
+        }
+    }
+
     private void openGallery() {
-        Minecraft.getInstance().setScreen(new RideGalleryScreen(this));
+        openChild(new RideGalleryScreen(this));
     }
 
     /**
@@ -3276,7 +3294,7 @@ public final class NarrativeDeathScreen extends Screen {
     /** Open the full-screen Contribute window (Revolut / Patreon options), returning here on close. */
     private void openDonateLink() {
         if (!foreign && !nap()) UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_CONTRIBUTE);
-        Minecraft.getInstance().setScreen(new DonationOptionsScreen(this));
+        openChild(new DonationOptionsScreen(this));
     }
 
     /** Whole-dollar USD for a leaderboard/tile figure, e.g. {@code $1,250}. */
@@ -3669,7 +3687,7 @@ public final class NarrativeDeathScreen extends Screen {
     private void openAdvancements() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getConnection() == null) return;
-        mc.setScreen(new AdvancementsScreen(mc.getConnection().getAdvancements(), this));
+        openChild(new AdvancementsScreen(mc.getConnection().getAdvancements(), this));
     }
 
     private Rect drawChip(GuiGraphics g, int x, int y, Component text, int border, int textColor) {
@@ -3775,9 +3793,12 @@ public final class NarrativeDeathScreen extends Screen {
         // NOT here — removed() also fires when a child screen is pushed (Contribute window, gallery,
         // advancements), which must not end the current page's dwell.
         // Screen going away (Board anew / Leave / replaced) — hand the train back
-        // to its normal world-driven volume.
-        TrainEngineSound.deathScreenActive = false;
-        TrainEngineSound.deathFade = 1.0f;
+        // to its normal world-driven volume. Not for a child screen that returns here (photos,
+        // Contribute, advancements): the train stays as faded as the page that opened it.
+        if (!openingChild) {
+            TrainEngineSound.deathScreenActive = false;
+            TrainEngineSound.deathFade = 1.0f;
+        }
         portrait.clear();
         if (echoPage != null) echoPage.clear();
         if (crowdPage != null) crowdPage.clear();

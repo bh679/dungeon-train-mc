@@ -11,6 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.EnchantmentMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,7 +25,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Enchant Cost, "<s>8</s> 16" for a re-enchant). The originals arrive through the menu's extra data
  * slots ({@code EnchantmentMenuCrafterMixin}); a row with none renders as vanilla. A Re-enchant row
  * with nothing left to add ({@link CrafterEnchantMenu#NOTHING_NEW}) is vanilla's disabled slot with
- * "Nothing new" written across it.
+ * "Nothing new" written across it. Enchant Max: while the table's bookshelves hold the perk back, a small
+ * bookshelf sits at the right of the title line, and hovering it explains.
  *
  * <p>{@code renderBg} measures each enabled row's label once ({@code Font.width(String)}, first call
  * site) to size the enchantment-name text beside it, then draws it ({@code drawString}). The first
@@ -40,6 +43,11 @@ public abstract class EnchantmentScreenCrafterCostMixin extends AbstractContaine
     @Unique private static final int ROW_W = 108;
     @Unique private static final int ROW_H = 19;
     @Unique private static final int DISABLED_TEXT = 0x685E4A;
+    /** Enchant Max shelf hint: a bookshelf drawn at this many pixels, this far above the first row. */
+    @Unique private static final int SHELF_ICON_SIZE = 9;
+    @Unique private static final int SHELF_ICON_GAP = 2;
+    @Unique private static final int ITEM_SIZE = 16;
+    @Unique private static final ItemStack SHELF_ICON = new ItemStack(Items.BOOKSHELF);
 
     private EnchantmentScreenCrafterCostMixin(EnchantmentMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -51,6 +59,45 @@ public abstract class EnchantmentScreenCrafterCostMixin extends AbstractContaine
     @Inject(method = "renderBg", at = @At("HEAD"))
     private void dungeontrain$resetRow(GuiGraphics graphics, float partialTick, int mouseX, int mouseY, CallbackInfo ci) {
         dungeontrain$row = -1;
+    }
+
+    /** Enchant Max: a small bookshelf at the right of the title line while the shelves hold the perk back. */
+    @Inject(method = "renderBg", at = @At("RETURN"))
+    private void dungeontrain$drawMoreShelves(GuiGraphics graphics, float partialTick, int mouseX, int mouseY, CallbackInfo ci) {
+        if (!dungeontrain$wantsMoreShelves()) return;
+        float scale = SHELF_ICON_SIZE / (float) ITEM_SIZE;
+        graphics.pose().pushPose();
+        graphics.pose().translate(dungeontrain$shelfIconX(), dungeontrain$shelfIconY(), 0);
+        graphics.pose().scale(scale, scale, 1.0f);
+        graphics.renderFakeItem(SHELF_ICON, 0, 0);
+        graphics.pose().popPose();
+    }
+
+    /** Enchant Max: hovering the bookshelf says what it means. */
+    @Inject(method = "render", at = @At("RETURN"))
+    private void dungeontrain$shelfTooltip(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+        if (!dungeontrain$wantsMoreShelves()) return;
+        int x = dungeontrain$shelfIconX();
+        int y = dungeontrain$shelfIconY();
+        if (mouseX < x || mouseX >= x + SHELF_ICON_SIZE || mouseY < y || mouseY >= y + SHELF_ICON_SIZE) return;
+        graphics.renderTooltip(this.font, Component.translatable("gui.dungeontrain.enchant.more_shelves"), mouseX, mouseY);
+    }
+
+    @Unique
+    private boolean dungeontrain$wantsMoreShelves() {
+        return this.menu instanceof CrafterEnchantMenu crafter && crafter.dungeontrain$wantsMoreShelves();
+    }
+
+    /** The icon's left edge: right-aligned with the rows. */
+    @Unique
+    private int dungeontrain$shelfIconX() {
+        return this.leftPos + ROW_X + ROW_W - SHELF_ICON_SIZE;
+    }
+
+    /** The icon's top: up against the panel edge, leaving a gap above the first row. */
+    @Unique
+    private int dungeontrain$shelfIconY() {
+        return this.topPos + ROW_Y - SHELF_ICON_GAP - SHELF_ICON_SIZE;
     }
 
     /** Re-enchant: "Nothing new" across each row whose rolls were all filtered out. */

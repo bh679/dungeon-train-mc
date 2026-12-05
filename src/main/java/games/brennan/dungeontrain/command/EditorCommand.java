@@ -613,7 +613,9 @@ public final class EditorCommand {
             .then(attachTrackVariantNodes(Commands.literal("tracks")
                 .executes(ctx -> runEnterCategory(ctx.getSource(), EditorCategory.TRACKS)))
                 // Tunnel template groups — one group per tunnel, entrance to exit.
-                .then(TunnelGroupCommands.node()))
+                .then(TunnelGroupCommands.node())
+                // Stairs platforms are the one Tracks kind an author may resize.
+                .then(StairsPlatformCommand.node()))
             // PORTALS takes the same (kind, name) variant subcommands — the pocket room is a
             // TrackKind under the hood, so weight / gate / new / reset are literally the same
             // handlers — plus one of its own: length, the axis only a portal room may choose.
@@ -1788,6 +1790,13 @@ public final class EditorCommand {
                 .executes(c -> runStageBake(c.getSource(), "all"))
                 .then(Commands.argument("id", StringArgumentType.word()).suggests(STAGE_SUGGESTIONS)
                     .executes(c -> runStageBake(c.getSource(), StringArgumentType.getString(c, "id")))))
+            // Re-derive a track stage's palette (default / nether / deeper_dark) from its band's templates.
+            .then(Commands.literal("trackbake")
+                .then(Commands.argument("id", StringArgumentType.word())
+                    .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                        java.util.Arrays.stream(games.brennan.dungeontrain.template.TrackStage.values())
+                            .map(games.brennan.dungeontrain.template.TrackStage::id), b))
+                    .executes(c -> runStageTrackBake(c.getSource(), StringArgumentType.getString(c, "id")))))
             // Chat listing of the stage's parts and their unique blocks (debug / discoverability).
             .then(Commands.literal("blocks")
                 .then(Commands.argument("id", StringArgumentType.word()).suggests(STAGE_SUGGESTIONS)
@@ -2044,6 +2053,25 @@ public final class EditorCommand {
             return 1;
         } catch (Throwable t) {
             return gateFail(source, "stage bake", rawId, t);
+        }
+    }
+
+    private static int runStageTrackBake(CommandSourceStack source, String rawId) {
+        String id = rawId == null ? "" : rawId.toLowerCase(java.util.Locale.ROOT);
+        try {
+            java.util.Optional<games.brennan.dungeontrain.template.TrackStage> stage =
+                games.brennan.dungeontrain.template.TrackStage.byId(id);
+            if (stage.isEmpty()) {
+                source.sendFailure(Component.translatable("chat.dungeontrain.editor.no_such_stage", rawId).withStyle(ChatFormatting.RED));
+                return 0;
+            }
+            games.brennan.dungeontrain.template.StagePalette p =
+                games.brennan.dungeontrain.editor.TrackStagePaletteBaker.bake(source.getServer().overworld(), stage.get());
+            source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.baked_track_stage_palette",
+                id, p.solid().toString(), p.wood(), p.stone()).withStyle(ChatFormatting.GREEN), true);
+            return 1;
+        } catch (Throwable t) {
+            return gateFail(source, "stage trackbake", rawId, t);
         }
     }
 
@@ -7661,6 +7689,10 @@ public final class EditorCommand {
                 overworld, TunnelVariant.PORTAL);
             case ADJUNCT_STAIRS -> games.brennan.dungeontrain.editor.PillarEditor.stampPlot(
                 overworld, PillarAdjunct.STAIRS, dims);
+            case ADJUNCT_STAIRS_ENTRANCE -> games.brennan.dungeontrain.editor.PillarEditor.stampPlot(
+                overworld, PillarAdjunct.STAIRS_ENTRANCE, dims);
+            case ADJUNCT_STAIRS_PLATFORM -> games.brennan.dungeontrain.editor.PillarEditor.stampPlot(
+                overworld, PillarAdjunct.STAIRS_PLATFORM, dims);
             case PORTAL_ROOM -> games.brennan.dungeontrain.editor.PortalRoomEditor.stampAllPlots(
                 overworld, dims);
         }
@@ -7689,6 +7721,10 @@ public final class EditorCommand {
                 overworld, TunnelVariant.PORTAL, name);
             case ADJUNCT_STAIRS -> games.brennan.dungeontrain.editor.PillarEditor.clearPlotAdjunct(
                 overworld, PillarAdjunct.STAIRS, name, dims);
+            case ADJUNCT_STAIRS_ENTRANCE -> games.brennan.dungeontrain.editor.PillarEditor.clearPlotAdjunct(
+                overworld, PillarAdjunct.STAIRS_ENTRANCE, name, dims);
+            case ADJUNCT_STAIRS_PLATFORM -> games.brennan.dungeontrain.editor.PillarEditor.clearPlotAdjunct(
+                overworld, PillarAdjunct.STAIRS_PLATFORM, name, dims);
             case PORTAL_ROOM -> games.brennan.dungeontrain.editor.PortalRoomEditor.clearPlot(
                 overworld, name, dims);
         }
@@ -7789,6 +7825,15 @@ public final class EditorCommand {
             return 0;
         }
 
+        if (kind == games.brennan.dungeontrain.track.variant.TrackKind.PORTAL_ROOM) {
+            // A new room's doors open onto whatever its walls become (PortalRoomSettings.NEW_ROOM).
+            try {
+                games.brennan.dungeontrain.track.variant.TrackVariantWeights.setMode(kind, key,
+                    games.brennan.dungeontrain.portal.PortalRoomSettings.NEW_ROOM.toTag());
+            } catch (java.io.IOException e) {
+                LOGGER.warn("[DungeonTrain] new portal room '{}': could not store its Open door walls", key, e);
+            }
+        }
         games.brennan.dungeontrain.track.variant.TrackVariantRegistry.register(kind, key);
         restampPlotForKind(overworld, kind, dims);
         teleportToPlot(player, overworld, kind, key, dims);
@@ -7946,8 +7991,11 @@ public final class EditorCommand {
         //
         // For a cumulatively-packed row (portal rooms) removing a name also shifts every plot
         // after it, so the whole row has to go, not just this one.
-        if (kind.freeSizeAboveFloor()) {
+        if (kind == games.brennan.dungeontrain.track.variant.TrackKind.PORTAL_ROOM) {
             PortalRoomEditor.clearAllPlots(overworld, dims);
+        } else if (kind.freeSizeAboveFloor()) {
+            // A stairs platform: a member delete below skips its own clear, so wipe the whole row.
+            games.brennan.dungeontrain.editor.StairsPlatformEditor.clearAllPlots(overworld, dims);
         } else {
             clearPlotForVariant(overworld, kind, name, dims);
         }
@@ -8005,9 +8053,7 @@ public final class EditorCommand {
         games.brennan.dungeontrain.track.variant.TrackVariantRegistry.unregister(kind, name);
         // Drop the removed room's cached size, or re-creating the same name later would silently
         // inherit the dead variant's dimensions.
-        if (kind.hasBuiltInFallback()) {
-            games.brennan.dungeontrain.portal.PortalRoomSizes.forget(name);
-        }
+        games.brennan.dungeontrain.track.variant.FreeSizeTemplates.forget(kind, name);
         return cleanup;
     }
 

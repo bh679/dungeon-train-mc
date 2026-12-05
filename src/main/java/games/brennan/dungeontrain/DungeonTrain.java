@@ -13,6 +13,9 @@ import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.compat.TradeEverythingBridge;
 import games.brennan.dungeontrain.compat.PlayerMobCameraBridge;
 import games.brennan.dungeontrain.compat.DungeonTotemsBridge;
+import games.brennan.dungeontrain.compat.RagdollBridge;
+import games.brennan.dungeontrain.compat.RagdollMobCorpseBlocker;
+import games.brennan.dungeontrain.compat.PlayerMobTotemBridge;
 import games.brennan.dungeontrain.compat.PlayerMobSocialBridge;
 import games.brennan.dungeontrain.compat.DiscordInboundBridge;
 import games.brennan.dungeontrain.compat.PlayerMobSpawnBridge;
@@ -347,6 +350,7 @@ public class DungeonTrain {
         // BlockEntityType.LECTERN's valid blocks.
         ModBlocks.register(modBus);
         ModBlockEntities.register(modBus);
+        games.brennan.dungeontrain.registry.ModEntities.register(modBus);
         // Live Feed: a block-less Vista broadcast location (compat/vista/LiveBroadcastLocation).
         games.brennan.dungeontrain.compat.vista.LiveBroadcastLocation.register(modBus);
 
@@ -505,6 +509,9 @@ public class DungeonTrain {
         // A shutdown the player had to kill (frozen on "Saving world") leaves its trace behind: log it
         // once, so the next bug report shows where the last one got stuck.
         games.brennan.dungeontrain.event.ShutdownDiagnostics.reportUnfinishedPreviousShutdown();
+
+        // Right clicking a broker opens the consignment window (where the market runs).
+        games.brennan.dungeontrain.trader.consign.ConsignmentSetup.register();
 
         // Restrict Adventure Item Names' ambient mob naming (villagers, passive
         // animals and the 3% hostile roll, see HostileTrainNameEvents) to entities on the train: off-train / vanilla-world mobs are
@@ -708,6 +715,17 @@ public class DungeonTrain {
         LOGGER.info("Dungeon Train Discord relay -> {} (build branch '{}')",
                 isDevBuild() ? "DEV channel" : "LIVE community feed", VersionInfo.BRANCH);
 
+        // Mobs never leave a ragdoll corpse: Sable: Ragdolls 0.8.x ragdolls every mob a player kills.
+        // Its own cancellable MobRagdollStartEvent gates each mob launch; player ragdolls skip it.
+        if (ModList.get().isLoaded(RagdollBridge.MOD_ID)) {
+            try {
+                RagdollMobCorpseBlocker.install();
+            } catch (Throwable t) {
+                LOGGER.warn("Sable: Ragdolls present but its mob ragdoll event is unavailable ({}); "
+                        + "mob ragdolls are left as the mod ships them.", t.toString());
+            }
+        }
+
         // Void Totem (Dungeon Totems, jarJar'd) lands its save on the nearest front pad of the
         // train instead of the player's last safe ground, which on a moving train is empty air.
         if (ModList.get().isLoaded("dungeontotems")) {
@@ -716,6 +734,17 @@ public class DungeonTrain {
             } catch (Throwable t) {
                 LOGGER.warn("Dungeon Totems present but its rescue seam is unavailable ({}); "
                         + "Void Totems will land on last safe ground.", t.toString());
+            }
+        }
+
+        // Player mobs use Dungeon Totems: PlayerMob keeps the best one in its offhand by DT's tiers,
+        // Dungeon Totems saves and curses it. Needs PlayerMob's totem seam and Dungeon Totems' mob API.
+        if (ModList.get().isLoaded("dungeontotems") && ModList.get().isLoaded("playermob")) {
+            try {
+                PlayerMobTotemBridge.install();
+            } catch (Throwable t) {
+                LOGGER.warn("Player mob totem seams unavailable ({}); player mobs keep only the vanilla "
+                        + "totem's rules.", t.toString());
             }
         }
 

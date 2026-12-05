@@ -1,0 +1,17 @@
+{
+  "id": "engine-star-details-bar-clears",
+  "version": "0.2104.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Engine Star details bar no longer gets stuck",
+  "summary": "If you had clicked a star on the Engine Star and then walked off after spending your points, the perk's details bar could stay over your hotbar after the Engine Star itself had gone. It now goes away with the Engine Star.",
+  "highlights": [],
+  "pr": 2975,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

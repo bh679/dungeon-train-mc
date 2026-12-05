@@ -1,0 +1,21 @@
+{
+  "id": "perks-sky-torn-blocks",
+  "version": "0.2167.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Blocks in the way of the sky tear open too",
+  "summary": "When blocks stand in front of the stars on sky view, they are cut away to show the sky behind them. Now their edges tear like the rest of the sky: a thin white line runs along every edge where blocks are cut away, with white sparks drifting just outside it. Edges against open sky stay clean, and the line fades in with the crack and settles with it.",
+  "highlights": [
+    "Cut-away blocks get the sky's torn white edge and sparks",
+    "Every edge is torn, even where a nearer wall meets the cut",
+    "Nothing is drawn over open sky"
+  ],
+  "pr": 3060,
+  "date": "2026-12-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

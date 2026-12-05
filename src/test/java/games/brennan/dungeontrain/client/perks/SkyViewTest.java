@@ -71,4 +71,18 @@ class SkyViewTest {
         SkyView w = new SkyView(1.0, PerkTree.CENTRE, PerkTree.CENTRE).panned(5000, 5000, 640, 360);
         assertTrue(w.centreX() >= 200 - 320, "left edge clamp");
     }
+
+    @Test
+    @DisplayName("the sky copy fits the map at the 2D menu's zoom, the details bar left out, at GUI 2, 3 and 4")
+    void skyCopyMatchesTheMenusZoom() {
+        int bar = PerkDetailsBar.HEIGHT;
+        for (int[] gui : new int[][] {{1280, 720}, {854, 480}, {640, 360}}) {
+            int w = gui[0], h = gui[1];
+            double menuZoom = SkyView.fitZoom(w, h - bar);
+            float[] sq = SkyViewAccess.skySquareIn(w, h - bar);
+            assertEquals(PerkTree.SIZE / 2.0 * menuZoom * SkyViewAccess.MARGIN, sq[2], 1e-3);
+            assertEquals(w / 2.0, sq[0], 1e-3);
+            assertEquals(SkyView.fit(w, h - bar).toScreenY(PerkTree.CENTRE, h - bar), sq[1], 1e-3);
+        }
+    }
 }

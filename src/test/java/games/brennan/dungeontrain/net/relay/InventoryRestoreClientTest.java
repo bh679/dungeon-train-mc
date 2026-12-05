@@ -130,4 +130,31 @@ final class InventoryRestoreClientTest {
         assertEquals("declined", declined.get("state").getAsString());
         assertEquals("nope", declined.get("reason").getAsString());
     }
+
+    @Test
+    @DisplayName("an Ender Chest block parses on its own, and a chest-only restore still counts")
+    void parseEnderChest() {
+        String body = "{\"ok\":true,\"restore\":{\"id\":\"r_ec\",\"inventory\":[],\"armor\":[],\"offhand\":[],"
+            + "\"enderChest\":{\"slot\":\"survival|hard\",\"items\":["
+            + "{\"slot\":80,\"id\":\"minecraft:elytra\",\"count\":1,\"nbt\":\"{id:\\\"minecraft:elytra\\\",count:1}\"}]}}}";
+        InventoryRestoreClient.Restore r = InventoryRestoreClient.parse(body);
+        assertNotNull(r);
+        assertEquals("survival|hard", r.enderChest().slot());
+        assertEquals(80, r.enderChest().items().get(0).slot());
+        assertNull(InventoryRestoreClient.parse(
+            "{\"ok\":true,\"restore\":{\"id\":\"r_x\",\"enderChest\":{\"slot\":\"\",\"items\":[]}}}"));
+    }
+
+    @Test
+    @DisplayName("the ack carries chestPlaced and the skip reason")
+    void ackWithChest() {
+        JsonObject o = JsonParser.parseString(InventoryRestoreClient.ackBody(UUID.randomUUID(), "r_ec",
+            new InventoryRestoreClient.Outcome(true, null, 3, 0, 0).withChest(0, "chest_slot_mismatch:survival")))
+            .getAsJsonObject();
+        assertEquals(0, o.get("chestPlaced").getAsInt());
+        assertEquals("chest_slot_mismatch:survival", o.get("reason").getAsString());
+        JsonObject plain = JsonParser.parseString(InventoryRestoreClient.ackBody(UUID.randomUUID(), "r_1",
+            new InventoryRestoreClient.Outcome(true, null, 3, 0, 0))).getAsJsonObject();
+        assertFalse(plain.has("chestPlaced"));
+    }
 }

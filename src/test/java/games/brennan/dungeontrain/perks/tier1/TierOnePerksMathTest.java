@@ -13,14 +13,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class TierOnePerksMathTest {
 
     @Test
-    @DisplayName("attribute perks: +1 health, +1% speed, +0.1 damage per rank; uncapped, never negative")
+    @DisplayName("attribute perks: +1 health, +3% speed, +0.25 damage per rank; uncapped, never negative")
     void attributeAmounts() {
         assertEquals(0.0, AttributePerks.healthBonus(0));
         assertEquals(3.0, AttributePerks.healthBonus(3));
         assertEquals(200.0, AttributePerks.healthBonus(200));
         assertEquals(0.0, AttributePerks.healthBonus(-2));
-        assertEquals(0.10, AttributePerks.speedMultiplierBonus(10), 1e-9);
-        assertEquals(0.4, AttributePerks.damageBonus(4), 1e-9);
+        assertEquals(0.30, AttributePerks.speedMultiplierBonus(10), 1e-9);
+        assertEquals(1.0, AttributePerks.damageBonus(4), 1e-9);
     }
 
     @Test

@@ -40,7 +40,8 @@ final class StagePlaceholderProcessor extends StructureProcessor {
     ) {
         if (target == null) return null;
         BlockState state = target.state();
-        if (!StagePlaceholderBlocks.isPlaceholder(state)) return target;
+        if (!StagePlaceholderBlocks.isPlaceholder(state)
+            && !games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.isPlaceholder(state)) return target;
         BlockState resolved = StagePlacementScope.resolve(state);
         if (resolved == state) return target;
         return new StructureTemplate.StructureBlockInfo(target.pos(), resolved, target.nbt());

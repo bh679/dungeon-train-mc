@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.command;
 
+import games.brennan.dungeontrain.cheat.ProtectionHolds;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -195,7 +196,7 @@ public final class TrainCommand {
         // isn't loading two separate regions.
         int holdY = Math.min(level.getMaxBuildHeight() - CEILING_MARGIN, trainY + HOLD_Y_MARGIN);
         double holdZ = TrackGeometry.from(dims, trainY).trackCenterZ() + 0.5;
-        player.setInvulnerable(true);
+        ProtectionHolds.hold(player, ProtectionHolds.Reason.PLACEMENT, ProtectionHolds.Reason.PLACEMENT.maxTicks());
         player.teleportTo(level, spawnX, holdY, holdZ, player.getYRot(), player.getXRot());
 
         LOGGER.info("[DungeonTrain] /dungeontrain spawn by {} at on-track origin {} speed {} seed {} (configCount={})",
@@ -215,7 +216,7 @@ public final class TrainCommand {
             return 1;
         } catch (Throwable t) {
             LOGGER.error("[DungeonTrain] spawnTrain failed", t);
-            player.setInvulnerable(false); // else they're left invincible in the holding spot
+            ProtectionHolds.release(player, ProtectionHolds.Reason.PLACEMENT); // else they're left invincible in the holding spot
             source.sendFailure(Component.translatable("chat.dungeontrain.package.spawntrain_failed", t.getClass().getSimpleName(), t.getMessage()).withStyle(ChatFormatting.RED));
             return 0;
         }

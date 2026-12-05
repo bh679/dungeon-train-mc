@@ -31,7 +31,7 @@ public final class TrackVariantMobs {
         String key = context + "@" + localPos.getX() + "," + localPos.getY() + "," + localPos.getZ()
             + "=" + (entityId == null ? "?" : entityId);
         if (WARNED.add(key)) {
-            LOGGER.warn("[DungeonTrain] Mob-variant on {} sidecar at local {} (entity={}) — track/tunnel mob spawning is not yet supported, cell will be air.",
+            LOGGER.warn("[DungeonTrain] Mob-variant on {} sidecar at local {} (entity={}) — mobs spawn only on carriages and stairs platforms, cell will be air.",
                 context, localPos, entityId);
         }
     }

@@ -31,7 +31,7 @@ import java.util.UUID;
  * own wake), the reload stays in the same tick, and a fresh sub-level has no holding entry and reads
  * the world as before, because there the biome is the only one it will ever get.</p>
  *
- * <p>Bytecode-verified against {@code sable-2.0.5+mc1.21.1}: {@code createSubLevel} has one
+ * <p>Bytecode-verified against {@code sable-2.0.6+mc1.21.1}: {@code createSubLevel} has one
  * {@code ServerLevel.isLoaded(BlockPos)} call; {@code loadHoldingSubLevel} removes the entry from
  * {@code allHoldingSubLevels} only after {@code fullyLoad} returns; the plot biome is read only by
  * {@code newEmptyChunk}, {@code save} and {@code load}, and no {@code onSubLevelAdded} observer

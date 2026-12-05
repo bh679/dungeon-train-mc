@@ -41,6 +41,9 @@ public final class RelayOwnerProof {
 
     private static final Map<String, Cached> CACHE = new ConcurrentHashMap<>();
 
+    /** A proof being fetched right now: a second caller shares it rather than asking the relay again. */
+    private static final Map<String, CompletableFuture<SharedCarriageClient.OwnerProof>> PENDING = new ConcurrentHashMap<>();
+
     private RelayOwnerProof() {}
 
     /** Drop a cached proof the relay did not accept. */
@@ -74,7 +77,9 @@ public final class RelayOwnerProof {
         if (hit != null && hit.expiresAt() > System.currentTimeMillis()) {
             return CompletableFuture.completedFuture(hit.proof());
         }
-        return SharedCarriageClient.ownerProofChallenge(uuid.toString(), baseUrl)
+        CompletableFuture<SharedCarriageClient.OwnerProof> pending = PENDING.get(key);
+        if (pending != null) return pending;
+        CompletableFuture<SharedCarriageClient.OwnerProof> fetch = SharedCarriageClient.ownerProofChallenge(uuid.toString(), baseUrl)
                 .thenApplyAsync(serverId -> {
                     if (serverId == null || serverId.isEmpty()) return null;
                     if (!games.brennan.dungeontrain.client.OwnerProofJoin.join(uuid, serverId)) return null;
@@ -86,5 +91,8 @@ public final class RelayOwnerProof {
                     LOGGER.info("[DungeonTrain] Relay owner proof: none for {} — {}", name, t.toString());
                     return null;
                 });
+        PENDING.put(key, fetch);
+        fetch.whenComplete((p, t) -> PENDING.remove(key, fetch));
+        return fetch;
     }
 }

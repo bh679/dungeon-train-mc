@@ -48,4 +48,20 @@ class StashPhotoStoreTest {
             assertTrue(files.findAny().isEmpty());
         }
     }
+
+    @Test
+    @DisplayName("a refreshed picture survives a delete of older ones; an old one goes")
+    void deletesOnlyUnrefreshed() throws Exception {
+        StashPhotoStore store = new StashPhotoStore(dir);
+        assertTrue(store.put(H1, new byte[] {1, 2, 3}));
+        Path file = dir.resolve(H1 + ".png");
+        Files.setLastModifiedTime(file, java.nio.file.attribute.FileTime.fromMillis(1_000L));
+        assertTrue(store.files().get(H1) == 1_000L);
+        assertTrue(store.touch(H1));
+        assertFalse(store.deleteIfOlderThan(H1, 5_000L));
+        Files.setLastModifiedTime(file, java.nio.file.attribute.FileTime.fromMillis(1_000L));
+        assertTrue(store.deleteIfOlderThan(H1, 5_000L));
+        assertFalse(store.has(H1));
+        assertFalse(store.touch(H1));
+    }
 }

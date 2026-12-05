@@ -396,9 +396,22 @@ public final class EditorPlotLabelsRenderer {
      */
     public static boolean hasDimensionRows(EditorPlotLabelsPacket.Entry entry) {
         return entry.inPlot()
-            && isRoomPanel(entry)
+            && (isRoomPanel(entry) || isStairsPlatformPanel(entry))
             && entry.roomLength() != EditorPlotLabelsPacket.NO_SIZE;
     }
+
+    /**
+     * Whether {@code entry} is a stairs platform's panel — the one Tracks plot whose box the author
+     * chooses. It gets the dimension rows and nothing else a room has: no walls, copies or sky.
+     */
+    public static boolean isStairsPlatformPanel(EditorPlotLabelsPacket.Entry entry) {
+        return entry.plotCategory() == PlotCategory.TRACKS
+            && STAIRS_PLATFORM_MODEL_ID.equals(entry.modelId());
+    }
+
+    /** {@code Template.Adjunct#id()} for the stairs platform — {@code "adjunct_" + PillarAdjunct id}. */
+    public static final String STAIRS_PLATFORM_MODEL_ID =
+        "adjunct_" + games.brennan.dungeontrain.track.PillarAdjunct.STAIRS_PLATFORM.id();
 
     /** The value a dimension row displays, or {@code -1} if {@code kind} is not a dimension row. */
     public static int dimensionValue(EditorPlotLabelsPacket.Entry entry, RowKind kind) {
@@ -719,8 +732,9 @@ public final class EditorPlotLabelsRenderer {
     }
 
     /**
-     * Whether the Door Wall row shows: only under Endless Repetition, the one mode whose appended
-     * tiles carry a wall of their own for the corridor mouth's plane to be filled from.
+     * Whether the Door Wall row shows: under Endless Repetition, the one mode whose appended tiles
+     * carry a wall of their own for the corridor mouth's plane to be filled from, and under Void,
+     * World Border and Endless Open, which may leave that plane open.
      */
     public static boolean hasDoorWallRow(String modeTag) {
         if (modeTag == null) return false;
@@ -729,8 +743,13 @@ public final class EditorPlotLabelsRenderer {
 
     /** What the Room Walls row reads, e.g. {@code "Room Walls: Kept"}. */
     public static String doorWallLabel(String modeTag) {
-        games.brennan.dungeontrain.portal.PortalRoomDoorWall wall =
-            games.brennan.dungeontrain.portal.PortalRoomSettings.parse(modeTag).effectiveDoorWall();
+        games.brennan.dungeontrain.portal.PortalRoomSettings settings =
+            games.brennan.dungeontrain.portal.PortalRoomSettings.parse(modeTag);
+        games.brennan.dungeontrain.portal.PortalRoomDoorWall wall = settings.effectiveDoorWall();
+        // A Void, World Border or Endless Open room has nothing to merge with: its Merged is the filled mouth.
+        if (settings.mode().opensDoorWall() && wall == games.brennan.dungeontrain.portal.PortalRoomDoorWall.SEALED) {
+            return MenuLang.t("plot.room_walls", MenuLang.named("portal.door_wall", "filled", "Filled"));
+        }
         return MenuLang.t("plot.room_walls",
             MenuLang.named("portal.door_wall", wall.id(), wall.displayName()));
     }

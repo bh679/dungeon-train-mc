@@ -1,0 +1,17 @@
+{
+  "id": "perks-cosmic-apples-rework",
+  "version": "0.2082.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Cosmic apples rework",
+  "summary": "Cosmic Apples are rarer in chests, but until someone finds their first apple every group holds two. Every 10 minutes on the train an apple drops into a pot you haven't looked at, and an apple with no chest room goes into a pot.",
+  "highlights": [],
+  "pr": 2953,
+  "date": "2026-11-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

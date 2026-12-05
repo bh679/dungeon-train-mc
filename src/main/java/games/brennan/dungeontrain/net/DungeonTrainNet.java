@@ -33,7 +33,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "227";
+    public static final String PROTOCOL_VERSION = "238";
 
     private DungeonTrainNet() {}
 
@@ -46,6 +46,9 @@ public final class DungeonTrainNet {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(DungeonTrain.MOD_ID).versioned(PROTOCOL_VERSION);
 
+        // The broker's consignment window (trader/consign): market state down, presses up.
+        registrar.playToClient(ConsignmentStatePacket.TYPE, ConsignmentStatePacket.STREAM_CODEC, ConsignmentStatePacket::handle);
+        registrar.playToServer(ConsignmentActionPacket.TYPE, ConsignmentActionPacket.STREAM_CODEC, ConsignmentActionPacket::handle);
         registrar.playToClient(VariantHoverPacket.TYPE, VariantHoverPacket.STREAM_CODEC, VariantHoverPacket::handle);
         registrar.playToClient(CarriageIndexPacket.TYPE, CarriageIndexPacket.STREAM_CODEC, CarriageIndexPacket::handle);
         registrar.playToClient(DeathScenePacket.TYPE, DeathScenePacket.STREAM_CODEC, DeathScenePacket::handle);
@@ -64,6 +67,7 @@ public final class DungeonTrainNet {
         registrar.playToClient(EditorStatusPacket.TYPE, EditorStatusPacket.STREAM_CODEC, EditorStatusPacket::handle);
         registrar.playToClient(EditorMirrorPlotPacket.TYPE, EditorMirrorPlotPacket.STREAM_CODEC, EditorMirrorPlotPacket::handle);
         registrar.playToClient(BookSuspensionSyncPacket.TYPE, BookSuspensionSyncPacket.STREAM_CODEC, BookSuspensionSyncPacket::handle);
+        registrar.playToClient(ReplyUnlockSyncPacket.TYPE, ReplyUnlockSyncPacket.STREAM_CODEC, ReplyUnlockSyncPacket::handle);
         registrar.playToServer(VariantHotkeyPacket.TYPE, VariantHotkeyPacket.STREAM_CODEC, VariantHotkeyPacket::handle);
         registrar.playToClient(PartAssignmentSyncPacket.TYPE, PartAssignmentSyncPacket.STREAM_CODEC, PartAssignmentSyncPacket::handle);
         registrar.playToServer(PartAssignmentEditPacket.TYPE, PartAssignmentEditPacket.STREAM_CODEC, PartAssignmentEditPacket::handle);
@@ -86,6 +90,8 @@ public final class DungeonTrainNet {
         registrar.playToServer(EditorPlotActionPacket.TYPE, EditorPlotActionPacket.STREAM_CODEC, EditorPlotActionPacket::handle);
         registrar.playToClient(EditorTypeMenusPacket.TYPE, EditorTypeMenusPacket.STREAM_CODEC, EditorTypeMenusPacket::handle);
         registrar.playToClient(EditorMenusModePacket.TYPE, EditorMenusModePacket.STREAM_CODEC, EditorMenusModePacket::handle);
+        registrar.playToClient(EditorResidentCategoryPacket.TYPE, EditorResidentCategoryPacket.STREAM_CODEC,
+            EditorResidentCategoryPacket::handle);
         registrar.playToClient(EditorModeSettingsPacket.TYPE, EditorModeSettingsPacket.STREAM_CODEC, EditorModeSettingsPacket::handle);
         registrar.playToClient(EditorQuickTogglesPacket.TYPE, EditorQuickTogglesPacket.STREAM_CODEC, EditorQuickTogglesPacket::handle);
         registrar.playToClient(EditorMobGhostsPacket.TYPE, EditorMobGhostsPacket.STREAM_CODEC, EditorMobGhostsPacket::handle);
@@ -353,6 +359,7 @@ public final class DungeonTrainNet {
         registrar.playToClient(ShowNapPromptPacket.TYPE, ShowNapPromptPacket.STREAM_CODEC, ShowNapPromptPacket::handle);
         registrar.playToServer(NapResponsePacket.TYPE, NapResponsePacket.STREAM_CODEC, NapResponsePacket::handle);
         registrar.playToClient(NapSavedPacket.TYPE, NapSavedPacket.STREAM_CODEC, NapSavedPacket::handle);
+        registrar.playToClient(NapWokePacket.TYPE, NapWokePacket.STREAM_CODEC, NapWokePacket::handle);
 
         // Pause-menu "Abandon This Run": client → server kill request, ending the run via the death screen.
         registrar.playToServer(AbandonRunPacket.TYPE, AbandonRunPacket.STREAM_CODEC, AbandonRunPacket::handle);
@@ -444,6 +451,8 @@ public final class DungeonTrainNet {
         // Network-access consent (community shared books): client → server login sync of the player's
         // Discord Presence "use the internet?" consent, so the server can gate book uploads.
         registrar.playToServer(NetworkConsentSyncPacket.TYPE, NetworkConsentSyncPacket.STREAM_CODEC, NetworkConsentSyncPacket::handle);
+        // The Riding Trader: the player's own unproven-account secret, fetched by their client (market/MarketKeys).
+        registrar.playToServer(MarketKeyPacket.TYPE, MarketKeyPacket.STREAM_CODEC, MarketKeyPacket::handle);
         registrar.playToServer(ContentModeSyncPacket.TYPE, ContentModeSyncPacket.STREAM_CODEC, ContentModeSyncPacket::handle);
         registrar.playToServer(TributeWebhookSyncPacket.TYPE, TributeWebhookSyncPacket.STREAM_CODEC, TributeWebhookSyncPacket::handle);
 
@@ -462,6 +471,11 @@ public final class DungeonTrainNet {
         // player's GLOBAL client-side read set, the fallback source for the loot selector's unread-first
         // when the relay can't personalise the pool. NOT consent-gated — carries only public pool ids.
         registrar.playToServer(SharedBookReadSyncPacket.TYPE, SharedBookReadSyncPacket.STREAM_CODEC, SharedBookReadSyncPacket::handle);
+        // Book replies: Reply button → Book and Quill handed over → editor opens; mail held state.
+        registrar.playToServer(BookReplyStartPacket.TYPE, BookReplyStartPacket.STREAM_CODEC, BookReplyStartPacket::handle);
+        registrar.playToClient(OpenReplyEditorPacket.TYPE, OpenReplyEditorPacket.STREAM_CODEC, OpenReplyEditorPacket::handle);
+        registrar.playToServer(MailHeldSyncPacket.TYPE, MailHeldSyncPacket.STREAM_CODEC, MailHeldSyncPacket::handle);
+        registrar.playToClient(MailHeldNotifyPacket.TYPE, MailHeldNotifyPacket.STREAM_CODEC, MailHeldNotifyPacket::handle);
 
         // World disintegration band: server → joining player with the per-world
         // carriage length + train flag, so the client can fade the sky/fog toward

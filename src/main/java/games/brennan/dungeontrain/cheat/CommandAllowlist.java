@@ -52,6 +52,14 @@ public final class CommandAllowlist {
      */
     private static final Set<String> DT_ALLOWED_SUBS = Set.of("cinematic", "debug");
 
+    /**
+     * The words of {@code /perks} and {@code /dungeontrain perks} that only pick how a cosmic apple shows
+     * the perks ({@code perks/PerkDisplayMode} ids; {@code CommandAllowlistTest} keeps them in step).
+     * Choosing a view gives nothing, so these never taint; every other {@code perks} form does
+     * ({@code grant}, {@code revoke}, {@code points}).
+     */
+    static final Set<String> PERK_DISPLAY_WORDS = Set.of("2d", "3d", "sky", "auto");
+
     /** Read-only {@code narrative} subcommands (the rest of the tree taints). */
     private static final Set<String> NARRATIVE_READONLY = Set.of("list", "progress");
 
@@ -114,7 +122,51 @@ public final class CommandAllowlist {
         "discord", "dt-ledger-preview", "dungeontrain-debug-contribute", "dungeontrain-debug-death-pages",
         "offereye", "livemute");
 
+    /**
+     * Roots that run from the <b>server side</b> (the console, RCON, a command block) without
+     * tainting the world, on top of everything a player may run ({@link #ALLOWED_ROOTS} and friends).
+     * They keep a server running, talk to its players, or decide who may play — none of them can put
+     * anything into a run. A backup tool's {@code save-off}/{@code save-all}/{@code save-on} over RCON
+     * is the case that matters most: a world must never go Free Play for being backed up.
+     *
+     * <p>{@code op} is clean here because {@link OperatorIntegrity} already answers for an operator the
+     * moment they are online. {@code difficulty} is clean because difficulty is DT's own system
+     * (separate leaderboards per difficulty), not a Free Play cause. See
+     * {@link ServerCommandIntegrity}.</p>
+     */
+    private static final Set<String> SERVER_ALLOWED_ROOTS = Set.of(
+        "stop", "save-all", "save-off", "save-on", "say", "tellraw", "title", "kick", "ban", "ban-ip",
+        "banlist", "pardon", "pardon-ip", "whitelist", "op", "deop", "reload", "seed",
+        "setidletimeout", "perf", "jfr", "difficulty", "forge", "neoforge", "spark");
+
+    /**
+     * {@code /debug start} and {@code /debug stop} only profile. {@code /debug function <id>} runs a
+     * datapack function, so it is NOT clean.
+     */
+    private static final Set<String> SERVER_DEBUG_SUBS = Set.of("start", "stop");
+
     private CommandAllowlist() {}
+
+    /**
+     * Does a command run from the server side (console, RCON, command block) put the world into Free
+     * Play? Everything a player may run stays clean, as do the server-admin roots in
+     * {@link #SERVER_ALLOWED_ROOTS}; everything else ({@code give}, {@code effect}, {@code tp},
+     * {@code gamerule}, {@code time}…) taints. Unlike the player path there is nobody to ask, so a
+     * tainting command is not held: it runs and the world goes Free Play for good.
+     */
+    public static boolean taintsFromServer(String rawCommand) {
+        String[] parts = tokens(rawCommand);
+        if (parts.length == 0) return false;
+        String root = stripNamespace(parts[0]);
+        if (SERVER_ALLOWED_ROOTS.contains(root)) return false;
+        String sub = parts.length > 1 ? parts[1].toLowerCase(Locale.ROOT) : "";
+        if (root.equals("debug")) return !(parts.length == 2 && SERVER_DEBUG_SUBS.contains(sub));
+        // "/gamerule <name>" with no value only reads the rule back.
+        if (root.equals("gamerule")) return parts.length != 2;
+        // Bare /kill from the console has no "self" to kill — it fails — so it is harmless too; the
+        // player rules already allow it. Everything else falls through to the player classifier.
+        return taints(rawCommand);
+    }
 
     /** @return true when running this parsed command should mark the run cheated. */
     public static boolean taints(ParseResults<CommandSourceStack> parse) {
@@ -138,12 +190,20 @@ public final class CommandAllowlist {
                 String n = parts.length > 2 ? parts[2].toLowerCase(Locale.ROOT) : "";
                 return NARRATIVE_READONLY.contains(n);
             }
+            if (sub.equals("perks")) return isPerkDisplayForm(parts, 2);
             return false; // editor/save/reset/package, cinematographer, spawn, speed, carriages, tracks, narrative give/reset/…
         }
         if (root.equals("kill")) return sub.isEmpty(); // bare /kill (self) only; /kill @e taints
+        if (root.equals("perks")) return isPerkDisplayForm(parts, 1);
         // Exactly "/advancement revoke @s everything" — see isSelfRevokeEverything.
         if (root.equals("advancement")) return isSelfRevokeEverything(root, parts);
         return ALLOWED_ROOTS.contains(root) || CLIENT_ONLY_ROOTS.contains(root);
+    }
+
+    /** {@code parts} ends at {@code perks} (index {@code at - 1}), or has exactly one display word after it. */
+    private static boolean isPerkDisplayForm(String[] parts, int at) {
+        if (parts.length == at) return true;
+        return parts.length == at + 1 && PERK_DISPLAY_WORDS.contains(parts[at].toLowerCase(Locale.ROOT));
     }
 
     /**

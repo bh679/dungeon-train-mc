@@ -680,7 +680,6 @@ public final class PortalCarriageEvents {
     public static void onServerStopped(ServerStoppedEvent event) {
         STRUCTURES.clear();
         games.brennan.dungeontrain.portal.PortalRoomSaveHold.clear();
-        games.brennan.dungeontrain.portal.PortalRoomVisits.clear();
         STAMPED_AT.clear();
         LAST_ANCHOR_X.clear();
         TRAVEL_SIGN.clear();
@@ -691,6 +690,8 @@ public final class PortalCarriageEvents {
         // The ServerStopping captures are all queued by now. Nobody is left to feel the wait.
         PortalRoomMemory.flushSaves();
         PortalRoomMemory.clearSession();
+        // Same for swept carriage mobs: the next start hands back the pets frozen in these files.
+        games.brennan.dungeontrain.train.ContentsSnapshotStore.flushOnServerStopped();
         games.brennan.dungeontrain.portal.PortalCorridorResync.clear();
         // Each pairing holds its carriage's plot; a pair key names a different carriage next world.
         games.brennan.dungeontrain.portal.PortalPairIndex.clear();
@@ -2954,6 +2955,8 @@ public final class PortalCarriageEvents {
                     PortalRoomMemory.remember(level, pairKey, existing.roomName(), carried.snapshot());
                 }
             }
+            // A tribute room carried as a bare live copy is still its owner's.
+            carried = games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry.withOwner(pairKey, planned, carried);
             if (carried != null) planned = planned.withBlob(carried);
             // The room's OWN mobs go with the room, before anything is carried: the stamp below rolls
             // and spawns a fresh set for the new site, and clearIntruders spares anything carrying
@@ -2992,7 +2995,8 @@ public final class PortalCarriageEvents {
         // a restart — comes back as they left it, ahead of any lease: the room is already this
         // world's own.
         if (existing == null) {
-            games.brennan.dungeontrain.portal.PortalRoomBlob remembered = recallRemembered(level, pairKey, planned);
+            games.brennan.dungeontrain.portal.PortalRoomBlob remembered = games.brennan.dungeontrain.portal.tribute
+                .TributeRoomRegistry.withOwner(pairKey, planned, recallRemembered(level, pairKey, planned));
             if (remembered != null) {
                 planned = planned.withBlob(remembered);
                 PortalRoomMemory.markTouched(level, pairKey, dims);

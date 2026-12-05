@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.event;
 
+import games.brennan.dungeontrain.cheat.ProtectionHolds;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
@@ -163,7 +164,7 @@ public final class TrainRelocation {
         // regions) while the new train assembles underneath.
         int holdY = Math.min(trainLevel.getMaxBuildHeight() - CEILING_MARGIN, trainY + HOLD_Y_MARGIN);
         double holdZ = g.trackCenterZ() + 0.5;
-        player.setInvulnerable(true);
+        ProtectionHolds.hold(player, ProtectionHolds.Reason.PLACEMENT, ProtectionHolds.Reason.PLACEMENT.maxTicks());
         player.teleportTo(trainLevel, x, holdY, holdZ, player.getYRot(), player.getXRot());
 
         // Before spawnTrain: positionTier reads the offset as the seed's carriages generate.
@@ -188,7 +189,7 @@ public final class TrainRelocation {
             TrainAssembler.spawnTrain(trainLevel, origin, velocity, count, spawnerWorldPos, dims, pIdxBase);
         } catch (Throwable t) {
             LOGGER.error("[DungeonTrain] Relocation spawnTrain failed", t);
-            player.setInvulnerable(false);
+            ProtectionHolds.release(player, ProtectionHolds.Reason.PLACEMENT);
             return Result.failed(Component.translatable("chat.dungeontrain.package.spawntrain_failed",
                 t.getClass().getSimpleName(), t.getMessage()).withStyle(ChatFormatting.RED));
         }

@@ -20,6 +20,28 @@
   "commands.dungeontrain.perks.players": {
     "1": { "label": "how many players", "examples": ["2", "5"] }
   },
+  "commands.dungeontrain.perks.points.unlimited": {
+    "1": { "label": "a player name, or how many players", "examples": ["Steve", "3 players"] }
+  },
+  "commands.dungeontrain.perks.points.normal": {
+    "1": { "label": "a player name, or how many players", "examples": ["Steve", "3 players"] }
+  },
+  "commands.dungeontrain.perks.points.reset": {
+    "1": { "label": "how many points came back", "examples": ["12", "220"] },
+    "2": { "label": "a player name, or how many players", "examples": ["Steve", "3 players"] }
+  },
+  "commands.dungeontrain.perks.display.set": {
+    "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
+  },
+  "commands.dungeontrain.perks.display.set_auto": {
+    "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
+  },
+  "commands.dungeontrain.perks.display.current": {
+    "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
+  },
+  "commands.dungeontrain.perks.display.current_auto": {
+    "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
+  },
   "gui.dungeontrain.editor_menu.dates.title": {
     "1": { "label": "the build's name", "examples": ["taschristmascarriage", "Spooky fall carriage"] }
   },
@@ -1191,6 +1213,15 @@
       ]
     }
   },
+  "chat.dungeontrain.mailbox.not_yours": {
+    "1": {
+      "label": "the name of the player the mailbox belongs to",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.update_notice.ago": {
     "1": {
       "label": "how long ago the release was published, already translated with its unit",
@@ -1648,6 +1679,9 @@
         "17"
       ]
     }
+  },
+  "item.dungeontrain.reply_draft": {
+    "1": { "label": "the title of the book being replied to", "examples": ["Lost Carriage", "My Third Life"] }
   },
   "item.dungeontrain.shared_photo.by": {
     "1": {
@@ -2428,6 +2462,24 @@
       "label": "the Adventure Item Stats settings that were changed",
       "examples": [
         "maxEnchantLevel: 5 -> 100"
+      ]
+    }
+  },
+  "chat.dungeontrain.free_play.cause.server_command": {
+    "1": {
+      "label": "the command the server ran",
+      "examples": [
+        "/give",
+        "/effect"
+      ]
+    }
+  },
+  "chat.dungeontrain.free_play.cause.world_setting": {
+    "1": {
+      "label": "the setting's technical name",
+      "examples": [
+        "fallDamage",
+        "spawn-monsters"
       ]
     }
   },
@@ -6937,7 +6989,7 @@
   },
   "chat.dungeontrain.lucky_loot.bonus": {
     "1": {
-      "label": "how many extra items the Luck effect added (3 to 10)",
+      "label": "how many extra items the Luck effect added (3 to 20)",
       "examples": [
         "3",
         "10"
@@ -6950,6 +7002,32 @@
       "examples": [
         "1",
         "4"
+      ]
+    }
+  },
+  "chat.dungeontrain.lucky_loot.vase_bonus_many": {
+    "1": {
+      "label": "how many extra items fell out of the vase (always more than one)",
+      "examples": [
+        "2"
+      ]
+    }
+  },
+  "chat.dungeontrain.lucky_loot.crumble": {
+    "1": {
+      "label": "how many of the chest's items Bad Luck destroyed (1 to 6)",
+      "examples": [
+        "1",
+        "4"
+      ]
+    }
+  },
+  "chat.dungeontrain.lucky_loot.vault_crumble": {
+    "1": {
+      "label": "how many items Bad Luck took from the vault's reward",
+      "examples": [
+        "1",
+        "3"
       ]
     }
   },
@@ -7702,6 +7780,24 @@
       "examples": [
         "Trial Key",
         "Ominous Trial Key"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_menu.container.tier_basic": {
+    "1": {
+      "label": "how many picks the vault's Basic tier rolls: one number, or a min-max range",
+      "examples": [
+        "3-5",
+        "1"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_menu.container.tier_best": {
+    "1": {
+      "label": "how many picks the vault's Best tier rolls: one number, or a min-max range",
+      "examples": [
+        "3-5",
+        "1"
       ]
     }
   },
@@ -8781,6 +8877,33 @@
       "examples": [
         "maze",
         "3"
+      ]
+    }
+  },
+  "chat.dungeontrain.editor.baked_track_stage_palette": {
+    "1": {
+      "label": "a stage id",
+      "examples": [
+        "stone",
+        "desert"
+      ]
+    },
+    "2": {
+      "label": "the solid block ids baked into the track palette",
+      "examples": [
+        "[minecraft:stone_bricks, minecraft:cobblestone]"
+      ]
+    },
+    "3": {
+      "label": "the wood family id",
+      "examples": [
+        "spruce"
+      ]
+    },
+    "4": {
+      "label": "the stone family id",
+      "examples": [
+        "stone_bricks"
       ]
     }
   },
@@ -18482,6 +18605,13 @@
       ]
     }
   },
+  "gui.dungeontrain.perks.bar.no_active": {
+    "1": { "label": "how many perks the player has unlocked", "examples": ["3", "12"] }
+  },
+  "gui.dungeontrain.perks.bar.some_active": {
+    "1": { "label": "how many perks the player has unlocked", "examples": ["3", "12"] },
+    "2": { "label": "how many of those are active this life", "examples": ["1", "4"] }
+  },
   "gui.dungeontrain.perks.unlock_points": {
     "1": {
       "label": "how many unlock points are unspent",
@@ -19652,6 +19782,45 @@
       ]
     }
   },
+  "chat.dungeontrain.live_streamer_delete.confirm": {
+    "1": {
+      "label": "the name of the Kick or Twitch account whose message is being deleted",
+      "examples": [
+        "spammer_4421"
+      ]
+    },
+    "2": {
+      "label": "the streaming site the message came from",
+      "examples": [
+        "Kick",
+        "Twitch"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_streamer_delete.done": {
+    "1": {
+      "label": "the name of the Kick or Twitch account whose message was deleted",
+      "examples": [
+        "spammer_4421"
+      ]
+    },
+    "2": {
+      "label": "the streaming site the message came from",
+      "examples": [
+        "Kick",
+        "Twitch"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_streamer_delete.local": {
+    "1": {
+      "label": "the streaming site that kept the message",
+      "examples": [
+        "Kick",
+        "Twitch"
+      ]
+    }
+  },
   "chat.dungeontrain.live_bot_report.relink": {
     "1": {
       "label": "the in-game command that gives a link code",
@@ -19694,5 +19863,27 @@
   },
   "gui.dungeontrain.warlock.call.refused": {
     "1": { "label": "a PlayerMob's name", "examples": ["Alex", "Notch"] }
+  },
+  "gui.dungeontrain.broker.offers.many": {"1": {"label": "how many offers a listing has (2 or more)", "examples": ["2", "7"]}},
+  "gui.dungeontrain.broker.limit": {"1": {"label": "the most listings one player can have open", "examples": ["10"]}},
+  "gui.dungeontrain.broker.price.total": {"1": {"label": "a listing's price, in emeralds", "examples": ["596", "20"]}},
+  "gui.dungeontrain.broker.list.tooltip": {"1": {"label": "what the trader charges to list the item, in emeralds", "examples": ["1", "9"]}},
+  "chat.dungeontrain.editor.stairs_platform_now": {
+    "1": { "label": "the template's name", "examples": ["default", "wide_deck"] },
+    "2": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "3": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "4": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "5": { "label": "an optional note about clamping, or nothing", "examples": ["", " (Clamped: a platform is 3 to 32 long, 3 to 32 wide, 2 to 16 tall.)"] }
+  },
+  "chat.dungeontrain.editor.stairs_platform_clamped": {
+    "1": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "2": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "3": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "4": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "5": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "6": { "label": "a number of blocks", "examples": ["7", "11"] }
+  },
+  "chat.dungeontrain.editor.stairs_platform_unknown": {
+    "1": { "label": "the template's name", "examples": ["default", "wide_deck"] }
   }
 }

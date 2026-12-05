@@ -118,6 +118,11 @@ public final class CarriagePartTemplateStore {
             RESOURCE_PREFIX + kind.id() + "/" + name + EXT, "part template " + kind.id() + ":" + name);
     }
 
+    /** Background warm-up of part {@code kind}/{@code name}'s template; see {@link ThreeTierStore#prewarm}. */
+    public static boolean prewarm(ServerLevel level, CarriagePartKind kind, String name) {
+        return STORE.prewarm(new Key(kind, name), StoreCodec.DecodeContext.of(level));
+    }
+
     public static Optional<StructureTemplate> get(
         ServerLevel level, CarriagePartKind kind, String name, CarriageDims dims
     ) {

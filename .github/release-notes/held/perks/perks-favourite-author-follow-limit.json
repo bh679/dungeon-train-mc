@@ -1,0 +1,17 @@
+{
+  "id": "perks-favourite-author-follow-limit",
+  "version": "0.2070.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "community"
+  ],
+  "title": "Favourite Author follow limit",
+  "summary": "You can follow only as many authors as your Favourite Author points allow. When you are full, the follow buttons hide and tell you to activate another point.",
+  "highlights": [],
+  "pr": 2940,
+  "date": "2026-11-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

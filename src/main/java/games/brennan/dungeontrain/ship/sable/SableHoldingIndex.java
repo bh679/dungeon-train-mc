@@ -45,7 +45,7 @@ import org.slf4j.Logger;
  * and after {@link #MAX_RECOVERY_ATTEMPTS} the claim is retracted: {@code isHeld} goes false,
  * the anchor becomes reapable and the lane resumes with today's behaviour.</p>
  *
- * <p><b>Sable-version coupling.</b> Verified against {@code sable-2.0.5+mc1.21.1}. Re-verify
+ * <p><b>Sable-version coupling.</b> Verified against {@code sable-2.0.6+mc1.21.1}. Re-verify
  * both mixin targets on every {@code sable_version} bump.</p>
  *
  * <p>Server thread only, like every other Dungeon Train registry; the concurrent map is for

@@ -13,9 +13,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Tank tier 3 "Healing": half a heart every {@link TankPerks#healIntervalSeconds} seconds (120 s at rank 1,
- * 28 s at rank 10, shorter on with no floor). A per-player tick counter runs only while the
- * perk is active and the player is alive; it is not persisted, so a relog restarts the wait.
+ * Tank tier 3 "Healing": {@link TankPerks#healAmount} every {@link TankPerks#healIntervalSeconds} seconds
+ * (half a heart every 60 s at rank 1, 5 s at 10, 1 s at 20; past that the heal grows, never below 10 ticks).
+ * A per-player tick counter runs only while the perk is active and the player is alive; it is not
+ * persisted, so a relog restarts the wait.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class TankHealingPerk {
@@ -27,7 +28,8 @@ public final class TankHealingPerk {
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        int interval = TankPerks.healIntervalTicks(Perks.rank(player, TankPerks.HEALING));
+        int rank = Perks.rank(player, TankPerks.HEALING);
+        int interval = TankPerks.healIntervalTicks(rank);
         if (interval <= 0 || !player.isAlive() || player.isSpectator()) {
             TICKS_WAITED.remove(player.getUUID());
             return;
@@ -35,7 +37,7 @@ public final class TankHealingPerk {
         int waited = TICKS_WAITED.merge(player.getUUID(), 1, Integer::sum);
         if (waited < interval) return;
         TICKS_WAITED.put(player.getUUID(), 0);
-        if (player.getHealth() < player.getMaxHealth()) player.heal(TankPerks.HEAL_AMOUNT);
+        if (player.getHealth() < player.getMaxHealth()) player.heal(TankPerks.healAmount(rank));
     }
 
     @SubscribeEvent

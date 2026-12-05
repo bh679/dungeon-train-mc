@@ -208,7 +208,8 @@ final class EditorStagesPane {
                                  java.util.Map<String, StagePreviews.Key> lastDrawn) {
         g.fill(x, y, x + size, y + size, TemplateTilePainter.MODEL_BACKDROP);
         boolean drawn = false;
-        if (stage != null && !carriage.isEmpty()) {
+        // A track stage stamps no carriage, so its tile is the slate with its initials.
+        if (stage != null && !stage.track() && !carriage.isEmpty()) {
             StagePreviews.Key key = new StagePreviews.Key(stage.id(), carriage, seed);
             StagePreviews.request(key);
             drawn = StagePreviews.draw(g, key, x + 1, y + 1, size - 2, size - 2, TILE_YAW, TemplateTilePainter.FILL);

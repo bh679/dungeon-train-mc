@@ -152,6 +152,17 @@ to the relay's `public/dungeontrain/items/catalog.json`. For the icons, `./gradl
 -PtradeValueIcons` renders every item at the title screen to `run/trade-values-icons/` and quits
 (`client/TradeValueIconDump`); copy that folder to `public/dungeontrain/items/icons/`.
 
+### Perks page (dungeon.training/perks/) follows tree.json
+
+`src/main/resources/data/dungeontrain/perks/tree.json` is the one store for perk ids, names, descriptions,
+tiers, classes, links and positions. `perks-tree-sync.yml` pushes it byte for byte to the relay on every
+merge to main (bearer secret `PERKS_SYNC_TOKEN`) and hourly checks the relay's `/health`
+`perks.perks.sourceSha` still matches main (red = drift; re-run it with `workflow_dispatch`). The site
+keeps only its own fields (dev notes, work, reviewed, icon) per perk id. An owner's site edit to anything
+tree.json holds becomes ONE PR on `auto/perks-tree-from-site` (`perks-tree-from-site.yml`, secret
+`PERKS_PR_TOKEN`), merged onto main field by field by `scripts/perks/site_draft.py`; it goes through Gate 3
+like any perk change. Edit locally with `scripts/perks/editor/serve.py`. Never write the relay's tree by hand.
+
 ### Approved-mod file hashes (hash-verified whitelist)
 
 Free Play judges installed mods by their jar's SHA-1 as well as by mod id. The scanning and
@@ -216,6 +227,7 @@ example does NOT apply to this project.
 Step-by-step guides, read these when doing the job:
 - Shipping a release: [docs/guides/release.md](docs/guides/release.md) (includes the required localhost preview)
 - Making and publishing a mod of ours: [docs/guides/newmod.md](docs/guides/newmod.md)
+- Adding or changing an advancement: [docs/guides/newadvancement.md](docs/guides/newadvancement.md) (every new one outside The Secrete Menu counts towards the Everything Burrito)
 - Editing a live store page: [docs/guides/editmod.md](docs/guides/editmod.md)
 
 Not every Gate 3 merge ships a public release. Tags exist only for releases — there is
@@ -302,6 +314,9 @@ dev-only changes, minor cosmetic fixes. When in doubt, ask the user.
    ```bash
    gh run watch $(gh run list --workflow=release.yml --limit 1 --json databaseId --jq '.[0].databaseId')
    ```
+   Every release (cascade ticks too, test releases excepted) also posts the real perk notes it
+   shipped, the `held/perks/` entries added since the previous release, to the private Value Adders
+   perks channel (`scripts/release-notes/notify-perks-channel.py`, secret `DISCORD_PERKS_WEBHOOK_URL`).
 6. On success, share the release URL (the workflow has already marked the shipped entries
    `released` in `changelog.json` and committed that to main):
    ```bash
@@ -389,6 +404,12 @@ loads (Advancement Plaques needs Iceberg).
 - **Sable-pin coupling:** when you bump `sable_version` in `gradle.properties`, also update
   `modpack/modpack.config.json` → `sable.file_id` (CurseForge) **and** `sable.modrinth_version`
   (Modrinth) — both modpacks pin Sable to the tested version. Flagged in `gradle.properties`.
+- **Modrinth mod-page installs follow the pack's pins:** after every upload `release.yml` runs
+  `scripts/modpack/pin-modrinth-deps.py`, which sets each required third-party Modrinth dependency of
+  the new DT version to its `modrinth_version` here (siblings are `"modrinth_pin": false`). Without it the
+  Modrinth app installed the newest of everything (Nov 2026: Sable 2.0.6, Vista 5.6.12 broke DT). So a pin
+  bump changes mod-page installs too. Repair a release whose pin step warned with
+  `gh workflow run pin-modrinth-deps.yml -f version_id=<id>`. See `modpack/README.md` §"The same pins apply".
 - **Hybrid siblings (KT/DB/SFF = Keep Trim, Dungeon Backup, Sable Fence & Trapdoor Fix; also Stream Detect, DPI Bypass Detect, Pigman Villagers, Lost City Terrain Fit — CF project 1717775, Discord Presence — CF project 1573749, Dungeon Train Mod Verification — CF project 1738856, Dungeon Totems — CF project 1800270, MC Java Safety Check — CF project 1817670):** jarJar'd inside the DT jar
   (so Modrinth + manual installs have them built in) AND declared `<slug>(required)` on **CurseForge
   only** + shipped as CurseForge modpack Includes (`curseforge_only: true` in `modpack.config.json`,
@@ -403,7 +424,7 @@ loads (Advancement Plaques needs Iceberg).
   Deptest Cases A (top-level present) and G (nested only) cover both layouts. Keep Trim is hybrid
   only because its Modrinth listing is still in review (it was fully external 0.863.0–0.908.0).
 - **Sable Mob Paths (`bh679/sablemobpaths-mc`):** jarJar'd into every DT jar, no listing, no modpack entry. It gives CurseForge players mob pathing across carriages, and villagers that work, sleep and raid on them, because Sable Pathfinder (All Rights Reserved) isn't listed there, and turns itself off when Sable Pathfinder is loaded. **It is clean-room: never open Sable Pathfinder's source or decompile its jar** (its `CLEANROOM.md`). Develop and test it with `-PnoSablePathfinder`. On a Sable bump, re-run its `scripts/verify-mixin-targets.sh`.
-- **Dungeon Totems (`bh679/dungeontotems-mc`):** a hybrid sibling: jarJar'd into every DT jar, and on CurseForge (1800270) also `dungeon-totems(required)` plus a `curseforge_only` modpack Include. Its Modrinth listing (`dungeontotems`) still awaits approval; when it lands, drop `curseforge_only` and add `dungeontotems(required)` to the Modrinth dependencies. `compat/DungeonTotemsBridge` lands a Void Totem save on the nearest front pad of the train. DT's loot carries `dungeontrain:random_totem` (weights in `data/dungeontrain/loot/random_totem.json`, `editor/RandomTotemTable`) wherever it had a vanilla Totem of Undying, except ominous vaults, which keep the vanilla one (`RandomTotemLootTest`). Evokers drop by the same weights (`compat/EvokerTotemLootModifier`, after Dungeon Totems' own modifier). No Void Totem anywhere before the first End band (`editor/VoidTotemGate`). Trade values follow the weights: the rarest is worth a quarter of a vanilla totem, heavier ones proportionally less (`TradeEverythingBridge#totemValue`). Audit: `modpack/audits/dungeontotems.md`.
+- **Dungeon Totems (`bh679/dungeontotems-mc`):** a hybrid sibling: jarJar'd into every DT jar, and on CurseForge (1800270) also `dungeon-totems(required)` plus a `curseforge_only` modpack Include. Its Modrinth listing (`dungeontotems`) still awaits approval; when it lands, drop `curseforge_only` and add `dungeontotems(required)` to the Modrinth dependencies. `compat/DungeonTotemsBridge` lands a Void Totem save on the nearest front pad of the train. DT's loot carries `dungeontrain:random_totem` (weights in `data/dungeontrain/loot/random_totem.json`, `editor/RandomTotemTable`) wherever it had a vanilla Totem of Undying, except ominous vaults, which keep the vanilla one, and green vaults, which have both (`RandomTotemLootTest`). Evokers drop by the same weights (`compat/EvokerTotemLootModifier`, after Dungeon Totems' own modifier). No Void Totem anywhere before the first End band (`editor/VoidTotemGate`). Trade values follow the weights: the rarest is worth a quarter of a vanilla totem, heavier ones proportionally less (`TradeEverythingBridge#totemValue`). Audit: `modpack/audits/dungeontotems.md`.
 - **Sibling-mod floors:** AIN/AIS/PMOB/ECP/TE (+ hybrid KT/DB/SFF) each have TWO versions in `gradle.properties`.
   `<mod>_version` is what DT compiles/dev-runs against and the auto-release cascade bumps it every
   tick; `<mod>_min_version` is the floor end users must clear, rendered into `neoforge.mods.toml`

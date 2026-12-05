@@ -74,6 +74,8 @@ public final class EditorRoster {
      * blocks.
      */
     public static List<EditorRosterPacket.StageEntry> stages(net.minecraft.server.level.ServerLevel overworld) {
+        // On Tracks & Tunnels the Stages tab lists the track stages instead (Default, Nether, Deeper Dark).
+        if (EditorStampedCategoryState.isActive(EditorCategory.TRACKS)) return trackStages(overworld);
         List<EditorRosterPacket.StageEntry> out = new ArrayList<>();
         for (games.brennan.dungeontrain.template.Stage stage : StageStore.allStages()) {
             EditorTypeMenusPacket.Variant row = EditorTypeMenus.stageRow(stage);
@@ -99,17 +101,57 @@ public final class EditorRoster {
     }
 
     /**
+     * The track stages as Stages-tab entries: the band's name and phases, the blocks its track-side
+     * templates use, and its {@code trackstage_*} palette.
+     */
+    private static List<EditorRosterPacket.StageEntry> trackStages(net.minecraft.server.level.ServerLevel overworld) {
+        List<EditorRosterPacket.StageEntry> out = new ArrayList<>();
+        for (games.brennan.dungeontrain.template.TrackStage stage : games.brennan.dungeontrain.template.TrackStage.values()) {
+            java.util.Set<games.brennan.dungeontrain.worldgen.TrainPhase> phases =
+                java.util.EnumSet.noneOf(games.brennan.dungeontrain.worldgen.TrainPhase.class);
+            for (games.brennan.dungeontrain.worldgen.TrainPhase p : games.brennan.dungeontrain.worldgen.TrainPhase.values()) {
+                if (stage.covers(p)) phases.add(p);
+            }
+            EditorTypeMenusPacket.Variant row = new EditorTypeMenusPacket.Variant(
+                stage.displayName(), games.brennan.dungeontrain.net.EditorPlotLabelsPacket.NO_WEIGHT,
+                0, games.brennan.dungeontrain.template.TemplateGate.ALL,
+                games.brennan.dungeontrain.worldgen.TrainPhase.toMask(phases),
+                EditorTypeMenus.STAGES_CATEGORY, stage.id(), stage.id(), false, false);
+            List<games.brennan.dungeontrain.net.StageBlocksSyncPacket.BlockCount> counts = new ArrayList<>();
+            int total = 0;
+            if (overworld != null) {
+                java.util.Map<String, Integer> usage = TrackStagePaletteBaker.usage(overworld, stage);
+                total = usage.size();
+                int cap = games.brennan.dungeontrain.net.StageBlocksSyncPacket.BLOCKS_CAP;
+                for (java.util.Map.Entry<String, Integer> e : usage.entrySet()) {
+                    if (counts.size() >= cap) break;
+                    counts.add(new games.brennan.dungeontrain.net.StageBlocksSyncPacket.BlockCount(e.getKey(), e.getValue()));
+                }
+            }
+            out.add(new EditorRosterPacket.StageEntry(row, counts, total, List.of(),
+                paletteOf(games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.SET,
+                    games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.paletteFor(stage)),
+                "", true));
+        }
+        return out;
+    }
+
+    /**
      * The stage's placeholder palette as the Stage Palette panel would list it: every placeholder's
      * effective block, plus the families and their locks — what the screen's Palette pages show.
      */
     static EditorRosterPacket.Palette paletteOf(String stageId) {
-        games.brennan.dungeontrain.template.StagePalette pal =
-            games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.paletteFor(stageId);
+        return paletteOf(games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.SET,
+            games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.paletteFor(stageId));
+    }
+
+    private static EditorRosterPacket.Palette paletteOf(
+            games.brennan.dungeontrain.block.stage.PlaceholderBlockSet set,
+            games.brennan.dungeontrain.template.StagePalette pal) {
         List<games.brennan.dungeontrain.net.StagePaletteSyncPacket.Entry> entries = new ArrayList<>();
-        for (games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.Placeholder p
-                : games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.placeholders()) {
+        for (games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.Placeholder p : set.placeholders()) {
             entries.add(new games.brennan.dungeontrain.net.StagePaletteSyncPacket.Entry(p.name(),
-                games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.effectiveTarget(p, pal),
+                games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.effectiveTarget(p, pal),
                 pal.override(p.name()) != null));
         }
         return new EditorRosterPacket.Palette(entries, pal.wood(), pal.stone(), pal.woodLocked(), pal.stoneLocked());
@@ -126,6 +168,16 @@ public final class EditorRoster {
      * them for the plot panel, so the two surfaces cannot disagree about a room.
      */
     private static EditorRosterPacket.Entry withRoomData(String categoryId, EditorRosterPacket.Entry entry) {
+        if (EditorCategory.TRACKS.id().equals(categoryId)
+                && TrackKind.ADJUNCT_STAIRS_PLATFORM.id().equals(entry.variant().modelId())) {
+            // A stairs platform's box is the author's too — its size, and no room settings.
+            games.brennan.dungeontrain.train.CarriageDims platformDims = ROOM_DIMS.get();
+            if (platformDims == null) return entry;
+            net.minecraft.core.Vec3i size = games.brennan.dungeontrain.track.variant.FreeSizeTemplates.sizeOf(
+                TrackKind.ADJUNCT_STAIRS_PLATFORM, entry.variant().modelName(), platformDims);
+            return entry.withRoom(games.brennan.dungeontrain.net.EditorStatusPacket.NO_MODE,
+                size.getX(), size.getZ(), size.getY());
+        }
         if (!EditorCategory.PORTALS.id().equals(categoryId)) return entry;
         games.brennan.dungeontrain.train.CarriageDims dims = ROOM_DIMS.get();
         if (dims == null) return entry;

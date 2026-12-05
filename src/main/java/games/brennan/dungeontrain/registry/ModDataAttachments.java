@@ -164,6 +164,53 @@ public final class ModDataAttachments {
         );
 
     /**
+     * The constellation window a cosmic apple put at this player's feet, until it is removed
+     * ({@code perks/ConstellationWindowPlacement}). Saved so a restart can still clear it; not
+     * {@code copyOnDeath}: death removes the window.
+     */
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.perks.ConstellationWindowSpot>> CONSTELLATION_WINDOW =
+        TYPES.register("constellation_window",
+            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.perks.ConstellationWindowSpot.NONE)
+                .serialize(games.brennan.dungeontrain.perks.ConstellationWindowSpot.CODEC)
+                .build()
+        );
+
+    /**
+     * The Engine Star a cosmic apple put at this player's feet, until it is removed
+     * ({@code perks/EngineStarPlacement}). Saved so a restart can still clear it; not {@code copyOnDeath}:
+     * death removes the star.
+     */
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.perks.EngineStarSpot>> ENGINE_STAR =
+        TYPES.register("engine_star",
+            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.perks.EngineStarSpot.NONE)
+                .serialize(games.brennan.dungeontrain.perks.EngineStarSpot.CODEC)
+                .build()
+        );
+
+    /**
+     * The mailbox the train put in a carriage for this player ({@code mail/MailboxDelivery}), until it goes.
+     * Saved so a restart can still clear it; not {@code copyOnDeath}: death removes it (the mail stays unheld).
+     */
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.mail.MailboxSpot>> MAILBOX =
+        TYPES.register("mailbox",
+            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.mail.MailboxSpot.NONE)
+                .serialize(games.brennan.dungeontrain.mail.MailboxSpot.CODEC)
+                .build()
+        );
+
+    /**
+     * Unlimited active perk points ({@code /dungeontrain perks points <targets> unlimited}, Free Play only):
+     * spending never lowers the balance and respawn refills it. {@code copyOnDeath} so it lasts past death.
+     */
+    public static final Supplier<AttachmentType<Boolean>> PERK_UNLIMITED_POINTS =
+        TYPES.register("perk_unlimited_points",
+            () -> AttachmentType.<Boolean>builder(() -> Boolean.FALSE)
+                .serialize(Codec.BOOL)
+                .copyOnDeath()
+                .build()
+        );
+
+    /**
      * Disposable cameras this player has shot with this life, for Extra Cam-Shots' "every second camera"
      * ({@code perks/effects/archivist/ArchivistCamera}). Per life: not {@code copyOnDeath}.
      */
@@ -614,6 +661,33 @@ public final class ModDataAttachments {
         TYPES.register("portal_room_visits",
             () -> AttachmentType.<java.util.Map<String, Integer>>builder(() -> java.util.Map.of())
                 .serialize(Codec.unboundedMap(Codec.STRING, Codec.INT), map -> !map.isEmpty())
+                .copyOnDeath()
+                .build()
+        );
+
+    /**
+     * This player's per-pair marks for visit-ruled rooms in this world: rooms stamped for them and not
+     * yet walked into, and pairs whose visit was already counted — see
+     * {@code portal/PortalRoomPairMarks}. On the player so a save and quit keeps them; {@code copyOnDeath}
+     * like the visit counts they go with.
+     */
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.portal.PortalRoomPairMarks>>
+        PORTAL_ROOM_PAIR_MARKS = TYPES.register("portal_room_pair_marks",
+            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.portal.PortalRoomPairMarks.EMPTY)
+                .serialize(games.brennan.dungeontrain.portal.PortalRoomPairMarks.CODEC, marks -> !marks.isEmpty())
+                .copyOnDeath()
+                .build()
+        );
+
+    /**
+     * The consignment trader market's items in flight for this player (escrowed requests, delivered
+     * tokens awaiting an ack) — see {@code market/MarketPlayerData}. On the player so it saves in the same
+     * file as the inventory; {@code copyOnDeath} so nothing in flight is lost.
+     */
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.market.MarketPlayerData>> MARKET =
+        TYPES.register("market",
+            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.market.MarketPlayerData.EMPTY)
+                .serialize(games.brennan.dungeontrain.market.MarketPlayerData.CODEC, d -> !d.isEmpty())
                 .copyOnDeath()
                 .build()
         );

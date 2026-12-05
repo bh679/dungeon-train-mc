@@ -143,6 +143,7 @@
     "dungeontrain:enchiridion/darkroom": true,
     "dungeontrain:enchiridion/end_credits": true,
     "dungeontrain:enchiridion/familiar_faces": true,
+    "dungeontrain:enchiridion/feedback_loop": true,
     "dungeontrain:enchiridion/field_guide": true,
     "dungeontrain:enchiridion/final_moments": true,
     "dungeontrain:enchiridion/found_footage": true,
@@ -203,13 +204,17 @@
     "dungeontrain:enchiridion/village_gossip": true,
     "dungeontrain:enchiridion/voyeur": true,
     "dungeontrain:enchiridion/war_correspondent": true,
+    "dungeontrain:enchiridion/watching_you": true,
     "dungeontrain:enchiridion/wildlife_photographer": true,
     "dungeontrain:enchiridion/wither_watcher": true,
     "dungeontrain:dungeon_train/three_melons": true,
     "dungeontrain:dungeon_train/the_challenge": true,
     "dungeontrain:enchiridion/family_photo": true,
     "dungeontrain:enchiridion/skeleton_crew": true,
-    "dungeontrain:enchiridion/photobomb": true
+    "dungeontrain:enchiridion/photobomb": true,
+    "dungeontrain:dungeon_train/void_starting_book": true,
+    "dungeontrain:dungeon_train/come_along_with_me": true,
+    "dungeontrain:dungeon_train/replied_shared_book": true
   },
   "visibility": {
     "dungeontrain:enchiridion/cave_painting": "always",

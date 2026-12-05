@@ -1,11 +1,6 @@
 {
   "replace": false,
   "values": [
-    "minecraft:sharpness",
-    "minecraft:smite",
-    "minecraft:bane_of_arthropods",
-    "minecraft:density",
-    "minecraft:breach",
-    "minecraft:impaling"
+    "minecraft:efficiency"
   ]
 }

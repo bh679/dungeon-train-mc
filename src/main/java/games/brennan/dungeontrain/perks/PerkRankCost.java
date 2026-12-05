@@ -6,8 +6,8 @@ package games.brennan.dungeontrain.perks;
  *
  * <p>The price holds for a run of ranks that shrinks by one each time: 10 ranks at 1, 9 at 2, 8 at 3 …
  * 2 at 9 and 1 at 10. A shrinking run keeps each rise felt (1 to 2 doubles the price, 9 to 10 would
- * barely register if it lasted as long). From there every rank costs more than the last by a jump that
- * grows by one: 11, 13, 16, 20 … Death clears the ranks, so a new life starts at 1 again.
+ * barely register if it lasted as long). From there every rank costs one more than the last: 11, 12,
+ * 13 … Death clears the ranks, so a new life starts at 1 again.
  * See {@code docs/design/perks-earning.md}.</p>
  */
 public final class PerkRankCost {
@@ -26,8 +26,8 @@ public final class PerkRankCost {
             remaining -= run;
             price++;
         }
-        // Past the shrinking runs: the price after `remaining` single-rank steps of growing jumps.
-        long grown = (long) price + (long) remaining * (remaining + 1) / 2;
+        // Past the shrinking runs: each rank costs one more than the last.
+        long grown = (long) price + remaining;
         return (int) Math.min(Integer.MAX_VALUE, grown);
     }
 
@@ -36,6 +36,13 @@ public final class PerkRankCost {
         int sum = 0;
         for (int r : state.active().values()) sum += Math.max(0, r);
         return sum;
+    }
+
+    /** What the first {@code ranks} ranks of a life cost in all: the refund for taking them back out. */
+    public static int totalCost(int ranks) {
+        long sum = 0;
+        for (int i = 0; i < ranks; i++) sum += nextCost(i);
+        return (int) Math.min(Integer.MAX_VALUE, sum);
     }
 
     public static int nextCost(PerkState state) {

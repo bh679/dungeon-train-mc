@@ -37,6 +37,49 @@ class CommandAllowlistTest {
     }
 
     @Test
+    @DisplayName("every perks command is a Free Play command, points reset and unlimited included")
+    void perksCommandsTaint() {
+        assertTrue(CommandAllowlist.taints("dungeontrain perks grant @s everything"));
+        assertTrue(CommandAllowlist.taints("dungeontrain perks revoke @s everything"));
+        assertTrue(CommandAllowlist.taints("dungeontrain perks points @s unlimited"));
+        assertTrue(CommandAllowlist.taints("dungeontrain perks points @s normal"));
+        assertTrue(CommandAllowlist.taints("dungeontrain perks points @s reset"));
+        assertTrue(CommandAllowlist.taints("/dt perks points @a reset"));
+    }
+
+    @Test
+    @DisplayName("choosing how perks show never taints: /perks and /dt perks with 2d, 3d, sky, auto or nothing")
+    void perkDisplayIsClean() {
+        assertFalse(CommandAllowlist.taints("perks"));
+        assertFalse(CommandAllowlist.taints("/perks sky"));
+        assertFalse(CommandAllowlist.taints("perks 2D"));
+        assertFalse(CommandAllowlist.taints("perks auto"));
+        assertFalse(CommandAllowlist.taints("dt perks 3d"));
+        assertFalse(CommandAllowlist.taints("/dungeontrain perks auto"));
+        assertFalse(CommandAllowlist.taints("dungeontrain perks"));
+    }
+
+    @Test
+    @DisplayName("any other /perks form taints, and so does a display word with more after it")
+    void otherPerksFormsTaint() {
+        assertTrue(CommandAllowlist.taints("perks grant @s everything"));
+        assertTrue(CommandAllowlist.taints("perks 4d"));
+        assertTrue(CommandAllowlist.taints("perks sky extra"));
+        assertTrue(CommandAllowlist.taints("dt perks sky @a"));
+        assertTrue(CommandAllowlist.taints("dt perks points @s unlimited"));
+    }
+
+    @Test
+    @DisplayName("the clean display words are exactly the PerkDisplayMode ids")
+    void displayWordsMatchModes() {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (games.brennan.dungeontrain.perks.PerkDisplayMode m : games.brennan.dungeontrain.perks.PerkDisplayMode.values()) {
+            ids.add(m.id());
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(ids, CommandAllowlist.PERK_DISPLAY_WORDS);
+    }
+
+    @Test
     @DisplayName("Leading slash and explicit minecraft: namespace still taint")
     void slashAndNamespace() {
         assertTrue(CommandAllowlist.taints("/give @s diamond"));
@@ -360,5 +403,50 @@ class CommandAllowlistTest {
         assertFalse(CommandAllowlist.taints("dtrebuild"));
         assertFalse(CommandAllowlist.taints("dtrebuild backups"));
         assertFalse(CommandAllowlist.taints("dungeonbackup backup"));
+    }
+
+    // ---- Server-side (console / RCON / command block) -------------------
+
+    @Test
+    @DisplayName("server-side cheat commands put the world into Free Play")
+    void serverCheatsTaint() {
+        assertTrue(CommandAllowlist.taintsFromServer("give @a minecraft:diamond 64"));
+        assertTrue(CommandAllowlist.taintsFromServer("/effect give Dev minecraft:resistance 3000 255"));
+        assertTrue(CommandAllowlist.taintsFromServer("xp add Dev 100 levels"));
+        assertTrue(CommandAllowlist.taintsFromServer("tp Dev 0 100 0"));
+        assertTrue(CommandAllowlist.taintsFromServer("gamerule fallDamage false"));
+        assertTrue(CommandAllowlist.taintsFromServer("minecraft:gamemode creative Dev"));
+        assertTrue(CommandAllowlist.taintsFromServer("execute as Dev run give @s diamond"));
+        assertTrue(CommandAllowlist.taintsFromServer("time set day"));
+        assertTrue(CommandAllowlist.taintsFromServer("dungeontrain perks grant Dev x"));
+    }
+
+    @Test
+    @DisplayName("routine server admin never taints (a backup over RCON must stay clean)")
+    void serverAdminClean() {
+        for (String cmd : new String[] {
+                "stop", "save-off", "save-all flush", "save-on", "say restarting soon", "list",
+                "kick Griefer", "ban Griefer", "pardon Griefer", "whitelist add Friend", "op Admin",
+                "deop Admin", "reload", "seed", "difficulty hard", "tellraw @a {\"text\":\"hi\"}",
+                "neoforge tps", "spark profiler", "dtbackup", "help"}) {
+            assertFalse(CommandAllowlist.taintsFromServer(cmd), cmd);
+        }
+        assertFalse(CommandAllowlist.taintsFromServer(""));
+    }
+
+    @Test
+    @DisplayName("server /debug: start/stop profile only; debug function runs code and taints")
+    void serverDebug() {
+        assertFalse(CommandAllowlist.taintsFromServer("debug start"));
+        assertFalse(CommandAllowlist.taintsFromServer("debug stop"));
+        assertTrue(CommandAllowlist.taintsFromServer("debug function mypack:give_all"));
+    }
+
+    @Test
+    @DisplayName("server /gamerule <name> reads the rule back and stays clean; setting it taints")
+    void serverGameruleQuery() {
+        assertFalse(CommandAllowlist.taintsFromServer("gamerule keepInventory"));
+        assertTrue(CommandAllowlist.taintsFromServer("gamerule keepInventory true"));
+        assertTrue(CommandAllowlist.taintsFromServer("gamerule"));
     }
 }

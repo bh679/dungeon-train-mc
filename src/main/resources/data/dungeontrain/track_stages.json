@@ -1,0 +1,112 @@
+{
+  "deeper_dark": {
+    "solid": [
+      "deeperdarker:sculk_stone_bricks",
+      "deeperdarker:polished_gloomslate",
+      "minecraft:polished_basalt",
+      "minecraft:stone_bricks",
+      "deeperdarker:cobbled_sculk_stone",
+      "minecraft:deepslate_bricks",
+      "minecraft:polished_deepslate",
+      "deeperdarker:sculk_gleam",
+      "minecraft:polished_tuff",
+      "minecraft:stripped_oak_log"
+    ],
+    "stairs": [
+      "deeperdarker:sculk_stone_brick_stairs",
+      "deeperdarker:polished_gloomslate_stairs"
+    ],
+    "slabs": [
+      "deeperdarker:sculk_stone_brick_slab",
+      "deeperdarker:polished_gloomslate_slab"
+    ],
+    "button": "minecraft:stone_button",
+    "pressurePlate": "minecraft:stone_pressure_plate",
+    "wood": "oak",
+    "stone": "stone",
+    "terracotta": [
+      "minecraft:terracotta",
+      "minecraft:terracotta",
+      "minecraft:terracotta"
+    ],
+    "concrete": [
+      "minecraft:white_concrete",
+      "minecraft:light_gray_concrete",
+      "minecraft:gray_concrete"
+    ]
+  },
+  "default": {
+    "solid": [
+      "minecraft:polished_deepslate",
+      "minecraft:deepslate_bricks",
+      "minecraft:polished_basalt",
+      "minecraft:cobbled_deepslate",
+      "minecraft:deepslate_tiles",
+      "minecraft:cobblestone",
+      "minecraft:andesite",
+      "minecraft:tuff_bricks",
+      "minecraft:polished_tuff",
+      "minecraft:dark_oak_log"
+    ],
+    "stairs": [
+      "minecraft:deepslate_brick_stairs",
+      "minecraft:cobblestone_stairs"
+    ],
+    "slabs": [
+      "minecraft:deepslate_brick_slab",
+      "minecraft:cobblestone_slab"
+    ],
+    "button": "minecraft:stone_button",
+    "pressurePlate": "minecraft:stone_pressure_plate",
+    "wood": "dark_oak",
+    "stone": "deepslate",
+    "terracotta": [
+      "minecraft:terracotta",
+      "minecraft:terracotta",
+      "minecraft:terracotta"
+    ],
+    "concrete": [
+      "minecraft:white_concrete",
+      "minecraft:light_gray_concrete",
+      "minecraft:gray_concrete"
+    ],
+    "woodLocked": true,
+    "stoneLocked": true
+  },
+  "nether": {
+    "solid": [
+      "minecraft:polished_blackstone_bricks",
+      "minecraft:polished_basalt",
+      "minecraft:stone_bricks",
+      "minecraft:blackstone",
+      "minecraft:deepslate_bricks",
+      "minecraft:sea_lantern",
+      "minecraft:polished_deepslate",
+      "minecraft:polished_tuff",
+      "minecraft:stripped_oak_log",
+      "minecraft:tuff_bricks"
+    ],
+    "stairs": [
+      "minecraft:polished_blackstone_brick_stairs",
+      "minecraft:stone_brick_stairs"
+    ],
+    "slabs": [
+      "minecraft:polished_blackstone_brick_slab",
+      "minecraft:stone_brick_slab"
+    ],
+    "button": "minecraft:polished_blackstone_button",
+    "pressurePlate": "minecraft:polished_blackstone_pressure_plate",
+    "wood": "crimson",
+    "stone": "blackstone",
+    "terracotta": [
+      "minecraft:terracotta",
+      "minecraft:terracotta",
+      "minecraft:terracotta"
+    ],
+    "concrete": [
+      "minecraft:white_concrete",
+      "minecraft:light_gray_concrete",
+      "minecraft:gray_concrete"
+    ]
+  }
+}

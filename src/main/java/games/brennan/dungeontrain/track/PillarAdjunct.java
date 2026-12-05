@@ -27,7 +27,14 @@ import java.util.Locale;
 public enum PillarAdjunct implements TemplateType {
     STAIRS(3, 8, 3, TemplateKind.STAIRS),
     /** Above-ground entrance/pavilion stamped over a down-stairs shaft top. */
-    STAIRS_ENTRANCE(5, 8, 5, TemplateKind.STAIRS_ENTRANCE);
+    STAIRS_ENTRANCE(5, 8, 5, TemplateKind.STAIRS_ENTRANCE),
+    /**
+     * Platform at the track end of a staircase: the deck-level top of a pillar staircase and the
+     * tunnel-level bottom of a down-stairs shaft. 7 along the track × 4 tall × 3 out is the
+     * <b>floor</b>: authors may make one bigger (see {@code TrackKind#freeSizeAboveFloor}), so the
+     * real size of a placed platform is always read off its template, never off these numbers.
+     */
+    STAIRS_PLATFORM(7, 4, 3, TemplateKind.STAIRS_PLATFORM);
 
     private final int xSize;
     private final int ySize;

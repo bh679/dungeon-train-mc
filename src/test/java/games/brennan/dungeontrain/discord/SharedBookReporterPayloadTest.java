@@ -42,4 +42,17 @@ class SharedBookReporterPayloadTest {
         assertFalse(SharedBookReporter.buildPayload(UUID_HEX, "Steve", "T", List.of("p"), "en_us", "k", false)
                 .has("priority"));
     }
+
+    @Test
+    void replyToIsSentOnlyForAReply() {
+        assertEquals(42, SharedBookReporter
+                .buildPayload(UUID_HEX, "Steve", "Re:\"A Gentle Tale\"", List.of("Alex,\nhi"), "en_us", "k", false, 42)
+                .get("replyTo").getAsInt());
+        assertFalse(SharedBookReporter
+                .buildPayload(UUID_HEX, "Steve", "A Gentle Tale", List.of("p"), "en_us", "k", false, 0)
+                .has("replyTo"));
+        assertFalse(SharedBookReporter
+                .buildPayload(UUID_HEX, "Steve", "A Gentle Tale", List.of("p"), "en_us", "k")
+                .has("replyTo"));
+    }
 }
