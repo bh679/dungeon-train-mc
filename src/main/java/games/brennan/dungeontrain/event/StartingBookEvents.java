@@ -598,7 +598,8 @@ public final class StartingBookEvents {
         // player from it. This is the read-then-burn path; the entity hook still covers a book
         // thrown away by hand.
         notifyBurnedSpecialBook(player, stack);
-        if (StartingBookTag.isStartingBook(stack)) {
+        // A note story (mailbox mail) is not this life's welcome book: burning it costs nothing.
+        if (StartingBookTag.isStartingBook(stack) && !CursedStoryTag.isCursedBook(stack)) {
             markStartingBookBurned(player);
         }
 
@@ -780,7 +781,8 @@ public final class StartingBookEvents {
         notifyBurnedSpecialBook(item, stack);
         // A starting book thrown away by hand: the far start is lost for this life. The
         // read-then-burn drop is owner-less, so handleStartingBookClosed marks it itself.
-        if (StartingBookTag.isStartingBook(stack) && item.getOwner() instanceof ServerPlayer owner) {
+        if (StartingBookTag.isStartingBook(stack) && !CursedStoryTag.isCursedBook(stack)
+                && item.getOwner() instanceof ServerPlayer owner) {
             markStartingBookBurned(owner);
         }
     }

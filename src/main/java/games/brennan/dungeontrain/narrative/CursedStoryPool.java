@@ -96,8 +96,8 @@ public final class CursedStoryPool {
     private static final Map<UUID, Boolean> IN_FLIGHT = new ConcurrentHashMap<>();
     /**
      * authorUuid → ids of the stories already handed to them THIS life (immutable set). A story is
-     * only retired once read, so without this a second strike in the same life (the welcome strike,
-     * then the between-carts one) would hand the same unread story out again. Cleared at each new
+     * only retired once read, so without this the mailbox would hand the same unread story out again
+     * in the same life. Cleared at each new
      * life ({@link #forgetDelivered}) so an unread story is still re-offered next life.
      */
     private static final Map<UUID, Set<Integer>> DELIVERED = new ConcurrentHashMap<>();
@@ -110,10 +110,8 @@ public final class CursedStoryPool {
      * moments ago is never re-offered while the relay catches up.
      */
     public static Optional<Story> peek(UUID authorUuid) {
-        List<Story> stories = STORIES.get(authorUuid);
-        if (stories == null || stories.isEmpty()) return Optional.empty();
-        return firstUntold(stories, PlayerPlayedMarker.readCursedStories(authorUuid),
-            DELIVERED.getOrDefault(authorUuid, Set.of()));
+        List<Story> all = untold(authorUuid);
+        return all.isEmpty() ? Optional.empty() : Optional.of(all.get(0));
     }
 
     /** Pure scan behind {@link #peek}: the first story neither read nor delivered this life. */
@@ -129,8 +127,11 @@ public final class CursedStoryPool {
     public static List<Story> untold(UUID authorUuid) {
         List<Story> stories = STORIES.get(authorUuid);
         if (stories == null || stories.isEmpty()) return List.of();
-        return allUntold(stories, PlayerPlayedMarker.readCursedStories(authorUuid),
-            DELIVERED.getOrDefault(authorUuid, Set.of()));
+        // The mailbox asks every second: skip the read-latch file read when this life has had them all.
+        Set<Integer> delivered = DELIVERED.getOrDefault(authorUuid, Set.of());
+        List<Story> waiting = allUntold(stories, Set.of(), delivered);
+        if (waiting.isEmpty()) return waiting;
+        return allUntold(waiting, PlayerPlayedMarker.readCursedStories(authorUuid), Set.of());
     }
 
     /** Pure scan behind {@link #untold}. */
