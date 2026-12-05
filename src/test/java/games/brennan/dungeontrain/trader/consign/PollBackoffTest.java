@@ -31,4 +31,17 @@ class PollBackoffTest {
         b.reset();
         assertEquals(60, b.interval());
     }
+
+    @Test
+    void aFailedReadRetriesAtTheShortestWait() {
+        PollBackoff b = new PollBackoff();
+        b.onRead(false);
+        b.onRead(false);
+        b.onFailedRead();
+        assertEquals(60, b.interval());
+        b.onFailedRead();
+        assertEquals(60, b.interval());
+        b.onRead(false);
+        assertEquals(120, b.interval());
+    }
 }

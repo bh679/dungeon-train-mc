@@ -57,6 +57,8 @@ final class ConsignmentSession {
     private final long browseSeed;
     private final java.util.UUID traderId;
     private final Set<String> shown = new HashSet<>();
+    /** The visit has not opened yet (its request failed); the next read opens it first. */
+    private boolean visitPending;
     private final ActionThrottle throttle = new ActionThrottle();
     private final PollBackoff backoff = new PollBackoff();
     private String status = "loading";
@@ -117,21 +119,31 @@ final class ConsignmentSession {
         // Anything of theirs the market answered "try again" to is retried now, not at the next pass.
         MarketEvents.traderOpened(player);
         inFlight = true;
-        MarketService.openVisit(player, traderId).whenComplete((r, err) -> {
+        openVisit().whenComplete((r, err) -> {
             inFlight = false;
             if (err != null || r == null) {
                 status = "unreachable";
             } else if (!r.ok()) {
                 status = r.error().isEmpty() ? "unavailable" : r.error();
-            } else {
-                for (JsonElement l : ConsignmentView.arr(r.data(), "listings")) {
-                    if (!l.isJsonObject()) continue;
-                    for (JsonElement o : ConsignmentView.arr(l.getAsJsonObject(), "offers")) {
-                        if (o.isJsonObject()) shown.add(ConsignmentView.str(o.getAsJsonObject(), "id"));
-                    }
-                }
             }
             dirty = true;
+        });
+    }
+
+    /**
+     * Open (or continue) the visit and note the offers it shows. Until one succeeds the next read tries
+     * again first, so a relay that timed out when the window opened still gets its visit once it answers.
+     */
+    private CompletableFuture<MarketResult> openVisit() {
+        return MarketService.openVisit(player, traderId).whenComplete((r, err) -> {
+            visitPending = err != null || r == null || !r.ok();
+            if (visitPending) return;
+            for (JsonElement l : ConsignmentView.arr(r.data(), "listings")) {
+                if (!l.isJsonObject()) continue;
+                for (JsonElement o : ConsignmentView.arr(l.getAsJsonObject(), "offers")) {
+                    if (o.isJsonObject()) shown.add(ConsignmentView.str(o.getAsJsonObject(), "id"));
+                }
+            }
         });
     }
 
@@ -344,7 +356,9 @@ final class ConsignmentSession {
             return;
         }
         inFlight = true;
-        MarketService.box(player)
+        // The visit failed to open earlier: open it first; whatever it answers, the box read still runs.
+        (visitPending ? openVisit().handle((v, e) -> v) : CompletableFuture.<MarketResult>completedFuture(null))
+            .thenCompose(v -> MarketService.box(player))
             .thenCompose(box -> {
                 if (!box.ok()) return CompletableFuture.completedFuture(box);
                 lastBox = box.data();
@@ -365,7 +379,9 @@ final class ConsignmentSession {
                 // not any listing anywhere in the market.
                 int signature = java.util.Objects.hash(lastBox.toString(), lastPicks.toString(),
                     selected == null ? "" : selected.toString());
-                backoff.onRead(signature != lastReadSignature);
+                // A failed read retries at the shortest wait: the market coming back should show at once.
+                if (status.equals("ok")) backoff.onRead(signature != lastReadSignature);
+                else backoff.onFailedRead();
                 lastReadSignature = signature;
                 push();
             });
