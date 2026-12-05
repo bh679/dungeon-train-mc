@@ -7058,7 +7058,7 @@
   "gui.dungeontrain.broker.note.placeholder": "Notatka (opcjonalnie)",
   "gui.dungeontrain.broker.book.search": "Szukaj przedmiotów",
   "gui.dungeontrain.broker.book.empty": "Na razie nic tu nie ma. Pojawią się tu przedmioty, które umiesz wytworzyć lub już trzymałeś w ręce.",
-  "gui.dungeontrain.broker.list.tooltip": "Podróżny handlarz wystawi to w twoim imieniu. Opłata w szmaragdach: %s.",
+  "gui.dungeontrain.broker.list.tooltip": "Opłata za wystawienie: %s szmaragdów",
   "gui.dungeontrain.broker.report.title": "Dlaczego zgłaszasz to ogłoszenie?",
   "gui.dungeontrain.broker.report.reason.scam": "Oszustwo lub wprowadzanie w błąd",
   "gui.dungeontrain.broker.report.reason.spam": "Spam",

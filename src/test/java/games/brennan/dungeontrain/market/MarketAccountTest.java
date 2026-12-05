@@ -42,4 +42,11 @@ class MarketAccountTest {
         assertFalse(MarketAccount.mustProve(true, false, true, MOJANG), "LAN guest");
         assertFalse(MarketAccount.mustProve(true, true, false, MOJANG), "not signed in to Microsoft");
     }
+
+    @Test
+    void aFailedProofIsTryAgainNotSignIn() {
+        // Only a signed-in host must prove, so a missing proof means the relay or Mojang didn't answer.
+        assertEquals("unreachable", MarketAccount.missingAccountError(true));
+        assertEquals("not_signed_in", MarketAccount.missingAccountError(false));
+    }
 }

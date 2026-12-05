@@ -630,13 +630,27 @@ public final class MarketService {
         });
     }
 
+    /**
+     * Fetch (or keep) the owner proof of every player who needs one, in the background, so the next
+     * market call finds it cached. Cheap when the cached proof is still fresh; never fails.
+     */
+    public static void warmOwnerProofs(MinecraftServer server) {
+        if (!enabled()) return;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (isOpenFor(p) && MarketAccount.mustProve(p)) {
+                games.brennan.dungeontrain.builder.relay.RelayOwnerProof.obtain(p, baseUrl());
+            }
+        }
+    }
+
     private static CompletableFuture<MarketResult> withAccount(ServerPlayer player,
             BiFunction<MarketClient, MarketAccount.Account, CompletableFuture<MarketResult>> fn) {
         MarketClient c = client;
         MinecraftServer server = player.getServer();
         if (!isOpenFor(player) || server == null) return CompletableFuture.completedFuture(MarketResult.failure("unavailable"));
+        String missing = MarketAccount.missingAccountError(MarketAccount.mustProve(player));
         return MarketAccount.resolve(player, baseUrl()).thenComposeAsync((Optional<MarketAccount.Account> acc) ->
-            acc.isEmpty() ? CompletableFuture.completedFuture(MarketResult.failure("not_signed_in")) : fn.apply(c, acc.get()),
+            acc.isEmpty() ? CompletableFuture.completedFuture(MarketResult.failure(missing)) : fn.apply(c, acc.get()),
             server);
     }
 

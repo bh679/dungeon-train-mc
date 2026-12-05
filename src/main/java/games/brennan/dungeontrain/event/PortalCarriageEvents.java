@@ -680,7 +680,6 @@ public final class PortalCarriageEvents {
     public static void onServerStopped(ServerStoppedEvent event) {
         STRUCTURES.clear();
         games.brennan.dungeontrain.portal.PortalRoomSaveHold.clear();
-        games.brennan.dungeontrain.portal.PortalRoomVisits.clear();
         STAMPED_AT.clear();
         LAST_ANCHOR_X.clear();
         TRAVEL_SIGN.clear();
