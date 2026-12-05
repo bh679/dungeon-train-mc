@@ -98,7 +98,7 @@
     },
     {
       "id": "craftingmaze",
-      "weight": 2
+      "weight": 1
     },
     {
       "id": "leaves",
@@ -122,6 +122,10 @@
     },
     {
       "id": "maze10",
+      "weight": 1
+    },
+    {
+      "id": "maze11",
       "weight": 1
     }
   ]
