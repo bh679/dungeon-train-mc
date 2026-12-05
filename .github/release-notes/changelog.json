@@ -43118,6 +43118,28 @@
       "released": true,
       "released_in": "v0.2233.0",
       "released_at": "2026-12-05T11:28:40Z"
+    },
+    {
+      "id": "market-item-names-your-language",
+      "version": "0.2234.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "translations",
+        "loot",
+        "ui"
+      ],
+      "title": "Market items in your language",
+      "summary": "Items for sale at the Riding Trader now show their names in your own language, not the language of the player who listed them. Items someone has named keep the name they were given.",
+      "highlights": [
+        "Listings already for sale are fixed too"
+      ],
+      "pr": 3132,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2235.0",
+      "released_at": "2026-12-05T16:20:41Z"
     }
   ]
 }
