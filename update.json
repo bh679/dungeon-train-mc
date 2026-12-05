@@ -1,6 +1,7 @@
 {
   "homepage": "https://github.com/bh679/dungeon-train-mc",
   "1.21.1": {
+    "0.2226.0": "**Bug Fix \u00d73 \u00b7 Compatibility \u00d73 \u00b7 Mobs \u00d73 \u00b7 Community \u00d72 \u00b7 New Feature \u00d71 \u00b7 Performance \u00d71 \u00b7 Train \u00d71**\n\n### 0.2225.0\n\n**Live TVs play again**\n\nLive TVs and the live title-screen backdrop stayed blank for players with the newest FFmpeg. They show the stream again.\n\n**Player mobs keep marching after crossing a carriage gap**\n\nPlayer mobs that hop across to the next carriage group now carry straight on exploring the train, instead of standing idle for a few seconds after they land.\n\n### 0.2222.0\n\n**Player mobs cross between carriage groups**\n\nPlayer mobs marching along the train now walk up to the gap at the end of a carriage group and hop it cleanly onto the next one, instead of getting stuck there or hopping in place. They also only greet players on the same train, so they no longer walk off the side to say hello, and they never leap off the end of the train when the next carriages are far away.\n\n**Smoother return to carriages you left behind**\n\nWalking back to carriages you left far behind no longer makes the game hitch while their mobs come back.\n\n### 0.2220.0\n\n**Live streams on more networks**\n\nLive streams and TVs now work for more players whose network couldn't reach them.",
     "0.2220.0": "**Bug Fix \u00d71**\n\n### 0.2220.0\n\n**Rest fix**\n\nWaking from a rest holds up better if the game closes unexpectedly.",
     "0.2219.0": "**New Feature \u00d71 \u00b7 Loot \u00d71**\n\n### 0.2216.0\n\n**New vault rewards**\n\nGreen and ominous vaults can now hand out something new. Drink with care.",
     "0.2218.0": "**Bug Fix \u00d73 \u00b7 Compatibility \u00d71**\n\n### 0.2216.0\n\n**Better Distant Horizons tip**\n\nThe lag tips no longer tell you to turn off Distant Horizons when it's already off, and say what will actually help.\n\n**Market fix**\n\nFixed the market not opening for some players.\n\n### 0.2210.0\n\n**Riding Trader reliability**\n\nThe Riding Trader is steadier when a trade has to be tried again.",
@@ -24,11 +25,10 @@
     "0.2163.0": "**Bug Fix \u00d71**\n\n### 0.2163.0\n\n**Respawn fix**\n\nSaving at a respawn spot works again.",
     "0.2162.0": "**New Feature \u00d73 \u00b7 Advancements \u00d71**\n\n### 0.2162.0\n\n**A new advancement to find**\n\nThere is one more advancement waiting somewhere on the line.\n\n### 0.2161.0\n\n**A taste of something**\n\nSomething secret is now easier to find, one bite at a time.\n\n### 0.2156.0\n\n**Same from every angle**\n\nSomething secret now looks the same however you choose to see it.",
     "0.2160.0": "**New Feature \u00d72 \u00b7 Bug Fix \u00d71 \u00b7 Community \u00d71 \u00b7 Mobs \u00d71 \u00b7 Books \u00d71 \u00b7 Menus & UI \u00d71**\n\n### 0.2159.0\n\n**Reply when you are ready**\n\nThe Reply button on other players' books now appears once you have written a book of your own, in any life, and only while you carry a Book and Quill.\n\n- Write any book first, in this life or an earlier one, and Reply appears\n- No Book and Quill on you, no Reply button\n\n**Something keeps its own pace**\n\nSomewhere out of sight, the developer taught something new to listen.\n\n### 0.2158.0\n\n**Player mobs know how to deal with a Creaking**\n\nPlayer mobs now treat a Creaking the way it really dies. Bold ones go after its heart, the clever ones finding it fast; others sprint past it, and the most timid hide and wait for a way around, sometimes over the roof.",
-    "0.2157.0": "**Bug Fix \u00d71**\n\n### 0.2156.0\n\n**Lower to the ground**\n\nSomething that hovered now settles where it should.",
-    "0.2156.0": "**New Feature \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2156.0\n\n**Calmer wind down low**\n\nThe wind now eases off the lower you are below the train. Step down into a valley and it softens, and deep down it is barely a breeze."
+    "0.2157.0": "**Bug Fix \u00d71**\n\n### 0.2156.0\n\n**Lower to the ground**\n\nSomething that hovered now settles where it should."
   },
   "promos": {
-    "1.21.1-latest": "0.2220.0",
-    "1.21.1-recommended": "0.2220.0"
+    "1.21.1-latest": "0.2226.0",
+    "1.21.1-recommended": "0.2226.0"
   }
 }

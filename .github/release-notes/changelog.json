@@ -42888,6 +42888,96 @@
       "released": true,
       "released_in": "v0.2220.0",
       "released_at": "2026-12-04T15:35:27Z"
+    },
+    {
+      "id": "playermob-0-142-0",
+      "version": "0.2222.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "mobs"
+      ],
+      "title": "Player mobs cross between carriage groups",
+      "summary": "Player mobs marching along the train now walk up to the gap at the end of a carriage group and hop it cleanly onto the next one, instead of getting stuck there or hopping in place. They also only greet players on the same train, so they no longer walk off the side to say hello, and they never leap off the end of the train when the next carriages are far away.",
+      "highlights": [],
+      "pr": 3120,
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2226.0",
+      "released_at": "2026-12-05T02:38:11Z"
+    },
+    {
+      "id": "snapshot-reads-offthread",
+      "version": "0.2222.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "train",
+        "mobs"
+      ],
+      "title": "Smoother return to carriages you left behind",
+      "summary": "Walking back to carriages you left far behind no longer makes the game hitch while their mobs come back.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3119,
+      "date": "2026-12-04",
+      "released": true,
+      "released_in": "v0.2226.0",
+      "released_at": "2026-12-05T02:38:11Z"
+    },
+    {
+      "id": "live-feed-more-networks",
+      "version": "0.2220.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Live streams on more networks",
+      "summary": "Live streams and TVs now work for more players whose network couldn't reach them.",
+      "highlights": [],
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2226.0",
+      "released_at": "2026-12-05T02:38:11Z"
+    },
+    {
+      "id": "live-tvs-ffmpeg9",
+      "version": "0.2225.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "compatibility"
+      ],
+      "title": "Live TVs play again",
+      "summary": "Live TVs and the live title-screen backdrop stayed blank for players with the newest FFmpeg. They show the stream again.",
+      "highlights": [],
+      "pr": 3122,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2226.0",
+      "released_at": "2026-12-05T02:38:11Z"
+    },
+    {
+      "id": "playermob-0-143-0",
+      "version": "0.2225.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "mobs"
+      ],
+      "title": "Player mobs keep marching after crossing a carriage gap",
+      "summary": "Player mobs that hop across to the next carriage group now carry straight on exploring the train, instead of standing idle for a few seconds after they land.",
+      "highlights": [],
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2226.0",
+      "released_at": "2026-12-05T02:38:11Z"
     }
   ]
 }
