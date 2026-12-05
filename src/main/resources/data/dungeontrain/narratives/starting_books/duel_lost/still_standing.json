@@ -1,0 +1,13 @@
+{
+  "id": "still_standing",
+  "title": "Still Standing",
+  "author": "Brennan Hatton",
+  "generation": 0,
+  "weight": 1,
+  "variants": [
+    "It won.\n\nYour echo. Against %TARGET%.\n%PAGE%\nThey came looking for a fight at carriage %CARRIAGE%, and found one they couldn't finish.\n%PAGE%\nIt's back on the line now, fresher than ever.\n\nIt'll be around more often.",
+    "%TARGET% won't be writing your name again any time soon.\n%PAGE%\nYour echo is still standing.\n\nThe train noticed. It put that life back at the front of the queue.\n%PAGE%\nExpect to hear from it.",
+    "Still undefeated.\n\nTechnically.\n%PAGE%\nYou weren't there, but you won.\n%PAGE%\nThat life rides again now, as if it had only just died.\n\nSomeone else will meet it soon.",
+    "They asked for you by name.\n\nThey should have asked for someone easier.\n%PAGE%\nYour echo stayed standing at carriage %CARRIAGE%.\n\n%TARGET% didn't.\n%PAGE%\nIt's riding again. Wherever you left it, it's waiting."
+  ]
+}
