@@ -236,7 +236,7 @@ public final class StartingBookEvents {
      * a fresh ItemEntity without the marker. That fresh entity goes through
      * the burn flow normally.</p>
      */
-    private static final String ENTITY_TAG_SPAWN_BOOK = "dt_starting_spawn_book";
+    public static final String ENTITY_TAG_SPAWN_BOOK = "dt_starting_spawn_book";
     /** Item-entity persistent flag: dropped by a PlayerMob (hand-over, gift, spill, death loot) — a photo so dropped is never ignited. */
     public static final String ENTITY_TAG_HANDED_PHOTO = "dungeontrain:playermob_drop";
 
@@ -579,13 +579,15 @@ public final class StartingBookEvents {
 
         // One story per curse: reading it retires it. Latched locally (per-installation, so it
         // survives the fresh-seed world every death creates) AND on the relay, and dropped from the
-        // in-memory pool so the next strike moves on to the next curse. A book that is closed without
+        // in-memory pool so the mailbox moves on to the next curse. A book that is closed without
         // being opened never reaches here — StartingBookClosedPacket only fires for a book screen the
         // player actually had open — so an ignored story is offered again.
         CursedStoryTag.read(stack).ifPresent(noteId -> {
             CursedStoryPool.consume(player.getUUID(), noteId);
-            PlayerPlayedMarker.markCursedStoryRead(player.getUUID(), noteId);
-            DeathNoteReporter.markStoryRead(noteId);
+            if (!CursedStoryPool.isDevStub(noteId)) {   // a dev test story leaves no trace
+                PlayerPlayedMarker.markCursedStoryRead(player.getUUID(), noteId);
+                DeathNoteReporter.markStoryRead(noteId);
+            }
             LOGGER.info("[DungeonTrain] CursedBook: {} read the story of curse {} — retired",
                 player.getName().getString(), noteId);
         });
@@ -596,7 +598,8 @@ public final class StartingBookEvents {
         // player from it. This is the read-then-burn path; the entity hook still covers a book
         // thrown away by hand.
         notifyBurnedSpecialBook(player, stack);
-        if (StartingBookTag.isStartingBook(stack)) {
+        // A note story (mailbox mail) is not this life's welcome book: burning it costs nothing.
+        if (StartingBookTag.isStartingBook(stack) && !CursedStoryTag.isCursedBook(stack)) {
             markStartingBookBurned(player);
         }
 
@@ -778,7 +781,8 @@ public final class StartingBookEvents {
         notifyBurnedSpecialBook(item, stack);
         // A starting book thrown away by hand: the far start is lost for this life. The
         // read-then-burn drop is owner-less, so handleStartingBookClosed marks it itself.
-        if (StartingBookTag.isStartingBook(stack) && item.getOwner() instanceof ServerPlayer owner) {
+        if (StartingBookTag.isStartingBook(stack) && !CursedStoryTag.isCursedBook(stack)
+                && item.getOwner() instanceof ServerPlayer owner) {
             markStartingBookBurned(owner);
         }
     }
@@ -904,12 +908,9 @@ public final class StartingBookEvents {
      * caller passes true, while {@link #forceFireForTest} passes false for a
      * non-consuming preview; every other context does a plain weighted roll.</p>
      *
-     * <p>One thing outranks {@code context} on the real path: an unread story
-     * from a Death Note curse of this player's that has landed in someone
-     * else's world. Then the strike delivers the cursed book instead (violet,
-     * soul-sounded) — see {@link #rollCursedStory}. If no cursed book can be
-     * built the normal welcome rolls as usual, so a missing cursed pool costs
-     * the player nothing.</p>
+     * <p>Note stories (a Death Note or Love Note of this player's that has landed in
+     * someone else's world) no longer take this strike: they come by mailbox
+     * ({@link games.brennan.dungeontrain.mail.NoteStoryMailSource}).</p>
      */
     private static void fireLightningAndDropBook(ServerPlayer player, StartingBookContext context, boolean markSeen) {
         if (StartingBookRegistry.count() == 0) {
@@ -920,20 +921,6 @@ public final class StartingBookEvents {
         long seed = player.serverLevel().getGameTime()
             ^ player.getUUID().getLeastSignificantBits()
             ^ (player.getUUID().getMostSignificantBits() << 1);
-
-        // A curse of theirs that has landed takes this strike. Real path only: the preview command
-        // (markSeen=false) must be able to fire any context without eating a story.
-        if (markSeen) {
-            Optional<ItemStack> cursed = rollCursedStory(player, seed);
-            if (cursed.isPresent()) {
-                Vec3 pos = strike(player, cursed.get(), CURSED_STRIKE_COLOR, /*cursed*/ true);
-                markWelcomed(player);
-                LOGGER.info("[DungeonTrain] StartingBook: CURSED strike for {} ({}) at ({}, {}, {})",
-                    player.getName().getString(), player.getUUID(),
-                    String.format("%.1f", pos.x), String.format("%.1f", pos.y), String.format("%.1f", pos.z));
-                return;
-            }
-        }
 
         // Respawn cycles through the RESPAWN pool until exhausted, then
         // widens to RESPAWN + DEFAULT — needs world state for the
@@ -992,46 +979,6 @@ public final class StartingBookEvents {
         }
         PlayerPlayedMarker.markPlayed(player.getUUID());
         AchievementEvents.notifyStoryProgress(player);
-    }
-
-    /**
-     * Fire a stand-alone cursed strike mid-life — used when a curse of the player's lands while they
-     * are already playing, delivered as they cross from one cart into the next (see
-     * {@code DeathNoteRefreshEvents}). No-op when there is no unread story or no cursed book is
-     * authored; deliberately does NOT touch the welcome marks, because this is not a welcome.
-     *
-     * @return true when a strike actually fired
-     */
-    public static boolean fireCursedStrike(ServerPlayer player) {
-        long seed = player.serverLevel().getGameTime()
-            ^ player.getUUID().getLeastSignificantBits()
-            ^ (player.getUUID().getMostSignificantBits() << 1);
-        Optional<ItemStack> cursed = rollCursedStory(player, seed);
-        if (cursed.isEmpty()) return false;
-        Vec3 pos = strike(player, cursed.get(), CURSED_STRIKE_COLOR, /*cursed*/ true);
-        LOGGER.info("[DungeonTrain] StartingBook: CURSED strike (between carts) for {} at ({}, {}, {})",
-            player.getName().getString(),
-            String.format("%.1f", pos.x), String.format("%.1f", pos.y), String.format("%.1f", pos.z));
-        return true;
-    }
-
-    /**
-     * Build the book for this player's oldest unread landed curse, or empty when they have none (the
-     * common case) or no cursed book is authored for its outcome. The picked variant is marked seen
-     * per-installation so a player who curses repeatedly gets fresh prose; the STORY itself is only
-     * retired when the book is actually read ({@link #handleStartingBookClosed}) — an unopened book
-     * burns and the same story is offered again next life. Within one life it is handed out once
-     * ({@link CursedStoryPool#markDelivered}), so a later strike moves on to the next unread story.
-     */
-    private static Optional<ItemStack> rollCursedStory(ServerPlayer player, long seed) {
-        UUID uuid = player.getUUID();
-        Optional<CursedStoryPool.Story> story = CursedStoryPool.peek(uuid);
-        if (story.isEmpty()) return Optional.empty();
-        Optional<ItemStack> book = CursedBookFactory.roll(seed, story.get(),
-            PlayerPlayedMarker.seenDimensionVariants(uuid),
-            key -> PlayerPlayedMarker.markDimensionVariantSeen(uuid, key));
-        book.ifPresent(b -> CursedStoryPool.markDelivered(uuid, story.get().id()));
-        return book;
     }
 
     /**
