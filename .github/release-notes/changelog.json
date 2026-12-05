@@ -42978,6 +42978,24 @@
       "released": true,
       "released_in": "v0.2226.0",
       "released_at": "2026-12-05T02:38:11Z"
+    },
+    {
+      "id": "stairs-platform-occupants",
+      "version": "0.2227.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "world",
+        "mobs"
+      ],
+      "title": "Stairs platforms have occupants",
+      "summary": "Some stairs platforms beside the line now have someone waiting on them.",
+      "highlights": [],
+      "pr": 3124,
+      "date": "2026-12-05",
+      "released": true,
+      "released_in": "v0.2227.0",
+      "released_at": "2026-12-05T03:13:58Z"
     }
   ]
 }
