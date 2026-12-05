@@ -334,8 +334,10 @@ public final class LiveHlsSession implements IMediaSession {
             LOGGER.debug("[DungeonTrain] live decoder: playlist check for {} failed: {}", mediaUrl, e.toString());
             return false;
         }
-        // Any answer, even a 404 (a playlist host that just restarted), proves the route reaches its server.
-        LiveRoutePicker.reportRead(mediaUrl, true);
+        // Any answer, even a 404 (a playlist host that just restarted), proves the route reaches its server;
+        // but a fallback's 502/503/504 is the route itself failing or switched off (LiveRoutePicker#gatewayError).
+        LiveRoutePicker.reportRead(mediaUrl,
+            !(LiveRoutePicker.viaFallback(mediaUrl) && LiveRoutePicker.gatewayError(f.status())));
         if (f.status() != 200) {
             LOGGER.debug("[DungeonTrain] live decoder: playlist check for {} answered {}", mediaUrl, f.status());
             return false;

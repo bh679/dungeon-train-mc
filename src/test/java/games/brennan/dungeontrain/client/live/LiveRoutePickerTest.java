@@ -98,6 +98,18 @@ class LiveRoutePickerTest {
     }
 
     @Test
+    void aRouteTheRelayStopsOfferingIsLeftAtOnce() {
+        LiveRoutePicker.reset(file(), "hetzner"); // on lightsail
+        assertEquals("lightsail", LiveRoutePicker.currentId(Lane.UPLOAD));
+        LiveRoutes.resetAdvertised(List.of(HETZNER)); // over its monthly cap: the relay drops it
+        // Everything else is blocked in this test, so Cloudflare is all that is left.
+        assertEquals(LiveRoutes.CLOUDFLARE, LiveRoutePicker.currentId(Lane.UPLOAD),
+            "never stays on a route the relay no longer offers");
+        SignedPut put = new SignedPut(R2_PUT, Map.of(), 0);
+        assertFalse(LiveRoutePicker.upload(put).url().startsWith(LIGHTSAIL.base()));
+    }
+
+    @Test
     void aLaneThatDidNotServeKeepsItsSavedRoute() throws IOException {
         Files.createDirectories(file().getParent());
         Files.writeString(file(), "{\"view\":\"cloudflare\",\"upload\":\"lightsail\"}");
@@ -152,6 +164,8 @@ class LiveRoutePickerTest {
         assertFalse(LiveRoutePicker.routeFailed(new Result(403, null, null), true), "an answer proves the route");
         assertFalse(LiveRoutePicker.routeFailed(new Result(502, null, null), false), "Cloudflare's own 502 is not reachability");
         assertTrue(LiveRoutePicker.routeFailed(new Result(502, null, null), true), "a fallback that cannot reach the far end");
+        assertTrue(LiveRoutePicker.routeFailed(new Result(503, null, null), true), "a fallback switched off (Lightsail's monthly cap)");
+        assertFalse(LiveRoutePicker.routeFailed(new Result(503, null, null), false), "Cloudflare's own 503 is not reachability");
         assertFalse(LiveRoutePicker.routeFailed(new Result(0, null, new IllegalArgumentException("refusing")), false));
     }
 }

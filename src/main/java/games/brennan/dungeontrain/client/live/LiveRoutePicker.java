@@ -125,7 +125,15 @@ public final class LiveRoutePicker {
             while (t != null && t.getCause() != null && !(t instanceof IOException) && !(t instanceof TimeoutException)) t = t.getCause();
             return t instanceof IOException || t instanceof TimeoutException;
         }
-        return viaFallback && (r.status() == 502 || r.status() == 504);
+        return viaFallback && gatewayError(r.status());
+    }
+
+    /**
+     * A fallback's 502/504 (it could not reach the far end) or 503 (it is switched off: the Lightsail route's
+     * monthly data cap answers 503 until the month turns).
+     */
+    public static boolean gatewayError(int status) {
+        return status == 502 || status == 503 || status == 504;
     }
 
     /** The route id a lane is on now. */
