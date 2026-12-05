@@ -693,8 +693,11 @@ public final class LiveHlsSession implements IMediaSession {
             a.addAll(audioArgs(audioPort, micPort, soundTrack));
             a.addAll(List.of("-vf", cover(width, height) + ",format=gray,noise=alls=18:allf=t+u,format=rgba"));
         } else {
+            // Never -reconnect_streamed: FFmpeg 9.1 takes the normal end of a chunked playlist for a
+            // dropped connection and re-reads it forever, so no segment ever opens (0 frames). Without it a
+            // segment cut mid-way is skipped by the HLS demuxer and the next one plays, on every version.
             a.addAll(List.of("-live_start_index", "-1",
-                "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5",
+                "-reconnect", "1", "-reconnect_delay_max", "5",
                 "-i", playlistUrl));
             a.addAll(audioArgs(audioPort, micPort, soundTrack));
             a.addAll(List.of("-vf", cover(width, height)));
