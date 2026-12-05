@@ -155,6 +155,10 @@ public final class MailboxDispense {
             dir.x * 0.2 + train.x() * perTick, 0.15, dir.z * 0.2 + train.z() * perTick);
         item.setTarget(owner.getUUID());
         item.setPickUpDelay(10);
+        // A delivery, not a discard: a burnable book (a note story) must land intact, as the welcome
+        // strike's own drop does. Once picked up and dropped again it burns as normal.
+        item.getPersistentData().putBoolean(
+            games.brennan.dungeontrain.event.StartingBookEvents.ENTITY_TAG_SPAWN_BOOK, true);
         if (!level.addFreshEntity(item)) return; // not out: stays unheld, offered again
         MailSources.inTransit(owner, letter.letterId());
         level.playSound(null, start.x, start.y, start.z, SoundEvents.DISPENSER_DISPENSE, SoundSource.BLOCKS, 1.0F, 1.0F);

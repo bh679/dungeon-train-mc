@@ -7,6 +7,9 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.mail.DevStubMailSource;
 import games.brennan.dungeontrain.mail.MailSources;
 import games.brennan.dungeontrain.mail.MailboxDelivery;
+import games.brennan.dungeontrain.mail.NoteStoryMailSource;
+import games.brennan.dungeontrain.narrative.CursedStoryPool;
+import games.brennan.dungeontrain.narrative.NoteKind;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -17,6 +20,8 @@ import net.minecraft.server.level.ServerPlayer;
  * <ul>
  *   <li>{@code mail add <n>}: queue n made-up letters for you (dev builds: installs the stub source).</li>
  *   <li>{@code mail clear}: drop them.</li>
+ *   <li>{@code mail note [death|love] [outcome]}: queue a made-up story of one of your notes (dev builds;
+ *       reading it leaves no trace, locally or on the relay).</li>
  *   <li>{@code place}: deliver your mailbox now (needs mail and a carriage).</li>
  *   <li>{@code clear}: take your mailbox away.</li>
  *   <li>{@code status}: the source, your unheld count, login gate / held / in transit, and your mailbox spot.</li>
@@ -33,7 +38,20 @@ final class MailboxDebugCommand {
                 .then(Commands.literal("add")
                     .then(Commands.argument("count", IntegerArgumentType.integer(1, 64))
                         .executes(ctx -> addMail(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "count")))))
-                .then(Commands.literal("clear").executes(ctx -> clearMail(ctx.getSource()))))
+                .then(Commands.literal("clear").executes(ctx -> clearMail(ctx.getSource())))
+                .then(Commands.literal("note")
+                    .executes(ctx -> addNote(ctx.getSource(), "death", ""))
+                    .then(Commands.argument("kind", com.mojang.brigadier.arguments.StringArgumentType.word())
+                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                            java.util.List.of("death", "love"), b))
+                        .executes(ctx -> addNote(ctx.getSource(),
+                            com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "kind"), ""))
+                        .then(Commands.argument("outcome", com.mojang.brigadier.arguments.StringArgumentType.word())
+                            .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                java.util.List.of("none", "echo_killed_target", "target_killed_echo"), b))
+                            .executes(ctx -> addNote(ctx.getSource(),
+                                com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "kind"),
+                                com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "outcome")))))))
             .then(Commands.literal("place").executes(ctx -> place(ctx.getSource())))
             .then(Commands.literal("clear").executes(ctx -> clear(ctx.getSource())))
             .then(Commands.literal("status").executes(ctx -> status(ctx.getSource())))
@@ -96,6 +114,21 @@ final class MailboxDebugCommand {
         return now;
     }
 
+    private static int addNote(CommandSourceStack source, String kind, String outcome) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        if (!DungeonTrain.isDevBuild()) {
+            source.sendFailure(Component.literal("Test mail is for dev builds only."));
+            return 0;
+        }
+        NoteKind k = "love".equalsIgnoreCase(kind) ? NoteKind.LOVE : NoteKind.DEATH;
+        String end = "none".equalsIgnoreCase(outcome) ? "" : outcome;
+        CursedStoryPool.Story s = CursedStoryPool.addDevStub(player.getUUID(), "Mail Tester", k, end);
+        int now = NoteStoryMailSource.pending(player);
+        source.sendSuccess(() -> Component.literal("Queued test " + k.id() + " note story " + s.id()
+            + (end.isEmpty() ? "" : " (" + end + ")") + " (" + now + " stories waiting)."), false);
+        return now;
+    }
+
     private static int clearMail(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         DevStubMailSource.INSTANCE.clear(player.getUUID());
@@ -124,8 +157,9 @@ final class MailboxDebugCommand {
         boolean has = MailSources.hasUnheldMail(player);
         String spot = MailboxDelivery.describe(player);
         String reply = games.brennan.dungeontrain.narrative.reply.ReplyMail.describe(player);
-        source.sendSuccess(() -> Component.literal("Mail source: " + src + ", unheld mail: " + has + " (" + reply
-            + "), mailbox: " + spot), false);
+        int stories = NoteStoryMailSource.pending(player);
+        source.sendSuccess(() -> Component.literal("Mail source: " + src + ", note stories waiting: " + stories
+            + ", unheld mail: " + has + " (" + reply + "), mailbox: " + spot), false);
         return has ? 1 : 0;
     }
 }
