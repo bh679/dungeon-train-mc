@@ -101,6 +101,8 @@ public final class PortalRoomVisits {
         Map<String, Integer> counts = increment(counts(player), room);
         player.setData(ModDataAttachments.PORTAL_ROOM_VISITS.get(), counts);
         GlobalRoomVisits.merge(player.getUUID(), counts);
+        LOGGER.info("[DungeonTrain] Room visit counted: player={} pair {} room '{}' (now {})",
+            player.getName().getString(), pairKey, room, counts.get(room));
     }
 
     /**
@@ -110,7 +112,11 @@ public final class PortalRoomVisits {
     public static void onLogin(ServerPlayer player) {
         Map<String, Integer> world = counts(player);
         Map<String, Integer> merged = GlobalRoomVisits.mergeCounts(world, GlobalRoomVisits.read(player.getUUID()));
-        if (!merged.equals(world)) player.setData(ModDataAttachments.PORTAL_ROOM_VISITS.get(), merged);
+        if (!merged.equals(world)) {
+            player.setData(ModDataAttachments.PORTAL_ROOM_VISITS.get(), merged);
+            LOGGER.info("[DungeonTrain] Room visits carried in from earlier worlds for {}: {}",
+                player.getName().getString(), merged);
+        }
         GlobalRoomVisits.merge(player.getUUID(), merged);
     }
 
