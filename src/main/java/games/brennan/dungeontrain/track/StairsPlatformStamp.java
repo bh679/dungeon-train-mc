@@ -163,7 +163,10 @@ public final class StairsPlatformStamp {
         template.placeInWorld(level, stampOrigin, stampOrigin, settings,
             StampRandom.at(level.getSeed(), stampOrigin), CarriageStampGuard.STAMP_FLAGS);
         TemplateDecor.replace(level, stampOrigin, template, settings, null);
-        applySidecar(level, name, size, box, write, stairsCentreZ, anchor, flipped, worldSeed, centerX, stage);
+        // The Diff-Level at this spot: mob cells honour their difficulty bands, as carriage cells do.
+        int tier = games.brennan.dungeontrain.template.GateContext.atWorldX(serverLevel, centerX).level();
+        applySidecar(level, serverLevel, name, size, box, write, stairsCentreZ, anchor, flipped, worldSeed, centerX,
+            stage, tier);
         LOGGER.debug("[stairs.platform] centerX={} placed '{}' size={} anchor={} flipped={} carve={} box=[{} {} {} .. {} {} {}]",
             centerX, name, size, anchor.toShortString(), flipped, carve,
             box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
@@ -226,9 +229,9 @@ public final class StairsPlatformStamp {
 
     /** The per-block variant picks, at the platform's own size — same pass as the stairs' and entrance's. */
     private static void applySidecar(
-        WorldGenLevel level, String name, Vec3i size, BoundingBox box, BoundingBox write,
+        WorldGenLevel level, ServerLevel serverLevel, String name, Vec3i size, BoundingBox box, BoundingBox write,
         int stairsCentreZ, BlockPos anchor, boolean flipped, long worldSeed, int centerX,
-        games.brennan.dungeontrain.template.TrackStage stage
+        games.brennan.dungeontrain.template.TrackStage stage, int tier
     ) {
         VariantDoc sidecar = TrackVariantBlocks.loadFor(TrackKind.ADJUNCT_STAIRS_PLATFORM, name, size);
         if (sidecar.isEmpty()) return;
@@ -241,11 +244,20 @@ public final class StairsPlatformStamp {
                 BlockPos wpos = new BlockPos(box.minX() + local.getX(), box.minY() + local.getY(),
                     worldZ(stairsCentreZ, anchor, local.getZ(), flipped));
                 if (!write.isInside(wpos)) continue;
-                VariantState picked = sidecar.resolve(local, worldSeed, centerX);
-                if (picked == null) continue;
+                VariantState picked = sidecar.resolve(local, worldSeed, centerX, tier);
+                if (picked == null) {
+                    // Every candidate was an out-of-band mob: the cell is left empty.
+                    if (sidecar.resolve(local, worldSeed, centerX) != null) {
+                        level.setBlock(wpos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    }
+                    continue;
+                }
                 if (picked.isMob()) {
-                    TrackVariantMobs.warnDropped("stairs_platform", local, picked.entityId());
+                    // The cell is air; the mob joins once the chunk is live (worldgen can't add it here).
                     level.setBlock(wpos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    StairsPlatformMobs.queue(serverLevel, wpos, new StairsPlatformMobs.Entry(name,
+                        local.getX(), local.getY(), local.getZ(), size.getX(), size.getY(), size.getZ(),
+                        centerX, tier, worldSeed, StairsPlatformMobs.inTestScene()));
                     continue;
                 }
                 BlockState rotated = TrackStageResolution.resolve(
