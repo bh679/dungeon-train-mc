@@ -6926,7 +6926,7 @@
   "gui.dungeontrain.broker.note.placeholder": "Tala (opsyonal)",
   "gui.dungeontrain.broker.book.search": "Maghanap ng item",
   "gui.dungeontrain.broker.book.empty": "Wala pa rito. Lalabas dito ang mga item na kaya mong gawin o nahawakan mo na.",
-  "gui.dungeontrain.broker.list.tooltip": "Ilalista ito ng Sumasakay na Mangangalakal para sa iyo sa halagang %s esmeralda.",
+  "gui.dungeontrain.broker.list.tooltip": "Bayad sa paglista: %s esmeralda",
   "gui.dungeontrain.broker.report.title": "Bakit mo nirereport ang listing na ito?",
   "gui.dungeontrain.broker.report.reason.scam": "Scam o nakakalinlang",
   "gui.dungeontrain.broker.report.reason.spam": "Spam",

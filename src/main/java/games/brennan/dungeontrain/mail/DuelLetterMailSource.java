@@ -54,7 +54,7 @@ public final class DuelLetterMailSource implements MailSource {
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
         CACHE.clear();
         HELD.clear();
-        MailSources.addExtra(INSTANCE);
+        MailSources.registerDuels(INSTANCE);
     }
 
     @SubscribeEvent
@@ -79,11 +79,6 @@ public final class DuelLetterMailSource implements MailSource {
             if (keep.isEmpty()) CACHE.remove(uuid);
             else CACHE.put(uuid, List.copyOf(keep));
         }));
-    }
-
-    @Override
-    public boolean owns(String letterId) {
-        return letterId != null && letterId.startsWith(PREFIX);
     }
 
     @Override

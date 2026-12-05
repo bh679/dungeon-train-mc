@@ -6926,7 +6926,7 @@
   "gui.dungeontrain.broker.note.placeholder": "メモ（任意）",
   "gui.dungeontrain.broker.book.search": "アイテムを検索",
   "gui.dungeontrain.broker.book.empty": "まだ何もありません。作れるアイテムや手に持ったことのあるアイテムがここに表示されます。",
-  "gui.dungeontrain.broker.list.tooltip": "乗車商人がエメラルド%s個であなたの代わりに出品します。",
+  "gui.dungeontrain.broker.list.tooltip": "出品手数料：エメラルド%s個",
   "gui.dungeontrain.broker.report.title": "この出品を通報する理由は？",
   "gui.dungeontrain.broker.report.reason.scam": "詐欺・誤解を招く内容",
   "gui.dungeontrain.broker.report.reason.spam": "スパム",

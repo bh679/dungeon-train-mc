@@ -6926,7 +6926,7 @@
   "gui.dungeontrain.broker.note.placeholder": "Catatan (opsional)",
   "gui.dungeontrain.broker.book.search": "Cari barang",
   "gui.dungeontrain.broker.book.empty": "Belum ada apa-apa. Barang yang bisa kamu buat atau pernah kamu pegang muncul di sini.",
-  "gui.dungeontrain.broker.list.tooltip": "Pedagang Penumpang akan menjualkan ini untukmu seharga %s zamrud.",
+  "gui.dungeontrain.broker.list.tooltip": "Biaya pendaftaran: %s zamrud",
   "gui.dungeontrain.broker.report.title": "Kenapa kamu melaporkan daftar ini?",
   "gui.dungeontrain.broker.report.reason.scam": "Penipuan atau menyesatkan",
   "gui.dungeontrain.broker.report.reason.spam": "Spam",

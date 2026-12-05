@@ -7000,7 +7000,7 @@
   "gui.dungeontrain.broker.note.placeholder": "Notiz (optional)",
   "gui.dungeontrain.broker.book.search": "Gegenstände suchen",
   "gui.dungeontrain.broker.book.empty": "Noch nichts da. Gegenstände, die du herstellen kannst oder schon in der Hand hattest, erscheinen hier.",
-  "gui.dungeontrain.broker.list.tooltip": "Der Mitfahrende Händler bietet das für dich an, für %s Smaragde.",
+  "gui.dungeontrain.broker.list.tooltip": "Einstellgebühr: %s Smaragde",
   "gui.dungeontrain.broker.report.title": "Warum meldest du dieses Angebot?",
   "gui.dungeontrain.broker.report.reason.scam": "Betrug oder irreführend",
   "gui.dungeontrain.broker.report.reason.spam": "Spam",

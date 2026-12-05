@@ -6998,7 +6998,7 @@
   "gui.dungeontrain.broker.note.placeholder": "Note (optional)",
   "gui.dungeontrain.broker.book.search": "Search items",
   "gui.dungeontrain.broker.book.empty": "Nothing yet. Items you can craft or have held show up here.",
-  "gui.dungeontrain.broker.list.tooltip": "The Riding Trader will list this on your behalf for %s emeralds.",
+  "gui.dungeontrain.broker.list.tooltip": "Listing fee: %s emeralds",
   "gui.dungeontrain.broker.report.title": "Why are you reporting this listing?",
   "gui.dungeontrain.broker.report.reason.scam": "Scam or misleading",
   "gui.dungeontrain.broker.report.reason.spam": "Spam",

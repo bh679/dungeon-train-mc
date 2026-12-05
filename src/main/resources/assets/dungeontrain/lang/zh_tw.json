@@ -6940,7 +6940,7 @@
   "gui.dungeontrain.broker.note.placeholder": "備註（選填）",
   "gui.dungeontrain.broker.book.search": "搜尋物品",
   "gui.dungeontrain.broker.book.empty": "這裡還什麼都沒有。你能合成或拿過的物品會顯示在這裡。",
-  "gui.dungeontrain.broker.list.tooltip": "乘車商人會代你掛單，收取%s顆綠寶石。",
+  "gui.dungeontrain.broker.list.tooltip": "掛單費：%s顆綠寶石",
   "gui.dungeontrain.broker.report.title": "你為什麼要檢舉這筆上架？",
   "gui.dungeontrain.broker.report.reason.scam": "詐騙或誤導",
   "gui.dungeontrain.broker.report.reason.spam": "垃圾訊息",

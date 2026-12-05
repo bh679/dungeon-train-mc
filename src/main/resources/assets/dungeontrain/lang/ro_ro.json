@@ -7074,7 +7074,7 @@
   "gui.dungeontrain.broker.note.placeholder": "Notă (opțional)",
   "gui.dungeontrain.broker.book.search": "Caută obiecte",
   "gui.dungeontrain.broker.book.empty": "Încă nimic. Aici apar obiectele pe care le poți fabrica sau pe care le-ai ținut deja în mână.",
-  "gui.dungeontrain.broker.list.tooltip": "Negustorul călător îl va scoate la vânzare în numele tău pentru %s smaralde.",
+  "gui.dungeontrain.broker.list.tooltip": "Taxă de listare: %s smaralde",
   "gui.dungeontrain.broker.report.title": "De ce raportezi această ofertă?",
   "gui.dungeontrain.broker.report.reason.scam": "Înșelătorie sau înșelător",
   "gui.dungeontrain.broker.report.reason.spam": "Spam",

@@ -7000,7 +7000,7 @@
   "gui.dungeontrain.broker.note.placeholder": "Nota (opcional)",
   "gui.dungeontrain.broker.book.search": "Procurar itens",
   "gui.dungeontrain.broker.book.empty": "Ainda nada. Os itens que podes fabricar ou que já seguraste aparecem aqui.",
-  "gui.dungeontrain.broker.list.tooltip": "O Vendedor de bordo vai pôr isto à venda por ti por %s esmeraldas.",
+  "gui.dungeontrain.broker.list.tooltip": "Taxa de anúncio: %s esmeraldas",
   "gui.dungeontrain.broker.report.title": "Porque estás a denunciar este anúncio?",
   "gui.dungeontrain.broker.report.reason.scam": "Burla ou enganador",
   "gui.dungeontrain.broker.report.reason.spam": "Spam",

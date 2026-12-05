@@ -7000,7 +7000,7 @@
   "gui.dungeontrain.broker.note.placeholder": "Note (facultatif)",
   "gui.dungeontrain.broker.book.search": "Rechercher des objets",
   "gui.dungeontrain.broker.book.empty": "Rien pour l'instant. Les objets que vous pouvez fabriquer ou que vous avez déjà eus en main apparaissent ici.",
-  "gui.dungeontrain.broker.list.tooltip": "Le Marchand voyageur le mettra en vente pour vous contre %s émeraudes.",
+  "gui.dungeontrain.broker.list.tooltip": "Frais de mise en vente : %s émeraudes",
   "gui.dungeontrain.broker.report.title": "Pourquoi signalez-vous cette annonce ?",
   "gui.dungeontrain.broker.report.reason.scam": "Arnaque ou trompeur",
   "gui.dungeontrain.broker.report.reason.spam": "Spam",

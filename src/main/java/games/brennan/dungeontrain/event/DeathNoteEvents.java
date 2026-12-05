@@ -129,6 +129,8 @@ public final class DeathNoteEvents {
                     data.getString(DeathNoteEchoSpawner.KEY_TARGET))) {
                 DeathNoteEchoHead.drop(echo, author);
             }
+            // Killing the Love Note echo that came for you costs you a Vow of Peace.
+            LoveNoteVow.onEchoKilled(kind, killer, data.getString(DeathNoteEchoSpawner.KEY_TARGET));
         }
         LOGGER.debug("[DungeonTrain] Note: echo of {} dropped a {} on death", author, kind.trophyTitle());
     }

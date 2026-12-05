@@ -39,7 +39,7 @@ final class RoomVisitsDebug {
             return 0;
         }
         PortalRoomVisits.reset(player);
-        source.sendSuccess(() -> Component.literal("[DungeonTrain] Room visits cleared."), false);
+        source.sendSuccess(() -> Component.literal("[DungeonTrain] Room visits cleared, here and across worlds."), false);
         return 1;
     }
 }
