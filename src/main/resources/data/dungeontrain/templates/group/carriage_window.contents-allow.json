@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 2,
+  "excluded": [
+    "cargocontents",
+    "default_full"
+  ],
+  "included": [
+    "enemies_box",
+    "enemies_group",
+    "passanger"
+  ]
+}

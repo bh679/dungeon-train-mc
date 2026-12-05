@@ -6,7 +6,8 @@
     "weight": 5,
     "name": "Cargo"
   },
-  "carriage": 10,
+  "carriage": 8,
+  "carriage_window": 3,
   "cracked": 3,
   "fancywood": 13,
   "fire": {
