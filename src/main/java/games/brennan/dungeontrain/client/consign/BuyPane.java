@@ -270,7 +270,7 @@ final class BuyPane {
                     ? List.of(Component.translatable(KEY + (l.price() == 1 ? "price.total.one" : "price.total"), l.price()),
                         Component.translatable(KEY + "price.buy_hint").withColor(0xFFA0A0A0),
                         Component.translatable(KEY + "ghost.tooltip").withColor(0xFFA0A0A0))
-                    : List.of(Component.literal(ask.get(i).name()),
+                    : List.of(ConsignUi.nameOf(ask.get(i)),
                         Component.translatable(KEY + "ghost.tooltip").withColor(0xFFA0A0A0));
                 screen.ui.hot(ix, iy, 16, 16, null, tip);
             }

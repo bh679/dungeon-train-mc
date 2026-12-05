@@ -106,6 +106,7 @@ public final class EmeraldPrice {
             r.addProperty("count", s.getCount());
             r.addProperty("hash", block ? BLOCK_HASH : EMERALD_HASH);
             r.addProperty("name", block ? "Block of Emerald" : "Emerald");
+            r.addProperty("key", block ? "block.minecraft.emerald_block" : "item.minecraft.emerald");
             out.add(r);
         }
         return out;

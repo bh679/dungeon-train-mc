@@ -120,7 +120,7 @@ final class SellPane {
 
     private void drawListing(GuiGraphics g, Font font, ConsignmentView v, ConsignmentView.Listing l, int x, int y,
                              int mx, int my) {
-        String name = l.item() == null ? "" : l.item().name();
+        String name = ConsignUi.nameOf(l.item()).getString();
         g.drawString(font, ConsignUi.fit(font, name, ConsignmentLayout.PANE_W - 2), x, y + 2, ConsignUi.TEXT, false);
         List<ConsignmentView.Offer> offers = l.offers();
         if (offers.isEmpty()) {

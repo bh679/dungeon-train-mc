@@ -35,7 +35,11 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
                               int messageSeq, int[] flash, int flashSeq, @Nullable List<String> book) {
 
     /** A market display row: {@code {id, count, hash, name, summary, value}}. */
-    public record Item(String id, int count, String hash, String name, String summary, int value) {}
+    /**
+     * {@code key}: the translation key of the item's own name ("" when it has none, or a custom name),
+     * so the screen can show it in the viewer's language; {@code name} is the text to fall back on.
+     */
+    public record Item(String id, int count, String hash, String name, String summary, int value, String key) {}
 
     /** An offer; {@code listing} is set on the viewer's own offers (the listing it is on), else null. */
     public record Offer(String id, String listingId, String buyer, List<Item> items, @Nullable Listing listing) {}
@@ -53,7 +57,7 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
             if (price <= 0) return ask;
             List<Item> out = new java.util.ArrayList<>(ask);
             for (com.google.gson.JsonObject r : EmeraldPrice.rows(price)) {
-                out.add(new Item(str(r, "id"), (int) num(r, "count"), str(r, "hash"), str(r, "name"), "", 0));
+                out.add(new Item(str(r, "id"), (int) num(r, "count"), str(r, "hash"), str(r, "name"), "", 0, str(r, "key")));
             }
             return out;
         }
@@ -180,7 +184,7 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
     private static Item item(@Nullable JsonObject d) {
         if (d == null) return null;
         return new Item(str(d, "id"), Math.max(1, num(d, "count")), str(d, "hash"), SellerText.plain(str(d, "name")),
-            str(d, "summary"), num(d, "value"));
+            str(d, "summary"), num(d, "value"), str(d, "key"));
     }
 
     private static JsonArray wrap(JsonObject o) {
