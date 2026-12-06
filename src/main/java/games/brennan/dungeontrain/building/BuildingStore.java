@@ -87,6 +87,15 @@ public final class BuildingStore {
         return UserContentPaths.activeSubDir(Buildings.SUBDIR).resolve(name + EXT);
     }
 
+    /** The source-tree folder new buildings (and their settings) are written to in a dev checkout, or null. */
+    public static Path bundledNewSourceDir() {
+        Path projectRoot = FMLPaths.GAMEDIR.get().getParent();
+        if (projectRoot == null) return null;
+        Path resources = projectRoot.resolve("src/main/resources");
+        if (!Files.isDirectory(resources) || !Files.isWritable(resources)) return null;
+        return projectRoot.resolve(BUNDLED_NEW_SOURCE);
+    }
+
     /** The source-tree path a dev-mode save writes, or null outside a writable checkout. */
     public static Path sourceFileFor(String name) {
         Path projectRoot = FMLPaths.GAMEDIR.get().getParent();

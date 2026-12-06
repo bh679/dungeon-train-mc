@@ -12,24 +12,27 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * A new building's roster weight — how often the new-building slot picks it over the others — kept in a
- * {@code <name>.building.json} sidecar beside its template: {@code {"weight": 3}}.
+ * A building's sidecar beside its template, {@code <name>.building.json}: {@code {"weight": 3, "category": "ruins"}}.
  *
- * <p>Only new buildings have one. A shipped building's weight is its entry in the Lost City structure set,
- * which an edit leaves alone.</p>
+ * <p>{@code weight} is a new building's roster weight — how often the new-building slot picks it over the
+ * others. A shipped building's weight is its entry in the Lost City structure set, which an edit leaves alone.
+ * {@code category} is the {@link BuildingCategory} tab it sits in, and so the bands it may start in; any
+ * building, shipped or new, may have one. Without one it is in {@link BuildingCategorySettings#BUILDINGS_ID}.</p>
  */
-public record BuildingMeta(int weight) {
+public record BuildingMeta(int weight, String category) {
 
     public static final int MIN_WEIGHT = 1;
     public static final int MAX_WEIGHT = 10;
     public static final int DEFAULT_WEIGHT = 3;
-    public static final BuildingMeta DEFAULT = new BuildingMeta(DEFAULT_WEIGHT);
+    public static final BuildingMeta DEFAULT = new BuildingMeta(DEFAULT_WEIGHT, BuildingCategorySettings.BUILDINGS_ID);
 
     private static final Logger LOGGER = LogUtils.getLogger();
     public static final String EXT = ".building.json";
 
     public BuildingMeta {
         weight = clampWeight(weight);
+        category = category == null || !BuildingCategory.ID.matcher(category).matches()
+            ? BuildingCategorySettings.BUILDINGS_ID : category;
     }
 
     /** {@code weight} kept within {@link #MIN_WEIGHT}..{@link #MAX_WEIGHT}. */
@@ -39,7 +42,12 @@ public record BuildingMeta(int weight) {
 
     /** This meta with {@code weight}. */
     public BuildingMeta withWeight(int newWeight) {
-        return new BuildingMeta(newWeight);
+        return new BuildingMeta(newWeight, category);
+    }
+
+    /** This meta in category {@code newCategory}. */
+    public BuildingMeta withCategory(String newCategory) {
+        return new BuildingMeta(weight, newCategory);
     }
 
     /** {@code name}'s meta: the player's sidecar, else the jar's, else {@link #DEFAULT}. */
@@ -47,8 +55,10 @@ public record BuildingMeta(int weight) {
         Path file = UserContentPaths.findFile(Buildings.SUBDIR, name + EXT);
         try {
             if (file != null) return parse(Files.readString(file, StandardCharsets.UTF_8));
-            try (var in = BuildingMeta.class.getResourceAsStream(BuildingStore.BUNDLED_NEW_RESOURCE + name + EXT)) {
-                if (in != null) return parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            for (String dir : new String[] {BuildingStore.BUNDLED_NEW_RESOURCE, BuildingStore.SHIPPED_RESOURCE}) {
+                try (var in = BuildingMeta.class.getResourceAsStream(dir + name + EXT)) {
+                    if (in != null) return parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+                }
             }
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Unreadable building sidecar for {}: {} — using the default weight", name, e.toString());
@@ -83,10 +93,13 @@ public record BuildingMeta(int weight) {
 
     static BuildingMeta parse(String json) {
         JsonObject obj = JsonParser.parseString(json).getAsJsonObject();
-        return new BuildingMeta(obj.has("weight") ? obj.get("weight").getAsInt() : DEFAULT_WEIGHT);
+        return new BuildingMeta(obj.has("weight") ? obj.get("weight").getAsInt() : DEFAULT_WEIGHT,
+            obj.has("category") ? obj.get("category").getAsString() : null);
     }
 
+    /** The sidecar's text; {@code category} only when not the default, so older sidecars re-save unchanged. */
     String toJson() {
-        return "{\n  \"weight\": " + weight + "\n}\n";
+        if (BuildingCategorySettings.BUILDINGS_ID.equals(category)) return "{\n  \"weight\": " + weight + "\n}\n";
+        return "{\n  \"weight\": " + weight + ",\n  \"category\": \"" + category + "\"\n}\n";
     }
 }

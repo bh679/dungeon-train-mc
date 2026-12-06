@@ -88,6 +88,11 @@ public abstract class StructureBasementMixin {
         }
         // The start goes ahead and is about to ask for its templates, on this thread.
         LostCityTemplateDemand.requested(id, chunkPos.x);
+        // The new-building slot picks from the categories that use this chunk's band (cleared at RETURN).
+        if (LostCityStructures.isNewBuildingSlot(id)) {
+            games.brennan.dungeontrain.building.BuildingWorldgen.beginStart(
+                LostCityStructures.startBand(level, chunkPos.x, chunkPos.z));
+        }
     }
 
     @Inject(method = "generate", at = @At("RETURN"), cancellable = true)
@@ -97,6 +102,7 @@ public abstract class StructureBasementMixin {
                                                  ChunkPos chunkPos, int references, LevelHeightAccessor heightAccessor,
                                                  Predicate<Holder<Biome>> validBiome,
                                                  CallbackInfoReturnable<StructureStart> cir) {
+        games.brennan.dungeontrain.building.BuildingWorldgen.endStart();
         StructureStart start = cir.getReturnValue();
         if (start == null || !start.isValid()) {
             return;

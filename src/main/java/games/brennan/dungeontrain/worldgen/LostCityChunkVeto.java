@@ -33,6 +33,14 @@ public final class LostCityChunkVeto {
         ALLOW_IF_WWOO_BUILDING
     }
 
+    /**
+     * A chunk's verdict and the building band it was made in ({@link BuildingBand}) — null when denied. The band
+     * decides which categories' buildings may start ({@link LostCityStructures#categoryAllows}).
+     */
+    public record Decision(Verdict verdict, TrainPhase band) {
+        static final Decision DENIED = new Decision(Verdict.DENY, null);
+    }
+
     private static final int MASK = 63;
 
     private static final class Memo {
@@ -40,36 +48,55 @@ public final class LostCityChunkVeto {
         final int[] chunkZ = new int[MASK + 1];
         final long[] seed = new long[MASK + 1];
         final long[] slide = new long[MASK + 1];
+        final long[] settings = new long[MASK + 1];
         final WorldGenCycle[] cycle = new WorldGenCycle[MASK + 1];
-        final Verdict[] verdict = new Verdict[MASK + 1];
+        final Decision[] decision = new Decision[MASK + 1];
     }
 
     private static final ThreadLocal<Memo> MEMO = ThreadLocal.withInitial(Memo::new);
 
-    /** {@link #compute}, memoised per worker thread by chunk, seed, cycle and reverse slide. */
+    /** {@link #decision}'s verdict alone. */
     public static Verdict verdict(long seed, WorldGenCycle cycle, int chunkX, int chunkZ) {
-        if (!ENABLED) return compute(seed, cycle, chunkX, chunkZ);
+        return decision(seed, cycle, chunkX, chunkZ).verdict();
+    }
+
+    /**
+     * {@link #computeDecision}, memoised per worker thread by chunk, seed, cycle, reverse slide and the building
+     * categories' version ({@link games.brennan.dungeontrain.building.BuildingCategories#version}), so an edit
+     * in the editor is never answered from a stale slot.
+     */
+    public static Decision decision(long seed, WorldGenCycle cycle, int chunkX, int chunkZ) {
+        if (!ENABLED) return computeDecision(seed, cycle, chunkX, chunkZ);
         Memo memo = MEMO.get();
         long slide = WorldGenCycle.reverseSlide();
+        long settings = games.brennan.dungeontrain.building.BuildingCategories.version();
         int i = (chunkX * 31 + chunkZ) & MASK;
-        Verdict cached = memo.verdict[i];
+        Decision cached = memo.decision[i];
         if (cached != null && memo.cycle[i] == cycle && memo.chunkX[i] == chunkX && memo.chunkZ[i] == chunkZ
-                && memo.seed[i] == seed && memo.slide[i] == slide) {
+                && memo.seed[i] == seed && memo.slide[i] == slide && memo.settings[i] == settings) {
             return cached;
         }
-        Verdict fresh = compute(seed, cycle, chunkX, chunkZ);
+        Decision fresh = computeDecision(seed, cycle, chunkX, chunkZ);
         memo.chunkX[i] = chunkX;
         memo.chunkZ[i] = chunkZ;
         memo.seed[i] = seed;
         memo.slide[i] = slide;
+        memo.settings[i] = settings;
         memo.cycle[i] = cycle;
-        memo.verdict[i] = fresh;
+        memo.decision[i] = fresh;
         return fresh;
     }
 
     /** The direct, un-memoised verdict: the era rule with its roll, then whether the WWOO pick applies. */
     public static Verdict compute(long seed, WorldGenCycle cycle, int chunkX, int chunkZ) {
-        if (!LostCityStructures.allowedAt(seed, cycle, chunkX, chunkZ)) return Verdict.DENY;
-        return LostCityStructures.inWwooStretch(cycle, chunkX) ? Verdict.ALLOW_IF_WWOO_BUILDING : Verdict.ALLOW;
+        return computeDecision(seed, cycle, chunkX, chunkZ).verdict();
+    }
+
+    /** {@link #compute} with the band the chunk kept its roll in. */
+    public static Decision computeDecision(long seed, WorldGenCycle cycle, int chunkX, int chunkZ) {
+        TrainPhase band = LostCityStructures.bandAt(seed, cycle, chunkX, chunkZ);
+        if (band == null) return Decision.DENIED;
+        return new Decision(LostCityStructures.inWwooStretch(cycle, chunkX)
+            ? Verdict.ALLOW_IF_WWOO_BUILDING : Verdict.ALLOW, band);
     }
 }

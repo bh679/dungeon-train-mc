@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.worldgen;
 
+import games.brennan.dungeontrain.building.BuildingCategorySettings;
+import games.brennan.dungeontrain.building.BuildingDensity;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import games.brennan.dungeontrain.worldgen.legacy.LegacyBandKind;
 import games.brennan.dungeontrain.worldgen.legacy.LegacyBands;
@@ -101,7 +103,11 @@ public final class LostCityStructures {
         // may start on it, cut to the floating chunk. The WWOO census below stays on the real cycle.
         WorldGenCycle chunkCycle = MixBand.cycleFor(cycle, seed, chunkX, chunkZ);
         // the chunk part once per chunk — vanilla retries the whole set in a refused one (LostCityChunkVeto)
-        return switch (LostCityChunkVeto.verdict(seed, chunkCycle, chunkX, chunkZ)) {
+        LostCityChunkVeto.Decision decision = LostCityChunkVeto.decision(seed, chunkCycle, chunkX, chunkZ);
+        if (decision.verdict() == LostCityChunkVeto.Verdict.DENY) return false;
+        // the structure's category must use this band (BuildingCategories)
+        if (!categoryAllows(id, decision.band())) return false;
+        return switch (decision.verdict()) {
             case DENY -> false;
             case ALLOW -> true;
             // The new-building slot stands outside the WWOO pick — see isNewBuildingSlot.
@@ -111,12 +117,42 @@ public final class LostCityStructures {
     }
 
     /**
+     * The building band of a chunk where a Lost City start is allowed — what the new-building slot's pick
+     * draws for ({@link games.brennan.dungeontrain.building.BuildingWorldgen#pick}) — or null. Same memo as
+     * {@link #allowedAt(ServerLevel, int, int, ResourceLocation)}, so a start asks nothing twice.
+     */
+    public static TrainPhase startBand(ServerLevel level, int chunkX, int chunkZ) {
+        if (!level.dimension().equals(Level.OVERWORLD)) return null;
+        DungeonTrainWorldData data = DungeonTrainWorldData.get(level);
+        if (!data.startsWithTrain()) return null;
+        long seed = data.getGenerationSeed();
+        WorldGenCycle chunkCycle = MixBand.cycleFor(WorldGenCycle.fromConfig(), seed, chunkX, chunkZ);
+        return LostCityChunkVeto.decision(seed, chunkCycle, chunkX, chunkZ).band();
+    }
+
+    /**
+     * Whether structure {@code id}'s buildings may start in {@code band}: the new-building slot when any new
+     * building's category uses it, DT's own buildings by their category, Big Lost City's (and DT's copies of
+     * them) by the Lost City category.
+     */
+    static boolean categoryAllows(ResourceLocation id, TrainPhase band) {
+        if (band == null) return false;
+        if (isNewBuildingSlot(id)) return games.brennan.dungeontrain.building.BuildingWorldgen.anyNewBuildingUses(band);
+        String name = building(id);
+        if (isTracksideCopy(id) && games.brennan.dungeontrain.building.BuildingStore.isShipped(name)) {
+            return games.brennan.dungeontrain.building.BuildingCategories.buildingUses(name, band);
+        }
+        return games.brennan.dungeontrain.building.BuildingCategories.lostCityUses(band);
+    }
+
+    /**
      * {@link #allowedAt(long, WorldGenCycle, int, int)} for structure {@code id}: in the WWOO stretch only the
      * world's {@code wwooBuildings} may start; everywhere else the chunk rule alone decides.
      */
     public static boolean allowedAt(long seed, WorldGenCycle cycle, int chunkX, int chunkZ, ResourceLocation id,
                                     Set<String> wwooBuildings) {
-        if (!allowedAt(seed, cycle, chunkX, chunkZ)) return false;
+        TrainPhase band = bandAt(seed, cycle, chunkX, chunkZ);
+        if (band == null || !categoryAllows(id, band)) return false;
         return !inWwooStretch(cycle, chunkX) || isNewBuildingSlot(id) || wwooBuildings.contains(building(id));
     }
 
@@ -174,11 +210,37 @@ public final class LostCityStructures {
      * 1's WWOO stretch a chunk is kept with {@link #WWOO_STRETCH_DENSITY} — a few ruins as a foretaste.
      */
     public static boolean allowedAt(long seed, WorldGenCycle cycle, int chunkX, int chunkZ) {
-        double density = density(cycle, chunkX);
-        if (density <= 0.0D) return false;
-        boolean wwoo = cycle.overworldStyleAt(chunkX << 4) == CycleLayout.Style.WWOO;
-        if (!wwoo && LegacyBands.kindOfChunk(seed, cycle, chunkX, chunkZ) != LegacyBandKind.LOST_CITY) return false;
-        return hash01(seed, chunkX, chunkZ) < density;
+        return bandAt(seed, cycle, chunkX, chunkZ) != null;
+    }
+
+    /** {@link #bandAt(long, WorldGenCycle, int, int, BuildingCategorySettings)} with the live settings. */
+    public static TrainPhase bandAt(long seed, WorldGenCycle cycle, int chunkX, int chunkZ) {
+        return bandAt(seed, cycle, chunkX, chunkZ, games.brennan.dungeontrain.building.BuildingCategories.settings());
+    }
+
+    /**
+     * The chunk rule with categories: the chunk's {@link BuildingBand}, kept when some category uses that band
+     * and the chunk's roll falls under the band's density ({@link #density(WorldGenCycle, int, TrainPhase,
+     * BuildingCategorySettings)}); else null. With the default settings this is exactly the rule before
+     * categories: the Lost City era's fade-in and the WWOO stretch's {@link #WWOO_STRETCH_DENSITY}.
+     */
+    public static TrainPhase bandAt(long seed, WorldGenCycle cycle, int chunkX, int chunkZ,
+                                    BuildingCategorySettings settings) {
+        TrainPhase band = BuildingBand.of(seed, cycle, chunkX, chunkZ);
+        if (band == null || !settings.anyUses(band)) return null;
+        double density = density(cycle, chunkX, band, settings);
+        if (density <= 0.0D) return null;
+        return hash01(seed, chunkX, chunkZ) < density ? band : null;
+    }
+
+    /**
+     * The share of grid starts {@code band} keeps at {@code chunkX}: in the Lost City its fade-in
+     * ({@link #density(WorldGenCycle, int)}) scaled by the band's step, elsewhere the step itself.
+     * {@link BuildingDensity#SPRINKLE} is {@link #WWOO_STRETCH_DENSITY} and {@link BuildingDensity#CITY} 1.
+     */
+    public static double density(WorldGenCycle cycle, int chunkX, TrainPhase band, BuildingCategorySettings settings) {
+        double share = settings.densityOf(band).share();
+        return band == TrainPhase.LOST_CITY ? density(cycle, chunkX) * share : share;
     }
 
     /** How far past the foot of the Nether's fall the city reaches full density, in base blocks. */

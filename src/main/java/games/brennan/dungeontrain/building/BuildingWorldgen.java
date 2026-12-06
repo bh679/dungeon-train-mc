@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.building;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.mixin.SinglePoolElementAccessor;
+import games.brennan.dungeontrain.worldgen.TrainPhase;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.RandomSource;
@@ -59,14 +60,53 @@ public final class BuildingWorldgen {
     }
 
     /**
-     * One of this world's new buildings, weighted — or {@link EmptyPoolElement#INSTANCE} when there are none.
-     * Consumes exactly one {@code nextInt} when there is something to pick.
+     * The building band of the Lost City start this thread is building, set by {@code StructureBasementMixin}
+     * once the start is allowed and cleared when it returns. Null outside one: {@link #pick} then draws from
+     * every new building.
+     */
+    private static final ThreadLocal<TrainPhase> START_BAND = new ThreadLocal<>();
+
+    /** A Lost City start in {@code band} begins on this thread. */
+    public static void beginStart(TrainPhase band) {
+        if (band == null) START_BAND.remove();
+        else START_BAND.set(band);
+    }
+
+    /** The start on this thread is done. */
+    public static void endStart() {
+        START_BAND.remove();
+    }
+
+    /** True when some new building's category may start in {@code band}. */
+    public static boolean anyNewBuildingUses(TrainPhase band) {
+        for (Entry e : roster().entries()) {
+            if (BuildingCategories.buildingUses(e.name(), band)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * One of this world's new buildings whose category uses this start's band, weighted — or
+     * {@link EmptyPoolElement#INSTANCE} when there are none. Consumes exactly one {@code nextInt} when there is
+     * something to pick. With every new building in a category that uses the band (the default), the draw is
+     * the one made before categories existed.
      */
     public static StructurePoolElement pick(RandomSource random) {
-        Roster r = roster();
-        if (r.totalWeight() <= 0) return EmptyPoolElement.INSTANCE;
-        int[] weights = r.entries().stream().mapToInt(Entry::weight).toArray();
-        return r.entries().get(indexFor(weights, random.nextInt(r.totalWeight()))).element();
+        List<Entry> entries = candidates(roster(), START_BAND.get());
+        int total = entries.stream().mapToInt(Entry::weight).sum();
+        if (total <= 0) return EmptyPoolElement.INSTANCE;
+        int[] weights = entries.stream().mapToInt(Entry::weight).toArray();
+        return entries.get(indexFor(weights, random.nextInt(total))).element();
+    }
+
+    /** {@code r}'s entries whose category uses {@code band}, in roster order; all of them when band is null. */
+    private static List<Entry> candidates(Roster r, TrainPhase band) {
+        if (band == null) return r.entries();
+        List<Entry> out = new ArrayList<>(r.entries().size());
+        for (Entry e : r.entries()) {
+            if (BuildingCategories.buildingUses(e.name(), band)) out.add(e);
+        }
+        return out;
     }
 
     /** Which of {@code weights} a roll of {@code roll} ({@code 0 <= roll < sum}) lands on. Pure. */
@@ -81,6 +121,7 @@ public final class BuildingWorldgen {
     /** Drop {@code name}'s cached template and the roster, so worldgen reads both fresh. */
     public static void evict(MinecraftServer server, String name) {
         roster = null;
+        BuildingCategories.invalidateBuildings();
         if (server == null || name == null) return;
         server.getStructureManager().remove(Buildings.shippedTemplateId(name));
         server.getStructureManager().remove(Buildings.playerTemplateId(name));
@@ -89,6 +130,7 @@ public final class BuildingWorldgen {
     /** Drop every building's cached template and the roster — a template reload or package switch. */
     public static void evictAll(MinecraftServer server) {
         roster = null;
+        BuildingCategories.reload();
         if (server == null) return;
         for (String name : BuildingRegistry.names()) evict(server, name);
     }
