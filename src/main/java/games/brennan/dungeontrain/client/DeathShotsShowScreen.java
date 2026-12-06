@@ -24,7 +24,8 @@ public final class DeathShotsShowScreen extends Screen {
     public static boolean open(String shot) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         if (!DeathCameraCycle.startShow(shot)) return false;
-        mc.setScreen(new DeathShotsShowScreen());
+        // A show already up keeps its screen: replacing it would close it, and closing stops the new show.
+        if (!(mc.screen instanceof DeathShotsShowScreen)) mc.setScreen(new DeathShotsShowScreen());
         return true;
     }
 

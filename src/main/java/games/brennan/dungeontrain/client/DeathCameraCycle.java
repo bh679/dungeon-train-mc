@@ -157,6 +157,10 @@ public final class DeathCameraCycle {
     private static boolean showMode;
     /** The show plays one named shot on repeat: the loop's gates stand aside so it always plays. */
     private static boolean showSingle;
+    /** A show whose shot has no clear view here: it holds on black and tries again. */
+    private static boolean noView;
+    /** How often a show with no clear view tries its shot again. */
+    private static final int NO_VIEW_RETRY_TICKS = 20;
     private static int index;
     private static int shotTicks;
     private static SubLevel carriage;
@@ -253,6 +257,7 @@ public final class DeathCameraCycle {
     /** The current shot's label when the review overlay is on, else null. */
     public static String reviewLabel() {
         DeathShot shot = current();
+        if (noView && showMode && index < sequence.size()) return sequence.get(index).label() + " (no clear view here)";
         return (reviewLabels || showMode) && shot != null ? shot.label() : null;
     }
 
@@ -383,6 +388,7 @@ public final class DeathCameraCycle {
         DeathSceneHints.clear();
         showMode = true;
         showSingle = !loop;
+        noView = false;
         LOGGER.info("[DungeonTrain] Cinematic show starts: {} onTrain={} feature={}", loop ? "loop" : single.label(),
             carriage != null, featureSub != null);
         begin(mc, loop ? loopSequence(featureSub != null) : List.of(single));
@@ -426,6 +432,7 @@ public final class DeathCameraCycle {
             carriage != null, bodySub != null ? "here" : bodyId != null ? "awaited" : "none");
         showMode = false;
         showSingle = false;
+        noView = false;
         begin(mc, reviewSequence != null
             ? reviewSequence
             : buildSequence(hints.voidDeath(), killer != null, contact != null, carriage != null, featureSub != null,
@@ -540,6 +547,7 @@ public final class DeathCameraCycle {
         active = false;
         showMode = false;
         showSingle = false;
+        noView = false;
         carriage = null;
         bodyLocal = null;
         deathSpot = null;
@@ -592,6 +600,10 @@ public final class DeathCameraCycle {
             select(index);
         }
         shotTicks++;
+        if (noView) {
+            if (shotTicks % NO_VIEW_RETRY_TICKS == 0) select(index);
+            return;
+        }
         DeathShot shot = sequence.get(index);
         // The sky is the end: it holds on the night blue until the screen hands over to the menu.
         if (shot.kind() == DeathShot.Kind.SKY_TILT) return;
@@ -664,6 +676,7 @@ public final class DeathCameraCycle {
 
     /** Black overlay alpha for this frame, 0 when inactive. No black into or out of the tilt to the sky. */
     public static float blackAlpha(float partialTick) {
+        if (active && noView) return 1.0f;
         DeathShot shot = current();
         if (shot == null || shot.kind() == DeathShot.Kind.SKY_TILT) return 0.0f;
         double t = shotTicks + partialTick;
@@ -785,6 +798,7 @@ public final class DeathCameraCycle {
                 if (shot.kind().isLoop()) passCount++;
                 index = i;
                 shotTicks = 0;
+                noView = false;
                 Minecraft.getInstance().options.hideGui = shot.kind() != DeathShot.Kind.POV;
                 return;
             }
@@ -801,9 +815,14 @@ public final class DeathCameraCycle {
             if (next == i) break;
             i = next;
         }
-        // Nothing at all could be shown (no carriage, no level): hold the player's own view.
+        // Nothing at all could be shown (no carriage, no level): hold the player's own view. A show
+        // holds on black instead (the player's view with its HUD would look like it had ended).
         index = 0;
         shotTicks = 0;
+        if (showMode) {
+            noView = true;
+            Minecraft.getInstance().options.hideGui = true;
+        }
     }
 
     /** Pure: one of the two subject shots that close a loop pass. */
