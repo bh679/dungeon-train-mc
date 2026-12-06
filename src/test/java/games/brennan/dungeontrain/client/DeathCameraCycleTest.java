@@ -262,4 +262,27 @@ class DeathCameraCycleTest {
         assertEquals(0.5f, DeathCameraCycle.skyFadeAt(fadeFrom + DeathCameraCycle.SKY_FADE_TICKS / 2.0), 1e-6, "fading while it rises");
         assertEquals(1.0f, DeathCameraCycle.skyFadeAt((double) DeathCameraCycle.SKY_TILT_TICKS), 1e-6, "all blue as it reaches the top");
     }
+
+    @Test
+    void showLoopIsTheOldLoopOnItsOwn() {
+        List<DeathShot> withLoop = DeathCameraCycle.buildSequence(false, true, true, true, true, false, true);
+        List<DeathShot> loop = DeathCameraCycle.loopSequence(true);
+        assertEquals(labels(withLoop.subList(DeathCameraCycle.loopStart(withLoop), withLoop.size())), labels(loop));
+        assertEquals(0, DeathCameraCycle.loopStart(loop), "the show starts on the first train shot");
+        assertFalse(labels(DeathCameraCycle.loopSequence(false)).contains("feature"), "no feature without one listed");
+    }
+
+    @Test
+    void commandShotNamesMatchTheShots() {
+        assertEquals(games.brennan.dungeontrain.net.DeathShotsShowPacket.SHOT_NAMES, labels(DeathCameraCycle.showShots()),
+            "the server's /dt cinematic <shot> list is the client's shots, in order");
+    }
+
+    @Test
+    void showShotIsFoundInAnyCase() {
+        assertEquals("W-6", DeathCameraCycle.showShot("w-6").label());
+        assertEquals("roof-skim", DeathCameraCycle.showShot("ROOF-SKIM").label());
+        assertEquals(null, DeathCameraCycle.showShot("killer"), "the killer orbit needs a killer: not a show shot");
+        assertEquals(null, games.brennan.dungeontrain.net.DeathShotsShowPacket.canonicalShot("loop"), "loop is its own word");
+    }
 }

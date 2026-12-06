@@ -31,6 +31,8 @@ public abstract class CameraCinematicMixin {
 
     @Shadow protected abstract void setRotation(float yRot, float xRot);
 
+    @Shadow private boolean detached;
+
     @Inject(
         method = "setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V",
         at = @At("TAIL")
@@ -63,6 +65,8 @@ public abstract class CameraCinematicMixin {
         if (death != null) {
             this.setPosition(death.pos());
             this.setRotation(death.yaw(), death.pitch());
+            // A /dt cinematic show frames the living player: draw them, as in third person.
+            if (DeathCameraCycle.isShowing()) this.detached = true;
             return;
         }
         // Arriving in the tribute room: square on to the TV, easing to the player's eyes.

@@ -128,6 +128,16 @@ public final class DeathCameraCycle {
      * set this true to bring them back in place of the sky.
      */
     static final boolean LOOP_ON = false;
+    /**
+     * {@code /dt cinematic <shot>}: the phase-one shots that still work on a living player. The
+     * killer and mob orbits need a killer, the leaving shot a body left behind, and the sky ends the
+     * scene, so those are left out.
+     */
+    static final List<DeathShot> SHOW_BODY_SHOTS = List.of(
+        DeathShot.orbit(DeathShot.Target.BODY, 6.0, 3.0, 60, "spot"),
+        DeathShot.dolly(new Vec3(3.0, 2.0, 5.0), new Vec3(CarriageWindow.END_AHEAD, 8.0, 14.0), DOLLY_TICKS + 60, "carriage"),
+        DeathShot.bodyOut(DOLLY_TICKS + 60, "body-out")
+    );
     /** The sky shot tilts the lens up over this long (3 s); the menu opens as it reaches the top. */
     static final int SKY_TILT_TICKS = 60;
     /** The last this-long of the tilt also fades to the perks menu's night blue (2 s). */
@@ -143,6 +153,10 @@ public final class DeathCameraCycle {
     private static boolean reviewLabels = DungeonTrain.isDevBuild();
 
     private static boolean active;
+    /** A {@code /dt cinematic} show on the living player, not a death: the player is the body. */
+    private static boolean showMode;
+    /** The show plays one named shot on repeat: the loop's gates stand aside so it always plays. */
+    private static boolean showSingle;
     private static int index;
     private static int shotTicks;
     private static SubLevel carriage;
@@ -239,7 +253,7 @@ public final class DeathCameraCycle {
     /** The current shot's label when the review overlay is on, else null. */
     public static String reviewLabel() {
         DeathShot shot = current();
-        return reviewLabels && shot != null ? shot.label() : null;
+        return (reviewLabels || showMode) && shot != null ? shot.label() : null;
     }
 
     /** Ticks into the current shot. */
@@ -310,6 +324,71 @@ public final class DeathCameraCycle {
         return List.copyOf(shots);
     }
 
+    /** Pure: the old post-death loop on its own (train shots, tunnel shots, the tail, the last resort). */
+    static List<DeathShot> loopSequence(boolean hasFeature) {
+        List<DeathShot> shots = new ArrayList<>(TRAIN_SHOTS);
+        shots.addAll(TUNNEL_SHOTS);
+        for (DeathShot tail : LOOP_TAIL) {
+            if (tail.kind() == DeathShot.Kind.FEATURE_TRACK && !hasFeature) continue;
+            shots.add(tail);
+        }
+        shots.add(LAST_RESORT);
+        return List.copyOf(shots);
+    }
+
+    /** Pure: every shot {@code /dt cinematic <shot>} can play, body shots first, then the loop's. */
+    static List<DeathShot> showShots() {
+        List<DeathShot> shots = new ArrayList<>(SHOW_BODY_SHOTS);
+        shots.addAll(loopSequence(true));
+        return List.copyOf(shots);
+    }
+
+    /** Pure: the shot of that label (any case), or null. */
+    static DeathShot showShot(String name) {
+        for (DeathShot shot : showShots()) {
+            if (shot.label().equalsIgnoreCase(name)) return shot;
+        }
+        return null;
+    }
+
+    /** True while a {@code /dt cinematic} show is running. */
+    public static boolean isShowing() {
+        return active && showMode;
+    }
+
+    /**
+     * {@code /dt cinematic loop} or {@code /dt cinematic <shot>} on the living player: the old loop, or
+     * one shot on repeat, framing the player where they ride. False when it cannot start (dead, no
+     * level, an unknown shot).
+     */
+    public static boolean startShow(String name) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || mc.level == null || player.isDeadOrDying()) return false;
+        boolean loop = "loop".equalsIgnoreCase(name);
+        DeathShot single = loop ? null : showShot(name);
+        if (!loop && single == null) return false;
+        if (active) stop();
+        SubLevel sub = Sable.HELPER.getTrackingSubLevel(player);
+        carriage = sub == null || sub.isRemoved() ? null : sub;
+        bodyLocal = toLocal(new Vector3d(player.getX(), player.getY(), player.getZ()));
+        deathSpot = bodyWorld();
+        DeathScenePacket hints = DeathSceneHints.latest();
+        killer = null;
+        contact = null;
+        bodyId = null;
+        bodySub = null;
+        hazardLocal = null;
+        resolveFeature(mc, hints.targets());
+        DeathSceneHints.clear();
+        showMode = true;
+        showSingle = !loop;
+        LOGGER.info("[DungeonTrain] Cinematic show starts: {} onTrain={} feature={}", loop ? "loop" : single.label(),
+            carriage != null, featureSub != null);
+        begin(mc, loop ? loopSequence(featureSub != null) : List.of(single));
+        return true;
+    }
+
     /**
      * Start once the player is actually dead on the client: the death screen opens from the
      * combat-kill packet a tick before the health update, and {@link DeadRiderCarry} pins the body
@@ -345,10 +424,17 @@ public final class DeathCameraCycle {
         LOGGER.info("[DungeonTrain] Death scene starts: hints={} killer={} contact={} onTrain={} body={}", hints,
             killer == null ? "none" : killer.getType().toShortString(), contact == null ? "none" : contact.getType().toShortString(),
             carriage != null, bodySub != null ? "here" : bodyId != null ? "awaited" : "none");
-        sequence = reviewSequence != null
+        showMode = false;
+        showSingle = false;
+        begin(mc, reviewSequence != null
             ? reviewSequence
             : buildSequence(hints.voidDeath(), killer != null, contact != null, carriage != null, featureSub != null,
-                hazardLocal != null, LOOP_ON);
+                hazardLocal != null, LOOP_ON));
+    }
+
+    /** Reset the per-scene state and show the first shot of {@code shots}. */
+    private static void begin(Minecraft mc, List<DeathShot> shots) {
+        sequence = shots;
         lastPose = null;
         lastAim = null;
         lastBlack = 0.0f;
@@ -452,6 +538,8 @@ public final class DeathCameraCycle {
     public static void stop() {
         if (!active) return;
         active = false;
+        showMode = false;
+        showSingle = false;
         carriage = null;
         bodyLocal = null;
         deathSpot = null;
@@ -484,10 +572,13 @@ public final class DeathCameraCycle {
     public static void tick() {
         if (!active) return;
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || !player.isDeadOrDying()) {
+        // A death needs a dead player; a show a living one (dying ends it, the death scene takes over).
+        if (player == null || player.isDeadOrDying() != !showMode) {
             stop();
             return;
         }
+        // A show's body is the player, who rides on: re-pin it to the carriage each tick.
+        if (showMode) bodyLocal = toLocal(new Vector3d(player.getX(), player.getY(), player.getZ()));
         resolveBody(Minecraft.getInstance());
         if (carriage != null && carriage.isRemoved()) {
             // The carriage under the body is gone: carry on from where the body is, in world space.
@@ -578,7 +669,7 @@ public final class DeathCameraCycle {
         double t = shotTicks + partialTick;
         // The opening shot never fades in from black: a thrown body's flight is over in a second.
         // Shots the lens flies between (DeathCameraFly) have no black on either side of the flight.
-        boolean fadeIn = shot.kind() != DeathShot.Kind.POV && index > 0 && flyFromLens == null;
+        boolean fadeIn = shot.kind() != DeathShot.Kind.POV && (index > 0 || showMode) && flyFromLens == null;
         boolean intoSky = leadsIntoSky(shot, sequence);
         float alpha = blackAlpha(t, intoSky ? Integer.MAX_VALUE / 2 : shotHold(shot), false, !intoSky && !fliesOnFromHere(shot));
         if (fadeIn) alpha = Math.max(alpha, fadeInFrom * (1.0f - (float) Mth.clamp(t / FADE_TICKS, 0.0, 1.0)));
@@ -650,6 +741,8 @@ public final class DeathCameraCycle {
         DeathShot from = lastPose != null && lastAim != null && index < sequence.size() ? sequence.get(index) : null;
         for (int hops = 0; hops <= sequence.size() + TUNNEL_SHOTS.size(); hops++) {
             if (i == loop && hops > 0) {
+                // A show rides on with the player: each pass's world-locked shots are set up where they are now.
+                if (showMode) deathSpot = bodyWorld();
                 playedInLoop = 0;
                 passCount = 0;
                 passNumber++;
@@ -658,7 +751,7 @@ public final class DeathCameraCycle {
             }
             DeathShot shot = sequence.get(i);
             boolean tail = isTail(shot);
-            boolean gated = switch (shot.kind()) {
+            boolean gated = !showSingle && switch (shot.kind()) {
                 case TUNNEL_WINDOW_OUT -> passCount >= WINDOW_OUT_MAX_OTHERS;
                 case BODY_OUT -> bodyShotPlayed;
                 case TUNNEL_EYES -> passCount > 0;
@@ -667,7 +760,7 @@ public final class DeathCameraCycle {
             };
             // One tail shot per pass, feature and mob arc taking turns; the other is only the
             // stand-in when the one whose turn it is cannot play.
-            if (tail && !gated) {
+            if (tail && !gated && !showSingle) {
                 if (tailPlayed) gated = true;
                 else if (!tailTurn(shot, passNumber) && tailDeferred < 0) {
                     tailDeferred = i;
