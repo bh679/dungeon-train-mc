@@ -257,8 +257,11 @@ public final class DeathCameraCycle {
     /** The current shot's label when the review overlay is on, else null. */
     public static String reviewLabel() {
         DeathShot shot = current();
-        if (noView && showMode && index < sequence.size()) return sequence.get(index).label() + " (no clear view here)";
-        return (reviewLabels || showMode) && shot != null ? shot.label() : null;
+        // Shot names are a dev-build aid only, for the death scene and a show alike.
+        if (noView && showMode && index < sequence.size()) {
+            return reviewLabels ? sequence.get(index).label() + " (no clear view here)" : "No clear view here";
+        }
+        return reviewLabels && shot != null ? shot.label() : null;
     }
 
     /** Ticks into the current shot. */
