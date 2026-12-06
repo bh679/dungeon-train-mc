@@ -1637,6 +1637,8 @@
   "gui.dungeontrain.bug_response.mp.body": "O Dungeon Train ainda não suporta oficialmente o multijogador. Os problemas com o comboio vão ser corrigidos na atualização oficial de multijogador.",
   "gui.dungeontrain.bug_response.mp.sent": "O teu relatório foi enviado e ajuda-nos a chegar lá.",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_report.queued": "Não foi possível contactar o servidor. O teu relatório de erro foi guardado e será enviado quando voltar a estar online.",
+  "chat.dungeontrain.bug_report.queued_sent": "O teu relatório de erro guardado foi enviado.",
   "chat.dungeontrain.public_posts.death": "A tua morte na carruagem %s está na nossa story do %s!",
   "chat.dungeontrain.public_posts.death.plain": "A tua morte está na nossa story do %s!",
   "chat.dungeontrain.public_posts.photo": "A tua foto \"%s\" está na nossa story do %s!",

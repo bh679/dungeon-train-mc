@@ -1590,6 +1590,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train ยังไม่รองรับโหมดผู้เล่นหลายคนอย่างเป็นทางการ ปัญหาเกี่ยวกับรถไฟจะได้รับการแก้ไขในอัปเดตผู้เล่นหลายคนอย่างเป็นทางการ",
   "gui.dungeontrain.bug_response.mp.sent": "ส่งรายงานของคุณแล้ว และช่วยให้เราไปถึงจุดนั้นได้เร็วขึ้น",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_report.queued": "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ รายงานบั๊กของคุณถูกบันทึกไว้แล้ว และจะถูกส่งเมื่อเซิร์ฟเวอร์กลับมาออนไลน์",
+  "chat.dungeontrain.bug_report.queued_sent": "ส่งรายงานบั๊กที่บันทึกไว้ของคุณแล้ว",
   "chat.dungeontrain.public_posts.death": "การตายของคุณที่ตู้ที่ %s อยู่ในสตอรี่ %s ของเราแล้ว!",
   "chat.dungeontrain.public_posts.death.plain": "การตายของคุณอยู่ในสตอรี่ %s ของเราแล้ว!",
   "chat.dungeontrain.public_posts.photo": "รูป \"%s\" ของคุณอยู่ในสตอรี่ %s ของเราแล้ว!",

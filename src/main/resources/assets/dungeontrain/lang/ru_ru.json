@@ -1689,6 +1689,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train пока официально не поддерживает мультиплеер. Проблемы с поездом будут исправлены в официальном обновлении для мультиплеера.",
   "gui.dungeontrain.bug_response.mp.sent": "Ваш отчёт отправлен и помогает нам приблизить этот момент.",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_report.queued": "Не удалось связаться с сервером. Твой отчёт об ошибке сохранён и будет отправлен, когда сервер снова заработает.",
+  "chat.dungeontrain.bug_report.queued_sent": "Сохранённый отчёт об ошибке отправлен.",
   "chat.dungeontrain.public_posts.death": "Ваша смерть в вагоне №%s попала в нашу историю в %s!",
   "chat.dungeontrain.public_posts.death.plain": "Ваша смерть попала в нашу историю в %s!",
   "chat.dungeontrain.public_posts.photo": "Ваше фото «%s» попало в нашу историю в %s!",

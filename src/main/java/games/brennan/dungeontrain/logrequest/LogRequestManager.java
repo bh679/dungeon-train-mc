@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.discordpresence.compat.DiscordCommandHooks;
 import games.brennan.discordpresence.discord.DiscordService;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.discord.BugReportSink.Outcome;
 import games.brennan.dungeontrain.discord.DiscordMarkdown;
 import games.brennan.dungeontrain.event.ContentModeMirror;
 import games.brennan.dungeontrain.event.DevMessageConsent;
@@ -28,7 +29,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 /**
  * Server side of the Developer log request: Brennan types {@code /bug} in a player's Discord thread
@@ -196,25 +197,31 @@ public final class LogRequestManager {
     /**
      * A bug-report upload labelled {@link #UPLOAD_LABEL} arrived. Taken only when it answers an
      * outstanding SEND (so a client can't post unrequested "developer" uploads); the request is closed
-     * and {@code post} runs. Once the post resolves, Brennan is pinged either way: "logs sent" when the
-     * files landed, "approved but didn't arrive" when the upload dropped. Server thread.
+     * and {@code post} runs, given whether the full set was asked for. Once the post resolves, Brennan
+     * is pinged: "logs sent" when the files landed, nothing yet when they were saved to resend once the
+     * relay answers ({@code BugReportOutbox} pings on delivery), "approved but didn't arrive" when they
+     * were lost. Server thread.
      */
-    public static void acceptRequestedUpload(ServerPlayer player, Supplier<CompletableFuture<Boolean>> post) {
+    public static void acceptRequestedUpload(ServerPlayer player,
+                                             Function<Boolean, CompletableFuture<Outcome>> post) {
         UUID uuid = player.getUUID();
         Pending p = consumable(PENDING.get(uuid), System.currentTimeMillis());
         if (p == null) return;
         PENDING.remove(uuid);
         MinecraftServer server = player.server;
-        CompletableFuture<Boolean> outcome;
+        CompletableFuture<Outcome> outcome;
         try {
-            outcome = post.get();
+            outcome = post.apply(p.full());
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] requested log upload failed to start: {}", t.toString());
-            outcome = CompletableFuture.completedFuture(false);
+            outcome = CompletableFuture.completedFuture(Outcome.FAILED);
         }
-        outcome.whenComplete((ok, err) -> server.execute(() -> {
-            if (Boolean.TRUE.equals(ok)) {
+        outcome.whenComplete((result, err) -> server.execute(() -> {
+            if (result == Outcome.SENT) {
                 pingDeveloper(player, p.full());
+            } else if (result == Outcome.QUEUED) {
+                LOGGER.info("[DungeonTrain] requested logs from {} saved to resend; the ping waits for delivery",
+                        name(player));
             } else {
                 pingDeveloperUploadFailed(player, p);
             }
@@ -241,9 +248,7 @@ public final class LogRequestManager {
      * one-line answer under his {@code /bug}, like every other outcome.
      */
     static void pingDeveloperUploadFailed(ServerPlayer player, Pending p) {
-        ping(player, "📎 Logs approved but didn't arrive — " + DiscordMarkdown.escape(name(player)),
-                "They approved the developer log request, but the upload dropped before it reached "
-                        + "Discord (a network drop or timeout on their side). Ask them to try /bug again.");
+        pingDeveloperQueuedUploadFailed(player);
         if (p.reply() != null) {
             try {
                 p.reply().send(DeliveryFailureReport.line(name(player), Reason.UPLOAD_FAILED));
@@ -252,6 +257,13 @@ public final class LogRequestManager {
             }
         }
         LOGGER.info("[DungeonTrain] {}", DeliveryFailureReport.line(name(player), Reason.UPLOAD_FAILED));
+    }
+
+    /** A requested upload never reached Discord (lost, or saved and never deliverable): tag Brennan. */
+    public static void pingDeveloperQueuedUploadFailed(ServerPlayer player) {
+        ping(player, "📎 Logs approved but didn't arrive — " + DiscordMarkdown.escape(name(player)),
+                "They approved the developer log request, but the upload dropped before it reached "
+                        + "Discord (a network drop or timeout on their side). Ask them to try /bug again.");
     }
 
     private static void ping(ServerPlayer player, String title, String description) {

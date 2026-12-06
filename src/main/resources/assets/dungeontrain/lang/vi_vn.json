@@ -1590,6 +1590,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train chưa chính thức hỗ trợ chơi mạng. Các lỗi với tàu sẽ được sửa trong bản cập nhật chơi mạng chính thức.",
   "gui.dungeontrain.bug_response.mp.sent": "Báo cáo của bạn đã được gửi và giúp chúng tôi tiến gần hơn tới đó.",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_report.queued": "Không thể kết nối tới máy chủ. Báo cáo lỗi của bạn đã được lưu và sẽ được gửi khi máy chủ hoạt động trở lại.",
+  "chat.dungeontrain.bug_report.queued_sent": "Báo cáo lỗi đã lưu của bạn đã được gửi.",
   "chat.dungeontrain.public_posts.death": "Cái chết của bạn ở toa %s đã lên story %s của chúng mình!",
   "chat.dungeontrain.public_posts.death.plain": "Cái chết của bạn đã lên story %s của chúng mình!",
   "chat.dungeontrain.public_posts.photo": "Ảnh \"%s\" của bạn đã lên story %s của chúng mình!",
