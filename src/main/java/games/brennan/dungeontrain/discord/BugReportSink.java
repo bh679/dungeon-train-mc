@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.discord;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.discordpresence.config.DiscordPresenceClientConfig;
 import games.brennan.discordpresence.config.DiscordPresenceConfig;
 import games.brennan.discordpresence.discord.DiscordService;
 import games.brennan.dungeontrain.net.BugReportLogsPacket.LogBlob;
@@ -38,9 +39,9 @@ public final class BugReportSink {
     public enum Outcome { SENT, QUEUED, FAILED }
 
     /**
-     * Archive and post one report. If the post fails while the relay is unreachable, the report is kept
-     * in {@link BugReportOutbox} and resent later; the player is told it is waiting. The future
-     * completes on the server thread and never fails. {@code devRequestFull} is non-null when this
+     * Archive and post one report. The report is kept in {@link BugReportOutbox} until the post lands,
+     * so if the relay is unreachable it is resent later and the player is told it is waiting. The
+     * future completes off the server thread and never fails. {@code devRequestFull} is non-null when this
      * upload answers a developer log request (whether the full set was asked for).
      */
     public static CompletableFuture<Outcome> accept(ServerPlayer player, String optionLabel, String systemInfo,
@@ -57,27 +58,24 @@ public final class BugReportSink {
         String pathNote = !hasFiles ? null
                 : dir == null ? "(server archive failed)" : BugReportLogStore.displayPath(dir);
 
-        // 2) Post to the feedback feed with the files attached + a reference message.
+        // 2) Logs on disk + somewhere to post + internet allowed: write it to the outbox first, so a
+        //    relay that is down (or a player who quits mid-upload) can't lose it.
+        BugReportOutbox.Entry queued = dir != null && webhookConfigured() && networkAllowed(player.server)
+                ? BugReportOutbox.enqueueInFlight(player, optionLabel, systemInfo, dir, devRequestFull)
+                : null;
+
+        // 3) Post to the feedback feed with the files attached + a reference message.
         CompletableFuture<Boolean> posted = post(player, optionLabel, systemInfo, files, pathNote);
         LOGGER.info("[DungeonTrain] Bug report from {} ({}): {} file(s){} archived to {}",
                 name, optionLabel, hasFiles ? files.size() : 0,
                 hasSpec ? " + system info" : "", pathNote == null ? "(no archive)" : pathNote);
 
-        // 3) A failed upload with logs on disk waits in the outbox for the relay to come back.
-        CompletableFuture<Outcome> outcome = new CompletableFuture<>();
         MinecraftServer server = player.server;
-        posted.whenComplete((ok, err) -> server.execute(() -> {
-            if (Boolean.TRUE.equals(ok)) {
-                outcome.complete(Outcome.SENT);
-            } else if (dir != null && webhookConfigured()
-                    && BugReportOutbox.enqueue(player, optionLabel, systemInfo, dir, devRequestFull)) {
-                BugReportOutbox.notifySaved(player);
-                outcome.complete(Outcome.QUEUED);
-            } else {
-                outcome.complete(Outcome.FAILED);
-            }
-        }));
-        return outcome;
+        return posted.handle((ok, err) -> {
+            boolean landed = Boolean.TRUE.equals(ok);
+            if (queued != null) BugReportOutbox.finish(server, queued, landed, true);
+            return landed ? Outcome.SENT : queued != null ? Outcome.QUEUED : Outcome.FAILED;
+        });
     }
 
     /**
@@ -109,6 +107,20 @@ public final class BugReportSink {
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] bug-report post failed to start: {}", t.toString());
             return CompletableFuture.completedFuture(false);
+        }
+    }
+
+    /**
+     * Whether Discord Presence may use the network here: the same test it applies itself. A dedicated
+     * server always may; singleplayer/LAN waits on the local player's "use the internet?" answer.
+     */
+    static boolean networkAllowed(MinecraftServer server) {
+        if (server == null) return false;
+        if (server.isDedicatedServer()) return true;
+        try {
+            return DiscordPresenceClientConfig.isGranted();
+        } catch (Throwable t) {
+            return false;
         }
     }
 

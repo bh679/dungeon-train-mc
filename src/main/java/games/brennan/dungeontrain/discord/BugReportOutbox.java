@@ -16,7 +16,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -28,7 +27,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
@@ -45,7 +46,8 @@ import java.util.stream.Stream;
  *
  * <p>Discord Presence posts as a {@link ServerPlayer}, so an entry is retried only while its owner is
  * online: every {@value #FLUSH_INTERVAL_TICKS} ticks and on login, at most one post in flight across
- * the server, oldest first, with a growing delay between tries. A landed post tells the player in chat
+ * the server, oldest first, with a growing delay between tries. A report is written here before its
+ * first upload and removed once it lands, so quitting mid-upload can't lose it. A landed post tells the player in chat
  * (and pings the developer for a requested upload); an entry older than {@link #MAX_AGE_MS} or whose
  * folder is gone is dropped. Best-effort throughout: nothing here throws into game logic.</p>
  */
@@ -59,6 +61,8 @@ public final class BugReportOutbox {
     static final long BASE_DELAY_MS = 60_000L;
     static final long MAX_DELAY_MS = 15 * 60_000L;
     static final int FLUSH_INTERVAL_TICKS = 20 * 60;
+    /** A relay that is up but keeps refusing the upload (too big, bad request) can't fill days with retries. */
+    static final int MAX_ATTEMPTS = 96;
 
     private static final String FILE_NAME = "bug-report-outbox.json";
     static final String KEY_SAVED = "chat.dungeontrain.bug_report.queued";
@@ -73,9 +77,8 @@ public final class BugReportOutbox {
                  @Nullable Boolean devRequestFull) {
 
         Entry afterFailedAttempt(long now) {
-            int next = attempts + 1;
             return new Entry(id, playerUuid, playerName, optionLabel, systemInfo, archiveDir,
-                    createdAtMs, next, now + backoffMs(next), devRequestFull);
+                    createdAtMs, attempts + 1, now + backoffMs(attempts), devRequestFull);
         }
 
         boolean expired(long now) {
@@ -86,13 +89,14 @@ public final class BugReportOutbox {
     /** Immutable snapshot, replaced on every change. Guarded by the class monitor. */
     private static List<Entry> entries = List.of();
     private static boolean loaded;
-    private static boolean inFlight;
+    /** Ids whose upload is running, so a flush never sends one twice at once. Guarded by the class monitor. */
+    private static final Set<String> IN_FLIGHT = new HashSet<>();
 
     private BugReportOutbox() {}
 
     // ── Pure helpers (package-private for tests) ─────────────────────────
 
-    /** Delay before the next try after {@code attempts} failed resends: 1, 2, 4, 8 then 15 minutes. */
+    /** Delay after the failed try that was number {@code attempts} (from 0): 1, 2, 4, 8 then 15 minutes. */
     static long backoffMs(int attempts) {
         int shift = Math.max(0, Math.min(attempts, 4));
         return Math.min(BASE_DELAY_MS << shift, MAX_DELAY_MS);
@@ -122,7 +126,7 @@ public final class BugReportOutbox {
         return List.copyOf(out);
     }
 
-    /** The oldest entry whose owner is online, not expired, and due at {@code now}. */
+    /** The oldest entry whose owner is online, not expired, and due at {@code now} (callers skip in-flight ones). */
     static Optional<Entry> nextDue(List<Entry> list, Predicate<UUID> online, long now) {
         return list.stream()
                 .filter(e -> online.test(e.playerUuid()) && !e.expired(now) && now >= e.nextAttemptMs())
@@ -194,28 +198,75 @@ public final class BugReportOutbox {
     // ── Queue ────────────────────────────────────────────────────────────
 
     /**
-     * Keep a report whose upload failed, to resend once the relay answers again. {@code archiveDir} is
-     * the folder {@link BugReportLogStore#archive} wrote. Returns whether it was queued.
+     * Write a report to the outbox <i>before</i> its first upload, marked in flight, so leaving the world
+     * (or quitting) while the upload is still timing out can't lose it. The caller posts it and hands
+     * the result to {@link #finish}. {@code archiveDir} is the folder {@link BugReportLogStore#archive}
+     * wrote. Returns null when it can't be kept (then the report is simply posted once, as before).
      */
-    public static synchronized boolean enqueue(ServerPlayer player, String optionLabel, String systemInfo,
-                                               Path archiveDir, @Nullable Boolean devRequestFull) {
+    @Nullable
+    public static synchronized Entry enqueueInFlight(ServerPlayer player, String optionLabel, String systemInfo,
+                                                     Path archiveDir, @Nullable Boolean devRequestFull) {
         ensureLoaded();
         String rel;
         try {
             rel = gameDir().relativize(archiveDir.toAbsolutePath().normalize()).toString().replace('\\', '/');
         } catch (IllegalArgumentException e) {
             LOGGER.warn("[DungeonTrain] bug-report outbox: archive {} is outside the game dir", archiveDir);
-            return false;
+            return null;
         }
         long now = System.currentTimeMillis();
         Entry e = new Entry(UUID.randomUUID().toString(), player.getUUID(), player.getGameProfile().getName(),
                 optionLabel == null ? "Other" : optionLabel, systemInfo == null ? "" : systemInfo, rel,
-                now, 0, now + backoffMs(0), devRequestFull);
+                now, 0, now, devRequestFull);
         entries = append(entries, e);
+        IN_FLIGHT.add(e.id());
         save();
-        LOGGER.info("[DungeonTrain] bug report from {} could not be posted; saved to resend ({} waiting)",
-                e.playerName(), entries.size());
-        return true;
+        return e;
+    }
+
+    /**
+     * An upload of {@code e} finished. Bookkeeping happens right here on the completing thread (so it
+     * still lands if the server has stopped meanwhile); only chat and developer pings go through the
+     * server. {@code firstTry} is the report's original upload, whose success needs no extra word.
+     */
+    public static void finish(MinecraftServer server, Entry e, boolean ok, boolean firstTry) {
+        Entry next = null;
+        boolean dropped = false;
+        synchronized (BugReportOutbox.class) {
+            IN_FLIGHT.remove(e.id());
+            if (ok) {
+                entries = replace(entries, e.id(), null);
+            } else {
+                next = e.afterFailedAttempt(System.currentTimeMillis());
+                dropped = next.attempts() > MAX_ATTEMPTS;
+                entries = replace(entries, e.id(), dropped ? null : next);
+            }
+            save();
+        }
+        if (ok && !firstTry) {
+            LOGGER.info("[DungeonTrain] saved bug report from {} sent after {} attempt(s)", e.playerName(), e.attempts() + 1);
+        } else if (dropped) {
+            LOGGER.warn("[DungeonTrain] saved bug report from {} still refused after {} attempts; dropped",
+                    e.playerName(), MAX_ATTEMPTS);
+        } else if (!ok) {
+            LOGGER.info("[DungeonTrain] bug report from {} could not be posted; next try in {} s",
+                    e.playerName(), (next.nextAttemptMs() - System.currentTimeMillis() + 999) / 1000);
+        }
+        if (ok && firstTry) return;
+        boolean sent = ok;
+        boolean lost = dropped;
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(e.playerUuid());
+            if (player == null) return;
+            if (sent) {
+                player.sendSystemMessage(Component.translatable(KEY_SENT).withStyle(ChatFormatting.GRAY));
+                if (e.devRequestFull() != null) LogRequestManager.pingDeveloper(player, e.devRequestFull());
+            } else if (lost) {
+                if (e.devRequestFull() != null) LogRequestManager.pingDeveloperQueuedUploadFailed(player);
+            } else if (firstTry) {
+                player.sendSystemMessage(Component.translatable(KEY_SAVED).withStyle(ChatFormatting.GRAY));
+            }
+        });
     }
 
     // ── Flush ────────────────────────────────────────────────────────────
@@ -233,16 +284,10 @@ public final class BugReportOutbox {
         }
     }
 
-    @SubscribeEvent
-    public static void onServerStopped(ServerStoppedEvent event) {
-        synchronized (BugReportOutbox.class) {
-            inFlight = false;
-        }
-    }
-
     private static synchronized void flush(MinecraftServer server) {
         ensureLoaded();
-        if (inFlight || entries.isEmpty()) return;
+        // One upload at a time, so every waiting report doesn't hit a relay that has only just come back.
+        if (!IN_FLIGHT.isEmpty() || entries.isEmpty()) return;
         long now = System.currentTimeMillis();
         Predicate<UUID> online = uuid -> server.getPlayerList().getPlayer(uuid) != null;
 
@@ -267,48 +312,20 @@ public final class BugReportOutbox {
                 due = nextDue(entries, online, now);
                 continue;
             }
-            inFlight = true;
+            if (!BugReportSink.networkAllowed(server)) break; // internet access withdrawn: wait, don't burn tries
+            IN_FLIGHT.add(e.id());
             save();
-            send(server, player, e, dir, blobs);
+            CompletableFuture<Boolean> posted;
+            try {
+                posted = BugReportSink.post(player, e.optionLabel(), e.systemInfo(), blobs,
+                        BugReportLogStore.displayPath(dir));
+            } catch (Throwable t) {
+                posted = CompletableFuture.completedFuture(false);
+            }
+            posted.whenComplete((ok, err) -> finish(server, e, Boolean.TRUE.equals(ok), false));
             return;
         }
         save();
-    }
-
-    private static void send(MinecraftServer server, ServerPlayer player, Entry e, Path dir, List<LogBlob> blobs) {
-        CompletableFuture<Boolean> posted;
-        try {
-            posted = BugReportSink.post(player, e.optionLabel(), e.systemInfo(), blobs,
-                    BugReportLogStore.displayPath(dir));
-        } catch (Throwable t) {
-            posted = CompletableFuture.completedFuture(false);
-        }
-        posted.whenComplete((ok, err) -> server.execute(() -> onSent(server, e, Boolean.TRUE.equals(ok))));
-    }
-
-    private static synchronized void onSent(MinecraftServer server, Entry e, boolean ok) {
-        inFlight = false;
-        ServerPlayer player = server.getPlayerList().getPlayer(e.playerUuid());
-        if (ok) {
-            entries = replace(entries, e.id(), null);
-            LOGGER.info("[DungeonTrain] saved bug report from {} sent after {} retr{}",
-                    e.playerName(), e.attempts() + 1, e.attempts() == 0 ? "y" : "ies");
-            if (player != null) {
-                player.sendSystemMessage(Component.translatable(KEY_SENT).withStyle(ChatFormatting.GRAY));
-                if (e.devRequestFull() != null) LogRequestManager.pingDeveloper(player, e.devRequestFull());
-            }
-        } else {
-            Entry next = e.afterFailedAttempt(System.currentTimeMillis());
-            entries = replace(entries, e.id(), next);
-            LOGGER.info("[DungeonTrain] saved bug report from {} still can't be posted; next try in {} s",
-                    e.playerName(), backoffMs(next.attempts()) / 1000);
-        }
-        save();
-    }
-
-    /** Tell the player their report is saved and will go once the server is reachable again. */
-    static void notifySaved(ServerPlayer player) {
-        player.sendSystemMessage(Component.translatable(KEY_SAVED).withStyle(ChatFormatting.GRAY));
     }
 
     private static List<LogBlob> readBlobs(Path dir) {

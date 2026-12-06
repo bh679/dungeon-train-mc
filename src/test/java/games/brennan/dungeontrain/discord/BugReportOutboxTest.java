@@ -37,7 +37,7 @@ class BugReportOutboxTest {
     void failedAttemptCountsUpAndPushesNextTry() {
         Entry e = entry("1", A, 0, 0, 0, null).afterFailedAttempt(1_000);
         assertEquals(1, e.attempts());
-        assertEquals(1_000 + 120_000L, e.nextAttemptMs());
+        assertEquals(1_000 + 60_000L, e.nextAttemptMs());
     }
 
     @Test
