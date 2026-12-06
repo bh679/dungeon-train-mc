@@ -1886,6 +1886,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train nu suportă încă oficial multiplayerul. Problemele cu trenul vor fi rezolvate în actualizarea oficială pentru multiplayer.",
   "gui.dungeontrain.bug_response.mp.sent": "Raportul tău a fost trimis și ne ajută să ajungem acolo.",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_report.queued": "Serverul nu poate fi contactat. Raportul tău de eroare a fost salvat și va fi trimis când serverul revine online.",
+  "chat.dungeontrain.bug_report.queued_sent": "Raportul tău de eroare salvat a fost trimis.",
   "chat.dungeontrain.public_posts.death": "Moartea ta la vagonul %s e în story-ul nostru de pe %s!",
   "chat.dungeontrain.public_posts.death.plain": "Moartea ta e în story-ul nostru de pe %s!",
   "chat.dungeontrain.public_posts.photo": "Poza ta „%s” e în story-ul nostru de pe %s!",

@@ -83,11 +83,11 @@ public record BugReportLogsPacket(String optionLabel, String systemInfo, List<Lo
             // log request the server actually issued — never on a client's say-so. The ping waits
             // for the post's outcome, so the dev hears "sent" only when the files really landed.
             if (LogRequestManager.UPLOAD_LABEL.equals(packet.optionLabel())) {
-                LogRequestManager.acceptRequestedUpload(player, () ->
-                        BugReportSink.accept(player, packet.optionLabel(), packet.systemInfo(), packet.files()));
+                LogRequestManager.acceptRequestedUpload(player, full ->
+                        BugReportSink.accept(player, packet.optionLabel(), packet.systemInfo(), packet.files(), full));
                 return;
             }
-            BugReportSink.accept(player, packet.optionLabel(), packet.systemInfo(), packet.files());
+            BugReportSink.accept(player, packet.optionLabel(), packet.systemInfo(), packet.files(), null);
         });
     }
 }

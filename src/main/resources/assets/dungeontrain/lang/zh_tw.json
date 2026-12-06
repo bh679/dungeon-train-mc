@@ -1590,6 +1590,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train 目前還未正式支援多人遊戲。列車相關的問題會在正式的多人遊戲更新中修復。",
   "gui.dungeontrain.bug_response.mp.sent": "你的回報已送出，能幫助我們更快達成這個目標。",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_report.queued": "無法連線到伺服器。你的錯誤回報已儲存，伺服器恢復後會自動送出。",
+  "chat.dungeontrain.bug_report.queued_sent": "你儲存的錯誤回報已送出。",
   "chat.dungeontrain.public_posts.death": "你在第 %s 節車廂的死亡登上了我們的 %s 限時動態！",
   "chat.dungeontrain.public_posts.death.plain": "你的死亡登上了我們的 %s 限時動態！",
   "chat.dungeontrain.public_posts.photo": "你的照片「%s」登上了我們的 %s 限時動態！",

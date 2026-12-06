@@ -1590,6 +1590,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train belum menyokong berbilang pemain secara rasmi. Isu dengan kereta api akan dibaiki dalam kemas kini berbilang pemain rasmi.",
   "gui.dungeontrain.bug_response.mp.sent": "Laporan anda telah dihantar dan membantu kami ke arah itu.",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_report.queued": "Tidak dapat menghubungi pelayan. Laporan pepijat anda telah disimpan dan akan dihantar apabila ia kembali dalam talian.",
+  "chat.dungeontrain.bug_report.queued_sent": "Laporan pepijat anda yang disimpan telah dihantar.",
   "chat.dungeontrain.public_posts.death": "Kematian anda di gerabak %s ada dalam story %s kami!",
   "chat.dungeontrain.public_posts.death.plain": "Kematian anda ada dalam story %s kami!",
   "chat.dungeontrain.public_posts.photo": "Foto anda \"%s\" ada dalam story %s kami!",

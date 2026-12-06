@@ -1684,6 +1684,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train nie wspiera jeszcze oficjalnie trybu wieloosobowego. Problemy z pociągiem zostaną naprawione w oficjalnej aktualizacji trybu wieloosobowego.",
   "gui.dungeontrain.bug_response.mp.sent": "Twoje zgłoszenie zostało wysłane i pomaga nam w tym.",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_report.queued": "Nie udało się połączyć z serwerem. Twoje zgłoszenie błędu zostało zapisane i zostanie wysłane, gdy serwer znów będzie dostępny.",
+  "chat.dungeontrain.bug_report.queued_sent": "Twoje zapisane zgłoszenie błędu zostało wysłane.",
   "chat.dungeontrain.public_posts.death": "Twoja śmierć w wagonie %s jest w naszej relacji na %s!",
   "chat.dungeontrain.public_posts.death.plain": "Twoja śmierć jest w naszej relacji na %s!",
   "chat.dungeontrain.public_posts.photo": "Twoje zdjęcie „%s” jest w naszej relacji na %s!",

@@ -1590,6 +1590,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Hindi pa opisyal na suportado ng Dungeon Train ang multiplayer. Aayusin ang mga isyu sa tren sa opisyal na multiplayer update.",
   "gui.dungeontrain.bug_response.mp.sent": "Naipadala na ang report mo at tumutulong ito sa amin para makarating doon.",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_report.queued": "Hindi maabot ang server. Naka-save ang iyong bug report at ipapadala ito kapag online na ulit.",
+  "chat.dungeontrain.bug_report.queued_sent": "Naipadala na ang iyong naka-save na bug report.",
   "chat.dungeontrain.public_posts.death": "Ang pagkamatay mo sa bagon %s ay nasa aming %s story!",
   "chat.dungeontrain.public_posts.death.plain": "Ang pagkamatay mo ay nasa aming %s story!",
   "chat.dungeontrain.public_posts.photo": "Ang litrato mong \"%s\" ay nasa aming %s story!",

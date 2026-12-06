@@ -1590,6 +1590,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train belum resmi mendukung multipemain. Masalah dengan kereta akan diperbaiki di pembaruan multipemain resmi.",
   "gui.dungeontrain.bug_response.mp.sent": "Laporanmu sudah terkirim dan membantu kami mewujudkannya.",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_report.queued": "Tidak dapat menghubungi server. Laporan bug kamu sudah disimpan dan akan dikirim saat server kembali online.",
+  "chat.dungeontrain.bug_report.queued_sent": "Laporan bug kamu yang tersimpan sudah terkirim.",
   "chat.dungeontrain.public_posts.death": "Kematianmu di gerbong %s ada di story %s kami!",
   "chat.dungeontrain.public_posts.death.plain": "Kematianmu ada di story %s kami!",
   "chat.dungeontrain.public_posts.photo": "Fotomu \"%s\" ada di story %s kami!",

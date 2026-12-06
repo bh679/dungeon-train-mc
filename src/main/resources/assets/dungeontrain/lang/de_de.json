@@ -1637,6 +1637,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train unterstützt Mehrspieler offiziell noch nicht. Probleme mit dem Zug werden im offiziellen Mehrspieler-Update behoben.",
   "gui.dungeontrain.bug_response.mp.sent": "Deine Meldung wurde gesendet und hilft uns dabei.",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_report.queued": "Server nicht erreichbar. Dein Fehlerbericht ist gespeichert und wird gesendet, sobald er wieder online ist.",
+  "chat.dungeontrain.bug_report.queued_sent": "Dein gespeicherter Fehlerbericht wurde gesendet.",
   "chat.dungeontrain.public_posts.death": "Dein Tod in Waggon %s ist in unserer %s-Story!",
   "chat.dungeontrain.public_posts.death.plain": "Dein Tod ist in unserer %s-Story!",
   "chat.dungeontrain.public_posts.photo": "Dein Foto „%s“ ist in unserer %s-Story!",

@@ -1590,6 +1590,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train はまだマルチプレイを公式にサポートしていません。列車の問題は公式のマルチプレイアップデートで修正されます。",
   "gui.dungeontrain.bug_response.mp.sent": "レポートは送信済みです。実現への助けになります。",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_report.queued": "サーバーに接続できませんでした。バグ報告は保存されており、サーバーが復旧したら送信されます。",
+  "chat.dungeontrain.bug_report.queued_sent": "保存していたバグ報告を送信しました。",
   "chat.dungeontrain.public_posts.death": "%s号車での君の死が、私たちの%sストーリーに載ったよ！",
   "chat.dungeontrain.public_posts.death.plain": "君の死が私たちの%sストーリーに載ったよ！",
   "chat.dungeontrain.public_posts.photo": "君の写真「%s」が私たちの%sストーリーに載ったよ！",

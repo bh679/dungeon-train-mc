@@ -1637,6 +1637,8 @@
   "gui.dungeontrain.bug_response.mp.body": "Dungeon Train ondersteunt multiplayer nog niet officieel. Problemen met de trein worden opgelost in de officiële multiplayerupdate.",
   "gui.dungeontrain.bug_response.mp.sent": "Je melding is verstuurd en helpt ons daar te komen.",
   "chat.dungeontrain.bug_response.prefix": "[Dungeon Train]",
+  "chat.dungeontrain.bug_report.queued": "Kan de server niet bereiken. Je bugrapport is opgeslagen en wordt verstuurd zodra die weer online is.",
+  "chat.dungeontrain.bug_report.queued_sent": "Je opgeslagen bugrapport is verstuurd.",
   "chat.dungeontrain.public_posts.death": "Je dood bij wagon %s staat in onze %s-story!",
   "chat.dungeontrain.public_posts.death.plain": "Je dood staat in onze %s-story!",
   "chat.dungeontrain.public_posts.photo": "Je foto \"%s\" staat in onze %s-story!",
