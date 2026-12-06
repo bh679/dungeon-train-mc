@@ -33,7 +33,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "238";
+    public static final String PROTOCOL_VERSION = "239";
 
     private DungeonTrainNet() {}
 
@@ -322,6 +322,8 @@ public final class DungeonTrainNet {
         registrar.playToClient(CinematicIntroPacket.TYPE, CinematicIntroPacket.STREAM_CODEC, CinematicIntroPacket::handle);
         registrar.playToClient(CinematicPreloadBeginPacket.TYPE, CinematicPreloadBeginPacket.STREAM_CODEC, CinematicPreloadBeginPacket::handle);
         registrar.playToServer(CinematicDonePacket.TYPE, CinematicDonePacket.STREAM_CODEC, CinematicDonePacket::handle);
+        // /dt cinematic loop | <shot> | stop: the death camera's shots on the living player.
+        registrar.playToClient(DeathShotsShowPacket.TYPE, DeathShotsShowPacket.STREAM_CODEC, DeathShotsShowPacket::handle);
 
         // On-train spawn deck-hold: server → joining/respawning player to keep
         // the client from free-falling off the deck during the spawn-storm stall.

@@ -117,7 +117,11 @@ public final class TrainCommand {
                 .then(Commands.literal("spawn")
                     .executes(ctx -> runCinematic(ctx.getSource(), CinematicIntroService.StartMode.SPAWN)))
                 .then(Commands.literal("current")
-                    .executes(ctx -> runCinematic(ctx.getSource(), CinematicIntroService.StartMode.CURRENT))))
+                    .executes(ctx -> runCinematic(ctx.getSource(), CinematicIntroService.StartMode.CURRENT)))
+                // The death camera's shots on the living player: the old loop, or one shot on repeat.
+                .then(DeathShotsCommand.loop())
+                .then(DeathShotsCommand.stop())
+                .then(DeathShotsCommand.shot()))
             .then(ReportCarriageCommand.build())
             .then(EditorCommand.build(buildContext))
             .then(SaveCommand.build())
