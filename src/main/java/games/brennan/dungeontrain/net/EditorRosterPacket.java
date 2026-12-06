@@ -32,7 +32,8 @@ import java.util.List;
  *                          anywhere in the editor world
  */
 public record EditorRosterPacket(List<Group> groups, String stampedCategoryId, TrainSize trainSize,
-                                 List<StageEntry> stages, TunnelGroups tunnelGroups, Layout layout)
+                                 List<StageEntry> stages, TunnelGroups tunnelGroups, Layout layout,
+                                 games.brennan.dungeontrain.building.BuildingCategorySettings buildingCategories)
     implements CustomPacketPayload {
 
     /**
@@ -316,6 +317,15 @@ public record EditorRosterPacket(List<Group> groups, String stampedCategoryId, T
         stages = stages == null ? List.of() : List.copyOf(stages);
         if (tunnelGroups == null) tunnelGroups = TunnelGroups.EMPTY;
         if (layout == null) layout = Layout.UNKNOWN;
+        if (buildingCategories == null) {
+            buildingCategories = games.brennan.dungeontrain.building.BuildingCategorySettings.defaults();
+        }
+    }
+
+    /** The shape from before building categories: the default categories. */
+    public EditorRosterPacket(List<Group> groups, String stampedCategoryId, TrainSize trainSize,
+                              List<StageEntry> stages, TunnelGroups tunnelGroups, Layout layout) {
+        this(groups, stampedCategoryId, trainSize, stages, tunnelGroups, layout, null);
     }
 
     /** The shape from before carriage layouts: no layout weights. */
@@ -404,6 +414,40 @@ public record EditorRosterPacket(List<Group> groups, String stampedCategoryId, T
         buf.writeVarInt(layout.rooms());
         buf.writeVarInt(layout.halves());
         buf.writeVarInt(layout.group());
+        encodeBuildingCategories(buf, buildingCategories);
+    }
+
+    /** Every category (id, name, bands) in tab order, then each hostable band's density step. */
+    static void encodeBuildingCategories(FriendlyByteBuf buf,
+                                         games.brennan.dungeontrain.building.BuildingCategorySettings s) {
+        buf.writeVarInt(s.categories().size());
+        for (games.brennan.dungeontrain.building.BuildingCategory c : s.categories()) {
+            buf.writeUtf(c.id(), 32);
+            buf.writeUtf(c.name(), games.brennan.dungeontrain.building.BuildingCategory.MAX_NAME_LENGTH * 4);
+            buf.writeVarInt(c.bandMask());
+        }
+        for (games.brennan.dungeontrain.worldgen.TrainPhase band
+                : games.brennan.dungeontrain.building.BuildingCategorySettings.HOSTABLE) {
+            buf.writeVarInt(s.densityOf(band).ordinal());
+        }
+    }
+
+    static games.brennan.dungeontrain.building.BuildingCategorySettings decodeBuildingCategories(FriendlyByteBuf buf) {
+        int n = buf.readVarInt();
+        List<games.brennan.dungeontrain.building.BuildingCategory> cats = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            cats.add(new games.brennan.dungeontrain.building.BuildingCategory(buf.readUtf(32),
+                buf.readUtf(games.brennan.dungeontrain.building.BuildingCategory.MAX_NAME_LENGTH * 4), buf.readVarInt()));
+        }
+        java.util.Map<games.brennan.dungeontrain.worldgen.TrainPhase, games.brennan.dungeontrain.building.BuildingDensity>
+            dens = new java.util.EnumMap<>(games.brennan.dungeontrain.worldgen.TrainPhase.class);
+        games.brennan.dungeontrain.building.BuildingDensity[] steps = games.brennan.dungeontrain.building.BuildingDensity.values();
+        for (games.brennan.dungeontrain.worldgen.TrainPhase band
+                : games.brennan.dungeontrain.building.BuildingCategorySettings.HOSTABLE) {
+            int o = buf.readVarInt();
+            if (o >= 0 && o < steps.length) dens.put(band, steps[o]);
+        }
+        return new games.brennan.dungeontrain.building.BuildingCategorySettings(cats, dens);
     }
 
     public static EditorRosterPacket decode(FriendlyByteBuf buf) {
@@ -459,7 +503,7 @@ public record EditorRosterPacket(List<Group> groups, String stampedCategoryId, T
         }
         Layout layout = new Layout(buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
         return new EditorRosterPacket(groups, stamped, trainSize, stages,
-            new TunnelGroups(weights, ungroupedWeight, members, gates), layout);
+            new TunnelGroups(weights, ungroupedWeight, members, gates), layout, decodeBuildingCategories(buf));
     }
 
     @Override

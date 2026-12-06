@@ -132,6 +132,22 @@ final class EditorRosterPacketTest {
     }
 
     @Test
+    @DisplayName("building categories and band densities ride with the roster; none sent reads as the defaults")
+    void buildingCategoriesRoundTrip() {
+        games.brennan.dungeontrain.building.BuildingCategorySettings s =
+            games.brennan.dungeontrain.building.BuildingCategorySettings.defaults()
+                .with(new games.brennan.dungeontrain.building.BuildingCategory("ruins", "Mossy Ruins",
+                    games.brennan.dungeontrain.worldgen.TrainPhase.AMPLIFIED.bit()))
+                .withDensity(games.brennan.dungeontrain.worldgen.TrainPhase.AMPLIFIED,
+                    games.brennan.dungeontrain.building.BuildingDensity.TOWN);
+        EditorRosterPacket packet = new EditorRosterPacket(List.of(), "", EditorRosterPacket.TrainSize.UNKNOWN,
+            List.of(), EditorRosterPacket.TunnelGroups.EMPTY, EditorRosterPacket.Layout.UNKNOWN, s);
+        assertEquals(s, roundTrip(packet).buildingCategories());
+        assertEquals(games.brennan.dungeontrain.building.BuildingCategorySettings.defaults(),
+            roundTrip(sample()).buildingCategories());
+    }
+
+    @Test
     @DisplayName("the stage-less shape still decodes to an empty stage list")
     void noStagesRoundTrip() {
         assertTrue(roundTrip(sample()).stages().isEmpty());

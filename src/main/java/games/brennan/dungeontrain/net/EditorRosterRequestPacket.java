@@ -55,7 +55,8 @@ public record EditorRosterRequestPacket() implements CustomPacketPayload {
                 EditorRoster.stages(player.serverLevel().getServer().overworld());
             DungeonTrainNet.sendTo(player, new EditorRosterPacket(groups, stamped,
                 new EditorRosterPacket.TrainSize(dims.length(), dims.width(), dims.height()), stages,
-                games.brennan.dungeontrain.tunnel.TunnelGroupEditing.snapshot(), layoutSnapshot()));
+                games.brennan.dungeontrain.tunnel.TunnelGroupEditing.snapshot(), layoutSnapshot(),
+                games.brennan.dungeontrain.building.BuildingCategories.settings()));
         });
     }
 

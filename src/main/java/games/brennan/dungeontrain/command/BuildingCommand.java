@@ -42,6 +42,8 @@ import java.util.Optional;
  *       {@link Buildings#MAX_SIZE}.</li>
  *   <li>{@code weight <name> <inc|dec|n>} — how often a new building is picked against the others.</li>
  *   <li>{@code delete <name>} — a new building leaves; a shipped one goes back to the jar's.</li>
+ *   <li>{@code category …}, {@code band …} — building categories and band density
+ *       ({@link BuildingCategoryCommand}).</li>
  * </ul>
  */
 final class BuildingCommand {
@@ -94,7 +96,9 @@ final class BuildingCommand {
                             .executes(ctx -> walkToLostCity(ctx.getSource(), StringArgumentType.getString(ctx, "name"), true))))))
             .then(Commands.literal("delete")
                 .then(Commands.argument("name", StringArgumentType.word()).suggests(BUILDINGS)
-                    .executes(ctx -> delete(ctx.getSource(), StringArgumentType.getString(ctx, "name")))));
+                    .executes(ctx -> delete(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+            .then(BuildingCategoryCommand.category())
+            .then(BuildingCategoryCommand.band());
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> sizeAxis(String literal, Direction.Axis axis) {

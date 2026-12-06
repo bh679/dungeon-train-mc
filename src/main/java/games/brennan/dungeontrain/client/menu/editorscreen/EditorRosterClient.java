@@ -30,6 +30,8 @@ public final class EditorRosterClient {
     private static volatile EditorRosterIndex index = EditorRosterIndex.EMPTY;
     private static volatile EditorRosterPacket.TunnelGroups tunnelGroups = EditorRosterPacket.TunnelGroups.EMPTY;
     private static volatile EditorRosterPacket.Layout layout = EditorRosterPacket.Layout.UNKNOWN;
+    private static volatile games.brennan.dungeontrain.building.BuildingCategorySettings buildingCategories =
+        games.brennan.dungeontrain.building.BuildingCategorySettings.defaults();
     private static int refreshTicks;
     private static boolean everRequested;
 
@@ -78,10 +80,16 @@ public final class EditorRosterClient {
         return layout;
     }
 
+    /** The building categories and band densities, as the latest roster said. */
+    public static games.brennan.dungeontrain.building.BuildingCategorySettings buildingCategories() {
+        return buildingCategories;
+    }
+
     public static void apply(EditorRosterPacket packet) {
         games.brennan.dungeontrain.editor.PlotCategory before = index.stampedCategory();
         tunnelGroups = packet.tunnelGroups();
         layout = packet.layout();
+        buildingCategories = packet.buildingCategories();
         index = new EditorRosterIndex(packet.groups(), packet.stampedCategoryId(), packet.trainSize(),
             packet.stages());
         // Every way into a category ends here: the server stamps it and the next roster says so. The

@@ -403,6 +403,23 @@ public final class EditorScreenLang {
     public static final String STAGE_LINKED = PREFIX + "stage_linked";
     public static final String CONTENTS_ALLOW = PREFIX + "contents_allow";
 
+    /** Building categories: the strip's two cells, the category and Bands menus, the sheet's picker. */
+    public static final String BCAT_NEW = PREFIX + "building_category.new";
+    public static final String BCAT_NEW_TIP = PREFIX + "building_category.new.tip";
+    public static final String BCAT_NAME_ARG = PREFIX + "building_category.name_arg";
+    public static final String BCAT_BANDS = PREFIX + "building_category.bands";
+    public static final String BCAT_BANDS_TIP = PREFIX + "building_category.bands.tip";
+    public static final String BCAT_EDIT_TIP = PREFIX + "building_category.edit.tip";
+    public static final String BCAT_RENAME = PREFIX + "building_category.rename";
+    public static final String BCAT_DELETE = PREFIX + "building_category.delete";
+    public static final String BCAT_BUILT_IN = PREFIX + "building_category.built_in";
+    public static final String BCAT_SPAWNS_IN = PREFIX + "building_category.spawns_in";
+    public static final String BCAT_USED_BY = PREFIX + "building_category.used_by";
+    public static final String BCAT_UNUSED = PREFIX + "building_category.unused";
+    public static final String BCAT_EDIT = PREFIX + "building_category.edit";
+    public static final String BCAT_CATEGORY = PREFIX + "building_category.category";
+    public static final String BCAT_DENSITY_PREFIX = PREFIX + "building_category.density.";
+
     private EditorScreenLang() {}
 
     /** The English-side string for a key, resolved through the loaded language. */

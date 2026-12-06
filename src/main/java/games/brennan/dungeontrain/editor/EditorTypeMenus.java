@@ -243,29 +243,67 @@ public final class EditorTypeMenus {
     static final String LOST_CITY_TYPE_NAME = "Lost City";
 
     /**
-     * The Buildings tab's two menus — the editable Buildings row and the view-only official Lost City row —
-     * sharing one type strip, so the player switches between them the way Dimensions switches rooms/frames.
+     * Every building category in tab order with the DT buildings in it, in plot order. The Lost City
+     * category is in the map with no names: its row is the official buildings ({@link #lostCityRows}).
+     */
+    static java.util.LinkedHashMap<games.brennan.dungeontrain.building.BuildingCategory, List<String>> buildingsByCategory() {
+        var settings = games.brennan.dungeontrain.building.BuildingCategories.settings();
+        java.util.LinkedHashMap<games.brennan.dungeontrain.building.BuildingCategory, List<String>> out =
+            new java.util.LinkedHashMap<>();
+        java.util.Map<String, games.brennan.dungeontrain.building.BuildingCategory> byId = new java.util.HashMap<>();
+        for (var c : settings.categories()) {
+            out.put(c, new ArrayList<>());
+            byId.put(c.id(), c);
+        }
+        var buildings = byId.get(games.brennan.dungeontrain.building.BuildingCategorySettings.BUILDINGS_ID);
+        for (String name : games.brennan.dungeontrain.building.BuildingRegistry.names()) {
+            var c = byId.get(games.brennan.dungeontrain.building.BuildingCategories.categoryOf(name));
+            // a DT building is never shown under the official Lost City row
+            if (c == null || games.brennan.dungeontrain.building.BuildingCategorySettings.LOST_CITY_ID.equals(c.id())) {
+                c = buildings;
+            }
+            out.get(c).add(name);
+        }
+        return out;
+    }
+
+    /** The tab a building category goes by: its name (the built-in Buildings tab keeps its fixed label). */
+    static String buildingTypeName(games.brennan.dungeontrain.building.BuildingCategory c) {
+        return games.brennan.dungeontrain.building.BuildingCategorySettings.BUILDINGS_ID.equals(c.id())
+            ? BUILDINGS_TYPE_NAME : c.name();
+    }
+
+    /**
+     * The Buildings tab's menus — one per building category that has a building, then the view-only official
+     * Lost City row — sharing one type strip, so the player switches between them the way Dimensions switches
+     * rooms/frames. Each menu stands at its category's first plot.
      */
     private static List<EditorTypeMenusPacket.Menu> buildingMenus() {
-        List<String> names = games.brennan.dungeontrain.building.BuildingRegistry.names();
+        var byCategory = buildingsByCategory();
         List<games.brennan.dungeontrain.building.LostCityReferences.Reference> official =
             games.brennan.dungeontrain.building.LostCityReferences.all();
         List<EditorTypeMenusPacket.TypeTab> typeStrip = new ArrayList<>();
-        if (!names.isEmpty()) {
-            typeStrip.add(new EditorTypeMenusPacket.TypeTab(BUILDINGS_TYPE_NAME, PlotCategory.BUILDINGS.name(),
-                games.brennan.dungeontrain.building.Buildings.MODEL_ID, names.get(0)));
-        }
-        if (!official.isEmpty()) {
-            typeStrip.add(new EditorTypeMenusPacket.TypeTab(LOST_CITY_TYPE_NAME, PlotCategory.LOST_CITY.name(),
-                LostCityReferenceEditor.MODEL_ID, official.get(0).name()));
+        for (var e : byCategory.entrySet()) {
+            if (games.brennan.dungeontrain.building.BuildingCategorySettings.LOST_CITY_ID.equals(e.getKey().id())) {
+                if (!official.isEmpty()) {
+                    typeStrip.add(new EditorTypeMenusPacket.TypeTab(LOST_CITY_TYPE_NAME, PlotCategory.LOST_CITY.name(),
+                        LostCityReferenceEditor.MODEL_ID, official.get(0).name()));
+                }
+            } else if (!e.getValue().isEmpty()) {
+                typeStrip.add(new EditorTypeMenusPacket.TypeTab(buildingTypeName(e.getKey()), PlotCategory.BUILDINGS.name(),
+                    games.brennan.dungeontrain.building.Buildings.MODEL_ID, e.getValue().get(0)));
+            }
         }
         List<EditorTypeMenusPacket.Menu> out = new ArrayList<>();
         List<EditorTypeMenusPacket.CategoryButton> bar = buildCategoryBar();
-        BlockPos first = names.isEmpty() ? null : BuildingEditor.registeredPlotOrigin(names.get(0));
-        if (first != null) {
+        for (var e : byCategory.entrySet()) {
+            List<String> names = e.getValue();
+            if (names.isEmpty()) continue;
+            BlockPos first = BuildingEditor.registeredPlotOrigin(names.get(0));
+            if (first == null) continue;
             out.add(new EditorTypeMenusPacket.Menu(
                 anchorForXRow(first, games.brennan.dungeontrain.building.BuildingSizes.sizeOf(names.get(0))),
-                BUILDINGS_TYPE_NAME, buildingRows(names), false, EditorCategory.BUILDINGS.id(), bar, typeStrip));
+                buildingTypeName(e.getKey()), buildingRows(names), false, EditorCategory.BUILDINGS.id(), bar, typeStrip));
         }
         BlockPos firstOfficial = official.isEmpty() ? null : LostCityReferenceEditor.plotOrigin(official.get(0).name());
         if (firstOfficial != null) {

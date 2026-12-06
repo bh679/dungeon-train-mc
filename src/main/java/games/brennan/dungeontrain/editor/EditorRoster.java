@@ -380,17 +380,27 @@ public final class EditorRoster {
             WorkbenchEditor.MODEL_ID, EditorTypeMenus.workbenchRows(staged), null));
     }
 
+    /**
+     * One group per building category, in tab order: the Buildings category, the official Lost City row
+     * (browsable, never editable), then each category the player made — an empty one too, so its tab shows
+     * as soon as it exists.
+     */
     private static void addBuildings(List<EditorRosterPacket.Group> out) {
-        List<String> names = games.brennan.dungeontrain.building.BuildingRegistry.names();
-        if (!names.isEmpty()) {
-            out.add(group(PlotCategory.BUILDINGS.id(), EditorTypeMenus.BUILDINGS_TYPE_NAME,
-                games.brennan.dungeontrain.building.Buildings.MODEL_ID, EditorTypeMenus.buildingRows(names), null));
-        }
-        // The official Lost City buildings, a group of their own — browsable, never editable.
-        var official = games.brennan.dungeontrain.building.LostCityReferences.all();
-        if (!official.isEmpty()) {
-            out.add(group(PlotCategory.LOST_CITY.id(), EditorTypeMenus.LOST_CITY_TYPE_NAME,
-                LostCityReferenceEditor.MODEL_ID, EditorTypeMenus.lostCityRows(official), null));
+        var byCategory = EditorTypeMenus.buildingsByCategory();
+        for (var e : byCategory.entrySet()) {
+            String id = e.getKey().id();
+            if (games.brennan.dungeontrain.building.BuildingCategorySettings.LOST_CITY_ID.equals(id)) {
+                var official = games.brennan.dungeontrain.building.LostCityReferences.all();
+                if (!official.isEmpty()) {
+                    out.add(group(PlotCategory.LOST_CITY.id(), EditorTypeMenus.LOST_CITY_TYPE_NAME,
+                        LostCityReferenceEditor.MODEL_ID, EditorTypeMenus.lostCityRows(official), null));
+                }
+                continue;
+            }
+            boolean builtIn = games.brennan.dungeontrain.building.BuildingCategorySettings.isBuiltIn(id);
+            if (builtIn && e.getValue().isEmpty()) continue;
+            out.add(group(PlotCategory.BUILDINGS.id(), EditorTypeMenus.buildingTypeName(e.getKey()),
+                games.brennan.dungeontrain.building.Buildings.MODEL_ID, EditorTypeMenus.buildingRows(e.getValue()), null));
         }
     }
 

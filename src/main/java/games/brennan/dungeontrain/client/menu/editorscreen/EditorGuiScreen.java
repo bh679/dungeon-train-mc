@@ -1102,9 +1102,25 @@ public final class EditorGuiScreen extends Screen {
             }
             case STRIP -> {
                 EditorRosterIndex.TypeStrip strip = filterBar.stripAt(hit.index());
-                if (strip != null) EditorScreenState.setTypeName(strip.typeName());
+                if (strip == null) return;
+                // A building category's tab, clicked again once it is open, opens that category's settings.
+                var buildingCategory = BuildingCategoryMenus.forStrip(strip);
+                if (buildingCategory != null
+                        && strip.typeName().equals(EditorScreenState.effectiveTypeName(EditorRosterClient.index()))) {
+                    modal.open(BuildingCategoryMenus.categoryScreen(buildingCategory.id()));
+                    return;
+                }
+                EditorScreenState.setTypeName(strip.typeName());
             }
             case LOAD_ALL -> loadAllInCategory();
+            case NEW_CATEGORY -> {
+                modal.dispatch(BuildingCategoryMenus.newCategoryPrompt(), 0);
+                return;
+            }
+            case BANDS -> {
+                modal.open(BuildingCategoryMenus.bandsScreen());
+                return;
+            }
             case NONE -> { }
         }
         browser.resetScroll();

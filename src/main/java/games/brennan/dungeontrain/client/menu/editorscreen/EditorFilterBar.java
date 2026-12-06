@@ -39,7 +39,7 @@ final class EditorFilterBar {
     static final String FOLDED = "▸";
 
     /** What a click landed on. */
-    enum HitKind { NONE, TOGGLE, CHIP, ACTIVE, CATEGORY, STRIP, LOAD_ALL }
+    enum HitKind { NONE, TOGGLE, CHIP, ACTIVE, CATEGORY, STRIP, LOAD_ALL, NEW_CATEGORY, BANDS }
 
     record Hit(HitKind kind, int index) {
         static final Hit NONE = new Hit(HitKind.NONE, -1);
@@ -94,6 +94,9 @@ final class EditorFilterBar {
     private InventoryEditorLayout.Rect stripRect;
     private InventoryEditorLayout.Rect toggleRect;
     private InventoryEditorLayout.Rect loadAllRect;
+    /** The Buildings page's "+ New" and "Bands" cells, at the strip row's right; null elsewhere. */
+    private InventoryEditorLayout.Rect newCategoryRect;
+    private InventoryEditorLayout.Rect bandsRect;
     private int boxX;
     private int boxW;
     private boolean expanded;
@@ -331,6 +334,8 @@ final class EditorFilterBar {
         List<CategoryCell> cat = new ArrayList<>();
         List<StripCell> sc = new ArrayList<>();
         loadAllRect = null;
+        newCategoryRect = null;
+        bandsRect = null;
         if (expanded) {
             List<EditorCategoryFilter> filters_ =
                 EditorCategoryFilter.cells(games.brennan.dungeontrain.DungeonTrain.isDevBuild());
@@ -345,6 +350,15 @@ final class EditorFilterBar {
                 int w = chipW(font, EditorScreenLang.text(EditorScreenLang.LOAD_ALL));
                 loadAllRect = new InventoryEditorLayout.Rect(stripRect.right() - w, stripRect.y(), w, stripRect.h());
                 reserve = w + CHIP_GAP;
+            }
+            if (page == PlotCategory.BUILDINGS && !creatorMode) {
+                // Building categories: "+ New" names one, "Bands" sets each band's density.
+                int bw = chipW(font, EditorScreenLang.text(EditorScreenLang.BCAT_BANDS));
+                bandsRect = new InventoryEditorLayout.Rect(stripRect.right() - reserve - bw, stripRect.y(), bw, stripRect.h());
+                reserve += bw + CHIP_GAP;
+                int nw = chipW(font, EditorScreenLang.text(EditorScreenLang.BCAT_NEW));
+                newCategoryRect = new InventoryEditorLayout.Rect(stripRect.right() - reserve - nw, stripRect.y(), nw, stripRect.h());
+                reserve += nw + CHIP_GAP;
             }
             List<EditorRosterIndex.TypeStrip> strips = page == null || creatorMode ? List.of() : index.typeStrips(page);
             List<Cells> cells = Cells.across(stripRect, strips.size(), reserve);
@@ -412,6 +426,8 @@ final class EditorFilterBar {
             g.drawString(font, EditorScreenLang.text(EditorScreenLang.LOAD_ALL), loadAllRect.x() + CHIP_PAD,
                 stripRect.y() + (stripRect.h() - font.lineHeight) / 2 + 1, hov ? 0xFF000000 : 0xFFFFFFFF, false);
         }
+        actionCell(g, font, newCategoryRect, EditorScreenLang.BCAT_NEW, hovered.kind() == HitKind.NEW_CATEGORY);
+        actionCell(g, font, bandsRect, EditorScreenLang.BCAT_BANDS, hovered.kind() == HitKind.BANDS);
         String activeType = EditorScreenState.effectiveTypeName(EditorRosterClient.index());
         for (int i = 0; i < stripCells.size(); i++) {
             StripCell c = stripCells.get(i);
@@ -419,6 +435,14 @@ final class EditorFilterBar {
             cell(g, font, c.x(), c.w(), stripRect, MenuLang.typeName(c.strip().typeName()) + " " + c.strip().count(),
                 c.strip().typeName().equals(activeType), hov, true);
         }
+    }
+
+    /** A right-hand action cell of the strip row, drawn like Load all; nothing when {@code r} is null. */
+    private static void actionCell(GuiGraphics g, Font font, InventoryEditorLayout.Rect r, String key, boolean hov) {
+        if (r == null) return;
+        g.fill(r.x(), r.y(), r.right(), r.bottom(), hov ? CELL_HOVER : CELL_ON);
+        g.drawString(font, EditorScreenLang.text(key), r.x() + CHIP_PAD,
+            r.y() + (r.h() - font.lineHeight) / 2 + 1, hov ? 0xFF000000 : 0xFFFFFFFF, false);
     }
 
     /** One cell of a row: tinted by state, its label centred (strips) or padded (chips), clipped. */
@@ -458,6 +482,8 @@ final class EditorFilterBar {
             return Hit.NONE;
         }
         if (loadAllRect != null && loadAllRect.contains(mx, my)) return new Hit(HitKind.LOAD_ALL, 0);
+        if (newCategoryRect != null && newCategoryRect.contains(mx, my)) return new Hit(HitKind.NEW_CATEGORY, 0);
+        if (bandsRect != null && bandsRect.contains(mx, my)) return new Hit(HitKind.BANDS, 0);
         if (stripRect.contains(mx, my)) {
             for (int i = 0; i < stripCells.size(); i++) {
                 StripCell c = stripCells.get(i);
@@ -470,6 +496,10 @@ final class EditorFilterBar {
     String tooltipAt(Hit hit) {
         return switch (hit.kind()) {
             case LOAD_ALL -> EditorScreenLang.text(EditorScreenLang.LOAD_ALL_TIP);
+            case NEW_CATEGORY -> EditorScreenLang.text(EditorScreenLang.BCAT_NEW_TIP);
+            case BANDS -> EditorScreenLang.text(EditorScreenLang.BCAT_BANDS_TIP);
+            case STRIP -> BuildingCategoryMenus.forStrip(stripAt(hit.index())) != null
+                ? EditorScreenLang.text(EditorScreenLang.BCAT_EDIT_TIP) : null;
             case TOGGLE -> EditorScreenLang.text(expanded ? EditorScreenLang.FILTERS_HIDE : EditorScreenLang.FILTERS_SHOW);
             case ACTIVE -> hit.index() >= 0 && hit.index() < active.size()
                 && active.get(hit.index()).chip().kind() != ActiveKind.PLAYER
