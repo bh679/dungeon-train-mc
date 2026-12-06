@@ -1564,6 +1564,8 @@
       "gui.dungeontrain.bug_response.mp.body",
       "gui.dungeontrain.bug_response.mp.sent",
       "chat.dungeontrain.bug_response.prefix",
+      "chat.dungeontrain.bug_report.queued",
+      "chat.dungeontrain.bug_report.queued_sent",
       "chat.dungeontrain.public_posts.death",
       "chat.dungeontrain.public_posts.death.plain",
       "chat.dungeontrain.public_posts.photo",
