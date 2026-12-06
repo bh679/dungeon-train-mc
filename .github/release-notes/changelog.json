@@ -43157,6 +43157,42 @@
       "released": true,
       "released_in": "v0.2236.0",
       "released_at": "2026-12-06T01:51:02Z"
+    },
+    {
+      "id": "bug-reports-wait-for-connection",
+      "version": "0.2238.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Bug reports wait for the connection",
+      "summary": "A bug report sent while the server can't be reached is now saved and sent automatically once it's back, even after a restart. You'll see a note in chat when it's saved and when it goes through.",
+      "highlights": [],
+      "pr": 3135,
+      "date": "2026-12-06",
+      "released": true,
+      "released_in": "v0.2239.0",
+      "released_at": "2026-12-06T03:20:13Z"
+    },
+    {
+      "id": "cinematographer-commands",
+      "version": "0.2237.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Cinematographer commands",
+      "summary": "New cinematographer commands replay the death cinematic's camera shots while you ride.",
+      "highlights": [
+        "/dt cinematic loop plays the shots one after another; Left/Right change shot",
+        "/dt cinematic <shot> repeats one shot (tab-complete lists them)",
+        "/dt cinematic stop or Esc ends it"
+      ],
+      "pr": 3134,
+      "date": "2026-12-06",
+      "released": true,
+      "released_in": "v0.2239.0",
+      "released_at": "2026-12-06T03:20:13Z"
     }
   ]
 }
