@@ -80,7 +80,7 @@ final class BuildingCategoryMenus {
     }
 
     static String densityName(BuildingDensity d) {
-        return EditorScreenLang.text(EditorScreenLang.BCAT_DENSITY_PREFIX + d.token());
+        return EditorScreenLang.text("gui.dungeontrain.editor_screen.building_category.density." + d.token());
     }
 
     /** One category's settings: its name, the bands it spawns in, and Delete for one the player made. */

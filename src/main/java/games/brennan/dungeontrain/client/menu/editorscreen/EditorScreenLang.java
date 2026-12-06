@@ -418,7 +418,6 @@ public final class EditorScreenLang {
     public static final String BCAT_UNUSED = PREFIX + "building_category.unused";
     public static final String BCAT_EDIT = PREFIX + "building_category.edit";
     public static final String BCAT_CATEGORY = PREFIX + "building_category.category";
-    public static final String BCAT_DENSITY_PREFIX = PREFIX + "building_category.density.";
 
     private EditorScreenLang() {}
 

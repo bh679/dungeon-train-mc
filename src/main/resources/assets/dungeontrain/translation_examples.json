@@ -222,6 +222,24 @@
       ]
     }
   },
+  "gui.dungeontrain.editor_screen.building_category.used_by": {
+    "1": {
+      "label": "the building categories that spawn in this band, comma-separated",
+      "examples": [
+        "Buildings, Lost City",
+        "Mossy Ruins"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_screen.building_category.edit": {
+    "1": {
+      "label": "the name of a building category",
+      "examples": [
+        "Buildings",
+        "Mossy Ruins"
+      ]
+    }
+  },
   "gui.dungeontrain.editor_screen.stages.delete_confirm": {
     "1": {
       "label": "the display name of the stage about to be deleted",

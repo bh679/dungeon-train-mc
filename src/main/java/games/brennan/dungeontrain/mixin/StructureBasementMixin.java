@@ -64,6 +64,8 @@ public abstract class StructureBasementMixin {
                                                 ChunkPos chunkPos, int references, LevelHeightAccessor heightAccessor,
                                                 Predicate<Holder<Biome>> validBiome,
                                                 CallbackInfoReturnable<StructureStart> cir) {
+        // A start that threw never reached RETURN; its band must not filter this one.
+        games.brennan.dungeontrain.building.BuildingWorldgen.endStart();
         ResourceLocation id = registryAccess.registryOrThrow(Registries.STRUCTURE).getKey((Structure) (Object) this);
         if (LostCityStructures.isTerrainFitCopy(id)) {
             // Lost City Terrain Fit's all-biome copies of the big buildings: DT places its own
