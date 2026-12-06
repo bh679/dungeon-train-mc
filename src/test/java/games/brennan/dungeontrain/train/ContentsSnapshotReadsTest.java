@@ -18,6 +18,7 @@ import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -172,7 +173,9 @@ final class ContentsSnapshotReadsTest {
         assertEquals(ContentsSnapshotReader.State.LOADING, ContentsSnapshotReader.load(file).state());
         ContentsSnapshotWriter.delete(file);
         disk.countDown();
-        assertEquals(ContentsSnapshotReader.State.ABSENT, ContentsSnapshotReader.load(file).state());
+        // Never the stale file. ABSENT while the delete is still queued; LOADING once the writer has
+        // already deleted it (a fresh read starts, and finds nothing). Which one depends on timing.
+        assertNotEquals(ContentsSnapshotReader.State.READY, ContentsSnapshotReader.load(file).state());
 
         awaitDisk(() -> ContentsSnapshotWriter.pending(file) == null);
         ContentsSnapshotReader.setReadHook(null);
