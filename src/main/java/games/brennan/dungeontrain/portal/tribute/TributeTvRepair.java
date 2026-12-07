@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.mehvahdjukaar.vista.common.tv.TVBlock;
 import org.slf4j.Logger;
 
 import java.util.List;
@@ -23,8 +24,8 @@ import java.util.Optional;
  * spared them) kept a broken screen, re-merged by Vista into smaller ones; every visit stood it again.
  *
  * <p>Only the template's TV cells are touched: a cell that is not exactly the template's TV state
- * (gone, something else, or a TV re-merged into another screen) gets the template's state and its block
- * entity data, slot empty, so {@code TvBlocks.tuneTributeTvs} tunes it next. TVs the owner placed
+ * (gone, something else, or a TV re-merged into another screen; power aside) means every template
+ * cell is rewritten with its state and block entity data, slot empty, so {@code TvBlocks.tuneTributeTvs} tunes it next. TVs the owner placed
  * elsewhere stay. Rooms are stamped unrotated at their origin, so template positions map one to one.</p>
  */
 public final class TributeTvRepair {
@@ -35,19 +36,25 @@ public final class TributeTvRepair {
 
     private TributeTvRepair() {}
 
-    /** Repair the TV of the room stamped at {@code roomOrigin}; how many cells were put back. */
+    /** Repair the TV of the room stamped at {@code roomOrigin}; how many cells were rewritten (0 when intact). */
     public static int repair(ServerLevel level, BlockPos roomOrigin, CarriageDims dims, String owner) {
         Optional<StructureTemplate> template = PortalRoomTemplateStore.get(level, TributeRooms.TEMPLATE, dims);
         if (template.isEmpty()) return 0;
         List<StructureTemplate.StructureBlockInfo> cells = tvCells(template.get());
-        int fixed = 0;
-        for (StructureTemplate.StructureBlockInfo cell : cells) {
-            if (restore(level, roomOrigin.offset(cell.pos()), cell)) fixed++;
-        }
-        if (fixed > 0) {
-            LOGGER.info("[DungeonTrain] tribute room: repaired {} of {} TV block(s) in {}'s room", fixed, cells.size(), owner);
-        }
-        return fixed;
+        long damaged = cells.stream().filter(c -> !sameTv(level.getBlockState(roomOrigin.offset(c.pos())), c.state())).count();
+        if (damaged == 0) return 0;
+        // All or nothing: the merged size lives in one cell's block entity, and that cell can look
+        // intact while holding the size of whatever smaller screen the rest re-merged into.
+        for (StructureTemplate.StructureBlockInfo cell : cells) restore(level, roomOrigin.offset(cell.pos()), cell);
+        LOGGER.info("[DungeonTrain] tribute room: repaired {}'s TV ({} of {} block(s) were damaged)", owner, damaged, cells.size());
+        return cells.size();
+    }
+
+    /** Same TV cell, power aside: a save holds the screen as it was left, on or off. */
+    static boolean sameTv(BlockState have, BlockState want) {
+        if (have.getBlock() != want.getBlock()) return false;
+        if (!have.hasProperty(TVBlock.POWER_STATE) || !want.hasProperty(TVBlock.POWER_STATE)) return have.equals(want);
+        return have.setValue(TVBlock.POWER_STATE, want.getValue(TVBlock.POWER_STATE)).equals(want);
     }
 
     private static List<StructureTemplate.StructureBlockInfo> tvCells(StructureTemplate template) {
@@ -60,23 +67,29 @@ public final class TributeTvRepair {
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(TvBlocks.TV_ID);
     }
 
-    /** Whether {@code pos} needed the template's TV put back, and got it. */
-    private static boolean restore(ServerLevel level, BlockPos pos, StructureTemplate.StructureBlockInfo cell) {
+    /** The template's state and block entity (or none, as the template has it) at {@code pos}, slot empty. */
+    private static void restore(ServerLevel level, BlockPos pos, StructureTemplate.StructureBlockInfo cell) {
         BlockState want = cell.state();
-        if (level.getBlockState(pos).equals(want)) return false;
         level.setBlock(pos, want, FLAGS);
-        BlockEntity be = level.getBlockEntity(pos);
-        if (be != null && cell.nbt() != null) {
+        if (cell.nbt() == null) {
+            if (level.getBlockEntity(pos) != null) level.removeBlockEntity(pos);
+        } else {
             CompoundTag tag = cell.nbt().copy();
             tag.remove("Items"); // the slot is the tuner, filled by TvBlocks.tuneTributeTvs, never saved
+            BlockEntity be = level.getBlockEntity(pos);
             try {
-                be.loadWithComponents(tag, level.registryAccess());
+                if (be != null) {
+                    be.loadWithComponents(tag, level.registryAccess());
+                    be.setChanged();
+                } else {
+                    tag.putString("id", TvBlocks.TV_ID.toString());
+                    BlockEntity made = BlockEntity.loadStatic(pos, want, tag, level.registryAccess());
+                    if (made != null) level.setBlockEntity(made);
+                }
             } catch (RuntimeException e) {
                 LOGGER.warn("[DungeonTrain] tribute room: could not restore TV data at {}: {}", pos, e.toString());
             }
-            be.setChanged();
         }
         level.sendBlockUpdated(pos, want, want, Block.UPDATE_CLIENTS);
-        return true;
     }
 }
