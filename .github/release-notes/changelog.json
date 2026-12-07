@@ -43193,6 +43193,25 @@
       "released": true,
       "released_in": "v0.2239.0",
       "released_at": "2026-12-06T03:20:13Z"
+    },
+    {
+      "id": "release-status-page",
+      "version": "0.2239.0",
+      "type": "docs",
+      "tags": [
+        "internal"
+      ],
+      "title": "Dungeon Train Public Health Status Page",
+      "summary": "dungeon.training has a public status page: see at a glance whether Dungeon Train's online services are working, checked every minute, with 90 days of history.",
+      "highlights": [],
+      "date": "2026-12-07",
+      "released": true,
+      "released_in": "v0.2239.0",
+      "released_at": "2026-12-07T13:30:41Z",
+      "major": true,
+      "milestone": true,
+      "description": "Is the game acting up, or is it just you? dungeon.training now has a status page. It checks Dungeon Train's online services every minute and shows how each one is doing:\n\n- The Game Server: leaderboards, in-game chat, shared books and everything else the mod does online\n- The Live stream\n- The Discord bot\n- The website\n\nEach service shows its uptime over the last 90 days, and any outages are listed with what happened.\n\n[https://dungeon.training/status/](https://dungeon.training/status/)",
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/status-page.jpg"
     }
   ]
 }
