@@ -293,6 +293,7 @@ public final class TributeRoomVisitService {
                 job.tubes = TributeRoomCorridors.stamp(overworld, job.roomOrigin, job.roomSize, dims);
                 TributeRoomHeads.dress(overworld, job.roomOrigin, job.roomSize, job.blob.owner(), job.blob.ownerName());
                 TributeRoomFloor.lay(overworld, job.roomOrigin, job.roomSize);
+                TributeTvRepair.repair(overworld, job.roomOrigin, dims, job.playerName);
                 TvBlocks.tuneTributeTvs(overworld, job.room);
                 TributeTvButton.place(overworld, job.room);
                 job.stampDressMs = TributeRoomStandJob.ms(System.nanoTime() - t0);

@@ -223,10 +223,19 @@ public final class TributeRoomGuard {
         refuse(player, event.getTarget().blockPosition(), false);
     }
 
+    /**
+     * What an explosion may not take: anything in a live room, and the TV of a room on a visit. The rest
+     * of a visit room is the visitor's to build and blow up; its TV is the room's anchor.
+     */
+    static boolean sparedFromBlast(boolean inLiveTributeRoom, boolean inVisit, boolean isTv) {
+        return inLiveTributeRoom || (inVisit && isTv);
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onExplosion(ExplosionEvent.Detonate event) {
-        if (TributeRoomRegistry.isEmpty() || !(event.getLevel() instanceof ServerLevel level)) return;
-        event.getAffectedBlocks().removeIf(pos -> live(level, pos));
+        if (quiet() || !(event.getLevel() instanceof ServerLevel level)) return;
+        event.getAffectedBlocks().removeIf(pos -> sparedFromBlast(live(level, pos), visit(pos),
+            TvBlocks.isTelevision(level.getBlockState(pos))));
     }
 
     private static boolean decor(Entity entity) {

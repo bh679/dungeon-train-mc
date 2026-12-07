@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class TvBlocks {
 
-    static final ResourceLocation TV_ID = ResourceLocation.fromNamespaceAndPath("vista", "television");
+    public static final ResourceLocation TV_ID = ResourceLocation.fromNamespaceAndPath("vista", "television");
 
     private TvBlocks() {}
 
