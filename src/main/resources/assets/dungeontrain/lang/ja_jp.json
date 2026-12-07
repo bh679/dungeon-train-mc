@@ -4721,6 +4721,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "グループ",
   "gui.dungeontrain.editor_menu.type_name.contents": "中身",
   "gui.dungeontrain.editor_menu.type_name.half": "ハーフ",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ カテゴリ",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "バンド",
   "gui.dungeontrain.editor_menu.type_name.full": "グループ",
   "gui.dungeontrain.editor_menu.type_name.rooms": "ルーム",
   "gui.dungeontrain.editor_menu.type_name.halves": "ハーフ",

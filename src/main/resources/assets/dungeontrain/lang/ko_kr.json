@@ -4721,6 +4721,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "그룹",
   "gui.dungeontrain.editor_menu.type_name.contents": "내용물",
   "gui.dungeontrain.editor_menu.type_name.half": "절반",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ 분류",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "밴드",
   "gui.dungeontrain.editor_menu.type_name.full": "그룹",
   "gui.dungeontrain.editor_menu.type_name.rooms": "방",
   "gui.dungeontrain.editor_menu.type_name.halves": "절반",

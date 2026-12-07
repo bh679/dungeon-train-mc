@@ -4721,6 +4721,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "Kumpulan",
   "gui.dungeontrain.editor_menu.type_name.contents": "Kandungan",
   "gui.dungeontrain.editor_menu.type_name.half": "Separuh",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ Kategori",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "Jalur",
   "gui.dungeontrain.editor_menu.type_name.full": "Kumpulan",
   "gui.dungeontrain.editor_menu.type_name.rooms": "Bilik",
   "gui.dungeontrain.editor_menu.type_name.halves": "Separuh",

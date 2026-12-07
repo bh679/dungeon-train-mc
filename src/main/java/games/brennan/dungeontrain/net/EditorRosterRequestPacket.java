@@ -42,22 +42,27 @@ public record EditorRosterRequestPacket() implements CustomPacketPayload {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
             if (!player.hasPermissions(PERMISSION_LEVEL)) return;
-            String stamped = EditorStampedCategoryState.current().map(EditorCategory::id).orElse("");
-            CarriageDims dims = DungeonTrainWorldData.get(player.server.overworld()).dims();
-            long started = System.nanoTime();
-            java.util.List<EditorRosterPacket.Group> groups = EditorRoster.all(player.serverLevel().getServer().overworld());
-            if (LOGGER.isDebugEnabled()) {
-                int rows = groups.stream().mapToInt(g -> g.entries().size()).sum();
-                LOGGER.debug("[editor.timing] roster {} groups / {} rows built in {} ms",
-                    groups.size(), rows, (System.nanoTime() - started) / 1_000_000);
-            }
-            java.util.List<EditorRosterPacket.StageEntry> stages =
-                EditorRoster.stages(player.serverLevel().getServer().overworld());
-            DungeonTrainNet.sendTo(player, new EditorRosterPacket(groups, stamped,
-                new EditorRosterPacket.TrainSize(dims.length(), dims.width(), dims.height()), stages,
-                games.brennan.dungeontrain.tunnel.TunnelGroupEditing.snapshot(), layoutSnapshot(),
-                games.brennan.dungeontrain.building.BuildingCategories.settings()));
+            sendRoster(player);
         });
+    }
+
+    /** Build the roster and send it to {@code player} — on request, or after a command changed what it shows. */
+    public static void sendRoster(ServerPlayer player) {
+        String stamped = EditorStampedCategoryState.current().map(EditorCategory::id).orElse("");
+        CarriageDims dims = DungeonTrainWorldData.get(player.server.overworld()).dims();
+        long started = System.nanoTime();
+        java.util.List<EditorRosterPacket.Group> groups = EditorRoster.all(player.serverLevel().getServer().overworld());
+        if (LOGGER.isDebugEnabled()) {
+            int rows = groups.stream().mapToInt(g -> g.entries().size()).sum();
+            LOGGER.debug("[editor.timing] roster {} groups / {} rows built in {} ms",
+                groups.size(), rows, (System.nanoTime() - started) / 1_000_000);
+        }
+        java.util.List<EditorRosterPacket.StageEntry> stages =
+            EditorRoster.stages(player.serverLevel().getServer().overworld());
+        DungeonTrainNet.sendTo(player, new EditorRosterPacket(groups, stamped,
+            new EditorRosterPacket.TrainSize(dims.length(), dims.width(), dims.height()), stages,
+            games.brennan.dungeontrain.tunnel.TunnelGroupEditing.snapshot(), layoutSnapshot(),
+            games.brennan.dungeontrain.building.BuildingCategories.settings()));
     }
 
     private static EditorRosterPacket.Layout layoutSnapshot() {

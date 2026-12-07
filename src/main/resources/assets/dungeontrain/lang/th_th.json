@@ -4721,6 +4721,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "กลุ่ม",
   "gui.dungeontrain.editor_menu.type_name.contents": "เนื้อหา",
   "gui.dungeontrain.editor_menu.type_name.half": "ครึ่ง",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ หมวด",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "แถบ",
   "gui.dungeontrain.editor_menu.type_name.full": "กลุ่ม",
   "gui.dungeontrain.editor_menu.type_name.rooms": "ห้อง",
   "gui.dungeontrain.editor_menu.type_name.halves": "ครึ่ง",

@@ -4721,6 +4721,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "Nhóm",
   "gui.dungeontrain.editor_menu.type_name.contents": "Phòng",
   "gui.dungeontrain.editor_menu.type_name.half": "Nửa",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ Danh mục",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "Dải",
   "gui.dungeontrain.editor_menu.type_name.full": "Nhóm",
   "gui.dungeontrain.editor_menu.type_name.rooms": "Phòng",
   "gui.dungeontrain.editor_menu.type_name.halves": "Nửa",

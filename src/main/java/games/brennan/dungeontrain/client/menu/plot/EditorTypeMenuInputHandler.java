@@ -232,6 +232,13 @@ public final class EditorTypeMenuInputHandler {
             int slot = hit.slotIdx();
             if (slot < 0 || slot >= menu.typeStrip().size()) return;
             EditorTypeMenusPacket.TypeTab tab = menu.typeStrip().get(slot);
+            // The Buildings strip's "+ Category" and "Bands" buttons, and its open category's own tab,
+            // open the building-category menus in the world beside the panel.
+            MenuScreenOpen buildingMenu = buildingCategoryMenu(menu, tab, slot);
+            if (buildingMenu != null) {
+                CommandMenuState.openAt(buildingMenu.screen());
+                return;
+            }
             String cmd = EditorPlotTeleport.commandFor(
                 tab.plotCategory(), tab.modelId(), tab.modelName());
             if (cmd == null) return;
@@ -656,5 +663,29 @@ public final class EditorTypeMenuInputHandler {
             return;
         }
         CommandMenuState.openAt(picker);
+    }
+
+    private record MenuScreenOpen(games.brennan.dungeontrain.client.menu.MenuScreen screen) {}
+
+    /**
+     * The building-category menu a Buildings type-strip click opens, or null for a plain tab: "+ Category"
+     * names a new one, "Bands" sets each band's density, and the open category's own tab its settings.
+     */
+    private static MenuScreenOpen buildingCategoryMenu(EditorTypeMenusPacket.Menu menu,
+                                                       EditorTypeMenusPacket.TypeTab tab, int slot) {
+        String id = tab.category();
+        if (games.brennan.dungeontrain.editor.EditorTypeMenus.BUILDING_CATEGORY_NEW_TAB.equals(id)) {
+            return new MenuScreenOpen(games.brennan.dungeontrain.client.menu.editorscreen.BuildingCategoryMenus.newCategoryScreen());
+        }
+        if (games.brennan.dungeontrain.editor.EditorTypeMenus.BUILDING_BANDS_TAB.equals(id)) {
+            return new MenuScreenOpen(games.brennan.dungeontrain.client.menu.editorscreen.BuildingCategoryMenus.bandsScreen());
+        }
+        if (slot != EditorTypeMenuRenderer.expandedTabIdx(menu)) return null;
+        boolean buildingsStrip = menu.typeStrip().stream().anyMatch(t ->
+            games.brennan.dungeontrain.editor.EditorTypeMenus.BUILDING_BANDS_TAB.equals(t.category()));
+        if (!buildingsStrip) return null;
+        var category = games.brennan.dungeontrain.client.menu.editorscreen.BuildingCategoryMenus.forTypeName(tab.typeName());
+        return category == null ? null : new MenuScreenOpen(
+            games.brennan.dungeontrain.client.menu.editorscreen.BuildingCategoryMenus.categoryScreen(category.id()));
     }
 }

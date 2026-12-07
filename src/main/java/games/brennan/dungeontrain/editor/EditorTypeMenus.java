@@ -268,6 +268,10 @@ public final class EditorTypeMenus {
     }
 
     /** The tab a building category goes by: its name (the built-in Buildings tab keeps its fixed label). */
+    /** Type-strip sentinels after the Buildings tabs: the "+ Category" and "Bands" buttons, no plot behind them. */
+    public static final String BUILDING_CATEGORY_NEW_TAB = "building_category_new";
+    public static final String BUILDING_BANDS_TAB = "building_bands";
+
     static String buildingTypeName(games.brennan.dungeontrain.building.BuildingCategory c) {
         return games.brennan.dungeontrain.building.BuildingCategorySettings.BUILDINGS_ID.equals(c.id())
             ? BUILDINGS_TYPE_NAME : c.name();
@@ -294,6 +298,9 @@ public final class EditorTypeMenus {
                     games.brennan.dungeontrain.building.Buildings.MODEL_ID, e.getValue().get(0)));
             }
         }
+        // Not plots: the client opens the category and Bands menus from these two.
+        typeStrip.add(new EditorTypeMenusPacket.TypeTab(BUILDING_CATEGORY_NEW_TAB, BUILDING_CATEGORY_NEW_TAB, "", ""));
+        typeStrip.add(new EditorTypeMenusPacket.TypeTab(BUILDING_BANDS_TAB, BUILDING_BANDS_TAB, "", ""));
         List<EditorTypeMenusPacket.Menu> out = new ArrayList<>();
         List<EditorTypeMenusPacket.CategoryButton> bar = buildCategoryBar();
         for (var e : byCategory.entrySet()) {

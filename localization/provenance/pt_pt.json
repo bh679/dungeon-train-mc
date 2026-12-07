@@ -4783,6 +4783,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "34ca0e76608842ff"},
   "gui.dungeontrain.editor_menu.type_name.contents": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "437aea62a5bd6ad4"},
   "gui.dungeontrain.editor_menu.type_name.half": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8082c15cbfa7f886"},
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "cbff99fe3badcc0c"},
+  "gui.dungeontrain.editor_menu.type_name.building_bands": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "bf5f54eaf5438eeb"},
   "gui.dungeontrain.editor_menu.type_name.full": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "34ca0e76608842ff"},
   "gui.dungeontrain.editor_menu.type_name.rooms": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "bd32f6cedb5fb7ae"},
   "gui.dungeontrain.editor_menu.type_name.halves": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "a58a52813c00c5e2"},

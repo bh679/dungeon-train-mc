@@ -4721,6 +4721,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "Grupo",
   "gui.dungeontrain.editor_menu.type_name.contents": "Nilalaman",
   "gui.dungeontrain.editor_menu.type_name.half": "Kalahati",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ Kategorya",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "Mga banda",
   "gui.dungeontrain.editor_menu.type_name.full": "Grupo",
   "gui.dungeontrain.editor_menu.type_name.rooms": "Mga Silid",
   "gui.dungeontrain.editor_menu.type_name.halves": "Mga Kalahati",

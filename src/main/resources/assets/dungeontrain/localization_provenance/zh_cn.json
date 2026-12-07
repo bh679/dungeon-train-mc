@@ -3348,6 +3348,8 @@
       "gui.dungeontrain.editor_menu.type_name.carriages",
       "gui.dungeontrain.editor_menu.type_name.room",
       "gui.dungeontrain.editor_menu.type_name.group",
+      "gui.dungeontrain.editor_menu.type_name.building_category_new",
+      "gui.dungeontrain.editor_menu.type_name.building_bands",
       "gui.dungeontrain.editor_menu.type_name.rooms",
       "gui.dungeontrain.editor_menu.type_name.groups",
       "gui.dungeontrain.editor_menu.type_name.flatbeds",

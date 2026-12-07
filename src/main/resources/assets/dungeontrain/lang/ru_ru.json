@@ -4850,6 +4850,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "Группа",
   "gui.dungeontrain.editor_menu.type_name.contents": "Комнаты",
   "gui.dungeontrain.editor_menu.type_name.half": "Половина",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ Категория",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "Полосы",
   "gui.dungeontrain.editor_menu.type_name.full": "Группа",
   "gui.dungeontrain.editor_menu.type_name.rooms": "Комнаты",
   "gui.dungeontrain.editor_menu.type_name.halves": "Половины",

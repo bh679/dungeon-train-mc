@@ -5605,6 +5605,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "Grup",
   "gui.dungeontrain.editor_menu.type_name.contents": "Conținut",
   "gui.dungeontrain.editor_menu.type_name.half": "Jumătate",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ Categorie",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "Benzi",
   "gui.dungeontrain.editor_menu.type_name.full": "Grup",
   "gui.dungeontrain.editor_menu.type_name.rooms": "Camere",
   "gui.dungeontrain.editor_menu.type_name.halves": "Jumătăți",

@@ -4783,6 +4783,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "Grupo",
   "gui.dungeontrain.editor_menu.type_name.contents": "Conteúdo",
   "gui.dungeontrain.editor_menu.type_name.half": "Meia",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ Categoria",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "Faixas",
   "gui.dungeontrain.editor_menu.type_name.full": "Grupo",
   "gui.dungeontrain.editor_menu.type_name.rooms": "Salas",
   "gui.dungeontrain.editor_menu.type_name.halves": "Metades",

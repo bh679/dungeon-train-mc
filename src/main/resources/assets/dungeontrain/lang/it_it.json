@@ -4783,6 +4783,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "Gruppo",
   "gui.dungeontrain.editor_menu.type_name.contents": "Contenuto",
   "gui.dungeontrain.editor_menu.type_name.half": "Mezza",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ Categoria",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "Fasce",
   "gui.dungeontrain.editor_menu.type_name.full": "Gruppo",
   "gui.dungeontrain.editor_menu.type_name.rooms": "Stanze",
   "gui.dungeontrain.editor_menu.type_name.halves": "Metà",

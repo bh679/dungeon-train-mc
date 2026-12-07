@@ -4845,6 +4845,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "Grupa",
   "gui.dungeontrain.editor_menu.type_name.contents": "Zawartość",
   "gui.dungeontrain.editor_menu.type_name.half": "Połowa",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ Kategoria",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "Pasma",
   "gui.dungeontrain.editor_menu.type_name.full": "Grupa",
   "gui.dungeontrain.editor_menu.type_name.rooms": "Pokoje",
   "gui.dungeontrain.editor_menu.type_name.halves": "Połowy",

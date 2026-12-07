@@ -179,6 +179,7 @@ final class BuildingCategoryCommand {
         }
         BuildingCategories.invalidateBuildings();
         source.sendSuccess(() -> Component.literal("'" + building + "' is in " + c.name() + "."), false);
+        pushRoster(source);
         return 1;
     }
 
@@ -233,7 +234,19 @@ final class BuildingCategoryCommand {
             return fail(source, "Save failed: " + e.getMessage());
         }
         source.sendSuccess(() -> Component.literal(message), false);
+        pushRoster(source);
         return 1;
+    }
+
+    /**
+     * Send the caller the roster again, so an open category or Bands menu shows the change at once —
+     * a band toggle or density step changes nothing the type menus' own refresh watches.
+     */
+    private static void pushRoster(CommandSourceStack source) {
+        if (source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player
+                && player.hasPermissions(2)) {
+            games.brennan.dungeontrain.net.EditorRosterRequestPacket.sendRoster(player);
+        }
     }
 
     private static int fail(CommandSourceStack source, String message) {

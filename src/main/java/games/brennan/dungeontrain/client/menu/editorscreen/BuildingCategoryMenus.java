@@ -21,7 +21,7 @@ import java.util.List;
  * <p>Every screen reads {@link EditorRosterClient#buildingCategories()} each time it is drawn, so a
  * toggle or step shows its new state as soon as the roster the command triggers comes back.</p>
  */
-final class BuildingCategoryMenus {
+public final class BuildingCategoryMenus {
 
     static final String ROOT = "dungeontrain editor buildings";
     private static final String BUILDINGS_TYPE_NAME = "Buildings";
@@ -44,7 +44,7 @@ final class BuildingCategoryMenus {
     }
 
     /** The category whose tab is called {@code typeName}. */
-    static BuildingCategory forTypeName(String typeName) {
+    public static BuildingCategory forTypeName(String typeName) {
         if (BUILDINGS_TYPE_NAME.equals(typeName)) return settings().find(BuildingCategorySettings.BUILDINGS_ID).orElse(null);
         if (LOST_CITY_TYPE_NAME.equals(typeName)) return settings().find(BuildingCategorySettings.LOST_CITY_ID).orElse(null);
         for (BuildingCategory c : settings().categories()) {
@@ -74,6 +74,19 @@ final class BuildingCategoryMenus {
             EditorScreenLang.text(EditorScreenLang.BCAT_NAME_ARG), ROOT + " category new", "", "");
     }
 
+    /** The world-space "+ Category" pop-up: one row that takes the new category's name. */
+    public static MenuScreen newCategoryScreen() {
+        return new MenuScreen() {
+            @Override public String title() {
+                return EditorScreenLang.text(EditorScreenLang.BCAT_NEW);
+            }
+
+            @Override public List<CommandMenuEntry> entries() {
+                return List.of(newCategoryPrompt());
+            }
+        };
+    }
+
     /** A band's name as the sheets write it. */
     static String bandName(TrainPhase band) {
         return TemplateDataSheet.phaseName(band);
@@ -84,7 +97,7 @@ final class BuildingCategoryMenus {
     }
 
     /** One category's settings: its name, the bands it spawns in, and Delete for one the player made. */
-    static MenuScreen categoryScreen(String id) {
+    public static MenuScreen categoryScreen(String id) {
         return new MenuScreen() {
             @Override public String title() {
                 return settings().find(id).map(BuildingCategory::name).orElse(id);
@@ -120,7 +133,7 @@ final class BuildingCategoryMenus {
     }
 
     /** Every band a building can stand in: its density step, the categories in it, and a way into each. */
-    static MenuScreen bandsScreen() {
+    public static MenuScreen bandsScreen() {
         return new MenuScreen() {
             @Override public String title() {
                 return EditorScreenLang.text(EditorScreenLang.BCAT_BANDS);
@@ -155,7 +168,7 @@ final class BuildingCategoryMenus {
     }
 
     /** The building sheet's picker: every category but Lost City, the building's own lit. */
-    static MenuScreen pickerScreen(String building) {
+    public static MenuScreen pickerScreen(String building) {
         return new MenuScreen() {
             @Override public String title() {
                 return EditorScreenLang.text(EditorScreenLang.BCAT_CATEGORY);

@@ -4735,6 +4735,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "車廂組",
   "gui.dungeontrain.editor_menu.type_name.contents": "內容",
   "gui.dungeontrain.editor_menu.type_name.half": "半節",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ 類別",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "區段",
   "gui.dungeontrain.editor_menu.type_name.full": "車廂組",
   "gui.dungeontrain.editor_menu.type_name.rooms": "房間",
   "gui.dungeontrain.editor_menu.type_name.halves": "半節",

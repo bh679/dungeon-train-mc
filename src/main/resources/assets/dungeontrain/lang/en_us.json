@@ -5538,6 +5538,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "Group",
   "gui.dungeontrain.editor_menu.type_name.contents": "Contents",
   "gui.dungeontrain.editor_menu.type_name.half": "Half",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ Category",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "Bands",
   "gui.dungeontrain.editor_menu.type_name.full": "Group",
   "gui.dungeontrain.editor_menu.type_name.rooms": "Rooms",
   "gui.dungeontrain.editor_menu.type_name.halves": "Halves",

@@ -4721,6 +4721,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "Grup",
   "gui.dungeontrain.editor_menu.type_name.contents": "Isi",
   "gui.dungeontrain.editor_menu.type_name.half": "Setengah",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ Kategori",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "Pita",
   "gui.dungeontrain.editor_menu.type_name.full": "Grup",
   "gui.dungeontrain.editor_menu.type_name.rooms": "Ruang",
   "gui.dungeontrain.editor_menu.type_name.halves": "Setengah",

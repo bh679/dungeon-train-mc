@@ -5602,6 +5602,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "Група",
   "gui.dungeontrain.editor_menu.type_name.contents": "Вміст",
   "gui.dungeontrain.editor_menu.type_name.half": "Половина",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ Категорія",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "Смуги",
   "gui.dungeontrain.editor_menu.type_name.full": "Група",
   "gui.dungeontrain.editor_menu.type_name.rooms": "Кімнати",
   "gui.dungeontrain.editor_menu.type_name.halves": "Половини",

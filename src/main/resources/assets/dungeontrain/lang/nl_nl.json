@@ -4783,6 +4783,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "Groep",
   "gui.dungeontrain.editor_menu.type_name.contents": "Inhoud",
   "gui.dungeontrain.editor_menu.type_name.half": "Half",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ Categorie",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "Banden",
   "gui.dungeontrain.editor_menu.type_name.full": "Groep",
   "gui.dungeontrain.editor_menu.type_name.rooms": "Kamers",
   "gui.dungeontrain.editor_menu.type_name.halves": "Helften",

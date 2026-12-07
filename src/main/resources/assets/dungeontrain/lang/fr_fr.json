@@ -4783,6 +4783,8 @@
   "gui.dungeontrain.editor_menu.type_name.group": "Groupe",
   "gui.dungeontrain.editor_menu.type_name.contents": "Contenu",
   "gui.dungeontrain.editor_menu.type_name.half": "Demi",
+  "gui.dungeontrain.editor_menu.type_name.building_category_new": "+ Catégorie",
+  "gui.dungeontrain.editor_menu.type_name.building_bands": "Bandes",
   "gui.dungeontrain.editor_menu.type_name.full": "Groupe",
   "gui.dungeontrain.editor_menu.type_name.rooms": "Salles",
   "gui.dungeontrain.editor_menu.type_name.halves": "Demis",
