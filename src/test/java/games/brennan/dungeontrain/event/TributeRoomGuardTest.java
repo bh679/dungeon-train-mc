@@ -41,6 +41,14 @@ class TributeRoomGuardTest {
     }
 
     @Test
+    void blastsSpareLiveRoomsAndAVisitsTv() {
+        assertTrue(TributeRoomGuard.sparedFromBlast(true, false, false));
+        assertTrue(TributeRoomGuard.sparedFromBlast(false, true, true), "a visit's TV never blows up");
+        assertFalse(TributeRoomGuard.sparedFromBlast(false, true, false), "the rest of a visit room may");
+        assertFalse(TributeRoomGuard.sparedFromBlast(false, false, true), "a TV outside any tribute room may");
+    }
+
+    @Test
     void anywhereElseIsFree() {
         assertFalse(TributeRoomGuard.denies(false, false, true, false, false));
         assertFalse(TributeRoomGuard.denies(false, false, false, false, false));
