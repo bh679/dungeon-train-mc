@@ -441,5 +441,30 @@ class IssuesAdd(Base):
         self.assertIn("source_url", out)
 
 
+class UserAgentTest(unittest.TestCase):
+    """The contact Modrinth asks for comes from LISTING_CONTACT, never a value written in the repo."""
+
+    def reload_with(self, env: dict) -> str:
+        import importlib
+
+        with mock.patch.dict(os.environ, env, clear=False):
+            if "LISTING_CONTACT" not in env:
+                os.environ.pop("LISTING_CONTACT", None)
+            return importlib.reload(tool).USER_AGENT
+
+    def tearDown(self) -> None:
+        import importlib
+
+        importlib.reload(tool)
+
+    def test_default_contact_is_the_repo(self):
+        ua = self.reload_with({})
+        self.assertEqual(ua, "bh679/dungeon-train-listing (+https://github.com/bh679/dungeon-train-mc)")
+
+    def test_contact_from_env(self):
+        ua = self.reload_with({"LISTING_CONTACT": "ops@example.test"})
+        self.assertEqual(ua, "bh679/dungeon-train-listing (ops@example.test)")
+
+
 if __name__ == "__main__":
     unittest.main()
