@@ -1,0 +1,145 @@
+{
+  "slug": "dungeon-train",
+  "title": "Dungeon Train: A Lore-Rich Roguelite RPG Adventure",
+  "summary": "Adventure time inspired dungeon crawler on a train. Procedurally generated carriages on a infinite sable physics train. Rich narrative, with custom made mods for a completely unique experience.",
+  "categories": [
+    "adventure",
+    "transportation",
+    "worldgen"
+  ],
+  "license_id": "GPL-3.0-or-later",
+  "issues_url": "https://dungeon.training/issues#dungeontrain",
+  "source_url": "https://github.com/bh679/dungeon-train-mc",
+  "wiki_url": "https://github.com/bh679/dungeon-train-mc/wiki",
+  "discord_url": "https://discord.gg/jdKAwb6rbW",
+  "icon": "icon.webp",
+  "screenshots": [
+    {
+      "file": "screenshots/01.webp",
+      "title": "Cherry trees from a carriage window",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/b266c7b6b4d0a06891ecba4ddc36d9ba2d9c2cb3_350.webp"
+    },
+    {
+      "file": "screenshots/02.webp",
+      "title": "A carriage window onto fire",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/f23715eefc8f1d28ad7088f322e2f7198d3babc0_350.webp"
+    },
+    {
+      "file": "screenshots/03.webp",
+      "title": "Night through the carriage windows",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/eb5b7ad9ed61aeb8b69b138f6eb563105eed13ba_350.webp"
+    },
+    {
+      "file": "screenshots/04.webp",
+      "title": "Strange lands under a purple sky",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/74df782bae2eb4987f9c15ef98a2b22881e199fa_350.webp"
+    },
+    {
+      "file": "screenshots/05.webp",
+      "title": "Open sky through the doorway",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/951eebbaf6c164824e17078206a258f0ff682b88_350.webp"
+    },
+    {
+      "file": "screenshots/06.webp",
+      "title": "Mushroom fields beside the line",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/153212c01945cb00d5ba6792f07db7f3f31f98a0_350.webp"
+    },
+    {
+      "file": "screenshots/07.webp",
+      "title": "Looking out from an open carriage",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/55bd911cbc6129b2df7e77beb50ff55fee34cc3c_350.webp"
+    },
+    {
+      "file": "screenshots/08.webp",
+      "title": "Riding the line through the forest",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/2af7a4249e2d208971b377034ded29baf07333f4_350.webp"
+    },
+    {
+      "file": "screenshots/09.webp",
+      "title": "The train crossing the forest",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/7e7da5c285aba2e8643d4ef42a08aa0fdf6256fc_350.webp"
+    },
+    {
+      "file": "screenshots/10.webp",
+      "title": "Inside a carriage",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/0ddacac4a995d82eabf5f7c7dc84b710e418fd3c_350.webp"
+    },
+    {
+      "file": "screenshots/11.webp",
+      "title": "A carriage passing the mountains",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/2c7930d3aa9a025981b265324eea163dbb552536_350.webp"
+    },
+    {
+      "file": "screenshots/12.webp",
+      "title": "Stepping aboard",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/8d4776001747b72c8a45dbae8f12d42fb69d50b5_350.webp"
+    },
+    {
+      "file": "screenshots/13.webp",
+      "title": "Loot behind glass",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/2dbf7cf6552d897f1284f2dc79b36b3b3d444dbf_350.webp"
+    },
+    {
+      "file": "screenshots/14.webp",
+      "title": "Crossing a sea of lava",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/238fb65d850a675a8886cacaa01910c480cdac18_350.webp"
+    },
+    {
+      "file": "screenshots/15.webp",
+      "title": "The train winding past a village",
+      "description": "",
+      "featured": true,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/26d6d62bd26f174c6c700cb9dea3b9fe5b8bbf4d_350.webp"
+    },
+    {
+      "file": "screenshots/16.webp",
+      "title": "High above the ocean",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/997c9060c305f81cd4338653845358fc2a1da483_350.webp"
+    },
+    {
+      "file": "screenshots/17.webp",
+      "title": "A train adrift in the dark",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/e33a401602e0851f7da14827f80831cd1687398b_350.webp"
+    },
+    {
+      "file": "screenshots/18.webp",
+      "title": "Islands floating in the void",
+      "description": "",
+      "featured": false,
+      "live_url": "https://cdn.modrinth.com/data/SRpMdE4d/images/4734643aea7c0967cbe38176bb7f114424e0c1f3_350.webp"
+    }
+  ],
+  "dungeon_train_itself": true
+}

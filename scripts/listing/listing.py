@@ -34,7 +34,11 @@ import urllib.request
 import uuid
 from collections.abc import Callable
 
-USER_AGENT = "bh679/dungeon-train-listing (Brennan@brennanhatton.com)"
+# Modrinth asks for a contact in the User-Agent. The repo's URL by default; set LISTING_CONTACT to
+# give another without writing it into the repo.
+USER_AGENT = "bh679/dungeon-train-listing ({})".format(
+    os.environ.get("LISTING_CONTACT", "+https://github.com/bh679/dungeon-train-mc")
+)
 MODRINTH_API = "https://api.modrinth.com/v2"
 CURSEFORGE_UPLOAD_API = "https://minecraft.curseforge.com/api"
 CURSEFORGE_CORE_API = "https://api.curseforge.com/v1"
