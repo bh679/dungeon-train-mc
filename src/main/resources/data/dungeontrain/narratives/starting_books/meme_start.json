@@ -4,6 +4,7 @@
   "author": "Brennan Hatton",
   "generation": 0,
   "weight": 0.5,
+  "tier": 4,
   "variants": [
     "Hey, you.\n\nYou're finally awake.\n%PAGE%\nWelcome to the Dungeon Train.\n\nWhat is the train?\n\nWhy are you here?\n\nWhat are you meant to do?\n\nThese are all good questions",
     "Stand up.\n\nThere you go.\n\nYou were dreaming.\n%PAGE%\nWelcome to the Dungeon Train.\n\nWhat is the train?\n\nWhy are you here?\n\nWhat are you meant to do?\n\nThese are all good questions",
