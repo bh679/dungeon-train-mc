@@ -799,6 +799,14 @@ public class DungeonTrain {
                 LOGGER.warn("PlayerMob present but echo-spawn seam unavailable ({}); "
                         + "remote-echo encounter stories disabled.", t.toString());
             }
+            // Flagged items in echoes: never gifted, traded or dropped by a living echo, and released
+            // at most once on an echo's death (PlayerMobItemReleaseHooks, playermob 0.145.0+).
+            try {
+                games.brennan.dungeontrain.compat.PlayerMobItemReleaseBridge.install();
+            } catch (Throwable t) {
+                LOGGER.warn("PlayerMob present but item-release seam unavailable ({}); "
+                        + "echo items ungated.", t.toString());
+            }
             // Free Play provenance: tag each captured life with the dier's Free Play state and, at
             // spawn, reincarnate a life only for a player whose Free Play state matches — so Free
             // Play ("creative") echoes stay quarantined to Free Play runs and legit to legit (dev

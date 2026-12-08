@@ -1,0 +1,53 @@
+package games.brennan.dungeontrain.compat;
+
+import games.brennan.dungeontrain.echo.HackedDropClaims;
+import games.brennan.dungeontrain.echo.HackedEchoItems;
+import games.brennan.playermob.compat.PlayerMobItemReleaseHooks;
+import games.brennan.playermob.compat.PlayerMobItemReleaseHooks.Decision;
+import games.brennan.playermob.compat.PlayerMobItemReleaseHooks.Exit;
+import games.brennan.playermob.entity.PlayerMobEntity;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.Optional;
+
+/**
+ * Bridges PlayerMob's item-release seam ({@link PlayerMobItemReleaseHooks}, playermob 0.145.0+) to the
+ * one-drop rule for flagged items in echoes ({@link HackedEchoItems#verdict}):
+ * <ul>
+ *   <li>an unflagged item leaves the mob as it always has;</li>
+ *   <li>a flagged item never leaves a living echo (gift, trade, menu, floor drop, chest swap);</li>
+ *   <li>at death, a relay echo's flagged item is handed to {@link HackedDropClaims}, which drops it only
+ *       on the relay's one-time yes; any other echo's copy is destroyed with it.</li>
+ * </ul>
+ *
+ * <p>Mirrors {@link PlayerMobSocialBridge}: the seam type is referenced only from {@link #install()},
+ * and {@code DungeonTrain.commonSetup} gates on {@code ModList.isLoaded} and catches {@link Throwable},
+ * so a PlayerMob build without the seam just leaves echoes ungated.</p>
+ */
+public final class PlayerMobItemReleaseBridge {
+
+    private PlayerMobItemReleaseBridge() {}
+
+    public static void install() {
+        PlayerMobItemReleaseHooks.install(PlayerMobItemReleaseBridge::decide);
+    }
+
+    static Decision decide(PlayerMobEntity mob, ItemStack stack, Exit exit) {
+        if (mob != null && mob.level().isClientSide()) {
+            return Decision.ALLOW;   // the server's answer is the one that counts
+        }
+        Optional<String> key = HackedEchoItems.key(stack);
+        Optional<HackedEchoItems.RelayEcho> echo = HackedEchoItems.relayEcho(mob);
+        boolean death = exit == Exit.DEATH;
+        switch (HackedEchoItems.verdict(key.isPresent(), death, echo.isPresent())) {
+            case ALLOW:
+                return Decision.ALLOW;
+            case CLAIM:
+                HackedDropClaims.submit(mob, stack, key.get(), echo.get());
+                return Decision.HANDED_OFF;
+            case KEEP:
+            default:
+                return Decision.KEEP;
+        }
+    }
+}
