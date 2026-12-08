@@ -14,7 +14,7 @@ import games.brennan.dungeontrain.net.HackReportPacket;
 public final class HackReportSubmit {
 
     /** The bug question's hack option label. */
-    public static final String HACK_OPTION = "Hack";
+    public static final String HACK_OPTION = games.brennan.dungeontrain.hack.HackReports.HACK_OPTION;
 
     private HackReportSubmit() {}
 

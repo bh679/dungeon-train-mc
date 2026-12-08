@@ -70,7 +70,7 @@ public final class HackReports {
             body.addProperty("category", cat);
             body.addProperty("comment", clip(comment, MAX_COMMENT));
             body.addProperty("source", src);
-            JsonObject item = itemJson(stack, player.registryAccess());
+            JsonObject item = itemJson(attached(stack, src), player.registryAccess());
             if (item != null) body.add("item", item);
             RelayOutbox.get().enqueue(REPORT_PATH, body.toString());
             if (markReportedInGrace(stack, player.getGameProfile().getName(), System.currentTimeMillis())) {
@@ -148,6 +148,20 @@ public final class HackReports {
         return true;
     }
 
+    /** DT's bug question ({@code dp_surveys/bug_report.json}) and its "Hack" answer, matched by label. */
+    public static final String BUG_REPORT_ID = "dungeontrain:bug_report";
+    public static final String HACK_OPTION = "Hack";
+
+    /**
+     * Whether {@code score} answers DT's bug question with "Hack". Such an answer goes to Brennan as a hack
+     * report only: it skips DP's feedback threads and the bug-log upload, so no exploit detail reaches a
+     * channel other players can read.
+     */
+    public static boolean isHackBugAnswer(String questionId, List<String> options, int score) {
+        return BUG_REPORT_ID.equals(questionId) && options != null && score >= 0 && score < options.size()
+            && HACK_OPTION.equalsIgnoreCase(options.get(score));
+    }
+
     /** The hacked-item flag's compound key (item 2, {@code provenance.HackedItem}); read by name, no compile tie. */
     static final String FLAG_TAG = "dungeontrain_hacked";
     /** Reported within this long after the flag's {@code at}: the "reported by" label (hack policy's hour). */
@@ -163,6 +177,16 @@ public final class HackReports {
             return flag.getString("id");
         }
         return fingerprint(stack);
+    }
+
+    /**
+     * The stack a report carries: the prompt's stack (a detection picked it), else the held stack only when it
+     * carries the hacked flag. A plain held item would share its fingerprint with every copy of it, joining
+     * unrelated reports into one incident and letting a "keep" outcome mark ordinary items.
+     */
+    static ItemStack attached(ItemStack stack, String source) {
+        if (stack == null || stack.isEmpty()) return ItemStack.EMPTY;
+        return "prompt".equals(source) || flag(stack) != null ? stack : ItemStack.EMPTY;
     }
 
     /** When the flag says the item was first flagged (epoch ms), or 0. */

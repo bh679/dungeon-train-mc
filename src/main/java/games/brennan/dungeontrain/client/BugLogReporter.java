@@ -58,6 +58,8 @@ public final class BugLogReporter {
         // a plain [Yes] upload does. Taken on any answer, so it never outlives this submit.
         String freezeLine = LagReportFormHandoff.takeFreezeLine(System.currentTimeMillis());
         if (label.equalsIgnoreCase("No")) return; // not a bug → collect nothing
+        // A hack answer goes to Brennan as a hack report (HackReportSubmit); no logs to the bug channel.
+        if (label.equalsIgnoreCase(games.brennan.dungeontrain.hack.HackReports.HACK_OPTION)) return;
         // Build the system spec on the render thread (it reads GL/FPS state) — Lag answers only.
         boolean lag = label.equalsIgnoreCase(LAG_OPTION);
         final String spec = lag ? (freezeLine == null ? "" : freezeLine) + SystemSpecCollector.collect() : "";

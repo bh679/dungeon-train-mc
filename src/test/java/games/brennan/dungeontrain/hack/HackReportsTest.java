@@ -104,4 +104,31 @@ class HackReportsTest {
         assertFalse(HackReports.markReportedInGrace(flagged(at, "y"), "Late", at + HackReports.GRACE_MS + 1));
         assertFalse(HackReports.markReportedInGrace(new ItemStack(Items.NETHERITE_SWORD), "None", at));
     }
+
+    @Test
+    @DisplayName("A report carries a held item only when it is flagged, or when the prompt picked it")
+    void attachesOnlyFlaggedOrPrompted() {
+        ItemStack plain = new ItemStack(Items.STICK);
+        assertTrue(HackReports.attached(plain, "command").isEmpty());
+        assertTrue(HackReports.attached(plain, "bug").isEmpty());
+        assertSame(plain, HackReports.attached(plain, "prompt"));
+        ItemStack flagged = new ItemStack(Items.NETHERITE_SWORD);
+        CompoundTag f = new CompoundTag();
+        f.putString("id", "aaaabbbbccccddddeeeeffff00001111");
+        CompoundTag root = new CompoundTag();
+        root.put(HackReports.FLAG_TAG, f);
+        flagged.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+        assertSame(flagged, HackReports.attached(flagged, "command"));
+        assertTrue(HackReports.attached(ItemStack.EMPTY, "prompt").isEmpty());
+    }
+
+    @Test
+    @DisplayName("Only DT's bug question answered Hack counts as a hack answer")
+    void hackBugAnswer() {
+        java.util.List<String> opts = java.util.List.of("Train Vanished", "Lag", "Other", "No", "Hack");
+        assertTrue(HackReports.isHackBugAnswer("dungeontrain:bug_report", opts, 4));
+        assertFalse(HackReports.isHackBugAnswer("dungeontrain:bug_report", opts, 3));
+        assertFalse(HackReports.isHackBugAnswer("dungeontrain:bug_report", opts, 9));
+        assertFalse(HackReports.isHackBugAnswer("dungeontrain:other", opts, 4));
+    }
 }
