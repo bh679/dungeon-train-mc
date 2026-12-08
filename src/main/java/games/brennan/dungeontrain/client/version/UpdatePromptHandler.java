@@ -38,8 +38,8 @@ import java.util.Optional;
  * <p><b>Required.</b> A build below the {@link MinimumVersion} gets the card in required mode instead, and
  * not once per session: over every title screen, until the player updates or picks "Continue in Free
  * Play" on its help screen. That choice holds for the title screen it was made on; quitting a world
- * builds a new title screen, and the card is back. Bot launches never see it, so an unattended client
- * can't hang on it.</p>
+ * builds a new title screen, and the card is back. Dev builds never see it unless
+ * {@code -PmockInstalledVersion} pretends to be an older one, and a bot launch never does.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class UpdatePromptHandler {
@@ -110,7 +110,10 @@ public final class UpdatePromptHandler {
                 target.get().releasesBehind()));
     }
 
-    /** Could the required card go over {@code titleScreen}? Not for a bot, nor where Free Play was just chosen. */
+    /**
+     * Could the required card go over {@code titleScreen}? Not where Free Play was just chosen, and not in
+     * a bot launch, whose {@link BotLaunch} cancels every update card (re-asking would loop every second).
+     */
     private static boolean mayRequire(Screen titleScreen) {
         return !BotLaunch.active() && titleScreen != continuedOver;
     }
@@ -127,6 +130,7 @@ public final class UpdatePromptHandler {
         int behind = target.map(NewestRelease.Target::releasesBehind).orElse(-1);
         LOGGER.info("Update prompt: installed {} is below the minimum {} on {} — showing the required card",
                 installed, floor, launcher);
+        decided = true; // the required card stands in for this session's ordinary one
         mc.setScreen(new UpdatePromptScreen(parent, newest, installed, behind, true));
     }
 
