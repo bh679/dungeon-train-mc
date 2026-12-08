@@ -93,7 +93,25 @@ public final class StartingBookFactory {
      */
     public static Optional<ItemStack> rollFromPool(long rollSeed, StartingBookContext context) {
         long bookSeed = mix(rollSeed, SALT_BOOK_PICK);
-        Optional<RandomBookFile> bookOpt = StartingBookRegistry.pickWeighted(bookSeed, context);
+        return buildFrom(rollSeed, StartingBookRegistry.pickWeighted(bookSeed, context));
+    }
+
+    /**
+     * {@link #rollFromPool(long, StartingBookContext)} for a real player: when the roll draws from
+     * the DEFAULT pool (see {@link StartingBookRegistry#rollsFromDefault}), the book is picked by
+     * tier from {@code readWelcomeBooks} (basenames this player has read, see
+     * {@link StartingBookTiers}). Any other pool rolls exactly as before.
+     */
+    public static Optional<ItemStack> rollFromPool(long rollSeed, StartingBookContext context,
+                                                   Set<String> readWelcomeBooks) {
+        if (!StartingBookRegistry.rollsFromDefault(context)) return rollFromPool(rollSeed, context);
+        long bookSeed = mix(rollSeed, SALT_BOOK_PICK);
+        return buildFrom(rollSeed, StartingBookTiers.pick(
+            StartingBookRegistry.booksIn(StartingBookContext.DEFAULT),
+            StartingBookRegistry::tierOf, readWelcomeBooks, bookSeed));
+    }
+
+    private static Optional<ItemStack> buildFrom(long rollSeed, Optional<RandomBookFile> bookOpt) {
         if (bookOpt.isEmpty()) return Optional.empty();
         RandomBookFile book = bookOpt.get();
         long variantSeed = mix(rollSeed, SALT_VARIANT_PICK);
@@ -124,11 +142,23 @@ public final class StartingBookFactory {
      * pre-cycling shipping behaviour for unconfigured installs.</p>
      */
     public static Optional<ItemStack> rollForRespawn(long rollSeed, NarrativeProgressData data) {
+        return rollForRespawn(rollSeed, data, null);
+    }
+
+    /**
+     * {@link #rollForRespawn(long, NarrativeProgressData)} for a real player: when no respawn
+     * books are authored the DEFAULT fall-back is picked by tier from {@code readWelcomeBooks}
+     * (null → the plain weighted fall-back).
+     */
+    public static Optional<ItemStack> rollForRespawn(long rollSeed, NarrativeProgressData data,
+                                                     Set<String> readWelcomeBooks) {
         List<Tuple> respawnTuples = enumerateTuples(StartingBookContext.RESPAWN, true);
         if (respawnTuples.isEmpty()) {
-            // No respawn books authored — fall back to default pool. No
-            // cycling state to maintain.
-            return rollFromPool(rollSeed, StartingBookContext.RESPAWN);
+            // No respawn books authored — fall back to default pool (tiered when we know the
+            // player's reads). No cycling state to maintain.
+            return readWelcomeBooks == null
+                ? rollFromPool(rollSeed, StartingBookContext.RESPAWN)
+                : rollFromPool(rollSeed, StartingBookContext.RESPAWN, readWelcomeBooks);
         }
         long pickSeed = mix(rollSeed, SALT_RESPAWN_PICK);
 
