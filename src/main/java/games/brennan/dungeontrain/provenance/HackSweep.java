@@ -74,8 +74,11 @@ public final class HackSweep {
         }
     }
 
-    /** Flag {@code stack} and announce it when it is hacked and not flagged yet. */
-    static void check(FlagSink flags, ServerPlayer holder, ItemStack stack) {
+    /**
+     * Flag {@code stack} and announce it when it is hacked and not flagged yet. Public for the dev
+     * self-test ({@code /dungeontrain debug hack-check}).
+     */
+    public static void check(FlagSink flags, ServerPlayer holder, ItemStack stack) {
         if (!HackCheck.worthChecking(stack) || flags.isHacked(stack)) return;
         Optional<HackRule.Verdict> verdict = HackCheck.verdict(stack);
         if (verdict.isEmpty()) return;
