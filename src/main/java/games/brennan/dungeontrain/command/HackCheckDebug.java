@@ -36,7 +36,6 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -99,9 +98,9 @@ final class HackCheckDebug {
             }
 
             @Override
-            public Optional<UUID> markHacked(ItemStack s, String reason) {
+            public Optional<String> markHacked(ItemStack s, String reason) {
                 flagged.add(s);
-                return Optional.of(UUID.randomUUID());
+                return Optional.of("0123456789abcdef0123456789abcdef");
             }
         };
         int before = EVENTS.get();

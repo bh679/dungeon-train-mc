@@ -4,8 +4,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.Event;
 
-import java.util.UUID;
-
 /**
  * Posted on the NeoForge bus (server thread) when {@link HackSweep} first finds a hacked item in a
  * fair-play player's possession and has flagged it. Listeners (notices, reports) must not throw and
@@ -17,10 +15,10 @@ public final class HackedItemDetectedEvent extends Event {
 
     private final ServerPlayer holder;
     private final ItemStack stack;
-    private final UUID itemId;
+    private final String itemId;
     private final HackRule.Verdict verdict;
 
-    public HackedItemDetectedEvent(ServerPlayer holder, ItemStack stack, UUID itemId, HackRule.Verdict verdict) {
+    public HackedItemDetectedEvent(ServerPlayer holder, ItemStack stack, String itemId, HackRule.Verdict verdict) {
         this.holder = holder;
         this.stack = stack;
         this.itemId = itemId;
@@ -37,8 +35,8 @@ public final class HackedItemDetectedEvent extends Event {
         return stack;
     }
 
-    /** The item's hacked id (its "drop once" and report key). */
-    public UUID itemId() {
+    /** The item's hacked id, 32 hex (its "drop once" and report key). */
+    public String itemId() {
         return itemId;
     }
 
