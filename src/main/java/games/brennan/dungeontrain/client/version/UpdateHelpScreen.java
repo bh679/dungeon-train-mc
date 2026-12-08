@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.client.version.LauncherDetector.Launcher;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.PlainTextButton;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
@@ -12,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.fml.loading.FMLPaths;
 
+import javax.annotation.Nullable;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,11 +67,16 @@ public final class UpdateHelpScreen extends Screen {
     private static final int COLOR_TITLE = 0xFFFFFFFF;
     private static final int COLOR_BODY = 0xFFE0E0E0;
     private static final int COLOR_KEPT = 0xFF9A9A9A;
+    /** "Continue in Free Play": there for a player who can't update yet, but not competing with Back. */
+    private static final int COLOR_FREE_PLAY = 0x666666;
+    private static final int FREE_PLAY_GAP = 6;
 
     private final Screen previousScreen;
     private final String downloadUrl;
     private final Launcher launcher;
     private final boolean modpack;
+    /** Set only when the update is required: the faint "Continue in Free Play" under Back. */
+    @Nullable private final Runnable continueInFreePlay;
 
     private int panelX;
     private int panelY;
@@ -82,16 +89,27 @@ public final class UpdateHelpScreen extends Screen {
     private List<FormattedCharSequence> keptLines = List.of();
 
     public UpdateHelpScreen(Screen previousScreen, String downloadUrl) {
-        this(previousScreen, downloadUrl, LauncherDetector.launcher(), ModpackInstall.detected());
+        this(previousScreen, downloadUrl, null);
+    }
+
+    /** With {@code continueInFreePlay} set, the update is required and the screen offers Free Play under Back. */
+    public UpdateHelpScreen(Screen previousScreen, String downloadUrl, @Nullable Runnable continueInFreePlay) {
+        this(previousScreen, downloadUrl, LauncherDetector.launcher(), ModpackInstall.detected(), continueInFreePlay);
     }
 
     /** Explicit launcher and install kind, so every variant can be shown on a dev client. */
     UpdateHelpScreen(Screen previousScreen, String downloadUrl, Launcher launcher, boolean modpack) {
+        this(previousScreen, downloadUrl, launcher, modpack, null);
+    }
+
+    private UpdateHelpScreen(Screen previousScreen, String downloadUrl, Launcher launcher, boolean modpack,
+                             @Nullable Runnable continueInFreePlay) {
         super(Component.translatable(KEY + "title"));
         this.previousScreen = previousScreen;
         this.downloadUrl = downloadUrl;
         this.launcher = launcher;
         this.modpack = modpack;
+        this.continueInFreePlay = continueInFreePlay;
     }
 
     /** Pure, so it is unit-tested. */
@@ -159,7 +177,8 @@ public final class UpdateHelpScreen extends Screen {
 
         int contentH = font.lineHeight + GAP_TITLE + bodyHeight()
                 + PARA_GAP + keptLines.size() * LINE_STEP + GAP_BODY + BUTTON_H
-                + (variant.manual() ? BUTTON_H + BUTTON_GAP : 0);
+                + (variant.manual() ? BUTTON_H + BUTTON_GAP : 0)
+                + (continueInFreePlay != null ? FREE_PLAY_GAP + font.lineHeight : 0);
         panelW = CARD_W;
         panelH = PAD + contentH + PAD;
         panelX = (width - panelW) / 2;
@@ -167,8 +186,10 @@ public final class UpdateHelpScreen extends Screen {
 
         titleY = panelY + PAD;
         bodyY = titleY + font.lineHeight + GAP_TITLE;
-        int buttonY = panelY + panelH - PAD - BUTTON_H;
+        int freePlayH = continueInFreePlay != null ? FREE_PLAY_GAP + font.lineHeight : 0;
+        int buttonY = panelY + panelH - PAD - BUTTON_H - freePlayH;
         addButtons(variant.manual(), panelX + PAD, buttonY, innerWidth);
+        if (continueInFreePlay != null) addFreePlayLink(buttonY + BUTTON_H + FREE_PLAY_GAP);
     }
 
     /**
@@ -186,6 +207,15 @@ public final class UpdateHelpScreen extends Screen {
         }
         addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, b -> onClose())
                 .bounds(left, backY, innerWidth, BUTTON_H).build());
+    }
+
+    /** Small grey text, centred under Back; underlines on hover like any vanilla text link. */
+    private void addFreePlayLink(int y) {
+        Component label = Component.translatable(KEY + "free_play").withColor(COLOR_FREE_PLAY);
+        int w = font.width(label);
+        Runnable onPress = continueInFreePlay;
+        addRenderableWidget(new PlainTextButton(panelX + (panelW - w) / 2, y, w, font.lineHeight, label,
+                b -> onPress.run(), font));
     }
 
     private int bodyHeight() {

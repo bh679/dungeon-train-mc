@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.AisDataIntegrity;
 import games.brennan.dungeontrain.cheat.CheatModIntegrity;
+import games.brennan.dungeontrain.cheat.OutdatedBuildIntegrity;
 import games.brennan.dungeontrain.cheat.CommandAllowlist;
 import games.brennan.dungeontrain.cheat.DtConfigIntegrity;
 import games.brennan.dungeontrain.cheat.KeepInventoryIntegrity;
@@ -303,6 +304,15 @@ public final class CheatDetectionEvents {
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/fixconfig"))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                         Component.literal("/fixconfig")))));
+        }
+        if (OutdatedBuildIntegrity.isSessionFreePlay()) {
+            // Session-only: this build is below the minimum version. The fix is to update, which the
+            // title-screen card already says; this line is for a player who chose Free Play there.
+            RunIntegrity.applyFreePlayEffect(player);
+            RunIntegrity.sendFreePlayNotice(player,
+                Component.translatable("chat.dungeontrain.free_play.cause.outdated_version"));
+            player.sendSystemMessage(Component.translatable("chat.dungeontrain.free_play.outdated_version_fix")
+                .withStyle(ChatFormatting.GRAY));
         }
         if (CheatModIntegrity.isSessionFreePlay()) {
             // Session-only cheat-mod taint (parallel to the AIS block above): markCheated never

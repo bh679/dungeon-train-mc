@@ -1,4 +1,4 @@
-<!-- gate: gate-3-merge (Dungeon Train add-on) | version: 2.4.0 -->
+<!-- gate: gate-3-merge (Dungeon Train add-on) | version: 2.5.0 -->
 # Gate 3 — Merge Approval (Dungeon Train add-on)
 
 **Follow `~/.claude/playbooks/gates/gate-3-merge.md` first.** This file only adds the Dungeon Train
@@ -33,6 +33,12 @@ the entry says `"whitelist": false`. Run `python3 scripts/modpack/check-mod-ids.
 entry) or `--verify` (bumped pin), then ask the user in the report: "`<name>` (`<mod_ids>`) will
 be whitelisted for fair play — keep, or mark `whitelist: false`?" Creative/building-focused mods
 are the usual candidates for an opt-out. Record the answer in the entry before merging.
+
+**C. Minimum supported version** — if Brennan calls the change a hack fix, mark it on the relay
+right after the merge: `node scripts/mark-hack-fix.js --pr <number>` in **dp-relay** (private). The
+relay raises each launcher's minimum version once that build is listed there; builds below it play
+Free Play and must update. Never put the mark, or which PRs got one, anywhere in this public repo.
+`--unmark <number>` undoes a wrong mark; `--list` shows marks and floors.
 
 ## Extra Report Content
 - **The changelog entry first** (as the template requires), with its tags and `--addresses`
