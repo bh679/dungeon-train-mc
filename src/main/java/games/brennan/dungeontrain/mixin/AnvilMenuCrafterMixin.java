@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.mixin;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterPerks;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterRank;
 import games.brennan.dungeontrain.perks.effects.crafter.EnchantGroups;
+import games.brennan.dungeontrain.provenance.PerkAllowanceStamp;
 import net.minecraft.core.Holder;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterAnvilMenu;
 import net.minecraft.world.entity.player.Abilities;
@@ -141,5 +142,16 @@ public abstract class AnvilMenuCrafterMixin extends ItemCombinerMenu implements 
             if (entry.getKey().value() == enchantment) return entry.getIntValue();
         }
         return 0;
+    }
+
+    /**
+     * Hacked-item detection: record on the result the over-max levels this player's Enchant Max perk
+     * reaches, or that an input already recorded ({@code provenance.PerkEnchantAllowance}). A level
+     * only an over-max input explains gets none, so it reads as hacked.
+     */
+    @Inject(method = "createResult", at = @At("TAIL"))
+    private void dungeontrain$stampPerkAllowance(CallbackInfo ci) {
+        PerkAllowanceStamp.stamp(this.resultSlots.getItem(0), this.player,
+            java.util.List.of(this.inputSlots.getItem(0), this.inputSlots.getItem(1)));
     }
 }
