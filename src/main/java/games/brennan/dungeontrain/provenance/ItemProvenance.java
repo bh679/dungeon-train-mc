@@ -161,6 +161,12 @@ public final class ItemProvenance {
         return tag != null && tag.contains(KEY_NAME);
     }
 
+    /** The first holder's uuid, once written in by uuid; part of a hacked item's id ({@link HackedItem}). */
+    public static Optional<UUID> firstHolder(ItemStack stack) {
+        CompoundTag tag = read(stack);
+        return tag != null && tag.hasUUID(KEY_WHO) ? Optional.of(tag.getUUID(KEY_WHO)) : Optional.empty();
+    }
+
     /** The carriage index {@code stack} was rolled in, when it was rolled in a carriage. */
     public static OptionalInt pIdx(ItemStack stack) {
         CompoundTag tag = read(stack);
