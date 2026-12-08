@@ -1,0 +1,15 @@
+{
+  "id": "fair-play-reporting",
+  "version": "0.2244.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Fair play update",
+  "summary": "A new way to report hacks to Brennan, with a hack policy to match.",
+  "highlights": [],
+  "date": "2026-12-08",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
