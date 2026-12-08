@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.mixin;
 
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterEnchantMenu;
+import games.brennan.dungeontrain.provenance.PerkAllowanceStamp;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterPerks;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterRank;
 import games.brennan.dungeontrain.perks.effects.crafter.EnchantContext;
@@ -11,6 +12,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -79,6 +81,8 @@ public abstract class EnchantmentMenuCrafterMixin extends AbstractContainerMenu 
     private boolean dungeontrain$reenchantClick;
 
     @Shadow @Final private ContainerLevelAccess access;
+
+    @Shadow @Final private Container enchantSlots;
 
     /** Enchant Max: the table's bookshelf power, uncapped (server only). */
     @Unique
@@ -229,5 +233,15 @@ public abstract class EnchantmentMenuCrafterMixin extends AbstractContainerMenu 
     private static boolean dungeontrain$fits(EnchantmentInstance candidate, Holder<Enchantment> have, int haveLevel) {
         if (candidate.enchantment.equals(have)) return candidate.level > haveLevel;
         return Enchantment.areCompatible(candidate.enchantment, have);
+    }
+
+    /**
+     * Hacked-item detection: record the levels the Enchant Max perk just raised past max on the item,
+     * so whoever holds it later is not flagged for them ({@code provenance.HackRule}).
+     */
+    @Inject(method = "clickMenuButton", at = @At("RETURN"))
+    private void dungeontrain$stampPerkAllowance(Player player, int id, CallbackInfoReturnable<Boolean> cir) {
+        if (!cir.getReturnValueZ()) return;
+        PerkAllowanceStamp.stamp(this.enchantSlots.getItem(0), player, List.of());
     }
 }

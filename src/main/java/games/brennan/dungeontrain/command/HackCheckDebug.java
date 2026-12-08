@@ -1,0 +1,171 @@
+package games.brennan.dungeontrain.command;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.provenance.HackCheck;
+import games.brennan.dungeontrain.provenance.HackRule;
+import games.brennan.dungeontrain.provenance.HackSweep;
+import games.brennan.dungeontrain.provenance.HackedItemDetectedEvent;
+import games.brennan.dungeontrain.provenance.PerkEnchantAllowance;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.EnchantmentMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import org.slf4j.Logger;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * {@code /dungeontrain debug hack-check}: a self-test of hacked-item detection on sample items, run
+ * from RCON or chat on dev builds. It checks the rule on the 2026 god-gear set and honest perk gear,
+ * drives a real anvil to show the perk allowance carries (and a hacked book is not laundered), checks
+ * the enchanting table and anvil hooks are woven in, and runs the sweep's check with a throwaway flag
+ * sink to see the detection event fire. Every line is logged at INFO with PASS / FAIL.
+ */
+final class HackCheckDebug {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final AtomicBoolean LISTENING = new AtomicBoolean();
+    private static final AtomicInteger EVENTS = new AtomicInteger();
+
+    private HackCheckDebug() {}
+
+    static LiteralArgumentBuilder<CommandSourceStack> build() {
+        return Commands.literal("hack-check")
+            .requires(src -> DungeonTrain.isDevBuild())
+            .executes(ctx -> run(ctx.getSource()));
+    }
+
+    private static int run(CommandSourceStack source) {
+        ServerLevel level = source.getServer().overworld();
+        int failures = 0;
+        failures += expect(source, "Prot 120 unbreakable chestplate", hacked(godChestplate(level)), "hacked absurd");
+        failures += expect(source, "Sharpness 15 sword", hacked(sword(level, Enchantments.SHARPNESS, 15)), "hacked");
+        failures += expect(source, "Sharpness 5 sword", hacked(sword(level, Enchantments.SHARPNESS, 5)), "clean");
+        ItemStack perkSword = sword(level, Enchantments.SHARPNESS, 9);
+        PerkEnchantAllowance.write(perkSword, Map.of("minecraft:sharpness", 9), Map.of("minecraft:sharpness", 5));
+        failures += expect(source, "Sharpness 9 with perk allowance", hacked(perkSword), "clean");
+
+        ServerPlayer fake = FakePlayerFactory.getMinecraft(level);
+        ItemStack laundered = anvil(fake, new ItemStack(Items.DIAMOND_SWORD), book(level, Enchantments.SHARPNESS, 9, false));
+        failures += expect(source, "anvil: Sharpness 9 book (no allowance) on clean sword", hacked(laundered), "hacked");
+        ItemStack carried = anvil(fake, new ItemStack(Items.DIAMOND_SWORD), book(level, Enchantments.SHARPNESS, 9, true));
+        failures += expect(source, "anvil: Sharpness 9 perk book on clean sword", hacked(carried), "clean");
+
+        failures += expect(source, "anvil hook woven", woven(AnvilMenu.class) ? "yes" : "no", "yes");
+        failures += expect(source, "enchanting table hook woven", woven(EnchantmentMenu.class) ? "yes" : "no", "yes");
+
+        failures += sweepCheck(source, fake, godChestplate(level));
+        send(source, "[DungeonTrain] hack-check done: failures=" + failures,
+            failures == 0 ? ChatFormatting.AQUA : ChatFormatting.RED);
+        return failures;
+    }
+
+    /** The sweep's check with a throwaway sink: flags once, posts one event, then leaves it alone. */
+    private static int sweepCheck(CommandSourceStack source, ServerPlayer holder, ItemStack stack) {
+        if (LISTENING.compareAndSet(false, true)) {
+            NeoForge.EVENT_BUS.addListener(HackedItemDetectedEvent.class, e -> EVENTS.incrementAndGet());
+        }
+        Set<ItemStack> flagged = Collections.newSetFromMap(new IdentityHashMap<>());
+        HackSweep.FlagSink sink = new HackSweep.FlagSink() {
+            @Override
+            public boolean isHacked(ItemStack s) {
+                return flagged.contains(s);
+            }
+
+            @Override
+            public Optional<String> markHacked(ItemStack s, String reason) {
+                flagged.add(s);
+                return Optional.of("0123456789abcdef0123456789abcdef");
+            }
+        };
+        int before = EVENTS.get();
+        HackSweep.check(sink, holder, stack);
+        HackSweep.check(sink, holder, stack);
+        int fired = EVENTS.get() - before;
+        return expect(source, "sweep: events for one item checked twice", String.valueOf(fired), "1");
+    }
+
+    private static String hacked(ItemStack stack) {
+        Optional<HackRule.Verdict> v = HackCheck.verdict(stack);
+        if (v.isEmpty()) return "clean";
+        return v.get().absurd() ? "hacked absurd" : "hacked";
+    }
+
+    private static boolean woven(Class<?> menu) {
+        return Arrays.stream(menu.getDeclaredMethods()).anyMatch(m -> m.getName().contains("stampPerkAllowance"));
+    }
+
+    private static ItemStack anvil(ServerPlayer player, ItemStack left, ItemStack right) {
+        AnvilMenu menu = new AnvilMenu(0, player.getInventory());
+        menu.getSlot(0).set(left);
+        menu.getSlot(1).set(right);
+        menu.createResult();
+        return menu.getSlot(2).getItem().copy();
+    }
+
+    private static Holder<Enchantment> enchant(ServerLevel level, ResourceKey<Enchantment> key) {
+        return level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(key);
+    }
+
+    private static ItemStack sword(ServerLevel level, ResourceKey<Enchantment> key, int lvl) {
+        ItemStack stack = new ItemStack(Items.NETHERITE_SWORD);
+        stack.enchant(enchant(level, key), lvl);
+        return stack;
+    }
+
+    private static ItemStack godChestplate(ServerLevel level) {
+        ItemStack stack = new ItemStack(Items.NETHERITE_CHESTPLATE);
+        stack.enchant(enchant(level, Enchantments.PROTECTION), 120);
+        stack.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+        return stack;
+    }
+
+    private static ItemStack book(ServerLevel level, ResourceKey<Enchantment> key, int lvl, boolean perkMade) {
+        ItemStack stack = new ItemStack(Items.ENCHANTED_BOOK);
+        ItemEnchantments.Mutable stored = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        stored.set(enchant(level, key), lvl);
+        stack.set(DataComponents.STORED_ENCHANTMENTS, stored.toImmutable());
+        if (perkMade) {
+            String id = key.location().toString();
+            PerkEnchantAllowance.write(stack, Map.of(id, lvl), Map.of(id, 5));
+        }
+        return stack;
+    }
+
+    private static int expect(CommandSourceStack source, String what, String got, String want) {
+        boolean ok = want.equals(got);
+        send(source, "[DungeonTrain] hack-check " + (ok ? "PASS" : "FAIL") + " " + what + ": " + got
+            + (ok ? "" : " (want " + want + ")"), ok ? ChatFormatting.GREEN : ChatFormatting.RED);
+        return ok ? 0 : 1;
+    }
+
+    private static void send(CommandSourceStack source, String line, ChatFormatting colour) {
+        LOGGER.info(line);
+        source.sendSuccess(() -> Component.literal(line).withStyle(colour), false);
+    }
+}
