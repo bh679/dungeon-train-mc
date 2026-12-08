@@ -15,7 +15,7 @@ class HackReportSubmitTest {
 
     private static final SurveyQuestionPayload.Entry BUG = new SurveyQuestionPayload.Entry(
         BugLogReporter.BUG_REPORT_ID, "Did you face any bugs in this run?", 0, 4, true,
-        List.of("Train Vanished", "Lag", "Other", "No", "Hack"));
+        List.of("Train Vanished", "Lag", "Hack Report", "Other", "No"));
 
     @AfterEach
     void reset() {
@@ -46,12 +46,13 @@ class HackReportSubmitTest {
 
     @Test
     void bugQuestionHackAnswerIsAReportOthersAreNot() {
-        HackReportPacket p = HackReportSubmit.packetFor(BUG, 4, "x", "death", 0L);
+        HackReportPacket p = HackReportSubmit.packetFor(BUG, 2, "x", "death", 0L);
         assertNotNull(p);
         assertEquals("death", p.source());
         assertEquals("other", p.category());
         assertNull(HackReportSubmit.packetFor(BUG, 1, "x", "bug", 0L));
         assertNull(HackReportSubmit.packetFor(BUG, 3, "x", "bug", 0L));
+        assertNull(HackReportSubmit.packetFor(BUG, 4, "x", "bug", 0L));
     }
 
     @Test

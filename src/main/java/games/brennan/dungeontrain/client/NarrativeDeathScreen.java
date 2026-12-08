@@ -2018,7 +2018,7 @@ public final class NarrativeDeathScreen extends Screen {
                     boolean sel = selected == value;
                     g.fill(tx, y, tx + cellW, y + tileH, fade(sel ? BTN_PRI_BG : SCORE_BG));
                     drawBorder(g, tx, y, cellW, tileH, sel ? BTN_PRI_LIGHT : SCORE_BORDER);
-                    drawCenteredStr(g, Component.translatableWithFallback(SurveyKeys.optionKey(e.id(), i), options.get(i)).getString(),
+                    drawCenteredStr(g, games.brennan.dungeontrain.hack.BugOptionLabels.component(e.id(), i, options.get(i)).getString(),
                             tx + cellW / 2, y + (tileH - this.font.lineHeight) / 2 + 1,
                             sel ? 0xFFFFFFFF : SCORE_TEXT);
                     scoreRects.add(new Rect(tx, y, cellW, tileH));

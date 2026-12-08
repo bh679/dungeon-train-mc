@@ -150,7 +150,7 @@ public final class HackReports {
 
     /** DT's bug question ({@code dp_surveys/bug_report.json}) and its "Hack" answer, matched by label. */
     public static final String BUG_REPORT_ID = "dungeontrain:bug_report";
-    public static final String HACK_OPTION = "Hack";
+    public static final String HACK_OPTION = "Hack Report";
 
     /**
      * Whether {@code score} answers DT's bug question with "Hack". Such an answer goes to Brennan as a hack

@@ -125,10 +125,29 @@ class HackReportsTest {
     @Test
     @DisplayName("Only DT's bug question answered Hack counts as a hack answer")
     void hackBugAnswer() {
-        java.util.List<String> opts = java.util.List.of("Train Vanished", "Lag", "Other", "No", "Hack");
-        assertTrue(HackReports.isHackBugAnswer("dungeontrain:bug_report", opts, 4));
+        java.util.List<String> opts = java.util.List.of("Train Vanished", "Lag", "Hack Report", "Other", "No");
+        assertTrue(HackReports.isHackBugAnswer("dungeontrain:bug_report", opts, 2));
         assertFalse(HackReports.isHackBugAnswer("dungeontrain:bug_report", opts, 3));
         assertFalse(HackReports.isHackBugAnswer("dungeontrain:bug_report", opts, 9));
-        assertFalse(HackReports.isHackBugAnswer("dungeontrain:other", opts, 4));
+        assertFalse(HackReports.isHackBugAnswer("dungeontrain:other", opts, 2));
+    }
+
+    @Test
+    @DisplayName("Bug options are labelled by name; every option in bug_report.json has a slug key")
+    void bugOptionKeysByName() throws Exception {
+        assertEquals("discordpresence.survey.q.bug_report.opt.hack_report", BugOptionLabels.key("Hack Report"));
+        assertEquals("discordpresence.survey.q.bug_report.opt.train_vanished", BugOptionLabels.key("Train Vanished"));
+        assertEquals("discordpresence.survey.q.other.option.1",
+            ((net.minecraft.network.chat.contents.TranslatableContents) BugOptionLabels.component("dungeontrain:other", 1, "x").getContents()).getKey());
+        com.google.gson.JsonObject survey = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(
+            games.brennan.dungeontrain.RepoPaths.resources().resolve("data/dungeontrain/dp_surveys/bug_report.json"))).getAsJsonObject();
+        java.util.List<String> keys = new java.util.ArrayList<>();
+        survey.getAsJsonArray("options").forEach(o -> keys.add(BugOptionLabels.key(o.getAsString())));
+        assertTrue(keys.contains(BugOptionLabels.key(HackReports.HACK_OPTION)));
+        for (java.nio.file.Path lang : java.nio.file.Files.newDirectoryStream(
+                games.brennan.dungeontrain.RepoPaths.resources().resolve("assets/discordpresence/lang"), "*.json")) {
+            com.google.gson.JsonObject j = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(lang)).getAsJsonObject();
+            for (String k : keys) assertTrue(j.has(k), lang + " lacks " + k);
+        }
     }
 }
