@@ -1,12 +1,12 @@
 {
-  "id": "fair-play-update-1208",
+  "id": "fair-play-tweak-1208b",
   "version": "0.2243.0",
   "type": "feat",
   "tags": [
     "feature"
   ],
-  "title": "Fair play update",
-  "summary": "A small fair play improvement.",
+  "title": "Fair play tweak",
+  "summary": "Another small step for fair play.",
   "highlights": [],
   "date": "2026-12-08",
   "released": false,
