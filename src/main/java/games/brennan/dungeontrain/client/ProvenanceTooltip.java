@@ -43,14 +43,17 @@ public final class ProvenanceTooltip {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onTooltip(ItemTooltipEvent event) {
-        ItemStack stack = event.getItemStack();
-        List<Component> tooltip = event.getToolTip();
+        apply(event.getItemStack(), event.getToolTip(), Screen.hasShiftDown());
+    }
+
+    /** Edit {@code tooltip} for {@code stack} as the event does, with Shift held or not. */
+    static void apply(ItemStack stack, List<Component> tooltip, boolean shift) {
         List<Component> legacy = takeLegacyVaultLines(tooltip);
         Optional<ItemProvenance.View> view = ItemProvenance.view(stack);
         OptionalInt serial = VaultFinds.serialOf(stack);
         Optional<HackedItem.Label> hacked = HackedItem.label(stack);
         if (view.isEmpty() && legacy.isEmpty() && serial.isEmpty() && hacked.isEmpty()) return;
-        if (!Screen.hasShiftDown()) return;
+        if (!shift) return;
         hacked.ifPresent(label -> tooltip.add(hackedLine(label)));
         String name = view.map(ProvenanceTooltip::currentName).orElse("");
         for (Component line : ProvenanceLines.of(view, name, viewerLocale(), serial, legacy)) {
