@@ -134,6 +134,8 @@ final class ClientOptionsIcons {
             case MENU_SPACE_BLOCK_VARIANT -> Icon.item(Items.CRAFTING_TABLE);
             case CREATIVE_MOD_BLOCK_TABS -> FILTER;
             case CREATIVE_MOD_BLOCKS_IN_SEARCH -> SEARCH;
+            // JEI is a recipe book.
+            case JEI -> Icon.item(Items.KNOWLEDGE_BOOK);
 
             case DISCORD_STATUS -> DISCORD_LINK;
             // Tributes are paid in emeralds.

@@ -24,6 +24,7 @@ import java.util.List;
  *       viewers see the HUD and chat — with a preview of what they would see.</li>
  *   <li>{@link #EDITOR} — the three display-scale channels the in-world editor menus and HUD
  *       render at, plus where each of the four editor menus (X/V/C/Z) draws itself.</li>
+ *   <li>{@link #MODS} — other mods Dungeon Train can switch on or off for the player: Just Enough Items.</li>
  *   <li>{@link #PERFORMANCE} — the low-memory notice, the Live Feed switches that cost frame rate
  *       (watching, broadcasting, broadcast size — the Stream tab's own rows), then the lag tips the
  *       death screen's bug-report card offers, checked against this player's setup, each with a button to where the setting lives.</li>
@@ -44,6 +45,7 @@ public enum ClientOptionsTab {
     TRAIN("train"),
     STREAM("stream"),
     EDITOR("editor"),
+    MODS("mods"),
     PERFORMANCE("performance");
 
     private final String key;
@@ -297,6 +299,10 @@ public enum ClientOptionsTab {
         /** Whether those tabs' contents are listed in the creative search. Off by default. */
         CREATIVE_MOD_BLOCKS_IN_SEARCH("gui.dungeontrain.editor_settings.mod_blocks_in_search"),
 
+        // --- Mods ---
+        /** Whether Just Enough Items is shown. Off by default; greyed out without JEI installed. */
+        JEI("gui.dungeontrain.options.jei"),
+
         // --- Performance ---
         /**
          * Stands for the whole tip list: the screen expands it into an intro line plus one row per
@@ -541,6 +547,7 @@ public enum ClientOptionsTab {
                 rows.add(Row.CREATIVE_MOD_BLOCK_TABS);
                 rows.add(Row.CREATIVE_MOD_BLOCKS_IN_SEARCH);
             }
+            case MODS -> rows.add(Row.JEI);
             case PERFORMANCE -> {
                 // The one performance NOTICE sits above the tips: it is about this machine's setup,
                 // not about the client or the player, so it reads as part of this tab's subject.

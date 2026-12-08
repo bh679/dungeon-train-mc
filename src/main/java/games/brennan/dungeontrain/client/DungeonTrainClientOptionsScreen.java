@@ -1366,6 +1366,14 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                 ClientDisplayConfig.setCreativeModBlockTabs(on);
                 CreativeTabRefresh.rebuild();
             }), key + ".tip");
+            // Just Enough Items, hidden unless turned on (JeiGate). Applied on the spot; greyed out without JEI.
+            case JEI -> {
+                CycleButton<Boolean> jei = onOff(Component.translatable(key), ClientDisplayConfig.isJeiEnabled(),
+                        games.brennan.dungeontrain.compat.jei.JeiGate::setEnabled);
+                if (games.brennan.dungeontrain.compat.jei.JeiGate.isJeiInstalled()) yield Setting.of(jei, key + ".tip");
+                jei.active = false;
+                yield Setting.of(jei, key + ".missing");
+            }
             case CREATIVE_MOD_BLOCKS_IN_SEARCH -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isCreativeModBlocksInSearch(), on -> {
                 ClientDisplayConfig.setCreativeModBlocksInSearch(on);
                 CreativeTabRefresh.rebuild();

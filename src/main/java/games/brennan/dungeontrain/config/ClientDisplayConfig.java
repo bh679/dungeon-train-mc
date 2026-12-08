@@ -88,6 +88,9 @@ public final class ClientDisplayConfig {
     /** Those tabs' contents are left out of creative search unless asked for. See {@link #isCreativeModBlocksInSearch()}. */
     public static final boolean DEFAULT_CREATIVE_MOD_BLOCKS_IN_SEARCH = false;
 
+    /** Just Enough Items stays hidden unless the player turns it on. See {@link #isJeiEnabled()}. */
+    public static final boolean DEFAULT_JEI_ENABLED = false;
+
     /**
      * Whether the debug screen reports a surface Y inside a dimensional carriage.
      *
@@ -274,6 +277,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue CREATIVE_MOD_BLOCK_TABS;
     /** Whether those tabs' contents are searchable. See {@link #isCreativeModBlocksInSearch()}. */
     public static final ModConfigSpec.BooleanValue CREATIVE_MOD_BLOCKS_IN_SEARCH;
+    /** Whether Just Enough Items is shown. See {@link #isJeiEnabled()}. */
+    public static final ModConfigSpec.BooleanValue JEI_ENABLED;
     /**
      * Relay pool ids of community (player-written) books this player has read, stored as decimal strings.
      * GLOBAL client-side read history — persists across worlds and servers (unlike the retired per-world
@@ -490,6 +495,7 @@ public final class ClientDisplayConfig {
         CREATIVE_SHIFT_CLICK_TO_HOTBAR = pair.getLeft().creativeShiftClickToHotbar;
         CREATIVE_MOD_BLOCK_TABS = pair.getLeft().creativeModBlockTabs;
         CREATIVE_MOD_BLOCKS_IN_SEARCH = pair.getLeft().creativeModBlocksInSearch;
+        JEI_ENABLED = pair.getLeft().jeiEnabled;
         SHARED_BOOKS_READ = pair.getLeft().sharedBooksRead;
         SHARED_BOOKS_LANGUAGES = pair.getLeft().sharedBooksLanguages;
         SHARED_BOOKS_GAME_LANGUAGE_WEIGHT = pair.getLeft().sharedBooksGameLanguageWeight;
@@ -765,6 +771,13 @@ public final class ClientDisplayConfig {
                 .comment("List the contents of those biome-mod tabs in the creative search tab. Off by default.",
                          "Independent of modBlockTabs. Set in-game from Options > Dungeon Train > Editor.")
                 .define("modBlocksInSearch", DEFAULT_CREATIVE_MOD_BLOCKS_IN_SEARCH);
+        b.pop();
+
+        b.push("mods");
+        ModConfigSpec.BooleanValue jeiEnabled = b
+                .comment("Show Just Enough Items (its item list, bookmarks and recipe lookups) when it is installed.",
+                         "Off by default: JEI loads but stays hidden. Set in-game from Options > Dungeon Train > Mods.")
+                .define("jeiEnabled", DEFAULT_JEI_ENABLED);
         b.pop();
 
         b.push("world");
@@ -1090,7 +1103,7 @@ public final class ClientDisplayConfig {
                 sunkAtticHideDistantHorizons,
                 voidBandsDistantHorizonsMargin,
                 framerateThrottleEnabled, framerateThrottleFps, afkPauseEnabled, trainEngineVolume, windVolume, windScreenEffects, skyboxPunchEnabled, skyboxBlocksOn, portalCrossingFade, portalRoomSurfaceCoordinates, portalTwinSealCulling, shaderCrossingLift, shaderCrossfade, scribbleColorPickerVisible, scribbleFileButtonsVisible, scribbleInsertPageButtonVisible, betterXSuppressStartupScreens, cinematicHotkeyEnabled, deathRecordingEnabled, creativeShiftClickToHotbar,
-                creativeModBlockTabs, creativeModBlocksInSearch, deleteWorldOnReboard,
+                creativeModBlockTabs, creativeModBlocksInSearch, jeiEnabled, deleteWorldOnReboard,
                 builderTilesPerRow,
                 menuRenderDistance,
                 editorPlotLighting,
@@ -2091,6 +2104,19 @@ public final class ClientDisplayConfig {
         setCreativeFlag(CREATIVE_MOD_BLOCKS_IN_SEARCH, on);
     }
 
+    /**
+     * Is Just Enough Items shown? Defaults to {@link #DEFAULT_JEI_ENABLED}, pre-load included. Read by
+     * {@code compat.jei.JeiGate}, which hides JEI's overlays and recipe screens while this is off.
+     */
+    public static boolean isJeiEnabled() {
+        return isLoaded() ? JEI_ENABLED.get() : DEFAULT_JEI_ENABLED;
+    }
+
+    /** Persist the JEI preference. Idempotent — skips the TOML write when unchanged. */
+    public static void setJeiEnabled(boolean on) {
+        setCreativeFlag(JEI_ENABLED, on);
+    }
+
     private static void setCreativeFlag(ModConfigSpec.BooleanValue slot, boolean on) {
         if (!isLoaded()) return;
         if (slot.get() == on) return;
@@ -2598,6 +2624,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue creativeShiftClickToHotbar,
             ModConfigSpec.BooleanValue creativeModBlockTabs,
             ModConfigSpec.BooleanValue creativeModBlocksInSearch,
+            ModConfigSpec.BooleanValue jeiEnabled,
             ModConfigSpec.BooleanValue deleteWorldOnReboard,
             ModConfigSpec.IntValue builderTilesPerRow,
             ModConfigSpec.IntValue menuRenderDistance,
