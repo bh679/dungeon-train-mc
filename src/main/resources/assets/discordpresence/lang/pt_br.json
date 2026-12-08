@@ -55,6 +55,12 @@
   "discordpresence.survey.q.bug_report.option.0": "O trem sumiu",
   "discordpresence.survey.q.bug_report.option.1": "Lag",
   "discordpresence.survey.q.bug_report.option.2": "Outro",
-  "discordpresence.survey.q.bug_report.option.3": "Não",
+  "discordpresence.survey.q.bug_report.option.3": "Hack",
+  "discordpresence.survey.q.bug_report.option.4": "Não",
+  "discordpresence.survey.q.hack_report": "Que hack você encontrou?",
+  "discordpresence.survey.q.hack_report.option.0": "Item hackeado",
+  "discordpresence.survey.q.hack_report.option.1": "Duplicação",
+  "discordpresence.survey.q.hack_report.option.2": "Um jogador trapaceando",
+  "discordpresence.survey.q.hack_report.option.3": "Outro",
   "discordpresence.survey.q.change_one_thing": "Se você pudesse mudar uma coisa no mod, o que seria?"
 }

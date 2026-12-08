@@ -55,6 +55,12 @@
   "discordpresence.survey.q.bug_report.option.0": "Naglaho ang Tren",
   "discordpresence.survey.q.bug_report.option.1": "Lag",
   "discordpresence.survey.q.bug_report.option.2": "Iba pa",
-  "discordpresence.survey.q.bug_report.option.3": "Wala",
+  "discordpresence.survey.q.bug_report.option.3": "Hack",
+  "discordpresence.survey.q.bug_report.option.4": "Wala",
+  "discordpresence.survey.q.hack_report": "Anong hack ang nakita mo?",
+  "discordpresence.survey.q.hack_report.option.0": "Na-hack na item",
+  "discordpresence.survey.q.hack_report.option.1": "Pagdodoble",
+  "discordpresence.survey.q.hack_report.option.2": "May player na nandaraya",
+  "discordpresence.survey.q.hack_report.option.3": "Iba pa",
   "discordpresence.survey.q.change_one_thing": "Kung may isang bagay kang mababago sa mod, ano ito?"
 }

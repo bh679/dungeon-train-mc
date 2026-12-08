@@ -55,6 +55,12 @@
   "discordpresence.survey.q.bug_report.option.0": "Потяг зник",
   "discordpresence.survey.q.bug_report.option.1": "Лаги",
   "discordpresence.survey.q.bug_report.option.2": "Інше",
-  "discordpresence.survey.q.bug_report.option.3": "Ні",
+  "discordpresence.survey.q.bug_report.option.3": "Злам",
+  "discordpresence.survey.q.bug_report.option.4": "Ні",
+  "discordpresence.survey.q.hack_report": "Який злам ти знайшов?",
+  "discordpresence.survey.q.hack_report.option.0": "Зламаний предмет",
+  "discordpresence.survey.q.hack_report.option.1": "Дюп",
+  "discordpresence.survey.q.hack_report.option.2": "Гравець шахраює",
+  "discordpresence.survey.q.hack_report.option.3": "Інше",
   "discordpresence.survey.q.change_one_thing": "Якби ти міг змінити в моді щось одне, що б це було?"
 }

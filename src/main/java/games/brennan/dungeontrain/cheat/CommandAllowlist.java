@@ -104,7 +104,7 @@ public final class CommandAllowlist {
         "help", "me", "msg", "tell", "w", "teammsg", "tm", "trigger", "list",
         "feedback", "bug", "log", "fixaisconfig", "fixconfig", "customcontent", "new-world",
         "playanimation", "stopsound", "dtbackup", "dtrestore", "dungeonbackup", "liveappeal", "livereport",
-        "reportcarriage", "dtrebuild", "e4steam", "e4mc");
+        "reportcarriage", "reporthack", "dtrebuild", "e4steam", "e4mc");
 
     /**
      * Roots DT registers <b>client-side only</b> ({@code RegisterClientCommandsEvent}) that players type

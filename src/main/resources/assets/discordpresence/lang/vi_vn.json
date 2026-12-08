@@ -55,6 +55,12 @@
   "discordpresence.survey.q.bug_report.option.0": "Tàu Biến Mất",
   "discordpresence.survey.q.bug_report.option.1": "Giật lag",
   "discordpresence.survey.q.bug_report.option.2": "Khác",
-  "discordpresence.survey.q.bug_report.option.3": "Không",
+  "discordpresence.survey.q.bug_report.option.3": "Hack",
+  "discordpresence.survey.q.bug_report.option.4": "Không",
+  "discordpresence.survey.q.hack_report": "Bạn đã tìm thấy hack gì?",
+  "discordpresence.survey.q.hack_report.option.0": "Vật phẩm bị hack",
+  "discordpresence.survey.q.hack_report.option.1": "Nhân bản",
+  "discordpresence.survey.q.hack_report.option.2": "Người chơi gian lận",
+  "discordpresence.survey.q.hack_report.option.3": "Khác",
   "discordpresence.survey.q.change_one_thing": "Nếu có thể thay đổi một điều về mod, bạn sẽ thay đổi điều gì?"
 }

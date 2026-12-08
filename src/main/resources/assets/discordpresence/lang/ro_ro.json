@@ -55,6 +55,12 @@
   "discordpresence.survey.q.bug_report.option.0": "Trenul a dispărut",
   "discordpresence.survey.q.bug_report.option.1": "Lag",
   "discordpresence.survey.q.bug_report.option.2": "Altceva",
-  "discordpresence.survey.q.bug_report.option.3": "Nu",
+  "discordpresence.survey.q.bug_report.option.3": "Hack",
+  "discordpresence.survey.q.bug_report.option.4": "Nu",
+  "discordpresence.survey.q.hack_report": "Ce hack ai găsit?",
+  "discordpresence.survey.q.hack_report.option.0": "Obiect hackuit",
+  "discordpresence.survey.q.hack_report.option.1": "Duplicare",
+  "discordpresence.survey.q.hack_report.option.2": "Un jucător care trișează",
+  "discordpresence.survey.q.hack_report.option.3": "Altceva",
   "discordpresence.survey.q.change_one_thing": "Dacă ai putea schimba un singur lucru la mod, care ar fi?"
 }

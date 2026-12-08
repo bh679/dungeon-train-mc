@@ -55,6 +55,12 @@
   "discordpresence.survey.q.bug_report.option.0": "Kereta Api Hilang",
   "discordpresence.survey.q.bug_report.option.1": "Lag",
   "discordpresence.survey.q.bug_report.option.2": "Lain-lain",
-  "discordpresence.survey.q.bug_report.option.3": "Tidak",
+  "discordpresence.survey.q.bug_report.option.3": "Hack",
+  "discordpresence.survey.q.bug_report.option.4": "Tidak",
+  "discordpresence.survey.q.hack_report": "Hack apa yang anda jumpa?",
+  "discordpresence.survey.q.hack_report.option.0": "Item yang digodam",
+  "discordpresence.survey.q.hack_report.option.1": "Penduaan",
+  "discordpresence.survey.q.hack_report.option.2": "Pemain yang menipu",
+  "discordpresence.survey.q.hack_report.option.3": "Lain-lain",
   "discordpresence.survey.q.change_one_thing": "Jika anda boleh menukar satu perkara tentang mod ini, apakah ia?"
 }

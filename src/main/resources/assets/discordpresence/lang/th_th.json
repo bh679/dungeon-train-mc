@@ -55,6 +55,12 @@
   "discordpresence.survey.q.bug_report.option.0": "รถไฟหายไป",
   "discordpresence.survey.q.bug_report.option.1": "อาการแล็ก",
   "discordpresence.survey.q.bug_report.option.2": "อื่น ๆ",
-  "discordpresence.survey.q.bug_report.option.3": "ไม่มี",
+  "discordpresence.survey.q.bug_report.option.3": "แฮก",
+  "discordpresence.survey.q.bug_report.option.4": "ไม่มี",
+  "discordpresence.survey.q.hack_report": "คุณเจอการแฮกแบบไหน?",
+  "discordpresence.survey.q.hack_report.option.0": "ไอเทมที่ถูกแฮก",
+  "discordpresence.survey.q.hack_report.option.1": "การดูปไอเทม",
+  "discordpresence.survey.q.hack_report.option.2": "ผู้เล่นโกง",
+  "discordpresence.survey.q.hack_report.option.3": "อื่นๆ",
   "discordpresence.survey.q.change_one_thing": "ถ้าคุณเปลี่ยนอะไรเกี่ยวกับม็อดนี้ได้หนึ่งอย่าง คุณจะเปลี่ยนอะไร?"
 }

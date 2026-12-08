@@ -3195,6 +3195,8 @@ public final class NarrativeDeathScreen extends Screen {
         }
         // For a real-bug answer, collect + ship logs (shared with the /bug + /feedback path).
         BugLogReporter.maybeReport(e, score);
+        // A "Hack" answer is also a hack report (hack policy: report early, keep what it gave you).
+        games.brennan.dungeontrain.client.hack.HackReportSubmit.onDeathScreenSubmit(e, score, comment);
     }
 
     /**

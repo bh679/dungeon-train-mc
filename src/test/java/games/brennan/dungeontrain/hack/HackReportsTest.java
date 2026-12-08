@@ -1,0 +1,107 @@
+package games.brennan.dungeontrain.hack;
+
+import net.minecraft.SharedConstants;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.Unbreakable;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class HackReportsTest {
+
+    @BeforeAll
+    static void bootstrapMinecraft() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    @Test
+    @DisplayName("Copies of one item share a fingerprint; a different item does not")
+    void copiesShareFingerprint() {
+        ItemStack a = new ItemStack(Items.NETHERITE_SWORD);
+        ItemStack b = a.copy();
+        assertEquals(HackReports.fingerprint(a), HackReports.fingerprint(b));
+        assertNotEquals(HackReports.fingerprint(a), HackReports.fingerprint(new ItemStack(Items.DIAMOND_SWORD)));
+        assertTrue(HackReports.fingerprint(a).matches("[0-9a-f]{40}"));
+    }
+
+    @Test
+    @DisplayName("Unbreakable and provenance holder change the fingerprint")
+    void unbreakableAndProvenanceCount() {
+        ItemStack plain = new ItemStack(Items.NETHERITE_CHESTPLATE);
+        ItemStack unbreakable = plain.copy();
+        unbreakable.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+        assertNotEquals(HackReports.fingerprint(plain), HackReports.fingerprint(unbreakable));
+
+        ItemStack held = plain.copy();
+        CustomData.update(DataComponents.CUSTOM_DATA, held, tag -> {
+            CompoundTag p = new CompoundTag();
+            p.putUUID("who", UUID.fromString("e73b1fbb-0000-0000-0000-000000000001"));
+            p.putLong("day", 20385L);
+            tag.put("dungeontrain_provenance", p);
+        });
+        assertNotEquals(HackReports.fingerprint(plain), HackReports.fingerprint(held));
+    }
+
+    @Test
+    @DisplayName("Marking an item verified does not change its fingerprint")
+    void verifiedKeepsFingerprint() {
+        ItemStack s = new ItemStack(Items.NETHERITE_HELMET);
+        String before = HackReports.fingerprint(s);
+        assertFalse(HackVerified.isVerified(s));
+        HackVerified.mark(s, 42L);
+        assertTrue(HackVerified.isVerified(s));
+        assertEquals(before, HackReports.fingerprint(s));
+    }
+
+    @Test
+    @DisplayName("Comments are trimmed and capped")
+    void clip() {
+        assertEquals("", HackReports.clip(null, 5));
+        assertEquals("abc", HackReports.clip("  abc  ", 5));
+        assertEquals("abcde", HackReports.clip("abcdefgh", 5));
+    }
+
+    private static ItemStack flagged(long at, String id) {
+        ItemStack s = new ItemStack(Items.NETHERITE_SWORD);
+        CustomData.update(DataComponents.CUSTOM_DATA, s, tag -> {
+            CompoundTag f = new CompoundTag();
+            f.putString("id", id);
+            f.putLong("at", at);
+            tag.put("dungeontrain_hacked", f);
+        });
+        return s;
+    }
+
+    @Test
+    @DisplayName("A flagged item's incident key is the flag's id")
+    void incidentKeyUsesFlagId() {
+        ItemStack s = flagged(1000L, "abcdef0123456789abcdef0123456789");
+        assertEquals("abcdef0123456789abcdef0123456789", HackReports.incidentKey(s));
+        ItemStack plain = new ItemStack(Items.NETHERITE_SWORD);
+        assertEquals(HackReports.fingerprint(plain), HackReports.incidentKey(plain));
+    }
+
+    @Test
+    @DisplayName("Reported within the hour sets the flag's rep once; later or unflagged does not")
+    void reportedInGrace() {
+        long at = 1_000_000L;
+        ItemStack s = flagged(at, "x");
+        assertTrue(HackReports.markReportedInGrace(s, "Zantek2", at + HackReports.GRACE_MS));
+        assertFalse(HackReports.markReportedInGrace(s, "Other", at + 10));
+        assertEquals("Zantek2", s.get(DataComponents.CUSTOM_DATA).copyTag().getCompound("dungeontrain_hacked").getString("rep"));
+        assertEquals("x", HackReports.incidentKey(s));
+
+        assertFalse(HackReports.markReportedInGrace(flagged(at, "y"), "Late", at + HackReports.GRACE_MS + 1));
+        assertFalse(HackReports.markReportedInGrace(new ItemStack(Items.NETHERITE_SWORD), "None", at));
+    }
+}
