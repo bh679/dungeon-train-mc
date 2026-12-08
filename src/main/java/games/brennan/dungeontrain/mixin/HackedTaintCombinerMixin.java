@@ -25,7 +25,7 @@ public abstract class HackedTaintCombinerMixin extends ItemCombinerMenu {
         super(null, 0, null, null);
     }
 
-    @Inject(method = "createResult", at = @At("TAIL"))
+    @Inject(method = "createResult", at = @At("RETURN"))
     private void dungeontrain$taintResult(CallbackInfo ci) {
         ItemStack result = this.resultSlots.getItem(0);
         if (result.isEmpty()) return;

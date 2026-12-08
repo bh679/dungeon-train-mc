@@ -77,7 +77,7 @@ public final class HackedRegistry {
 
     /** Fetch the registry from the relay off the server thread; a failure keeps what is cached. */
     public static void refreshAsync() {
-        if (fetching) return;
+        if (fetching || !games.brennan.dungeontrain.config.DungeonTrainConfig.isWorldInfoToRelay()) return;
         fetching = true;
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + "/hacked-items/registry"))

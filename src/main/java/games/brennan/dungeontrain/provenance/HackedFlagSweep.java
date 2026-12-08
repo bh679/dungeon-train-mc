@@ -61,7 +61,10 @@ public final class HackedFlagSweep {
             AbstractContainerMenu menu = event.getContainer();
             for (Slot slot : menu.slots) {
                 if (slot.container == player.getInventory()) continue;
+                boolean before = HackedItem.flag(slot.getItem()).isPresent();
                 HackedItem.recognise(slot.getItem());
+                // The stack was edited in place: mark the container dirty so it saves and syncs.
+                if (before != HackedItem.flag(slot.getItem()).isPresent()) slot.setChanged();
             }
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] hacked flag container check failed: {}", t.toString());

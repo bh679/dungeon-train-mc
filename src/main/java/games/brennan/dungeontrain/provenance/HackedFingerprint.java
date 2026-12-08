@@ -89,14 +89,39 @@ public final class HackedFingerprint {
             stack.has(DataComponents.UNBREAKABLE));
     }
 
+    /** Enchant levels a perk can add over the max (Enchant Max, +4): only beyond this is a registry match trusted. */
+    static final int PERK_HEADROOM = 4;
+
     /** True when an enchant is above its max, or the item is unbreakable. */
     static boolean hasSignal(ItemStack stack) {
-        return !stack.isEmpty() && contentOf(stack).hasSignal();
+        return mayHaveSignal(stack) && contentOf(stack).hasSignal();
+    }
+
+    /**
+     * A signal no perk can explain: an enchant more than {@link #PERK_HEADROOM} over its max, or
+     * unbreakable. A registry match re-flags only this, so a perk-earned level is never labelled by a
+     * fingerprint someone else reported.
+     */
+    static boolean hasStrongSignal(ItemStack stack) {
+        if (!mayHaveSignal(stack)) return false;
+        Content c = contentOf(stack);
+        return c.unbreakable()
+            || c.enchants().stream().anyMatch(l -> l.level() > l.max() + PERK_HEADROOM)
+            || c.stored().stream().anyMatch(l -> l.level() > l.max() + PERK_HEADROOM);
+    }
+
+    /** Cheap check before any string is built: a plain stack has no enchants and is not unbreakable. */
+    static boolean mayHaveSignal(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        if (stack.has(DataComponents.UNBREAKABLE)) return true;
+        ItemEnchantments e = stack.get(DataComponents.ENCHANTMENTS);
+        ItemEnchantments s = stack.get(DataComponents.STORED_ENCHANTMENTS);
+        return (e != null && !e.isEmpty()) || (s != null && !s.isEmpty());
     }
 
     /** The fingerprint, only for a stack with a signal. */
     static Optional<String> fingerprint(ItemStack stack) {
-        if (stack.isEmpty()) return Optional.empty();
+        if (!mayHaveSignal(stack)) return Optional.empty();
         Content c = contentOf(stack);
         return c.hasSignal() ? Optional.of(hash(c.canonical())) : Optional.empty();
     }

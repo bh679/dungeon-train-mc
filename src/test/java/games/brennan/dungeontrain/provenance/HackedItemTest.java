@@ -185,6 +185,27 @@ final class HackedItemTest {
     }
 
     @Test
+    @DisplayName("A registry match never re-flags a level a perk could have given (max + 4)")
+    void recogniseNeedsStrongSignal() {
+        ItemStack perkBook = book(9);
+        String fp = HackedItem.fingerprint(perkBook).orElseThrow();
+        HackedRegistry.accept(new HackedRegistry.Snapshot(Map.of(fp, "0123456789abcdef0123456789abcdef"), Set.of(), Set.of()));
+        assertEquals(Optional.empty(), HackedItem.recognise(perkBook));
+        assertFalse(HackedItem.isHacked(perkBook));
+        assertTrue(HackedFingerprint.hasStrongSignal(book(10)));
+        assertFalse(HackedFingerprint.hasStrongSignal(new ItemStack(Items.STICK)));
+    }
+
+    @Test
+    @DisplayName("Marking an item whose fingerprint is registered takes the registry's id")
+    void markUsesRegistryId() {
+        String fp = HackedItem.fingerprint(godSword()).orElseThrow();
+        String id = "fedcba9876543210fedcba9876543210";
+        HackedRegistry.accept(new HackedRegistry.Snapshot(Map.of(fp, id), Set.of(), Set.of()));
+        assertEquals(id, HackedItem.markHacked(godSword(), "enchant_over_max"));
+    }
+
+    @Test
     @DisplayName("An admin clear makes the item read clean, strips it on recognise and blocks re-marking")
     void cleared() {
         ItemStack sword = godSword();

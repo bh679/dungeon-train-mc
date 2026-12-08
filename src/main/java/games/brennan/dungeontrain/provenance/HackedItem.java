@@ -154,6 +154,7 @@ public final class HackedItem {
                 }
                 return Optional.of(tag.getString(KEY_ID));
             }
+            if (!HackedFingerprint.hasStrongSignal(stack)) return Optional.empty();
             Optional<String> fp = HackedFingerprint.fingerprint(stack);
             if (fp.isEmpty()) return Optional.empty();
             Optional<String> id = HackedRegistry.idFor(fp.get());
@@ -231,10 +232,12 @@ public final class HackedItem {
         return Optional.ofNullable(read(stack));
     }
 
+    /** A new flag; the id is the registry's when this fingerprint is already registered, so copies share it. */
     private static CompoundTag fresh(ItemStack stack, String why) {
         CompoundTag tag = new CompoundTag();
-        tag.putString(KEY_ID, contentId(stack));
-        HackedFingerprint.fingerprint(stack).ifPresent(fp -> tag.putString(KEY_FP, fp));
+        Optional<String> fp = HackedFingerprint.fingerprint(stack);
+        tag.putString(KEY_ID, fp.flatMap(HackedRegistry::idFor).orElseGet(() -> contentId(stack)));
+        fp.ifPresent(f -> tag.putString(KEY_FP, f));
         tag.putString(KEY_WHY, why);
         tag.putLong(KEY_AT, System.currentTimeMillis());
         return tag;

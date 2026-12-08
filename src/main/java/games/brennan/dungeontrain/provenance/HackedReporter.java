@@ -2,7 +2,9 @@ package games.brennan.dungeontrain.provenance;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import games.brennan.dungeontrain.cheat.PlayerFreePlayIntegrity;
 import games.brennan.dungeontrain.client.VersionInfo;
+import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.net.relay.RelayOutbox;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +31,8 @@ final class HackedReporter {
     /** Queue the report on a running server; true when it is queued (or was already this run). */
     static boolean report(ItemStack stack, CompoundTag flag) {
         if (ServerLifecycleHooks.getCurrentServer() == null) return false;
+        // The player's relay consent, and Free Play stays off the record.
+        if (!DungeonTrainConfig.isWorldInfoToRelay() || PlayerFreePlayIntegrity.isWorldFreePlay()) return false;
         String fp = flag.getString(HackedItem.KEY_FP);
         if (fp.isEmpty()) return false;
         if (!SENT.add(fp)) return true;

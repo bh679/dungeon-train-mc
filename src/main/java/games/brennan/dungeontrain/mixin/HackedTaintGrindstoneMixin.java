@@ -23,7 +23,7 @@ public abstract class HackedTaintGrindstoneMixin {
     @Shadow @Final Container repairSlots;
     @Shadow @Final private Container resultSlots;
 
-    @Inject(method = "createResult", at = @At("TAIL"))
+    @Inject(method = "createResult", at = @At("RETURN"))
     private void dungeontrain$taintResult(CallbackInfo ci) {
         ItemStack result = resultSlots.getItem(0);
         if (result.isEmpty()) return;
