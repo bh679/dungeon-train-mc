@@ -968,8 +968,10 @@ public final class StartingBookEvents {
 
         markWelcomed(player);
 
-        LOGGER.info("[DungeonTrain] StartingBook: lightning strike for {} ({}) ctx={} at ({}, {}, {}) color=({}, {}, {})",
-            player.getName().getString(), player.getUUID(), context,
+        String struck = StartingBookTag.read(book)
+            .map(id -> id.basename() + "#" + id.variantIndex()).orElse("?");
+        LOGGER.info("[DungeonTrain] StartingBook: lightning strike for {} ({}) ctx={} book={} at ({}, {}, {}) color=({}, {}, {})",
+            player.getName().getString(), player.getUUID(), context, struck,
             String.format("%.1f", landPos.x), String.format("%.1f", landPos.y), String.format("%.1f", landPos.z),
             String.format("%.2f", color.x), String.format("%.2f", color.y), String.format("%.2f", color.z));
     }
