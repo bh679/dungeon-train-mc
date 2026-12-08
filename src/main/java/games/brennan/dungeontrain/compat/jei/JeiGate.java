@@ -2,18 +2,21 @@ package games.brennan.dungeontrain.compat.jei;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /**
  * Dungeon Train's on/off switch for Just Enough Items ({@link ClientDisplayConfig#isJeiEnabled()}, off by
  * default; Options &gt; Dungeon Train &gt; Mods). While off, JEI still loads but shows nothing: its item list
- * and bookmarks are kept off (re-applied on every screen, so its own Ctrl+O can't bring them back) and its
+ * and bookmarks are kept off (re-applied on every screen and every tick one is open, so its own Ctrl+O can't
+ * bring them back) and its
  * recipe screen is never allowed to open, which covers the R/U lookup keys and the "show recipes" areas.
  *
  * <p>Names no JEI class, so it is safe without JEI; the JEI-only work is in {@link JeiToggle}.</p>
@@ -57,5 +60,12 @@ public final class JeiGate {
     @SubscribeEvent
     public static void onScreenInit(ScreenEvent.Init.Pre event) {
         if (!ClientDisplayConfig.isJeiEnabled() && isJeiInstalled()) JeiToggle.apply(false);
+    }
+
+    /** Ctrl+O flips JEI's overlay inside an open screen; switch it straight back while the setting is off. */
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        if (Minecraft.getInstance().screen == null || ClientDisplayConfig.isJeiEnabled() || !isJeiInstalled()) return;
+        JeiToggle.apply(false);
     }
 }
