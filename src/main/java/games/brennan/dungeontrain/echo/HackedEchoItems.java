@@ -65,6 +65,36 @@ public final class HackedEchoItems {
         }
     }
 
+    /**
+     * True when {@code stack} is a container (shulker box, bundle) holding a flagged item, one level
+     * deep. Such a stack is never released: its inner item has no ledger claim of its own, so the
+     * container stays on the echo and goes with it at death. Never throws.
+     */
+    public static boolean holdsFlagged(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        try {
+            net.minecraft.world.item.component.ItemContainerContents box =
+                stack.get(net.minecraft.core.component.DataComponents.CONTAINER);
+            if (box != null) {
+                for (ItemStack inner : box.nonEmptyItems()) {
+                    if (key(inner).isPresent()) return true;
+                }
+            }
+            net.minecraft.world.item.component.BundleContents bundle =
+                stack.get(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS);
+            if (bundle != null) {
+                for (ItemStack inner : bundle.items()) {
+                    if (key(inner).isPresent()) return true;
+                }
+            }
+        } catch (Throwable t) {
+            return false;
+        }
+        return false;
+    }
+
     /** Every distinct flagged-item key {@code mob} carries: equipment, then {@code backpack}. */
     public static List<String> keysCarried(LivingEntity mob, Iterable<ItemStack> backpack) {
         List<String> keys = new ArrayList<>();

@@ -15,7 +15,8 @@ import java.util.Optional;
  * one-drop rule for flagged items in echoes ({@link HackedEchoItems#verdict}):
  * <ul>
  *   <li>an unflagged item leaves the mob as it always has;</li>
- *   <li>a flagged item never leaves a living echo (gift, trade, menu, floor drop, chest swap);</li>
+ *   <li>a flagged item never leaves a living echo (gift, trade, menu, floor drop, chest swap), nor
+ *       does a shulker box or bundle holding one (that one is destroyed at death, never claimed);</li>
  *   <li>at death, a relay echo's flagged item is handed to {@link HackedDropClaims}, which drops it only
  *       on the relay's one-time yes; any other echo's copy is destroyed with it.</li>
  * </ul>
@@ -39,7 +40,9 @@ public final class PlayerMobItemReleaseBridge {
         Optional<String> key = HackedEchoItems.key(stack);
         Optional<HackedEchoItems.RelayEcho> echo = HackedEchoItems.relayEcho(mob);
         boolean death = exit == Exit.DEATH;
-        switch (HackedEchoItems.verdict(key.isPresent(), death, echo.isPresent())) {
+        // A shulker box or bundle holding a flagged item is held like one, but never claimed.
+        boolean nested = key.isEmpty() && HackedEchoItems.holdsFlagged(stack);
+        switch (HackedEchoItems.verdict(key.isPresent() || nested, death, echo.isPresent() && !nested)) {
             case ALLOW:
                 return Decision.ALLOW;
             case CLAIM:
