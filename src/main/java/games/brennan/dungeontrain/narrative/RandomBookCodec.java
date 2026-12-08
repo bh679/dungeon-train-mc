@@ -89,6 +89,25 @@ public final class RandomBookCodec {
         return optionalDouble(rootEl.getAsJsonObject(), "weight", 1.0);
     }
 
+    /**
+     * Read just the {@code tier} of a starting book (default {@code 1}, clamped to at least 1).
+     * The starting-book registry reads it from the ENGLISH base file, like {@link #parseWeight}:
+     * the order books are delivered in is tuning, not prose, so locale copies never carry it.
+     * Caller owns the stream lifecycle.
+     */
+    public static int parseTier(InputStream in) throws RandomBookParseException {
+        JsonElement rootEl;
+        try {
+            rootEl = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            throw new RandomBookParseException("invalid JSON: " + e.getMessage(), e);
+        }
+        if (!rootEl.isJsonObject()) {
+            throw new RandomBookParseException("root is not a JSON object");
+        }
+        return Math.max(1, optionalInt(rootEl.getAsJsonObject(), "tier", 1));
+    }
+
     private static String optionalString(JsonObject obj, String key, String fallback) {
         if (!obj.has(key) || !obj.get(key).isJsonPrimitive() || !obj.get(key).getAsJsonPrimitive().isString()) {
             return fallback;
