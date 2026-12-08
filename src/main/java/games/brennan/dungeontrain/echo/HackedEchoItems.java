@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.echo;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.provenance.HackedItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -23,10 +24,11 @@ import java.util.function.Function;
  * one-time release, dp-relay {@code hacked-echo-leases.js}); this class supplies its key per item and
  * remembers, on the mob, which relay record and lease player a relay echo spawned under.</p>
  *
- * <p>The item key comes from the hacked-item flag ({@code provenance.HackedItem}): its content
- * fingerprint, identical on every copy of the item, else its flag id. It is installed through
- * {@link #installKeyFunction} so this class compiles and runs without the flag; with nothing installed
- * no item is hacked and every echo behaves exactly as before.</p>
+ * <p>The item key comes from the hacked-item flag ({@link HackedItem}): its content fingerprint,
+ * identical on every copy of the item, else its flag id (a crafted item made from a hacked one carries
+ * no signal of its own). Only flagged, uncleared items count: the flag already leaves out what a perk
+ * grants, so a raw over-max enchant is never gated here. {@link #installKeyFunction} replaces it in
+ * tests.</p>
  */
 public final class HackedEchoItems {
 
@@ -37,15 +39,22 @@ public final class HackedEchoItems {
     private static final String TAG_RECORD = "record";
     private static final String TAG_LEASE = "lease";
 
-    private static final Function<ItemStack, Optional<String>> NONE = stack -> Optional.empty();
-    private static volatile Function<ItemStack, Optional<String>> keyFunction = NONE;
+    /** The flag's key: recognise old copies from the registry first, then fingerprint, else flag id. */
+    static final Function<ItemStack, Optional<String>> FLAG_KEY = stack -> {
+        HackedItem.recognise(stack);
+        if (!HackedItem.isHacked(stack) || HackedItem.isCleared(stack)) {
+            return Optional.empty();
+        }
+        return HackedItem.fingerprint(stack).or(() -> HackedItem.hackedId(stack));
+    };
+    private static volatile Function<ItemStack, Optional<String>> keyFunction = FLAG_KEY;
     private static volatile boolean warnedFault;
 
     private HackedEchoItems() {}
 
-    /** Install the item-key function (the hacked-item flag's fingerprint/id). {@code null} restores "nothing is hacked". */
+    /** Replace the item-key function (tests). {@code null} restores the hacked-item flag's key. */
     public static void installKeyFunction(Function<ItemStack, Optional<String>> fn) {
-        keyFunction = fn == null ? NONE : fn;
+        keyFunction = fn == null ? FLAG_KEY : fn;
     }
 
     /** The ledger key of {@code stack} when it is a flagged item, else empty. Never throws. */
