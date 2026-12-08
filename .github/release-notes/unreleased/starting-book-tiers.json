@@ -1,0 +1,17 @@
+{
+  "id": "starting-book-tiers",
+  "version": "0.2243.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "books"
+  ],
+  "title": "Welcome books arrive in order",
+  "summary": "The books that arrive by lightning now come in a set order. A new one only turns up once you have read the ones before it.",
+  "highlights": [],
+  "pr": 3141,
+  "date": "2026-12-08",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
