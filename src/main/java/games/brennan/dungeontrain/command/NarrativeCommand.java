@@ -20,6 +20,7 @@ import games.brennan.dungeontrain.narrative.StartingBookContext;
 import games.brennan.dungeontrain.narrative.PlayerPlayedMarker;
 import games.brennan.dungeontrain.narrative.StartingBookFactory;
 import games.brennan.dungeontrain.narrative.StartingBookRegistry;
+import games.brennan.dungeontrain.narrative.StartingBookTiers;
 import games.brennan.dungeontrain.narrative.StoryFile;
 import games.brennan.dungeontrain.narrative.StoryRegistry;
 import games.brennan.dungeontrain.registry.ModBlocks;
@@ -44,6 +45,8 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
 
 /**
  * {@code /dungeontrain narrative} subtree — testing surface for the narrative
@@ -315,13 +318,27 @@ public final class NarrativeCommand {
         source.sendSuccess(() -> Component.literal(
             "Starting books loaded: " + total + " (total weight: " + formatWeight(StartingBookRegistry.totalWeight()) + ")"
         ).withStyle(ChatFormatting.GREEN), false);
+        // Tier progress of the caller (top-level welcome books only — see StartingBookTiers).
+        ServerPlayer caller = source.getPlayer();
+        Set<String> read = caller != null ? PlayerPlayedMarker.readWelcomeBooks(caller.getUUID()) : Set.of();
+        if (caller != null) {
+            OptionalInt tier = StartingBookTiers.currentTier(
+                StartingBookRegistry.booksIn(StartingBookContext.DEFAULT), StartingBookRegistry::tierOf, read);
+            String now = tier.isPresent() ? "tier " + tier.getAsInt() : "every tier read (random roll)";
+            source.sendSuccess(() -> Component.literal("Welcome-book delivery for you: " + now)
+                .withStyle(ChatFormatting.AQUA), false);
+        }
         for (var id : StartingBookRegistry.ids()) {
             StartingBookRegistry.get(id).ifPresent(book -> {
                 String tail = id.getPath().substring(id.getPath().lastIndexOf('/') + 1);
+                boolean tiered = StartingBookRegistry.booksIn(StartingBookContext.DEFAULT).contains(book);
+                String tierText = tiered
+                    ? String.format(", tier %d%s", StartingBookRegistry.tierOf(book), read.contains(tail) ? ", read" : "")
+                    : "";
                 source.sendSuccess(() -> Component.literal(
-                    String.format("  %s — %s by %s (%d variants, weight %s, gen %d)",
+                    String.format("  %s — %s by %s (%d variants, weight %s, gen %d%s)",
                         tail, book.title(), book.author(),
-                        book.variants().size(), formatWeight(book.weight()), book.generation())
+                        book.variants().size(), formatWeight(book.weight()), book.generation(), tierText)
                 ), false);
             });
         }
@@ -394,9 +411,11 @@ public final class NarrativeCommand {
         // And clear the per-installation Nether/End dimension playlist so the
         // dimension-welcome cycle starts over on the next Nether/End run.
         PlayerPlayedMarker.clearDimensionVariantsSeen(player.getUUID());
+        // And the welcome-book tier progress, so delivery starts again at tier 1.
+        PlayerPlayedMarker.clearWelcomeBooksRead(player.getUUID());
         ctx.getSource().sendSuccess(() -> Component.literal(
             "Starting-book state reset for " + player.getName().getString()
-                + " — first-login flag cleared, respawn + Nether/End cycles reset"
+                + " — first-login flag cleared, respawn + Nether/End cycles and welcome-book tiers reset"
         ).withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
