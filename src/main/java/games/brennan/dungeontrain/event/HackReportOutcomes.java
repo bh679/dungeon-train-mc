@@ -68,7 +68,7 @@ public final class HackReportOutcomes {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) poll(player);
     }
 
-    static void poll(ServerPlayer player) {
+    public static void poll(ServerPlayer player) {
         MinecraftServer server = player.getServer();
         if (server == null) return;
         UUID uuid = player.getUUID();

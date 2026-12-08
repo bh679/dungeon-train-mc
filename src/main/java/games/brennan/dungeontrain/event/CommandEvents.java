@@ -70,6 +70,13 @@ public final class CommandEvents {
                     games.brennan.dungeontrain.hack.HackReports.offer(p, p.getInventory().selected);
                     return 1;
                 }));
+            // ...and ask the relay for this player's hack report outcomes now, instead of on the next login or poll.
+            event.getDispatcher().register(net.minecraft.commands.Commands.literal("dungeontrain-debug-hack-outcomes")
+                .requires(s -> s.hasPermission(2))
+                .executes(ctx -> {
+                    HackReportOutcomes.poll(ctx.getSource().getPlayerOrException());
+                    return 1;
+                }));
         }
         // Dev-only: a relay-free way to drive the remote-echo encounter journal end-to-end.
         // Never registered in production, and only when PlayerMob (whose types the command
