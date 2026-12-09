@@ -66,6 +66,7 @@ public final class MarketEvents {
         MarketService.stop();
         NEXT_PASS.clear();
         LAST_OPENED.clear();
+        VisitOpenGate.clear();
     }
 
     @SubscribeEvent
@@ -83,6 +84,7 @@ public final class MarketEvents {
             MarketService.forgetNews(id);
             NEXT_PASS.remove(id);
             LAST_OPENED.remove(id);
+            VisitOpenGate.forget(id);
         }
     }
 
