@@ -373,6 +373,24 @@ class RelayOutboxTest {
     }
 
     @Test
+    void cappedPathNeverPushesOtherRecordsOut(@TempDir Path dir) {
+        Path file = dir.resolve("outbox.json");
+        RecordingBatchSender offline = new RecordingBatchSender(200);
+        offline.batchStatus = -1;
+        RecordingSender offlineSingle = new RecordingSender(-1);
+        RelayOutbox box = outbox(file, offlineSingle, offline, () -> 1_000L);
+        box.capPath("/hacks/report", 50);
+
+        box.enqueue("/hacks/detect", "{\"detect\":1}");
+        for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
+            box.enqueue("/hacks/report", "{\"i\":" + i + "}");
+        }
+        assertEquals(1, box.pendingCount("/hacks/detect"), "a report flood leaves the detection record queued");
+        assertEquals(50, box.pendingCount("/hacks/report"), "reports keep to their own cap");
+        assertEquals(51, box.pendingCount());
+    }
+
+    @Test
     void corruptFileLoadsEmptyAndNeverThrows(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("outbox.json");
         Files.writeString(file, "{ this is not json ]");
