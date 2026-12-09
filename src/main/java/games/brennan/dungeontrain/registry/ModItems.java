@@ -330,6 +330,15 @@ public final class ModItems {
         () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON))
     );
 
+    /**
+     * The key to a tribute vault ({@code block.VaultTribute}): the vault opens without one, and pays twice
+     * as much with it ({@code tribute.TributeVaultPayout}). {@code editor.VaultLoot#TRIBUTE_KEY} names it.
+     */
+    public static final DeferredItem<Item> TRIBUTE_KEY = ITEMS.register(
+        "tribute_key",
+        () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON))
+    );
+
     public static final DeferredItem<Item> KNOCKBACK_SLIME = ITEMS.register(
         "knockback_slime",
         () -> new KnockbackSlimeItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON))
@@ -399,6 +408,7 @@ public final class ModItems {
             event.accept(VARIANT_CLIPBOARD.get());
         } else if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(DUNGEON_TRIAL_KEY.get());
+            event.accept(TRIBUTE_KEY.get());
         } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(KNOCKBACK_SLIME.get());
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {

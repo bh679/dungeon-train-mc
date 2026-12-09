@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.editor;
 import games.brennan.dungeontrain.provenance.ItemProvenance;
 import games.brennan.dungeontrain.provenance.ProvenanceScope;
 import games.brennan.dungeontrain.block.VaultGreen;
+import games.brennan.dungeontrain.block.VaultTribute;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -53,13 +54,17 @@ public final class VaultLoot {
 
     public static final String OMINOUS_KEY = "minecraft:ominous_trial_key";
     public static final String GREEN_KEY = "dungeontrain:dungeon_trial_key";
+    /** The tribute vault's key ({@code block.VaultTribute}). It opens without one; the key doubles its cap. */
+    public static final String TRIBUTE_KEY = "dungeontrain:tribute_key";
 
     /** Keys the menu's Key row cycles through, in order. Append to offer another. */
-    static final List<String> KEY_CYCLE = List.of(ContainerContentsPool.DEFAULT_VAULT_KEY, OMINOUS_KEY, GREEN_KEY);
+    static final List<String> KEY_CYCLE = List.of(ContainerContentsPool.DEFAULT_VAULT_KEY, OMINOUS_KEY, GREEN_KEY,
+        TRIBUTE_KEY);
 
     public static final String DEFAULT_PREFAB = "trial_vault";
     public static final String OMINOUS_PREFAB = "ominous_trial_vault";
     public static final String GREEN_PREFAB = "green_trial_vault";
+    public static final String TRIBUTE_PREFAB = "tribute_vault";
 
     /**
      * How many carriages further along the train a Dungeon Trial (green) vault's reward is rolled: its
@@ -118,6 +123,10 @@ public final class VaultLoot {
         return GREEN_KEY.equals(key);
     }
 
+    public static boolean isTributeKey(String key) {
+        return TRIBUTE_KEY.equals(key);
+    }
+
     /**
      * {@code diff} moved {@link #GREEN_CARRIAGE_BONUS} carriages further from spawn. The difficulty
      * tier reads the distance either side of spawn, so a negative index moves down, not up. Pure.
@@ -135,6 +144,7 @@ public final class VaultLoot {
     public static String defaultPrefabFor(String key) {
         if (isOminousKey(key)) return OMINOUS_PREFAB;
         if (isGreenKey(key)) return GREEN_PREFAB;
+        if (isTributeKey(key)) return TRIBUTE_PREFAB;
         return DEFAULT_PREFAB;
     }
 
@@ -178,9 +188,10 @@ public final class VaultLoot {
         return typed(state, pool.vaultKey());
     }
 
-    /** A vault state typed for {@code key}: at most one of ominous and green is set. */
+    /** A vault state typed for {@code key}: at most one of ominous, green and tribute is set. */
     private static BlockState typed(BlockState state, String key) {
-        return VaultGreen.withGreen(state.setValue(VaultBlock.OMINOUS, isOminousKey(key)), isGreenKey(key));
+        BlockState green = VaultGreen.withGreen(state.setValue(VaultBlock.OMINOUS, isOminousKey(key)), isGreenKey(key));
+        return VaultTribute.withTribute(green, isTributeKey(key));
     }
 
     /**
@@ -362,6 +373,15 @@ public final class VaultLoot {
         CompoundTag vault = vaultTag(be);
         long base = vault != null ? vault.getLong(TAG_SEED) : be.getBlockPos().asLong();
         return RandomSource.create(rollSeed(base, player, 0) ^ COIN_MIX).nextBoolean();
+    }
+
+    /**
+     * How deep the vault stands, in carriages from spawn: its difficulty frame's distance either side
+     * ({@link #TAG_DIFF}). 0 for a vault with no DT data. Sizes a tribute vault's payout.
+     */
+    public static int depthOf(BlockEntity be) {
+        CompoundTag vault = vaultTag(be);
+        return vault == null ? 0 : Math.abs(vault.getInt(TAG_DIFF));
     }
 
     /** Does {@code be} carry a DT pool? False for a vanilla vault, which keeps its loot table. */

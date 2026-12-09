@@ -343,6 +343,26 @@ public final class ModBlocks {
     );
 
     /**
+     * The Tribute Chest ({@link games.brennan.dungeontrain.block.tribute.TributeChestBlock}): placed in each
+     * tribute room as it stands, opening its owner's chest stored outside the world. Can't be broken
+     * (bedrock's hardness), drops nothing. Its block item is for {@code /give} and the editor only.
+     */
+    public static final DeferredBlock<games.brennan.dungeontrain.block.tribute.TributeChestBlock> TRIBUTE_CHEST = BLOCKS.register(
+        "tribute_chest",
+        () -> new games.brennan.dungeontrain.block.tribute.TributeChestBlock(
+            BlockBehaviour.Properties.of()
+                .mapColor(net.minecraft.world.level.material.MapColor.GOLD)
+                .strength(-1.0F, 3600000.0F)
+                .noLootTable()
+                .isValidSpawn((state, level, pos, type) -> false)
+                .pushReaction(PushReaction.BLOCK)
+                .sound(SoundType.WOOD)
+        )
+    );
+    public static final DeferredItem<BlockItem> TRIBUTE_CHEST_ITEM = BLOCK_ITEMS.register(
+        "tribute_chest", () -> new BlockItem(TRIBUTE_CHEST.get(), new Item.Properties()));
+
+    /**
      * The stage placeholder blocks ({@code stage_block_1..10}, stairs/slab slots, button, plate and
      * the wood set) — registered in bulk by {@link StagePlaceholderBlocks}, which owns the catalogue.
      * Static-init ordering: this runs after the fields above, so the deferred registers exist.
