@@ -24,6 +24,10 @@ TELE = re.compile(r"Teleported \w+ to ([\d.]+)")
 #: Fields appended in 0.1019 (see README "[mspt] fields"); absent from older logs.
 LOAD_FIELDS = ("gcMs", "gcN", "heapUsedMb", "chunkWaitMs", "chunkWaits", "chunksLoaded",
                "pendingChunkTasks", "entities", "onCarriages", "tickMaxMs")
+# Where the window's tick time went (TickPhaseClock): mean ms per tick. tickMs is the mean of the
+# same 40 ticks; the rest sum to it (with physMs and chunkWaitMs/40), restMs being what no phase saw.
+PHASE_FIELDS = ("tickMs", "entMs", "beMs", "chunkMs", "evMs", "otherDimsMs", "restMs")
+PHASES_TAG = "[mspt.phases]"
 
 
 def parse_mspt(line):
@@ -46,6 +50,26 @@ def parse_mspt(line):
                 out[key] = raw
     return out
 
+def parse_phases(line):
+    """Every field of an [mspt.phases] line (written for slow windows only) as a dict, else None.
+
+    Numbers become floats; ``dim`` and ``top`` (``zombie:9.1,skeleton:4.0`` or ``none``) stay strings.
+    """
+    i = line.find(PHASES_TAG)
+    if i < 0:
+        return None
+    out = {}
+    for part in line[i + len(PHASES_TAG):].split():
+        key, sep, raw = part.partition("=")
+        if not sep:
+            continue
+        try:
+            out[key] = float(raw)
+        except ValueError:
+            out[key] = raw
+    return out
+
+
 MIN_SAMPLES = 40      # a 120s window logs ~60; far fewer means the train left and [mspt] stopped
 MAX_DRIFT = 40.0      # blocks; a player riding the train drifts ~240 over the window
 
@@ -60,7 +84,7 @@ def load(arm):
     window = text.splitlines()[mark - 1:]
 
     mspt, carr, near, held = [], [], [], []
-    load = {k: [] for k in LOAD_FIELDS}
+    load = {k: [] for k in LOAD_FIELDS + PHASE_FIELDS}
     sweeps = restores = 0
     for ln in window:
         m = parse_mspt(ln)
@@ -68,7 +92,7 @@ def load(arm):
             mspt.append(float(m["avgTickMs"]))
             carr.append(int(m["carriages"]))
             near.append(int(m["near"]))
-            for k in LOAD_FIELDS:
+            for k in LOAD_FIELDS + PHASE_FIELDS:
                 if k in m:
                     load[k].append(m[k])
         d = DESP.search(ln)
@@ -109,6 +133,9 @@ def show_load(load):
     if load.get("chunkWaitMs"):
         c = load["chunkWaitMs"]
         print(f"  chunkWaitMs    mean {st.mean(c):6.2f}   max {max(c):7.2f}   waits {sum(load['chunkWaits'])}")
+    if load.get("tickMs"):
+        print("  phases (mean ms/tick)  " + "   ".join(
+            f"{k[:-2]} {st.mean(load[k]):.1f}" for k in PHASE_FIELDS if load.get(k)))
     if load.get("entities"):
         print(f"  entities       mean {st.mean(load['entities']):.0f}   onCarriages mean "
               f"{st.mean(load['onCarriages']):.0f}")

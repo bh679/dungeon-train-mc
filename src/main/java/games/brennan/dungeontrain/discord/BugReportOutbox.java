@@ -16,6 +16,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -32,6 +33,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -50,6 +53,10 @@ import java.util.stream.Stream;
  * first upload and removed once it lands, so quitting mid-upload can't lose it. A landed post tells the player in chat
  * (and pings the developer for a requested upload); an entry older than {@link #MAX_AGE_MS} or whose
  * folder is gone is dropped. Best-effort throughout: nothing here throws into game logic.</p>
+ *
+ * <p>While the internet is off (consent withdrawn) nothing is read. A due report's logs are read off
+ * the server thread ({@link #READER}); only the post itself, which needs the {@link ServerPlayer},
+ * goes back to the server.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class BugReportOutbox {
@@ -91,6 +98,12 @@ public final class BugReportOutbox {
     private static boolean loaded;
     /** Ids whose upload is running, so a flush never sends one twice at once. Guarded by the class monitor. */
     private static final Set<String> IN_FLIGHT = new HashSet<>();
+    /** Reads a due report's log folder, off the server thread. */
+    private static final Executor READER = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "DungeonTrain-BugReportOutbox");
+        t.setDaemon(true);
+        return t;
+    });
 
     private BugReportOutbox() {}
 
@@ -131,6 +144,16 @@ public final class BugReportOutbox {
         return list.stream()
                 .filter(e -> online.test(e.playerUuid()) && !e.expired(now) && now >= e.nextAttemptMs())
                 .findFirst();
+    }
+
+    /**
+     * The entry to start sending now, or empty: nothing while another upload runs, nothing at all while
+     * the internet may not be used (so no log folder is read for a report that can't go anywhere).
+     */
+    static Optional<Entry> pickForSend(List<Entry> list, Set<String> inFlight, Predicate<UUID> online, long now,
+                                       boolean networkAllowed) {
+        if (!inFlight.isEmpty() || !networkAllowed) return Optional.empty();
+        return nextDue(list, online, now);
     }
 
     /** Expired entries whose owner is online (so the drop can still be reported to them). */
@@ -284,15 +307,25 @@ public final class BugReportOutbox {
         }
     }
 
+    /** A stopped server never runs what was handed to it: let the next world's outbox send again. */
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        synchronized (BugReportOutbox.class) {
+            IN_FLIGHT.clear();
+        }
+    }
+
     private static synchronized void flush(MinecraftServer server) {
         ensureLoaded();
         // One upload at a time, so every waiting report doesn't hit a relay that has only just come back.
         if (!IN_FLIGHT.isEmpty() || entries.isEmpty()) return;
         long now = System.currentTimeMillis();
         Predicate<UUID> online = uuid -> server.getPlayerList().getPlayer(uuid) != null;
+        boolean changed = false;
 
         for (Entry e : expiredOnline(entries, online, now)) {
             entries = replace(entries, e.id(), null);
+            changed = true;
             LOGGER.warn("[DungeonTrain] bug report from {} never reached the server in time; dropped", e.playerName());
             if (e.devRequestFull() != null) {
                 ServerPlayer p = server.getPlayerList().getPlayer(e.playerUuid());
@@ -300,32 +333,57 @@ public final class BugReportOutbox {
             }
         }
 
-        Optional<Entry> due = nextDue(entries, online, now);
-        while (due.isPresent()) {
-            Entry e = due.get();
-            ServerPlayer player = server.getPlayerList().getPlayer(e.playerUuid());
-            Path dir = resolveArchive(gameDir(), e.archiveDir());
-            List<LogBlob> blobs = dir == null ? List.of() : readBlobs(dir);
-            if (player == null || blobs.isEmpty()) {
-                LOGGER.warn("[DungeonTrain] bug-report outbox: logs for {} are gone; dropping it", e.id());
-                entries = replace(entries, e.id(), null);
-                due = nextDue(entries, online, now);
-                continue;
-            }
-            if (!BugReportSink.networkAllowed(server)) break; // internet access withdrawn: wait, don't burn tries
-            IN_FLIGHT.add(e.id());
-            save();
-            CompletableFuture<Boolean> posted;
-            try {
-                posted = BugReportSink.post(player, e.optionLabel(), e.systemInfo(), blobs,
-                        BugReportLogStore.displayPath(dir));
-            } catch (Throwable t) {
-                posted = CompletableFuture.completedFuture(false);
-            }
-            posted.whenComplete((ok, err) -> finish(server, e, Boolean.TRUE.equals(ok), false));
+        // Internet access withdrawn: wait, don't read the logs or burn tries.
+        Optional<Entry> due = pickForSend(entries, IN_FLIGHT, online, now, BugReportSink.networkAllowed(server));
+        if (due.isEmpty()) {
+            if (changed) save();
             return;
         }
+        Entry e = due.get();
+        Path dir = resolveArchive(gameDir(), e.archiveDir());
+        IN_FLIGHT.add(e.id());
         save();
+        CompletableFuture.supplyAsync(() -> dir == null ? List.<LogBlob>of() : readBlobs(dir), READER)
+                .whenComplete((blobs, err) -> afterRead(server, e, dir, err == null ? blobs : List.of()));
+    }
+
+    /** On the reader thread: drop a report whose logs are gone, else hand the post to the server. */
+    private static void afterRead(MinecraftServer server, Entry e, @Nullable Path dir, List<LogBlob> blobs) {
+        if (blobs.isEmpty()) {
+            synchronized (BugReportOutbox.class) {
+                IN_FLIGHT.remove(e.id());
+                entries = replace(entries, e.id(), null);
+                save();
+            }
+            LOGGER.warn("[DungeonTrain] bug-report outbox: logs for {} are gone; dropping it", e.id());
+            return;
+        }
+        if (!server.isRunning()) {
+            synchronized (BugReportOutbox.class) {
+                IN_FLIGHT.remove(e.id());
+            }
+            return;
+        }
+        server.execute(() -> post(server, e, dir, blobs));
+    }
+
+    /** On the server thread: post it, unless its owner has left meanwhile (then it waits, no try counted). */
+    private static void post(MinecraftServer server, Entry e, Path dir, List<LogBlob> blobs) {
+        ServerPlayer player = server.getPlayerList().getPlayer(e.playerUuid());
+        if (player == null || !BugReportSink.networkAllowed(server)) {
+            synchronized (BugReportOutbox.class) {
+                IN_FLIGHT.remove(e.id());
+            }
+            return;
+        }
+        CompletableFuture<Boolean> posted;
+        try {
+            posted = BugReportSink.post(player, e.optionLabel(), e.systemInfo(), blobs,
+                    BugReportLogStore.displayPath(dir));
+        } catch (Throwable t) {
+            posted = CompletableFuture.completedFuture(false);
+        }
+        posted.whenComplete((ok, err) -> finish(server, e, Boolean.TRUE.equals(ok), false));
     }
 
     private static List<LogBlob> readBlobs(Path dir) {

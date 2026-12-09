@@ -20,7 +20,10 @@ class MarketLedgerBindingTest {
     /** One market save as MarketSave does it: stamp, save the player file, then record. */
     private static long save(MarketLedger l, UUID who, long stamped, boolean crashBeforeRecord) {
         long seq = l.nextSeq(who, stamped);
-        if (!crashBeforeRecord) l.record(who, seq);
+        if (!crashBeforeRecord) {
+            l.record(who, seq);
+            l.flush();
+        }
         return seq;
     }
 

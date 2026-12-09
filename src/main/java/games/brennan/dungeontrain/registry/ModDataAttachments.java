@@ -155,6 +155,18 @@ public final class ModDataAttachments {
             () -> AttachmentType.<Integer>builder(() -> 0).build()
         );
 
+    /**
+     * Drift Gift Repaid: sixteenths paid out this life, net of charge-backs, held against the per-life
+     * cap ({@code perks/effects/builder/DriftGiftPayout#LIFE_CAP_SIXTEENTHS}). Saved so a relog does not
+     * reset it; not {@code copyOnDeath}, so a new life starts at zero.
+     */
+    public static final Supplier<AttachmentType<Long>> DRIFT_GIFT_PAID_LIFE =
+        TYPES.register("drift_gift_paid_life",
+            () -> AttachmentType.<Long>builder(() -> 0L)
+                .serialize(Codec.LONG, paid -> paid > 0)
+                .build()
+        );
+
     /** Active perk points from cosmic apples. Per life: not {@code copyOnDeath}, cleared on respawn. */
     public static final Supplier<AttachmentType<Integer>> PERK_ACTIVE_POINTS =
         TYPES.register("perk_active_points",

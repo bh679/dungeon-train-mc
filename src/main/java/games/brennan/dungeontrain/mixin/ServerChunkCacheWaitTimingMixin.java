@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import games.brennan.dungeontrain.perf.ServerLoadSampler;
+import games.brennan.dungeontrain.perf.TickPhaseClock;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
@@ -44,10 +45,13 @@ public abstract class ServerChunkCacheWaitTimingMixin {
         }
         boolean outermost = dungeonTrain$waitDepth++ == 0;
         long start = outermost ? System.nanoTime() : 0L;
+        // Taken out of whichever tick phase asked for the chunk (see TickPhaseClock).
+        TickPhaseClock.Phase outer = outermost ? TickPhaseClock.push(TickPhaseClock.Phase.CHUNK_WAIT) : null;
         try {
             original.call(done);
         } finally {
             dungeonTrain$waitDepth--;
+            TickPhaseClock.pop(outer);
             if (outermost) ServerLoadSampler.recordChunkWait(System.nanoTime() - start);
         }
     }

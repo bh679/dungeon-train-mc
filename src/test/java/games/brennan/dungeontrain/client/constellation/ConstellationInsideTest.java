@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.constellation;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -33,5 +34,20 @@ class ConstellationInsideTest {
         assertFalse(reaches(1.9, 0.5));
         assertFalse(reaches(-0.9, 0.5));
         assertFalse(reaches(0.5, 1.9));
+    }
+
+    @Test
+    void theReusedPointsAreTheGridsPointsExactly() {
+        Vec3 feet = new Vec3(12.345678, 70.00001, -3.98765);
+        for (double half : new double[] {0.28, 0.3 + games.brennan.dungeontrain.block.ConstellationBlocks.CARPET_REACH - 0.02}) {
+            Vec3[] grid = ConstellationInside.samplePoints(feet, half, 1.8);
+            double[] flat = new double[grid.length * 3];
+            ConstellationInside.fill(feet, half, 1.8, flat);
+            for (int i = 0; i < grid.length; i++) {
+                assertEquals(grid[i].x, flat[i * 3]);
+                assertEquals(grid[i].y, flat[i * 3 + 1]);
+                assertEquals(grid[i].z, flat[i * 3 + 2]);
+            }
+        }
     }
 }

@@ -118,7 +118,9 @@
     3077,
     3116,
     3137,
-    3150
+    3150,
+    3151,
+    3156
   ],
   "entries": [
     "alchemist-perks",
@@ -236,6 +238,8 @@
     "apple-advancements-count-for-the-big-goal",
     "luck-past-two-and-bad-luck",
     "tribute-tv-survives-explosions",
-    "perks-mind-the-server"
+    "perks-mind-the-server",
+    "perk-sky-engine-star-lighter",
+    "drift-gift-repaid-fair-limits"
   ]
 }

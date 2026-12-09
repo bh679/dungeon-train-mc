@@ -119,6 +119,21 @@ class ChunkSavePacingTest {
     }
 
     @Test
+    void totalLineSaysWhereLevelDatWasWritten() {
+        assertEquals("[DT-AutoSave] autosave took 180 ms (pacer on); level.dat 2 ms on the server thread, "
+                + "written off-thread (previous write 3400 ms)",
+            AutosaveStats.formatTotal(180, true, 2_400_000L, true, 3400));
+        assertEquals("[DT-AutoSave] autosave took 180 ms (pacer on); level.dat 0 ms on the server thread, "
+                + "written off-thread (previous write none)",
+            AutosaveStats.formatTotal(180, true, 400_000L, true, -1));
+        assertEquals("[DT-AutoSave] autosave took 3600 ms (pacer off); level.dat 3400 ms on the server thread, "
+                + "written in place",
+            AutosaveStats.formatTotal(3600, false, 3_400_000_000L, false, -1));
+        assertEquals("[DT-AutoSave] autosave took 5 ms (pacer on); level.dat not written",
+            AutosaveStats.formatTotal(5, true, -1, false, -1));
+    }
+
+    @Test
     void levelLineNamesWhereTheTimeWent() {
         Map<String, Long> data = new HashMap<>();
         data.put("a.dat", 5_000_000L);
