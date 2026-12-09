@@ -29,6 +29,10 @@ import java.util.function.Supplier;
  * back into the template on save and a swapped block would silently overwrite the builder's
  * placeholder. Generation entry points opt in explicitly ({@code CarriagePlacer.placeAt} spawn path,
  * {@code applyContentsBlocksAt}, the portal room stamps).</p>
+ *
+ * <p>The same scope stands in perk-only blocks where perks are off: a Dungeon Chest stamps as an Ender
+ * Chest ({@link games.brennan.dungeontrain.block.dungeonchest.DungeonChestPerks}), and editor stamps,
+ * being unscoped, keep the real block.</p>
  */
 public final class StagePlacementScope {
 
@@ -80,7 +84,8 @@ public final class StagePlacementScope {
             out = games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.resolve(state,
                 games.brennan.dungeontrain.template.TrackStage.DEFAULT);
         } else {
-            return state;
+            // A perk-only block where perks are off: the Dungeon Chest stamps as an Ender Chest.
+            return games.brennan.dungeontrain.block.dungeonchest.DungeonChestPerks.forStamp(state);
         }
         if (out != state) s.swapped++;
         return out;

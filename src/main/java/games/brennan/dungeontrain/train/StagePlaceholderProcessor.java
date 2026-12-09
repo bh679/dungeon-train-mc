@@ -40,11 +40,13 @@ final class StagePlaceholderProcessor extends StructureProcessor {
     ) {
         if (target == null) return null;
         BlockState state = target.state();
-        if (!StagePlaceholderBlocks.isPlaceholder(state)
+        boolean dungeonChest = state.getBlock() instanceof games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlock;
+        if (!dungeonChest && !StagePlaceholderBlocks.isPlaceholder(state)
             && !games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.isPlaceholder(state)) return target;
         BlockState resolved = StagePlacementScope.resolve(state);
         if (resolved == state) return target;
-        return new StructureTemplate.StructureBlockInfo(target.pos(), resolved, target.nbt());
+        // A Dungeon Chest swapped for an Ender Chest (perks off) leaves its own block-entity tag behind.
+        return new StructureTemplate.StructureBlockInfo(target.pos(), resolved, dungeonChest ? null : target.nbt());
     }
 
     @Override

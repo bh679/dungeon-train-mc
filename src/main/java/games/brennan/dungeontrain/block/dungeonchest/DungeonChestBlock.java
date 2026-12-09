@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.block.dungeonchest;
 
 import com.mojang.serialization.MapCodec;
+import games.brennan.dungeontrain.perks.PerksGate;
 import games.brennan.dungeontrain.player.DungeonChestStore;
 import games.brennan.dungeontrain.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -94,6 +95,9 @@ public class DungeonChestBlock extends AbstractChestBlock<DungeonChestBlockEntit
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof DungeonChestBlockEntity chest)) return InteractionResult.PASS;
+        // A perk feature: where perks are off it never opens (carriages stamp an Ender Chest instead,
+        // DungeonChestPerks), so nothing reaches the store outside perks.
+        if (!PerksGate.isOn(player)) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (player instanceof ServerPlayer serverPlayer && !serverPlayer.isSpectator()) {
             open(serverPlayer, chest);
