@@ -3,10 +3,11 @@ package games.brennan.dungeontrain.cheat;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.builder.BuilderWorldLayout;
-import games.brennan.dungeontrain.editor.EditorQuietRuleEvents;
+import games.brennan.dungeontrain.editor.EditorWorldLayout;
 import games.brennan.dungeontrain.perf.PerfTestMode;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.dedicated.DedicatedServerProperties;
@@ -14,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -43,7 +45,8 @@ import java.util.function.Predicate;
  * needs it on, or players riding the train are kicked for flying.</p>
  *
  * <p>Editor worlds, builder worlds and perf-test runs are skipped: DT turns mob spawning off in those
- * on purpose ({@code EditorQuietRules}, {@code BuilderQuietRules}, {@link PerfTestMode}).</p>
+ * on purpose ({@code EditorQuietRules}, {@code BuilderQuietRules}, {@link PerfTestMode}). Editor and
+ * builder worlds are told by dimension type only, never by name ({@link #isQuietWorld(boolean, Predicate)}).</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class WorldSettingsIntegrity {
@@ -165,9 +168,24 @@ public final class WorldSettingsIntegrity {
 
     /** Editor, builder and perf-test worlds switch mob spawning off on purpose. */
     private static boolean isQuietWorld(ServerLevel overworld) {
-        return PerfTestMode.ENABLED
-            || EditorQuietRuleEvents.isEditorWorld(overworld)
-            || overworld.dimensionTypeRegistration().is(BuilderWorldLayout.BUILDER_DIMENSION_TYPE);
+        return isQuietWorld(PerfTestMode.ENABLED, overworld.dimensionTypeRegistration()::is);
+    }
+
+    /**
+     * The exemption, pure for unit tests. Editor and builder worlds are recognised by their own
+     * dimension <b>type</b> only, which no world-creation screen offers. Never by the world's name:
+     * {@code EditorQuietRuleEvents} also quiets a legacy world just for being named
+     * {@code "train editor …"}, and a name is something any player can type, so such a world keeps
+     * its quiet rules but is judged like any other (a real legacy editor world is creative, so Free
+     * Play either way).
+     *
+     * @param perfTest  {@link PerfTestMode#ENABLED}
+     * @param typeIs    does the overworld's dimension type match this key
+     */
+    static boolean isQuietWorld(boolean perfTest, Predicate<ResourceKey<DimensionType>> typeIs) {
+        return perfTest
+            || typeIs.test(EditorWorldLayout.EDITOR_DIMENSION_TYPE)
+            || typeIs.test(BuilderWorldLayout.BUILDER_DIMENSION_TYPE);
     }
 
     private static void markWorld(MinecraftServer server, ServerLevel overworld, String setting) {

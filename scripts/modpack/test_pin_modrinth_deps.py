@@ -10,6 +10,7 @@ import importlib.util
 import json
 import os
 import sys
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -149,6 +150,27 @@ def test_real_config_pins_sable_and_vista_but_not_siblings():
     assert siblings == {"adventureitemnames", "adventure-items-stats", "interactive-player-mobs",
                         "ender-chest-persistence", "trade-everything"}
     assert not (siblings & pins.keys())
+
+
+def test_version_id_is_escaped_whole_in_the_api_path():
+    """A '/' in a version id must not reach another API route (quote's default keeps '/')."""
+    seen = []
+
+    class Stop(Exception):
+        pass
+
+    def fake(method, path, token=None, body=None):
+        seen.append(path)
+        raise Stop
+
+    real, pin.request = pin.request, fake
+    try:
+        pin.run("abc/../../project/x", Path(REPO_ROOT, "modpack", "modpack.config.json"), dry_run=True)
+    except Stop:
+        pass
+    finally:
+        pin.request = real
+    assert seen == ["/version/abc%2F..%2F..%2Fproject%2Fx"], seen
 
 
 if __name__ == "__main__":

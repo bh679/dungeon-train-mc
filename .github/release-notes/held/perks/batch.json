@@ -117,7 +117,9 @@
     3075,
     3077,
     3116,
-    3137
+    3137,
+    3150,
+    3151
   ],
   "entries": [
     "alchemist-perks",
@@ -234,6 +236,8 @@
     "wind-resistance-keeps-out-the-cold",
     "apple-advancements-count-for-the-big-goal",
     "luck-past-two-and-bad-luck",
-    "tribute-tv-survives-explosions"
+    "tribute-tv-survives-explosions",
+    "perks-mind-the-server",
+    "perk-sky-engine-star-lighter"
   ]
 }

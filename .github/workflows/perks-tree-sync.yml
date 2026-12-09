@@ -35,7 +35,10 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
+      # main, never the dispatched ref: a `gh workflow run --ref <branch>` must not publish an unmerged tree.
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Push tree.json and progression.json to the relay
         env:
           PERKS_SYNC_TOKEN: ${{ secrets.PERKS_SYNC_TOKEN }}

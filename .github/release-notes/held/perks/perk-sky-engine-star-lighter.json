@@ -1,0 +1,19 @@
+{
+  "id": "perk-sky-engine-star-lighter",
+  "version": "0.2253.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "The perk sky and Engine Star run lighter",
+  "summary": "Opening the perk sky, standing in a constellation window and having an Engine Star loaded now cost your computer less: the sky's checks for which blocks to hide make far less garbage each tick, on the train most of all, and an Engine Star too far away to see is no longer worked out every frame. Nothing looks any different.",
+  "highlights": [
+    "Far less memory churn while the sky is open, on the train most of all",
+    "An Engine Star out of sight costs almost nothing"
+  ],
+  "pr": 3151,
+  "date": "2026-12-09",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

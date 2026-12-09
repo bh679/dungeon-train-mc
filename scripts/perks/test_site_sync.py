@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -22,6 +23,10 @@ sys.path.insert(0, str(HERE))
 import relay_sync  # noqa: E402
 import seed_overlay  # noqa: E402
 import site_draft  # noqa: E402
+
+sys.path.insert(0, str(HERE / "editor"))
+sys.path.insert(0, str(HERE.parents[1] / "scripts/nap"))
+import serve  # noqa: E402
 
 BASE = {
     "v": 17,
@@ -221,6 +226,94 @@ class RelayTest(unittest.TestCase):
             site_draft.fetch("../../etc", request=lambda *a, **k: (200, b"{}"))
         with self.assertRaises(SystemExit):
             site_draft.report("a" * 24, "https://evil.example/pull/1", request=lambda *a, **k: (200, b"{}"))
+
+
+class PrUrlTest(unittest.TestCase):
+    def test_only_this_repos_prs_are_reported(self) -> None:
+        sent = []
+        ok = lambda *a, **k: sent.append(a) or (200, b"{}")  # noqa: E731
+        with mock_token():
+            site_draft.report("a" * 24, "https://github.com/bh679/dungeon-train-mc/pull/3150", request=ok)
+            for bad in ("https://github.com/evil/dungeon-train-mc/pull/3150",
+                        "https://github.com/bh679/dungeon-train-mc-fork/pull/1",
+                        "https://github.com/bh679/dungeon-train-mc/pull/1/files",
+                        "https://github.com/bh679/dungeon-train-mc/issues/1"):
+                with self.assertRaises(SystemExit, msg=bad):
+                    site_draft.report("a" * 24, bad, request=ok)
+        self.assertEqual(len(sent), 1)
+
+
+class DraftValidationTest(unittest.TestCase):
+    """A site draft with junk values never becomes a tree.json change."""
+
+    def _apply(self, change) -> None:
+        tree = copy.deepcopy(BASE)
+        change(tree)
+        site_draft.apply({"tree": tree, "base": BASE}, copy.deepcopy(BASE))
+
+    def test_bad_values_are_refused(self) -> None:
+        for change in (lambda t: t["perks"][1].update(x=float("nan")),
+                       lambda t: t["classes"][0].update(color=12),
+                       lambda t: t["classes"][0].update(name={"a": 1}),
+                       lambda t: t["perks"][1].update(cls="nope"),
+                       lambda t: t["perks"].append({"id": "pkz", "cls": "c9", "name": "...", "x": 1, "y": 1, "tier": 1})):
+            with self.assertRaises(SystemExit):
+                self._apply(change)
+
+    def test_a_good_edit_still_applies(self) -> None:
+        self._apply(lambda t: t["perks"][1].update(x=490.0))
+
+
+class EditorHostCheckTest(unittest.TestCase):
+    """The local editor answers only this machine's own pages (DNS rebinding, cross-site PUT)."""
+
+    def test_host_and_origin(self) -> None:
+        allowed = serve.request_allowed
+        self.assertTrue(allowed("GET", "127.0.0.1:8834", None, 8834))
+        self.assertTrue(allowed("GET", "localhost:8834", None, 8834))
+        self.assertTrue(allowed("PUT", "127.0.0.1:8834", "http://127.0.0.1:8834", 8834))
+        self.assertTrue(allowed("PUT", "localhost:8834", "http://localhost:8834", 8834))
+        self.assertTrue(allowed("PUT", "127.0.0.1:8834", None, 8834))  # curl, no Origin
+        self.assertFalse(allowed("GET", "evil.example:8834", None, 8834))
+        self.assertFalse(allowed("GET", "127.0.0.1:9999", None, 8834))
+        self.assertFalse(allowed("GET", None, None, 8834))
+        self.assertFalse(allowed("PUT", "127.0.0.1:8834", "http://evil.example", 8834))
+        self.assertFalse(allowed("PUT", "127.0.0.1:8834", "null", 8834))
+        self.assertFalse(allowed("POST", "127.0.0.1:8834", "https://127.0.0.1:8834.evil.example", 8834))
+
+    def test_a_live_server_refuses_a_rebound_host(self) -> None:
+        import http.client
+        import threading
+        from http.server import ThreadingHTTPServer
+        serve.Handler.site = None
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        port = srv.server_address[1]
+        try:
+            def status(method: str, headers: dict) -> int:
+                c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                c.request(method, "/api/dp-relay/perks/me", body=b"{}" if method != "GET" else None, headers=headers)
+                code = c.getresponse().status
+                c.close()
+                return code
+            self.assertEqual(status("GET", {"Host": f"127.0.0.1:{port}"}), 200)
+            self.assertEqual(status("GET", {"Host": f"rebound.example:{port}"}), 403)
+            self.assertEqual(status("POST", {"Host": f"127.0.0.1:{port}", "Origin": "http://evil.example"}), 403)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+class mock_token:  # noqa: N801
+    def __enter__(self) -> None:
+        self.old = os.environ.get("PERKS_SYNC_TOKEN")
+        os.environ["PERKS_SYNC_TOKEN"] = "tok"
+
+    def __exit__(self, *exc) -> None:
+        if self.old is None:
+            os.environ.pop("PERKS_SYNC_TOKEN", None)
+        else:
+            os.environ["PERKS_SYNC_TOKEN"] = self.old
 
 
 if __name__ == "__main__":
