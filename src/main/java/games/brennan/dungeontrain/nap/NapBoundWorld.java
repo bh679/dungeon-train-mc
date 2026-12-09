@@ -38,6 +38,8 @@ public final class NapBoundWorld {
         Path levelDat = world.resolve("level.dat");
         if (!Files.isRegularFile(levelDat)) return false;
         if (owner != null && Files.isRegularFile(world.resolve("playerdata").resolve(owner + ".dat"))) return true;
+        // The autosave writes level.dat on a worker; never read it mid-swap.
+        games.brennan.dungeontrain.world.LevelDataWriter.shared().drain();
         try {
             CompoundTag root = NbtIo.readCompressed(levelDat, NbtAccounter.unlimitedHeap());
             return root.getCompound("Data").contains("Player", Tag.TAG_COMPOUND);

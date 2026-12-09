@@ -142,6 +142,19 @@ final class ContentsSnapshotWriter {
         enqueue(file, new Queued(null));
     }
 
+    /**
+     * Queue a delete of {@code file} only when nothing is queued for it: for the reader dropping a file it
+     * could not read. A write queued meanwhile (a newer sweep of the same group) overwrites the bad file
+     * anyway, and a delete would replace it and lose the mobs it holds.
+     */
+    static void deleteIfIdle(Path file) {
+        Queued queued = new Queued(null);
+        if (PENDING.putIfAbsent(file, queued) != null) return;
+        ContentsSnapshotIndex.remove(file);
+        ContentsSnapshotReader.forget(file);
+        WRITER.execute(() -> run(file, queued));
+    }
+
     private static void enqueue(Path file, Queued queued) {
         PENDING.put(file, queued);
         if (queued.isDelete()) ContentsSnapshotIndex.remove(file);

@@ -373,6 +373,24 @@ class RelayOutboxTest {
     }
 
     @Test
+    void cappedPathNeverPushesOtherRecordsOut(@TempDir Path dir) {
+        Path file = dir.resolve("outbox.json");
+        RecordingBatchSender offline = new RecordingBatchSender(200);
+        offline.batchStatus = -1;
+        RecordingSender offlineSingle = new RecordingSender(-1);
+        RelayOutbox box = outbox(file, offlineSingle, offline, () -> 1_000L);
+        box.capPath("/hacks/report", 50);
+
+        box.enqueue("/hacks/detect", "{\"detect\":1}");
+        for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
+            box.enqueue("/hacks/report", "{\"i\":" + i + "}");
+        }
+        assertEquals(1, box.pendingCount("/hacks/detect"), "a report flood leaves the detection record queued");
+        assertEquals(50, box.pendingCount("/hacks/report"), "reports keep to their own cap");
+        assertEquals(51, box.pendingCount());
+    }
+
+    @Test
     void corruptFileLoadsEmptyAndNeverThrows(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("outbox.json");
         Files.writeString(file, "{ this is not json ]");
@@ -469,5 +487,25 @@ class RelayOutboxTest {
 
         assertEquals(1, single.urls.size(), "an unwatched one-off path is unchanged");
         assertEquals(0, body.urls.size(), "and never pays for reading the response body");
+    }
+
+    @Test
+    void hackPostsAreHeldOn404UntilTheRelayHasThem() {
+        assertTrue(RelayOutbox.isRetryable("/hacks/report", 404));
+        assertTrue(RelayOutbox.isRetryable("/hacks/detect", 404));
+        org.junit.jupiter.api.Assertions.assertFalse(RelayOutbox.isRetryable("/telemetry/book-read", 404));
+        org.junit.jupiter.api.Assertions.assertFalse(RelayOutbox.isRetryable("/hacks/report", 400));
+    }
+
+    @Test
+    void hackReportIsKeptWhenTheRelayAnswers404(@TempDir Path dir) {
+        RecordingSender sender = new RecordingSender(404);
+        RelayOutbox box = outbox(dir.resolve("outbox.json"), sender, NOOP_BATCH, () -> 1_000L);
+        box.enqueue("/hacks/report", "{\"uuid\":\"abc\"}");
+        box.enqueue("/telemetry/other-path", "{\"uuid\":\"abc\"}");
+        assertEquals(1, box.pendingCount(), "the hack report waits for the relay; another path's 404 is dropped");
+        sender.status = 200;
+        box.flush();
+        assertEquals(0, box.pendingCount(), "delivered once the relay has the endpoint");
     }
 }

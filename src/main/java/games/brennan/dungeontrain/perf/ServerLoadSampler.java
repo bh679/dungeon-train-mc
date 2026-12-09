@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.perf;
 
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.train.Trains;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -48,9 +49,14 @@ public final class ServerLoadSampler {
     /** One {@code [mspt]} window's worth of the counters. */
     public record Window(long gcMillis, long gcCount, long heapUsedMb, long heapMaxMb,
                          long chunkWaitNanos, long chunkWaits, int chunksLoaded, int pendingChunkTasks,
-                         int entities, int onCarriages, long tickMaxNanos) {
+                         int entities, int onCarriages, long tickMaxNanos,
+                         long tickMeanNanos, long otherDimsMeanNanos) {
         public double chunkWaitMs() { return chunkWaitNanos / 1_000_000.0; }
         public double tickMaxMs() { return tickMaxNanos / 1_000_000.0; }
+        /** Mean server tick over the window: the figure the {@code TickPhaseClock} phases sum to. */
+        public double tickMeanMs() { return tickMeanNanos / 1_000_000.0; }
+        /** Mean per-tick time of every other level over the window, events included (NeoForge's per-level ring). */
+        public double otherDimsMs() { return otherDimsMeanNanos / 1_000_000.0; }
     }
 
     /** Called by the chunk-cache mixin after each outermost server-thread chunk wait. */
@@ -74,13 +80,19 @@ public final class ServerLoadSampler {
             entities++;
             if (!(e instanceof Player) && insideAny(e.getX(), e.getY(), e.getZ(), boxes)) onCarriages++;
         }
-        long tickMax = maxTickNanos(level.getServer().getTickTimesNanos(),
-            level.getServer().getTickCount(), windowTicks);
+        MinecraftServer server = level.getServer();
+        int tickCount = server.getTickCount();
+        long tickMax = maxTickNanos(server.getTickTimesNanos(), tickCount, windowTicks);
+        long tickMean = meanTickNanos(server.getTickTimesNanos(), tickCount, windowTicks);
+        long otherDims = 0;
+        for (ServerLevel other : server.getAllLevels()) {
+            if (other != level) otherDims += meanTickNanos(server.getTickTime(other.dimension()), tickCount, windowTicks);
+        }
 
         return new Window(gc[0], gc[1], used, max,
             chunkWaitNanos.sumThenReset(), chunkWaits.sumThenReset(),
             chunks.getLoadedChunksCount(), chunks.getPendingTasksCount(),
-            entities, onCarriages, tickMax);
+            entities, onCarriages, tickMax, tickMean, otherDims);
     }
 
     /**
@@ -89,7 +101,7 @@ public final class ServerLoadSampler {
      * live contents mobs ride in world space once Sable has re-anchored them, not at the shipyard
      * coordinates they were placed at, so the carriage's world box is where they are counted.
      */
-    private static double[] carriageBoxes(Map<UUID, List<Trains.Carriage>> trainsById) {
+    public static double[] carriageBoxes(Map<UUID, List<Trains.Carriage>> trainsById) {
         int n = 0;
         for (List<Trains.Carriage> t : trainsById.values()) n += t.size();
         double[] out = new double[n * 6];
@@ -107,7 +119,7 @@ public final class ServerLoadSampler {
     }
 
     /** Whether a point lies in any of the flattened boxes from {@link #carriageBoxes}. */
-    static boolean insideAny(double x, double y, double z, double[] boxes) {
+    public static boolean insideAny(double x, double y, double z, double[] boxes) {
         for (int i = 0; i + 5 < boxes.length; i += 6) {
             if (x >= boxes[i] && x <= boxes[i + 3]
                 && y >= boxes[i + 1] && y <= boxes[i + 4]
@@ -116,15 +128,29 @@ public final class ServerLoadSampler {
         return false;
     }
 
-    /** GC pause millis and collections since the last call; the first call reports zero. */
-    private static long[] drainGc() {
+    /**
+     * Cumulative stop-the-world GC pause time of this JVM, in ms. Reads only, so any thread may call
+     * it and keep its own baseline (the stall watchdogs do) without disturbing {@code gcMs=}.
+     */
+    public static long gcPauseMillisTotal() {
+        long millis = 0;
+        for (GarbageCollectorMXBean b : pauseCollectors()) millis += Math.max(0, b.getCollectionTime());
+        return millis;
+    }
+
+    private static List<GarbageCollectorMXBean> pauseCollectors() {
         List<GarbageCollectorMXBean> beans = pauseCollectors;
         if (beans == null) {
             beans = resolvePauseCollectors();
             pauseCollectors = beans;
         }
+        return beans;
+    }
+
+    /** GC pause millis and collections since the last call; the first call reports zero. */
+    private static long[] drainGc() {
         long millis = 0, count = 0;
-        for (GarbageCollectorMXBean b : beans) {
+        for (GarbageCollectorMXBean b : pauseCollectors()) {
             millis += Math.max(0, b.getCollectionTime());
             count += Math.max(0, b.getCollectionCount());
         }
@@ -177,5 +203,20 @@ public final class ServerLoadSampler {
             max = Math.max(max, ring[Math.floorMod(tickCount - i, ring.length)]);
         }
         return max;
+    }
+
+    /**
+     * Mean tick time over the last {@code window} completed ticks of a tick-time ring, the same
+     * slots {@link #maxTickNanos} reads. Zero for a missing ring.
+     */
+    static long meanTickNanos(long[] ring, int tickCount, int window) {
+        if (ring == null || ring.length == 0) return 0;
+        int n = Math.min(Math.min(window, ring.length), Math.max(0, tickCount));
+        if (n == 0) return 0;
+        long sum = 0;
+        for (int i = 1; i <= n; i++) {
+            sum += ring[Math.floorMod(tickCount - i, ring.length)];
+        }
+        return sum / n;
     }
 }

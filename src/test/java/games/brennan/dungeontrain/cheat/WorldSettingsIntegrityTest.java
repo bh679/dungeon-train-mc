@@ -1,14 +1,21 @@
 package games.brennan.dungeontrain.cheat;
 
+import games.brennan.dungeontrain.builder.BuilderWorldLayout;
+import games.brennan.dungeontrain.editor.EditorWorldLayout;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
+import net.minecraft.world.level.dimension.DimensionType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The decision table behind {@link WorldSettingsIntegrity}: which game rules and
@@ -57,5 +64,15 @@ class WorldSettingsIntegrityTest {
         assertEquals("spawn-monsters", WorldSettingsIntegrity.easierServerSetting(false, GameType.SURVIVAL));
         assertEquals("gamemode", WorldSettingsIntegrity.easierServerSetting(true, GameType.CREATIVE));
         assertEquals("gamemode", WorldSettingsIntegrity.easierServerSetting(true, GameType.SPECTATOR));
+    }
+
+    @Test
+    @DisplayName("quiet-world exemption follows the dimension type or perf mode, never a world name")
+    void quietWorldByTypeOnly() {
+        ResourceKey<DimensionType> overworld = BuiltinDimensionTypes.OVERWORLD;
+        assertFalse(WorldSettingsIntegrity.isQuietWorld(false, overworld::equals));
+        assertTrue(WorldSettingsIntegrity.isQuietWorld(false, EditorWorldLayout.EDITOR_DIMENSION_TYPE::equals));
+        assertTrue(WorldSettingsIntegrity.isQuietWorld(false, BuilderWorldLayout.BUILDER_DIMENSION_TYPE::equals));
+        assertTrue(WorldSettingsIntegrity.isQuietWorld(true, overworld::equals));
     }
 }

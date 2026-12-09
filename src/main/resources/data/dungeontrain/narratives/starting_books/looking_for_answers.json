@@ -4,6 +4,7 @@
   "author": "Brennan Hatton",
   "generation": 0,
   "weight": 1,
+  "tier": 3,
   "variants": [
     "Looking for answers?\n\nWelcome to the Dungeon Train\nWhat is the train?\nWhy are you here?\nWhat are you meant to do?\nThese are all good questions\n%PAGE%\nQuestions are important.\n%PAGE%\nSome questions are more important than the answers.\n%PAGE%\n\nSome questions have multiple answers.\n%PAGE%\n\nSome questions dont need answers.\n\n%PAGE%\nSome answers create the questions.\nSome questions share answers.\n\n%PAGE%\nSome answers share a question.\n\n%PAGE%\nBut not all questions share the same importance.\n\n%PAGE%\nSome questions are more important.\n\n%PAGE%\nSome questions are the right questions.\n\n%PAGE%\nWhat is the right question?\n\n%PAGE%\nPerhaps that is the answer."
   ]

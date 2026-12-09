@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -326,5 +327,26 @@ final class ServerStallWatchdogTest {
     void longStall_ignoresHourlyCap() {
         assertTrue(ServerStallWatchdog.mayDump(ServerStallWatchdog.LONG_STALL_MS, ServerStallWatchdog.NEVER,
             ServerStallWatchdog.MAX_SHORT_DUMPS, T));
+    }
+
+    @Test
+    @DisplayName("topFrame: the innermost frame that is not the JDK's")
+    void topFrame_skipsJdkFrames() {
+        StackTraceElement[] stack = {
+            new StackTraceElement("sun.nio.ch.FileDispatcherImpl", "force0", "FileDispatcherImpl.java", -2),
+            new StackTraceElement("java.nio.channels.FileChannel", "force", "FileChannel.java", 1),
+            new StackTraceElement("dev.ryanhcode.sable.sublevel.storage.SubLevelStorageFile", "close", "SubLevelStorageFile.java", 80),
+            new StackTraceElement("net.minecraft.server.MinecraftServer", "tickServer", "MinecraftServer.java", 900),
+        };
+        assertEquals("SubLevelStorageFile.close", ServerStallWatchdog.topFrame(stack));
+    }
+
+    @Test
+    @DisplayName("topFrame: an all-JDK or empty stack still answers")
+    void topFrame_fallbacks() {
+        StackTraceElement[] jdkOnly = {new StackTraceElement("java.lang.Thread", "sleep", "Thread.java", 1)};
+        assertEquals("Thread.sleep", ServerStallWatchdog.topFrame(jdkOnly));
+        assertEquals("unknown", ServerStallWatchdog.topFrame(new StackTraceElement[0]));
+        assertEquals("unknown", ServerStallWatchdog.topFrame(null));
     }
 }

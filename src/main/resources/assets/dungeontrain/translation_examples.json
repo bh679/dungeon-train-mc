@@ -1,4 +1,7 @@
 {
+  "chat.dungeontrain.hack_report.prompt": {
+    "1": { "label": "the item's name in square brackets, hoverable", "examples": ["[Netherite Sword]", "[Diamond Chestplate]"] }
+  },
   "chat.dungeontrain.editor.test_setting_value": {
     "1": { "label": "an editor Settings row's name, as the X menu shows it", "examples": ["Redstone", "Fluid flow"] },
     "2": { "label": "that row's new value, as its cell shows it", "examples": ["On", "Live"] }
@@ -1351,6 +1354,9 @@
         "3.5"
       ]
     }
+  },
+  "gui.dungeontrain.options.needs_mod": {
+    "1": { "label": "the other mod's name, always left in English", "examples": ["TrashSlot", "Scribble", "Sable: Ragdolls"] }
   },
   "gui.dungeontrain.options.stream.preview.click": {
     "1": { "label": "the setting's current value, the same word its Options button shows (On/Off, a name choice or a size)", "examples": ["ON", "Minecraft", "100%"] },
@@ -19514,6 +19520,15 @@
       "examples": [
         "3",
         "12"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.hacked.reported": {
+    "1": {
+      "label": "the player who reported the hacked item",
+      "examples": [
+        "Steve",
+        "Alex"
       ]
     }
   },

@@ -567,6 +567,11 @@ public final class StartingBookEvents {
         // (all_starting_books / Inter-Reality Passenger) advancement can complete.
         // Random books and legacy boolean-only stamps return empty → safe no-op.
         StartingBookTag.read(stack).ifPresent(id -> {
+            // Tier progress for the top-level welcome books: per installation, so it carries on
+            // into the fresh world each death makes. Any variant counts as reading the book.
+            if (StartingBookRegistry.isDefaultPoolBook(id.basename())) {
+                PlayerPlayedMarker.markWelcomeBookRead(player.getUUID(), id.basename());
+            }
             ServerLevel overworld = overworldOf(player);
             if (overworld == null) return;
             NarrativeProgressData data = NarrativeProgressData.get(overworld);
@@ -930,9 +935,11 @@ public final class StartingBookEvents {
         if (context == StartingBookContext.RESPAWN) {
             ServerLevel overworld = overworldOf(player);
             if (overworld != null) {
-                bookOpt = StartingBookFactory.rollForRespawn(seed, NarrativeProgressData.get(overworld));
+                bookOpt = StartingBookFactory.rollForRespawn(seed, NarrativeProgressData.get(overworld),
+                    PlayerPlayedMarker.readWelcomeBooks(player.getUUID()));
             } else {
-                bookOpt = StartingBookFactory.rollFromPool(seed, context);
+                bookOpt = StartingBookFactory.rollFromPool(seed, context,
+                    PlayerPlayedMarker.readWelcomeBooks(player.getUUID()));
             }
         } else if (context == StartingBookContext.NETHER || context == StartingBookContext.END) {
             // Per-installation dimension cycling: pick an unseen Nether/End
@@ -945,7 +952,10 @@ public final class StartingBookEvents {
                 : key -> { };
             bookOpt = StartingBookFactory.rollForDimension(seed, context, seen, mark);
         } else {
-            bookOpt = StartingBookFactory.rollFromPool(seed, context);
+            // DEFAULT (and any context that falls back to it) is delivered in tiers from this
+            // player's per-installation reads — see StartingBookTiers.
+            bookOpt = StartingBookFactory.rollFromPool(seed, context,
+                PlayerPlayedMarker.readWelcomeBooks(player.getUUID()));
         }
         if (bookOpt.isEmpty()) {
             LOGGER.warn("[DungeonTrain] StartingBook: rollFromPool empty for context {} (zero total weight in pool + default fallback?) — skipping strike for {}",
@@ -958,8 +968,10 @@ public final class StartingBookEvents {
 
         markWelcomed(player);
 
-        LOGGER.info("[DungeonTrain] StartingBook: lightning strike for {} ({}) ctx={} at ({}, {}, {}) color=({}, {}, {})",
-            player.getName().getString(), player.getUUID(), context,
+        String struck = StartingBookTag.read(book)
+            .map(id -> id.basename() + "#" + id.variantIndex()).orElse("?");
+        LOGGER.info("[DungeonTrain] StartingBook: lightning strike for {} ({}) ctx={} book={} at ({}, {}, {}) color=({}, {}, {})",
+            player.getName().getString(), player.getUUID(), context, struck,
             String.format("%.1f", landPos.x), String.format("%.1f", landPos.y), String.format("%.1f", landPos.z),
             String.format("%.2f", color.x), String.format("%.2f", color.y), String.format("%.2f", color.z));
     }

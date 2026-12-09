@@ -61,6 +61,7 @@ public final class DungeonTrainClient {
         LiveMicHint.registerClicks();
         LogRequestClient.registerClicks();
         LagReportPrompt.registerClicks();
+        games.brennan.dungeontrain.client.hack.HackReportPrompt.registerClicks();
         BugResponseChatNotifier.registerClicks();
         LowMemoryNotice.registerClicks();
         games.brennan.dungeontrain.client.warlock.TeleportCallClient.registerClicks();
@@ -82,6 +83,12 @@ public final class DungeonTrainClient {
                 BugLogReporter.maybeReport(entry, score);
             } catch (Exception ex) {
                 LOGGER.warn("[DungeonTrain] Bug-report log shipping failed: {}", ex.toString());
+            }
+            try {
+                games.brennan.dungeontrain.client.hack.HackReportSubmit.onSurveySubmit(entry, score,
+                        BugResponseChatNotifier.surveyComment(net.minecraft.client.Minecraft.getInstance()));
+            } catch (Exception ex) {
+                LOGGER.warn("[DungeonTrain] Hack report failed: {}", ex.toString());
             }
             try {
                 BugResponseChatNotifier.onSurveySubmit(entry, score);

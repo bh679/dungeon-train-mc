@@ -57,6 +57,12 @@ public final class StartingBookRegistry {
     private static final EnumMap<StartingBookContext, Map<ResourceLocation, RandomBookFile>> POOLS =
         new EnumMap<>(StartingBookContext.class);
 
+    /**
+     * Delivery tier of every loaded book (see {@link StartingBookTiers}), read from the ENGLISH
+     * base file so a locale copy can never reorder delivery. Missing → tier 1.
+     */
+    private static final Map<ResourceLocation, Integer> TIERS = new LinkedHashMap<>();
+
     static {
         for (StartingBookContext ctx : StartingBookContext.values()) {
             POOLS.put(ctx, new LinkedHashMap<>());
@@ -75,6 +81,7 @@ public final class StartingBookRegistry {
      */
     public static synchronized void load(ResourceManager resourceManager) {
         for (Map<ResourceLocation, RandomBookFile> pool : POOLS.values()) pool.clear();
+        TIERS.clear();
 
         EnumMap<StartingBookContext, Integer> perContext = new EnumMap<>(StartingBookContext.class);
         for (StartingBookContext ctx : StartingBookContext.values()) perContext.put(ctx, 0);
@@ -97,6 +104,7 @@ public final class StartingBookRegistry {
             try (InputStream in = NarrativeContentLocale.open(resourceManager, id, DIR, entry.getValue())) {
                 RandomBookFile book = RandomBookCodec.parse(in, id);
                 POOLS.get(ctx).put(id, book);
+                TIERS.put(id, baseTier(id, entry.getValue()));
                 perContext.merge(ctx, 1, Integer::sum);
                 totalLoaded++;
             } catch (RandomBookCodec.RandomBookParseException e) {
@@ -118,6 +126,38 @@ public final class StartingBookRegistry {
     /** Drop every per-context pool (called on server stop). */
     public static synchronized void clear() {
         for (Map<ResourceLocation, RandomBookFile> pool : POOLS.values()) pool.clear();
+        TIERS.clear();
+    }
+
+    /** The {@code tier} of the ENGLISH base file; 1 when it can't be read (book still loads). */
+    private static int baseTier(ResourceLocation id, Resource base) {
+        try (InputStream in = base.open()) {
+            return RandomBookCodec.parseTier(in);
+        } catch (Exception e) {
+            LOGGER.warn("[DungeonTrain] StartingBook: could not read tier for {} — {}; using tier 1", id, e.toString());
+            return StartingBookTiers.FIRST_TIER;
+        }
+    }
+
+    /** Delivery tier of {@code book} (1 when unknown). */
+    public static synchronized int tierOf(RandomBookFile book) {
+        return TIERS.getOrDefault(book.id(), StartingBookTiers.FIRST_TIER);
+    }
+
+    /**
+     * True when a roll for {@code context} draws from the DEFAULT pool: the context IS DEFAULT, or
+     * its own pool is empty / zero-weight and falls back (see {@link #pickWeighted(long, StartingBookContext)}).
+     * Those rolls are the ones delivered in tiers.
+     */
+    public static synchronized boolean rollsFromDefault(StartingBookContext context) {
+        return context == StartingBookContext.DEFAULT
+            || POOLS.get(context).isEmpty()
+            || totalWeightFor(context) <= 0;
+    }
+
+    /** True when {@code basename} is a book in the DEFAULT (top-level) pool — the tiered welcome books. */
+    public static synchronized boolean isDefaultPoolBook(String basename) {
+        return getByBasename(StartingBookContext.DEFAULT, basename).isPresent();
     }
 
     /** Strip the trailing {@code .json} from a resource location, keeping namespace + path. */

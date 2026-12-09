@@ -161,7 +161,9 @@ merge to main (bearer secret `PERKS_SYNC_TOKEN`) and hourly checks the relay's `
 keeps only its own fields (dev notes, work, reviewed, icon) per perk id. An owner's site edit to anything
 tree.json holds becomes ONE PR on `auto/perks-tree-from-site` (`perks-tree-from-site.yml`, secret
 `PERKS_PR_TOKEN`), merged onto main field by field by `scripts/perks/site_draft.py`; it goes through Gate 3
-like any perk change. Edit locally with `scripts/perks/editor/serve.py`. Never write the relay's tree by hand.
+like any perk change. A newer site save rebuilds that branch, so merge it with
+`gh pr merge <n> --squash --match-head-commit <sha>` (the sha is in the PR body): GitHub then refuses if it
+moved after review. Edit locally with `scripts/perks/editor/serve.py`. Never write the relay's tree by hand.
 
 ### Approved-mod file hashes (hash-verified whitelist)
 

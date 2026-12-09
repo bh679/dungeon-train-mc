@@ -120,9 +120,10 @@ final class ConstellationOcclusion {
         WorldGrid grid = new WorldGrid(level);
         int[] bounds = grid.bounds(eye);
         if (bounds != null) { // else nothing within reach but air
+            Ray ray = new Ray(body, grid, bounds, pos -> world.add(new Hidden(null, pos)));
             for (Vector3f d : directions) {
-                Vec3 end = eye.add(d.x * REACH, d.y * REACH, d.z * REACH);
-                cast(eye, end, body, grid, bounds, pos -> world.add(new Hidden(null, pos)));
+                // as Vec3.add: the end is eye + d * REACH, each axis summed the same way
+                ray.cast(eye.x, eye.y, eye.z, eye.x + d.x * REACH, eye.y + d.y * REACH, eye.z + d.z * REACH);
             }
         }
         carriages(level, eye, directions, body, carriage);
@@ -169,6 +170,7 @@ final class ConstellationOcclusion {
         ClientSubLevelContainer container = SubLevelContainer.getContainer(level);
         if (container == null) return;
         AABB near = new AABB(eye, eye).inflate(REACH);
+        Vector3d end = new Vector3d();
         for (ClientSubLevel sub : container.getAllSubLevels()) {
             BoundingBox3dc box = sub.boundingBox();
             if (box == null || !box.intersects(near)) continue;
@@ -179,13 +181,13 @@ final class ConstellationOcclusion {
             int[] bounds = grid.bounds();
             if (bounds == null) continue; // no blocks: nothing to hide
             Vector3d a = pose.transformPositionInverse(new Vector3d(eye.x, eye.y, eye.z));
-            Vec3 from = new Vec3(a.x, a.y, a.z);
             UUID id = sub.getUniqueId();
-            AABB plotBody = toPlot(pose, body);
+            Ray ray = new Ray(toPlot(pose, body), grid, bounds, pos -> out.add(new Hidden(id, pos)));
             for (Vector3f d : directions) {
-                Vector3d b = pose.transformPositionInverse(
-                    new Vector3d(eye.x + d.x * REACH, eye.y + d.y * REACH, eye.z + d.z * REACH));
-                cast(from, new Vec3(b.x, b.y, b.z), plotBody, grid, bounds, pos -> out.add(new Hidden(id, pos)));
+                // the ray's end, carried into the plot (the same call on the same numbers as each ray once had)
+                end.set(eye.x + d.x * REACH, eye.y + d.y * REACH, eye.z + d.z * REACH);
+                pose.transformPositionInverse(end);
+                ray.cast(a.x, a.y, a.z, end.x, end.y, end.z);
             }
         }
     }
@@ -223,13 +225,42 @@ final class ConstellationOcclusion {
      * cells of a straight walk move one way per axis, so once out it never comes back in.
      */
     static void cast(Vec3 from, Vec3 to, AABB body, Grid grid, int[] bounds, Hit hit) {
-        if (bounds != null && !touches(from, to, bounds)) return;
-        boolean[] inSolid = {false};
-        boolean[] entered = {false};
-        walk(from, to, c -> {
+        new Ray(body, grid, bounds, hit).cast(from.x, from.y, from.z, to.x, to.y, to.z);
+    }
+
+    /**
+     * {@link #cast} for many rays through one grid, reusing its own state from ray to ray: thousands of
+     * rays a refresh, so nothing is allocated per ray.
+     */
+    static final class Ray implements Visit {
+        private final AABB body;
+        private final Grid grid;
+        private final int[] bounds;
+        private final Hit hit;
+        private final boolean[] inSolid = new boolean[1];
+        private boolean entered;
+        private final int[] cell = new int[3], last = new int[3];
+        private final double[] span = new double[2];
+
+        Ray(AABB body, Grid grid, int[] bounds, Hit hit) {
+            this.body = body;
+            this.grid = grid;
+            this.bounds = bounds;
+            this.hit = hit;
+        }
+
+        void cast(double fx, double fy, double fz, double tx, double ty, double tz) {
+            if (bounds != null && !touches(fx, fy, fz, tx, ty, tz, bounds, span)) return;
+            inSolid[0] = false;
+            entered = false;
+            walk(fx, fy, fz, tx, ty, tz, cell, last, this);
+        }
+
+        @Override
+        public boolean at(int[] c) {
             if (bounds != null) {
-                if (!within(c, bounds)) return !entered[0];
-                entered[0] = true;
+                if (!within(c, bounds)) return !entered;
+                entered = true;
             }
             int f = grid.flags(c[0], c[1], c[2]);
             if (f == UNLOADED) return true;
@@ -237,7 +268,7 @@ final class ConstellationOcclusion {
             if (inside(body, c)) return true; // the player is in it: not in the way
             if ((f & BLOCKS) != 0) hit.at(BlockPos.asLong(c[0], c[1], c[2]));
             return goesOn((f & OPAQUE) != 0, c, grid, inSolid);
-        });
+        }
     }
 
     private static boolean within(int[] c, int[] b) {
@@ -246,22 +277,25 @@ final class ConstellationOcclusion {
 
     /** Does the segment pass within a block of {@code bounds}? (Slab test; the margin covers rounding.) */
     static boolean touches(Vec3 from, Vec3 to, int[] b) {
-        double t0 = 0.0, t1 = 1.0;
-        double[] o = {from.x, from.y, from.z};
-        double[] d = {to.x - from.x, to.y - from.y, to.z - from.z};
-        for (int i = 0; i < 3; i++) {
-            double lo = b[i] - 1.0, hi = b[i + 3] + 2.0;
-            if (Math.abs(d[i]) < 1.0e-12) {
-                if (o[i] < lo || o[i] > hi) return false;
-                continue;
-            }
-            double ta = (lo - o[i]) / d[i], tb = (hi - o[i]) / d[i];
-            if (ta > tb) { double t = ta; ta = tb; tb = t; }
-            t0 = Math.max(t0, ta);
-            t1 = Math.min(t1, tb);
-            if (t0 > t1) return false;
-        }
-        return true;
+        return touches(from.x, from.y, from.z, to.x, to.y, to.z, b, new double[2]);
+    }
+
+    /** {@link #touches(Vec3, Vec3, int[])} on bare coordinates, {@code span} the caller's scratch pair. */
+    static boolean touches(double fx, double fy, double fz, double tx, double ty, double tz, int[] b, double[] span) {
+        span[0] = 0.0;
+        span[1] = 1.0;
+        return slab(fx, tx - fx, b[0], b[3], span) && slab(fy, ty - fy, b[1], b[4], span)
+            && slab(fz, tz - fz, b[2], b[5], span);
+    }
+
+    private static boolean slab(double o, double d, int min, int max, double[] span) {
+        double lo = min - 1.0, hi = max + 2.0;
+        if (Math.abs(d) < 1.0e-12) return o >= lo && o <= hi;
+        double ta = (lo - o) / d, tb = (hi - o) / d;
+        if (ta > tb) { double t = ta; ta = tb; tb = t; }
+        span[0] = Math.max(span[0], ta);
+        span[1] = Math.min(span[1], tb);
+        return span[0] <= span[1];
     }
 
     /** {@link #BLOCKS} / {@link #OPAQUE} bits of {@code state} at {@code pos}. */
@@ -456,16 +490,26 @@ final class ConstellationOcclusion {
      * reused) and returns whether to carry on.
      */
     static void walk(Vec3 from, Vec3 to, Visit visit) {
-        int[] cell = {floor(from.x), floor(from.y), floor(from.z)};
-        int[] last = {floor(to.x), floor(to.y), floor(to.z)};
-        double dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
+        walk(from.x, from.y, from.z, to.x, to.y, to.z, new int[3], new int[3], visit);
+    }
+
+    /** {@link #walk(Vec3, Vec3, Visit)} on bare coordinates, with the caller's {@code cell} and {@code last} arrays. */
+    static void walk(double fx, double fy, double fz, double tx, double ty, double tz, int[] cell, int[] last,
+                     Visit visit) {
+        cell[0] = floor(fx);
+        cell[1] = floor(fy);
+        cell[2] = floor(fz);
+        last[0] = floor(tx);
+        last[1] = floor(ty);
+        last[2] = floor(tz);
+        double dx = tx - fx, dy = ty - fy, dz = tz - fz;
         int sx = (int) Math.signum(dx), sy = (int) Math.signum(dy), sz = (int) Math.signum(dz);
         double tdx = dx == 0 ? Double.MAX_VALUE : Math.abs(1.0 / dx);
         double tdy = dy == 0 ? Double.MAX_VALUE : Math.abs(1.0 / dy);
         double tdz = dz == 0 ? Double.MAX_VALUE : Math.abs(1.0 / dz);
-        double tmx = dx == 0 ? Double.MAX_VALUE : tdx * (sx > 0 ? cell[0] + 1 - from.x : from.x - cell[0]);
-        double tmy = dy == 0 ? Double.MAX_VALUE : tdy * (sy > 0 ? cell[1] + 1 - from.y : from.y - cell[1]);
-        double tmz = dz == 0 ? Double.MAX_VALUE : tdz * (sz > 0 ? cell[2] + 1 - from.z : from.z - cell[2]);
+        double tmx = dx == 0 ? Double.MAX_VALUE : tdx * (sx > 0 ? cell[0] + 1 - fx : fx - cell[0]);
+        double tmy = dy == 0 ? Double.MAX_VALUE : tdy * (sy > 0 ? cell[1] + 1 - fy : fy - cell[1]);
+        double tmz = dz == 0 ? Double.MAX_VALUE : tdz * (sz > 0 ? cell[2] + 1 - fz : fz - cell[2]);
         int guard = 4 * (int) Math.ceil(Math.abs(dx) + Math.abs(dy) + Math.abs(dz)) + 4;
         while (guard-- > 0) {
             if (!visit.at(cell)) return;

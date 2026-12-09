@@ -116,6 +116,7 @@ if want_job modpack-checks; then
   step "Dependency version pins (Sable chain + floors)"   python3 scripts/modpack/check-pins.py
   step "Modpack mod_ids present"                          python3 scripts/modpack/check-mod-ids.py
   step "Modpack mod_ids match the pinned jars (network)"  python3 scripts/modpack/check-mod-ids.py --verify
+  step "Every CurseForge pin is a 1.21.1 NeoForge file"   python3 scripts/modpack/check-cf-game-versions.py
   step "Modpack manifest + relation tests" run_all \
     scripts/modpack/test_check_mod_ids.py \
     scripts/modpack/test_build_manifest.py \
@@ -124,12 +125,15 @@ if want_job modpack-checks; then
     scripts/modpack/test_check_overrides.py \
     scripts/modpack/test_build_mrpack.py \
     scripts/modpack/test_check_pins.py \
+    scripts/modpack/test_check_cf_game_versions.py \
     scripts/modpack/test_upload_retry.py \
     scripts/modpack/test_reconcile.py \
     scripts/modpack/test_wait_for_approval.py \
     scripts/modpack/test_catch_up.py \
     scripts/listing/test_listing.py \
-    scripts/release-notes/test_preview_update_page.py
+    scripts/release-notes/test_preview_update_page.py \
+    scripts/release-notes/test_preview_social_posts.py \
+    scripts/release-notes/test_mirror_images_r2.py
   step "Lost City tests"                                  python3 scripts/lost-city/test_lostcity.py
   step "Lost City templates match their recipes"          python3 scripts/lost-city/build-templates.py --check
   step "Lost City variants match their recipes"           python3 scripts/lost-city/generate-variants.py --check
@@ -154,11 +158,24 @@ locale_tree_check() {
   # shellcheck disable=SC2086
   python3 scripts/localization/validate-locale.py $locales
 }
+engine_star_checks() {
+  node scripts/perks/editor/engine-star/test_layout.mjs &&
+    node scripts/perks/editor/engine-star/test_branch.mjs &&
+    node scripts/perks/editor/engine-star/test_gizmo.mjs &&
+    node scripts/perks/editor/engine-star/gen-presets.mjs --check
+}
+ai_policy_check() {
+  python3 scripts/relay/test_export_ai_policy.py && python3 scripts/relay/export-ai-policy.py --check
+}
 if want_job localization-checks; then
   job localization-checks
   step "Every locale carries every English key"           python3 scripts/localization/check-lang-parity.py
   step "No lang file or provenance sidecar repeats a key" python3 scripts/localization/check-lang-duplicates.py
+  step "AI Policy exports for the website"                ai_policy_check
   step "Locale trees are structurally intact"             locale_tree_check
+  # Not run here: build.yml's "Regenerate translation counts" step
+  # (python3 scripts/localization/stamp-provenance.py --refresh) runs on pushes to main only and
+  # rewrites files; a local run mirrors a PR, which skips it.
   step "Per-line translation provenance aligned"          python3 scripts/localization/check-provenance.py
   step "Per-book narrative provenance aligned"            python3 scripts/localization/check-narrative-provenance.py
   step "Translated books keep every {placeholder}"        python3 scripts/localization/check-book-placeholders.py
@@ -174,12 +191,16 @@ if want_job localization-checks; then
     scripts/localization/test_import_english_edits.py \
     scripts/advancements/test_import_requirement_edits.py \
     scripts/advancements/editor/test_apply.py \
+    scripts/perks/test_tree_from_editor.py \
+    scripts/perks/editor/test_positions.py \
+    scripts/perks/test_site_sync.py \
     scripts/localization/test_lang_format.py \
     scripts/localization/test_check_lang_duplicates.py \
     scripts/localization/test_book_format.py \
     scripts/localization/test_check_book_placeholders.py \
     scripts/localization/test_plural_forms.py \
     scripts/localization/test_merge_locale_keys.py
+  step "Engine Star editor tests + presets"               engine_star_checks
 fi
 
 # --- wait for the build ---------------------------------------------------------------------

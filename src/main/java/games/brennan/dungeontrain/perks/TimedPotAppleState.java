@@ -20,7 +20,8 @@ import java.util.UUID;
 /**
  * The world's side of {@link TimedPotApple}, kept in the overworld's data storage so it lasts one life and
  * survives a relog: per player, the train time towards the next apple, the apples owed, how many were given,
- * and every pot they have looked at. Server thread only.
+ * and the last {@link #SEEN_KEEP} pots they have looked at (older ones are far behind on the line by
+ * then). Server thread only.
  */
 public final class TimedPotAppleState extends SavedData {
 
@@ -33,6 +34,8 @@ public final class TimedPotAppleState extends SavedData {
     private static final String TAG_SEEN = "Seen";
     private static final String TAG_DIM = "Dim";
     private static final String TAG_POS = "Pos";
+    /** Most looked-at pots kept per player; the oldest goes first. */
+    static final int SEEN_KEEP = 256;
 
     /** One player's progress. */
     static final class Entry {
@@ -66,7 +69,19 @@ public final class TimedPotAppleState extends SavedData {
     }
 
     void markSeen(UUID player, FirstAppleState.Spot spot) {
-        if (entry(player).seen.add(spot)) setDirty();
+        Entry e = entry(player);
+        if (!e.seen.add(spot)) return;
+        trim(e.seen);
+        setDirty();
+    }
+
+    /** Drops the oldest looked-at pots past {@link #SEEN_KEEP}. */
+    static void trim(Set<FirstAppleState.Spot> seen) {
+        var it = seen.iterator();
+        for (int extra = seen.size() - SEEN_KEEP; extra > 0 && it.hasNext(); extra--) {
+            it.next();
+            it.remove();
+        }
     }
 
     void delivered(UUID player) {
@@ -93,6 +108,7 @@ public final class TimedPotAppleState extends SavedData {
                 if (dim == null || !s.contains(TAG_POS, Tag.TAG_LONG)) continue;
                 e.seen.add(new FirstAppleState.Spot(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(s.getLong(TAG_POS))));
             }
+            trim(e.seen);
         }
         return data;
     }
