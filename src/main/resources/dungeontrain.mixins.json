@@ -9,6 +9,7 @@
     "SurveyManagerHackAnswerMixin",
     "CraftingResultQuickMoveMixin",
     "HackedTaintCombinerMixin",
+    "HackedTaintCrafterMixin",
     "HackedTaintCraftingMixin",
     "HackedTaintGrindstoneMixin",
     "CombiningPredicateAccessor",

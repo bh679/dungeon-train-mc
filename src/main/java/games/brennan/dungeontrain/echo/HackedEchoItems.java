@@ -1,12 +1,14 @@
 package games.brennan.dungeontrain.echo;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.item.NestedItems;
 import games.brennan.dungeontrain.provenance.HackedItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -86,33 +88,22 @@ public final class HackedEchoItems {
     }
 
     /**
-     * True when {@code stack} is a container (shulker box, bundle) holding a flagged item, one level
-     * deep. Such a stack is never released: its inner item has no ledger claim of its own, so the
-     * container stays on the echo and goes with it at death. Never throws.
+     * True when {@code stack} is a container (shulker box, bundle, backpack or other item handler) holding a
+     * flagged item at any depth; nesting too deep to walk counts as holding one. Such a stack is never
+     * released: its inner item has no ledger claim of its own, so the container stays on the echo and goes
+     * with it at death. Never throws.
      */
     public static boolean holdsFlagged(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) {
-            return false;
-        }
         try {
-            net.minecraft.world.item.component.ItemContainerContents box =
-                stack.get(net.minecraft.core.component.DataComponents.CONTAINER);
-            if (box != null) {
-                for (ItemStack inner : box.nonEmptyItems()) {
-                    if (key(inner).isPresent()) return true;
-                }
-            }
-            net.minecraft.world.item.component.BundleContents bundle =
-                stack.get(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS);
-            if (bundle != null) {
-                for (ItemStack inner : bundle.items()) {
-                    if (key(inner).isPresent()) return true;
-                }
-            }
+            return NestedItems.holdsInside(stack, inner -> key(inner).isPresent());
         } catch (Throwable t) {
             return false;
         }
-        return false;
+    }
+
+    /** {@link #holdsFlagged(ItemStack)} with the item-handler lookup given (tests). */
+    static boolean holdsFlagged(ItemStack stack, Function<ItemStack, IItemHandler> handlerOf) {
+        return NestedItems.holdsInside(stack, inner -> key(inner).isPresent(), handlerOf);
     }
 
     /** Every distinct flagged-item key {@code mob} carries: equipment, then {@code backpack}. */

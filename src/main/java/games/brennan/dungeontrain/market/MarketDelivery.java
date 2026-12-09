@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.provenance.HackSweep;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -56,9 +57,11 @@ public final class MarketDelivery {
         if (room == 0) return CompletableFuture.completedFuture(MarketResult.failure("inventory_full"));
         List<String> held = data.deliveredFor(acc.key());
         CompletableFuture<List<String>> lots = onlyLots.isEmpty()
-            ? client.read("/market/box", acc.body()).thenApply(MarketDelivery::boxLotIds)
+            ? client.read("/market/box", acc.body(), id).thenApply(MarketDelivery::boxLotIds)
             : CompletableFuture.completedFuture(onlyLots);
-        return lots.thenCompose(ids -> {
+        // On the server thread whichever way it ends: the box is read on the read pool, and an answer with
+        // nothing claimable would otherwise complete there.
+        return lots.thenComposeAsync(ids -> {
             List<String> take = ids.subList(0, Math.min(room, ids.size()));
             if (take.isEmpty()) return CompletableFuture.completedFuture(MarketResult.success(count(0)));
             JsonObject body = acc.body();
@@ -69,9 +72,9 @@ public final class MarketDelivery {
             JsonArray h = new JsonArray();
             held.forEach(h::add);
             body.add("held", h);
-            return client.mutate("/market/claim", body)
+            return client.mutate("/market/claim", body, id)
                 .thenApplyAsync(reply -> give(server, client, id, acc, reply), server);
-        });
+        }, server);
     }
 
     static List<String> boxLotIds(MarketClient.Reply reply) {
@@ -107,13 +110,21 @@ public final class MarketDelivery {
             if (data.deliveryRoom() == 0 && !data.hasDelivered(lot.token())) break; // left DELIVERING to this world
             tokens.add(lot.token());
             if (data.hasDelivered(lot.token())) continue;
-            Optional<ItemStack> stack = MarketWire.decode(lot.blob(), server.registryAccess());
-            if (stack.isEmpty()) {
+            Optional<ItemStack> decoded = MarketWire.decode(lot.blob(), server.registryAccess());
+            if (decoded.isEmpty()) {
                 LOGGER.warn("[DungeonTrain] Market: lot {} could not be read; left on the relay", lot.id());
                 tokens.remove(lot.token());
                 continue;
             }
-            MarketGive.give(player, stack.get());
+            // The signature says the lot is this player's, not what is in it: check it before it is given.
+            ServerPlayer holder = player;
+            MarketLotCheck.Verdict verdict = MarketLotCheck.screen(decoded.get(), s -> HackSweep.flagNow(holder, s));
+            if (verdict.give().isEmpty()) {
+                LOGGER.warn("[DungeonTrain] Market: lot {} refused ({}); left on the relay", lot.id(), verdict.refused());
+                tokens.remove(lot.token());
+                continue;
+            }
+            MarketGive.give(player, verdict.give().get());
             // A deal closed through an accepted offer: its advancement comes with the collected lot.
             String earned = MarketAdvancements.forCollected(lot.offer());
             if (earned != null) MarketAdvancements.grant(server, playerId, earned);

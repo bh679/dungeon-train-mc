@@ -1,0 +1,17 @@
+{
+  "id": "drift-gift-repaid-fair-limits",
+  "version": "0.2258.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "balance"
+  ],
+  "title": "Drift Gift Repaid plays fair",
+  "summary": "Drift Gift Repaid now pays out up to 64 emeralds a life, and a gift only ever earns its emeralds once.",
+  "highlights": [],
+  "pr": 3156,
+  "date": "2026-12-09",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

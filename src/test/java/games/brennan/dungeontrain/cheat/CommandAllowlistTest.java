@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.cheat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -441,6 +442,55 @@ class CommandAllowlistTest {
         assertFalse(CommandAllowlist.taintsFromServer("debug start"));
         assertFalse(CommandAllowlist.taintsFromServer("debug stop"));
         assertTrue(CommandAllowlist.taintsFromServer("debug function mypack:give_all"));
+    }
+
+    @Test
+    @DisplayName("server-side /dungeontrain debug: leaves that change the game put the world into Free Play")
+    void serverDtDebugMutatingTaints() {
+        for (String cmd : new String[] {
+                "dungeontrain debug reroll dungeontrain:chest", "dt debug nap-gate Dev set 5 1",
+                "dungeontrain debug nap-gate Dev clear", "dungeontrain debug nap-gate Dev wake 1",
+                "dungeontrain debug dupe-guard off", "dungeontrain debug spawnmode manual",
+                "dungeontrain debug brokers lineup", "dungeontrain debug chunk-saves touch",
+                "dungeontrain debug wind drop", "dungeontrain debug comet aimed",
+                "dungeontrain debug wireframes next-spawn on", "dungeontrain debug contentsdespawn on",
+                "dungeontrain debug physicsfreeze on", "dungeontrain debug date 12-25",
+                "dungeontrain debug lucky-gear 50", "dungeontrain debug room-visits reset",
+                "dungeontrain debug no-such-leaf", "/minecraft:dungeontrain debug sphere-gravity off",
+                // a selector with spaces is more than one token, so it never matches an argument slot
+                "dungeontrain debug nap-gate @p[name=\"a b\"] show"}) {
+            assertTrue(CommandAllowlist.taintsFromServer(cmd), cmd);
+        }
+    }
+
+    @Test
+    @DisplayName("server-side /dungeontrain debug: reporting leaves stay clean")
+    void serverDtDebugReadOnlyClean() {
+        for (String cmd : new String[] {
+                "dungeontrain debug", "dungeontrain debug scan", "dt debug dupe-guard status",
+                "dungeontrain debug nap-gate Dev show", "dungeontrain debug cycle-layout 3",
+                "dungeontrain debug vault-roll green 100", "dungeontrain debug chunk-saves",
+                "/dungeontrain debug Nether-Passes", "dungeontrain debug author-rooms 5 Dev"}) {
+            assertFalse(CommandAllowlist.taintsFromServer(cmd), cmd);
+        }
+    }
+
+    @Test
+    @DisplayName("every read-only debug pattern is itself clean from the server (no typo can hide one)")
+    void serverDtDebugPatternsWellFormed() {
+        for (String pattern : CommandAllowlist.SERVER_DT_DEBUG_READONLY) {
+            String cmd = ("dungeontrain debug " + pattern.replace("#", "1")).strip();
+            assertFalse(CommandAllowlist.taintsFromServer(cmd), cmd);
+            assertFalse(pattern.startsWith(" ") || pattern.endsWith(" ") || pattern.contains("  "), pattern);
+            assertEquals(pattern, pattern.toLowerCase(java.util.Locale.ROOT), pattern);
+        }
+    }
+
+    @Test
+    @DisplayName("player path is unchanged: an operator's /dungeontrain debug never asks (their world is Free Play already)")
+    void playerDtDebugUnchanged() {
+        assertFalse(CommandAllowlist.taints("dungeontrain debug reroll dungeontrain:chest"));
+        assertFalse(CommandAllowlist.taints("dt debug spawnmode manual"));
     }
 
     @Test
