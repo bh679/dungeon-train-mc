@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.PerksGate;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.nbt.CompoundTag;
@@ -8,10 +9,12 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -19,6 +22,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * The PlayerMobs a player has met this life, for Teleport Player's list. Met means within
@@ -30,6 +34,10 @@ import java.util.UUID;
  * skin, feelings, gear), refreshed at most every {@link #SNAPSHOT_EVERY} ticks while the player is
  * near, so a mob whose chunk is not loaded can be rebuilt from it. The list keeps its newest
  * {@link #KEEP}.</p>
+ *
+ * <p>Only a player with Teleport Player records: the list starts when the perk does. A met mob that
+ * unloads is snapshotted once more as it goes, so a rebuild starts from how it left (its gear, its
+ * stock), not from up to {@link #SNAPSHOT_EVERY} ticks before.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class MetPlayerMobs {
@@ -74,23 +82,46 @@ public final class MetPlayerMobs {
         return null;
     }
 
+    /** Whether {@code player} keeps a met list: perks on and Teleport Player owned. */
+    static boolean records(ServerPlayer player) {
+        return PerksGate.isOn(player) && Perks.rank(player, WarlockPerks.TELEPORT_PLAYER) > 0;
+    }
+
     /** Records {@code mob} as met just now, at the front; refreshes its snapshot when due or forced. */
     static void record(ServerPlayer player, PlayerMobEntity mob, boolean forceSnapshot) {
         long now = player.server.overworld().getGameTime();
         List<Met> list = new ArrayList<>(rawList(player));
+        upsert(list, mob.getUUID(), mob.getName().getString(), () -> snapshot(mob), now, forceSnapshot);
+        write(player, list);
+    }
+
+    /**
+     * Moves {@code id} to the front of {@code list} (adding it when new) under {@code name}, taking a new
+     * snapshot from {@code snap} only when it is new, forced, or due; trims the list to {@link #KEEP}.
+     */
+    static void upsert(List<Met> list, UUID id, String name, Supplier<CompoundTag> snap, long now, boolean force) {
         Met old = null;
         for (int i = 0; i < list.size(); i++) {
-            if (list.get(i).id().equals(mob.getUUID())) {
+            if (list.get(i).id().equals(id)) {
                 old = list.remove(i);
                 break;
             }
         }
-        boolean fresh = old == null || forceSnapshot || now - old.snapAt() >= SNAPSHOT_EVERY || now < old.snapAt();
-        Met next = fresh ? new Met(mob.getUUID(), mob.getName().getString(), snapshot(mob), now)
-            : new Met(old.id(), mob.getName().getString(), old.snapshot(), old.snapAt());
-        list.add(0, next);
+        boolean fresh = old == null || force || now - old.snapAt() >= SNAPSHOT_EVERY || now < old.snapAt();
+        list.add(0, fresh ? new Met(id, name, snap.get(), now) : new Met(old.id(), name, old.snapshot(), old.snapAt()));
         while (list.size() > KEEP) list.remove(list.size() - 1);
-        write(player, list);
+    }
+
+    /** Replaces {@code id}'s snapshot where it stands in {@code list}; false when it is not listed. */
+    static boolean resnap(List<Met> list, UUID id, CompoundTag snap, long now) {
+        for (int i = 0; i < list.size(); i++) {
+            Met m = list.get(i);
+            if (m.id().equals(id)) {
+                list.set(i, new Met(m.id(), m.name(), snap, now));
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Swaps an entry's id (a mob rebuilt from its snapshot has a new one). */
@@ -128,17 +159,40 @@ public final class MetPlayerMobs {
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % SCAN_EVERY != 0) return;
-        if (!player.isAlive() || player.isSpectator() || !PerksGate.isOn(player)) return;
-        for (PlayerMobEntity mob : player.serverLevel().getEntitiesOfClass(PlayerMobEntity.class,
-                player.getBoundingBox().inflate(MEET_RANGE), m -> m.isAlive() && m.distanceToSqr(player) <= MEET_RANGE * MEET_RANGE)) {
-            record(player, mob, false);
+        if (!player.isAlive() || player.isSpectator() || !records(player)) return;
+        List<PlayerMobEntity> near = player.serverLevel().getEntitiesOfClass(PlayerMobEntity.class,
+            player.getBoundingBox().inflate(MEET_RANGE), m -> m.isAlive() && m.distanceToSqr(player) <= MEET_RANGE * MEET_RANGE);
+        if (near.isEmpty()) return;
+        long now = player.server.overworld().getGameTime();
+        List<Met> list = new ArrayList<>(rawList(player));
+        for (PlayerMobEntity mob : near) upsert(list, mob.getUUID(), mob.getName().getString(), () -> snapshot(mob), now, false);
+        write(player, list);
+    }
+
+    /** A met mob going out with its chunk: keep how it left, for a rebuild. */
+    @SubscribeEvent
+    public static void onLeave(EntityLeaveLevelEvent event) {
+        if (!(event.getEntity() instanceof PlayerMobEntity mob) || !(event.getLevel() instanceof ServerLevel level)) return;
+        Entity.RemovalReason why = mob.getRemovalReason();
+        // unloaded with its chunk, or discarded into a carriage's contents snapshot; not killed or moved
+        if (why != Entity.RemovalReason.UNLOADED_TO_CHUNK && why != Entity.RemovalReason.UNLOADED_WITH_PLAYER
+            && why != Entity.RemovalReason.DISCARDED) return;
+        if (mob.getHealth() <= 0) return;
+        CompoundTag snap = null;
+        long now = level.getServer().overworld().getGameTime();
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+            if (!records(p)) continue;
+            List<Met> list = new ArrayList<>(rawList(p));
+            if (snap == null && list.stream().noneMatch(m -> m.id().equals(mob.getUUID()))) continue;
+            if (snap == null) snap = snapshot(mob);
+            if (resnap(list, mob.getUUID(), snap.copy(), now)) write(p, list);
         }
     }
 
     @SubscribeEvent
     public static void onHurt(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof PlayerMobEntity mob) || mob.level().isClientSide) return;
-        if (event.getSource().getEntity() instanceof ServerPlayer player && PerksGate.isOn(player)) record(player, mob, false);
+        if (event.getSource().getEntity() instanceof ServerPlayer player && records(player)) record(player, mob, false);
     }
 
     @SubscribeEvent

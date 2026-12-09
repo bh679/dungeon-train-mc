@@ -1,0 +1,20 @@
+{
+  "id": "perks-mind-the-server",
+  "version": "0.2253.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "performance"
+  ],
+  "title": "Perks go easier on the server",
+  "summary": "Favourite Author, Teleport Player, the timed cosmic apple and the cosmic carpet do less work each second and pace their requests, so a busy server stays smooth. Teleport Player only offers and calls players who can come, and Teleport Player starts remembering the PlayerMobs you meet once you have it. A cosmic carpet left behind when you change dimension is cleared from the right place.",
+  "highlights": [
+    "Teleport Player calls are paced, and a called PlayerMob arrives as it was when you last left it",
+    "The cosmic carpet clears up properly after a dimension change"
+  ],
+  "pr": null,
+  "date": "2026-12-09",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
