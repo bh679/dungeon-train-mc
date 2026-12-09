@@ -1,0 +1,358 @@
+package games.brennan.dungeontrain.hack;
+
+import com.google.gson.JsonObject;
+import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.net.HackPromptPacket;
+import games.brennan.dungeontrain.net.relay.RelayOutbox;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.UUID;
+import java.util.Map;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Hack reports and detections, server side: the one place a hack reaches the relay.
+ *
+ * <p>Three ways in, all ending at the relay's hack incident list ({@code #/hacks}), which pings Brennan:</p>
+ * <ul>
+ *   <li>{@link #report}: a player reported a hack ({@code /reporthack}, a "Hack" answer in {@code /bug} or on
+ *       the death screen, or the chat prompt's [Report]). Always sent: the player asked for it, the same as
+ *       {@code /liveappeal}.</li>
+ *   <li>{@link #onDetected}: the game spotted a hacked item ({@link HackDetectionListener}, on the detection's event). The
+ *       relay post is gated on network consent like other telemetry; the holder is shown the "[Report]" chat
+ *       prompt ({@link #offer}) once per item.</li>
+ * </ul>
+ *
+ * <p>{@link #incidentKey} names an item the same way on every path, so a detection and later reports of the
+ * same piece join one incident on the relay, and the relay can tell how long after the first sighting each
+ * report came (the hack policy's one-hour window).</p>
+ */
+public final class HackReports {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    public static final String REPORT_PATH = "/hacks/report";
+    public static final String DETECT_PATH = "/hacks/detect";
+
+    /** Report categories, as the relay stores them. */
+    public static final Set<String> CATEGORIES = Set.of("item", "dupe", "player", "other");
+    /** Where a report was made, as the relay stores it. */
+    public static final Set<String> SOURCES = Set.of("command", "bug", "death", "prompt");
+
+    /** Longest comment sent; the relay keeps the same. */
+    public static final int MAX_COMMENT = 500;
+    /** Longest item SNBT sent; a bigger stack goes without it (its fingerprint and name still go). */
+    static final int MAX_SNBT = 8 * 1024;
+
+    private HackReports() {}
+
+    /** A player's report. {@code stack} may be empty (a report about a player, a dupe, ...). Never throws. */
+    public static void report(ServerPlayer player, String category, String comment, String source, ItemStack stack) {
+        try {
+            String cat = CATEGORIES.contains(category) ? category : "other";
+            String src = SOURCES.contains(source) ? source : "command";
+            JsonObject body = base(player);
+            body.addProperty("category", cat);
+            body.addProperty("comment", clip(comment, MAX_COMMENT));
+            body.addProperty("source", src);
+            JsonObject item = itemJson(attached(stack, src), player.registryAccess());
+            if (item != null) body.add("item", item);
+            RelayOutbox.get().enqueue(REPORT_PATH, body.toString());
+            if (markReportedInGrace(stack, player.getGameProfile().getName(), System.currentTimeMillis())) {
+                player.getInventory().setChanged();
+            }
+            LOGGER.info("[DungeonTrain] Hack report by {} ({}, {}){}", player.getGameProfile().getName(), cat, src,
+                item == null ? "" : " for " + item.get("id").getAsString());
+        } catch (Throwable t) {
+            LOGGER.warn("[DungeonTrain] Hack report could not be queued: {}", t.toString());
+        }
+    }
+
+
+
+    /**
+     * Ask {@code player} whether to report the hacked item in inventory slot {@code slot}
+     * ({@link net.minecraft.world.entity.player.Inventory} index). The client prints the chat prompt.
+     */
+    public static void offer(ServerPlayer player, int slot) {
+        if (player == null || slot < 0 || slot >= player.getInventory().getContainerSize()) return;
+        if (player.getInventory().getItem(slot).isEmpty()) return;
+        DungeonTrainNet.sendTo(player, new HackPromptPacket(slot));
+    }
+
+    /** {@link #offer(ServerPlayer, int)} for a stack, found by identity in the player's inventory. */
+    public static void offer(ServerPlayer player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty()) return;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            if (inv.getItem(i) == stack) {
+                offer(player, i);
+                return;
+            }
+        }
+    }
+
+    /**
+     * The hacked-item detection's one call (after it flags the stack): report the detection to the relay, and
+     * show the holder the report prompt once per item (remembered in the player's persistent data). The
+     * detection only calls this for fair-play holders. {@code absurd} asks the relay to @mention Brennan.
+     */
+    public static void onDetected(ServerPlayer player, ItemStack stack, String detail, boolean absurd) {
+        if (player == null || stack == null || stack.isEmpty()) return;
+        try {
+            if (networkAllowed(player)) {
+                JsonObject body = base(player);
+                body.addProperty("detail", clip(detail, 200));
+                body.addProperty("absurd", absurd);
+                JsonObject item = itemJson(stack, player.registryAccess());
+                if (item != null) {
+                    body.add("item", item);
+                    RelayOutbox.get().enqueue(DETECT_PATH, body.toString());
+                }
+            }
+            if (relayLive) {
+                if (firstPromptFor(player, incidentKey(stack))) offer(player, stack);
+            } else {
+                holdPrompt(player.getUUID(), incidentKey(stack));
+            }
+        } catch (Throwable t) {
+            LOGGER.debug("[DungeonTrain] Hack detection could not be handled: {}", t.toString());
+        }
+    }
+
+    /**
+     * Whether the relay has answered {@code /hacks/outcomes} with a real reply this session. Until it has (a
+     * relay without hack reports yet), a detection shows no prompt: its [Report] would lead nowhere.
+     */
+    private static volatile boolean relayLive;
+
+    /** The relay takes hack reports; called by the outcomes poll on its first valid reply. */
+    public static void markRelayLive() {
+        relayLive = true;
+    }
+
+    public static boolean relayLive() {
+        return relayLive;
+    }
+
+    /** Detections waiting for the relay to answer before their prompt shows (per player, in memory). */
+    private static final Map<UUID, Set<String>> HELD_PROMPTS = new ConcurrentHashMap<>();
+    static final int MAX_HELD_PROMPTS = 16;
+
+    static void holdPrompt(UUID player, String key) {
+        Set<String> keys = HELD_PROMPTS.computeIfAbsent(player, u -> ConcurrentHashMap.newKeySet());
+        if (keys.size() < MAX_HELD_PROMPTS) keys.add(key);
+    }
+
+    static Set<String> heldPrompts(UUID player) {
+        return HELD_PROMPTS.getOrDefault(player, Set.of());
+    }
+
+    /**
+     * Once the relay has answered: show the prompts held for {@code player}, each for an item still in their
+     * inventory and not yet asked about. Server thread.
+     */
+    public static void offerHeld(ServerPlayer player) {
+        if (player == null || !relayLive) return;
+        Set<String> keys = HELD_PROMPTS.remove(player.getUUID());
+        if (keys == null || keys.isEmpty()) return;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.isEmpty() || !keys.contains(incidentKey(s))) continue;
+            String key = incidentKey(s);
+            keys.remove(key);
+            if (firstPromptFor(player, key)) offer(player, i);
+        }
+    }
+
+    /** Persistent-data list of item keys this player was already prompted about. */
+    static final String PROMPTED_TAG = "dungeontrain_hack_prompted";
+    static final int MAX_PROMPTED = 256;
+
+    /** True (and remembered) the first time {@code key} is asked about for this player. */
+    static boolean firstPromptFor(ServerPlayer player, String key) {
+        CompoundTag data = player.getPersistentData();
+        net.minecraft.nbt.ListTag list = data.getList(PROMPTED_TAG, net.minecraft.nbt.Tag.TAG_STRING);
+        for (int i = 0; i < list.size(); i++) {
+            if (list.getString(i).equals(key)) return false;
+        }
+        list.add(net.minecraft.nbt.StringTag.valueOf(key));
+        while (list.size() > MAX_PROMPTED) list.remove(0);
+        data.put(PROMPTED_TAG, list);
+        return true;
+    }
+
+    /** DT's bug question ({@code dp_surveys/bug_report.json}) and its "Hack" answer, matched by label. */
+    public static final String BUG_REPORT_ID = "dungeontrain:bug_report";
+    public static final String HACK_OPTION = "Hack Report";
+
+    /**
+     * Whether {@code score} answers DT's bug question with "Hack". Such an answer goes to Brennan as a hack
+     * report only: it skips DP's feedback threads and the bug-log upload, so no exploit detail reaches a
+     * channel other players can read.
+     */
+    public static boolean isHackBugAnswer(String questionId, List<String> options, int score) {
+        return BUG_REPORT_ID.equals(questionId) && options != null && score >= 0 && score < options.size()
+            && HACK_OPTION.equalsIgnoreCase(options.get(score));
+    }
+
+    /** The hacked-item flag's compound key (item 2, {@code provenance.HackedItem}); read by name, no compile tie. */
+    static final String FLAG_TAG = "dungeontrain_hacked";
+    /** Reported within this long after the flag's {@code at}: the "reported by" label (hack policy's hour). */
+    public static final long GRACE_MS = 60L * 60L * 1000L;
+
+    /**
+     * The key a report, a detection and an outcome use for this piece: the hacked flag's frozen {@code id}
+     * when it carries one, else the id the detection would give it ({@code HackedItem.hackedId}: same 32 hex
+     * the flag would freeze, for an item with an over-max enchant or unbreakable), else {@link #fingerprint}.
+     */
+    public static String incidentKey(ItemStack stack) {
+        CompoundTag flag = flag(stack);
+        if (flag != null && flag.contains("id", net.minecraft.nbt.Tag.TAG_STRING) && !flag.getString("id").isEmpty()) {
+            return flag.getString("id");
+        }
+        return games.brennan.dungeontrain.provenance.HackedItem.hackedId(stack)
+            .filter(id -> !id.isEmpty())
+            .orElseGet(() -> fingerprint(stack));
+    }
+
+    /**
+     * The stack a report carries: the prompt's stack (a detection picked it), else the held stack only when it
+     * carries the hacked flag. A plain held item would share its fingerprint with every copy of it, joining
+     * unrelated reports into one incident and letting a "keep" outcome mark ordinary items.
+     */
+    static ItemStack attached(ItemStack stack, String source) {
+        if (stack == null || stack.isEmpty()) return ItemStack.EMPTY;
+        return "prompt".equals(source) || flag(stack) != null ? stack : ItemStack.EMPTY;
+    }
+
+    /** When the flag says the item was first flagged (epoch ms), or 0. */
+    static long flaggedAt(ItemStack stack) {
+        CompoundTag flag = flag(stack);
+        return flag == null ? 0L : flag.getLong("at");
+    }
+
+    /**
+     * A report by {@code name} within {@link #GRACE_MS} of the flag's {@code at}: write the flag's {@code rep}
+     * so its label reads "Hacked item, reported by <name>". First reporter wins. Returns whether it wrote.
+     */
+    static boolean markReportedInGrace(ItemStack stack, String name, long now) {
+        CompoundTag flag = flag(stack);
+        if (flag == null || flag.contains("rep")) return false;
+        long at = flag.getLong("at");
+        if (at <= 0 || now - at > GRACE_MS || now < at) return false;
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            CompoundTag f = tag.getCompound(FLAG_TAG);
+            f.putString("rep", name == null ? "" : name);
+            tag.put(FLAG_TAG, f);
+        });
+        return true;
+    }
+
+    private static @Nullable CompoundTag flag(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null || !data.contains(FLAG_TAG)) return null;
+        return data.copyTag().getCompound(FLAG_TAG);
+    }
+
+    private static boolean networkAllowed(ServerPlayer player) {
+        var server = player.getServer();
+        if (server == null) return false;
+        return server.isDedicatedServer() || NetworkConsentMirror.isGranted(player);
+    }
+
+    private static JsonObject base(ServerPlayer player) {
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", player.getUUID().toString().replace("-", ""));
+        body.addProperty("name", player.getGameProfile().getName());
+        body.addProperty("ts", System.currentTimeMillis());
+        return body;
+    }
+
+    /** The item part of a body: id, display name, fingerprint and (when small enough) SNBT. Null for empty. */
+    static @Nullable JsonObject itemJson(ItemStack stack, HolderLookup.Provider registries) {
+        if (stack == null || stack.isEmpty()) return null;
+        JsonObject item = new JsonObject();
+        item.addProperty("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        item.addProperty("name", clip(stack.getHoverName().getString(), 100));
+        item.addProperty("fingerprint", incidentKey(stack));
+        long flaggedAt = flaggedAt(stack);
+        if (flaggedAt > 0) item.addProperty("flaggedAt", flaggedAt);
+        try {
+            String snbt = stack.save(registries).toString();
+            if (snbt.length() <= MAX_SNBT) item.addProperty("snbt", snbt);
+        } catch (Throwable t) {
+            LOGGER.debug("[DungeonTrain] Hack report item could not be saved: {}", t.toString());
+        }
+        return item;
+    }
+
+    /**
+     * A stable name for one piece of gear: item id, enchantments (sorted), unbreakable, and the provenance's
+     * first holder, day and carriage. Copies of the same hacked item share it; a re-enchant changes it.
+     * Lowercase SHA-1 hex.
+     */
+    public static String fingerprint(ItemStack stack) {
+        return sha1(fingerprintSource(stack));
+    }
+
+    static String fingerprintSource(ItemStack stack) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        ItemEnchantments ench = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        List<String> parts = new ArrayList<>();
+        for (var e : ench.entrySet()) {
+            String id = e.getKey().unwrapKey().map(k -> k.location().toString()).orElse("?");
+            parts.add(id + "=" + e.getIntValue());
+        }
+        parts.sort(null);
+        sb.append('|').append(String.join(",", parts));
+        sb.append('|').append(stack.has(DataComponents.UNBREAKABLE) ? 'U' : '-');
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data != null) {
+            CompoundTag tag = data.copyTag();
+            if (tag.contains("dungeontrain_provenance")) {
+                CompoundTag p = tag.getCompound("dungeontrain_provenance");
+                sb.append('|').append(p.hasUUID("who") ? p.getUUID("who").toString() : "")
+                    .append('|').append(p.getLong("day"))
+                    .append('|').append(p.getString("carriage"));
+            }
+        }
+        return sb.toString();
+    }
+
+    static String sha1(String s) {
+        try {
+            byte[] d = MessageDigest.getInstance("SHA-1").digest(s.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(d).toLowerCase(Locale.ROOT);
+        } catch (Exception e) {
+            return Integer.toHexString(s.hashCode());
+        }
+    }
+
+    static String clip(String s, int max) {
+        if (s == null) return "";
+        String t = s.strip();
+        return t.length() <= max ? t : t.substring(0, max);
+    }
+}

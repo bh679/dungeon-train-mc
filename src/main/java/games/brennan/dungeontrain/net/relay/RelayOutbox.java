@@ -441,12 +441,20 @@ public final class RelayOutbox {
     private void onResult(Item it, int status) {
         if (status >= 200 && status < 300) {
             remove(it.key());
-        } else if (isRetryable(status)) {
+        } else if (isRetryable(it.path(), status)) {
             LOGGER.debug("[DungeonTrain] relay outbox held {} -> HTTP {} (will retry).", it.path(), status);
         } else {
             LOGGER.warn("[DungeonTrain] relay outbox dropping {} -> HTTP {} (non-retryable).", it.path(), status);
             remove(it.key());
         }
+    }
+
+    /** Paths whose 404 means "relay not updated yet": held until it is (or {@link #MAX_AGE_MS}), not dropped. */
+    static final String HELD_ON_404_PREFIX = "/hacks/";
+
+    /** {@link #isRetryable(int)}, plus a 404 on a {@link #HELD_ON_404_PREFIX} path. */
+    static boolean isRetryable(String path, int status) {
+        return isRetryable(status) || (status == 404 && path != null && path.startsWith(HELD_ON_404_PREFIX));
     }
 
     /** A negative (network) result, request-timeout, rate-limit, or any 5xx is worth retrying later. */

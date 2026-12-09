@@ -33,7 +33,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "239";
+    public static final String PROTOCOL_VERSION = "240";
 
     private DungeonTrainNet() {}
 
@@ -542,6 +542,8 @@ public final class DungeonTrainNet {
         registrar.playToServer(PhotoAlbumReportPacket.TYPE, PhotoAlbumReportPacket.STREAM_CODEC, PhotoAlbumReportPacket::handle);
         // Effects stuck at 00:00 on the client: the server re-sends or removes each. See client/StuckEffectWatcher.
         registrar.playToServer(EffectStatusQueryPacket.TYPE, EffectStatusQueryPacket.STREAM_CODEC, EffectStatusQueryPacket::handle);
+        registrar.playToClient(HackPromptPacket.TYPE, HackPromptPacket.STREAM_CODEC, HackPromptPacket::handle);
+        registrar.playToServer(HackReportPacket.TYPE, HackReportPacket.STREAM_CODEC, HackReportPacket::handle);
     }
 
     /** Convenience: send a payload to the server (client → server). */

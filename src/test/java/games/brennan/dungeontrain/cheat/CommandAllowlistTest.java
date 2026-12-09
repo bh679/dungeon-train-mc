@@ -400,6 +400,7 @@ class CommandAllowlistTest {
     void playerFacingRootsAreClean() {
         assertFalse(CommandAllowlist.taints("reportcarriage"));
         assertFalse(CommandAllowlist.taints("reportcarriage the floor is missing"));
+        assertFalse(CommandAllowlist.taints("reporthack"));
         assertFalse(CommandAllowlist.taints("dtrebuild"));
         assertFalse(CommandAllowlist.taints("dtrebuild backups"));
         assertFalse(CommandAllowlist.taints("dungeonbackup backup"));

@@ -6,6 +6,7 @@
   "refmap": "dungeontrain.refmap.json",
   "plugin": "games.brennan.dungeontrain.mixin.CoreMixinPlugin",
   "mixins": [
+    "SurveyManagerHackAnswerMixin",
     "CraftingResultQuickMoveMixin",
     "HackedTaintCombinerMixin",
     "HackedTaintCraftingMixin",
@@ -274,6 +275,7 @@
     "client.IntegratedServerTickPausedMixin",
     "client.SurveyScreenPauseMixin",
     "client.SurveyScreenLagPreselectMixin",
+    "client.SurveyScreenBugOptionLabelMixin",
     "client.audio.ChannelMirrorMixin",
     "client.audio.SoundBufferMirrorMixin",
     "client.audio.ListenerMirrorMixin",
