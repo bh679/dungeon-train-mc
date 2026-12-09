@@ -119,6 +119,30 @@ final class ContentsSnapshotWriterTest {
     }
 
     @Test
+    @DisplayName("The reader dropping an unreadable file never replaces a newer queued write")
+    void readerDeleteKeepsQueuedWrite(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("a.nbt");
+        ContentsSnapshotWriter.write(file, snapshot("Newer"));
+        ContentsSnapshotWriter.deleteIfIdle(file);
+
+        assertEquals("Newer", mobQueued(file));
+        land();
+        assertEquals("Newer", mobOnDisk(file));
+    }
+
+    @Test
+    @DisplayName("With nothing queued, the reader's drop deletes the file")
+    void readerDeleteWhenIdle(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("a.nbt");
+        Files.writeString(file, "junk");
+        ContentsSnapshotWriter.deleteIfIdle(file);
+
+        assertTrue(ContentsSnapshotWriter.pending(file).isDelete());
+        land();
+        assertFalse(Files.exists(file));
+    }
+
+    @Test
     @DisplayName("Swept, restored and swept again while the disk is slow: the newest sweep is what lands")
     void sweptTwiceNewestWins(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("a.nbt");
