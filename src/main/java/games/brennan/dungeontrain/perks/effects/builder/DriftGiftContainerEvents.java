@@ -22,14 +22,16 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.common.util.TriState;
 
 /**
  * Where Drift Gift Repaid meets the world: a perk holder opening storage in a drifting carriage gets
- * {@link DriftGiftMenu} instead of the vanilla menu, and a paid gift picked back up off the floor
- * (chest broken, hopper spill) is settled the way a slot pickup is.
+ * {@link DriftGiftMenu} instead of the vanilla menu, and a paid gift its payer picks back up off the
+ * floor (chest broken, hopper spill) or takes out through any other menu is settled the way a slot
+ * pickup is.
  *
  * <p>Listens at {@link EventPriority#LOWEST} so {@code SharedCarriageAdvancementEvents}' open snapshot
  * has already been taken; its close hook then fires for this menu like any other, so the gift still
@@ -76,13 +78,35 @@ public final class DriftGiftContainerEvents {
         return be;
     }
 
-    /** A paid gift reaching the floor and being picked up: charge the payer, clear the mark for anyone. */
+    /**
+     * A paid gift on the floor: its payer may not pick it up without covering the whole stack. Only a
+     * refusal here, since Pre fires on every touch, before the pickup delay and the room check; the
+     * charge waits for {@link #onPickedUp}, for what was actually picked up.
+     */
     @SubscribeEvent
     public static void onPickup(ItemEntityPickupEvent.Pre event) {
         if (!(event.getPlayer() instanceof ServerPlayer player)) return;
         ItemStack stack = event.getItemEntity().getItem();
-        if (DriftGiftTag.of(stack) == null) return;
-        if (!DriftGiftMenu.settleTake(player, stack)) event.setCanPickup(TriState.FALSE);
+        DriftGiftTag tag = DriftGiftTag.of(stack);
+        if (tag == null || !tag.paidTo(player.getUUID())) return;
+        if (!DriftGiftMenu.canRepay(player, tag.chargeFor(stack.getCount()))) event.setCanPickup(TriState.FALSE);
+    }
+
+    /** A paid gift picked up: settle what landed in the inventory. */
+    @SubscribeEvent
+    public static void onPickedUp(ItemEntityPickupEvent.Post event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player)) return;
+        if (DriftGiftTag.of(event.getOriginalStack()) == null) return;
+        DriftGiftHoldings.settleHeld(player, null);
+    }
+
+    /**
+     * Any menu closing (a hopper, a minecart, a chest without the perk menu): settle a paid gift its
+     * payer took out where no Drift Gift slot could charge for it.
+     */
+    @SubscribeEvent
+    public static void onContainerClose(PlayerContainerEvent.Close event) {
+        if (event.getEntity() instanceof ServerPlayer player) DriftGiftHoldings.settleHeld(player, null);
     }
 
     @SubscribeEvent

@@ -13,10 +13,12 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import org.slf4j.Logger;
 
 /**
@@ -29,7 +31,10 @@ import org.slf4j.Logger;
  *
  * <p>Taking a paid stack back out charges the payer the same sixteenths (ledger first, then emeralds
  * from the inventory), and the slot refuses the pickup when they cannot cover it. Someone else's paid
- * gift is free to take and loses its mark. The existing drifting-carriage close hook
+ * gift is free to take but keeps its mark, so it is never paid for again. A marked stack, or a
+ * container with anything in it, is accepted as a gift but not paid for, and payouts stop at
+ * {@link DriftGiftPayout#LIFE_CAP_SIXTEENTHS} a life. After every click {@link DriftGiftHoldings}
+ * settles any paid stack the payer ended up holding. The existing drifting-carriage close hook
  * ({@code SharedCarriageAdvancementEvents.onContainerClose}) still sees the contents go up, so the
  * gift uploads and the gift advancement fires as it would from a vanilla chest.</p>
  */
@@ -132,34 +137,52 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
 
     // ---------------- The gift ----------------
 
-    /** Move whatever sits in the gift slot into the container and pay for it. Server only. */
+    /**
+     * Move whatever sits in the gift slot into the container and pay for it. Server only. A stack
+     * that was paid for before, or a container holding anything, goes in unpaid and unmarked; past
+     * the per-life cap the rest goes in unpaid too.
+     */
     private void processGift() {
         if (processing || player.level().isClientSide() || !(player instanceof ServerPlayer sp)) return;
-        ItemStack offered = gift.getItem(0);
-        if (offered.isEmpty()) return;
+        if (gift.getItem(0).isEmpty()) return;
         processing = true;
         try {
-            int perItem = DriftGiftPayout.perItem(DriftGiftValue.sixteenthsPerItem(offered), rank);
-            ItemStack toInsert = offered.copy();
-            if (perItem > 0) DriftGiftTag.apply(toInsert, DriftGiftTag.of(sp.getUUID(), perItem));
-            int before = toInsert.getCount();
-            ItemStack left = HopperBlockEntity.addItem(null, container, toInsert, null);
-            int moved = before - left.getCount();
-            if (moved <= 0) return; // no room: the stack stays in the gift slot for the player to take back
-            gift.setItem(0, left.isEmpty() ? ItemStack.EMPTY : offered.copyWithCount(left.getCount()));
-            container.setChanged();
-            pay(sp, (long) perItem * moved);
-            LOGGER.debug("[DungeonTrain] drift gift: {} x{} by {} -> {} sixteenths/item (rank {})",
-                    offered.getItem(), moved, sp.getGameProfile().getName(), perItem, rank);
+            // At most two passes: the part the cap still pays for, then the rest unpaid.
+            for (int pass = 0; pass < 2 && !gift.getItem(0).isEmpty(); pass++) {
+                if (!insertGift(sp, gift.getItem(0))) return; // no room: the rest stays for the player to take back
+            }
         } finally {
             processing = false;
         }
+    }
+
+    /** One insert of (part of) {@code offered}; false when nothing could move. */
+    private boolean insertGift(ServerPlayer sp, ItemStack offered) {
+        boolean payable = DriftGiftRules.payable(DriftGiftTag.of(offered) != null, DriftGiftHoldings.holdsContents(offered));
+        int perItem = payable ? DriftGiftPayout.perItem(DriftGiftValue.sixteenthsPerItem(offered), rank) : 0;
+        int paidCount = DriftGiftRules.itemsPayable(DriftGiftHoldings.paidThisLife(sp),
+                DriftGiftPayout.LIFE_CAP_SIXTEENTHS, perItem, offered.getCount());
+        boolean paid = paidCount > 0;
+        int offeredCount = paid ? paidCount : offered.getCount();
+        ItemStack toInsert = offered.copyWithCount(offeredCount);
+        if (paid) DriftGiftTag.apply(toInsert, DriftGiftTag.of(sp.getUUID(), perItem));
+        ItemStack left = HopperBlockEntity.addItem(null, container, toInsert, null);
+        int moved = offeredCount - left.getCount();
+        if (moved <= 0) return false;
+        int remaining = offered.getCount() - moved;
+        gift.setItem(0, remaining <= 0 ? ItemStack.EMPTY : offered.copyWithCount(remaining));
+        container.setChanged();
+        if (paid) pay(sp, (long) perItem * moved);
+        LOGGER.debug("[DungeonTrain] drift gift: {} x{} by {} -> {} sixteenths/item (rank {}, paid {})",
+                offered.getItem(), moved, sp.getGameProfile().getName(), perItem, rank, paid);
+        return true;
     }
 
     private static void pay(ServerPlayer sp, long sixteenths) {
         if (sixteenths <= 0) return;
         DriftGiftLedger.Move m = DriftGiftLedger.credit(DriftGiftLedger.balance(sp.getUUID()), sixteenths);
         DriftGiftLedger.setBalance(sp.getUUID(), m.balance());
+        DriftGiftHoldings.recordPaid(sp, sixteenths);
         if (m.emeralds() > 0) {
             giveEmeralds(sp, m.emeralds());
             sp.displayClientMessage(PluralRules.clause(WorldInfoReporter.clientLanguage(sp), KEY_PAID, m.emeralds()), true);
@@ -192,6 +215,7 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
         if (sixteenths <= 0) return;
         DriftGiftLedger.Move m = DriftGiftLedger.charge(DriftGiftLedger.balance(p.getUUID()), sixteenths);
         DriftGiftLedger.setBalance(p.getUUID(), m.balance());
+        DriftGiftHoldings.recordCharged(p, sixteenths);
         int toRemove = m.emeralds();
         if (toRemove > 0) {
             toRemove -= removeEmeralds(p.getInventory().items, toRemove);
@@ -214,25 +238,49 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Settle the mark on a stack the player is taking: charge the payer (and refuse if they cannot
-     * cover it), clear it for anyone. Returns false when the take must be refused.
+     * Settle the mark on a stack the player is taking: charge the payer and clear it (false, and
+     * nothing charged, when they cannot cover it). Anyone else takes it free and it keeps its mark,
+     * so it can never be paid for again.
      */
     static boolean settleTake(Player p, ItemStack taken) {
         DriftGiftTag tag = DriftGiftTag.of(taken);
-        if (tag == null) return true;
-        if (tag.paidTo(p.getUUID())) {
-            long charge = tag.chargeFor(taken.getCount());
-            if (!canRepay(p, charge)) {
-                if (p instanceof ServerPlayer sp) sp.displayClientMessage(Component.translatable(KEY_CANNOT_AFFORD), true);
-                return false;
-            }
-            chargeBack(p, charge);
+        if (tag == null || !tag.paidTo(p.getUUID())) return true;
+        long charge = tag.chargeFor(taken.getCount());
+        if (!canRepay(p, charge)) {
+            if (p instanceof ServerPlayer sp) sp.displayClientMessage(Component.translatable(KEY_CANNOT_AFFORD), true);
+            return false;
         }
+        chargeBack(p, charge);
         DriftGiftTag.clear(taken);
         return true;
     }
 
+    private static boolean isMarked(ItemStack stack) {
+        return DriftGiftTag.of(stack) != null;
+    }
+
     // ---------------- Menu plumbing ----------------
+
+    /**
+     * Refuse a carried container (a bundle) clicked onto a paid stack, which could scoop it with no
+     * slot hook running; then, server side, settle any paid stack the click left in the payer's hands.
+     */
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player p) {
+        if (slotId >= 0 && slotId < containerSlots()
+                && DriftGiftRules.refuseClick(isMarked(slots.get(slotId).getItem()),
+                        DriftGiftHoldings.isContainer(getCarried()))) {
+            return;
+        }
+        super.clicked(slotId, button, clickType, p);
+        if (p instanceof ServerPlayer sp) DriftGiftHoldings.settleHeld(sp, this);
+    }
+
+    @Override
+    public boolean canTakeItemForPickAll(ItemStack carried, Slot slot) {
+        if (slot instanceof ContainerSlot && isMarked(slot.getItem())) return false;
+        return super.canTakeItemForPickAll(carried, slot);
+    }
 
     @Override
     public boolean stillValid(Player p) {
@@ -271,16 +319,17 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
             if (p instanceof ServerPlayer sp) sp.displayClientMessage(Component.translatable(KEY_CANNOT_AFFORD), true);
             return ItemStack.EMPTY;
         }
+        boolean payer = tag != null && tag.paidTo(p.getUUID());
         ItemStack stripped = moving.copy();
-        DriftGiftTag.clear(stripped);
+        if (payer) DriftGiftTag.clear(stripped); // anyone else takes it with its mark on
         if (!moveItemStackTo(stripped, inventoryStart(), slots.size(), true)) return ItemStack.EMPTY;
         int moved = before - stripped.getCount();
         if (moved <= 0) return ItemStack.EMPTY;
-        if (tag != null && tag.paidTo(p.getUUID())) chargeBack(p, tag.chargeFor(moved));
+        if (payer) chargeBack(p, tag.chargeFor(moved));
         if (stripped.isEmpty()) {
             slot.setByPlayer(ItemStack.EMPTY);
         } else {
-            if (tag != null) DriftGiftTag.apply(stripped, tag);
+            if (payer) DriftGiftTag.apply(stripped, tag);
             slot.set(stripped);
         }
         return moving.copy();
@@ -291,12 +340,25 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
         super.removed(p);
         container.stopOpen(p);
         clearContainer(p, gift); // whatever did not fit goes back to the player, never lost
+        if (p instanceof ServerPlayer sp) DriftGiftHoldings.settleHeld(sp, null);
     }
 
     /** A slot over the real container that settles paid marks on pickup. */
     private final class ContainerSlot extends Slot {
         ContainerSlot(Container c, int index, int x, int y) {
             super(c, index, x, y);
+        }
+
+        /**
+         * The container's own rule (a shulker box takes no shulker box), and onto a paid stack only
+         * more of that very stack: anything else would swap it into the cursor with no take hook.
+         */
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            if (!container.canPlaceItem(getContainerSlot(), stack)) return false;
+            if (container instanceof ShulkerBoxBlockEntity && !stack.getItem().canFitInsideContainerItems()) return false;
+            ItemStack here = getItem();
+            return DriftGiftRules.mayPlaceOnto(isMarked(here), ItemStack.isSameItemSameComponents(here, stack));
         }
 
         @Override
