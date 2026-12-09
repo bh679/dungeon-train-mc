@@ -135,7 +135,7 @@ final class ContentsSnapshotReader {
             // our schema.
             LOGGER.warn("[DungeonTrain] Failed to read contents-despawn snapshot {}: {} — discarding",
                 file, e.toString());
-            ContentsSnapshotWriter.delete(file);
+            ContentsSnapshotWriter.deleteIfIdle(file);
             return null;
         }
     }

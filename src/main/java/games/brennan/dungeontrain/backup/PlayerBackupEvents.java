@@ -17,6 +17,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.minecraft.world.Container;
@@ -25,6 +26,7 @@ import org.slf4j.Logger;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -56,6 +58,8 @@ public final class PlayerBackupEvents {
     /** Players leaving with consent granted, between the HIGHEST and LOWEST logout handlers. */
     private static final Set<UUID> LEAVING_WITH_CONSENT = ConcurrentHashMap.newKeySet();
     private static volatile boolean stopping = false;
+    /** How long a stop waits for logout backups to reach the spool. */
+    static final Duration STOP_WAIT = Duration.ofSeconds(5);
     /** Ender Chest change countdowns; server thread only. */
     private static final BackupDebounce DEBOUNCE = new BackupDebounce();
     /** Chest containers already carrying our listener (weak: they go with their player object). */
@@ -72,6 +76,16 @@ public final class PlayerBackupEvents {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         stopping = true;
+    }
+
+    /**
+     * Every logout backup of the stop has been submitted by now (players are removed after the stopping
+     * event). Wait, bounded, for them to reach the spool, so a daemon worker isn't cut off by the JVM
+     * exiting. Only local file writes are waited for; uploads go out when a world next starts.
+     */
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        PlayerBackupSpool.get().awaitStores(STOP_WAIT);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
