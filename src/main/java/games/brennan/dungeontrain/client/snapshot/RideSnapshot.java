@@ -222,6 +222,34 @@ public final class RideSnapshot {
         if (diskPath == null || loadFailed) return null;
         NativeImage img = takePreload();
         if (img == null) img = RideSnapshotDisk.read(diskPath);
+        return upload(img);
+    }
+
+    /**
+     * {@link #texture()} for a draw call: never reads the disk and never waits. A flushed shot whose
+     * PNG is not decoded yet starts (or keeps waiting on) a decode on {@code worker} and answers
+     * {@code null}; the caller draws its placeholder and asks again next frame. Once the decode has
+     * landed only the GPU upload is left, which has to happen here on the render thread. A decode
+     * that failed is remembered, so it is not retried every frame. Client thread only.
+     */
+    public ResourceLocation textureIfReady(Executor worker) {
+        if (textureId != null) return textureId;
+        if (diskPath == null || loadFailed) return null;
+        if (preload == null) {
+            preloadAsync(worker);
+            return null;
+        }
+        if (!preload.isDone()) return null;
+        return upload(takePreload());
+    }
+
+    /** True when a flushed shot is still being decoded, so a draw has nothing to show for it yet. */
+    public boolean isTexturePending() {
+        return textureId == null && diskPath != null && !loadFailed;
+    }
+
+    /** Upload decoded pixels as this shot's texture; a {@code null} image marks the reload failed. */
+    private ResourceLocation upload(NativeImage img) {
         if (img == null) {
             loadFailed = true;
             return null;

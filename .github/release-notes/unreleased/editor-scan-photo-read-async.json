@@ -1,0 +1,21 @@
+{
+  "id": "editor-scan-photo-read-async",
+  "version": "0.2263.0",
+  "type": "perf",
+  "tags": [
+    "performance",
+    "editor",
+    "ui"
+  ],
+  "title": "Fewer freezes in the editor and on the rest screen",
+  "summary": "The editor no longer freezes for a few seconds when it checks for unsaved changes, and ride photos no longer hold up the screen as it opens after a rest.",
+  "highlights": [
+    "The editor's unsaved-changes check loads far-away plots in the background before it answers.",
+    "Ride photos behind the death and rest screens, in the gallery and on the photo page now load without pausing the game."
+  ],
+  "pr": 3164,
+  "date": "2026-12-09",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

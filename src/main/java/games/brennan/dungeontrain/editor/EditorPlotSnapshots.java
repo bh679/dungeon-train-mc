@@ -78,6 +78,13 @@ public final class EditorPlotSnapshots {
      * and be told there was nothing to save — the same gap decoration used to have.</p>
      */
     private static final Map<String, Set<BlockPos>> SIDECAR_EDITS = new HashMap<>();
+
+    /**
+     * Where each snapshot's plot stands. {@link EditorDirtyScanQueue} reads it to learn which chunks
+     * the dirty scan is about to read blocks from, so it can have them loaded first instead of
+     * letting the scan wait on each one.
+     */
+    private static final Map<String, DecorRegion> REGIONS = new HashMap<>();
     /** What a {@link #markBlockSettingsEdit} cell changed, for the drill-down; key → cell → label. */
     private static final Map<String, Map<BlockPos, String>> EDIT_LABELS = new HashMap<>();
 
@@ -103,6 +110,7 @@ public final class EditorPlotSnapshots {
             }
         }
         SNAPSHOTS.put(key, snap);
+        REGIONS.put(key, new DecorRegion(level.dimension(), origin.immutable(), length, height, width));
         DECOR.capture(key, new DecorRegion(level.dimension(), origin.immutable(), length, height, width),
             entitiesObservable(level, origin, length, width),
             () -> decorFingerprint(level, origin, length, height, width));
@@ -253,8 +261,10 @@ public final class EditorPlotSnapshots {
      */
     @Nullable
     public static synchronized Map<BlockPos, BlockState> get(String key) {
+        // A view, not a copy: a snapshot is built once in capture and replaced whole, never edited
+        // in place, and copying every plot's map on every dirty scan was a large part of its cost.
         Map<BlockPos, BlockState> v = SNAPSHOTS.get(key);
-        return v == null ? null : new HashMap<>(v);
+        return v == null ? null : java.util.Collections.unmodifiableMap(v);
     }
 
     /**
@@ -270,6 +280,7 @@ public final class EditorPlotSnapshots {
     /** Drop the snapshot for a specific (category, model). Called from each editor's {@code clearPlot} so a switched-away category doesn't leave stale snapshots that the next dirty check would compare an empty plot against. */
     public static synchronized void clear(String key) {
         SNAPSHOTS.remove(key);
+        REGIONS.remove(key);
         DECOR.clear(key);
         SIDECAR_EDITS.remove(key);
         EDIT_LABELS.remove(key);
@@ -279,6 +290,7 @@ public final class EditorPlotSnapshots {
     /** Wipe all snapshots. */
     public static synchronized void clearAll() {
         SNAPSHOTS.clear();
+        REGIONS.clear();
         DECOR.clearAll();
         SIDECAR_EDITS.clear();
         EDIT_LABELS.clear();
@@ -299,6 +311,33 @@ public final class EditorPlotSnapshots {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         clearAll();
+    }
+
+    /**
+     * Every chunk ({@link ChunkPos#asLong}) a snapshot's plot in {@code dimension} stands on: the
+     * chunks a dirty scan reads blocks from. A plot with no snapshot is never compared, so it
+     * contributes nothing.
+     */
+    public static synchronized Set<Long> snapshotChunks(ResourceKey<Level> dimension) {
+        Set<Long> out = new LinkedHashSet<>();
+        for (DecorRegion r : REGIONS.values()) {
+            if (r.dimension() != dimension) continue;
+            chunksSpanned(r.origin(), r.length(), r.width(), out);
+        }
+        return out;
+    }
+
+    /** Add the chunks under a {@code length × width} footprint at {@code origin} to {@code out}. */
+    static void chunksSpanned(BlockPos origin, int length, int width, Set<Long> out) {
+        int minX = SectionPos.blockToSectionCoord(origin.getX());
+        int maxX = SectionPos.blockToSectionCoord(origin.getX() + Math.max(0, length - 1));
+        int minZ = SectionPos.blockToSectionCoord(origin.getZ());
+        int maxZ = SectionPos.blockToSectionCoord(origin.getZ() + Math.max(0, width - 1));
+        for (int cx = minX; cx <= maxX; cx++) {
+            for (int cz = minZ; cz <= maxZ; cz++) {
+                out.add(ChunkPos.asLong(cx, cz));
+            }
+        }
     }
 
     /** Stable key for a (category, model) pair. */
