@@ -66,6 +66,8 @@ public final class PlayerDataPaths {
     public static final String DEATH_VIDEOS = "death-videos";
     /** Per-player Ender Chest flags (Free Play expansion). New store — never lived in {@code config/}. */
     public static final String ENDER_CHEST = "enderchest";
+    /** Per-player, per-profile Dungeon Chest contents. New store: never lived in {@code config/}. */
+    public static final String DUNGEON_CHEST = "dungeon_chest";
 
     /**
      * The Live chat report keys ({@code client.live.ReportKeyStore}), a file at the root. A credential: Dungeon Backup
