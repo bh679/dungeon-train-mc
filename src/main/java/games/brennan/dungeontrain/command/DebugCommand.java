@@ -197,7 +197,11 @@ public final class DebugCommand {
                 // `pacer on|off`: ChunkSavePacer (per-tick budgeted chunk saves), to measure autosaves with and without it
                 .then(Commands.literal("pacer")
                     .then(Commands.literal("on").executes(ctx -> setChunkSavePacer(ctx.getSource(), true)))
-                    .then(Commands.literal("off").executes(ctx -> setChunkSavePacer(ctx.getSource(), false)))))
+                    .then(Commands.literal("off").executes(ctx -> setChunkSavePacer(ctx.getSource(), false))))
+                // `leveldata on|off`: LevelDataWriter (autosave writes level.dat off the server thread)
+                .then(Commands.literal("leveldata")
+                    .then(Commands.literal("on").executes(ctx -> setLevelDataWriter(ctx.getSource(), true)))
+                    .then(Commands.literal("off").executes(ctx -> setLevelDataWriter(ctx.getSource(), false)))))
             // /dungeontrain debug disk-memo <on|off|verify|status> — toggles DiskTestMemo, which skips the disk
             // feature's repeated block tests (WWOO's cliff disks). OFF = vanilla's path; VERIFY re-runs the real
             // test on every remembered answer and counts mismatches (expect 0). status prints and resets counts.
@@ -771,6 +775,12 @@ public final class DebugCommand {
         source.sendSuccess(() -> Component.literal(
             "[DungeonTrain] Disk test memo " + mode + (off ? " (vanilla path, A/B mode)" : "")
         ).withStyle(off ? ChatFormatting.GOLD : ChatFormatting.GREEN), true);
+        return 1;
+    }
+
+    private static int setLevelDataWriter(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.world.LevelDataWriter.setEnabled(on);
+        source.sendSuccess(() -> Component.literal("[DungeonTrain] level.dat background writer " + (on ? "on" : "off")), true);
         return 1;
     }
 

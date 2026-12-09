@@ -99,6 +99,7 @@
     "PortalForcerTouchMixin",
     "MinecraftServerSaveMixin",
     "MinecraftServerAutosaveFlagMixin",
+    "LevelStorageAccessAsyncLevelDataMixin",
     "ServerLevelAutosavePhasesMixin",
     "SavedDataAutosaveTimingMixin",
     "MultiNoiseBiomeSourceMixin",
