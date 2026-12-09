@@ -113,21 +113,22 @@ final class ClientOptionsTabTest {
     }
 
     @Test
-    @DisplayName("Tab order is General, Account, Backups, Train, Stream, Editor, Performance")
+    @DisplayName("Tab order is General, Account, Backups, Train, Stream, Editor, Mods, Performance")
     void tabOrder() {
         assertEquals(List.of(ClientOptionsTab.GENERAL, ClientOptionsTab.ACCOUNT, ClientOptionsTab.BACKUPS,
-                        ClientOptionsTab.TRAIN, ClientOptionsTab.STREAM, ClientOptionsTab.EDITOR, ClientOptionsTab.PERFORMANCE),
+                        ClientOptionsTab.TRAIN, ClientOptionsTab.STREAM, ClientOptionsTab.EDITOR, ClientOptionsTab.MODS,
+                        ClientOptionsTab.PERFORMANCE),
                 List.of(ClientOptionsTab.values()));
     }
 
     // ---- The conditional rows ----
 
     @Test
-    @DisplayName("Plain client: ninety rows (five repeated on Performance), none of the conditional rows present")
+    @DisplayName("Plain client: ninety-three rows (five repeated on Performance), none of the conditional rows present")
     void plainClient() {
         List<ClientOptionsTab.Row> rows = allRows(false, false, false);
 
-        assertEquals(90, rows.size());
+        assertEquals(93, rows.size());
         assertFalse(rows.contains(ClientOptionsTab.Row.POLITICAL_FILTER));
         assertFalse(rows.contains(ClientOptionsTab.Row.TRANSLATE));
         assertFalse(rows.contains(ClientOptionsTab.Row.CATCH_UP_BURST));
@@ -163,16 +164,12 @@ final class ClientOptionsTabTest {
                         ClientOptionsTab.Row.BOOK_AUTHOR_CHAT,
                         ClientOptionsTab.Row.UPDATE_NOTICE_CHAT,
                         ClientOptionsTab.Row.EVENT_REMINDERS,
-                        ClientOptionsTab.Row.OTHER_ADVANCEMENT_TABS,
-                        ClientOptionsTab.Row.OTHER_ADVANCEMENT_CARDS,
                         ClientOptionsTab.Row.PROTECT_OWN_PETS,
                         ClientOptionsTab.Row.MENU_BACKDROP,
                         ClientOptionsTab.Row.DEATH_RECORDING,
                         ClientOptionsTab.Row.CINEMATIC_HOTKEY,
                         ClientOptionsTab.Row.BACKPACK_BUTTON,
                         ClientOptionsTab.Row.BACKPACK_AUTO_COLLECT,
-                        ClientOptionsTab.Row.BOOK_FILE_BUTTONS,
-                        ClientOptionsTab.Row.BOOK_INSERT_PAGE_BUTTON,
                         ClientOptionsTab.Row.BOOK_COPY_BUTTON,
                         ClientOptionsTab.Row.AI_POLICY,
                         ClientOptionsTab.Row.BOOK_LANGUAGES),
@@ -258,12 +255,12 @@ final class ClientOptionsTabTest {
     void allConditions_surfaceEveryRow() {
         List<ClientOptionsTab.Row> rows = new ArrayList<>();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
-            rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true));
+            rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true));
         }
 
         // 91 rows (section titles and the perks-only Star layout included), five (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(96, rows.size());
+        assertEquals(101, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
@@ -368,9 +365,7 @@ final class ClientOptionsTabTest {
                 ClientOptionsTab.Row.MENU_SPACE_COMMAND,
                 ClientOptionsTab.Row.MENU_SPACE_TEMPLATE_BLOCKS,
                 ClientOptionsTab.Row.MENU_SPACE_CONTAINER_CONTENTS,
-                ClientOptionsTab.Row.MENU_SPACE_BLOCK_VARIANT,
-                ClientOptionsTab.Row.CREATIVE_MOD_BLOCK_TABS,
-                ClientOptionsTab.Row.CREATIVE_MOD_BLOCKS_IN_SEARCH);
+                ClientOptionsTab.Row.MENU_SPACE_BLOCK_VARIANT);
 
         for (boolean chinese : BOOLS) {
             for (boolean translate : BOOLS) {
@@ -479,7 +474,8 @@ final class ClientOptionsTabTest {
         JsonObject en = JsonParser.parseString(Files.readString(RepoPaths.langFile("en_us"), StandardCharsets.UTF_8))
                 .getAsJsonObject();
         for (ClientOptionsTab.Row row : ClientOptionsTab.Row.values()) {
-            if (row == ClientOptionsTab.Row.DISCORD_ACCOUNT || row == ClientOptionsTab.Row.TWITCH_ACCOUNT || row == ClientOptionsTab.Row.PERFORMANCE_TIPS) {
+            if (row == ClientOptionsTab.Row.DISCORD_ACCOUNT || row == ClientOptionsTab.Row.TWITCH_ACCOUNT || row == ClientOptionsTab.Row.PERFORMANCE_TIPS
+                    || row == ClientOptionsTab.Row.MOD_SETTINGS) {
                 assertNull(row.captionKey(), row + " stands for several rows and has no caption of its own");
                 continue;
             }
@@ -533,5 +529,17 @@ final class ClientOptionsTabTest {
                 assertEquals(off, on.subList(0, on.size() - 1), "and changes nothing before it");
             }
         }
+    }
+
+    @Test
+    @DisplayName("Mods tab: the creative-inventory rows show only in Creative")
+    void creativeRowsOnlyInCreative() {
+        List<ClientOptionsTab.Row> survival = ClientOptionsTab.rowsFor(ClientOptionsTab.MODS, false, false, true, false, false, false);
+        List<ClientOptionsTab.Row> creative = ClientOptionsTab.rowsFor(ClientOptionsTab.MODS, false, false, true, false, false, true);
+        assertFalse(survival.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCK_TABS));
+        assertFalse(survival.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCKS_IN_SEARCH));
+        assertTrue(creative.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCK_TABS));
+        assertTrue(creative.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCKS_IN_SEARCH));
+        assertEquals(survival.size() + 2, creative.size());
     }
 }

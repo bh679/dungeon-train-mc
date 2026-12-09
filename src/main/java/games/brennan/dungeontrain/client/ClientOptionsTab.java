@@ -24,6 +24,10 @@ import java.util.List;
  *       viewers see the HUD and chat — with a preview of what they would see.</li>
  *   <li>{@link #EDITOR} — the three display-scale channels the in-world editor menus and HUD
  *       render at, plus where each of the four editor menus (X/V/C/Z) draws itself.</li>
+ *   <li>{@link #MODS} — Dungeon Train's switches for other mods: JEI, TrashSlot and its keys, the Weapon
+ *       Master key, the biome mods' creative tabs,
+ *       other mods' advancements, Scribble's book buttons, then a button to each bundled mod's own
+ *       settings screen.</li>
  *   <li>{@link #PERFORMANCE} — the low-memory notice, the Live Feed switches that cost frame rate
  *       (watching, broadcasting, broadcast size — the Stream tab's own rows), then the lag tips the
  *       death screen's bug-report card offers, checked against this player's setup, each with a button to where the setting lives.</li>
@@ -44,6 +48,7 @@ public enum ClientOptionsTab {
     TRAIN("train"),
     STREAM("stream"),
     EDITOR("editor"),
+    MODS("mods"),
     PERFORMANCE("performance");
 
     private final String key;
@@ -297,6 +302,18 @@ public enum ClientOptionsTab {
         /** Whether those tabs' contents are listed in the creative search. Off by default. */
         CREATIVE_MOD_BLOCKS_IN_SEARCH("gui.dungeontrain.editor_settings.mod_blocks_in_search"),
 
+        // --- Mods ---
+        /** Whether Just Enough Items is shown. Off by default; greyed out without JEI installed. */
+        JEI("gui.dungeontrain.options.jei"),
+        /** TrashSlot's slot on the inventory screens. Off (hidden) by default; see {@code compat.TrashSlotToggle}. */
+        TRASH_SLOT("gui.dungeontrain.options.trash_slot"),
+        /** Opens Controls at TrashSlot's four keys, which DT ships unassigned; see {@link ModKeysLink}. */
+        TRASH_SLOT_KEYS("gui.dungeontrain.options.trash_slot_keys"),
+        /** Opens Controls at YDM's Weapon Master settings key, which DT ships unassigned; see {@link ModKeysLink}. */
+        WEAPON_MASTER_KEY("gui.dungeontrain.options.weapon_master_key"),
+        /** Stands for the "Mod settings" list: one button per installed mod with a settings screen ({@link ModSettingsButtons}). */
+        MOD_SETTINGS(null),
+
         // --- Performance ---
         /**
          * Stands for the whole tip list: the screen expands it into an intro line plus one row per
@@ -336,7 +353,7 @@ public enum ClientOptionsTab {
      * LEADER is named — the rest of the group pairs among themselves as usual.</p>
      */
     private static final java.util.Set<Row> GROUP_LEADERS =
-            java.util.EnumSet.of(Row.AI_POLICY);
+            java.util.EnumSet.of(Row.AI_POLICY, Row.CREATIVE_MOD_BLOCK_TABS, Row.BOOK_FILE_BUTTONS);
 
     /**
      * Rows that are captions rather than settings: no widget to operate, and always a line to
@@ -397,6 +414,13 @@ public enum ClientOptionsTab {
     /** {@code perksOn}: this world has perks on, which brings the Train tab's Star layout row. */
     public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
                                     boolean trainSettingsWritable, boolean devBuild, boolean perksOn) {
+        return rowsFor(tab, chineseLocale, hasTranslateTarget, trainSettingsWritable, devBuild, perksOn, false);
+    }
+
+    /** {@code creative}: the player is in Creative, which brings the Mods tab's creative-inventory rows. */
+    public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
+                                    boolean trainSettingsWritable, boolean devBuild, boolean perksOn,
+                                    boolean creative) {
         List<Row> rows = new ArrayList<>();
         switch (tab) {
             case GENERAL -> {
@@ -413,8 +437,6 @@ public enum ClientOptionsTab {
                 rows.add(Row.BOOK_AUTHOR_CHAT);
                 rows.add(Row.UPDATE_NOTICE_CHAT);
                 rows.add(Row.EVENT_REMINDERS);
-                rows.add(Row.OTHER_ADVANCEMENT_TABS);
-                rows.add(Row.OTHER_ADVANCEMENT_CARDS);
                 rows.add(Row.PROTECT_OWN_PETS);
                 rows.add(Row.MENU_BACKDROP);
                 // Beside the other cinematic switch: saving the death cinematic as a video (opt-in).
@@ -427,8 +449,6 @@ public enum ClientOptionsTab {
                 }
                 rows.add(Row.BACKPACK_BUTTON);
                 rows.add(Row.BACKPACK_AUTO_COLLECT);
-                rows.add(Row.BOOK_FILE_BUTTONS);
-                rows.add(Row.BOOK_INSERT_PAGE_BUTTON);
                 rows.add(Row.BOOK_COPY_BUTTON);
                 // The two rows that open a page rather than change a setting, led by the
                 // unconditional one so they pair on a line of their own — put TRANSLATE in the
@@ -536,10 +556,27 @@ public enum ClientOptionsTab {
                 rows.add(Row.MENU_SPACE_TEMPLATE_BLOCKS);
                 rows.add(Row.MENU_SPACE_CONTAINER_CONTENTS);
                 rows.add(Row.MENU_SPACE_BLOCK_VARIANT);
-                // The creative inventory is the editor's palette, so its two filters sit with the
-                // editor's other preferences. Adjacent, and last, so they pair with each other.
-                rows.add(Row.CREATIVE_MOD_BLOCK_TABS);
-                rows.add(Row.CREATIVE_MOD_BLOCKS_IN_SEARCH);
+            }
+            case MODS -> {
+                // Every switch Dungeon Train has for another mod, grouped by mod. The creative-tab and
+                // Scribble groups are GROUP_LEADERS, so each starts a fresh line.
+                rows.add(Row.JEI);
+                rows.add(Row.TRASH_SLOT);
+                rows.add(Row.TRASH_SLOT_KEYS);
+                rows.add(Row.WEAPON_MASTER_KEY);
+                // The biome mods' creative tabs (also in the editor's X menu): only in Creative,
+                // the one mode with a creative inventory to change.
+                if (creative) {
+                    rows.add(Row.CREATIVE_MOD_BLOCK_TABS);
+                    rows.add(Row.CREATIVE_MOD_BLOCKS_IN_SEARCH);
+                }
+                rows.add(Row.OTHER_ADVANCEMENT_TABS);
+                rows.add(Row.OTHER_ADVANCEMENT_CARDS);
+                // Scribble's three book-screen extras.
+                rows.add(Row.BOOK_FILE_BUTTONS);
+                rows.add(Row.BOOK_INSERT_PAGE_BUTTON);
+                // Last: expands into one button per installed mod with its own settings screen.
+                rows.add(Row.MOD_SETTINGS);
             }
             case PERFORMANCE -> {
                 // The one performance NOTICE sits above the tips: it is about this machine's setup,

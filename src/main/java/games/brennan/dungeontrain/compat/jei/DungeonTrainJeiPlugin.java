@@ -45,9 +45,14 @@ public final class DungeonTrainJeiPlugin implements IModPlugin {
         registration.addExtraItemStacks(extras);
     }
 
-    /** Perk items stay out of JEI until perks launch (PerksGate), as they stay out of the creative tab. */
+    /**
+     * Applies DT's JEI on/off setting, then keeps perk items out of JEI until perks launch (PerksGate), as they
+     * stay out of the creative tab.
+     */
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
+        // JEI starts with its overlays on; DT's setting (off by default) decides. See JeiGate.
+        JeiGate.applySetting();
         if (games.brennan.dungeontrain.perks.PerksGate.LAUNCHED) return;
         List<ItemStack> perkItems = List.of(
             new ItemStack(games.brennan.dungeontrain.registry.ModItems.COSMIC_APPLE.get()),
