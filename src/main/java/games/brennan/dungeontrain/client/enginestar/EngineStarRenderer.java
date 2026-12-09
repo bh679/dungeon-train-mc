@@ -52,6 +52,11 @@ public final class EngineStarRenderer {
 
     /** Engine Stars further than this (blocks, to the cluster's centre) are not drawn. */
     static final double DRAW_RANGE = 32.0;
+    /**
+     * Past {@link #DRAW_RANGE}, how far a star's block centre may be while The Engine still could be in range:
+     * it stands at most about 1.5 blocks above or below it (eye height, a carpet's sink), so 4 is plenty.
+     */
+    static final double CULL_MARGIN = 4.0;
     /** Core radius by tier (index 1..3), blocks. */
     static final double[] CORE = {0, 0.035, 0.05, 0.06};
     /**
@@ -142,23 +147,30 @@ public final class EngineStarRenderer {
         Vec3 cam = camera.getPosition();
         double spin = EngineStarClient.advanceSpin(Util.getMillis());
         EngineStarLayout layout = EngineStarClient.layout(tree);
-        PerkMenuSnapshot snap = PerkMenuSnapshot.current();
-        ClassVisibility vis = EngineStarView.visibility(mc.player, tree, snap);
-        Set<String> shown = new HashSet<>();
-        for (PerkTree.Perk p : tree.perks()) if (!vis.hidden(p)) shown.add(p.id());
-        Set<String> pickable = new HashSet<>(shown);
-        pickable.remove(PerkTree.ROOT);
-
         List<EngineStarScene> scenes = new ArrayList<>();
         List<BlockPos> loaded = EngineStarIndex.snapshot();
         RISES.keySet().retainAll(new HashSet<>(loaded));
         long now = Util.getMillis();
         for (BlockPos pos : loaded) {
             if (!(mc.level.getBlockEntity(pos) instanceof games.brennan.dungeontrain.block.entity.EngineStarBlockEntity)) continue;
-            EngineStarScene scene = EngineStarScene.build(pos, tree, layout, spin, partial, riseOf(pos, now, tree, layout,
-                spin, partial, cam));
+            EngineStarRise rise = riseOf(pos, now, tree, layout, spin, partial, cam);
+            // a star nowhere near: not worth working out (the full scene is a point per perk)
+            if (!EngineStarScene.mayReach(pos, partial, cam, DRAW_RANGE + CULL_MARGIN)) continue;
+            EngineStarScene scene = EngineStarScene.build(pos, tree, layout, spin, partial, rise);
             if (scene.centre().distanceTo(cam) <= DRAW_RANGE) scenes.add(scene);
         }
+        // mined ones falling apart: drawn with the rest, never picked
+        List<EngineStarScene> falling = new ArrayList<>();
+        List<Double> fallAges = new ArrayList<>();
+        EngineStarCollapseClient.scenes(Util.getMillis(), tree, layout, partial, cam, DRAW_RANGE, falling, fallAges);
+        // with nothing in range, nothing is drawn or picked: skip the class rules and id sets
+        boolean any = !scenes.isEmpty() || !falling.isEmpty();
+        PerkMenuSnapshot snap = PerkMenuSnapshot.current();
+        ClassVisibility vis = any ? EngineStarView.visibility(mc.player, tree, snap) : null;
+        Set<String> shown = new HashSet<>();
+        if (vis != null) for (PerkTree.Perk p : tree.perks()) if (!vis.hidden(p)) shown.add(p.id());
+        Set<String> pickable = new HashSet<>(shown);
+        pickable.remove(PerkTree.ROOT);
         // within reach of a floor, or while one is still rising, the cluster holds still (read next frame, when
         // the spin is turned)
         EngineStarClient.nearFloor(scenes.stream().anyMatch(sc ->
@@ -168,7 +180,7 @@ public final class EngineStarRenderer {
         EngineStarClient.Target star = pick(settled, cam, camera, tree, pickable);
         EngineStarClient.hover(star);
         Set<String> titled = new HashSet<>();
-        for (PerkTree.PerkClass c : tree.classes()) if (vis.titleShown(c.id())) titled.add(c.id());
+        if (vis != null) for (PerkTree.PerkClass c : tree.classes()) if (vis.titleShown(c.id())) titled.add(c.id());
         EngineStarClient.ClassTarget keptBefore = EngineStarClient.selectedClass();
         if (keptBefore != null && (!titled.contains(keptBefore.classId())
                 || scenes.stream().noneMatch(sc -> sc.block().equals(keptBefore.block())))) {
@@ -179,10 +191,6 @@ public final class EngineStarRenderer {
         EngineStarClient.Target kept = EngineStarClient.selected();
         if (kept != null && scenes.stream().noneMatch(sc -> sc.block().equals(kept.block()))) EngineStarClient.select(null);
         judgeKeptInView(scenes, cam, camera);
-        // mined ones falling apart: drawn with the rest, never picked
-        List<EngineStarScene> falling = new ArrayList<>();
-        List<Double> fallAges = new ArrayList<>();
-        EngineStarCollapseClient.scenes(Util.getMillis(), tree, layout, partial, cam, DRAW_RANGE, falling, fallAges);
         if (scenes.isEmpty() && falling.isEmpty()) return;
 
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
