@@ -1,0 +1,18 @@
+{
+  "id": "discord-popup-skip-linked",
+  "version": "0.2247.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "ui"
+  ],
+  "title": "Quieter title screen for Discord members",
+  "summary": "If your Discord is linked, you no longer get the invite to join the Discord when you return to the main menu.",
+  "highlights": [],
+  "pr": 3145,
+  "date": "2026-12-09",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
