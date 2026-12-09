@@ -364,37 +364,9 @@ def write_textures(jar: Path) -> int:
     return len(LIT_TEXTURES) + len(LOGO_TEXTURES) + 1 + textures
 
 
-# The tribute vault's faces are drawn in tribute_vault.py (a locomotive in vanilla's cage). The Tribute Key:
-# vanilla's trial key in gold with an emerald set in its head.
-GOLD_HUE = 45.0 / 360.0
+# The tribute faces are drawn in their own modules: the vault in tribute_vault.py (a locomotive in
+# vanilla's cage), the chest in tribute_chest.py and the key in tribute_key_art.py.
 TRIBUTE_FACES = ("front_off", "front_on", "front_ejecting", "side_off", "side_on", "top", "top_ejecting", "bottom")
-EMERALD = ("#17dd62", "#0c9c3f", "#075e27")
-
-
-def gold(pixel: tuple[int, int, int, int], saturation: float, lift: float = 1.0) -> tuple[int, int, int, int]:
-    r, g, b, a = pixel
-    _, _, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-    nr, ng, nb = colorsys.hsv_to_rgb(GOLD_HUE, saturation, min(1.0, v * lift))
-    return round(nr * 255), round(ng * 255), round(nb * 255), a
-
-
-def tribute_key(png: bytes):
-    """Vanilla's trial key in gold, its skull's eyes swapped for an emerald."""
-    from PIL import Image
-
-    img = Image.open(io.BytesIO(png)).convert("RGBA")
-    pixels = img.load()
-    for x in range(img.width):
-        for y in range(img.height):
-            if pixels[x, y][3]:
-                pixels[x, y] = gold(pixels[x, y], 0.8, 1.25)
-    # A 3x3 emerald in the middle of the head (rows 0..7), lit from the top-left.
-    cx, cy = 7, 3
-    for dx in range(-1, 2):
-        for dy in range(-1, 2):
-            shade = EMERALD[0] if dx + dy < 0 else EMERALD[2] if dx + dy > 0 else EMERALD[1]
-            pixels[cx + dx, cy + dy] = rgba(shade)
-    return img
 
 
 def write_tribute_textures(z: zipfile.ZipFile, block_dir: Path, key_dir: Path) -> int:
@@ -405,7 +377,9 @@ def write_tribute_textures(z: zipfile.ZipFile, block_dir: Path, key_dir: Path) -
     assert set(built) == set(TRIBUTE_FACES), sorted(built)
     for face, img in built.items():
         img.save(block_dir / f"vault_tribute_{face}.png")
-    tribute_key(z.read("assets/minecraft/textures/item/trial_key.png")).save(key_dir / "tribute_key.png")
+    import tribute_key_art
+
+    tribute_key_art.key(z.read("assets/minecraft/textures/item/trial_key.png")).save(key_dir / "tribute_key.png")
     import tribute_chest
 
     for face, img in tribute_chest.faces(lambda name: z.read(f"assets/minecraft/textures/block/{name}.png")).items():
