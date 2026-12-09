@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.analytics.UiAnalytics;
 import games.brennan.dungeontrain.client.chat.MenuChatButtonHandler;
 import games.brennan.dungeontrain.client.credits.CreditsScreen;
+import games.brennan.dungeontrain.client.credits.DiscordAccountState;
 import games.brennan.dungeontrain.client.links.OfficialLinks;
 import games.brennan.dungeontrain.client.menu.CreditsIconButton;
 import games.brennan.dungeontrain.client.menu.DiscordIconButton;
@@ -137,9 +138,11 @@ public final class TitleScreenCreditsButton {
         // If the player opted out of the developer welcome popup, the icon pulses so they can
         // still find their way to the channel without being re-prompted by a modal — standing
         // down while the menu-chat envelope pulses over unread messages, one pulse at a time.
+        // A player whose Discord is linked is already there, so no pulse for them.
         DiscordIconButton discord = new DiscordIconButton(x, y - 2 * (SIZE + GAP), SIZE,
                 DISCORD_NARRATION, b -> openDiscord(titleScreen),
-                ClientDisplayConfig.isDeveloperPopupOptedOut(),
+                ClientDisplayConfig.isDeveloperPopupOptedOut()
+                        && !DeveloperWelcomePopupHandler.isDiscordLinked(DiscordAccountState.status()),
                 MenuChatButtonHandler::hasUnreadPulse);
         discord.setTooltip(Tooltip.create(DISCORD_NARRATION));
         event.addListener(discord);

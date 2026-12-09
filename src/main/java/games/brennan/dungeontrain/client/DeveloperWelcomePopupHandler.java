@@ -2,6 +2,8 @@ package games.brennan.dungeontrain.client;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.credits.CommunityLinkClient;
+import games.brennan.dungeontrain.client.credits.DiscordAccountState;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -10,6 +12,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
@@ -40,6 +43,13 @@ import org.slf4j.Logger;
  * {@link ClientTickEvent.Post} — once both are non-null we latch
  * {@link #hasBeenInWorldThisSession} to {@code true} and stop caring until
  * the title screen consumes it.</p>
+ *
+ * <h3>Linked players are already in the Discord</h3>
+ * <p>The popup invites the player to the Discord, so a player whose Discord is
+ * linked (the relay says so through {@link DiscordAccountState}) never sees it.
+ * The link status is asked for when the player enters a world, so the answer is
+ * cached by the time they return. No answer (no network consent, relay down,
+ * still in flight) means the popup shows as before.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class DeveloperWelcomePopupHandler {
@@ -76,6 +86,7 @@ public final class DeveloperWelcomePopupHandler {
         if (!hasBeenInWorldThisSession && mc.player != null && mc.level != null) {
             hasBeenInWorldThisSession = true;
             LOGGER.info("DeveloperWelcomePopup: detected player in world — armed for next title-screen return");
+            askDiscordLinkStatus();
         }
 
         // 2) If a popup-open is scheduled, count it down.
@@ -93,7 +104,9 @@ public final class DeveloperWelcomePopupHandler {
                 TitleScreen parent = pendingParent;
                 openDelayRemaining = -1;
                 pendingParent = null;
-                if (parent != null && mc.screen == parent) {
+                if (parent != null && mc.screen == parent && isDiscordLinked(DiscordAccountState.status())) {
+                    LOGGER.info("DeveloperWelcomePopup: Discord linked — skipping");
+                } else if (parent != null && mc.screen == parent) {
                     // Capture "is this a returning showing?" BEFORE marking
                     // the popup as shown. First-time players don't see the
                     // opt-out button; returning players do.
@@ -108,6 +121,24 @@ public final class DeveloperWelcomePopupHandler {
                     LOGGER.info("DeveloperWelcomePopup: parent screen changed at open time; skipping");
                 }
             }
+        }
+    }
+
+    /**
+     * Whether {@code status} says this player's Discord is linked. {@code null} (no answer yet)
+     * or a failed answer counts as not linked, so the invite still shows. Pure.
+     */
+    public static boolean isDiscordLinked(@Nullable CommunityLinkClient.Status status) {
+        return status != null && status.ok() && status.linked();
+    }
+
+    /** Ask the relay for the link status once, if nothing is cached yet. Never throws. */
+    private static void askDiscordLinkStatus() {
+        if (DiscordAccountState.status() != null) return;
+        try {
+            DiscordAccountState.refresh(() -> {});
+        } catch (RuntimeException e) {
+            LOGGER.debug("DeveloperWelcomePopup: Discord link status ask failed ({})", e.toString());
         }
     }
 
