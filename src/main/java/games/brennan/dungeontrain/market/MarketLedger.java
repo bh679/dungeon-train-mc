@@ -87,8 +87,15 @@ public final class MarketLedger {
     private long writtenVersion = -1;
     private long attemptedVersion = -1;
     private boolean lastWriteOk = true;
-    /** Set by {@link #close}: no write may land after it (a reopened world owns the file now). Under writeLock. */
-    private boolean retired;
+    /**
+     * Set by {@link #close}: no write may land after it (a reopened world owns the file now). Volatile and
+     * set without {@link #writeLock}, so a close never waits on a write stuck in the disk; a write checks it
+     * again just before its move.
+     */
+    private volatile boolean retired;
+    /** Tests only: runs between a write's fsync and its move. */
+    @Nullable
+    volatile Runnable beforeMoveHook;
 
     /** Newest snapshot waiting for the background writer (older ones are skipped). */
     private final AtomicReference<Snapshot> pending = new AtomicReference<>();
@@ -297,9 +304,7 @@ public final class MarketLedger {
         } catch (RuntimeException e) {
             writePending();
         }
-        synchronized (writeLock) {
-            retired = true;
-        }
+        retired = true;
         if (ownedWriter != null) ownedWriter.shutdown();
     }
 
@@ -362,6 +367,9 @@ public final class MarketLedger {
             try (FileChannel ch = FileChannel.open(tmp, StandardOpenOption.WRITE)) {
                 ch.force(true);
             }
+            Runnable hook = beforeMoveHook;
+            if (hook != null) hook.run();
+            if (retired) return false; // closed while this write was on the disk: leave the file to the new owner
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             return true;
         } catch (IOException e) {

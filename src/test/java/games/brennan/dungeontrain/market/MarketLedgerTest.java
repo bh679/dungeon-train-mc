@@ -142,4 +142,30 @@ class MarketLedgerTest {
         l.close(Duration.ofSeconds(2));
         assertEquals(1, MarketLedger.load(dir).recorded(ALEX));
     }
+
+    @Test
+    void closeNeverWaitsOnAStuckWriteAndThatWriteNeverLands(@TempDir Path dir) throws Exception {
+        MarketLedger l = MarketLedger.load(dir);
+        l.next();
+        String before = Files.readString(dir.resolve(MarketLedger.FILE));
+        java.util.concurrent.CountDownLatch onDisk = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        l.beforeMoveHook = () -> {
+            onDisk.countDown();
+            try {
+                release.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        };
+        l.record(ALEX, l.nextSeq(ALEX, 0)); // the background writer sticks in the disk
+        assertTrue(onDisk.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        long t = System.nanoTime();
+        l.close(Duration.ofMillis(100));
+        long ms = (System.nanoTime() - t) / 1_000_000;
+        assertTrue(ms < 2_000, "close returned after " + ms + " ms");
+        release.countDown();
+        l.flush(); // waits for the stuck write to finish
+        assertEquals(before, Files.readString(dir.resolve(MarketLedger.FILE)), "the late write was dropped");
+    }
 }

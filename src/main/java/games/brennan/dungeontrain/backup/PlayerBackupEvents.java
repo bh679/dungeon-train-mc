@@ -28,7 +28,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.UUID;
@@ -59,8 +61,8 @@ public final class PlayerBackupEvents {
     /** Players leaving with consent granted, between the HIGHEST and LOWEST logout handlers. */
     private static final Set<UUID> LEAVING_WITH_CONSENT = ConcurrentHashMap.newKeySet();
     private static volatile boolean stopping = false;
-    /** Players the current stop already backed up (server thread). */
-    private static final Set<UUID> BACKED_UP_AT_STOP = ConcurrentHashMap.newKeySet();
+    /** The current stop's captures, submitted once the players are saved (server thread). */
+    private static final Map<UUID, PlayerBackupSnapshot.Captured> STOP_CAPTURES = new LinkedHashMap<>();
     /** How long a stop waits for logout backups to reach the spool. */
     static final Duration STOP_WAIT = Duration.ofSeconds(5);
     /** Ender Chest change countdowns; server thread only. */
@@ -78,17 +80,22 @@ public final class PlayerBackupEvents {
 
     /**
      * A dedicated server's stop saves its players but never logs them out (no logout event fires), so
-     * the stop takes their backups here, while internet consent is still known. A logout that does fire
-     * later in the stop (an integrated server) finds them already backed up.
+     * the stop backs them up itself. Captured here, while internet consent is still known; submitted at
+     * {@link #onServerStopped}, after the player saves, so ECP's store file (written on each player save)
+     * is the one read. A logout that does fire during the stop (an integrated server) replaces it.
      */
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         stopping = true;
-        BACKED_UP_AT_STOP.clear();
+        STOP_CAPTURES.clear();
         for (ServerPlayer player : List.copyOf(event.getServer().getPlayerList().getPlayers())) {
             if (!NetworkConsentMirror.isGranted(player)) continue;
-            BACKED_UP_AT_STOP.add(player.getUUID());
-            takeBackup(player, "server_stop");
+            try {
+                STOP_CAPTURES.put(player.getUUID(), capture(player, "server_stop"));
+            } catch (RuntimeException e) {
+                LOGGER.warn("[DungeonTrain] Player backup (server_stop) for {} skipped: {}",
+                    player.getName().getString(), e.toString());
+            }
         }
     }
 
@@ -99,6 +106,8 @@ public final class PlayerBackupEvents {
      */
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
+        STOP_CAPTURES.forEach(PlayerBackupEvents::submit);
+        STOP_CAPTURES.clear();
         PlayerBackupSpool.get().awaitStores(STOP_WAIT);
     }
 
@@ -114,7 +123,7 @@ public final class PlayerBackupEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         DEBOUNCE.forget(player.getUUID()); // this backup covers any pending chest change
         if (!LEAVING_WITH_CONSENT.remove(player.getUUID())) return;
-        if (stopping && BACKED_UP_AT_STOP.contains(player.getUUID())) return;
+        STOP_CAPTURES.remove(player.getUUID()); // this later backup replaces the stop's capture
         takeBackup(player, stopping ? "server_stop" : "logout");
     }
 
@@ -157,14 +166,16 @@ public final class PlayerBackupEvents {
 
     private static void takeBackup(ServerPlayer player, String trigger) {
         try {
-            PlayerBackupSnapshot.Captured captured = capture(player, trigger);
-            UUID uuid = player.getUUID();
-            PlayerBackupSpool.get().submit(uuid, () -> PlayerBackupSnapshot.finish(captured, readEcpStore(uuid)));
+            submit(player.getUUID(), capture(player, trigger));
         } catch (RuntimeException e) {
             // A backup must never get in the way of play or of leaving the world.
             LOGGER.warn("[DungeonTrain] Player backup ({}) for {} skipped: {}", trigger,
                 player.getName().getString(), e.toString());
         }
+    }
+
+    private static void submit(UUID uuid, PlayerBackupSnapshot.Captured captured) {
+        PlayerBackupSpool.get().submit(uuid, () -> PlayerBackupSnapshot.finish(captured, readEcpStore(uuid)));
     }
 
     private static PlayerBackupSnapshot.Captured capture(ServerPlayer player, String trigger) {
