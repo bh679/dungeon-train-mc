@@ -6909,6 +6909,9 @@
   "tooltip.dungeontrain.provenance.old.12": "The rails forgot where this began.\nThey remember %s.",
   "tooltip.dungeontrain.provenance.old.13": "This predates the train's watch.\nFirst watched over in %s's hands.",
   "tooltip.dungeontrain.provenance.old.14": "Found before finding was remembered.\nFirst remembered with %s.",
+  "tooltip.dungeontrain.hacked": "Hacked item",
+  "tooltip.dungeontrain.hacked.reported": "Hacked item, reported by %s",
+  "tooltip.dungeontrain.hacked.verified": "Hacked, Verified",
   "attribute.name.adventureitemstats.ranged_damage": "Ranged Damage",
 
   "entity.dungeontrain.riding_trader": "Riding Trader",

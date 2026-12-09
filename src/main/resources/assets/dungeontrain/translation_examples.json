@@ -19520,6 +19520,15 @@
       ]
     }
   },
+  "tooltip.dungeontrain.hacked.reported": {
+    "1": {
+      "label": "the player who reported the hacked item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "tooltip.dungeontrain.provenance.found_by": {
     "1": {
       "label": "the player who first held the item after it was found",

@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.loot.VaultFinds;
+import games.brennan.dungeontrain.provenance.HackedItem;
 import games.brennan.dungeontrain.provenance.ItemProvenance;
 import games.brennan.dungeontrain.provenance.ProvenanceLines;
 import net.minecraft.ChatFormatting;
@@ -36,18 +37,24 @@ public final class ProvenanceTooltip {
 
     private static final String LORE_SERIAL = VaultFinds.LORE_SERIAL;
     private static final String LORE_PULLED_BY = "lore.dungeontrain.vault_find.pulled_by";
+    static final String HACKED_KEY = "tooltip.dungeontrain.hacked";
 
     private ProvenanceTooltip() {}
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onTooltip(ItemTooltipEvent event) {
-        ItemStack stack = event.getItemStack();
-        List<Component> tooltip = event.getToolTip();
+        apply(event.getItemStack(), event.getToolTip(), Screen.hasShiftDown());
+    }
+
+    /** Edit {@code tooltip} for {@code stack} as the event does, with Shift held or not. */
+    static void apply(ItemStack stack, List<Component> tooltip, boolean shift) {
         List<Component> legacy = takeLegacyVaultLines(tooltip);
         Optional<ItemProvenance.View> view = ItemProvenance.view(stack);
         OptionalInt serial = VaultFinds.serialOf(stack);
-        if (view.isEmpty() && legacy.isEmpty() && serial.isEmpty()) return;
-        if (!Screen.hasShiftDown()) return;
+        Optional<HackedItem.Label> hacked = HackedItem.label(stack);
+        if (view.isEmpty() && legacy.isEmpty() && serial.isEmpty() && hacked.isEmpty()) return;
+        if (!shift) return;
+        hacked.ifPresent(label -> tooltip.add(hackedLine(label)));
         String name = view.map(ProvenanceTooltip::currentName).orElse("");
         for (Component line : ProvenanceLines.of(view, name, viewerLocale(), serial, legacy)) {
             // An old-item line may run over several lines of text.
@@ -55,6 +62,17 @@ public final class ProvenanceTooltip {
                 tooltip.add(Component.literal(part).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
+    }
+
+    /** The hacked line at the top of the Shift section: green once verified, red otherwise. */
+    static Component hackedLine(HackedItem.Label label) {
+        if (label.verified()) {
+            return Component.translatable(HACKED_KEY + ".verified").withStyle(ChatFormatting.GREEN);
+        }
+        return label.reportedBy()
+            .map(name -> Component.translatable(HACKED_KEY + ".reported", name))
+            .orElseGet(() -> Component.translatable(HACKED_KEY))
+            .withStyle(ChatFormatting.RED);
     }
 
     /** Remove the old vault lines from {@code tooltip} and return them, number first. */

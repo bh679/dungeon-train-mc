@@ -32,6 +32,8 @@ import java.util.UUID;
  *   <li>Which landed Death Note curses of this player's have already had
  *       their story told — the local half of the cursed-book "one story per
  *       curse" latch (see {@code CursedStoryPool}).</li>
+ *   <li>Which top-level welcome books this player has read — drives the
+ *       tiered delivery in {@link StartingBookTiers}.</li>
  * </ol>
  *
  * <p>Backed by a tiny {@link Properties} file at
@@ -62,6 +64,8 @@ public final class PlayerPlayedMarker {
     private static final String KEY_SEEN_DIMENSION = "seen_dimension_variants";
     /** Comma-joined set of relay note ids whose cursed story this player has already read. */
     private static final String KEY_READ_CURSED_STORIES = "cursed_stories_read";
+    /** Comma-joined set of top-level welcome-book basenames this player has read (see StartingBookTiers). */
+    private static final String KEY_READ_WELCOME_BOOKS = "welcome_books_read";
 
     private PlayerPlayedMarker() {}
 
@@ -175,6 +179,33 @@ public final class PlayerPlayedMarker {
         }
     }
 
+    /**
+     * Basenames of the top-level welcome books this player has read on this installation (empty
+     * when none). Per-installation for the same reason as {@link #readCursedStories}: every death
+     * starts a new world, and the tiers must carry on across them.
+     */
+    public static Set<String> readWelcomeBooks(UUID uuid) {
+        return new LinkedHashSet<>(read(uuid).readWelcomeBooks);
+    }
+
+    /** Record that welcome book {@code basename} has been read. Idempotent. */
+    public static void markWelcomeBookRead(UUID uuid, String basename) {
+        if (basename == null || basename.isEmpty()) return;
+        State state = read(uuid);
+        if (state.readWelcomeBooks.add(basename)) {
+            write(uuid, state);
+        }
+    }
+
+    /** Forget every welcome book this player has read, so delivery starts again at tier 1. */
+    public static void clearWelcomeBooksRead(UUID uuid) {
+        State state = read(uuid);
+        if (!state.readWelcomeBooks.isEmpty()) {
+            state.readWelcomeBooks.clear();
+            write(uuid, state);
+        }
+    }
+
     /** Visible for tests. */
     public static Path propsPath(UUID uuid) {
         return FMLPaths.GAMEDIR.get()
@@ -209,6 +240,7 @@ public final class PlayerPlayedMarker {
         int joinedWorldCount;
         Set<String> seenDimensionVariants = new LinkedHashSet<>();
         Set<String> readCursedStories = new LinkedHashSet<>();
+        Set<String> readWelcomeBooks = new LinkedHashSet<>();
     }
 
     private static State read(UUID uuid) {
@@ -226,6 +258,7 @@ public final class PlayerPlayedMarker {
         state.joinedWorldCount = parseIntOrZero(props.getProperty(KEY_JOINED_WORLD));
         state.seenDimensionVariants = parseKeySet(props.getProperty(KEY_SEEN_DIMENSION));
         state.readCursedStories = parseKeySet(props.getProperty(KEY_READ_CURSED_STORIES));
+        state.readWelcomeBooks = parseKeySet(props.getProperty(KEY_READ_WELCOME_BOOKS));
         return state;
     }
 
@@ -236,6 +269,7 @@ public final class PlayerPlayedMarker {
         props.setProperty(KEY_JOINED_WORLD, Integer.toString(state.joinedWorldCount));
         props.setProperty(KEY_SEEN_DIMENSION, String.join(",", state.seenDimensionVariants));
         props.setProperty(KEY_READ_CURSED_STORIES, String.join(",", state.readCursedStories));
+        props.setProperty(KEY_READ_WELCOME_BOOKS, String.join(",", state.readWelcomeBooks));
         try {
             Files.createDirectories(path.getParent());
             try (OutputStream out = Files.newOutputStream(path)) {

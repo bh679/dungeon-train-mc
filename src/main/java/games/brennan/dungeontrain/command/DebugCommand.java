@@ -234,6 +234,8 @@ public final class DebugCommand {
             // /dungeontrain debug mixin-guards — the guarded WorldWeaver/BCLib/BetterEnd/TerraBlender mixins
             // that are off this boot and what each falls back to. Also logged at INFO for RCON runs.
             .then(Commands.literal("mixin-guards").executes(ctx -> MixinGuardsDebug.report(ctx.getSource())))
+            // /dungeontrain debug hack-check — dev-build self-test of hacked-item detection (HackCheckDebug).
+            .then(HackCheckDebug.build())
             // /dungeontrain debug lost-city-templates [status|reset|reach|legacy] — the Big Lost City template
             // cache: pre-loads, evictions and cold lookups by thread kind. `legacy` = the pre-change rule
             // (player's own X, no demand signal) for a same-seed A/B against `reach` (default).
@@ -412,6 +414,8 @@ public final class DebugCommand {
             // /dungeontrain debug vault-roll <trial|ominous|green> [times] — rolls a vault type's default
             // reward as that many players and logs every item ([DT-vault-roll]); chat gets the tally.
             .then(VaultRollDebug.node())
+            // /dungeontrain debug hacked <mark|info|registry>: the hacked-item flag (provenance.HackedItem).
+            .then(HackedDebug.node())
             // /dungeontrain debug lucky-gear <level> [count] [entity] — runs the carriage difficulty pass on
             // off-world mobs and reports the lucky-gear share and lucky vs normal armor (LuckyGearDebug).
             .then(LuckyGearDebug.node())
