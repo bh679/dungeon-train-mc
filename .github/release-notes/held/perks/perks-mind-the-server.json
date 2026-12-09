@@ -13,7 +13,7 @@
     "Teleport Player remembers PlayerMobs from when you have it",
     "The cosmic carpet clears up properly after a dimension change"
   ],
-  "pr": null,
+  "pr": 3150,
   "date": "2026-12-09",
   "released": false,
   "released_in": null,
