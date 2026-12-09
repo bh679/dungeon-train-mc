@@ -37,6 +37,13 @@ public abstract class SurveyScreenLagPreselectMixin {
     @Inject(method = "init", at = @At("TAIL"))
     private void dungeontrain$preselectLag(CallbackInfo ci) {
         SurveyQuestionPayload.Entry q = current();
+        // The hack prompt's [Report with info] opens /reporthack on "Hacked item" (HackReportHandoff).
+        if (q != null && games.brennan.dungeontrain.command.ReportHackCommand.HACK_REPORT_ID.equals(q.id())) {
+            if (games.brennan.dungeontrain.client.hack.HackReportHandoff.takePreselect(System.currentTimeMillis())) {
+                selectScore(q.scaleMin());
+            }
+            return;
+        }
         if (q == null || !BugLogReporter.BUG_REPORT_ID.equals(q.id())) return;
         int lag = BugLogReporter.lagOptionIndex(q.options());
         if (lag < 0 || !LagReportFormHandoff.takePreselect(System.currentTimeMillis())) return;

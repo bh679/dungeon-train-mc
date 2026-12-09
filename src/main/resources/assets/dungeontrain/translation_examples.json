@@ -1,4 +1,7 @@
 {
+  "chat.dungeontrain.hack_report.prompt": {
+    "1": { "label": "the item's name in square brackets, hoverable", "examples": ["[Netherite Sword]", "[Diamond Chestplate]"] }
+  },
   "chat.dungeontrain.editor.test_setting_value": {
     "1": { "label": "an editor Settings row's name, as the X menu shows it", "examples": ["Redstone", "Fluid flow"] },
     "2": { "label": "that row's new value, as its cell shows it", "examples": ["On", "Live"] }

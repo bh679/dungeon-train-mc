@@ -67,6 +67,8 @@ public final class BugResponseChatNotifier {
         if (score < 0 || score >= e.options().size()) return;
         String option = e.options().get(score);
         if (option.equalsIgnoreCase("No")) return;
+        // A hack report is answered by the server's own line (hack.HackReportReply), not a bug response.
+        if (option.equalsIgnoreCase(games.brennan.dungeontrain.client.hack.HackReportSubmit.HACK_OPTION)) return;
 
         Minecraft mc = Minecraft.getInstance();
         BugIssue issue = BugIssueClassifier.classify(option, surveyComment(mc));
