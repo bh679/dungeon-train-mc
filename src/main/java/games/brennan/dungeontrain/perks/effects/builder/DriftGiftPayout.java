@@ -22,6 +22,11 @@ public final class DriftGiftPayout {
     /** Sixteenths in one emerald. */
     public static final int SIXTEENTHS_PER_EMERALD = 16;
 
+    /** Emeralds a life can be paid in all, net of gifts taken back. */
+    public static final int LIFE_CAP_EMERALDS = 64;
+    /** {@link #LIFE_CAP_EMERALDS} in sixteenths. */
+    public static final long LIFE_CAP_SIXTEENTHS = (long) LIFE_CAP_EMERALDS * SIXTEENTHS_PER_EMERALD;
+
     private DriftGiftPayout() {}
 
     /** The payout rate for {@code rank}; 0 when the perk is not active. */
