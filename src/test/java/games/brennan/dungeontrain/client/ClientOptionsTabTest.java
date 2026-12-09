@@ -124,11 +124,11 @@ final class ClientOptionsTabTest {
     // ---- The conditional rows ----
 
     @Test
-    @DisplayName("Plain client: ninety-five rows (five repeated on Performance), none of the conditional rows present")
+    @DisplayName("Plain client: ninety-three rows (five repeated on Performance), none of the conditional rows present")
     void plainClient() {
         List<ClientOptionsTab.Row> rows = allRows(false, false, false);
 
-        assertEquals(95, rows.size());
+        assertEquals(93, rows.size());
         assertFalse(rows.contains(ClientOptionsTab.Row.POLITICAL_FILTER));
         assertFalse(rows.contains(ClientOptionsTab.Row.TRANSLATE));
         assertFalse(rows.contains(ClientOptionsTab.Row.CATCH_UP_BURST));
@@ -255,7 +255,7 @@ final class ClientOptionsTabTest {
     void allConditions_surfaceEveryRow() {
         List<ClientOptionsTab.Row> rows = new ArrayList<>();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
-            rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true));
+            rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true));
         }
 
         // 91 rows (section titles and the perks-only Star layout included), five (the Live Feed's frame-rate costs) listed on
@@ -529,5 +529,17 @@ final class ClientOptionsTabTest {
                 assertEquals(off, on.subList(0, on.size() - 1), "and changes nothing before it");
             }
         }
+    }
+
+    @Test
+    @DisplayName("Mods tab: the creative-inventory rows show only in Creative")
+    void creativeRowsOnlyInCreative() {
+        List<ClientOptionsTab.Row> survival = ClientOptionsTab.rowsFor(ClientOptionsTab.MODS, false, false, true, false, false, false);
+        List<ClientOptionsTab.Row> creative = ClientOptionsTab.rowsFor(ClientOptionsTab.MODS, false, false, true, false, false, true);
+        assertFalse(survival.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCK_TABS));
+        assertFalse(survival.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCKS_IN_SEARCH));
+        assertTrue(creative.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCK_TABS));
+        assertTrue(creative.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCKS_IN_SEARCH));
+        assertEquals(survival.size() + 2, creative.size());
     }
 }

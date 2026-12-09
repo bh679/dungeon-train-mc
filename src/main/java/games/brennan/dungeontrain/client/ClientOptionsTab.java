@@ -414,6 +414,13 @@ public enum ClientOptionsTab {
     /** {@code perksOn}: this world has perks on, which brings the Train tab's Star layout row. */
     public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
                                     boolean trainSettingsWritable, boolean devBuild, boolean perksOn) {
+        return rowsFor(tab, chineseLocale, hasTranslateTarget, trainSettingsWritable, devBuild, perksOn, false);
+    }
+
+    /** {@code creative}: the player is in Creative, which brings the Mods tab's creative-inventory rows. */
+    public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
+                                    boolean trainSettingsWritable, boolean devBuild, boolean perksOn,
+                                    boolean creative) {
         List<Row> rows = new ArrayList<>();
         switch (tab) {
             case GENERAL -> {
@@ -557,9 +564,12 @@ public enum ClientOptionsTab {
                 rows.add(Row.TRASH_SLOT);
                 rows.add(Row.TRASH_SLOT_KEYS);
                 rows.add(Row.WEAPON_MASTER_KEY);
-                // The biome mods' creative tabs (also in the editor's X menu).
-                rows.add(Row.CREATIVE_MOD_BLOCK_TABS);
-                rows.add(Row.CREATIVE_MOD_BLOCKS_IN_SEARCH);
+                // The biome mods' creative tabs (also in the editor's X menu): only in Creative,
+                // the one mode with a creative inventory to change.
+                if (creative) {
+                    rows.add(Row.CREATIVE_MOD_BLOCK_TABS);
+                    rows.add(Row.CREATIVE_MOD_BLOCKS_IN_SEARCH);
+                }
                 rows.add(Row.OTHER_ADVANCEMENT_TABS);
                 rows.add(Row.OTHER_ADVANCEMENT_CARDS);
                 // Scribble's three book-screen extras.

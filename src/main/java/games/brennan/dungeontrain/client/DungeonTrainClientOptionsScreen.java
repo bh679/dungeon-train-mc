@@ -192,11 +192,13 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         // counts is the server's and our write would change nothing they can see.
         Minecraft mc = Minecraft.getInstance();
         boolean trainSettingsWritable = mc.level == null || mc.hasSingleplayerServer();
+        boolean creative = mc.player != null && mc.player.isCreative();
 
         this.tabs.clear();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
             List<ClientOptionsTab.Row> rows = ClientOptionsTab.rowsFor(tab, chinese, !this.translateTarget.isEmpty(),
-                    trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeontrain.perks.PerksGate.isOnClient());
+                    trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeontrain.perks.PerksGate.isOnClient(),
+                    creative);
             // No FFmpeg, no stream: its button leads the Stream tab until it is installed.
             if (tab == ClientOptionsTab.STREAM && FfmpegSetupButton.needed()) rows = ClientOptionsTab.ffmpegFirst(rows);
             this.tabs.add(new OptionsTab(tab, rows));
