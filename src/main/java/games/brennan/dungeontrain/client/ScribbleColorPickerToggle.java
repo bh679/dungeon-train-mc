@@ -23,9 +23,8 @@ import java.util.List;
  * 16-swatch colour picker on the book-writing screen.
  *
  * <p>Driven by {@link ClientDisplayConfig#isScribbleColorPickerVisible()}, which defaults to
- * {@code false}, so out of the box the swatches simply are not there. The switch lives on
- * Options &gt; Dungeon Train &gt; Mods ("Book colour picker"); there is still no button on the book screen
- * itself: see {@link #SHOW_TOGGLE_BUTTON}.</p>
+ * {@code false}, so out of the box the swatches simply are not there. There is no in-game control:
+ * see {@link #SHOW_TOGGLE_BUTTON}.</p>
  *
  * <h2>Why Dungeon Train does this at all</h2>
  * <p>Scribble is bundled in the DT modpack for its page-management, undo and save/load tools, which

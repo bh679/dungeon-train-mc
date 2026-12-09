@@ -727,7 +727,7 @@ public final class ClientDisplayConfig {
 
         b.push("scribble");
         ModConfigSpec.BooleanValue scribbleColorPickerVisible = b
-                .comment("Show the Scribble mod's 16-swatch colour picker on the book-writing screen. Off by default: Dungeon Train keeps the book screen close to vanilla, and the picker is the one part of Scribble that changes what a book LOOKS like rather than how it is edited. Set from Options > Dungeon Train > Mods. Has no effect unless the Scribble mod is installed.")
+                .comment("Show the Scribble mod's 16-swatch colour picker on the book-writing screen. Off by default: Dungeon Train keeps the book screen close to vanilla, and the picker is the one part of Scribble that changes what a book LOOKS like rather than how it is edited. No in-game control by design — flip this by hand to get the swatches back. Has no effect unless the Scribble mod is installed.")
                 .define("colorPickerVisible", false);
         ModConfigSpec.BooleanValue scribbleFileButtonsVisible = b
                 .comment("Show the Scribble mod's save-book-to-file and load-book-from-file buttons on the book-writing screen. Off by default. Set from Options > Dungeon Train > Mods. Has no effect unless the Scribble mod is installed.")

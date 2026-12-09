@@ -1200,9 +1200,6 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                     ClientDisplayConfig.isScribbleFileButtonsVisible(), ClientDisplayConfig::setScribbleFileButtonsVisible);
             case BOOK_INSERT_PAGE_BUTTON -> modToggle(key, isModLoaded(SCRIBBLE_ID), SCRIBBLE_NAME,
                     ClientDisplayConfig.isScribbleInsertPageButtonVisible(), ClientDisplayConfig::setScribbleInsertPageButtonVisible);
-            // Scribble's colour swatches: ScribbleColorPickerToggle reads this when a book opens.
-            case BOOK_COLOR_PICKER -> modToggle(key, isModLoaded(SCRIBBLE_ID), SCRIBBLE_NAME,
-                    ClientDisplayConfig.isScribbleColorPickerVisible(), ClientDisplayConfig::setScribbleColorPickerVisible);
 
             // Supporter perk. Shown to everyone so the thank-you is visible, but only a supporter can
             // switch it on; the relay's answer rebuilds the screen when it lands.
@@ -1379,13 +1376,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                 yield Setting.of(jei, key + ".missing");
             }
             // TrashSlot's slot, flipped in TrashSlot's own save state; its state is read back live.
-            case TRASH_SLOT -> modToggle(key, games.brennan.dungeontrain.compat.TrashSlotToggle.isAvailable(), "TrashSlot",
-                    games.brennan.dungeontrain.compat.TrashSlotToggle.isShown(),
-                    games.brennan.dungeontrain.compat.TrashSlotToggle::setShown);
             // Other mods' keys DT ships unbound: ON binds the mod's own defaults, OFF clears them.
-            case TRASH_SLOT_KEYS -> hotkeyToggle(key, ModHotkeyToggle.Target.TRASH_SLOT, "TrashSlot");
-            case RAGDOLL_KEY -> hotkeyToggle(key, ModHotkeyToggle.Target.RAGDOLL, "Sable: Ragdolls");
-            case WEAPON_MASTER_KEY -> hotkeyToggle(key, ModHotkeyToggle.Target.WEAPON_MASTER, "YDM's Weapon Master");
             case CREATIVE_MOD_BLOCKS_IN_SEARCH -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isCreativeModBlocksInSearch(), on -> {
                 ClientDisplayConfig.setCreativeModBlocksInSearch(on);
                 CreativeTabRefresh.rebuild();
@@ -1418,12 +1409,6 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         if (installed) return Setting.of(toggle, key + ".tip");
         toggle.active = false;
         return new Setting(toggle, Component.translatable("gui.dungeontrain.options.needs_mod", modName));
-    }
-
-    /** A {@link #modToggle} for another mod's keys ({@link ModHotkeyToggle}); the state is whether any key is bound. */
-    private static Setting hotkeyToggle(String key, ModHotkeyToggle.Target target, String modName) {
-        return modToggle(key, ModHotkeyToggle.isInstalled(target), modName, ModHotkeyToggle.isBound(target),
-                on -> ModHotkeyToggle.set(target, on));
     }
 
     /**
