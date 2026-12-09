@@ -11,15 +11,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Watches menu clicks for an attempt to put a Cosmic Apple in an Ender Chest slot and has
- * {@link CosmicAppleEnderChestRefusal} say why it didn't go in. Observes only: the refusal is
- * {@link EnderChestSlotCosmicAppleMixin}.
+ * {@link CosmicAppleEnderChestRefusal} say why it didn't go in. The refusal is mostly
+ * {@link EnderChestSlotCosmicAppleMixin}; the one path that skips it, an apple clicked onto a bundle
+ * already in the Ender Chest, is cancelled here on both sides.
  */
 @Mixin(AbstractContainerMenu.class)
 public abstract class CosmicAppleEnderChestRefusalMixin {
 
-    @Inject(method = "clicked", at = @At("HEAD"))
+    @Inject(method = "clicked", at = @At("HEAD"), cancellable = true)
     private void dungeontrain$sayWhyNotInEnderChest(int slotId, int button, ClickType clickType, Player player,
                                                     CallbackInfo ci) {
-        CosmicAppleEnderChestRefusal.onClick((AbstractContainerMenu) (Object) this, slotId, button, clickType, player);
+        AbstractContainerMenu menu = (AbstractContainerMenu) (Object) this;
+        CosmicAppleEnderChestRefusal.onClick(menu, slotId, button, clickType, player);
+        if (CosmicAppleEnderChestRefusal.blocksStuffing(menu, slotId, clickType)) {
+            ci.cancel();
+        }
     }
 }

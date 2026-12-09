@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * Spots a click that tries to put a Cosmic Apple in an Ender Chest slot, so the apple can say why it
+ * Spots a click that tries to put a Cosmic Apple (or a box or bundle holding one) in an Ender Chest slot, so the apple can say why it
  * won't go in. The refusal itself is {@code EnderChestSlotCosmicAppleMixin}; this only reads the click
  * (from {@code CosmicAppleEnderChestRefusalMixin}). It runs on the server: on the client an Ender Chest
  * menu's slots hold a plain container, so only the server can tell they are the Ender Chest. The line goes
@@ -51,13 +51,28 @@ public final class CosmicAppleEnderChestRefusal {
         Slot slot = slotAt(menu, slotId);
         if (slot == null) return false;
         return switch (type) {
-            case PICKUP -> isEnderSlot(slot) && isApple(menu.getCarried());
+            case PICKUP -> isEnderSlot(slot) && isApple(menu.getCarried())
+                    && !ItemStack.isSameItemSameComponents(menu.getCarried(), slot.getItem());
             case QUICK_CRAFT -> AbstractContainerMenu.getQuickcraftHeader(button) == QUICKCRAFT_ADD_SLOT
                     && isEnderSlot(slot) && isApple(menu.getCarried());
             case QUICK_MOVE -> !isEnderSlot(slot) && isApple(slot.getItem()) && hasEnderSlot(menu);
             case SWAP -> isEnderSlot(slot) && isApple(swapSource(player, button));
             default -> false;
         };
+    }
+
+    /**
+     * True when a plain click would push a carried apple (or a box or bundle holding one) into a
+     * container already sitting in an Ender Chest slot. A bundle takes what is clicked onto it through
+     * {@link ItemStack#overrideOtherStackedOnMe}, which never asks {@link Slot#mayPlace}, so the click is
+     * cancelled instead. Clicking an apple onto a matching stack still picks that stack up (taking out is fine).
+     */
+    public static boolean blocksStuffing(AbstractContainerMenu menu, int slotId, ClickType type) {
+        if (type != ClickType.PICKUP) return false;
+        Slot slot = slotAt(menu, slotId);
+        if (slot == null || !isEnderSlot(slot) || slot.getItem().isEmpty()) return false;
+        ItemStack carried = menu.getCarried();
+        return isApple(carried) && !ItemStack.isSameItemSameComponents(carried, slot.getItem());
     }
 
     private static Slot slotAt(AbstractContainerMenu menu, int slotId) {
@@ -82,7 +97,8 @@ public final class CosmicAppleEnderChestRefusal {
                 : ItemStack.EMPTY;
     }
 
+    /** A Cosmic Apple, or anything holding one ({@link CosmicAppleHoldings}). */
     private static boolean isApple(ItemStack stack) {
-        return !stack.isEmpty() && CosmicAppleItem.isCosmicApple(stack);
+        return !stack.isEmpty() && CosmicAppleHoldings.holdsApple(stack);
     }
 }
