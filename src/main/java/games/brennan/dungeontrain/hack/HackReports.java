@@ -33,7 +33,7 @@ import java.util.Set;
  *   <li>{@link #report}: a player reported a hack ({@code /reporthack}, a "Hack" answer in {@code /bug} or on
  *       the death screen, or the chat prompt's [Report]). Always sent: the player asked for it, the same as
  *       {@code /liveappeal}.</li>
- *   <li>{@link #onDetected}: the game spotted a hacked item (called by the hacked-item detection). The
+ *   <li>{@link #onDetected}: the game spotted a hacked item ({@link HackDetectionListener}, on the detection's event). The
  *       relay post is gated on network consent like other telemetry; the holder is shown the "[Report]" chat
  *       prompt ({@link #offer}) once per item.</li>
  * </ul>
@@ -169,14 +169,17 @@ public final class HackReports {
 
     /**
      * The key a report, a detection and an outcome use for this piece: the hacked flag's frozen {@code id}
-     * when it carries one, else {@link #fingerprint}.
+     * when it carries one, else the id the detection would give it ({@code HackedItem.hackedId}: same 32 hex
+     * the flag would freeze, for an item with an over-max enchant or unbreakable), else {@link #fingerprint}.
      */
     public static String incidentKey(ItemStack stack) {
         CompoundTag flag = flag(stack);
         if (flag != null && flag.contains("id", net.minecraft.nbt.Tag.TAG_STRING) && !flag.getString("id").isEmpty()) {
             return flag.getString("id");
         }
-        return fingerprint(stack);
+        return games.brennan.dungeontrain.provenance.HackedItem.hackedId(stack)
+            .filter(id -> !id.isEmpty())
+            .orElseGet(() -> fingerprint(stack));
     }
 
     /**

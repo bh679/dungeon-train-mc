@@ -92,6 +92,16 @@ class HackReportsTest {
     }
 
     @Test
+    @DisplayName("An unflagged hacked item keys by the id the detection would freeze")
+    void incidentKeyUsesDetectionIdBeforeFlag() {
+        ItemStack s = new ItemStack(Items.NETHERITE_CHESTPLATE);
+        s.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+        String key = HackReports.incidentKey(s);
+        assertEquals(games.brennan.dungeontrain.provenance.HackedItem.contentId(s), key);
+        assertTrue(key.matches("[0-9a-f]{32}"));
+    }
+
+    @Test
     @DisplayName("Reported within the hour sets the flag's rep once; later or unflagged does not")
     void reportedInGrace() {
         long at = 1_000_000L;
