@@ -5,8 +5,6 @@ import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,9 +27,9 @@ class JeiGateTest {
     }
 
     @Test
-    @DisplayName("The Mods tab holds the JEI row")
+    @DisplayName("The Mods tab leads with the JEI row")
     void modsTabRow() {
-        assertEquals(List.of(ClientOptionsTab.Row.JEI),
-                ClientOptionsTab.rowsFor(ClientOptionsTab.MODS, false, false, true));
+        assertEquals(ClientOptionsTab.Row.JEI,
+                ClientOptionsTab.rowsFor(ClientOptionsTab.MODS, false, false, true).get(0));
     }
 }

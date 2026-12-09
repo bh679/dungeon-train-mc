@@ -136,12 +136,17 @@ final class ClientOptionsIcons {
             case CREATIVE_MOD_BLOCKS_IN_SEARCH -> SEARCH;
             // JEI is a recipe book.
             case JEI -> Icon.item(Items.KNOWLEDGE_BOOK);
+            case TRASH_SLOT -> Icon.item(Items.CAULDRON);
+            case TRASH_SLOT_KEYS -> Icon.item(Items.BARRIER);
+            case RAGDOLL_KEY -> Icon.item(Items.ARMOR_STAND);
+            case WEAPON_MASTER_KEY -> Icon.item(Items.IRON_SWORD);
+            case BOOK_COLOR_PICKER -> Icon.item(Items.RED_DYE);
 
             case DISCORD_STATUS -> DISCORD_LINK;
             // Tributes are paid in emeralds.
             case TRIBUTE_WEBHOOK -> Icon.item(Items.EMERALD);
 
-            case DISCORD_ACCOUNT, TWITCH_ACCOUNT, PERFORMANCE_TIPS ->
+            case DISCORD_ACCOUNT, TWITCH_ACCOUNT, PERFORMANCE_TIPS, MOD_SETTINGS ->
                     throw new IllegalArgumentException(row + " is expanded into several rows and has no icon of its own");
         };
     }

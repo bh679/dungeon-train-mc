@@ -727,13 +727,13 @@ public final class ClientDisplayConfig {
 
         b.push("scribble");
         ModConfigSpec.BooleanValue scribbleColorPickerVisible = b
-                .comment("Show the Scribble mod's 16-swatch colour picker on the book-writing screen. Off by default: Dungeon Train keeps the book screen close to vanilla, and the picker is the one part of Scribble that changes what a book LOOKS like rather than how it is edited. No in-game control by design — flip this by hand to get the swatches back. Has no effect unless the Scribble mod is installed.")
+                .comment("Show the Scribble mod's 16-swatch colour picker on the book-writing screen. Off by default: Dungeon Train keeps the book screen close to vanilla, and the picker is the one part of Scribble that changes what a book LOOKS like rather than how it is edited. Set from Options > Dungeon Train > Mods. Has no effect unless the Scribble mod is installed.")
                 .define("colorPickerVisible", false);
         ModConfigSpec.BooleanValue scribbleFileButtonsVisible = b
-                .comment("Show the Scribble mod's save-book-to-file and load-book-from-file buttons on the book-writing screen. Off by default. Set from Options > Dungeon Train. Has no effect unless the Scribble mod is installed.")
+                .comment("Show the Scribble mod's save-book-to-file and load-book-from-file buttons on the book-writing screen. Off by default. Set from Options > Dungeon Train > Mods. Has no effect unless the Scribble mod is installed.")
                 .define("fileButtonsVisible", false);
         ModConfigSpec.BooleanValue scribbleInsertPageButtonVisible = b
-                .comment("Show the Scribble mod's insert-page button on the book-writing screen. Off by default. Set from Options > Dungeon Train. Has no effect unless the Scribble mod is installed.")
+                .comment("Show the Scribble mod's insert-page button on the book-writing screen. Off by default. Set from Options > Dungeon Train > Mods. Has no effect unless the Scribble mod is installed.")
                 .define("insertPageButtonVisible", false);
         b.pop();
 
@@ -765,11 +765,11 @@ public final class ClientDisplayConfig {
         ModConfigSpec.BooleanValue creativeModBlockTabs = b
                 .comment("Show the creative tabs the bundled mods add — BetterNether, BetterEnd, Biomes O' Plenty,",
                          "VanillaBackport and Exposure. Off by default, which keeps the creative menu on the vanilla and Dungeon",
-                         "Train tabs. Set in-game from Options > Dungeon Train > Editor.")
+                         "Train tabs. Set in-game from Options > Dungeon Train > Mods.")
                 .define("modBlockTabs", DEFAULT_CREATIVE_MOD_BLOCK_TABS);
         ModConfigSpec.BooleanValue creativeModBlocksInSearch = b
                 .comment("List the contents of those biome-mod tabs in the creative search tab. Off by default.",
-                         "Independent of modBlockTabs. Set in-game from Options > Dungeon Train > Editor.")
+                         "Independent of modBlockTabs. Set in-game from Options > Dungeon Train > Mods.")
                 .define("modBlocksInSearch", DEFAULT_CREATIVE_MOD_BLOCKS_IN_SEARCH);
         b.pop();
 

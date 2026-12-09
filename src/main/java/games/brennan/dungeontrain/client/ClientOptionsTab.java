@@ -24,7 +24,9 @@ import java.util.List;
  *       viewers see the HUD and chat — with a preview of what they would see.</li>
  *   <li>{@link #EDITOR} — the three display-scale channels the in-world editor menus and HUD
  *       render at, plus where each of the four editor menus (X/V/C/Z) draws itself.</li>
- *   <li>{@link #MODS} — other mods Dungeon Train can switch on or off for the player: Just Enough Items.</li>
+ *   <li>{@link #MODS} — every switch Dungeon Train has for another mod: JEI, TrashSlot and its keys, the
+ *       Ragdoll and Weapon Master keys, the biome mods' creative tabs, other mods' advancements,
+ *       Scribble's book buttons, then a button to each bundled mod's own settings screen.</li>
  *   <li>{@link #PERFORMANCE} — the low-memory notice, the Live Feed switches that cost frame rate
  *       (watching, broadcasting, broadcast size — the Stream tab's own rows), then the lag tips the
  *       death screen's bug-report card offers, checked against this player's setup, each with a button to where the setting lives.</li>
@@ -302,6 +304,18 @@ public enum ClientOptionsTab {
         // --- Mods ---
         /** Whether Just Enough Items is shown. Off by default; greyed out without JEI installed. */
         JEI("gui.dungeontrain.options.jei"),
+        /** TrashSlot's slot on the inventory screens. Off (hidden) by default; see {@code compat.TrashSlotToggle}. */
+        TRASH_SLOT("gui.dungeontrain.options.trash_slot"),
+        /** TrashSlot's four keys. Unbound by default; see {@link ModHotkeyToggle}. */
+        TRASH_SLOT_KEYS("gui.dungeontrain.options.trash_slot_keys"),
+        /** Sable: Ragdolls' ragdoll-yourself key. Unbound by default. */
+        RAGDOLL_KEY("gui.dungeontrain.options.ragdoll_key"),
+        /** YDM's Weapon Master's settings key. Unbound by default, and held back in Creative. */
+        WEAPON_MASTER_KEY("gui.dungeontrain.options.weapon_master_key"),
+        /** Scribble's colour swatches on the book screen. Off by default; see {@link ScribbleColorPickerToggle}. */
+        BOOK_COLOR_PICKER("gui.dungeontrain.options.book_color_picker"),
+        /** Stands for the "Mod settings" list: one button per installed mod with a settings screen ({@link ModSettingsButtons}). */
+        MOD_SETTINGS(null),
 
         // --- Performance ---
         /**
@@ -342,7 +356,7 @@ public enum ClientOptionsTab {
      * LEADER is named — the rest of the group pairs among themselves as usual.</p>
      */
     private static final java.util.Set<Row> GROUP_LEADERS =
-            java.util.EnumSet.of(Row.AI_POLICY);
+            java.util.EnumSet.of(Row.AI_POLICY, Row.CREATIVE_MOD_BLOCK_TABS, Row.BOOK_FILE_BUTTONS);
 
     /**
      * Rows that are captions rather than settings: no widget to operate, and always a line to
@@ -419,8 +433,6 @@ public enum ClientOptionsTab {
                 rows.add(Row.BOOK_AUTHOR_CHAT);
                 rows.add(Row.UPDATE_NOTICE_CHAT);
                 rows.add(Row.EVENT_REMINDERS);
-                rows.add(Row.OTHER_ADVANCEMENT_TABS);
-                rows.add(Row.OTHER_ADVANCEMENT_CARDS);
                 rows.add(Row.PROTECT_OWN_PETS);
                 rows.add(Row.MENU_BACKDROP);
                 // Beside the other cinematic switch: saving the death cinematic as a video (opt-in).
@@ -433,8 +445,6 @@ public enum ClientOptionsTab {
                 }
                 rows.add(Row.BACKPACK_BUTTON);
                 rows.add(Row.BACKPACK_AUTO_COLLECT);
-                rows.add(Row.BOOK_FILE_BUTTONS);
-                rows.add(Row.BOOK_INSERT_PAGE_BUTTON);
                 rows.add(Row.BOOK_COPY_BUTTON);
                 // The two rows that open a page rather than change a setting, led by the
                 // unconditional one so they pair on a line of their own — put TRANSLATE in the
@@ -542,12 +552,27 @@ public enum ClientOptionsTab {
                 rows.add(Row.MENU_SPACE_TEMPLATE_BLOCKS);
                 rows.add(Row.MENU_SPACE_CONTAINER_CONTENTS);
                 rows.add(Row.MENU_SPACE_BLOCK_VARIANT);
-                // The creative inventory is the editor's palette, so its two filters sit with the
-                // editor's other preferences. Adjacent, and last, so they pair with each other.
+            }
+            case MODS -> {
+                // Every switch Dungeon Train has for another mod, grouped by mod. The creative-tab and
+                // Scribble groups are GROUP_LEADERS, so each starts a fresh line.
+                rows.add(Row.JEI);
+                rows.add(Row.TRASH_SLOT);
+                rows.add(Row.TRASH_SLOT_KEYS);
+                rows.add(Row.RAGDOLL_KEY);
+                rows.add(Row.WEAPON_MASTER_KEY);
+                // The biome mods' creative tabs (also in the editor's X menu).
                 rows.add(Row.CREATIVE_MOD_BLOCK_TABS);
                 rows.add(Row.CREATIVE_MOD_BLOCKS_IN_SEARCH);
+                rows.add(Row.OTHER_ADVANCEMENT_TABS);
+                rows.add(Row.OTHER_ADVANCEMENT_CARDS);
+                // Scribble's three book-screen extras.
+                rows.add(Row.BOOK_FILE_BUTTONS);
+                rows.add(Row.BOOK_INSERT_PAGE_BUTTON);
+                rows.add(Row.BOOK_COLOR_PICKER);
+                // Last: expands into one button per installed mod with its own settings screen.
+                rows.add(Row.MOD_SETTINGS);
             }
-            case MODS -> rows.add(Row.JEI);
             case PERFORMANCE -> {
                 // The one performance NOTICE sits above the tips: it is about this machine's setup,
                 // not about the client or the player, so it reads as part of this tab's subject.
