@@ -9,7 +9,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -112,11 +111,14 @@ public final class MetPlayerMobs {
         while (list.size() > KEEP) list.remove(list.size() - 1);
     }
 
-    /** Replaces {@code id}'s snapshot where it stands in {@code list}; false when it is not listed. */
-    static boolean resnap(List<Met> list, UUID id, CompoundTag snap, long now) {
+    /**
+     * Replaces the snapshot of the entry living as {@code id} now ({@code current} follows an entry's id through
+     * rebuilds) where it stands in {@code list}; false when none is listed.
+     */
+    static boolean resnap(List<Met> list, UUID id, java.util.function.UnaryOperator<UUID> current, CompoundTag snap, long now) {
         for (int i = 0; i < list.size(); i++) {
             Met m = list.get(i);
-            if (m.id().equals(id)) {
+            if (m.id().equals(id) || id.equals(current.apply(m.id()))) {
                 list.set(i, new Met(m.id(), m.name(), snap, now));
                 return true;
             }
@@ -173,19 +175,19 @@ public final class MetPlayerMobs {
     @SubscribeEvent
     public static void onLeave(EntityLeaveLevelEvent event) {
         if (!(event.getEntity() instanceof PlayerMobEntity mob) || !(event.getLevel() instanceof ServerLevel level)) return;
-        Entity.RemovalReason why = mob.getRemovalReason();
-        // unloaded with its chunk, or discarded into a carriage's contents snapshot; not killed or moved
-        if (why != Entity.RemovalReason.UNLOADED_TO_CHUNK && why != Entity.RemovalReason.UNLOADED_WITH_PLAYER
-            && why != Entity.RemovalReason.DISCARDED) return;
+        // Unloaded with its chunk, or taken into a carriage's contents snapshot. The removal reason is not set
+        // yet when this fires, so only a killed mob (no health left) is told apart; a mob that changes dimension
+        // is re-snapshotted too, which does no harm.
         if (mob.getHealth() <= 0) return;
         CompoundTag snap = null;
         long now = level.getServer().overworld().getGameTime();
+        WarlockCallData data = WarlockCallData.get(level);
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
             if (!records(p)) continue;
             List<Met> list = new ArrayList<>(rawList(p));
-            if (snap == null && list.stream().noneMatch(m -> m.id().equals(mob.getUUID()))) continue;
+            if (list.stream().noneMatch(m -> m.id().equals(mob.getUUID()) || mob.getUUID().equals(data.current(m.id())))) continue;
             if (snap == null) snap = snapshot(mob);
-            if (resnap(list, mob.getUUID(), snap.copy(), now)) write(p, list);
+            if (resnap(list, mob.getUUID(), data::current, snap.copy(), now)) write(p, list);
         }
     }
 

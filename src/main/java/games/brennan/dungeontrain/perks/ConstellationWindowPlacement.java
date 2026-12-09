@@ -188,6 +188,15 @@ public final class ConstellationWindowPlacement {
 
     /** Take the window away (if it is still there) and forget it. */
     public static void remove(ServerPlayer player) {
+        remove(player, false);
+    }
+
+    /**
+     * As {@link #remove(ServerPlayer)}; with {@code keepIfUnloaded}, a window whose cell is not loaded (a login,
+     * before the chunks around the player have come in) is kept, marked spent, for {@link #onTick} to take away
+     * once it loads, rather than forgotten in place.
+     */
+    private static void remove(ServerPlayer player, boolean keepIfUnloaded) {
         ConstellationWindowSpot s = spot(player);
         if (!s.placed()) return;
         // Its own dimension, whichever the player is in now. A carriage that has gone takes its plot cell
@@ -198,6 +207,9 @@ public final class ConstellationWindowPlacement {
                 && level.isLoaded(pos) && isWindow(level, s)) {
             // put back what it stood in for (a pressure plate, say), else air
             level.setBlock(pos, s.replaced().orElse(Blocks.AIR.defaultBlockState()), Block.UPDATE_ALL);
+        } else if (keepIfUnloaded && level != null && !level.isLoaded(pos)) {
+            player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), s.withSpent());
+            return;
         }
         player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);
     }
@@ -243,22 +255,22 @@ public final class ConstellationWindowPlacement {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) safeRemove(player);
+        if (event.getEntity() instanceof ServerPlayer player) safeRemove(player, true); // an unloaded one waits for the next login
     }
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) safeRemove(player); // left by a crash
+        if (event.getEntity() instanceof ServerPlayer player) safeRemove(player, true); // left by a crash
     }
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) safeRemove(player);
+        if (event.getEntity() instanceof ServerPlayer player) safeRemove(player, false);
     }
 
-    private static void safeRemove(ServerPlayer player) {
+    private static void safeRemove(ServerPlayer player, boolean keepIfUnloaded) {
         try {
-            remove(player);
+            remove(player, keepIfUnloaded);
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Could not remove {}'s constellation window", player.getGameProfile().getName(), e);
             player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);

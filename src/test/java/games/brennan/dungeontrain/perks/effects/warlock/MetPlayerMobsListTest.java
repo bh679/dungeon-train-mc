@@ -53,10 +53,20 @@ class MetPlayerMobsListTest {
         UUID b = UUID.randomUUID();
         MetPlayerMobs.upsert(list, a, "A", () -> snap(1), 0, false);
         MetPlayerMobs.upsert(list, b, "B", () -> snap(1), 0, false);
-        assertTrue(MetPlayerMobs.resnap(list, a, snap(9), 50));
+        assertTrue(MetPlayerMobs.resnap(list, a, id -> id, snap(9), 50));
         assertEquals(b, list.get(0).id(), "order unchanged");
         assertEquals(9, list.get(1).snapshot().getInt("n"));
         assertEquals(50, list.get(1).snapAt());
-        assertFalse(MetPlayerMobs.resnap(list, UUID.randomUUID(), snap(9), 50));
+        assertFalse(MetPlayerMobs.resnap(list, UUID.randomUUID(), id -> id, snap(9), 50));
+    }
+
+    @Test
+    void resnapFindsAnEntryThroughItsRebuiltId() {
+        List<MetPlayerMobs.Met> list = new ArrayList<>();
+        UUID listed = UUID.randomUUID();
+        UUID livesAs = UUID.randomUUID();
+        MetPlayerMobs.upsert(list, listed, "A", () -> snap(1), 0, false);
+        assertTrue(MetPlayerMobs.resnap(list, livesAs, id -> id.equals(listed) ? livesAs : id, snap(7), 10));
+        assertEquals(7, list.get(0).snapshot().getInt("n"));
     }
 }

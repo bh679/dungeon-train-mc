@@ -104,7 +104,11 @@ public final class FollowService {
         // Perks off (a normal world while perks are unlaunched): nothing here is reachable, so nothing is sent.
         if (!PerksGate.isOn(player)) return;
         switch (op) {
-            case REFRESH -> refresh(player);
+            case REFRESH -> {
+                // The menu's own reread needs the perk; without it the held list is synced as it is.
+                if (rank(player) > 0) refresh(player);
+                else sync(player);
+            }
             case DISMISS -> {
                 LOOKUPS.remove(player.getUUID());
                 sync(player);
@@ -193,14 +197,14 @@ public final class FollowService {
     /**
      * Re-read the list from the relay, then sync. Without consent, sync what is held. Called on login
      * (consent is usually not known yet then), again when the client's consent arrives, and every few minutes.
-     * The relay is read only with the perk, at most once per {@link #REFRESH_GAP_MS} and one read at a time
-     * per player; otherwise what is held is synced as it is.
+     * The relay is read at most once per {@link #REFRESH_GAP_MS} and one read at a time per player; otherwise
+     * what is held is synced as it is.
      */
     public static void refresh(ServerPlayer player) {
         // Perks off: no relay call, nothing to show.
         if (!PerksGate.isOn(player)) return;
         sync(player);
-        if (!NetworkConsentMirror.isGranted(player) || rank(player) <= 0) return;
+        if (!NetworkConsentMirror.isGranted(player)) return;
         UUID id = player.getUUID();
         if (!REFRESH_GATE.tryStart(id)) return;
         MinecraftServer server = player.getServer();
