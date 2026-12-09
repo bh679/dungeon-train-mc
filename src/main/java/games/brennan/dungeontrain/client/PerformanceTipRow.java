@@ -72,6 +72,13 @@ final class PerformanceTipRow extends AbstractWidget {
     }
 
     /** A line of text with one button — the "releases behind" line and its See changes. */
+    /** A plain-text line with a button that opens something, e.g. another mod's settings (Options &gt; Mods). */
+    static PerformanceTipRow link(Font font, int width, int height, Component text, Component label,
+                                  Runnable action) {
+        return new PerformanceTipRow(font, width, height, text, TEXT_COLOR,
+                button(font, height, label, action, () -> { }), null);
+    }
+
     static PerformanceTipRow action(Font font, int width, int height, Component text, Component label,
                                     Runnable action) {
         return new PerformanceTipRow(font, width, height, text, WARN_COLOR,

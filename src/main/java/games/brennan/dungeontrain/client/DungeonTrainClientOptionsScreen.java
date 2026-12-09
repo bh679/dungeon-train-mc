@@ -192,11 +192,13 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         // counts is the server's and our write would change nothing they can see.
         Minecraft mc = Minecraft.getInstance();
         boolean trainSettingsWritable = mc.level == null || mc.hasSingleplayerServer();
+        boolean creative = mc.player != null && mc.player.isCreative();
 
         this.tabs.clear();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
             List<ClientOptionsTab.Row> rows = ClientOptionsTab.rowsFor(tab, chinese, !this.translateTarget.isEmpty(),
-                    trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeontrain.perks.PerksGate.isOnClient());
+                    trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeontrain.perks.PerksGate.isOnClient(),
+                    creative);
             // No FFmpeg, no stream: its button leads the Stream tab until it is installed.
             if (tab == ClientOptionsTab.STREAM && FfmpegSetupButton.needed()) rows = ClientOptionsTab.ffmpegFirst(rows);
             this.tabs.add(new OptionsTab(tab, rows));
@@ -409,6 +411,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         }
         switch (row) {
             case PERFORMANCE_TIPS -> addPerformanceTips(list);
+            case MOD_SETTINGS -> addModSettings(list);
             case DISCORD_ACCOUNT -> addDiscordAccount(list);
             case TWITCH_ACCOUNT -> addTwitchAccount(list);
             case STAR_LAYOUT -> {
@@ -1195,10 +1198,10 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
 
             // Scribble's book-screen buttons. Applied when the book is next opened —
             // ScribbleBookButtonsToggle reads these in ScreenEvent.Init.Post.
-            case BOOK_FILE_BUTTONS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isScribbleFileButtonsVisible(),
-                    ClientDisplayConfig::setScribbleFileButtonsVisible), key + ".tip");
-            case BOOK_INSERT_PAGE_BUTTON -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isScribbleInsertPageButtonVisible(),
-                    ClientDisplayConfig::setScribbleInsertPageButtonVisible), key + ".tip");
+            case BOOK_FILE_BUTTONS -> modToggle(key, isModLoaded(SCRIBBLE_ID), SCRIBBLE_NAME,
+                    ClientDisplayConfig.isScribbleFileButtonsVisible(), ClientDisplayConfig::setScribbleFileButtonsVisible);
+            case BOOK_INSERT_PAGE_BUTTON -> modToggle(key, isModLoaded(SCRIBBLE_ID), SCRIBBLE_NAME,
+                    ClientDisplayConfig.isScribbleInsertPageButtonVisible(), ClientDisplayConfig::setScribbleInsertPageButtonVisible);
 
             // Supporter perk. Shown to everyone so the thank-you is visible, but only a supporter can
             // switch it on; the relay's answer rebuilds the screen when it lands.
@@ -1366,6 +1369,16 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                 ClientDisplayConfig.setCreativeModBlockTabs(on);
                 CreativeTabRefresh.rebuild();
             }), key + ".tip");
+            // Just Enough Items, hidden unless turned on (JeiGate). Applied on the spot; greyed out without JEI.
+            case JEI -> {
+                CycleButton<Boolean> jei = onOff(Component.translatable(key), ClientDisplayConfig.isJeiEnabled(),
+                        games.brennan.dungeontrain.compat.jei.JeiGate::setEnabled);
+                if (games.brennan.dungeontrain.compat.jei.JeiGate.isJeiInstalled()) yield Setting.of(jei, key + ".tip");
+                jei.active = false;
+                yield Setting.of(jei, key + ".missing");
+            }
+            // TrashSlot's slot, flipped in TrashSlot's own save state; its state is read back live.
+            // Other mods' keys DT ships unbound: ON binds the mod's own defaults, OFF clears them.
             case CREATIVE_MOD_BLOCKS_IN_SEARCH -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isCreativeModBlocksInSearch(), on -> {
                 ClientDisplayConfig.setCreativeModBlocksInSearch(on);
                 CreativeTabRefresh.rebuild();
@@ -1373,11 +1386,61 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
 
             // Expanded by addRow() into several rows; there is no single control for them.
             case PERFORMANCE_TIPS -> throw new IllegalStateException("PERFORMANCE_TIPS is expanded, not built");
+            // TrashSlot's bin slot (off by default), and links to TrashSlot's and Weapon Master's keys in Controls.
+            case TRASH_SLOT -> modToggle(key, games.brennan.dungeontrain.compat.TrashSlotToggle.isAvailable(), "TrashSlot",
+                    games.brennan.dungeontrain.compat.TrashSlotToggle.isShown(),
+                    games.brennan.dungeontrain.compat.TrashSlotToggle::setShown);
+            case TRASH_SLOT_KEYS -> keysLink(key, ModKeysLink.Target.TRASH_SLOT, "TrashSlot");
+            case WEAPON_MASTER_KEY -> keysLink(key, ModKeysLink.Target.WEAPON_MASTER, "YDM's Weapon Master");
+            case MOD_SETTINGS -> throw new IllegalStateException("MOD_SETTINGS is expanded, not built");
             case DISCORD_ACCOUNT -> throw new IllegalStateException("DISCORD_ACCOUNT is expanded, not built");
             case STREAM_SECTION_BROADCAST, STREAM_SECTION_SOUND, STREAM_SECTION_MIC, STREAM_SECTION_PICTURE, STREAM_SECTION_CHAT,
                  STREAM_SECTION_WATCHING, ACCOUNT_SECTION_OWN_DISCORD -> throw new IllegalStateException(row + " is a heading, not built");
             case TWITCH_ACCOUNT -> throw new IllegalStateException("TWITCH_ACCOUNT is expanded, not built");
         };
+    }
+
+    private static final String SCRIBBLE_ID = "scribble";
+    private static final String SCRIBBLE_NAME = "Scribble";
+
+    private static boolean isModLoaded(String modId) {
+        net.neoforged.fml.ModList list = net.neoforged.fml.ModList.get();
+        return list != null && list.isLoaded(modId);
+    }
+
+    /** Opens Controls at another mod's keys ({@link ModKeysLink}); greyed with a "Needs …" tooltip without the mod. */
+    private Setting keysLink(String key, ModKeysLink.Target target, String modName) {
+        Button link = Button.builder(Component.translatable("gui.dungeontrain.options.open_controls"),
+                b -> ModKeysLink.open(this, target)).bounds(0, 0, CONTROL_W, ROW_H).build();
+        if (ModKeysLink.isInstalled(target)) return Setting.of(link, key + ".tip");
+        link.active = false;
+        return new Setting(link, Component.translatable("gui.dungeontrain.options.needs_mod", modName));
+    }
+
+    /**
+     * An on/off row for a setting that belongs to another mod (Options &gt; Mods): its {@code .tip} when the
+     * mod is installed, otherwise greyed out with a "Needs &lt;mod&gt;" tooltip.
+     */
+    private static Setting modToggle(String key, boolean installed, String modName, boolean value, Consumer<Boolean> set) {
+        CycleButton<Boolean> toggle = onOff(Component.translatable(key), installed && value, set);
+        if (installed) return Setting.of(toggle, key + ".tip");
+        toggle.active = false;
+        return new Setting(toggle, Component.translatable("gui.dungeontrain.options.needs_mod", modName));
+    }
+
+    /**
+     * The Mods tab's last block: a caption, then one line per installed mod with its own settings screen
+     * ({@link ModSettingsButtons}), each with a button that opens it over this screen.
+     */
+    private void addModSettings(SettingsRowList list) {
+        List<ModSettingsButtons.Entry> mods = ModSettingsButtons.available();
+        list.addWidget(caption(Component.translatable(mods.isEmpty()
+                ? "gui.dungeontrain.options.mod_settings.none"
+                : "gui.dungeontrain.options.mod_settings").withStyle(ChatFormatting.BOLD)));
+        for (ModSettingsButtons.Entry mod : mods) {
+            list.addWidget(PerformanceTipRow.link(this.font, ROW_W, ROW_H, Component.literal(mod.name()),
+                    Component.translatable("gui.dungeontrain.options.mod_settings.open"), () -> mod.open(this)));
+        }
     }
 
     /** An {@code ON} / {@code OFF} control showing only its state; {@code name} is what narration calls it. */

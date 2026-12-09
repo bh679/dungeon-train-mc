@@ -1355,6 +1355,9 @@
       ]
     }
   },
+  "gui.dungeontrain.options.needs_mod": {
+    "1": { "label": "the other mod's name, always left in English", "examples": ["TrashSlot", "Scribble", "Sable: Ragdolls"] }
+  },
   "gui.dungeontrain.options.stream.preview.click": {
     "1": { "label": "the setting's current value, the same word its Options button shows (On/Off, a name choice or a size)", "examples": ["ON", "Minecraft", "100%"] },
     "2": { "label": "the value one click changes it to, in the same form", "examples": ["OFF", "Discord", "150%"] }

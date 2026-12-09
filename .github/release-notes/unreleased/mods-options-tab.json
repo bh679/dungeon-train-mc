@@ -1,0 +1,22 @@
+{
+  "id": "mods-options-tab",
+  "version": "0.2249.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "compatibility",
+    "ui"
+  ],
+  "title": "Mods tab in the options",
+  "summary": "Dungeon Train's options have a new Mods tab that gathers the settings for the other mods in the pack. The recipe viewer (JEI) is now off by default; turn it on there.",
+  "highlights": [
+    "Turn the recipe viewer (JEI) on or off",
+    "Show or hide the trash slot, and jump straight to its keys in Controls",
+    "Buttons to open each bundled mod's own settings"
+  ],
+  "pr": 3146,
+  "date": "2026-12-09",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

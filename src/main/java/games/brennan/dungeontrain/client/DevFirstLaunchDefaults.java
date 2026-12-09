@@ -68,8 +68,10 @@ public final class DevFirstLaunchDefaults {
     private static void applyDevFirstLaunchDefaults() {
         Options options = Minecraft.getInstance().options;
         if (Boolean.getBoolean(MUTE_SOUND_PROPERTY)) {
+            // In memory only, never saved here: this runs before mod key mappings have read their
+            // saved keys, so a save now would write every mod key back to its default. The
+            // property re-applies the mute on every launch anyway.
             muteMaster(options);
-            options.save();
             LOGGER.info("Muted launch (CLI/headless): master volume set to 0%. "
                     + "Pass -PmuteSound=false to keep the saved volume.");
         }
