@@ -27,6 +27,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -46,6 +47,10 @@ PACK_PROJECT = os.environ.get("MODRINTH_MODPACK_PROJECT_ID", "bEFyz3ji")
 CF_PROJECT = int(os.environ.get("CURSEFORGE_PROJECT_ID", "1527512"))
 CF_PACK_PROJECT = int(os.environ.get("CURSEFORGE_MODPACK_PROJECT_ID", "1556213"))
 UNLISTED = "unlisted"
+# ~1,700 PATCHes on a first run: a quarter second apart stays inside 300 requests/minute.
+PATCH_GAP_S = 0.25
+RATE_LIMIT_WAIT_S = 60
+RATE_LIMIT_ATTEMPTS = 4
 LISTED = "listed"
 
 _pin_spec = None
@@ -139,12 +144,19 @@ def project_versions(project, token):
     return body
 
 
-def set_status(version_id, status, token):
+def set_status(version_id: str, status: str, token: str, sleep=time.sleep) -> None:
+    """PATCH one version's status, paced under Modrinth's 300 requests/minute; waits out a 429."""
     m = modrinth()
-    try:
-        m.request("PATCH", f"/version/{version_id}", token, {"status": status})
-    except m.PinError as e:
-        raise UnlistError(str(e)) from e
+    for attempt in range(RATE_LIMIT_ATTEMPTS):
+        sleep(PATCH_GAP_S)
+        try:
+            m.request("PATCH", f"/version/{version_id}", token, {"status": status})
+            return
+        except m.PinError as e:
+            if "HTTP 429" not in str(e) or attempt == RATE_LIMIT_ATTEMPTS - 1:
+                raise UnlistError(str(e)) from e
+            print(f"  rate limited; waiting {RATE_LIMIT_WAIT_S}s", file=sys.stderr)
+            sleep(RATE_LIMIT_WAIT_S)
 
 
 def summary(lines):

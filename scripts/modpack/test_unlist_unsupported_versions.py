@@ -52,6 +52,27 @@ def test_no_floor_does_nothing(capsys=None):
     assert mod.main(["--dry-run", "--floor", "none"]) == 0
 
 
+def test_set_status_waits_out_a_429_then_succeeds():
+    m = mod.modrinth()
+    calls = []
+
+    def fake(method, path, token=None, body=None):
+        calls.append((method, path, body))
+        if len(calls) == 1:
+            raise m.PinError(f"{method} {path}: HTTP 429 slow down")
+        return None
+
+    original = m.request
+    m.request = fake
+    try:
+        waits = []
+        mod.set_status("abc", "unlisted", "t", sleep=waits.append)
+        assert calls == [("PATCH", "/version/abc", {"status": "unlisted"})] * 2
+        assert mod.RATE_LIMIT_WAIT_S in waits
+    finally:
+        m.request = original
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):
