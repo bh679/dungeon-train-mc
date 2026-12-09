@@ -364,15 +364,11 @@ def write_textures(jar: Path) -> int:
     return len(LIT_TEXTURES) + len(LOGO_TEXTURES) + 1 + textures
 
 
-# The tribute vault: vanilla's cage turned gold (its steel a dull gold, its lights a bright one), with a dark
-# keyhole on top. The Tribute Key: vanilla's trial key in gold with an emerald set in its head.
+# The tribute vault's faces are drawn in tribute_vault.py (a locomotive in vanilla's cage). The Tribute Key:
+# vanilla's trial key in gold with an emerald set in its head.
 GOLD_HUE = 45.0 / 360.0
-GOLD_STEEL_SATURATION = 0.55
-GOLD_LIGHT_SATURATION = 0.85
 TRIBUTE_FACES = ("front_off", "front_on", "front_ejecting", "side_off", "side_on", "top", "top_ejecting", "bottom")
-# The keyhole on the closed top: a round head over a slot, rows of (y, first x, last x) in the 16x16 face.
-KEYHOLE = ((4, 7, 8), (5, 6, 9), (6, 6, 9), (7, 7, 8), (8, 7, 8), (9, 6, 9), (10, 6, 9))
-KEYHOLE_DARK, KEYHOLE_RIM = "#120f0a", "#5a4416"
+KEYHOLE_DARK = "#120f0a"
 EMERALD = ("#17dd62", "#0c9c3f", "#075e27")
 
 
@@ -381,32 +377,6 @@ def gold(pixel: tuple[int, int, int, int], saturation: float, lift: float = 1.0)
     _, _, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
     nr, ng, nb = colorsys.hsv_to_rgb(GOLD_HUE, saturation, min(1.0, v * lift))
     return round(nr * 255), round(ng * 255), round(nb * 255), a
-
-
-def gilded(png: bytes):
-    """``png`` in tribute gold: lights bright gold, everything else a duller gold of the same brightness."""
-    from PIL import Image
-
-    img = Image.open(io.BytesIO(png)).convert("RGBA")
-    pixels = img.load()
-    for x in range(img.width):
-        for y in range(img.height):
-            pixel = pixels[x, y]
-            if pixel[3] == 0:
-                continue
-            pixels[x, y] = gold(pixel, GOLD_LIGHT_SATURATION, 1.1) if is_light(pixel) else gold(pixel, GOLD_STEEL_SATURATION, 1.15)
-    return img
-
-
-def draw_keyhole(img):
-    pixels = img.load()
-    for y, first, last in KEYHOLE:
-        for x in range(first - 1, last + 2):
-            if pixels[x, y] != rgba(KEYHOLE_DARK):
-                pixels[x, y] = rgba(KEYHOLE_RIM)
-        for x in range(first, last + 1):
-            pixels[x, y] = rgba(KEYHOLE_DARK)
-    return img
 
 
 def tribute_key(png: bytes):
@@ -429,10 +399,12 @@ def tribute_key(png: bytes):
 
 
 def write_tribute_textures(z: zipfile.ZipFile, block_dir: Path, key_dir: Path) -> int:
-    for face in TRIBUTE_FACES:
-        img = gilded(z.read(f"assets/minecraft/textures/block/vault_{face}.png"))
-        if face == "top":
-            draw_keyhole(img)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import tribute_vault
+
+    built = tribute_vault.faces(lambda name: z.read(f"assets/minecraft/textures/block/{name}.png"))
+    assert set(built) == set(TRIBUTE_FACES), sorted(built)
+    for face, img in built.items():
         img.save(block_dir / f"vault_tribute_{face}.png")
     tribute_key(z.read("assets/minecraft/textures/item/trial_key.png")).save(key_dir / "tribute_key.png")
     chest = z.read("assets/minecraft/textures/entity/chest/normal.png")
