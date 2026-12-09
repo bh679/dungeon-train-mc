@@ -74,6 +74,7 @@
     { "id": "minecraft:golden_helmet", "count": 1, "weight": 12, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
     { "id": "minecraft:trial_key", "count": 1, "weight": 18, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
     { "id": "minecraft:ominous_trial_key", "count": 1, "weight": 5, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+    { "id": "dungeontrain:tribute_key", "count": 1, "weight": 11, "randDur": false, "durChance": 100, "randEnch": false, "enchChance": 0 },
     { "id": "minecraft:bundle", "count": 1, "weight": 4, "randDur": false, "durChance": 0, "randEnch": false, "enchChance": 0 }
   ]
 }

@@ -296,6 +296,7 @@ public final class TributeRoomVisitService {
                 TributeTvRepair.repair(overworld, job.roomOrigin, dims, job.playerName);
                 TvBlocks.tuneTributeTvs(overworld, job.room);
                 TributeTvButton.place(overworld, job.room);
+                games.brennan.dungeontrain.tribute.TributeChestPlacement.place(overworld, job.room);
                 job.stampDressMs = TributeRoomStandJob.ms(System.nanoTime() - t0);
                 job.phase = TributeRoomStandJob.Phase.FINISH;
             }

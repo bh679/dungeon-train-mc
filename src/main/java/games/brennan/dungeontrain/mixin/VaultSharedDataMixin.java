@@ -27,4 +27,25 @@ public abstract class VaultSharedDataMixin {
                                                      BlockPos pos, double range, boolean requireLineOfSight) {
         return PlotWorldPositions.worldBlock(level, pos);
     }
+
+    /**
+     * A tribute vault ({@code tribute.TributeVaultOpen}) counts only the players it could pay with a key:
+     * alone, a player with nothing it could pay sees it dark and shut.
+     */
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(
+        method = "updateConnectedPlayersWithinRange",
+        at = @At(value = "INVOKE",
+            target = "Ljava/util/stream/Stream;collect(Ljava/util/stream/Collector;)Ljava/lang/Object;"))
+    private Object dungeontrain$tributeCountsPayable(Object collected,
+                                                     @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) ServerLevel level,
+                                                     @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) BlockPos pos) {
+        if (!games.brennan.dungeontrain.tribute.TributeVaultOpen.isTributeVault(level.getBlockState(pos))) return collected;
+        @SuppressWarnings("unchecked")
+        java.util.Set<java.util.UUID> players = (java.util.Set<java.util.UUID>) collected;
+        java.util.Set<java.util.UUID> payable = new java.util.HashSet<>();
+        for (java.util.UUID uuid : players) {
+            if (games.brennan.dungeontrain.tribute.TributeVaultOpen.counts(level, pos, uuid)) payable.add(uuid);
+        }
+        return payable;
+    }
 }

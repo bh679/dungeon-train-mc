@@ -21,7 +21,7 @@ public final class VaultRarity {
 
     /** The vault's type, as the relay names it. */
     public enum Kind {
-        TRIAL("trial"), OMINOUS("ominous"), GREEN("green");
+        TRIAL("trial"), OMINOUS("ominous"), GREEN("green"), TRIBUTE("tribute");
 
         private final String wire;
 
@@ -35,7 +35,7 @@ public final class VaultRarity {
 
         /** Ominous and green finds show their number; a plain trial vault's only count. */
         public boolean numbered() {
-            return this != TRIAL;
+            return this != TRIAL && this != TRIBUTE;
         }
     }
 
@@ -48,6 +48,7 @@ public final class VaultRarity {
     /** Green wins: a green vault never sets ominous, but a hand-edited state might set both. */
     public static Kind kindOf(BlockState state) {
         if (VaultGreen.isGreen(state)) return Kind.GREEN;
+        if (games.brennan.dungeontrain.block.VaultTribute.isTribute(state)) return Kind.TRIBUTE;
         if (state.hasProperty(VaultBlock.OMINOUS) && state.getValue(VaultBlock.OMINOUS)) return Kind.OMINOUS;
         return Kind.TRIAL;
     }

@@ -29,7 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class TemplateVaultLinkTest {
 
     private static final Path DATA = RepoPaths.root().resolve("src/main/resources/data/dungeontrain");
-    private static final Set<String> VAULT_TABLES = Set.of("trial_vault", "ominous_trial_vault", "green_trial_vault");
+    private static final Set<String> VAULT_TABLES = Set.of("trial_vault", "ominous_trial_vault", "green_trial_vault",
+        "tribute_vault");
     /** Template folder → the prefix its container store file takes. */
     private static final Map<String, String> STORE_PREFIX = Map.of(
         "contents", "contents_",
