@@ -45,7 +45,8 @@ public final class WanderingTraderStock {
         EDIBLE_BACKPACK(3, 10),
         GOLDEN_EDIBLE_BACKPACK(1, 90),
         PHOTO_ALBUM(3, 6),
-        LIVE_EYE(1, 40);
+        LIVE_EYE(1, 40),
+        TRIBUTE_KEY(1, 20);
 
         final int weight;
         final int priceEmeralds;
@@ -62,6 +63,7 @@ public final class WanderingTraderStock {
     public static Optional<MerchantOffer> createOffer(RandomSource rng) {
         List<Ware> stocked = Arrays.stream(Ware.values())
             .filter(ware -> !stackOf(ware).isEmpty())
+            .filter(ware -> ware != Ware.TRIBUTE_KEY || games.brennan.dungeontrain.perks.PerksGate.isOn())
             .toList();
         if (stocked.isEmpty()) return Optional.empty();
         Ware ware = pick(rng.nextInt(totalWeight(stocked)), stocked);
@@ -100,6 +102,7 @@ public final class WanderingTraderStock {
             case GOLDEN_EDIBLE_BACKPACK -> stackOfId(GOLDEN_EDIBLE_BACKPACK);
             case PHOTO_ALBUM -> new ItemStack(ModItems.YOUR_PHOTOALBUM.get());
             case LIVE_EYE -> pendingLiveEye();
+            case TRIBUTE_KEY -> new ItemStack(ModItems.TRIBUTE_KEY.get());
         };
     }
 

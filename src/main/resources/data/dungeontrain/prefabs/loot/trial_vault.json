@@ -36,7 +36,8 @@
     { "id": "minecraft:iron_boots", "count": 1, "weight": 2, "randDur": false, "durChance": 100, "randEnch": true, "enchChance": 25 },
     { "id": "minecraft:diamond_horse_armor", "count": 1, "weight": 2, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
     { "id": "minecraft:diamond_pickaxe", "count": 1, "weight": 2, "randDur": false, "durChance": 100, "randEnch": true, "enchChance": 25 },
-    { "id": "minecraft:trial_key", "count": 2, "weight": 6, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 }
+    { "id": "minecraft:trial_key", "count": 2, "weight": 6, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+    { "id": "dungeontrain:tribute_key", "count": 1, "weight": 4, "randDur": false, "durChance": 100, "randEnch": false, "enchChance": 0 }
   ],
   "best": {
     "fillMin": 1,

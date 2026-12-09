@@ -59,7 +59,8 @@
     { "id": "dungeontrain:dungeon_trial_key", "count": 1, "weight": 10, "randDur": false, "durChance": 100, "randEnch": false, "enchChance": 0 },
     { "id": "minecraft:trial_key", "count": 3, "weight": 30, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
     { "id": "minecraft:potion", "count": 1, "weight": 5, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "potion": "dungeontotems:zombification" },
-    { "id": "minecraft:potion", "count": 1, "weight": 5, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "potion": "dungeontotems:morphing" }
+    { "id": "minecraft:potion", "count": 1, "weight": 5, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "potion": "dungeontotems:morphing" },
+    { "id": "dungeontrain:tribute_key", "count": 1, "weight": 25, "randDur": false, "durChance": 100, "randEnch": false, "enchChance": 0 }
   ],
   "best": {
     "fillMin": 1,

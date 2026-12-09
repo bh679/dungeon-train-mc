@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.editor;
 
+import net.minecraft.resources.ResourceLocation;
+
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -160,5 +162,13 @@ public record ContainerContentsPool(List<ContainerContentsEntry> entries, int fi
 
     public ContainerContentsPool withVaultKey(String newKey) {
         return new ContainerContentsPool(entries, fillMin, fillMax, newKey, best);
+    }
+
+    /** This pool, Best tier included, with every entry for {@code itemId} left out; itself when it has none. */
+    public ContainerContentsPool without(ResourceLocation itemId) {
+        List<ContainerContentsEntry> kept = entries.stream().filter(e -> !itemId.equals(e.itemId())).toList();
+        ContainerContentsPool keptBest = best == null ? null : best.without(itemId);
+        if (kept.size() == entries.size() && keptBest == best) return this;
+        return new ContainerContentsPool(kept, fillMin, fillMax, vaultKey, keptBest);
     }
 }

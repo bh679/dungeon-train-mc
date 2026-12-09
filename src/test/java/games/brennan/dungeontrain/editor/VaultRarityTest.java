@@ -58,5 +58,9 @@ final class VaultRarityTest {
         assertTrue(VaultRarity.Kind.OMINOUS.numbered());
         assertTrue(VaultRarity.Kind.GREEN.numbered());
         assertEquals("green", VaultRarity.Kind.GREEN.wire());
+        // A tribute vault pays the player's own items back: nothing it gives is a find.
+        assertFalse(VaultRarity.Kind.TRIBUTE.numbered());
+        assertEquals(VaultRarity.Kind.TRIBUTE,
+            VaultRarity.kindOf(trial.setValue(games.brennan.dungeontrain.block.VaultTribute.TRIBUTE, true)));
     }
 }
