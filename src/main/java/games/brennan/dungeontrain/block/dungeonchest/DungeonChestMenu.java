@@ -45,7 +45,10 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     private static final int CHEST_SLOTS = DungeonChestSlots.SIZE;
     private static final int PLAYER_SLOTS = 36;
 
-    /** The empty-slot outlines, all in the block atlas: vanilla's armour and smithing-table ones. */
+    /**
+     * The empty-slot outlines, all in the block atlas: vanilla's armour and smithing-table ones, then the
+     * keys' own in the same style ({@code scripts/dungeon-chest/build-slot-icons.py}).
+     */
     private static final List<ResourceLocation> EMPTY_ICONS = List.of(
         InventoryMenu.EMPTY_ARMOR_SLOT_HELMET,
         InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE,
@@ -55,7 +58,17 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD,
         ResourceLocation.withDefaultNamespace("item/empty_slot_pickaxe"),
         ResourceLocation.withDefaultNamespace("item/empty_slot_shovel"),
-        ResourceLocation.withDefaultNamespace("item/empty_slot_hoe"));
+        ResourceLocation.withDefaultNamespace("item/empty_slot_hoe"),
+        emptyIcon("empty_slot_trial_key"),
+        emptyIcon("empty_slot_ominous_trial_key"),
+        emptyIcon("empty_slot_dungeon_trial_key"));
+
+    /** The emerald slot's outline when nothing is banked, drawn by the screen. */
+    public static final ResourceLocation EMPTY_EMERALD_ICON = emptyIcon("empty_slot_emerald");
+
+    private static ResourceLocation emptyIcon(String name) {
+        return ResourceLocation.fromNamespaceAndPath(games.brennan.dungeontrain.DungeonTrain.MOD_ID, "item/" + name);
+    }
 
     private final Container chest;
     private final DungeonChestBlockEntity blockEntity;

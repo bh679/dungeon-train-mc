@@ -3,7 +3,6 @@ package games.brennan.dungeontrain.client.dungeonchest;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestEmeralds;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu;
-import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSlots;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -11,10 +10,10 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -38,16 +37,11 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     /** Swap fills the row to the right of the emerald slot. */
     private static final int SWAP_X = 96, SWAP_Y = DungeonChestMenu.KEY_Y - 1, SWAP_W = 72, SWAP_H = 18;
     private static final ItemStack EMERALD = new ItemStack(Items.EMERALD);
-    private static final int GHOST_COLOUR = 0x808B8B8B;
     private static final int HIGHLIGHT_COLOUR = 0x80FFFFFF;
     /** Two shift-clicks on the emerald slot this close together (ms) make a shift-double-click. */
     private static final long DOUBLE_CLICK_MS = 250;
     private static final String KEY_PREFIX = "gui.dungeontrain.dungeon_chest.";
 
-    /** The faded key each empty key slot shows, in slot order. */
-    private final List<ItemStack> keyIcons = DungeonChestSlots.KEY_IDS.stream()
-        .map(id -> new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))))
-        .toList();
     private long lastEmeraldShiftClick;
 
     public DungeonChestScreen(DungeonChestMenu menu, Inventory inventory, Component title) {
@@ -102,15 +96,16 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         renderTooltip(graphics, mouseX, mouseY);
     }
 
-    /** The emerald slot: an emerald with the banked count, or a faded one when there are none. */
+    /** The emerald slot: an emerald with the banked count, or its outline when there are none. */
     private void renderEmeralds(GuiGraphics graphics, int mouseX, int mouseY) {
         int x = leftPos + DungeonChestMenu.EMERALD_X, y = topPos + DungeonChestMenu.EMERALD_Y;
         long count = menu.emeralds();
-        graphics.renderFakeItem(EMERALD, x, y);
         if (count <= 0) {
-            graphics.fill(RenderType.guiGhostRecipeOverlay(), x, y, x + 16, y + 16, GHOST_COLOUR);
-        } else if (count > 1) {
-            graphics.renderItemDecorations(font, EMERALD, x, y, shortCount(count));
+            graphics.blit(x, y, 0, 16, 16, minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                .apply(DungeonChestMenu.EMPTY_EMERALD_ICON));
+        } else {
+            graphics.renderFakeItem(EMERALD, x, y);
+            if (count > 1) graphics.renderItemDecorations(font, EMERALD, x, y, shortCount(count));
         }
         if (overEmeralds(mouseX, mouseY)) {
             graphics.fillGradient(RenderType.guiOverlay(), x, y, x + 16, y + 16, HIGHLIGHT_COLOUR, HIGHLIGHT_COLOUR, 0);
@@ -135,12 +130,5 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
-        for (int k = 0; k < keyIcons.size(); k++) {
-            if (!menu.getSlot(DungeonChestSlots.FIRST_KEY_SLOT + k).getItem().isEmpty()) continue;
-            // An empty key slot shows its key faded, the way the recipe book shows a ghost item.
-            int x = leftPos + DungeonChestMenu.KEY_X + k * 18, y = topPos + DungeonChestMenu.KEY_Y;
-            graphics.renderFakeItem(keyIcons.get(k), x, y);
-            graphics.fill(RenderType.guiGhostRecipeOverlay(), x, y, x + 16, y + 16, GHOST_COLOUR);
-        }
     }
 }
