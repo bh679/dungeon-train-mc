@@ -97,4 +97,17 @@ final class ServerLoadSamplerTest {
         assertFalse(ServerLoadSampler.insideAny(5, 6, 5, boxes));
         assertFalse(ServerLoadSampler.insideAny(5, 1, 5, new double[0]));
     }
+
+    @Test
+    @DisplayName("tick ring mean: the same last-N completed slots the max reads")
+    void meanTickNanos() {
+        long[] ring = new long[100];
+        for (int i = 0; i < 100; i++) ring[i] = i; // slot value = tick index
+        // tickCount 50, window 40: slots 49..10, mean (49+10)/2 = 29 (integer division of 1180/40)
+        assertEquals(29, ServerLoadSampler.meanTickNanos(ring, 50, 40));
+        assertEquals(0, ServerLoadSampler.meanTickNanos(null, 50, 40));
+        assertEquals(0, ServerLoadSampler.meanTickNanos(ring, 0, 40));
+        // only 3 ticks have run: slots 2, 1, 0
+        assertEquals(1, ServerLoadSampler.meanTickNanos(ring, 3, 40));
+    }
 }

@@ -95,10 +95,57 @@ previous line.
 | `stepDeferred` | block changes a collision callback made inside Sable's native physics step (a carriage breaking glass, ice or leaves), deferred until the step returned (`ColliderBatch#callForced`). Before that deferral each one could freeze the server thread for good. Non-zero is normal — it says the path fired and was handled |
 | `secluded` | carriages tracked only by players inside a dimensional carriage (in a portal room and on no train). The freeze counts them as untracked, so they park like any unwatched carriage; `activeTracked` no longer includes them. Toggle the rule with `/dungeontrain debug physicsfreeze rooms <on\|off>` |
 
+| `tickMs` | mean server tick over **this window's 40 ticks** (all dimensions). Unlike `avgTickMs`, it covers the same ticks as every other field, so the phase fields can be summed against it |
+| `entMs` / `beMs` | entity ticking and block-entity ticking in this level, mean ms per tick (`TickPhaseClock`) |
+| `chunkMs` | this level's chunk-source tick: tickets, mob spawning, random ticks, unloading |
+| `evMs` | every mod's `LevelTickEvent` Pre + Post handlers for this level, DT's included (`[stuck.timing]` splits DT's own) |
+| `otherDimsMs` | every other level's tick, events included (NeoForge's per-level ring) |
+| `restMs` | `tickMs` minus every phase and `otherDimsMs`. The phases partition the tick, so this is near 0; a large value means a timing probe did not apply (another mod displaced it) or the timers are off (`/dungeontrain debug ticktimers off`) |
+
+### `[mspt.phases]`
+
+Written after the `[mspt]` line only for a slow window: `tickMs >= 40` or `tickMaxMs >= 100`.
+Every value is mean ms per tick over the window, and together they add up to `tickMs`:
+
+```
+[mspt.phases] dim= tickMs= srvPre= srvOther= conn= players= save= evPre= world= pending= chunkTickets= chunkTick= chunkUnload= blockEvents= ent= entPlayers= entCarriage= entWorld= be= entityMgmt= evPost= phys= chunkWait= otherDims= rest= top=
+```
+
+| field | meaning |
+|---|---|
+| `srvPre` / `srvOther` | `ServerTickEvent.Pre` handlers and command functions; the gaps between levels and the tick's tail |
+| `conn` / `players` / `save` | connection ticking (packet sends), the player list, the autosave when one lands in the window |
+| `evPre` / `evPost` | `LevelTickEvent` handlers before and after the level tick |
+| `world` | world border, weather, sleep, time, raids |
+| `pending` | scheduled block and fluid ticks |
+| `chunkTickets` / `chunkTick` / `chunkUnload` | ticket upkeep; mob spawning, random ticks and broadcasts; unloading |
+| `ent` | entity ticking. `entPlayers` / `entCarriage` / `entWorld` break it down (players; non-players inside a resident carriage box, the `onCarriages` test; everything else) and are **not** added again |
+| `be` / `blockEvents` / `entityMgmt` | block entities, block events, entity section management |
+| `phys` / `chunkWait` | Sable's native step and synchronous chunk waits, taken **out of** whichever phase they ran inside (so `ent` never includes a chunk wait an entity caused) |
+| `otherDims` / `rest` | as `otherDimsMs` / `restMs` |
+| `top` | the three costliest entity types in the window, `type:ms` per tick, or `none` |
+
+A GC pause is not a phase: it lands in whichever phase it interrupted, so check `gcMs` before
+blaming a phase for one bad window. `analyze.parse_phases` reads the line.
+
+## Stall or whole-process pause
+
+Both stall watchdogs (`[DT-StallWatchdog]`, `[DT-ClientStallWatchdog]`, WARN in `latest.log`) print
+`watchdogLateMs=` and `gcMs=` on their dump and "recovered" lines: how late the watchdog thread
+itself woke during the stall, and GC pause time over it (`util/PauseEvidence`).
+
+| reading | meaning |
+|---|---|
+| `watchdogLateMs` near 0 | only the watched thread stalled: a real stall, read the stack |
+| `watchdogLateMs` near the stall length | every thread stopped: GC if `gcMs` is about as large, otherwise the OS (swap, suspend, lid) |
+| `process paused ~N ms` | a wake 500 ms or more late, logged whether or not a stall was (20 an hour) |
+| `stalled ~N ms, no stack dump (dump budget spent); it was in X` | a real stall after the 10-dumps-an-hour budget ran out (60 an hour) |
+
 `gcMs`, `chunkWait*` and `physMs` are process-wide counters drained by whichever `[mspt]` line
 fires first; with trains in two dimensions they split between the lines. Reading a slow window:
-`avgTickMs − physMs` is the unattributed part; compare it with `gcMs/40`, `chunkWaitMs/40` and
-`entities`. A `tickMaxMs` far above `avgTickMs` means one spike, not steady load.
+on a build with `tickMs`, read the phase fields (and the `[mspt.phases]` line that follows a slow
+window). On an older log `avgTickMs − physMs` is the unattributed part; compare it with `gcMs/40`,
+`chunkWaitMs/40` and `entities`. A `tickMaxMs` far above `avgTickMs` means one spike, not steady load.
 
 ## Files
 
