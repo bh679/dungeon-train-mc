@@ -29,4 +29,13 @@ class HackOutcomeTest {
         assertTrue(HackOutcome.parse("[]").isEmpty());
         assertTrue(HackOutcome.parse("{\"ok\":true}").isEmpty());
     }
+
+    @Test
+    void isReplyOnlyForAnOutcomesObject() {
+        assertTrue(HackOutcome.isReply("{\"outcomes\":[]}"));
+        assertFalse(HackOutcome.isReply("{\"error\":\"not_found\"}"));
+        assertFalse(HackOutcome.isReply("<html>Moved</html>"));
+        assertFalse(HackOutcome.isReply(""));
+        assertFalse(HackOutcome.isReply(null));
+    }
 }

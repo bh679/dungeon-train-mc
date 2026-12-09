@@ -125,10 +125,25 @@ public final class HackReports {
                     RelayOutbox.get().enqueue(DETECT_PATH, body.toString());
                 }
             }
-            if (firstPromptFor(player, incidentKey(stack))) offer(player, stack);
+            if (relayLive && firstPromptFor(player, incidentKey(stack))) offer(player, stack);
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] Hack detection could not be handled: {}", t.toString());
         }
+    }
+
+    /**
+     * Whether the relay has answered {@code /hacks/outcomes} with a real reply this session. Until it has (a
+     * relay without hack reports yet), a detection shows no prompt: its [Report] would lead nowhere.
+     */
+    private static volatile boolean relayLive;
+
+    /** The relay takes hack reports; called by the outcomes poll on its first valid reply. */
+    public static void markRelayLive() {
+        relayLive = true;
+    }
+
+    static boolean relayLive() {
+        return relayLive;
     }
 
     /** Persistent-data list of item keys this player was already prompted about. */

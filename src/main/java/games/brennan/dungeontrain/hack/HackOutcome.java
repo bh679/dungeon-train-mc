@@ -19,6 +19,18 @@ public record HackOutcome(long id, long incidentId, String decision, String fing
     }
 
     /** Parse {@code {"outcomes":[...]}}; bad entries are skipped. Pure. */
+    /** Whether {@code body} is the relay's outcomes reply ({@code {"outcomes":[...]}}), even an empty one. */
+    public static boolean isReply(String body) {
+        try {
+            if (body == null || body.isBlank()) return false;
+            JsonElement root = JsonParser.parseString(body);
+            return root.isJsonObject() && root.getAsJsonObject().has("outcomes")
+                && root.getAsJsonObject().get("outcomes").isJsonArray();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     public static List<HackOutcome> parse(String body) {
         List<HackOutcome> out = new ArrayList<>();
         if (body == null || body.isBlank()) return out;

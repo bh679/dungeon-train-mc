@@ -84,6 +84,8 @@ public final class HackReportOutcomes {
                 if (err != null || resp == null || resp.statusCode() / 100 != 2) return;
                 List<HackOutcome> outcomes;
                 try {
+                    if (!HackOutcome.isReply(resp.body())) return;
+                    HackReports.markRelayLive();
                     outcomes = HackOutcome.parse(resp.body());
                 } catch (RuntimeException ex) {
                     LOGGER.debug("[DungeonTrain] hack outcomes parse failed: {}", ex.toString());
