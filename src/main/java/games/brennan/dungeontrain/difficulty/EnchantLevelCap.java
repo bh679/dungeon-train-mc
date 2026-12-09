@@ -45,6 +45,12 @@ public final class EnchantLevelCap {
 
     private EnchantLevelCap() {}
 
+    /** The real vanilla 1.21.1 max level of {@code id}, or empty when it is not a vanilla enchant. */
+    public static java.util.OptionalInt vanillaMax(ResourceLocation id) {
+        Integer max = VANILLA_MAX.get(id);
+        return max == null ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(max);
+    }
+
     private static Map<ResourceLocation, Integer> buildVanillaTable() {
         Map<ResourceLocation, Integer> m = new HashMap<>();
         // Armor
