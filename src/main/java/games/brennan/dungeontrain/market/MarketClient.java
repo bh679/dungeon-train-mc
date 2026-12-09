@@ -114,7 +114,10 @@ public final class MarketClient {
     public CompletableFuture<Reply> mutate(String sub, JsonObject body) {
         return submit(mutations, () -> {
             long counter = ledger.next();
-            if (counter < 0) return new Reply(200, error("world_closed"));
+            // Only a ledger that is really closed refuses for good (and refunds). A counter that couldn't be
+            // written (a disk error, or the market stopping under a queued send) is "no answer": the escrow is
+            // kept and sent again later, never refunded while an earlier send may have reached the relay.
+            if (counter < 0) return ledger.isClosed() ? new Reply(200, error("world_closed")) : new Reply(0, null);
             JsonObject b = body.deepCopy();
             JsonObject world = new JsonObject();
             world.addProperty("id", ledger.worldId());
