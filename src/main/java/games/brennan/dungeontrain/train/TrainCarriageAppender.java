@@ -4461,13 +4461,12 @@ public final class TrainCarriageAppender {
      *       {@link #bootstrapTargetFromServerViewDistance} (the server's
      *       {@code view-distance} property), not the joining player's
      *       render distance — there is no joining player yet.</li>
-     *   <li>{@code playerPIdx} is hard-coded to {@code 0}. The cached
-     *       world-spawn placement
-     *       ({@link games.brennan.dungeontrain.event.PlayerJoinEvents#computeAndCacheBootstrapPlacement})
-     *       puts the player near {@code X = 0}, which sits at or near the
-     *       seed group's anchor pIdx of 0. If the joining player ends up
-     *       slightly offset, the per-tick appender retargets on first
-     *       tick.</li>
+     *   <li>{@code playerPIdx} is the seed group's lowest anchor: the
+     *       player lands on the seed (carriage 0 in a fresh world, the
+     *       bed's carriage after a nap wake). The window and the chunk
+     *       pre-warm reach come from {@link EagerFillWindow}. If the joining
+     *       player ends up slightly offset, the per-tick appender retargets
+     *       on first tick.</li>
      *   <li>Mark-placed iterates
      *       {@link Trains#knownGroups}{@code .values()} (synchronous
      *       registry) instead of {@link Trains#findById} (Sable-binding
@@ -4516,32 +4515,6 @@ public final class TrainCarriageAppender {
                 rawTargetCount, targetCount, trackingRange, length);
         }
 
-        // At bootstrap there is no joining player to read a position from.
-        // The cached world-spawn placement puts the player at X ≈ 0, which
-        // is the seed group's anchor pIdx. Use 0 directly; the per-tick
-        // appender retargets on the first player tick if they end up
-        // offset.
-        int playerPIdx = 0;
-
-        int halfPadLen = CarriagePlacer.halfPadLen(dims);
-        BlockPos refShipyardOrigin = refProvider.getShipyardOrigin();
-
-        int halfBack = (targetCount - 1) / 2;
-        int halfFront = targetCount - halfBack - 1;
-        int neededMin = playerPIdx - halfBack;
-        int neededMax = playerPIdx + halfFront;
-
-        // Initialise the loading-screen progress indicator. The displayed
-        // total is the group-aligned carriage count we'll actually place
-        // (seed + ceil(halfFront/groupSize) forward groups + ceil(halfBack/
-        // groupSize) backward groups, each × groupSize) — matches what the
-        // loop produces so the indicator ends at "N / N" rather than
-        // overshooting (target carriages 35 + groupSize 3 → 39 actual).
-        int forwardGroupsToFill = Math.max(0, Math.ceilDiv(Math.max(0, neededMax), groupSize));
-        int backwardGroupsToFill = Math.max(0, Math.ceilDiv(Math.max(0, -neededMin), groupSize));
-        int alignedTotalCarriages = (1 + forwardGroupsToFill + backwardGroupsToFill) * groupSize;
-        BootstrapProgress.start("gui.dungeontrain.loading.phase.assembling", alignedTotalCarriages, groupSize);
-
         int startMin = Integer.MAX_VALUE;
         int startMax = Integer.MIN_VALUE;
         for (int a : Trains.knownAnchors(trainId)) {
@@ -4554,6 +4527,29 @@ public final class TrainCarriageAppender {
         }
         int trainMin = startMin;
         int trainMax = startMax;
+
+        // At bootstrap there is no joining player to read a position from.
+        // The player lands on the seed group: carriage 0 in a fresh world, the
+        // bed's carriage after a nap wake (the seed is numbered from
+        // NapWake.pIdxBase). Centre on the seed's own anchor, never on 0: a
+        // wake at carriage 2641 centred on 0 pre-warmed every chunk back to
+        // carriage 0 (~33,000 blocks) on the server thread and hung the load.
+        int playerPIdx = startMin;
+
+        int halfPadLen = CarriagePlacer.halfPadLen(dims);
+        BlockPos refShipyardOrigin = refProvider.getShipyardOrigin();
+
+        EagerFillWindow window = EagerFillWindow.of(playerPIdx, targetCount, groupSize, trainMin, trainMax);
+        int neededMin = window.neededMin();
+        int neededMax = window.neededMax();
+
+        // Initialise the loading-screen progress indicator. The displayed
+        // total is the group-aligned carriage count we'll actually place
+        // (seed + forward groups + backward groups, each × groupSize) —
+        // matches what the loop produces so the indicator ends at "N / N"
+        // rather than overshooting (target carriages 35 + groupSize 3 → 39 actual).
+        int alignedTotalCarriages = (1 + window.forwardGroups() + window.backwardGroups()) * groupSize;
+        BootstrapProgress.start("gui.dungeontrain.loading.phase.assembling", alignedTotalCarriages, groupSize);
 
         // Reference world origin (seed group's shipyard origin → world space).
         // Used for placeY/placeZ — every group in the train sits at the
@@ -4588,8 +4584,7 @@ public final class TrainCarriageAppender {
         // is at most ceil((neededMax - neededMin + 1) / (2 * groupSize)) + a
         // small slack. Use a generous overestimate so the cap never truncates
         // a legitimate fill at high render distance.
-        int neededSpan = Math.max(1, neededMax - neededMin + 1);
-        int iterCap = (neededSpan / Math.max(1, groupSize)) + 8;
+        int iterCap = window.iterCap();
         int spawned = 0;
         Vector3dc velocity = realVelocity;
 
@@ -4600,10 +4595,8 @@ public final class TrainCarriageAppender {
         // TrackGenerator placeTrackColumn: "500ms tracks= spikes when flying
         // over freshly-streaming chunks"). One up-front pass pays the worldgen
         // wait once per chunk instead of once per touch.
-        int forwardGroupsToSpawn = Math.max(0,
-            (neededMax - trainMax + groupSize - 1) / groupSize);
-        int backwardGroupsToSpawn = Math.max(0,
-            (trainMin - neededMin + groupSize - 1) / groupSize);
+        int forwardGroupsToSpawn = window.forwardGroups();
+        int backwardGroupsToSpawn = window.backwardGroups();
         int gapPerGroupCeil = (int) Math.ceil(EAGER_FILL_GAP_BLOCKS);
         int forwardReach = forwardGroupsToSpawn * (subLevelStride + gapPerGroupCeil);
         int backwardReach = backwardGroupsToSpawn * (subLevelStride + gapPerGroupCeil);
