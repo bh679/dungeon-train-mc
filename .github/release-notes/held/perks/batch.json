@@ -122,7 +122,8 @@
     3151,
     3156,
     3163,
-    3166
+    3166,
+    3169
   ],
   "entries": [
     "alchemist-perks",
@@ -244,6 +245,7 @@
     "perk-sky-engine-star-lighter",
     "drift-gift-repaid-fair-limits",
     "dungeon-chest",
-    "tribute-chest-and-vault"
+    "tribute-chest-and-vault",
+    "lose-all-on-death"
   ]
 }
