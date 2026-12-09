@@ -22,6 +22,7 @@ import games.brennan.dungeontrain.train.Trains;
 import games.brennan.dungeontrain.ship.Shipyards;
 import games.brennan.dungeontrain.ship.sable.ColliderBatch;
 import games.brennan.dungeontrain.ship.sable.PhysicsFreezeController;
+import games.brennan.dungeontrain.perf.TickPhaseClock;
 import games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner;
 import games.brennan.dungeontrain.ship.sable.SableManagedShip;
 import games.brennan.dungeontrain.train.CarriageDims;
@@ -125,6 +126,19 @@ public final class DebugCommand {
             // substepsPerTick tuner (2→1 on a real train, see PhysicsSubstepTuner). `off` restores
             // Sable's baseline next reconcile. Drives the Gate 2 matched-toggle A/B: same ride,
             // compare [mspt] physMs= and avgTickMs= at equal carriages= with it on vs off.
+            // /dungeontrain debug ticktimers <on|off|status> — toggles TickPhaseClock, the per-phase
+            // tick timing behind [mspt] entMs=/beMs=/chunkMs=/evMs= and [mspt.phases]. Drives the
+            // Gate 2 overhead A/B: same ride, compare [mspt] tickMs= with it on vs off.
+            // `stall <ms>` (dev builds only) sleeps the server thread so ServerStallWatchdog can be
+            // seen to tell a real stall (watchdogLateMs near 0) from a process pause.
+            .then(Commands.literal("ticktimers")
+                .then(Commands.literal("on").executes(ctx -> setTickTimers(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setTickTimers(ctx.getSource(), false)))
+                .then(Commands.literal("status").executes(ctx -> setTickTimers(ctx.getSource(), TickPhaseClock.ENABLED)))
+                .then(Commands.literal("stall")
+                    .then(Commands.argument("ms", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 60_000))
+                        .executes(ctx -> stallServerThread(ctx.getSource(),
+                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "ms"))))))
             .then(Commands.literal("substep-tuner")
                 .then(Commands.literal("on").executes(ctx -> setSubstepTuner(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setSubstepTuner(ctx.getSource(), false)))
@@ -605,6 +619,28 @@ public final class DebugCommand {
     private static int colliderBatchStatus(CommandSourceStack source) {
         source.sendSuccess(() -> Component.literal(
             "[DungeonTrain] Collider-batch " + (ColliderBatch.ENABLED ? "ON" : "OFF")), false);
+        return 1;
+    }
+
+    private static int setTickTimers(CommandSourceStack source, boolean on) {
+        TickPhaseClock.ENABLED = on;
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Tick timers " + (on ? "ON" : "OFF — [mspt] phase fields read 0 from the next tick")
+        ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        return 1;
+    }
+
+    private static int stallServerThread(CommandSourceStack source, int ms) {
+        if (!games.brennan.dungeontrain.DungeonTrain.isDevBuild()) {
+            source.sendFailure(Component.literal("[DungeonTrain] Stalling the server thread is dev builds only"));
+            return 0;
+        }
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        source.sendSuccess(() -> Component.literal("[DungeonTrain] Server thread slept " + ms + " ms"), true);
         return 1;
     }
 
