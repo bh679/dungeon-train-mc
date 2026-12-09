@@ -271,6 +271,12 @@ neoForge {
             if (shutdownHangMs) {
                 systemProperty 'dungeontrain.debug.shutdownHangMs', shutdownHangMs.toString()
             }
+            // Slow-disk seam: -PlevelDataWriteDelayMs=3000 makes every level.dat write sleep that long
+            // first, to show the autosave no longer waits for it (world/LevelDataWriter). Dev builds only.
+            def levelDataWriteDelayMs = project.findProperty('levelDataWriteDelayMs')
+            if (levelDataWriteDelayMs) {
+                systemProperty 'dungeontrain.debug.levelDataWriteDelayMs', levelDataWriteDelayMs.toString()
+            }
             // Muted-launch seam: CLI / agent-driven dev clients start at master volume 0 on every
             // launch (client/DevFirstLaunchDefaults). On automatically when an agent shell launched
             // Gradle (CLAUDECODE / AI_AGENT env) or a headless seam is in use; -PmuteSound forces it
@@ -415,6 +421,12 @@ neoForge {
             def shutdownHangMs = project.findProperty('shutdownHangMs')
             if (shutdownHangMs) {
                 systemProperty 'dungeontrain.debug.shutdownHangMs', shutdownHangMs.toString()
+            }
+            // Slow-disk seam: -PlevelDataWriteDelayMs=3000 makes every level.dat write sleep that long
+            // first, to show the autosave no longer waits for it (world/LevelDataWriter). Dev builds only.
+            def levelDataWriteDelayMs = project.findProperty('levelDataWriteDelayMs')
+            if (levelDataWriteDelayMs) {
+                systemProperty 'dungeontrain.debug.levelDataWriteDelayMs', levelDataWriteDelayMs.toString()
             }
             // Jitter-namespace DEBUG is on by default in dev (DtLogging: not FMLEnvironment.production);
             // -PjitterDebug=false logs like a player: jitter capped at INFO ([mspt] kept) and the dev

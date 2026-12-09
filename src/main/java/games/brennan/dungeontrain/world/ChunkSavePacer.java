@@ -185,6 +185,8 @@ public final class ChunkSavePacer {
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
+        // The stop's own flush save already waited for it; this covers a stop that never reached that save.
+        LevelDataWriter.shared().drain();
         CURSORS.clear();
         AutosaveStats.reset();
     }

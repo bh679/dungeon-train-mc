@@ -59,6 +59,9 @@ public final class AutosaveStats {
     private static boolean inAutosave;
     private static Dirty pending;
     private static long passStartNanos;
+    /** This autosave's {@code level.dat} step on the server thread, or -1 before it runs. */
+    private static long levelDataNanos = -1;
+    private static boolean levelDataDeferred;
 
     // Totals since the server started, for /dungeontrain debug chunk-saves.
     private static long autosaves;
@@ -77,6 +80,7 @@ public final class AutosaveStats {
 
     /** The periodic autosave in {@code MinecraftServer.tickServer} begins ({@code true}) or ends. */
     public static void setInAutosave(boolean value) {
+        if (value) levelDataNanos = -1;
         inAutosave = value;
     }
 
@@ -86,11 +90,35 @@ public final class AutosaveStats {
 
     /** The whole autosave (chunks, entities, Sable, level data, players) took {@code ms}. */
     public static void noteAutosave(long ms) {
-        String line = "[DT-AutoSave] autosave took " + ms + " ms (pacer " + (ChunkSavePacer.isEnabled() ? "on" : "off") + ")";
+        String line = formatTotal(ms, ChunkSavePacer.isEnabled(), levelDataNanos, levelDataDeferred,
+            LevelDataWriter.shared().lastWriteMs());
         if (ms >= SLOW_AUTOSAVE_LOG_MS) LOGGER.warn(line);
         else LOGGER.debug(line);
         lastTotalMs = ms;
         slowestTotalMs = Math.max(slowestTotalMs, ms);
+    }
+
+    /**
+     * The {@code level.dat} step of a save held the server thread for {@code nanos}. {@code deferred}:
+     * the write itself went to {@link LevelDataWriter}, so that time is the tag copy alone.
+     */
+    public static void noteLevelData(long nanos, boolean deferred) {
+        if (!inAutosave) return;
+        levelDataNanos = nanos;
+        levelDataDeferred = deferred;
+    }
+
+    /**
+     * The whole-autosave line. {@code writerLastMs} is the previous background write (this autosave's is
+     * still running when the line is logged), -1 if none has finished. Level-free so it is unit-testable.
+     */
+    static String formatTotal(long ms, boolean pacerOn, long levelDataNanos, boolean deferred, long writerLastMs) {
+        String levelData = levelDataNanos < 0 ? "not written"
+            : (levelDataNanos / 1_000_000L) + " ms on the server thread, "
+                + (deferred ? "written off-thread (previous write " + (writerLastMs < 0 ? "none" : writerLastMs + " ms") + ")"
+                            : "written in place");
+        return "[DT-AutoSave] autosave took " + ms + " ms (pacer " + (pacerOn ? "on" : "off") + "); level.dat "
+            + levelData;
     }
 
     /** One level's {@code ServerLevel.save} begins inside the autosave. */
@@ -223,7 +251,8 @@ public final class AutosaveStats {
     public static String summary() {
         return "autosaves=" + autosaves + " total last=" + lastTotalMs + " ms slowest=" + slowestTotalMs
             + " ms; chunk pass last=" + lastMs + " ms (" + lastDirty + " dirty) slowest=" + slowestMs
-            + " ms, pacer " + (ChunkSavePacer.isEnabled() ? "on" : "off") + " wrote " + pacerTotal + " chunks";
+            + " ms, pacer " + (ChunkSavePacer.isEnabled() ? "on" : "off") + " wrote " + pacerTotal + " chunks; "
+            + LevelDataWriter.shared().summary();
     }
 
     /** A new server: nothing carries over. */
@@ -238,5 +267,6 @@ public final class AutosaveStats {
         pacerTotal = 0;
         lastTotalMs = 0;
         slowestTotalMs = 0;
+        levelDataNanos = -1;
     }
 }
