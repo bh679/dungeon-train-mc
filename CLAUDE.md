@@ -414,6 +414,11 @@ loads (Advancement Plaques needs Iceberg).
   Modrinth app installed the newest of everything (Nov 2026: Sable 2.0.6, Vista 5.6.12 broke DT). So a pin
   bump changes mod-page installs too. Repair a release whose pin step warned with
   `gh workflow run pin-modrinth-deps.yml -f version_id=<id>`. See `modpack/README.md` §"The same pins apply".
+- **Builds below the minimum supported version are unlisted on Modrinth:** `unlist-unsupported-versions.yml`
+  reads the relay's public `/versions/minimum` and sets every DT and Modrinth-modpack version below its
+  Modrinth floor to `unlisted` (files stay on the CDN, so old pack versions still install). Hourly only
+  while the repo variable `UNLIST_UNSUPPORTED` is `true`; `-f dry_run=true`, `-f limit=1` and
+  `-f relist=true -f floor=<v>` by hand. CurseForge can't be archived by API: `--curseforge` lists the files.
 - **Hybrid siblings (KT/DB/SFF = Keep Trim, Dungeon Backup, Sable Fence & Trapdoor Fix; also Stream Detect, DPI Bypass Detect, Pigman Villagers, Lost City Terrain Fit — CF project 1717775, Discord Presence — CF project 1573749, Dungeon Train Mod Verification — CF project 1738856, Dungeon Totems — CF project 1800270, MC Java Safety Check — CF project 1817670):** jarJar'd inside the DT jar
   (so Modrinth + manual installs have them built in) AND declared `<slug>(required)` on **CurseForge
   only** + shipped as CurseForge modpack Includes (`curseforge_only: true` in `modpack.config.json`,

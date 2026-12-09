@@ -1,0 +1,65 @@
+# Unlist Modrinth versions (mod + modpack) below the relay's minimum supported version, so launchers
+# stop offering builds that can no longer play online. Files stay on Modrinth's CDN: old modpack
+# versions that point at them still install. See scripts/modpack/unlist-unsupported-versions.py.
+#
+# Hourly only while the repo variable UNLIST_UNSUPPORTED is "true" (unset = off). By hand:
+#   gh workflow run unlist-unsupported-versions.yml -f dry_run=true
+#   gh workflow run unlist-unsupported-versions.yml -f limit=1          (a careful first run)
+#   gh workflow run unlist-unsupported-versions.yml -f relist=true -f floor=<v>   (undo)
+name: Unlist unsupported versions
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview only: print what would change"
+        required: false
+        type: boolean
+        default: false
+      floor:
+        description: "Use this floor instead of the relay's (blank = the relay's)"
+        required: false
+        type: string
+        default: ""
+      limit:
+        description: "Change at most N versions per project (blank = all)"
+        required: false
+        type: string
+        default: ""
+      relist:
+        description: "Undo: relist unlisted versions at or above the floor"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unlist-unsupported-versions
+  cancel-in-progress: false
+
+jobs:
+  unlist:
+    if: github.event_name == 'workflow_dispatch' || vars.UNLIST_UNSUPPORTED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unlist versions below the floor
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FLOOR: ${{ inputs.floor }}
+          LIMIT: ${{ inputs.limit }}
+          RELIST: ${{ inputs.relist }}
+        run: |
+          args=()
+          [ "$DRY_RUN" = "true" ] && args+=(--dry-run)
+          [ -n "$FLOOR" ] && args+=(--floor "$FLOOR")
+          [ -n "$LIMIT" ] && args+=(--limit "$LIMIT")
+          [ "$RELIST" = "true" ] && args+=(--relist)
+          python3 scripts/modpack/unlist-unsupported-versions.py "${args[@]}"
