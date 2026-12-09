@@ -19702,6 +19702,15 @@
       ]
     }
   },
+  "gui.dungeontrain.dungeon_chest.emeralds": {
+    "1": {
+      "label": "how many emeralds are kept in the chest, with thousands separators",
+      "examples": [
+        "12",
+        "1,240"
+      ]
+    }
+  },
   "gui.dungeontrain.engine_block.carriage": {
     "1": {
       "label": "how many more worlds all the carriage's engines together last",
