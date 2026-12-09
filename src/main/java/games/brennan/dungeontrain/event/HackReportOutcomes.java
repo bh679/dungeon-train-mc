@@ -91,10 +91,11 @@ public final class HackReportOutcomes {
                     LOGGER.debug("[DungeonTrain] hack outcomes parse failed: {}", ex.toString());
                     return;
                 }
-                if (outcomes.isEmpty()) return;
                 server.execute(() -> {
                     ServerPlayer online = server.getPlayerList().getPlayer(uuid);
-                    if (online != null) deliver(online, outcomes);
+                    if (online == null) return;
+                    HackReports.offerHeld(online);
+                    if (!outcomes.isEmpty()) deliver(online, outcomes);
                 });
             });
         } catch (Throwable t) {

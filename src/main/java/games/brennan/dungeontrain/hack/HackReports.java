@@ -22,6 +22,9 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.UUID;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 
@@ -125,7 +128,11 @@ public final class HackReports {
                     RelayOutbox.get().enqueue(DETECT_PATH, body.toString());
                 }
             }
-            if (relayLive && firstPromptFor(player, incidentKey(stack))) offer(player, stack);
+            if (relayLive) {
+                if (firstPromptFor(player, incidentKey(stack))) offer(player, stack);
+            } else {
+                holdPrompt(player.getUUID(), incidentKey(stack));
+            }
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] Hack detection could not be handled: {}", t.toString());
         }
@@ -142,8 +149,39 @@ public final class HackReports {
         relayLive = true;
     }
 
-    static boolean relayLive() {
+    public static boolean relayLive() {
         return relayLive;
+    }
+
+    /** Detections waiting for the relay to answer before their prompt shows (per player, in memory). */
+    private static final Map<UUID, Set<String>> HELD_PROMPTS = new ConcurrentHashMap<>();
+    static final int MAX_HELD_PROMPTS = 16;
+
+    static void holdPrompt(UUID player, String key) {
+        Set<String> keys = HELD_PROMPTS.computeIfAbsent(player, u -> ConcurrentHashMap.newKeySet());
+        if (keys.size() < MAX_HELD_PROMPTS) keys.add(key);
+    }
+
+    static Set<String> heldPrompts(UUID player) {
+        return HELD_PROMPTS.getOrDefault(player, Set.of());
+    }
+
+    /**
+     * Once the relay has answered: show the prompts held for {@code player}, each for an item still in their
+     * inventory and not yet asked about. Server thread.
+     */
+    public static void offerHeld(ServerPlayer player) {
+        if (player == null || !relayLive) return;
+        Set<String> keys = HELD_PROMPTS.remove(player.getUUID());
+        if (keys == null || keys.isEmpty()) return;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.isEmpty() || !keys.contains(incidentKey(s))) continue;
+            String key = incidentKey(s);
+            keys.remove(key);
+            if (firstPromptFor(player, key)) offer(player, i);
+        }
     }
 
     /** Persistent-data list of item keys this player was already prompted about. */

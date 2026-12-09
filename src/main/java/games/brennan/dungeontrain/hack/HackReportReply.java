@@ -13,7 +13,9 @@ public final class HackReportReply {
 
     public static void send(ServerPlayer player) {
         if (player == null) return;
-        player.sendSystemMessage(Component.translatable(SENT_KEY).withStyle(ChatFormatting.GREEN)
-            .append(" ").append(HackPolicyLink.link()));
+        var line = Component.translatable(SENT_KEY).withStyle(ChatFormatting.GREEN);
+        // The policy page goes up with the relay's hack reports; until the relay answers, no dead link.
+        if (HackReports.relayLive()) line.append(" ").append(HackPolicyLink.link());
+        player.sendSystemMessage(line);
     }
 }

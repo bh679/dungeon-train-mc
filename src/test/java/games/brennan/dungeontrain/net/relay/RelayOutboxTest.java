@@ -478,4 +478,16 @@ class RelayOutboxTest {
         org.junit.jupiter.api.Assertions.assertFalse(RelayOutbox.isRetryable("/telemetry/book-read", 404));
         org.junit.jupiter.api.Assertions.assertFalse(RelayOutbox.isRetryable("/hacks/report", 400));
     }
+
+    @Test
+    void hackReportIsKeptWhenTheRelayAnswers404(@TempDir Path dir) {
+        RecordingSender sender = new RecordingSender(404);
+        RelayOutbox box = outbox(dir.resolve("outbox.json"), sender, NOOP_BATCH, () -> 1_000L);
+        box.enqueue("/hacks/report", "{\"uuid\":\"abc\"}");
+        box.enqueue("/telemetry/other-path", "{\"uuid\":\"abc\"}");
+        assertEquals(1, box.pendingCount(), "the hack report waits for the relay; another path's 404 is dropped");
+        sender.status = 200;
+        box.flush();
+        assertEquals(0, box.pendingCount(), "delivered once the relay has the endpoint");
+    }
 }

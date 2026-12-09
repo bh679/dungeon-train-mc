@@ -160,4 +160,13 @@ class HackReportsTest {
             for (String k : keys) assertTrue(j.has(k), lang + " lacks " + k);
         }
     }
+
+    @Test
+    @DisplayName("Prompts held for the relay are capped per player and keep each item once")
+    void heldPromptsCapped() {
+        java.util.UUID who = java.util.UUID.randomUUID();
+        for (int i = 0; i < HackReports.MAX_HELD_PROMPTS + 5; i++) HackReports.holdPrompt(who, "k" + i);
+        HackReports.holdPrompt(who, "k0");
+        assertEquals(HackReports.MAX_HELD_PROMPTS, HackReports.heldPrompts(who).size());
+    }
 }
