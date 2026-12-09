@@ -69,6 +69,13 @@ public final class TributeTvVisit {
     private static List<BoundingBox> tubes = List.of();
     /** How black the tube walk has the view, 0..1; held at 1 once a far end has ended the visit. */
     private static float tubeBlack;
+    /**
+     * The end of a tube was reached and the new-run warning is up, or was turned down: no second warning
+     * until the player has walked back out of the dark.
+     */
+    private static boolean tubeHeld;
+    /** How far back out of a tube ends {@link #tubeHeld}. */
+    private static final float TUBE_RELEASE = 0.9f;
     private static net.minecraft.core.Direction screenFacing = net.minecraft.core.Direction.NORTH;
     @Nullable private static Screen pendingHost;
     private static boolean pendingKeepMode;
@@ -277,11 +284,16 @@ public final class TributeTvVisit {
     private static void walkTubes(Minecraft mc) {
         if (mc.player == null || zoomed()) return;
         tubeBlack = Mth.clamp(tubeDepth(tubes, screenBox, mc.player.getX(), mc.player.getZ()) / TUBE_END_FRACTION, 0f, 1f);
-        if (tubeBlack >= 1f) {
-            LOGGER.info("[DungeonTrain] tribute room: walked out through a tube — boarding anew");
-            TributeArrivalScreen black = new TributeArrivalScreen();
-            mc.setScreen(black);
-            endRun(black, false);
+        if (tubeBlack < TUBE_RELEASE) tubeHeld = false;
+        if (tubeBlack >= 1f && !tubeHeld) {
+            tubeHeld = true;
+            // Perks on: the new run starts empty, so ask first when there is something to lose.
+            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(null, () -> {
+                LOGGER.info("[DungeonTrain] tribute room: walked out through a tube — boarding anew");
+                TributeArrivalScreen black = new TributeArrivalScreen();
+                mc.setScreen(black);
+                endRun(black, false);
+            });
         }
     }
 
@@ -590,6 +602,12 @@ public final class TributeTvVisit {
      */
     public static void reboard() {
         Minecraft mc = Minecraft.getInstance();
+        // Perks on: the new run starts empty, so ask first when there is something to lose.
+        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(mc.screen, TributeTvVisit::reboardNow);
+    }
+
+    private static void reboardNow() {
+        Minecraft mc = Minecraft.getInstance();
         TributeArrivalScreen black = new TributeArrivalScreen();
         mc.setScreen(black);
         if (endRun(black, false)) {
@@ -625,6 +643,7 @@ public final class TributeTvVisit {
         screenBox = null;
         tubes = List.of();
         tubeBlack = 0f;
+        tubeHeld = false;
         pendingHost = null;
         pendingKeepMode = false;
         pendingLeave = Leaving.NONE;

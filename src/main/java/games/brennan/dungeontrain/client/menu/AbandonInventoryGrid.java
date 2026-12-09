@@ -72,6 +72,23 @@ final class AbandonInventoryGrid {
         return new AbandonInventoryGrid(all);
     }
 
+    /** A grid of {@code stacks} (empties dropped), most valuable first; null when there are none. */
+    static AbandonInventoryGrid of(List<ItemStack> stacks) {
+        List<ItemStack> all = new ArrayList<>();
+        for (ItemStack s : stacks) if (!s.isEmpty()) all.add(s);
+        if (all.isEmpty()) return null;
+        all.sort(Comparator.comparingLong(AbandonInventoryGrid::worth).reversed()
+                .thenComparing(Comparator.comparingInt(ItemStack::getCount).reversed()));
+        return new AbandonInventoryGrid(all);
+    }
+
+    /** Every stack {@code player} carries (inventory, armour, offhand, unlocked backpack slots), copies. */
+    static List<ItemStack> carriedBy(Player player) {
+        List<ItemStack> out = new ArrayList<>();
+        for (ItemStack s : carried(player)) out.add(s.copy());
+        return out;
+    }
+
     private static List<ItemStack> carried(Player player) {
         List<ItemStack> out = new ArrayList<>();
         Inventory inv = player.getInventory();
