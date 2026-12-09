@@ -53,8 +53,9 @@ public record HackReportPacket(String category, String comment, String source, i
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
             ItemStack stack = stackFor(player, packet.slot);
-            HackReports.report(player, packet.category, packet.comment, packet.source, stack);
-            HackReportReply.send(player);
+            if (HackReports.report(player, packet.category, packet.comment, packet.source, stack)) {
+                HackReportReply.send(player);
+            }
         });
     }
 

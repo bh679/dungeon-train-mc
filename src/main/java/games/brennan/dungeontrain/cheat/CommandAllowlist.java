@@ -14,8 +14,9 @@ import java.util.Set;
  *
  * <p>Allowed (clean):
  * <ul>
- *   <li>Dungeon Train: {@code cinematic} (on-rails intro replay) and {@code debug},
- *       plus the read-only {@code narrative list} / {@code narrative progress}. The
+ *   <li>Dungeon Train: {@code cinematic} (on-rails intro replay) and {@code debug} (operator
+ *       only, and an operator's world is Free Play already; from the server side only its
+ *       reporting leaves stay clean, see {@link #SERVER_DT_DEBUG_READONLY}), plus the read-only {@code narrative list} / {@code narrative progress}. The
  *       editor-authoring commands ({@code editor}, {@code save}, {@code reset},
  *       {@code package}, {@code export}, {@code import}) are dev tools and
  *       <b>taint</b> — as does {@code cinematographer} (a free-fly spectator
@@ -42,7 +43,9 @@ public final class CommandAllowlist {
 
     /**
      * Dungeon Train subcommands that don't taint a run. Deliberately minimal: only the on-rails
-     * {@code cinematic} intro replay and the read-only {@code debug} tooling. The editor/authoring
+     * {@code cinematic} intro replay and the {@code debug} tooling. {@code debug} is NOT read-only: a player
+     * only reaches it as an operator (Free Play already), and the server side is held to
+     * {@link #SERVER_DT_DEBUG_READONLY} instead. The editor/authoring
      * commands ({@code editor}, {@code save}, {@code reset}, {@code package}, and the
      * {@code export}/{@code import} nested under {@code editor}) are <b>not</b> here — they are
      * dev/authoring tools, so running one taints the run. In practice authoring happens in creative
@@ -145,6 +148,40 @@ public final class CommandAllowlist {
      */
     private static final Set<String> SERVER_DEBUG_SUBS = Set.of("start", "stop");
 
+    /** Stands for exactly one argument token in {@link #SERVER_DT_DEBUG_READONLY}. */
+    private static final String ARG = "#";
+
+    /**
+     * The {@code /dungeontrain debug} leaves that only <b>report</b>, as the exact tokens after
+     * {@code debug} ({@link #ARG} = one argument token). Whole-path matches only, never prefixes:
+     * {@code chunk-saves} reports but {@code chunk-saves touch} does not, {@code wind} reports but
+     * {@code wind drop} spawns entities.
+     *
+     * <p>Read only for the server side ({@link #taintsFromServer}). A player can only reach
+     * {@code debug} as an operator, and an operator's world is already Free Play
+     * ({@link OperatorIntegrity}); the console is not a player, so there every other leaf (re-rolls,
+     * run-state edits, spawn and guard switches, spawned mobs, and the trace/wireframe toggles,
+     * which broadcast to every player) taints. A leaf added later taints until it is listed here.
+     * {@code CommandAllowlistTest} keeps this in step with the tree.</p>
+     */
+    static final Set<String> SERVER_DT_DEBUG_READONLY = Set.of(
+        "", "scan", "date-periods", "stage-placeholders", "track-stage-placeholders",
+        "track-stage-placeholders #", "editor-locate", "editor-layer",
+        "physicsfreeze status", "physicsfreeze rooms status", "colliderbatch status",
+        "substep-tuner status", "contentsdespawn status", "gen-timing status", "mirror-drain status",
+        "band-earlyout status", "biome-memo status", "postprocess-fluid status", "lost-city-memo status",
+        "disk-memo status", "lod-lite status", "traingen status", "dupe-guard status",
+        "chunk-saves", "nether-passes", "room-visits", "wind", "wind export", "trade-values dump",
+        "mixin-guards", "mix-pick", "sphere-gravity", "comet", "transition-flatbeds", "overworld-laps",
+        "event-countdown", "sampler-pool", "mailbox status", "perk list", "carriage-id", "hacked info",
+        "nap-gate # show", "market status", "market quote", "market box", "market browse",
+        "market browse #", "market listing #", "lost-city-templates", "lost-city-templates status",
+        "lost-city-templates at #", "cycle-layout", "cycle-layout #", "band-advancements",
+        "band-advancements at #", "portal-sites", "portal-sites #", "portal-sites probe-end",
+        "portal-sites probe-end #", "author-rooms", "author-rooms #", "author-rooms # #",
+        "vault-roll enchants", "vault-roll trial", "vault-roll trial #", "vault-roll ominous",
+        "vault-roll ominous #", "vault-roll green", "vault-roll green #");
+
     private CommandAllowlist() {}
 
     /**
@@ -161,11 +198,37 @@ public final class CommandAllowlist {
         if (SERVER_ALLOWED_ROOTS.contains(root)) return false;
         String sub = parts.length > 1 ? parts[1].toLowerCase(Locale.ROOT) : "";
         if (root.equals("debug")) return !(parts.length == 2 && SERVER_DEBUG_SUBS.contains(sub));
+        // The player rules let all of /dungeontrain debug through (only an operator can reach it);
+        // from the server side only the leaves that just report stay clean.
+        if (DT_ROOTS.contains(root) && sub.equals("debug")) return !isServerDebugReadOnly(parts);
         // "/gamerule <name>" with no value only reads the rule back.
         if (root.equals("gamerule")) return parts.length != 2;
         // Bare /kill from the console has no "self" to kill — it fails — so it is harmless too; the
         // player rules already allow it. Everything else falls through to the player classifier.
         return taints(rawCommand);
+    }
+
+    /**
+     * {@code parts} is {@code [dungeontrain|dt, debug, …]}: is the rest one of the
+     * {@link #SERVER_DT_DEBUG_READONLY} paths? Literal words compare case-insensitively; each
+     * {@link #ARG} slot takes exactly one token, so an argument with spaces in it does not match.
+     */
+    private static boolean isServerDebugReadOnly(String[] parts) {
+        String[] rest = new String[parts.length - 2];
+        for (int i = 2; i < parts.length; i++) rest[i - 2] = parts[i].toLowerCase(Locale.ROOT);
+        for (String pattern : SERVER_DT_DEBUG_READONLY) {
+            if (matchesPath(pattern, rest)) return true;
+        }
+        return false;
+    }
+
+    private static boolean matchesPath(String pattern, String[] rest) {
+        String[] want = pattern.isEmpty() ? new String[0] : pattern.split(" ");
+        if (want.length != rest.length) return false;
+        for (int i = 0; i < want.length; i++) {
+            if (!want[i].equals(ARG) && !want[i].equals(rest[i])) return false;
+        }
+        return true;
     }
 
     /** @return true when running this parsed command should mark the run cheated. */

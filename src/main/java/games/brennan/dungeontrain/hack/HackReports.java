@@ -27,6 +27,7 @@ import java.util.UUID;
 import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Hack reports and detections, server side: the one place a hack reaches the relay.
@@ -64,29 +65,41 @@ public final class HackReports {
 
     private HackReports() {}
 
-    /** A player's report. {@code stack} may be empty (a report about a player, a dupe, ...). Never throws. */
-    public static void report(ServerPlayer player, String category, String comment, String source, ItemStack stack) {
+    /** Most player reports the outbox holds; detection records and other telemetry keep the rest of it. */
+    static final int MAX_QUEUED_REPORTS = 50;
+    /** Per player: reports a minute and an hour. Across all players: reports a minute. */
+    static final ReportLimiter LIMITER = new ReportLimiter(3, 10, 30);
+
+    /**
+     * A player's report. {@code stack} may be empty (a report about a player, a dupe, ...). Returns whether it
+     * was taken; past the {@link #LIMITER limits} it is dropped before anything is built. Never throws.
+     */
+    public static boolean report(ServerPlayer player, String category, String comment, String source, ItemStack stack) {
         try {
+            if (player == null || !LIMITER.tryAcquire(player.getUUID(), System.currentTimeMillis())) return false;
             String cat = CATEGORIES.contains(category) ? category : "other";
             String src = SOURCES.contains(source) ? source : "command";
             JsonObject body = base(player);
             body.addProperty("category", cat);
             body.addProperty("comment", clip(comment, MAX_COMMENT));
             body.addProperty("source", src);
-            JsonObject item = itemJson(attached(stack, src), player.registryAccess());
+            ItemStack carried = attached(stack, src, s -> wasPrompted(player, incidentKey(s)));
+            JsonObject item = itemJson(carried, player.registryAccess());
             if (item != null) body.add("item", item);
-            RelayOutbox.get().enqueue(REPORT_PATH, body.toString());
-            if (markReportedInGrace(stack, player.getGameProfile().getName(), System.currentTimeMillis())) {
+            RelayOutbox outbox = RelayOutbox.get();
+            outbox.capPath(REPORT_PATH, MAX_QUEUED_REPORTS);
+            outbox.enqueue(REPORT_PATH, body.toString());
+            if (markReportedInGrace(carried, player.getGameProfile().getName(), System.currentTimeMillis())) {
                 player.getInventory().setChanged();
             }
             LOGGER.info("[DungeonTrain] Hack report by {} ({}, {}){}", player.getGameProfile().getName(), cat, src,
                 item == null ? "" : " for " + item.get("id").getAsString());
+            return true;
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Hack report could not be queued: {}", t.toString());
+            return false;
         }
     }
-
-
 
     /**
      * Ask {@code player} whether to report the hacked item in inventory slot {@code slot}
@@ -236,13 +249,24 @@ public final class HackReports {
     }
 
     /**
-     * The stack a report carries: the prompt's stack (a detection picked it), else the held stack only when it
-     * carries the hacked flag. A plain held item would share its fingerprint with every copy of it, joining
+     * The stack a report carries: a flagged stack, or on the prompt's path a stack the server itself offered
+     * ({@code offered}: its key is in the player's prompted list). The source comes from the client, so
+     * "prompt" alone proves nothing. A plain item would share its fingerprint with every copy of it, joining
      * unrelated reports into one incident and letting a "keep" outcome mark ordinary items.
      */
-    static ItemStack attached(ItemStack stack, String source) {
+    static ItemStack attached(ItemStack stack, String source, Predicate<ItemStack> offered) {
         if (stack == null || stack.isEmpty()) return ItemStack.EMPTY;
-        return "prompt".equals(source) || flag(stack) != null ? stack : ItemStack.EMPTY;
+        if (flag(stack) != null) return stack;
+        return "prompt".equals(source) && offered != null && offered.test(stack) ? stack : ItemStack.EMPTY;
+    }
+
+    /** Whether the server showed {@code player} the report prompt for {@code key} (see {@link #firstPromptFor}). */
+    static boolean wasPrompted(ServerPlayer player, String key) {
+        net.minecraft.nbt.ListTag list = player.getPersistentData().getList(PROMPTED_TAG, net.minecraft.nbt.Tag.TAG_STRING);
+        for (int i = 0; i < list.size(); i++) {
+            if (list.getString(i).equals(key)) return true;
+        }
+        return false;
     }
 
     /** When the flag says the item was first flagged (epoch ms), or 0. */
