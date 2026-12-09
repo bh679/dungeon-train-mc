@@ -43212,6 +43212,173 @@
       "milestone": true,
       "description": "Is the game acting up, or is it just you? dungeon.training now has a status page. It checks Dungeon Train's online services every minute and shows how each one is doing:\n\n- The Game Server: leaderboards, in-game chat, shared books and everything else the mod does online\n- The Live stream\n- The Discord bot\n- The website\n\nEach service shows its uptime over the last 90 days, and any outages are listed with what happened.\n\n[https://dungeon.training/status/](https://dungeon.training/status/)",
       "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/status-page.jpg"
+    },
+    {
+      "id": "something-secret-3137",
+      "version": "0.2240.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Built to last",
+      "summary": "Something secret now shrugs off a bang or two.",
+      "highlights": [],
+      "pr": 3137,
+      "date": "2026-12-07",
+      "released": true,
+      "released_in": "v0.2250.0",
+      "released_at": "2026-12-09T05:13:11Z"
+    },
+    {
+      "id": "store-listing-daily-cards",
+      "version": "0.2242.0",
+      "type": "docs",
+      "tags": [
+        "internal"
+      ],
+      "title": "New store page",
+      "summary": "The Modrinth and CurseForge pages now show the train's live numbers as cards that refresh every day: downloads, echoes, books, carriages, photos, streams and updates.",
+      "highlights": [],
+      "pr": 3139,
+      "date": "2026-12-07",
+      "released": true,
+      "released_in": "v0.2250.0",
+      "released_at": "2026-12-09T05:13:11Z"
+    },
+    {
+      "id": "fair-play-reporting",
+      "version": "0.2246.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Report a hack",
+      "summary": "A new way to report hacks to Brennan, with a hack policy to match.",
+      "highlights": [],
+      "date": "2026-12-08",
+      "released": true,
+      "released_in": "v0.2250.0",
+      "released_at": "2026-12-09T05:13:11Z"
+    },
+    {
+      "id": "fair-play-tweak-1208b",
+      "version": "0.2243.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fair play tweak",
+      "summary": "Another small step for fair play.",
+      "highlights": [],
+      "date": "2026-12-08",
+      "released": true,
+      "released_in": "v0.2250.0",
+      "released_at": "2026-12-09T05:13:11Z"
+    },
+    {
+      "id": "fair-play-update-1208",
+      "version": "0.2243.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-08",
+      "released": true,
+      "released_in": "v0.2250.0",
+      "released_at": "2026-12-09T05:13:11Z"
+    },
+    {
+      "id": "starting-book-tiers",
+      "version": "0.2243.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "books"
+      ],
+      "title": "Welcome books arrive in order",
+      "summary": "The books that arrive by lightning now come in a set order. A new one only turns up once you have read the ones before it.",
+      "highlights": [],
+      "pr": 3141,
+      "date": "2026-12-08",
+      "released": true,
+      "released_in": "v0.2250.0",
+      "released_at": "2026-12-09T05:13:11Z"
+    },
+    {
+      "id": "discord-popup-skip-linked",
+      "version": "0.2247.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Quieter title screen for Discord members",
+      "summary": "If your Discord is linked, you no longer get the invite to join the Discord when you return to the main menu.",
+      "highlights": [],
+      "pr": 3145,
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2250.0",
+      "released_at": "2026-12-09T05:13:11Z"
+    },
+    {
+      "id": "fair-play-update-1209",
+      "version": "0.2245.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2250.0",
+      "released_at": "2026-12-09T05:13:11Z"
+    },
+    {
+      "id": "mods-options-tab",
+      "version": "0.2249.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "compatibility",
+        "ui"
+      ],
+      "title": "Mods tab in the options",
+      "summary": "Dungeon Train's options have a new Mods tab that gathers the settings for the other mods in the pack. The recipe viewer (JEI) is now off by default; turn it on there.",
+      "highlights": [
+        "Turn the recipe viewer (JEI) on or off",
+        "Show or hide the trash slot, and jump straight to its keys in Controls",
+        "Buttons to open each bundled mod's own settings"
+      ],
+      "pr": 3146,
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2250.0",
+      "released_at": "2026-12-09T05:13:11Z"
+    },
+    {
+      "id": "nap-wake-loading-freeze",
+      "version": "0.2250.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance",
+        "train"
+      ],
+      "title": "Loading fix",
+      "summary": "Coming back to a long run no longer freezes the loading screen while the train is assembled.",
+      "highlights": [],
+      "pr": 3147,
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2250.0",
+      "released_at": "2026-12-09T05:13:11Z"
     }
   ]
 }
