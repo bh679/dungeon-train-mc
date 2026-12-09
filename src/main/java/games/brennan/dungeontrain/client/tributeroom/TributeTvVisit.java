@@ -580,6 +580,12 @@ public final class TributeTvVisit {
      * @param quitGame out of the game rather than to the title screen
      */
     public static void leave(boolean quitGame) {
+        // Perks on: leaving a finished run wipes the Ender Chest, so ask first when there is something to lose.
+        Minecraft mc = Minecraft.getInstance();
+        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmLeaveThen(mc.screen, () -> leaveNow(quitGame));
+    }
+
+    private static void leaveNow(boolean quitGame) {
         Leaving leaving = quitGame ? Leaving.QUIT : Leaving.TITLE;
         Minecraft mc = Minecraft.getInstance();
         if (phase != Phase.WATCHING) {

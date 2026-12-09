@@ -320,7 +320,8 @@ public final class DeathScreenLayoutHandler {
     }
 
     /**
-     * @param newRun a new run is about to start: with perks on, the owner's Ender Chest is wiped first
+     * @param newRun a new run is about to start, or a finished run is being left (the next one is a new
+     *               run): with perks on, the owner's Ender Chest is wiped first
      *               ({@link games.brennan.dungeontrain.player.LoseAllOnDeath#wipeEnderChest}), while
      *               EnderChestPersistence still holds them, so it saves the empty chest into this profile.
      */
@@ -514,7 +515,10 @@ public final class DeathScreenLayoutHandler {
         }
         Component message = deadLevelId != null
                 ? randomDiscardMessage() : Component.translatable("menu.savingLevel");
-        LeavingRunScreen.open(message, serverWork(server, deadLevelId != null),
+        // A finished run (dead, or in its tribute room) is left for good: what comes next is a new run,
+        // so the Ender Chest goes now, as it does on Board anew. A live run being saved and quit keeps it.
+        boolean finished = runOver || (mc.player != null && mc.player.isDeadOrDying());
+        LeavingRunScreen.open(message, serverWork(server, deadLevelId != null, finished),
                 () -> finishLeave(deadLevelId, message, quitGame),
                 mc.screen instanceof TributeArrivalScreen);
     }

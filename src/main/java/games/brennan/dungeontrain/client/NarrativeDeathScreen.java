@@ -3259,11 +3259,15 @@ public final class NarrativeDeathScreen extends Screen {
         }
         UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_LEAVE);
         leavePageAnalytics(); // terminal exit — close the current page's dwell
-        if (Screen.hasShiftDown()) {
-            DeathScreenLayoutHandler.quitToDesktop();
-        } else {
-            leave();
-        }
+        boolean quit = Screen.hasShiftDown();
+        // Perks on: leaving a finished run wipes the Ender Chest, so ask first when there is something to lose.
+        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmLeaveThen(this, () -> {
+            if (quit) {
+                DeathScreenLayoutHandler.quitToDesktop();
+            } else {
+                leave();
+            }
+        });
     }
 
     /** Open a screen that returns here on close, keeping the page's engine fade while it is up. */

@@ -9,6 +9,9 @@
   },
   "source_changed": {
     "dungeontrain": [
+      "gui.dungeontrain.new_run_confirm.keep",
+      "gui.dungeontrain.new_run_confirm.keep_body",
+      "gui.dungeontrain.new_run_confirm.loss",
       "gui.dungeontrain.bug_response.tips.dh.background",
       "gui.dungeontrain.ai_policy.used.6",
       "gui.dungeontrain.ai_policy.explainers.names.title",

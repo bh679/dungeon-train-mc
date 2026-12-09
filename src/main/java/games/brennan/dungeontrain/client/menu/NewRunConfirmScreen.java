@@ -61,6 +61,8 @@ public final class NewRunConfirmScreen extends Screen {
     private final List<ItemStack> enderChest;
     private final Runnable proceed;
     private final Runnable onBack;
+    /** Leaving a finished run (Main Menu, Quit) rather than boarding the next one. */
+    private final boolean leaving;
     private AbandonTextBox titleBox;
     private AbandonCard keep;
     private AbandonCard fatal;
@@ -70,14 +72,17 @@ public final class NewRunConfirmScreen extends Screen {
 
     /**
      * @param lastScreen where the new run was asked for; Go back returns there, untouched
+     * @param leaving    worded for leaving a finished run (Main Menu, Quit) instead of boarding the next
      * @param carried    what the player carries
      * @param enderChest what is in their Ender Chest
      * @param proceed    the new run itself, run once confirmed, with {@code lastScreen} back up first
      * @param onBack     run when the player backs out, after {@code lastScreen} is back up
      */
-    public NewRunConfirmScreen(Screen lastScreen, List<ItemStack> carried, List<ItemStack> enderChest,
+    public NewRunConfirmScreen(Screen lastScreen, boolean leaving, List<ItemStack> carried, List<ItemStack> enderChest,
                                Runnable proceed, Runnable onBack) {
-        super(Component.translatable("gui.dungeontrain.new_run_confirm.title"));
+        super(Component.translatable(leaving ? "gui.dungeontrain.new_run_confirm.title_leave"
+                : "gui.dungeontrain.new_run_confirm.title"));
+        this.leaving = leaving;
         this.lastScreen = lastScreen;
         this.carried = List.copyOf(carried);
         this.enderChest = List.copyOf(enderChest);
@@ -140,7 +145,8 @@ public final class NewRunConfirmScreen extends Screen {
                 .bounds(keep.x() + AbandonCard.PAD, keep.buttonY(), w, AbandonCard.BUTTON_H).build());
         board = this.addRenderableWidget(new ColorTintedButton(
                 fatal.x() + AbandonCard.PAD, fatal.buttonY(), w, AbandonCard.BUTTON_H,
-                Component.translatable("gui.dungeontrain.new_run_confirm.yes"),
+                Component.translatable(leaving ? "gui.dungeontrain.new_run_confirm.yes_leave"
+                        : "gui.dungeontrain.new_run_confirm.yes"),
                 1.0F, 0.30F, 0.30F,
                 b -> proceedNow()));
     }

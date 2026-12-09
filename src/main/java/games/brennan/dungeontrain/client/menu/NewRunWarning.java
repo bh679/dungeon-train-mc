@@ -39,6 +39,18 @@ public final class NewRunWarning {
 
     /** {@link #confirmThen(Screen, Runnable)}, with {@code onBack} run if the player backs out instead. */
     public static void confirmThen(Screen parent, Runnable proceed, Runnable onBack) {
+        confirm(parent, false, proceed, onBack);
+    }
+
+    /**
+     * Leaving a finished run (Main Menu or Quit after a death): the next run is a new one, so the Ender
+     * Chest is wiped on the way out and the same warning asks first, worded for leaving.
+     */
+    public static void confirmLeaveThen(Screen parent, Runnable proceed) {
+        confirm(parent, true, proceed, () -> {});
+    }
+
+    private static void confirm(Screen parent, boolean leaving, Runnable proceed, Runnable onBack) {
         Minecraft mc = Minecraft.getInstance();
         ServerPlayer owner = owner(mc.getSingleplayerServer());
         if (owner == null) {
@@ -62,7 +74,7 @@ public final class NewRunWarning {
             proceed.run();
             return;
         }
-        mc.setScreen(new NewRunConfirmScreen(parent, carried, enderChest, proceed, onBack));
+        mc.setScreen(new NewRunConfirmScreen(parent, leaving, carried, enderChest, proceed, onBack));
     }
 
     private static ServerPlayer owner(MinecraftServer server) {
