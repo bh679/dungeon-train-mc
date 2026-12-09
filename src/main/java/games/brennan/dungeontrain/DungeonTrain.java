@@ -805,7 +805,7 @@ public class DungeonTrain {
                 games.brennan.dungeontrain.compat.PlayerMobItemReleaseBridge.install();
             } catch (Throwable t) {
                 LOGGER.warn("PlayerMob present but item-release seam unavailable ({}); "
-                        + "echo items ungated.", t.toString());
+                        + "flagged items never drop from PlayerMobs.", t.toString());
             }
             // Free Play provenance: tag each captured life with the dier's Free Play state and, at
             // spawn, reincarnate a life only for a player whose Free Play state matches — so Free

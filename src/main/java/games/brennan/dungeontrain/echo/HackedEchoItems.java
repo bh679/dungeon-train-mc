@@ -49,12 +49,23 @@ public final class HackedEchoItems {
     };
     private static volatile Function<ItemStack, Optional<String>> keyFunction = FLAG_KEY;
     private static volatile boolean warnedFault;
+    private static volatile boolean seamInstalled;
 
     private HackedEchoItems() {}
 
     /** Replace the item-key function (tests). {@code null} restores the hacked-item flag's key. */
     public static void installKeyFunction(Function<ItemStack, Optional<String>> fn) {
         keyFunction = fn == null ? FLAG_KEY : fn;
+    }
+
+    /** PlayerMob's item-release seam is installed (playermob 0.145.0+); else {@link HackedEchoDropFallback} acts. */
+    public static boolean seamInstalled() {
+        return seamInstalled;
+    }
+
+    /** Called once the seam bridge installed. */
+    public static void markSeamInstalled() {
+        seamInstalled = true;
     }
 
     /** The ledger key of {@code stack} when it is a flagged item, else empty. Never throws. */

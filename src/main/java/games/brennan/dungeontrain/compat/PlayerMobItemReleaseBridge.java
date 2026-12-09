@@ -23,7 +23,8 @@ import java.util.Optional;
  *
  * <p>Mirrors {@link PlayerMobSocialBridge}: the seam type is referenced only from {@link #install()},
  * and {@code DungeonTrain.commonSetup} gates on {@code ModList.isLoaded} and catches {@link Throwable},
- * so a PlayerMob build without the seam just leaves echoes ungated.</p>
+ * so a PlayerMob build without the seam does not crash; {@link games.brennan.dungeontrain.echo.HackedEchoDropFallback}
+ * then strips flagged items from PlayerMob death drops instead (no one-time release).</p>
  */
 public final class PlayerMobItemReleaseBridge {
 
@@ -31,6 +32,7 @@ public final class PlayerMobItemReleaseBridge {
 
     public static void install() {
         PlayerMobItemReleaseHooks.install(PlayerMobItemReleaseBridge::decide);
+        HackedEchoItems.markSeamInstalled();
     }
 
     static Decision decide(PlayerMobEntity mob, ItemStack stack, Exit exit) {
