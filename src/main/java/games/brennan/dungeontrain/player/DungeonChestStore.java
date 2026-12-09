@@ -51,6 +51,22 @@ public final class DungeonChestStore {
 
     static final String TAG_ITEMS = "Items";
     static final String TAG_SLOT = "Slot";
+    static final String TAG_EMERALDS = "Emeralds";
+
+    /** One kept chest: its {@link DungeonChestSlots#SIZE} stacks and its emeralds, which have no limit. */
+    public record Chest(List<ItemStack> items, long emeralds) {
+        public Chest {
+            items = List.copyOf(items);
+            emeralds = Math.max(0, emeralds);
+        }
+
+        /** Nothing kept. */
+        public static Chest empty() {
+            List<ItemStack> items = new ArrayList<>(DungeonChestSlots.SIZE);
+            for (int i = 0; i < DungeonChestSlots.SIZE; i++) items.add(ItemStack.EMPTY);
+            return new Chest(items, 0);
+        }
+    }
 
     /** The install-wide store, under {@link PlayerDataPaths#DUNGEON_CHEST}. */
     public static final DungeonChestStore DEFAULT = new DungeonChestStore(null);
@@ -88,17 +104,17 @@ public final class DungeonChestStore {
 
     /**
      * {@code uuid}'s chest on {@code profile}: {@link DungeonChestSlots#SIZE} stacks, empty where nothing is
-     * kept. A staged chest wins over the file.
+     * kept, and its emeralds. A staged chest wins over the file.
      */
-    public List<ItemStack> load(UUID uuid, String profile, HolderLookup.Provider registries) {
+    public Chest load(UUID uuid, String profile, HolderLookup.Provider registries) {
         CompoundTag chest = staged.getOrDefault(uuid, Map.of()).get(profile);
-        if (chest != null) return itemsFrom(chest, registries);
-        return itemsIn(read(uuid), profile, registries);
+        if (chest != null) return chestFrom(chest, registries);
+        return chestIn(read(uuid), profile, registries);
     }
 
-    /** Hold {@code items} as {@code uuid}'s chest on {@code profile} until {@link #flush}. */
-    public void stage(UUID uuid, String profile, List<ItemStack> items, HolderLookup.Provider registries) {
-        staged.computeIfAbsent(uuid, k -> new HashMap<>()).put(profile, chestTag(items, registries));
+    /** Hold {@code chest} as {@code uuid}'s chest on {@code profile} until {@link #flush}. */
+    public void stage(UUID uuid, String profile, Chest chest, HolderLookup.Provider registries) {
+        staged.computeIfAbsent(uuid, k -> new HashMap<>()).put(profile, chestTag(chest, registries));
     }
 
     /** Write {@code uuid}'s staged chests to disk, leaving every other profile as it was. */
@@ -117,17 +133,22 @@ public final class DungeonChestStore {
         for (UUID uuid : List.copyOf(staged.keySet())) flush(uuid);
     }
 
-    /** Keep {@code items} as {@code uuid}'s chest on {@code profile} now. */
-    public void save(UUID uuid, String profile, List<ItemStack> items, HolderLookup.Provider registries) {
-        stage(uuid, profile, items, registries);
+    /** Keep {@code chest} as {@code uuid}'s chest on {@code profile} now. */
+    public void save(UUID uuid, String profile, Chest chest, HolderLookup.Provider registries) {
+        stage(uuid, profile, chest, registries);
         flush(uuid);
     }
 
     // ---- pure tag functions ----
 
-    /** The stacks {@code root} keeps for {@code profile}. */
-    static List<ItemStack> itemsIn(CompoundTag root, String profile, HolderLookup.Provider registries) {
-        return itemsFrom(root.getCompound(profile), registries);
+    /** The chest {@code root} keeps for {@code profile}. */
+    static Chest chestIn(CompoundTag root, String profile, HolderLookup.Provider registries) {
+        return chestFrom(root.getCompound(profile), registries);
+    }
+
+    /** The chest one tag holds. */
+    static Chest chestFrom(CompoundTag chest, HolderLookup.Provider registries) {
+        return new Chest(itemsFrom(chest, registries), chest.getLong(TAG_EMERALDS));
     }
 
     /** The stacks one chest's tag holds. */
@@ -145,12 +166,6 @@ public final class DungeonChestStore {
         return out;
     }
 
-    /** A copy of {@code root} with {@code profile}'s chest replaced by {@code items}. */
-    static CompoundTag withItems(CompoundTag root, String profile, List<ItemStack> items,
-                                 HolderLookup.Provider registries) {
-        return withChest(root, profile, chestTag(items, registries));
-    }
-
     /** A copy of {@code root} with {@code profile}'s chest replaced by {@code chest}. */
     static CompoundTag withChest(CompoundTag root, String profile, CompoundTag chest) {
         CompoundTag out = root.copy();
@@ -158,8 +173,9 @@ public final class DungeonChestStore {
         return out;
     }
 
-    /** One chest as a tag: its non-empty stacks, each with its slot. */
-    static CompoundTag chestTag(List<ItemStack> items, HolderLookup.Provider registries) {
+    /** One chest as a tag: its non-empty stacks, each with its slot, and its emeralds. */
+    static CompoundTag chestTag(Chest kept, HolderLookup.Provider registries) {
+        List<ItemStack> items = kept.items();
         ListTag list = new ListTag();
         for (int i = 0; i < Math.min(items.size(), DungeonChestSlots.SIZE); i++) {
             ItemStack stack = items.get(i);
@@ -170,6 +186,7 @@ public final class DungeonChestStore {
         }
         CompoundTag chest = new CompoundTag();
         chest.put(TAG_ITEMS, list);
+        if (kept.emeralds() > 0) chest.putLong(TAG_EMERALDS, kept.emeralds());
         return chest;
     }
 

@@ -32,17 +32,26 @@ class DungeonChestStoreTest {
         registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
     }
 
-    private static List<ItemStack> chest() {
+    /** More emeralds than any stack or int could hold. */
+    private static final long EMERALDS = 5_000_000_000L;
+
+    private static DungeonChestStore.Chest chest() {
         List<ItemStack> out = new ArrayList<>();
-        for (int i = 0; i < 10; i++) out.add(ItemStack.EMPTY);
+        for (int i = 0; i < 12; i++) out.add(ItemStack.EMPTY);
         out.set(0, new ItemStack(Items.DIAMOND_HELMET));
         out.set(4, new ItemStack(Items.IRON_SWORD));
         out.set(9, new ItemStack(Items.TRIAL_KEY, 5));
-        return out;
+        return new DungeonChestStore.Chest(out, EMERALDS);
     }
 
-    private static void assertChest(List<ItemStack> got) {
-        assertEquals(10, got.size());
+    private static boolean isEmpty(DungeonChestStore.Chest chest) {
+        return chest.emeralds() == 0 && chest.items().stream().allMatch(ItemStack::isEmpty);
+    }
+
+    private static void assertChest(DungeonChestStore.Chest kept) {
+        assertEquals(EMERALDS, kept.emeralds());
+        List<ItemStack> got = kept.items();
+        assertEquals(12, got.size());
         assertTrue(got.get(0).is(Items.DIAMOND_HELMET));
         assertTrue(got.get(4).is(Items.IRON_SWORD));
         assertEquals(5, got.get(9).getCount());
@@ -61,12 +70,12 @@ class DungeonChestStoreTest {
         DungeonChestStore store = new DungeonChestStore(dir);
         UUID a = UUID.randomUUID(), b = UUID.randomUUID();
         store.save(a, "normal", chest(), registries);
-        assertTrue(store.load(a, "hard", registries).stream().allMatch(ItemStack::isEmpty));
-        assertTrue(store.load(b, "normal", registries).stream().allMatch(ItemStack::isEmpty));
+        assertTrue(isEmpty(store.load(a, "hard", registries)));
+        assertTrue(isEmpty(store.load(b, "normal", registries)));
         String freePlay = DungeonChestStore.profileKey("normal", true);
         assertEquals("normal_freeplay", freePlay);
-        assertTrue(store.load(a, freePlay, registries).stream().allMatch(ItemStack::isEmpty));
-        store.save(a, "hard", List.of(), registries);
+        assertTrue(isEmpty(store.load(a, freePlay, registries)));
+        store.save(a, "hard", DungeonChestStore.Chest.empty(), registries);
         assertChest(store.load(a, "normal", registries));
     }
 
@@ -77,7 +86,7 @@ class DungeonChestStoreTest {
         store.save(player, "hard", chest(), registries);
         store.stage(player, "normal", chest(), registries);
         assertChest(store.load(player, "normal", registries));
-        assertTrue(new DungeonChestStore(dir).load(player, "normal", registries).stream().allMatch(ItemStack::isEmpty),
+        assertTrue(isEmpty(new DungeonChestStore(dir).load(player, "normal", registries)),
             "not on disk before the flush");
         store.flush(player);
         assertChest(new DungeonChestStore(dir).load(player, "normal", registries));
@@ -96,7 +105,7 @@ class DungeonChestStoreTest {
         DungeonChestStore store = new DungeonChestStore(dir);
         UUID player = UUID.randomUUID();
         Files.writeString(store.file(player), "not nbt");
-        assertTrue(store.load(player, "normal", registries).stream().allMatch(ItemStack::isEmpty));
+        assertTrue(isEmpty(store.load(player, "normal", registries)));
         assertTrue(Files.exists(dir.resolve(player + ".dat.corrupt")));
     }
 }

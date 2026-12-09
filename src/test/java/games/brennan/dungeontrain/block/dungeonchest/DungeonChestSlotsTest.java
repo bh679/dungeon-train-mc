@@ -27,14 +27,16 @@ class DungeonChestSlotsTest {
     }
 
     @Test
-    void layoutIsArmourWeaponsToolsThenKey() {
-        assertEquals(10, DungeonChestSlots.SIZE);
+    void layoutIsArmourWeaponsToolsThenKeys() {
+        assertEquals(12, DungeonChestSlots.SIZE);
         assertEquals(DungeonChestSlots.Kind.HELMET, DungeonChestSlots.kind(0));
         assertEquals(DungeonChestSlots.Kind.BOOTS, DungeonChestSlots.kind(3));
         assertEquals(DungeonChestSlots.Kind.WEAPON, DungeonChestSlots.kind(4));
         assertEquals(DungeonChestSlots.Kind.WEAPON, DungeonChestSlots.kind(5));
         assertEquals(DungeonChestSlots.Kind.HOE, DungeonChestSlots.kind(8));
-        assertEquals(DungeonChestSlots.Kind.KEY, DungeonChestSlots.kind(DungeonChestSlots.KEY_SLOT));
+        assertEquals(DungeonChestSlots.Kind.TRIAL_KEY, DungeonChestSlots.kind(9));
+        assertEquals(DungeonChestSlots.Kind.OMINOUS_KEY, DungeonChestSlots.kind(10));
+        assertEquals(DungeonChestSlots.Kind.DUNGEON_KEY, DungeonChestSlots.kind(11));
     }
 
     @Test
@@ -74,12 +76,15 @@ class DungeonChestSlotsTest {
     }
 
     @Test
-    void keySlotTakesVaultKeysOnly() {
-        assertTrue(takes(DungeonChestSlots.Kind.KEY, Items.TRIAL_KEY));
-        assertTrue(takes(DungeonChestSlots.Kind.KEY, Items.OMINOUS_TRIAL_KEY));
-        assertTrue(DungeonChestSlots.KEY_IDS.contains("dungeontrain:dungeon_trial_key"));
-        assertFalse(takes(DungeonChestSlots.Kind.KEY, Items.TRIPWIRE_HOOK));
-        assertFalse(takes(DungeonChestSlots.Kind.KEY, Items.IRON_SWORD));
+    void eachKeySlotTakesOnlyItsOwnKey() {
+        assertTrue(takes(DungeonChestSlots.Kind.TRIAL_KEY, Items.TRIAL_KEY));
+        assertFalse(takes(DungeonChestSlots.Kind.TRIAL_KEY, Items.OMINOUS_TRIAL_KEY));
+        assertTrue(takes(DungeonChestSlots.Kind.OMINOUS_KEY, Items.OMINOUS_TRIAL_KEY));
+        assertFalse(takes(DungeonChestSlots.Kind.OMINOUS_KEY, Items.TRIAL_KEY));
+        assertEquals("dungeontrain:dungeon_trial_key", DungeonChestSlots.KEY_IDS.get(2));
+        assertFalse(takes(DungeonChestSlots.Kind.DUNGEON_KEY, Items.TRIAL_KEY));
+        assertFalse(takes(DungeonChestSlots.Kind.TRIAL_KEY, Items.TRIPWIRE_HOOK));
+        assertFalse(takes(DungeonChestSlots.Kind.TRIAL_KEY, Items.EMERALD));
     }
 
     @Test

@@ -22,33 +22,37 @@ import net.minecraft.world.item.TridentItem;
 import net.neoforged.neoforge.common.ItemAbilities;
 
 import java.util.List;
-import java.util.Set;
 
 /**
- * What each of the Dungeon Chest's ten slots holds, in screen order: helmet, chestplate, leggings,
- * boots, two weapon slots, pickaxe, shovel, hoe, then the key slot.
+ * What each of the Dungeon Chest's twelve slots holds, in screen order: helmet, chestplate, leggings,
+ * boots, two weapon slots, pickaxe, shovel, hoe, then one slot per key: trial, ominous trial, dungeon
+ * trial. (The emeralds are not a slot: {@link DungeonChestEmeralds}.)
  *
- * <p>Pure rules over items, no world: the menu's slots, shift-click routing and the three buttons
+ * <p>Pure rules over items, no world: the menu's slots, shift-click routing and Swap
  * ({@link DungeonChestMoves}) all ask the same {@link #accepts}.</p>
  */
 public final class DungeonChestSlots {
 
     /** The kinds of slot, one per screen position. */
-    public enum Kind { HELMET, CHESTPLATE, LEGGINGS, BOOTS, WEAPON, PICKAXE, SHOVEL, HOE, KEY }
+    public enum Kind { HELMET, CHESTPLATE, LEGGINGS, BOOTS, WEAPON, PICKAXE, SHOVEL, HOE, TRIAL_KEY, OMINOUS_KEY, DUNGEON_KEY }
 
     /** Every slot's kind, by index. */
     public static final List<Kind> LAYOUT = List.of(
         Kind.HELMET, Kind.CHESTPLATE, Kind.LEGGINGS, Kind.BOOTS,
-        Kind.WEAPON, Kind.WEAPON, Kind.PICKAXE, Kind.SHOVEL, Kind.HOE, Kind.KEY);
+        Kind.WEAPON, Kind.WEAPON, Kind.PICKAXE, Kind.SHOVEL, Kind.HOE,
+        Kind.TRIAL_KEY, Kind.OMINOUS_KEY, Kind.DUNGEON_KEY);
 
     public static final int SIZE = LAYOUT.size();
     /** The armour slots are 0..3, helmet first. */
     public static final int ARMOUR_COUNT = 4;
-    /** The key slot is last. */
-    public static final int KEY_SLOT = SIZE - 1;
+    /** The key slots come last, one per key in {@link #KEY_IDS} order. */
+    public static final int FIRST_KEY_SLOT = 9;
 
-    /** The keys the key slot takes: the vault keys. Append the Tribute Key here when it ships. */
-    static final Set<String> KEY_IDS = Set.of(
+    /**
+     * The key each key slot takes, in slot order: the vault keys. Add the Tribute Key (a slot, a
+     * {@link Kind} and its id here) when it ships.
+     */
+    public static final List<String> KEY_IDS = List.of(
         ContainerContentsPool.DEFAULT_VAULT_KEY, VaultLoot.OMINOUS_KEY, VaultLoot.GREEN_KEY);
 
     private DungeonChestSlots() {}
@@ -75,7 +79,9 @@ public final class DungeonChestSlots {
             case PICKAXE -> stack.getItem() instanceof PickaxeItem || stack.canPerformAction(ItemAbilities.PICKAXE_DIG);
             case SHOVEL -> stack.getItem() instanceof ShovelItem || stack.canPerformAction(ItemAbilities.SHOVEL_DIG);
             case HOE -> stack.getItem() instanceof HoeItem || stack.canPerformAction(ItemAbilities.HOE_DIG);
-            case KEY -> isKey(stack);
+            case TRIAL_KEY -> isKey(stack, 0);
+            case OMINOUS_KEY -> isKey(stack, 1);
+            case DUNGEON_KEY -> isKey(stack, 2);
         };
     }
 
@@ -128,7 +134,13 @@ public final class DungeonChestSlots {
         return id.getPath().endsWith("_totem");
     }
 
-    static boolean isKey(ItemStack stack) {
-        return KEY_IDS.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+    /** Whether {@code stack} is key {@code key} of {@link #KEY_IDS}. */
+    static boolean isKey(ItemStack stack, int key) {
+        return KEY_IDS.get(key).equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+    }
+
+    /** Whether slot {@code index} is a key slot. */
+    public static boolean isKeySlot(int index) {
+        return index >= FIRST_KEY_SLOT && index < SIZE;
     }
 }

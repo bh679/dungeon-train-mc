@@ -2,7 +2,8 @@
 """Builds the Dungeon Chest screen texture from vanilla 1.21.1's chest screen (generic_54.png).
 
 Layout (matches DungeonChestMenu): the title band and one row of nine slots, then a band holding the
-key slot on the left (the buttons are drawn by the game to its right), then vanilla's player inventory.
+three key slots and the emerald slot (Swap is drawn by the game to their right), then vanilla's player
+inventory.
 
     python3 -I scripts/dungeon-chest/build-gui.py <client-extra.jar> <out.png>
 """
@@ -14,8 +15,9 @@ from PIL import Image
 
 TOP = 17          # title band in generic_54
 ROW = 18          # one slot row
-BAND = 48         # the key slot's band, beside the three stacked buttons: 35..83
-KEY_FRAME_Y = 16  # key slot frame inside the band (item at 52 = 35 + 16 + 1)
+BAND = 23         # the key and emerald slots' band: 35..58
+KEY_FRAME_Y = 4   # slot frames inside the band (items at 40 = 35 + 4 + 1)
+FRAME_XS = (7, 25, 43, 69)  # three key slots, then the emerald slot (items at x + 1)
 INVENTORY = 97    # vanilla's inventory section, the bottom of generic_54
 WIDTH = 176
 
@@ -30,7 +32,8 @@ def build(jar_path):
     for y in range(BAND):
         out.paste(plain, (0, TOP + ROW + y))
     key_frame = src.crop((7, TOP, 7 + ROW, TOP + ROW))    # vanilla's first slot frame
-    out.paste(key_frame, (7, TOP + ROW + KEY_FRAME_Y))
+    for x in FRAME_XS:
+        out.paste(key_frame, (x, TOP + ROW + KEY_FRAME_Y))
     inv_top = 6 * ROW + TOP                                # where generic_54's inventory section starts
     out.paste(src.crop((0, inv_top, WIDTH, inv_top + INVENTORY)), (0, TOP + ROW + BAND))
     return out
