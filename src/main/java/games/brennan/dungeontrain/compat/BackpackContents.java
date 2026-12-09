@@ -30,4 +30,10 @@ public final class BackpackContents {
         }
         return List.copyOf(out);
     }
+
+    /** Empty every backpack slot, locked ones included. */
+    public static void clear(Player player) {
+        ItemStackHandler items = player.getData(ModAttachments.BACKPACK).items();
+        for (int slot = 0; slot < items.getSlots(); slot++) items.setStackInSlot(slot, ItemStack.EMPTY);
+    }
 }

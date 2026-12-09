@@ -55,12 +55,15 @@ public final class TributeRoomDeathKit {
         KITS.put(player, copies);
     }
 
-    /** Take {@code player}'s kit, filtered by {@link #kitFor} and paired with its slots; empty when nothing was remembered. */
-    public static List<Entry> take(UUID player, boolean keepInventory) {
+    /**
+     * Take {@code player}'s kit, filtered by {@link #kitFor} and paired with its slots; empty when nothing was
+     * remembered, or when {@code noKit} (keepInventory, or perks' lose-everything rule: {@code LoseAllOnDeath}).
+     */
+    public static List<Entry> take(UUID player, boolean noKit) {
         List<ItemStack> drops = KITS.remove(player);
         List<ItemStack> layout = LAYOUTS.remove(player);
         if (drops == null) return List.of();
-        List<ItemStack> kit = kitFor(drops, keepInventory);
+        List<ItemStack> kit = kitFor(drops, noKit);
         int[] slots = assignSlots(kit, layout == null ? List.of() : layout,
             ItemStack::matches, ItemStack::isSameItemSameComponents, ItemStack::isEmpty);
         List<Entry> entries = new ArrayList<>(kit.size());

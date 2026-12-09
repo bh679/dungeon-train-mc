@@ -6,6 +6,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -103,8 +104,9 @@ public final class NewWorldCommand {
             sameSeed ? "Re-rolling same seed..." : "Rolling new seed..."));
         LOGGER.info("NewWorldCommand: launching {} world via /new-world",
             sameSeed ? "same-seed" : "fresh-seed");
-        DeathScreenLayoutHandler.launchWorld(
-            mc.screen != null ? mc.screen : new TitleScreen(), sameSeed);
+        Screen parent = mc.screen;
+        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(parent, () ->
+            DeathScreenLayoutHandler.launchWorld(parent != null ? parent : new TitleScreen(), sameSeed));
         return 1;
     }
 

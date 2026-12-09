@@ -444,7 +444,9 @@ public final class TributeRoomVisitService {
         TributeRoomCamera.Pose pose = p.pose();
 
         boolean keepInventory = overworld.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY);
-        List<TributeRoomDeathKit.Entry> kit = TributeRoomDeathKit.take(dead.getUUID(), keepInventory);
+        // Perks on, a legit run: death took everything, so the room hands back nothing.
+        boolean loseAll = games.brennan.dungeontrain.player.LoseAllOnDeath.applies(dead);
+        List<TributeRoomDeathKit.Entry> kit = TributeRoomDeathKit.take(dead.getUUID(), keepInventory || loseAll);
         GameType previous = dead.gameMode.getGameModeForPlayer();
         UUID trainId = nearestTrain(dead.serverLevel(), dead.position());
         TributeRoomVisitSessions.put(dead.getUUID(), new TributeRoomVisitSessions.Session(p.slot(), p.deathDim(),
@@ -530,7 +532,13 @@ public final class TributeRoomVisitService {
         long t0 = System.nanoTime();
         java.util.concurrent.CompletableFuture<TributeRoomBlob> saving = captureAndSave(overworld, player, session);
         long captureMs = TributeRoomStandJob.ms(System.nanoTime() - t0);
-        if (session.kitGiven()) player.getInventory().clearContent();
+        // Perks on, a legit run: nothing carried out of the room survives, XP included. Only what was put
+        // in the room's chests stays (captured above). Otherwise only the kit is taken back.
+        if (games.brennan.dungeontrain.player.LoseAllOnDeath.applies(player)) {
+            games.brennan.dungeontrain.player.LoseAllOnDeath.strip(player);
+        } else if (session.kitGiven()) {
+            player.getInventory().clearContent();
+        }
         // Tracking was paused in the room (LifeDisqualification#isPaused); the life on the train starts
         // with nothing the room did counted: the kit worn, blocks broken, chests opened.
         games.brennan.dungeontrain.event.AchievementEvents.resetLifeState(player);

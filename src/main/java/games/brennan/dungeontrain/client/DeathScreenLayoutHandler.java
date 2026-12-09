@@ -219,7 +219,7 @@ public final class DeathScreenLayoutHandler {
         // The server thread's part, queued in the order it must run and never waited for here:
         // the leaving message draws while it runs (see LeavingRunScreen).
         CompletableFuture<CarriedRules> carried = captureCarriedRules(server);
-        CompletableFuture<Void> ready = serverWork(server, oldLevelId != null);
+        CompletableFuture<Void> ready = serverWork(server, oldLevelId != null, true);
         LeavingRunScreen.open(message, CompletableFuture.allOf(carried, ready),
                 () -> finishLaunch(worldData, sameSeed, forceSurvival, startingDim, oldLevelId, message,
                         carried.getNow(CarriedRules.NONE)),
@@ -316,12 +316,33 @@ public final class DeathScreenLayoutHandler {
      * Nothing here waits: the caller hands the future to {@link LeavingRunScreen}.
      */
     private static CompletableFuture<Void> serverWork(MinecraftServer server, boolean discardWorld) {
+        return serverWork(server, discardWorld, false);
+    }
+
+    /**
+     * @param newRun a new run is about to start, or a finished run is being left (the next one is a new
+     *               run): with perks on, the owner's Ender Chest is wiped first
+     *               ({@link games.brennan.dungeontrain.player.LoseAllOnDeath#wipeEnderChest}), while
+     *               EnderChestPersistence still holds them, so it saves the empty chest into this profile.
+     */
+    private static CompletableFuture<Void> serverWork(MinecraftServer server, boolean discardWorld, boolean newRun) {
         List<LeaveSteps.Step> steps = new ArrayList<>();
+        if (newRun) {
+            steps.add(new LeaveSteps.Step("ender chest wipe", () -> wipeOwnersEnderChest(server)));
+        }
         if (discardWorld) {
             steps.add(new LeaveSteps.Step("no-save flag", () -> suppressLevelSaving(server)));
         }
         steps.add(new LeaveSteps.Step("train drain", () -> preDrainTrainSubLevels(server)));
         return LeaveSteps.queue(server, steps);
+    }
+
+    /** The new run starts with an empty Ender Chest where perks are on. Server thread. */
+    private static void wipeOwnersEnderChest(MinecraftServer server) {
+        if (server.getSingleplayerProfile() == null) return;
+        net.minecraft.server.level.ServerPlayer owner =
+                server.getPlayerList().getPlayer(server.getSingleplayerProfile().getId());
+        if (owner != null) games.brennan.dungeontrain.player.LoseAllOnDeath.wipeEnderChest(owner);
     }
 
     /**
@@ -494,7 +515,10 @@ public final class DeathScreenLayoutHandler {
         }
         Component message = deadLevelId != null
                 ? randomDiscardMessage() : Component.translatable("menu.savingLevel");
-        LeavingRunScreen.open(message, serverWork(server, deadLevelId != null),
+        // A finished run (dead, or in its tribute room) is left for good: what comes next is a new run,
+        // so the Ender Chest goes now, as it does on Board anew. A live run being saved and quit keeps it.
+        boolean finished = runOver || (mc.player != null && mc.player.isDeadOrDying());
+        LeavingRunScreen.open(message, serverWork(server, deadLevelId != null, finished),
                 () -> finishLeave(deadLevelId, message, quitGame),
                 mc.screen instanceof TributeArrivalScreen);
     }

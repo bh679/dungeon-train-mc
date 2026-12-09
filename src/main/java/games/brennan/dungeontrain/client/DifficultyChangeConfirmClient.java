@@ -94,6 +94,16 @@ public final class DifficultyChangeConfirmClient {
      * {@code to} — see {@link InstantRespawnReboard#expectRestartRun()}.
      */
     static void restartNow(Difficulty to) {
+        // Perks on: the new run starts empty and wipes the Ender Chest, so ask first when there is
+        // something to lose. Backing out is a Cancel: back to where the difficulty prompt opened, change dropped.
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.client.gui.screens.Screen parent = mc.screen instanceof DifficultyChangeConfirmScreen prompt
+                ? prompt.parent() : mc.screen;
+        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(parent, () -> restartNowConfirmed(to),
+                DifficultyChangeConfirmClient::cancel);
+    }
+
+    private static void restartNowConfirmed(Difficulty to) {
         DungeonTrainNet.sendToServer(new DifficultyConfirmResponsePacket(false));
         ClientDisplayConfig.setNewRunDifficulty(to);
         InstantRespawnReboard.expectRestartRun();
