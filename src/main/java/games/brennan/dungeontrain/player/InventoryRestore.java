@@ -119,6 +119,11 @@ public final class InventoryRestore {
     /** Restore ids with a claim in flight (server thread only), so a second login can't claim twice. */
     private static final java.util.Set<String> CLAIMING = new java.util.HashSet<>();
 
+    /** Server stopped: forget claims in flight (their answers find no server to land on). */
+    public static void clearClaims() {
+        CLAIMING.clear();
+    }
+
     /**
      * This world's id for a claim: opaque, stable for the save, the same on every relay call. The
      * nonce is what makes a claim one-time; the world is recorded so the operator can see where it went.
