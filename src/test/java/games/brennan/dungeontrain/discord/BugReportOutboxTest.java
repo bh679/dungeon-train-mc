@@ -107,4 +107,18 @@ class BugReportOutboxTest {
         assertNull(BugReportOutbox.resolveArchive(game, "../etc"));
         assertNull(BugReportOutbox.resolveArchive(game, "logs"));
     }
+
+    @Test
+    void withoutInternetNothingIsPickedSoNoLogsAreRead() {
+        List<Entry> list = List.of(entry("1", A, 0, 0, 0, null));
+        assertTrue(BugReportOutbox.pickForSend(list, Set.of(), u -> true, 1_000, false).isEmpty(),
+                "consent withdrawn: no entry is chosen, so its log folder is never read");
+        assertEquals("1", BugReportOutbox.pickForSend(list, Set.of(), u -> true, 1_000, true).orElseThrow().id());
+    }
+
+    @Test
+    void oneUploadAtATime() {
+        List<Entry> list = List.of(entry("1", A, 0, 0, 0, null), entry("2", B, 0, 0, 0, null));
+        assertTrue(BugReportOutbox.pickForSend(list, Set.of("1"), u -> true, 1_000, true).isEmpty());
+    }
 }

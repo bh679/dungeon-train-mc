@@ -950,7 +950,10 @@ public final class NarrativeDeathScreen extends Screen {
         boolean clip = !foreign && !nap() && backdropPage == openingPage && openingPage >= 0
             && DeathClipBackground.draw(g, this.width, this.height, ticksOpen, partialTick);
         if (clip || photo != null) {
-            if (!clip) DeathBackgroundPainter.drawPhoto(g, photo, this.width, this.height);
+            // A photo still decoding draws nothing: the solid overlay stands in for those frames.
+            if (!clip && !DeathBackgroundPainter.drawPhoto(g, photo, this.width, this.height)) {
+                g.fill(0, 0, this.width, this.height, OVERLAY);
+            }
             if (photoBlack > 0.0f) {
                 int a = Math.min(255, Math.round(photoBlack * 255.0f));
                 g.fill(0, 0, this.width, this.height, a << 24);
@@ -1128,10 +1131,11 @@ public final class NarrativeDeathScreen extends Screen {
         List<List<SnapshotTag>> chains = new ArrayList<>(pages.size());
         for (Page p : pages) chains.add(chainFor(p.kind()));
         pageBackgrounds = DeathBackgroundAssigner.assign(chains, RideSnapshotGallery.all());
-        // Pre-resolve now so the first frame of each page doesn't hitch loading a disk-backed photo.
+        // Start decoding now so each page's photo is ready by the time it is drawn. Only the decode
+        // is started: reading a disk-backed photo here froze the screen for a second as it opened.
         // Only the assigned shots (≈ one per page) are touched, not the whole gallery.
         for (RideSnapshot s : pageBackgrounds) {
-            if (s != null) s.texture();
+            if (s != null) s.preloadAsync(Util.backgroundExecutor());
         }
     }
 
