@@ -1,0 +1,22 @@
+{
+  "id": "tribute-chest-and-vault",
+  "version": "0.2263.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "A Tribute Chest for your tribute room",
+  "summary": "Your tribute room now has a Tribute Chest beside the Ender Chest. Whatever you leave in it can come back to you in later lives: a new gold vault turns up in the carriages and pays out from your own chest, more the deeper you are. A Tribute Key doubles what it gives.",
+  "highlights": [
+    "A Tribute Chest beside your Ender Chest, yours alone",
+    "On a death visit you can only put items in",
+    "Gold vaults in the carriages pay out from your own chest",
+    "A Tribute Key doubles the payout"
+  ],
+  "pr": 3166,
+  "date": "2026-12-09",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -120,7 +120,8 @@
     3137,
     3150,
     3151,
-    3156
+    3156,
+    3166
   ],
   "entries": [
     "alchemist-perks",
@@ -240,6 +241,7 @@
     "tribute-tv-survives-explosions",
     "perks-mind-the-server",
     "perk-sky-engine-star-lighter",
-    "drift-gift-repaid-fair-limits"
+    "drift-gift-repaid-fair-limits",
+    "tribute-chest-and-vault"
   ]
 }

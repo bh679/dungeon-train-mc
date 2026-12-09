@@ -63,6 +63,7 @@ public final class WanderingTraderStock {
     public static Optional<MerchantOffer> createOffer(RandomSource rng) {
         List<Ware> stocked = Arrays.stream(Ware.values())
             .filter(ware -> !stackOf(ware).isEmpty())
+            .filter(ware -> ware != Ware.TRIBUTE_KEY || games.brennan.dungeontrain.perks.PerksGate.isOn())
             .toList();
         if (stocked.isEmpty()) return Optional.empty();
         Ware ware = pick(rng.nextInt(totalWeight(stocked)), stocked);

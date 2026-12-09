@@ -231,12 +231,13 @@ public final class ContainerContentsPlacement {
     }
 
     /**
-     * False for a tribute vault's pool while no Tribute Chest under this world's key holds anything
+     * False for a tribute vault's pool while perks are off, or while no Tribute Chest under this world's key holds anything
      * ({@link games.brennan.dungeontrain.tribute.TributeWorldFlag}): it is never placed, and the cell
      * stamps as a plain trial vault. True for every other pool.
      */
     private static boolean tributeAllowed(ContainerContentsPool pool) {
         if (!VaultLoot.isTributeKey(pool.vaultKey())) return true;
+        if (!games.brennan.dungeontrain.perks.PerksGate.isOn()) return false;
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return false;
         String key = games.brennan.dungeontrain.portal.tribute.TributeRoomKeys.keyFor(server.overworld(), null);

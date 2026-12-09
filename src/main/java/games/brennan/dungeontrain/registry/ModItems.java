@@ -408,7 +408,6 @@ public final class ModItems {
             event.accept(VARIANT_CLIPBOARD.get());
         } else if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(DUNGEON_TRIAL_KEY.get());
-            event.accept(TRIBUTE_KEY.get());
         } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(KNOCKBACK_SLIME.get());
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
