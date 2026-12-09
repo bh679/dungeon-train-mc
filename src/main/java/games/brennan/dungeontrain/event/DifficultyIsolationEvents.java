@@ -7,7 +7,6 @@ import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.perks.PerkProfiles;
 import games.brennan.dungeontrain.player.DifficultyPartition;
-import games.brennan.dungeontrain.player.LoadoutStore;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -21,17 +20,19 @@ import org.slf4j.Logger;
 
 /**
  * Swaps every online player onto the new difficulty's profile when the world difficulty changes: their
- * carried inventory + XP ({@link LoadoutStore}), their Ender Chest (via
+ * Ender Chest (via
  * {@link EnderChestLockBridge#engage}, which drives EnderChestPersistence's live slot swap), their
  * advancements ({@link AdvancementProfiles#swap}) and their perks ({@link PerkProfiles#swap}).
  *
  * <p>Each vanilla difficulty is a self-contained run — see {@link DifficultyPartition}. Dungeon Train
- * carries gear across runs (a new world per death, with {@code keepInventory}) and keeps the Ender Chest
- * outside the save entirely, so without this a player could farm on Peaceful and cash in on Hard.</p>
+ * keeps the Ender Chest outside the save entirely, so without this a player could farm on Peaceful and
+ * cash in on Hard.</p>
  *
- * <p><b>The swap is announced.</b> Silently emptying someone's inventory is indistinguishable from a bug,
- * and the reassurance that the gear is waiting on the old difficulty is the entire difference between
- * "my stuff is gone" and "I switched profiles".</p>
+ * <p>A difficulty never changes in a run world any more ({@link DifficultyChangeConfirmEvents}): this
+ * fires in the Train Editor and at a dedicated server's boot. Carried inventory and XP are no longer
+ * swapped here; they are banked per difficulty only when a new run starts.</p>
+ *
+ * <p><b>The swap is announced</b>, so a different Ender Chest doesn't read as a bug.</p>
  *
  * <p>{@link DifficultyChangeEvent} fires after the server has taken the new value, so the old difficulty
  * is only available from the event itself — which is why the partition to store into is read from
@@ -77,8 +78,10 @@ public final class DifficultyIsolationEvents {
         }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             try {
-                LoadoutStore.swap(player, fromKey, toKey);
-                // ECP re-resolves the slot key, which now carries the new difficulty's suffix.
+                // No inventory or XP swap: a difficulty never changes mid-run (DifficultyChangeConfirmEvents),
+                // and banking the carried gear here handed it back later, even in a later life. Gear is
+                // banked per difficulty only when a new run starts (KeepInventoryCarryEvents,
+                // DifficultyRestartBankEvents). ECP re-resolves the slot key, which now carries the new difficulty's suffix.
                 EnderChestLockBridge.engage(player);
                 // And the advancement tree: bank this difficulty's, put the new one's in its place.
                 AdvancementProfiles.swap(player, fromKey, toKey);
@@ -89,8 +92,7 @@ public final class DifficultyIsolationEvents {
                     games.brennan.dungeontrain.perks.PerksGate.isOn()
                         ? "chat.dungeontrain.difficulty_profile.swapped_perks"
                         : "chat.dungeontrain.difficulty_profile.swapped",
-                    Component.translatable(to.getKey()),
-                    Component.translatable(from.getKey())).withStyle(ChatFormatting.YELLOW));
+                    to.getDisplayName()).withStyle(ChatFormatting.YELLOW));
             } catch (Exception e) {
                 // One player's failed swap must not skip everyone after them.
                 LOGGER.warn("[DungeonTrain] difficulty profile swap {} → {} failed for {}",

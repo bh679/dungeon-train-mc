@@ -157,6 +157,15 @@ public final class WorldSettingGate {
      */
     public static boolean holdDifficulty(MinecraftServer server, Difficulty to, boolean force) {
         if (isApplying()) return false;
+        if (server.isDedicatedServer()) {
+            // Boot (tick 0) is vanilla's forceDifficulty applying server.properties: the next run
+            // starting, so it passes. Afterwards a direct call (another mod) is a mid-run change: it
+            // waits for the next restart like the console's /difficulty does.
+            if (server.getTickCount() == 0) return false;
+            LOGGER.info("[DungeonTrain] Direct difficulty change to {} queued for the next restart", to.getKey());
+            DifficultyChangeConfirmEvents.queueForRestart(server, to);
+            return true;
+        }
         ServerPlayer host = host(server);
         if (host == null) return false;
         return DifficultyChangeConfirmEvents.request(host, to, force, false);
