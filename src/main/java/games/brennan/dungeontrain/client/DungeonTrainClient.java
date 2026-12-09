@@ -148,6 +148,7 @@ public final class DungeonTrainClient {
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenuTypes.FREE_PLAY_ENDER_CHEST.get(), FreePlayEnderChestScreen::new);
         event.register(ModMenuTypes.ENGINE_BLOCK.get(), EngineScreen::new);
+        event.register(ModMenuTypes.DUNGEON_CHEST.get(), games.brennan.dungeontrain.client.dungeonchest.DungeonChestScreen::new);
         event.register(ModMenuTypes.DRIFT_GIFT.get(), DriftGiftScreen::new);
         event.register(ModMenuTypes.POCKET_BREWING.get(), games.brennan.dungeontrain.client.perks.PocketBrewingScreen::new);
         event.register(ModMenuTypes.CONSIGNMENT.get(), games.brennan.dungeontrain.client.consign.ConsignmentScreen::new);
