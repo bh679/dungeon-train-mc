@@ -12,10 +12,16 @@ import java.util.UUID;
 final class EditorDirtyScanWait {
 
     /**
-     * Ticks to wait for the chunks before scanning anyway. Five seconds: longer than any stall the
-     * blocking scan was reported for, short enough that the save-check screen never looks stuck.
+     * Ticks without one more chunk arriving before scanning anyway. Progress, not elapsed time, and
+     * short: a plot chunk that left range moments ago can be whole in memory and still read as
+     * absent to {@code getChunkNow} for as long as nobody asks for it, which is how half the plots
+     * sit for some seconds after a category is stamped. Waiting longer changes nothing for those,
+     * and the scan's own read brings them back without touching the disk.
      */
-    static final int TIMEOUT_TICKS = 100;
+    static final int NO_PROGRESS_TICKS = 20;
+
+    /** Ticks to wait in all, however the loading is going, so the save-check screen always gets an answer. */
+    static final int MAX_TICKS = 600;
 
     /** What a tick of waiting decided. */
     enum Step {
@@ -30,6 +36,8 @@ final class EditorDirtyScanWait {
     private final Set<UUID> waiters = new LinkedHashSet<>();
     private final Set<Long> ticketed = new LinkedHashSet<>();
     private int waitedTicks;
+    private int stalledTicks;
+    private int fewestMissing = Integer.MAX_VALUE;
 
     /** True while a scan is pending; a new request joins it instead of starting another. */
     boolean isWaiting() {
@@ -53,10 +61,17 @@ final class EditorDirtyScanWait {
         return fresh;
     }
 
-    /** One server tick has passed; {@code allLoaded} says whether every wanted chunk is in. */
-    Step tick(boolean allLoaded) {
-        if (allLoaded) return Step.SCAN;
-        return ++waitedTicks >= TIMEOUT_TICKS ? Step.SCAN_TIMED_OUT : Step.WAIT;
+    /** One server tick has passed; {@code missing} is how many wanted chunks are still not in. */
+    Step tick(int missing) {
+        if (missing <= 0) return Step.SCAN;
+        waitedTicks++;
+        if (missing < fewestMissing) {
+            fewestMissing = missing;
+            stalledTicks = 0;
+        } else {
+            stalledTicks++;
+        }
+        return stalledTicks >= NO_PROGRESS_TICKS || waitedTicks >= MAX_TICKS ? Step.SCAN_TIMED_OUT : Step.WAIT;
     }
 
     int waitedTicks() {
@@ -76,5 +91,7 @@ final class EditorDirtyScanWait {
         waiters.clear();
         ticketed.clear();
         waitedTicks = 0;
+        stalledTicks = 0;
+        fewestMissing = Integer.MAX_VALUE;
     }
 }

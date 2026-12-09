@@ -36,7 +36,7 @@ import java.util.UUID;
  *
  * <p>So the chunks are loaded first, through tickets, and the scan runs on the tick they are all
  * in. Requests that arrive meanwhile share that one scan. If the chunks have not arrived after
- * {@link EditorDirtyScanWait#TIMEOUT_TICKS} the scan runs regardless, as it always did, so a slow
+ * a stretch with no progress ({@link EditorDirtyScanWait#NO_PROGRESS_TICKS}) the scan runs regardless, as it always did, so a slow
  * disk costs a stall but never a wrong answer.</p>
  *
  * <p>Only this packet path is deferred. Commands and guards that need the list inline still call
@@ -47,12 +47,15 @@ public final class EditorDirtyScanQueue {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** Twice the wait, so a ticket this class failed to take back still expires by itself. */
-    private static final int TICKET_LIFETIME = EditorDirtyScanWait.TIMEOUT_TICKS * 2;
+    /** Past the longest wait, so a ticket this class failed to take back still expires by itself. */
+    private static final int TICKET_LIFETIME = EditorDirtyScanWait.MAX_TICKS + 200;
 
     /** Radius 0: the chunk reaches FULL, which is all a block read needs. Nothing starts ticking. */
     private static final TicketType<ChunkPos> TICKET = TicketType.create(
         "dungeontrain_editor_dirty_scan", Comparator.comparingLong(ChunkPos::toLong), TICKET_LIFETIME);
+
+    /** Per-tick time spent finishing chunk loads while a scan waits: a fifth of a tick. */
+    private static final long PUMP_BUDGET_NANOS = 10_000_000L;
 
     /** Server thread only: the packet handler is enqueued onto it, and the tick event fires on it. */
     private static final EditorDirtyScanWait WAIT = new EditorDirtyScanWait();
@@ -83,9 +86,14 @@ public final class EditorDirtyScanQueue {
         if (!WAIT.isWaiting()) return;
         MinecraftServer server = event.getServer();
         ServerLevel overworld = server.overworld();
+        pumpChunkLoads(overworld);
         Set<Long> missing = missingChunks(overworld);
-        EditorDirtyScanWait.Step step = WAIT.tick(missing.isEmpty());
+        EditorDirtyScanWait.Step step = WAIT.tick(missing.size());
         if (step == EditorDirtyScanWait.Step.WAIT) {
+            if (WAIT.waitedTicks() % 20 == 0) {
+                LOGGER.debug("[DungeonTrain] Editor unsaved scan: {} plot chunks still loading after {} ticks",
+                    missing.size(), WAIT.waitedTicks());
+            }
             // A plot stamped while we wait brings chunks nobody has asked for yet.
             placeTickets(overworld, WAIT.ticket(missing));
             return;
@@ -101,12 +109,29 @@ public final class EditorDirtyScanQueue {
             if (p != null) online.add(p);
         }
         try {
+            long start = System.nanoTime();
             long unsaved = online.isEmpty() ? 0 : reply(overworld, online);
-            LOGGER.info("[DungeonTrain] Editor unsaved scan: answered {} player(s) with {} unsaved after waiting {} ticks for {} chunks",
-                online.size(), unsaved, WAIT.waitedTicks(), WAIT.ticketed().size());
+            LOGGER.info("[DungeonTrain] Editor unsaved scan: answered {} player(s) with {} unsaved after waiting {} ticks for {} chunks, scan took {} ms",
+                online.size(), unsaved, WAIT.waitedTicks(), WAIT.ticketed().size(), (System.nanoTime() - start) / 1_000_000L);
         } finally {
             releaseTickets(overworld, WAIT.ticketed());
             WAIT.reset();
+        }
+    }
+
+    /**
+     * Finish chunk loads for up to {@link #PUMP_BUDGET_NANOS} of this tick.
+     *
+     * <p>A ticket only asks for a chunk. The last step of each load runs on the server thread, and
+     * vanilla gets to those only in whatever time a tick has left over. A server running behind has
+     * none, and the ticketed chunks then sit unfinished. So while a scan is pending the queue does
+     * that work itself, a slice per tick: the cost the blocking scan paid in one stall, spread
+     * thin. In a headless run this took a settled editor from never finishing to 11-14 ticks.</p>
+     */
+    private static void pumpChunkLoads(ServerLevel level) {
+        long deadline = System.nanoTime() + PUMP_BUDGET_NANOS;
+        while (System.nanoTime() < deadline && level.getChunkSource().pollTask()) {
+            // one chunk task per pass
         }
     }
 

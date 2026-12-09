@@ -55,19 +55,51 @@ final class EditorDirtyScanWaitTest {
     @DisplayName("scans on the tick everything is loaded")
     void scansWhenLoaded() {
         EditorDirtyScanWait wait = new EditorDirtyScanWait();
-        assertEquals(EditorDirtyScanWait.Step.WAIT, wait.tick(false));
-        assertEquals(EditorDirtyScanWait.Step.SCAN, wait.tick(true));
+        assertEquals(EditorDirtyScanWait.Step.WAIT, wait.tick(5));
+        assertEquals(EditorDirtyScanWait.Step.SCAN, wait.tick(0));
     }
 
     @Test
-    @DisplayName("gives up waiting at the timeout and scans anyway")
-    void timesOut() {
+    @DisplayName("gives up when no chunk has arrived for a while, and scans anyway")
+    void timesOutWithoutProgress() {
         EditorDirtyScanWait wait = new EditorDirtyScanWait();
-        for (int i = 1; i < EditorDirtyScanWait.TIMEOUT_TICKS; i++) {
-            assertEquals(EditorDirtyScanWait.Step.WAIT, wait.tick(false), "tick " + i);
+        assertEquals(EditorDirtyScanWait.Step.WAIT, wait.tick(9)); // first sight of 9 counts as progress
+        for (int i = 1; i < EditorDirtyScanWait.NO_PROGRESS_TICKS; i++) {
+            assertEquals(EditorDirtyScanWait.Step.WAIT, wait.tick(9), "stalled tick " + i);
         }
-        assertEquals(EditorDirtyScanWait.Step.SCAN_TIMED_OUT, wait.tick(false));
-        assertEquals(EditorDirtyScanWait.TIMEOUT_TICKS, wait.waitedTicks());
+        assertEquals(EditorDirtyScanWait.Step.SCAN_TIMED_OUT, wait.tick(9));
+    }
+
+    @Test
+    @DisplayName("keeps waiting past that while chunks keep arriving")
+    void progressExtendsTheWait() {
+        EditorDirtyScanWait wait = new EditorDirtyScanWait();
+        int missing = 1000;
+        for (int i = 0; i < EditorDirtyScanWait.NO_PROGRESS_TICKS * 3; i++) {
+            assertEquals(EditorDirtyScanWait.Step.WAIT, wait.tick(missing--), "tick " + i);
+        }
+        assertEquals(EditorDirtyScanWait.Step.SCAN, wait.tick(0));
+    }
+
+    @Test
+    @DisplayName("slow progress still ends at the overall cap")
+    void cappedOverall() {
+        EditorDirtyScanWait wait = new EditorDirtyScanWait();
+        int missing = 100_000;
+        for (int i = 1; i < EditorDirtyScanWait.MAX_TICKS; i++) {
+            assertEquals(EditorDirtyScanWait.Step.WAIT, wait.tick(missing--), "tick " + i);
+        }
+        assertEquals(EditorDirtyScanWait.Step.SCAN_TIMED_OUT, wait.tick(missing));
+        assertEquals(EditorDirtyScanWait.MAX_TICKS, wait.waitedTicks());
+    }
+
+    @Test
+    @DisplayName("more chunks going missing is not progress")
+    void growthIsNotProgress() {
+        EditorDirtyScanWait wait = new EditorDirtyScanWait();
+        wait.tick(5);
+        for (int i = 1; i < EditorDirtyScanWait.NO_PROGRESS_TICKS; i++) wait.tick(5 + i);
+        assertEquals(EditorDirtyScanWait.Step.SCAN_TIMED_OUT, wait.tick(500));
     }
 
     @Test
