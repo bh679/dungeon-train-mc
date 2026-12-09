@@ -70,9 +70,9 @@ jobs:
           # Only this repo's own PR. The repo is public, so a fork can open a PR from a branch with the same
           # name, and --head alone matches it; we would then report a stranger's PR to the site as the
           # owner's edit.
-          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open \
-            --json number,url,isCrossRepository,headRepositoryOwner \
-            --jq "[.[] | select(.isCrossRepository == false and .headRepositoryOwner.login == \"$GITHUB_REPOSITORY_OWNER\")][0] | select(. != null) | \"\(.number) \(.url)\"")
+          # head=<owner>:<branch> filters on the server, and the --jq keeps only a head in this very repo.
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" \
+            --jq '[.[] | select(.head.repo.full_name == env.GITHUB_REPOSITORY)][0] | select(. != null) | "\(.number) \(.html_url)"')
           # Each run can replace what is on the branch, so the body names the commit it was built at and
           # the merge command refuses any other: review, then merge exactly that.
           body=$(cat <<EOF
@@ -98,9 +98,13 @@ jobs:
               --title "feat: perks tree edits from the website" --body "$body")
           else
             num=${pr%% *}; url=${pr#* }
-            gh pr edit "$num" --repo "$GITHUB_REPOSITORY" --body "$body"
-            gh pr comment "$num" --repo "$GITHUB_REPOSITORY" \
-              --body "Rebuilt from site draft \`$DRAFT\` at \`$sha\`. Anything reviewed before this is out of date: review again, then merge with \`--match-head-commit $sha\`."
+            # Best effort: the relay must still hear about the PR. A body left stale names the old sha, so
+            # --match-head-commit with it refuses the merge rather than landing unreviewed content.
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$num" -f body="$body" > /dev/null \
+              || echo "::warning::couldn't update the PR body; it still names the previous commit"
+            gh api "repos/$GITHUB_REPOSITORY/issues/$num/comments" > /dev/null \
+              -f body="Rebuilt from site draft \`$DRAFT\` at \`$sha\`. Anything reviewed before this is out of date: review again, then merge with \`--match-head-commit $sha\`." \
+              || echo "::warning::couldn't comment on the PR"
           fi
           echo "PR: $url"
           python3 scripts/perks/site_draft.py report "$DRAFT" "$url"

@@ -31,8 +31,8 @@ import relay_sync  # noqa: E402
 
 TREE = relay_sync.TREE
 DRAFT_ID = re.compile(r"^[0-9a-f]{24}$")
-# Only a PR on this repo: the workflow's own, on auto/perks-tree-from-site. A fork can open a PR from a branch
-# of the same name, and the site shows whatever we report as the owner's edit.
+# Only a PR on this repo, never one elsewhere. This does NOT stop a fork's PR: that one's URL is on this repo
+# too. perks-tree-from-site.yml keeps those out by picking only a PR whose head is in this repo; keep that.
 REPO = "bh679/dungeon-train-mc"
 PR_URL = re.compile(r"^https://github\.com/" + re.escape(REPO) + r"/pull/\d{1,7}$")
 # The converter's key order for a perk (the 3D editor's lift and at3d right after y); anything else a perk
