@@ -16,7 +16,7 @@ import net.minecraft.world.item.Items;
 
 /**
  * The Dungeon Chest screen: the chest's row of nine fixed slots (armour, two weapons, three tools), then
- * the key slot beside the Take all, Store all and Swap buttons, then the player inventory. The buttons
+ * the key slot beside the Take all, Store all and Swap buttons (stacked), then the player inventory. The buttons
  * are vanilla menu-button clicks, handled by {@link DungeonChestMenu#clickMenuButton}.
  */
 public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu> {
@@ -24,9 +24,12 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     private static final ResourceLocation TEXTURE =
         ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "textures/gui/container/dungeon_chest.png");
 
-    /** The three buttons share the key slot's row, to its right. */
-    private static final int BUTTON_X = 30, BUTTON_Y = DungeonChestMenu.KEY_Y - 1;
-    private static final int BUTTON_W = 44, BUTTON_H = 18, BUTTON_GAP = 2;
+    /**
+     * The three buttons stack to the key slot's right, each the full width left beside it, so a long
+     * translation ("Alles nehmen") never has to scroll.
+     */
+    private static final int BUTTON_X = 30, BUTTON_Y = 37;
+    private static final int BUTTON_W = 138, BUTTON_H = 14, BUTTON_GAP = 1;
     private static final ItemStack KEY_ICON = new ItemStack(Items.TRIAL_KEY);
     private static final int GHOST_COLOUR = 0x808B8B8B;
     private static final String KEY_PREFIX = "gui.dungeontrain.dungeon_chest.";
@@ -46,9 +49,9 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     }
 
     private void addButton(int position, int buttonId, String key) {
-        int x = leftPos + BUTTON_X + position * (BUTTON_W + BUTTON_GAP);
+        int y = topPos + BUTTON_Y + position * (BUTTON_H + BUTTON_GAP);
         addRenderableWidget(Button.builder(Component.translatable(KEY_PREFIX + key), b -> press(buttonId))
-            .bounds(x, topPos + BUTTON_Y, BUTTON_W, BUTTON_H)
+            .bounds(leftPos + BUTTON_X, y, BUTTON_W, BUTTON_H)
             .tooltip(Tooltip.create(Component.translatable(KEY_PREFIX + key + ".tooltip")))
             .build());
     }

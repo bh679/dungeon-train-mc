@@ -17,8 +17,8 @@ import zipfile
 from PIL import Image, ImageOps
 
 DARK = 0.45      # outline brightness against the plank colour
-INSIDE = 0.6     # the inside of the lid, seen when open
-FLOOR = 0.3      # the floor inside the chest
+INSIDE = 0.45    # the inside of the lid, seen when open, inside a lit plank rim as vanilla's
+FLOOR = 0.12     # the floor inside the chest: near black, inside the same rim
 
 
 def block(jar, name):
@@ -26,7 +26,7 @@ def block(jar, name):
         return Image.open(io.BytesIO(f.read())).convert("RGBA")
 
 
-def framed(fill, trim, w, h, ox, oy, dark, corners=None, shade=1.0):
+def framed(fill, trim, w, h, ox, oy, dark, corners=None, shade=1.0, inner=1.0):
     img = Image.new("RGBA", (w, h))
     for y in range(h):
         for x in range(w):
@@ -37,7 +37,9 @@ def framed(fill, trim, w, h, ox, oy, dark, corners=None, shade=1.0):
                 px = (trim if edge else fill).getpixel(((x + ox) % 16, (y + oy) % 16))
                 if edge and dark:
                     px = tuple(int(c * dark) for c in px[:3]) + (255,)
-            px = tuple(int(c * shade) for c in px[:3]) + (255,)
+            edge = x in (0, w - 1) or y in (0, h - 1)
+            f = shade * (1.0 if edge else inner)
+            px = tuple(int(c * f) for c in px[:3]) + (255,)
             img.putpixel((x, y), px)
     return img
 
@@ -53,13 +55,13 @@ def build(jar_path):
 
     # Lid: 14x5x14 box at (0, 0). Outer top and inner underside, then the four sides.
     put(sheet, framed(oak, oak, 14, 14, 1, 1, DARK, gold), 28, 0)
-    put(sheet, framed(oak, oak, 14, 14, 1, 1, DARK, shade=INSIDE), 14, 0)
+    put(sheet, framed(oak, oak, 14, 14, 1, 1, None, inner=INSIDE), 14, 0)
     for x, ox in ((0, 3), (14, 1), (28, 3), (42, 1)):
         put(sheet, framed(oak, oak, 14, 5, ox, 1, DARK, gold), x, 14)
 
     # Base: 14x10x14 box at (0, 19). The floor seen inside (darker still, as vanilla's is), the
     # underside, then the four sides.
-    put(sheet, framed(oak, oak, 14, 14, 1, 1, DARK, shade=FLOOR), 28, 19)
+    put(sheet, framed(oak, oak, 14, 14, 1, 1, None, inner=FLOOR), 28, 19)
     put(sheet, framed(oak, oak, 14, 14, 1, 1, DARK, gold), 14, 19)
     for x, ox in ((0, 3), (14, 1), (28, 3), (42, 1)):
         put(sheet, framed(oak, oak, 14, 10, ox, 6, DARK, gold), x, 33)

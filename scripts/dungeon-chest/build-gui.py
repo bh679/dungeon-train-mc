@@ -14,8 +14,8 @@ from PIL import Image
 
 TOP = 17          # title band in generic_54
 ROW = 18          # one slot row
-BAND = 23         # the key slot's band: 35..58
-KEY_FRAME_Y = 4   # key slot frame inside the band (item at 40 = 35 + 4 + 1)
+BAND = 48         # the key slot's band, beside the three stacked buttons: 35..83
+KEY_FRAME_Y = 16  # key slot frame inside the band (item at 52 = 35 + 16 + 1)
 INVENTORY = 97    # vanilla's inventory section, the bottom of generic_54
 WIDTH = 176
 

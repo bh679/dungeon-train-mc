@@ -31,8 +31,8 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     public static final int BUTTON_TAKE_ALL = 0, BUTTON_STORE_ALL = 1, BUTTON_SWAP = 2;
 
     /** Layout on the screen texture. */
-    public static final int ROW_X = 8, ROW_Y = 18, KEY_X = 8, KEY_Y = 40;
-    public static final int INVENTORY_Y = 72, HOTBAR_Y = 130, IMAGE_HEIGHT = 155;
+    public static final int ROW_X = 8, ROW_Y = 18, KEY_X = 8, KEY_Y = 52;
+    public static final int INVENTORY_Y = 97, HOTBAR_Y = 155, IMAGE_HEIGHT = 180;
 
     private static final int CHEST_SLOTS = DungeonChestSlots.SIZE;
     private static final int PLAYER_SLOTS = 36;
