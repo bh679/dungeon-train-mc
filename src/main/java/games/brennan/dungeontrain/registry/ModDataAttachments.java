@@ -662,6 +662,21 @@ public final class ModDataAttachments {
         );
 
     /**
+     * Per-player profile key ({@code ProfileKey.current}) the player's carried inventory and XP belong
+     * to, stamped at every login on a dedicated server. A difficulty change there waits for the next
+     * restart, so a player who logs in to find the server on another difficulty is starting a new run:
+     * {@code DifficultyRestartBankEvents} banks what they carry under this key and loads the new
+     * profile's. Blank until the first login that stamps it.
+     */
+    public static final Supplier<AttachmentType<String>> LOADOUT_PARTITION =
+        TYPES.register("loadout_partition",
+            () -> AttachmentType.<String>builder(() -> "")
+                .serialize(Codec.STRING, key -> !key.isEmpty())
+                .copyOnDeath()
+                .build()
+        );
+
+    /**
      * How many times this player has walked into each dimensional sub-variant that carries visit
      * rules (ordered steps, seen again, weight after the Xth visit) — see
      * {@code portal/PortalRoomVisits}. Keyed by room name.

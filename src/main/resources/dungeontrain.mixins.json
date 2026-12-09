@@ -150,6 +150,8 @@
     "TagLoaderWwooFilterMixin",
     "ServerGamePacketListenerImplSignBookMixin",
     "ServerGamePacketListenerImplDifficultyMixin",
+    "DedicatedServerSettingsAccessor",
+    "SettingsInvoker",
     "PlayerListCheatsMixin",
     "PlayerListNapLoadMixin",
     "PlayerListNapWorldRefuseMixin",

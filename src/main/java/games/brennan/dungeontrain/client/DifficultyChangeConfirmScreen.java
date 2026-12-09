@@ -19,9 +19,10 @@ import java.util.List;
  * {@code DifficultyChangeConfirmEvents}).
  *
  * <p>In a singleplayer run it offers <b>Save for next run</b> and <b>Abandon run &amp; restart now</b>
- * ({@link DifficultyChangeConfirmClient}); elsewhere (a remote server, the Train Editor) it offers
- * <b>Change difficulty</b> in place, plus Save for next run where a next world can be created here.
- * With {@code difficultyIsolatedStash} on, the loss lines say what switching profiles costs.</p>
+ * ({@link DifficultyChangeConfirmClient}). On a dedicated server it offers <b>Change at next
+ * restart</b>: the run in progress never changes difficulty. Only the Train Editor, which is not a run,
+ * still offers <b>Change difficulty</b> in place. With {@code difficultyIsolatedStash} on, the loss
+ * lines say what switching profiles costs.</p>
  *
  * <p>Drawn with the same vanilla tooltip frame as {@link FreePlayConfirmScreen} so the two
  * confirmations read as one family of prompt. Cancel (or ESC) returns to {@link #parent()} — for the
@@ -85,14 +86,19 @@ public final class DifficultyChangeConfirmScreen extends Screen {
     /** The answers on offer here, in button order (Cancel is always added last). */
     private List<Choice> choices() {
         List<Choice> out = new ArrayList<>();
-        if (singleplayer) {
-            out.add(new Choice("gui.dungeontrain.difficulty_confirm.next_run",
-                    () -> DifficultyChangeConfirmClient.saveForNextRun(to), true));
+        if (!singleplayer) {
+            // A dedicated server: nothing changes in this run; the server takes it at its next restart.
+            out.add(new Choice("gui.dungeontrain.difficulty_confirm.next_restart",
+                    () -> DifficultyChangeConfirmClient.queueForRestart(), true));
+            return out;
         }
+        out.add(new Choice("gui.dungeontrain.difficulty_confirm.next_run",
+                () -> DifficultyChangeConfirmClient.saveForNextRun(to), true));
         if (runWorld) {
             out.add(new Choice("gui.dungeontrain.difficulty_confirm.restart_now",
                     () -> DifficultyChangeConfirmClient.restartNow(to), true));
         } else {
+            // The Train Editor: not a run, so it may still change in place.
             out.add(new Choice("gui.dungeontrain.difficulty_confirm.change",
                     () -> DifficultyChangeConfirmClient.applyNow(to), false));
         }
@@ -110,35 +116,42 @@ public final class DifficultyChangeConfirmScreen extends Screen {
         int innerW = panelW - 2 * PADDING;
         int lh = this.font.lineHeight;
 
-        bodyLines = this.font.split(Component.translatable(runWorld
+        bodyLines = this.font.split(Component.translatable(!singleplayer
+                ? "gui.dungeontrain.difficulty_confirm.body_server"
+                : runWorld
                 ? "gui.dungeontrain.difficulty_confirm.body_run"
                 : "gui.dungeontrain.difficulty_confirm.body"), innerW);
 
         List<FormattedCharSequence> loss = new ArrayList<>();
-        if (runWorld) {
-            // Restarting ends this run for real — say so before anything about gear.
+        if (!singleplayer) {
+            if (isolated) {
+                loss.addAll(this.font.split(Component.translatable(
+                    "gui.dungeontrain.difficulty_confirm.loss_server", to.getDisplayName(), from.getDisplayName()), innerW));
+            }
+        } else if (runWorld) {
+            // Restarting ends this run for real: say so before anything about gear.
             loss.addAll(this.font.split(Component.translatable(
                 "gui.dungeontrain.difficulty_confirm.restart_dies", from.getDisplayName()), innerW));
-        }
-        if (isolated) {
-            loss.addAll(this.font.split(Component.translatable(runWorld
-                ? "gui.dungeontrain.difficulty_confirm.loss_run"
-                : "gui.dungeontrain.difficulty_confirm.loss"), innerW));
-            if (!runWorld) {
-                // Changed in place, this world's dropped and stored loot goes too (DifficultyWorldLootEvents).
+            if (isolated) {
                 loss.addAll(this.font.split(
-                    Component.translatable("gui.dungeontrain.difficulty_confirm.world_loot"), innerW));
+                    Component.translatable("gui.dungeontrain.difficulty_confirm.loss_run"), innerW));
+                if (targetEmpty) {
+                    loss.addAll(this.font.split(Component.translatable(
+                        "gui.dungeontrain.difficulty_confirm.empty", to.getDisplayName()), innerW));
+                }
             }
-            if (targetEmpty) {
-                loss.addAll(this.font.split(
-                    Component.translatable("gui.dungeontrain.difficulty_confirm.empty", to.getDisplayName()), innerW));
-            }
+        } else if (isolated) {
+            // The Train Editor, changed in place: the Ender Chest swaps, and this world's loot goes too
+            // (DifficultyWorldLootEvents). Carried gear stays on the player.
+            loss.addAll(this.font.split(Component.translatable("gui.dungeontrain.difficulty_confirm.loss"), innerW));
+            loss.addAll(this.font.split(
+                Component.translatable("gui.dungeontrain.difficulty_confirm.world_loot"), innerW));
         }
         lossLines = List.copyOf(loss);
 
         // Perks are only named while they are on (PerksGate): the soft launch keeps them quiet.
         String perks = games.brennan.dungeontrain.perks.PerksGate.isOnClient() ? "_perks" : "";
-        noteLines = isolated
+        noteLines = isolated && singleplayer && runWorld
             ? this.font.split(
                 Component.translatable("gui.dungeontrain.difficulty_confirm.kept" + perks, from.getDisplayName()), innerW)
             : this.font.split(Component.translatable("gui.dungeontrain.difficulty_confirm.stats" + perks), innerW);
