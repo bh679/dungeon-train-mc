@@ -55,7 +55,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS,
         InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS,
         ResourceLocation.withDefaultNamespace("item/empty_slot_sword"),
-        InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD,
+        ResourceLocation.withDefaultNamespace("item/empty_slot_sword"),
         ResourceLocation.withDefaultNamespace("item/empty_slot_pickaxe"),
         ResourceLocation.withDefaultNamespace("item/empty_slot_shovel"),
         ResourceLocation.withDefaultNamespace("item/empty_slot_hoe"),
