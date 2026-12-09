@@ -368,7 +368,6 @@ def write_textures(jar: Path) -> int:
 # vanilla's trial key in gold with an emerald set in its head.
 GOLD_HUE = 45.0 / 360.0
 TRIBUTE_FACES = ("front_off", "front_on", "front_ejecting", "side_off", "side_on", "top", "top_ejecting", "bottom")
-KEYHOLE_DARK = "#120f0a"
 EMERALD = ("#17dd62", "#0c9c3f", "#075e27")
 
 
@@ -407,48 +406,11 @@ def write_tribute_textures(z: zipfile.ZipFile, block_dir: Path, key_dir: Path) -
     for face, img in built.items():
         img.save(block_dir / f"vault_tribute_{face}.png")
     tribute_key(z.read("assets/minecraft/textures/item/trial_key.png")).save(key_dir / "tribute_key.png")
-    chest = z.read("assets/minecraft/textures/entity/chest/normal.png")
-    for face, img in chest_faces(chest).items():
+    import tribute_chest
+
+    for face, img in tribute_chest.faces(lambda name: z.read(f"assets/minecraft/textures/block/{name}.png")).items():
         img.save(block_dir / f"tribute_chest_{face}.png")
     return len(TRIBUTE_FACES) + 1 + len(CHEST_FACES)
-
-
-def chest_faces(png: bytes) -> dict:
-    """16x16 faces cut from vanilla's chest entity texture (lid over base, as the model stands), in gold."""
-    from PIL import Image
-
-    sheet = Image.open(io.BytesIO(png)).convert("RGBA")
-    sheet = sheet.resize((64, 64), Image.NEAREST) if sheet.width != 64 else sheet
-
-    def stacked(lid_uv: tuple[int, int], base_uv: tuple[int, int]):
-        face = Image.new("RGBA", (16, 16))
-        face.paste(sheet.crop((lid_uv[0], lid_uv[1], lid_uv[0] + 14, lid_uv[1] + 5)), (1, 2))
-        face.paste(sheet.crop((base_uv[0], base_uv[1] + 1, base_uv[0] + 14, base_uv[1] + 10)), (1, 7))
-        return face
-
-    faces = {
-        # cube UV: the front of a w x h x d box at (u, v) is at (u + d, v + d)
-        "front": stacked((14, 14), (14, 33)),
-        "side": stacked((0, 14), (0, 33)),
-        "top": Image.new("RGBA", (16, 16)),
-        "bottom": Image.new("RGBA", (16, 16)),
-    }
-    faces["top"].paste(sheet.crop((14, 0, 28, 14)), (1, 1))
-    faces["bottom"].paste(sheet.crop((14, 0, 28, 14)), (1, 1))  # the lid's wood: rarely seen
-    for img in faces.values():
-        pixels = img.load()
-        for x in range(16):
-            for y in range(16):
-                if pixels[x, y][3]:
-                    pixels[x, y] = gold(pixels[x, y], 0.6, 1.2)
-    # The lock, a dark keyhole in a gold plate, over the lid's edge.
-    pixels = faces["front"].load()
-    for x in range(6, 10):
-        for y in range(5, 10):
-            pixels[x, y] = rgba("#e8c04a")
-    for x, y in ((7, 6), (8, 6), (7, 7), (8, 7), (7, 8), (8, 8)):
-        pixels[x, y] = rgba(KEYHOLE_DARK)
-    return faces
 
 
 def main() -> int:
