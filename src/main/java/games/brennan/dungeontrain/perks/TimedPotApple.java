@@ -28,7 +28,9 @@ import org.joml.primitives.AABBdc;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -95,10 +97,11 @@ public final class TimedPotApple {
         if (!CosmicAppleDrops.open(server)) return;
         TimedPotAppleState state = TimedPotAppleState.get(server);
         CarriageDims worldDims = DungeonTrainWorldData.get(server.overworld()).dims();
+        Map<ServerLevel, List<Trains.Carriage>> trains = new HashMap<>(); // one list per level per pass
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (!player.isAlive() || player.isSpectator()) continue;
             ServerLevel level = player.serverLevel();
-            List<Trains.Carriage> train = Trains.allCarriages(level);
+            List<Trains.Carriage> train = trains.computeIfAbsent(level, Trains::allCarriages);
             boolean boarded = BoardingProgressEvents.isBoarded(train, player);
             boolean inRoom = !boarded && PortalCarriageEvents.portalStructurePairKey(
                 worldDims, player.getX(), player.getY(), player.getZ()) != null;
@@ -110,21 +113,23 @@ public final class TimedPotApple {
                     player.getScoreboardName(), ticksPerApple / 20, state.entry(id).owed);
             }
             if (!boarded) continue; // the apple waits until they are back on a carriage
-            List<Pot> pots = potsNear(level, train, player);
+            // only pots in sight range can be looked at; the wider reach is scanned only while an apple waits
+            boolean owed = state.entry(id).owed > 0;
+            List<Pot> pots = potsNear(level, train, player, owed ? REACH : SEE_DISTANCE);
             markSeen(level, player, pots, state);
-            if (state.entry(id).owed > 0) deliver(level, player, pots, state);
+            if (owed) deliver(level, player, pots, state);
         }
     }
 
-    /** The pots in unshared carriages of the groups within {@link #REACH} of the player. */
-    private static List<Pot> potsNear(ServerLevel level, List<Trains.Carriage> train, ServerPlayer player) {
+    /** The pots in unshared carriages of the groups within {@code reach} of the player. */
+    private static List<Pot> potsNear(ServerLevel level, List<Trains.Carriage> train, ServerPlayer player, double reach) {
         List<Pot> out = new ArrayList<>();
         Vec3 at = player.position();
         for (Trains.Carriage group : train) {
             AABBdc box = group.ship().worldAABB();
             double dx = Math.max(0, Math.max(box.minX() - at.x, at.x - box.maxX()));
             double dz = Math.max(0, Math.max(box.minZ() - at.z, at.z - box.maxZ()));
-            if (dx * dx + dz * dz > REACH * REACH) continue;
+            if (dx * dx + dz * dz > reach * reach) continue;
             UUID subLevel = group.ship().subLevelId();
             for (DecoratedPotBlockEntity pot : CosmicAppleDrops.potsIn(level, groupBox(group))) {
                 BlockPos p = pot.getBlockPos();
