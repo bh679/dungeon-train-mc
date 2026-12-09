@@ -66,8 +66,9 @@ public final class DistantHorizonsShutdownWait {
             if (elapsedMillis < GRACE_MILLIS) continue;
             stuck = nextStuckCount(stuck, busyWorkersAllParked());
             if (stuck >= STUCK_LOOKS) {
-                LOGGER.info("[DungeonTrain] Distant Horizons pool shutdown: its workers are waiting on the render "
-                        + "thread; not waiting the remaining {} ms for them", (capNanos / 1_000_000) - elapsedMillis);
+                LOGGER.info("[DungeonTrain] Distant Horizons pool shutdown: the workers of {} are waiting on the "
+                        + "render thread; not waiting the remaining {} ms for them", executor,
+                        (capNanos / 1_000_000) - elapsedMillis);
                 return false;
             }
         }

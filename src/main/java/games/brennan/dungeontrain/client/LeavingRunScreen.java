@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
  * The message a player sees from the moment they leave a run ("Board anew", "Main Menu", a nap's
@@ -63,10 +64,31 @@ public final class LeavingRunScreen extends GenericMessageScreen {
         if (finished) return;
         boolean timedOut = System.currentTimeMillis() - openedAt >= WAIT_CAP_MILLIS;
         if (!serverWork.isDone() && !timedOut) return;
-        finished = true;
         if (timedOut && !serverWork.isDone()) {
             LOGGER.warn("LeavingRun: the server's part did not finish in {} ms; leaving without it", WAIT_CAP_MILLIS);
         }
+        finishOnce();
+    }
+
+    /**
+     * Something else took the screen before the leave went ahead (a joining screen closing itself, a
+     * mod's popup). The leave is already under way on the server (trains deleted, perhaps the no-save
+     * flag set), so it must still finish, and still only after the server's part: the drain has to
+     * land before the disconnect. With no screen left to poll from, the future itself calls back.
+     */
+    @Override
+    public void removed() {
+        super.removed();
+        if (finished) return;
+        finished = true;
+        long left = Math.max(0, WAIT_CAP_MILLIS - (System.currentTimeMillis() - openedAt));
+        LOGGER.info("LeavingRun: the leaving screen was replaced before the leave went ahead; finishing it off-screen");
+        serverWork.copy().orTimeout(left, TimeUnit.MILLISECONDS)
+                .whenComplete((done, failed) -> Minecraft.getInstance().tell(finish));
+    }
+
+    private void finishOnce() {
+        finished = true;
         // tell(), not execute(): execute() runs at once on this thread, inside this tick.
         Minecraft.getInstance().tell(finish);
     }
