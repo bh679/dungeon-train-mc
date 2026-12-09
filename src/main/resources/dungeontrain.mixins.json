@@ -151,6 +151,7 @@
     "ServerGamePacketListenerImplSignBookMixin",
     "ServerGamePacketListenerImplDifficultyMixin",
     "DedicatedServerSettingsAccessor",
+    "DifficultyCommandMixin",
     "SettingsInvoker",
     "PlayerListCheatsMixin",
     "PlayerListNapLoadMixin",

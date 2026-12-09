@@ -22,11 +22,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.CommandEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import org.slf4j.Logger;
 
-import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
@@ -48,9 +46,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *       command block or a function queue at once.</li>
  * </ul>
  *
- * <p>Entry points, all routed through {@link #request} or {@link #onCommand}:
- * {@code ServerGamePacketListenerImplDifficultyMixin} (the Options-screen button), {@link CommandEvent}
- * ({@code /difficulty <level>}), and {@code WorldSettingGate#holdDifficulty} (anything that calls
+ * <p>Entry points, all routed through {@link #request} or {@link #onDifficultyCommand}:
+ * {@code ServerGamePacketListenerImplDifficultyMixin} (the Options-screen button),
+ * {@code DifficultyCommandMixin} ({@code /difficulty <level>}, {@link #onDifficultyCommand}), and {@code WorldSettingGate#holdDifficulty} (anything that calls
  * {@code MinecraftServer#setDifficulty} directly, such as Essential's world panel).</p>
  *
  * <p>Why so strict: every change applied to a live world fires {@code DifficultyIsolationEvents}, and a
@@ -116,45 +114,29 @@ public final class DifficultyChangeConfirmEvents {
         return true;
     }
 
-    @SubscribeEvent
-    public static void onCommand(CommandEvent event) {
-        CommandSourceStack source = event.getParseResults().getContext().getSource();
-        Difficulty to = targetOf(event.getParseResults().getReader().getString());
-        if (to == null) return;     // not `/difficulty <level>` (a bare query changes nothing)
-        if (event.getParseResults().getReader().canRead() || !event.getParseResults().getExceptions().isEmpty()) {
-            return;                 // didn't parse (no permission, typo): vanilla answers it
-        }
+    /**
+     * {@code /difficulty <level>} however it runs: typed, through {@code /execute as …}, a function or
+     * a command block. Called from {@code DifficultyCommandMixin} at the head of vanilla's
+     * {@code DifficultyCommand#setDifficulty}, where the source is the one the command really runs as.
+     *
+     * @return the command's result when this handled it (vanilla must not run), or null to let
+     *         vanilla run as normal
+     */
+    public static Integer onDifficultyCommand(CommandSourceStack source, Difficulty to) {
         ServerPlayer player = source.getPlayer();
         if (player != null) {
-            if (request(player, to, true, true)) {
-                event.setCanceled(true);
-            }
-            return;
+            return request(player, to, true, true) ? 1 : null;
         }
         // Console, command block or function: no one to ask.
         MinecraftServer server = source.getServer();
-        event.setCanceled(true);
         if (DifficultyChangePolicy.decide(server.isDedicatedServer(), false, false)
                 == DifficultyChangePolicy.Outcome.QUEUE_RESTART) {
             Component message = queueForRestart(server, to);
             source.sendSuccess(() -> message, true);
-        } else {
-            source.sendFailure(hostOnlyMessage());
+            return 1;
         }
-    }
-
-    /**
-     * The difficulty {@code raw} sets, or null when it isn't a {@code /difficulty <level>}. Parsed
-     * off the raw string rather than the Brigadier tree so aliases and the namespaced
-     * {@code minecraft:difficulty} form are handled uniformly — the same reasoning as
-     * {@code CommandAllowlist}.
-     */
-    private static Difficulty targetOf(String raw) {
-        String[] parts = raw.trim().toLowerCase(Locale.ROOT).split("\\s+");
-        if (parts.length < 2) return null;
-        String root = parts[0].startsWith("/") ? parts[0].substring(1) : parts[0];
-        if (!root.equals("difficulty") && !root.equals("minecraft:difficulty")) return null;
-        return Difficulty.byName(parts[1]);
+        source.sendFailure(hostOnlyMessage());
+        return 0;
     }
 
     /** Called from {@code DifficultyConfirmResponsePacket} on the server thread. */
