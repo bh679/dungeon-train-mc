@@ -1,0 +1,21 @@
+{
+  "id": "translation-review-pass-dec",
+  "version": "0.2266.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "translations"
+  ],
+  "title": "Translation touch-ups in every language",
+  "summary": "Fixed 177 lines across all 21 languages that read wrong, sounded stiff, or no longer matched the English.",
+  "highlights": [
+    "Echo personality words now mean what the English says",
+    "Lines that fell behind an English rewording are caught up",
+    "Tidier punctuation in Chinese"
+  ],
+  "pr": 3168,
+  "date": "2026-12-09",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
