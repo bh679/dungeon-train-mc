@@ -104,6 +104,7 @@ public final class RunIntegrity {
         return AisDataIntegrity.isSessionFreePlay()
             || DtConfigIntegrity.isSessionFreePlay()
             || CheatModIntegrity.isSessionFreePlay()
+            || OutdatedBuildIntegrity.isSessionFreePlay()
             || UnapprovedModIntegrity.isSessionFreePlay()
             || EditorContentIntegrity.isSessionFreePlay()
             || OperatorIntegrity.isSessionFreePlay()
@@ -173,6 +174,7 @@ public final class RunIntegrity {
         return AisDataIntegrity.isSessionFreePlay()
             || DtConfigIntegrity.isSessionFreePlay()
             || CheatModIntegrity.isSessionFreePlay()
+            || OutdatedBuildIntegrity.isSessionFreePlay()
             || UnapprovedModIntegrity.isSessionFreePlay()
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
@@ -200,6 +202,7 @@ public final class RunIntegrity {
     public static boolean isVisiblySessionFreePlay() {
         return AisDataIntegrity.isSessionFreePlay()
             || DtConfigIntegrity.isSessionFreePlay()
+            || OutdatedBuildIntegrity.isSessionFreePlay()
             || EditorContentIntegrity.isSessionFreePlay()
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
@@ -366,6 +369,9 @@ public final class RunIntegrity {
         }
         if (CheatModIntegrity.isSessionFreePlay()) {
             causes.add(sessionCause("cheat_mod", CheatModIntegrity.detected()));
+        }
+        if (OutdatedBuildIntegrity.isSessionFreePlay()) {
+            causes.add(sessionCause("outdated_version", List.of()));
         }
         if (UnapprovedModIntegrity.isIdFreePlay()) {
             causes.add(sessionCause("unapproved_mod", UnapprovedModIntegrity.detected()));
