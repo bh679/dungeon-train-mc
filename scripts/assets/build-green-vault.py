@@ -130,14 +130,22 @@ def green_model_stem(vanilla_stem: str) -> str:
     return vanilla_stem.replace("vault", "vault_green", 1)
 
 
+def tribute_model_stem(vanilla_stem: str) -> str:
+    return vanilla_stem.replace("vault", "vault_tribute", 1)
+
+
 def blockstate() -> dict:
     variants: dict[str, dict] = {}
     for facing, y in FACINGS.items():
         for green in ("false", "true"):
-            for ominous in ("false", "true"):
+          for ominous in ("false", "true"):
+            for tribute in ("false", "true"):
                 for state in STATES:
                     stem = MODELS[state][0]
-                    if green == "true":
+                    if tribute == "true":
+                        # A tribute vault is neither green nor ominous; every state still needs a model.
+                        model = f"dungeontrain:block/{tribute_model_stem(stem)}"
+                    elif green == "true":
                         # A green vault is never ominous, but every state still needs a model.
                         model = f"dungeontrain:block/{green_model_stem(stem)}"
                     elif ominous == "true":
@@ -147,7 +155,7 @@ def blockstate() -> dict:
                     variant: dict = {"model": model}
                     if y:
                         variant["y"] = y
-                    key = f"facing={facing},green={green},ominous={ominous},vault_state={state}"
+                    key = f"facing={facing},green={green},ominous={ominous},tribute={tribute},vault_state={state}"
                     variants[key] = variant
     return {"variants": variants}
 
@@ -170,6 +178,13 @@ def block_models() -> dict[Path, dict]:
                 "top": face_texture(top),
             },
         }
+        out[DT_MODELS / "block" / f"{tribute_model_stem(stem)}.json"] = {
+            "parent": "minecraft:block/template_vault",
+            "textures": {
+                face: f"dungeontrain:block/vault_tribute_{name}"
+                for face, name in (("bottom", bottom), ("front", front), ("side", side), ("top", top))
+            },
+        }
     return out
 
 
@@ -178,12 +193,51 @@ def item_models() -> dict[Path, dict]:
         DT_MODELS / "item/dungeon_trial_key.json": {
             "parent": "minecraft:item/generated",
             "textures": {"layer0": "dungeontrain:item/dungeon_trial_key"},
-        }
+        },
+        DT_MODELS / "item/tribute_key.json": {
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": "dungeontrain:item/tribute_key"},
+        },
+    }
+
+
+CHEST_BLOCKSTATE = ASSETS / "dungeontrain/blockstates/tribute_chest.json"
+CHEST_FACES = ("front", "side", "top", "bottom")
+
+
+def chest_outputs() -> dict[Path, dict]:
+    """The Tribute Chest: a chest-sized box (it has no block entity to draw vanilla's chest model)."""
+    tex = {face: f"dungeontrain:block/tribute_chest_{face}" for face in CHEST_FACES}
+    model = {
+        "parent": "minecraft:block/block",
+        "textures": {**tex, "particle": tex["side"]},
+        "elements": [{
+            "from": [1, 0, 1], "to": [15, 14, 15],
+            "faces": {
+                "north": {"uv": [1, 2, 15, 16], "texture": "#front"},
+                "south": {"uv": [1, 2, 15, 16], "texture": "#side"},
+                "east": {"uv": [1, 2, 15, 16], "texture": "#side"},
+                "west": {"uv": [1, 2, 15, 16], "texture": "#side"},
+                "up": {"uv": [1, 1, 15, 15], "texture": "#top"},
+                "down": {"uv": [1, 1, 15, 15], "texture": "#bottom", "cullface": "down"},
+            },
+        }],
+    }
+    variants = {}
+    for facing, y in FACINGS.items():
+        variant: dict = {"model": "dungeontrain:block/tribute_chest"}
+        if y:
+            variant["y"] = y
+        variants[f"facing={facing}"] = variant
+    return {
+        CHEST_BLOCKSTATE: {"variants": variants},
+        DT_MODELS / "block/tribute_chest.json": model,
+        DT_MODELS / "item/tribute_chest.json": {"parent": "dungeontrain:block/tribute_chest"},
     }
 
 
 def json_outputs() -> dict[Path, str]:
-    files = {VAULT_BLOCKSTATE: blockstate(), **block_models(), **item_models()}
+    files = {VAULT_BLOCKSTATE: blockstate(), **block_models(), **item_models(), **chest_outputs()}
     return {path: json.dumps(data, indent=2) + "\n" for path, data in files.items()}
 
 
@@ -306,7 +360,31 @@ def write_textures(jar: Path) -> int:
         DESIGN_DIR.mkdir(parents=True, exist_ok=True)
         for head in KEY_HEADS:
             train_key(green_key, head).save(DESIGN_DIR / f"{head}.png")
-    return len(LIT_TEXTURES) + len(LOGO_TEXTURES) + 1
+        textures = write_tribute_textures(z, block_dir, key_dir)
+    return len(LIT_TEXTURES) + len(LOGO_TEXTURES) + 1 + textures
+
+
+# The tribute faces are drawn in their own modules: the vault in tribute_vault.py (a locomotive in
+# vanilla's cage), the chest in tribute_chest.py and the key in tribute_key_art.py.
+TRIBUTE_FACES = ("front_off", "front_on", "front_ejecting", "side_off", "side_on", "top", "top_ejecting", "bottom")
+
+
+def write_tribute_textures(z: zipfile.ZipFile, block_dir: Path, key_dir: Path) -> int:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import tribute_vault
+
+    built = tribute_vault.faces(lambda name: z.read(f"assets/minecraft/textures/block/{name}.png"))
+    assert set(built) == set(TRIBUTE_FACES), sorted(built)
+    for face, img in built.items():
+        img.save(block_dir / f"vault_tribute_{face}.png")
+    import tribute_key_art
+
+    tribute_key_art.key(z.read("assets/minecraft/textures/item/trial_key.png")).save(key_dir / "tribute_key.png")
+    import tribute_chest
+
+    for face, img in tribute_chest.faces(lambda name: z.read(f"assets/minecraft/textures/block/{name}.png")).items():
+        img.save(block_dir / f"tribute_chest_{face}.png")
+    return len(TRIBUTE_FACES) + 1 + len(CHEST_FACES)
 
 
 def main() -> int:

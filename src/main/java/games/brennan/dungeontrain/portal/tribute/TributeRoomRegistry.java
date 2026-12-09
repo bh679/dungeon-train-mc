@@ -72,6 +72,7 @@ public final class TributeRoomRegistry {
             games.brennan.dungeontrain.compat.vista.TvBlocks.tuneTributeTvs(level, room);
         }
         TributeTvButton.place(level, room);
+        games.brennan.dungeontrain.tribute.TributeChestPlacement.place(level, room);
     }
 
     /** The pair's room is about to be erased: what its owner built is saved first, while it can be read. */

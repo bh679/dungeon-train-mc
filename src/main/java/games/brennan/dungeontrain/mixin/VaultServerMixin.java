@@ -1,12 +1,15 @@
 package games.brennan.dungeontrain.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import games.brennan.dungeontrain.difficulty.VaultStatBoost;
 import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.dungeontrain.editor.VaultLuck;
 import games.brennan.dungeontrain.loot.VaultFinds;
 import games.brennan.dungeontrain.perks.effects.hoarder.HoarderLuck;
+import games.brennan.dungeontrain.tribute.TributeVaultOpen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -17,12 +20,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.entity.vault.VaultConfig;
+import net.minecraft.world.level.block.entity.vault.VaultServerData;
+import net.minecraft.world.level.block.entity.vault.VaultSharedData;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootTable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
@@ -51,9 +58,46 @@ public abstract class VaultServerMixin {
         throw new AssertionError();
     }
 
+    /** A tribute vault ({@link TributeVaultOpen}): note whether this unlock is made with its key. */
+    @Inject(method = "tryInsertKey", at = @At("HEAD"))
+    private static void dungeontrain$tributeBegin(ServerLevel level, BlockPos pos, BlockState state, VaultConfig config,
+                                                  VaultServerData serverData, VaultSharedData sharedData,
+                                                  Player player, ItemStack stack, CallbackInfo ci) {
+        TributeVaultOpen.begin(TributeVaultOpen.isTributeVault(state) && TributeVaultOpen.isKey(stack, config.keyItem()));
+    }
+
+    @Inject(method = "tryInsertKey", at = @At("RETURN"))
+    private static void dungeontrain$tributeEnd(ServerLevel level, BlockPos pos, BlockState state, VaultConfig config,
+                                                VaultServerData serverData, VaultSharedData sharedData,
+                                                Player player, ItemStack stack, CallbackInfo ci) {
+        TributeVaultOpen.end();
+    }
+
+    /** A tribute vault opens with any hand, its key or not. */
+    @ModifyExpressionValue(method = "tryInsertKey", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/level/block/entity/vault/VaultBlockEntity$Server;isValidToInsert(Lnet/minecraft/world/level/block/entity/vault/VaultConfig;Lnet/minecraft/world/item/ItemStack;)Z"))
+    private static boolean dungeontrain$tributeAnyHand(boolean valid, @Local(argsOnly = true) BlockState state) {
+        return valid || TributeVaultOpen.isTributeVault(state);
+    }
+
+    /** ... and takes only its key: whatever else the hand held stays there. */
+    @WrapOperation(method = "tryInsertKey", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/item/ItemStack;consume(ILnet/minecraft/world/entity/LivingEntity;)V"))
+    private static void dungeontrain$tributeKeepItem(ItemStack stack, int amount, LivingEntity entity,
+                                                     Operation<Void> original,
+                                                     @Local(argsOnly = true) BlockState state,
+                                                     @Local(argsOnly = true) VaultConfig config) {
+        if (TributeVaultOpen.isTributeVault(state) && !TributeVaultOpen.isKey(stack, config.keyItem())) return;
+        original.call(stack, amount, entity);
+    }
+
     @Inject(method = "resolveItemsToEject", at = @At("HEAD"), cancellable = true)
     private static void dungeontrain$rollPoolReward(ServerLevel level, VaultConfig config, BlockPos pos,
                                                     Player player, CallbackInfoReturnable<List<ItemStack>> cir) {
+        if (TributeVaultOpen.isTributeVault(level.getBlockState(pos))) {
+            cir.setReturnValue(TributeVaultOpen.payOut(level, pos, player));
+            return;
+        }
         VaultLoot.rollForPlayer(level.getBlockEntity(pos), player.getUUID(), level.registryAccess())
             .ifPresent(cir::setReturnValue);
     }
@@ -72,6 +116,8 @@ public abstract class VaultServerMixin {
                                                                  @Local(argsOnly = true) BlockPos pos,
                                                                  @Local(argsOnly = true) BlockState state,
                                                                  @Local(argsOnly = true) Player player) {
+        // A tribute vault hands back the player's own items as they were stored: no luck, boost or finds.
+        if (TributeVaultOpen.isTributeVault(state)) return rewards;
         List<ItemStack> all = withLuckyRolls(rewards, level, config, pos, player);
         // Vanilla ejects from the list's end: a pool vault's list is reversed so Basic comes out first, Best last.
         if (VaultLoot.hasPool(level.getBlockEntity(pos))) all = VaultLoot.ejectOrder(all);

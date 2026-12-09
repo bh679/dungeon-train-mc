@@ -22,19 +22,22 @@ public abstract class VaultClientParticlesMixin {
     @ModifyVariable(method = "emitIdleParticles", at = @At("HEAD"), argsOnly = true)
     private static ParticleOptions dungeontrain$greenIdle(ParticleOptions particle, Level level, BlockPos pos,
                                                         VaultSharedData sharedData, ParticleOptions original) {
-        return VaultGreen.isGreenAt(level, pos) ? VaultGreen.FLAME : particle;
+        return VaultGreen.isGreenAt(level, pos) ? VaultGreen.FLAME
+            : games.brennan.dungeontrain.block.VaultTribute.isTributeAt(level, pos) ? games.brennan.dungeontrain.block.VaultTribute.FLAME : particle;
     }
 
     @ModifyVariable(method = "emitActivationParticles", at = @At("HEAD"), argsOnly = true)
     private static ParticleOptions dungeontrain$greenActivation(ParticleOptions particle, Level level, BlockPos pos,
                                                               BlockState state, VaultSharedData sharedData,
                                                               ParticleOptions original) {
-        return VaultGreen.isGreen(state) ? VaultGreen.FLAME : particle;
+        return VaultGreen.isGreen(state) ? VaultGreen.FLAME
+            : games.brennan.dungeontrain.block.VaultTribute.isTribute(state) ? games.brennan.dungeontrain.block.VaultTribute.FLAME : particle;
     }
 
     @ModifyVariable(method = "emitDeactivationParticles", at = @At("HEAD"), argsOnly = true)
     private static ParticleOptions dungeontrain$greenDeactivation(ParticleOptions particle, Level level, BlockPos pos,
                                                                 ParticleOptions original) {
-        return VaultGreen.isGreenAt(level, pos) ? VaultGreen.FLAME : particle;
+        return VaultGreen.isGreenAt(level, pos) ? VaultGreen.FLAME
+            : games.brennan.dungeontrain.block.VaultTribute.isTributeAt(level, pos) ? games.brennan.dungeontrain.block.VaultTribute.FLAME : particle;
     }
 }
