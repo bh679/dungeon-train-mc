@@ -8,6 +8,9 @@
   "mixins": [
     "SurveyManagerHackAnswerMixin",
     "CraftingResultQuickMoveMixin",
+    "HackedTaintCombinerMixin",
+    "HackedTaintCraftingMixin",
+    "HackedTaintGrindstoneMixin",
     "CombiningPredicateAccessor",
     "MinecraftServerStorageAccessor",
     "PlayerListSaveInvoker",
