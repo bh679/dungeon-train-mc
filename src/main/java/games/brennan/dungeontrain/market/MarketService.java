@@ -109,7 +109,11 @@ public final class MarketService {
         client = null;
         MarketVisits.clear();
         WAITING.clear();
-        if (c != null) c.shutdown();
+        if (c != null) {
+            c.shutdown();
+            // Its trade records are written in the background: finish them before a reopened world loads it.
+            c.ledger().close(java.time.Duration.ofSeconds(2));
+        }
     }
 
     static String baseUrl() {

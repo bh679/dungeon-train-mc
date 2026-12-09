@@ -19,8 +19,13 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 /**
@@ -31,6 +36,13 @@ import java.util.function.Supplier;
  * (only the latest matters), the upload runs on its own single thread, and a failed one stays on disk
  * for the next try: after the next backup, or when a world next starts. Nothing here blocks the
  * server thread, so Save &amp; Quit is never held up by the network.</p>
+ *
+ * <p><b>Store before send.</b> Building and storing run on one thread, sending on another, so a
+ * backup reaches the disk at once even while an upload to an unreachable relay waits out its timeouts
+ * (8 s connect, 30 s request). When a dedicated server stops with many players, every logout backup is
+ * stored before any of them is sent; {@link #awaitStores} lets the stop wait (bounded) for the stores,
+ * never for the network. A store and the after-upload delete share {@link #fileLock}, so a newer backup
+ * landing mid-upload is never deleted as the one just sent.</p>
  *
  * <p>A 4xx other than 408/429 means the relay will never take this body; it is dropped so it can't
  * wedge the spool. Anything else (offline, 5xx, a relay without the route yet) keeps it.</p>
@@ -57,11 +69,22 @@ public final class PlayerBackupSpool {
 
     private final Supplier<Path> dir;
     private final Sender sender;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "DungeonTrain-PlayerBackup");
-        t.setDaemon(true);
-        return t;
-    });
+    private final ExecutorService storeWorker = daemon("DungeonTrain-PlayerBackup-Store");
+    private final ExecutorService sendWorker = daemon("DungeonTrain-PlayerBackup-Send");
+    /** A drain is queued and not yet started (a store during a running drain queues one more). */
+    private final AtomicBoolean drainQueued = new AtomicBoolean();
+    /** Backups submitted and not yet stored (or skipped). */
+    private final AtomicInteger storesWaiting = new AtomicInteger();
+    /** Held for a spool file's replace and for the compare-and-delete after an upload; never across a send. */
+    private final Object fileLock = new Object();
+
+    private static ExecutorService daemon(String name) {
+        return Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, name);
+            t.setDaemon(true);
+            return t;
+        });
+    }
 
     PlayerBackupSpool(Supplier<Path> dir, Sender sender) {
         this.dir = dir;
@@ -69,25 +92,69 @@ public final class PlayerBackupSpool {
     }
 
     /**
-     * Build {@code uuid}'s backup on the worker (a null body skips it), store it as their waiting one
-     * (replacing any older one) and try to send everything waiting. The caller never touches disk.
+     * Build {@code uuid}'s backup on the store worker (a null body skips it), store it as their waiting
+     * one (replacing any older one), then ask the send worker to send everything waiting. The caller
+     * never touches disk.
      */
     public void submit(UUID uuid, Supplier<String> body) {
-        worker.execute(() -> {
-            String b;
-            try {
-                b = body.get();
-            } catch (RuntimeException e) {
-                LOGGER.warn("[DungeonTrain] Player backup for {} couldn't be built: {}", uuid, e.toString());
-                return;
-            }
-            if (b != null && store(uuid, b)) drainNow();
-        });
+        storesWaiting.incrementAndGet();
+        try {
+            storeWorker.execute(() -> {
+                try {
+                    storeOne(uuid, body);
+                } finally {
+                    storesWaiting.decrementAndGet();
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            storesWaiting.decrementAndGet();
+            LOGGER.warn("[DungeonTrain] Player backup for {} couldn't be queued: {}", uuid, e.toString());
+        }
     }
 
-    /** Try to send whatever is waiting, off-thread. */
+    private void storeOne(UUID uuid, Supplier<String> body) {
+        String b;
+        try {
+            b = body.get();
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Player backup for {} couldn't be built: {}", uuid, e.toString());
+            return;
+        }
+        if (b != null && store(uuid, b)) drain();
+    }
+
+    /** Try to send whatever is waiting, on the send worker. At most one drain waits to start. */
     public void drain() {
-        worker.execute(this::drainNow);
+        if (!drainQueued.compareAndSet(false, true)) return;
+        try {
+            sendWorker.execute(() -> {
+                drainQueued.set(false);
+                drainNow();
+            });
+        } catch (RejectedExecutionException e) {
+            drainQueued.set(false);
+        }
+    }
+
+    /**
+     * Wait at most {@code timeout} for every backup submitted so far to reach the spool (not the relay).
+     * True when they all did. Called as the server stops, after the last logout backup is submitted.
+     */
+    public boolean awaitStores(Duration timeout) {
+        CountDownLatch marker = new CountDownLatch(1);
+        try {
+            storeWorker.execute(marker::countDown);
+        } catch (RejectedExecutionException e) {
+            return storesWaiting.get() == 0;
+        }
+        try {
+            if (marker.await(timeout.toMillis(), TimeUnit.MILLISECONDS)) return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        LOGGER.warn("[DungeonTrain] {} player backup(s) still not written to the spool after {} ms; going on without them",
+            storesWaiting.get(), timeout.toMillis());
+        return false;
     }
 
     boolean store(UUID uuid, String body) {
@@ -97,7 +164,9 @@ public final class PlayerBackupSpool {
             Path target = d.resolve(uuid + SUFFIX);
             Path tmp = d.resolve(uuid + SUFFIX + ".tmp");
             Files.writeString(tmp, body, StandardCharsets.UTF_8);
-            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            synchronized (fileLock) {
+                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            }
             return true;
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Player backup for {} couldn't be written to the spool: {}", uuid, e.toString());
@@ -145,11 +214,13 @@ public final class PlayerBackupSpool {
     }
 
     /** A newer backup may have replaced the file while this one was in flight: keep that one. */
-    private static void deleteIfUnchanged(Path file, String sent) {
-        try {
-            if (Files.readString(file, StandardCharsets.UTF_8).equals(sent)) Files.deleteIfExists(file);
-        } catch (IOException ignored) {
-            // already gone
+    private void deleteIfUnchanged(Path file, String sent) {
+        synchronized (fileLock) {
+            try {
+                if (Files.readString(file, StandardCharsets.UTF_8).equals(sent)) Files.deleteIfExists(file);
+            } catch (IOException ignored) {
+                // already gone
+            }
         }
     }
 

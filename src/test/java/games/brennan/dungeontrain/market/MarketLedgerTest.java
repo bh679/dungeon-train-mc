@@ -5,6 +5,11 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.UUID;
+import java.util.concurrent.Executor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -56,5 +61,111 @@ class MarketLedgerTest {
         String x = MarketLedger.load(a).worldId();
         assertTrue(x.matches("[0-9a-f]{32}"));
         assertFalse(x.equals(MarketLedger.load(b).worldId()));
+    }
+
+    // ---- the disk write off the server thread --------------------------------------------------
+
+    private static final UUID ALEX = UUID.fromString("00000000-0000-0000-0000-00000000000a");
+
+    /** A background writer the test runs by hand. */
+    private static final class HeldWriter implements Executor {
+        final Deque<Runnable> queued = new ArrayDeque<>();
+
+        @Override
+        public void execute(Runnable r) {
+            queued.add(r);
+        }
+
+        void runAll() {
+            while (!queued.isEmpty()) queued.poll().run();
+        }
+    }
+
+    @Test
+    void recordLeavesTheWriteToTheBackgroundWriter(@TempDir Path dir) {
+        HeldWriter w = new HeldWriter();
+        MarketLedger l = MarketLedger.load(dir, null, w);
+        l.record(ALEX, l.nextSeq(ALEX, 0));
+        assertEquals(0, MarketLedger.load(dir).recorded(ALEX), "nothing written on the caller's thread");
+        w.runAll();
+        assertEquals(1, MarketLedger.load(dir).recorded(ALEX));
+    }
+
+    @Test
+    void theRelayNeverHearsOfATradeTheLedgerHasNotWritten(@TempDir Path dir) {
+        // MarketSave records, then the escrow goes out through MarketClient.mutate, which calls next()
+        // first. next() must carry the recorded sequence to disk itself, writer or no writer.
+        HeldWriter w = new HeldWriter();
+        MarketLedger l = MarketLedger.load(dir, null, w);
+        long seq = l.nextSeq(ALEX, 0);
+        l.record(ALEX, seq);
+        assertTrue(l.next() > 0);
+        assertEquals(seq, MarketLedger.load(dir).recorded(ALEX), "on disk before the request leaves");
+    }
+
+    @Test
+    void aLateOlderSnapshotNeverReplacesANewerOne(@TempDir Path dir) {
+        HeldWriter w = new HeldWriter();
+        MarketLedger l = MarketLedger.load(dir, null, w);
+        l.record(ALEX, l.nextSeq(ALEX, 0)); // queued, version n
+        long c = l.next();                  // version n+1, written now
+        w.runAll();                         // the queued write finds nothing newer to do
+        MarketLedger back = MarketLedger.load(dir);
+        assertEquals(c, back.counter());
+        assertEquals(1, back.recorded(ALEX));
+    }
+
+    @Test
+    void aClosedLedgerNeverWritesAgain(@TempDir Path dir) throws Exception {
+        HeldWriter w = new HeldWriter();
+        MarketLedger l = MarketLedger.load(dir, null, w);
+        l.next();
+        // A stuck writer: close times out, and the world is reopened with a new ledger.
+        l.close(Duration.ofMillis(50));
+        String before = Files.readString(dir.resolve(MarketLedger.FILE));
+        MarketLedger reopened = MarketLedger.load(dir);
+        reopened.next();
+        reopened.next();
+        String reopenedState = Files.readString(dir.resolve(MarketLedger.FILE));
+        l.record(ALEX, l.nextSeq(ALEX, 0));
+        w.runAll(); // the old instance's late writes land now
+        assertEquals(reopenedState, Files.readString(dir.resolve(MarketLedger.FILE)),
+            "the old ledger may not overwrite the reopened world's file");
+        assertTrue(!before.equals(reopenedState));
+        assertEquals(-1, l.next(), "and its counter can't be used");
+    }
+
+    @Test
+    void closeWritesWhatIsWaiting(@TempDir Path dir) {
+        MarketLedger l = MarketLedger.load(dir);
+        l.record(ALEX, l.nextSeq(ALEX, 0));
+        l.close(Duration.ofSeconds(2));
+        assertEquals(1, MarketLedger.load(dir).recorded(ALEX));
+    }
+
+    @Test
+    void closeNeverWaitsOnAStuckWriteAndThatWriteNeverLands(@TempDir Path dir) throws Exception {
+        MarketLedger l = MarketLedger.load(dir);
+        l.next();
+        String before = Files.readString(dir.resolve(MarketLedger.FILE));
+        java.util.concurrent.CountDownLatch onDisk = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        l.beforeMoveHook = () -> {
+            onDisk.countDown();
+            try {
+                release.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        };
+        l.record(ALEX, l.nextSeq(ALEX, 0)); // the background writer sticks in the disk
+        assertTrue(onDisk.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        long t = System.nanoTime();
+        l.close(Duration.ofMillis(100));
+        long ms = (System.nanoTime() - t) / 1_000_000;
+        assertTrue(ms < 2_000, "close returned after " + ms + " ms");
+        release.countDown();
+        l.flush(); // waits for the stuck write to finish
+        assertEquals(before, Files.readString(dir.resolve(MarketLedger.FILE)), "the late write was dropped");
     }
 }

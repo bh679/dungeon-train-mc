@@ -20,7 +20,9 @@ import javax.annotation.Nullable;
  * <p>Each save is stamped ({@link MarketPlayerData#withStamp}) with the world id and the player's next
  * save sequence, and the sequence goes into the {@link MarketLedger} only after the player file is on
  * disk. A crash in between leaves the player file ahead of the ledger, which {@link MarketLedger#admits};
- * the other way round (a player file older than the ledger) is what a restored backup looks like.</p>
+ * the other way round (a player file older than the ledger) is what a restored backup looks like.
+ * The ledger's own write happens off this thread ({@link MarketLedger#record}); it is on disk before any
+ * relay call, because every one goes through {@link MarketClient#mutate} and so {@link MarketLedger#next}.</p>
  */
 public final class MarketSave {
 
