@@ -1384,12 +1384,12 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
 
             // Expanded by addRow() into several rows; there is no single control for them.
             case PERFORMANCE_TIPS -> throw new IllegalStateException("PERFORMANCE_TIPS is expanded, not built");
-            // TrashSlot's bin slot and keys, and Weapon Master's key: all off by default (see the Row javadocs).
+            // TrashSlot's bin slot (off by default), and links to TrashSlot's and Weapon Master's keys in Controls.
             case TRASH_SLOT -> modToggle(key, games.brennan.dungeontrain.compat.TrashSlotToggle.isAvailable(), "TrashSlot",
                     games.brennan.dungeontrain.compat.TrashSlotToggle.isShown(),
                     games.brennan.dungeontrain.compat.TrashSlotToggle::setShown);
-            case TRASH_SLOT_KEYS -> hotkeyToggle(key, ModHotkeyToggle.Target.TRASH_SLOT, "TrashSlot");
-            case WEAPON_MASTER_KEY -> hotkeyToggle(key, ModHotkeyToggle.Target.WEAPON_MASTER, "YDM's Weapon Master");
+            case TRASH_SLOT_KEYS -> keysLink(key, ModKeysLink.Target.TRASH_SLOT, "TrashSlot");
+            case WEAPON_MASTER_KEY -> keysLink(key, ModKeysLink.Target.WEAPON_MASTER, "YDM's Weapon Master");
             case MOD_SETTINGS -> throw new IllegalStateException("MOD_SETTINGS is expanded, not built");
             case DISCORD_ACCOUNT -> throw new IllegalStateException("DISCORD_ACCOUNT is expanded, not built");
             case STREAM_SECTION_BROADCAST, STREAM_SECTION_SOUND, STREAM_SECTION_MIC, STREAM_SECTION_PICTURE, STREAM_SECTION_CHAT,
@@ -1406,10 +1406,13 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         return list != null && list.isLoaded(modId);
     }
 
-    /** A {@link #modToggle} for another mod's keys ({@link ModHotkeyToggle}); the state is whether any key is bound. */
-    private static Setting hotkeyToggle(String key, ModHotkeyToggle.Target target, String modName) {
-        return modToggle(key, ModHotkeyToggle.isInstalled(target), modName, ModHotkeyToggle.isBound(target),
-                on -> ModHotkeyToggle.set(target, on));
+    /** Opens Controls at another mod's keys ({@link ModKeysLink}); greyed with a "Needs …" tooltip without the mod. */
+    private Setting keysLink(String key, ModKeysLink.Target target, String modName) {
+        Button link = Button.builder(Component.translatable("gui.dungeontrain.options.open_controls"),
+                b -> ModKeysLink.open(this, target)).bounds(0, 0, CONTROL_W, ROW_H).build();
+        if (ModKeysLink.isInstalled(target)) return Setting.of(link, key + ".tip");
+        link.active = false;
+        return new Setting(link, Component.translatable("gui.dungeontrain.options.needs_mod", modName));
     }
 
     /**

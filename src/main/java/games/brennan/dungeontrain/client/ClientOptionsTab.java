@@ -307,9 +307,9 @@ public enum ClientOptionsTab {
         JEI("gui.dungeontrain.options.jei"),
         /** TrashSlot's slot on the inventory screens. Off (hidden) by default; see {@code compat.TrashSlotToggle}. */
         TRASH_SLOT("gui.dungeontrain.options.trash_slot"),
-        /** TrashSlot's four keys. Unbound by default; see {@link ModHotkeyToggle}. */
+        /** Opens Controls at TrashSlot's four keys, which DT ships unassigned; see {@link ModKeysLink}. */
         TRASH_SLOT_KEYS("gui.dungeontrain.options.trash_slot_keys"),
-        /** YDM's Weapon Master settings key. Unbound by default, and held back in Creative either way. */
+        /** Opens Controls at YDM's Weapon Master settings key, which DT ships unassigned; see {@link ModKeysLink}. */
         WEAPON_MASTER_KEY("gui.dungeontrain.options.weapon_master_key"),
         /** Stands for the "Mod settings" list: one button per installed mod with a settings screen ({@link ModSettingsButtons}). */
         MOD_SETTINGS(null),
