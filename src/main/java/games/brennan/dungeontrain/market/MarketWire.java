@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.market;
 
 import com.google.gson.JsonObject;
 import games.brennan.dungeontrain.provenance.ItemProvenance;
+import games.brennan.dungeontrain.trader.consign.SellerText;
 import games.brennan.dungeontrain.util.StrictBase64;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -50,8 +51,12 @@ public final class MarketWire {
     public static final int MAX_BLOB_CHARS = 98_304;
     private static final int MAX_TEXT_CHARS = 32_768;
     private static final int MAX_DEPTH = 3;
-    /** NBT budget for reading a lot back. {@link #encode} reads every blob with it too, so it never sends one {@link #decode} refuses. */
-    private static final long MAX_READ_BYTES = 4L << 20;
+    /**
+     * NBT budget for reading a lot back. {@link #encode} reads every blob with it too, so it never sends one
+     * {@link #decode} refuses. Half the client's network NBT quota (2 MiB): a stack past that would
+     * disconnect the player holding it when the inventory syncs.
+     */
+    static final long MAX_READ_BYTES = 1L << 20;
 
     private MarketWire() {}
 
@@ -112,7 +117,7 @@ public final class MarketWire {
         Optional<String> key = nameKey(stack);
         key.ifPresent(k -> d.addProperty("key", k));
         String name = key.flatMap(EnglishNames::of).orElseGet(() -> stack.getHoverName().getString());
-        d.addProperty("name", clip(name, 100));
+        d.addProperty("name", clip(SellerText.plain(name), 100));
         d.addProperty("summary", clip(summary(stack), 300));
         d.addProperty("value", Math.max(0, valueSixteenths));
         return d;
