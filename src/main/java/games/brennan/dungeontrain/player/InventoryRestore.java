@@ -12,6 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -26,6 +27,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Applies an admin-queued, one-time inventory restore to a player (server thread only).
@@ -40,6 +42,9 @@ import java.util.Map;
  *       ({@link RunRestore}).</li>
  *   <li><b>Once per install.</b> The id is written to {@value #APPLIED_FILE} before any item moves,
  *       so a lost ack can't make it apply twice here.</li>
+ *   <li><b>Once, full stop.</b> Right before applying, the relay is asked for a one-time go-ahead
+ *       ({@link InventoryRestoreClient#claim}) with a fresh nonce and this world's id; it says yes to
+ *       one claim only, signed. No yes, nothing moves, and the restore stays on the relay.</li>
  *   <li><b>Nothing is deleted.</b> Each restored stack takes its snapshot slot; whatever the
  *       player held there is packed into "Before restore" chest items (see
  *       {@link RestorePlacement}).</li>
@@ -89,9 +94,54 @@ public final class InventoryRestore {
                 new Outcome(true, "already_applied_here", 0, 0, 0));
             return;
         }
+        MinecraftServer server = player.getServer();
+        if (server == null || !CLAIMING.add(restore.id())) return;   // a claim for it is already out
+        UUID uuid = player.getUUID();
+        String nonce = InventoryRestoreClient.newNonce();
+        PlayerRunState decoded = runState;
+        InventoryRestoreClient.claim(uuid, restore.id(), nonce, worldId(server), yes -> server.execute(() -> {
+            CLAIMING.remove(restore.id());
+            if (!yes) {
+                LOGGER.warn("[DungeonTrain] Inventory restore {} for {} held: the relay gave no go-ahead", restore.id(), name);
+                return;
+            }
+            ServerPlayer now = server.getPlayerList().getPlayer(uuid);
+            if (now == null || !now.isAlive() || RunIntegrity.isOffRecord(now)) {
+                // Claimed but can't land: tell the relay so the operator sees it and can queue it again.
+                LOGGER.warn("[DungeonTrain] Inventory restore {} for {} claimed, but the player left or changed run", restore.id(), name);
+                InventoryRestoreClient.ack(uuid, restore.id(), new Outcome(false, "gone_after_claim", 0, 0, 0));
+                return;
+            }
+            applyClaimed(now, restore, decoded, dir);
+        }));
+    }
+
+    /** Restore ids with a claim in flight (server thread only), so a second login can't claim twice. */
+    private static final java.util.Set<String> CLAIMING = new java.util.HashSet<>();
+
+    /**
+     * This world's id for a claim: opaque, stable for the save, the same on every relay call. The
+     * nonce is what makes a claim one-time; the world is recorded so the operator can see where it went.
+     */
+    static String worldId(MinecraftServer server) {
+        long seed = server.getWorldData().worldGenOptions().seed();
+        String level = server.getWorldData().getLevelName();
+        return worldId(seed, level);
+    }
+
+    static String worldId(long seed, String levelName) {
+        long h = seed * 31 + (levelName == null ? 0 : levelName.hashCode());
+        return String.format("%016x", h);
+    }
+
+    /** The claimed restore, applied: marker first, then the items, run and chest, then the ack. Server thread. */
+    private static void applyClaimed(ServerPlayer player, Restore restore, PlayerRunState runState, Path dir) {
+        String name = player.getName().getString();
         if (!markApplied(dir, restore.id())) {
-            // Without the marker a lost ack could apply it twice — wait for a writable disk instead.
-            LOGGER.warn("[DungeonTrain] Inventory restore {} for {} held: couldn't record it as applied", restore.id(), name);
+            // Without the marker a lost ack could apply it twice. It is claimed now, so say so: the
+            // operator sees the decline and can queue it again once the disk is writable.
+            LOGGER.warn("[DungeonTrain] Inventory restore {} for {} not applied: couldn't record it as applied", restore.id(), name);
+            InventoryRestoreClient.ack(player.getUUID(), restore.id(), new Outcome(false, "marker_unwritable", 0, 0, 0));
             return;
         }
         Outcome outcome = place(player, restore);
