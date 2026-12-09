@@ -10,8 +10,8 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
- * A build older than the {@link MinimumVersion} runs the whole server session in Free Play: the
- * release that raised the floor fixed something an older build still allows.
+ * A build older than the {@link MinimumVersion} runs the whole server session in Free Play: it is no
+ * longer a supported version.
  *
  * <p><b>Session-only</b>, like {@link CheatModIntegrity}: nothing is written to the world or the
  * player, so updating restores normal play on the next boot. Asked live rather than snapshotted at

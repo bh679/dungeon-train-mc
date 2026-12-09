@@ -55,6 +55,8 @@ public final class UpdatePromptHandler {
     private static boolean decided;
     /** The title screen "Continue in Free Play" returned to: the required card stays away from it. */
     @Nullable private static Screen continuedOver;
+    /** The installed version could not be read: no card of either kind, and no asking again. */
+    private static boolean versionUnreadable;
 
     private UpdatePromptHandler() {}
 
@@ -71,7 +73,7 @@ public final class UpdatePromptHandler {
             pendingParent = null;
             return;
         }
-        if (decided && !mayRequire(titleScreen)) return;
+        if (versionUnreadable || (decided && !mayRequire(titleScreen))) return;
         if (openDelayRemaining < 0) {
             MinimumVersion.refreshIfStale();
             openDelayRemaining = OPEN_DELAY_TICKS;
@@ -88,6 +90,7 @@ public final class UpdatePromptHandler {
         Optional<FullSemver> installed = InstalledVersion.get();
         if (installed.isEmpty()) {
             decided = true;
+            versionUnreadable = true;
             return;
         }
         Platform launcher = Platform.current();

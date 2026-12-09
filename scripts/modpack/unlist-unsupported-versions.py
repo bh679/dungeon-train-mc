@@ -83,13 +83,19 @@ def plan(versions, floor, relist=False):
 
     Unlist: listed versions below ``floor``. Relist: unlisted versions at or above ``floor``
     (undoing a run with a floor that was too high). Drafts, archived and anything else: untouched.
+
+    The newest listed version of a project is never unlisted, whatever the floor says: a project
+    whose newest build trails the floor (a modpack waiting on its next version) keeps something to
+    install.
     """
+    listed = [parse(v.get("version_number")) for v in versions if v.get("status") == LISTED]
+    newest = max((p for p in listed if p), default=None)
     out = []
     for v in versions:
         number, status = v.get("version_number"), v.get("status")
         if parse(number) is None:
             continue
-        if not relist and status == LISTED and is_below(number, floor):
+        if not relist and status == LISTED and is_below(number, floor) and parse(number) != newest:
             out.append((v["id"], number, status, UNLISTED))
         elif relist and status == UNLISTED and not is_below(number, floor):
             out.append((v["id"], number, status, LISTED))

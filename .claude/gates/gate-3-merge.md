@@ -34,15 +34,14 @@ entry) or `--verify` (bumped pin), then ask the user in the report: "`<name>` (`
 be whitelisted for fair play — keep, or mark `whitelist: false`?" Creative/building-focused mods
 are the usual candidates for an opt-out. Record the answer in the entry before merging.
 
-**C. Minimum supported version** — if Brennan calls the change a hack fix, mark it on the relay
-right after the merge: `node scripts/mark-hack-fix.js --pr <number>` in **dp-relay** (private). The
-relay raises each launcher's minimum version once that build is listed there; builds below it play
-Free Play, lose online play (uploads refused, pools empty) and must update; older builds hear it
-from the relay. Never put the mark, or which PRs got one, anywhere in this public repo.
-`--unmark <number>` undoes a wrong mark; `--list` shows marks and floors. Once the floor moves,
-`unlist-unsupported-versions.yml` unlists the Modrinth versions below it (hourly while the repo
-variable `UNLIST_UNSUPPORTED` is `true`); CurseForge files are archived by hand from the script's
-`--curseforge` list.
+**C. Minimum supported version** — the relay sets a minimum supported version per launcher
+(`GET /versions/minimum`); builds below it play Free Play, lose online play (uploads refused, pools
+empty) and must update; older builds hear it from the relay. A raised minimum is announced to those
+builds first and comes into force after a grace period. When and why it moves is the relay's business
+(its runbook is in the private **dp-relay** repo): never write anything about that in this public repo,
+its PRs or its release notes. Once it moves, `unlist-unsupported-versions.yml` unlists the Modrinth
+versions below it (hourly while the repo variable `UNLIST_UNSUPPORTED` is `true`); CurseForge files are
+archived by hand from the script's `--curseforge` list.
 
 ## Extra Report Content
 - **The changelog entry first** (as the template requires), with its tags and `--addresses`

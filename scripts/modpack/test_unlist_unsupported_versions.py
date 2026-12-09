@@ -34,6 +34,12 @@ def test_plan_unlists_only_listed_versions_below_the_floor_oldest_first():
     ]
 
 
+def test_plan_never_unlists_a_projects_newest_listed_version():
+    # A modpack whose newest version trails the floor keeps that one version.
+    versions = [v("a", "0.2201.0"), v("b", "0.2240.0"), v("c", "0.2260.0", "unlisted")]
+    assert mod.plan(versions, "0.2250.0") == [("a", "0.2201.0", "listed", "unlisted")]
+
+
 def test_relist_undoes_only_versions_at_or_above_the_floor():
     versions = [v("a", "0.2201.0", "unlisted"), v("b", "0.2250.2", "unlisted"), v("c", "0.2260.0", "listed")]
     assert mod.plan(versions, "0.2250.0", relist=True) == [("b", "0.2250.2", "unlisted", "listed")]
