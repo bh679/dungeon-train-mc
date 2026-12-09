@@ -1,5 +1,8 @@
 package games.brennan.dungeontrain.tribute;
 
+import games.brennan.dungeontrain.market.MarketSave;
+import games.brennan.dungeontrain.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -24,23 +27,56 @@ public final class TributeChestMenu extends ChestMenu {
     public enum Mode { FULL, DEPOSIT, LOOK }
 
     private final Mode mode;
+    private final BlockPos pos;
 
-    private TributeChestMenu(int id, Inventory inventory, Container chest, Mode mode) {
+    private TributeChestMenu(int id, Inventory inventory, Container chest, Mode mode, BlockPos pos) {
         super(MenuType.GENERIC_9x3, id, inventory, chest, 3);
         this.mode = mode;
+        this.pos = pos.immutable();
     }
 
     /** The menu for {@code player}'s chest under {@code key}, saving to it as it changes. */
-    public static TributeChestMenu open(int id, ServerPlayer player, String key, Mode mode) {
+    public static TributeChestMenu open(int id, ServerPlayer player, String key, Mode mode, BlockPos pos) {
         TributeChestContents contents = TributeChests.load(player.getUUID(), key, player.registryAccess());
         SimpleContainer chest = new SimpleContainer(TributeChestStore.SIZE);
         for (int slot = 0; slot < TributeChestStore.SIZE; slot++) chest.setItem(slot, contents.get(slot).copy());
-        chest.addListener(changed -> {
-            for (int slot = 0; slot < TributeChestStore.SIZE; slot++) contents.set(slot, changed.getItem(slot).copy());
+        TributeChestMenu menu = new TributeChestMenu(id, player.getInventory(), chest, mode, pos);
+        menu.saver = () -> {
+            for (int slot = 0; slot < TributeChestStore.SIZE; slot++) contents.set(slot, chest.getItem(slot).copy());
             TributeChests.save(player.getUUID(), key, contents, player.registryAccess());
-        });
-        return new TributeChestMenu(id, player.getInventory(), chest, mode);
+            // The chest is on disk now; put the inventory the items came from there too, so a crash
+            // before the next autosave can't leave a moved item in both.
+            MarketSave.now(player);
+        };
+        chest.addListener(changed -> menu.dirty = true);
+        return menu;
     }
+
+    private Runnable saver = () -> {};
+    private boolean dirty;
+
+    /** Write a click's changes once, when it is done. */
+    private void flush() {
+        if (!dirty) return;
+        dirty = false;
+        saver.run();
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        flush();
+    }
+
+    /** Open only while the chest still stands and is in reach, as a vanilla chest's menu is. */
+    @Override
+    public boolean stillValid(Player player) {
+        return player.level().getBlockState(pos).is(ModBlocks.TRIBUTE_CHEST.get())
+            && player.canInteractWithBlock(pos, REACH_SLACK);
+    }
+
+    /** Vanilla's container reach slack ({@code Container.stillValidBlock}). */
+    private static final double REACH_SLACK = 4.0;
 
     private boolean isChestSlot(int slotId) {
         return slotId >= 0 && slotId < TributeChestStore.SIZE;
@@ -53,6 +89,7 @@ public final class TributeChestMenu extends ChestMenu {
             return;
         }
         super.clicked(slotId, button, clickType, player);
+        flush();
     }
 
     private boolean allowed(int slotId, int button, ClickType clickType) {

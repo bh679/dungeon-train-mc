@@ -2,6 +2,8 @@ package games.brennan.dungeontrain.tribute;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.compat.TradeEverythingBridge;
+import games.brennan.dungeontrain.market.MarketWire;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -75,10 +77,28 @@ public final class TributeChests {
         return out;
     }
 
-    /** One item's trade value in sixteenths; an item with none counts as 1. */
-    private static long unitValue(ItemStack stack) {
-        int value = TradeEverythingBridge.valueSixteenths(stack.copyWithCount(1));
-        return Math.max(1, value);
+    /** Nested containers deeper than this count as worth nothing more: vanilla can't nest them past it. */
+    private static final int MAX_DEPTH = 8;
+
+    /**
+     * One item's trade value in sixteenths, counting what it holds: a full shulker box or bundle is worth
+     * its contents too, so one cheap slot can't carry a chest's worth past the cap. An item with no value
+     * counts as 1.
+     */
+    static long unitValue(ItemStack stack) {
+        return unitValue(stack, 0);
+    }
+
+    private static long unitValue(ItemStack stack, int depth) {
+        ItemStack one = stack.copyWithCount(1);
+        List<ItemStack> held = depth < MAX_DEPTH ? MarketWire.contents(one) : List.of();
+        if (!held.isEmpty()) {
+            one.remove(DataComponents.CONTAINER);
+            one.remove(DataComponents.BUNDLE_CONTENTS);
+        }
+        long value = Math.max(1, TradeEverythingBridge.valueSixteenths(one));
+        for (ItemStack inner : held) value += inner.getCount() * unitValue(inner, depth + 1);
+        return value;
     }
 
     private static OptionalLong cheapest(List<TributeVaultPayout.Slot> slots) {

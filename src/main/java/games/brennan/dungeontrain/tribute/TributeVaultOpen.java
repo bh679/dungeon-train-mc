@@ -54,6 +54,9 @@ public final class TributeVaultOpen {
     /** {@code player}'s payout from the tribute vault at {@code pos}, taken out of their chest. */
     public static List<ItemStack> payOut(ServerLevel level, BlockPos pos, Player player) {
         if (!(player instanceof ServerPlayer sp)) return List.of();
+        // An open chest screen holds its own copy and saves it whole on its next change: shut it first,
+        // or it would put the paid items back.
+        if (sp.containerMenu instanceof TributeChestMenu) sp.closeContainer();
         long cap = capAt(level, pos, KEYED.get());
         List<ItemStack> paid = TributeChests.payOut(sp.getUUID(), TributeRoomKeys.keyFor(level, sp), cap,
             level.getRandom().nextLong(), level.registryAccess());

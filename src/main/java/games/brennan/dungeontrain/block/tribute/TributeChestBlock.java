@@ -78,7 +78,7 @@ public class TributeChestBlock extends HorizontalDirectionalBlock {
         }
         String key = TributeRoomKeys.keyFor(server, sp);
         TributeChestMenu.Mode m = mode.get();
-        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> TributeChestMenu.open(id, sp, key, m),
+        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> TributeChestMenu.open(id, sp, key, m, pos),
             Component.translatable(TITLE)));
         if (m == TributeChestMenu.Mode.DEPOSIT) {
             sp.displayClientMessage(Component.translatable(DEPOSIT_ONLY).withStyle(ChatFormatting.GRAY), true);
