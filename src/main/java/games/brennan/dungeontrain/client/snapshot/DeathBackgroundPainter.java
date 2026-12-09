@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.snapshot;
 
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
@@ -25,10 +26,16 @@ public final class DeathBackgroundPainter {
 
     private DeathBackgroundPainter() {}
 
-    /** Draw {@code shot} cover-fit across the screen (fully opaque). */
-    public static void drawPhoto(GuiGraphics g, RideSnapshot shot, int screenW, int screenH) {
-        if (shot == null) return;
-        drawCover(g, shot, screenW, screenH);
+    /**
+     * Draw {@code shot} cover-fit across the screen (fully opaque). {@code false} when nothing was
+     * drawn: no shot, a shot whose file would not load, or one still decoding off the render thread.
+     */
+    public static boolean drawPhoto(GuiGraphics g, RideSnapshot shot, int screenW, int screenH) {
+        if (shot == null) return false;
+        ResourceLocation texture = shot.textureIfReady(Util.backgroundExecutor());
+        if (texture == null) return false;
+        drawCover(g, texture, shot.width(), shot.height(), screenW, screenH);
+        return true;
     }
 
     /**
@@ -51,10 +58,6 @@ public final class DeathBackgroundPainter {
     private static int scaleAlpha(int argb, float f) {
         int a = Math.round(((argb >>> 24) & 0xFF) * f);
         return (a << 24) | (argb & 0x00FFFFFF);
-    }
-
-    private static void drawCover(GuiGraphics g, RideSnapshot shot, int screenW, int screenH) {
-        drawCover(g, shot.texture(), shot.width(), shot.height(), screenW, screenH);
     }
 
     /** Cover-fit any {@code texW}×{@code texH} texture across the screen (centre-crop, no distortion). */
