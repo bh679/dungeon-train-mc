@@ -35,7 +35,8 @@ import java.util.Set;
  * line rather than as the native crashes returning.</p>
  *
  * <p>The same gate covers {@code DhChunkUpdateQueueSpinMixin} (DH's chunk-update queue thread), which
- * logs its own line, so a DH update that moves {@code ChunkUpdateQueueManager} is just as visible.</p>
+ * logs its own line, so a DH update that moves {@code ChunkUpdateQueueManager} is just as visible,
+ * and {@code DhPoolShutdownWaitMixin} (DH's pool shutdown wait on leaving a world).</p>
  */
 public final class DistantHorizonsMixinPlugin implements IMixinConfigPlugin {
 
@@ -114,8 +115,8 @@ public final class DistantHorizonsMixinPlugin implements IMixinConfigPlugin {
 
     /** What a mixin in this config does, for the {@link #postApply} log line. */
     static String describe(String mixinClassName) {
-        return mixinClassName.endsWith(".DhChunkUpdateQueueSpinMixin")
-                ? "chunk-update queue spin pause"
-                : "GL_POLYGON_MODE overflow guard";
+        if (mixinClassName.endsWith(".DhChunkUpdateQueueSpinMixin")) return "chunk-update queue spin pause";
+        if (mixinClassName.endsWith(".DhPoolShutdownWaitMixin")) return "pool shutdown wait";
+        return "GL_POLYGON_MODE overflow guard";
     }
 }
