@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.market.MarketEvents;
+import games.brennan.dungeontrain.market.VisitOpenGate;
 import games.brennan.dungeontrain.market.MarketFee;
 import games.brennan.dungeontrain.market.MarketResult;
 import games.brennan.dungeontrain.market.MarketService;
@@ -119,6 +120,11 @@ final class ConsignmentSession {
     void start() {
         // Anything of theirs the market answered "try again" to is retried now, not at the next pass.
         MarketEvents.traderOpened(player);
+        if (!VisitOpenGate.tryOpen(player.getUUID(), now())) {
+            // Opened again within the gap: no new relay call now; the first read opens the visit once due.
+            visitPending = true;
+            return;
+        }
         inFlight = true;
         openVisit().whenComplete((r, err) -> {
             inFlight = false;
@@ -163,6 +169,8 @@ final class ConsignmentSession {
      */
     private CompletableFuture<Void> joinNewOffers(JsonObject box) {
         if (shown.containsAll(offerIds(box))) return CompletableFuture.completedFuture(null);
+        // Not yet: a later read tries again (the new offers are still not in shown).
+        if (!VisitOpenGate.tryOpen(player.getUUID(), now())) return CompletableFuture.completedFuture(null);
         return MarketService.openVisit(player, traderId).handle((r, err) -> {
             if (err == null && r != null && r.ok()) shown.addAll(offerIds(r.data()));
             return null;
@@ -379,7 +387,8 @@ final class ConsignmentSession {
         }
         inFlight = true;
         // The visit failed to open earlier: open it first; whatever it answers, the box read still runs.
-        (visitPending ? openVisit().handle((v, e) -> v) : CompletableFuture.<MarketResult>completedFuture(null))
+        (visitPending && VisitOpenGate.tryOpen(player.getUUID(), now())
+            ? openVisit().handle((v, e) -> v) : CompletableFuture.<MarketResult>completedFuture(null))
             .thenCompose(v -> MarketService.box(player))
             .thenCompose(box -> {
                 if (!box.ok()) return CompletableFuture.completedFuture(box);

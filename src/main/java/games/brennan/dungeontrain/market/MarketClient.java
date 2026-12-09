@@ -11,6 +11,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -40,6 +41,8 @@ public final class MarketClient {
     static final int READ_THREADS = 2;
     static final int READ_QUEUE = 32;
     static final int MUTATION_QUEUE = 64;
+    /** Calls one player may have queued or running on either pool, so no one player can fill a shared queue. */
+    static final int PER_PLAYER = 8;
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .version(HttpClient.Version.HTTP_1_1)
@@ -74,6 +77,7 @@ public final class MarketClient {
     private final MarketLedger ledger;
     private final ExecutorService mutations;
     private final ExecutorService reads;
+    private final PlayerCallCap perPlayer = new PlayerCallCap(PER_PLAYER);
 
     public MarketClient(Supplier<String> baseUrl, MarketLedger ledger) {
         this.baseUrl = baseUrl;
@@ -108,6 +112,16 @@ public final class MarketClient {
     /** A read (browse, listing, box, heartbeat, report): no counter, no ordering. */
     public CompletableFuture<Reply> read(String sub, JsonObject body) {
         return submit(reads, () -> send(sub, body));
+    }
+
+    /** {@link #read} on behalf of {@code player}: refused at once (unreachable) past {@link #PER_PLAYER} of theirs. */
+    public CompletableFuture<Reply> read(String sub, JsonObject body, UUID player) {
+        return perPlayer.run(player, () -> read(sub, body), () -> new Reply(0, null));
+    }
+
+    /** {@link #mutate} on behalf of {@code player}: refused at once (unreachable) past {@link #PER_PLAYER} of theirs. */
+    public CompletableFuture<Reply> mutate(String sub, JsonObject body, UUID player) {
+        return perPlayer.run(player, () -> mutate(sub, body), () -> new Reply(0, null));
     }
 
     /** A mutation: ordered, counted, and closes the ledger if the relay says this world is a backup. */

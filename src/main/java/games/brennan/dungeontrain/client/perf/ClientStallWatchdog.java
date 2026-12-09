@@ -2,6 +2,8 @@ package games.brennan.dungeontrain.client.perf;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perf.ServerLoadSampler;
+import games.brennan.dungeontrain.util.PauseEvidence;
 import games.brennan.dungeontrain.util.RollingDumpWindow;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -55,6 +57,12 @@ import java.util.Map;
  * freezes would otherwise hide the first in-world minute) and {@link #MAX_SHORT_DUMPS} times per
  * rolling hour; a freeze that persists is re-dumped every {@link #REDUMP_COOLDOWN_MS}. See {@link #mayDump}.</p>
  *
+ * <h2>Freeze or pause</h2>
+ * <p>As on the server, every freeze line carries {@code watchdogLateMs=} and {@code gcMs=}
+ * ({@link PauseEvidence}): lateness near the freeze's length means the whole process stopped, not
+ * only the render thread. A wake {@link PauseEvidence#PAUSE_LOG_MS} late is logged by itself as
+ * "process paused", and a freeze the budget held back leaves one line when it ends.</p>
+ *
  * <p>Cost: one volatile write per frame, and a sampler that sleeps 250 ms between reads of it. Stacks
  * are taken only inside a freeze already {@link #STALL_LOG_MS} old. Never interrupts, never touches game state.
  * Runs in release builds — player reports are the point.</p>
@@ -81,6 +89,10 @@ public final class ClientStallWatchdog {
     static final long SHORT_DUMP_COOLDOWN_MS = 60_000;
     /** At most this many short-freeze dumps in any rolling hour ({@link RollingDumpWindow}); long freezes are not counted or capped. */
     static final int MAX_SHORT_DUMPS = 10;
+    /** At most this many "process paused" lines in any rolling hour. */
+    static final int MAX_PAUSE_LINES = 20;
+    /** At most this many one-line notes for freezes the dump budget held back, in any rolling hour. */
+    static final int MAX_SKIPPED_LINES = 60;
     /** {@code lastShortDumpAt} before the first short dump. */
     static final long NEVER = -1;
     /** Repeat dumps at most this often while the same freeze persists. */
@@ -124,21 +136,46 @@ public final class ClientStallWatchdog {
         long lastProbeAt = 0;
         long lastShortDumpAt = NEVER;
         RollingDumpWindow shortDumps = new RollingDumpWindow(MAX_SHORT_DUMPS);
+        // Whether the whole process stopped or only the render thread: see PauseEvidence.
+        PauseEvidence evidence = new PauseEvidence(ServerLoadSampler::gcPauseMillisTotal);
+        RollingDumpWindow pauseLines = new RollingDumpWindow(MAX_PAUSE_LINES);
+        RollingDumpWindow skippedLines = new RollingDumpWindow(MAX_SKIPPED_LINES);
+        long lastFrameSeen = 0;    // the frame the evidence episode is about
+        long skippedFrame = 0;     // a freeze the dump budget held back; 0 = none
         try {
             while (render.isAlive()) {
+                long sleepStart = System.nanoTime();
                 Thread.sleep(SAMPLE_INTERVAL_MS);
+                long late = evidence.onWake((System.nanoTime() - sleepStart) / 1_000_000L, SAMPLE_INTERVAL_MS);
                 long frame = lastFrameNanos;
                 long now = System.currentTimeMillis();
                 long stalled = (System.nanoTime() - frame) / 1_000_000L;
+                if (late >= PauseEvidence.PAUSE_LOG_MS && pauseLines.countWithin(now) < MAX_PAUSE_LINES) {
+                    pauseLines.record(now);
+                    LOGGER.warn("[DT-ClientStallWatchdog] process paused ~{} ms: the watchdog thread woke that late, so every thread stopped, not only the render thread (gc {} ms in that time)",
+                        late, evidence.lastWakeGcMs());
+                }
+                if (skippedFrame != 0 && frame != skippedFrame) {
+                    if (frozenFrame != skippedFrame && skippedLines.countWithin(now) < MAX_SKIPPED_LINES) {
+                        skippedLines.record(now);
+                        LOGGER.warn("[DT-ClientStallWatchdog] render thread froze ~{} ms, no stack dump (dump budget spent){}",
+                            (frame - skippedFrame) / 1_000_000L, evidence.suffix());
+                    }
+                    skippedFrame = 0;
+                }
                 if (frozenFrame != 0 && frame != frozenFrame) {
                     // Both stamps are frame starts, so this is the frozen frame's length to the frame.
                     long freezeMs = (frame - frozenFrame) / 1_000_000L;
-                    LOGGER.warn("[DT-ClientStallWatchdog] render thread recovered after ~{} ms freeze", freezeMs);
+                    LOGGER.warn("[DT-ClientStallWatchdog] render thread recovered after ~{} ms freeze{}", freezeMs, evidence.suffix());
                     if (shouldPrompt(freezeMs)) {
                         LagReportPrompt.onFreezeRecovered(freezeMs, frozenSince, frozenInWorld);
                     }
                     frozenFrame = 0;
                     lastProbeAt = 0;
+                }
+                if (frame != lastFrameSeen) {
+                    lastFrameSeen = frame;
+                    evidence.startEpisode();
                 }
                 if (now - lastProbeAt < REDUMP_COOLDOWN_MS) continue;
                 if (!LagReportVersionGate.enabled()) {
@@ -151,12 +188,16 @@ public final class ClientStallWatchdog {
                     frozenFrame = 0;
                     continue;
                 }
-                if (!mayDump(stalled, lastShortDumpAt, shortDumps.countWithin(now), now)) continue;
+                if (!mayDump(stalled, lastShortDumpAt, shortDumps.countWithin(now), now)) {
+                    // Held back by the budget: it still leaves one line when it ends.
+                    if (stalled >= STALL_LOG_MS && frame != 0) skippedFrame = frame;
+                    continue;
+                }
 
                 StackTraceElement[] stack = render.getStackTrace();
                 // The frame may have started between reading the clock and taking the stack.
                 if (lastFrameNanos != frame) continue;
-                boolean inWorld = dump(render, stack, stalled);
+                boolean inWorld = dump(render, stack, stalled, evidence.suffix());
                 lastProbeAt = now;
                 if (frozenFrame != frame) {
                     frozenSince = now - stalled;
@@ -216,7 +257,7 @@ public final class ClientStallWatchdog {
     }
 
     /** Logs the dump; returns whether a world was loaded (the label's {@code inWorld}). */
-    private static boolean dump(Thread render, StackTraceElement[] stack, long stalledMs) {
+    private static boolean dump(Thread render, StackTraceElement[] stack, long stalledMs, String evidence) {
         Minecraft mc = Minecraft.getInstance();
         // Racy reads from another thread, for the label only: the render thread is stuck, so these
         // are not changing under us, and a stale value costs nothing but a slightly wrong label.
@@ -224,7 +265,7 @@ public final class ClientStallWatchdog {
         boolean inWorld = mc.level != null;
         StringBuilder sb = new StringBuilder(4096);
         sb.append("[DT-ClientStallWatchdog] render thread frozen for ~").append(stalledMs)
-            .append(" ms — state=").append(render.getState())
+            .append(" ms").append(evidence).append(" — state=").append(render.getState())
             .append(", inWorld=").append(inWorld)
             .append(", screen=").append(screen == null ? "none" : screen.getClass().getSimpleName())
             .append(", osEventLoop=").append(isOsEventLoop(stack))

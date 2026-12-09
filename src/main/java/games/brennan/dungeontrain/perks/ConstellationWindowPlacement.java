@@ -57,9 +57,10 @@ public final class ConstellationWindowPlacement {
         if (here.is(ModBlocks.CONSTELLATION_WINDOW.get())) {
             // Already standing on a window (this apple's last one, or any other): it is this one now.
             boolean same = old.placed() && old.pos() == cell.asLong()
+                && old.dimension().equals(level.dimension())
                 && old.subLevel().equals(java.util.Optional.ofNullable(frameId));
             if (old.placed() && !same) remove(player);
-            remember(player, frameId, cell, same ? old.replaced().orElse(null) : null);
+            remember(player, level, frameId, cell, same ? old.replaced().orElse(null) : null);
             return true;
         }
         BlockState replaced = null;
@@ -84,7 +85,7 @@ public final class ConstellationWindowPlacement {
             LOGGER.info("[DungeonTrain] Could not set a constellation window at {} for {}", cell, player.getGameProfile().getName());
             return false;
         }
-        remember(player, frameId, cell, replaced);
+        remember(player, level, frameId, cell, replaced);
         return true;
     }
 
@@ -174,8 +175,9 @@ public final class ConstellationWindowPlacement {
         return out.toArray(new int[0][]);
     }
 
-    private static void remember(ServerPlayer player, UUID frameId, BlockPos cell, BlockState replaced) {
-        player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.at(frameId, cell.asLong(), replaced));
+    private static void remember(ServerPlayer player, ServerLevel level, UUID frameId, BlockPos cell, BlockState replaced) {
+        player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(),
+            ConstellationWindowSpot.at(level.dimension(), frameId, cell.asLong(), replaced));
     }
 
     /** A perk point went in: the window goes once the player steps out. */
@@ -186,14 +188,28 @@ public final class ConstellationWindowPlacement {
 
     /** Take the window away (if it is still there) and forget it. */
     public static void remove(ServerPlayer player) {
+        remove(player, false);
+    }
+
+    /**
+     * As {@link #remove(ServerPlayer)}; with {@code keepIfUnloaded}, a window whose cell is not loaded (a login,
+     * before the chunks around the player have come in) is kept, marked spent, for {@link #onTick} to take away
+     * once it loads, rather than forgotten in place.
+     */
+    private static void remove(ServerPlayer player, boolean keepIfUnloaded) {
         ConstellationWindowSpot s = spot(player);
         if (!s.placed()) return;
-        ServerLevel level = player.serverLevel();
+        // Its own dimension, whichever the player is in now. A carriage that has gone takes its plot cell
+        // with it; only clear a loaded cell that still holds ours (an unloaded one is never loaded for this).
+        ServerLevel level = player.server.getLevel(s.dimension());
         BlockPos pos = BlockPos.of(s.pos());
-        // A carriage that has gone takes its plot cell with it; only clear a cell that still holds ours.
-        if (s.subLevel().isEmpty() || subLevel(level, s.subLevel().get()) != null) {
+        if (level != null && (s.subLevel().isEmpty() || subLevel(level, s.subLevel().get()) != null)
+                && level.isLoaded(pos) && isWindow(level, s)) {
             // put back what it stood in for (a pressure plate, say), else air
-            if (isWindow(level, s)) level.setBlock(pos, s.replaced().orElse(Blocks.AIR.defaultBlockState()), Block.UPDATE_ALL);
+            level.setBlock(pos, s.replaced().orElse(Blocks.AIR.defaultBlockState()), Block.UPDATE_ALL);
+        } else if (keepIfUnloaded && level != null && !level.isLoaded(pos)) {
+            player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), s.withSpent());
+            return;
         }
         player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);
     }
@@ -208,10 +224,15 @@ public final class ConstellationWindowPlacement {
         ConstellationWindowSpot s = spot(player);
         if (!s.placed()) return;
         ServerLevel level = player.serverLevel();
+        if (!level.dimension().equals(s.dimension())) { // went through a portal: the window stays behind, so goes
+            remove(player);
+            return;
+        }
         if (s.subLevel().isPresent() && subLevel(level, s.subLevel().get()) == null) {
             player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);
             return;
         }
+        if (!level.isLoaded(BlockPos.of(s.pos()))) return; // out of loaded range: wait, never load it for this
         if (!isWindow(level, s)) { // broken or replaced: nothing left to take away
             restoreIfMined(level, s);
             player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);
@@ -228,27 +249,28 @@ public final class ConstellationWindowPlacement {
         if (s.replaced().isEmpty()) return;
         if (s.subLevel().isPresent() && subLevel(level, s.subLevel().get()) == null) return;
         BlockPos pos = BlockPos.of(s.pos());
+        if (!level.dimension().equals(s.dimension()) || !level.isLoaded(pos)) return;
         if (level.getBlockState(pos).isAir()) level.setBlock(pos, s.replaced().get(), Block.UPDATE_ALL);
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) safeRemove(player);
+        if (event.getEntity() instanceof ServerPlayer player) safeRemove(player, true); // an unloaded one waits for the next login
     }
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) safeRemove(player); // left by a crash
+        if (event.getEntity() instanceof ServerPlayer player) safeRemove(player, true); // left by a crash
     }
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) safeRemove(player);
+        if (event.getEntity() instanceof ServerPlayer player) safeRemove(player, false);
     }
 
-    private static void safeRemove(ServerPlayer player) {
+    private static void safeRemove(ServerPlayer player, boolean keepIfUnloaded) {
         try {
-            remove(player);
+            remove(player, keepIfUnloaded);
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Could not remove {}'s constellation window", player.getGameProfile().getName(), e);
             player.setData(ModDataAttachments.CONSTELLATION_WINDOW.get(), ConstellationWindowSpot.NONE);

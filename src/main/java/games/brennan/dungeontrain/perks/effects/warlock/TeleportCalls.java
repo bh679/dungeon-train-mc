@@ -26,6 +26,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -65,6 +66,8 @@ public final class TeleportCalls {
 
     /** Target player UUID to the call waiting on them; one per target, the newest wins. */
     private static final Map<UUID, Pending> PENDING = new ConcurrentHashMap<>();
+    /** How often a call may reach a player, since the cooldown only starts on Accept. */
+    private static final CallThrottle THROTTLE = new CallThrottle();
 
     private TeleportCalls() {}
 
@@ -89,7 +92,7 @@ public final class TeleportCalls {
     static List<TeleportListPacket.Entry> entries(ServerPlayer caller) {
         List<TeleportListPacket.Entry> out = new ArrayList<>();
         for (ServerPlayer p : caller.server.getPlayerList().getPlayers()) {
-            if (p == caller || !p.isAlive() || p.isSpectator()) continue;
+            if (!callable(caller, p)) continue;
             out.add(new TeleportListPacket.Entry(TeleportListPacket.Entry.PLAYER, p.getUUID(), p.getGameProfile().getName()));
         }
         for (MetPlayerMobs.Met m : MetPlayerMobs.list(caller)) {
@@ -107,7 +110,7 @@ public final class TeleportCalls {
         if (Perks.rank(caller, WarlockPerks.TELEPORT_PLAYER) <= 0 || !caller.isAlive()) return;
         long left = cooldownLeft(caller);
         if (left > 0) {
-            caller.displayClientMessage(Component.translatable("gui.dungeontrain.warlock.ready_in", Component.translatable("gui.dungeontrain.perks.stat.unit.seconds", (left + 19) / 20)), true);
+            readyIn(caller, left);
         } else if (kind == TeleportListPacket.Entry.PLAYER) {
             callPlayer(caller, id);
         } else {
@@ -116,14 +119,37 @@ public final class TeleportCalls {
         sendList(caller);
     }
 
+    private static void readyIn(ServerPlayer caller, long ticks) {
+        caller.displayClientMessage(Component.translatable("gui.dungeontrain.warlock.ready_in",
+            Component.translatable("gui.dungeontrain.perks.stat.unit.seconds", (ticks + 19) / 20)), true);
+    }
+
+    /** Who the list offers: alive, not watching as a spectator, not the caller. */
+    static boolean callable(ServerPlayer caller, ServerPlayer target) {
+        return target != null && target != caller && target.isAlive() && !target.isSpectator();
+    }
+
     private static void callPlayer(ServerPlayer caller, UUID id) {
         ServerPlayer target = caller.server.getPlayerList().getPlayer(id);
-        if (target == null || target == caller || !target.isAlive()) {
+        if (!callable(caller, target)) {
             caller.displayClientMessage(Component.translatable(KEY + "gone"), true);
             return;
         }
-        PENDING.values().removeIf(p -> p.expiresAt() < now(caller.server));
-        PENDING.put(target.getUUID(), new Pending(caller.getUUID(), now(caller.server) + REQUEST_TICKS));
+        long now = now(caller.server);
+        PENDING.values().removeIf(p -> p.expiresAt() < now);
+        Pending live = PENDING.get(target.getUUID());
+        if (live != null && live.caller().equals(caller.getUUID())) {
+            // their Accept is still on screen: nothing new to send
+            caller.displayClientMessage(Component.translatable(KEY + "sent", target.getDisplayName()), true);
+            return;
+        }
+        long wait = THROTTLE.waitTicks(caller.getUUID(), target.getUUID(), now);
+        if (wait > 0) {
+            readyIn(caller, wait);
+            return;
+        }
+        THROTTLE.sent(caller.getUUID(), target.getUUID(), now);
+        PENDING.put(target.getUUID(), new Pending(caller.getUUID(), now + REQUEST_TICKS));
         Component accept = Component.translatable(KEY + "accept").withStyle(s -> s
             .withColor(ChatFormatting.GREEN).withUnderlined(true)
             .withClickEvent(ChatClick.event(CLICK_ACTION, "accept", caller.getUUID().toString()))
@@ -141,7 +167,7 @@ public final class TeleportCalls {
         }
         PENDING.remove(target.getUUID());
         ServerPlayer caller = target.server.getPlayerList().getPlayer(callerId);
-        if (caller == null || !caller.isAlive() || !target.isAlive()) {
+        if (caller == null || !caller.isAlive() || caller.isSpectator() || !target.isAlive() || target.isSpectator()) {
             target.displayClientMessage(Component.translatable(KEY + "expired"), true);
             return;
         }
@@ -274,5 +300,12 @@ public final class TeleportCalls {
         UUID id = event.getEntity().getUUID();
         PENDING.remove(id);
         PENDING.values().removeIf(p -> p.caller().equals(id));
+        THROTTLE.forget(id);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        PENDING.clear();
+        THROTTLE.clear();
     }
 }

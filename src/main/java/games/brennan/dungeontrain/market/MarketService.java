@@ -520,11 +520,13 @@ public final class MarketService {
     public static CompletableFuture<MarketResult> collect(ServerPlayer player, List<String> onlyLots) {
         UUID id = player.getUUID();
         // Re-read what's waiting afterwards, so a trader stops holding up what was just collected.
-        return withAccount(player, (c, acc) -> MarketDelivery.collect(player.getServer(), c, player, acc, onlyLots)
-            .thenApply(r -> {
+        MinecraftServer server = player.getServer();
+        // Back on the server thread: a box with nothing claimable answers on the read pool.
+        return withAccount(player, (c, acc) -> MarketDelivery.collect(server, c, player, acc, onlyLots)
+            .thenApplyAsync(r -> {
                 refreshNews(player.getServer(), c, id, acc);
                 return r;
-            }));
+            }, server));
     }
 
     /** Report a listing, with why ({@code trader/consign/ListingReportReason}, checked by the caller). */
@@ -659,12 +661,12 @@ public final class MarketService {
     }
 
     private static CompletableFuture<MarketResult> read(ServerPlayer player, MarketClient c, String sub, JsonObject body) {
-        return c.read(sub, body).thenApplyAsync(MarketService::toResult, player.getServer());
+        return c.read(sub, body, player.getUUID()).thenApplyAsync(MarketService::toResult, player.getServer());
     }
 
     private static CompletableFuture<MarketResult> mutate(ServerPlayer player, MarketClient c, String sub, JsonObject body) {
         body.addProperty("idem", UUID.randomUUID().toString().replace("-", ""));
-        return c.mutate(sub, body).thenApplyAsync(MarketService::toResult, player.getServer());
+        return c.mutate(sub, body, player.getUUID()).thenApplyAsync(MarketService::toResult, player.getServer());
     }
 
     private static MarketResult toResult(MarketClient.Reply r) {

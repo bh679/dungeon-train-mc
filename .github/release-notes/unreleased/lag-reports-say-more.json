@@ -1,0 +1,16 @@
+{
+  "id": "lag-reports-say-more",
+  "version": "0.2260.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Lag reports say more",
+  "summary": "Lag reports now carry more detail about where a slow moment came from, so the causes can be found and fixed faster.",
+  "highlights": [],
+  "pr": 3159,
+  "date": "2026-12-09",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

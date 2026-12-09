@@ -2,10 +2,14 @@ package games.brennan.dungeontrain.trader.consign;
 
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.market.MarketLotCheck;
 import games.brennan.dungeontrain.market.MarketResult;
 import games.brennan.dungeontrain.market.MarketService;
 import games.brennan.dungeontrain.market.MarketWire;
+import games.brennan.dungeontrain.provenance.HackCheck;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -59,7 +63,9 @@ public final class ConsignmentActions {
             session.throttle().marketDone(now);
             throw e;
         }
-        call.whenComplete((r, err) -> {
+        // Back on the server thread: the session and its throttle are only ever touched there (inline when
+        // the answer already arrived on it).
+        call.whenCompleteAsync((r, err) -> {
             session.throttle().marketDone(session.now());
             if (err != null) LOGGER.warn("[DungeonTrain] Broker: {} failed for {}", action, player.getGameProfile().getName(), err);
             boolean ok = err == null && r != null && r.ok();
@@ -70,7 +76,7 @@ public final class ConsignmentActions {
             String key = ok ? ConsignmentMessages.doneKey(action)
                 : ConsignmentMessages.errorKey(err != null || r == null ? "unreachable" : r.error());
             session.report(key, ok);
-        });
+        }, player.server);
     }
 
     private static CompletableFuture<MarketResult> marketCall(ServerPlayer player, ConsignmentMenu menu,
@@ -227,16 +233,39 @@ public final class ConsignmentActions {
         return t.length() > MAX_NOTE ? t.substring(0, MAX_NOTE) : t;
     }
 
-    /** The ask as sent: 1 to {@link MarketService#MAX_STACKS} stacks, each 1 to a full stack. Else null. */
+    /**
+     * Parts of an asked stack that only carry text or other things a buyer can't be asked for: an ask
+     * comes from the client as a whole stack, and its name would otherwise reach every buyer unscreened.
+     */
+    private static final List<DataComponentType<?>> ASK_DROPPED = List.of(
+        DataComponents.CUSTOM_NAME, DataComponents.LORE, DataComponents.WRITTEN_BOOK_CONTENT,
+        DataComponents.WRITABLE_BOOK_CONTENT, DataComponents.CONTAINER, DataComponents.BUNDLE_CONTENTS,
+        DataComponents.ENTITY_DATA, DataComponents.BLOCK_ENTITY_DATA);
+
+    /**
+     * The ask as sent: 1 to {@link MarketService#MAX_STACKS} stacks, each 1 to a full stack, without
+     * {@link #ASK_DROPPED} (what the item is, such as its enchantments or rolled stats, stays). Null when
+     * any stack is untradable, operator-only or hacked, or there are too many.
+     */
     static List<ItemStack> cleanAsk(List<ItemStack> ask) {
         if (ask == null) return null;
         List<ItemStack> out = new ArrayList<>();
         for (ItemStack s : ask) {
             if (s == null || s.isEmpty()) continue;
-            if (s.getCount() < 1 || s.getCount() > s.getMaxStackSize() || Untradable.holds(s)) return null;
-            out.add(s.copy());
+            if (s.getCount() < 1 || s.getCount() > s.getMaxStackSize() || Untradable.holds(s)
+                || MarketLotCheck.isOperatorOnly(s) || HackCheck.verdict(s).isPresent()) return null;
+            ItemStack plain = s.copy();
+            for (DataComponentType<?> type : ASK_DROPPED) reset(plain, type);
+            out.add(plain);
         }
         return out.size() > MarketService.MAX_STACKS ? null : out;
+    }
+
+    /** {@code type} back to the item's own default (an empty shulker box keeps its empty contents), else gone. */
+    private static <T> void reset(ItemStack stack, DataComponentType<T> type) {
+        T def = stack.getItem().components().get(type);
+        if (def == null) stack.remove(type);
+        else stack.set(type, def);
     }
 
     /**
