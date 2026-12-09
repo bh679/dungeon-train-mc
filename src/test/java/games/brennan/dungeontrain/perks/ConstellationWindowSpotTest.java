@@ -1,9 +1,11 @@
 package games.brennan.dungeontrain.perks;
 
+import com.mojang.serialization.JsonOps;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -26,6 +28,25 @@ class ConstellationWindowSpotTest {
     @Test
     void nothingPlacedNothingRemoved() {
         assertFalse(ConstellationWindowSpot.shouldRemove(ConstellationWindowSpot.NONE.withSpent(), false));
+    }
+
+    @Test
+    void keepsItsDimensionThroughItsCodec() {
+        ConstellationWindowSpot nether = ConstellationWindowSpot.at(net.minecraft.world.level.Level.NETHER,
+            UUID.randomUUID(), 99L, null).withSpent();
+        assertEquals(nether, ConstellationWindowSpot.CODEC.parse(JsonOps.INSTANCE,
+            ConstellationWindowSpot.CODEC.encodeStart(JsonOps.INSTANCE, nether).getOrThrow()).getOrThrow());
+    }
+
+    @Test
+    void aSpotSavedWithoutADimensionReadsAsTheOverworld() {
+        com.google.gson.JsonObject old = new com.google.gson.JsonObject();
+        old.addProperty("placed", true);
+        old.addProperty("pos", 7L);
+        old.addProperty("spent", false);
+        ConstellationWindowSpot read = ConstellationWindowSpot.CODEC.parse(JsonOps.INSTANCE, old).getOrThrow();
+        assertEquals(net.minecraft.world.level.Level.OVERWORLD, read.dimension());
+        assertEquals(7L, read.pos());
     }
 
     @Test

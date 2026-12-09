@@ -6,7 +6,8 @@
 No login: the page's relay API is stubbed here, the viewer is always the owner. The page's static files
 come from a dp-relay checkout (``--site``, default ~/Projects/dp-relay/public/dungeontrain). "Save" in edit
 mode (PUT /perks/tree) runs the tree through ``scripts/perks/tree-from-editor.py`` and writes
-``src/main/resources/data/dungeontrain/perks/tree.json``; review it with ``git diff``. Binds 127.0.0.1 only.
+``src/main/resources/data/dungeontrain/perks/tree.json``; review it with ``git diff``. Binds 127.0.0.1 only, and
+answers only requests addressed to 127.0.0.1/localhost on its port (``request_allowed``).
 
 The 3D Engine Star editor is served here too, from this repo (``engine-star/``, no dp-relay needed):
 http://127.0.0.1:8834/dungeontrain/perks/3d/ . Its Save (PUT /perks/positions) changes only the stars it
@@ -49,6 +50,18 @@ MAX_BODY = 4 * 1024 * 1024
 ME = {"ok": True, "user": {"id": "local", "name": "Local editor", "avatar": ""}, "valueAdder": True, "owner": True}
 
 
+def request_allowed(method: str, host: str | None, origin: str | None, port: int) -> bool:
+    """Only this machine's own pages. Binding 127.0.0.1 isn't enough: a web page whose name is rebound to
+    127.0.0.1 (DNS rebinding) reaches us with its own name in Host, and a page on another site can send a
+    PUT with its Origin. Either could read the unreleased tree or write it."""
+    local = {f"127.0.0.1:{port}", f"localhost:{port}"}
+    if (host or "").strip().lower() not in local:
+        return False
+    if method in ("PUT", "POST") and origin is not None:
+        return origin.strip().lower() in {f"http://{h}" for h in local}
+    return True
+
+
 def save_tree(tree: dict) -> None:
     """Write the editor's tree to tree.json through the converter, so editor-only fields stay out."""
     if not isinstance(tree, dict) or not isinstance(tree.get("perks"), list):
@@ -77,7 +90,18 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, payload: dict, status: int = 200) -> None:
         self._send(status, json.dumps(payload).encode(), "application/json; charset=utf-8")
 
+    def _refused(self) -> bool:
+        """Answer 403 (and return True) for a request that isn't from this machine's own pages."""
+        if request_allowed(self.command, self.headers.get("Host"), self.headers.get("Origin"), self.server.server_address[1]):
+            return False
+        print(f"refused {self.command} {self.path.split('?', 1)[0]}: Host {self.headers.get('Host')!r}, "
+              f"Origin {self.headers.get('Origin')!r}", file=sys.stderr)
+        self._send(403, b"forbidden", "text/plain")
+        return True
+
     def do_GET(self) -> None:  # noqa: N802
+        if self._refused():
+            return
         path = self.path.split("?", 1)[0]
         if path in ("/", "/dungeontrain", "/dungeontrain/"):
             self.send_response(302)
@@ -125,6 +149,8 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, target.read_bytes(), ctype)
 
     def do_PUT(self) -> None:  # noqa: N802
+        if self._refused():
+            return
         path = self.path.split("?", 1)[0]
         if path not in (API + "tree", API + "positions"):
             return self._json({"ok": False, "error": "not_found"}, 404)
@@ -164,6 +190,8 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"ok": True, "savedAt": positions.tree_hash(TREE.read_bytes()), "sky": sky})
 
     def do_POST(self) -> None:  # noqa: N802  (logout and other site calls: nothing to do locally)
+        if self._refused():
+            return
         self._json({"ok": True})
 
 

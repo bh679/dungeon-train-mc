@@ -98,6 +98,19 @@ public record EngineStarScene(BlockPos block, Map<String, Vec3> stars, Map<Strin
         return new double[] {sx / len * r, sy / len * r, sz / len * r};
     }
 
+    /**
+     * Could the star at {@code block} be within {@code range} of {@code cam}? Its block centre in the world
+     * (through its carriage's render pose when on one, as {@link #build} places it), without building the scene.
+     */
+    static boolean mayReach(BlockPos block, float partialTick, Vec3 cam, double range) {
+        ClientSubLevel sub = carriage(block);
+        Pose3dc pose = sub == null ? null : sub.renderPose(partialTick);
+        Vector3d at = new Vector3d(block.getX() + 0.5, block.getY() + 0.5, block.getZ() + 0.5);
+        if (pose != null) pose.transformPosition(at);
+        double dx = at.x - cam.x, dy = at.y - cam.y, dz = at.z - cam.z;
+        return dx * dx + dy * dy + dz * dz <= range * range;
+    }
+
     /** The carriage whose plot holds {@code block}, else null (main world). */
     private static ClientSubLevel carriage(BlockPos block) {
         SubLevel sub = Sable.HELPER.getContainingClient(new Vector3d(block.getX() + 0.5, block.getY() + 0.5, block.getZ() + 0.5));

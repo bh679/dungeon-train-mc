@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.List;
@@ -35,13 +36,18 @@ public final class FollowService {
     static final Pattern PLAYER_NAME = Pattern.compile("^[A-Za-z0-9_]{1,16}$");
     /** How often an online player's list is re-read from the relay (its `exhausted` flags move). */
     private static final int REFRESH_TICKS = 20 * 60 * 5;
-    /** Least time between two of one player's relay requests. */
+    /** Least time between two of one player's follow requests. */
     private static final long REQUEST_GAP_MS = 750;
+    /** Least time between two of one player's list reads (menu opens, consent changes). */
+    static final long REFRESH_GAP_MS = 5_000;
 
     private record LookupState(String name, FollowsSyncPacket.Lookup state) {}
 
     private static final Map<UUID, LookupState> LOOKUPS = new ConcurrentHashMap<>();
-    private static final Map<UUID, Long> LAST_REQUEST = new ConcurrentHashMap<>();
+    /** One follow call in flight per player, {@link #REQUEST_GAP_MS} apart. */
+    private static final RelayRequestGate FOLLOW_GATE = new RelayRequestGate(REQUEST_GAP_MS, System::currentTimeMillis);
+    /** One list read in flight per player, {@link #REFRESH_GAP_MS} apart. */
+    private static final RelayRequestGate REFRESH_GATE = new RelayRequestGate(REFRESH_GAP_MS, System::currentTimeMillis);
     private static int ticks;
 
     private FollowService() {}
@@ -98,7 +104,11 @@ public final class FollowService {
         // Perks off (a normal world while perks are unlaunched): nothing here is reachable, so nothing is sent.
         if (!PerksGate.isOn(player)) return;
         switch (op) {
-            case REFRESH -> refresh(player);
+            case REFRESH -> {
+                // The menu's own reread needs the perk; without it the held list is synced as it is.
+                if (rank(player) > 0) refresh(player);
+                else sync(player);
+            }
             case DISMISS -> {
                 LOOKUPS.remove(player.getUUID());
                 sync(player);
@@ -125,14 +135,6 @@ public final class FollowService {
         }
     }
 
-    private static boolean throttled(ServerPlayer player) {
-        long now = System.currentTimeMillis();
-        Long last = LAST_REQUEST.get(player.getUUID());
-        if (last != null && now - last < REQUEST_GAP_MS) return true;
-        LAST_REQUEST.put(player.getUUID(), now);
-        return false;
-    }
-
     /** Whether {@code player} has an active point free for one more follow. */
     public static boolean canFollowMore(ServerPlayer player) {
         return FavouriteAuthor.canFollowMore(follows(player).follows().size(), rank(player));
@@ -148,11 +150,11 @@ public final class FollowService {
             lookup(player, shownName, FollowsSyncPacket.Lookup.UNREACHABLE);
             return;
         }
-        if (throttled(player)) return;
+        UUID id = player.getUUID();
+        if (!FOLLOW_GATE.tryStart(id)) return;
         lookup(player, shownName, FollowsSyncPacket.Lookup.PENDING);
         MinecraftServer server = player.getServer();
-        UUID id = player.getUUID();
-        FollowsRelay.add(id, by, value, result -> server.execute(() -> {
+        FollowsRelay.add(id, by, value, result -> releaseThen(FOLLOW_GATE, id, server, () -> {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p == null) return;
             if (!result.answered()) {
@@ -173,6 +175,12 @@ public final class FollowService {
         }));
     }
 
+    /** Frees the player's slot on the HTTP thread, so a stopping server cannot strand it, then runs on the server. */
+    private static void releaseThen(RelayRequestGate gate, UUID id, MinecraftServer server, Runnable then) {
+        gate.release(id);
+        server.execute(then);
+    }
+
     private static void unfollow(ServerPlayer player, String token) {
         if (token.isBlank() || !follows(player).follows(token)) return;
         // Off the list at once; the relay catches up (a refresh would bring it back only if the call failed).
@@ -189,20 +197,31 @@ public final class FollowService {
     /**
      * Re-read the list from the relay, then sync. Without consent, sync what is held. Called on login
      * (consent is usually not known yet then), again when the client's consent arrives, and every few minutes.
+     * The relay is read at most once per {@link #REFRESH_GAP_MS} and one read at a time per player; otherwise
+     * what is held is synced as it is.
      */
     public static void refresh(ServerPlayer player) {
         // Perks off: no relay call, nothing to show.
         if (!PerksGate.isOn(player)) return;
         sync(player);
         if (!NetworkConsentMirror.isGranted(player)) return;
-        MinecraftServer server = player.getServer();
         UUID id = player.getUUID();
-        FollowsRelay.list(id, list -> server.execute(() -> {
-            ServerPlayer p = server.getPlayerList().getPlayer(id);
-            if (p == null || list.isEmpty()) return;
-            p.setData(ModDataAttachments.PERK_FOLLOWS.get(), new AuthorFollows(list.get()));
-            sync(p);
-        }));
+        if (!REFRESH_GATE.tryStart(id)) return;
+        MinecraftServer server = player.getServer();
+        try {
+            FollowsRelay.list(id, list -> {
+                REFRESH_GATE.release(id);
+                server.execute(() -> {
+                    ServerPlayer p = server.getPlayerList().getPlayer(id);
+                    if (p == null || list.isEmpty()) return;
+                    p.setData(ModDataAttachments.PERK_FOLLOWS.get(), new AuthorFollows(list.get()));
+                    sync(p);
+                });
+            });
+        } catch (RuntimeException e) {
+            REFRESH_GATE.release(id);
+            throw e;
+        }
     }
 
     /** Send {@code player} their follows, finds and last lookup. */
@@ -230,7 +249,15 @@ public final class FollowService {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         LOOKUPS.remove(event.getEntity().getUUID());
-        LAST_REQUEST.remove(event.getEntity().getUUID());
+        FOLLOW_GATE.forget(event.getEntity().getUUID());
+        REFRESH_GATE.forget(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        LOOKUPS.clear();
+        FOLLOW_GATE.clear();
+        REFRESH_GATE.clear();
     }
 
     @SubscribeEvent
