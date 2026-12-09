@@ -75,6 +75,7 @@ public final class EditorDirtyScanQueue {
         }
         placeTickets(overworld, WAIT.ticket(missing));
         WAIT.join(player.getUUID());
+        LOGGER.info("[DungeonTrain] Editor unsaved scan: loading {} plot chunks before scanning", missing.size());
     }
 
     @SubscribeEvent
@@ -100,7 +101,9 @@ public final class EditorDirtyScanQueue {
             if (p != null) online.add(p);
         }
         try {
-            if (!online.isEmpty()) reply(overworld, online);
+            long unsaved = online.isEmpty() ? 0 : reply(overworld, online);
+            LOGGER.info("[DungeonTrain] Editor unsaved scan: answered {} player(s) with {} unsaved after waiting {} ticks for {} chunks",
+                online.size(), unsaved, WAIT.waitedTicks(), WAIT.ticketed().size());
         } finally {
             releaseTickets(overworld, WAIT.ticketed());
             WAIT.reset();
@@ -113,11 +116,13 @@ public final class EditorDirtyScanQueue {
         WAIT.reset();
     }
 
-    private static void reply(ServerLevel overworld, List<ServerPlayer> players) {
+    /** Scan and send; answers how many rows read as unsaved (not merely unpromoted), for the log. */
+    private static long reply(ServerLevel overworld, List<ServerPlayer> players) {
         CarriageDims dims = DungeonTrainWorldData.get(overworld).dims();
         List<EditorDirtyCheck.DirtyEntry> rows = EditorDirtyCheck.findDirty(overworld, dims);
         EditorUnsavedListPacket packet = new EditorUnsavedListPacket(rows);
         for (ServerPlayer player : players) DungeonTrainNet.sendTo(player, packet);
+        return rows.stream().filter(EditorDirtyCheck.DirtyEntry::isUnsaved).count();
     }
 
     /** Snapshot-plot chunks the scan would have to load: {@code findDirty} reads the overworld only. */

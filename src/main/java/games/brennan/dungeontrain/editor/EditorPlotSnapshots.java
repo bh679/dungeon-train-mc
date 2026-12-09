@@ -261,8 +261,10 @@ public final class EditorPlotSnapshots {
      */
     @Nullable
     public static synchronized Map<BlockPos, BlockState> get(String key) {
+        // A view, not a copy: a snapshot is built once in capture and replaced whole, never edited
+        // in place, and copying every plot's map on every dirty scan was a large part of its cost.
         Map<BlockPos, BlockState> v = SNAPSHOTS.get(key);
-        return v == null ? null : new HashMap<>(v);
+        return v == null ? null : java.util.Collections.unmodifiableMap(v);
     }
 
     /**
