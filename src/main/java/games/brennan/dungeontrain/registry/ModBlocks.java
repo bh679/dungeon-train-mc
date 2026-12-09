@@ -290,6 +290,22 @@ public final class ModBlocks {
         "drifting_engine_block", () -> new BlockItem(ENGINE_BLOCK.get(), new Item.Properties()));
 
     /**
+     * The Dungeon Chest: opens on the player's own gear, the same in every Dungeon Chest of every life —
+     * see {@link games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlock}. Placed in templates only:
+     * no recipe, no drop, and like the variant placeholder survival can't mine it or blow it up, while
+     * creative (and so the editor) still breaks it. Sounds and particles are a dark oak chest's.
+     */
+    public static final DeferredBlock<games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlock> DUNGEON_CHEST =
+        BLOCKS.register("dungeon_chest", () -> new games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlock(
+            BlockBehaviour.Properties.ofFullCopy(Blocks.CHEST)
+                .mapColor(MapColor.COLOR_BROWN)
+                .strength(-1.0F, 3600000.8F)
+                .noLootTable()));
+
+    public static final DeferredItem<BlockItem> DUNGEON_CHEST_ITEM = BLOCK_ITEMS.register(
+        "dungeon_chest", () -> new BlockItem(DUNGEON_CHEST.get(), new Item.Properties()));
+
+    /**
      * The Engine Star a cosmic apple puts at the player's feet, a carpet-thin night-sky window — see
      * {@link games.brennan.dungeontrain.block.EngineStarBlock}. No {@link BlockItem}, no loot, no
      * collision: {@code perks/EngineStarPlacement} places and removes it. It can also be mined, as
@@ -380,6 +396,7 @@ public final class ModBlocks {
             event.accept(VARIANT_PLACEHOLDER_ITEM.get());
             event.accept(FORCED_AIR_ITEM.get());
             event.accept(ENGINE_BLOCK_ITEM.get());
+            event.accept(DUNGEON_CHEST_ITEM.get());
         }
     }
 }

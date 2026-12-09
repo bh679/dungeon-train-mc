@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.slf4j.Logger;
 
@@ -181,7 +182,10 @@ public final class RideGalleryScreen extends Screen {
         }
         int dx = cx + (cw - dw) / 2;
         int dy = cy + (ch - dh) / 2;
-        g.blit(shot.texture(), dx, dy, dw, dh, 0.0f, 0.0f, shot.width(), shot.height(), shot.width(), shot.height());
+        // Still decoding (or lost): leave the cell empty this frame and never read the disk here.
+        ResourceLocation texture = shot.textureIfReady(Util.backgroundExecutor());
+        if (texture == null) return;
+        g.blit(texture, dx, dy, dw, dh, 0.0f, 0.0f, shot.width(), shot.height(), shot.width(), shot.height());
     }
 
     private void drawTab(GuiGraphics g, int x, int y, String text, int border, int textColor) {

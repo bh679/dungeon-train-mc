@@ -1,19 +1,13 @@
 package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.editor.EditorDirtyCheck;
-import games.brennan.dungeontrain.train.CarriageDims;
-import games.brennan.dungeontrain.world.DungeonTrainWorldData;
+import games.brennan.dungeontrain.editor.EditorDirtyScanQueue;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-
-import java.util.List;
 
 /**
  * Client → server: the worldspace menu's unsaved-changes screen has just
@@ -44,12 +38,8 @@ public record EditorUnsavedRequestPacket() implements CustomPacketPayload {
     public static void handle(EditorUnsavedRequestPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
-            MinecraftServer server = player.getServer();
-            if (server == null) return;
-            ServerLevel overworld = server.overworld();
-            CarriageDims dims = DungeonTrainWorldData.get(overworld).dims();
-            List<EditorDirtyCheck.DirtyEntry> rows = EditorDirtyCheck.findDirty(overworld, dims);
-            DungeonTrainNet.sendTo(player, new EditorUnsavedListPacket(rows));
+            // Answered at once when every plot's chunks are loaded, a few ticks later when not.
+            EditorDirtyScanQueue.request(player);
         });
     }
 }
