@@ -1,0 +1,58 @@
+package games.brennan.dungeontrain.compat;
+
+import games.brennan.dungeontrain.echo.HackedDropClaims;
+import games.brennan.dungeontrain.echo.HackedEchoItems;
+import games.brennan.playermob.compat.PlayerMobItemReleaseHooks;
+import games.brennan.playermob.compat.PlayerMobItemReleaseHooks.Decision;
+import games.brennan.playermob.compat.PlayerMobItemReleaseHooks.Exit;
+import games.brennan.playermob.entity.PlayerMobEntity;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.Optional;
+
+/**
+ * Bridges PlayerMob's item-release seam ({@link PlayerMobItemReleaseHooks}, playermob 0.145.0+) to the
+ * one-drop rule for flagged items in echoes ({@link HackedEchoItems#verdict}):
+ * <ul>
+ *   <li>an unflagged item leaves the mob as it always has;</li>
+ *   <li>a flagged item never leaves a living echo (gift, trade, menu, floor drop, chest swap), nor
+ *       does a shulker box or bundle holding one (that one is destroyed at death, never claimed);</li>
+ *   <li>at death, a relay echo's flagged item is handed to {@link HackedDropClaims}, which drops it only
+ *       on the relay's one-time yes; any other echo's copy is destroyed with it.</li>
+ * </ul>
+ *
+ * <p>Mirrors {@link PlayerMobSocialBridge}: the seam type is referenced only from {@link #install()},
+ * and {@code DungeonTrain.commonSetup} gates on {@code ModList.isLoaded} and catches {@link Throwable},
+ * so a PlayerMob build without the seam does not crash; {@link games.brennan.dungeontrain.echo.HackedEchoDropFallback}
+ * then strips flagged items from PlayerMob death drops instead (no one-time release).</p>
+ */
+public final class PlayerMobItemReleaseBridge {
+
+    private PlayerMobItemReleaseBridge() {}
+
+    public static void install() {
+        PlayerMobItemReleaseHooks.install(PlayerMobItemReleaseBridge::decide);
+        HackedEchoItems.markSeamInstalled();
+    }
+
+    static Decision decide(PlayerMobEntity mob, ItemStack stack, Exit exit) {
+        if (mob != null && mob.level().isClientSide()) {
+            return Decision.ALLOW;   // the server's answer is the one that counts
+        }
+        Optional<String> key = HackedEchoItems.key(stack);
+        Optional<HackedEchoItems.RelayEcho> echo = HackedEchoItems.relayEcho(mob);
+        boolean death = exit == Exit.DEATH;
+        // A shulker box or bundle holding a flagged item is held like one, but never claimed.
+        boolean nested = key.isEmpty() && HackedEchoItems.holdsFlagged(stack);
+        switch (HackedEchoItems.verdict(key.isPresent() || nested, death, echo.isPresent() && !nested)) {
+            case ALLOW:
+                return Decision.ALLOW;
+            case CLAIM:
+                HackedDropClaims.submit(mob, stack, key.get(), echo.get());
+                return Decision.HANDED_OFF;
+            case KEEP:
+            default:
+                return Decision.KEEP;
+        }
+    }
+}
