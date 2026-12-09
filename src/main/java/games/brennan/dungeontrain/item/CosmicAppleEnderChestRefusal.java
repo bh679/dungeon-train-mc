@@ -65,12 +65,14 @@ public final class CosmicAppleEnderChestRefusal {
      * True when a plain click would push a carried apple (or a box or bundle holding one) into a
      * container already sitting in an Ender Chest slot. A bundle takes what is clicked onto it through
      * {@link ItemStack#overrideOtherStackedOnMe}, which never asks {@link Slot#mayPlace}, so the click is
-     * cancelled instead. Clicking an apple onto a matching stack still picks that stack up (taking out is fine).
+     * cancelled instead. Only clicks onto a container are touched; clicking an apple onto a matching stack
+     * still picks that stack up (taking out is fine). Server side only: on the client the Ender Chest's slots
+     * hold a plain container, and the server's slot sync puts back anything the client showed going in.
      */
     public static boolean blocksStuffing(AbstractContainerMenu menu, int slotId, ClickType type) {
         if (type != ClickType.PICKUP) return false;
         Slot slot = slotAt(menu, slotId);
-        if (slot == null || !isEnderSlot(slot) || slot.getItem().isEmpty()) return false;
+        if (slot == null || !isEnderSlot(slot) || !CosmicAppleHoldings.isContainer(slot.getItem())) return false;
         ItemStack carried = menu.getCarried();
         return isApple(carried) && !ItemStack.isSameItemSameComponents(carried, slot.getItem());
     }

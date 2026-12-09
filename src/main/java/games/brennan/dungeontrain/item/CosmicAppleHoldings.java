@@ -17,8 +17,11 @@ import java.util.function.Predicate;
  */
 public final class CosmicAppleHoldings {
 
-    /** Deepest nesting walked; vanilla stops shulkers inside shulkers, so 4 is generous. */
-    static final int MAX_DEPTH = 4;
+    /**
+     * Deepest nesting walked. Bundle weight allows about 14 bundles around one item; anything
+     * nested deeper than this is treated as holding an apple (fails closed), so wrapping can't hide one.
+     */
+    static final int MAX_DEPTH = 16;
 
     private CosmicAppleHoldings() {}
 
@@ -37,7 +40,8 @@ public final class CosmicAppleHoldings {
 
     private static boolean holds(ItemStack stack, Predicate<ItemStack> target,
                                  Function<ItemStack, IItemHandler> handlerOf, int depth) {
-        if (stack.isEmpty() || depth > MAX_DEPTH) return false;
+        if (stack.isEmpty()) return false;
+        if (depth > MAX_DEPTH) return true;
         if (target.test(stack)) return true;
         ItemContainerContents box = stack.get(DataComponents.CONTAINER);
         if (box != null) {
@@ -58,6 +62,12 @@ public final class CosmicAppleHoldings {
             }
         }
         return false;
+    }
+
+    /** True when {@code stack} can hold items: a shulker box, a bundle, or a modded container. */
+    public static boolean isContainer(ItemStack stack) {
+        return stack.has(DataComponents.CONTAINER) || stack.has(DataComponents.BUNDLE_CONTENTS)
+                || itemHandler(stack) != null;
     }
 
     /** A modded container's item handler, if it has one. */

@@ -62,9 +62,23 @@ class CosmicAppleHoldingsTest {
     }
 
     @Test
-    void depthIsCapped() {
+    void deepBundleWrapsStillFindTheApple() {
         ItemStack stack = new ItemStack(Items.APPLE);
-        for (int i = 0; i <= CosmicAppleHoldings.MAX_DEPTH; i++) stack = bundle(stack);
+        for (int i = 0; i < 14; i++) stack = bundle(stack);
+        assertTrue(CosmicAppleHoldings.holds(stack, APPLE, NO_HANDLER));
+    }
+
+    @Test
+    void nestingPastTheCapFailsClosed() {
+        ItemStack stack = new ItemStack(Items.BREAD);
+        for (int i = 0; i <= CosmicAppleHoldings.MAX_DEPTH + 1; i++) stack = bundle(stack);
+        assertTrue(CosmicAppleHoldings.holds(stack, APPLE, NO_HANDLER));
+    }
+
+    @Test
+    void ordinaryNestingWithoutAnAppleIsFine() {
+        ItemStack stack = new ItemStack(Items.BREAD);
+        for (int i = 0; i < 5; i++) stack = bundle(stack);
         assertFalse(CosmicAppleHoldings.holds(stack, APPLE, NO_HANDLER));
     }
 
