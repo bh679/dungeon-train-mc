@@ -207,6 +207,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "Tinggalkan larian & mula semula",
   "chat.dungeontrain.difficulty_next_run": "Larian anda yang seterusnya bermula pada %s. Larian ini diteruskan seperti biasa.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "Pelayan kini berjalan pada %1$s. Barang yang anda bawa pada %2$s kekal pada %2$s.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "Pelayan kini berjalan pada %s. Larian baharu anda bermula tanpa apa-apa.",
   "chat.dungeontrain.difficulty_host_only": "Hanya hos boleh menukar kesukaran, dan hanya untuk larian seterusnya.",
   "chat.dungeontrain.difficulty_queue_cancelled": "Kesukaran kekal pada %s selepas mula semula seterusnya.",
   "chat.dungeontrain.difficulty_queued_restart": "Kesukaran bertukar kepada %s pada mula semula pelayan seterusnya. Larian ini diteruskan seperti biasa.",

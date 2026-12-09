@@ -207,6 +207,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "Iwan ang takbo at mag-restart",
   "chat.dungeontrain.difficulty_next_run": "Magsisimula sa %s ang susunod mong takbo. Tuloy lang ang takbong ito gaya ng dati.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "Nasa %1$s na ngayon ang server. Ang dala mo sa %2$s ay mananatili sa %2$s.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "Nasa %s na ngayon ang server. Walang dala ang bago mong takbo.",
   "chat.dungeontrain.difficulty_host_only": "Ang host lang ang makakapagpalit ng hirap, at para lang sa susunod niyang takbo.",
   "chat.dungeontrain.difficulty_queue_cancelled": "Mananatili sa %s ang hirap pagkatapos ng susunod na restart.",
   "chat.dungeontrain.difficulty_queued_restart": "Magiging %s ang hirap sa susunod na restart ng server. Tuloy lang ang takbong ito gaya ng dati.",

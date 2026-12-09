@@ -185,6 +185,7 @@
       "gui.dungeontrain.difficulty_confirm.restart_now",
       "chat.dungeontrain.difficulty_next_run",
       "chat.dungeontrain.difficulty_profile.restart_banked",
+      "chat.dungeontrain.difficulty_profile.restart_empty",
       "chat.dungeontrain.difficulty_host_only",
       "chat.dungeontrain.difficulty_queue_cancelled",
       "chat.dungeontrain.difficulty_queued_restart",

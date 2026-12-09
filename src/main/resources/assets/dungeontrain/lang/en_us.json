@@ -253,6 +253,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "Abandon run & restart now",
   "chat.dungeontrain.difficulty_next_run": "Your next run starts on %s. This one carries on as it is.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "The server now runs on %1$s. What you carried on %2$s stays with %2$s.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "The server now runs on %s. Your new run starts with nothing.",
   "chat.dungeontrain.difficulty_host_only": "Only the host can change difficulty, and only for their next run.",
   "chat.dungeontrain.difficulty_queue_cancelled": "Difficulty stays on %s after the next restart.",
   "chat.dungeontrain.difficulty_queued_restart": "Difficulty changes to %s at the next server restart. This run carries on as it is.",

@@ -95,7 +95,12 @@ public final class DifficultyChangeConfirmEvents {
         if (server instanceof DedicatedServer dedicated) {
             Difficulty queued = dedicated.getProperties().difficulty;
             if (to == queued) {
-                return true; // already what the next restart brings: nothing to ask or change
+                // Already what the next restart brings: nothing to ask or change, but say so.
+                player.sendSystemMessage(to == from
+                    ? Component.translatable("commands.difficulty.failure", to.getDisplayName())
+                    : Component.translatable("chat.dungeontrain.difficulty_queued_restart", to.getDisplayName())
+                        .withStyle(ChatFormatting.YELLOW));
+                return true;
             }
             if (to == from) {
                 // Taking back a queued change costs nothing, so it needs no warning.
@@ -124,11 +129,16 @@ public final class DifficultyChangeConfirmEvents {
      */
     public static Integer onDifficultyCommand(CommandSourceStack source, Difficulty to) {
         ServerPlayer player = source.getPlayer();
+        MinecraftServer server = source.getServer();
         if (player != null) {
+            if (DifficultyChangePolicy.decide(server.isDedicatedServer(), true,
+                    server.isSingleplayerOwner(player.getGameProfile())) == DifficultyChangePolicy.Outcome.REFUSE) {
+                source.sendFailure(hostOnlyMessage()); // a refusal fails the command (result 0)
+                return 0;
+            }
             return request(player, to, true, true) ? 1 : null;
         }
         // Console, command block or function: no one to ask.
-        MinecraftServer server = source.getServer();
         if (DifficultyChangePolicy.decide(server.isDedicatedServer(), false, false)
                 == DifficultyChangePolicy.Outcome.QUEUE_RESTART) {
             Component message = queueForRestart(server, to);

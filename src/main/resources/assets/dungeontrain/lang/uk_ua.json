@@ -276,6 +276,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "Покинути гру й почати знову",
   "chat.dungeontrain.difficulty_next_run": "Твоя наступна гра почнеться на %s. Ця триває як є.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "Тепер сервер працює на %1$s. Усе, що було при тобі на %2$s, лишається на %2$s.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "Тепер сервер працює на %s. Нова гра починається ні з чим.",
   "chat.dungeontrain.difficulty_host_only": "Змінювати складність може лише хост, і лише для своєї наступної гри.",
   "chat.dungeontrain.difficulty_queue_cancelled": "Після наступного перезапуску складність лишиться %s.",
   "chat.dungeontrain.difficulty_queued_restart": "Складність зміниться на %s під час наступного перезапуску сервера. Ця гра триває як є.",

@@ -207,6 +207,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "Từ bỏ và chơi lại ngay",
   "chat.dungeontrain.difficulty_next_run": "Hành trình tiếp theo của bạn bắt đầu trên %s. Hành trình này vẫn tiếp tục như cũ.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "Máy chủ giờ chạy trên %1$s. Đồ bạn mang trên %2$s ở lại với %2$s.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "Máy chủ giờ chạy trên %s. Hành trình mới của bạn bắt đầu với hai bàn tay trắng.",
   "chat.dungeontrain.difficulty_host_only": "Chỉ chủ phòng mới đổi được độ khó, và chỉ cho hành trình tiếp theo của họ.",
   "chat.dungeontrain.difficulty_queue_cancelled": "Độ khó vẫn là %s sau lần khởi động lại tiếp theo.",
   "chat.dungeontrain.difficulty_queued_restart": "Độ khó sẽ đổi sang %s ở lần khởi động lại máy chủ tiếp theo. Hành trình này vẫn tiếp tục như cũ.",

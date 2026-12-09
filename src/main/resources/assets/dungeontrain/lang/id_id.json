@@ -207,6 +207,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "Tinggalkan & mulai ulang",
   "chat.dungeontrain.difficulty_next_run": "Perjalanan berikutnya dimulai di %s. Perjalanan ini tetap berlanjut seperti biasa.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "Server kini berjalan di %1$s. Barang yang kamu bawa di %2$s tetap di %2$s.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "Server kini berjalan di %s. Perjalanan barumu dimulai tanpa apa-apa.",
   "chat.dungeontrain.difficulty_host_only": "Hanya host yang bisa mengubah kesulitan, dan hanya untuk perjalanan berikutnya.",
   "chat.dungeontrain.difficulty_queue_cancelled": "Kesulitan tetap di %s setelah restart berikutnya.",
   "chat.dungeontrain.difficulty_queued_restart": "Kesulitan berubah menjadi %s saat server restart berikutnya. Perjalanan ini tetap berlanjut seperti biasa.",

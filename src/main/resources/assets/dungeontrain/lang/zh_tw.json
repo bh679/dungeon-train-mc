@@ -207,6 +207,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "放棄旅程並立即重來",
   "chat.dungeontrain.difficulty_next_run": "你的下一趟旅程將以 %s 開始。這一趟照常繼續。",
   "chat.dungeontrain.difficulty_profile.restart_banked": "伺服器現在是 %1$s 難度。你在 %2$s 帶著的東西留在 %2$s。",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "伺服器現在是 %s 難度。你的新一趟從零開始。",
   "chat.dungeontrain.difficulty_host_only": "只有主持人能變更難度，而且只對他的下一趟生效。",
   "chat.dungeontrain.difficulty_queue_cancelled": "下次重新啟動後難度仍為 %s。",
   "chat.dungeontrain.difficulty_queued_restart": "伺服器下次重新啟動時難度將改為 %s。這一趟照常繼續。",

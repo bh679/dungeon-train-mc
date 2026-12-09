@@ -207,6 +207,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "ละทิ้งและเริ่มใหม่ตอนนี้",
   "chat.dungeontrain.difficulty_next_run": "การเดินทางครั้งถัดไปจะเริ่มบน %s ครั้งนี้ดำเนินต่อไปตามเดิม",
   "chat.dungeontrain.difficulty_profile.restart_banked": "ตอนนี้เซิร์ฟเวอร์ใช้ %1$s ของที่คุณพกบน %2$s จะอยู่กับ %2$s",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "ตอนนี้เซิร์ฟเวอร์ใช้ %s การเดินทางใหม่ของคุณเริ่มต้นโดยไม่มีอะไรเลย",
   "chat.dungeontrain.difficulty_host_only": "มีเพียงโฮสต์ที่เปลี่ยนความยากได้ และมีผลกับการเดินทางครั้งถัดไปเท่านั้น",
   "chat.dungeontrain.difficulty_queue_cancelled": "ความยากจะยังเป็น %s หลังรีสตาร์ทครั้งถัดไป",
   "chat.dungeontrain.difficulty_queued_restart": "ความยากจะเปลี่ยนเป็น %s เมื่อเซิร์ฟเวอร์รีสตาร์ทครั้งถัดไป การเดินทางครั้งนี้ดำเนินต่อไปตามเดิม",

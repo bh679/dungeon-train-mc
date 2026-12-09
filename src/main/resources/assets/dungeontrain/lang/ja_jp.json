@@ -207,6 +207,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "旅を放棄して今すぐやり直す",
   "chat.dungeontrain.difficulty_next_run": "次の旅は%sで始まります。今の旅はこのまま続きます。",
   "chat.dungeontrain.difficulty_profile.restart_banked": "サーバーは%1$sになりました。%2$sで持っていたものは%2$sに残ります。",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "サーバーは%sになりました。新しい旅は何も持たずに始まります。",
   "chat.dungeontrain.difficulty_host_only": "難易度を変えられるのはホストだけで、それも次の旅からです。",
   "chat.dungeontrain.difficulty_queue_cancelled": "次の再起動後も難易度は%sのままです。",
   "chat.dungeontrain.difficulty_queued_restart": "次のサーバー再起動で難易度が%sに変わります。今の旅はこのまま続きます。",

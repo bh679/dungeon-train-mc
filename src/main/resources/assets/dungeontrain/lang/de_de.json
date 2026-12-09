@@ -230,6 +230,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "Partie aufgeben und neu starten",
   "chat.dungeontrain.difficulty_next_run": "Deine nächste Partie beginnt auf %s. Diese hier läuft weiter wie bisher.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "Der Server läuft jetzt auf %1$s. Was du auf %2$s getragen hast, bleibt bei %2$s.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "Der Server läuft jetzt auf %s. Deine neue Partie beginnt mit nichts.",
   "chat.dungeontrain.difficulty_host_only": "Nur der Host kann die Schwierigkeit ändern, und nur für seine nächste Partie.",
   "chat.dungeontrain.difficulty_queue_cancelled": "Die Schwierigkeit bleibt nach dem nächsten Neustart auf %s.",
   "chat.dungeontrain.difficulty_queued_restart": "Die Schwierigkeit wechselt beim nächsten Serverneustart zu %s. Diese Partie läuft weiter wie bisher.",

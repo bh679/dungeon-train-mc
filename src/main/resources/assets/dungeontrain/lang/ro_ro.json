@@ -276,6 +276,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "Abandonează și repornește acum",
   "chat.dungeontrain.difficulty_next_run": "Următoarea cursă începe pe %s. Aceasta continuă așa cum e.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "Serverul rulează acum pe %1$s. Ce purtai pe %2$s rămâne pe %2$s.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "Serverul rulează acum pe %s. Noua ta cursă începe fără nimic.",
   "chat.dungeontrain.difficulty_host_only": "Doar gazda poate schimba dificultatea, și doar pentru cursa sa următoare.",
   "chat.dungeontrain.difficulty_queue_cancelled": "Dificultatea rămâne pe %s după următoarea repornire.",
   "chat.dungeontrain.difficulty_queued_restart": "Dificultatea devine %s la următoarea repornire a serverului. Această cursă continuă așa cum e.",

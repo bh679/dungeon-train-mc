@@ -207,6 +207,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "플레이 포기 후 지금 재시작",
   "chat.dungeontrain.difficulty_next_run": "다음 플레이는 %s에서 시작합니다. 이번 플레이는 그대로 계속됩니다.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "이제 서버가 %1$s(으)로 운영됩니다. %2$s에서 가지고 있던 것은 %2$s에 남습니다.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "이제 서버가 %s(으)로 운영됩니다. 새 플레이는 아무것도 없이 시작합니다.",
   "chat.dungeontrain.difficulty_host_only": "난이도는 호스트만 바꿀 수 있으며, 다음 플레이부터 적용됩니다.",
   "chat.dungeontrain.difficulty_queue_cancelled": "다음 재시작 후에도 난이도는 %s(으)로 유지됩니다.",
   "chat.dungeontrain.difficulty_queued_restart": "다음 서버 재시작 때 난이도가 %s(으)로 바뀝니다. 이번 플레이는 그대로 계속됩니다.",

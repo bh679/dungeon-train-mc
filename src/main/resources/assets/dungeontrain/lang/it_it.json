@@ -230,6 +230,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "Abbandona e ricomincia ora",
   "chat.dungeontrain.difficulty_next_run": "La tua prossima partita inizierà su %s. Questa continua così com'è.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "Il server ora è su %1$s. Ciò che portavi su %2$s resta su %2$s.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "Il server ora è su %s. La tua nuova partita inizia senza niente.",
   "chat.dungeontrain.difficulty_host_only": "Solo l'host può cambiare la difficoltà, e solo per la sua prossima partita.",
   "chat.dungeontrain.difficulty_queue_cancelled": "La difficoltà resterà su %s dopo il prossimo riavvio.",
   "chat.dungeontrain.difficulty_queued_restart": "La difficoltà passerà a %s al prossimo riavvio del server. Questa partita continua così com'è.",

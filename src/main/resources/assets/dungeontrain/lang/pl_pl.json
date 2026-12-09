@@ -253,6 +253,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "Porzuć rozgrywkę i zacznij od nowa",
   "chat.dungeontrain.difficulty_next_run": "Twoja następna rozgrywka zacznie się na %s. Ta toczy się dalej bez zmian.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "Serwer działa teraz na %1$s. To, co nosiłeś na %2$s, zostaje na %2$s.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "Serwer działa teraz na %s. Twoja nowa rozgrywka zaczyna się bez niczego.",
   "chat.dungeontrain.difficulty_host_only": "Tylko host może zmienić trudność, i tylko na swoją następną rozgrywkę.",
   "chat.dungeontrain.difficulty_queue_cancelled": "Trudność zostanie na %s po następnym restarcie.",
   "chat.dungeontrain.difficulty_queued_restart": "Trudność zmieni się na %s przy następnym restarcie serwera. Ta rozgrywka toczy się dalej bez zmian.",

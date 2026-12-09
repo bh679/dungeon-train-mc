@@ -230,6 +230,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "Run opgeven en nu herstarten",
   "chat.dungeontrain.difficulty_next_run": "Je volgende run begint op %s. Deze gaat gewoon door zoals hij is.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "De server draait nu op %1$s. Wat je op %2$s bij je had, blijft bij %2$s.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "De server draait nu op %s. Je nieuwe run begint met niets.",
   "chat.dungeontrain.difficulty_host_only": "Alleen de host kan de moeilijkheidsgraad wijzigen, en alleen voor zijn volgende run.",
   "chat.dungeontrain.difficulty_queue_cancelled": "De moeilijkheidsgraad blijft %s na de volgende herstart.",
   "chat.dungeontrain.difficulty_queued_restart": "De moeilijkheidsgraad wordt %s bij de volgende serverherstart. Deze run gaat gewoon door zoals hij is.",

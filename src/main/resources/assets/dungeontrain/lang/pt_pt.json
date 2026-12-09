@@ -230,6 +230,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "Abandonar partida e recomeçar",
   "chat.dungeontrain.difficulty_next_run": "A tua próxima partida começa em %s. Esta continua tal como está.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "O servidor está agora em %1$s. O que levavas em %2$s fica em %2$s.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "O servidor está agora em %s. A tua nova partida começa sem nada.",
   "chat.dungeontrain.difficulty_host_only": "Só o anfitrião pode mudar a dificuldade, e só para a sua próxima partida.",
   "chat.dungeontrain.difficulty_queue_cancelled": "A dificuldade mantém-se em %s após o próximo reinício.",
   "chat.dungeontrain.difficulty_queued_restart": "A dificuldade passa para %s no próximo reinício do servidor. Esta partida continua tal como está.",

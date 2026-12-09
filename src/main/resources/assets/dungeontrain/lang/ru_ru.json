@@ -253,6 +253,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "Бросить забег и начать заново",
   "chat.dungeontrain.difficulty_next_run": "Следующий забег начнётся на %s. Этот продолжается как есть.",
   "chat.dungeontrain.difficulty_profile.restart_banked": "Теперь сервер работает на %1$s. Всё, что было при тебе на %2$s, остаётся на %2$s.",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "Теперь сервер работает на %s. Новый забег начинается ни с чем.",
   "chat.dungeontrain.difficulty_host_only": "Менять сложность может только хост, и только для своего следующего забега.",
   "chat.dungeontrain.difficulty_queue_cancelled": "После следующего перезапуска сложность останется %s.",
   "chat.dungeontrain.difficulty_queued_restart": "Сложность сменится на %s при следующем перезапуске сервера. Этот забег продолжается как есть.",

@@ -207,6 +207,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": "放弃旅程并立即重开",
   "chat.dungeontrain.difficulty_next_run": "下一轮旅程将使用 %s 难度，本轮保持不变。",
   "chat.dungeontrain.difficulty_profile.restart_banked": "服务器现在是 %1$s 难度。你在 %2$s 携带的物品留在 %2$s。",
+  "chat.dungeontrain.difficulty_profile.restart_empty": "服务器现在是 %s 难度。你的新一轮从零开始。",
   "chat.dungeontrain.difficulty_host_only": "只有房主能更改难度，且只对其下一轮生效。",
   "chat.dungeontrain.difficulty_queue_cancelled": "下次重启后难度仍为 %s。",
   "chat.dungeontrain.difficulty_queued_restart": "服务器下次重启时难度将改为 %s。本轮保持不变。",

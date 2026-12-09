@@ -1790,6 +1790,15 @@
       ]
     }
   },
+  "chat.dungeontrain.difficulty_profile.restart_empty": {
+    "1": {
+      "label": "the difficulty the server runs on since its restart",
+      "examples": [
+        "Hard",
+        "Easy"
+      ]
+    }
+  },
   "chat.dungeontrain.difficulty_queue_cancelled": {
     "1": {
       "label": "the difficulty the server keeps after its next restart",

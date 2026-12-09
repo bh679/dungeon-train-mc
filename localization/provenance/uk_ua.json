@@ -276,6 +276,7 @@
   "gui.dungeontrain.difficulty_confirm.restart_now": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "7e0d92500660e797"},
   "chat.dungeontrain.difficulty_next_run": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "b4f924fd38cd9fd9"},
   "chat.dungeontrain.difficulty_profile.restart_banked": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "bc2fb94df2fc4474"},
+  "chat.dungeontrain.difficulty_profile.restart_empty": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "3a2a6eeca74545a0"},
   "chat.dungeontrain.difficulty_host_only": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "d5ca841c065b8ec5"},
   "chat.dungeontrain.difficulty_queue_cancelled": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "3249bde5bc254191"},
   "chat.dungeontrain.difficulty_queued_restart": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "05a69d9a2548eb66"},
