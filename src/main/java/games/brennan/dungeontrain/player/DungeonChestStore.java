@@ -19,7 +19,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -29,6 +31,12 @@ import java.util.UUID;
  * that the same gear is waiting in every Dungeon Chest of every life. One compound per profile (the
  * difficulty, or the test profile, see {@link ProfileKey}); Free Play runs keep their own beside it, so a
  * cheated run can never stock a fair one.</p>
+ *
+ * <p>A closed chest is <em>staged</em> in memory and written to disk when the player's own data is saved
+ * ({@link #flush}, called from {@code DungeonChestSaveEvents} on {@code PlayerEvent.SaveToFile}, logout and
+ * server stop). So the chest file and the world's copy of the inventory always come from the same save: a
+ * game killed before the next autosave rolls both back together, and nothing put in the chest can come
+ * back out of an inventory the world saved earlier.</p>
  *
  * <p>Stacks are registry-serialised, like {@link LoadoutStore}'s, because the file outlives the world whose
  * registries they came from; one that won't parse is dropped, not the whole chest. Writes go to a temp file
@@ -48,6 +56,8 @@ public final class DungeonChestStore {
     public static final DungeonChestStore DEFAULT = new DungeonChestStore(null);
 
     private final Path fixedDir;
+    /** Chests closed since the player's data was last saved: uuid to profile to the chest's tag. Server thread. */
+    private final Map<UUID, Map<String, CompoundTag>> staged = new HashMap<>();
 
     /** @param dir the folder holding the per-player files, or null to use {@link PlayerDataPaths}. */
     public DungeonChestStore(Path dir) {
@@ -56,10 +66,17 @@ public final class DungeonChestStore {
 
     /** The profile {@code player}'s Dungeon Chest opens on right now. */
     public static String profileKey(ServerPlayer player) {
-        return profileKey(ProfileKey.current(player), RunIntegrity.isCheated(player));
+        return profileKey(ProfileKey.current(player), ProfileKey.isolated(), RunIntegrity.isCheated(player));
     }
 
-    /** {@link #profileKey(ServerPlayer)} without a player: Free Play keeps its own chest beside the profile's. */
+    /**
+     * {@link #profileKey(ServerPlayer)} without a player: Free Play keeps its own chest beside the profile's.
+     * With difficulties not kept apart ({@link ProfileKey#isolated}), every difficulty shares Normal's chest.
+     */
+    static String profileKey(String profile, boolean isolated, boolean freePlay) {
+        return profileKey(isolated ? profile : DifficultyPartition.LEGACY_KEY, freePlay);
+    }
+
     static String profileKey(String profile, boolean freePlay) {
         return freePlay ? profile + "_freeplay" : profile;
     }
@@ -69,23 +86,55 @@ public final class DungeonChestStore {
         return dir().resolve(uuid + ".dat");
     }
 
-    /** {@code uuid}'s chest on {@code profile}: {@link DungeonChestSlots#SIZE} stacks, empty where nothing is kept. */
+    /**
+     * {@code uuid}'s chest on {@code profile}: {@link DungeonChestSlots#SIZE} stacks, empty where nothing is
+     * kept. A staged chest wins over the file.
+     */
     public List<ItemStack> load(UUID uuid, String profile, HolderLookup.Provider registries) {
+        CompoundTag chest = staged.getOrDefault(uuid, Map.of()).get(profile);
+        if (chest != null) return itemsFrom(chest, registries);
         return itemsIn(read(uuid), profile, registries);
     }
 
-    /** Keep {@code items} as {@code uuid}'s chest on {@code profile}, leaving every other profile as it was. */
+    /** Hold {@code items} as {@code uuid}'s chest on {@code profile} until {@link #flush}. */
+    public void stage(UUID uuid, String profile, List<ItemStack> items, HolderLookup.Provider registries) {
+        staged.computeIfAbsent(uuid, k -> new HashMap<>()).put(profile, chestTag(items, registries));
+    }
+
+    /** Write {@code uuid}'s staged chests to disk, leaving every other profile as it was. */
+    public void flush(UUID uuid) {
+        Map<String, CompoundTag> chests = staged.remove(uuid);
+        if (chests == null || chests.isEmpty()) return;
+        CompoundTag root = read(uuid);
+        for (Map.Entry<String, CompoundTag> chest : chests.entrySet()) {
+            root = withChest(root, chest.getKey(), chest.getValue());
+        }
+        write(uuid, root);
+    }
+
+    /** Write every player's staged chests: the server is stopping. */
+    public void flushAll() {
+        for (UUID uuid : List.copyOf(staged.keySet())) flush(uuid);
+    }
+
+    /** Keep {@code items} as {@code uuid}'s chest on {@code profile} now. */
     public void save(UUID uuid, String profile, List<ItemStack> items, HolderLookup.Provider registries) {
-        write(uuid, withItems(read(uuid), profile, items, registries));
+        stage(uuid, profile, items, registries);
+        flush(uuid);
     }
 
     // ---- pure tag functions ----
 
     /** The stacks {@code root} keeps for {@code profile}. */
     static List<ItemStack> itemsIn(CompoundTag root, String profile, HolderLookup.Provider registries) {
+        return itemsFrom(root.getCompound(profile), registries);
+    }
+
+    /** The stacks one chest's tag holds. */
+    static List<ItemStack> itemsFrom(CompoundTag chest, HolderLookup.Provider registries) {
         List<ItemStack> out = new ArrayList<>(DungeonChestSlots.SIZE);
         for (int i = 0; i < DungeonChestSlots.SIZE; i++) out.add(ItemStack.EMPTY);
-        ListTag items = root.getCompound(profile).getList(TAG_ITEMS, Tag.TAG_COMPOUND);
+        ListTag items = chest.getList(TAG_ITEMS, Tag.TAG_COMPOUND);
         for (int i = 0; i < items.size(); i++) {
             CompoundTag entry = items.getCompound(i);
             int slot = entry.getInt(TAG_SLOT);
@@ -99,6 +148,18 @@ public final class DungeonChestStore {
     /** A copy of {@code root} with {@code profile}'s chest replaced by {@code items}. */
     static CompoundTag withItems(CompoundTag root, String profile, List<ItemStack> items,
                                  HolderLookup.Provider registries) {
+        return withChest(root, profile, chestTag(items, registries));
+    }
+
+    /** A copy of {@code root} with {@code profile}'s chest replaced by {@code chest}. */
+    static CompoundTag withChest(CompoundTag root, String profile, CompoundTag chest) {
+        CompoundTag out = root.copy();
+        out.put(profile, chest.copy());
+        return out;
+    }
+
+    /** One chest as a tag: its non-empty stacks, each with its slot. */
+    static CompoundTag chestTag(List<ItemStack> items, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (int i = 0; i < Math.min(items.size(), DungeonChestSlots.SIZE); i++) {
             ItemStack stack = items.get(i);
@@ -109,9 +170,7 @@ public final class DungeonChestStore {
         }
         CompoundTag chest = new CompoundTag();
         chest.put(TAG_ITEMS, list);
-        CompoundTag out = root.copy();
-        out.put(profile, chest);
-        return out;
+        return chest;
     }
 
     private static ItemStack parse(HolderLookup.Provider registries, CompoundTag entry) {

@@ -71,6 +71,27 @@ class DungeonChestStoreTest {
     }
 
     @Test
+    void aStagedChestReadsBackButReachesDiskOnlyOnFlush(@TempDir Path dir) {
+        DungeonChestStore store = new DungeonChestStore(dir);
+        UUID player = UUID.randomUUID();
+        store.save(player, "hard", chest(), registries);
+        store.stage(player, "normal", chest(), registries);
+        assertChest(store.load(player, "normal", registries));
+        assertTrue(new DungeonChestStore(dir).load(player, "normal", registries).stream().allMatch(ItemStack::isEmpty),
+            "not on disk before the flush");
+        store.flush(player);
+        assertChest(new DungeonChestStore(dir).load(player, "normal", registries));
+        assertChest(new DungeonChestStore(dir).load(player, "hard", registries));
+    }
+
+    @Test
+    void sharedDifficultiesUseNormalsChest() {
+        assertEquals("normal", DungeonChestStore.profileKey("hard", false, false));
+        assertEquals("hard", DungeonChestStore.profileKey("hard", true, false));
+        assertEquals("normal_freeplay", DungeonChestStore.profileKey("easy", false, true));
+    }
+
+    @Test
     void anUnreadableFileReadsAsEmptyAndIsMovedAside(@TempDir Path dir) throws IOException {
         DungeonChestStore store = new DungeonChestStore(dir);
         UUID player = UUID.randomUUID();

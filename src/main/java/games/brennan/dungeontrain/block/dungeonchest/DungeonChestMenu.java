@@ -22,9 +22,8 @@ import java.util.List;
  * player inventory, plus the three buttons, sent as vanilla menu-button clicks.
  *
  * <p>Server side the slots hold the player's own chest, read from {@link DungeonChestStore} when it opens
- * and written back when it closes (also on logout and death, which close it). While it is open the items
- * live only here, never in the store as well, so closing is the one hand-over. Each button rewrites the
- * store at once too.</p>
+ * and staged back into it when it closes (also on logout and death, which close it) and after each button.
+ * The store writes the staged chest to disk with the player's own save, so the two never disagree.</p>
  */
 public class DungeonChestMenu extends AbstractContainerMenu {
 
@@ -162,19 +161,16 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         super.removed(player);
         if (player instanceof ServerPlayer serverPlayer && profile != null) {
             if (!sameStacks(lastSaved, contents(chest))) save(serverPlayer);
+            // Closed by logout, after the logout save: the inventory already left these items out.
+            if (serverPlayer.hasDisconnected()) DungeonChestStore.DEFAULT.flush(serverPlayer.getUUID());
             if (blockEntity != null) blockEntity.stopOpen(player);
         }
     }
 
-    /**
-     * Writes the chest to the store, then the player's own save, so the two can't disagree if the game is
-     * killed before the next autosave: otherwise what went into the chest would also still be in the
-     * inventory the world last saved.
-     */
+    /** Stages the chest in the store; it reaches disk with the player's next save. */
     private void save(ServerPlayer player) {
         lastSaved = contents(chest);
-        DungeonChestStore.DEFAULT.save(player.getUUID(), profile, lastSaved, player.registryAccess());
-        player.server.getPlayerList().saveAll();
+        DungeonChestStore.DEFAULT.stage(player.getUUID(), profile, lastSaved, player.registryAccess());
     }
 
     private static List<ItemStack> contents(Container container) {
@@ -203,6 +199,11 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         @Override
         public boolean mayPlace(ItemStack stack) {
             return DungeonChestSlots.accepts(chestIndex, stack);
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return chestIndex < DungeonChestSlots.ARMOUR_COUNT ? 1 : super.getMaxStackSize();
         }
 
         @Override
