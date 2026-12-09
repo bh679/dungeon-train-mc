@@ -10,6 +10,7 @@ unbuilt "Coming soon" one. These tests pin that ids already in the tree survive 
 
 from __future__ import annotations
 
+import copy
 import importlib.util
 import json
 import unittest
@@ -111,6 +112,76 @@ class NewPerkTest(unittest.TestCase):
 
     def test_with_no_tree_on_disk_ids_come_from_names(self) -> None:
         self.assertEqual(_ids(MOD.convert(self.TREE))[1:3], ["health", "iron-skin"])
+
+
+class ValidateTest(unittest.TestCase):
+    """Values the editor or the site can send are type- and range-checked before they reach tree.json."""
+
+    GOOD = {
+        "v": 3,
+        "classes": [{"id": "c1", "name": "Knight", "color": "#d9534f"}],
+        "perks": [
+            {"id": "root", "cls": None, "name": "The Engine", "desc": "", "x": 400, "y": 400},
+            {"id": "health", "cls": "c1", "name": "Health", "desc": "More hearts.", "x": 450, "y": 420, "tier": 1},
+        ],
+        "links": [{"a": "root", "b": "health", "kind": "req", "oneWay": False}],
+    }
+
+    def _refused(self, change) -> str:
+        tree = copy.deepcopy(self.GOOD)
+        change(tree)
+        with self.assertRaises(SystemExit) as e:
+            MOD.convert(tree, frozenset({"root", "health"}))
+        return str(e.exception)
+
+    def test_the_real_tree_and_a_good_one_pass(self) -> None:
+        MOD.validate(json.loads(TREE.read_text()))
+        self.assertEqual(_ids(MOD.convert(self.GOOD, frozenset({"root", "health"}))), ["root", "health"])
+
+    def test_non_finite_and_off_map_positions_are_refused(self) -> None:
+        self.assertIn("finite", self._refused(lambda t: t["perks"][1].update(x=float("nan"))))
+        self.assertIn("finite", self._refused(lambda t: t["perks"][1].update(y=float("inf"))))
+        self.assertIn("finite", self._refused(lambda t: t["perks"][1].update(x="450")))
+        self.assertIn("finite", self._refused(lambda t: t["perks"][1].update(x=True)))
+        self.assertIn("off the map", self._refused(lambda t: t["perks"][1].update(x=5000)))
+        self.assertIn("lift", self._refused(lambda t: t["perks"][1].update(lift=1e9)))
+        self.assertIn("at3d", self._refused(lambda t: t["perks"][1].update(at3d=[0, float("nan"), 0])))
+        self.assertIn("at3d", self._refused(lambda t: t["perks"][1].update(at3d=[0, 1])))
+
+    def test_a_name_with_no_letters_or_digits_gives_no_empty_id(self) -> None:
+        msg = self._refused(lambda t: t["perks"].append(
+            {"id": "pk1", "cls": "c1", "name": "!!!", "x": 410, "y": 410, "tier": 1}))
+        self.assertIn("kebab", msg)
+
+    def test_class_fields_must_be_text_and_a_colour(self) -> None:
+        self.assertIn("colour", self._refused(lambda t: t["classes"][0].update(color={"r": 1})))
+        self.assertIn("colour", self._refused(lambda t: t["classes"][0].update(color="red")))
+        self.assertIn("name", self._refused(lambda t: t["classes"][0].update(name=7)))
+        self.assertIn("class", self._refused(lambda t: t["classes"][0].update(id="<b>")))
+
+    def test_cls_must_name_a_listed_class(self) -> None:
+        self.assertIn("no known class", self._refused(lambda t: t["perks"][1].update(cls=["c1"])))
+        self.assertIn("no known class", self._refused(lambda t: t["perks"][1].update(cls="c9")))
+
+    def test_text_types_and_lengths(self) -> None:
+        self.assertIn("text", self._refused(lambda t: t["perks"][1].update(name=5)))
+        self.assertIn("empty", self._refused(lambda t: t["perks"][1].update(name="   ")))
+        self.assertIn("longer", self._refused(lambda t: t["perks"][1].update(name="x" * 65)))
+        self.assertIn("longer", self._refused(lambda t: t["perks"][1].update(desc="x" * 2001)))
+        self.assertIn("not text", self._refused(lambda t: t["perks"][1].update(desc=["a"])))
+        self.assertIn("longer", self._refused(lambda t: t["perks"][1].update(point="x" * 501)))
+
+    def test_tier_must_be_one_to_three(self) -> None:
+        self.assertIn("tier", self._refused(lambda t: t["perks"][1].update(tier=4)))
+        self.assertIn("tier", self._refused(lambda t: t["perks"][1].update(tier=1.5)))
+        self.assertIn("tier", self._refused(lambda t: t["perks"][1].update(tier="x")))
+
+    def test_bad_links_are_refused(self) -> None:
+        self.assertIn("link", self._refused(lambda t: t["links"].append({"a": 1, "b": "root"})))
+        for link in ({"a": "root", "b": "health", "kind": "blah"}, {"a": "root", "b": "health", "oneWay": "yes"},
+                     {"a": "root", "b": "nowhere"}):
+            with self.assertRaises(SystemExit, msg=str(link)):
+                MOD.validate({**self.GOOD, "links": [link]})
 
 
 if __name__ == "__main__":

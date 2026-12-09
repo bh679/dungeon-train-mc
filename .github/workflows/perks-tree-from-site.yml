@@ -66,20 +66,41 @@ jobs:
           git commit -q -m "feat: perks tree edits from the website" -m "Site draft $DRAFT, merged onto main by scripts/perks/site_draft.py."
           # The branch is this workflow's own: each run rebuilds it from main plus the latest draft.
           git push --force origin "$BRANCH"
-          url=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url')
-          if [ -z "$url" ]; then
-            url=$(gh pr create --base main --head "$BRANCH" --title "feat: perks tree edits from the website" --body "$(cat <<'EOF'
+          sha=$(git rev-parse HEAD)
+          # Only this repo's own PR. The repo is public, so a fork can open a PR from a branch with the same
+          # name, and --head alone matches it; we would then report a stranger's PR to the site as the
+          # owner's edit.
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open \
+            --json number,url,isCrossRepository,headRepositoryOwner \
+            --jq "[.[] | select(.isCrossRepository == false and .headRepositoryOwner.login == \"$GITHUB_REPOSITORY_OWNER\")][0] | select(. != null) | \"\(.number) \(.url)\"")
+          # Each run can replace what is on the branch, so the body names the commit it was built at and
+          # the merge command refuses any other: review, then merge exactly that.
+          body=$(cat <<EOF
           The owner's edits to names, text, tiers, classes, links or positions on dungeon.training/perks/, merged onto main's
-          `tree.json` by `scripts/perks/site_draft.py` (only what the site changed is applied; anything main changed meanwhile is kept).
+          \`tree.json\` by \`scripts/perks/site_draft.py\` (only what the site changed is applied; anything main changed meanwhile is kept).
 
-          Merging pushes the result back to the site (`perks-tree-sync.yml`) and clears the pending draft there.
+          Merging pushes the result back to the site (\`perks-tree-sync.yml\`) and clears the pending draft there.
 
-          - [ ] Review the `tree.json` diff
+          **A newer save on the site rebuilds this branch.** Built from site draft \`$DRAFT\` at \`$sha\`. Merge only the commit you reviewed:
+
+          \`\`\`
+          gh pr merge <this PR> --squash --match-head-commit $sha
+          \`\`\`
+
+          - [ ] Review the \`tree.json\` diff
           - [ ] Gate 3: withheld perk changelog entry (public "something secret" + held/perks)
 
           🤖 Opened by the perks-tree-from-site workflow
           EOF
-          )")
+          )
+          if [ -z "$pr" ]; then
+            url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
+              --title "feat: perks tree edits from the website" --body "$body")
+          else
+            num=${pr%% *}; url=${pr#* }
+            gh pr edit "$num" --repo "$GITHUB_REPOSITORY" --body "$body"
+            gh pr comment "$num" --repo "$GITHUB_REPOSITORY" \
+              --body "Rebuilt from site draft \`$DRAFT\` at \`$sha\`. Anything reviewed before this is out of date: review again, then merge with \`--match-head-commit $sha\`."
           fi
           echo "PR: $url"
           python3 scripts/perks/site_draft.py report "$DRAFT" "$url"

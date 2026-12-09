@@ -31,7 +31,10 @@ import relay_sync  # noqa: E402
 
 TREE = relay_sync.TREE
 DRAFT_ID = re.compile(r"^[0-9a-f]{24}$")
-PR_URL = re.compile(r"^https://github\.com/[\w.-]+/[\w.-]+/pull/\d{1,7}$")
+# Only a PR on this repo: the workflow's own, on auto/perks-tree-from-site. A fork can open a PR from a branch
+# of the same name, and the site shows whatever we report as the owner's edit.
+REPO = "bh679/dungeon-train-mc"
+PR_URL = re.compile(r"^https://github\.com/" + re.escape(REPO) + r"/pull/\d{1,7}$")
 # The converter's key order for a perk (the 3D editor's lift and at3d right after y); anything else a perk
 # carries goes after, sorted.
 PERK_KEYS = ("id", "cls", "name", "desc", "x", "y", "lift", "at3d", "tier", "point")
@@ -113,7 +116,7 @@ def apply(draft: dict, theirs: dict) -> dict:
     at3d = {p["id"]: p["at3d"] for p in base["perks"] if p.get("at3d") is not None}
     mine = CONVERTER.convert(draft["tree"], known, lifts, at3d)
     # The site keeps `v` from the tree it showed; the converter's REMOVED/OVERRIDES already applied.
-    return three_way(CONVERTER.convert(base, known, lifts, at3d), mine, theirs)
+    return CONVERTER.validate(three_way(CONVERTER.convert(base, known, lifts, at3d), mine, theirs))
 
 
 def dump(tree: dict) -> str:
