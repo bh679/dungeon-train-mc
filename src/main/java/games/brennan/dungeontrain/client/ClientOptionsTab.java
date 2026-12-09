@@ -24,7 +24,8 @@ import java.util.List;
  *       viewers see the HUD and chat — with a preview of what they would see.</li>
  *   <li>{@link #EDITOR} — the three display-scale channels the in-world editor menus and HUD
  *       render at, plus where each of the four editor menus (X/V/C/Z) draws itself.</li>
- *   <li>{@link #MODS} — Dungeon Train's switches for other mods: JEI, the biome mods' creative tabs,
+ *   <li>{@link #MODS} — Dungeon Train's switches for other mods: JEI, TrashSlot and its keys, the Weapon
+ *       Master key, the biome mods' creative tabs,
  *       other mods' advancements, Scribble's book buttons, then a button to each bundled mod's own
  *       settings screen.</li>
  *   <li>{@link #PERFORMANCE} — the low-memory notice, the Live Feed switches that cost frame rate
@@ -304,6 +305,12 @@ public enum ClientOptionsTab {
         // --- Mods ---
         /** Whether Just Enough Items is shown. Off by default; greyed out without JEI installed. */
         JEI("gui.dungeontrain.options.jei"),
+        /** TrashSlot's slot on the inventory screens. Off (hidden) by default; see {@code compat.TrashSlotToggle}. */
+        TRASH_SLOT("gui.dungeontrain.options.trash_slot"),
+        /** TrashSlot's four keys. Unbound by default; see {@link ModHotkeyToggle}. */
+        TRASH_SLOT_KEYS("gui.dungeontrain.options.trash_slot_keys"),
+        /** YDM's Weapon Master settings key. Unbound by default, and held back in Creative either way. */
+        WEAPON_MASTER_KEY("gui.dungeontrain.options.weapon_master_key"),
         /** Stands for the "Mod settings" list: one button per installed mod with a settings screen ({@link ModSettingsButtons}). */
         MOD_SETTINGS(null),
 
@@ -547,6 +554,9 @@ public enum ClientOptionsTab {
                 // Every switch Dungeon Train has for another mod, grouped by mod. The creative-tab and
                 // Scribble groups are GROUP_LEADERS, so each starts a fresh line.
                 rows.add(Row.JEI);
+                rows.add(Row.TRASH_SLOT);
+                rows.add(Row.TRASH_SLOT_KEYS);
+                rows.add(Row.WEAPON_MASTER_KEY);
                 // The biome mods' creative tabs (also in the editor's X menu).
                 rows.add(Row.CREATIVE_MOD_BLOCK_TABS);
                 rows.add(Row.CREATIVE_MOD_BLOCKS_IN_SEARCH);

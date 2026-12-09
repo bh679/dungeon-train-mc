@@ -1384,6 +1384,12 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
 
             // Expanded by addRow() into several rows; there is no single control for them.
             case PERFORMANCE_TIPS -> throw new IllegalStateException("PERFORMANCE_TIPS is expanded, not built");
+            // TrashSlot's bin slot and keys, and Weapon Master's key: all off by default (see the Row javadocs).
+            case TRASH_SLOT -> modToggle(key, games.brennan.dungeontrain.compat.TrashSlotToggle.isAvailable(), "TrashSlot",
+                    games.brennan.dungeontrain.compat.TrashSlotToggle.isShown(),
+                    games.brennan.dungeontrain.compat.TrashSlotToggle::setShown);
+            case TRASH_SLOT_KEYS -> hotkeyToggle(key, ModHotkeyToggle.Target.TRASH_SLOT, "TrashSlot");
+            case WEAPON_MASTER_KEY -> hotkeyToggle(key, ModHotkeyToggle.Target.WEAPON_MASTER, "YDM's Weapon Master");
             case MOD_SETTINGS -> throw new IllegalStateException("MOD_SETTINGS is expanded, not built");
             case DISCORD_ACCOUNT -> throw new IllegalStateException("DISCORD_ACCOUNT is expanded, not built");
             case STREAM_SECTION_BROADCAST, STREAM_SECTION_SOUND, STREAM_SECTION_MIC, STREAM_SECTION_PICTURE, STREAM_SECTION_CHAT,
@@ -1398,6 +1404,12 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     private static boolean isModLoaded(String modId) {
         net.neoforged.fml.ModList list = net.neoforged.fml.ModList.get();
         return list != null && list.isLoaded(modId);
+    }
+
+    /** A {@link #modToggle} for another mod's keys ({@link ModHotkeyToggle}); the state is whether any key is bound. */
+    private static Setting hotkeyToggle(String key, ModHotkeyToggle.Target target, String modName) {
+        return modToggle(key, ModHotkeyToggle.isInstalled(target), modName, ModHotkeyToggle.isBound(target),
+                on -> ModHotkeyToggle.set(target, on));
     }
 
     /**
