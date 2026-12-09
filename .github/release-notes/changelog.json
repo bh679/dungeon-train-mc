@@ -43581,6 +43581,103 @@
       "released": true,
       "released_in": "v0.2262.0",
       "released_at": "2026-12-09T15:18:13Z"
+    },
+    {
+      "id": "editor-scan-photo-read-async",
+      "version": "0.2263.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "editor",
+        "ui"
+      ],
+      "title": "Fewer freezes in the editor and on the rest screen",
+      "summary": "The editor no longer freezes for a few seconds when it checks for unsaved changes, and ride photos no longer hold up the screen as it opens after a rest.",
+      "highlights": [
+        "The editor's unsaved-changes check loads far-away plots in the background before it answers.",
+        "Ride photos behind the death and rest screens, in the gallery and on the photo page now load without pausing the game."
+      ],
+      "pr": 3164,
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2267.0",
+      "released_at": "2026-12-09T18:08:05Z"
+    },
+    {
+      "id": "leave-run-no-freeze",
+      "version": "0.2264.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "compatibility"
+      ],
+      "title": "Leaving a run no longer freezes the game",
+      "summary": "Pressing Board anew or Main Menu on the death screen used to lock the game up for a second, or around seven seconds with Distant Horizons installed. The leaving message now appears straight away and the wait behind it is far shorter.",
+      "highlights": [
+        "The leaving message shows the moment you click",
+        "With Distant Horizons, the freeze on leaving drops from about 7 seconds to about 1",
+        "Worlds close a few seconds faster"
+      ],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3167,
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2267.0",
+      "released_at": "2026-12-09T18:08:05Z"
+    },
+    {
+      "id": "something-secret-3163",
+      "version": "0.2263.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Kept for another day",
+      "summary": "Something secret now remembers what you leave with it.",
+      "highlights": [],
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2267.0",
+      "released_at": "2026-12-09T18:08:05Z"
+    },
+    {
+      "id": "something-secret-3166",
+      "version": "0.2263.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A locked door, somewhere",
+      "summary": "Something new is waiting, if you know where to look.",
+      "highlights": [],
+      "pr": 3166,
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2267.0",
+      "released_at": "2026-12-09T18:08:05Z"
+    },
+    {
+      "id": "translation-review-pass-dec",
+      "version": "0.2266.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "translations"
+      ],
+      "title": "Translation touch-ups in every language",
+      "summary": "Fixed 177 lines across all 21 languages that read wrong, sounded stiff, or no longer matched the English.",
+      "highlights": [
+        "Echo personality words now mean what the English says",
+        "Lines that fell behind an English rewording are caught up",
+        "Tidier punctuation in Chinese"
+      ],
+      "pr": 3168,
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2267.0",
+      "released_at": "2026-12-09T18:08:05Z"
     }
   ]
 }
