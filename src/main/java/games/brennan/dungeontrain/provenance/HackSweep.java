@@ -74,6 +74,21 @@ public final class HackSweep {
     }
 
     /**
+     * Check one stack that just came into {@code holder}'s hands from outside (a market lot), now rather
+     * than at the next sweep, and reaching stacks the sweep doesn't look into (inside a shulker box). Same
+     * rules as the sweep: nothing for off-record players; no-throw.
+     */
+    public static void flagNow(ServerPlayer holder, ItemStack stack) {
+        FlagSink flags = sink;
+        if (flags == null || holder instanceof FakePlayer || RunIntegrity.isOffRecord(holder)) return;
+        try {
+            check(flags, holder, stack);
+        } catch (Throwable t) {
+            LOGGER.warn("[DungeonTrain] hacked item check failed: {}", t.toString());
+        }
+    }
+
+    /**
      * Flag {@code stack} and announce it when it is hacked and not flagged yet. Public for the dev
      * self-test ({@code /dungeontrain debug hack-check}).
      */

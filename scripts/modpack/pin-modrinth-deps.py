@@ -246,11 +246,11 @@ def run(version_id: str, config_path: Path, dry_run: bool, unpin: bool = False) 
         raise PinError("MODRINTH_TOKEN is not set (use --dry-run to preview without it)")
 
     config = json.loads(config_path.read_text(encoding="utf-8"))
-    path = f"/version/{urllib.parse.quote(version_id)}"
+    path = f"/version/{urllib.parse.quote(version_id, safe="")}"
     version = request("GET", path, token or None)
     dt_project = config.get("dt_modrinth_project")
     if dt_project:
-        dt = request("GET", f"/project/{urllib.parse.quote(dt_project)}")
+        dt = request("GET", f"/project/{urllib.parse.quote(dt_project, safe="")}")
         if version.get("project_id") != dt["id"]:
             raise PinError(f"version {version_id} belongs to project {version.get('project_id')}, "
                            f"not Dungeon Train ({dt_project} = {dt['id']}); refusing to touch it")

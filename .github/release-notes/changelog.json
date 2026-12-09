@@ -43379,6 +43379,208 @@
       "released": true,
       "released_in": "v0.2250.0",
       "released_at": "2026-12-09T05:13:11Z"
+    },
+    {
+      "id": "editor-display-fix",
+      "version": "0.2251.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Editor fix",
+      "summary": "Fixed a display glitch after leaving the train editor.",
+      "highlights": [],
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2252.0",
+      "released_at": "2026-12-09T12:01:38Z"
+    },
+    {
+      "id": "fair-play-fix-1209",
+      "version": "0.2251.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2252.0",
+      "released_at": "2026-12-09T12:01:38Z"
+    },
+    {
+      "id": "fair-play-fix-report-limits",
+      "version": "0.2253.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "Small fair play improvements.",
+      "highlights": [],
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2262.0",
+      "released_at": "2026-12-09T15:18:13Z"
+    },
+    {
+      "id": "fair-play-tweak-1209d",
+      "version": "0.2253.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play tweak",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2262.0",
+      "released_at": "2026-12-09T15:18:13Z"
+    },
+    {
+      "id": "lag-reports-say-more",
+      "version": "0.2260.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Lag reports say more",
+      "summary": "Lag reports now carry more detail about where a slow moment came from, so the causes can be found and fixed faster.",
+      "highlights": [],
+      "pr": 3159,
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2262.0",
+      "released_at": "2026-12-09T15:18:13Z"
+    },
+    {
+      "id": "local-ci-drift-catch-up",
+      "version": "0.2257.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Tooling fix",
+      "summary": "Behind-the-scenes tooling fix.",
+      "highlights": [],
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2262.0",
+      "released_at": "2026-12-09T15:18:13Z"
+    },
+    {
+      "id": "perks-tooling-hardening",
+      "version": "0.2253.0",
+      "type": "ci",
+      "tags": [
+        "internal"
+      ],
+      "title": "Tooling fix",
+      "summary": "Behind-the-scenes tooling fix.",
+      "highlights": [],
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2262.0",
+      "released_at": "2026-12-09T15:18:13Z"
+    },
+    {
+      "id": "server-reliability-1209",
+      "version": "0.2262.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance"
+      ],
+      "title": "Server reliability fix",
+      "summary": "Servers run a little smoother, and player data is kept safer when a server shuts down.",
+      "highlights": [],
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2262.0",
+      "released_at": "2026-12-09T15:18:13Z"
+    },
+    {
+      "id": "smoother-autosaves-slow-drives",
+      "version": "0.2260.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother autosaves",
+      "summary": "The game pauses less when it autosaves, most of all on slower drives.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3158,
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2262.0",
+      "released_at": "2026-12-09T15:18:13Z"
+    },
+    {
+      "id": "something-secret-3151",
+      "version": "0.2253.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Travelling light",
+      "summary": "Something secret now packs lighter for the journey.",
+      "highlights": [],
+      "pr": 3151,
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2262.0",
+      "released_at": "2026-12-09T15:18:13Z"
+    },
+    {
+      "id": "something-secret-3156",
+      "version": "0.2258.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A hidden adjustment",
+      "summary": "The developer tuned something you can't see yet.",
+      "highlights": [],
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2262.0",
+      "released_at": "2026-12-09T15:18:13Z"
+    },
+    {
+      "id": "something-secret-minds-its-manners",
+      "version": "0.2253.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Quietly tightened up",
+      "summary": "Something secret learned some manners and now waits its turn.",
+      "highlights": [],
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2262.0",
+      "released_at": "2026-12-09T15:18:13Z"
+    },
+    {
+      "id": "trader-tweak-1209",
+      "version": "0.2258.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Riding Trader fix",
+      "summary": "A small Riding Trader improvement.",
+      "highlights": [],
+      "date": "2026-12-09",
+      "released": true,
+      "released_in": "v0.2262.0",
+      "released_at": "2026-12-09T15:18:13Z"
     }
   ]
 }

@@ -156,6 +156,11 @@ public final class RelayOutbox {
     private Path file;
     private boolean loaded;
     private int batchDepth; // >0 while inside runBatched(): suppresses the per-enqueue flush so a burst coalesces
+    /**
+     * path -> most items of that path the queue holds. A capped path evicts its own oldest first, so a
+     * burst on it (player-driven) can never push other telemetry out of the shared {@link #MAX_ITEMS}.
+     */
+    private final Map<String, Integer> pathCaps = new ConcurrentHashMap<>();
 
     private record Item(String key, String path, String body, long createdAtMs) {}
 
@@ -191,6 +196,18 @@ public final class RelayOutbox {
         responseHandlers.put(path, handler);
     }
 
+    /** Hold at most {@code max} queued items of {@code path} (oldest of that path evicted first). Idempotent. */
+    public void capPath(String path, int max) {
+        if (path == null || path.isBlank() || max < 1) return;
+        pathCaps.put(path, max);
+    }
+
+    /** Queued items of {@code path}. Tests and diagnostics. */
+    public synchronized int pendingCount(String path) {
+        ensureLoaded();
+        return pendingCount0(path);
+    }
+
     /**
      * Queue a telemetry {@code body} for relay {@code path} (e.g. {@code /telemetry/run-summary}) and
      * immediately try to deliver it. Called on the server thread; never throws. Online → the flush
@@ -211,6 +228,7 @@ public final class RelayOutbox {
             ensureLoaded();
             String key = UUID.randomUUID().toString(); // dedup handle + relay idempotency key
             pending.put(key, new Item(key, path, body, nowMs.getAsLong()));
+            evictPath(path);
             evict();
             save();
             flushNow = (batchDepth == 0); // inside a runBatched() scope → defer to its single trailing flush
@@ -466,6 +484,29 @@ public final class RelayOutbox {
         if (pending.remove(key) != null) {
             save();
         }
+    }
+
+    /** Drop the oldest items of {@code path} beyond its {@link #capPath cap}, if it has one. */
+    private void evictPath(String path) {
+        Integer cap = pathCaps.get(path);
+        if (cap == null) return;
+        int over = pendingCount0(path) - cap;
+        Iterator<Item> it = pending.values().iterator();
+        while (over > 0 && it.hasNext()) {
+            Item item = it.next();
+            if (item.path().equals(path) && !inFlight.contains(item.key())) {
+                it.remove();
+                over--;
+            }
+        }
+    }
+
+    private int pendingCount0(String path) {
+        int n = 0;
+        for (Item it : pending.values()) {
+            if (it.path().equals(path)) n++;
+        }
+        return n;
     }
 
     /** Drop items past {@link #MAX_AGE_MS}, then the oldest beyond {@link #MAX_ITEMS}. Returns true if changed. */

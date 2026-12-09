@@ -11,9 +11,9 @@ import java.util.UUID;
 /**
  * The mark on a stack that Drift Gift Repaid has already paid for: who was paid and how many
  * sixteenths per item. While the payer could simply take the gift back out, the emeralds would be
- * free money, so the marked stack is charged back when its payer picks it up again (menu slot or
- * dropped item) and the mark is cleared. Anyone else picking it up clears it for free: the gift
- * reached someone, which is the point.
+ * free money, so the marked stack is charged back when its payer picks it up again (menu slot,
+ * dropped item, or found in their inventory by {@code DriftGiftHoldings}) and the mark is cleared.
+ * Anyone else takes it free, but the mark stays: a marked stack is never paid for a second time.
  *
  * @param payer the paid player's uuid, dashless (how the relay stores uuids)
  * @param perItem sixteenths paid per item in the stack

@@ -116,20 +116,25 @@ class HackReportsTest {
     }
 
     @Test
-    @DisplayName("A report carries a held item only when it is flagged, or when the prompt picked it")
+    @DisplayName("A report carries a held item only when it is flagged, or when the server offered it on the prompt")
     void attachesOnlyFlaggedOrPrompted() {
         ItemStack plain = new ItemStack(Items.STICK);
-        assertTrue(HackReports.attached(plain, "command").isEmpty());
-        assertTrue(HackReports.attached(plain, "bug").isEmpty());
-        assertSame(plain, HackReports.attached(plain, "prompt"));
+        java.util.function.Predicate<ItemStack> never = s -> false;
+        java.util.function.Predicate<ItemStack> offered = s -> true;
+        assertTrue(HackReports.attached(plain, "command", offered).isEmpty());
+        assertTrue(HackReports.attached(plain, "bug", offered).isEmpty());
+        assertTrue(HackReports.attached(plain, "prompt", never).isEmpty(), "a client saying prompt proves nothing");
+        assertTrue(HackReports.attached(plain, "prompt", null).isEmpty());
+        assertSame(plain, HackReports.attached(plain, "prompt", offered));
         ItemStack flagged = new ItemStack(Items.NETHERITE_SWORD);
         CompoundTag f = new CompoundTag();
         f.putString("id", "aaaabbbbccccddddeeeeffff00001111");
         CompoundTag root = new CompoundTag();
         root.put(HackReports.FLAG_TAG, f);
         flagged.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
-        assertSame(flagged, HackReports.attached(flagged, "command"));
-        assertTrue(HackReports.attached(ItemStack.EMPTY, "prompt").isEmpty());
+        assertSame(flagged, HackReports.attached(flagged, "command", never));
+        assertSame(flagged, HackReports.attached(flagged, "prompt", never));
+        assertTrue(HackReports.attached(ItemStack.EMPTY, "prompt", offered).isEmpty());
     }
 
     @Test

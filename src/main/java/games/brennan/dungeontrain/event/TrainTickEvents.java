@@ -9,7 +9,10 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.editor.VariantOverlayRenderer;
+import games.brennan.dungeontrain.perf.EntityTickSplit;
 import games.brennan.dungeontrain.perf.ServerLoadSampler;
+import games.brennan.dungeontrain.perf.TickPhaseClock;
+import games.brennan.dungeontrain.perf.TickPhaseClock.Phase;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import games.brennan.dungeontrain.worldgen.GenProfiler;
@@ -39,6 +42,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
@@ -123,6 +127,12 @@ public final class TrainTickEvents {
 
     /** Period (ticks) for the steady-state {@code [mspt]} sample line. 40t = 2s. */
     private static final int MSPT_LOG_PERIOD_TICKS = 40;
+    /** A window this slow on average also writes its full phase split ({@code [mspt.phases]}). */
+    private static final double PHASES_LOG_TICK_MS = 40.0;
+    /** So does a window holding one tick this long. */
+    private static final double PHASES_LOG_TICK_MAX_MS = 100.0;
+    /** Entity types named in {@code [mspt.phases] top=}. */
+    private static final int PHASES_TOP_TYPES = 3;
 
     /** Below this total drain time (it prints as 0.00 ms) an applied==0 {@code [ud-drain.win]} window is skipped. */
     private static final long UD_DRAIN_WIN_IDLE_NANOS = 5_000L;
@@ -307,6 +317,35 @@ public final class TrainTickEvents {
             String.format("%.3f", s.perChunkMs(GenProfiler.Bucket.LEGACY)));
     }
 
+    /** One decimal, for the per-tick phase fields. */
+    private static String ms1(double ms) {
+        return String.format(java.util.Locale.ROOT, "%.1f", ms);
+    }
+
+    /**
+     * The full phase split of a slow window, on its own line so ordinary windows stay short. Every
+     * value is mean ms per tick; they add up to {@code tickMs} with {@code otherDims} and {@code rest}.
+     * {@code entPlayers}/{@code entCarriage}/{@code entWorld} break {@code ent} down and are not
+     * added again; {@code top} is the costliest entity types. See scripts/perf/README.md.
+     */
+    private static void logPhases(ServerLevel level, TickPhaseClock.Window w, double tickMs,
+                                  double otherDimsMs, double restMs, String topTypes) {
+        StringBuilder sb = new StringBuilder(320);
+        sb.append("[mspt.phases] dim=").append(level.dimension().location())
+            .append(" tickMs=").append(ms1(tickMs));
+        for (Phase p : Phase.values()) {
+            sb.append(' ').append(p.label()).append('=').append(ms1(w.ms(p)));
+            if (p == Phase.ENTITIES) {
+                sb.append(" entPlayers=").append(ms1(w.entityMs(TickPhaseClock.EntityGroup.PLAYERS)))
+                    .append(" entCarriage=").append(ms1(w.entityMs(TickPhaseClock.EntityGroup.CARRIAGE)))
+                    .append(" entWorld=").append(ms1(w.entityMs(TickPhaseClock.EntityGroup.WORLD)));
+            }
+        }
+        sb.append(" otherDims=").append(ms1(otherDimsMs)).append(" rest=").append(ms1(restMs))
+            .append(" top=").append(topTypes.isEmpty() ? "none" : topTypes);
+        AsyncPerfLog.debug(PERF_LOGGER, "{}", sb.toString());
+    }
+
     @SubscribeEvent
     public static void onLevelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
@@ -338,6 +377,8 @@ public final class TrainTickEvents {
         long tAfterOverlay = System.nanoTime();
 
         Map<UUID, List<Trains.Carriage>> trainsById = Trains.byTrainId(level);
+        // Where the carriages are, for next tick's entity-time split (entCarriage= vs entWorld=).
+        EntityTickSplit.setCarriageBoxes(level, ServerLoadSampler.carriageBoxes(trainsById), level.getGameTime());
         long tAfterFindTrains = System.nanoTime();
         if (trainsById.isEmpty()) {
             // No trains here — if we had lowered this level's physics substeps for a
@@ -415,6 +456,16 @@ public final class TrainTickEvents {
             // reading. See ServerLoadSampler and scripts/perf/README.md.
             ServerLoadSampler.Window load = ServerLoadSampler.drain(level, trainsById, MSPT_LOG_PERIOD_TICKS);
             double avgTickMs = level.getServer().getAverageTickTimeNanos() / 1_000_000.0;
+            // Where the window's tick time went (TickPhaseClock). tickMs is the mean of the same 40
+            // ticks the phases cover, unlike avgTickMs (vanilla's 100-tick mean); restMs is what no
+            // phase saw, near zero unless a probe is missing. Drained every window, like the rest.
+            TickPhaseClock.Window phases = TickPhaseClock.drain(level);
+            String topTypes = EntityTickSplit.drainTop(level, PHASES_TOP_TYPES, phases.ticks(),
+                type -> type instanceof EntityType<?> t ? EntityType.getKey(t).getPath() : "?");
+            double tickMs = load.tickMeanMs();
+            double chunkMs = phases.levelMs(Phase.CHUNK_TICKETS) + phases.levelMs(Phase.CHUNK_TICK)
+                + phases.levelMs(Phase.CHUNK_UNLOAD);
+            double restMs = tickMs - phases.totalMs() - load.otherDimsMs();
             // secluded: carriages tracked only by players inside a dimensional carriage, which the
             // freeze counts as untracked (player log of 17 Oct 2026).
             // activeTracked/activeEntity/activeSettling, maxBodyLag and reanchors: why each
@@ -424,7 +475,8 @@ public final class TrainTickEvents {
             // (player logs of 28 Sep 2026: 45–205 ms at near=0). See PhysicsFreezeController.
             AsyncPerfLog.debug(PERF_LOGGER, "[mspt] dim={} avgTickMs={} carriages={} near={} trains={} physMs={} substeps={} blockChanges={} activeTracked={} activeEntity={} activeSettling={} frozen={} maxBodyLag={} reparks={} reanchors={} colliderRebuilds={} batchedBlockChanges={} blockChangeMs={}"
                     + " gcMs={} gcN={} heapUsedMb={} heapMaxMb={} chunkWaitMs={} chunkWaits={} chunksLoaded={} pendingChunkTasks={} entities={} onCarriages={} tickMaxMs={}"
-                    + " stepDeferred={} secluded={}",
+                    + " stepDeferred={} secluded={}"
+                    + " tickMs={} entMs={} beMs={} chunkMs={} evMs={} otherDimsMs={} restMs={}",
                 level.dimension().location(), String.format("%.2f", avgTickMs), carriages,
                 countNearCarriages(level, trainsById), trainsById.size(),
                 String.format("%.2f", physics.avgStepMs(MSPT_LOG_PERIOD_TICKS)),
@@ -439,7 +491,13 @@ public final class TrainTickEvents {
                 String.format("%.2f", load.chunkWaitMs()), load.chunkWaits(),
                 load.chunksLoaded(), load.pendingChunkTasks(), load.entities(), load.onCarriages(),
                 String.format("%.2f", load.tickMaxMs()),
-                physics.stepDeferredBlockChanges(), PhysicsFreezeController.lastSecluded());
+                physics.stepDeferredBlockChanges(), PhysicsFreezeController.lastSecluded(),
+                ms1(tickMs), ms1(phases.levelMs(Phase.ENTITIES)), ms1(phases.levelMs(Phase.BLOCK_ENTITIES)),
+                ms1(chunkMs), ms1(phases.levelMs(Phase.EV_PRE) + phases.levelMs(Phase.EV_POST)),
+                ms1(load.otherDimsMs()), ms1(restMs));
+            if (tickMs >= PHASES_LOG_TICK_MS || load.tickMaxMs() >= PHASES_LOG_TICK_MAX_MS) {
+                logPhases(level, phases, tickMs, load.otherDimsMs(), restMs, topTypes);
+            }
         }
 
         // Kill-ahead runs once per train, against the lead carriage's
