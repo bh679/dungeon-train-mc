@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/template_vault",
+  "textures": {
+    "bottom": "dungeontrain:block/vault_tribute_bottom",
+    "front": "dungeontrain:block/vault_tribute_front_on",
+    "side": "dungeontrain:block/vault_tribute_side_on",
+    "top": "dungeontrain:block/vault_tribute_top"
+  }
+}

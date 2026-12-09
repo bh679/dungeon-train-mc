@@ -86,7 +86,8 @@
       { "id": "minecraft:lime_shulker_box", "count": 1, "weight": 800, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "contents": "shulkerloot" },
       { "id": "minecraft:light_gray_shulker_box", "count": 1, "weight": 800, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "contents": "dungeonshulker" },
       { "id": "minecraft:cyan_shulker_box", "count": 1, "weight": 800, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "contents": "exchantingshulker" },
-      { "id": "minecraft:enchanted_book", "count": 2, "weight": 200, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "enchants": {"minecraft:mending": 1} }
+      { "id": "minecraft:enchanted_book", "count": 2, "weight": 200, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25, "enchants": {"minecraft:mending": 1} },
+    { "id": "dungeontrain:tribute_key", "count": 1, "weight": 100, "randDur": false, "durChance": 100, "randEnch": false, "enchChance": 0 }
     ]
   }
 }

@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.editor;
 
 import games.brennan.dungeontrain.block.VaultGreen;
+import games.brennan.dungeontrain.block.VaultTribute;
 import games.brennan.dungeontrain.item.VariantClipboardItem;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -155,6 +156,21 @@ final class VaultLootTest {
     }
 
     @Test
+    @DisplayName("the vault has a tribute property, off by default, that follows the key alone")
+    void tributePropertyFollowsKey() {
+        BlockState vault = Blocks.VAULT.defaultBlockState();
+        assertTrue(vault.hasProperty(VaultTribute.TRIBUTE));
+        assertFalse(VaultTribute.isTribute(vault));
+        BlockState green = VaultLoot.stateFor(vault, diamondPool(VaultLoot.GREEN_KEY));
+        BlockState tribute = VaultLoot.stateFor(green.setValue(VaultBlock.OMINOUS, true), diamondPool(VaultLoot.TRIBUTE_KEY));
+        assertTrue(VaultTribute.isTribute(tribute));
+        assertFalse(VaultGreen.isGreen(tribute));
+        assertFalse(tribute.getValue(VaultBlock.OMINOUS));
+        assertFalse(VaultTribute.isTribute(VaultLoot.stateFor(tribute, diamondPool(VaultLoot.GREEN_KEY))));
+        assertEquals(VaultLoot.TRIBUTE_KEY, VaultLoot.defaultPool(VaultLoot.TRIBUTE_KEY).vaultKey());
+    }
+
+    @Test
     @DisplayName("vault NBT that DT never wrote keeps its block state")
     void foreignVaultNbtUntouched() {
         BlockState ominous = Blocks.VAULT.defaultBlockState().setValue(VaultBlock.OMINOUS, true);
@@ -163,11 +179,12 @@ final class VaultLootTest {
     }
 
     @Test
-    @DisplayName("the Key row cycles trial -> ominous -> green -> trial")
+    @DisplayName("the Key row cycles trial -> ominous -> green -> tribute -> trial")
     void keyCycle() {
         assertEquals(VaultLoot.OMINOUS_KEY, VaultLoot.nextKey(ContainerContentsPool.DEFAULT_VAULT_KEY));
         assertEquals(VaultLoot.GREEN_KEY, VaultLoot.nextKey(VaultLoot.OMINOUS_KEY));
-        assertEquals(ContainerContentsPool.DEFAULT_VAULT_KEY, VaultLoot.nextKey(VaultLoot.GREEN_KEY));
+        assertEquals(VaultLoot.TRIBUTE_KEY, VaultLoot.nextKey(VaultLoot.GREEN_KEY));
+        assertEquals(ContainerContentsPool.DEFAULT_VAULT_KEY, VaultLoot.nextKey(VaultLoot.TRIBUTE_KEY));
         assertEquals(ContainerContentsPool.DEFAULT_VAULT_KEY, VaultLoot.nextKey("minecraft:stick"));
     }
 
@@ -352,7 +369,8 @@ final class VaultLootTest {
     void linkedDefaultsRelink() {
         assertEquals(VaultLoot.OMINOUS_PREFAB, VaultLoot.otherDefaultPrefab(VaultLoot.DEFAULT_PREFAB));
         assertEquals(VaultLoot.GREEN_PREFAB, VaultLoot.otherDefaultPrefab(VaultLoot.OMINOUS_PREFAB));
-        assertEquals(VaultLoot.DEFAULT_PREFAB, VaultLoot.otherDefaultPrefab(VaultLoot.GREEN_PREFAB));
+        assertEquals(VaultLoot.TRIBUTE_PREFAB, VaultLoot.otherDefaultPrefab(VaultLoot.GREEN_PREFAB));
+        assertEquals(VaultLoot.DEFAULT_PREFAB, VaultLoot.otherDefaultPrefab(VaultLoot.TRIBUTE_PREFAB));
         assertEquals(null, VaultLoot.otherDefaultPrefab("pot"));
     }
 

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 5,
+  "block": "minecraft:vault",
+  "category": "loot",
+  "fillMin": 1,
+  "fillMax": 1,
+  "vaultKey": "dungeontrain:tribute_key",
+  "entries": [
+    { "id": "dungeontrain:tribute_chest", "count": 1, "weight": 1, "randDur": false, "durChance": 100, "randEnch": false, "enchChance": 0 }
+  ]
+}

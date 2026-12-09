@@ -353,6 +353,7 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of()
                 .mapColor(net.minecraft.world.level.material.MapColor.GOLD)
                 .strength(-1.0F, 3600000.0F)
+                .noOcclusion()
                 .noLootTable()
                 .isValidSpawn((state, level, pos, type) -> false)
                 .pushReaction(PushReaction.BLOCK)
