@@ -127,7 +127,8 @@
     3172,
     3173,
     3180,
-    3181
+    3181,
+    3185
   ],
   "entries": [
     "alchemist-perks",
@@ -254,6 +255,7 @@
     "creative-tab-vaults-and-keys",
     "tribute-room-ender-chest-hopper",
     "apples-stop-when-nothing-to-spend",
-    "perk-sky-only-unlocked-in-play"
+    "perk-sky-only-unlocked-in-play",
+    "knight-path-flash-yellow"
   ]
 }
