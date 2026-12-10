@@ -137,7 +137,8 @@
     3190,
     3193,
     3191,
-    3197
+    3197,
+    3199
   ],
   "entries": [
     "alchemist-perks",
@@ -274,6 +275,7 @@
     "cosmic-apples-in-shulkers-counted-once",
     "live-armour-perk",
     "perk-cooldowns-as-effects",
-    "chest-sense-effect"
+    "chest-sense-effect",
+    "price-tooltip-plus-sixteenths"
   ]
 }
