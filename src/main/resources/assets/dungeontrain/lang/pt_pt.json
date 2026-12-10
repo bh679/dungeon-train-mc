@@ -6609,6 +6609,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": "A maçã não gosta do sabor desta caixa",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "A maçã recusa-se a entrar",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Cósmico e ender não se misturam",
+  "message.dungeontrain.cosmic_apple.drifting.1": "A maçã sabe que não vai voltar",
+  "message.dungeontrain.cosmic_apple.drifting.2": "Esta carruagem vai seguir à deriva sem a maçã",
   "item.dungeontrain.celestial_bite": "Dentada celestial",
   "item.dungeontrain.celestial_bite.tooltip": "Come para ganhar 5 pontos de vantagem.",
   "item.dungeontrain.violet_core": "Núcleo violeta",

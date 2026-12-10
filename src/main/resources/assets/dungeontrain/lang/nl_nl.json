@@ -6609,6 +6609,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": "De appel houdt niet van de smaak van deze kist",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "De appel weigert naar binnen te gaan",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Kosmisch en ender gaan niet samen",
+  "message.dungeontrain.cosmic_apple.drifting.1": "De appel weet dat hij niet terugkomt",
+  "message.dungeontrain.cosmic_apple.drifting.2": "Deze wagon drijft verder zonder de appel",
   "item.dungeontrain.celestial_bite": "Hemelse hap",
   "item.dungeontrain.celestial_bite.tooltip": "Eet hem voor 5 perkpunten.",
   "item.dungeontrain.violet_core": "Violette kern",

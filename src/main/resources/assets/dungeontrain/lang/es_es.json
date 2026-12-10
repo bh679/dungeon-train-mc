@@ -6609,6 +6609,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": "A la manzana no le gusta el sabor de esta caja",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "La manzana se niega a entrar",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Lo cósmico y lo ender no se mezclan",
+  "message.dungeontrain.cosmic_apple.drifting.1": "La manzana sabe que no volverá",
+  "message.dungeontrain.cosmic_apple.drifting.2": "Este vagón seguirá a la deriva sin la manzana",
   "item.dungeontrain.celestial_bite": "Mordisco celestial",
   "item.dungeontrain.celestial_bite.tooltip": "Cómetelo para ganar 5 puntos de ventaja.",
   "item.dungeontrain.violet_core": "Núcleo violeta",

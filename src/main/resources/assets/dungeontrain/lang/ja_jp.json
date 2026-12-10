@@ -6540,6 +6540,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": "リンゴはこの箱の味が気に入らないようだ",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "リンゴは入るのを拒んでいる",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "宇宙とエンダーは相容れない",
+  "message.dungeontrain.cosmic_apple.drifting.1": "リンゴは戻ってこないと知っている",
+  "message.dungeontrain.cosmic_apple.drifting.2": "この車両はリンゴを置いて漂っていく",
   "item.dungeontrain.celestial_bite": "天空のひとかじり",
   "item.dungeontrain.celestial_bite.tooltip": "食べるとパークポイントを5獲得。",
   "item.dungeontrain.violet_core": "紫の核",

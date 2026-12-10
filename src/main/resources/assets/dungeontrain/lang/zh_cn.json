@@ -6554,6 +6554,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": "苹果不喜欢这个箱子的味道",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "苹果拒绝进入",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "宇宙与末影水火不容",
+  "message.dungeontrain.cosmic_apple.drifting.1": "苹果知道自己回不来了",
+  "message.dungeontrain.cosmic_apple.drifting.2": "这节车厢将不带着苹果漂流而去",
   "item.dungeontrain.celestial_bite": "天穹一口",
   "item.dungeontrain.celestial_bite.tooltip": "吃下获得5个天赋点。",
   "item.dungeontrain.violet_core": "紫晶之核",
