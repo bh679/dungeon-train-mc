@@ -269,7 +269,7 @@
   "command.dungeontrain.fix_ais.already_default": "Ustawienia Adventure Item Stats były już domyślne — uruchom grę ponownie, jeśli nadal widzisz Swobodną Grę.",
   "command.dungeontrain.fix_ais.backup": "Twoje poprzednie ustawienia zostały zapisane jako %s w folderze konfiguracji.",
   "command.dungeontrain.fix_ais.fail": "Nie udało się zapisać pliku ustawień Adventure Item Stats — sprawdź dziennik gry.",
-  "command.dungeontrain.report_carriage.success": "Dzięki — ten dryfujący wagon został zgłoszony. Nasi moderatorzy się temu przyjrzą.",
+  "command.dungeontrain.report_carriage.success": "Dzięki. Ten dryfujący wagon został zgłoszony. Nasi moderatorzy się temu przyjrzą.",
   "command.dungeontrain.report_carriage.not_shared": "Stań na dryfującym wagonie, aby go zgłosić.",
   "command.dungeontrain.report_carriage.not_on_relay": "Ten wagon nie został jeszcze udostępniony na relayu, więc nie ma czego zgłaszać.",
   "command.dungeontrain.report_carriage.player_only": "Zgłosić wagon może tylko gracz, który na nim stoi.",

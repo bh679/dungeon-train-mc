@@ -312,7 +312,7 @@
   "command.dungeontrain.fix_config.nothing": "Nimic de resetat — încă nu a fost scris niciun fișier de setări.",
   "command.dungeontrain.fix_config.backup": "%s a fost păstrat ca %s în folderul de configurare.",
   "command.dungeontrain.fix_config.fail": "Nu am putut muta deoparte aceste fișiere de setări, așa că au rămas neatinse: %s — vezi jurnalul jocului.",
-  "command.dungeontrain.report_carriage.success": "Mulțumim — acest vagon în derivă a fost raportat. Moderatorii noștri îl vor verifica.",
+  "command.dungeontrain.report_carriage.success": "Mulțumim. Acest vagon în derivă a fost raportat. Moderatorii noștri îl vor verifica.",
   "command.dungeontrain.report_carriage.not_shared": "Stai pe un vagon în derivă ca să îl raportezi.",
   "command.dungeontrain.report_carriage.not_on_relay": "Acest vagon nu a fost încă partajat pe relay, deci nu e nimic de raportat.",
   "command.dungeontrain.report_carriage.player_only": "Doar un jucător aflat pe un vagon îl poate raporta.",

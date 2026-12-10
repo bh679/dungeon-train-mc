@@ -246,7 +246,7 @@
   "command.dungeontrain.fix_ais.already_default": "Die Adventure-Item-Stats-Einstellungen waren bereits auf den Standardwerten. Starte das Spiel neu, falls du weiterhin Freies Spiel siehst.",
   "command.dungeontrain.fix_ais.backup": "Deine vorherigen Einstellungen wurden als %s im Konfigurationsordner gesichert.",
   "command.dungeontrain.fix_ais.fail": "Die Adventure-Item-Stats-Einstellungsdatei konnte nicht geschrieben werden — siehe Spielprotokoll.",
-  "command.dungeontrain.report_carriage.success": "Danke — dieser Treibwagen wurde gemeldet. Unsere Moderatoren sehen sich das an.",
+  "command.dungeontrain.report_carriage.success": "Danke. Dieser Treibwagen wurde gemeldet. Unsere Moderatoren sehen sich das an.",
   "command.dungeontrain.report_carriage.not_shared": "Stell dich auf einen Treibwagen, um ihn zu melden.",
   "command.dungeontrain.report_carriage.not_on_relay": "Dieser Wagen wurde noch nicht zum Relay geteilt, es gibt also nichts zu melden.",
   "command.dungeontrain.report_carriage.player_only": "Nur ein Spieler, der auf einem Wagen steht, kann ihn melden.",

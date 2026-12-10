@@ -223,7 +223,7 @@
   "command.dungeontrain.fix_ais.already_default": "Adventure Item Stats 설정이 이미 기본값이었습니다 — 여전히 자유 플레이가 표시되면 게임을 재시작하세요.",
   "command.dungeontrain.fix_ais.backup": "이전 설정은 config 폴더의 %s(으)로 백업되었습니다.",
   "command.dungeontrain.fix_ais.fail": "Adventure Item Stats 설정 파일을 쓸 수 없습니다 — 게임 로그를 확인하세요.",
-  "command.dungeontrain.report_carriage.success": "감사합니다 — 이 떠도는 객차를 신고했습니다. 관리자가 확인할 예정입니다.",
+  "command.dungeontrain.report_carriage.success": "감사합니다. 이 떠도는 객차를 신고했습니다. 관리자가 확인할 예정입니다.",
   "command.dungeontrain.report_carriage.not_shared": "신고하려면 떠도는 객차 위에 서 주세요.",
   "command.dungeontrain.report_carriage.not_on_relay": "이 객차는 아직 공유되지 않았으므로 신고할 것이 없습니다.",
   "command.dungeontrain.report_carriage.player_only": "객차 위에 서 있는 플레이어만 신고할 수 있습니다.",

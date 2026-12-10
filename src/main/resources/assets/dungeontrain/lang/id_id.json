@@ -223,7 +223,7 @@
   "command.dungeontrain.fix_ais.already_default": "Pengaturan Adventure Item Stats sudah pada nilai bawaan. Mulai ulang game jika masih melihat Main Bebas.",
   "command.dungeontrain.fix_ais.backup": "Pengaturan sebelumnya dicadangkan sebagai %s di folder config.",
   "command.dungeontrain.fix_ais.fail": "Tidak dapat menulis berkas pengaturan Adventure Item Stats — lihat log game.",
-  "command.dungeontrain.report_carriage.success": "Terima kasih — gerbong hanyut ini telah dilaporkan. Moderator kami akan memeriksanya.",
+  "command.dungeontrain.report_carriage.success": "Terima kasih. Gerbong hanyut ini telah dilaporkan. Moderator kami akan memeriksanya.",
   "command.dungeontrain.report_carriage.not_shared": "Berdirilah di atas gerbong hanyut untuk melaporkannya.",
   "command.dungeontrain.report_carriage.not_on_relay": "Gerbong ini belum dibagikan ke relay, jadi tidak ada yang bisa dilaporkan.",
   "command.dungeontrain.report_carriage.player_only": "Hanya pemain yang berdiri di atas gerbong yang bisa melaporkannya.",

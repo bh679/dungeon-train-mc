@@ -246,7 +246,7 @@
   "command.dungeontrain.fix_ais.already_default": "Les réglages d'Adventure Item Stats étaient déjà aux valeurs par défaut. Redémarre le jeu si tu vois toujours le Jeu Libre.",
   "command.dungeontrain.fix_ais.backup": "Tes réglages précédents ont été sauvegardés sous %s dans le dossier de configuration.",
   "command.dungeontrain.fix_ais.fail": "Impossible d'écrire le fichier de réglages d'Adventure Item Stats — consulte le journal du jeu.",
-  "command.dungeontrain.report_carriage.success": "Merci — ce wagon à la dérive a été signalé. Nos modérateurs vont y jeter un œil.",
+  "command.dungeontrain.report_carriage.success": "Merci. Ce wagon à la dérive a été signalé. Nos modérateurs vont y jeter un œil.",
   "command.dungeontrain.report_carriage.not_shared": "Place-toi sur un wagon à la dérive pour le signaler.",
   "command.dungeontrain.report_carriage.not_on_relay": "Ce wagon n'a pas encore été partagé sur le relais, il n'y a donc rien à signaler.",
   "command.dungeontrain.report_carriage.player_only": "Seul un joueur debout sur un wagon peut le signaler.",

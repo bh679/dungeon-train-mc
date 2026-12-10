@@ -223,7 +223,7 @@
   "command.dungeontrain.fix_ais.already_default": "การตั้งค่า Adventure Item Stats เป็นค่าเริ่มต้นอยู่แล้ว — รีสตาร์ตเกมหากยังเห็นโหมดเล่นอิสระ",
   "command.dungeontrain.fix_ais.backup": "การตั้งค่าเดิมของคุณถูกสำรองไว้เป็น %s ในโฟลเดอร์ config",
   "command.dungeontrain.fix_ais.fail": "ไม่สามารถเขียนไฟล์การตั้งค่า Adventure Item Stats ได้ — ดูบันทึกของเกม",
-  "command.dungeontrain.report_carriage.success": "ขอบคุณ — ตู้โดยสารล่องลอยนี้ถูกรายงานแล้ว ผู้ดูแลของเราจะเข้าไปตรวจสอบ",
+  "command.dungeontrain.report_carriage.success": "ขอบคุณ ตู้โดยสารล่องลอยนี้ถูกรายงานแล้ว ผู้ดูแลของเราจะเข้าไปตรวจสอบ",
   "command.dungeontrain.report_carriage.not_shared": "ยืนบนตู้โดยสารล่องลอยเพื่อรายงานตู้นั้น",
   "command.dungeontrain.report_carriage.not_on_relay": "ตู้นี้ยังไม่ได้แบ่งปันขึ้นรีเลย์ จึงยังไม่มีอะไรให้รายงาน",
   "command.dungeontrain.report_carriage.player_only": "มีเพียงผู้เล่นที่ยืนอยู่บนตู้เท่านั้นที่รายงานได้",

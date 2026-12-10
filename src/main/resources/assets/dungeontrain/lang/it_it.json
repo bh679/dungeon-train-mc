@@ -246,7 +246,7 @@
   "command.dungeontrain.fix_ais.already_default": "Le impostazioni di Adventure Item Stats erano già ai valori predefiniti — riavvia il gioco se vedi ancora Gioco Libero.",
   "command.dungeontrain.fix_ais.backup": "Le tue impostazioni precedenti sono state salvate come %s nella cartella di configurazione.",
   "command.dungeontrain.fix_ais.fail": "Impossibile scrivere il file delle impostazioni di Adventure Item Stats — controlla il log di gioco.",
-  "command.dungeontrain.report_carriage.success": "Grazie — questo vagone alla deriva è stato segnalato. I nostri moderatori daranno un'occhiata.",
+  "command.dungeontrain.report_carriage.success": "Grazie. Questo vagone alla deriva è stato segnalato. I nostri moderatori daranno un'occhiata.",
   "command.dungeontrain.report_carriage.not_shared": "Mettiti su un vagone alla deriva per segnalarlo.",
   "command.dungeontrain.report_carriage.not_on_relay": "Questo vagone non è ancora stato condiviso sul relay, quindi non c'è nulla da segnalare.",
   "command.dungeontrain.report_carriage.player_only": "Solo un giocatore che si trova su un vagone può segnalarlo.",

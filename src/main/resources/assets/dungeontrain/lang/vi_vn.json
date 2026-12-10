@@ -223,7 +223,7 @@
   "command.dungeontrain.fix_ais.already_default": "Cài đặt Adventure Item Stats vốn đã ở mặc định — khởi động lại trò chơi nếu vẫn thấy Chơi Tự Do.",
   "command.dungeontrain.fix_ais.backup": "Cài đặt trước đó của bạn đã được sao lưu thành %s trong thư mục config.",
   "command.dungeontrain.fix_ais.fail": "Không thể ghi tệp cài đặt Adventure Item Stats — xem nhật ký trò chơi.",
-  "command.dungeontrain.report_carriage.success": "Cảm ơn bạn — toa tàu trôi dạt này đã được báo cáo. Người kiểm duyệt của chúng tôi sẽ xem lại.",
+  "command.dungeontrain.report_carriage.success": "Cảm ơn bạn. Toa tàu trôi dạt này đã được báo cáo. Người kiểm duyệt của chúng tôi sẽ xem lại.",
   "command.dungeontrain.report_carriage.not_shared": "Hãy đứng trên một toa tàu trôi dạt để báo cáo nó.",
   "command.dungeontrain.report_carriage.not_on_relay": "Toa này chưa được chia sẻ lên relay, nên chưa có gì để báo cáo.",
   "command.dungeontrain.report_carriage.player_only": "Chỉ người chơi đang đứng trên một toa mới có thể báo cáo nó.",

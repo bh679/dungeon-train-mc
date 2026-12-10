@@ -312,7 +312,7 @@
   "command.dungeontrain.fix_config.nothing": "Нічого скидати — файли налаштувань ще не було записано.",
   "command.dungeontrain.fix_config.backup": "%s збережено як %s у папці config.",
   "command.dungeontrain.fix_config.fail": "Не вдалося відкласти ці файли налаштувань, тож їх залишено як є: %s — дивись журнал гри.",
-  "command.dungeontrain.report_carriage.success": "Дякуємо — на цей мандрівний вагон подано скаргу. Наші модератори його переглянуть.",
+  "command.dungeontrain.report_carriage.success": "Дякуємо. На цей мандрівний вагон подано скаргу. Наші модератори його переглянуть.",
   "command.dungeontrain.report_carriage.not_shared": "Стань на мандрівний вагон, щоб поскаржитися на нього.",
   "command.dungeontrain.report_carriage.not_on_relay": "Цей вагон ще не передано на сервер обміну, тож скаржитися нема на що.",
   "command.dungeontrain.report_carriage.player_only": "Поскаржитися на вагон може лише гравець, який стоїть на ньому.",

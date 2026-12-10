@@ -223,7 +223,7 @@
   "command.dungeontrain.fix_ais.already_default": "Nasa default na ang mga setting ng Adventure Item Stats. I-restart ang laro kung nakikita mo pa rin ang Malayang Paglalaro.",
   "command.dungeontrain.fix_ais.backup": "Na-back up ang dati mong mga setting bilang %s sa config folder.",
   "command.dungeontrain.fix_ais.fail": "Hindi maisulat ang settings file ng Adventure Item Stats — tingnan ang log ng laro.",
-  "command.dungeontrain.report_carriage.success": "Salamat — naireport na ang bagon na naaanod na ito. Titingnan ito ng aming mga moderator.",
+  "command.dungeontrain.report_carriage.success": "Salamat. Naireport na ang bagon na naaanod na ito. Titingnan ito ng aming mga moderator.",
   "command.dungeontrain.report_carriage.not_shared": "Tumayo sa isang bagon na naaanod para ireport ito.",
   "command.dungeontrain.report_carriage.not_on_relay": "Hindi pa naibahagi sa relay ang bagon na ito, kaya wala pang maaaring ireport.",
   "command.dungeontrain.report_carriage.player_only": "Tanging manlalarong nakatayo sa isang bagon ang makakareport nito.",

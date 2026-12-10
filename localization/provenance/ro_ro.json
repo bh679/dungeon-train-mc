@@ -312,7 +312,7 @@
   "command.dungeontrain.fix_config.nothing": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "ee1ce4e277cd9f1e"},
   "command.dungeontrain.fix_config.backup": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "a68e7157cee054c2"},
   "command.dungeontrain.fix_config.fail": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "ec36210b0b05fc1f"},
-  "command.dungeontrain.report_carriage.success": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "daa7ffa073456bfe"},
+  "command.dungeontrain.report_carriage.success": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "c18ec9b23bb808c8"},
   "command.dungeontrain.report_carriage.not_shared": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "692c361acbb5b5c9"},
   "command.dungeontrain.report_carriage.not_on_relay": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "cc3d2b80f868d240"},
   "command.dungeontrain.report_carriage.player_only": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "b2620267f1865c90"},

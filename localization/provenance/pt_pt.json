@@ -246,7 +246,7 @@
   "command.dungeontrain.fix_ais.already_default": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "0a264bcb90fc2b30"},
   "command.dungeontrain.fix_ais.backup": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "563d68a30ae0c004"},
   "command.dungeontrain.fix_ais.fail": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "e7295fdc9932e07c"},
-  "command.dungeontrain.report_carriage.success": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "daa7ffa073456bfe"},
+  "command.dungeontrain.report_carriage.success": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "c18ec9b23bb808c8"},
   "command.dungeontrain.report_carriage.not_shared": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "692c361acbb5b5c9"},
   "command.dungeontrain.report_carriage.not_on_relay": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "cc3d2b80f868d240"},
   "command.dungeontrain.report_carriage.player_only": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "b2620267f1865c90"},
