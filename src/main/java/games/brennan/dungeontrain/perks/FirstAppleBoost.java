@@ -114,7 +114,7 @@ public final class FirstAppleBoost {
      * waiting, empty markers, so the group can be given its extras if that apple is left behind.
      */
     public static Owed owed(MinecraftServer server) {
-        if (server == null || !CosmicAppleDrops.open(server)) return Owed.NONE;
+        if (server == null || !CosmicAppleDrops.open(server) || !AppleNeed.needed(server)) return Owed.NONE;
         FirstAppleState state = FirstAppleState.get(server);
         if (!anyUnfound(server, state)) return Owed.NONE;
         return state.pending() == null ? Owed.EXTRAS : Owed.MARKERS;

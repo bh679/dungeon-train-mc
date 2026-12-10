@@ -64,6 +64,40 @@ public final class CosmicAppleHoldings {
         return false;
     }
 
+    /** Perk points in {@code stack}: its apples (count × points each), nested containers included. */
+    public static long applePoints(ItemStack stack) {
+        return sum(stack, CosmicAppleHoldings::ownPoints, CosmicAppleHoldings::itemHandler, 0);
+    }
+
+    private static long ownPoints(ItemStack stack) {
+        return stack.getItem() instanceof CosmicAppleItem apple ? (long) apple.points() * stack.getCount() : 0;
+    }
+
+    /**
+     * {@code value} of {@code stack} plus everything inside it, walked like {@link #holds}. Past
+     * {@link #MAX_DEPTH} nothing more is counted: an undercount only means apples keep turning up.
+     */
+    static long sum(ItemStack stack, java.util.function.ToLongFunction<ItemStack> value,
+                    Function<ItemStack, IItemHandler> handlerOf, int depth) {
+        if (stack.isEmpty() || depth > MAX_DEPTH) return 0;
+        long total = value.applyAsLong(stack);
+        ItemContainerContents box = stack.get(DataComponents.CONTAINER);
+        if (box != null) {
+            for (ItemStack inner : box.nonEmptyItems()) total += sum(inner, value, handlerOf, depth + 1);
+        }
+        BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
+        if (bundle != null) {
+            for (ItemStack inner : bundle.items()) total += sum(inner, value, handlerOf, depth + 1);
+        }
+        IItemHandler handler = handlerOf.apply(stack);
+        if (handler != null) {
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                total += sum(handler.getStackInSlot(slot), value, handlerOf, depth + 1);
+            }
+        }
+        return total;
+    }
+
     /** True when {@code stack} can hold items: a shulker box, a bundle, or a modded container. */
     public static boolean isContainer(ItemStack stack) {
         return stack.has(DataComponents.CONTAINER) || stack.has(DataComponents.BUNDLE_CONTENTS)
