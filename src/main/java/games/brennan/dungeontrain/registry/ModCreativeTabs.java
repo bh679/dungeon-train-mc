@@ -275,9 +275,14 @@ public final class ModCreativeTabs {
      * Contents are only ever built on the client; a dedicated server reads launch alone.
      */
     public static boolean perkItemsVisible() {
-        if (games.brennan.dungeontrain.perks.PerksGate.LAUNCHED || DungeonTrain.isDevBuild()) return true;
-        return net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT
-            && !games.brennan.dungeontrain.client.SeenOnceMarker.perksWorld().isFirstEver();
+        boolean client = net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT;
+        return perkItemsVisible(games.brennan.dungeontrain.perks.PerksGate.LAUNCHED, DungeonTrain.isDevBuild(),
+            () -> client && !games.brennan.dungeontrain.client.SeenOnceMarker.perksWorld().isFirstEver());
+    }
+
+    /** The rule alone: launched, a dev build, or (read only when needed) a perks world seen. */
+    static boolean perkItemsVisible(boolean launched, boolean devBuild, java.util.function.BooleanSupplier seenPerksWorld) {
+        return launched || devBuild || seenPerksWorld.getAsBoolean();
     }
 
     /** A vault carrying the bundled loot prefab {@code prefabId}, named {@code nameKey}. */
