@@ -36,4 +36,19 @@ class CooldownIconTintTest {
     void recolourKeepsWhiteShine() {
         assertEquals(0xFFFFFFFF, CooldownIconTint.recolour(0xFFFFFFFF, 0xFF7AA8));
     }
+
+    @Test
+    void fullFadeIsGreyAndKeepsTransparency() {
+        int out = CooldownIconTint.fade(0xFFFF0000, 1.0, 1.0);
+        assertEquals(CooldownIconTint.red(out), CooldownIconTint.green(out));
+        assertEquals(CooldownIconTint.green(out), CooldownIconTint.blue(out));
+        assertEquals(0x00ABCDEF, CooldownIconTint.fade(0x00ABCDEF, 0.5, 0.5));
+    }
+
+    @Test
+    void partFadeKeepsSomeColourAndLowersAlpha() {
+        int out = CooldownIconTint.fade(0xFFFF0000, 0.55, 0.8);
+        assertEquals(204, out >>> 24);
+        assertTrue(CooldownIconTint.red(out) > CooldownIconTint.green(out));
+    }
 }

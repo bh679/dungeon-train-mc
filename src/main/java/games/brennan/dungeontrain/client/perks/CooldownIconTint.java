@@ -28,6 +28,21 @@ final class CooldownIconTint {
         return pack(a, mix(red(rgb), strength, white), mix(green(rgb), strength, white), mix(blue(rgb), strength, white));
     }
 
+    /**
+     * Fades a pixel towards grey: {@code amount} of the way to its own brightness as a grey, and its
+     * opacity down by {@code alphaScale}. A cooldown icon is a perk that's resting, so it looks it.
+     */
+    static int fade(int argb, double amount, double alphaScale) {
+        int a = argb >>> 24;
+        if (a == 0) return argb;
+        int r = red(argb), g = green(argb), b = blue(argb);
+        int grey = (int) Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+        return pack(clamp((int) Math.round(a * alphaScale)),
+            clamp((int) Math.round(r + (grey - r) * amount)),
+            clamp((int) Math.round(g + (grey - g) * amount)),
+            clamp((int) Math.round(b + (grey - b) * amount)));
+    }
+
     private static int mix(int channel, double strength, double white) {
         double base = channel * strength;
         return clamp((int) (base + (255 - base) * white));

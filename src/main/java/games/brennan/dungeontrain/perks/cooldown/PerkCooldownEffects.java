@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.perks.cooldown;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.lover.LoverPerkIds;
 import games.brennan.dungeontrain.perks.effects.lover.SaveAllyEffects;
@@ -22,10 +23,12 @@ import java.util.List;
 import java.util.function.ToLongFunction;
 
 /**
- * Shows each perk cooldown as a {@link games.brennan.dungeontrain.registry.effect.PerkCooldownEffect}
- * whose time left is the perk's own. The perk's saved ready time stays the only truth: once a second
- * (and straight after a cooldown starts, via {@link #sync}) the effect is put back, corrected or taken
- * off to match it, so milk, a totem pop or {@code /effect clear} can hide it for a second at most.
+ * Shows each perk with a cooldown as a {@link games.brennan.dungeontrain.registry.effect.PerkCooldownEffect}:
+ * while it recharges, a timed effect (amplifier {@link #COOLING}) whose time left is the perk's own;
+ * once ready, an untimed one (amplifier {@link #READY}) drawn in colour. The perk's saved ready time
+ * stays the only truth: once a second (and straight after a cooldown starts, via {@link #sync}) the
+ * effect is put back, switched or taken off to match it, so milk, a totem pop or {@code /effect clear}
+ * can hide it for a second at most. A perk that can't fire in Free Play shows no Ready there.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class PerkCooldownEffects {
@@ -33,17 +36,22 @@ public final class PerkCooldownEffects {
     static final int CHECK_INTERVAL_TICKS = 20;
     /** How far the effect's time may drift from the perk's before it is re-set. */
     static final int TOLERANCE_TICKS = 20;
+    /** Amplifier of the timed, greyed effect while the perk recharges. */
+    public static final int COOLING = 0;
+    /** Amplifier of the untimed, coloured effect while the perk is ready. */
+    public static final int READY = 1;
 
     /** What a sync does to one effect. */
-    enum Action { NONE, ADD, REPLACE, REMOVE }
+    enum Action { NONE, SET_COOLING, SET_READY, REMOVE }
 
-    private record Entry(Holder<MobEffect> effect, String perkId, ToLongFunction<ServerPlayer> ticksLeft) {}
+    private record Entry(Holder<MobEffect> effect, String perkId, ToLongFunction<ServerPlayer> ticksLeft,
+                         boolean worksInFreePlay) {}
 
     private static final List<Entry> ENTRIES = List.of(
-        new Entry(ModMobEffects.TOTEM_COOLDOWN, TankPerks.TOTEM, TankTotemPerk::ticksLeft),
-        new Entry(ModMobEffects.SAVE_ALLY_COOLDOWN, LoverPerkIds.SAVE_ALLY, SaveAllyEffects::ticksLeft),
-        new Entry(ModMobEffects.TELEPORT_COOLDOWN, WarlockPerks.TELEPORT_PLAYER, TeleportCalls::cooldownLeft),
-        new Entry(ModMobEffects.CONVERT_COOLDOWN, WarlockPerks.CONVERT_MOB, ConvertMobEvents::cooldownLeft));
+        new Entry(ModMobEffects.TOTEM_COOLDOWN, TankPerks.TOTEM, TankTotemPerk::ticksLeft, false),
+        new Entry(ModMobEffects.SAVE_ALLY_COOLDOWN, LoverPerkIds.SAVE_ALLY, SaveAllyEffects::ticksLeft, false),
+        new Entry(ModMobEffects.TELEPORT_COOLDOWN, WarlockPerks.TELEPORT_PLAYER, TeleportCalls::cooldownLeft, true),
+        new Entry(ModMobEffects.CONVERT_COOLDOWN, WarlockPerks.CONVERT_MOB, ConvertMobEvents::cooldownLeft, true));
 
     private PerkCooldownEffects() {}
 
@@ -54,19 +62,21 @@ public final class PerkCooldownEffects {
         sync(player);
     }
 
-    /** Brings every cooldown effect on {@code player} in line with its perk's time left. */
+    /** Brings every cooldown effect on {@code player} in line with its perk. */
     public static void sync(ServerPlayer player) {
         boolean alive = player.isAlive() && !player.isSpectator();
+        boolean freePlay = RunIntegrity.isCheated(player);
         for (Entry e : ENTRIES) {
-            long left = alive && Perks.rank(player, e.perkId()) > 0 ? e.ticksLeft().applyAsLong(player) : 0;
+            boolean shown = alive && Perks.rank(player, e.perkId()) > 0;
+            long left = shown ? e.ticksLeft().applyAsLong(player) : 0;
+            boolean readyShown = shown && (e.worksInFreePlay() || !freePlay);
             MobEffectInstance current = player.getEffect(e.effect());
-            switch (decide(current == null ? -1 : current.getDuration(), left)) {
-                case ADD -> player.addEffect(instance(e.effect(), left));
-                case REPLACE -> {
-                    // addEffect never shortens a running effect, so take it off first
-                    player.removeEffect(e.effect());
-                    player.addEffect(instance(e.effect(), left));
-                }
+            Action action = current == null
+                ? decide(false, 0, 0, shown, readyShown, left)
+                : decide(true, current.getAmplifier(), current.getDuration(), shown, readyShown, left);
+            switch (action) {
+                case SET_COOLING -> replace(player, e.effect(), new MobEffectInstance(e.effect(), (int) Math.min(Integer.MAX_VALUE - 1, left), COOLING, false, false, true));
+                case SET_READY -> replace(player, e.effect(), new MobEffectInstance(e.effect(), MobEffectInstance.INFINITE_DURATION, READY, false, false, true));
                 case REMOVE -> player.removeEffect(e.effect());
                 case NONE -> { }
             }
@@ -74,18 +84,24 @@ public final class PerkCooldownEffects {
     }
 
     /**
-     * @param currentDuration the effect's ticks left, or -1 when the player doesn't have it
+     * @param has whether the player has the effect now, with {@code amplifier} and {@code duration}
+     * @param shown whether the player has the perk (and is alive)
+     * @param readyShown whether a ready perk shows its Ready effect
      * @param left the perk's cooldown ticks left, 0 or less when ready
      */
-    static Action decide(int currentDuration, long left) {
-        boolean has = currentDuration >= 0;
-        if (left <= 0) return has ? Action.REMOVE : Action.NONE;
-        if (!has) return Action.ADD;
-        return Math.abs(currentDuration - left) > TOLERANCE_TICKS ? Action.REPLACE : Action.NONE;
+    static Action decide(boolean has, int amplifier, int duration, boolean shown, boolean readyShown, long left) {
+        if (!shown) return has ? Action.REMOVE : Action.NONE;
+        if (left > 0) {
+            if (!has || amplifier != COOLING) return Action.SET_COOLING;
+            return Math.abs(duration - left) > TOLERANCE_TICKS ? Action.SET_COOLING : Action.NONE;
+        }
+        if (!readyShown) return has ? Action.REMOVE : Action.NONE;
+        return has && amplifier == READY && duration == MobEffectInstance.INFINITE_DURATION ? Action.NONE : Action.SET_READY;
     }
 
-    private static MobEffectInstance instance(Holder<MobEffect> effect, long left) {
-        int duration = (int) Math.min(Integer.MAX_VALUE - 1, left);
-        return new MobEffectInstance(effect, duration, 0, false, false, true);
+    /** addEffect never shortens a running effect or lowers its amplifier, so take it off first. */
+    private static void replace(ServerPlayer player, Holder<MobEffect> effect, MobEffectInstance instance) {
+        player.removeEffect(effect);
+        player.addEffect(instance);
     }
 }
