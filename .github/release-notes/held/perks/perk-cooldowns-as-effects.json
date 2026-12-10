@@ -1,0 +1,20 @@
+{
+  "id": "perk-cooldowns-as-effects",
+  "version": "0.2289.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Perk cooldowns show as effects",
+  "summary": "Perks that need time to recharge now show it as an effect with a countdown: Totem, Save Ally, Teleport Player and Convert Mob. Each has its own icon in the second row of the top-right effects, and its tooltip says what comes back when it ends. Milk doesn't clear them.",
+  "highlights": [
+    "Totem, Save Ally, Teleport and Convert cooldowns count down as effects",
+    "The icon blinks just before the perk is ready again"
+  ],
+  "pr": 3191,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
