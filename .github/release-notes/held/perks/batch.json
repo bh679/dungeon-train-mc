@@ -131,7 +131,8 @@
     3184,
     3185,
     3183,
-    3188
+    3188,
+    3189
   ],
   "entries": [
     "alchemist-perks",
@@ -262,6 +263,7 @@
     "apples-sell-to-villagers",
     "knight-path-flash-yellow",
     "perks-unlock-follows-solid-lines",
-    "echo-cosmic-apples"
+    "echo-cosmic-apples",
+    "pot-apple-every-20-minutes"
   ]
 }
