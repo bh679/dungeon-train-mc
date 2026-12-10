@@ -122,7 +122,8 @@ def run(ws, rows, *extra):
          "--provenance-dir", os.path.join(ws, "prov"),
          "--narrative-dir", os.path.join(ws, "narrative"),
          "--narrative-en-dir", os.path.join(ws, "narrative-en"),
-         "--narrative-provenance-dir", os.path.join(ws, "narrative-prov"), *extra],
+         "--narrative-provenance-dir", os.path.join(ws, "narrative-prov"),
+         "--notes-dir", os.path.join(ws, "notes"), *extra],
         capture_output=True, text=True)
 
 
@@ -701,7 +702,8 @@ def run_http(ws, base, *extra):
          "--provenance-dir", os.path.join(ws, "prov"),
          "--narrative-dir", os.path.join(ws, "narrative"),
          "--narrative-en-dir", os.path.join(ws, "narrative-en"),
-         "--narrative-provenance-dir", os.path.join(ws, "narrative-prov"), *extra],
+         "--narrative-provenance-dir", os.path.join(ws, "narrative-prov"),
+         "--notes-dir", os.path.join(ws, "notes"), *extra],
         capture_output=True, text=True)
 
 
@@ -943,6 +945,58 @@ def test_a_unit_written_for_many_outranks_one_retargeted_from_other():
             unit(id=1, ts=100, locale="uk_ua", unitId="n.chests.many", source="", value="%s скринь!")]
     mod.import_lang(rows, ns_dirs, False, [], [], {"Opus 5 (Claude)": "ai", "老本願": "human"})
     assert read_json(os.path.join(ws, "lang", "uk_ua.json"))["n.chests.many"] == "%s скринь!"
+
+
+# ---- translator notes -------------------------------------------------------
+
+def notes_of(ws):
+    path = os.path.join(ws, "notes", "xx_yy.json")
+    return read_json(path) if os.path.exists(path) else {}
+
+
+def _notes():
+    sys.path.insert(0, HERE)
+    import translator_notes
+    return translator_notes
+
+
+def test_an_imported_line_keeps_its_translators_note():
+    ws = workspace()
+    proc = run(ws, [unit(translatorNote="kept the  pun\nas a rhyme")])
+    assert proc.returncode == 0, proc.stderr
+    note = notes_of(ws)["lang"]["a.key"]
+    assert note["note"] == "kept the pun as a rhyme"
+    assert note["by"] == "老本願"
+    assert note["value_hash"] == _notes().note_value_hash("人工 Alpha")
+
+
+def test_a_book_field_note_is_kept_under_books():
+    ws = workspace()
+    proc = run(ws, [unit(unitType="book", unitId="random_books/deathnote#title", source="Title",
+                         value="人工 Title", translatorNote="short so it fits the cover")])
+    assert proc.returncode == 0, proc.stderr
+    assert notes_of(ws)["books"]["random_books/deathnote#title"]["note"] == "short so it fits the cover"
+
+
+def test_a_rewritten_line_retires_its_old_note():
+    ws = workspace()
+    run(ws, [unit(id=1, ts=100, translatorNote="first reason")])
+    assert "a.key" in notes_of(ws)["lang"]
+    proc = run(ws, [unit(id=2, ts=200, value="新 Alpha")])
+    assert proc.returncode == 0, proc.stderr
+    assert "a.key" not in notes_of(ws).get("lang", {})
+
+
+def test_no_note_writes_no_notes_file():
+    ws = workspace()
+    run(ws, [unit()])
+    assert not os.path.exists(os.path.join(ws, "notes", "xx_yy.json"))
+
+
+def test_dry_run_writes_no_note():
+    ws = workspace()
+    run(ws, [unit(translatorNote="why")], "--dry-run")
+    assert not os.path.exists(os.path.join(ws, "notes", "xx_yy.json"))
 
 
 if __name__ == "__main__":

@@ -135,7 +135,12 @@
     3189,
     3192,
     3190,
-    3193
+    3193,
+    3191,
+    3197,
+    3199,
+    3198,
+    3200
   ],
   "entries": [
     "alchemist-perks",
@@ -270,6 +275,11 @@
     "pot-apple-every-20-minutes",
     "apple-menu-closes-after-last-point",
     "cosmic-apples-in-shulkers-counted-once",
-    "live-armour-perk"
+    "live-armour-perk",
+    "perk-cooldowns-as-effects",
+    "chest-sense-effect",
+    "price-tooltip-plus-sixteenths",
+    "player-mobs-leave-tribute-chests",
+    "cosmic-apples-stay-behind"
   ]
 }

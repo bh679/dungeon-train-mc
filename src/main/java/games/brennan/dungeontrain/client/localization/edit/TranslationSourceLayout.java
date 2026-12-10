@@ -22,9 +22,19 @@ final class TranslationSourceLayout {
      * separately rather than added to {@code sourceLines}.
      */
     static int contentHeight(int lineHeight, int gap, int sourceLines, int replyLines) {
+        return contentHeight(lineHeight, gap, sourceLines, new int[] {replyLines});
+    }
+
+    /**
+     * The same, for any number of notes under the English (the reviewer's reply, an earlier
+     * translator's note): each that has lines costs a gap, a byline and its lines.
+     */
+    static int contentHeight(int lineHeight, int gap, int sourceLines, int[] noteLines) {
         int height = lineHeight + gap + lineHeight * Math.max(0, sourceLines);
-        if (replyLines > 0) {
-            height += gap + lineHeight * (replyLines + 1);
+        for (int lines : noteLines) {
+            if (lines > 0) {
+                height += gap + lineHeight * (lines + 1);
+            }
         }
         return height;
     }

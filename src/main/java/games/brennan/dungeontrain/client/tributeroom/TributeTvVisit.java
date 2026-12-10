@@ -288,13 +288,31 @@ public final class TributeTvVisit {
         if (tubeBlack >= 1f && !tubeHeld) {
             tubeHeld = true;
             // Perks on: the new run starts empty, so ask first when there is something to lose.
+            // Going back puts them back in the room, not blind at the tube's far end.
             games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(null, () -> {
                 LOGGER.info("[DungeonTrain] tribute room: walked out through a tube — boarding anew");
                 TributeArrivalScreen black = new TributeArrivalScreen();
                 mc.setScreen(black);
                 endRun(black, false);
-            });
+            }, TributeTvVisit::backIntoRoom);
         }
+    }
+
+    /**
+     * Backed out of the new-run warning at a tube's end: the view clears and the integrated server
+     * (the warning only shows in singleplayer) puts the player back where the visit began.
+     */
+    private static void backIntoRoom() {
+        if (phase != Phase.WATCHING) return;
+        tubeBlack = 0f;
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return;
+        java.util.UUID id = mc.player.getUUID();
+        server.execute(() -> {
+            net.minecraft.server.level.ServerPlayer owner = server.getPlayerList().getPlayer(id);
+            if (owner != null) games.brennan.dungeontrain.portal.tribute.TributeRoomVisitService.returnToRoom(owner);
+        });
     }
 
     public static void onClientTick() {

@@ -44070,6 +44070,177 @@
       "released": true,
       "released_in": "v0.2289.0",
       "released_at": "2026-12-10T15:06:27Z"
+    },
+    {
+      "id": "fair-play-update-room-fix",
+      "version": "0.2293.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "something-secret-3191",
+      "version": "0.2289.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Time will tell",
+      "summary": "Something secret now keeps its own count.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "something-secret-3192",
+      "version": "0.2289.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "One last click",
+      "summary": "Something secret now knows when you are done with it.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "something-secret-3193",
+      "version": "0.2290.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Holding firm",
+      "summary": "Something secret now holds its ground a little better.",
+      "highlights": [],
+      "pr": 3193,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "something-secret-3197",
+      "version": "0.2294.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Something for the curious",
+      "summary": "The developer added something secret. It is waiting to be noticed.",
+      "highlights": [],
+      "pr": 3197,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "something-secret-3199",
+      "version": "0.2296.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A plus sign where it belongs",
+      "summary": "The developer tidied a hidden sum you cannot see yet.",
+      "highlights": [],
+      "pr": 3199,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "something-secret-apple-count",
+      "version": "0.2287.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A careful count",
+      "summary": "Something secret no longer sees double.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "fair-play-tweak-exit",
+      "version": "0.2293.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play tweak",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2300.0",
+      "released_at": "2026-12-10T18:07:12Z"
+    },
+    {
+      "id": "new-train-go-back-returns-you",
+      "version": "0.2300.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Second thoughts",
+      "summary": "Changing your mind about boarding a new train now puts you back where you were, instead of leaving you stuck in the dark.",
+      "highlights": [],
+      "pr": 3201,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2300.0",
+      "released_at": "2026-12-10T18:07:12Z"
+    },
+    {
+      "id": "something-secret-3198",
+      "version": "0.2292.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Hands off",
+      "summary": "Something secret is now better left alone.",
+      "highlights": [],
+      "pr": 3198,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2300.0",
+      "released_at": "2026-12-10T18:07:12Z"
+    },
+    {
+      "id": "something-secret-3200",
+      "version": "0.2297.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Staying put",
+      "summary": "Some things are happier staying where you left them.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2300.0",
+      "released_at": "2026-12-10T18:07:12Z"
     }
   ]
 }

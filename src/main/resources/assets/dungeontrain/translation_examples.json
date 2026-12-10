@@ -6054,6 +6054,15 @@
       ]
     }
   },
+  "gui.dungeontrain.translate.edit.translator_note.shipped": {
+    "1": {
+      "label": "the translator who wrote the note",
+      "examples": [
+        "老本願",
+        "SandRuin"
+      ]
+    }
+  },
   "gui.dungeontrain.translate.edit.reply": {
     "1": {
       "label": "who wrote the reply",
