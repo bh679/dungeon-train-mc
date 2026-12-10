@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -32,6 +33,17 @@ class CosmicAppleHoldingsTest {
     static void bootstrapMinecraft() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+    }
+
+    private static final java.util.function.ToLongFunction<ItemStack> APPLE_POINTS =
+            s -> s.is(Items.APPLE) ? 2L * s.getCount() : 0L;
+
+    @Test
+    void sumCountsEveryAppleNestedOrNot() {
+        assertEquals(6, CosmicAppleHoldings.sum(new ItemStack(Items.APPLE, 3), APPLE_POINTS, NO_HANDLER, 0));
+        ItemStack box = shulker(new ItemStack(Items.BREAD), new ItemStack(Items.APPLE, 2));
+        assertEquals(4 + 2, CosmicAppleHoldings.sum(bundle(box, new ItemStack(Items.APPLE)), APPLE_POINTS, NO_HANDLER, 0));
+        assertEquals(0, CosmicAppleHoldings.sum(shulker(new ItemStack(Items.BREAD)), APPLE_POINTS, NO_HANDLER, 0));
     }
 
     @Test
