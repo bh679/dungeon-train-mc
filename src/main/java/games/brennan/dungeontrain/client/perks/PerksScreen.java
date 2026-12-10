@@ -861,6 +861,15 @@ public final class PerksScreen extends Screen {
         return death != null && s.unlockPoints() <= 0 && death.spentHere(s);
     }
 
+    /**
+     * The last point is spent, at least one of them in this opening: in play no rank is affordable any
+     * more; on death {@link #nextCentred}. Opening with nothing to spend never counts, so the sky can be
+     * browsed.
+     */
+    private boolean allSpent() {
+        return death == null ? spentAt != 0 && !last.canAffordRank() : nextCentred(last);
+    }
+
     /** The death menu's way on: Skip in the header's top right, until {@link #nextCentred}. */
     private int nextX(PerkMenuSnapshot s) {
         return nextCentred(s) ? width / 2 - NEXT_W / 2 : width - 8 - NEXT_W;
@@ -923,6 +932,12 @@ public final class PerksScreen extends Screen {
         if (deathPage()) {
             if (games.brennan.dungeontrain.client.RefocusClickGuard.swallow()) return true;
             advanceDeath();
+            return true;
+        }
+        // nothing left to spend: any click closes the menu (on death, moves on as Next does)
+        if (!skyOnly && allSpent()) {
+            play(SoundEvents.UI_BUTTON_CLICK.value(), 0.3F, 1.0F);
+            onClose();
             return true;
         }
         if (super.mouseClicked(mx, my, button)) return true;
