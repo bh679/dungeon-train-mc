@@ -116,6 +116,9 @@ class PerkMenuRulesTest {
         assertTrue(revealed.onCircle("lover"));
         assertTrue(t.reachableNow("friend", Set.of("health")::contains));
         assertEquals(3, ClassVisibility.revealedCircleOrder(t, Map.of("health", 1)).size());
+
+        ClassVisibility revealedOff = new ClassVisibility(t, Set.of("lover"), null, Map.of("health", 1), Map.of(), 1);
+        assertFalse(revealedOff.hidden(friend), "a revealed class's dashed Engine line carries unlocks, so it opens Friend");
     }
 
     @Test

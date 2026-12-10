@@ -10,7 +10,8 @@ import java.util.Set;
 
 /**
  * Which classes and perks the menu draws, the web page's test-mode rules ({@code perks.js}
- * {@code classHidden}, {@code classOnCircle}, {@code nextToUnlocked}). Immutable and pure: built per
+ * {@code classHidden}, {@code classOnCircle}, {@code nextToUnlocked}), except that here only lines unlock
+ * points travel along open a neighbour. Immutable and pure: built per
  * frame from the player's unlocks, points and the classes they have hidden.
  *
  * <ul>
