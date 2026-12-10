@@ -214,6 +214,10 @@
     {
       "id": "bedhigh",
       "weight": 1
+    },
+    {
+      "id": "oblisk",
+      "weight": 1
     }
   ]
 }
