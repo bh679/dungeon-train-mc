@@ -162,6 +162,12 @@ class PerkTreeTest {
         assertTrue(t.classRevealed("ca", chain));
         assertTrue(t.reachableNow("pot", chain));
         assertTrue(t.reachableNow("kill", chain));
+
+        PerkTree.Link engineToThrow = t.linksOf("throw").stream().filter(l -> l.touches(PerkTree.ROOT)).findFirst().orElseThrow();
+        PerkTree.Link damageToThrow = t.linksOf("throw").stream().filter(l -> l.touches("damage")).findFirst().orElseThrow();
+        assertFalse(t.carriesUnlock(engineToThrow, none), "hidden class: its dashed Engine line carries nothing");
+        assertTrue(t.carriesUnlock(engineToThrow, knight), "revealed: its dashed Engine line carries unlocks");
+        assertFalse(t.carriesUnlock(damageToThrow, knight), "other dashed lines never carry unlocks");
     }
 
     @Test
