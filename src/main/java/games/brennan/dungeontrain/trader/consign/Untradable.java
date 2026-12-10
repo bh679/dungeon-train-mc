@@ -15,8 +15,13 @@ import java.util.List;
  */
 public final class Untradable {
 
-    /** Deep enough for a bundle in a shulker box in a bundle; anything deeper is refused outright. */
-    private static final int MAX_DEPTH = 4;
+    /**
+     * The one nesting limit for trading: deep enough for a bundle in a shulker box in a bundle; anything
+     * deeper is refused outright. Listing, delivery ({@code MarketLotCheck}) and the relay
+     * ({@code market-hash.js} {@code UNTRADABLE_DEPTH}) must all use this value, or a lot that lists can
+     * never be delivered.
+     */
+    public static final int MAX_DEPTH = 4;
     private static final ResourceLocation COSMIC_APPLE =
         ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "cosmic_apple");
 

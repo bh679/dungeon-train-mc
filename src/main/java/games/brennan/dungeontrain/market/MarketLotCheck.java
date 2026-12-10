@@ -41,9 +41,6 @@ import java.util.function.Consumer;
  */
 public final class MarketLotCheck {
 
-    /** Containers nested deeper than this are refused (as {@link Untradable} does). */
-    private static final int MAX_DEPTH = 3;
-
     /** The stack to give, or why the lot is refused. */
     public record Verdict(Optional<ItemStack> give, String refused) {
         static Verdict ok(ItemStack s) {
@@ -59,14 +56,29 @@ public final class MarketLotCheck {
 
     public static Verdict screen(ItemStack stack, Consumer<ItemStack> flag) {
         if (stack == null || stack.isEmpty()) return Verdict.refuse("empty");
-        if (Untradable.holds(stack)) return Verdict.refuse("untradable");
-        if (holdsOperatorOnly(stack, 0)) return Verdict.refuse("operator_only");
+        Optional<String> why = refusal(stack);
+        if (why.isPresent()) return Verdict.refuse(why.get());
         return Verdict.ok(clean(stack, 0, flag));
     }
 
-    /** Items only an operator can get or use: command, structure and jigsaw blocks, the debug stick. */
+    /**
+     * Why {@code stack} can't be traded, or empty. Listing asks this too, so whatever lists can be
+     * delivered (the size limit is shared the same way, through {@link MarketWire#encode}).
+     */
+    public static Optional<String> refusal(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return Optional.of("empty");
+        if (Untradable.holds(stack)) return Optional.of("untradable");
+        if (holdsOperatorOnly(stack, 0)) return Optional.of("operator_only");
+        return Optional.empty();
+    }
+
+    /**
+     * Items only an operator can get or use: command, structure and jigsaw blocks, the command block
+     * minecart, the debug stick. Matches the relay's {@code OPERATOR_ONLY_IDS}.
+     */
     public static boolean isOperatorOnly(ItemStack stack) {
-        return stack.getItem() instanceof GameMasterBlockItem || stack.is(Items.DEBUG_STICK);
+        return stack.getItem() instanceof GameMasterBlockItem || stack.is(Items.DEBUG_STICK)
+            || stack.is(Items.COMMAND_BLOCK_MINECART);
     }
 
     private static boolean holdsOperatorOnly(ItemStack stack, int depth) {
@@ -74,7 +86,7 @@ public final class MarketLotCheck {
         if (isOperatorOnly(stack)) return true;
         List<ItemStack> inside = MarketWire.contents(stack);
         if (inside.isEmpty()) return false;
-        if (depth >= MAX_DEPTH) return true;
+        if (depth >= Untradable.MAX_DEPTH) return true;
         for (ItemStack s : inside) {
             if (holdsOperatorOnly(s, depth + 1)) return true;
         }

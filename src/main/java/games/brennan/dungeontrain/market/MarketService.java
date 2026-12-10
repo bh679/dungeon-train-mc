@@ -307,7 +307,9 @@ public final class MarketService {
                                                      int price, String book, int openBefore) {
         if (stack == null || stack.isEmpty()) return CompletableFuture.completedFuture(MarketResult.failure("no_items"));
         if (!isOpenFor(player)) return refused(player, List.of(stack), "unavailable");
-        if (Untradable.holds(stack) || (ask != null && ask.stream().anyMatch(s -> s != null && Untradable.holds(s)))) {
+        // Whatever lists must be deliverable: the same check MarketDelivery runs on the way back.
+        if (MarketLotCheck.refusal(stack).isPresent()
+            || (ask != null && ask.stream().anyMatch(s -> s != null && Untradable.holds(s)))) {
             return refused(player, List.of(stack), UNTRADABLE);
         }
         if (!canTravel(player, List.of(stack))) return refused(player, List.of(stack), TOO_BIG);

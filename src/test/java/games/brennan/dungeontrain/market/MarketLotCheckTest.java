@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.market;
 
+import games.brennan.dungeontrain.trader.consign.Untradable;
+
 import games.brennan.dungeontrain.provenance.HackCheck;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
@@ -223,5 +225,42 @@ class MarketLotCheckTest {
             assertEquals(s.getCount(), out.getCount());
             assertEquals(MarketWire.componentHash(s, registries), MarketWire.componentHash(out, registries));
         }
+    }
+
+    /** {@code levels} bundles, one inside the next, the innermost holding a piece of dirt. */
+    private static ItemStack nest(int levels) {
+        ItemStack s = new ItemStack(Items.DIRT);
+        for (int i = 0; i < levels; i++) s = bundle(s);
+        return s;
+    }
+
+    @Test
+    void nestingLimitMatchesListing() {
+        ItemStack atLimit = nest(Untradable.MAX_DEPTH);
+        assertFalse(Untradable.holds(atLimit), "listing accepts the deepest allowed nest");
+        assertTrue(MarketLotCheck.refusal(atLimit).isEmpty());
+        assertTrue(roundTrip(atLimit, new ArrayList<>()).give().isPresent(), "and it is delivered");
+
+        ItemStack tooDeep = nest(Untradable.MAX_DEPTH + 1);
+        assertTrue(Untradable.holds(tooDeep), "one more level is refused at listing");
+        assertTrue(MarketLotCheck.refusal(tooDeep).isPresent());
+        assertTrue(MarketLotCheck.screen(tooDeep, x -> {}).give().isEmpty(), "and at delivery");
+    }
+
+    @Test
+    void whateverListsIsDelivered() {
+        List<ItemStack> lots = List.of(new ItemStack(Items.DIAMOND, 3), nest(1), nest(Untradable.MAX_DEPTH),
+            nest(Untradable.MAX_DEPTH + 1), shulker(nest(Untradable.MAX_DEPTH - 1)), shulker(nest(Untradable.MAX_DEPTH)),
+            new ItemStack(Items.COMMAND_BLOCK), new ItemStack(Items.COMMAND_BLOCK_MINECART),
+            bundle(new ItemStack(Items.DEBUG_STICK)), trapBook());
+        for (ItemStack lot : lots) {
+            boolean lists = MarketLotCheck.refusal(lot).isEmpty();
+            assertEquals(lists, MarketLotCheck.screen(lot, x -> {}).give().isPresent(), "listing and delivery agree: " + lot);
+        }
+    }
+
+    @Test
+    void commandBlockMinecartIsOperatorOnly() {
+        assertEquals("operator_only", MarketLotCheck.screen(new ItemStack(Items.COMMAND_BLOCK_MINECART), x -> {}).refused());
     }
 }
