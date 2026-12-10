@@ -1,0 +1,15 @@
+{
+  "id": "trader-tweak-1210",
+  "version": "0.2275.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Riding Trader fix",
+  "summary": "Another small Riding Trader improvement.",
+  "highlights": [],
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
