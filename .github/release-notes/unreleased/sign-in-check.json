@@ -1,0 +1,17 @@
+{
+  "id": "sign-in-check",
+  "version": "0.2271.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "community"
+  ],
+  "title": "Sign-in check",
+  "summary": "The game checks its account sign-in with the Dungeon Train server more carefully. My Builds, the Riding Trader market and mod suggestions work as before.",
+  "highlights": [],
+  "pr": 3162,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
