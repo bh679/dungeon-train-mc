@@ -31,9 +31,13 @@ import java.util.Set;
  *                     usual rules. The death screen's points page draws just the perks that held points.
  * @param shownAnyway  perks drawn whatever the rules above say, so long as their class is on the circle
  *                     anyway: a refused point's path ({@link #showing}). Empty for none.
+ * @param unlockedOnly the Activate menu in play ({@link #activating()}): only unlocked perks are drawn, and a
+ *                     class with none unlocked leaves the circle. False on the death screen, where locked
+ *                     perks show so they can be unlocked.
  */
 public record ClassVisibility(PerkTree tree, Set<String> off, String preview, Map<String, Integer> unlocks,
-                              Map<String, Integer> active, int unlockPoints, Set<String> only, Set<String> shownAnyway) {
+                              Map<String, Integer> active, int unlockPoints, Set<String> only, Set<String> shownAnyway,
+                              boolean unlockedOnly) {
 
     public ClassVisibility(PerkTree tree, Set<String> off, String preview, Map<String, Integer> unlocks,
                            Map<String, Integer> active, int unlockPoints) {
@@ -43,6 +47,16 @@ public record ClassVisibility(PerkTree tree, Set<String> off, String preview, Ma
     public ClassVisibility(PerkTree tree, Set<String> off, String preview, Map<String, Integer> unlocks,
                            Map<String, Integer> active, int unlockPoints, Set<String> only) {
         this(tree, off, preview, unlocks, active, unlockPoints, only, Set.of());
+    }
+
+    public ClassVisibility(PerkTree tree, Set<String> off, String preview, Map<String, Integer> unlocks,
+                           Map<String, Integer> active, int unlockPoints, Set<String> only, Set<String> shownAnyway) {
+        this(tree, off, preview, unlocks, active, unlockPoints, only, shownAnyway, false);
+    }
+
+    /** The same for the Activate menu: a perk not yet unlocked is never drawn, a class with none leaves the circle. */
+    public ClassVisibility activating() {
+        return unlockedOnly ? this : new ClassVisibility(tree, off, preview, unlocks, active, unlockPoints, only, shownAnyway, true);
     }
 
     public ClassVisibility {
@@ -61,7 +75,7 @@ public record ClassVisibility(PerkTree tree, Set<String> off, String preview, Ma
                 if (p.cls() != null && hidden(p) && onCircle(p.cls())) add.add(id);
             });
         }
-        return add.isEmpty() ? this : new ClassVisibility(tree, off, preview, unlocks, active, unlockPoints, only, add);
+        return add.isEmpty() ? this : new ClassVisibility(tree, off, preview, unlocks, active, unlockPoints, only, add, unlockedOnly);
     }
 
     /** Hidden classes take this share of the circle when shown only because points are held. */
@@ -89,6 +103,7 @@ public record ClassVisibility(PerkTree tree, Set<String> off, String preview, Ma
         if (p.isRoot() || p.cls() == null) return false;
         if (only != null) return !only.contains(p.id());
         if (!revealed(p.cls())) return true;
+        if (unlockedOnly) return unlocks.getOrDefault(p.id(), 0) <= 0;
         if (shownAnyway.contains(p.id())) return false;
         if (!off.contains(p.cls()) || p.cls().equals(preview)) return false;
         if (unlocks.getOrDefault(p.id(), 0) > 0) return false;
@@ -98,7 +113,7 @@ public record ClassVisibility(PerkTree tree, Set<String> off, String preview, Ma
     /** A class still on the circle: shown, previewed, or with a perk drawn. */
     public boolean onCircle(String classId) {
         if (!revealed(classId)) return false;
-        if (!off.contains(classId) || classId.equals(preview)) return true;
+        if (!unlockedOnly && (!off.contains(classId) || classId.equals(preview))) return true;
         for (PerkTree.Perk p : tree.perksOf(classId)) if (!hidden(p)) return true;
         return false;
     }
@@ -106,7 +121,7 @@ public record ClassVisibility(PerkTree tree, Set<String> off, String preview, Ma
     /** On the circle for its own sake (shown, previewed, or holding an unlock), not only because points are held. */
     public boolean anchored(String classId) {
         if (!revealed(classId)) return false;
-        if (!off.contains(classId) || classId.equals(preview)) return true;
+        if (!unlockedOnly && (!off.contains(classId) || classId.equals(preview))) return true;
         for (PerkTree.Perk p : tree.perksOf(classId)) if (unlocks.getOrDefault(p.id(), 0) > 0) return true;
         return false;
     }
