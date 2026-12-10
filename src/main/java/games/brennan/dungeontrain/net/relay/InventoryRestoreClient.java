@@ -39,6 +39,11 @@ import java.util.function.Consumer;
  *             which would apply the items and lose the chest.)
  * POST /restore/ack  { uuid, id, state: "applied"|"declined", reason, placed, displaced, skipped, relocatedX,
  *                      chestPlaced }
+ * POST /restore/claim { uuid, id, nonce, world }  (asked for with {@code &claim=1} on pending)
+ *   200 { "ok": true, "first": true, "signed": "{v,kind:'restore-claim',uuid,exp,doc:{id,nonce,world}}", "sig" }
+ *   200 { "ok": true, "first": false, "reason": "claimed" }
+ *   The one-time go-ahead, asked for right before applying with a fresh nonce: the relay says yes to
+ *   one claim only, so a restore can't be applied twice even if its ack never arrives.
  * </pre>
  *
  * <p>Restores are queued by hand on the relay's admin explorer, only after Brennan has seen a bug
@@ -50,6 +55,11 @@ public final class InventoryRestoreClient {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     static final String ACK_PATH = "/restore/ack";
+    static final String CLAIM_PATH = "/restore/claim";
+    static final String CLAIM_KIND = "restore-claim";
+    /** Seconds before each claim retry (same nonce, so a lost yes comes back the same). */
+    static final long[] CLAIM_RETRY_DELAYS_SECONDS = {3L, 8L};
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
 
     /** Furthest world-X a {@code run} may name: inside the world border with room for the train. */
     static final double MAX_RUN_X = 29_000_000;
@@ -102,7 +112,7 @@ public final class InventoryRestoreClient {
      */
     public static void fetch(UUID player, Consumer<Restore> callback) {
         try {
-            String url = DungeonTrain.relayBaseUrl() + "/restore/pending?uuid=" + noDashes(player) + "&ec=1";
+            String url = DungeonTrain.relayBaseUrl() + "/restore/pending?uuid=" + noDashes(player) + "&ec=1&claim=1";
             HttpRequest req = HttpRequest.newBuilder(URI.create(url))
                     .timeout(REQUEST_TIMEOUT)
                     .header("Accept", "application/json")
@@ -128,6 +138,92 @@ public final class InventoryRestoreClient {
                     });
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] restore request failed to start: {}", t.toString());
+        }
+    }
+
+    /** A fresh claim nonce: 32 lower-case hex characters. */
+    public static String newNonce() {
+        byte[] b = new byte[16];
+        RANDOM.nextBytes(b);
+        StringBuilder sb = new StringBuilder(32);
+        for (byte x : b) sb.append(String.format("%02x", x));
+        return sb.toString();
+    }
+
+    /**
+     * Ask the relay for the one-time go-ahead to apply restore {@code id} in world {@code world}.
+     * {@code callback} runs exactly once, on an HTTP thread: true only for a relay-signed yes to this
+     * very claim. Errors, 429 and 5xx are retried with the same nonce; anything else is a no.
+     * Direct, not through {@link RelayOutbox}: a late claim is how a restore could apply twice.
+     */
+    public static void claim(UUID player, String id, String nonce, String world, Consumer<Boolean> callback) {
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", noDashes(player));
+        body.addProperty("id", id);
+        body.addProperty("nonce", nonce);
+        body.addProperty("world", world);
+        try {
+            sendClaim(body, 0, callback);
+        } catch (Throwable t) {
+            LOGGER.info("[DungeonTrain] restore claim failed to start: {}", t.toString());
+            callback.accept(false);
+        }
+    }
+
+    private static void sendClaim(JsonObject body, int attempt, Consumer<Boolean> callback) {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + CLAIM_PATH))
+                .timeout(REQUEST_TIMEOUT)
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), java.nio.charset.StandardCharsets.UTF_8))
+                .build();
+        HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> {
+            boolean yes = false;
+            try {
+                boolean retryable = err != null || resp.statusCode() == 429 || resp.statusCode() >= 500;
+                if (retryable && attempt < CLAIM_RETRY_DELAYS_SECONDS.length) {
+                    java.util.concurrent.CompletableFuture
+                        .delayedExecutor(CLAIM_RETRY_DELAYS_SECONDS[attempt], java.util.concurrent.TimeUnit.SECONDS)
+                        .execute(() -> sendClaim(body, attempt + 1, callback));
+                    return;
+                }
+                yes = err == null && resp.statusCode() / 100 == 2
+                    && claimAccepted(resp.body(), body, System.currentTimeMillis(), null);
+                if (!yes) {
+                    LOGGER.info("[DungeonTrain] restore claim {} refused: {}", body.get("id").getAsString(),
+                        err != null ? err.toString() : "HTTP " + resp.statusCode());
+                }
+            } catch (Throwable t) {
+                LOGGER.info("[DungeonTrain] restore claim answer unreadable: {}", t.toString());
+            }
+            callback.accept(yes);
+        });
+    }
+
+    /**
+     * Whether {@code answer} is a relay-signed yes to the claim in {@code sent}: kind
+     * {@value #CLAIM_KIND}, this player, and the same id, nonce and world. {@code key} null means the
+     * relay's real key (and a dev build's test key). Never throws.
+     */
+    static boolean claimAccepted(String answer, JsonObject sent, long nowMs, PublicKey key) {
+        try {
+            JsonElement root = JsonParser.parseString(answer);
+            if (!root.isJsonObject()) return false;
+            JsonObject o = root.getAsJsonObject();
+            JsonElement first = o.get("first");
+            if (first == null || !first.isJsonPrimitive() || !first.getAsJsonPrimitive().isBoolean() || !first.getAsBoolean()) {
+                return false;
+            }
+            String uuid = sent.get("uuid").getAsString();
+            java.util.Optional<JsonObject> doc = key == null
+                ? SignedRelayDoc.read(o, CLAIM_KIND, uuid, nowMs)
+                : SignedRelayDoc.read(o, CLAIM_KIND, uuid, nowMs, key);
+            return doc.isPresent()
+                && SignedRelayDoc.hasString(doc.get(), "id", sent.get("id").getAsString())
+                && SignedRelayDoc.hasString(doc.get(), "nonce", sent.get("nonce").getAsString())
+                && SignedRelayDoc.hasString(doc.get(), "world", sent.get("world").getAsString());
+        } catch (RuntimeException e) {
+            return false;
         }
     }
 

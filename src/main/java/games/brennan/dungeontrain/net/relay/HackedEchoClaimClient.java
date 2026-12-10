@@ -28,10 +28,15 @@ import java.util.function.Consumer;
  *
  * <p>Direct, not through {@link RelayOutbox}: the outbox delivers late (next flush, next launch), and
  * a late claim is exactly how one item could be released twice.</p>
+ *
+ * <p>On a release build a yes must also be signed by the relay ({@link SignedRelayDoc}, kind
+ * {@value #KIND}) over this very claim: claim id, item key and player. Unsigned or mismatched is a no.</p>
  */
 public final class HackedEchoClaimClient {
 
     private static final Logger LOGGER = LogUtils.getLogger();
+
+    static final String KIND = "hacked-claim";
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1)
@@ -70,7 +75,8 @@ public final class HackedEchoClaimClient {
                     retry(body, attempt, onYes, "HTTP " + status);
                     return;
                 }
-                if (status / 100 == 2 && isFirst(resp.body())) {
+                if (status / 100 == 2
+                        && accepts(resp.body(), body, DungeonTrain.isDevBuild(), System.currentTimeMillis())) {
                     onYes.run();
                 }
             } catch (Throwable t) {
@@ -101,6 +107,31 @@ public final class HackedEchoClaimClient {
         body.addProperty("byUuid", byUuid.toString().replace("-", ""));
         body.addProperty("recordId", recordId);
         return body;
+    }
+
+    /**
+     * Whether {@code answer} lets the item drop: {@code first:true}, and on a release build a relay
+     * signature over the claim in {@code sent}. Never throws.
+     */
+    static boolean accepts(String answer, JsonObject sent, boolean devBuild, long nowMs) {
+        try {
+            if (!isFirst(answer)) return false;
+            if (devBuild) return true;
+            return signedFor(JsonParser.parseString(answer).getAsJsonObject(), sent, nowMs, null);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** The signature half of {@link #accepts}; {@code key} null means the relay's real key. */
+    static boolean signedFor(JsonObject answer, JsonObject sent, long nowMs, java.security.PublicKey key) {
+        String uuid = sent.get("byUuid").getAsString();
+        java.util.Optional<JsonObject> doc = key == null
+            ? SignedRelayDoc.read(answer, KIND, uuid, nowMs)
+            : SignedRelayDoc.read(answer, KIND, uuid, nowMs, key);
+        return doc.isPresent()
+            && SignedRelayDoc.hasString(doc.get(), "claimId", sent.get("claimId").getAsString().toLowerCase(java.util.Locale.ROOT))
+            && SignedRelayDoc.hasString(doc.get(), "key", sent.get("key").getAsString().toLowerCase(java.util.Locale.ROOT));
     }
 
     /** True only for a JSON object whose {@code first} is boolean {@code true}. */
