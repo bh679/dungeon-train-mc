@@ -3502,6 +3502,303 @@
       ]
     }
   },
+  "chat.dungeontrain.shared_carriage.cold.1": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.cold.2": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.cold.3": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.cold.4": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.last.1": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.last.2": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.last.3": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.last.4": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.catches.1": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.catches.2": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.catches.3": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
   "chat.dungeontrain.shared_carriage.seen.1": {
     "1": {
       "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
