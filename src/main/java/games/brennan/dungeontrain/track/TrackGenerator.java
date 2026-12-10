@@ -128,10 +128,15 @@ public final class TrackGenerator {
     private static final int PILLAR_SCAN_MARGIN = 40;
 
     /**
-     * Normal-world gameplay is bounded far below this. Anything beyond is the
-     * VS2 shipyard — skip to avoid polluting ship voxel storage.
+     * Sable's sub-level plot grid, as {@code ServerLevelMixin} builds it for every level:
+     * {@code SubLevelContainer(level, DEFAULT_LOG_SIZE_LENGTH, DEFAULT_LOG_PLOT_SIZE, 10000, 10000)}.
+     * A plot is 2^7 = 128 chunks a side, the grid 2^7 = 128 plots a side, starting at plot
+     * (10000, 10000): blocks 20,480,000 to 20,742,143 on both X and Z, positive only.
+     * Recheck against Sable on every {@code sable_version} bump; {@code ShipyardChunkTest} pins them.
      */
-    private static final long SHIPYARD_COORDINATE_CUTOFF = 10_000_000L;
+    static final int SABLE_LOG_PLOT_SIZE = 7;
+    static final int SABLE_LOG_SIDE_LENGTH = 7;
+    static final int SABLE_ORIGIN = 10_000;
 
     /**
      * Fixed-size Z margin for the view-distance sweep. Needs to cover both the
@@ -197,16 +202,16 @@ public final class TrackGenerator {
     }
 
     /**
-     * Fast coordinate-range filter for VS2 shipyard chunks. VS stores ship
-     * voxels in the same dimension but at coordinates |x| ≤ ~28M, z in
-     * ~12M..28M. Normal gameplay never reaches ±10M, so anything past that
-     * cutoff is certainly shipyard.
+     * Whether chunk {@code (cx, cz)} lies in Sable's sub-level plot grid, where carriage blocks are
+     * stored, rather than in the world. The same arithmetic as Sable's
+     * {@code SubLevelContainer.inBounds(int, int)}, without needing the level, so it stays cheap on
+     * worldgen and growth paths. Everything outside the grid, out to the world border, is world.
      */
     public static boolean isShipyardChunk(int cx, int cz) {
-        long worldX = ((long) cx) << 4;
-        long worldZ = ((long) cz) << 4;
-        return Math.abs(worldX) > SHIPYARD_COORDINATE_CUTOFF
-            || Math.abs(worldZ) > SHIPYARD_COORDINATE_CUTOFF;
+        int side = 1 << SABLE_LOG_SIDE_LENGTH;
+        int px = (cx >> SABLE_LOG_PLOT_SIZE) - SABLE_ORIGIN;
+        int pz = (cz >> SABLE_LOG_PLOT_SIZE) - SABLE_ORIGIN;
+        return px >= 0 && px < side && pz >= 0 && pz < side;
     }
 
     /**
