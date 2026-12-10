@@ -23,9 +23,11 @@ public final class SeenOnceMarker {
     private static final Logger LOGGER = LogUtils.getLogger();
     static final String DEATH_CUTSCENE_FILE = "death-cutscene-seen.json";
     static final String DEATH_PERKS_STORY_FILE = "death-perks-story-seen.json";
+    static final String PERKS_WORLD_FILE = "perks-world-seen.json";
 
     private static SeenOnceMarker deathCutscene;
     private static SeenOnceMarker deathPerksStory;
+    private static SeenOnceMarker perksWorld;
 
     private final Path file;
     private boolean seenThisSession;
@@ -44,6 +46,15 @@ public final class SeenOnceMarker {
     public static SeenOnceMarker deathPerksStory() {
         if (deathPerksStory == null) deathPerksStory = new SeenOnceMarker(PlayerDataPaths.root().resolve(DEATH_PERKS_STORY_FILE));
         return deathPerksStory;
+    }
+
+    /**
+     * Whether this player has ever been in a world with perks on: until then the creative tab keeps
+     * perk items out of sight ({@code registry.ModCreativeTabs#perkItemsVisible}).
+     */
+    public static SeenOnceMarker perksWorld() {
+        if (perksWorld == null) perksWorld = new SeenOnceMarker(PlayerDataPaths.root().resolve(PERKS_WORLD_FILE));
+        return perksWorld;
     }
 
     /** True until it has once played to its end. */
