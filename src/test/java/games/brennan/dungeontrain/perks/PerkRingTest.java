@@ -24,8 +24,12 @@ final class PerkRingTest {
     }
 
     @Test
-    @DisplayName("a five still filling gets a whole ring; the last five only its levels")
+    @DisplayName("the ring holds the last 1 to 5 levels; a whole five only while points are part way through one")
     void ringSlots() {
+        assertEquals(new PerkRing(0, 1, 1, 0, 0, 0, 0), PerkRing.of(6, 0), "the reported case: 1 moon, 1 segment");
+        assertEquals(new PerkRing(0, 1, 5, 0, 0, 0, 0), PerkRing.of(10, 0));
+        assertEquals(new PerkRing(0, 1, 1, 0, 5, 0, 1), PerkRing.of(6, 5));
+        assertEquals(new PerkRing(0, 1, 1, 1, 6, 0, 1), PerkRing.of(6, 6));
         assertEquals(new PerkRing(0, 1, 5, 3, 3, 0, 0), PerkRing.of(7, 3));
         assertEquals(new PerkRing(0, 1, 2, 1, 6, 0, 1), PerkRing.of(7, 6));
         PerkRing over = PerkRing.of(12, 99);
@@ -48,9 +52,9 @@ final class PerkRingTest {
     @DisplayName("slots follow the unlock level: ten moons at most, then a star per fifty")
     void slots() {
         assertEquals(new PerkRing(0, 10, 5, 0, 0, 0, 0), PerkRing.of(55, 0));
-        assertEquals(new PerkRing(1, 1, 5, 0, 0, 0, 0), PerkRing.of(56, 0));
+        assertEquals(new PerkRing(1, 1, 1, 0, 0, 0, 0), PerkRing.of(56, 0));
         assertEquals(new PerkRing(1, 10, 5, 0, 0, 0, 0), PerkRing.of(105, 0));
-        assertEquals(new PerkRing(2, 1, 5, 0, 0, 0, 0), PerkRing.of(106, 0));
+        assertEquals(new PerkRing(2, 1, 1, 0, 0, 0, 0), PerkRing.of(106, 0));
     }
 
     @Test
