@@ -6629,6 +6629,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": "Alla mela non piace il sapore di questa cassa",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "La mela si rifiuta di entrare",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Cosmico ed Ender non vanno d'accordo",
+  "message.dungeontrain.cosmic_apple.drifting.1": "La mela sa che non tornerà",
+  "message.dungeontrain.cosmic_apple.drifting.2": "Questa carrozza andrà alla deriva senza la mela",
   "item.dungeontrain.celestial_bite": "Morso celeste",
   "item.dungeontrain.celestial_bite.tooltip": "Mangialo per 5 punti talento.",
   "item.dungeontrain.violet_core": "Nucleo viola",

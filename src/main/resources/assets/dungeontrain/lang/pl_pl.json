@@ -6698,6 +6698,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": "Jabłku nie smakuje ta skrzynia",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "Jabłko odmawia wejścia",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Kosmos i Kres się nie mieszają",
+  "message.dungeontrain.cosmic_apple.drifting.1": "Jabłko wie, że już nie wróci",
+  "message.dungeontrain.cosmic_apple.drifting.2": "Ten wagon odpłynie dalej bez jabłka",
   "item.dungeontrain.celestial_bite": "Niebiański kęs",
   "item.dungeontrain.celestial_bite.tooltip": "Zjedz, by dostać 5 punktów atutu.",
   "item.dungeontrain.violet_core": "Fioletowy rdzeń",

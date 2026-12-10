@@ -6560,6 +6560,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": "แอปเปิลไม่ชอบรสชาติของกล่องนี้",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "แอปเปิลปฏิเสธที่จะเข้าไป",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "จักรวาลกับเอนเดอร์เข้ากันไม่ได้",
+  "message.dungeontrain.cosmic_apple.drifting.1": "แอปเปิลรู้ว่ามันจะไม่ได้กลับมา",
+  "message.dungeontrain.cosmic_apple.drifting.2": "ตู้รถไฟนี้จะล่องลอยต่อไปโดยไม่มีแอปเปิล",
   "item.dungeontrain.celestial_bite": "คำกัดแห่งสรวงสวรรค์",
   "item.dungeontrain.celestial_bite.tooltip": "กินเพื่อรับแต้มเพิร์ก 5 แต้ม",
   "item.dungeontrain.violet_core": "แก่นสีม่วง",
