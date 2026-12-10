@@ -1,0 +1,17 @@
+{
+  "id": "apple-menu-closes-after-last-point",
+  "version": "0.2289.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "The apple's perks menu steps aside when you're done",
+  "summary": "When a cosmic apple opens the perks menu and you spend your last point, your next click anywhere closes it and puts you back in the game. Open the menu yourself and it stays until you close it.",
+  "highlights": [],
+  "pr": 3192,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
