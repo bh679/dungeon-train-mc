@@ -94,7 +94,7 @@ class PerkMenuRulesTest {
     }
 
     @Test
-    @DisplayName("an unlocked perk stays drawn, opens its neighbours by any line, and names its class")
+    @DisplayName("an unlocked perk stays drawn, opens its neighbours by solid lines only, and names its class")
     void unlockedPerkOpensNeighbours() {
         ClassVisibility v = vis(ALL_OFF, null, Map.of("health", 1), Map.of(), 1);
         PerkTree t = tree();
@@ -103,7 +103,7 @@ class PerkMenuRulesTest {
         assertFalse(v.titleLit("tank", null), "muted until a point is in the class");
         ClassVisibility withPoint = vis(ALL_OFF, null, Map.of("health", 1, "armour", 1), Map.of("health", 1), 1);
         assertTrue(withPoint.titleLit("tank", null));
-        assertFalse(withPoint.hidden(t.perk("haste").orElseThrow()), "a dashed line shows it too");
+        assertTrue(withPoint.hidden(t.perk("haste").orElseThrow()), "a dashed line carries active points, not unlocks");
     }
 
     @Test
@@ -141,6 +141,9 @@ class PerkMenuRulesTest {
         assertTrue(revealed.onCircle("lover"));
         assertTrue(t.reachableNow("friend", Set.of("health")::contains));
         assertEquals(3, ClassVisibility.revealedCircleOrder(t, Map.of("health", 1)).size());
+
+        ClassVisibility revealedOff = new ClassVisibility(t, Set.of("lover"), null, Map.of("health", 1), Map.of(), 1);
+        assertFalse(revealedOff.hidden(friend), "a revealed class's dashed Engine line carries unlocks, so it opens Friend");
     }
 
     @Test
