@@ -1,5 +1,8 @@
 package games.brennan.dungeontrain.client.localization.edit;
 
+import games.brennan.dungeontrain.client.localization.glossary.GlossaryCatalog;
+import games.brennan.dungeontrain.client.localization.glossary.GlossaryTerms;
+
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.DungeonTrainLanguages;
@@ -145,6 +148,8 @@ public final class TranslationScreen extends Screen {
         BOOKS("books", null),
         /** Every line tied to a character — narrated by, about, or mentioning them. */
         CHARACTERS("characters", null),
+        /** One row per glossary term; a row opens every form of it at once. */
+        GLOSSARY("glossary", null),
         DEATH_SCREEN("death_screen", TranslationPreviewKind.DEATH_SCREEN),
         ITEMS("items", TranslationPreviewKind.ITEM),
         ADVANCEMENTS("advancements", TranslationPreviewKind.ADVANCEMENT),
@@ -943,6 +948,19 @@ public final class TranslationScreen extends Screen {
      * Narrow the list to one character's lines — the character card's "show all their lines".
      * Applied on the way back in, when {@link #init} rebuilds the cycle with it selected.
      */
+    /**
+     * Every line whose English uses {@code term}: the list unfiltered, searching for the term's
+     * English name — search reads the English, so this is exactly "the lines that use it".
+     */
+    void showTerm(GlossaryTerms.Term term) {
+        bodyFilter = BodyFilter.ALL;
+        query = term.englishName();
+        listScroll = 0;
+        if (list != null) {
+            list.setScrollOffset(0);
+        }
+    }
+
     void showCharacter(String id) {
         characterFilter = id == null ? "" : id;
         // The picker lives under From: Characters, so that is where their lines are shown.
@@ -960,6 +978,8 @@ public final class TranslationScreen extends Screen {
             case EDITOR -> TranslationFilters.isEditor(unit);
             case BOOKS -> unit.type() == TranslationUnit.Type.BOOK;
             case CHARACTERS -> !TranslationCharacters.idsFor(unit, bookMentions).isEmpty();
+            case GLOSSARY -> unit.type() == TranslationUnit.Type.LANG
+                && GlossaryCatalog.termOfBasicKey(GlossaryTerms.index(), unit.id()) != null;
             default -> TranslationPreviewKind.viewsOf(unit, ClientPreviewEvidence.INSTANCE).contains(bodyFilter.view);
         };
     }
@@ -1023,6 +1043,17 @@ public final class TranslationScreen extends Screen {
     }
 
     private void openEditor(TranslationUnit unit) {
+        GlossaryTerms.Term term = unit.type() == TranslationUnit.Type.LANG
+            ? GlossaryCatalog.termOfBasicKey(GlossaryTerms.index(), unit.id()) : null;
+        if (term != null && bodyFilter == BodyFilter.GLOSSARY) {
+            // A term is translated as a whole — every form on one screen — not form by form.
+            minecraft.setScreen(new TranslationTermScreen(this, locale, term, this::onEditsChanged,
+                () -> {
+                    showTerm(term);
+                    minecraft.setScreen(this);
+                }));
+            return;
+        }
         // The whole set, from the catalog rather than from the visible rows: "next one that needs
         // review" is a question about the text, not about what this screen is currently filtered to.
         minecraft.setScreen(new TranslationEditScreen(this, locale, unit,

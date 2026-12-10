@@ -1,5 +1,8 @@
 package games.brennan.dungeontrain.client.localization.edit;
 
+import games.brennan.dungeontrain.client.localization.glossary.GlossaryCatalog;
+import games.brennan.dungeontrain.client.localization.glossary.GlossaryTerms;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -117,6 +120,12 @@ public final class TranslationCatalog {
             Set<String> keys = new LinkedHashSet<>(
                 TranslationPluralForms.project(english.keySet(), locale));
             keys.addAll(translated.keySet());
+            // A language's extra glossary forms have no English key; their source is the English
+            // word they are a form of. See GlossaryCatalog.
+            Map<String, String> glossaryForms = "dungeontrain".equals(namespace)
+                ? GlossaryCatalog.extraFormKeys(GlossaryTerms.index(), locale, english)
+                : Map.of();
+            keys.addAll(glossaryForms.keySet());
             for (String key : keys) {
                 if ("dungeontrain".equals(namespace) && TranslationContexts.isUnused(key)) {
                     continue; // nothing in the game shows it — see TranslationContexts
@@ -125,7 +134,8 @@ public final class TranslationCatalog {
                     TranslationUnit.Type.LANG,
                     namespace,
                     key,
-                    TranslationPluralForms.sourceFor(key, english),
+                    glossaryForms.containsKey(key) ? glossaryForms.get(key)
+                        : TranslationPluralForms.sourceFor(key, english),
                     translated.getOrDefault(key, ""),
                     ProvenanceManifestRegistry.isAiUnreviewedLang(locale, namespace, key),
                     ProvenanceManifestRegistry.isSourceChangedLang(locale, namespace, key)));

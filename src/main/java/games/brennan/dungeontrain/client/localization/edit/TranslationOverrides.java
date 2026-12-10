@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.localization.edit;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.localization.HumanOnlyTranslations;
 import games.brennan.dungeontrain.client.localization.glossary.GlossaryTerms;
+import games.brennan.dungeontrain.client.localization.glossary.TermTemplate;
 import games.brennan.dungeontrain.client.localization.glossary.TermTemplates;
 import games.brennan.dungeontrain.event.NarrativeLocaleWatcher;
 import games.brennan.dungeontrain.mixin.client.I18nAccessor;
@@ -381,6 +382,35 @@ public final class TranslationOverrides {
             : new TranslationEdits(target, edits.lang(), edits.books());
     }
 
+    /**
+     * The jar's linked line for {@code key} in {@code locale}, or null. What the editor opens a
+     * linked line with, so the translator sees and keeps its terms rather than the filled words.
+     */
+    public static String shippedTemplateFor(String locale, String key) {
+        if (locale == null || key == null) {
+            return null;
+        }
+        if (locale.equalsIgnoreCase(locale())) {
+            return shippedTemplates().get(key);
+        }
+        Minecraft mc = Minecraft.getInstance();
+        return TermTemplates.shipped(mc == null ? null : mc.getResourceManager(), locale).get(key);
+    }
+
+    /**
+     * {@code locale}'s glossary words as the player has them now: their own edits and relay
+     * approvals first, then what the jar ships.
+     */
+    public static TermTemplate.Words wordsFor(String locale) {
+        Map<String, String> edits = mergedFor(locale).lang();
+        Map<String, String> shipped = TranslationCatalog.readLang("dungeontrain", locale);
+        return (term, form) -> {
+            String key = GlossaryTerms.keyFor(term, form);
+            String edited = edits.get(key);
+            return edited != null && !edited.isBlank() ? edited : shipped.get(key);
+        };
+    }
+
     /** The shipped glossary-linked lines for the current locale, read once per reload. */
     private static synchronized Map<String, String> shippedTemplates() {
         if (shippedTemplates == null) {
@@ -424,10 +454,17 @@ public final class TranslationOverrides {
             if (base == null) {
                 return;
             }
+            // A saved value with term tokens is a linked line: it is filled from the glossary on
+            // lookup, so later word changes reach it. Everything else is plain text that wins
+            // over whatever the jar linked.
+            Map<String, String> plain = new LinkedHashMap<>();
+            Map<String, String> linked = new LinkedHashMap<>();
+            overrides.forEach((key, value) ->
+                (TermTemplate.hasTokens(value) ? linked : plain).put(key, value));
             Map<String, String> templates = TermTemplates.effective(
-                shippedTemplates(), overrides.keySet(), Map.of());
-            Language next = overrides.isEmpty() && templates.isEmpty()
-                ? base : new OverlayLanguage(base, overrides, templates);
+                shippedTemplates(), plain.keySet(), linked);
+            Language next = plain.isEmpty() && templates.isEmpty()
+                ? base : new OverlayLanguage(base, plain, templates);
             Language.inject(next);
             I18nAccessor.dungeontrain$setLanguage(next);
             LOGGER.debug("[DungeonTrain] Translations: installed {} override(s) and {} linked line(s) "

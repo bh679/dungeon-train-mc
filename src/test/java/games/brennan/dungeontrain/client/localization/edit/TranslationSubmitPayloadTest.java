@@ -67,6 +67,20 @@ class TranslationSubmitPayloadTest {
     }
 
     @Test
+    @DisplayName("a glossary-linked line sends the filled sentence as value and its terms as template")
+    void linkedLineSendsTemplate() {
+        JsonObject body = TranslationSubmitClient.buildPayload(UUID, "x", "pl_pl", List.of(
+            new TranslationSubmitClient.Unit("lang", "dungeontrain", "a", "Stand on a drifting carriage.", "",
+                "Stań na dryfującym wagonie.", "", "Stań na {{drifting_carriage:loc}}."),
+            new TranslationSubmitClient.Unit("lang", "dungeontrain", "b", "Arrive", "", "Przyjedź")));
+        JsonObject first = body.getAsJsonArray("units").get(0).getAsJsonObject();
+        assertEquals("Stań na dryfującym wagonie.", first.get("value").getAsString());
+        assertEquals("Stań na {{drifting_carriage:loc}}.", first.get("template").getAsString());
+        assertFalse(body.getAsJsonArray("units").get(1).getAsJsonObject().has("template"),
+            "a plain line sends no template");
+    }
+
+    @Test
     @DisplayName("book units are tagged so the relay files them separately from lang keys")
     void bookUnitsAreTagged() {
         JsonObject second = payload().getAsJsonArray("units").get(1).getAsJsonObject();

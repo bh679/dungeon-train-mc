@@ -60,11 +60,17 @@ public final class TranslationSubmitClient {
      * cannot turn a retry into a second row.</p>
      */
     public record Unit(String type, String namespace, String id, String source, String shipped,
-                       String value, String translatorNote) {
+                       String value, String translatorNote, String template) {
 
         /** A unit with no translator note. */
         public Unit(String type, String namespace, String id, String source, String shipped, String value) {
-            this(type, namespace, id, source, shipped, value, "");
+            this(type, namespace, id, source, shipped, value, "", "");
+        }
+
+        /** A unit that links no glossary terms. */
+        public Unit(String type, String namespace, String id, String source, String shipped,
+                    String value, String translatorNote) {
+            this(type, namespace, id, source, shipped, value, translatorNote, "");
         }
     }
 
@@ -93,6 +99,12 @@ public final class TranslationSubmitClient {
                 String note = TranslatorNoteDrafts.clean(unit.translatorNote());
                 if (!note.isEmpty()) {
                     u.addProperty("translatorNote", note);
+                }
+                // A glossary-linked line goes as the sentence a player reads (value) plus the line
+                // with its terms (template), so the relay can keep the link. A relay that ignores
+                // the field still gets a correct, plain line.
+                if (unit.template() != null && !unit.template().isEmpty()) {
+                    u.addProperty("template", unit.template());
                 }
                 arr.add(u);
             }

@@ -207,7 +207,7 @@ public final class ApprovedTranslationsFetcher {
         }
         JsonObject overrides = obj.getAsJsonObject("overrides");
         TranslationEdits all = new TranslationEdits(locale,
-            readMap(overrides, "lang"), readMap(overrides, "books"));
+            linked(readMap(overrides, "lang"), obj), readMap(overrides, "books"));
         JsonObject versions = obj.has("versions") && obj.get("versions").isJsonObject()
             ? obj.getAsJsonObject("versions") : null;
         return ApprovedPool.gate(all,
@@ -215,6 +215,30 @@ public final class ApprovedTranslationsFetcher {
             versions == null ? Map.of() : readPlainMap(versions, "books"),
             clientVersion,
             readNames(obj, "contributors"));
+    }
+
+    /**
+     * Approved lines with their glossary links put back: where the relay kept a line's
+     * {@code templates.lang} entry, that template is stored instead of the filled text, so a later
+     * change to a term's word still reaches the line. Optional: a relay without it leaves the
+     * plain, already-correct lines.
+     */
+    private static Map<String, String> linked(Map<String, String> lang, JsonObject root) {
+        if (!root.has("templates") || !root.get("templates").isJsonObject()) {
+            return lang;
+        }
+        Map<String, String> templates = readPlainMap(root.getAsJsonObject("templates"), "lang");
+        if (templates.isEmpty()) {
+            return lang;
+        }
+        Map<String, String> out = new LinkedHashMap<>(lang);
+        templates.forEach((key, template) -> {
+            if (out.containsKey(key)
+                && games.brennan.dungeontrain.client.localization.glossary.TermTemplate.hasTokens(template)) {
+                out.put(key, TranslationEdits.normalizeValue(template));
+            }
+        });
+        return out;
     }
 
     /**

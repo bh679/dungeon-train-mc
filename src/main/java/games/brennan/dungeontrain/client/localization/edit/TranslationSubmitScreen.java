@@ -212,6 +212,8 @@ public final class TranslationSubmitScreen extends Screen {
         TranslationEdits outstanding = TranslationOverrides.unsubmittedFor(locale);
         List<TranslationSubmitClient.Unit> units = new ArrayList<>();
         TranslationEdits sending = TranslationEdits.empty(locale);
+        games.brennan.dungeontrain.client.localization.glossary.TermTemplate.Words words =
+            TranslationOverrides.wordsFor(locale);
         for (TranslationUnit unit : TranslationCatalog.forLocale(locale)) {
             if (units.size() >= MAX_UNITS_PER_SUBMISSION) {
                 break; // the relay rejects a bigger batch; the rest stays outstanding for next time
@@ -230,9 +232,14 @@ public final class TranslationSubmitScreen extends Screen {
             if (broken != null) {
                 continue;
             }
+            boolean linked = !book && games.brennan.dungeontrain.client.localization.glossary
+                .TermTemplate.hasTokens(value);
+            String filled = linked
+                ? games.brennan.dungeontrain.client.localization.glossary.TermTemplate.fill(value, words)
+                : value;
             units.add(new TranslationSubmitClient.Unit(book ? "book" : "lang",
-                unit.namespace(), unit.id(), unit.source(), unit.shipped(), value,
-                TranslatorNoteDrafts.get(locale, unit)));
+                unit.namespace(), unit.id(), unit.source(), unit.shipped(), filled,
+                TranslatorNoteDrafts.get(locale, unit), linked ? value : ""));
             sending = book ? sending.withBook(unit.id(), value) : sending.withLang(unit.id(), value);
         }
         return new Outgoing(units, sending);

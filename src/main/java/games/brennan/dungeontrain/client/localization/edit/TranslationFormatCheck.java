@@ -46,6 +46,8 @@ public final class TranslationFormatCheck {
     public static final String BARE_PERCENT = PREFIX + "bare_percent";
     public static final String MISSING_VARS = PREFIX + "missing_vars";
     public static final String EXTRA_VARS = PREFIX + "extra_vars";
+    public static final String UNKNOWN_TERM = PREFIX + "unknown_term";
+    public static final String UNKNOWN_FORM = PREFIX + "unknown_form";
 
     /**
      * Everything the format parser accepts — the scanner's own pattern. Whatever percent survives
@@ -159,6 +161,27 @@ public final class TranslationFormatCheck {
     /** Convenience for callers holding a raw edit-box value rather than a stored one. */
     public static Problem checkTyped(String source, String typed) {
         return check(source, TranslationEdits.normalizeValue(typed));
+    }
+
+    /**
+     * The glossary terms in a typed lang line, checked against the glossary: every linked term must
+     * exist, and every form must be one {@code locale} fills. Null when there is nothing wrong.
+     *
+     * @param terms        the glossary's term ids
+     * @param localeForms  the form ids {@code locale} fills, Basic ({@code ""}) and Plural included
+     */
+    public static Problem checkTerms(String typed, java.util.Set<String> terms,
+                                     java.util.Collection<String> localeForms) {
+        for (games.brennan.dungeontrain.client.localization.glossary.TermTemplate.Token token
+            : games.brennan.dungeontrain.client.localization.glossary.TermTemplate.tokens(typed)) {
+            if (!terms.contains(token.termId())) {
+                return new Problem(UNKNOWN_TERM, typed.substring(token.start(), token.end()));
+            }
+            if (!localeForms.contains(token.form())) {
+                return new Problem(UNKNOWN_FORM, typed.substring(token.start(), token.end()));
+            }
+        }
+        return null;
     }
 
     /** {@link #checkBook} for a caller holding a raw edit-box value rather than a stored one. */

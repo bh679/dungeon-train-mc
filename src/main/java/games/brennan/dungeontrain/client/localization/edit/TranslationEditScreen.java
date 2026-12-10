@@ -1,5 +1,9 @@
 package games.brennan.dungeontrain.client.localization.edit;
 
+import games.brennan.dungeontrain.client.localization.glossary.GlossaryCatalog;
+import games.brennan.dungeontrain.client.localization.glossary.GlossaryTerms;
+import games.brennan.dungeontrain.client.localization.glossary.TermTemplate;
+
 import games.brennan.dungeontrain.client.menu.ItemIconButton;
 import net.minecraft.Util;
 
@@ -105,6 +109,9 @@ public final class TranslationEditScreen extends Screen {
     private TranslationPreviewKind previewKind = TranslationPreviewKind.NONE;
     /** Every place this string is known to be read; the preview's switch cycles these. */
     private List<TranslationPreviewKind> previewViews = List.of();
+
+    /** The term picker, while open; null otherwise. See {@link TermInsertPopup}. */
+    private TermInsertPopup termPopup;
 
     /** Why the typed text will not render, or null. Recomputed on every keystroke. */
     private TranslationFormatCheck.Problem formatProblem;
@@ -497,6 +504,18 @@ public final class TranslationEditScreen extends Screen {
         // would otherwise squeeze the heading out of existence on a narrow window.
         int budget = contentWidth / 2;
         int right = MARGIN + contentWidth;
+        if (offersTerms()) {
+            Component label = Component.translatable("gui.dungeontrain.translate.edit.terms");
+            int linkWidth = Mth.clamp(font.width(label), 0, budget);
+            right -= linkWidth;
+            budget -= linkWidth;
+            PlainTextButton link = new PlainTextButton(right, contentTop(), linkWidth,
+                font.lineHeight, label, b -> openTermPopup(), font);
+            link.setTooltip(Tooltip.create(
+                Component.translatable("gui.dungeontrain.translate.edit.terms.tip")));
+            addRenderableWidget(link);
+            right -= GAP * 3;
+        }
         if (TranslationSourceLink.available(unit)) {
             Component label = Component.translatable("gui.dungeontrain.translate.edit.source_link");
             int linkWidth = Mth.clamp(font.width(label), 0, budget);
@@ -672,10 +691,85 @@ public final class TranslationEditScreen extends Screen {
         parent.onEditsChanged();
     }
 
-    /** What the box opens with: this player's override if any, else the shipped translation. */
+    /**
+     * What the box opens with: this player's override if any, else the shipped translation — as
+     * its glossary-linked template when the jar links it, so the terms stay linked.
+     */
     private String currentValue() {
         String override = TranslationScreen.overrideOf(unit, TranslationOverrides.mergedFor(locale));
-        return override != null ? override : unit.shipped();
+        if (override != null) {
+            return override;
+        }
+        String template = shippedTemplate();
+        return template != null ? template : unit.shipped();
+    }
+
+    private String shippedTemplate() {
+        return unit.type() == TranslationUnit.Type.LANG
+            ? TranslationOverrides.shippedTemplateFor(locale, unit.id()) : null;
+    }
+
+    /** Lang lines only, never a glossary word itself, and only once there is a glossary. */
+    private boolean offersTerms() {
+        return unit.type() == TranslationUnit.Type.LANG
+            && !GlossaryTerms.index().byId().isEmpty()
+            && !GlossaryCatalog.isTermKey(GlossaryTerms.index(), unit.id());
+    }
+
+    /** The terms this line's English uses, or every term when it names none. */
+    private List<GlossaryTerms.Term> termsForLine() {
+        List<GlossaryTerms.Term> used = GlossaryTerms.index().usedIn(unit.source());
+        return used.isEmpty() ? GlossaryTerms.index().sorted() : used;
+    }
+
+    private void openTermPopup() {
+        termPopup = new TermInsertPopup(font, locale, termsForLine(), this::insertTerm,
+            this::openTerm, () -> termPopup = null);
+        termPopup.layout(width, height);
+    }
+
+    /** Type {@code token} in at the cursor, as if the translator had typed it. */
+    private void insertTerm(String token) {
+        termPopup = null;
+        setFocused(editor);
+        editor.setFocused(true);
+        for (int i = 0; i < token.length(); i++) {
+            editor.charTyped(token.charAt(i), 0);
+        }
+    }
+
+    /** A term's screen, then back here — or on to the list filtered to its lines. */
+    private void openTerm(GlossaryTerms.Term term) {
+        termPopup = null;
+        minecraft.setScreen(new TranslationTermScreen(this, locale, term, parent::onEditsChanged,
+            () -> leaveFor(() -> {
+                parent.showTerm(term);
+                close();
+            })));
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (termPopup != null) {
+            return termPopup.mouseClicked(mouseX, mouseY, button);
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (termPopup != null) {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                termPopup = null;
+            }
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char c, int modifiers) {
+        return termPopup == null && super.charTyped(c, modifiers);
     }
 
     /**
@@ -709,7 +803,23 @@ public final class TranslationEditScreen extends Screen {
         if (unit.type() == TranslationUnit.Type.BOOK) {
             return TranslationFormatCheck.checkBookTyped(unit.source(), typed);
         }
-        return TranslationFormatCheck.checkTyped(unit.source(), typed);
+        TranslationFormatCheck.Problem format = TranslationFormatCheck.checkTyped(unit.source(), typed);
+        if (format != null) {
+            return format;
+        }
+        return TranslationFormatCheck.checkTerms(typed, GlossaryTerms.index().byId().keySet(),
+            GlossaryTerms.index().formsFor(locale).stream().map(GlossaryTerms.Form::id).toList());
+    }
+
+    /** "Players see: …" for a line that links terms, filled with this language's words; else null. */
+    private Component playersSee() {
+        String value = editor == null ? null : editor.getValue();
+        if (value == null || !TermTemplate.hasTokens(value)) {
+            return null;
+        }
+        String filled = TermTemplate.fill(value, TranslationOverrides.wordsFor(locale))
+            .replace('\n', ' ');
+        return Component.translatable("gui.dungeontrain.translate.edit.players_see", filled);
     }
 
     private Component formatMessage(TranslationFormatCheck.Problem problem) {
@@ -739,7 +849,8 @@ public final class TranslationEditScreen extends Screen {
      * would put the key in the submission and in the "edited" filter for no reason.</p>
      */
     private void store(String value) {
-        String toStore = value.equals(unit.shipped()) ? "" : value;
+        String template = shippedTemplate();
+        String toStore = value.equals(unit.shipped()) || value.equals(template) ? "" : value;
         // The note goes with the line it explains, and only while there is an edit to explain.
         TranslatorNoteDrafts.set(locale, unit, toStore.isEmpty() || noteBox == null ? "" : noteBox.getValue());
         if (unit.type() == TranslationUnit.Type.BOOK) {
@@ -781,6 +892,9 @@ public final class TranslationEditScreen extends Screen {
             // the informational notes, and both cannot be shown in one reserved row.
             note = formatMessage(formatProblem);
             noteColour = ERROR_COLOUR;
+        } else if (playersSee() != null) {
+            note = playersSee();
+            noteColour = 0xFFFFFFFF;
         } else if (!TranslationOverrides.isLive(locale)) {
             // Nothing on screen will change when this saves — the game is rendering another
             // language entirely.
@@ -790,8 +904,16 @@ public final class TranslationEditScreen extends Screen {
             note = Component.translatable("gui.dungeontrain.translate.edit.book_note");
         }
         if (note != null) {
-            g.drawString(font, note, MARGIN, height - MARGIN - ROW_H - GAP - font.lineHeight,
+            int noteWidth = width - MARGIN * 2;
+            net.minecraft.util.FormattedCharSequence line = font.width(note) <= noteWidth
+                ? note.getVisualOrderText()
+                : net.minecraft.locale.Language.getInstance().getVisualOrder(
+                    font.substrByWidth(note, noteWidth - font.width("...")));
+            g.drawString(font, line, MARGIN, height - MARGIN - ROW_H - GAP - font.lineHeight,
                 noteColour, false);
+        }
+        if (termPopup != null) {
+            termPopup.render(g, mouseX, mouseY, partialTick);
         }
     }
 
