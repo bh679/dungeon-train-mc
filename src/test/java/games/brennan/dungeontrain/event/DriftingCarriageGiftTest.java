@@ -75,4 +75,11 @@ class DriftingCarriageGiftTest {
     void noRecordedOpenDoesNothing() {
         assertEquals(CloseAction.NONE, SharedCarriageAdvancementEvents.closeAction(null, 7, SIG_A, SIG_B));
     }
+
+    @Test
+    void onlyAKnownColdCarriageHoldsBackTheAdvancements() {
+        assertFalse(SharedCarriageAdvancementEvents.isFuelled(0), "cold: nothing reaches a stranger");
+        assertTrue(SharedCarriageAdvancementEvents.isFuelled(3));
+        assertTrue(SharedCarriageAdvancementEvents.isFuelled(-1), "unknown fuel is not held against it");
+    }
 }

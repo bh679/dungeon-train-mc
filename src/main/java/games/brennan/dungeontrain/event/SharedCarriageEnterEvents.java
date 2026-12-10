@@ -178,11 +178,9 @@ public final class SharedCarriageEnterEvents {
             return;
         }
 
-        player.sendSystemMessage(own
-                ? SharedCarriageMessage.ownCarriage(level.getRandom())
-                : leased
-                        ? SharedCarriageMessage.seenCarriage(level.getRandom())
-                        : SharedCarriageMessage.newCarriage(level.getRandom()));
+        player.sendSystemMessage(SharedCarriageMessage.carriageLine(
+                SharedCarriageMessage.pool(own, leased,
+                        games.brennan.dungeontrain.block.engine.EngineFuelTracker.fuelOf(level, inst)), level.getRandom()));
         // Second line naming who built it, held back a beat so it doesn't land in the same instant as the
         // flavour line. Null whenever there is nobody to credit — a fresh local carriage, a relay too old
         // to send names, or a build stored before names were captured — so those carriages keep exactly

@@ -1,0 +1,21 @@
+{
+  "id": "apples-sell-to-villagers",
+  "version": "0.2281.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Apples are worth emeralds",
+  "summary": "Villagers now pay properly for the perk apples you find: 5 emeralds for each perk point an apple holds. A Cosmic Apple sells for 5, a Celestial Bite for 25 and a Violet Core for 50.",
+  "highlights": [
+    "Cosmic Apple: 5 emeralds",
+    "Celestial Bite: 25 emeralds",
+    "Violet Core: 50 emeralds"
+  ],
+  "pr": 3184,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

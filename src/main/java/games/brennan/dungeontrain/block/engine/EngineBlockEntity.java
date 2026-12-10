@@ -54,6 +54,8 @@ public class EngineBlockEntity extends BlockEntity implements WorldlyContainer, 
     static final String TAG_PLACED_BY = "PlacedBy", TAG_PLACED_BY_UUID = "PlacedByUuid";
 
     private int banked;
+    /** The coal this engine held at its last change, so the next one can tell a rise from cold. Not saved. */
+    private int lastCoal;
 
     /**
      * The player who set this engine down, {@code ""} when unknown (spawned with its carriage, placed before
@@ -252,8 +254,10 @@ public class EngineBlockEntity extends BlockEntity implements WorldlyContainer, 
         super.setChanged();
         if (level == null || level.isClientSide) return;
         int coal = coal();
+        int before = lastCoal;
+        lastCoal = coal;
         syncFire();
-        if (level instanceof ServerLevel server) EngineFuelTracker.onEngineChanged(server, worldPosition, coal);
+        if (level instanceof ServerLevel server) EngineFuelTracker.onEngineChanged(server, this, before, coal);
     }
 
     /** The block shows this engine's fire: lit while it has coal, embers ({@code low}) on the last one. Server side. */
@@ -292,6 +296,7 @@ public class EngineBlockEntity extends BlockEntity implements WorldlyContainer, 
         input = in > 0 ? new ItemStack(tag.getBoolean(TAG_INPUT_CHARCOAL) ? Items.CHARCOAL : Items.COAL, in) : ItemStack.EMPTY;
         placedBy = EngineMenu.clampName(tag.getString(TAG_PLACED_BY));
         placedByUuid = placedBy.isEmpty() ? "" : tag.getString(TAG_PLACED_BY_UUID);
+        lastCoal = coal();
     }
 
     @Override

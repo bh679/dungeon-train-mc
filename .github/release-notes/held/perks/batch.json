@@ -128,6 +128,7 @@
     3173,
     3180,
     3181,
+    3184,
     3183
   ],
   "entries": [
@@ -256,6 +257,7 @@
     "tribute-room-ender-chest-hopper",
     "apples-stop-when-nothing-to-spend",
     "perk-sky-only-unlocked-in-play",
+    "apples-sell-to-villagers",
     "perks-unlock-follows-solid-lines"
   ]
 }
