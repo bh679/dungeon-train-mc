@@ -1,0 +1,17 @@
+{
+  "id": "price-tooltip-plus-sixteenths",
+  "version": "0.2296.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "See Trade Values reads emeralds + sixteenths",
+  "summary": "The See Trade Values price now joins whole emeralds and the leftover sixteenths with a plus, so a price reads \"Trades for 1 emerald + 14/16\" instead of running the two numbers together.",
+  "highlights": [],
+  "pr": 3199,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

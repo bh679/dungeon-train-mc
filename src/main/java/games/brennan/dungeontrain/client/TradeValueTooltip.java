@@ -29,14 +29,14 @@ public final class TradeValueTooltip {
 
     private TradeValueTooltip() {}
 
-    /** "1 emerald", "2 emeralds 3/16" or "5/16 of an emerald" from a value in sixteenths. */
+    /** "1 emerald", "2 emeralds + 3/16" or "5/16 of an emerald" from a value in sixteenths. */
     public static String formatSixteenths(int sixteenths) {
         if (sixteenths <= 0) return "nothing";
         int whole = sixteenths / 16;
         int rest = sixteenths % 16;
         if (whole == 0) return rest + "/16 of an emerald";
         String em = whole == 1 ? "1 emerald" : whole + " emeralds";
-        return rest == 0 ? em : em + " " + rest + "/16";
+        return rest == 0 ? em : em + " + " + rest + "/16";
     }
 
     @SubscribeEvent
