@@ -2553,6 +2553,7 @@
   "item.dungeontrain.tribute_vault": "Bóveda de tributo",
   "block.dungeontrain.tribute_chest": "Cofre de tributo",
   "container.dungeontrain.tribute_chest": "Cofre de tributo",
+  "gui.dungeontrain.tribute_chest.help": "Las bóvedas de tributo del tren se nutren de este cofre",
   "chat.dungeontrain.tribute_chest.not_yours": "Este cofre no es tuyo",
   "chat.dungeontrain.tribute_chest.deposit_only": "Desde aquí solo puedes meter objetos",
   "chat.dungeontrain.tribute_chest.look_only": "Desde aquí solo puedes mirar",

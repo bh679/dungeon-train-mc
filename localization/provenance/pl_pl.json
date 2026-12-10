@@ -2603,6 +2603,7 @@
   "item.dungeontrain.tribute_vault": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "b0de1e5b142861b5"},
   "block.dungeontrain.tribute_chest": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "5f763a3cada3dcc2"},
   "container.dungeontrain.tribute_chest": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "5f763a3cada3dcc2"},
+  "gui.dungeontrain.tribute_chest.help": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "ed003d520e7b8a82"},
   "chat.dungeontrain.tribute_chest.not_yours": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "f18c874cbd9c58d3"},
   "chat.dungeontrain.tribute_chest.deposit_only": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "37937b65c9db8d0d"},
   "chat.dungeontrain.tribute_chest.look_only": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "47911725da0d7081"},

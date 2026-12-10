@@ -2503,6 +2503,7 @@
   "item.dungeontrain.tribute_vault": "貢品寶庫",
   "block.dungeontrain.tribute_chest": "貢品箱",
   "container.dungeontrain.tribute_chest": "貢品箱",
+  "gui.dungeontrain.tribute_chest.help": "列車上的貢品寶庫會從這個箱子裡取物",
   "chat.dungeontrain.tribute_chest.not_yours": "這不是你的箱子",
   "chat.dungeontrain.tribute_chest.deposit_only": "在這裡只能放入物品",
   "chat.dungeontrain.tribute_chest.look_only": "在這裡只能查看",
