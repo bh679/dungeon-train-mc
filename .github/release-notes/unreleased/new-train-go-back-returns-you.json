@@ -1,0 +1,17 @@
+{
+  "id": "new-train-go-back-returns-you",
+  "version": "0.2300.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Second thoughts",
+  "summary": "Changing your mind about boarding a new train now puts you back where you were, instead of leaving you stuck in the dark.",
+  "highlights": [],
+  "pr": 3201,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
