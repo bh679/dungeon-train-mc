@@ -46,6 +46,11 @@ public final class ModMenuTypes {
     public static final DeferredHolder<MenuType<?>, MenuType<games.brennan.dungeontrain.trader.consign.ConsignmentMenu>> CONSIGNMENT =
         MENU_TYPES.register("consignment", () -> IMenuTypeExtension.create(games.brennan.dungeontrain.trader.consign.ConsignmentMenu::fromNetwork));
 
+    /** The Dungeon Chest's fixed-slot screen; nothing rides the open packet. */
+    public static final DeferredHolder<MenuType<?>, MenuType<games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu>> DUNGEON_CHEST =
+        MENU_TYPES.register("dungeon_chest", () -> new MenuType<>(
+            games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu::client, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+
     private ModMenuTypes() {}
 
     public static void register(IEventBus modBus) {

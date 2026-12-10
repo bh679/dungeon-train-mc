@@ -217,8 +217,8 @@ public final class ContainerContentsPlacement {
             return ContainerContentsRoller.stampArchaeologyLoot(state, baseBeNbt, localPos, worldSeed, carriageIndex);
         }
         // A vault with no loot of its own takes vanilla's trial reward, always: an empty vault
-        // would just refuse the key.
-        if (pool.isEmpty() && VaultLoot.isVault(state)) {
+        // would just refuse the key. So does a tribute vault in a world with no tribute to pay.
+        if ((pool.isEmpty() || !tributeAllowed(pool)) && VaultLoot.isVault(state)) {
             pool = VaultLoot.defaultPool(ContainerContentsPool.DEFAULT_VAULT_KEY);
         }
         if (pool.isEmpty()) {
@@ -228,5 +228,19 @@ public final class ContainerContentsPlacement {
         if (pool.isEmpty()) return baseBeNbt;
         return ContainerContentsRoller.roll(pool, state, localPos, worldSeed, carriageIndex,
             diffIndex, baseBeNbt, registryLevel.registryAccess(), rollLevel);
+    }
+
+    /**
+     * False for a tribute vault's pool while perks are off, or while no Tribute Chest under this world's key holds anything
+     * ({@link games.brennan.dungeontrain.tribute.TributeWorldFlag}): it is never placed, and the cell
+     * stamps as a plain trial vault. True for every other pool.
+     */
+    private static boolean tributeAllowed(ContainerContentsPool pool) {
+        if (!VaultLoot.isTributeKey(pool.vaultKey())) return true;
+        if (!games.brennan.dungeontrain.perks.PerksGate.isOn()) return false;
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return false;
+        String key = games.brennan.dungeontrain.portal.tribute.TributeRoomKeys.keyFor(server.overworld(), null);
+        return games.brennan.dungeontrain.tribute.TributeWorldFlag.isOn(key);
     }
 }

@@ -345,8 +345,10 @@ public final class PauseMenuLayoutHandler {
         Screen screen = event.getScreen();
         event.addListener(new DarkTintedButton(x, y, width, height, FRESH_RUN_LABEL, b -> {
             LOGGER.info("PauseMenuLayout: salvage session over; starting a fresh run.");
-            CrashRunTracker.runEnded();
-            DeathScreenLayoutHandler.launchWorld(screen, false);
+            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(screen, () -> {
+                CrashRunTracker.runEnded();
+                DeathScreenLayoutHandler.launchWorld(screen, false);
+            });
         }));
         return true;
     }

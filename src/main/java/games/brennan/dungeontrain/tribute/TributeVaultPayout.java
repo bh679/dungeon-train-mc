@@ -1,0 +1,70 @@
+package games.brennan.dungeontrain.tribute;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * What a tribute vault pays out of the opener's Tribute Chest: random stacks, whole or split, until the
+ * next one would take the total trade value over the cap. Pure: stacks are described by their slot,
+ * count and the value of one item, so the rule is unit-tested without a Minecraft bootstrap.
+ *
+ * <p>The cap is {@value #BASE_EMERALDS} emeralds plus one per {@value #CARRIAGES_PER_EMERALD}
+ * carriages from spawn, doubled with a Tribute Key (Brennan, 2026-12-09).</p>
+ */
+public final class TributeVaultPayout {
+
+    /** The cap at spawn, in emeralds. */
+    static final int BASE_EMERALDS = 25;
+    /** One more emerald of cap for every this many carriages from spawn. */
+    static final int CARRIAGES_PER_EMERALD = 5;
+    /** A Tribute Key multiplies the cap by this. */
+    static final int KEY_MULTIPLIER = 2;
+    /** Trade values are counted in sixteenths of an emerald. */
+    static final int SIXTEENTHS_PER_EMERALD = 16;
+
+    /** One chest slot: its count, and what one of its items is worth in sixteenths (at least 1). */
+    public record Slot(int slot, int count, long unitValue) {
+        public Slot {
+            count = Math.max(0, count);
+            unitValue = Math.max(1, unitValue);
+        }
+    }
+
+    /** How many items to take out of {@code slot}. */
+    public record Take(int slot, int count) {}
+
+    private TributeVaultPayout() {}
+
+    /** The cap in sixteenths of an emerald for a vault {@code depth} carriages from spawn. */
+    public static long capSixteenths(int depth, boolean keyed) {
+        long emeralds = BASE_EMERALDS + Math.max(0, depth) / CARRIAGES_PER_EMERALD;
+        return emeralds * SIXTEENTHS_PER_EMERALD * (keyed ? KEY_MULTIPLIER : 1);
+    }
+
+    /** Whether any single item in {@code slots} fits under {@code cap}: the vault has something to pay. */
+    public static boolean anyFits(List<Slot> slots, long cap) {
+        for (Slot s : slots) {
+            if (s.count() > 0 && s.unitValue() <= cap) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The payout under {@code cap}: the slots in an order shuffled by {@code seed}, each taking as many of
+     * its items as still fit. Empty when nothing fits.
+     */
+    public static List<Take> draw(List<Slot> slots, long cap, long seed) {
+        List<Slot> order = new ArrayList<>(slots);
+        java.util.Collections.shuffle(order, new Random(seed));
+        long remaining = Math.max(0, cap);
+        List<Take> out = new ArrayList<>();
+        for (Slot s : order) {
+            if (s.count() <= 0 || s.unitValue() > remaining) continue;
+            int take = (int) Math.min(s.count(), remaining / s.unitValue());
+            out.add(new Take(s.slot(), take));
+            remaining -= take * s.unitValue();
+        }
+        return List.copyOf(out);
+    }
+}

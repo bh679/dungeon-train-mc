@@ -14,12 +14,14 @@ class WanderingTraderStockTest {
 
     @Test
     void weightsAreTheAgreedShares() {
-        assertEquals(13, WanderingTraderStock.totalWeight(ALL));
+        assertEquals(14, WanderingTraderStock.totalWeight(ALL));
         assertEquals(5, Ware.CAMERA.weight);
         assertEquals(3, Ware.EDIBLE_BACKPACK.weight);
         assertEquals(1, Ware.GOLDEN_EDIBLE_BACKPACK.weight);
         assertEquals(3, Ware.PHOTO_ALBUM.weight);
         assertEquals(1, Ware.LIVE_EYE.weight);
+        assertEquals(1, Ware.TRIBUTE_KEY.weight);
+        assertEquals(20, Ware.TRIBUTE_KEY.priceEmeralds);
     }
 
     @Test
@@ -44,7 +46,7 @@ class WanderingTraderStockTest {
 
     @Test
     void aRollPastTheTotalIsABug() {
-        assertThrows(IllegalArgumentException.class, () -> WanderingTraderStock.pick(13, ALL));
+        assertThrows(IllegalArgumentException.class, () -> WanderingTraderStock.pick(14, ALL));
     }
 
     @Test

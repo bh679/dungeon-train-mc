@@ -8,7 +8,8 @@
   "mixins": [],
   "client": [
     "client.distanthorizons.DhChunkUpdateQueueSpinMixin",
-    "client.distanthorizons.DhGlStateSaveMixin"
+    "client.distanthorizons.DhGlStateSaveMixin",
+    "client.distanthorizons.DhPoolShutdownWaitMixin"
   ],
   "server": [],
   "injectors": {

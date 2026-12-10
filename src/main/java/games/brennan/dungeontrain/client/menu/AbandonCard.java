@@ -27,6 +27,7 @@ final class AbandonCard {
     private static final int ICON = 16;
     private static final int ICON_GAP = 4;
     private static final int BG = 0xC0101010;
+    private static final int LABEL_GAP = 2;
 
     private record Block(ItemStack icon, List<FormattedCharSequence> lines, int color) {
         int height() {
@@ -34,11 +35,22 @@ final class AbandonCard {
         }
     }
 
+    /** An item grid, optionally headed by a label ({@link NewRunConfirmScreen} shows two). */
+    private record Section(List<FormattedCharSequence> label, int color, AbandonInventoryGrid grid) {
+        int labelHeight() {
+            return label.isEmpty() ? 0 : label.size() * LINE_H + LABEL_GAP;
+        }
+
+        int height() {
+            return labelHeight() + grid.height();
+        }
+    }
+
     private final Font font;
     private final int width;
     private final int border;
     private final List<Block> blocks = new ArrayList<>();
-    private AbandonInventoryGrid grid;
+    private final List<Section> sections = new ArrayList<>();
     private int x;
     private int y;
     private int height;
@@ -57,7 +69,12 @@ final class AbandonCard {
         return this;
     }
 
-    void grid(AbandonInventoryGrid grid) { this.grid = grid; }
+    void grid(AbandonInventoryGrid grid) { sections.add(new Section(List.of(), 0, grid)); }
+
+    /** A labelled grid, below the text and any grid added before it. */
+    void grid(Component label, int color, AbandonInventoryGrid grid) {
+        sections.add(new Section(font.split(label, Math.max(40, innerWidth())), color, grid));
+    }
 
     /** Height with no grid: padding, text, button. */
     int baseHeight() {
@@ -67,7 +84,9 @@ final class AbandonCard {
     }
 
     int naturalHeight() {
-        return baseHeight() + (grid == null ? 0 : GAP + grid.height());
+        int h = baseHeight();
+        for (Section s : sections) h += GAP + s.height();
+        return h;
     }
 
     int width() { return width; }
@@ -76,7 +95,11 @@ final class AbandonCard {
         this.x = x;
         this.y = y;
         this.height = height;
-        if (grid != null) grid.place(x + (width - grid.width()) / 2, y + baseHeight() - PAD - BUTTON_H);
+        int sy = y + baseHeight() - PAD - BUTTON_H;
+        for (Section s : sections) {
+            s.grid().place(x + (width - s.grid().width()) / 2, sy + s.labelHeight());
+            sy += s.height() + GAP;
+        }
     }
 
     int x() { return x; }
@@ -100,10 +123,19 @@ final class AbandonCard {
             }
             by += b.height() + GAP;
         }
-        if (grid != null) grid.render(g, font, fade);
+        int sy = y + baseHeight() - PAD - BUTTON_H;
+        for (Section s : sections) {
+            int ly = sy;
+            for (FormattedCharSequence line : s.label()) {
+                g.drawString(font, line, x + (width - font.width(line)) / 2, ly, s.color());
+                ly += LINE_H;
+            }
+            s.grid().render(g, font, fade);
+            sy += s.height() + GAP;
+        }
     }
 
     void renderTooltip(GuiGraphics g, int mouseX, int mouseY) {
-        if (grid != null) grid.renderTooltip(g, font, mouseX, mouseY);
+        for (Section s : sections) s.grid().renderTooltip(g, font, mouseX, mouseY);
     }
 }

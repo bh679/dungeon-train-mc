@@ -430,12 +430,22 @@ public final class EditorDirtyCheck {
         // structurally cannot see: an item frame is an entity, so hanging one leaves every
         // BlockState in the plot exactly as the stamp left it.
         if (!EditorPlotSnapshots.decorMatches(key, level, origin, length, height, width)) return false;
+        // Every stamped plot is walked on each request, millions of cells in all, so the walk
+        // allocates nothing: one cursor for the local position (a mutable position equals and
+        // hashes as the BlockPos the snapshot is keyed by), one for the world position, and the
+        // chunk fetched once per column instead of once per block.
+        boolean noSkips = skip.isEmpty();
+        BlockPos.MutableBlockPos local = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos world = new BlockPos.MutableBlockPos();
         for (int dx = 0; dx < length; dx++) {
-            for (int dy = 0; dy < height; dy++) {
-                for (int dz = 0; dz < width; dz++) {
-                    BlockPos local = new BlockPos(dx, dy, dz);
-                    if (skip.contains(local)) continue;
-                    BlockState live = level.getBlockState(origin.offset(dx, dy, dz));
+            int x = origin.getX() + dx;
+            for (int dz = 0; dz < width; dz++) {
+                int z = origin.getZ() + dz;
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunk(x >> 4, z >> 4);
+                for (int dy = 0; dy < height; dy++) {
+                    local.set(dx, dy, dz);
+                    if (!noSkips && skip.contains(local)) continue;
+                    BlockState live = chunk.getBlockState(world.set(x, origin.getY() + dy, z));
                     BlockState exp = snapshot.get(local);
                     if (exp == null) {
                         if (!live.isAir()) return false;

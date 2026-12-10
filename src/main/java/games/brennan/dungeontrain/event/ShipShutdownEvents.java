@@ -1,13 +1,10 @@
 package games.brennan.dungeontrain.event;
 
 import com.mojang.logging.LogUtils;
-import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
-import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.Shipyard;
-import games.brennan.dungeontrain.ship.Shipyards;
-import games.brennan.dungeontrain.train.TrainTransformProvider;
+import games.brennan.dungeontrain.ship.TrainSubLevelDrain;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
@@ -18,7 +15,6 @@ import org.slf4j.Logger;
 
 import java.lang.reflect.Field;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -45,9 +41,9 @@ import java.util.Map;
  *   <li>Delete every DT-managed train (one {@link ManagedShip} per carriage)
  *       via {@link Shipyard#delete}, queueing each sub-level for Sable
  *       removal.</li>
- *   <li>Pump {@link ServerSubLevelContainer#tick} for ~1 s wall-clock so
- *       Sable's own cleanup can process the markRemoved() calls above.
- *       This handles the well-behaved path.</li>
+ *   <li>Pump Sable's sub-level container until it has dropped them (1 s cap,
+ *       {@link TrainSubLevelDrain}) so Sable's own cleanup can process the
+ *       markRemoved() calls above. This handles the well-behaved path.</li>
  *   <li>Sweep {@code ChunkMap.updatingChunkMap} reflectively, removing any
  *       remaining entries whose class is exactly Sable's
  *       {@code PlotChunkHolder}. These are the leaked holders the Sable
@@ -115,30 +111,13 @@ public final class ShipShutdownEvents {
         int totalVanillaSwept = 0;
 
         for (ServerLevel level : event.getServer().getAllLevels()) {
-            Shipyard shipyard = Shipyards.of(level);
-            List<ManagedShip> ships = shipyard.findAll();
-            int deletedHere = 0;
-            for (ManagedShip ship : ships) {
-                if (ship.getKinematicDriver() instanceof TrainTransformProvider) {
-                    shipyard.delete(ship);
-                    deletedHere++;
-                }
-            }
-
-            // Pump Sable's container so the markRemoved() calls above are
-            // processed on Sable's side. ~1 s wall-clock with Thread.yield()
-            // gives Sable's background cleanup threads CPU time. This handles
-            // the well-behaved path; any PlotChunkHolders that leak past it
-            // are caught by the sweep below.
-            ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
-            if (container != null) {
-                final long drainNanos = 1_000_000_000L;
-                long deadline = System.nanoTime() + drainNanos;
-                while (System.nanoTime() < deadline) {
-                    container.tick();
-                    Thread.yield();
-                }
-            }
+            // Delete the trains and pump Sable's container until it has dropped them, so the
+            // markRemoved() calls are processed on Sable's side. This handles the well-behaved
+            // path; any PlotChunkHolders that leak past it are caught by the sweep below. The pump
+            // ends when Sable is done (1 s cap) and is skipped for a level with nothing to drain:
+            // it used to run a full second per level, 4 s of every stop on a four-dimension world.
+            TrainSubLevelDrain.Result drained = TrainSubLevelDrain.drain(level);
+            int deletedHere = drained.deleted();
 
             int plotSweptHere = sweepLeakedPlotChunkHolders(level);
             if (plotSweptHere > 0) {

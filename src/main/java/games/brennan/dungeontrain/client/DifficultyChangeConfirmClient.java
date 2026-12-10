@@ -27,9 +27,9 @@ import net.minecraft.world.Difficulty;
  *       the pause menu's Abandon does, and reboard straight into a fresh world on it.</li>
  * </ul>
  * <p>Both decline the held change on the server: the current world's difficulty never moves, so the
- * dying run's stats, advancements and gear stay on the difficulty it was played on. Where no world can
- * be created (a remote server) or a run doesn't apply (the Train Editor), {@link #applyNow} commits the
- * change in place as before — and remembers it too.</p>
+ * dying run's stats, advancements and gear stay on the difficulty it was played on. On a dedicated
+ * server {@link #queueForRestart} asks the server to take it at its next restart; only the Train Editor,
+ * which is not a run, still commits a change in place ({@link #applyNow}).</p>
  *
  * <p>No opt-out: unlike the Free Play prompt this one is rare, and gets the player's run wrong if they
  * misclick.</p>
@@ -94,6 +94,16 @@ public final class DifficultyChangeConfirmClient {
      * {@code to} — see {@link InstantRespawnReboard#expectRestartRun()}.
      */
     static void restartNow(Difficulty to) {
+        // Perks on: the new run starts empty and wipes the Ender Chest, so ask first when there is
+        // something to lose. Backing out is a Cancel: back to where the difficulty prompt opened, change dropped.
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.client.gui.screens.Screen parent = mc.screen instanceof DifficultyChangeConfirmScreen prompt
+                ? prompt.parent() : mc.screen;
+        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(parent, () -> restartNowConfirmed(to),
+                DifficultyChangeConfirmClient::cancel);
+    }
+
+    private static void restartNowConfirmed(Difficulty to) {
         DungeonTrainNet.sendToServer(new DifficultyConfirmResponsePacket(false));
         ClientDisplayConfig.setNewRunDifficulty(to);
         InstantRespawnReboard.expectRestartRun();
@@ -103,7 +113,15 @@ public final class DifficultyChangeConfirmClient {
         DungeonTrainNet.sendToServer(new AbandonRunPacket());
     }
 
-    /** "Change difficulty": commit the held change in this world (multiplayer, Train Editor). */
+    /**
+     * "Change at next restart" (dedicated server): the server writes it into {@code server.properties};
+     * this run carries on as it is. The local new-run difficulty is a singleplayer setting, left alone.
+     */
+    static void queueForRestart() {
+        DungeonTrainNet.sendToServer(new DifficultyConfirmResponsePacket(true));
+    }
+
+    /** "Change difficulty": commit the held change in this world (the Train Editor only). */
     static void applyNow(Difficulty to) {
         DungeonTrainNet.sendToServer(new DifficultyConfirmResponsePacket(true));
         ClientDisplayConfig.setNewRunDifficulty(to);

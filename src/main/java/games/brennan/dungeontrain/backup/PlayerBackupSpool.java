@@ -61,13 +61,15 @@ public final class PlayerBackupSpool {
     }
 
     private static final PlayerBackupSpool INSTANCE = new PlayerBackupSpool(
-        () -> PlayerDataPaths.dir(DIR), httpSender(() -> DungeonTrain.relayBaseUrl() + PATH));
+        () -> PlayerDataPaths.dir(DIR), httpSender(() -> DungeonTrain.relayBaseUrl() + PATH),
+        body -> BackupProof.withProof(body, DungeonTrain.relayBaseUrl()));
 
     public static PlayerBackupSpool get() {
         return INSTANCE;
     }
 
     private final Supplier<Path> dir;
+    private final java.util.function.UnaryOperator<String> outgoing;
     private final Sender sender;
     private final ExecutorService storeWorker = daemon("DungeonTrain-PlayerBackup-Store");
     private final ExecutorService sendWorker = daemon("DungeonTrain-PlayerBackup-Send");
@@ -87,8 +89,14 @@ public final class PlayerBackupSpool {
     }
 
     PlayerBackupSpool(Supplier<Path> dir, Sender sender) {
+        this(dir, sender, java.util.function.UnaryOperator.identity());
+    }
+
+    /** {@code outgoing} decorates a stored body just before it is sent (the owner proof); the spool keeps the stored one. */
+    PlayerBackupSpool(Supplier<Path> dir, Sender sender, java.util.function.UnaryOperator<String> outgoing) {
         this.dir = dir;
         this.sender = sender;
+        this.outgoing = outgoing;
     }
 
     /**
@@ -193,7 +201,7 @@ public final class PlayerBackupSpool {
             } catch (IOException e) {
                 continue;
             }
-            int status = sender.send(body);
+            int status = sender.send(outgoing.apply(body));
             if (status / 100 == 2) {
                 sent++;
                 deleteIfUnchanged(file, body);

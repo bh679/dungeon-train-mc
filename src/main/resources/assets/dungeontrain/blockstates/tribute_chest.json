@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "dungeontrain:block/tribute_chest",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "dungeontrain:block/tribute_chest"
+    },
+    "facing=south": {
+      "model": "dungeontrain:block/tribute_chest",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "dungeontrain:block/tribute_chest",
+      "y": 270
+    }
+  }
+}
