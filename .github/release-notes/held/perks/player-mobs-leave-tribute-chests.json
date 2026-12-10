@@ -1,0 +1,16 @@
+{
+  "id": "player-mobs-leave-tribute-chests",
+  "version": "0.2292.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Player mobs leave tribute room chests alone",
+  "summary": "Player mobs no longer loot the chests, barrels and shulker boxes in a tribute room, and they won't dig through them either. What you stash in your room stays there.",
+  "highlights": [],
+  "pr": 3198,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
