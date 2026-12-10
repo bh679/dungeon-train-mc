@@ -121,4 +121,19 @@ class BugReportOutboxTest {
         List<Entry> list = List.of(entry("1", A, 0, 0, 0, null), entry("2", B, 0, 0, 0, null));
         assertTrue(BugReportOutbox.pickForSend(list, Set.of("1"), u -> true, 1_000, true).isEmpty());
     }
+
+    @Test
+    void stopReleasesOnlyHandedOffIds() {
+        // "a" is on HTTP (first try or retry): it must stay in flight, or a reopened world posts it again.
+        // "b" was handed to the server, which stopped before running it: release it.
+        try {
+            BugReportOutbox.setInFlightForTests(Set.of("a", "b"), Set.of("b"));
+            BugReportOutbox.onServerStopped(null);
+            assertEquals(Set.of("a"), BugReportOutbox.inFlightForTests());
+            BugReportOutbox.onServerStopped(null); // nothing handed any more: "a" stays until its upload ends
+            assertEquals(Set.of("a"), BugReportOutbox.inFlightForTests());
+        } finally {
+            BugReportOutbox.setInFlightForTests(Set.of(), Set.of());
+        }
+    }
 }

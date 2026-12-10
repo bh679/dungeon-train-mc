@@ -80,6 +80,14 @@ final class ContentsSnapshotWriter {
     /** Extra rounds {@link #flush} gives operations that keep failing. */
     private static volatile int flushRetries = DEFAULT_FLUSH_RETRIES;
 
+    /**
+     * Makes a queue entry and its index entry one step: the reader thread's {@link #deleteIfIdle} and the
+     * server thread's {@link #enqueue} must not interleave, or a queued write loses its index entry. Map
+     * work only, never I/O, so the server thread never waits on the disk here.
+     */
+    private static final Object QUEUE_LOCK = new Object();
+    private static volatile Runnable afterIdleClaimHook;
+
     /** The newest operation queued for each file. */
     private static final Map<Path, Queued> PENDING = new ConcurrentHashMap<>();
 
@@ -149,18 +157,29 @@ final class ContentsSnapshotWriter {
      */
     static void deleteIfIdle(Path file) {
         Queued queued = new Queued(null);
-        if (PENDING.putIfAbsent(file, queued) != null) return;
-        ContentsSnapshotIndex.remove(file);
-        ContentsSnapshotReader.forget(file);
+        synchronized (QUEUE_LOCK) {
+            if (PENDING.putIfAbsent(file, queued) != null) return;
+            Runnable hook = afterIdleClaimHook;
+            if (hook != null) hook.run();
+            ContentsSnapshotIndex.remove(file);
+            ContentsSnapshotReader.forget(file);
+        }
         WRITER.execute(() -> run(file, queued));
     }
 
     private static void enqueue(Path file, Queued queued) {
-        PENDING.put(file, queued);
-        if (queued.isDelete()) ContentsSnapshotIndex.remove(file);
-        else ContentsSnapshotIndex.put(file, queued.snapshot);
-        ContentsSnapshotReader.forget(file);
+        synchronized (QUEUE_LOCK) {
+            PENDING.put(file, queued);
+            if (queued.isDelete()) ContentsSnapshotIndex.remove(file);
+            else ContentsSnapshotIndex.put(file, queued.snapshot);
+            ContentsSnapshotReader.forget(file);
+        }
         WRITER.execute(() -> run(file, queued));
+    }
+
+    /** Tests only: runs inside {@link #deleteIfIdle} right after it claims the file. */
+    static void afterIdleClaimForTests(Runnable hook) {
+        afterIdleClaimHook = hook;
     }
 
     /** The operation still queued for {@code file}, or null when the disk is up to date. */
