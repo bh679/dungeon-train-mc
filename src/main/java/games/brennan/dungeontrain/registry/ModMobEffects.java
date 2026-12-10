@@ -35,9 +35,17 @@ public final class ModMobEffects {
     public static final DeferredHolder<MobEffect, DriftingEffect> DRIFTING =
         MOB_EFFECTS.register("drifting", DriftingEffect::new);
 
-    /** "Live" — marker shown while streaming with the Live Eye. */
+    /**
+     * The Live Eye's three markers, one at a time ({@link games.brennan.dungeontrain.event.LiveEffectEvents}):
+     * "Live" while a takeover needs a vote the streamer takes part in, "Live: Vote" while it needs the
+     * audience's vote alone, "Live: Open" once anyone can take over.
+     */
     public static final DeferredHolder<MobEffect, LiveEffect> LIVE =
         MOB_EFFECTS.register("live", LiveEffect::new);
+    public static final DeferredHolder<MobEffect, LiveEffect> LIVE_VOTE =
+        MOB_EFFECTS.register("live_vote", LiveEffect::new);
+    public static final DeferredHolder<MobEffect, LiveEffect> LIVE_OPEN =
+        MOB_EFFECTS.register("live_open", LiveEffect::new);
 
     private ModMobEffects() {}
 

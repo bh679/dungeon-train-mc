@@ -28,6 +28,7 @@ import games.brennan.dungeontrain.event.LiveFeedEvents;
 import games.brennan.dungeontrain.net.LiveStreamEndedPacket;
 import games.brennan.dungeontrain.net.LiveStreamPacket;
 import games.brennan.dungeontrain.net.LiveClaimResultPacket;
+import games.brennan.dungeontrain.player.LiveStage;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.Claim;
 import games.brennan.dungeontrain.net.relay.LiveTakeoverClient;
@@ -589,7 +590,8 @@ public final class LiveStreamController {
             }
             // The channel is ours: the server makes this player its streamer (and turns the previous
             // one's Live Eye into a TV).
-            tellServerTakeover(LiveClaimResultPacket.Result.LIVE, c.prevName() == null ? "" : c.prevName());
+            tellServerTakeover(LiveClaimResultPacket.Result.LIVE, c.prevName() == null ? "" : c.prevName(),
+                LiveStage.Times.fromClaim(result.body(), c.second()));
             LiveFeedClient.MicPolicy mic = LiveFeedClient.parseMic(result);
             micRelayAllowed = mic.allowed();
             if (micWanted && !mic.allowed()) sayMicBarred();
@@ -635,13 +637,16 @@ public final class LiveStreamController {
     }
 
     private static void tellServerTakeover(LiveClaimResultPacket.Result result) {
-        tellServerTakeover(result, "");
+        tellServerTakeover(result, "", LiveStage.Times.DEFAULTS);
     }
 
-    /** {@code cutOff}: who the relay cut off for this claim, or empty (the server turns their Live Eye into a TV). */
-    private static void tellServerTakeover(LiveClaimResultPacket.Result result, String cutOff) {
+    /**
+     * {@code cutOff}: who the relay cut off for this claim, or empty (the server turns their Live Eye into a TV).
+     * {@code stages}: how long until this stream reaches Live: Vote and Live: Open, for the Live effect.
+     */
+    private static void tellServerTakeover(LiveClaimResultPacket.Result result, String cutOff, LiveStage.Times stages) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.getConnection() != null) PacketDistributor.sendToServer(new LiveClaimResultPacket(result, cutOff));
+        if (mc.getConnection() != null) PacketDistributor.sendToServer(new LiveClaimResultPacket(result, cutOff, stages));
     }
 
     /**
