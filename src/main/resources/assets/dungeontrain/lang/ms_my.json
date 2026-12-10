@@ -2503,6 +2503,7 @@
   "item.dungeontrain.tribute_vault": "Bilik Kebal Ufti",
   "block.dungeontrain.tribute_chest": "Peti Ufti",
   "container.dungeontrain.tribute_chest": "Peti Ufti",
+  "gui.dungeontrain.tribute_chest.help": "Bilik Kebal Ufti di kereta api mengambil isinya dari peti ini",
   "chat.dungeontrain.tribute_chest.not_yours": "Peti ini bukan milik anda",
   "chat.dungeontrain.tribute_chest.deposit_only": "Dari sini anda hanya boleh memasukkan barang",
   "chat.dungeontrain.tribute_chest.look_only": "Dari sini anda hanya boleh melihat",
