@@ -1137,6 +1137,8 @@
   "effect.dungeontrain.live_open.description": "Estás en directo hasta que otra persona se ponga un Ojo en directo.",
   "effect.dungeontrain.live_vote": "En directo: Votación",
   "effect.dungeontrain.live_vote.description": "Estás en directo. Si otra persona se pone un Ojo en directo, se abre una votación.",
+  "effect.dungeontrain.chest_sense": "Sentido de Cofres",
+  "effect.dungeontrain.chest_sense.description": "Los cofres sin abrir cercanos brillan.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superplano)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

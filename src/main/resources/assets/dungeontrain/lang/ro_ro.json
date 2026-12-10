@@ -1363,6 +1363,8 @@
   "effect.dungeontrain.live_open.description": "Ești live până când altcineva își pune un Ochi Live.",
   "effect.dungeontrain.live_vote": "Live: Vot",
   "effect.dungeontrain.live_vote.description": "Ești live. Dacă altcineva își pune un Ochi Live, începe un vot.",
+  "effect.dungeontrain.chest_sense": "Simțul Lăzilor",
+  "effect.dungeontrain.chest_sense.description": "Lăzile nedeschise din apropiere strălucesc.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Plat)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

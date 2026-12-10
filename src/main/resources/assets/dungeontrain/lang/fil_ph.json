@@ -1098,6 +1098,8 @@
   "effect.dungeontrain.live_open.description": "Live ka hanggang may ibang magsuot ng Live Eye.",
   "effect.dungeontrain.live_vote": "Live: Botohan",
   "effect.dungeontrain.live_vote.description": "Live ka. Kapag may ibang nagsuot ng Live Eye, magbubukas ang botohan.",
+  "effect.dungeontrain.chest_sense": "Pandama sa Chest",
+  "effect.dungeontrain.chest_sense.description": "Kumikinang ang mga hindi pa nabubuksang chest sa malapit.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Patag)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

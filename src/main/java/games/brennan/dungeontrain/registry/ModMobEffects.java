@@ -47,6 +47,10 @@ public final class ModMobEffects {
     public static final DeferredHolder<MobEffect, LiveEffect> LIVE_OPEN =
         MOB_EFFECTS.register("live_open", LiveEffect::new);
 
+    /** "Chest Sense" — shown while the Chest Sense perk's outlines glow. */
+    public static final DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.ChestSenseEffect> CHEST_SENSE =
+        MOB_EFFECTS.register("chest_sense", games.brennan.dungeontrain.registry.effect.ChestSenseEffect::new);
+
     private ModMobEffects() {}
 
     /** Call from the mod constructor to attach the {@link DeferredRegister} to the mod-event bus. */

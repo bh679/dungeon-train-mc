@@ -611,6 +611,8 @@
       "effect.dungeontrain.live_open.description",
       "effect.dungeontrain.live_vote",
       "effect.dungeontrain.live_vote.description",
+      "effect.dungeontrain.chest_sense",
+      "effect.dungeontrain.chest_sense.description",
       "gui.dungeontrain.version.compare.installed",
       "gui.dungeontrain.version.compare.count.other",
       "gui.dungeontrain.version.compare.behind",

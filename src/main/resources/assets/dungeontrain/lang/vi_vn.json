@@ -1098,6 +1098,8 @@
   "effect.dungeontrain.live_open.description": "Bạn phát trực tiếp cho đến khi người khác đeo Mắt Trực Tiếp.",
   "effect.dungeontrain.live_vote": "Trực tiếp: Bỏ phiếu",
   "effect.dungeontrain.live_vote.description": "Bạn đang phát trực tiếp. Nếu người khác đeo Mắt Trực Tiếp, một cuộc bỏ phiếu sẽ bắt đầu.",
+  "effect.dungeontrain.chest_sense": "Cảm nhận rương",
+  "effect.dungeontrain.chest_sense.description": "Các rương chưa mở gần đây đang phát sáng.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Phẳng)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Địa Ngục)",

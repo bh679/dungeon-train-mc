@@ -1098,6 +1098,8 @@
   "effect.dungeontrain.live_open.description": "ほかの誰かがライブアイを着けるまで配信中です。",
   "effect.dungeontrain.live_vote": "配信中：投票",
   "effect.dungeontrain.live_vote.description": "配信中です。ほかの誰かがライブアイを着けると、投票が始まります。",
+  "effect.dungeontrain.chest_sense": "チェスト感知",
+  "effect.dungeontrain.chest_sense.description": "近くの未開封のチェストが光っています。",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train（フラット）",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train（ネザー）",

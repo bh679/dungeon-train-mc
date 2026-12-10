@@ -2,9 +2,11 @@ package games.brennan.dungeontrain.perks.effects.hoarder;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.Perks;
+import games.brennan.dungeontrain.registry.ModMobEffects;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.ChestBlock;
@@ -86,6 +88,8 @@ public final class ChestSenseEvents {
         double range = ChestSense.range(rank);
         List<ChestSense.Sensed> found = ChestSense.scan(player.serverLevel(), player, player.getEyePosition(), range);
         PacketDistributor.sendToPlayer(player, new ChestSensePacket(ChestSense.glowTicks(), (float) range, found));
+        // Shown for as long as the outlines glow: ambient, no swirl, icon on.
+        player.addEffect(new MobEffectInstance(ModMobEffects.CHEST_SENSE, ChestSense.glowTicks(), 0, true, false, true));
         player.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.6F, 1.4F);
     }
 }

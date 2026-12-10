@@ -1181,6 +1181,8 @@
   "effect.dungeontrain.live_open.description": "Ты в эфире, пока кто-то другой не наденет Live Eye.",
   "effect.dungeontrain.live_vote": "В эфире: голосование",
   "effect.dungeontrain.live_vote.description": "Ты в эфире. Если кто-то другой наденет Live Eye, начнётся голосование.",
+  "effect.dungeontrain.chest_sense": "Чутьё на сундуки",
+  "effect.dungeontrain.chest_sense.description": "Неоткрытые сундуки поблизости светятся.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Суперплоский)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Нижний мир)",

@@ -1176,6 +1176,8 @@
   "effect.dungeontrain.live_open.description": "Jesteś na żywo, dopóki ktoś inny nie założy Oka na żywo.",
   "effect.dungeontrain.live_vote": "Na żywo: Głosowanie",
   "effect.dungeontrain.live_vote.description": "Jesteś na żywo. Jeśli ktoś inny założy Oko na żywo, rozpocznie się głosowanie.",
+  "effect.dungeontrain.chest_sense": "Zmysł skrzyń",
+  "effect.dungeontrain.chest_sense.description": "Pobliskie nieotwarte skrzynie świecą.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superpłaski)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

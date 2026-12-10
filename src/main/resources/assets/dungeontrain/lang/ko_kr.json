@@ -1098,6 +1098,8 @@
   "effect.dungeontrain.live_open.description": "다른 사람이 라이브 아이를 쓸 때까지 방송 중입니다.",
   "effect.dungeontrain.live_vote": "방송 중: 투표",
   "effect.dungeontrain.live_vote.description": "방송 중입니다. 다른 사람이 라이브 아이를 쓰면 투표가 열립니다.",
+  "effect.dungeontrain.chest_sense": "상자 감지",
+  "effect.dungeontrain.chest_sense.description": "근처의 열지 않은 상자가 빛나고 있습니다.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (평지)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (네더)",

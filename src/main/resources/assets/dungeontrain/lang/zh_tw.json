@@ -1098,6 +1098,8 @@
   "effect.dungeontrain.live_open.description": "在其他人戴上直播之眼之前，你都在直播。",
   "effect.dungeontrain.live_vote": "直播中：投票",
   "effect.dungeontrain.live_vote.description": "你正在直播。如果有其他人戴上直播之眼，就會發起投票。",
+  "effect.dungeontrain.chest_sense": "寶箱感應",
+  "effect.dungeontrain.chest_sense.description": "附近未開啟的寶箱正在發光。",
   "generator.dungeontrain.dungeon_train": "地牢列車",
   "generator.dungeontrain.dungeon_train_flat": "地牢列車（超平坦）",
   "generator.dungeontrain.dungeon_train_nether": "地牢列車（地獄）",
