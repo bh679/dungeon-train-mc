@@ -128,7 +128,8 @@
     3173,
     3180,
     3181,
-    3184
+    3184,
+    3185
   ],
   "entries": [
     "alchemist-perks",
@@ -256,6 +257,7 @@
     "tribute-room-ender-chest-hopper",
     "apples-stop-when-nothing-to-spend",
     "perk-sky-only-unlocked-in-play",
-    "apples-sell-to-villagers"
+    "apples-sell-to-villagers",
+    "knight-path-flash-yellow"
   ]
 }
