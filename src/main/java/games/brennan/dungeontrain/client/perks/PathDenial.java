@@ -31,7 +31,7 @@ public record PathDenial(PerkBlockingPath path, long at) {
     /** The red the path and the blockers turn (RGB). */
     public static final int RED = 0xE0453A;
     /** What a red-ish class (Knight) flashes instead, so its stars and lines still visibly change (RGB). */
-    public static final int ALT = 0x4FE3FF;
+    public static final int ALT = 0xFFE53A;
     /** A class colour this close to {@link #RED} in hue (degrees), and this saturated, flashes {@link #ALT}. */
     static final float REDDISH_HUE_DEG = 12F, REDDISH_MIN_SAT = 0.45F;
 
