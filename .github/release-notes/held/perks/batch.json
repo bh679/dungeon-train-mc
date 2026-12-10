@@ -124,6 +124,7 @@
     3163,
     3166,
     3169,
+    3172,
     3173
   ],
   "entries": [
@@ -248,6 +249,7 @@
     "dungeon-chest",
     "tribute-chest-and-vault",
     "lose-all-on-death",
+    "creative-tab-vaults-and-keys",
     "tribute-room-ender-chest-hopper"
   ]
 }

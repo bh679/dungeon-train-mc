@@ -417,7 +417,8 @@ public final class ModBlocks {
             event.accept(VARIANT_PLACEHOLDER_ITEM.get());
             event.accept(FORCED_AIR_ITEM.get());
             event.accept(ENGINE_BLOCK_ITEM.get());
-            event.accept(DUNGEON_CHEST_ITEM.get());
+            // A perk block: hidden like the other perk items (ModCreativeTabs#perkItemsVisible).
+            if (ModCreativeTabs.perkItemsVisible()) event.accept(DUNGEON_CHEST_ITEM.get());
         }
     }
 }

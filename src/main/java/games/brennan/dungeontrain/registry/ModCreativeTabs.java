@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.registry;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.menu.PrefabTabState;
 import games.brennan.dungeontrain.editor.LootPrefabStore;
+import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.dungeontrain.event.PrefabUseHandler;
 import games.brennan.dungeontrain.net.PrefabRegistrySyncPacket;
 import net.minecraft.core.component.DataComponents;
@@ -122,8 +123,8 @@ public final class ModCreativeTabs {
     );
 
     /**
-     * Narrative content tab — collects every mod item and block that drives
-     * in-world story delivery. Currently:
+     * The "Dungeon Train" tab (registry id {@code narrative}, kept from when it held only story
+     * items): DT's own items and blocks for building carriages. Currently:
      * <ul>
      *   <li>{@link ModItems#RANDOM_BOOK} — placeholder for the chest-loot
      *       random-book intercept (substitutes a stamped vanilla written book
@@ -155,6 +156,9 @@ public final class ModCreativeTabs {
      *       else's album (read-only, burns on close) and the holder's own album.</li>
      *   <li>Exposure's photograph frame and glass photograph frame.</li>
      *   <li>Vista's Television ({@link #VISTA_TELEVISION}) — shows the Live Feed by itself.</li>
+     *   <li>Perk items, shown once {@link #perkItemsVisible} says so: the cosmic apple set, the
+     *       Dungeon Vault ({@link VaultLoot#GREEN_PREFAB}, a vault carrying that loot prefab) and its
+     *       Dungeon Trial Key, the Dungeon Chest, the Tribute Vault ({@link VaultLoot#TRIBUTE_PREFAB}), Tribute Key and Tribute Chest.</li>
      * </ul>
      */
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> NARRATIVE = TABS.register(
@@ -163,45 +167,46 @@ public final class ModCreativeTabs {
             .title(Component.translatable("gui.dungeontrain.creative_tab.narrative"))
             .icon(() -> new ItemStack(Items.WRITTEN_BOOK))
             .displayItems((parameters, output) -> {
-                output.accept(ModItems.RANDOM_BOOK.get());
-                output.accept(ModItems.RANDOM_PLAYERBOOK.get());
-                output.accept(ModItems.RANDOM_LEADERBOARD_BOOK.get());
-                output.accept(ModItems.RANDOM_STAT_BOOK.get());
-                output.accept(ModItems.STATS_BOOK.get());
-                output.accept(ModItems.RANDOM_POTION.get());
-                // Perk items stay out of the tab until perks launch (PerksGate).
-                if (games.brennan.dungeontrain.perks.PerksGate.LAUNCHED) {
-                    output.accept(ModItems.COSMIC_APPLE.get());
-                    output.accept(ModItems.CELESTIAL_BITE.get());
-                    output.accept(ModItems.VIOLET_CORE.get());
+                // One group per row, blank slots between the parts of a group (DungeonTrainTabLayout).
+                DungeonTrainTabLayout.Rows rows = new DungeonTrainTabLayout.Rows(output);
+                boolean perkItems = perkItemsVisible();
+                // Books, then the blocks that hold them.
+                rows.add(ModItems.RANDOM_BOOK.get()).add(ModItems.RANDOM_PLAYERBOOK.get())
+                    .add(ModItems.RANDOM_LEADERBOARD_BOOK.get()).add(ModItems.RANDOM_STAT_BOOK.get())
+                    .add(ModItems.STATS_BOOK.get()).gap()
+                    .add(ModBlocks.NARRATIVE_LECTERN_ITEM.get()).add(Items.BOOKSHELF).add(Items.CHISELED_BOOKSHELF);
+                // Random potions, then the special ones.
+                rows.row().add(ModItems.RANDOM_POTION.get()).add(ModItems.RANDOM_GOOD_POTION.get())
+                    .add(ModItems.RANDOM_BAD_POTION.get()).gap();
+                for (ItemStack potion : potionStacks(parameters.holders(), NARRATIVE_POTIONS)) rows.add(potion);
+                // Random loot, then the apples: Edible Backpacks' and, where perks show, the cosmic ones.
+                rows.row().add(ModItems.RANDOM_POTTERY_SHERD.get()).add(ModItems.RANDOM_GOAT_HORN.get())
+                    .add(ModItems.RANDOM_TOTEM.get()).gap()
+                    .addIfPresent(BuiltInRegistries.ITEM.get(EDIBLE_BACKPACK))
+                    .addIfPresent(BuiltInRegistries.ITEM.get(GOLDEN_EDIBLE_BACKPACK));
+                if (perkItems) {
+                    rows.add(ModItems.COSMIC_APPLE.get()).add(ModItems.CELESTIAL_BITE.get())
+                        .add(ModItems.VIOLET_CORE.get());
                 }
-                output.accept(ModItems.RANDOM_GOOD_POTION.get());
-                output.accept(ModItems.RANDOM_BAD_POTION.get());
-                acceptPotions(output, parameters.holders(), NARRATIVE_POTIONS);
-                output.accept(ModItems.RANDOM_POTTERY_SHERD.get());
-                output.accept(ModItems.RANDOM_GOAT_HORN.get());
-                output.accept(ModItems.RANDOM_TOTEM.get());
                 // The Dungeon Train flags: editor-only placeholders that roll into logo banners.
-                for (var flag : games.brennan.dungeontrain.block.flag.FlagPlaceholders.items()) {
-                    output.accept(flag.get());
+                rows.row();
+                for (var flag : games.brennan.dungeontrain.block.flag.FlagPlaceholders.items()) rows.add(flag.get());
+                // The Live Feed (Vista's Television tunes itself, mixin.vista.TVBlockMixin; no cassette or
+                // camcorder placeholder, event.UnobtainableLiveItems), then photos. The camera is the one
+                // players get: Exposure's own tab is hidden (DisabledModContent).
+                rows.row().add(ModItems.LIVE_HEADPIECE.get()).addIfPresent(BuiltInRegistries.ITEM.get(VISTA_TELEVISION))
+                    .gap().add(ModItems.RANDOM_PLAYERPHOTO.get()).add(ModItems.RANDOM_PLAYERPHOTOALBUM.get())
+                    .add(ModItems.YOUR_PHOTOALBUM.get())
+                    .addIfPresent(BuiltInRegistries.ITEM.get(EXPOSURE_PHOTOGRAPH_FRAME))
+                    .addIfPresent(BuiltInRegistries.ITEM.get(EXPOSURE_GLASS_PHOTOGRAPH_FRAME))
+                    .add(games.brennan.dungeontrain.compat.DisposableCamera.create());
+                if (perkItems) {
+                    rows.row().add(vaultStack(VaultLoot.GREEN_PREFAB, "item.dungeontrain.dungeon_vault"))
+                        .add(ModItems.DUNGEON_TRIAL_KEY.get()).add(ModBlocks.DUNGEON_CHEST_ITEM.get()).gap()
+                        .add(vaultStack(VaultLoot.TRIBUTE_PREFAB, "item.dungeontrain.tribute_vault"))
+                        .add(ModItems.TRIBUTE_KEY.get()).add(ModBlocks.TRIBUTE_CHEST_ITEM.get());
                 }
-                acceptIfPresent(output, EDIBLE_BACKPACK);
-                acceptIfPresent(output, GOLDEN_EDIBLE_BACKPACK);
-                output.accept(ModBlocks.NARRATIVE_LECTERN_ITEM.get());
-                output.accept(Items.BOOKSHELF);
-                output.accept(Items.CHISELED_BOOKSHELF);
-                output.accept(ModItems.LIVE_HEADPIECE.get());
-                // Vista's Television — it tunes itself to the Live Feed (mixin.vista.TVBlockMixin).
-                acceptIfPresent(output, VISTA_TELEVISION);
-                // No Live Feed Cassette or camcorder placeholder: TVs tune themselves, and neither is
-                // ever a player's item (event.UnobtainableLiveItems).
-                output.accept(ModItems.RANDOM_PLAYERPHOTO.get());
-                output.accept(ModItems.RANDOM_PLAYERPHOTOALBUM.get());
-                output.accept(ModItems.YOUR_PHOTOALBUM.get());
-                acceptIfPresent(output, EXPOSURE_PHOTOGRAPH_FRAME);
-                acceptIfPresent(output, EXPOSURE_GLASS_PHOTOGRAPH_FRAME);
-                // The one camera players get — Exposure's own tab is hidden (DisabledModContent).
-                output.accept(games.brennan.dungeontrain.compat.DisposableCamera.create());
+                rows.finish();
             })
             .build()
     );
@@ -264,20 +269,40 @@ public final class ModCreativeTabs {
             && games.brennan.dungeontrain.client.ClientEditorCategory.onTracks();
     }
 
-    /** Add another mod's item by id, skipping it when that mod's item isn't registered. */
-    /** Each potion in {@code ids} that is registered, as a drinkable bottle; unknown ids are skipped. */
-    private static void acceptPotions(CreativeModeTab.Output output, net.minecraft.core.HolderLookup.Provider holders,
-                                      java.util.List<ResourceLocation> ids) {
-        var potions = holders.lookupOrThrow(Registries.POTION);
-        for (ResourceLocation id : ids) {
-            potions.get(net.minecraft.resources.ResourceKey.create(Registries.POTION, id)).ifPresent(potion ->
-                output.accept(net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, potion)));
-        }
+    /**
+     * Perk items show in the creative tabs once perks launch, and before that only on a dev build or to
+     * a player who has been in a perks world ({@link games.brennan.dungeontrain.client.SeenOnceMarker#perksWorld}).
+     * Contents are only ever built on the client; a dedicated server reads launch alone.
+     */
+    public static boolean perkItemsVisible() {
+        boolean client = net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT;
+        return perkItemsVisible(games.brennan.dungeontrain.perks.PerksGate.LAUNCHED, DungeonTrain.isDevBuild(),
+            () -> client && !games.brennan.dungeontrain.client.SeenOnceMarker.perksWorld().isFirstEver());
     }
 
-    private static void acceptIfPresent(CreativeModeTab.Output output, ResourceLocation id) {
-        Item item = BuiltInRegistries.ITEM.get(id);
-        if (item != Items.AIR) output.accept(item);
+    /** The rule alone: launched, a dev build, or (read only when needed) a perks world seen. */
+    static boolean perkItemsVisible(boolean launched, boolean devBuild, java.util.function.BooleanSupplier seenPerksWorld) {
+        return launched || devBuild || seenPerksWorld.getAsBoolean();
+    }
+
+    /** A vault carrying the bundled loot prefab {@code prefabId}, named {@code nameKey}. */
+    private static ItemStack vaultStack(String prefabId, String nameKey) {
+        ItemStack stack = buildPrefabStack("minecraft:vault", Items.VAULT,
+            PrefabUseHandler.NBT_LOOT_PREFAB_ID, prefabId, true);
+        stack.set(DataComponents.ITEM_NAME, Component.translatable(nameKey));
+        return stack;
+    }
+
+    /** Each potion in {@code ids} that is registered, as a drinkable bottle; unknown ids are skipped. */
+    private static java.util.List<ItemStack> potionStacks(net.minecraft.core.HolderLookup.Provider holders,
+                                                          java.util.List<ResourceLocation> ids) {
+        var potions = holders.lookupOrThrow(Registries.POTION);
+        java.util.List<ItemStack> out = new java.util.ArrayList<>();
+        for (ResourceLocation id : ids) {
+            potions.get(net.minecraft.resources.ResourceKey.create(Registries.POTION, id)).ifPresent(potion ->
+                out.add(net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, potion)));
+        }
+        return out;
     }
 
     public static void register(IEventBus modBus) {

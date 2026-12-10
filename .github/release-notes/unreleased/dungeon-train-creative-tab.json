@@ -1,0 +1,20 @@
+{
+  "id": "dungeon-train-creative-tab",
+  "version": "0.2273.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "A tidier Dungeon Train creative tab",
+  "summary": "The mod's creative tab is now simply called Dungeon Train, and its items are sorted into rows with gaps between groups, so books, potions, loot, flags and photos are easier to find.",
+  "highlights": [
+    "The creative tab is now called Dungeon Train",
+    "Items are grouped into rows with gaps between them"
+  ],
+  "pr": 3172,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
