@@ -82,6 +82,23 @@ public final class ChestSenseEvents {
         be.setChanged();
     }
 
+    /**
+     * Ticks until {@code player}'s next Chest Sense pulse, counted only once the last pulse's glow has
+     * faded: 0 while it still glows, when a pulse is due, or without the perk. The perk cooldown effect
+     * ({@link games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects}) shows it.
+     */
+    public static long cooldownLeft(ServerPlayer player) {
+        int rank = Perks.rank(player, ChestSense.ID);
+        if (rank <= 0) return 0;
+        long now = player.serverLevel().getGameTime();
+        long next = player.getPersistentData().getLong(NEXT_KEY);
+        long interval = ChestSense.intervalTicks(rank);
+        long left = next - now;
+        if (left <= 0 || left > interval) return 0; // due, or a clock that went back: pulses next check
+        boolean glowing = now < next - interval + ChestSense.glowTicks();
+        return glowing ? 0 : left;
+    }
+
     /** Senses now and sets the next pulse. Package-private for the dev harness and tests. */
     static void pulse(ServerPlayer player, int rank, long now) {
         player.getPersistentData().putLong(NEXT_KEY, now + ChestSense.intervalTicks(rank));
