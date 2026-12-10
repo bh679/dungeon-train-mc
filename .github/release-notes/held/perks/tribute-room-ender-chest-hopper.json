@@ -1,0 +1,21 @@
+{
+  "id": "tribute-room-ender-chest-hopper",
+  "version": "0.2273.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Your Ender Chest drains into your Tribute Chest",
+  "summary": "Tribute rooms now have a hopper under the Ender Chest. While you visit your room after a death, it moves what is in your Ender Chest down into your Tribute Chest, one item at a time, so it is kept for your next run. Rooms standing on the train don't do this.",
+  "highlights": [
+    "A hopper carries your Ender Chest into your Tribute Chest",
+    "Only on your own visit after a death",
+    "The Dungeon Chest now stands in the tribute room too"
+  ],
+  "pr": 3173,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

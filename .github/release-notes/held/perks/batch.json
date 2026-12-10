@@ -123,7 +123,8 @@
     3156,
     3163,
     3166,
-    3169
+    3169,
+    3173
   ],
   "entries": [
     "alchemist-perks",
@@ -246,6 +247,7 @@
     "drift-gift-repaid-fair-limits",
     "dungeon-chest",
     "tribute-chest-and-vault",
-    "lose-all-on-death"
+    "lose-all-on-death",
+    "tribute-room-ender-chest-hopper"
   ]
 }
