@@ -1,0 +1,23 @@
+{
+  "id": "lose-all-on-death",
+  "version": "0.2268.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "ui"
+  ],
+  "title": "Every run starts empty",
+  "summary": "Death now takes everything. You reach your tribute room with nothing, and what you pick up there stays behind when you leave. Each new run also empties your Ender Chest, so only your Dungeon Chest and your tribute room keep things from one run to the next. Before a new run takes anything, you are shown what you would lose and can go back.",
+  "highlights": [
+    "You arrive in your tribute room empty-handed and leave it the same way, XP too",
+    "Your Ender Chest is emptied when a new run starts",
+    "The chests in your tribute room keep what you put in them",
+    "A warning shows what you would lose first, with a way back"
+  ],
+  "pr": 3169,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

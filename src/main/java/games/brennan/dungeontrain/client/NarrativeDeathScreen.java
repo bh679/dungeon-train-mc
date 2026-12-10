@@ -950,7 +950,10 @@ public final class NarrativeDeathScreen extends Screen {
         boolean clip = !foreign && !nap() && backdropPage == openingPage && openingPage >= 0
             && DeathClipBackground.draw(g, this.width, this.height, ticksOpen, partialTick);
         if (clip || photo != null) {
-            if (!clip) DeathBackgroundPainter.drawPhoto(g, photo, this.width, this.height);
+            // A photo still decoding draws nothing: the solid overlay stands in for those frames.
+            if (!clip && !DeathBackgroundPainter.drawPhoto(g, photo, this.width, this.height)) {
+                g.fill(0, 0, this.width, this.height, OVERLAY);
+            }
             if (photoBlack > 0.0f) {
                 int a = Math.min(255, Math.round(photoBlack * 255.0f));
                 g.fill(0, 0, this.width, this.height, a << 24);
@@ -1128,10 +1131,11 @@ public final class NarrativeDeathScreen extends Screen {
         List<List<SnapshotTag>> chains = new ArrayList<>(pages.size());
         for (Page p : pages) chains.add(chainFor(p.kind()));
         pageBackgrounds = DeathBackgroundAssigner.assign(chains, RideSnapshotGallery.all());
-        // Pre-resolve now so the first frame of each page doesn't hitch loading a disk-backed photo.
+        // Start decoding now so each page's photo is ready by the time it is drawn. Only the decode
+        // is started: reading a disk-backed photo here froze the screen for a second as it opened.
         // Only the assigned shots (≈ one per page) are touched, not the whole gallery.
         for (RideSnapshot s : pageBackgrounds) {
-            if (s != null) s.texture();
+            if (s != null) s.preloadAsync(Util.backgroundExecutor());
         }
     }
 
@@ -3210,6 +3214,12 @@ public final class NarrativeDeathScreen extends Screen {
         if (!foreign) UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_BOARD_ANEW);
         leavePageAnalytics(); // terminal exit — close the current page's dwell
         boolean keepMode = Screen.hasShiftDown();
+        // Perks on: the new run starts empty and wipes the Ender Chest, so ask first when there is
+        // something to lose. Before the tribute room is saved, so Go back leaves the visit as it was.
+        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(this, () -> boardAnewNow(keepMode));
+    }
+
+    private void boardAnewNow(boolean keepMode) {
         // From the tribute room the server has to save the room first; it answers, and the run ends then.
         if (games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.endRun(this, keepMode)) return;
         if (remote()) {
@@ -3249,11 +3259,15 @@ public final class NarrativeDeathScreen extends Screen {
         }
         UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_LEAVE);
         leavePageAnalytics(); // terminal exit — close the current page's dwell
-        if (Screen.hasShiftDown()) {
-            DeathScreenLayoutHandler.quitToDesktop();
-        } else {
-            leave();
-        }
+        boolean quit = Screen.hasShiftDown();
+        // Perks on: leaving a finished run wipes the Ender Chest, so ask first when there is something to lose.
+        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmLeaveThen(this, () -> {
+            if (quit) {
+                DeathScreenLayoutHandler.quitToDesktop();
+            } else {
+                leave();
+            }
+        });
     }
 
     /** Open a screen that returns here on close, keeping the page's engine fade while it is up. */

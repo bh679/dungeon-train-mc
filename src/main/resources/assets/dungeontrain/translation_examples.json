@@ -1774,6 +1774,50 @@
       ]
     }
   },
+  "chat.dungeontrain.difficulty_profile.restart_banked": {
+    "1": {
+      "label": "the difficulty the server runs on since its restart",
+      "examples": [
+        "Hard",
+        "Easy"
+      ]
+    },
+    "2": {
+      "label": "the difficulty the player's carried gear belongs to",
+      "examples": [
+        "Normal",
+        "Hard"
+      ]
+    }
+  },
+  "chat.dungeontrain.difficulty_profile.restart_empty": {
+    "1": {
+      "label": "the difficulty the server runs on since its restart",
+      "examples": [
+        "Hard",
+        "Easy"
+      ]
+    }
+  },
+  "chat.dungeontrain.difficulty_queue_cancelled": {
+    "1": {
+      "label": "the difficulty the server keeps after its next restart",
+      "examples": [
+        "Normal",
+        "Hard"
+      ]
+    }
+  },
+  "chat.dungeontrain.difficulty_queued_restart": {
+    "1": {
+      "label": "the difficulty the server switches to at its next restart",
+      "examples": [
+        "Hard",
+        "Peaceful",
+        "Easy"
+      ]
+    }
+  },
   "chat.dungeontrain.difficulty_next_run": {
     "1": {
       "label": "the difficulty the next run starts on",
@@ -1791,13 +1835,6 @@
         "Hard",
         "Easy"
       ]
-    },
-    "2": {
-      "label": "the difficulty left behind",
-      "examples": [
-        "Normal",
-        "Hard"
-      ]
     }
   },
   "chat.dungeontrain.difficulty_profile.swapped_perks": {
@@ -1806,13 +1843,6 @@
       "examples": [
         "Hard",
         "Easy"
-      ]
-    },
-    "2": {
-      "label": "the difficulty left behind",
-      "examples": [
-        "Normal",
-        "Hard"
       ]
     }
   },
@@ -5004,6 +5034,22 @@
         "Hard",
         "Peaceful",
         "Normal"
+      ]
+    }
+  },
+  "gui.dungeontrain.difficulty_confirm.loss_server": {
+    "1": {
+      "label": "the difficulty the server switches to at the restart",
+      "examples": [
+        "Hard",
+        "Easy"
+      ]
+    },
+    "2": {
+      "label": "the difficulty the server runs on now",
+      "examples": [
+        "Normal",
+        "Hard"
       ]
     }
   },
@@ -19699,6 +19745,15 @@
       "examples": [
         "3",
         "40"
+      ]
+    }
+  },
+  "gui.dungeontrain.dungeon_chest.emeralds": {
+    "1": {
+      "label": "how many emeralds are kept in the chest, with thousands separators",
+      "examples": [
+        "12",
+        "1,240"
       ]
     }
   },

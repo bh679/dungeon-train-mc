@@ -28,6 +28,12 @@ public final class ModBlockEntities {
             .of(EngineBlockEntity::new, ModBlocks.ENGINE_BLOCK.get())
             .build(null));
 
+    /** The Dungeon Chest's lid (its items live outside the world) — see {@link games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlockEntity}. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlockEntity>> DUNGEON_CHEST =
+        BLOCK_ENTITY_TYPES.register("dungeon_chest", () -> BlockEntityType.Builder
+            .of(games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlockEntity::new, ModBlocks.DUNGEON_CHEST.get())
+            .build(null));
+
     /** The Engine Star's marker — see {@link EngineStarBlockEntity}. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EngineStarBlockEntity>> ENGINE_STAR =
         BLOCK_ENTITY_TYPES.register("engine_star", () -> BlockEntityType.Builder

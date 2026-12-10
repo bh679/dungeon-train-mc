@@ -1,243 +1,483 @@
 {
   "variants": {
-    "facing=east,green=false,ominous=false,vault_state=active": {
+    "facing=east,green=false,ominous=false,tribute=false,vault_state=active": {
       "model": "minecraft:block/vault_active",
       "y": 90
     },
-    "facing=east,green=false,ominous=false,vault_state=ejecting": {
+    "facing=east,green=false,ominous=false,tribute=false,vault_state=ejecting": {
       "model": "minecraft:block/vault_ejecting_reward",
       "y": 90
     },
-    "facing=east,green=false,ominous=false,vault_state=inactive": {
+    "facing=east,green=false,ominous=false,tribute=false,vault_state=inactive": {
       "model": "minecraft:block/vault",
       "y": 90
     },
-    "facing=east,green=false,ominous=false,vault_state=unlocking": {
+    "facing=east,green=false,ominous=false,tribute=false,vault_state=unlocking": {
       "model": "minecraft:block/vault_unlocking",
       "y": 90
     },
-    "facing=east,green=false,ominous=true,vault_state=active": {
+    "facing=east,green=false,ominous=false,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active",
+      "y": 90
+    },
+    "facing=east,green=false,ominous=false,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward",
+      "y": 90
+    },
+    "facing=east,green=false,ominous=false,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute",
+      "y": 90
+    },
+    "facing=east,green=false,ominous=false,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking",
+      "y": 90
+    },
+    "facing=east,green=false,ominous=true,tribute=false,vault_state=active": {
       "model": "minecraft:block/vault_active_ominous",
       "y": 90
     },
-    "facing=east,green=false,ominous=true,vault_state=ejecting": {
+    "facing=east,green=false,ominous=true,tribute=false,vault_state=ejecting": {
       "model": "minecraft:block/vault_ejecting_reward_ominous",
       "y": 90
     },
-    "facing=east,green=false,ominous=true,vault_state=inactive": {
+    "facing=east,green=false,ominous=true,tribute=false,vault_state=inactive": {
       "model": "minecraft:block/vault_ominous",
       "y": 90
     },
-    "facing=east,green=false,ominous=true,vault_state=unlocking": {
+    "facing=east,green=false,ominous=true,tribute=false,vault_state=unlocking": {
       "model": "minecraft:block/vault_unlocking_ominous",
       "y": 90
     },
-    "facing=east,green=true,ominous=false,vault_state=active": {
+    "facing=east,green=false,ominous=true,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active",
+      "y": 90
+    },
+    "facing=east,green=false,ominous=true,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward",
+      "y": 90
+    },
+    "facing=east,green=false,ominous=true,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute",
+      "y": 90
+    },
+    "facing=east,green=false,ominous=true,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking",
+      "y": 90
+    },
+    "facing=east,green=true,ominous=false,tribute=false,vault_state=active": {
       "model": "dungeontrain:block/vault_green_active",
       "y": 90
     },
-    "facing=east,green=true,ominous=false,vault_state=ejecting": {
+    "facing=east,green=true,ominous=false,tribute=false,vault_state=ejecting": {
       "model": "dungeontrain:block/vault_green_ejecting_reward",
       "y": 90
     },
-    "facing=east,green=true,ominous=false,vault_state=inactive": {
+    "facing=east,green=true,ominous=false,tribute=false,vault_state=inactive": {
       "model": "dungeontrain:block/vault_green",
       "y": 90
     },
-    "facing=east,green=true,ominous=false,vault_state=unlocking": {
+    "facing=east,green=true,ominous=false,tribute=false,vault_state=unlocking": {
       "model": "dungeontrain:block/vault_green_unlocking",
       "y": 90
     },
-    "facing=east,green=true,ominous=true,vault_state=active": {
+    "facing=east,green=true,ominous=false,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active",
+      "y": 90
+    },
+    "facing=east,green=true,ominous=false,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward",
+      "y": 90
+    },
+    "facing=east,green=true,ominous=false,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute",
+      "y": 90
+    },
+    "facing=east,green=true,ominous=false,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking",
+      "y": 90
+    },
+    "facing=east,green=true,ominous=true,tribute=false,vault_state=active": {
       "model": "dungeontrain:block/vault_green_active",
       "y": 90
     },
-    "facing=east,green=true,ominous=true,vault_state=ejecting": {
+    "facing=east,green=true,ominous=true,tribute=false,vault_state=ejecting": {
       "model": "dungeontrain:block/vault_green_ejecting_reward",
       "y": 90
     },
-    "facing=east,green=true,ominous=true,vault_state=inactive": {
+    "facing=east,green=true,ominous=true,tribute=false,vault_state=inactive": {
       "model": "dungeontrain:block/vault_green",
       "y": 90
     },
-    "facing=east,green=true,ominous=true,vault_state=unlocking": {
+    "facing=east,green=true,ominous=true,tribute=false,vault_state=unlocking": {
       "model": "dungeontrain:block/vault_green_unlocking",
       "y": 90
     },
-    "facing=north,green=false,ominous=false,vault_state=active": {
+    "facing=east,green=true,ominous=true,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active",
+      "y": 90
+    },
+    "facing=east,green=true,ominous=true,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward",
+      "y": 90
+    },
+    "facing=east,green=true,ominous=true,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute",
+      "y": 90
+    },
+    "facing=east,green=true,ominous=true,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking",
+      "y": 90
+    },
+    "facing=north,green=false,ominous=false,tribute=false,vault_state=active": {
       "model": "minecraft:block/vault_active"
     },
-    "facing=north,green=false,ominous=false,vault_state=ejecting": {
+    "facing=north,green=false,ominous=false,tribute=false,vault_state=ejecting": {
       "model": "minecraft:block/vault_ejecting_reward"
     },
-    "facing=north,green=false,ominous=false,vault_state=inactive": {
+    "facing=north,green=false,ominous=false,tribute=false,vault_state=inactive": {
       "model": "minecraft:block/vault"
     },
-    "facing=north,green=false,ominous=false,vault_state=unlocking": {
+    "facing=north,green=false,ominous=false,tribute=false,vault_state=unlocking": {
       "model": "minecraft:block/vault_unlocking"
     },
-    "facing=north,green=false,ominous=true,vault_state=active": {
+    "facing=north,green=false,ominous=false,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active"
+    },
+    "facing=north,green=false,ominous=false,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward"
+    },
+    "facing=north,green=false,ominous=false,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute"
+    },
+    "facing=north,green=false,ominous=false,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking"
+    },
+    "facing=north,green=false,ominous=true,tribute=false,vault_state=active": {
       "model": "minecraft:block/vault_active_ominous"
     },
-    "facing=north,green=false,ominous=true,vault_state=ejecting": {
+    "facing=north,green=false,ominous=true,tribute=false,vault_state=ejecting": {
       "model": "minecraft:block/vault_ejecting_reward_ominous"
     },
-    "facing=north,green=false,ominous=true,vault_state=inactive": {
+    "facing=north,green=false,ominous=true,tribute=false,vault_state=inactive": {
       "model": "minecraft:block/vault_ominous"
     },
-    "facing=north,green=false,ominous=true,vault_state=unlocking": {
+    "facing=north,green=false,ominous=true,tribute=false,vault_state=unlocking": {
       "model": "minecraft:block/vault_unlocking_ominous"
     },
-    "facing=north,green=true,ominous=false,vault_state=active": {
+    "facing=north,green=false,ominous=true,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active"
+    },
+    "facing=north,green=false,ominous=true,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward"
+    },
+    "facing=north,green=false,ominous=true,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute"
+    },
+    "facing=north,green=false,ominous=true,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking"
+    },
+    "facing=north,green=true,ominous=false,tribute=false,vault_state=active": {
       "model": "dungeontrain:block/vault_green_active"
     },
-    "facing=north,green=true,ominous=false,vault_state=ejecting": {
+    "facing=north,green=true,ominous=false,tribute=false,vault_state=ejecting": {
       "model": "dungeontrain:block/vault_green_ejecting_reward"
     },
-    "facing=north,green=true,ominous=false,vault_state=inactive": {
+    "facing=north,green=true,ominous=false,tribute=false,vault_state=inactive": {
       "model": "dungeontrain:block/vault_green"
     },
-    "facing=north,green=true,ominous=false,vault_state=unlocking": {
+    "facing=north,green=true,ominous=false,tribute=false,vault_state=unlocking": {
       "model": "dungeontrain:block/vault_green_unlocking"
     },
-    "facing=north,green=true,ominous=true,vault_state=active": {
+    "facing=north,green=true,ominous=false,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active"
+    },
+    "facing=north,green=true,ominous=false,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward"
+    },
+    "facing=north,green=true,ominous=false,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute"
+    },
+    "facing=north,green=true,ominous=false,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking"
+    },
+    "facing=north,green=true,ominous=true,tribute=false,vault_state=active": {
       "model": "dungeontrain:block/vault_green_active"
     },
-    "facing=north,green=true,ominous=true,vault_state=ejecting": {
+    "facing=north,green=true,ominous=true,tribute=false,vault_state=ejecting": {
       "model": "dungeontrain:block/vault_green_ejecting_reward"
     },
-    "facing=north,green=true,ominous=true,vault_state=inactive": {
+    "facing=north,green=true,ominous=true,tribute=false,vault_state=inactive": {
       "model": "dungeontrain:block/vault_green"
     },
-    "facing=north,green=true,ominous=true,vault_state=unlocking": {
+    "facing=north,green=true,ominous=true,tribute=false,vault_state=unlocking": {
       "model": "dungeontrain:block/vault_green_unlocking"
     },
-    "facing=south,green=false,ominous=false,vault_state=active": {
+    "facing=north,green=true,ominous=true,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active"
+    },
+    "facing=north,green=true,ominous=true,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward"
+    },
+    "facing=north,green=true,ominous=true,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute"
+    },
+    "facing=north,green=true,ominous=true,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking"
+    },
+    "facing=south,green=false,ominous=false,tribute=false,vault_state=active": {
       "model": "minecraft:block/vault_active",
       "y": 180
     },
-    "facing=south,green=false,ominous=false,vault_state=ejecting": {
+    "facing=south,green=false,ominous=false,tribute=false,vault_state=ejecting": {
       "model": "minecraft:block/vault_ejecting_reward",
       "y": 180
     },
-    "facing=south,green=false,ominous=false,vault_state=inactive": {
+    "facing=south,green=false,ominous=false,tribute=false,vault_state=inactive": {
       "model": "minecraft:block/vault",
       "y": 180
     },
-    "facing=south,green=false,ominous=false,vault_state=unlocking": {
+    "facing=south,green=false,ominous=false,tribute=false,vault_state=unlocking": {
       "model": "minecraft:block/vault_unlocking",
       "y": 180
     },
-    "facing=south,green=false,ominous=true,vault_state=active": {
+    "facing=south,green=false,ominous=false,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active",
+      "y": 180
+    },
+    "facing=south,green=false,ominous=false,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward",
+      "y": 180
+    },
+    "facing=south,green=false,ominous=false,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute",
+      "y": 180
+    },
+    "facing=south,green=false,ominous=false,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking",
+      "y": 180
+    },
+    "facing=south,green=false,ominous=true,tribute=false,vault_state=active": {
       "model": "minecraft:block/vault_active_ominous",
       "y": 180
     },
-    "facing=south,green=false,ominous=true,vault_state=ejecting": {
+    "facing=south,green=false,ominous=true,tribute=false,vault_state=ejecting": {
       "model": "minecraft:block/vault_ejecting_reward_ominous",
       "y": 180
     },
-    "facing=south,green=false,ominous=true,vault_state=inactive": {
+    "facing=south,green=false,ominous=true,tribute=false,vault_state=inactive": {
       "model": "minecraft:block/vault_ominous",
       "y": 180
     },
-    "facing=south,green=false,ominous=true,vault_state=unlocking": {
+    "facing=south,green=false,ominous=true,tribute=false,vault_state=unlocking": {
       "model": "minecraft:block/vault_unlocking_ominous",
       "y": 180
     },
-    "facing=south,green=true,ominous=false,vault_state=active": {
+    "facing=south,green=false,ominous=true,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active",
+      "y": 180
+    },
+    "facing=south,green=false,ominous=true,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward",
+      "y": 180
+    },
+    "facing=south,green=false,ominous=true,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute",
+      "y": 180
+    },
+    "facing=south,green=false,ominous=true,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking",
+      "y": 180
+    },
+    "facing=south,green=true,ominous=false,tribute=false,vault_state=active": {
       "model": "dungeontrain:block/vault_green_active",
       "y": 180
     },
-    "facing=south,green=true,ominous=false,vault_state=ejecting": {
+    "facing=south,green=true,ominous=false,tribute=false,vault_state=ejecting": {
       "model": "dungeontrain:block/vault_green_ejecting_reward",
       "y": 180
     },
-    "facing=south,green=true,ominous=false,vault_state=inactive": {
+    "facing=south,green=true,ominous=false,tribute=false,vault_state=inactive": {
       "model": "dungeontrain:block/vault_green",
       "y": 180
     },
-    "facing=south,green=true,ominous=false,vault_state=unlocking": {
+    "facing=south,green=true,ominous=false,tribute=false,vault_state=unlocking": {
       "model": "dungeontrain:block/vault_green_unlocking",
       "y": 180
     },
-    "facing=south,green=true,ominous=true,vault_state=active": {
+    "facing=south,green=true,ominous=false,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active",
+      "y": 180
+    },
+    "facing=south,green=true,ominous=false,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward",
+      "y": 180
+    },
+    "facing=south,green=true,ominous=false,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute",
+      "y": 180
+    },
+    "facing=south,green=true,ominous=false,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking",
+      "y": 180
+    },
+    "facing=south,green=true,ominous=true,tribute=false,vault_state=active": {
       "model": "dungeontrain:block/vault_green_active",
       "y": 180
     },
-    "facing=south,green=true,ominous=true,vault_state=ejecting": {
+    "facing=south,green=true,ominous=true,tribute=false,vault_state=ejecting": {
       "model": "dungeontrain:block/vault_green_ejecting_reward",
       "y": 180
     },
-    "facing=south,green=true,ominous=true,vault_state=inactive": {
+    "facing=south,green=true,ominous=true,tribute=false,vault_state=inactive": {
       "model": "dungeontrain:block/vault_green",
       "y": 180
     },
-    "facing=south,green=true,ominous=true,vault_state=unlocking": {
+    "facing=south,green=true,ominous=true,tribute=false,vault_state=unlocking": {
       "model": "dungeontrain:block/vault_green_unlocking",
       "y": 180
     },
-    "facing=west,green=false,ominous=false,vault_state=active": {
+    "facing=south,green=true,ominous=true,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active",
+      "y": 180
+    },
+    "facing=south,green=true,ominous=true,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward",
+      "y": 180
+    },
+    "facing=south,green=true,ominous=true,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute",
+      "y": 180
+    },
+    "facing=south,green=true,ominous=true,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking",
+      "y": 180
+    },
+    "facing=west,green=false,ominous=false,tribute=false,vault_state=active": {
       "model": "minecraft:block/vault_active",
       "y": 270
     },
-    "facing=west,green=false,ominous=false,vault_state=ejecting": {
+    "facing=west,green=false,ominous=false,tribute=false,vault_state=ejecting": {
       "model": "minecraft:block/vault_ejecting_reward",
       "y": 270
     },
-    "facing=west,green=false,ominous=false,vault_state=inactive": {
+    "facing=west,green=false,ominous=false,tribute=false,vault_state=inactive": {
       "model": "minecraft:block/vault",
       "y": 270
     },
-    "facing=west,green=false,ominous=false,vault_state=unlocking": {
+    "facing=west,green=false,ominous=false,tribute=false,vault_state=unlocking": {
       "model": "minecraft:block/vault_unlocking",
       "y": 270
     },
-    "facing=west,green=false,ominous=true,vault_state=active": {
+    "facing=west,green=false,ominous=false,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active",
+      "y": 270
+    },
+    "facing=west,green=false,ominous=false,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward",
+      "y": 270
+    },
+    "facing=west,green=false,ominous=false,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute",
+      "y": 270
+    },
+    "facing=west,green=false,ominous=false,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking",
+      "y": 270
+    },
+    "facing=west,green=false,ominous=true,tribute=false,vault_state=active": {
       "model": "minecraft:block/vault_active_ominous",
       "y": 270
     },
-    "facing=west,green=false,ominous=true,vault_state=ejecting": {
+    "facing=west,green=false,ominous=true,tribute=false,vault_state=ejecting": {
       "model": "minecraft:block/vault_ejecting_reward_ominous",
       "y": 270
     },
-    "facing=west,green=false,ominous=true,vault_state=inactive": {
+    "facing=west,green=false,ominous=true,tribute=false,vault_state=inactive": {
       "model": "minecraft:block/vault_ominous",
       "y": 270
     },
-    "facing=west,green=false,ominous=true,vault_state=unlocking": {
+    "facing=west,green=false,ominous=true,tribute=false,vault_state=unlocking": {
       "model": "minecraft:block/vault_unlocking_ominous",
       "y": 270
     },
-    "facing=west,green=true,ominous=false,vault_state=active": {
+    "facing=west,green=false,ominous=true,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active",
+      "y": 270
+    },
+    "facing=west,green=false,ominous=true,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward",
+      "y": 270
+    },
+    "facing=west,green=false,ominous=true,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute",
+      "y": 270
+    },
+    "facing=west,green=false,ominous=true,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking",
+      "y": 270
+    },
+    "facing=west,green=true,ominous=false,tribute=false,vault_state=active": {
       "model": "dungeontrain:block/vault_green_active",
       "y": 270
     },
-    "facing=west,green=true,ominous=false,vault_state=ejecting": {
+    "facing=west,green=true,ominous=false,tribute=false,vault_state=ejecting": {
       "model": "dungeontrain:block/vault_green_ejecting_reward",
       "y": 270
     },
-    "facing=west,green=true,ominous=false,vault_state=inactive": {
+    "facing=west,green=true,ominous=false,tribute=false,vault_state=inactive": {
       "model": "dungeontrain:block/vault_green",
       "y": 270
     },
-    "facing=west,green=true,ominous=false,vault_state=unlocking": {
+    "facing=west,green=true,ominous=false,tribute=false,vault_state=unlocking": {
       "model": "dungeontrain:block/vault_green_unlocking",
       "y": 270
     },
-    "facing=west,green=true,ominous=true,vault_state=active": {
+    "facing=west,green=true,ominous=false,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active",
+      "y": 270
+    },
+    "facing=west,green=true,ominous=false,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward",
+      "y": 270
+    },
+    "facing=west,green=true,ominous=false,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute",
+      "y": 270
+    },
+    "facing=west,green=true,ominous=false,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking",
+      "y": 270
+    },
+    "facing=west,green=true,ominous=true,tribute=false,vault_state=active": {
       "model": "dungeontrain:block/vault_green_active",
       "y": 270
     },
-    "facing=west,green=true,ominous=true,vault_state=ejecting": {
+    "facing=west,green=true,ominous=true,tribute=false,vault_state=ejecting": {
       "model": "dungeontrain:block/vault_green_ejecting_reward",
       "y": 270
     },
-    "facing=west,green=true,ominous=true,vault_state=inactive": {
+    "facing=west,green=true,ominous=true,tribute=false,vault_state=inactive": {
       "model": "dungeontrain:block/vault_green",
       "y": 270
     },
-    "facing=west,green=true,ominous=true,vault_state=unlocking": {
+    "facing=west,green=true,ominous=true,tribute=false,vault_state=unlocking": {
       "model": "dungeontrain:block/vault_green_unlocking",
+      "y": 270
+    },
+    "facing=west,green=true,ominous=true,tribute=true,vault_state=active": {
+      "model": "dungeontrain:block/vault_tribute_active",
+      "y": 270
+    },
+    "facing=west,green=true,ominous=true,tribute=true,vault_state=ejecting": {
+      "model": "dungeontrain:block/vault_tribute_ejecting_reward",
+      "y": 270
+    },
+    "facing=west,green=true,ominous=true,tribute=true,vault_state=inactive": {
+      "model": "dungeontrain:block/vault_tribute",
+      "y": 270
+    },
+    "facing=west,green=true,ominous=true,tribute=true,vault_state=unlocking": {
+      "model": "dungeontrain:block/vault_tribute_unlocking",
       "y": 270
     }
   }

@@ -203,6 +203,13 @@ public final class DebugCommand {
                 .then(Commands.literal("on").executes(ctx -> setLostCityMemo(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setLostCityMemo(ctx.getSource(), false)))
                 .then(Commands.literal("status").executes(ctx -> lostCityMemoStatus(ctx.getSource()))))
+            // /dungeontrain debug unsaved-scan: ask for the editor's unsaved list the way the menu does
+            // (EditorDirtyScanQueue: plot chunks loaded by ticket first), where `editor unsaved` scans inline.
+            // The pair is the A/B for whether the scan makes the server thread wait on chunk loads.
+            .then(Commands.literal("unsaved-scan").executes(ctx -> {
+                games.brennan.dungeontrain.editor.EditorDirtyScanQueue.request(ctx.getSource().getPlayerOrException());
+                return 1;
+            }))
             // /dungeontrain debug chunk-saves — overworld chunks dropped vs written since the server started
             // (UntouchedChunkSaves): an untouched chunk with no player near it is not saved.
             // `touch` marks the chunk you stand in as changed by a player, so it is always saved.

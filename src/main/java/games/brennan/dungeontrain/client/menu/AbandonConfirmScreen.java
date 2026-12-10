@@ -58,6 +58,8 @@ public final class AbandonConfirmScreen extends Screen {
     private static final Component SAVE_TITLE = Component.translatable("gui.dungeontrain.abandon_confirm.save_title");
     private static final Component SAVE_BODY = Component.translatable("gui.dungeontrain.abandon_confirm.save_body");
     private static final Component ENDER_CHEST = Component.translatable("gui.dungeontrain.abandon_confirm.ender_chest");
+    /** Perks on: the Ender Chest is wiped at the next run, so only the Dungeon Chest keeps things. */
+    private static final Component DUNGEON_CHEST = Component.translatable("gui.dungeontrain.abandon_confirm.dungeon_chest");
     private static final Component FATAL = Component.translatable("gui.dungeontrain.abandon_confirm.fatal");
 
     private final Screen lastScreen;
@@ -90,7 +92,13 @@ public final class AbandonConfirmScreen extends Screen {
         keep = new AbandonCard(this.font, cardW, GOLD_BORDER)
                 .text(new ItemStack(Items.RED_BED), SAVE_TITLE, GOLD)
                 .text(ItemStack.EMPTY, SAVE_BODY, LIGHT);
-        if (grid != null) keep.text(new ItemStack(Items.ENDER_CHEST), ENDER_CHEST, GREY);
+        if (grid != null) {
+            if (games.brennan.dungeontrain.perks.PerksGate.isOnClient()) {
+                keep.text(new ItemStack(games.brennan.dungeontrain.registry.ModBlocks.DUNGEON_CHEST_ITEM.get()), DUNGEON_CHEST, GREY);
+            } else {
+                keep.text(new ItemStack(Items.ENDER_CHEST), ENDER_CHEST, GREY);
+            }
+        }
         fatal = new AbandonCard(this.font, cardW, RED_BORDER).text(ItemStack.EMPTY, FATAL, RED);
 
         int above = titleBox.height() + TITLE_GAP + (stacked ? keep.naturalHeight() + CARD_GAP : 0);

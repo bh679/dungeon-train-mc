@@ -175,6 +175,15 @@ public final class LoadoutStore {
         }
     }
 
+    /**
+     * A new run that starts with nothing: the carried inventory and XP are dropped, not banked, and
+     * no locker is loaded. Used where perks are on, where a new run never inherits gear.
+     */
+    public static void startEmpty(ServerPlayer player) {
+        clear(player);
+        LOGGER.info("[DungeonTrain] new run starts empty for {}", player.getName().getString());
+    }
+
     /** Empty the player's inventory + XP — entering a difficulty they have never played. */
     private static void clear(ServerPlayer player) {
         player.getInventory().clearContent();

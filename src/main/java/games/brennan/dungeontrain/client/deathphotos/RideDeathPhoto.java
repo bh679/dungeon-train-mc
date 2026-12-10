@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.deathphotos;
 import games.brennan.dungeontrain.client.snapshot.RideSnapshot;
 import games.brennan.dungeontrain.client.snapshot.RideSnapshotExporter;
 import games.brennan.dungeontrain.client.snapshot.ShotSavedClient;
+import net.minecraft.Util;
 import net.minecraft.resources.ResourceLocation;
 
 import java.io.IOException;
@@ -16,12 +17,14 @@ public record RideDeathPhoto(RideSnapshot shot) implements DeathPhoto {
 
     @Override
     public Status status() {
-        return Status.READY;
+        if (texture() != null) return Status.READY;
+        return shot.isTexturePending() ? Status.DEVELOPING : Status.MISSING;
     }
 
+    /** Never reads the disk: a flushed shot decodes on a worker and reads as developing meanwhile. */
     @Override
     public ResourceLocation texture() {
-        return shot.texture();
+        return shot.textureIfReady(Util.backgroundExecutor());
     }
 
     @Override
