@@ -62,6 +62,32 @@ public final class RespawnObelisks {
         };
     }
 
+    /** How many blocks tall an obelisk stands. */
+    public static int height() {
+        return HEIGHT;
+    }
+
+    /**
+     * {@code state} with its {@code shape} set to part {@code part} (0 bottom, 1 middle, 2 top), read by
+     * name so DT needs no compile dependency on BetterEnd. {@code state} unchanged when it has no such
+     * property or value.
+     */
+    public static BlockState withPart(BlockState state, int part) {
+        String name = switch (part) {
+            case 1 -> "middle";
+            case 2 -> "top";
+            default -> "bottom";
+        };
+        for (Property<?> p : state.getProperties()) {
+            if (p.getName().equals(SHAPE)) return withValue(state, p, name);
+        }
+        return state;
+    }
+
+    private static <T extends Comparable<T>> BlockState withValue(BlockState state, Property<T> property, String name) {
+        return property.getValue(name).map(v -> state.setValue(property, v)).orElse(state);
+    }
+
     /** The obelisk's bottom block, from any of its parts. */
     public static BlockPos bottom(BlockPos pos, BlockState state) {
         return pos.below(partIndex(state));

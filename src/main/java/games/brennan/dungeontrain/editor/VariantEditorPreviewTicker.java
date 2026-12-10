@@ -108,10 +108,10 @@ public final class VariantEditorPreviewTicker {
                 if (FrozenMobs.isBlocksMode(level)) showPlaceholder(level, worldPos);
                 continue;
             }
-            // A two-space cell (door / bed / tall plant) previews both spaces, rolled the way
+            // A two-space cell (door / bed / tall plant) or a Respawn Obelisk cell (three tall) previews every space, rolled the way
             // spawn rolls them (MultiBlockVariants), with the preview tick as the seed so the
             // span choices cycle too.
-            if (MultiBlockFootprint.cellFootprint(states) != null) {
+            if (MultiBlockFootprint.cellFootprint(states) != null || MultiBlockVariants.cellHasObelisk(states)) {
                 previewMultiSpace(level, plot, localPos, states, picked, previewTick);
                 continue;
             }
