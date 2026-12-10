@@ -2992,6 +2992,7 @@
   "chat.dungeontrain.hack_report.decline.tip": "이 안내를 닫아요. 나중에 /reporthack으로 신고할 수 있어요",
   "chat.dungeontrain.hack_report.policy": "핵 정책",
   "chat.dungeontrain.hack_report.sent": "고마워요, 핵 신고가 Brennan에게 가는 중이에요.",
+  "chat.dungeontrain.hack_report.busy": "지금은 신고가 너무 많아요. 몇 분 후에 다시 시도해 주세요.",
   "chat.dungeontrain.hack_report.expired": "이 신고 안내는 만료됐어요. /reporthack을 사용해 주세요.",
   "chat.dungeontrain.hack_report.declined": "알겠어요. 언제든 /reporthack으로 신고할 수 있어요.",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan이 핵 신고를 확인했어요: 그대로 가져도 돼요. 이제 '핵, 확인됨'으로 표시돼요.",

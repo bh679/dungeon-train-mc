@@ -55,6 +55,8 @@ public record HackReportPacket(String category, String comment, String source, i
             ItemStack stack = stackFor(player, packet.slot);
             if (HackReports.report(player, packet.category, packet.comment, packet.source, stack)) {
                 HackReportReply.send(player);
+            } else {
+                HackReportReply.sendBusy(player);
             }
         });
     }

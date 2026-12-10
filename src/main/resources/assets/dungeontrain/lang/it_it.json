@@ -3043,6 +3043,7 @@
   "chat.dungeontrain.hack_report.decline.tip": "Chiude questa domanda. Puoi ancora segnalarlo più tardi con /reporthack",
   "chat.dungeontrain.hack_report.policy": "Regole sugli hack",
   "chat.dungeontrain.hack_report.sent": "Grazie, la tua segnalazione di hack sta arrivando a Brennan.",
+  "chat.dungeontrain.hack_report.busy": "Troppe segnalazioni in questo momento. Riprova tra qualche minuto.",
   "chat.dungeontrain.hack_report.expired": "Questa richiesta di segnalazione è scaduta. Usa /reporthack.",
   "chat.dungeontrain.hack_report.declined": "Va bene. Puoi segnalarlo quando vuoi con /reporthack.",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan ha esaminato la tua segnalazione: puoi tenerlo. Ora è contrassegnato come Hackerato, Verificato.",

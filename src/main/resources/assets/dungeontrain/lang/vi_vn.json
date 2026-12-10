@@ -2992,6 +2992,7 @@
   "chat.dungeontrain.hack_report.decline.tip": "Đóng câu hỏi này. Bạn vẫn có thể báo cáo sau bằng /reporthack",
   "chat.dungeontrain.hack_report.policy": "Chính sách về hack",
   "chat.dungeontrain.hack_report.sent": "Cảm ơn, báo cáo hack của bạn đang được gửi tới Brennan.",
+  "chat.dungeontrain.hack_report.busy": "Hiện có quá nhiều báo cáo. Vui lòng thử lại sau vài phút.",
   "chat.dungeontrain.hack_report.expired": "Câu hỏi báo cáo này đã hết hạn. Hãy dùng /reporthack.",
   "chat.dungeontrain.hack_report.declined": "Được rồi. Bạn có thể báo cáo bất cứ lúc nào bằng /reporthack.",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan đã xem báo cáo hack của bạn: bạn được giữ nó. Giờ nó được đánh dấu Bị hack, Đã xác minh.",

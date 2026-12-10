@@ -3094,6 +3094,7 @@
   "chat.dungeontrain.hack_report.decline.tip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "4c1724abf795090f"},
   "chat.dungeontrain.hack_report.policy": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "bf2d4a41952fc1df"},
   "chat.dungeontrain.hack_report.sent": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "c3509b9fb1b12eb9"},
+  "chat.dungeontrain.hack_report.busy": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "43c78af6d798b8e0"},
   "chat.dungeontrain.hack_report.expired": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "bc24bc4c367a8bfb"},
   "chat.dungeontrain.hack_report.declined": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1a13628d4972cc29"},
   "chat.dungeontrain.hack_report.outcome_keep": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "5e0d5136e196003a"},

@@ -59,7 +59,10 @@ public final class ReportHackCommand {
     /** {@code /reporthack <what happened>}: file it straight away, with the held item. */
     private static int runText(CommandContext<CommandSourceStack> ctx, String what) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        if (!HackReports.report(player, "other", what, "command", player.getMainHandItem())) return 0;
+        if (!HackReports.report(player, "other", what, "command", player.getMainHandItem())) {
+            HackReportReply.sendBusy(player);
+            return 0;
+        }
         HackReportReply.send(player);
         return 1;
     }

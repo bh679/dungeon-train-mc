@@ -167,6 +167,29 @@ class HackReportsTest {
     }
 
     @Test
+    @DisplayName("An offered item skips the limits once, never twice")
+    void offeredItemAnsweredOnce() {
+        CompoundTag data = new CompoundTag();
+        assertTrue(HackReports.firstAnswerFor(data, "a"));
+        assertFalse(HackReports.firstAnswerFor(data, "a"));
+        assertTrue(HackReports.firstAnswerFor(data, "b"));
+        for (int i = 0; i < HackReports.MAX_PROMPTED + 10; i++) HackReports.firstAnswerFor(data, "k" + i);
+        assertEquals(HackReports.MAX_PROMPTED,
+            data.getList(HackReports.ANSWERED_TAG, net.minecraft.nbt.Tag.TAG_STRING).size());
+    }
+
+    @Test
+    @DisplayName("The try-again line goes at most once a minute per player")
+    void busyLineThrottled() {
+        UUID who = UUID.randomUUID();
+        assertTrue(HackReportReply.busyDue(who, 1_000L));
+        assertFalse(HackReportReply.busyDue(who, 1_000L + HackReportReply.BUSY_EVERY_MS - 1));
+        assertTrue(HackReportReply.busyDue(who, 1_000L + HackReportReply.BUSY_EVERY_MS));
+        assertTrue(HackReportReply.busyDue(UUID.randomUUID(), 1_000L));
+        assertFalse(HackReportReply.busyDue(null, 1_000L));
+    }
+
+    @Test
     @DisplayName("Prompts held for the relay are capped per player and keep each item once")
     void heldPromptsCapped() {
         java.util.UUID who = java.util.UUID.randomUUID();

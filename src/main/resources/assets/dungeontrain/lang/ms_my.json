@@ -2992,6 +2992,7 @@
   "chat.dungeontrain.hack_report.decline.tip": "Tutup soalan ini. Anda masih boleh melaporkannya nanti dengan /reporthack",
   "chat.dungeontrain.hack_report.policy": "Dasar hack",
   "chat.dungeontrain.hack_report.sent": "Terima kasih, laporan hack anda sedang dihantar kepada Brennan.",
+  "chat.dungeontrain.hack_report.busy": "Terlalu banyak laporan sekarang. Sila cuba lagi dalam beberapa minit.",
   "chat.dungeontrain.hack_report.expired": "Soalan laporan ini telah tamat tempoh. Guna /reporthack sahaja.",
   "chat.dungeontrain.hack_report.declined": "Baiklah. Anda boleh melaporkannya bila-bila masa dengan /reporthack.",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan telah menyemak laporan hack anda: anda boleh menyimpannya. Ia kini ditanda Digodam, Disahkan.",

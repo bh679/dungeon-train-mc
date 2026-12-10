@@ -3094,6 +3094,7 @@
   "chat.dungeontrain.hack_report.decline.tip": "Zamyka to pytanie. Nadal możesz zgłosić go później przez /reporthack",
   "chat.dungeontrain.hack_report.policy": "Zasady dotyczące hacków",
   "chat.dungeontrain.hack_report.sent": "Dzięki, twoje zgłoszenie hacka jest w drodze do Brennana.",
+  "chat.dungeontrain.hack_report.busy": "Za dużo zgłoszeń w tej chwili. Spróbuj ponownie za kilka minut.",
   "chat.dungeontrain.hack_report.expired": "To pytanie o zgłoszenie wygasło. Użyj /reporthack.",
   "chat.dungeontrain.hack_report.declined": "Dobrze. Możesz to zgłosić w każdej chwili przez /reporthack.",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan sprawdził twoje zgłoszenie hacka: możesz go zatrzymać. Jest teraz oznaczony jako Zhakowany, Zweryfikowany.",
