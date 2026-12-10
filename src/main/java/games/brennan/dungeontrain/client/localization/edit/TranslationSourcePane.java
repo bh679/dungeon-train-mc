@@ -39,13 +39,18 @@ public final class TranslationSourcePane extends AbstractWidget {
     private static final int SOURCE_COLOUR = 0xFFFFFFFF;
     /** The reviewer's reply — the explorer's own note colour, and the list widget's ● tag. */
     private static final int REPLY_COLOUR = 0xFFE8A33D;
+    /** An earlier translator's note on the shipped line — gold, apart from the reviewer's amber. */
+    private static final int TRANSLATOR_NOTE_COLOUR = 0xFFE8D48A;
+
+    /** One block under the English: a byline in its colour, then the text, drawn literally. */
+    private record Note(Component by, int colour, List<FormattedCharSequence> lines) {}
 
     private final Font font;
     private final Component heading;
     private final int headingColour;
     private final List<FormattedCharSequence> sourceLines;
-    private final Component replyBy;
-    private final List<FormattedCharSequence> replyLines;
+    /** The reviewer's reply, then an earlier translator's note — only those with text. */
+    private final List<Note> notes;
     private final ListScrollbar scrollbar = new ListScrollbar();
     private final int contentHeight;
 
@@ -66,29 +71,44 @@ public final class TranslationSourcePane extends AbstractWidget {
     public static TranslationSourcePane wrap(Font font, int width, Component heading,
                                              int headingColour, FormattedText source,
                                              Component replyBy, String reply) {
+        return wrap(font, width, heading, headingColour, source, replyBy, reply, null, null);
+    }
+
+    /**
+     * The same, plus an earlier translator's note on the shipped line ({@link TranslatorNoteRegistry})
+     * under the reviewer's reply. Both are player text and are wrapped as plain
+     * {@link FormattedText} — never a translatable format string, where a stray {@code %} throws.
+     */
+    public static TranslationSourcePane wrap(Font font, int width, Component heading,
+                                             int headingColour, FormattedText source,
+                                             Component replyBy, String reply,
+                                             Component translatorNoteBy, String translatorNote) {
         // Always wrap as though the bar were there. Wrapping to the full width when it is absent
         // would make the text reflow the moment scrolling appeared, which is a feedback loop.
         int textWidth = Math.max(8, width - SCROLLBAR_W - 2);
+        List<Note> notes = new java.util.ArrayList<>(2);
+        if (reply != null && !reply.isEmpty()) {
+            notes.add(new Note(replyBy == null ? CommonComponents.EMPTY : replyBy, REPLY_COLOUR,
+                font.split(FormattedText.of(reply), textWidth)));
+        }
+        if (translatorNote != null && !translatorNote.isEmpty()) {
+            notes.add(new Note(translatorNoteBy == null ? CommonComponents.EMPTY : translatorNoteBy,
+                TRANSLATOR_NOTE_COLOUR, font.split(FormattedText.of(translatorNote), textWidth)));
+        }
         return new TranslationSourcePane(font, width, heading, headingColour,
-            font.split(source, textWidth),
-            replyBy,
-            reply == null || reply.isEmpty()
-                ? List.<FormattedCharSequence>of()
-                : font.split(FormattedText.of(reply), textWidth));
+            font.split(source, textWidth), notes);
     }
 
     private TranslationSourcePane(Font font, int width, Component heading, int headingColour,
-                                  List<FormattedCharSequence> sourceLines, Component replyBy,
-                                  List<FormattedCharSequence> replyLines) {
+                                  List<FormattedCharSequence> sourceLines, List<Note> notes) {
         super(0, 0, width, font.lineHeight, heading);
         this.font = font;
         this.heading = heading;
         this.headingColour = headingColour;
         this.sourceLines = List.copyOf(sourceLines);
-        this.replyBy = replyBy == null ? CommonComponents.EMPTY : replyBy;
-        this.replyLines = List.copyOf(replyLines);
-        this.contentHeight = TranslationSourceLayout.contentHeight(
-            font.lineHeight, GAP, this.sourceLines.size(), this.replyLines.size());
+        this.notes = List.copyOf(notes);
+        this.contentHeight = TranslationSourceLayout.contentHeight(font.lineHeight, GAP,
+            this.sourceLines.size(), this.notes.stream().mapToInt(n -> n.lines().size()).toArray());
     }
 
     /**
@@ -148,12 +168,13 @@ public final class TranslationSourcePane extends AbstractWidget {
             g.drawString(font, line, getX(), y, SOURCE_COLOUR, false);
             y += font.lineHeight;
         }
-        if (!replyLines.isEmpty()) {
+        for (Note note : notes) {
             y += GAP;
-            g.drawString(font, replyBy, getX(), y, REPLY_COLOUR, false);
+            g.drawString(font, note.by(), getX(), y, note.colour(), false);
             y += font.lineHeight;
-            for (FormattedCharSequence line : replyLines) {
-                g.drawString(font, line, getX(), y, SOURCE_COLOUR, false);
+            for (FormattedCharSequence line : note.lines()) {
+                g.drawString(font, line, getX(), y, note.colour() == REPLY_COLOUR
+                    ? SOURCE_COLOUR : note.colour(), false);
                 y += font.lineHeight;
             }
         }
@@ -251,9 +272,9 @@ public final class TranslationSourcePane extends AbstractWidget {
     protected void updateWidgetNarration(NarrationElementOutput output) {
         StringBuilder text = new StringBuilder(heading.getString());
         appendAll(text, sourceLines);
-        if (!replyLines.isEmpty()) {
-            text.append(". ").append(replyBy.getString());
-            appendAll(text, replyLines);
+        for (Note note : notes) {
+            text.append(". ").append(note.by().getString());
+            appendAll(text, note.lines());
         }
         output.add(NarratedElementType.TITLE, Component.literal(text.toString()));
     }

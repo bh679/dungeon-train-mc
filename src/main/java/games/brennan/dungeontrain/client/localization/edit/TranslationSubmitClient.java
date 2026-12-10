@@ -60,7 +60,13 @@ public final class TranslationSubmitClient {
      * cannot turn a retry into a second row.</p>
      */
     public record Unit(String type, String namespace, String id, String source, String shipped,
-                       String value) {}
+                       String value, String translatorNote) {
+
+        /** A unit with no translator note. */
+        public Unit(String type, String namespace, String id, String source, String shipped, String value) {
+            this(type, namespace, id, source, shipped, value, "");
+        }
+    }
 
     /**
      * The {@code /translations/submit} body. Package-private so the shape can be tested without a
@@ -82,6 +88,12 @@ public final class TranslationSubmitClient {
                 u.addProperty("source", unit.source() == null ? "" : unit.source());
                 u.addProperty("shipped", unit.shipped() == null ? "" : unit.shipped());
                 u.addProperty("value", unit.value());
+                // The translator's own note on this line (TranslatorNoteDrafts). Only when there is
+                // one: the relay stores it, screens it with the value, and shows it to reviewers.
+                String note = TranslatorNoteDrafts.clean(unit.translatorNote());
+                if (!note.isEmpty()) {
+                    u.addProperty("translatorNote", note);
+                }
                 arr.add(u);
             }
         }

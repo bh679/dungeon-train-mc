@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.localization;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.localization.edit.LocalizationCoverage;
 import games.brennan.dungeontrain.client.localization.edit.ProvenanceManifestRegistry;
+import games.brennan.dungeontrain.client.localization.edit.TranslatorNoteRegistry;
 import games.brennan.dungeontrain.client.localization.edit.TranslationCharacters;
 import games.brennan.dungeontrain.client.localization.edit.TranslationOverrides;
 import games.brennan.dungeontrain.client.localization.edit.TranslationVariableExamples;
@@ -86,6 +87,17 @@ public final class LocalizationCreditsClientLoaders {
             @Override
             public String getName() {
                 return "dungeontrain:localization_provenance";
+            }
+        });
+        event.registerReloadListener(new ResourceManagerReloadListener() {
+            @Override
+            public void onResourceManagerReload(ResourceManager resourceManager) {
+                TranslatorNoteRegistry.load(resourceManager);
+            }
+
+            @Override
+            public String getName() {
+                return "dungeontrain:localization_notes";
             }
         });
         event.registerReloadListener(new ResourceManagerReloadListener() {
