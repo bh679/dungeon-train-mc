@@ -6,8 +6,8 @@
  "notes": [],
  "problems": [],
  "gaps": {
-  "flat": 39.2,
-  "solid": 30.7
+  "flat": 31.1,
+  "solid": 26
  },
  "perks": {
   "stackable-book-quill": {
@@ -32,6 +32,12 @@
    "x": 426.5,
    "y": 120.4,
    "lift": 160.8,
+   "at3d": null
+  },
+  "live-eye-armour": {
+   "x": 381.7,
+   "y": 223.8,
+   "lift": 49.7,
    "at3d": null
   },
   "chest-sense": {

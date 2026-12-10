@@ -5,10 +5,10 @@
   "title": "Default (bands by playstyle)",
   "description": "Tier 1 on an 85-unit sphere in three bands: thinkers and talkers on top (Archivist, Lover, Trader, Alchemist), makers round the middle (Hoarder, Builder, Crafter), fighters below (Tank, Knight, Speedster, Warlock), each band turned so none sits over another on the flat map.",
   "notes": [
-   "Trader lobe shrunk to 81% to fit the map",
-   "Speedster lobe shrunk to 60% to fit the map",
+   "Trader lobe shrunk to 95% to fit the map",
+   "Speedster lobe shrunk to 70% to fit the map",
    "siblings spread 200%",
-   "steps 140% long"
+   "steps 120% long"
   ],
   "problems": [],
   "choice": "bands"
@@ -33,11 +33,13 @@
   "title": "Sphere: perfectly even",
   "description": "Tier 1 spread perfectly evenly over an 85-unit sphere (11 points as far apart as they can be), the whole sphere turned to the angle that keeps the flat map roomiest. Each lobe fans straight out, flat to the ground.",
   "notes": [
-   "Warlock lobe shrunk to 77% to fit the map",
-   "siblings spread 200%",
-   "steps 140% long"
+   "Speedster lobe shrunk to 90% to fit the map",
+   "Warlock lobe shrunk to 86% to fit the map",
+   "steps 120% long"
   ],
-  "problems": [],
+  "problems": [
+   "flat map: enchant-cost and health 19.5 apart"
+  ],
   "choice": "even"
  },
  {

@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.archivist;
 
 import games.brennan.dungeontrain.perks.BuiltPerks;
+import games.brennan.dungeontrain.perks.PerkEffects;
 import games.brennan.dungeontrain.perks.PerkStats;
 import games.brennan.dungeontrain.perks.PerkStats.Unit;
 import games.brennan.dungeontrain.perks.effects.archivist.follow.FavouriteAuthor;
@@ -21,6 +22,8 @@ public final class ArchivistPerks {
     public static final String VOTE_WEIGHT = "vote-weight";
     /** Tier 3: disposable cameras take extra shots ({@link ExtraCamShots}). */
     public static final String EXTRA_CAM_SHOTS = "extra-cam-shots";
+    /** Tier 2: armour while wearing the Live Eye ({@link LiveEyeArmour}). */
+    public static final String LIVE_EYE_ARMOUR = "live-eye-armour";
 
     /** The relay's default holder-vote window (LIVE_TAKEOVER_HOLDER_VOTE_MS), in minutes. */
     static final double HOLDER_VOTE_BASE_MIN = 10;
@@ -32,7 +35,10 @@ public final class ArchivistPerks {
 
     /** Marks the built Archivist perks and registers their menu stats. */
     public static void declare() {
-        BuiltPerks.markBuilt(LIVE_EYE_SAFE_DURATION, VOTE_WEIGHT, EXTRA_CAM_SHOTS, FAV_AUTHOR);
+        BuiltPerks.markBuilt(LIVE_EYE_SAFE_DURATION, VOTE_WEIGHT, EXTRA_CAM_SHOTS, FAV_AUTHOR, LIVE_EYE_ARMOUR);
+        PerkEffects.register(new LiveEyeArmour());
+        PerkStats.register(LIVE_EYE_ARMOUR, "armour",
+            r -> PerkStats.plus(LiveEyeArmour.armourAtRank(r), Unit.ARMOUR));
         // Favourite Author: r follow slots, and the share at the follows r makes active. The share reads the
         // client's follow count (the card is client-only); the +2% per author is never written on the card.
         PerkStats.register(FAV_AUTHOR, "authors", r -> PerkStats.num(r, Unit.PLAIN));
