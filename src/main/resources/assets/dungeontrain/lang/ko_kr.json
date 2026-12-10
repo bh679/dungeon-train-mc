@@ -2756,8 +2756,6 @@
   "block.dungeontrain.drifting_engine_block": "떠도는 엔진 블록",
   "block.dungeontrain.dungeon_chest": "던전 상자",
   "container.dungeontrain.dungeon_chest": "던전 상자",
-  "gui.dungeontrain.dungeon_chest.swap": "교체",
-  "gui.dungeontrain.dungeon_chest.swap.tooltip": "갑옷과 핫바 장비를 상자 안의 것과 바꿉니다",
   "gui.dungeontrain.dungeon_chest.emeralds": "에메랄드: %s",
   "gui.dungeontrain.dungeon_chest.emeralds.hint": "클릭하면 1개, Shift+클릭하면 한 묶음, Shift+더블 클릭하면 인벤토리가 찰 때까지 꺼냅니다. 에메랄드를 여기에 놓으면 보관됩니다.",
   "block.dungeontrain.engine_star": "기관차의 별",

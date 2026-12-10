@@ -2756,8 +2756,6 @@
   "block.dungeontrain.drifting_engine_block": "บล็อกเครื่องยนต์ล่องลอย",
   "block.dungeontrain.dungeon_chest": "หีบดันเจี้ยน",
   "container.dungeontrain.dungeon_chest": "หีบดันเจี้ยน",
-  "gui.dungeontrain.dungeon_chest.swap": "สลับ",
-  "gui.dungeontrain.dungeon_chest.swap.tooltip": "สลับชุดเกราะและอุปกรณ์ในแถบด่วนกับของในหีบ",
   "gui.dungeontrain.dungeon_chest.emeralds": "มรกต: %s",
   "gui.dungeontrain.dungeon_chest.emeralds.hint": "คลิกเพื่อหยิบหนึ่งชิ้น Shift+คลิกเพื่อหยิบหนึ่งกอง Shift+ดับเบิลคลิกเพื่อเติมช่องเก็บของให้เต็ม วางมรกตไว้ที่นี่เพื่อเก็บรักษา",
   "block.dungeontrain.engine_star": "ดาวหัวรถจักร",

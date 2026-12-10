@@ -2756,8 +2756,6 @@
   "block.dungeontrain.drifting_engine_block": "Naaanod na Engine Block",
   "block.dungeontrain.dungeon_chest": "Baul ng Piitan",
   "container.dungeontrain.dungeon_chest": "Baul ng Piitan",
-  "gui.dungeontrain.dungeon_chest.swap": "Palitan",
-  "gui.dungeontrain.dungeon_chest.swap.tooltip": "Ipagpalit ang iyong baluti at gamit sa hotbar sa laman ng baul",
   "gui.dungeontrain.dungeon_chest.emeralds": "Mga Esmeralda: %s",
   "gui.dungeontrain.dungeon_chest.emeralds.hint": "I-click para kumuha ng isa, Shift+click para sa isang stack, Shift+double-click para punuin ang inventory. Ilagay dito ang mga esmeralda para itabi.",
   "block.dungeontrain.engine_star": "Bituin ng Makina",

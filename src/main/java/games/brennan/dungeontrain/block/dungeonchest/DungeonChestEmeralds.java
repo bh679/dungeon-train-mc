@@ -56,7 +56,7 @@ public final class DungeonChestEmeralds {
         long left = bank;
         for (int i = 0; i < stacks && left > 0; i++) {
             int want = (int) Math.min(STACK, left);
-            int placed = want - DungeonChestMoves.insert(m, new ItemStack(Items.EMERALD, want)).getCount();
+            int placed = want - insert(m, new ItemStack(Items.EMERALD, want)).getCount();
             left -= placed;
             if (placed < want) break;
         }
@@ -72,5 +72,26 @@ public final class DungeonChestEmeralds {
         List<ItemStack> out = new ArrayList<>(stacks.size());
         for (ItemStack stack : stacks) out.add(stack.copy());
         return out;
+    }
+
+    /** Puts {@code stack} into {@code main}, stacking first; returns what didn't fit. */
+    private static ItemStack insert(List<ItemStack> main, ItemStack stack) {
+        int left = stack.getCount();
+        for (int j = 0; j < main.size() && left > 0; j++) {
+            ItemStack in = main.get(j);
+            if (in.isEmpty() || !ItemStack.isSameItemSameComponents(in, stack)) continue;
+            int room = in.getMaxStackSize() - in.getCount();
+            if (room <= 0) continue;
+            int moved = Math.min(room, left);
+            main.set(j, in.copyWithCount(in.getCount() + moved));
+            left -= moved;
+        }
+        for (int j = 0; j < main.size() && left > 0; j++) {
+            if (!main.get(j).isEmpty()) continue;
+            int moved = Math.min(stack.getMaxStackSize(), left);
+            main.set(j, stack.copyWithCount(moved));
+            left -= moved;
+        }
+        return left <= 0 ? ItemStack.EMPTY : stack.copyWithCount(left);
     }
 }

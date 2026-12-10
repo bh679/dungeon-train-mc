@@ -5,8 +5,6 @@ import games.brennan.dungeontrain.block.dungeonchest.DungeonChestEmeralds;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderType;
@@ -22,7 +20,7 @@ import java.util.List;
 
 /**
  * The Dungeon Chest screen: the chest's row of nine fixed slots (armour, two weapons, three tools), then a
- * slot per key, the emerald slot and Swap, then the player inventory.
+ * slot per key and the emerald slot, then the player inventory.
  *
  * <p>The emerald slot is drawn here, not a vanilla slot, because it holds a count with no limit. Its clicks
  * go to the server as menu-button clicks ({@link DungeonChestMenu#clickMenuButton}): holding emeralds banks
@@ -34,8 +32,6 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     private static final ResourceLocation TEXTURE =
         ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "textures/gui/container/dungeon_chest.png");
 
-    /** Swap fills the row to the right of the emerald slot. */
-    private static final int SWAP_X = 96, SWAP_Y = DungeonChestMenu.KEY_Y - 1, SWAP_W = 72, SWAP_H = 18;
     private static final ItemStack EMERALD = new ItemStack(Items.EMERALD);
     private static final int HIGHLIGHT_COLOUR = 0x80FFFFFF;
     /** Two shift-clicks on the emerald slot this close together (ms) make a shift-double-click. */
@@ -48,15 +44,6 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         super(menu, inventory, title);
         imageHeight = DungeonChestMenu.IMAGE_HEIGHT;
         inventoryLabelY = imageHeight - 94;
-    }
-
-    @Override
-    protected void init() {
-        super.init();
-        addRenderableWidget(Button.builder(Component.translatable(KEY_PREFIX + "swap"), b -> press(DungeonChestMenu.BUTTON_SWAP))
-            .bounds(leftPos + SWAP_X, topPos + SWAP_Y, SWAP_W, SWAP_H)
-            .tooltip(Tooltip.create(Component.translatable(KEY_PREFIX + "swap.tooltip")))
-            .build());
     }
 
     private void press(int buttonId) {

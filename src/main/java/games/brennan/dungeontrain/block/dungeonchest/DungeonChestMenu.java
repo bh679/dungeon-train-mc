@@ -21,7 +21,7 @@ import java.util.List;
 
 /**
  * The Dungeon Chest screen's container: the chest's twelve fixed slots ({@link DungeonChestSlots}) and its
- * emerald count ({@link DungeonChestEmeralds}) over the player inventory. Swap and the emerald slot's clicks
+ * emerald count ({@link DungeonChestEmeralds}) over the player inventory. The emerald slot's clicks
  * are sent as vanilla menu-button clicks.
  *
  * <p>Server side the slots hold the player's own chest, read from {@link DungeonChestStore} when it opens
@@ -31,7 +31,6 @@ import java.util.List;
 public class DungeonChestMenu extends AbstractContainerMenu {
 
     /** Button ids, sent by the screen through {@code handleInventoryButtonClick}. */
-    public static final int BUTTON_SWAP = 2;
     /** The emerald slot's clicks: one onto the cursor, a stack or all that fit into the inventory, bank the cursor. */
     public static final int EMERALD_TAKE_ONE = 3, EMERALD_TAKE_STACK = 4, EMERALD_TAKE_ALL = 5, EMERALD_DEPOSIT = 6;
 
@@ -181,7 +180,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (!(player instanceof ServerPlayer serverPlayer) || profile == null) return false;
-        boolean done = id == BUTTON_SWAP ? swap(player) : emeraldClick(player, id);
+        boolean done = emeraldClick(player, id);
         if (!done) return false;
         save(serverPlayer);
         broadcastChanges();
@@ -203,25 +202,6 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         if (result == null || result.bank() == emeralds) return false;
         emeralds = result.bank();
         setCarried(result.carried());
-        for (int i = 0; i < PLAYER_SLOTS; i++) inventory.setItem(i, result.main().get(i));
-        return true;
-    }
-
-    /** Swap: worn armour and hotbar gear trade places with the chest's ({@link DungeonChestMoves#swap}). */
-    private boolean swap(Player player) {
-        if (!getCarried().isEmpty()) return false;
-        Inventory inventory = player.getInventory();
-        List<ItemStack> worn = new ArrayList<>(4);
-        for (int i = 0; i < DungeonChestSlots.ARMOUR_COUNT; i++) {
-            worn.add(player.getItemBySlot(DungeonChestSlots.equipmentSlot(i)));
-        }
-        List<ItemStack> main = new ArrayList<>(PLAYER_SLOTS);
-        for (int i = 0; i < PLAYER_SLOTS; i++) main.add(inventory.getItem(i));
-        DungeonChestMoves.Result result = DungeonChestMoves.swap(contents(chest), worn, main);
-        for (int i = 0; i < CHEST_SLOTS; i++) chest.setItem(i, result.chest().get(i));
-        for (int i = 0; i < DungeonChestSlots.ARMOUR_COUNT; i++) {
-            player.setItemSlot(DungeonChestSlots.equipmentSlot(i), result.worn().get(i));
-        }
         for (int i = 0; i < PLAYER_SLOTS; i++) inventory.setItem(i, result.main().get(i));
         return true;
     }

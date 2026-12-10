@@ -2756,8 +2756,6 @@
   "block.dungeontrain.drifting_engine_block": "漂流引擎方块",
   "block.dungeontrain.dungeon_chest": "地牢箱子",
   "container.dungeontrain.dungeon_chest": "地牢箱子",
-  "gui.dungeontrain.dungeon_chest.swap": "交换",
-  "gui.dungeontrain.dungeon_chest.swap.tooltip": "用盔甲和快捷栏装备交换箱子里的物品",
   "gui.dungeontrain.dungeon_chest.emeralds": "绿宝石：%s",
   "gui.dungeontrain.dungeon_chest.emeralds.hint": "点击取出一颗，Shift+点击取出一组，Shift+双击取到物品栏装满。把绿宝石放在这里即可保存。",
   "block.dungeontrain.engine_star": "机车之星",
