@@ -122,5 +122,16 @@ public final class LocalizationCreditsClientLoaders {
                 return "dungeontrain:translation_characters";
             }
         });
+        event.registerReloadListener(new ResourceManagerReloadListener() {
+            @Override
+            public void onResourceManagerReload(ResourceManager resourceManager) {
+                games.brennan.dungeontrain.client.localization.glossary.GlossaryTerms.load(resourceManager);
+            }
+
+            @Override
+            public String getName() {
+                return "dungeontrain:translation_glossary";
+            }
+        });
     }
 }

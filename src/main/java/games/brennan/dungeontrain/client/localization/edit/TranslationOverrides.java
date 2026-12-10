@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.localization.edit;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.localization.HumanOnlyTranslations;
+import games.brennan.dungeontrain.client.localization.glossary.TermTemplates;
 import games.brennan.dungeontrain.event.NarrativeLocaleWatcher;
 import games.brennan.dungeontrain.mixin.client.I18nAccessor;
 import net.minecraft.client.Minecraft;
@@ -36,6 +37,8 @@ public final class TranslationOverrides {
     private static TranslationEdits local = TranslationEdits.empty("");
     private static TranslationEdits approved = TranslationEdits.empty("");
     private static TranslationEdits merged = TranslationEdits.empty("");
+    /** The jar's glossary-linked lines for {@link #locale}; null until read after a reload. */
+    private static Map<String, String> shippedTemplates;
 
     private TranslationOverrides() {}
 
@@ -251,6 +254,7 @@ public final class TranslationOverrides {
             approved = reKey(TranslationOverrideStore.load(TranslationOverrideStore.Layer.APPROVED,
                 TranslationFilters.poolLocaleFor(target)), target);
             merged = approved.mergedWith(local);
+            shippedTemplates = null;   // a reload may bring a new language or new packs
         }
         install();
         // Re-check the relay for this language. This method is the single funnel every language
@@ -376,6 +380,15 @@ public final class TranslationOverrides {
             : new TranslationEdits(target, edits.lang(), edits.books());
     }
 
+    /** The shipped glossary-linked lines for the current locale, read once per reload. */
+    private static synchronized Map<String, String> shippedTemplates() {
+        if (shippedTemplates == null) {
+            Minecraft mc = Minecraft.getInstance();
+            shippedTemplates = TermTemplates.shipped(mc == null ? null : mc.getResourceManager(), locale);
+        }
+        return shippedTemplates;
+    }
+
     /**
      * Install the current merged overrides over the game's language.
      *
@@ -402,11 +415,14 @@ public final class TranslationOverrides {
             if (base == null) {
                 return;
             }
-            Language next = overrides.isEmpty() ? base : new OverlayLanguage(base, overrides);
+            Map<String, String> templates = TermTemplates.effective(
+                shippedTemplates(), overrides.keySet(), Map.of());
+            Language next = overrides.isEmpty() && templates.isEmpty()
+                ? base : new OverlayLanguage(base, overrides, templates);
             Language.inject(next);
             I18nAccessor.dungeontrain$setLanguage(next);
-            LOGGER.debug("[DungeonTrain] Translations: installed {} override(s) for '{}'.",
-                overrides.size(), locale());
+            LOGGER.debug("[DungeonTrain] Translations: installed {} override(s) and {} linked line(s) "
+                + "for '{}'.", overrides.size(), templates.size(), locale());
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Translations: failed to install overrides — {}", t.toString());
         }
