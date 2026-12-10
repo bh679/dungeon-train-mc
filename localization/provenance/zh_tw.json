@@ -1098,6 +1098,8 @@
   "effect.dungeontrain.live_open.description": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8a7c482314df9b3d"},
   "effect.dungeontrain.live_vote": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "aeb9cf25fc6f8087"},
   "effect.dungeontrain.live_vote.description": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "43bb75a23b258da5"},
+  "effect.dungeontrain.chest_sense": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "592fc7a01109fc97"},
+  "effect.dungeontrain.chest_sense.description": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "09bf185fdc2b0968"},
   "generator.dungeontrain.dungeon_train": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "e48b62180976725b"},
   "generator.dungeontrain.dungeon_train_flat": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "e535e326eecdd97b"},
   "generator.dungeontrain.dungeon_train_nether": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "0af5ce18dc8e4ab8"},

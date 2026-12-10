@@ -1363,6 +1363,8 @@
   "effect.dungeontrain.live_open.description": "Ти в ефірі, доки хтось інший не надягне Око наживо.",
   "effect.dungeontrain.live_vote": "Наживо: голосування",
   "effect.dungeontrain.live_vote.description": "Ти в ефірі. Якщо хтось інший надягне Око наживо, почнеться голосування.",
+  "effect.dungeontrain.chest_sense": "Чуття скринь",
+  "effect.dungeontrain.chest_sense.description": "Невідкриті скрині поблизу світяться.",
   "generator.dungeontrain.dungeon_train": "Потяг-Підземелля",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Плаский)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Нижній світ)",

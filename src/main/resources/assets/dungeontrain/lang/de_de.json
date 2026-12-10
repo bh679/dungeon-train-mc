@@ -1137,6 +1137,8 @@
   "effect.dungeontrain.live_open.description": "Du bist live, bis jemand anderes ein Live-Auge aufsetzt.",
   "effect.dungeontrain.live_vote": "Live: Abstimmung",
   "effect.dungeontrain.live_vote.description": "Du bist live. Setzt jemand anderes ein Live-Auge auf, beginnt eine Abstimmung.",
+  "effect.dungeontrain.chest_sense": "Truhensinn",
+  "effect.dungeontrain.chest_sense.description": "Ungeöffnete Truhen in der Nähe leuchten.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superflach)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

@@ -1137,6 +1137,8 @@
   "effect.dungeontrain.live_open.description": "Você está ao vivo até outra pessoa colocar um Olho ao Vivo.",
   "effect.dungeontrain.live_vote": "Ao vivo: Votação",
   "effect.dungeontrain.live_vote.description": "Você está ao vivo. Se outra pessoa colocar um Olho ao Vivo, uma votação começa.",
+  "effect.dungeontrain.chest_sense": "Sentido de Baús",
+  "effect.dungeontrain.chest_sense.description": "Baús fechados por perto estão brilhando.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superplano)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

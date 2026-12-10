@@ -1318,6 +1318,8 @@
   "effect.dungeontrain.live_open.description": "You're live until someone else puts on a Live Eye.",
   "effect.dungeontrain.live_vote": "Live: Vote",
   "effect.dungeontrain.live_vote.description": "You're live. If someone else puts on a Live Eye, it opens a vote.",
+  "effect.dungeontrain.chest_sense": "Chest Sense",
+  "effect.dungeontrain.chest_sense.description": "Unopened chests nearby are glowing.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Flat)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

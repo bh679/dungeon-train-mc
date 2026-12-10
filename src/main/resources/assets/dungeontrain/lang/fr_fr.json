@@ -1137,6 +1137,8 @@
   "effect.dungeontrain.live_open.description": "Tu es en direct jusqu'à ce que quelqu'un d'autre mette un Œil en direct.",
   "effect.dungeontrain.live_vote": "En direct : Vote",
   "effect.dungeontrain.live_vote.description": "Tu es en direct. Si quelqu'un d'autre met un Œil en direct, un vote s'ouvre.",
+  "effect.dungeontrain.chest_sense": "Sens des coffres",
+  "effect.dungeontrain.chest_sense.description": "Les coffres non ouverts à proximité brillent.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superplat)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

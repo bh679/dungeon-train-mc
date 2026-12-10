@@ -1137,6 +1137,8 @@
   "effect.dungeontrain.live_open.description": "Je bent live tot iemand anders een Live-oog opzet.",
   "effect.dungeontrain.live_vote": "Live: Stemming",
   "effect.dungeontrain.live_vote.description": "Je bent live. Zet iemand anders een Live-oog op, dan begint er een stemming.",
+  "effect.dungeontrain.chest_sense": "Kistzintuig",
+  "effect.dungeontrain.chest_sense.description": "Ongeopende kisten in de buurt gloeien op.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Supervlak)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

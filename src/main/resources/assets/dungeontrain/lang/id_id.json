@@ -1098,6 +1098,8 @@
   "effect.dungeontrain.live_open.description": "Kamu siaran langsung sampai orang lain memakai Live Eye.",
   "effect.dungeontrain.live_vote": "Siaran langsung: Voting",
   "effect.dungeontrain.live_vote.description": "Kamu sedang siaran langsung. Jika orang lain memakai Live Eye, voting akan dibuka.",
+  "effect.dungeontrain.chest_sense": "Indra Peti",
+  "effect.dungeontrain.chest_sense.description": "Peti yang belum dibuka di dekatmu bersinar.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Datar)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

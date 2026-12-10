@@ -1,0 +1,17 @@
+{
+  "id": "chest-sense-effect",
+  "version": "0.2294.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Chest Sense shows when it is on",
+  "summary": "While Chest Sense has chests glowing, a Chest Sense effect with a chest icon sits with your other effects, counting down until the glow fades.",
+  "highlights": [],
+  "pr": 3197,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -1098,6 +1098,8 @@
   "effect.dungeontrain.live_open.description": "คุณถ่ายทอดสดอยู่จนกว่าจะมีคนอื่นสวมไลฟ์อาย",
   "effect.dungeontrain.live_vote": "ถ่ายทอดสด: โหวต",
   "effect.dungeontrain.live_vote.description": "คุณกำลังถ่ายทอดสด ถ้ามีคนอื่นสวมไลฟ์อาย จะเริ่มการโหวต",
+  "effect.dungeontrain.chest_sense": "สัมผัสหีบ",
+  "effect.dungeontrain.chest_sense.description": "หีบที่ยังไม่ได้เปิดใกล้ๆ กำลังเรืองแสง",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (พื้นราบ)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (เนเธอร์)",
