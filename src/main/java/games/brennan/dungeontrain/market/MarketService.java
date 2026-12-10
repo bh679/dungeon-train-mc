@@ -307,8 +307,7 @@ public final class MarketService {
                                                      int price, String book, int openBefore) {
         if (stack == null || stack.isEmpty()) return CompletableFuture.completedFuture(MarketResult.failure("no_items"));
         if (!isOpenFor(player)) return refused(player, List.of(stack), "unavailable");
-        // Whatever lists must be deliverable: the same check MarketDelivery runs on the way back.
-        if (MarketLotCheck.refusal(stack).isPresent()
+        if (refusedOnDelivery(stack)
             || (ask != null && ask.stream().anyMatch(s -> s != null && Untradable.holds(s)))) {
             return refused(player, List.of(stack), UNTRADABLE);
         }
@@ -344,7 +343,7 @@ public final class MarketService {
         List<ItemStack> payment = clean(handed);
         if (payment == null) return refused(player, nonEmpty(handed), "bad_items");
         if (!isOpenFor(player)) return refused(player, payment, "unavailable");
-        if (payment.stream().anyMatch(Untradable::holds)) return refused(player, payment, UNTRADABLE);
+        if (payment.stream().anyMatch(MarketService::refusedOnDelivery)) return refused(player, payment, UNTRADABLE);
         if (!canTravel(player, payment)) return refused(player, payment, TOO_BIG);
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);
@@ -363,7 +362,7 @@ public final class MarketService {
         List<ItemStack> items = clean(handed);
         if (items == null) return refused(player, nonEmpty(handed), "bad_items");
         if (!isOpenFor(player)) return refused(player, items, "unavailable");
-        if (items.stream().anyMatch(Untradable::holds)) return refused(player, items, UNTRADABLE);
+        if (items.stream().anyMatch(MarketService::refusedOnDelivery)) return refused(player, items, UNTRADABLE);
         if (!canTravel(player, items)) return refused(player, items, TOO_BIG);
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);
@@ -607,6 +606,14 @@ public final class MarketService {
     static final String TOO_BIG = "too_big";
     /** Refusal code for a stack that is, or holds, an item the market never takes ({@link Untradable}). */
     static final String UNTRADABLE = "untradable";
+
+    /**
+     * True when {@link MarketDelivery} would refuse {@code stack} on the way back. Everything handed in
+     * (listed, paid, offered) is checked with it, so nothing escrowed can be stuck on the relay.
+     */
+    private static boolean refusedOnDelivery(ItemStack stack) {
+        return MarketLotCheck.refusal(stack).isPresent();
+    }
 
     /** Checked before anything is taken or escrowed, so a stack too big for one lot never leaves the player. */
     private static boolean canTravel(ServerPlayer player, List<ItemStack> items) {

@@ -263,4 +263,13 @@ class MarketLotCheckTest {
     void commandBlockMinecartIsOperatorOnly() {
         assertEquals("operator_only", MarketLotCheck.screen(new ItemStack(Items.COMMAND_BLOCK_MINECART), x -> {}).refused());
     }
+
+    @Test
+    void listingTextReachesTheDeepestAllowedItem() {
+        ItemStack named = new ItemStack(Items.DIRT);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("deep name"));
+        ItemStack s = named;
+        for (int i = 0; i < Untradable.MAX_DEPTH; i++) s = bundle(s);
+        assertTrue(MarketWire.text(s, 0).contains("deep name"), "text the relay screens covers every level that can be listed");
+    }
 }
