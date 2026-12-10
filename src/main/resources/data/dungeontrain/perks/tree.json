@@ -872,15 +872,6 @@
     -102.6
    ],
    "tier": 2
-  },
-  {
-   "id": "new-perk",
-   "cls": "c0",
-   "name": "New perk",
-   "desc": "",
-   "x": 498.0,
-   "y": 500.0,
-   "tier": 1
   }
  ],
  "links": [
