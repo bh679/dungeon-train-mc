@@ -16,7 +16,7 @@ import java.util.Set;
  * <ul>
  *   <li>A shown class draws every perk.</li>
  *   <li>A hidden class draws only its unlocked perks and, while Advancement Points are held, the perks a
- *       line (solid or dashed) joins to the Engine or an unlocked perk.</li>
+ *       solid line joins to the Engine or an unlocked perk (dashed lines carry active points, not unlocks).</li>
  *   <li>Previewing a class (hovering it in the Classes list) draws all of it.</li>
  *   <li>A class not yet revealed ({@link PerkTree#classRevealed}: its tier 1 hangs off a dashed Engine line
  *       and no tier 1 joined to it is unlocked) draws nothing, whatever else holds, and leaves the circle.</li>
@@ -71,10 +71,14 @@ public record ClassVisibility(PerkTree tree, Set<String> off, String preview, Ma
         return PerkTree.ROOT.equals(id) || unlocks.getOrDefault(id, 0) > 0;
     }
 
-    /** Joined to the Engine or an unlocked perk by any line, whatever class either is in. */
+    /**
+     * Joined to the Engine or an unlocked perk by a line unlock points travel along
+     * ({@link PerkTree#carriesUnlock}: solid, or a revealed class's dashed Engine line), whatever class
+     * either is in. Other dashed lines are for active points only, so they show nothing here.
+     */
     public boolean nextToUnlocked(PerkTree.Perk p) {
         for (PerkTree.Link l : tree.linksOf(p.id())) {
-            if (unlocked(l.other(p.id()))) return true;
+            if (unlocked(l.other(p.id())) && tree.carriesUnlock(l, this::unlocked)) return true;
         }
         return false;
     }
