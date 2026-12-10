@@ -136,6 +136,9 @@
     3192,
     3190,
     3193,
+    3191,
+    3197,
+    3199,
     3198
   ],
   "entries": [
@@ -272,6 +275,9 @@
     "apple-menu-closes-after-last-point",
     "cosmic-apples-in-shulkers-counted-once",
     "live-armour-perk",
+    "perk-cooldowns-as-effects",
+    "chest-sense-effect",
+    "price-tooltip-plus-sixteenths",
     "player-mobs-leave-tribute-chests"
   ]
 }

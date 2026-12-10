@@ -107,7 +107,7 @@ final class TierOnePerksMathTest {
         assertEquals("nothing", TradeValueTooltip.formatSixteenths(0));
         assertEquals("5/16 of an emerald", TradeValueTooltip.formatSixteenths(5));
         assertEquals("1 emerald", TradeValueTooltip.formatSixteenths(16));
-        assertEquals("2 emeralds 3/16", TradeValueTooltip.formatSixteenths(35));
+        assertEquals("2 emeralds + 3/16", TradeValueTooltip.formatSixteenths(35));
     }
 
     @Test

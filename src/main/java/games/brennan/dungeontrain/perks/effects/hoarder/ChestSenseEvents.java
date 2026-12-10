@@ -2,9 +2,11 @@ package games.brennan.dungeontrain.perks.effects.hoarder;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.Perks;
+import games.brennan.dungeontrain.registry.ModMobEffects;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.ChestBlock;
@@ -80,12 +82,31 @@ public final class ChestSenseEvents {
         be.setChanged();
     }
 
+    /**
+     * Ticks until {@code player}'s next Chest Sense pulse, counted only once the last pulse's glow has
+     * faded: 0 while it still glows, when a pulse is due, or without the perk. The perk cooldown effect
+     * ({@link games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects}) shows it.
+     */
+    public static long cooldownLeft(ServerPlayer player) {
+        int rank = Perks.rank(player, ChestSense.ID);
+        if (rank <= 0) return 0;
+        long now = player.serverLevel().getGameTime();
+        long next = player.getPersistentData().getLong(NEXT_KEY);
+        long interval = ChestSense.intervalTicks(rank);
+        long left = next - now;
+        if (left <= 0 || left > interval) return 0; // due, or a clock that went back: pulses next check
+        boolean glowing = now < next - interval + ChestSense.glowTicks();
+        return glowing ? 0 : left;
+    }
+
     /** Senses now and sets the next pulse. Package-private for the dev harness and tests. */
     static void pulse(ServerPlayer player, int rank, long now) {
         player.getPersistentData().putLong(NEXT_KEY, now + ChestSense.intervalTicks(rank));
         double range = ChestSense.range(rank);
         List<ChestSense.Sensed> found = ChestSense.scan(player.serverLevel(), player, player.getEyePosition(), range);
         PacketDistributor.sendToPlayer(player, new ChestSensePacket(ChestSense.glowTicks(), (float) range, found));
+        // Shown for as long as the outlines glow: ambient, no swirl, icon on.
+        player.addEffect(new MobEffectInstance(ModMobEffects.CHEST_SENSE, ChestSense.glowTicks(), 0, true, false, true));
         player.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.6F, 1.4F);
     }
 }
