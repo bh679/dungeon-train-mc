@@ -1,0 +1,16 @@
+{
+  "id": "live-armour-perk",
+  "version": "0.2290.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Live Armour",
+  "summary": "A new Archivist perk: while you wear the Live Eye, you get +1 armour for each point you put into it. Extra Journal is now called Journalist.",
+  "highlights": [],
+  "pr": 3193,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
