@@ -2,15 +2,8 @@
   "locale": "ko_kr",
   "name": "인간 검수 없는 AI",
   "human_reviewed": false,
-<<<<<<< HEAD
-  "total_keys": 7016,
-  "ai_authored": 7015,
-  "ai_unreviewed": 7015,
-  "counted_keys": 4951
-=======
-  "total_keys": 7009,
-  "ai_authored": 7008,
-  "ai_unreviewed": 7008,
-  "counted_keys": 4944
->>>>>>> origin/main
+  "total_keys": 7017,
+  "ai_authored": 7016,
+  "ai_unreviewed": 7016,
+  "counted_keys": 4952
 }
