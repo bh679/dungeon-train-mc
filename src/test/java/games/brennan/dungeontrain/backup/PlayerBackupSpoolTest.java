@@ -131,4 +131,17 @@ final class PlayerBackupSpoolTest {
         assertTrue(Files.exists(file));
         assertEquals("new", Files.readString(file));
     }
+
+    @Test
+    @DisplayName("the proof is added on the way out; the stored body is what is compared and deleted")
+    void decoratedOnSend() throws Exception {
+        List<String> sent = new ArrayList<>();
+        PlayerBackupSpool spool = new PlayerBackupSpool(() -> dir, body -> { sent.add(body); return 200; },
+            body -> body + "+proof");
+        UUID u = UUID.randomUUID();
+        spool.store(u, "body");
+        assertEquals(1, spool.drainNow());
+        assertEquals(List.of("body+proof"), sent);
+        assertFalse(Files.exists(dir.resolve(u + PlayerBackupSpool.SUFFIX)));
+    }
 }

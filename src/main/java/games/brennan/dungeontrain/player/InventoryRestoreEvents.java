@@ -50,6 +50,7 @@ public final class InventoryRestoreEvents {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         PARKED.clear();
+        InventoryRestore.clearClaims();
     }
 
     @SubscribeEvent
