@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.localization.edit;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.localization.HumanOnlyTranslations;
+import games.brennan.dungeontrain.client.localization.glossary.GlossaryTerms;
 import games.brennan.dungeontrain.client.localization.glossary.TermTemplates;
 import games.brennan.dungeontrain.event.NarrativeLocaleWatcher;
 import games.brennan.dungeontrain.mixin.client.I18nAccessor;
@@ -384,7 +385,15 @@ public final class TranslationOverrides {
     private static synchronized Map<String, String> shippedTemplates() {
         if (shippedTemplates == null) {
             Minecraft mc = Minecraft.getInstance();
-            shippedTemplates = TermTemplates.shipped(mc == null ? null : mc.getResourceManager(), locale);
+            net.minecraft.server.packs.resources.ResourceManager resources =
+                mc == null ? null : mc.getResourceManager();
+            // Loaded here, not by a reload listener of its own: the overlay needs the terms' keys
+            // the moment it is installed, and listeners run in no promised order against
+            // LanguageManager's reload.
+            if (resources != null) {
+                GlossaryTerms.load(resources);
+            }
+            shippedTemplates = TermTemplates.shipped(resources, locale);
         }
         return shippedTemplates;
     }

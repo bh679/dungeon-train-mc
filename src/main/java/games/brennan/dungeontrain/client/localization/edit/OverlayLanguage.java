@@ -4,6 +4,7 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 
+import games.brennan.dungeontrain.client.localization.glossary.GlossaryTerms;
 import games.brennan.dungeontrain.client.localization.glossary.TermTemplate;
 
 import java.util.Map;
@@ -80,7 +81,7 @@ public final class OverlayLanguage extends Language {
 
     /** A term's word in this language, as overridden — never itself a template. */
     private String termWord(String termId, String form) {
-        return raw(TermTemplate.formKey(termId, form), null);
+        return raw(GlossaryTerms.keyFor(termId, form), null);
     }
 
     private String raw(String key, String fallback) {

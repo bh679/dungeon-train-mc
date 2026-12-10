@@ -1,0 +1,110 @@
+{
+  "_note": "Dungeon Train's own words, translated once per language. Shown to every player who opens the translation editor: About and notes say only what a player sees. mentions = the English spellings that find the term in English lines (whole words, case ignored); the first is its name. key = an existing lang key that already names it (used as its Basic word).",
+  "terms": {
+    "dungeon_train": {
+      "kind": "name",
+      "mentions": ["Dungeon Train"],
+      "about": "The name of the game, and of the train you ride in it.",
+      "notes": "Most languages keep the name in English. Translate it only if players in your language would expect that."
+    },
+    "train": {
+      "kind": "concept",
+      "mentions": ["train", "trains"],
+      "about": "The endless train the whole game happens on.",
+      "notes": "Use your language's everyday word for a railway train."
+    },
+    "carriage": {
+      "kind": "concept",
+      "mentions": ["carriage", "carriages"],
+      "about": "One car of the train. You fight your way forward from one carriage to the next.",
+      "notes": "The game's most used word. Choose one word for it and keep it everywhere, including inside the longer terms below."
+    },
+    "drifting_carriage": {
+      "kind": "concept",
+      "mentions": ["drifting carriage", "drifting carriages"],
+      "about": "A carriage another player built, floating past the train for you to visit.",
+      "notes": "\"Drifting\" means floating along slowly, not skidding."
+    },
+    "dimensional_carriage": {
+      "kind": "concept",
+      "mentions": ["dimensional carriage", "dimensional carriages"],
+      "about": "A carriage that opens into a much bigger place than it looks from outside.",
+      "notes": "Keep it sounding a little strange and magical. Use the same word for \"carriage\" as everywhere else."
+    },
+    "echo": {
+      "kind": "concept",
+      "mentions": ["echo", "echoes", "echos"],
+      "about": "What a player leaves behind on the train when they die. Other players can meet it later.",
+      "notes": "Like a sound echo: something of the player that carries on after them."
+    },
+    "perk": {
+      "kind": "concept",
+      "mentions": ["perk", "perks"],
+      "about": "A lasting bonus you unlock and choose between lives.",
+      "notes": "Some lines use \"perks\" for supporter rewards instead. Link only the lines about in-game perks."
+    },
+    "tribute": {
+      "kind": "concept",
+      "mentions": ["tribute", "tributes"],
+      "about": "What you pay to honour a photo another player took.",
+      "notes": "Written with a capital T when it names the action in the game (\"pay Tribute\")."
+    },
+    "free_play": {
+      "kind": "mode",
+      "mentions": ["Free Play"],
+      "about": "A way of playing where progress is kept apart from the shared leaderboards.",
+      "notes": "A name, so it is written with capitals in English."
+    },
+    "death_note": {
+      "kind": "item",
+      "mentions": ["Death Note", "Death Notes"],
+      "about": "A note a player can send that turns up in someone else's game.",
+      "notes": ""
+    },
+    "live_eye": {
+      "kind": "item",
+      "mentions": ["Live Eye", "Live Eyes"],
+      "about": "Worn by the player whose stream is being shown in the game.",
+      "notes": "\"Live\" as in a live broadcast."
+    },
+    "engine": {
+      "kind": "concept",
+      "mentions": ["engine", "engines"],
+      "about": "The part of a carriage that makes it move. It needs coal.",
+      "notes": "The engine of a train or a machine, not a search engine."
+    },
+    "nap": {
+      "kind": "concept",
+      "mentions": ["nap", "napped"],
+      "about": "Taking a break from a world so your run carries on later.",
+      "notes": "A short, gentle sleep."
+    },
+    "stage": {
+      "kind": "editor",
+      "mentions": ["stage", "stages"],
+      "about": "Build editor: a stretch of the journey a room or carriage can appear in.",
+      "notes": "Only used in the build editor."
+    },
+    "cosmic_apple": {
+      "kind": "item",
+      "key": "item.dungeontrain.cosmic_apple",
+      "mentions": ["Cosmic Apple", "Cosmic Apples"],
+      "about": "An item.",
+      "notes": "Its Basic word is the item's own name, so translating one translates the other."
+    },
+    "dungeon_chest": {
+      "kind": "block",
+      "key": "block.dungeontrain.dungeon_chest",
+      "mentions": ["Dungeon Chest", "Dungeon Chests"],
+      "about": "A chest.",
+      "notes": "Its Basic word is the block's own name."
+    },
+    "riding_trader": {
+      "kind": "mob",
+      "key": "entity.dungeontrain.riding_trader",
+      "mentions": ["Riding Trader", "Riding Traders"],
+      "about": "A trader who rides along on the train.",
+      "notes": "Its Basic word is the trader's own name."
+    }
+  }
+}

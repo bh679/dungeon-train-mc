@@ -1,0 +1,51 @@
+{
+  "_note": "Extra forms a language adds beyond Basic and Plural, one box each on every term. Labels are for that language's translators, with an English hint. Ids may not be one/two/few/many/other (plural categories) or plural.",
+  "forms": {
+    "pl_pl": [
+      { "id": "gen", "label": "Dopełniacz (of / into)" },
+      { "id": "dat", "label": "Celownik (to)" },
+      { "id": "acc", "label": "Biernik (object)" },
+      { "id": "ins", "label": "Narzędnik (with)" },
+      { "id": "loc", "label": "Miejscownik (on / in)" },
+      { "id": "plural_gen", "label": "Dopełniacz l.mn. (of, plural)" },
+      { "id": "plural_dat", "label": "Celownik l.mn. (to, plural)" },
+      { "id": "plural_ins", "label": "Narzędnik l.mn. (with, plural)" },
+      { "id": "plural_loc", "label": "Miejscownik l.mn. (on / in, plural)" }
+    ],
+    "ru_ru": [
+      { "id": "gen", "label": "Родительный (of)" },
+      { "id": "dat", "label": "Дательный (to)" },
+      { "id": "acc", "label": "Винительный (object)" },
+      { "id": "ins", "label": "Творительный (with)" },
+      { "id": "loc", "label": "Предложный (on / in / about)" },
+      { "id": "plural_gen", "label": "Родительный мн. (of, plural)" },
+      { "id": "plural_dat", "label": "Дательный мн. (to, plural)" },
+      { "id": "plural_ins", "label": "Творительный мн. (with, plural)" },
+      { "id": "plural_loc", "label": "Предложный мн. (on / in, plural)" }
+    ],
+    "uk_ua": [
+      { "id": "gen", "label": "Родовий (of)" },
+      { "id": "dat", "label": "Давальний (to)" },
+      { "id": "acc", "label": "Знахідний (object)" },
+      { "id": "ins", "label": "Орудний (with)" },
+      { "id": "loc", "label": "Місцевий (on / in)" },
+      { "id": "voc", "label": "Кличний (calling someone)" },
+      { "id": "plural_gen", "label": "Родовий мн. (of, plural)" },
+      { "id": "plural_dat", "label": "Давальний мн. (to, plural)" },
+      { "id": "plural_ins", "label": "Орудний мн. (with, plural)" },
+      { "id": "plural_loc", "label": "Місцевий мн. (on / in, plural)" }
+    ],
+    "de_de": [
+      { "id": "acc", "label": "Akkusativ (object)" },
+      { "id": "dat", "label": "Dativ (to / on / in)" },
+      { "id": "gen", "label": "Genitiv (of)" },
+      { "id": "plural_dat", "label": "Dativ Plural (to / on, plural)" }
+    ],
+    "ro_ro": [
+      { "id": "def", "label": "Articulat (the …)" },
+      { "id": "gen_dat", "label": "Genitiv-dativ (of / to the …)" },
+      { "id": "plural_def", "label": "Plural articulat (the …, plural)" },
+      { "id": "plural_gen_dat", "label": "Plural genitiv-dativ (of / to the …, plural)" }
+    ]
+  }
+}

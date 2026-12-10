@@ -63,10 +63,18 @@ public final class GlossaryTerms {
 
     private static final Pattern ID = Pattern.compile(TermTemplate.ID);
 
-    /** One term. Text fields are {@code ""} when not written. */
-    public record Term(String id, String kind, List<String> mentions, String about, String notes) {
+    /**
+     * One term. Text fields are {@code ""} when not written.
+     *
+     * @param key the lang key that already names this thing (an item's name, say), used as its
+     *            Basic word so the name is still translated in one place; {@code ""} for the
+     *            glossary's own {@code term.dungeontrain.<id>}
+     */
+    public record Term(String id, String kind, String key, List<String> mentions, String about,
+                       String notes) {
         public Term {
             kind = kind == null ? "" : kind.trim();
+            key = key == null ? "" : key.trim();
             about = about == null ? "" : about.trim();
             notes = notes == null ? "" : notes.trim();
             mentions = mentions == null ? List.of() : List.copyOf(mentions);
@@ -151,6 +159,21 @@ public final class GlossaryTerms {
         return index;
     }
 
+    /**
+     * The lang key holding one form of a term: a term with its own {@link Term#key} uses that for
+     * Basic; every other form, and every term without one, lives under
+     * {@link TermTemplate#formKey}.
+     */
+    public static String keyFor(String termId, String form) {
+        if (form == null || form.isEmpty()) {
+            Term term = byId(termId);
+            if (term != null && !term.key().isEmpty()) {
+                return term.key();
+            }
+        }
+        return TermTemplate.formKey(termId, form);
+    }
+
     /** One term by id, or null. */
     public static Term byId(String id) {
         return id == null ? null : index.byId().get(id);
@@ -208,7 +231,7 @@ public final class GlossaryTerms {
                 continue;
             }
             JsonObject o = entry.getValue().getAsJsonObject();
-            byId.put(id, new Term(id, string(o, "kind"), strings(o, "mentions"),
+            byId.put(id, new Term(id, string(o, "kind"), string(o, "key"), strings(o, "mentions"),
                 string(o, "about"), string(o, "notes")));
         }
         Map<String, List<Form>> formsByLocale = new LinkedHashMap<>();
