@@ -862,12 +862,12 @@ public final class PerksScreen extends Screen {
     }
 
     /**
-     * The last point is spent, at least one of them in this opening: in play no rank is affordable any
-     * more; on death {@link #nextCentred}. Opening with nothing to spend never counts, so the sky can be
-     * browsed.
+     * Opened by eating a cosmic apple, and its last point is spent, at least one of them in this opening:
+     * no rank is affordable any more. Opened from P, the pause menu or the advancements screen never
+     * counts, nor does opening with nothing to spend, so the sky can be browsed.
      */
     private boolean allSpent() {
-        return death == null ? spentAt != 0 && !last.canAffordRank() : nextCentred(last);
+        return fromApple && death == null && spentAt != 0 && !last.canAffordRank();
     }
 
     /** The death menu's way on: Skip in the header's top right, until {@link #nextCentred}. */
@@ -934,7 +934,7 @@ public final class PerksScreen extends Screen {
             advanceDeath();
             return true;
         }
-        // nothing left to spend: any click closes the menu (on death, moves on as Next does)
+        // an apple's menu with nothing left to spend: any click closes it
         if (!skyOnly && allSpent()) {
             play(SoundEvents.UI_BUTTON_CLICK.value(), 0.3F, 1.0F);
             onClose();
