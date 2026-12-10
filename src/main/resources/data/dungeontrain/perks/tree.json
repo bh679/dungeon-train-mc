@@ -99,8 +99,8 @@
    "cls": "c0",
    "name": "Live Eye Safe Duration",
    "desc": "Your Live Eye can't be taken for longer: +5 min at rank 1, then +4, +3, +2, +1.5, smaller after (about +22 min at rank 10). Half goes to each 10 min vote window.",
-   "x": 378.0,
-   "y": 192.9,
+   "x": 379.6,
+   "y": 179.8,
    "at3d": [
     17.5,
     209.5,
@@ -121,6 +121,15 @@
     -160.1
    ],
    "tier": 3
+  },
+  {
+   "id": "live-eye-armour",
+   "cls": "c0",
+   "name": "Live Armour",
+   "desc": "While you wear the Live Eye, you get +1 armour for each point.",
+   "x": 381.7,
+   "y": 223.8,
+   "tier": 2
   },
   {
    "id": "chest-sense",
@@ -853,7 +862,7 @@
   {
    "id": "extra-journal",
    "cls": "c0",
-   "name": "Extra Journal",
+   "name": "Journalist",
    "desc": "Journals take one more photo before burning",
    "x": 328.9,
    "y": 218.3,
@@ -1499,6 +1508,24 @@
   {
    "a": "share-hearts",
    "b": "health",
+   "kind": "cross",
+   "oneWay": false
+  },
+  {
+   "a": "stackable-book-quill",
+   "b": "live-eye-armour",
+   "kind": "req",
+   "oneWay": true
+  },
+  {
+   "a": "live-eye-safe-duration",
+   "b": "live-eye-armour",
+   "kind": "req",
+   "oneWay": true
+  },
+  {
+   "a": "live-eye-armour",
+   "b": "armour",
    "kind": "cross",
    "oneWay": false
   }

@@ -135,6 +135,7 @@
     3189,
     3192,
     3190,
+    3193,
     3191
   ],
   "entries": [
@@ -270,6 +271,7 @@
     "pot-apple-every-20-minutes",
     "apple-menu-closes-after-last-point",
     "cosmic-apples-in-shulkers-counted-once",
+    "live-armour-perk",
     "perk-cooldowns-as-effects"
   ]
 }

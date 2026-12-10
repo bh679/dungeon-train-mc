@@ -9,7 +9,7 @@
  ],
  "problems": [],
  "gaps": {
-  "flat": 24.8,
+  "flat": 24.3,
   "solid": 24.2
  },
  "perks": {
@@ -20,33 +20,39 @@
    "at3d": null
   },
   "extra-journal": {
-   "x": 398.4,
-   "y": 253.9,
-   "lift": 67.4,
+   "x": 410.6,
+   "y": 254.1,
+   "lift": 67,
    "at3d": null
   },
   "extra-cam-shots": {
-   "x": 397.7,
-   "y": 188.5,
-   "lift": 94,
+   "x": 415.3,
+   "y": 188.8,
+   "lift": 93.3,
    "at3d": null
   },
-  "fav-author": {
-   "x": 373.6,
-   "y": 253.4,
-   "lift": 85.1,
-   "at3d": null
-  },
-  "vote-weight": {
-   "x": 361.5,
-   "y": 186.2,
-   "lift": 129,
+  "live-eye-armour": {
+   "x": 386.3,
+   "y": 255.2,
+   "lift": 60.4,
    "at3d": null
   },
   "live-eye-safe-duration": {
-   "x": 349.8,
-   "y": 121.1,
-   "lift": 163.8,
+   "x": 379.6,
+   "y": 184.8,
+   "lift": 125.2,
+   "at3d": null
+  },
+  "fav-author": {
+   "x": 361.4,
+   "y": 256,
+   "lift": 84.7,
+   "at3d": null
+  },
+  "vote-weight": {
+   "x": 343.8,
+   "y": 189.9,
+   "lift": 128.4,
    "at3d": null
   },
   "friendliness": {
