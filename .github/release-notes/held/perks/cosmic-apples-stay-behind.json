@@ -1,0 +1,15 @@
+{
+  "id": "cosmic-apples-stay-behind",
+  "version": "0.2297.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Cosmic Apples stay in your world",
+  "summary": "Cosmic Apples left in a drifting carriage no longer travel with it into another world, so they can't be carried from one life into the next. Put one into a drifting carriage's storage and the apple tells you it won't come back.",
+  "highlights": [],
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
