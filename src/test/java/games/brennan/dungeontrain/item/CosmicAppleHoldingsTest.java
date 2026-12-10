@@ -46,6 +46,37 @@ class CosmicAppleHoldingsTest {
         assertEquals(0, CosmicAppleHoldings.sum(shulker(new ItemStack(Items.BREAD)), APPLE_POINTS, NO_HANDLER, 0));
     }
 
+    /**
+     * NeoForge gives every shulker box an item handler over its own CONTAINER component; walking both
+     * counted each apple twice (9 apples read as 12 points in game).
+     */
+    @Test
+    void sumCountsAShulkersApplesOnceWhenItsHandlerMirrorsTheComponent() {
+        ItemStack box = shulker(new ItemStack(Items.APPLE, 3), new ItemStack(Items.BREAD));
+        Function<ItemStack, IItemHandler> mirror = CosmicAppleHoldingsTest::componentHandler;
+        assertEquals(6, CosmicAppleHoldings.sum(box, APPLE_POINTS, mirror, 0));
+        assertEquals(6 + 2, CosmicAppleHoldings.sum(
+                bundle(box, new ItemStack(Items.APPLE)), APPLE_POINTS, mirror, 0));
+    }
+
+    @Test
+    void sumStillWalksAHandlerOnlyContainer() {
+        ItemStackHandler inside = new ItemStackHandler(2);
+        inside.setStackInSlot(0, new ItemStack(Items.APPLE, 4));
+        Function<ItemStack, IItemHandler> handlerOf = s -> s.is(Items.LEATHER) ? inside : null;
+        assertEquals(8, CosmicAppleHoldings.sum(new ItemStack(Items.LEATHER), APPLE_POINTS, handlerOf, 0));
+    }
+
+    /** Like NeoForge's shulker capability: a handler over the stack's CONTAINER component, else none. */
+    private static IItemHandler componentHandler(ItemStack stack) {
+        ItemContainerContents contents = stack.get(DataComponents.CONTAINER);
+        if (contents == null) return null;
+        List<ItemStack> items = contents.nonEmptyStream().toList();
+        ItemStackHandler handler = new ItemStackHandler(27);
+        for (int i = 0; i < items.size(); i++) handler.setStackInSlot(i, items.get(i).copy());
+        return handler;
+    }
+
     @Test
     void theAppleItself() {
         assertTrue(CosmicAppleHoldings.holds(new ItemStack(Items.APPLE), APPLE, NO_HANDLER));
