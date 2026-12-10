@@ -44241,6 +44241,29 @@
       "released": true,
       "released_in": "v0.2300.0",
       "released_at": "2026-12-10T18:07:12Z"
+    },
+    {
+      "id": "translator-notes",
+      "version": "0.2301.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "translations",
+        "ui"
+      ],
+      "title": "Translator notes",
+      "summary": "Translators can now leave a note on any line they translate, explaining why they chose the wording. Reviewers see it, and so do later translators of that line.",
+      "highlights": [
+        "A Note box under each translation, up to 2000 characters",
+        "Drag the border between the boxes to make the note bigger, or collapse it",
+        "Notes from earlier translators show under the English"
+      ],
+      "pr": 3202,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2301.0",
+      "released_at": "2026-12-10T18:23:54Z"
     }
   ]
 }
