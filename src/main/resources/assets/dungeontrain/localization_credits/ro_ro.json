@@ -2,8 +2,15 @@
   "locale": "ro_ro",
   "name": "IA fără verificare umană",
   "human_reviewed": false,
+<<<<<<< HEAD
   "total_keys": 7164,
   "ai_authored": 7164,
   "ai_unreviewed": 7164,
   "counted_keys": 5089
+=======
+  "total_keys": 7157,
+  "ai_authored": 7157,
+  "ai_unreviewed": 7157,
+  "counted_keys": 5082
+>>>>>>> origin/main
 }

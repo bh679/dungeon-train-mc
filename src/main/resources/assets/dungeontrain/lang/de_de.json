@@ -2561,6 +2561,7 @@
   "item.dungeontrain.tribute_vault": "Tribut-Tresor",
   "block.dungeontrain.tribute_chest": "Tributtruhe",
   "container.dungeontrain.tribute_chest": "Tributtruhe",
+  "gui.dungeontrain.tribute_chest.help": "Tribut-Tresore im Zug schöpfen aus dieser Truhe",
   "chat.dungeontrain.tribute_chest.not_yours": "Diese Truhe gehört dir nicht",
   "chat.dungeontrain.tribute_chest.deposit_only": "Von hier aus kannst du nur Gegenstände hineinlegen",
   "chat.dungeontrain.tribute_chest.look_only": "Von hier aus kannst du nur hineinsehen",

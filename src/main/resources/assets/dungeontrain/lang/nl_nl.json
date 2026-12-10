@@ -2561,6 +2561,7 @@
   "item.dungeontrain.tribute_vault": "Schattingskluis",
   "block.dungeontrain.tribute_chest": "Schattingskist",
   "container.dungeontrain.tribute_chest": "Schattingskist",
+  "gui.dungeontrain.tribute_chest.help": "Schattingskluizen in de trein putten uit deze kist",
   "chat.dungeontrain.tribute_chest.not_yours": "Deze kist is niet van jou",
   "chat.dungeontrain.tribute_chest.deposit_only": "Vanaf hier kun je alleen spullen erin leggen",
   "chat.dungeontrain.tribute_chest.look_only": "Vanaf hier kun je alleen kijken",

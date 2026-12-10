@@ -2511,6 +2511,7 @@
   "item.dungeontrain.tribute_vault": "Kho Báu Cống Phẩm",
   "block.dungeontrain.tribute_chest": "Rương Cống Phẩm",
   "container.dungeontrain.tribute_chest": "Rương Cống Phẩm",
+  "gui.dungeontrain.tribute_chest.help": "Các Kho Báu Cống Phẩm trên tàu lấy đồ từ rương này",
   "chat.dungeontrain.tribute_chest.not_yours": "Chiếc rương này không phải của bạn",
   "chat.dungeontrain.tribute_chest.deposit_only": "Từ đây bạn chỉ có thể bỏ vật phẩm vào",
   "chat.dungeontrain.tribute_chest.look_only": "Từ đây bạn chỉ có thể xem",

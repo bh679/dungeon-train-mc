@@ -3170,6 +3170,7 @@
   "item.dungeontrain.tribute_vault": "Сховище данини",
   "block.dungeontrain.tribute_chest": "Скриня данини",
   "container.dungeontrain.tribute_chest": "Скриня данини",
+  "gui.dungeontrain.tribute_chest.help": "Сховища данини в потягу беруть речі з цієї скрині",
   "chat.dungeontrain.tribute_chest.not_yours": "Ця скриня не ваша",
   "chat.dungeontrain.tribute_chest.deposit_only": "Звідси можна лише класти предмети",
   "chat.dungeontrain.tribute_chest.look_only": "Звідси можна лише дивитися",

@@ -3173,6 +3173,7 @@
   "item.dungeontrain.tribute_vault": "Seiful tributului",
   "block.dungeontrain.tribute_chest": "Cufărul tributului",
   "container.dungeontrain.tribute_chest": "Cufărul tributului",
+  "gui.dungeontrain.tribute_chest.help": "Seifurile tributului din tren se alimentează din acest cufăr",
   "chat.dungeontrain.tribute_chest.not_yours": "Acest cufăr nu este al tău",
   "chat.dungeontrain.tribute_chest.deposit_only": "De aici poți doar să pui obiecte",
   "chat.dungeontrain.tribute_chest.look_only": "De aici poți doar să privești",

@@ -130,7 +130,8 @@
     3181,
     3184,
     3185,
-    3183
+    3183,
+    3188
   ],
   "entries": [
     "alchemist-perks",
@@ -260,6 +261,7 @@
     "perk-sky-only-unlocked-in-play",
     "apples-sell-to-villagers",
     "knight-path-flash-yellow",
-    "perks-unlock-follows-solid-lines"
+    "perks-unlock-follows-solid-lines",
+    "echo-cosmic-apples"
   ]
 }
