@@ -66,6 +66,7 @@ class MarketLedgerTest {
     // ---- the disk write off the server thread --------------------------------------------------
 
     private static final UUID ALEX = UUID.fromString("00000000-0000-0000-0000-00000000000a");
+    private static final UUID BEA = UUID.fromString("00000000-0000-0000-0000-00000000000b");
 
     /** A background writer the test runs by hand. */
     private static final class HeldWriter implements Executor {
@@ -167,5 +168,64 @@ class MarketLedgerTest {
         release.countDown();
         l.flush(); // waits for the stuck write to finish
         assertEquals(before, Files.readString(dir.resolve(MarketLedger.FILE)), "the late write was dropped");
+    }
+
+    private static Runnable park(java.util.concurrent.CountDownLatch reached, java.util.concurrent.CountDownLatch release) {
+        return () -> {
+            reached.countDown();
+            try {
+                release.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        };
+    }
+
+    @Test
+    void aStuckOldWriteNeverMixesIntoTheNextLedgersFile(@TempDir Path dir) throws Exception {
+        MarketLedger old = MarketLedger.load(dir);
+        old.next();
+        var oldStuck = new java.util.concurrent.CountDownLatch(1);
+        var oldGo = new java.util.concurrent.CountDownLatch(1);
+        old.beforeWriteHook = park(oldStuck, oldGo);
+        old.record(ALEX, old.nextSeq(ALEX, 0)); // the disk stalls before its tmp file is written
+        assertTrue(oldStuck.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        old.close(Duration.ofMillis(100));
+
+        // The world is reopened in the same game; its write reaches the disk, then waits to move.
+        MarketLedger next = MarketLedger.load(dir);
+        var nextReady = new java.util.concurrent.CountDownLatch(1);
+        var nextGo = new java.util.concurrent.CountDownLatch(1);
+        next.beforeMoveHook = park(nextReady, nextGo);
+        next.record(BEA, next.nextSeq(BEA, 0));
+        assertTrue(nextReady.await(5, java.util.concurrent.TimeUnit.SECONDS));
+
+        oldGo.countDown(); // the old write wakes and writes its tmp now
+        old.flush();
+        nextGo.countDown();
+        next.flush();
+
+        MarketLedger reread = MarketLedger.load(dir);
+        assertEquals(1, reread.recorded(BEA), "the next ledger's own state landed");
+        assertEquals(0, reread.recorded(ALEX), "nothing of the old ledger's late write");
+        try (var files = Files.list(dir)) {
+            assertTrue(files.noneMatch(f -> f.getFileName().toString().endsWith(".tmp")), "no tmp left behind");
+        }
+        next.close(Duration.ofSeconds(2));
+    }
+
+    @Test
+    void closeReturnsWhileAMoveIsStuck(@TempDir Path dir) throws Exception {
+        MarketLedger l = MarketLedger.load(dir);
+        var stuck = new java.util.concurrent.CountDownLatch(1);
+        var go = new java.util.concurrent.CountDownLatch(1);
+        l.insideMoveHook = park(stuck, go);
+        l.record(ALEX, l.nextSeq(ALEX, 0)); // stuck inside the move lock
+        assertTrue(stuck.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        long t = System.nanoTime();
+        l.close(Duration.ofMillis(100));
+        long ms = (System.nanoTime() - t) / 1_000_000;
+        go.countDown();
+        assertTrue(ms < 3_000, "close returned after " + ms + " ms");
     }
 }

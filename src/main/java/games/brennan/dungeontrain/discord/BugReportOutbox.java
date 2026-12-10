@@ -98,6 +98,12 @@ public final class BugReportOutbox {
     private static boolean loaded;
     /** Ids whose upload is running, so a flush never sends one twice at once. Guarded by the class monitor. */
     private static final Set<String> IN_FLIGHT = new HashSet<>();
+    /**
+     * Ids in {@link #IN_FLIGHT} handed to the server to post that the server has not started yet. A stopped
+     * server never runs them, so only these are released at stop; an upload already on HTTP finishes
+     * (or fails) through {@link #finish} by itself, and releasing it early would post it twice.
+     */
+    private static final Set<String> HANDED = new HashSet<>();
     /** Reads a due report's log folder, off the server thread. */
     private static final Executor READER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "DungeonTrain-BugReportOutbox");
@@ -307,12 +313,34 @@ public final class BugReportOutbox {
         }
     }
 
-    /** A stopped server never runs what was handed to it: let the next world's outbox send again. */
+    /** A stopped server never runs what was handed to it: let the next world's outbox send those again. */
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         synchronized (BugReportOutbox.class) {
-            IN_FLIGHT.clear();
+            Set<String> left = releaseOnStop(IN_FLIGHT, HANDED);
+            IN_FLIGHT.retainAll(left);
+            HANDED.clear();
         }
+    }
+
+    /** What stays in flight after a stop: everything except what was handed to the server and never run. */
+    static Set<String> releaseOnStop(Set<String> inFlight, Set<String> handed) {
+        Set<String> left = new HashSet<>(inFlight);
+        left.removeAll(handed);
+        return Set.copyOf(left);
+    }
+
+    /** Tests only: set what is in flight and what was handed to the server. */
+    static synchronized void setInFlightForTests(Set<String> inFlight, Set<String> handed) {
+        IN_FLIGHT.clear();
+        IN_FLIGHT.addAll(inFlight);
+        HANDED.clear();
+        HANDED.addAll(handed);
+    }
+
+    /** Tests only. */
+    static synchronized Set<String> inFlightForTests() {
+        return Set.copyOf(IN_FLIGHT);
     }
 
     private static synchronized void flush(MinecraftServer server) {
@@ -358,17 +386,24 @@ public final class BugReportOutbox {
             LOGGER.warn("[DungeonTrain] bug-report outbox: logs for {} are gone; dropping it", e.id());
             return;
         }
-        if (!server.isRunning()) {
-            synchronized (BugReportOutbox.class) {
+        // Decided under the lock: a stopping server is no longer running (halt), or is marked stopped (also
+        // after a crash) before ServerStoppedEvent, whose handler takes the same lock. So an id handed over
+        // here is always released by that handler if the server never runs it.
+        synchronized (BugReportOutbox.class) {
+            if (!server.isRunning() || server.isStopped()) {
                 IN_FLIGHT.remove(e.id());
+                return;
             }
-            return;
+            HANDED.add(e.id());
         }
         server.execute(() -> post(server, e, dir, blobs));
     }
 
     /** On the server thread: post it, unless its owner has left meanwhile (then it waits, no try counted). */
     private static void post(MinecraftServer server, Entry e, Path dir, List<LogBlob> blobs) {
+        synchronized (BugReportOutbox.class) {
+            HANDED.remove(e.id());
+        }
         ServerPlayer player = server.getPlayerList().getPlayer(e.playerUuid());
         if (player == null || !BugReportSink.networkAllowed(server)) {
             synchronized (BugReportOutbox.class) {

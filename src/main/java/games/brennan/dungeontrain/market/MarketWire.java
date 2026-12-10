@@ -8,6 +8,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import games.brennan.dungeontrain.trader.consign.Untradable;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
@@ -50,7 +51,6 @@ public final class MarketWire {
     /** The relay's per-lot cap, in base64 characters (96 KB: any one written book, or a shulker of short ones). */
     public static final int MAX_BLOB_CHARS = 98_304;
     private static final int MAX_TEXT_CHARS = 32_768;
-    private static final int MAX_DEPTH = 3;
     /**
      * NBT budget for reading a lot back. {@link #encode} reads every blob with it too, so it never sends one
      * {@link #decode} refuses. Half the client's network NBT quota (2 MiB): a stack past that would
@@ -189,7 +189,7 @@ public final class MarketWire {
     /** Every line of readable text in the stack and anything inside it. */
     static List<String> text(ItemStack stack, int depth) {
         List<String> out = new ArrayList<>();
-        if (stack.isEmpty() || depth > MAX_DEPTH) return out;
+        if (stack.isEmpty() || depth > Untradable.MAX_DEPTH) return out;
         Component custom = stack.get(DataComponents.CUSTOM_NAME);
         if (custom != null) out.add(custom.getString());
         ItemLore lore = stack.get(DataComponents.LORE);

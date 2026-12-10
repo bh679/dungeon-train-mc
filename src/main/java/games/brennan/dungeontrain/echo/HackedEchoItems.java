@@ -97,13 +97,18 @@ public final class HackedEchoItems {
         try {
             return NestedItems.holdsInside(stack, inner -> key(inner).isPresent());
         } catch (Throwable t) {
-            return false;
+            return true; // fail closed, as below
         }
     }
 
-    /** {@link #holdsFlagged(ItemStack)} with the item-handler lookup given (tests). */
+    /** {@link #holdsFlagged(ItemStack)} with the item-handler lookup given (tests). Never throws. */
     static boolean holdsFlagged(ItemStack stack, Function<ItemStack, IItemHandler> handlerOf) {
-        return NestedItems.holdsInside(stack, inner -> key(inner).isPresent(), handlerOf);
+        try {
+            return NestedItems.holdsInside(stack, inner -> key(inner).isPresent(), handlerOf);
+        } catch (Throwable t) {
+            // Fail closed, like the depth cap: a container that could not be checked stays on the echo.
+            return true;
+        }
     }
 
     /** Every distinct flagged-item key {@code mob} carries: equipment, then {@code backpack}. */

@@ -131,6 +131,35 @@ final class ContentsSnapshotWriterTest {
     }
 
     @Test
+    @DisplayName("A sweep queued while the reader drops a bad file keeps its index entry")
+    void sweepDuringReaderDropKeepsIndex(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("a.nbt");
+        Files.writeString(file, "junk");
+        // The sweep (server thread) queues a write right after the reader claims the file.
+        ContentsSnapshotWriter.afterIdleClaimForTests(() -> {
+            Thread sweep = new Thread(() -> ContentsSnapshotWriter.write(file, snapshot("Newer")));
+            sweep.start();
+            try {
+                sweep.join(300); // with the fix it waits for the reader's step to finish
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        try {
+            ContentsSnapshotWriter.deleteIfIdle(file);
+        } finally {
+            ContentsSnapshotWriter.afterIdleClaimForTests(null);
+        }
+        long until = System.currentTimeMillis() + 5_000;
+        while (ContentsSnapshotWriter.pending(file).isDelete() && System.currentTimeMillis() < until) Thread.sleep(10);
+
+        assertEquals("Newer", mobQueued(file));
+        assertTrue(ContentsSnapshotIndex.get(file) != null, "the queued write is still indexed");
+        land();
+        assertEquals("Newer", mobOnDisk(file));
+    }
+
+    @Test
     @DisplayName("With nothing queued, the reader's drop deletes the file")
     void readerDeleteWhenIdle(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("a.nbt");

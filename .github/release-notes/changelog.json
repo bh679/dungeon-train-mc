@@ -43757,6 +43757,102 @@
       "released": true,
       "released_in": "v0.2272.0",
       "released_at": "2026-12-10T08:27:45Z"
+    },
+    {
+      "id": "dungeon-train-creative-tab",
+      "version": "0.2273.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "A tidier Dungeon Train creative tab",
+      "summary": "The mod's creative tab is now simply called Dungeon Train, and its items are sorted into rows with gaps between groups, so books, potions, loot, flags and photos are easier to find.",
+      "highlights": [
+        "The creative tab is now called Dungeon Train",
+        "Items are grouped into rows with gaps between them"
+      ],
+      "pr": 3172,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2274.0",
+      "released_at": "2026-12-10T09:23:48Z"
+    },
+    {
+      "id": "something-secret-3173",
+      "version": "0.2273.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A slow trickle",
+      "summary": "Something secret now trickles down, one piece at a time.",
+      "highlights": [],
+      "pr": 3173,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2274.0",
+      "released_at": "2026-12-10T09:23:48Z"
+    },
+    {
+      "id": "fair-play-fix-report-feedback",
+      "version": "0.2275.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "Small fair play improvements.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2277.0",
+      "released_at": "2026-12-10T12:15:09Z"
+    },
+    {
+      "id": "fair-play-tweak-1210",
+      "version": "0.2275.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play tweak",
+      "summary": "Server tools are a little friendlier to fair play.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2277.0",
+      "released_at": "2026-12-10T12:15:09Z"
+    },
+    {
+      "id": "server-reliability-1210",
+      "version": "0.2275.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Server reliability fix",
+      "summary": "A few rare save and reporting hiccups are smoothed out.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2277.0",
+      "released_at": "2026-12-10T12:15:09Z"
+    },
+    {
+      "id": "trader-tweak-1210",
+      "version": "0.2275.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Riding Trader fix",
+      "summary": "Another small Riding Trader improvement.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2277.0",
+      "released_at": "2026-12-10T12:15:09Z"
     }
   ]
 }

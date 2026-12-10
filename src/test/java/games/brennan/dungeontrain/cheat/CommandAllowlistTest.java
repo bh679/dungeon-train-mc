@@ -457,6 +457,9 @@ class CommandAllowlistTest {
                 "dungeontrain debug physicsfreeze on", "dungeontrain debug date 12-25",
                 "dungeontrain debug lucky-gear 50", "dungeontrain debug room-visits reset",
                 "dungeontrain debug no-such-leaf", "/minecraft:dungeontrain debug sphere-gravity off",
+                // chat to players, a test detection sent on, a server-thread sleep: not log-only
+                "dungeontrain debug traingen on", "dungeontrain debug hack-check",
+                "dungeontrain debug ticktimers stall 500", "dungeontrain debug chatlogs all on",
                 // a selector with spaces is more than one token, so it never matches an argument slot
                 "dungeontrain debug nap-gate @p[name=\"a b\"] show"}) {
             assertTrue(CommandAllowlist.taintsFromServer(cmd), cmd);
@@ -470,7 +473,11 @@ class CommandAllowlistTest {
                 "dungeontrain debug", "dungeontrain debug scan", "dt debug dupe-guard status",
                 "dungeontrain debug nap-gate Dev show", "dungeontrain debug cycle-layout 3",
                 "dungeontrain debug vault-roll green 100", "dungeontrain debug chunk-saves",
-                "/dungeontrain debug Nether-Passes", "dungeontrain debug author-rooms 5 Dev"}) {
+                "/dungeontrain debug Nether-Passes", "dungeontrain debug author-rooms 5 Dev",
+                // log-only switches an admin uses to diagnose lag
+                "dungeontrain debug ticktimers status", "dt debug ticktimers on",
+                "dungeontrain debug gen-timing on", "dungeontrain debug loot-rolls on",
+                "dungeontrain debug unsaved-scan", "dungeontrain debug trains-trace off"}) {
             assertFalse(CommandAllowlist.taintsFromServer(cmd), cmd);
         }
     }
