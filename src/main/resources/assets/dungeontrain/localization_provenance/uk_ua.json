@@ -703,8 +703,6 @@
       "gui.dungeontrain.nap.ongoing.question",
       "gui.dungeontrain.nap.ongoing.lbl_lives",
       "gui.dungeontrain.nap.free_play_cause",
-      "chat.dungeontrain.nap.tampered.moved",
-      "chat.dungeontrain.nap.tampered.made",
       "chat.dungeontrain.nap.guests",
       "chat.dungeontrain.nap.failed",
       "disconnect.dungeontrain.nap.world_napped",

@@ -945,8 +945,9 @@ public final class TrainAssembler {
         // Cosmic apples: about one group in five, and at least one per Diff-Level (Level 0 too), in the drawn slot's
         // containers (-1 = none here). A drawn slot with no free container (or no contents pass) hands the
         // apple on to the next carriage of the group that has one. None until someone has unlocked a perk
-        // (CosmicAppleDrops.open).
+        // (CosmicAppleDrops.open), and none while nobody online has a rank left to spend one on (AppleNeed).
         int appleSlot = games.brennan.dungeontrain.perks.CosmicAppleDrops.open(level.getServer())
+                && games.brennan.dungeontrain.perks.AppleNeed.needed(level.getServer())
             ? games.brennan.dungeontrain.perks.CosmicAppleDrops.slotFor(genCfg.seed(), anchorPIdx, groupSize) : -1;
         boolean appleOwed = appleSlot >= 0;
         // First apple (FirstAppleBoost): while nobody on the server has taken one, the group is topped up to

@@ -27,10 +27,11 @@ import org.joml.Vector3d;
  * <p>Singleplayer only for now: the integrated server's owner, alone on it (no LAN guests), in a
  * real run world (one that starts with a train, not the Train Builder or Editor). The spot must be
  * part of the train ({@link #trainSubLevelAt}): a bed out in the world, in a village, or an anchor or
- * obelisk off the train sleeps the vanilla way and offers nothing. It must also be
- * natural ({@link PlacedRestTracker}) and must work where it stands now ({@link HostileBandBeds}): a
- * bed that would explode, in a Nether or End core, never offers a nap, and an anchor only offers one
- * in the Nether. A carriage bed asleep as the train rolls into the Nether loses its night prompt.</p>
+ * obelisk off the train sleeps the vanilla way and offers nothing. On the train any one works, the
+ * train's own or one a player placed, as long as it works where it stands now
+ * ({@link HostileBandBeds}): a bed that would explode, in a Nether or End core, never offers a nap,
+ * and an anchor only offers one in the Nether. A carriage bed asleep as the train rolls into the
+ * Nether loses its night prompt.</p>
  */
 public final class NapEligibility {
 
@@ -48,43 +49,22 @@ public final class NapEligibility {
         return DungeonTrainWorldData.get(server.overworld()).startsWithTrain();
     }
 
-    /** What stands at a spot, as far as a nap is concerned. */
-    public enum Spot {
-        /** Not a bed or anchor that works here (an exploding bed, an anchor outside the Nether). */
-        NONE,
-        /** A natural bed or anchor that works here: offers a nap. */
-        NATURAL,
-        /** A bed placed from a natural bed's own item. */
-        MOVED,
-        /** Any other player-placed bed or anchor. */
-        MADE
-    }
-
-    public static Spot spotAt(ServerLevel level, BlockPos pos) {
-        if (trainSubLevelAt(level, pos) == null) return Spot.NONE;
+    /**
+     * Whether the bed, anchor or obelisk at {@code pos} offers a nap where it stands: on the train,
+     * and not one that would explode here (an exploding bed, an anchor outside the Nether).
+     */
+    public static boolean spotWorks(ServerLevel level, BlockPos pos) {
+        if (trainSubLevelAt(level, pos) == null) return false;
         BlockState state = level.getBlockState(pos);
-        PlacedRestTracker placed = PlacedRestTracker.get(level);
-        if (state.getBlock() instanceof BedBlock) {
-            if (HostileBandBeds.bedExplodes(level, pos)) return Spot.NONE;
-            PlacedRestTracker.Kind kind = placed.kindAt(pos);
-            if (kind == null) kind = placed.kindAt(PlacedRestTracker.otherHalf(pos, state));
-            if (kind == null) return Spot.NATURAL;
-            return kind == PlacedRestTracker.Kind.MOVED ? Spot.MOVED : Spot.MADE;
-        }
-        if (state.getBlock() instanceof RespawnAnchorBlock) {
-            if (!HostileBandBeds.anchorWorks(level, pos)) return Spot.NONE;
-            return placed.isPlayerPlaced(pos) ? Spot.MADE : Spot.NATURAL;
-        }
-        if (RespawnObelisks.isObelisk(state)) {
-            if (!HostileBandBeds.obeliskWorks(level, pos)) return Spot.NONE;
-            return placed.isPlayerPlaced(RespawnObelisks.bottom(pos, state)) ? Spot.MADE : Spot.NATURAL;
-        }
-        return Spot.NONE;
+        if (state.getBlock() instanceof BedBlock) return !HostileBandBeds.bedExplodes(level, pos);
+        if (state.getBlock() instanceof RespawnAnchorBlock) return HostileBandBeds.anchorWorks(level, pos);
+        if (RespawnObelisks.isObelisk(state)) return HostileBandBeds.obeliskWorks(level, pos);
+        return false;
     }
 
-    /** Both halves: a natural bed or anchor that works here, in a run that allows a nap. */
+    /** Both halves: a bed, anchor or obelisk on the train that works here, in a run that allows a nap. */
     public static boolean canNap(ServerPlayer player, BlockPos spot) {
-        return runAllowsNap(player) && spotAt(player.serverLevel(), spot) == Spot.NATURAL;
+        return runAllowsNap(player) && spotWorks(player.serverLevel(), spot);
     }
 
     /**

@@ -10,7 +10,8 @@ import java.util.Set;
 
 /**
  * Which perks the Engine Star draws: the Perks menu's own rules ({@link ClassVisibility}, the classes the
- * player hid in {@link ClassChoiceStore}), outside the death screen, so an unrevealed class never shows.
+ * player hid in {@link ClassChoiceStore}), outside the death screen, so an unrevealed class and a perk not
+ * yet unlocked never show.
  * The class choice is a file on disk, so it is read at most every {@link #RELOAD_MS}.
  */
 public final class EngineStarView {
@@ -25,6 +26,7 @@ public final class EngineStarView {
 
     public static ClassVisibility visibility(Player player, PerkTree tree, PerkMenuSnapshot snap) {
         return new ClassVisibility(tree, hiddenClasses(player, tree, snap), null, snap.unlocks(), snap.active(), 0)
+            .activating()
             .showing(PathDenial.pathNow(Util.getMillis()));
     }
 

@@ -106,6 +106,8 @@ public final class TimedPotApple {
             boolean inRoom = !boarded && PortalCarriageEvents.portalStructurePairKey(
                 worldDims, player.getX(), player.getY(), player.getZ()) != null;
             if (!(boarded || inRoom) || !PlayerActivityTracker.isCountingTrain(player)) continue;
+            // Nothing left to spend an apple on: the clock waits too, so no backlog lands when that changes.
+            if (AppleNeed.satisfied(player)) continue;
             UUID id = player.getUUID();
             TimedPotAppleState.Entry e = state.entry(id);
             if (state.setProgress(id, advance(e.ticks, e.owed, STEP_TICKS, ticksPerApple))) {

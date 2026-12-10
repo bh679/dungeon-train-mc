@@ -27,7 +27,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * explosion. "Where" is the anchor's live position ({@link HostileBandBeds}), so a carriage anchor
  * follows the train in and out of the Nether.
  *
- * <p>A natural anchor that works here, in a run that allows it, offers a nap ({@link NapService})
+ * <p>An anchor on the train that works here, the train's own or one a player placed, in a run that
+ * allows it, offers a nap ({@link NapService})
  * instead of setting the spawn point, unless monsters are nearby (vanilla's bed message).</p>
  */
 @Mixin(RespawnAnchorBlock.class)
@@ -49,9 +50,7 @@ public abstract class RespawnAnchorBlockMixin {
             // No nap with monsters about, the same refusal a bed gives; the anchor still sets spawn.
             serverPlayer.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
         }
-        if (nap == NapService.Outcome.GUESTS) {
-            serverPlayer.displayClientMessage(NapService.tamperedMessage(nap), true);
-        }
+        NapService.tellRefusal(serverPlayer, nap);
         if (level.dimension() == Level.NETHER) return;                // the real Nether: vanilla sets spawn
 
         // The Nether band: do what vanilla does in the Nether rather than exploding.

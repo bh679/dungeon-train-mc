@@ -647,8 +647,6 @@
   "gui.dungeontrain.nap.ongoing.question": "この生はどの道を行くのだろう？",
   "gui.dungeontrain.nap.ongoing.lbl_lives": "生",
   "gui.dungeontrain.nap.free_play_cause": "フリープレイのランから目覚めた",
-  "chat.dungeontrain.nap.tampered.moved": "列車はこのベッドが動かされたことに気づいた。列車が置いたままの、自然に生成されたベッドを探そう。",
-  "chat.dungeontrain.nap.tampered.made": "列車は自分のベッドでしか休ませてくれない。自然に生成されたベッドを探そう。",
   "chat.dungeontrain.nap.guests": "このワールドには他のプレイヤーの持ち物が保存されています。ここでは仮眠できません。",
   "chat.dungeontrain.nap.failed": "安らぎが遠のいた。ランは続く。",
   "disconnect.dungeontrain.nap.world_napped": "このワールドで仮眠したので、あなたのランは仮眠の中に続いています。新しいワールドを始めて目を覚ましましょう。",
