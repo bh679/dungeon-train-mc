@@ -61,6 +61,7 @@ public final class TankTotemPerk {
         save(player);
         long readyAt = now + TankPerks.totemCooldownTicks(rank);
         player.getPersistentData().putLong(READY_AT_TAG, readyAt);
+        games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects.sync(player);
         LOGGER.info("[DungeonTrain] Totem perk (rank {}) saved {} from {}; ready again in {} min",
             rank, player.getName().getString(), event.getSource().getMsgId(), String.format(java.util.Locale.ROOT, "%.1f", TankPerks.totemCooldownMinutes(rank)));
     }
@@ -76,6 +77,13 @@ public final class TankTotemPerk {
         if (RunIntegrity.isCheated(player)) return false;
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         return !AbandonRunPacket.isAbandonCause(source);
+    }
+
+    /** Ticks until the perk can save {@code player} again; 0 when ready (what {@link #isReady} reads). */
+    public static long ticksLeft(ServerPlayer player) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(READY_AT_TAG)) return 0;
+        return Math.max(0, data.getLong(READY_AT_TAG) - player.level().getGameTime());
     }
 
     /** True when no cooldown is recorded or the recorded ready time has passed. */
