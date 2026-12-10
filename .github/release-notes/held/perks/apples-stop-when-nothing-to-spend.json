@@ -1,0 +1,22 @@
+{
+  "id": "apples-stop-when-nothing-to-spend",
+  "version": "0.2278.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Apples stop when you have nothing to spend them on",
+  "summary": "Cosmic apples stop turning up once every perk rank you can buy this life is bought, or once the points and apples you already carry would pay for the rest. They come back as soon as you unlock another perk level, or start a new life. With friends aboard, carriages keep their apples while anyone still needs one.",
+  "highlights": [
+    "No more apples once your unlocked perks are full",
+    "Apples you carry count towards what you still need",
+    "Unlocking more brings them back"
+  ],
+  "pr": 3180,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
