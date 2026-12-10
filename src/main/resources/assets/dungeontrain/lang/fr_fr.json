@@ -1153,6 +1153,8 @@
   "effect.dungeontrain.convert_cooldown.description": "Tu pourras de nouveau convertir un mob quand ceci prendra fin.",
   "effect.dungeontrain.convert_cooldown.ready": "Conversion prête",
   "effect.dungeontrain.convert_cooldown.ready.description": "Tu peux convertir un mob.",
+  "effect.dungeontrain.chest_sense_cooldown": "Recharge du Sens des coffres",
+  "effect.dungeontrain.chest_sense_cooldown.description": "Le Sens des coffres cherchera de nouveau les coffres proches quand ceci prendra fin.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superplat)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

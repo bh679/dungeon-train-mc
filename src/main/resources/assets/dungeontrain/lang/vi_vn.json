@@ -1114,6 +1114,8 @@
   "effect.dungeontrain.convert_cooldown.description": "Bạn có thể chuyển hóa một quái vật lần nữa khi hiệu ứng này kết thúc.",
   "effect.dungeontrain.convert_cooldown.ready": "Chuyển hóa sẵn sàng",
   "effect.dungeontrain.convert_cooldown.ready.description": "Bạn có thể chuyển hóa một quái vật.",
+  "effect.dungeontrain.chest_sense_cooldown": "Hồi chiêu Cảm nhận rương",
+  "effect.dungeontrain.chest_sense_cooldown.description": "Cảm nhận rương sẽ tìm rương gần đó lần nữa khi hiệu ứng này kết thúc.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Phẳng)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Địa Ngục)",

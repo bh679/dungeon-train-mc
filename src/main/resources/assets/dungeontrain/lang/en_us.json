@@ -1334,6 +1334,8 @@
   "effect.dungeontrain.convert_cooldown.description": "You can convert a mob again when this ends.",
   "effect.dungeontrain.convert_cooldown.ready": "Convert Ready",
   "effect.dungeontrain.convert_cooldown.ready.description": "You can convert a mob.",
+  "effect.dungeontrain.chest_sense_cooldown": "Chest Sense Cooldown",
+  "effect.dungeontrain.chest_sense_cooldown.description": "Chest Sense looks for nearby chests again when this ends.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Flat)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

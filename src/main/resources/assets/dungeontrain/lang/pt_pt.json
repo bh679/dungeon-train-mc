@@ -1153,6 +1153,8 @@
   "effect.dungeontrain.convert_cooldown.description": "Poderás converter um monstro de novo quando isto acabar.",
   "effect.dungeontrain.convert_cooldown.ready": "Conversão pronta",
   "effect.dungeontrain.convert_cooldown.ready.description": "Podes converter um monstro.",
+  "effect.dungeontrain.chest_sense_cooldown": "Recarga do Sentido de Baús",
+  "effect.dungeontrain.chest_sense_cooldown.description": "O Sentido de Baús vai procurar baús por perto de novo quando isto acabar.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superplano)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

@@ -46,9 +46,10 @@ class CooldownIconTintTest {
     }
 
     @Test
-    void partFadeKeepsSomeColourAndLowersAlpha() {
-        int out = CooldownIconTint.fade(0xFFFF0000, 0.55, 0.8);
+    void cooldownFadeLeavesNoColourAndLowersAlpha() {
+        int out = CooldownIconTint.fade(0xFFA07CFF, PerkCooldownIcons.FADE_TO_GREY, PerkCooldownIcons.FADE_ALPHA);
         assertEquals(204, out >>> 24);
-        assertTrue(CooldownIconTint.red(out) > CooldownIconTint.green(out));
+        assertEquals(CooldownIconTint.red(out), CooldownIconTint.green(out));
+        assertEquals(CooldownIconTint.green(out), CooldownIconTint.blue(out));
     }
 }

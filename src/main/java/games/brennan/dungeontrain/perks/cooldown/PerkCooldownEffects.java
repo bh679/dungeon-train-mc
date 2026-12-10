@@ -2,6 +2,8 @@ package games.brennan.dungeontrain.perks.cooldown;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.perks.effects.hoarder.ChestSense;
+import games.brennan.dungeontrain.perks.effects.hoarder.ChestSenseEvents;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.lover.LoverPerkIds;
 import games.brennan.dungeontrain.perks.effects.lover.SaveAllyEffects;
@@ -28,7 +30,8 @@ import java.util.function.ToLongFunction;
  * once ready, an untimed one (amplifier {@link #READY}) drawn in colour. The perk's saved ready time
  * stays the only truth: once a second (and straight after a cooldown starts, via {@link #sync}) the
  * effect is put back, switched or taken off to match it, so milk, a totem pop or {@code /effect clear}
- * can hide it for a second at most. A perk that can't fire in Free Play shows no Ready there.
+ * can hide it for a second at most. A perk that can't fire in Free Play shows no Ready there, and
+ * Chest Sense, which pulses by itself, has no Ready at all: only its wait for the next pulse.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class PerkCooldownEffects {
@@ -44,14 +47,19 @@ public final class PerkCooldownEffects {
     /** What a sync does to one effect. */
     enum Action { NONE, SET_COOLING, SET_READY, REMOVE }
 
+    /** How a perk's Ready effect shows: never (a perk that fires by itself), always, or outside Free Play. */
+    private enum ReadyShows { NEVER, ALWAYS, OUTSIDE_FREE_PLAY }
+
     private record Entry(Holder<MobEffect> effect, String perkId, ToLongFunction<ServerPlayer> ticksLeft,
-                         boolean worksInFreePlay) {}
+                         ReadyShows ready) {}
 
     private static final List<Entry> ENTRIES = List.of(
-        new Entry(ModMobEffects.TOTEM_COOLDOWN, TankPerks.TOTEM, TankTotemPerk::ticksLeft, false),
-        new Entry(ModMobEffects.SAVE_ALLY_COOLDOWN, LoverPerkIds.SAVE_ALLY, SaveAllyEffects::ticksLeft, false),
-        new Entry(ModMobEffects.TELEPORT_COOLDOWN, WarlockPerks.TELEPORT_PLAYER, TeleportCalls::cooldownLeft, true),
-        new Entry(ModMobEffects.CONVERT_COOLDOWN, WarlockPerks.CONVERT_MOB, ConvertMobEvents::cooldownLeft, true));
+        new Entry(ModMobEffects.TOTEM_COOLDOWN, TankPerks.TOTEM, TankTotemPerk::ticksLeft, ReadyShows.OUTSIDE_FREE_PLAY),
+        new Entry(ModMobEffects.SAVE_ALLY_COOLDOWN, LoverPerkIds.SAVE_ALLY, SaveAllyEffects::ticksLeft, ReadyShows.OUTSIDE_FREE_PLAY),
+        new Entry(ModMobEffects.TELEPORT_COOLDOWN, WarlockPerks.TELEPORT_PLAYER, TeleportCalls::cooldownLeft, ReadyShows.ALWAYS),
+        new Entry(ModMobEffects.CONVERT_COOLDOWN, WarlockPerks.CONVERT_MOB, ConvertMobEvents::cooldownLeft, ReadyShows.ALWAYS),
+        // Chest Sense pulses by itself; while it glows the Chest Sense effect shows instead
+        new Entry(ModMobEffects.CHEST_SENSE_COOLDOWN, ChestSense.ID, ChestSenseEvents::cooldownLeft, ReadyShows.NEVER));
 
     private PerkCooldownEffects() {}
 
@@ -69,7 +77,11 @@ public final class PerkCooldownEffects {
         for (Entry e : ENTRIES) {
             boolean shown = alive && Perks.rank(player, e.perkId()) > 0;
             long left = shown ? e.ticksLeft().applyAsLong(player) : 0;
-            boolean readyShown = shown && (e.worksInFreePlay() || !freePlay);
+            boolean readyShown = shown && switch (e.ready()) {
+                case NEVER -> false;
+                case ALWAYS -> true;
+                case OUTSIDE_FREE_PLAY -> !freePlay;
+            };
             MobEffectInstance current = player.getEffect(e.effect());
             Action action = current == null
                 ? decide(false, 0, 0, shown, readyShown, left)

@@ -1114,6 +1114,8 @@
   "effect.dungeontrain.convert_cooldown.description": "เมื่อสิ่งนี้หมดลง คุณจะเปลี่ยนมอนสเตอร์ได้อีกครั้ง",
   "effect.dungeontrain.convert_cooldown.ready": "เปลี่ยนมอนสเตอร์พร้อม",
   "effect.dungeontrain.convert_cooldown.ready.description": "คุณเปลี่ยนมอนสเตอร์ได้",
+  "effect.dungeontrain.chest_sense_cooldown": "คูลดาวน์สัมผัสหีบ",
+  "effect.dungeontrain.chest_sense_cooldown.description": "เมื่อสิ่งนี้หมดลง สัมผัสหีบจะค้นหาหีบใกล้ๆ อีกครั้ง",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (พื้นราบ)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (เนเธอร์)",

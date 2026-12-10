@@ -1197,6 +1197,8 @@
   "effect.dungeontrain.convert_cooldown.description": "Когда это закончится, вы снова сможете обратить моба.",
   "effect.dungeontrain.convert_cooldown.ready": "Обращение готово",
   "effect.dungeontrain.convert_cooldown.ready.description": "Вы можете обратить моба.",
+  "effect.dungeontrain.chest_sense_cooldown": "Перезарядка «Чутья на сундуки»",
+  "effect.dungeontrain.chest_sense_cooldown.description": "Когда это закончится, «Чутьё на сундуки» снова поищет сундуки поблизости.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Суперплоский)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Нижний мир)",

@@ -1114,6 +1114,8 @@
   "effect.dungeontrain.convert_cooldown.description": "Kamu bisa mengubah mob lagi saat ini berakhir.",
   "effect.dungeontrain.convert_cooldown.ready": "Ubah Mob Siap",
   "effect.dungeontrain.convert_cooldown.ready.description": "Kamu bisa mengubah mob.",
+  "effect.dungeontrain.chest_sense_cooldown": "Jeda Indra Peti",
+  "effect.dungeontrain.chest_sense_cooldown.description": "Indra Peti mencari peti di dekatmu lagi saat ini berakhir.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Datar)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

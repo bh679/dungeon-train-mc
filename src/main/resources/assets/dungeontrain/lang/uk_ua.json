@@ -1379,6 +1379,8 @@
   "effect.dungeontrain.convert_cooldown.description": "Коли це скінчиться, ви знову зможете навернути моба.",
   "effect.dungeontrain.convert_cooldown.ready": "Навернення готове",
   "effect.dungeontrain.convert_cooldown.ready.description": "Ви можете навернути моба.",
+  "effect.dungeontrain.chest_sense_cooldown": "Перезарядка «Чуття скринь»",
+  "effect.dungeontrain.chest_sense_cooldown.description": "Коли це скінчиться, «Чуття скринь» знову пошукає скрині поблизу.",
   "generator.dungeontrain.dungeon_train": "Потяг-Підземелля",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Плаский)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Нижній світ)",

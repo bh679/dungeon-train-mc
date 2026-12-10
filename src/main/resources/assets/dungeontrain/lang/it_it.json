@@ -1153,6 +1153,8 @@
   "effect.dungeontrain.convert_cooldown.description": "Potrai convertire di nuovo un mob quando questo finisce.",
   "effect.dungeontrain.convert_cooldown.ready": "Conversione pronta",
   "effect.dungeontrain.convert_cooldown.ready.description": "Puoi convertire un mob.",
+  "effect.dungeontrain.chest_sense_cooldown": "Ricarica del Fiuto per i Bauli",
+  "effect.dungeontrain.chest_sense_cooldown.description": "Il Fiuto per i Bauli cercherà di nuovo i bauli vicini quando questo finisce.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superpiatto)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

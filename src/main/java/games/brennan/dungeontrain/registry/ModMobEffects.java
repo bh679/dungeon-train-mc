@@ -60,6 +60,8 @@ public final class ModMobEffects {
         MOB_EFFECTS.register("teleport_cooldown", () -> new PerkCooldownEffect(0xA07CFF));
     public static final DeferredHolder<MobEffect, PerkCooldownEffect> CONVERT_COOLDOWN =
         MOB_EFFECTS.register("convert_cooldown", () -> new PerkCooldownEffect(0xA07CFF));
+    public static final DeferredHolder<MobEffect, PerkCooldownEffect> CHEST_SENSE_COOLDOWN =
+        MOB_EFFECTS.register("chest_sense_cooldown", () -> new PerkCooldownEffect(0xFFD140));
 
     private ModMobEffects() {}
 

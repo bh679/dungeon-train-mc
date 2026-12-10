@@ -1153,6 +1153,8 @@
   "effect.dungeontrain.convert_cooldown.description": "Je kunt weer een mob bekeren als dit afloopt.",
   "effect.dungeontrain.convert_cooldown.ready": "Bekeren gereed",
   "effect.dungeontrain.convert_cooldown.ready.description": "Je kunt een mob bekeren.",
+  "effect.dungeontrain.chest_sense_cooldown": "Kistzintuig-afkoeltijd",
+  "effect.dungeontrain.chest_sense_cooldown.description": "Kistzintuig zoekt weer naar kisten in de buurt als dit afloopt.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Supervlak)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

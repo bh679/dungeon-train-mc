@@ -1114,6 +1114,8 @@
   "effect.dungeontrain.convert_cooldown.description": "이 효과가 끝나면 다시 몹을 회유할 수 있습니다.",
   "effect.dungeontrain.convert_cooldown.ready": "회유 준비됨",
   "effect.dungeontrain.convert_cooldown.ready.description": "몹을 회유할 수 있습니다.",
+  "effect.dungeontrain.chest_sense_cooldown": "상자 감지 재사용 대기시간",
+  "effect.dungeontrain.chest_sense_cooldown.description": "이 효과가 끝나면 상자 감지가 다시 근처의 상자를 찾습니다.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (평지)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (네더)",

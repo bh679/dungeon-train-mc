@@ -30,8 +30,8 @@ import java.util.Map;
 /**
  * Draws the perk cooldown effects' icons from Minecraft's own textures, read from the loaded resource
  * packs and composed once per resource reload: the Totem of Undying; two vanilla hearts turned pink, a
- * small one behind; the creeper's face and the ender pearl in the Warlock purple. Each comes in colour,
- * for a ready perk, and faded part way to grey while it recharges. A ready perk's row shows
+ * small one behind; the creeper's face and the ender pearl in the Warlock purple; the chest's front. Each comes in colour,
+ * for a ready perk, and in greyscale while it recharges. A ready perk's row shows
  * "Totem Ready" and no timer. Nothing of
  * Minecraft's is copied into the mod, and a resource pack's versions are what get drawn.
  */
@@ -46,11 +46,11 @@ public final class PerkCooldownIcons {
     private static final int WARLOCK_PURPLE = 0xA07CFF;
     private static final int HEART_PINK = 0xFF7AA8;
     private static final int BACK_HEART_PINK = 0xD0608A;
-    /** How far each icon is faded to grey, and how much of its opacity it keeps. */
-    static final double FADE_TO_GREY = 0.55;
+    /** A recharging icon goes fully grey (no colour left) and keeps this much of its opacity. */
+    static final double FADE_TO_GREY = 1.0;
     static final double FADE_ALPHA = 0.8;
 
-    enum Icon { TOTEM, SAVE_ALLY, TELEPORT, CONVERT }
+    enum Icon { TOTEM, SAVE_ALLY, TELEPORT, CONVERT, CHEST_SENSE }
 
     /** Vanilla's label inset from the row's left edge (past the icon), and the centre line of the 32-pixel row. */
     private static final int TEXT_X = 28;
@@ -70,6 +70,7 @@ public final class PerkCooldownIcons {
         register(event, ModMobEffects.SAVE_ALLY_COOLDOWN.get(), Icon.SAVE_ALLY);
         register(event, ModMobEffects.TELEPORT_COOLDOWN.get(), Icon.TELEPORT);
         register(event, ModMobEffects.CONVERT_COOLDOWN.get(), Icon.CONVERT);
+        register(event, ModMobEffects.CHEST_SENSE_COOLDOWN.get(), Icon.CHEST_SENSE);
     }
 
     @SubscribeEvent
@@ -173,6 +174,11 @@ public final class PerkCooldownIcons {
                     paste(canvas, pearl, 0, 0, pearl.getWidth(), pearl.getHeight(), 4, 4, 64, Tint.TINT, WARLOCK_PURPLE);
                 }
             }
+            case CHEST_SENSE -> {
+                try (NativeImage chest = read(resources, "textures/entity/chest/normal.png")) {
+                    chestFront(canvas, chest);
+                }
+            }
         }
         return canvas;
     }
@@ -186,6 +192,21 @@ public final class PerkCooldownIcons {
         }
     }
 
+    /**
+     * The chest's front as the block shows it, from the chest model's skin (64 wide): the lid's 14x5 face
+     * over the base's 14x10 one, latch shading meeting at the seam, and the 2x4 lock across it. The skin
+     * holds these faces upside down, as the model draws them, so each is flipped. Drawn 4x, 56x60, centred.
+     */
+    private static void chestFront(NativeImage canvas, NativeImage chest) {
+        int u = chest.getWidth() / 64;
+        int scale = 4;
+        int left = (SIZE - 14 * scale) / 2;
+        int top = (SIZE - 15 * scale) / 2;
+        paste(canvas, chest, 42 * u, 14 * u, 14 * u, 5 * u, left, top, 14 * scale, 5 * scale, true, Tint.NONE, 0);
+        paste(canvas, chest, 42 * u, 33 * u, 14 * u, 10 * u, left, top + 5 * scale, 14 * scale, 10 * scale, true, Tint.NONE, 0);
+        paste(canvas, chest, 1 * u, 1 * u, 2 * u, 4 * u, left + 6 * scale, top + 3 * scale, 2 * scale, 4 * scale, true, Tint.NONE, 0);
+    }
+
     private static void heart(NativeImage canvas, NativeImage frame, NativeImage fill, int x, int y, int size, int pink) {
         paste(canvas, frame, 0, 0, frame.getWidth(), frame.getHeight(), x, y, size, Tint.NONE, 0);
         paste(canvas, fill, 0, 0, fill.getWidth(), fill.getHeight(), x, y, size, Tint.RECOLOUR, pink);
@@ -196,9 +217,16 @@ public final class PerkCooldownIcons {
     /** Nearest-neighbour copy of a source square into a {@code size} square, blended over what's there. */
     private static void paste(NativeImage canvas, NativeImage src, int sx, int sy, int sw, int sh,
                               int dx, int dy, int size, Tint tint, int rgb) {
-        for (int y = 0; y < size; y++) {
-            for (int x = 0; x < size; x++) {
-                int argb = abgrToArgb(src.getPixelRGBA(sx + x * sw / size, sy + y * sh / size));
+        paste(canvas, src, sx, sy, sw, sh, dx, dy, size, size, false, tint, rgb);
+    }
+
+    /** Nearest-neighbour copy of a source rectangle into a {@code dw} by {@code dh} one, blended over what's there. */
+    private static void paste(NativeImage canvas, NativeImage src, int sx, int sy, int sw, int sh,
+                              int dx, int dy, int dw, int dh, boolean flipY, Tint tint, int rgb) {
+        for (int y = 0; y < dh; y++) {
+            int row = flipY ? dh - 1 - y : y;
+            for (int x = 0; x < dw; x++) {
+                int argb = abgrToArgb(src.getPixelRGBA(sx + x * sw / dw, sy + row * sh / dh));
                 if ((argb >>> 24) == 0) continue;
                 argb = switch (tint) {
                     case NONE -> argb;

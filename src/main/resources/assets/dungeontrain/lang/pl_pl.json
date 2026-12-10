@@ -1192,6 +1192,8 @@
   "effect.dungeontrain.convert_cooldown.description": "Znów będziesz mógł nawrócić moba, gdy to się skończy.",
   "effect.dungeontrain.convert_cooldown.ready": "Nawrócenie gotowe",
   "effect.dungeontrain.convert_cooldown.ready.description": "Możesz nawrócić moba.",
+  "effect.dungeontrain.chest_sense_cooldown": "Odnowienie Zmysłu skrzyń",
+  "effect.dungeontrain.chest_sense_cooldown.description": "Zmysł skrzyń znów poszuka pobliskich skrzyń, gdy to się skończy.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superpłaski)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",
