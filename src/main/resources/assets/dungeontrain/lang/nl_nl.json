@@ -2808,8 +2808,6 @@
   "block.dungeontrain.drifting_engine_block": "Zwervend motorblok",
   "block.dungeontrain.dungeon_chest": "Kerkerkist",
   "container.dungeontrain.dungeon_chest": "Kerkerkist",
-  "gui.dungeontrain.dungeon_chest.swap": "Wisselen",
-  "gui.dungeontrain.dungeon_chest.swap.tooltip": "Ruil je harnas en uitrusting in de snelbalk voor wat in de kist zit",
   "gui.dungeontrain.dungeon_chest.emeralds": "Smaragden: %s",
   "gui.dungeontrain.dungeon_chest.emeralds.hint": "Klik om er één te pakken, Shift+klik voor een stapel, Shift+dubbelklik om je inventaris te vullen. Leg smaragden hier neer om ze te bewaren.",
   "block.dungeontrain.engine_star": "Locomotiefster",

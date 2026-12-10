@@ -2808,8 +2808,6 @@
   "block.dungeontrain.drifting_engine_block": "Blocco motore alla deriva",
   "block.dungeontrain.dungeon_chest": "Baule del dungeon",
   "container.dungeontrain.dungeon_chest": "Baule del dungeon",
-  "gui.dungeontrain.dungeon_chest.swap": "Scambia",
-  "gui.dungeontrain.dungeon_chest.swap.tooltip": "Scambia armatura e equipaggiamento della barra rapida con il contenuto del baule",
   "gui.dungeontrain.dungeon_chest.emeralds": "Smeraldi: %s",
   "gui.dungeontrain.dungeon_chest.emeralds.hint": "Clic per prenderne uno, Maiusc+clic per una pila, Maiusc+doppio clic per riempire l'inventario. Lascia qui gli smeraldi per conservarli.",
   "block.dungeontrain.engine_star": "Stella della Locomotiva",

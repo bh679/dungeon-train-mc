@@ -2808,8 +2808,6 @@
   "block.dungeontrain.drifting_engine_block": "Bloc moteur à la dérive",
   "block.dungeontrain.dungeon_chest": "Coffre du donjon",
   "container.dungeontrain.dungeon_chest": "Coffre du donjon",
-  "gui.dungeontrain.dungeon_chest.swap": "Échanger",
-  "gui.dungeontrain.dungeon_chest.swap.tooltip": "Échanger ton armure et l'équipement de ta barre rapide contre le contenu du coffre",
   "gui.dungeontrain.dungeon_chest.emeralds": "Émeraudes : %s",
   "gui.dungeontrain.dungeon_chest.emeralds.hint": "Clic pour en prendre une, Maj+clic pour une pile, Maj+double-clic pour remplir l'inventaire. Déposez des émeraudes ici pour les garder.",
   "block.dungeontrain.engine_star": "Étoile de la Locomotive",

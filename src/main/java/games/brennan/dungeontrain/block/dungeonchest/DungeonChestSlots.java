@@ -28,8 +28,8 @@ import java.util.List;
  * boots, two weapon slots, pickaxe, shovel, hoe, then one slot per key: trial, ominous trial, dungeon
  * trial. (The emeralds are not a slot: {@link DungeonChestEmeralds}.)
  *
- * <p>Pure rules over items, no world: the menu's slots, shift-click routing and Swap
- * ({@link DungeonChestMoves}) all ask the same {@link #accepts}.</p>
+ * <p>Pure rules over items, no world: the menu's slots and shift-click routing both ask the same
+ * {@link #accepts}.</p>
  */
 public final class DungeonChestSlots {
 

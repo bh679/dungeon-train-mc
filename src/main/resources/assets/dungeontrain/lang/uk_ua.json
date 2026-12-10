@@ -3426,8 +3426,6 @@
   "block.dungeontrain.drifting_engine_block": "Блок двигуна мандрівного вагона",
   "block.dungeontrain.dungeon_chest": "Скриня підземелля",
   "container.dungeontrain.dungeon_chest": "Скриня підземелля",
-  "gui.dungeontrain.dungeon_chest.swap": "Обмін",
-  "gui.dungeontrain.dungeon_chest.swap.tooltip": "Обміняти броню й спорядження з панелі швидкого доступу на вміст скрині",
   "gui.dungeontrain.dungeon_chest.emeralds": "Смарагди: %s",
   "gui.dungeontrain.dungeon_chest.emeralds.hint": "Клацання: взяти один, Shift+клацання: стос, Shift+подвійне клацання: заповнити інвентар. Покладіть сюди смарагди, щоб зберегти їх.",
   "block.dungeontrain.engine_star": "Зірка Локомотива",
