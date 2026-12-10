@@ -44,8 +44,8 @@ public final class TimedPotApple {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** Ten minutes of train time per apple. */
-    static final int TICKS_PER_APPLE = 20 * 60 * 10;
+    /** Twenty minutes of train time per apple. */
+    static final int TICKS_PER_APPLE = 20 * 60 * 20;
     /** Most apples waiting for a pot. */
     static final int MAX_OWED = 2;
     /** Ticks between checks (the caller's cadence). */
