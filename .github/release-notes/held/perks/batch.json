@@ -139,6 +139,7 @@
     3191,
     3197,
     3199,
+    3198,
     3200
   ],
   "entries": [
@@ -278,6 +279,7 @@
     "perk-cooldowns-as-effects",
     "chest-sense-effect",
     "price-tooltip-plus-sixteenths",
+    "player-mobs-leave-tribute-chests",
     "cosmic-apples-stay-behind"
   ]
 }
