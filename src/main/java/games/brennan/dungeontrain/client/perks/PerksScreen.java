@@ -688,7 +688,7 @@ public final class PerksScreen extends Screen {
                 boolean sel = p.id().equals(selected), hov = p.id().equals(hovered) || p.id().equals(cardFor);
                 boolean glows = glow != null && glow.equals(p.cls());
                 StarPainter.render(g, font, drawn, p, snap, view, width, skyH(),
-                    new StarPainter.Look(hov, sel, names.get(p.id()), spendable, vis.ghost(p), glows),
+                    new StarPainter.Look(hov, sel, names.get(p.id()), spendable, vis.ghost(p), glows, death != null),
                     unlockedAt, pointAt, now, starFade);
             }
         } finally {

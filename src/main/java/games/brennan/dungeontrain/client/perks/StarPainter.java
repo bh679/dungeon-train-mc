@@ -27,8 +27,12 @@ final class StarPainter {
     private StarPainter() {}
 
     /** How this star is lit beyond its own state. */
-    /** {@code namePos}: where the name goes (top-left, screen px), or null to leave it out. */
-    record Look(boolean hovered, boolean selected, int[] namePos, boolean spendable, boolean ghost, boolean glow) {}
+    /**
+     * {@code namePos}: where the name goes (top-left, screen px), or null to leave it out. {@code unlocks}: the
+     * death menu's unlock screen, where a star with no points shows its unlock levels ({@link PerkRing#ofUnlocks}).
+     */
+    record Look(boolean hovered, boolean selected, int[] namePos, boolean spendable, boolean ghost, boolean glow,
+                boolean unlocks) {}
 
     static void render(GuiGraphics g, Font font, PerkTree tree, PerkTree.Perk p, PerkMenuSnapshot snap, SkyView view,
                        int w, int h, Look look, Map<String, Long> unlockedAt, Map<String, Long> pointAt, long now, double fade) {
@@ -108,7 +112,10 @@ final class StarPainter {
             }
         }
 
-        renderSegments(g, x, y, halo, z, snap.unlockLevel(p.id()), snap.points(p.id()), colour, opacity, pointAge);
+        int level = snap.unlockLevel(p.id()), points = snap.points(p.id());
+        // the unlock screen: once a ring has drained it shows the unlock levels (level 6 is a moon and one segment)
+        PerkRing ring = look.unlocks() && points == 0 ? PerkRing.ofUnlocks(level) : PerkRing.of(level, points);
+        renderSegments(g, x, y, halo, z, ring, colour, opacity, pointAge);
 
     }
 
@@ -135,9 +142,8 @@ final class StarPainter {
      * the loop, and gold moons and stars outside it. Points fill the segments first; each completed five
      * fills a moon and each completed fifty a star, so the points can be read off the star.
      */
-    private static void renderSegments(GuiGraphics g, double x, double y, double halo, double z, int level, int points,
+    private static void renderSegments(GuiGraphics g, double x, double y, double halo, double z, PerkRing ring,
                                        int colour, double opacity, long pointAge) {
-        PerkRing ring = PerkRing.of(level, points);
         if (ring.ringLevels() <= 0) return;
         double half = Math.max(0.9, SEG_HALF * Math.max(z, 0.6));
         double r = halo + Math.max(1.0, SkyPalette.RING_OFFSET * z) + half;
