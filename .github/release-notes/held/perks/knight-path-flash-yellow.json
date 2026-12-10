@@ -1,0 +1,17 @@
+{
+  "id": "knight-path-flash-yellow",
+  "version": "0.2281.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Knight perks flash yellow when you need them",
+  "summary": "Clicking a perk you can't reach yet flashes the perks you still need red. Knight perks are red already, so theirs now flash yellow instead, along with the path back to them.",
+  "highlights": [],
+  "pr": 3185,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

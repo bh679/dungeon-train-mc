@@ -110,6 +110,11 @@ public class EngineMenu extends AbstractContainerMenu {
         addDataSlots(data);
     }
 
+    /** Whether this screen is open on {@code engine}. Server side: the client's stand-in container never matches. */
+    public boolean isFor(Container engine) {
+        return this.engine == engine;
+    }
+
     /** True when the engine stands in a drifting carriage (or dimensional room); its fuel only matters then. */
     public boolean inCarriage() {
         return inCarriage;

@@ -67,9 +67,11 @@ final class LinkPainter {
                 int ca = SkyPalette.classColour(tree, a), cb = SkyPalette.classColour(tree, b);
                 double alpha = lerp(locked ? 0.18 : active ? 0.95 : 0.42, 0.95, red);
                 double width = lerp(active ? 2.8 : Math.max(1.0, 1.2 * z), 2.8, red);
+                // a red class (Knight) goes another colour, or its line wouldn't change
+                int flashA = 0xFF000000 | PathDenial.flashRgb(ca), flashB = 0xFF000000 | PathDenial.flashRgb(cb);
                 if (locked) { ca = SkyPalette.LOCKED_GREY; cb = SkyPalette.LOCKED_GREY; }
-                ca = SkyDraw.mix(ca, RED, red);
-                cb = SkyDraw.mix(cb, RED, red);
+                ca = SkyDraw.mix(ca, flashA, red);
+                cb = SkyDraw.mix(cb, flashB, red);
                 SkyDraw.line(g, x1, y1, x2, y2, width, SkyDraw.withAlpha(ca, alpha * fade), SkyDraw.withAlpha(cb, alpha * fade));
             }
         }
