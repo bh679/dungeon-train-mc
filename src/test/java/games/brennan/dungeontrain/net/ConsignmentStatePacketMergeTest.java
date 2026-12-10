@@ -44,4 +44,13 @@ class ConsignmentStatePacketMergeTest {
         assertFalse(next.has("sel"));
         assertNull(ConsignmentStatePacket.merge(null, "not json"));
     }
+
+    @Test
+    void anUnchangedOfferDetailIsKeptAndAClosedOneGoes() {
+        JsonObject prev = json("{\"offerSel\":{\"id\":\"O1\",\"items\":[{\"blob\":\"big\"}]}}");
+        JsonObject kept = ConsignmentStatePacket.merge(prev, "{\"status\":\"ok\",\"offerSelSame\":true}");
+        assertEquals("O1", kept.getAsJsonObject("offerSel").get("id").getAsString());
+        assertFalse(kept.has("offerSelSame"));
+        assertFalse(ConsignmentStatePacket.merge(prev, "{\"status\":\"ok\"}").has("offerSel"));
+    }
 }

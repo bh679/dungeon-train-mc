@@ -97,4 +97,25 @@ class ConsignmentViewTest {
         assertEquals(1, v.box().size());
         assertEquals("l2", v.box().get(0).id());
     }
+
+    @Test
+    void readsTheOfferOpenInDetail() {
+        ConsignmentView v = ConsignmentView.parse("""
+            {"status":"ok","offerSel":{"id":"o1","listingId":"m1","buyer":"Alex",
+              "items":[{"id":"minecraft:shulker_box","count":1,"blob":"SHULK"},{"id":"minecraft:emerald","count":20}]}}
+            """);
+        assertNotNull(v.offerDetail());
+        assertEquals("o1", v.offerDetail().id());
+        assertEquals("SHULK", v.offerDetail().blob(0));
+        assertNull(v.offerDetail().blob(1), "a stack the market sent no blob for reads as none");
+        assertNull(v.offerDetail().blob(5));
+    }
+
+    @Test
+    void anOfferWhoseItemsCouldNotBeReadStillOpens() {
+        ConsignmentView v = ConsignmentView.parse("{\"status\":\"ok\",\"offerSel\":{\"id\":\"o1\"}}");
+        assertNotNull(v.offerDetail());
+        assertNull(v.offerDetail().blob(0));
+        assertNull(ConsignmentView.parse("{\"status\":\"ok\"}").offerDetail());
+    }
 }

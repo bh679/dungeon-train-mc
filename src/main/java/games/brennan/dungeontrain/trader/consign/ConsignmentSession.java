@@ -69,6 +69,8 @@ final class ConsignmentSession {
     private boolean dirty = true;
     /** Only the selected listing needs reading (the player picked a row). */
     private boolean selectDirty;
+    /** Only the offer opened in detail needs reading (the player opened one of their offers). */
+    private boolean offerSelDirty;
     private long lastReadAt = Long.MIN_VALUE / 2;
     private int lastReadSignature;
     private boolean pushPending;
@@ -81,6 +83,9 @@ final class ConsignmentSession {
     /** Open listing ids from the last read, or null when they couldn't be read. */
     @Nullable private Set<String> openIds;
     @Nullable private JsonObject selected;
+    /** The offer on one of the player's listings open in detail ({@code offerSel}), else null. */
+    @Nullable private String selectedOfferId;
+    @Nullable private JsonObject offerSelected;
     @Nullable private JsonObject quote;
     private String message = "";
     private int[] flash = new int[ConsignmentMenu.OFFER_SLOTS];
@@ -91,6 +96,7 @@ final class ConsignmentSession {
     private int messageSeq;
     /** What the client already holds: the selected listing's JSON and whether it has the book. */
     @Nullable private String sentSelected;
+    @Nullable private String sentOfferSel;
     private boolean sentBook;
 
     ConsignmentSession(ConsignmentMenu menu, ServerPlayer player, BrokerEntity broker) {
@@ -190,6 +196,7 @@ final class ConsignmentSession {
         if (inFlight || now - lastReadAt < MIN_READ_GAP_TICKS) return;
         if (dirty) refresh();
         else if (selectDirty) refreshSelected();
+        else if (offerSelDirty) refreshOfferSelected();
     }
 
     void close() {
@@ -240,6 +247,19 @@ final class ConsignmentSession {
             if (id.equals(ConsignmentView.str(l, "id")) && !ConsignmentView.bool(l, "sold")) return l;
         }
         return null;
+    }
+
+    /**
+     * Open offer {@code offerId} (on one of the player's listings) in detail, or none for empty: its
+     * stacks are read in full, for the detail view's tooltips and the look-inside grid. Read only.
+     */
+    void selectOffer(String offerId) {
+        String next = offerId == null || offerId.isEmpty() ? null : offerId;
+        if (java.util.Objects.equals(next, selectedOfferId)) return;
+        selectedOfferId = next;
+        offerSelected = null;
+        offerSelDirty = next != null;
+        push();
     }
 
     /** The item blob of {@code listingId} as last read, or null when it isn't the listing on show or hasn't been read. */
@@ -377,6 +397,17 @@ final class ConsignmentSession {
         });
     }
 
+    /** Read just the offer open in detail. */
+    private void refreshOfferSelected() {
+        offerSelDirty = false;
+        lastReadAt = now();
+        inFlight = true;
+        readOfferSelected().whenComplete((r, err) -> {
+            inFlight = false;
+            push();
+        });
+    }
+
     private void refresh() {
         dirty = false;
         selectDirty = false;
@@ -487,6 +518,21 @@ final class ConsignmentSession {
         lastPicks = List.copyOf(next);
     }
 
+    /**
+     * The offer's stacks in full. A failed read (an older relay without the read, the offer just closed,
+     * unreachable) still opens the detail, from the offer's display rows alone.
+     */
+    private CompletableFuture<MarketResult> readOfferSelected() {
+        String id = selectedOfferId;
+        if (id == null) return done(MarketResult.success(null));
+        return MarketService.offerItems(player, id).handle((r, err) -> {
+            JsonObject sel = err == null && r != null && r.ok() && r.data() != null ? r.data().deepCopy() : new JsonObject();
+            sel.addProperty("id", id);
+            if (id.equals(selectedOfferId)) offerSelected = sel;
+            return MarketResult.success(null);
+        });
+    }
+
     private CompletableFuture<MarketResult> readSelected() {
         String id = selectedBuyId;
         if (id == null) {
@@ -547,11 +593,25 @@ final class ConsignmentSession {
             o.remove("sel");
             o.addProperty("selSame", true);
         }
+        String offerSel = offerSelected == null ? null : offerSelected.toString();
+        if (offerSel != null && offerSel.equals(sentOfferSel)) {
+            o.remove("offerSel");
+            o.addProperty("offerSelSame", true);
+        }
         if (book != null && sentBook) {
             o.remove("book");
             o.addProperty("bookSame", true);
         }
         String json = o.toString();
+        if (json.length() > ConsignmentStatePacket.MAX_JSON && o.has("offerSel")) {
+            // The offer's stacks are too large to send in full: the detail shows their display rows.
+            LOGGER.warn("[DungeonTrain] Broker: state for {} is {} chars, over {}; sending the offer without its items",
+                player.getGameProfile().getName(), json.length(), ConsignmentStatePacket.MAX_JSON);
+            JsonObject slim = new JsonObject();
+            slim.addProperty("id", ConsignmentView.str(o.getAsJsonObject("offerSel"), "id"));
+            o.add("offerSel", slim);
+            json = o.toString();
+        }
         if (json.length() > ConsignmentStatePacket.MAX_JSON && o.has("sel")) {
             // The listing's item is too large to show: show it without, and say why.
             LOGGER.warn("[DungeonTrain] Broker: state for {} is {} chars, over {}; sending the listing without its item",
@@ -574,9 +634,12 @@ final class ConsignmentSession {
             minimal.addProperty("status", TOO_BIG);
             json = minimal.toString();
             sentSelected = null;
+            sentOfferSel = null;
             sentBook = false;
         } else {
             sentSelected = sel;
+            // What went out (slimmed or whole) is what the client holds.
+            sentOfferSel = o.has("offerSel") ? offerSel : o.has("offerSelSame") ? sentOfferSel : null;
             if (book != null) sentBook = true;
         }
         DungeonTrainNet.sendTo(player, new ConsignmentStatePacket(menu.containerId, json));
@@ -589,6 +652,7 @@ final class ConsignmentSession {
         lastPicks.forEach(buy::add);
         o.add("buy", buy);
         if (selected != null) o.add("sel", selected);
+        if (offerSelected != null) o.add("offerSel", offerSelected);
         o.add("mine", ConsignmentView.arr(lastBox, "listings"));
         o.add("offers", ConsignmentView.arr(lastBox, "offers"));
         o.add("box", ConsignmentView.arr(lastBox, "box"));

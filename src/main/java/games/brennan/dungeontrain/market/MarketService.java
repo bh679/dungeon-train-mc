@@ -264,6 +264,18 @@ public final class MarketService {
         });
     }
 
+    /**
+     * One pending offer on the player's own listing, with each offered stack's full item (blob), for the
+     * offer's detail view. An older relay answers an error: the view then shows the display rows alone.
+     */
+    public static CompletableFuture<MarketResult> offerItems(ServerPlayer player, String offerId) {
+        return withAccount(player, (c, acc) -> {
+            JsonObject b = acc.body();
+            b.addProperty("offerId", offerId);
+            return read(player, c, "/market/offer-items", b);
+        });
+    }
+
     /** The player's Collect box, their listings (with offers) and their open offers. */
     public static CompletableFuture<MarketResult> box(ServerPlayer player) {
         return withAccount(player, (c, acc) -> read(player, c, "/market/box", acc.body()));
