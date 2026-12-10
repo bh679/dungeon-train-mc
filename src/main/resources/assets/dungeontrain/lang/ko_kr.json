@@ -951,6 +951,7 @@
   "chat.dungeontrain.photo_viewed.one": "너는 그것을 보았다. 한 명이 더 볼 것이다. 그러고는... 더는 없다.",
   "chat.dungeontrain.photo_viewed.last": "너는 그것을 보았다. 다른 누구도 보지 못할 것이다.",
   "chat.dungeontrain.photo_tribute.cannot_afford": "바칠 에메랄드가 없다.",
+  "chat.dungeontrain.tribute_vault.key_not_needed": "여기서는 공물 상자 안에 공물 열쇠가 필요한 것이 없습니다. 열쇠 없이 금고를 여세요.",
   "chat.dungeontrain.photo_tribute.paid.1": "사진을 더 멀리 보내기 위한 %1$s의 공물.",
   "chat.dungeontrain.photo_tribute.paid.2": "값을 치렀다. 사진이 공유되었다.",
   "chat.dungeontrain.photo_tribute.paid.3": "공물을 바쳤다. %2$s명이 더 네가 본 것을 보게 될 것이다.",

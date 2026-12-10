@@ -951,6 +951,7 @@
   "chat.dungeontrain.photo_viewed.one": "Kau telah melihatnya. Satu orang lagi akan melihatnya. Lalu... tak ada lagi.",
   "chat.dungeontrain.photo_viewed.last": "Kau telah melihatnya. Tak ada orang lain yang akan melihatnya.",
   "chat.dungeontrain.photo_tribute.cannot_afford": "Kau tak punya zamrud untuk diberikan.",
+  "chat.dungeontrain.tribute_vault.key_not_needed": "Tidak ada isi Peti Upeti-mu yang butuh Kunci Upeti di sini. Buka brankasnya tanpa kunci.",
   "chat.dungeontrain.photo_tribute.paid.1": "Persembahan %1$s untuk membawa foto ini lebih jauh.",
   "chat.dungeontrain.photo_tribute.paid.2": "Kau membayar. Foto dibagikan.",
   "chat.dungeontrain.photo_tribute.paid.3": "Persembahan dibayar. %2$s orang lagi akan melihat apa yang kaulihat.",

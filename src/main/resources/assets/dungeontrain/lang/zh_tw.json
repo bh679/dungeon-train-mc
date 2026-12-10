@@ -951,6 +951,7 @@
   "chat.dungeontrain.photo_viewed.one": "你看過了它。還會有一人看到。然後……就再也沒有了。",
   "chat.dungeontrain.photo_viewed.last": "你看過了它。不會再有別人看到了。",
   "chat.dungeontrain.photo_tribute.cannot_afford": "你沒有可以獻出的綠寶石。",
+  "chat.dungeontrain.tribute_vault.key_not_needed": "你的貢品箱裡沒有需要在這裡用貢品鑰匙的東西。不用鑰匙直接打開寶庫吧。",
   "chat.dungeontrain.photo_tribute.paid.1": "獻上 %1$s 的供奉，讓照片走得更遠。",
   "chat.dungeontrain.photo_tribute.paid.2": "你付了。照片已分享。",
   "chat.dungeontrain.photo_tribute.paid.3": "供奉已獻上。還會有 %2$s 人看見你曾看見的。",

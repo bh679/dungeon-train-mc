@@ -1102,6 +1102,7 @@
   "chat.dungeontrain.photo_viewed.one": "Ai văzut-o. O va mai vedea încă unul. Apoi... nimeni.",
   "chat.dungeontrain.photo_viewed.last": "Ai văzut-o. Nimeni altcineva n-o va mai vedea.",
   "chat.dungeontrain.photo_tribute.cannot_afford": "Nu ai smaraldele pe care să le dai.",
+  "chat.dungeontrain.tribute_vault.key_not_needed": "Nimic din Cufărul tributului tău nu are nevoie de Cheia tributului aici. Deschide seiful fără ea.",
   "chat.dungeontrain.photo_tribute.paid.1": "Un tribut de %1$s ca să ducă fotografia mai departe.",
   "chat.dungeontrain.photo_tribute.paid.2": "Ai plătit. Fotografie distribuită.",
   "chat.dungeontrain.photo_tribute.paid.3": "Tribut plătit. Încă %2$s vor vedea ce ai văzut tu.",

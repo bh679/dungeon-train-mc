@@ -51,6 +51,17 @@ public final class TributeVaultPayout {
     }
 
     /**
+     * Whether a Tribute Key would reach something the vault can't pay without it: one item worth more than
+     * {@code capWithout} but no more than {@code capWith}. A key is refused otherwise (Brennan, 2026-12-10).
+     */
+    public static boolean keyUnlocksSomething(List<Slot> slots, long capWithout, long capWith) {
+        for (Slot s : slots) {
+            if (s.count() > 0 && s.unitValue() > capWithout && s.unitValue() <= capWith) return true;
+        }
+        return false;
+    }
+
+    /**
      * The payout under {@code cap}: the slots in an order shuffled by {@code seed}, each taking as many of
      * its items as still fit. Empty when nothing fits.
      */

@@ -985,6 +985,7 @@
   "chat.dungeontrain.photo_viewed.one": "L'hai vista. Un altro la vedrà. Poi... più nessuno.",
   "chat.dungeontrain.photo_viewed.last": "L'hai vista. Nessun altro la vedrà.",
   "chat.dungeontrain.photo_tribute.cannot_afford": "Non hai gli smeraldi da offrire.",
+  "chat.dungeontrain.tribute_vault.key_not_needed": "Niente nel tuo Baule del tributo richiede una Chiave del tributo qui. Apri il caveau senza.",
   "chat.dungeontrain.photo_tribute.paid.1": "Un tributo di %1$s per portare la foto più lontano.",
   "chat.dungeontrain.photo_tribute.paid.2": "Hai pagato. Foto condivisa.",
   "chat.dungeontrain.photo_tribute.paid.3": "Tributo pagato. Altri %2$s vedranno ciò che hai visto tu.",

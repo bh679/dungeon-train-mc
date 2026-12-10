@@ -951,6 +951,7 @@
   "chat.dungeontrain.photo_viewed.one": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "4a1cc9a58ea56db7"},
   "chat.dungeontrain.photo_viewed.last": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "a5653d9bdcb53fec"},
   "chat.dungeontrain.photo_tribute.cannot_afford": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "c1b606551fb05e73"},
+  "chat.dungeontrain.tribute_vault.key_not_needed": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "36a3fbabb6e549f2"},
   "chat.dungeontrain.photo_tribute.paid.1": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "a03ede0041106fa6"},
   "chat.dungeontrain.photo_tribute.paid.2": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "c0405d06addf1939"},
   "chat.dungeontrain.photo_tribute.paid.3": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "3acac41e1964b36e"},

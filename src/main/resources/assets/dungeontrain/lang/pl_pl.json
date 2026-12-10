@@ -1019,6 +1019,7 @@
   "chat.dungeontrain.photo_viewed.one": "Obejrzałeś je. Zobaczy je jeszcze jedna osoba. Potem... już nikt.",
   "chat.dungeontrain.photo_viewed.last": "Obejrzałeś je. Nikt więcej go nie zobaczy.",
   "chat.dungeontrain.photo_tribute.cannot_afford": "Nie masz szmaragdów, które mógłbyś oddać.",
+  "chat.dungeontrain.tribute_vault.key_not_needed": "Nic w twojej Skrzyni daniny nie wymaga tu Klucza daniny. Otwórz skarbiec bez niego.",
   "chat.dungeontrain.photo_tribute.paid.1": "Danina: %1$s, by zdjęcie pojechało dalej.",
   "chat.dungeontrain.photo_tribute.paid.2": "Zapłacono. Zdjęcie udostępnione.",
   "chat.dungeontrain.photo_tribute.paid.3": "Danina złożona. To, co widziałeś, zobaczy jeszcze osób: %2$s.",

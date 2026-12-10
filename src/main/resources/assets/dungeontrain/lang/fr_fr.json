@@ -985,6 +985,7 @@
   "chat.dungeontrain.photo_viewed.one": "Tu l'as vue. Un autre la verra. Ensuite… plus personne.",
   "chat.dungeontrain.photo_viewed.last": "Tu l'as vue. Personne d'autre ne la verra.",
   "chat.dungeontrain.photo_tribute.cannot_afford": "Tu n'as pas les émeraudes à donner.",
+  "chat.dungeontrain.tribute_vault.key_not_needed": "Rien dans ton Coffre de tribut n'a besoin d'une Clé de tribut ici. Ouvre le coffre-fort sans elle.",
   "chat.dungeontrain.photo_tribute.paid.1": "Un tribut de %1$s pour emmener la photo plus loin.",
   "chat.dungeontrain.photo_tribute.paid.2": "Tu as payé. Photo partagée.",
   "chat.dungeontrain.photo_tribute.paid.3": "Tribut payé. %2$s autres verront ce que tu as vu.",

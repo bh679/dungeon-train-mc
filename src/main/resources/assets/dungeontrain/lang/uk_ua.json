@@ -1102,6 +1102,7 @@
   "chat.dungeontrain.photo_viewed.one": "Ти його переглянув. Перегляне ще один. А потім... більше ніхто.",
   "chat.dungeontrain.photo_viewed.last": "Ти його переглянув. Більше його не побачить ніхто.",
   "chat.dungeontrain.photo_tribute.cannot_afford": "У тебе нема смарагдів, щоб віддати.",
+  "chat.dungeontrain.tribute_vault.key_not_needed": "Тут нічому у твоїй Скрині данини не потрібен Ключ данини. Відкрий сховище без нього.",
   "chat.dungeontrain.photo_tribute.paid.1": "Данина в %1$s, щоб фото поїхало далі.",
   "chat.dungeontrain.photo_tribute.paid.2": "Ти заплатив. Фото поширено.",
   "chat.dungeontrain.photo_tribute.paid.3": "Данину сплачено. Те, що бачив ти, побачать ще %2$s.",

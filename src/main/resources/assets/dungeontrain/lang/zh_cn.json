@@ -951,6 +951,7 @@
   "chat.dungeontrain.photo_viewed.one": "你看过了它。还会有一人看到。然后……就再也没有了。",
   "chat.dungeontrain.photo_viewed.last": "你看过了它。不会再有别人看到了。",
   "chat.dungeontrain.photo_tribute.cannot_afford": "你没有可以献出的绿宝石。",
+  "chat.dungeontrain.tribute_vault.key_not_needed": "你的贡品箱里没有需要在这里用贡品钥匙的东西。不用钥匙直接打开宝库吧。",
   "chat.dungeontrain.photo_tribute.paid.1": "献上%1$s的供奉，让照片走得更远。",
   "chat.dungeontrain.photo_tribute.paid.2": "供奉已献上，照片将继续流传。",
   "chat.dungeontrain.photo_tribute.paid.3": "供奉已献上。还会有%2$s人看见你曾看见的。",

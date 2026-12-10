@@ -1024,6 +1024,7 @@
   "chat.dungeontrain.photo_viewed.one": "Вы посмотрели его. Посмотрит ещё один. А потом... больше никто.",
   "chat.dungeontrain.photo_viewed.last": "Вы посмотрели его. Больше его не увидит никто.",
   "chat.dungeontrain.photo_tribute.cannot_afford": "У вас нет изумрудов, чтобы отдать.",
+  "chat.dungeontrain.tribute_vault.key_not_needed": "Здесь ничему в твоём Сундуке дани не нужен Ключ дани. Открой хранилище без него.",
   "chat.dungeontrain.photo_tribute.paid.1": "Подношение в %1$s, чтобы фото уехало дальше.",
   "chat.dungeontrain.photo_tribute.paid.2": "Вы заплатили. Фото отправлено другим.",
   "chat.dungeontrain.photo_tribute.paid.3": "Подношение сделано. То, что видели вы, увидят ещё %2$s.",

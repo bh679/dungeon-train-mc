@@ -951,6 +951,7 @@
   "chat.dungeontrain.photo_viewed.one": "Anda telah melihatnya. Seorang lagi akan melihatnya. Kemudian... tiada lagi.",
   "chat.dungeontrain.photo_viewed.last": "Anda telah melihatnya. Tiada orang lain yang akan melihatnya.",
   "chat.dungeontrain.photo_tribute.cannot_afford": "Anda tiada zamrud untuk diberikan.",
+  "chat.dungeontrain.tribute_vault.key_not_needed": "Tiada apa dalam Peti Ufti anda yang memerlukan Kunci Ufti di sini. Buka bilik kebal tanpanya.",
   "chat.dungeontrain.photo_tribute.paid.1": "Ufti %1$s untuk membawa foto ini lebih jauh.",
   "chat.dungeontrain.photo_tribute.paid.2": "Anda telah membayar. Foto dikongsi.",
   "chat.dungeontrain.photo_tribute.paid.3": "Ufti dibayar. %2$s orang lagi akan melihat apa yang anda lihat.",
