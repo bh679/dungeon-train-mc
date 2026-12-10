@@ -563,9 +563,10 @@ public final class CarriageBlockSnapshot {
 
     // ---- encode / decode (gzip + base64 for the relay wire) ----
 
+    /** Cosmic apples never go up: what the blob carries is {@code tag} without them (tag itself is untouched). */
     public static String encode(CompoundTag tag) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        NbtIo.writeCompressed(tag, baos);
+        NbtIo.writeCompressed(games.brennan.dungeontrain.item.CosmicAppleNbtStrip.withoutApples(tag), baos);
         return Base64.getEncoder().encodeToString(baos.toByteArray());
     }
 
@@ -640,7 +641,9 @@ public final class CarriageBlockSnapshot {
             throw new IOException("shared-carriage blob is not canonical base64: " + e.getMessage(), e);
         }
         try {
-            return NbtIo.readCompressed(new ByteArrayInputStream(raw), accounter);
+            // Nor do they come down: a blob uploaded before encode stripped them, or by an older jar, loses them here.
+            return games.brennan.dungeontrain.item.CosmicAppleNbtStrip.withoutApples(
+                NbtIo.readCompressed(new ByteArrayInputStream(raw), accounter));
         } catch (net.minecraft.nbt.NbtAccounterException e) {
             throw new RelayBlobTooLargeException("shared-carriage blob decodes past its budget: " + e.getMessage(), false);
         } catch (RuntimeException e) {

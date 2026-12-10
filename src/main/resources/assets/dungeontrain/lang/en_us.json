@@ -6604,6 +6604,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": "The apple doesn't like the taste of this box",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "The apple refuses entry",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Cosmic and ender don't mix",
+  "message.dungeontrain.cosmic_apple.drifting.1": "The apple knows it won't come back",
+  "message.dungeontrain.cosmic_apple.drifting.2": "This carriage will drift on without the apple",
   "item.dungeontrain.celestial_bite": "Celestial Bite",
   "item.dungeontrain.celestial_bite.tooltip": "Eat it for 5 perk points.",
   "item.dungeontrain.violet_core": "Violet Core",

@@ -23,6 +23,7 @@ public abstract class CosmicAppleEnderChestRefusalMixin {
                                                     CallbackInfo ci) {
         AbstractContainerMenu menu = (AbstractContainerMenu) (Object) this;
         CosmicAppleEnderChestRefusal.onClick(menu, slotId, button, clickType, player);
+        games.brennan.dungeontrain.item.CosmicAppleDriftNotice.onClick(menu, slotId, button, clickType, player);
         if (CosmicAppleEnderChestRefusal.blocksStuffing(menu, slotId, clickType)) {
             ci.cancel();
         }

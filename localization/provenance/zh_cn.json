@@ -6574,6 +6574,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "0408dbcebd904181"},
   "message.dungeontrain.cosmic_apple.ender_chest.2": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "4fc7f854b6941835"},
   "message.dungeontrain.cosmic_apple.ender_chest.3": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "a4be9d184f3938b5"},
+  "message.dungeontrain.cosmic_apple.drifting.1": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "56c3167df084d9df"},
+  "message.dungeontrain.cosmic_apple.drifting.2": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "0636eb02f5ef0d9f"},
   "item.dungeontrain.celestial_bite": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "266ea31573398c78"},
   "item.dungeontrain.celestial_bite.tooltip": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "125c14f45f1b1d34"},
   "item.dungeontrain.violet_core": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "f50dfa30de285ea9"},
