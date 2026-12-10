@@ -59,6 +59,7 @@ public final class SaveAllyEffects {
         save(victim);
         int rank = Perks.rank(lover, LoverPerkIds.SAVE_ALLY);
         lover.getPersistentData().putLong(READY_AT_TAG, now + SaveAllyMath.everyTicks(rank));
+        games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects.sync(lover);
         LOGGER.info("[DungeonTrain] Save Ally (rank {}) by {} saved {} from {}", rank,
             lover.getGameProfile().getName(), victim.getName().getString(), event.getSource().getMsgId());
     }
@@ -85,6 +86,13 @@ public final class SaveAllyEffects {
             bestDist = dist;
         }
         return best;
+    }
+
+    /** Ticks until {@code lover} can save a friend again; 0 when ready (what {@link #isReady} reads). */
+    public static long ticksLeft(ServerPlayer lover) {
+        CompoundTag data = lover.getPersistentData();
+        if (!data.contains(READY_AT_TAG)) return 0;
+        return Math.max(0, data.getLong(READY_AT_TAG) - lover.level().getGameTime());
     }
 
     static boolean isReady(CompoundTag data, long now) {

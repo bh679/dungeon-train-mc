@@ -112,6 +112,11 @@ public final class ConvertMobEvents {
         return !(mob instanceof OwnableEntity owned && owned.getOwnerUUID() != null);
     }
 
+    /** {@link #cooldownLeft(ServerPlayer, int, long)} at the player's own rank and the current time. */
+    public static long cooldownLeft(ServerPlayer player) {
+        return cooldownLeft(player, Perks.rank(player, WarlockPerks.CONVERT_MOB), player.server.overworld().getGameTime());
+    }
+
     /** Ticks left before the player may convert again; a time from another world's clock counts as run out. */
     static long cooldownLeft(ServerPlayer player, int rank, long now) {
         long readyAt = player.getPersistentData().getLong(COOLDOWN_KEY);
@@ -130,6 +135,7 @@ public final class ConvertMobEvents {
         ACTIVE.put(mob.getUUID(), (ServerLevel) mob.level());
         data.putUUID(LAST_KEY, mob.getUUID());
         data.putLong(COOLDOWN_KEY, now + WarlockPerks.convertCooldownTicks(rank));
+        games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects.sync(player);
         mob.setTarget(null);
         mob.setLastHurtByMob(null);
         sparks(mob, 20);

@@ -1,0 +1,20 @@
+{
+  "id": "perk-cooldowns-as-effects",
+  "version": "0.2289.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Perk timers show as effects",
+  "summary": "Totem, Save Ally, Teleport Player and Convert Mob now show as effects in the second row at the top right. While one recharges, its icon is grey with a countdown; when it's ready, the icon turns to full colour and the countdown goes. Chest Sense shows a grey chest counting down to its next look. Each tooltip says what the perk can do. Milk doesn't clear them.",
+  "highlights": [
+    "Grey with a countdown while a perk recharges, Chest Sense included",
+    "Full colour when it's ready to use again"
+  ],
+  "pr": 3191,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

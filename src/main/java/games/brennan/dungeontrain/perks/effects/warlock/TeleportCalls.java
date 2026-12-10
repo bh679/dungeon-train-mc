@@ -76,7 +76,7 @@ public final class TeleportCalls {
     }
 
     /** Ticks until the caller may call again. */
-    static long cooldownLeft(ServerPlayer player) {
+    public static long cooldownLeft(ServerPlayer player) {
         int rank = Math.max(1, Perks.rank(player, WarlockPerks.TELEPORT_PLAYER));
         long left = player.getPersistentData().getLong(COOLDOWN_KEY) - now(player.server);
         // further off than a full cooldown can only be another world's clock (a nap): it has run out
@@ -86,6 +86,7 @@ public final class TeleportCalls {
     private static void startCooldown(ServerPlayer player) {
         int rank = Math.max(1, Perks.rank(player, WarlockPerks.TELEPORT_PLAYER));
         player.getPersistentData().putLong(COOLDOWN_KEY, now(player.server) + WarlockPerks.teleportCooldownTicks(rank));
+        games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects.sync(player);
     }
 
     /** Who the caller can call now: online players, then met PlayerMobs. */

@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.registry.effect.DriftingEffect;
 import games.brennan.dungeontrain.registry.effect.FreePlayEffect;
 import games.brennan.dungeontrain.registry.effect.LiveEffect;
+import games.brennan.dungeontrain.registry.effect.PerkCooldownEffect;
 import games.brennan.dungeontrain.registry.effect.WarmthOfTheFireEffect;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
@@ -46,6 +47,25 @@ public final class ModMobEffects {
         MOB_EFFECTS.register("live_vote", LiveEffect::new);
     public static final DeferredHolder<MobEffect, LiveEffect> LIVE_OPEN =
         MOB_EFFECTS.register("live_open", LiveEffect::new);
+
+    /**
+     * Perk cooldowns shown as effects, one per perk with a cooldown
+     * ({@link games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects}). Tinted in the perk's class colour.
+     */
+    public static final DeferredHolder<MobEffect, PerkCooldownEffect> TOTEM_COOLDOWN =
+        MOB_EFFECTS.register("totem_cooldown", () -> new PerkCooldownEffect(0xE8956A));
+    public static final DeferredHolder<MobEffect, PerkCooldownEffect> SAVE_ALLY_COOLDOWN =
+        MOB_EFFECTS.register("save_ally_cooldown", () -> new PerkCooldownEffect(0xF08AA8));
+    public static final DeferredHolder<MobEffect, PerkCooldownEffect> TELEPORT_COOLDOWN =
+        MOB_EFFECTS.register("teleport_cooldown", () -> new PerkCooldownEffect(0xA07CFF));
+    public static final DeferredHolder<MobEffect, PerkCooldownEffect> CONVERT_COOLDOWN =
+        MOB_EFFECTS.register("convert_cooldown", () -> new PerkCooldownEffect(0xA07CFF));
+    public static final DeferredHolder<MobEffect, PerkCooldownEffect> CHEST_SENSE_COOLDOWN =
+        MOB_EFFECTS.register("chest_sense_cooldown", () -> new PerkCooldownEffect(0xFFD140));
+
+    /** "Chest Sense" — shown while the Chest Sense perk's outlines glow. */
+    public static final DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.ChestSenseEffect> CHEST_SENSE =
+        MOB_EFFECTS.register("chest_sense", games.brennan.dungeontrain.registry.effect.ChestSenseEffect::new);
 
     private ModMobEffects() {}
 
