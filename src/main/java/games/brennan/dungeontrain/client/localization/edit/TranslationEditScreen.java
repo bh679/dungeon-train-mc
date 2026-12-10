@@ -38,6 +38,8 @@ public final class TranslationEditScreen extends Screen {
     private static final int GAP = 4;
     private static final int TOP = 30;
     private static final int LABEL_COLOUR = 0xFFA0A0A0;
+    /** How far below its box MultiLineEditBox draws its character count. */
+    private static final int EDITOR_COUNT_DROP = 4;
     private static final int NOTE_COLOUR = 0xFFD8A657;
     /** The soft red this package already uses for errors (TranslationScreen.STATUS_ERROR). */
     private static final int ERROR_COLOUR = 0xFFDD7F7F;
@@ -549,7 +551,9 @@ public final class TranslationEditScreen extends Screen {
      * cursor — so the space is held whether or not it is used.</p>
      */
     private int noteHeight() {
-        return ROW_H + GAP + font.lineHeight + GAP;
+        // The edit box draws its own character count just under its bottom edge (vanilla puts it
+        // 4 px down), so that line is kept clear before the note row, or the two counts overlap.
+        return font.lineHeight + EDITOR_COUNT_DROP + ROW_H + GAP + font.lineHeight + GAP;
     }
 
     private boolean isDismissed() {
