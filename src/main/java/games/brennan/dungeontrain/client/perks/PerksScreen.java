@@ -635,8 +635,9 @@ public final class PerksScreen extends Screen {
         preview = !skyOnly && classHover != null && off.contains(classHover) ? classHover : null;
 
         // held unlock points only open up the sky on death, where they can be spent
-        vis = new ClassVisibility(tree, off, preview, snap.unlocks(), snap.active(), death != null ? snap.unlockPoints() : 0)
-            .showing(PathDenial.pathNow(now));
+        // in play the menu only activates, so a perk not yet unlocked stays off the sky
+        ClassVisibility rules = new ClassVisibility(tree, off, preview, snap.unlocks(), snap.active(), death != null ? snap.unlockPoints() : 0);
+        vis = (death == null ? rules.activating() : rules).showing(PathDenial.pathNow(now));
         drawn = tree.withPositions(layout.positions(tree, vis, now));
         boolean overChrome = !skyOnly && (card.contains(mouseX, mouseY) || bar.tabContains(mouseX, mouseY)
             || classesList.rowHover(mouseX, mouseY) != null || headEyeHover);
