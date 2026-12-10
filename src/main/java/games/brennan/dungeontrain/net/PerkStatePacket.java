@@ -32,10 +32,19 @@ public record PerkStatePacket(PerkState state, boolean perksOn) implements Custo
         return TYPE;
     }
 
+    /** The first world with perks on unlocks the perk items in the creative tab, from then on. */
+    private static void rememberPerksWorld(boolean perksOn) {
+        var marker = games.brennan.dungeontrain.client.SeenOnceMarker.perksWorld();
+        if (!perksOn || !marker.isFirstEver()) return;
+        marker.markSeen();
+        games.brennan.dungeontrain.client.CreativeTabRefresh.rebuild();
+    }
+
     /** Client-bound handler; only runs on the physical client. */
     public static void handle(PerkStatePacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             games.brennan.dungeontrain.perks.PerksGate.setClient(packet.perksOn());
+            rememberPerksWorld(packet.perksOn());
             PerkClientState.apply(ctx.player().getUUID(), packet.state());
         });
     }

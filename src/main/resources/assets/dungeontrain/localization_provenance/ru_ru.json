@@ -2105,6 +2105,8 @@
       "item.dungeontrain.knockback_slime",
       "item.dungeontrain.dungeon_trial_key",
       "item.dungeontrain.tribute_key",
+      "item.dungeontrain.dungeon_vault",
+      "item.dungeontrain.tribute_vault",
       "block.dungeontrain.tribute_chest",
       "container.dungeontrain.tribute_chest",
       "chat.dungeontrain.tribute_chest.not_yours",

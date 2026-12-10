@@ -1,0 +1,22 @@
+{
+  "id": "creative-tab-vaults-and-keys",
+  "version": "0.2273.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "ui"
+  ],
+  "title": "Vaults, keys and chests in the creative tab",
+  "summary": "The Dungeon Train creative tab has a new row for the Dungeon Vault, the Dungeon Trial Key and the Dungeon Chest, then the Tribute Vault, the Tribute Key and the Tribute Chest. Each vault is ready to open with its key. The cosmic apples now sit next to the backpacks.",
+  "highlights": [
+    "Dungeon Vault, key and chest in one row",
+    "Tribute Vault, key and chest beside them",
+    "Cosmic apples sit next to the backpacks"
+  ],
+  "pr": 3172,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
