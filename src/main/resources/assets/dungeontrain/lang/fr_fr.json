@@ -2538,6 +2538,7 @@
   "item.dungeontrain.tribute_vault": "Coffre-fort du tribut",
   "block.dungeontrain.tribute_chest": "Coffre de tribut",
   "container.dungeontrain.tribute_chest": "Coffre de tribut",
+  "gui.dungeontrain.tribute_chest.help": "Les coffres-forts du tribut du train puisent dans ce coffre",
   "chat.dungeontrain.tribute_chest.not_yours": "Ce coffre n'est pas à toi",
   "chat.dungeontrain.tribute_chest.deposit_only": "D'ici, tu peux seulement y déposer des objets",
   "chat.dungeontrain.tribute_chest.look_only": "D'ici, tu peux seulement regarder",

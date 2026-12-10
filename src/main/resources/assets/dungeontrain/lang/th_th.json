@@ -2488,6 +2488,7 @@
   "item.dungeontrain.tribute_vault": "ห้องนิรภัยบรรณาการ",
   "block.dungeontrain.tribute_chest": "หีบบรรณาการ",
   "container.dungeontrain.tribute_chest": "หีบบรรณาการ",
+  "gui.dungeontrain.tribute_chest.help": "ห้องนิรภัยบรรณาการบนรถไฟจะหยิบของจากหีบนี้",
   "chat.dungeontrain.tribute_chest.not_yours": "หีบนี้ไม่ใช่ของคุณ",
   "chat.dungeontrain.tribute_chest.deposit_only": "จากตรงนี้คุณใส่ไอเทมได้อย่างเดียว",
   "chat.dungeontrain.tribute_chest.look_only": "จากตรงนี้คุณดูได้อย่างเดียว",

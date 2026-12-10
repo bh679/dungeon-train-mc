@@ -2593,6 +2593,7 @@
   "item.dungeontrain.tribute_vault": "Хранилище дани",
   "block.dungeontrain.tribute_chest": "Сундук дани",
   "container.dungeontrain.tribute_chest": "Сундук дани",
+  "gui.dungeontrain.tribute_chest.help": "Хранилища дани в поезде берут предметы из этого сундука",
   "chat.dungeontrain.tribute_chest.not_yours": "Это не ваш сундук",
   "chat.dungeontrain.tribute_chest.deposit_only": "Отсюда можно только класть предметы",
   "chat.dungeontrain.tribute_chest.look_only": "Отсюда можно только смотреть",

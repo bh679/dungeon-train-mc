@@ -2538,6 +2538,7 @@
   "item.dungeontrain.tribute_vault": "Caveau del tributo",
   "block.dungeontrain.tribute_chest": "Baule del tributo",
   "container.dungeontrain.tribute_chest": "Baule del tributo",
+  "gui.dungeontrain.tribute_chest.help": "I caveau del tributo sul treno attingono da questo baule",
   "chat.dungeontrain.tribute_chest.not_yours": "Questo baule non è tuo",
   "chat.dungeontrain.tribute_chest.deposit_only": "Da qui puoi solo inserire oggetti",
   "chat.dungeontrain.tribute_chest.look_only": "Da qui puoi solo guardare",

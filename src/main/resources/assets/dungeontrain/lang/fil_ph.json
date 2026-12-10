@@ -2488,6 +2488,7 @@
   "item.dungeontrain.tribute_vault": "Tribute Vault",
   "block.dungeontrain.tribute_chest": "Tribute Chest",
   "container.dungeontrain.tribute_chest": "Tribute Chest",
+  "gui.dungeontrain.tribute_chest.help": "Kumukuha ang mga Tribute Vault sa tren mula sa chest na ito",
   "chat.dungeontrain.tribute_chest.not_yours": "Hindi sa iyo ang kabang ito",
   "chat.dungeontrain.tribute_chest.deposit_only": "Dito, makakapaglagay ka lang ng mga item",
   "chat.dungeontrain.tribute_chest.look_only": "Dito, makakatingin ka lang",

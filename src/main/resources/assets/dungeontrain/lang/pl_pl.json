@@ -2588,6 +2588,7 @@
   "item.dungeontrain.tribute_vault": "Skarbiec daniny",
   "block.dungeontrain.tribute_chest": "Skrzynia daniny",
   "container.dungeontrain.tribute_chest": "Skrzynia daniny",
+  "gui.dungeontrain.tribute_chest.help": "Skarbce daniny w pociągu czerpią z tej skrzyni",
   "chat.dungeontrain.tribute_chest.not_yours": "Ta skrzynia nie należy do ciebie",
   "chat.dungeontrain.tribute_chest.deposit_only": "Stąd możesz tylko wkładać przedmioty",
   "chat.dungeontrain.tribute_chest.look_only": "Stąd możesz tylko patrzeć",

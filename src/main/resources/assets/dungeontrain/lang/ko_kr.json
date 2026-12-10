@@ -2488,6 +2488,7 @@
   "item.dungeontrain.tribute_vault": "공물 금고",
   "block.dungeontrain.tribute_chest": "공물 상자",
   "container.dungeontrain.tribute_chest": "공물 상자",
+  "gui.dungeontrain.tribute_chest.help": "열차의 공물 금고는 이 상자에서 꺼내 줍니다",
   "chat.dungeontrain.tribute_chest.not_yours": "당신의 상자가 아닙니다",
   "chat.dungeontrain.tribute_chest.deposit_only": "여기서는 아이템을 넣기만 할 수 있습니다",
   "chat.dungeontrain.tribute_chest.look_only": "여기서는 보기만 할 수 있습니다",
