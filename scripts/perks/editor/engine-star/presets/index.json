@@ -33,13 +33,11 @@
   "title": "Sphere: perfectly even",
   "description": "Tier 1 spread perfectly evenly over an 85-unit sphere (11 points as far apart as they can be), the whole sphere turned to the angle that keeps the flat map roomiest. Each lobe fans straight out, flat to the ground.",
   "notes": [
-   "Speedster lobe shrunk to 90% to fit the map",
-   "Warlock lobe shrunk to 86% to fit the map",
-   "steps 120% long"
+   "Knight lobe shrunk to 90% to fit the map",
+   "siblings spread 200%",
+   "steps 140% long"
   ],
-  "problems": [
-   "flat map: enchant-cost and health 19.5 apart"
-  ],
+  "problems": [],
   "choice": "even"
  },
  {
