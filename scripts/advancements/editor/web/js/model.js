@@ -42,11 +42,28 @@ function migrateEdits(e) {
   const out = { ...emptyEdits(), ...e, icons: {} };
   Object.entries(e.icons || {}).forEach(([id, v]) => { if (typeof v === 'string') out.icons[id] = v; });
   out.created = {};
+  out.texts = { ...(e.texts || {}) };
   Object.entries(e.created || {}).forEach(([id, c]) => {
     const { i, ...rest } = c;
-    out.created[id] = typeof c.item === 'string' ? c : { ...rest, item: c.item || 'minecraft:knowledge_book' };
+    const fixed = typeof c.item === 'string' ? c : { ...rest, item: c.item || 'minecraft:knowledge_book' };
+    if (M.nodes[id]) foldLanded(out, id, fixed);
+    else out.created[id] = fixed;
   });
   return out;
+}
+/**
+ * A drafted advancement that has since been applied to the repo is no longer new: the export skips
+ * created entries the repo already holds, so later edits to it (an icon, its text) would be lost.
+ * Keep whatever still differs from the repo as ordinary icon and text edits instead.
+ */
+function foldLanded(out, id, c) {
+  const base = M.nodes[id];
+  if (c.item && c.item !== M.iconIds[base.i] && !(id in out.icons)) out.icons[id] = c.item;
+  const tx = { ...(out.texts[id] || {}) };
+  ['t', 'd', 'hint'].forEach(k => {
+    if (!(k in tx) && c[k] && c[k] !== (base[k] || '')) tx[k] = c[k];
+  });
+  if (Object.keys(tx).length) out.texts[id] = tx;
 }
 const DT_ROOT = 'dungeontrain:dungeon_train/root';
 const TICKS_PER_HOUR = 72000;
