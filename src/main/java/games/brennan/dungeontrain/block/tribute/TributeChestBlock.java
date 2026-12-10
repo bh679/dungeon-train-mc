@@ -37,7 +37,8 @@ public class TributeChestBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<TributeChestBlock> CODEC = simpleCodec(TributeChestBlock::new);
     private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 14, 15);
 
-    static final String TITLE = "container.dungeontrain.tribute_chest";
+    /** The chest screen's title key; the client matches it to add the help button ({@code client.TributeChestHelpEvents}). */
+    public static final String TITLE = "container.dungeontrain.tribute_chest";
     static final String NOT_YOURS = "chat.dungeontrain.tribute_chest.not_yours";
     static final String DEPOSIT_ONLY = "chat.dungeontrain.tribute_chest.deposit_only";
     static final String LOOK_ONLY = "chat.dungeontrain.tribute_chest.look_only";

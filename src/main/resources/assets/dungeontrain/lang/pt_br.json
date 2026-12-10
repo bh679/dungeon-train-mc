@@ -2553,6 +2553,7 @@
   "item.dungeontrain.tribute_vault": "Cofre de tributo",
   "block.dungeontrain.tribute_chest": "Baú de tributo",
   "container.dungeontrain.tribute_chest": "Baú de tributo",
+  "gui.dungeontrain.tribute_chest.help": "Os cofres de tributo do trem tiram seus itens deste baú",
   "chat.dungeontrain.tribute_chest.not_yours": "Este baú não é seu",
   "chat.dungeontrain.tribute_chest.deposit_only": "Daqui você só pode guardar itens",
   "chat.dungeontrain.tribute_chest.look_only": "Daqui você só pode olhar",
