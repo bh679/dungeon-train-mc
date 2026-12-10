@@ -2517,6 +2517,39 @@
  "chat.dungeontrain.shared_carriage.own.6": [
   "chat"
  ],
+ "chat.dungeontrain.shared_carriage.cold.1": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.cold.2": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.cold.3": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.cold.4": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.last.1": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.last.2": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.last.3": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.last.4": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.catches.1": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.catches.2": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.catches.3": [
+  "chat"
+ ],
  "chat.dungeontrain.shared_carriage.noun.1": [
   "chat"
  ],
@@ -6496,6 +6529,15 @@
  "advancements.dungeontrain.dungeon_train.drift_first_marks.hint": [
   "advancement_screen"
  ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_engine.hint": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_carriage.hint": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_room.hint": [
+  "advancement_screen"
+ ],
  "advancements.dungeontrain.dungeon_train.drift_rearranged.hint": [
   "advancement_screen"
  ],
@@ -7410,7 +7452,31 @@
   "advancement_screen",
   "chat"
  ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_engine.title": [
+  "advancement",
+  "advancement_screen",
+  "chat"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_carriage.title": [
+  "advancement",
+  "advancement_screen",
+  "chat"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_room.title": [
+  "advancement",
+  "advancement_screen",
+  "chat"
+ ],
  "advancements.dungeontrain.dungeon_train.drift_first_marks.description": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_engine.description": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_carriage.description": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_room.description": [
   "advancement_screen"
  ],
  "advancements.dungeontrain.dungeon_train.drift_rearranged.title": [

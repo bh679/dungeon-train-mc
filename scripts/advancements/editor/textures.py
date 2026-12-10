@@ -17,6 +17,8 @@ from pathlib import Path
 
 from PIL import Image
 
+import dt_models
+
 GRADLE = Path.home() / ".gradle" / "caches"
 #: DT's own item sprites, read from the working tree rather than a jar.
 DT_ITEM_TEXTURES = Path(__file__).resolve().parents[3] / "src/main/resources/assets/dungeontrain/textures/item"
@@ -132,6 +134,9 @@ class Textures:
         import json
         return json.loads(self.mc.read(path))
 
+    def _mc_json_or_none(self, path: str):
+        return self.mc_json(path) if path in self.names else None
+
     def block(self, name: str, *suffixes: str) -> Image.Image | None:
         for s in suffixes:
             img = self.mc_img(f"assets/minecraft/textures/block/{name}{s}.png")
@@ -175,6 +180,12 @@ class Textures:
             if path.is_file():
                 return Image.open(path).convert("RGBA")
         return None
+
+    def _dt_drawn(self, name: str) -> bool:
+        """Whether DT's own sprite or model draws ``dungeontrain:<name>``, without the book stand-in."""
+        if self._dt_item(name) is not None:
+            return True
+        return dt_models.render(name, self._mc_json_or_none, self.mc_img, flat, cube) is not None
 
     def lang(self, ns: str) -> dict:
         """``assets/<ns>/lang/en_us.json`` from the jar that owns ``ns`` (DT's from the working tree)."""
@@ -223,6 +234,9 @@ class Textures:
             own = self._dt_item(name)
             if own is not None:
                 return flat(own)
+            drawn = dt_models.render(name, self._mc_json_or_none, self.mc_img, flat, cube)
+            if drawn is not None:
+                return drawn
             # DT's found photo and random books reuse their base item's look.
             return self._render("exposure:photograph" if name == "found_photograph" else "minecraft:written_book")
         if item_id == "vista:television":
@@ -291,6 +305,10 @@ class Textures:
                     ids.append(f"{ns}:{m.group(1)}")
         if self.mods.get("vista") is not None:
             ids.append("vista:television")
+        # DT's own blocks and items: only those its sprites or models really draw. The written-book
+        # stand-in _render keeps for DT's random books would otherwise dress every stage block and
+        # spawn egg (drawn in game by code or tint) as a book.
+        ids += ["dungeontrain:" + name for name in dt_models.item_names() if self._dt_drawn(name)]
         out = {}
         for item_id in ids:
             if item_id in skip or item_id in out or not self.is_item(item_id):

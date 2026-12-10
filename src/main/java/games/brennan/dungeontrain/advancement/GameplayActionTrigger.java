@@ -51,6 +51,9 @@ import java.util.Optional;
  *       ({@code StartingBookVoidToss})</li>
  *   <li>{@code retamed_drifted_pet} — tamed a stranger's pet that drifted in sitting in a carriage
  *       ({@code DriftedPetRetameEvents})</li>
+ *   <li>{@code drift_fuel_engine} — put coal in a cold Drifting Engine Block of a drifting carriage or
+ *       room; {@code drift_fuel_carriage} / {@code drift_fuel_room} — took a whole drifting carriage /
+ *       dimensional room from no fuel to some ({@code block/engine/EngineFuelAdvancements})</li>
  *   <li>{@code market_listed} / {@code market_made_offer} — listed an item, left an offer at a Riding
  *       Trader; {@code market_accepted_offer} / {@code market_offer_accepted} — collected the payment from
  *       an offer the player accepted / the item their accepted offer won ({@code market/MarketAdvancements})</li>

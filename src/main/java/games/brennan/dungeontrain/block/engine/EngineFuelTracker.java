@@ -17,15 +17,22 @@ public final class EngineFuelTracker {
 
     private EngineFuelTracker() {}
 
-    /** The engine at {@code pos} now holds {@code coal}. Server thread only. */
-    static void onEngineChanged(ServerLevel level, BlockPos pos, int coal) {
+    /**
+     * The engine at {@code pos} went from {@code before} to {@code coal}. Server thread only. A rise from cold
+     * is credited to whoever is feeding it ({@link EngineFuelAdvancements}).
+     */
+    static void onEngineChanged(ServerLevel level, EngineBlockEntity engine, int before, int coal) {
+        BlockPos pos = engine.getBlockPos();
         SharedBuild build = buildAt(level, pos);
         if (build == null || build.isCulled()) return;
         int total = EngineStamp.totalCoal(level, build, null);
         if (total < 0) total = coal;
-        if (build.fuel() == total) return;
-        build.setFuel(total);
-        SharedBuildBlockEntityEdits.onBlockEntityEdited(level, pos);
+        int buildBefore = EngineFuelAdvancements.buildBefore(build.fuel(), total, before, coal);
+        if (build.fuel() != total) {
+            build.setFuel(total);
+            SharedBuildBlockEntityEdits.onBlockEntityEdited(level, pos);
+        }
+        EngineFuelAdvancements.onFuelled(level, engine, build, before, coal, buildBefore, total);
     }
 
     /**
