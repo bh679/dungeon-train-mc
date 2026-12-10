@@ -43862,7 +43862,7 @@
         "feature",
         "train"
       ],
-      "title": "Rest in any bed on the train",
+      "title": "Craftable Beds Save",
       "summary": "Beds you craft and place on the train now let you rest and pick up your run later, not just the beds the train came with. Respawn anchors placed on the train work the same way where they work.",
       "highlights": [
         "A bed you placed on the train offers a rest, by day or night",
@@ -43872,7 +43872,18 @@
       "date": "2026-12-10",
       "released": true,
       "released_in": "v0.2283.0",
-      "released_at": "2026-12-10T14:14:32Z"
+      "released_at": "2026-12-10T14:14:32Z",
+      "major": true,
+      "notable": true,
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/craftable-beds-save.gif",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/craftable-beds-save.mp4",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/craftable-beds-save.loop.mp4",
+      "video_cover": 1.2,
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/craftable-beds-save-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/craftable-beds-save-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/craftable-beds-save-story.mp4"
+      }
     },
     {
       "id": "drifting-carriages-need-fuel",
