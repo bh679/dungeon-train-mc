@@ -29,8 +29,11 @@ public final class GlossaryCatalog {
         List<GlossaryTerms.Form> forms = index.formsFor(locale);
         for (GlossaryTerms.Term term : index.sorted()) {
             String basic = english.getOrDefault(basicKeyOf(term), term.englishName());
+            // English's plural is the term's second spelling ("drifting carriages"); Plural is a
+            // form every language may fill, not a key every language must carry.
             String plural = english.getOrDefault(
-                TermTemplate.formKey(term.id(), GlossaryTerms.PLURAL), basic);
+                TermTemplate.formKey(term.id(), GlossaryTerms.PLURAL),
+                term.mentions().size() > 1 ? term.mentions().get(1) : basic);
             for (GlossaryTerms.Form form : forms) {
                 if (form.id().isEmpty()) {
                     continue;

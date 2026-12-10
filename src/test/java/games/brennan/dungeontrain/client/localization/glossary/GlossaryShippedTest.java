@@ -56,17 +56,15 @@ class GlossaryShippedTest {
     }
 
     @Test
-    @DisplayName("a term's own key and its Basic glossary key exist in English")
+    @DisplayName("every term has its Basic word in English, and no forms there")
     void englishWords() throws IOException {
         JsonObject english = lang("en_us");
         for (GlossaryTerms.Term term : index().byId().values()) {
             String basic = term.key().isEmpty() ? TermTemplate.basicKey(term.id()) : term.key();
             assertTrue(english.has(basic), basic + " missing from en_us");
-            if (english.has(TermTemplate.formKey(term.id(), GlossaryTerms.PLURAL))) {
-                continue;
-            }
-            // Plural is optional in English only for names that never take one.
-            assertEquals(1, term.mentions().size(), term.id() + " needs a plural word in en_us");
+            // Plural is a form, not a required key: run glossary.py seed for a new term.
+            assertFalse(english.has(TermTemplate.formKey(term.id(), GlossaryTerms.PLURAL)),
+                "English's plural lives in terms.json mentions, not en_us: " + term.id());
         }
     }
 
