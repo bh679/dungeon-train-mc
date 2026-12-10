@@ -133,7 +133,8 @@
     3183,
     3188,
     3189,
-    3192
+    3192,
+    3190
   ],
   "entries": [
     "alchemist-perks",
@@ -266,6 +267,7 @@
     "perks-unlock-follows-solid-lines",
     "echo-cosmic-apples",
     "pot-apple-every-20-minutes",
-    "apple-menu-closes-after-last-point"
+    "apple-menu-closes-after-last-point",
+    "cosmic-apples-in-shulkers-counted-once"
   ]
 }

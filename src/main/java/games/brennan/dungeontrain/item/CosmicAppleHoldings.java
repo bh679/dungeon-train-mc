@@ -76,6 +76,9 @@ public final class CosmicAppleHoldings {
     /**
      * {@code value} of {@code stack} plus everything inside it, walked like {@link #holds}. Past
      * {@link #MAX_DEPTH} nothing more is counted: an undercount only means apples keep turning up.
+     * A stack with a container or bundle component is counted from that component alone: NeoForge
+     * gives every shulker box an item handler over that same component, so walking both counted
+     * each apple twice. Only containers without either component are read through their handler.
      */
     static long sum(ItemStack stack, java.util.function.ToLongFunction<ItemStack> value,
                     Function<ItemStack, IItemHandler> handlerOf, int depth) {
@@ -89,6 +92,7 @@ public final class CosmicAppleHoldings {
         if (bundle != null) {
             for (ItemStack inner : bundle.items()) total += sum(inner, value, handlerOf, depth + 1);
         }
+        if (box != null || bundle != null) return total;
         IItemHandler handler = handlerOf.apply(stack);
         if (handler != null) {
             for (int slot = 0; slot < handler.getSlots(); slot++) {
