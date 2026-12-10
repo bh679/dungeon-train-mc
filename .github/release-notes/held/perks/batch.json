@@ -140,7 +140,8 @@
     3197,
     3199,
     3198,
-    3200
+    3200,
+    3203
   ],
   "entries": [
     "alchemist-perks",
@@ -280,6 +281,7 @@
     "chest-sense-effect",
     "price-tooltip-plus-sixteenths",
     "player-mobs-leave-tribute-chests",
-    "cosmic-apples-stay-behind"
+    "cosmic-apples-stay-behind",
+    "tribute-key-only-when-needed"
   ]
 }
