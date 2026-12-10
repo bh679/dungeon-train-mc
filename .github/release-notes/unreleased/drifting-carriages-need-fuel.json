@@ -1,0 +1,22 @@
+{
+  "id": "drifting-carriages-need-fuel",
+  "version": "0.2280.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "train"
+  ],
+  "title": "Drifting carriages need their engines fed",
+  "summary": "A drifting carriage with a cold engine stays where it is, and now tells you so when you step aboard. Feed it coal and it can travel on to someone else's train.",
+  "highlights": [
+    "Step into a cold or spent carriage and you will know.",
+    "What you leave in one only travels once its engine burns.",
+    "Text fix in the carriage report reply."
+  ],
+  "pr": 3182,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
