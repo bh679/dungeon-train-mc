@@ -3260,6 +3260,12 @@ public final class NarrativeDeathScreen extends Screen {
         UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_LEAVE);
         leavePageAnalytics(); // terminal exit — close the current page's dwell
         boolean quit = Screen.hasShiftDown();
+        // In the tribute room the player is alive, so the plain exit would neither save the room nor close
+        // the run: leave the way the pause menu's Main Menu does (it asks first, the same as below).
+        if (games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.isActive()) {
+            games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.leave(quit);
+            return;
+        }
         // Perks on: leaving a finished run wipes the Ender Chest, so ask first when there is something to lose.
         games.brennan.dungeontrain.client.menu.NewRunWarning.confirmLeaveThen(this, () -> {
             if (quit) {

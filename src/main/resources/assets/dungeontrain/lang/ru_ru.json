@@ -6703,6 +6703,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": "Яблоку не нравится вкус этого сундука",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "Яблоко отказывается входить",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Космос и Край несовместимы",
+  "message.dungeontrain.cosmic_apple.drifting.1": "Яблоко знает, что не вернётся",
+  "message.dungeontrain.cosmic_apple.drifting.2": "Этот вагон уплывёт дальше без яблока",
   "item.dungeontrain.celestial_bite": "Небесный укус",
   "item.dungeontrain.celestial_bite.tooltip": "Съешь, чтобы получить 5 очков навыка.",
   "item.dungeontrain.violet_core": "Фиолетовое ядро",

@@ -6634,6 +6634,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": "Der Apfel mag den Geschmack dieser Kiste nicht",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "Der Apfel verweigert den Zutritt",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Kosmisch und Ender passen nicht zusammen",
+  "message.dungeontrain.cosmic_apple.drifting.1": "Der Apfel weiß, dass er nicht zurückkommt",
+  "message.dungeontrain.cosmic_apple.drifting.2": "Dieser Wagen treibt ohne den Apfel weiter",
   "item.dungeontrain.celestial_bite": "Himmlischer Biss",
   "item.dungeontrain.celestial_bite.tooltip": "Iss ihn für 5 Perkpunkte.",
   "item.dungeontrain.violet_core": "Violetter Kern",

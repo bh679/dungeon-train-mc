@@ -6634,6 +6634,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": "La pomme n'aime pas le goût de cette boîte",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "La pomme refuse d'entrer",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Le cosmique et l'Ender ne se mélangent pas",
+  "message.dungeontrain.cosmic_apple.drifting.1": "La pomme sait qu'elle ne reviendra pas",
+  "message.dungeontrain.cosmic_apple.drifting.2": "Ce wagon dérivera sans la pomme",
   "item.dungeontrain.celestial_bite": "Bouchée céleste",
   "item.dungeontrain.celestial_bite.tooltip": "Mange-la pour gagner 5 points d'atout.",
   "item.dungeontrain.violet_core": "Cœur violet",

@@ -1,12 +1,12 @@
 {
-  "id": "something-secret-apple-count",
-  "version": "0.2287.0",
+  "id": "fair-play-tweak-exit",
+  "version": "0.2293.0",
   "type": "fix",
   "tags": [
     "fix"
   ],
-  "title": "A careful count",
-  "summary": "Something secret no longer sees double.",
+  "title": "Fair play tweak",
+  "summary": "A small fair play improvement.",
   "highlights": [],
   "date": "2026-12-10",
   "released": false,

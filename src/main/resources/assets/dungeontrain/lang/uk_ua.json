@@ -6700,6 +6700,8 @@
   "message.dungeontrain.cosmic_apple.ender_chest.1": "Яблуку не до смаку ця скриня",
   "message.dungeontrain.cosmic_apple.ender_chest.2": "Яблуко відмовляється заходити",
   "message.dungeontrain.cosmic_apple.ender_chest.3": "Космос і Край несумісні",
+  "message.dungeontrain.cosmic_apple.drifting.1": "Яблуко знає, що не повернеться",
+  "message.dungeontrain.cosmic_apple.drifting.2": "Цей вагон дрейфуватиме далі без яблука",
   "item.dungeontrain.celestial_bite": "Небесний укус",
   "item.dungeontrain.celestial_bite.tooltip": "З'їж, щоб отримати 5 очок навички.",
   "item.dungeontrain.violet_core": "Фіолетове ядро",
