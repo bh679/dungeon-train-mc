@@ -12,8 +12,8 @@ class TimedPotAppleTest {
     private static final int PER = TimedPotApple.TICKS_PER_APPLE;
 
     @Test
-    void tenMinutesOnTheTrainOwesOneApple() {
-        assertEquals(12000, PER);
+    void twentyMinutesOnTheTrainOwesOneApple() {
+        assertEquals(24000, PER);
         TimedPotApple.Progress p = TimedPotApple.advance(PER - 20, 0, 19, PER);
         assertEquals(0, p.owed());
         p = TimedPotApple.advance(p.ticks(), p.owed(), 1, PER);
