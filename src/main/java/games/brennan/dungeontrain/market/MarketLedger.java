@@ -29,6 +29,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * This world's market ledger: a random world id and a counter that rises on every market call. The
@@ -90,12 +91,28 @@ public final class MarketLedger {
     /**
      * Set by {@link #close}: no write may land after it (a reopened world owns the file now). Volatile and
      * set without {@link #writeLock}, so a close never waits on a write stuck in the disk; a write checks it
-     * again just before its move.
+     * again under {@link #MOVE_LOCK} just before its move.
      */
     private volatile boolean retired;
+    /**
+     * Held for a write's last {@code retired} check and its move, and by {@link #close} to set
+     * {@code retired}: a write either lands before the close returns or never. Shared by every ledger in
+     * the game, so a closed world's late write can't land over a reopened world's file. A move is a rename,
+     * never an fsync; still, a close waits for it only {@link #MOVE_WAIT}, then retires anyway.
+     */
+    private static final ReentrantLock MOVE_LOCK = new ReentrantLock();
+    private static final Duration MOVE_WAIT = Duration.ofSeconds(1);
+    /** This ledger's own tmp file: a closed ledger's stuck write never mixes with the next one's. */
+    private final Path tmp;
     /** Tests only: runs between a write's fsync and its move. */
     @Nullable
     volatile Runnable beforeMoveHook;
+    /** Tests only: runs before a write's move, while it holds the move lock. */
+    @Nullable
+    volatile Runnable insideMoveHook;
+    /** Tests only: runs before a write starts its tmp file. */
+    @Nullable
+    volatile Runnable beforeWriteHook;
 
     /** Newest snapshot waiting for the background writer (older ones are skipped). */
     private final AtomicReference<Snapshot> pending = new AtomicReference<>();
@@ -124,6 +141,7 @@ public final class MarketLedger {
             this.writer = writer;
         }
         this.file = file;
+        this.tmp = file.resolveSibling(FILE + "." + newWorldId().substring(0, 12) + ".tmp");
         this.worldId = worldId;
         this.counter = counter;
         this.closed = closed;
@@ -187,6 +205,11 @@ public final class MarketLedger {
             LOGGER.warn("[DungeonTrain] Market ledger unreadable ({}): market closed in this world", e.toString());
             return new MarketLedger(file, "0".repeat(32), Long.MAX_VALUE, true, Map.of(), Set.of(), writer);
         }
+    }
+
+    /** Tests only. */
+    Path tmpFile() {
+        return tmp;
     }
 
     public String worldId() {
@@ -304,8 +327,24 @@ public final class MarketLedger {
         } catch (RuntimeException e) {
             writePending();
         }
-        retired = true;
+        retire(MOVE_WAIT);
         if (ownedWriter != null) ownedWriter.shutdown();
+    }
+
+    /** Refuse every later write, waiting at most {@code wait} for a move in progress to finish first. */
+    private void retire(Duration wait) {
+        boolean locked = false;
+        try {
+            locked = MOVE_LOCK.tryLock(wait.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        try {
+            retired = true;
+        } finally {
+            if (locked) MOVE_LOCK.unlock();
+        }
+        if (!locked) LOGGER.warn("[DungeonTrain] Market ledger: a save was still moving into place at close");
     }
 
     /** The sequence the ledger holds for {@code player} (0 = none). */
@@ -362,16 +401,29 @@ public final class MarketLedger {
     private boolean writeFile(String json) {
         try {
             Files.createDirectories(file.getParent());
-            Path tmp = file.resolveSibling(FILE + ".tmp");
+            Runnable before = beforeWriteHook;
+            if (before != null) before.run();
             Files.writeString(tmp, json, StandardCharsets.UTF_8);
             try (FileChannel ch = FileChannel.open(tmp, StandardOpenOption.WRITE)) {
                 ch.force(true);
             }
             Runnable hook = beforeMoveHook;
             if (hook != null) hook.run();
-            if (retired) return false; // closed while this write was on the disk: leave the file to the new owner
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            return true;
+            boolean moved = false;
+            MOVE_LOCK.lock();
+            try {
+                Runnable inside = insideMoveHook;
+                if (inside != null) inside.run();
+                if (!retired) {
+                    Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                    moved = true;
+                }
+            } finally {
+                MOVE_LOCK.unlock();
+            }
+            // Closed while this write was on the disk: leave the file to the new owner.
+            if (!moved) Files.deleteIfExists(tmp);
+            return moved;
         } catch (IOException e) {
             LOGGER.warn("[DungeonTrain] Market ledger save failed: {}", e.toString());
             return false;
