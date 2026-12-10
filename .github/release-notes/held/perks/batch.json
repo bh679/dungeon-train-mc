@@ -132,6 +132,9 @@
     3185,
     3183,
     3188,
+    3189,
+    3192,
+    3190,
     3191
   ],
   "entries": [
@@ -264,6 +267,9 @@
     "knight-path-flash-yellow",
     "perks-unlock-follows-solid-lines",
     "echo-cosmic-apples",
+    "pot-apple-every-20-minutes",
+    "apple-menu-closes-after-last-point",
+    "cosmic-apples-in-shulkers-counted-once",
     "perk-cooldowns-as-effects"
   ]
 }

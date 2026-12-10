@@ -861,6 +861,15 @@ public final class PerksScreen extends Screen {
         return death != null && s.unlockPoints() <= 0 && death.spentHere(s);
     }
 
+    /**
+     * Opened by eating a cosmic apple, and its last point is spent, at least one of them in this opening:
+     * no rank is affordable any more. Opened from P, the pause menu or the advancements screen never
+     * counts, nor does opening with nothing to spend, so the sky can be browsed.
+     */
+    private boolean allSpent() {
+        return fromApple && death == null && spentAt != 0 && !last.canAffordRank();
+    }
+
     /** The death menu's way on: Skip in the header's top right, until {@link #nextCentred}. */
     private int nextX(PerkMenuSnapshot s) {
         return nextCentred(s) ? width / 2 - NEXT_W / 2 : width - 8 - NEXT_W;
@@ -923,6 +932,12 @@ public final class PerksScreen extends Screen {
         if (deathPage()) {
             if (games.brennan.dungeontrain.client.RefocusClickGuard.swallow()) return true;
             advanceDeath();
+            return true;
+        }
+        // an apple's menu with nothing left to spend: any click closes it
+        if (!skyOnly && allSpent()) {
+            play(SoundEvents.UI_BUTTON_CLICK.value(), 0.3F, 1.0F);
+            onClose();
             return true;
         }
         if (super.mouseClicked(mx, my, button)) return true;
