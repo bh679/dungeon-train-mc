@@ -21,7 +21,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 public final class TributeChestHelpEvents {
 
     /** Vanilla's title row: the label sits 6px down, 8px in from the frame's edges. */
-    private static final int TOP = 5;
+    private static final int TOP = 3;
     private static final int RIGHT_INSET = 7;
 
     private TributeChestHelpEvents() {

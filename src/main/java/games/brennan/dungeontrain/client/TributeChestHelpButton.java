@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
@@ -19,7 +21,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public final class TributeChestHelpButton extends AbstractWidget {
 
-    public static final int SIZE = 9;
+    public static final int SIZE = 12;
 
     static final String HELP_KEY = "gui.dungeontrain.tribute_chest.help";
 
@@ -27,9 +29,9 @@ public final class TributeChestHelpButton extends AbstractWidget {
     private static final int LIGHT = 0xFFFFFFFF;
     private static final int SHADE = 0xFF555555;
     private static final int FACE = 0xFF8B8B8B;
-    private static final int FACE_HOVER = 0xFFA8B6FF;
     private static final int GLYPH = 0xFFFFFFFF;
-    private static final int GLYPH_SHADOW = 0xFF3F3F3F;
+    /** Vanilla's hovered-button text colour. */
+    private static final int GLYPH_HOVER = 0xFFFFFFA0;
 
     public TributeChestHelpButton(int x, int y) {
         super(x, y, SIZE, SIZE, Component.translatable(HELP_KEY));
@@ -40,22 +42,14 @@ public final class TributeChestHelpButton extends AbstractWidget {
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         int x0 = getX();
         int y0 = getY();
+        // A raised vanilla button: dark outline, white top-left bevel, grey bottom-right, grey face.
         g.fill(x0, y0, x0 + SIZE, y0 + SIZE, EDGE);
         g.fill(x0 + 1, y0 + 1, x0 + SIZE - 1, y0 + SIZE - 1, SHADE);
         g.fill(x0 + 1, y0 + 1, x0 + SIZE - 2, y0 + SIZE - 2, LIGHT);
-        g.fill(x0 + 2, y0 + 2, x0 + SIZE - 2, y0 + SIZE - 2, isHovered() ? FACE_HOVER : FACE);
-        drawGlyph(g, x0 + 3, y0 + 2, GLYPH_SHADOW, 1);
-        drawGlyph(g, x0 + 3, y0 + 2, GLYPH, 0);
-    }
-
-    /** A 3x5 pixel "?": top bar, right side, middle step, gap, dot. */
-    private static void drawGlyph(GuiGraphics g, int x, int y, int colour, int offset) {
-        int ox = x + offset;
-        int oy = y + offset;
-        g.fill(ox, oy, ox + 3, oy + 1, colour);
-        g.fill(ox + 2, oy + 1, ox + 3, oy + 2, colour);
-        g.fill(ox + 1, oy + 2, ox + 2, oy + 3, colour);
-        g.fill(ox + 1, oy + 4, ox + 2, oy + 5, colour);
+        g.fill(x0 + 2, y0 + 2, x0 + SIZE - 2, y0 + SIZE - 2, FACE);
+        // The game's own "?" (5x7 pixels), centred on the 8x8 face; yellow on hover, as vanilla buttons do.
+        Font font = Minecraft.getInstance().font;
+        g.drawString(font, "?", x0 + 4, y0 + 3, isHovered() ? GLYPH_HOVER : GLYPH, false);
     }
 
     /** Silent: the button has no action, so a click sound would promise one. */
