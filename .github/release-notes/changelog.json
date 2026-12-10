@@ -43981,6 +43981,84 @@
       "released": true,
       "released_in": "v0.2283.0",
       "released_at": "2026-12-10T14:14:32Z"
+    },
+    {
+      "id": "something-secret-3183",
+      "version": "0.2281.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A light in the dark",
+      "summary": "Something new flickered on somewhere you have not looked yet.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2289.0",
+      "released_at": "2026-12-10T15:06:27Z"
+    },
+    {
+      "id": "something-secret-3188",
+      "version": "0.2284.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Left behind",
+      "summary": "Something secret now stays with the life that found it.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2289.0",
+      "released_at": "2026-12-10T15:06:27Z"
+    },
+    {
+      "id": "something-secret-3189",
+      "version": "0.2289.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Patience, traveller",
+      "summary": "Some good things now come to those who ride a little longer.",
+      "highlights": [],
+      "pr": 3189,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2289.0",
+      "released_at": "2026-12-10T15:06:27Z"
+    },
+    {
+      "id": "track-fix-dec10",
+      "version": "0.2277.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Track fix",
+      "summary": "The track no longer ends early in very distant parts of the world.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2289.0",
+      "released_at": "2026-12-10T15:06:27Z"
+    },
+    {
+      "id": "tribute-chest-help",
+      "version": "0.2285.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Tribute Chest explains itself",
+      "summary": "The Tribute Chest now has a small ? in its corner. Hover it to see where the chest's items end up.",
+      "highlights": [],
+      "pr": 3187,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2289.0",
+      "released_at": "2026-12-10T15:06:27Z"
     }
   ]
 }
