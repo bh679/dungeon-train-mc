@@ -29,6 +29,9 @@ import java.util.UUID;
  * while they are on this server: the Ender Chest gives out their own live chest, the Tribute Chest takes in
  * to theirs. Anywhere else, and for a room standing on the train, there is no answer and both blocks stay
  * as vanilla leaves them. NeoForge's hopper asks afresh for every transfer, so a visit ending stops it.</p>
+ *
+ * <p>On the live train a tribute room's hoppers do nothing at all ({@link TributeRoomHoppers}): hoppers
+ * work there only while you're dead.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class TributeHopperCapabilities {
