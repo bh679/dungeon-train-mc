@@ -67,24 +67,41 @@ class TributeVaultPayoutTest {
     void keyOnlyCountsForAnItemBetweenTheTwoCaps() {
         long plain = TributeVaultPayout.capSixteenths(0, false);
         long keyed = TributeVaultPayout.capSixteenths(0, true);
-        assertFalse(TributeVaultPayout.keyUnlocksSomething(List.of(), plain, keyed), "empty chest");
-        assertFalse(TributeVaultPayout.keyUnlocksSomething(
-            List.of(new TributeVaultPayout.Slot(0, 64, 1), new TributeVaultPayout.Slot(1, 64, 16)), plain, keyed),
+        assertEquals(TributeVaultPayout.KeyVerdict.EMPTY, verdict(plain, keyed), "empty chest");
+        assertEquals(TributeVaultPayout.KeyVerdict.EMPTY,
+            verdict(plain, keyed, new TributeVaultPayout.Slot(0, 0, plain + 1)), "only an emptied slot");
+        assertEquals(TributeVaultPayout.KeyVerdict.NOT_NEEDED, verdict(plain, keyed,
+            new TributeVaultPayout.Slot(0, 64, 1), new TributeVaultPayout.Slot(1, 64, 16)),
             "only cheap items: an empty hand reaches them all");
-        assertFalse(TributeVaultPayout.keyUnlocksSomething(
-            List.of(new TributeVaultPayout.Slot(0, 1, plain)), plain, keyed), "exactly the plain cap");
-        assertTrue(TributeVaultPayout.keyUnlocksSomething(
-            List.of(new TributeVaultPayout.Slot(0, 1, plain + 1)), plain, keyed), "just over the plain cap");
-        assertTrue(TributeVaultPayout.keyUnlocksSomething(
-            List.of(new TributeVaultPayout.Slot(0, 1, keyed)), plain, keyed), "exactly the keyed cap");
-        assertFalse(TributeVaultPayout.keyUnlocksSomething(
-            List.of(new TributeVaultPayout.Slot(0, 1, keyed + 1)), plain, keyed), "out of reach even with a key");
-        assertTrue(TributeVaultPayout.keyUnlocksSomething(List.of(
+        assertEquals(TributeVaultPayout.KeyVerdict.NOT_NEEDED,
+            verdict(plain, keyed, new TributeVaultPayout.Slot(0, 1, plain)), "exactly the plain cap");
+        assertEquals(TributeVaultPayout.KeyVerdict.UNLOCKS,
+            verdict(plain, keyed, new TributeVaultPayout.Slot(0, 1, plain + 1)), "just over the plain cap");
+        assertEquals(TributeVaultPayout.KeyVerdict.UNLOCKS,
+            verdict(plain, keyed, new TributeVaultPayout.Slot(0, 1, keyed)), "exactly the keyed cap");
+        assertEquals(TributeVaultPayout.KeyVerdict.TOO_VALUABLE,
+            verdict(plain, keyed, new TributeVaultPayout.Slot(0, 1, keyed + 1)), "out of reach even with a key");
+        assertEquals(TributeVaultPayout.KeyVerdict.TOO_VALUABLE, verdict(plain, keyed,
+            new TributeVaultPayout.Slot(0, 64, 1), new TributeVaultPayout.Slot(3, 1, keyed + 1)),
+            "cheap items plus one out of reach");
+        assertEquals(TributeVaultPayout.KeyVerdict.UNLOCKS, verdict(plain, keyed,
             new TributeVaultPayout.Slot(0, 10, 1),
             new TributeVaultPayout.Slot(4, 1, keyed + 50),
-            new TributeVaultPayout.Slot(9, 1, plain + 16)), plain, keyed), "one reachable item among others");
-        assertFalse(TributeVaultPayout.keyUnlocksSomething(
-            List.of(new TributeVaultPayout.Slot(0, 0, plain + 1)), plain, keyed), "an emptied slot");
+            new TributeVaultPayout.Slot(9, 1, plain + 16)), "one reachable item wins over one out of reach");
+    }
+
+    @Test
+    void eachRefusalHasItsOwnLine() {
+        assertEquals("chat.dungeontrain.tribute_vault.key_not_needed",
+            TributeVaultOpen.refusalLine(TributeVaultPayout.KeyVerdict.NOT_NEEDED));
+        assertEquals("chat.dungeontrain.tribute_vault.key_not_needed.deeper",
+            TributeVaultOpen.refusalLine(TributeVaultPayout.KeyVerdict.TOO_VALUABLE));
+        assertEquals("chat.dungeontrain.tribute_vault.key_not_needed.empty",
+            TributeVaultOpen.refusalLine(TributeVaultPayout.KeyVerdict.EMPTY));
+    }
+
+    private static TributeVaultPayout.KeyVerdict verdict(long plain, long keyed, TributeVaultPayout.Slot... slots) {
+        return TributeVaultPayout.keyVerdict(List.of(slots), plain, keyed);
     }
 
     @Test

@@ -29,6 +29,10 @@ public final class TributeVaultOpen {
 
     /** Action-bar line when a Tribute Key would reach nothing more than an empty hand does. */
     static final String MSG_KEY_NOT_NEEDED = "chat.dungeontrain.tribute_vault.key_not_needed";
+    /** ... when the chest holds something too valuable even with the key: a deeper vault pays more. */
+    static final String MSG_KEY_NOT_NEEDED_DEEPER = MSG_KEY_NOT_NEEDED + ".deeper";
+    /** ... when the chest is empty. */
+    static final String MSG_KEY_NOT_NEEDED_EMPTY = MSG_KEY_NOT_NEEDED + ".empty";
 
     private TributeVaultOpen() {}
 
@@ -62,11 +66,14 @@ public final class TributeVaultOpen {
         boolean keyed = KEYED.get();
         // A key is only taken when it reaches something the vault couldn't pay without it. An empty
         // payout leaves vanilla's unlock undone: the key stays in hand and the vault stays open to them.
-        if (keyed && !TributeChests.keyUnlocksSomething(sp.getUUID(), key, capAt(level, pos, false),
-                capAt(level, pos, true), level.registryAccess())) {
-            sp.displayClientMessage(Component.translatable(MSG_KEY_NOT_NEEDED), true);
-            level.playSound(null, pos, SoundEvents.VAULT_INSERT_ITEM_FAIL, SoundSource.BLOCKS);
-            return List.of();
+        if (keyed) {
+            TributeVaultPayout.KeyVerdict verdict = TributeChests.keyVerdict(sp.getUUID(), key,
+                capAt(level, pos, false), capAt(level, pos, true), level.registryAccess());
+            if (verdict != TributeVaultPayout.KeyVerdict.UNLOCKS) {
+                sp.displayClientMessage(Component.translatable(refusalLine(verdict)), true);
+                level.playSound(null, pos, SoundEvents.VAULT_INSERT_ITEM_FAIL, SoundSource.BLOCKS);
+                return List.of();
+            }
         }
         // An open chest screen holds its own copy and saves it whole on its next change: shut it first,
         // or it would put the paid items back.
@@ -76,6 +83,15 @@ public final class TributeVaultOpen {
             level.getRandom().nextLong(), level.registryAccess());
         if (paid.isEmpty()) level.playSound(null, pos, SoundEvents.VAULT_INSERT_ITEM_FAIL, SoundSource.BLOCKS);
         return paid;
+    }
+
+    /** The action-bar line a refused key shows. */
+    static String refusalLine(TributeVaultPayout.KeyVerdict verdict) {
+        return switch (verdict) {
+            case EMPTY -> MSG_KEY_NOT_NEEDED_EMPTY;
+            case TOO_VALUABLE -> MSG_KEY_NOT_NEEDED_DEEPER;
+            default -> MSG_KEY_NOT_NEEDED;
+        };
     }
 
     /** Whether the vault at {@code pos} counts {@code player} as near: it could pay them with a key. */
