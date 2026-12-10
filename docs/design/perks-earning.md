@@ -119,7 +119,7 @@ carriage's contents pass, before a fresh shared carriage registers, so it never 
 - A drawn group whose chosen carriage has no container with a free slot gets none (relay-leased and
   whole-room carriages have no contents pass), so the real rate is a little under one in five.
 - No loot prefab carries any of them (`CosmicAppleLootTest`).
-- None turn up (carriage groups, the ten-minute pot apple, first-apple extras) while nobody online
+- None turn up (carriage groups, the twenty-minute pot apple, first-apple extras) while nobody online
   needs one (`perks/AppleNeed`). A player needs one while ranks are still buyable: unlocked, built,
   below their unlock level, and on a points path. They also need one only while their balance plus the
   apples they carry (nested containers included) can't pay for those ranks. A new unlock or a new life

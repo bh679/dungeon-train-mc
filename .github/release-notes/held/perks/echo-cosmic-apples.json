@@ -1,0 +1,17 @@
+{
+  "id": "echo-cosmic-apples",
+  "version": "0.2284.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "mobs"
+  ],
+  "title": "Cosmic Apples stay with their life",
+  "summary": "Echoes no longer come back carrying Cosmic Apples, loose or packed in a box or bundle. The rest of their gear is unchanged, and an apple you give an echo yourself is still theirs to keep.",
+  "highlights": [],
+  "pr": 3188,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -127,7 +127,12 @@
     3172,
     3173,
     3180,
-    3181
+    3181,
+    3184,
+    3185,
+    3183,
+    3188,
+    3189
   ],
   "entries": [
     "alchemist-perks",
@@ -254,6 +259,11 @@
     "creative-tab-vaults-and-keys",
     "tribute-room-ender-chest-hopper",
     "apples-stop-when-nothing-to-spend",
-    "perk-sky-only-unlocked-in-play"
+    "perk-sky-only-unlocked-in-play",
+    "apples-sell-to-villagers",
+    "knight-path-flash-yellow",
+    "perks-unlock-follows-solid-lines",
+    "echo-cosmic-apples",
+    "pot-apple-every-20-minutes"
   ]
 }

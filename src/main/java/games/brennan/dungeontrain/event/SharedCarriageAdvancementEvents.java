@@ -48,6 +48,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * NeoForge's own block events carry the actor, and fire in the same coordinate space the mixin resolves
  * in — sub-level plot space, which is what {@link SharedCarriageLookup} expects.</p>
  *
+ * <p><b>Fuel.</b> All three need the carriage to have fuel ({@link #isFuelled}): a cold one stays in this
+ * world, so the stranger each of them promises never comes.</p>
+ *
  * <p><b>Consent.</b> All three are gated on {@link SharedCarriageGate#canContribute(ServerPlayer)}.
  * Without network consent the edit never leaves this machine, and every one of these advancements
  * promises a stranger will see it. Server-side only.</p>
@@ -107,6 +110,8 @@ public final class SharedCarriageAdvancementEvents {
         // itself is allowed to travel. Only the advancements below promise a stranger will see it.
         cuePhoto(player, "changed a drifting carriage");
         if (!SharedCarriageGate.canContribute(player)) return;
+        // A cold carriage goes nowhere, so nobody else will ever see the change: no milestone until it's fuelled.
+        if (!isFuelled(games.brennan.dungeontrain.block.engine.EngineFuelTracker.fuelOf(level, inst))) return;
         // A fresh local build has no author yet — this player is about to become its first. A pooled
         // build they authored themselves is neither: changing your own work back is not a milestone.
         String actionId = !inst.leasedFromPool ? "drift_edit_new"
@@ -179,7 +184,18 @@ public final class SharedCarriageAdvancementEvents {
         LOGGER.debug("[DungeonTrain] gift left in drifting carriage pIdx={} at {} by {} (queued for upload).",
                 inst.pIdx, opened.pos(), player.getGameProfile().getName());
         cuePhoto(player, "left a gift in a drifting carriage");
-        if (SharedCarriageGate.canContribute(player)) trigger(player, "drift_gift_left");
+        if (SharedCarriageGate.canContribute(player)
+                && isFuelled(games.brennan.dungeontrain.block.engine.EngineFuelTracker.fuelOf(level, inst))) {
+            trigger(player, "drift_gift_left");
+        }
+    }
+
+    /**
+     * Whether a drifting build's fuel lets it travel on, so work left in it will reach a stranger. Only a
+     * known zero is cold: an unknown count (-1, a build from before this session knew it) is not held against it.
+     */
+    static boolean isFuelled(int fuel) {
+        return fuel != 0;
     }
 
     /**

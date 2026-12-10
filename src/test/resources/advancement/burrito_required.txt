@@ -26,6 +26,9 @@ dungeontrain:dungeon_train/done_deal
 dungeontrain:dungeon_train/double_down
 dungeontrain:dungeon_train/drift_came_back
 dungeontrain:dungeon_train/drift_first_marks
+dungeontrain:dungeon_train/drift_fuel_carriage
+dungeontrain:dungeon_train/drift_fuel_engine
+dungeontrain:dungeon_train/drift_fuel_room
 dungeontrain:dungeon_train/drift_left_behind
 dungeontrain:dungeon_train/drift_rearranged
 dungeontrain:dungeon_train/echo_befriend

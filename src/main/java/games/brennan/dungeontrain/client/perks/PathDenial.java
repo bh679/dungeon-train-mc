@@ -30,6 +30,10 @@ public record PathDenial(PerkBlockingPath path, long at) {
     static final long SAY_NO_ONCE_MS = 150;
     /** The red the path and the blockers turn (RGB). */
     public static final int RED = 0xE0453A;
+    /** What a red-ish class (Knight) flashes instead, so its stars and lines still visibly change (RGB). */
+    public static final int ALT = 0xFFE53A;
+    /** A class colour this close to {@link #RED} in hue (degrees), and this saturated, flashes {@link #ALT}. */
+    static final float REDDISH_HUE_DEG = 12F, REDDISH_MIN_SAT = 0.45F;
 
     private static volatile PathDenial latest;
 
@@ -70,6 +74,18 @@ public record PathDenial(PerkBlockingPath path, long at) {
     /** Whether a path refusal's key is about active points (dashed lines count) rather than unlocking. */
     public static boolean isActiveKey(String reasonKey) {
         return reasonKey != null && reasonKey.endsWith(".needs_active_path");
+    }
+
+    /** The colour (RGB) a star or line of class colour {@code classColour} flashes: {@link #RED}, or {@link #ALT} when it is red already. */
+    public static int flashRgb(int classColour) {
+        return isReddish(classColour) ? ALT : RED;
+    }
+
+    static boolean isReddish(int colour) {
+        float[] c = SkyDraw.toHsl(colour), red = SkyDraw.toHsl(RED);
+        float diff = Math.abs(c[0] - red[0]) * 360F;
+        diff = Math.min(diff, 360F - diff);
+        return diff <= REDDISH_HUE_DEG && c[1] >= REDDISH_MIN_SAT;
     }
 
     private static void playNo() {

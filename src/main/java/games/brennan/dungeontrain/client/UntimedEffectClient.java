@@ -28,7 +28,7 @@ import java.util.List;
 public final class UntimedEffectClient {
 
     private static final List<DeferredHolder<MobEffect, ? extends MobEffect>> UNTIMED =
-        List.of(ModMobEffects.DRIFTING, ModMobEffects.LIVE);
+        List.of(ModMobEffects.DRIFTING, ModMobEffects.LIVE, ModMobEffects.LIVE_VOTE, ModMobEffects.LIVE_OPEN);
 
     /** Vanilla's label inset from the row's left edge (past the icon). */
     private static final int TEXT_X = 28;

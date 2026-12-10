@@ -115,6 +115,20 @@ public final class TradeEverythingBridge {
         VaultLoot.GREEN_KEY, 54,
         VaultLoot.TRIBUTE_KEY, 15);
 
+    /** What one active perk point sells for, in emeralds received after the villager tax. */
+    static final int EMERALDS_PER_PERK_POINT = 5;
+
+    /**
+     * The perk-point apples, by full item id, in the emeralds a player RECEIVES for one after the
+     * villager tax: {@link #EMERALDS_PER_PERK_POINT} per point the apple gives (cosmic apple 1,
+     * celestial bite 5, violet core 10 — see {@code registry/ModItems}). Stored pre-tax via
+     * {@link #payoutTo256ths}, like the keys.
+     */
+    static final Map<String, Integer> APPLE_PAYOUT_EMERALDS = Map.of(
+        "dungeontrain:cosmic_apple", EMERALDS_PER_PERK_POINT,
+        "dungeontrain:celestial_bite", 5 * EMERALDS_PER_PERK_POINT,
+        "dungeontrain:violet_core", 10 * EMERALDS_PER_PERK_POINT);
+
     /** TE's default payout margin ({@code result_multiplier}): the villager tax. */
     static final double PAYOUT_MARGIN = 0.75;
 
@@ -211,6 +225,8 @@ public final class TradeEverythingBridge {
 
         KEY_PAYOUT_EMERALDS.forEach((id, emeralds) ->
             TradeEverythingApi.setItemOverride256ths(ResourceLocation.parse(id), payoutTo256ths(emeralds)));
+        APPLE_PAYOUT_EMERALDS.forEach((id, emeralds) ->
+            TradeEverythingApi.setItemOverride256ths(ResourceLocation.parse(id), payoutTo256ths(emeralds)));
 
         // Sibling-mod items, addressed by id so the sibling is never classloaded:
         // absent EdibleBackpacks simply means the override never matches.
@@ -240,6 +256,7 @@ public final class TradeEverythingBridge {
         }
         if (RandomTotemTable.contains(id)) return true;
         if (KEY_PAYOUT_EMERALDS.containsKey(id.toString())) return true;
+        if (APPLE_PAYOUT_EMERALDS.containsKey(id.toString())) return true;
         String s = id.toString();
         return s.equals("minecraft:bookshelf") || s.equals("minecraft:honey_block") || s.equals("minecraft:nether_star")
             || s.equals("ediblebackpacks:edible_backpack") || s.equals("ediblebackpacks:golden_edible_backpack")
