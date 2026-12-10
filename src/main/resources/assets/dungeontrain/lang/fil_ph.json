@@ -1116,6 +1116,8 @@
   "effect.dungeontrain.convert_cooldown.ready.description": "Makapag-co-convert ka ng mob.",
   "effect.dungeontrain.chest_sense_cooldown": "Cooldown ng Pandama sa Chest",
   "effect.dungeontrain.chest_sense_cooldown.description": "Maghahanap ulit ng mga kalapit na chest ang Pandama sa Chest kapag natapos ito.",
+  "effect.dungeontrain.chest_sense": "Pandama sa Chest",
+  "effect.dungeontrain.chest_sense.description": "Kumikinang ang mga hindi pa nabubuksang chest sa malapit.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Patag)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

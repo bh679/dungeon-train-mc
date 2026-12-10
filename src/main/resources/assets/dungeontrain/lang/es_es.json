@@ -1155,6 +1155,8 @@
   "effect.dungeontrain.convert_cooldown.ready.description": "Puedes convertir a un monstruo.",
   "effect.dungeontrain.chest_sense_cooldown": "Enfriamiento de Sentido de Cofres",
   "effect.dungeontrain.chest_sense_cooldown.description": "Sentido de Cofres buscará de nuevo cofres cercanos cuando esto termine.",
+  "effect.dungeontrain.chest_sense": "Sentido de Cofres",
+  "effect.dungeontrain.chest_sense.description": "Los cofres sin abrir cercanos brillan.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superplano)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

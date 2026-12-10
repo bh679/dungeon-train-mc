@@ -1155,6 +1155,8 @@
   "effect.dungeontrain.convert_cooldown.ready.description": "Você pode converter um mob.",
   "effect.dungeontrain.chest_sense_cooldown": "Recarga do Sentido de Baús",
   "effect.dungeontrain.chest_sense_cooldown.description": "O Sentido de Baús vai procurar baús por perto de novo quando isto acabar.",
+  "effect.dungeontrain.chest_sense": "Sentido de Baús",
+  "effect.dungeontrain.chest_sense.description": "Baús fechados por perto estão brilhando.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superplano)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

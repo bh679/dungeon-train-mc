@@ -63,6 +63,10 @@ public final class ModMobEffects {
     public static final DeferredHolder<MobEffect, PerkCooldownEffect> CHEST_SENSE_COOLDOWN =
         MOB_EFFECTS.register("chest_sense_cooldown", () -> new PerkCooldownEffect(0xFFD140));
 
+    /** "Chest Sense" — shown while the Chest Sense perk's outlines glow. */
+    public static final DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.ChestSenseEffect> CHEST_SENSE =
+        MOB_EFFECTS.register("chest_sense", games.brennan.dungeontrain.registry.effect.ChestSenseEffect::new);
+
     private ModMobEffects() {}
 
     /** Call from the mod constructor to attach the {@link DeferredRegister} to the mod-event bus. */

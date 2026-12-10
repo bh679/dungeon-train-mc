@@ -1194,6 +1194,8 @@
   "effect.dungeontrain.convert_cooldown.ready.description": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "128d5f50a530c4b7"},
   "effect.dungeontrain.chest_sense_cooldown": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "eb170773f7c3b35f"},
   "effect.dungeontrain.chest_sense_cooldown.description": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1ba71d044ca8d11b"},
+  "effect.dungeontrain.chest_sense": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "592fc7a01109fc97"},
+  "effect.dungeontrain.chest_sense.description": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "09bf185fdc2b0968"},
   "generator.dungeontrain.dungeon_train": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "e48b62180976725b"},
   "generator.dungeontrain.dungeon_train_flat": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "e535e326eecdd97b"},
   "generator.dungeontrain.dungeon_train_nether": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "0af5ce18dc8e4ab8"},

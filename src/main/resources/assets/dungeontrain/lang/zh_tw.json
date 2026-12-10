@@ -1116,6 +1116,8 @@
   "effect.dungeontrain.convert_cooldown.ready.description": "你可以轉化生物。",
   "effect.dungeontrain.chest_sense_cooldown": "寶箱感應冷卻",
   "effect.dungeontrain.chest_sense_cooldown.description": "此效果結束後，寶箱感應會再次尋找附近的寶箱。",
+  "effect.dungeontrain.chest_sense": "寶箱感應",
+  "effect.dungeontrain.chest_sense.description": "附近未開啟的寶箱正在發光。",
   "generator.dungeontrain.dungeon_train": "地牢列車",
   "generator.dungeontrain.dungeon_train_flat": "地牢列車（超平坦）",
   "generator.dungeontrain.dungeon_train_nether": "地牢列車（地獄）",

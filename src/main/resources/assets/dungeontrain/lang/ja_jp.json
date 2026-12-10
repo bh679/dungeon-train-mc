@@ -1116,6 +1116,8 @@
   "effect.dungeontrain.convert_cooldown.ready.description": "モブを転向させられます。",
   "effect.dungeontrain.chest_sense_cooldown": "チェスト感知のクールダウン",
   "effect.dungeontrain.chest_sense_cooldown.description": "これが終わると、チェスト感知が再び近くのチェストを探します。",
+  "effect.dungeontrain.chest_sense": "チェスト感知",
+  "effect.dungeontrain.chest_sense.description": "近くの未開封のチェストが光っています。",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train（フラット）",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train（ネザー）",

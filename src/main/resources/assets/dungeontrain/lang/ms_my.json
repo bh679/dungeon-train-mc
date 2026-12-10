@@ -1116,6 +1116,8 @@
   "effect.dungeontrain.convert_cooldown.ready.description": "Anda boleh menukar mob.",
   "effect.dungeontrain.chest_sense_cooldown": "Masa Bertenang Deria Peti",
   "effect.dungeontrain.chest_sense_cooldown.description": "Deria Peti mencari peti berdekatan lagi apabila ini tamat.",
+  "effect.dungeontrain.chest_sense": "Deria Peti",
+  "effect.dungeontrain.chest_sense.description": "Peti yang belum dibuka berdekatan sedang bercahaya.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Rata)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

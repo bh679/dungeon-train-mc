@@ -629,6 +629,8 @@
       "effect.dungeontrain.convert_cooldown.ready.description",
       "effect.dungeontrain.chest_sense_cooldown",
       "effect.dungeontrain.chest_sense_cooldown.description",
+      "effect.dungeontrain.chest_sense",
+      "effect.dungeontrain.chest_sense.description",
       "gui.dungeontrain.version.compare.installed",
       "gui.dungeontrain.version.compare.count.other",
       "gui.dungeontrain.version.compare.behind",

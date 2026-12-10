@@ -1381,6 +1381,8 @@
   "effect.dungeontrain.convert_cooldown.ready.description": "Poți converti o creatură.",
   "effect.dungeontrain.chest_sense_cooldown": "Reîncărcare Simțul Lăzilor",
   "effect.dungeontrain.chest_sense_cooldown.description": "Simțul Lăzilor caută din nou lăzi în apropiere când acest efect se termină.",
+  "effect.dungeontrain.chest_sense": "Simțul Lăzilor",
+  "effect.dungeontrain.chest_sense.description": "Lăzile nedeschise din apropiere strălucesc.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Plat)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

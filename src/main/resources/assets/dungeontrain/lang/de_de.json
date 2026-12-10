@@ -1155,6 +1155,8 @@
   "effect.dungeontrain.convert_cooldown.ready.description": "Du kannst einen Mob bekehren.",
   "effect.dungeontrain.chest_sense_cooldown": "Truhensinn-Abklingzeit",
   "effect.dungeontrain.chest_sense_cooldown.description": "Truhensinn sucht wieder nach Truhen in der Nähe, wenn dies endet.",
+  "effect.dungeontrain.chest_sense": "Truhensinn",
+  "effect.dungeontrain.chest_sense.description": "Ungeöffnete Truhen in der Nähe leuchten.",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superflach)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",
