@@ -2,7 +2,7 @@
   "parent": "dungeontrain:dungeon_train/drift_fuel_engine",
   "display": {
     "icon": {
-      "id": "minecraft:charcoal"
+      "id": "minecraft:end_crystal"
     },
     "title": {
       "translate": "advancements.dungeontrain.dungeon_train.drift_fuel_room.title"
