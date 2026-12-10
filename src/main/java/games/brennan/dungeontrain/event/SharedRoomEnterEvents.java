@@ -88,7 +88,8 @@ public final class SharedRoomEnterEvents {
         }
         boolean own = inst.authoredHere;
         player.sendSystemMessage(SharedCarriageMessage.roomLine(
-                SharedCarriageMessage.pool(own, inst.leasedFromPool, inst.fuel()), level.getRandom()));
+                SharedCarriageMessage.pool(own, inst.leasedFromPool,
+                        games.brennan.dungeontrain.block.engine.EngineFuelTracker.fuelOf(level, inst)), level.getRandom()));
         Credits credits = inst.credits;
         Credits shown = own ? new Credits("", credits.editors(), credits.editorCount()) : credits;
         List<SharedCarriageEnterEvents.PendingLine> queue = new ArrayList<>(2);

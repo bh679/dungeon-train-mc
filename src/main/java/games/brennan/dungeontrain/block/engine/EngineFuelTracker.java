@@ -46,6 +46,15 @@ public final class EngineFuelTracker {
         build.setFuel(Math.max(0, EngineStamp.totalCoal(level, build, pos)));
     }
 
+    /**
+     * The build's fuel: its tracked count, or when that is unknown (-1) the coal in its engines now. Still -1
+     * only when neither is known, which callers treat as fuelled rather than hold against the build.
+     */
+    public static int fuelOf(ServerLevel level, SharedBuild build) {
+        int tracked = build.fuel();
+        return tracked >= 0 ? tracked : EngineStamp.totalCoal(level, build, null);
+    }
+
     /** The drifting carriage or dimensional room holding {@code pos}, or null. */
     public static SharedBuild buildAt(ServerLevel level, BlockPos pos) {
         SharedBuild carriage = SharedCarriageLookup.byBlockPos(level, pos);

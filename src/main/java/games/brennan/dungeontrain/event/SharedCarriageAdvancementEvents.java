@@ -111,7 +111,7 @@ public final class SharedCarriageAdvancementEvents {
         cuePhoto(player, "changed a drifting carriage");
         if (!SharedCarriageGate.canContribute(player)) return;
         // A cold carriage goes nowhere, so nobody else will ever see the change: no milestone until it's fuelled.
-        if (!isFuelled(inst.fuel())) return;
+        if (!isFuelled(games.brennan.dungeontrain.block.engine.EngineFuelTracker.fuelOf(level, inst))) return;
         // A fresh local build has no author yet — this player is about to become its first. A pooled
         // build they authored themselves is neither: changing your own work back is not a milestone.
         String actionId = !inst.leasedFromPool ? "drift_edit_new"
@@ -184,7 +184,10 @@ public final class SharedCarriageAdvancementEvents {
         LOGGER.debug("[DungeonTrain] gift left in drifting carriage pIdx={} at {} by {} (queued for upload).",
                 inst.pIdx, opened.pos(), player.getGameProfile().getName());
         cuePhoto(player, "left a gift in a drifting carriage");
-        if (SharedCarriageGate.canContribute(player) && isFuelled(inst.fuel())) trigger(player, "drift_gift_left");
+        if (SharedCarriageGate.canContribute(player)
+                && isFuelled(games.brennan.dungeontrain.block.engine.EngineFuelTracker.fuelOf(level, inst))) {
+            trigger(player, "drift_gift_left");
+        }
     }
 
     /**
