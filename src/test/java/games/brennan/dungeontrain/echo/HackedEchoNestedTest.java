@@ -91,6 +91,14 @@ class HackedEchoNestedTest {
     }
 
     @Test
+    void aCheckThatThrowsHoldsTheContainer() {
+        Function<ItemStack, IItemHandler> broken = s -> {
+            throw new IllegalStateException("broken handler");
+        };
+        assertTrue(HackedEchoItems.holdsFlagged(new ItemStack(Items.LEATHER), broken));
+    }
+
+    @Test
     void theFlaggedItemItselfIsNotNested() {
         assertFalse(HackedEchoItems.holdsFlagged(flagged(), NO_HANDLER));
     }

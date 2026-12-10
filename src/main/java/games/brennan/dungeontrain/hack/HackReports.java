@@ -68,22 +68,27 @@ public final class HackReports {
     /** Most player reports the outbox holds; detection records and other telemetry keep the rest of it. */
     static final int MAX_QUEUED_REPORTS = 50;
     /** Per player: reports a minute and an hour. Across all players: reports a minute. */
-    static final ReportLimiter LIMITER = new ReportLimiter(3, 10, 30);
+    static final ReportLimiter LIMITER = new ReportLimiter(3, 10, 120);
 
     /**
      * A player's report. {@code stack} may be empty (a report about a player, a dupe, ...). Returns whether it
-     * was taken; past the {@link #LIMITER limits} it is dropped before anything is built. Never throws.
+     * was taken; past the {@link #LIMITER limits} it is dropped before anything is built. A report about an item
+     * the server itself asked about ({@link #offer}) skips the limits once per item ({@link #exempt}): the
+     * prompts the server chose to show bound it. Never throws.
      */
     public static boolean report(ServerPlayer player, String category, String comment, String source, ItemStack stack) {
         try {
-            if (player == null || !LIMITER.tryAcquire(player.getUUID(), System.currentTimeMillis())) return false;
-            String cat = CATEGORIES.contains(category) ? category : "other";
+            if (player == null) return false;
             String src = SOURCES.contains(source) ? source : "command";
+            ItemStack carried = attached(stack, src, s -> wasPrompted(player, incidentKey(s)));
+            if (!exempt(player, carried) && !LIMITER.tryAcquire(player.getUUID(), System.currentTimeMillis())) {
+                return false;
+            }
+            String cat = CATEGORIES.contains(category) ? category : "other";
             JsonObject body = base(player);
             body.addProperty("category", cat);
             body.addProperty("comment", clip(comment, MAX_COMMENT));
             body.addProperty("source", src);
-            ItemStack carried = attached(stack, src, s -> wasPrompted(player, incidentKey(s)));
             JsonObject item = itemJson(carried, player.registryAccess());
             if (item != null) body.add("item", item);
             RelayOutbox outbox = RelayOutbox.get();
@@ -200,6 +205,28 @@ public final class HackReports {
     /** Persistent-data list of item keys this player was already prompted about. */
     static final String PROMPTED_TAG = "dungeontrain_hack_prompted";
     static final int MAX_PROMPTED = 256;
+
+    /** Persistent-data list of offered item keys this player has reported past the limits. */
+    static final String ANSWERED_TAG = "dungeontrain_hack_answered";
+
+    /** Whether this report skips the limits: it carries an item the server offered, not yet answered. Marks it. */
+    private static boolean exempt(ServerPlayer player, ItemStack carried) {
+        if (carried.isEmpty()) return false;
+        String key = incidentKey(carried);
+        return wasPrompted(player, key) && firstAnswerFor(player.getPersistentData(), key);
+    }
+
+    /** True (and remembered) the first time {@code key} is answered past the limits. */
+    static boolean firstAnswerFor(CompoundTag data, String key) {
+        net.minecraft.nbt.ListTag list = data.getList(ANSWERED_TAG, net.minecraft.nbt.Tag.TAG_STRING);
+        for (int i = 0; i < list.size(); i++) {
+            if (list.getString(i).equals(key)) return false;
+        }
+        list.add(net.minecraft.nbt.StringTag.valueOf(key));
+        while (list.size() > MAX_PROMPTED) list.remove(0);
+        data.put(ANSWERED_TAG, list);
+        return true;
+    }
 
     /** True (and remembered) the first time {@code key} is asked about for this player. */
     static boolean firstPromptFor(ServerPlayer player, String key) {

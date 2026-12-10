@@ -2992,6 +2992,7 @@
   "chat.dungeontrain.hack_report.decline.tip": "ปิดคำถามนี้ คุณยังรายงานภายหลังได้ด้วย /reporthack",
   "chat.dungeontrain.hack_report.policy": "นโยบายเรื่องการแฮก",
   "chat.dungeontrain.hack_report.sent": "ขอบคุณ รายงานการแฮกของคุณกำลังส่งถึง Brennan",
+  "chat.dungeontrain.hack_report.busy": "ตอนนี้มีรายงานมากเกินไป โปรดลองอีกครั้งในอีกไม่กี่นาที",
   "chat.dungeontrain.hack_report.expired": "คำถามรายงานนี้หมดอายุแล้ว ใช้ /reporthack แทน",
   "chat.dungeontrain.hack_report.declined": "ได้เลย คุณรายงานได้ทุกเมื่อด้วย /reporthack",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan ตรวจรายงานการแฮกของคุณแล้ว: คุณเก็บไว้ได้ ตอนนี้มันถูกทำเครื่องหมายว่า แฮก, ยืนยันแล้ว",

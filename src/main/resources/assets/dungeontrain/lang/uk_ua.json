@@ -3662,6 +3662,7 @@
   "chat.dungeontrain.hack_report.decline.tip": "Закрити це питання. Повідомити можна й пізніше через /reporthack",
   "chat.dungeontrain.hack_report.policy": "Правила щодо зламів",
   "chat.dungeontrain.hack_report.sent": "Дякуємо, твоє повідомлення про злам надсилається Brennan.",
+  "chat.dungeontrain.hack_report.busy": "Зараз забагато повідомлень. Спробуйте ще раз за кілька хвилин.",
   "chat.dungeontrain.hack_report.expired": "Цей запит застарів. Скористайся /reporthack.",
   "chat.dungeontrain.hack_report.declined": "Гаразд. Повідомити можна будь-коли через /reporthack.",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan перевірив твоє повідомлення про злам: предмет можна залишити. Тепер він позначений як «Зламаний, перевірений».",

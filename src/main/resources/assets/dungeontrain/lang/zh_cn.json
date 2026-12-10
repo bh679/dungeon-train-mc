@@ -2992,6 +2992,7 @@
   "chat.dungeontrain.hack_report.decline.tip": "关闭此提示。之后仍可用 /reporthack 举报",
   "chat.dungeontrain.hack_report.policy": "作弊处理规则",
   "chat.dungeontrain.hack_report.sent": "谢谢，你的作弊举报正在发送给 Brennan。",
+  "chat.dungeontrain.hack_report.busy": "当前举报过多。请几分钟后再试。",
   "chat.dungeontrain.hack_report.expired": "这个举报提示已过期。请改用 /reporthack。",
   "chat.dungeontrain.hack_report.declined": "好的。你随时可以用 /reporthack 举报。",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan 已审核你的作弊举报：你可以保留它。它现在标记为“作弊，已核实”。",

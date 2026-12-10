@@ -3665,6 +3665,7 @@
   "chat.dungeontrain.hack_report.decline.tip": "Închide această întrebare. Îl poți raporta și mai târziu cu /reporthack",
   "chat.dungeontrain.hack_report.policy": "Politica privind hackurile",
   "chat.dungeontrain.hack_report.sent": "Mulțumim, raportul tău de hack e pe drum spre Brennan.",
+  "chat.dungeontrain.hack_report.busy": "Prea multe raportări acum. Încearcă din nou peste câteva minute.",
   "chat.dungeontrain.hack_report.expired": "Această întrebare de raportare a expirat. Folosește /reporthack.",
   "chat.dungeontrain.hack_report.declined": "Bine. Îl poți raporta oricând cu /reporthack.",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan a verificat raportul tău de hack: îl poți păstra. Acum e marcat Hackuit, Verificat.",

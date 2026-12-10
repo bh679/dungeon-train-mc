@@ -3609,6 +3609,7 @@
   "chat.dungeontrain.hack_report.decline.tip": "Close this prompt. You can still report it later with /reporthack",
   "chat.dungeontrain.hack_report.policy": "Hack policy",
   "chat.dungeontrain.hack_report.sent": "Thanks, your hack report is on its way to Brennan.",
+  "chat.dungeontrain.hack_report.busy": "Too many reports right now. Please try again in a few minutes.",
   "chat.dungeontrain.hack_report.expired": "That report prompt has expired. Use /reporthack instead.",
   "chat.dungeontrain.hack_report.declined": "Okay. You can report it any time with /reporthack.",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan reviewed your hack report: you can keep it. It's now marked Hacked, Verified.",

@@ -60,6 +60,18 @@ class ReportLimiterTest {
     }
 
     @Test
+    void tenFloodingAccountsLeaveRoomForOthers() {
+        ReportLimiter limiter = HackReports.LIMITER; // the shipped limits
+        long t = Long.MAX_VALUE / 2; // far from any real clock reading another test may have used
+        for (int a = 0; a < 10; a++) {
+            UUID flooder = UUID.randomUUID();
+            for (int i = 0; i < 100; i++) limiter.tryAcquire(flooder, t);
+        }
+        assertTrue(limiter.tryAcquire(UUID.randomUUID(), t + 1),
+            "ten accounts at their own limit must not block another player");
+    }
+
+    @Test
     void idlePlayersAreForgotten() {
         ReportLimiter limiter = new ReportLimiter(3, 10, 1_000);
         for (int i = 0; i < 200; i++) limiter.tryAcquire(UUID.randomUUID(), 0L);
