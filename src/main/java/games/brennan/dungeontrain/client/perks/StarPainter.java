@@ -73,7 +73,7 @@ final class StarPainter {
         PathDenial denial = PathDenial.current(now);
         double flash = denial == null ? 0 : denial.flash(p.id(), now);
         if (flash > 0) {
-            int red = 0xFF000000 | PathDenial.RED;
+            int red = 0xFF000000 | PathDenial.flashRgb(colour);
             SkyDraw.disc(g, x, y, halo, SkyDraw.withAlpha(red, 0.28 * flash * fade));
             SkyDraw.ring(g, x, y, halo, 1.8, SkyDraw.withAlpha(red, flash * fade));
             SkyDraw.ring(g, x, y, halo + 3 + 3 * flash, 1.2, SkyDraw.withAlpha(red, 0.7 * flash * fade));

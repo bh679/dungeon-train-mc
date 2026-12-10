@@ -59,4 +59,17 @@ class PathDenialTest {
         assertFalse(PathDenial.isPathKey("gui.dungeontrain.perks.refused.points"));
         assertFalse(PathDenial.isPathKey(null));
     }
+
+    @Test
+    @DisplayName("a red class (Knight) flashes another colour; every other class flashes red")
+    void redClassFlashesAlt() {
+        assertEquals(PathDenial.ALT, PathDenial.flashRgb(0xFFD9534F), "Knight");
+        assertEquals(PathDenial.ALT, PathDenial.flashRgb(0xFF000000 | PathDenial.RED), "red itself");
+        // the other classes in tree.json, Lover pink and Tank orange included
+        int[] others = {0xFFC9A7E0, 0xFFF08AA8, 0xFFE0C070, 0xFF8FC97A, 0xFFC7B08A, 0xFFE8956A, 0xFF7FB4F0,
+            0xFFB0B8C8, 0xFF5FC8E0, 0xFFA07CFF};
+        for (int c : others) assertEquals(PathDenial.RED, PathDenial.flashRgb(c), Integer.toHexString(c));
+        assertEquals(PathDenial.RED, PathDenial.flashRgb(0xFF8E94A8), "locked grey");
+        assertEquals(PathDenial.RED, PathDenial.flashRgb(0xFFE4B95A), "gold");
+    }
 }

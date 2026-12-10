@@ -143,7 +143,8 @@ final class SkyDraw {
         return (argb & 0xFF000000) | fromHsl(hsl[0], s, l);
     }
 
-    private static float[] toHsl(int argb) {
+    /** {hue 0..1, saturation 0..1, lightness 0..1} of a colour. */
+    static float[] toHsl(int argb) {
         float r = ((argb >> 16) & 255) / 255F, g = ((argb >> 8) & 255) / 255F, b = (argb & 255) / 255F;
         float mx = Math.max(r, Math.max(g, b)), mn = Math.min(r, Math.min(g, b));
         float h = 0, s = 0, l = (mx + mn) / 2;
