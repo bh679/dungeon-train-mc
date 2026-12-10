@@ -807,6 +807,14 @@ public class DungeonTrain {
                 LOGGER.warn("PlayerMob present but item-release seam unavailable ({}); "
                         + "flagged items never drop from PlayerMobs.", t.toString());
             }
+            // Tribute rooms: PlayerMobs leave the room's chests alone (PlayerMobContainerHooks,
+            // playermob 0.146.0+). Independent try so an older build just keeps raiding.
+            try {
+                games.brennan.dungeontrain.compat.PlayerMobTributeChestBridge.install();
+            } catch (Throwable t) {
+                LOGGER.warn("PlayerMob present but container veto seam unavailable ({}); "
+                        + "PlayerMobs may raid tribute room chests.", t.toString());
+            }
             // Free Play provenance: tag each captured life with the dier's Free Play state and, at
             // spawn, reincarnate a life only for a player whose Free Play state matches — so Free
             // Play ("creative") echoes stay quarantined to Free Play runs and legit to legit (dev

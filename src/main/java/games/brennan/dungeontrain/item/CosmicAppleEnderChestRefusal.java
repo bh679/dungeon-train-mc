@@ -48,15 +48,25 @@ public final class CosmicAppleEnderChestRefusal {
 
     static boolean wouldPutAppleInEnderChest(AbstractContainerMenu menu, int slotId, int button, ClickType type,
                                              Player player) {
+        return wouldPutAppleIn(menu, slotId, button, type, player, CosmicAppleEnderChestRefusal::isEnderSlot);
+    }
+
+    /**
+     * True when the click tries to put a Cosmic Apple (or a box or bundle holding one) into a slot that
+     * {@code into} accepts: placed, dragged, shift-clicked or number-key swapped there. Shared with
+     * {@link CosmicAppleDriftNotice}.
+     */
+    static boolean wouldPutAppleIn(AbstractContainerMenu menu, int slotId, int button, ClickType type,
+                                   Player player, java.util.function.Predicate<Slot> into) {
         Slot slot = slotAt(menu, slotId);
         if (slot == null) return false;
         return switch (type) {
-            case PICKUP -> isEnderSlot(slot) && isApple(menu.getCarried())
+            case PICKUP -> into.test(slot) && isApple(menu.getCarried())
                     && !ItemStack.isSameItemSameComponents(menu.getCarried(), slot.getItem());
             case QUICK_CRAFT -> AbstractContainerMenu.getQuickcraftHeader(button) == QUICKCRAFT_ADD_SLOT
-                    && isEnderSlot(slot) && isApple(menu.getCarried());
-            case QUICK_MOVE -> !isEnderSlot(slot) && isApple(slot.getItem()) && hasEnderSlot(menu);
-            case SWAP -> isEnderSlot(slot) && isApple(swapSource(player, button));
+                    && into.test(slot) && isApple(menu.getCarried());
+            case QUICK_MOVE -> !into.test(slot) && isApple(slot.getItem()) && menu.slots.stream().anyMatch(into);
+            case SWAP -> into.test(slot) && isApple(swapSource(player, button));
             default -> false;
         };
     }
@@ -83,13 +93,6 @@ public final class CosmicAppleEnderChestRefusal {
 
     private static boolean isEnderSlot(Slot slot) {
         return slot.container instanceof PlayerEnderChestContainer;
-    }
-
-    private static boolean hasEnderSlot(AbstractContainerMenu menu) {
-        for (Slot slot : menu.slots) {
-            if (isEnderSlot(slot)) return true;
-        }
-        return false;
     }
 
     /** The stack a number-key or offhand swap would move into the hovered slot (button 40 = offhand). */
