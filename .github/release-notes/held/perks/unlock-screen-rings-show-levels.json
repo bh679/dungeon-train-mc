@@ -1,0 +1,17 @@
+{
+  "id": "unlock-screen-rings-show-levels",
+  "version": "0.2302.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Unlock screen rings count your levels",
+  "summary": "On the unlock screen, a perk's ring now shows the levels you've unlocked past each full five: level 6 is one moon and one segment, level 10 one moon and five, instead of a whole ring of five.",
+  "highlights": [],
+  "pr": 3204,
+  "date": "2026-12-11",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

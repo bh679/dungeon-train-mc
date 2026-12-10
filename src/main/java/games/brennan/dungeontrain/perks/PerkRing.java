@@ -41,6 +41,18 @@ public record PerkRing(int bigMoons, int moons, int ringLevels, int ringPoints, 
         return new PerkRing(big, moons, ringLevels, p - LOOP * done, p, bigFull, moonsFull);
     }
 
+    /**
+     * The unlock screen's split: unlock levels only, no points. Every five before the last is a moon (a
+     * star per fifty as in {@link #of}), and the ring holds the last 1 to 5 levels, so level 6 is one moon
+     * and one segment and level 10 one moon and five.
+     */
+    public static PerkRing ofUnlocks(int level) {
+        if (level <= 0) return new PerkRing(0, 0, 0, 0, 0, 0, 0);
+        int fives = (level - 1) / LOOP;
+        int big = fives == 0 ? 0 : (fives - 1) / MOONS_PER_BIG;
+        return new PerkRing(big, fives - MOONS_PER_BIG * big, level - LOOP * fives, 0, 0, 0, 0);
+    }
+
     /** Points in star {@code j}: its whole fifty once full, else 0. */
     public int bigFill(int j) {
         return j < bigFull ? BIG : 0;

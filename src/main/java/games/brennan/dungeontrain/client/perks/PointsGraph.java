@@ -62,7 +62,15 @@ final class PointsGraph {
 
     /** A perk's graph: stars and moons for its fifties and fives, blocks for the five being filled and {@code next} locked ones. */
     static PointsGraph forPerk(int points, int level, int next) {
-        PerkRing r = PerkRing.of(level, points);
+        return of(PerkRing.of(level, points), level, next);
+    }
+
+    /** The unlock screen's graph: the perk's unlock levels only ({@link PerkRing#ofUnlocks}). */
+    static PointsGraph forUnlocks(int level, int next) {
+        return of(PerkRing.ofUnlocks(level), level, next);
+    }
+
+    private static PointsGraph of(PerkRing r, int level, int next) {
         return new PointsGraph(r.ringPoints(), r.ringLevels() - r.ringPoints(), next, level, r);
     }
 
