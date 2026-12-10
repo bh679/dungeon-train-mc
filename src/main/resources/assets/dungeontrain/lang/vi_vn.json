@@ -2756,8 +2756,6 @@
   "block.dungeontrain.drifting_engine_block": "Khối động cơ trôi dạt",
   "block.dungeontrain.dungeon_chest": "Rương hầm ngục",
   "container.dungeontrain.dungeon_chest": "Rương hầm ngục",
-  "gui.dungeontrain.dungeon_chest.swap": "Đổi",
-  "gui.dungeontrain.dungeon_chest.swap.tooltip": "Đổi giáp và trang bị trên thanh nóng lấy đồ trong rương",
   "gui.dungeontrain.dungeon_chest.emeralds": "Ngọc lục bảo: %s",
   "gui.dungeontrain.dungeon_chest.emeralds.hint": "Nhấp để lấy một viên, Shift+nhấp để lấy một chồng, Shift+nhấp đúp để lấp đầy túi đồ. Thả ngọc lục bảo vào đây để cất giữ.",
   "block.dungeontrain.engine_star": "Ngôi Sao Đầu Máy",

@@ -2856,8 +2856,6 @@
   "block.dungeontrain.drifting_engine_block": "Dryfujący blok silnika",
   "block.dungeontrain.dungeon_chest": "Skrzynia lochu",
   "container.dungeontrain.dungeon_chest": "Skrzynia lochu",
-  "gui.dungeontrain.dungeon_chest.swap": "Zamień",
-  "gui.dungeontrain.dungeon_chest.swap.tooltip": "Zamień zbroję i ekwipunek z paska szybkiego wyboru na zawartość skrzyni",
   "gui.dungeontrain.dungeon_chest.emeralds": "Szmaragdy: %s",
   "gui.dungeontrain.dungeon_chest.emeralds.hint": "Kliknij, by wziąć jeden, Shift+klik, by wziąć stos, Shift+podwójny klik, by zapełnić ekwipunek. Upuść tu szmaragdy, by je zachować.",
   "block.dungeontrain.engine_star": "Gwiazda Lokomotywy",

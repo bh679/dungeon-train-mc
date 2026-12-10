@@ -3372,8 +3372,6 @@
   "block.dungeontrain.drifting_engine_block": "Drifting Engine Block",
   "block.dungeontrain.dungeon_chest": "Dungeon Chest",
   "container.dungeontrain.dungeon_chest": "Dungeon Chest",
-  "gui.dungeontrain.dungeon_chest.swap": "Swap",
-  "gui.dungeontrain.dungeon_chest.swap.tooltip": "Trade your armour and hotbar gear for what is in the chest",
   "gui.dungeontrain.dungeon_chest.emeralds": "Emeralds: %s",
   "gui.dungeontrain.dungeon_chest.emeralds.hint": "Click to take one, shift-click for a stack, shift-double-click to fill your inventory. Drop emeralds here to keep them.",
   "block.dungeontrain.engine_star": "Engine Star",

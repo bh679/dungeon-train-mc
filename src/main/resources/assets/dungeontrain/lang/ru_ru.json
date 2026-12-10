@@ -2861,8 +2861,6 @@
   "block.dungeontrain.drifting_engine_block": "Блок двигателя катящегося вагона",
   "block.dungeontrain.dungeon_chest": "Сундук подземелья",
   "container.dungeontrain.dungeon_chest": "Сундук подземелья",
-  "gui.dungeontrain.dungeon_chest.swap": "Обмен",
-  "gui.dungeontrain.dungeon_chest.swap.tooltip": "Поменять броню и снаряжение с панели быстрого доступа на содержимое сундука",
   "gui.dungeontrain.dungeon_chest.emeralds": "Изумруды: %s",
   "gui.dungeontrain.dungeon_chest.emeralds.hint": "Щелчок: взять один, Shift+щелчок: стопку, Shift+двойной щелчок: заполнить инвентарь. Положите сюда изумруды, чтобы сохранить их.",
   "block.dungeontrain.engine_star": "Звезда Локомотива",
