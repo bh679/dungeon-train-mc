@@ -162,7 +162,9 @@ public final class CommandAllowlist {
      * ({@link OperatorIntegrity}); the console is not a player, so there every other leaf (re-rolls,
      * run-state edits, spawn and guard switches, spawned mobs, and the trace/wireframe toggles,
      * which broadcast to every player) taints. A leaf added later taints until it is listed here.
-     * {@code CommandAllowlistTest} keeps this in step with the tree.</p>
+     * {@code CommandAllowlistTest} walks the real {@code DebugCommand} tree: every executable path
+     * must be listed here or in the test's tainting set, and every pattern here must exist in the
+     * tree, so a new or renamed leaf fails the build until someone classifies it.</p>
      */
     static final Set<String> SERVER_DT_DEBUG_READONLY = Set.of(
         "", "scan", "date-periods", "stage-placeholders", "track-stage-placeholders",
@@ -180,7 +182,13 @@ public final class CommandAllowlist {
         "band-advancements at #", "portal-sites", "portal-sites #", "portal-sites probe-end",
         "portal-sites probe-end #", "author-rooms", "author-rooms #", "author-rooms # #",
         "vault-roll enchants", "vault-roll trial", "vault-roll trial #", "vault-roll ominous",
-        "vault-roll ominous #", "vault-roll green", "vault-roll green #");
+        "vault-roll ominous #", "vault-roll green", "vault-roll green #",
+        // Switches that only change what goes to the server log (or set a flag to its own value).
+        "ticktimers status", "ticktimers on", "ticktimers off", "gen-timing on", "gen-timing off",
+        "loot-rolls on", "loot-rolls off", "seamgap-trace on", "seamgap-trace off",
+        "trains-trace on", "trains-trace off", "contents-entities on", "contents-entities off",
+        // Asks for the caller's editor scan; needs a player, so it fails from the console.
+        "unsaved-scan");
 
     private CommandAllowlist() {}
 
