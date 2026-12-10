@@ -58,6 +58,31 @@ class PerkMenuRulesTest {
     }
 
     @Test
+    @DisplayName("the Activate menu draws only unlocked perks; a class with none leaves the circle")
+    void activateMenuDrawsOnlyUnlocked() {
+        PerkTree t = tree();
+        Map<String, Integer> unlocks = Map.of("health", 1);
+        // every class shown, Speedster previewed, points held: none of it brings a locked perk back
+        ClassVisibility v = new ClassVisibility(t, Set.of("speed"), "speed", unlocks, Map.of(), 3).activating();
+        assertFalse(v.hidden(t.root()), "the Engine always shows");
+        assertFalse(v.hidden(t.perk("health").orElseThrow()));
+        assertTrue(v.hidden(t.perk("armour").orElseThrow()), "locked in a shown class");
+        assertTrue(v.hidden(t.perk("speed").orElseThrow()), "locked in a previewed class");
+        assertTrue(v.hidden(t.perk("friend").orElseThrow()));
+        assertTrue(v.onCircle("tank"));
+        assertTrue(v.anchored("tank"));
+        assertFalse(v.onCircle("speed"));
+        assertFalse(v.onCircle("lover"));
+        assertFalse(v.titleShown("lover"));
+        assertTrue(v.showing(java.util.List.of("armour")).hidden(t.perk("armour").orElseThrow()),
+            "a refused path does not reveal a locked star");
+
+        ClassVisibility unlocking = new ClassVisibility(t, Set.of(), null, unlocks, Map.of(), 0);
+        assertFalse(unlocking.hidden(t.perk("armour").orElseThrow()), "the death screen still shows locked perks");
+        assertTrue(unlocking.onCircle("lover"));
+    }
+
+    @Test
     @DisplayName("holding Advancement Points shows the perks a line joins to the Engine, nothing further")
     void pointsRevealTheNextRing() {
         ClassVisibility v = vis(ALL_OFF, null, Map.of(), Map.of(), 1);

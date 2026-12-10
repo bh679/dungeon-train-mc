@@ -125,7 +125,9 @@
     3166,
     3169,
     3172,
-    3173
+    3173,
+    3180,
+    3181
   ],
   "entries": [
     "alchemist-perks",
@@ -250,6 +252,8 @@
     "tribute-chest-and-vault",
     "lose-all-on-death",
     "creative-tab-vaults-and-keys",
-    "tribute-room-ender-chest-hopper"
+    "tribute-room-ender-chest-hopper",
+    "apples-stop-when-nothing-to-spend",
+    "perk-sky-only-unlocked-in-play"
   ]
 }
