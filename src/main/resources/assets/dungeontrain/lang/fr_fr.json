@@ -4111,6 +4111,7 @@
   "gui.dungeontrain.translate.edit.translator_note": "Note",
   "gui.dungeontrain.translate.edit.translator_note.hint": "Facultatif : pourquoi tu as choisi cette formulation",
   "gui.dungeontrain.translate.edit.translator_note.tip": "Les relecteurs et les futurs traducteurs de cette ligne verront ta note.",
+  "gui.dungeontrain.translate.edit.translator_note.resize.tip": "Fais glisser pour partager la place entre ta traduction et ta note : vers le haut pour agrandir la note. Elle reste là où tu la laisses.",
   "gui.dungeontrain.translate.edit.translator_note.shipped": "Note de traduction de %s",
   "gui.dungeontrain.translate.edit.translator_note.shipped_anon": "Note de traduction",
   "gui.dungeontrain.translate.edit.good_as_is": "C'est bien comme ça",

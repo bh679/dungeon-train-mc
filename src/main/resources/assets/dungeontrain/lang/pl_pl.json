@@ -4169,6 +4169,7 @@
   "gui.dungeontrain.translate.edit.translator_note": "Notatka",
   "gui.dungeontrain.translate.edit.translator_note.hint": "Opcjonalnie: dlaczego wybrałeś to sformułowanie",
   "gui.dungeontrain.translate.edit.translator_note.tip": "Recenzenci i kolejni tłumacze tego wiersza zobaczą twoją notatkę.",
+  "gui.dungeontrain.translate.edit.translator_note.resize.tip": "Przeciągnij, aby podzielić miejsce między tłumaczenie a notatkę: w górę, by powiększyć pole notatki. Zostaje tam, gdzie je zostawisz.",
   "gui.dungeontrain.translate.edit.translator_note.shipped": "Notatka tłumacza: %s",
   "gui.dungeontrain.translate.edit.translator_note.shipped_anon": "Notatka tłumacza",
   "gui.dungeontrain.translate.edit.good_as_is": "Jest dobrze",

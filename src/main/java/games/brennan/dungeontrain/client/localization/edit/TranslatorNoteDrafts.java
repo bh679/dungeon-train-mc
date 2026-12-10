@@ -32,7 +32,7 @@ public final class TranslatorNoteDrafts {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /** Must match the relay's {@code MAX_TRANSLATOR_NOTE_CHARS}. */
-    public static final int MAX_NOTE_CHARS = 300;
+    public static final int MAX_NOTE_CHARS = 2000;
 
     private static final String DIR = "translator-notes";
     private static final String NOTES_FIELD = "notes";

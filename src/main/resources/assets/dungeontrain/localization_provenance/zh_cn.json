@@ -2771,6 +2771,7 @@
       "gui.dungeontrain.translate.edit.translator_note",
       "gui.dungeontrain.translate.edit.translator_note.hint",
       "gui.dungeontrain.translate.edit.translator_note.tip",
+      "gui.dungeontrain.translate.edit.translator_note.resize.tip",
       "gui.dungeontrain.translate.edit.translator_note.shipped",
       "gui.dungeontrain.translate.edit.translator_note.shipped_anon",
       "gui.dungeontrain.translate.edit.good_as_is",

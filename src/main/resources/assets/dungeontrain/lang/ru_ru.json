@@ -4174,6 +4174,7 @@
   "gui.dungeontrain.translate.edit.translator_note": "Заметка",
   "gui.dungeontrain.translate.edit.translator_note.hint": "Необязательно: почему вы выбрали такую формулировку",
   "gui.dungeontrain.translate.edit.translator_note.tip": "Вашу заметку увидят проверяющие и следующие переводчики этой строки.",
+  "gui.dungeontrain.translate.edit.translator_note.resize.tip": "Перетащите, чтобы поделить место между переводом и заметкой: вверх, чтобы поле заметки стало больше. Оно останется там, где вы его оставите.",
   "gui.dungeontrain.translate.edit.translator_note.shipped": "Заметка переводчика %s",
   "gui.dungeontrain.translate.edit.translator_note.shipped_anon": "Заметка переводчика",
   "gui.dungeontrain.translate.edit.good_as_is": "И так хорошо",

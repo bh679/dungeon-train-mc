@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 #: Must match the relay's MAX_TRANSLATOR_NOTE_CHARS and the mod's TranslatorNoteDrafts.MAX_NOTE_CHARS.
-MAX_NOTE_CHARS = 300
+MAX_NOTE_CHARS = 2000
 MAX_BY_CHARS = 48
 
 REPO = Path(__file__).resolve().parents[2]

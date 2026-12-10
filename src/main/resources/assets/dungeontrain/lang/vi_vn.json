@@ -4053,6 +4053,7 @@
   "gui.dungeontrain.translate.edit.translator_note": "Ghi chú",
   "gui.dungeontrain.translate.edit.translator_note.hint": "Tùy chọn: lý do bạn chọn cách diễn đạt này",
   "gui.dungeontrain.translate.edit.translator_note.tip": "Người duyệt và những người dịch dòng này sau bạn sẽ thấy ghi chú của bạn.",
+  "gui.dungeontrain.translate.edit.translator_note.resize.tip": "Kéo để chia chỗ giữa bản dịch và ghi chú của bạn: kéo lên để ô ghi chú lớn hơn. Nó sẽ ở yên chỗ bạn đặt.",
   "gui.dungeontrain.translate.edit.translator_note.shipped": "Ghi chú dịch của %s",
   "gui.dungeontrain.translate.edit.translator_note.shipped_anon": "Ghi chú dịch",
   "gui.dungeontrain.translate.edit.good_as_is": "Vậy là ổn",

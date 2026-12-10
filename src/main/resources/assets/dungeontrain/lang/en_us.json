@@ -4768,6 +4768,7 @@
   "gui.dungeontrain.translate.edit.translator_note": "Note",
   "gui.dungeontrain.translate.edit.translator_note.hint": "Optional: why you chose this wording",
   "gui.dungeontrain.translate.edit.translator_note.tip": "Reviewers and later translators of this line will see your note.",
+  "gui.dungeontrain.translate.edit.translator_note.resize.tip": "Drag to trade room between your translation and your note: up for a bigger note box. It stays where you put it.",
   "gui.dungeontrain.translate.edit.translator_note.shipped": "Translator note from %s",
   "gui.dungeontrain.translate.edit.translator_note.shipped_anon": "Translator note",
   "gui.dungeontrain.translate.edit.good_as_is": "Good As Is",
@@ -7012,7 +7013,6 @@
   "tooltip.dungeontrain.hacked.reported": "Hacked item, reported by %s",
   "tooltip.dungeontrain.hacked.verified": "Hacked, Verified",
   "attribute.name.adventureitemstats.ranged_damage": "Ranged Damage",
-
   "entity.dungeontrain.riding_trader": "Riding Trader",
   "gui.dungeontrain.broker.take_all": "Take all",
   "gui.dungeontrain.broker.reason.sold": "Payment for your sale",

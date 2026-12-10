@@ -4053,6 +4053,7 @@
   "gui.dungeontrain.translate.edit.translator_note": "Nota",
   "gui.dungeontrain.translate.edit.translator_note.hint": "Pilihan: sebab anda memilih perkataan ini",
   "gui.dungeontrain.translate.edit.translator_note.tip": "Penyemak dan penterjemah seterusnya bagi baris ini akan melihat nota anda.",
+  "gui.dungeontrain.translate.edit.translator_note.resize.tip": "Seret untuk membahagikan ruang antara terjemahan dan nota anda: ke atas untuk kotak nota yang lebih besar. Ia kekal di tempat anda letakkan.",
   "gui.dungeontrain.translate.edit.translator_note.shipped": "Nota penterjemah daripada %s",
   "gui.dungeontrain.translate.edit.translator_note.shipped_anon": "Nota penterjemah",
   "gui.dungeontrain.translate.edit.good_as_is": "Sudah baik",

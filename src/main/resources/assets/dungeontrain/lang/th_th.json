@@ -4053,6 +4053,7 @@
   "gui.dungeontrain.translate.edit.translator_note": "หมายเหตุ",
   "gui.dungeontrain.translate.edit.translator_note.hint": "ไม่บังคับ: เหตุผลที่คุณเลือกใช้ถ้อยคำนี้",
   "gui.dungeontrain.translate.edit.translator_note.tip": "ผู้ตรวจและผู้แปลบรรทัดนี้คนต่อไปจะเห็นหมายเหตุของคุณ",
+  "gui.dungeontrain.translate.edit.translator_note.resize.tip": "ลากเพื่อแบ่งพื้นที่ระหว่างคำแปลกับบันทึกของคุณ: ลากขึ้นเพื่อขยายช่องบันทึก ช่องจะอยู่ตรงที่คุณวางไว้",
   "gui.dungeontrain.translate.edit.translator_note.shipped": "หมายเหตุผู้แปลจาก %s",
   "gui.dungeontrain.translate.edit.translator_note.shipped_anon": "หมายเหตุผู้แปล",
   "gui.dungeontrain.translate.edit.good_as_is": "ดีอยู่แล้ว",

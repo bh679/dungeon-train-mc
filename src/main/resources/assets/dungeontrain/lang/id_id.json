@@ -4053,6 +4053,7 @@
   "gui.dungeontrain.translate.edit.translator_note": "Catatan",
   "gui.dungeontrain.translate.edit.translator_note.hint": "Opsional: alasan kamu memilih kata-kata ini",
   "gui.dungeontrain.translate.edit.translator_note.tip": "Peninjau dan penerjemah berikutnya untuk baris ini akan melihat catatanmu.",
+  "gui.dungeontrain.translate.edit.translator_note.resize.tip": "Seret untuk membagi ruang antara terjemahanmu dan catatanmu: ke atas untuk kotak catatan yang lebih besar. Posisinya tetap di tempat kamu menaruhnya.",
   "gui.dungeontrain.translate.edit.translator_note.shipped": "Catatan penerjemah dari %s",
   "gui.dungeontrain.translate.edit.translator_note.shipped_anon": "Catatan penerjemah",
   "gui.dungeontrain.translate.edit.good_as_is": "Sudah bagus",

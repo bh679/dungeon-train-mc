@@ -33,6 +33,6 @@ class TranslatorNoteDraftsTest {
         assertEquals("a b c", TranslatorNoteDrafts.clean(" a\r\n b\nc "));
         assertEquals("", TranslatorNoteDrafts.clean(null));
         assertEquals(TranslatorNoteDrafts.MAX_NOTE_CHARS,
-            TranslatorNoteDrafts.clean("x".repeat(1000)).length());
+            TranslatorNoteDrafts.clean("x".repeat(TranslatorNoteDrafts.MAX_NOTE_CHARS + 500)).length());
     }
 }

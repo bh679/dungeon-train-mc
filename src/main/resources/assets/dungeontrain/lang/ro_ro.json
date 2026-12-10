@@ -4831,6 +4831,7 @@
   "gui.dungeontrain.translate.edit.translator_note": "Notă",
   "gui.dungeontrain.translate.edit.translator_note.hint": "Opțional: de ce ai ales această formulare",
   "gui.dungeontrain.translate.edit.translator_note.tip": "Recenzenții și viitorii traducători ai acestui rând îți vor vedea nota.",
+  "gui.dungeontrain.translate.edit.translator_note.resize.tip": "Trage pentru a împărți spațiul între traducerea ta și nota ta: în sus pentru o casetă de notă mai mare. Rămâne unde o lași.",
   "gui.dungeontrain.translate.edit.translator_note.shipped": "Notă de traducere de la %s",
   "gui.dungeontrain.translate.edit.translator_note.shipped_anon": "Notă de traducere",
   "gui.dungeontrain.translate.edit.good_as_is": "E bună așa",

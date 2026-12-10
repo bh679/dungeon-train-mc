@@ -4169,6 +4169,7 @@
   "gui.dungeontrain.translate.edit.translator_note": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "d8da2c49df39d91d"},
   "gui.dungeontrain.translate.edit.translator_note.hint": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "feb06fdd6f7f644f"},
   "gui.dungeontrain.translate.edit.translator_note.tip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "d691aa56e4a8393b"},
+  "gui.dungeontrain.translate.edit.translator_note.resize.tip": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "26df55e52b419b21"},
   "gui.dungeontrain.translate.edit.translator_note.shipped": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "06686375a1a9578d"},
   "gui.dungeontrain.translate.edit.translator_note.shipped_anon": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "a9cfb742e825cae0"},
   "gui.dungeontrain.translate.edit.good_as_is": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "238abf390c7f4aae"},

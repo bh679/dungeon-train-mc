@@ -4053,6 +4053,7 @@
   "gui.dungeontrain.translate.edit.translator_note": "备注",
   "gui.dungeontrain.translate.edit.translator_note.hint": "可选：你为什么这样翻译",
   "gui.dungeontrain.translate.edit.translator_note.tip": "审核者和之后翻译这一行的人会看到你的备注。",
+  "gui.dungeontrain.translate.edit.translator_note.resize.tip": "拖动以调整译文和备注所占的空间：向上拖可放大备注框。位置会保持不变。",
   "gui.dungeontrain.translate.edit.translator_note.shipped": "%s 的译者备注",
   "gui.dungeontrain.translate.edit.translator_note.shipped_anon": "译者备注",
   "gui.dungeontrain.translate.edit.good_as_is": "就这样挺好",

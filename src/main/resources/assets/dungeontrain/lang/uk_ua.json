@@ -4828,6 +4828,7 @@
   "gui.dungeontrain.translate.edit.translator_note": "Нотатка",
   "gui.dungeontrain.translate.edit.translator_note.hint": "Необов’язково: чому ви обрали таке формулювання",
   "gui.dungeontrain.translate.edit.translator_note.tip": "Вашу нотатку побачать рецензенти й наступні перекладачі цього рядка.",
+  "gui.dungeontrain.translate.edit.translator_note.resize.tip": "Перетягніть, щоб поділити місце між перекладом і приміткою: вгору, щоб поле примітки стало більшим. Воно залишиться там, де ви його покинете.",
   "gui.dungeontrain.translate.edit.translator_note.shipped": "Нотатка перекладача %s",
   "gui.dungeontrain.translate.edit.translator_note.shipped_anon": "Нотатка перекладача",
   "gui.dungeontrain.translate.edit.good_as_is": "Добре як є",
