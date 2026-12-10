@@ -50,6 +50,36 @@ public final class TributeVaultPayout {
         return false;
     }
 
+    /** What a Tribute Key would do at a vault: only {@link #UNLOCKS} lets it be used. */
+    public enum KeyVerdict {
+        /** An item is worth more than the plain cap but no more than the keyed one. */
+        UNLOCKS,
+        /** The chest holds nothing. */
+        EMPTY,
+        /** Nothing in reach needs the key, and something is out of reach even with it: a deeper vault pays more. */
+        TOO_VALUABLE,
+        /** Everything in the chest is within the plain cap. */
+        NOT_NEEDED
+    }
+
+    /**
+     * Whether a Tribute Key would reach something the vault can't pay without it: one item worth more than
+     * {@code capWithout} but no more than {@code capWith}. A key is refused otherwise (Brennan, 2026-12-10),
+     * and the verdict says why.
+     */
+    public static KeyVerdict keyVerdict(List<Slot> slots, long capWithout, long capWith) {
+        boolean any = false;
+        boolean tooValuable = false;
+        for (Slot s : slots) {
+            if (s.count() <= 0) continue;
+            any = true;
+            if (s.unitValue() > capWith) tooValuable = true;
+            else if (s.unitValue() > capWithout) return KeyVerdict.UNLOCKS;
+        }
+        if (!any) return KeyVerdict.EMPTY;
+        return tooValuable ? KeyVerdict.TOO_VALUABLE : KeyVerdict.NOT_NEEDED;
+    }
+
     /**
      * The payout under {@code cap}: the slots in an order shuffled by {@code seed}, each taking as many of
      * its items as still fit. Empty when nothing fits.

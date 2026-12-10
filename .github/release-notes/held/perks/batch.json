@@ -141,7 +141,8 @@
     3199,
     3198,
     3200,
-    3204
+    3204,
+    3203
   ],
   "entries": [
     "alchemist-perks",
@@ -282,6 +283,7 @@
     "price-tooltip-plus-sixteenths",
     "player-mobs-leave-tribute-chests",
     "cosmic-apples-stay-behind",
-    "unlock-screen-rings-show-levels"
+    "unlock-screen-rings-show-levels",
+    "tribute-key-only-when-needed"
   ]
 }
