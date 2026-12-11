@@ -1,0 +1,17 @@
+{
+  "id": "drift-gift-repaid-settles-on-leaving",
+  "version": "0.2310.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "balance"
+  ],
+  "title": "Drift Gift Repaid settles up when you leave",
+  "summary": "Leaving the game or a server shutting down with storage open now settles a Drift Gift you took back, exactly as closing the storage does.",
+  "highlights": [],
+  "pr": null,
+  "date": "2026-12-11",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
