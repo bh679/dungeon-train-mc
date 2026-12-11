@@ -6633,7 +6633,7 @@
   "perk.dungeontrain.extra-journal.name": "記者",
   "perk.dungeontrain.extra-journal.desc": "日誌在燒毀前可以多拍幾張照片。",
   "perk.dungeontrain.live-eye-armour.name": "直播護甲",
-  "perk.dungeontrain.live-eye-armour.desc": "戴著直播之眼時，每點獲得 +1 盔甲值。",
+  "perk.dungeontrain.live-eye-armour.desc": "戴著直播之眼或電視時，每點獲得 +1 盔甲值。",
   "perk.dungeontrain.live-eye-safe-duration.name": "直播之眼保護時間",
   "perk.dungeontrain.live-eye-safe-duration.desc": "你持有直播攝影機時，它不會被奪走的時間更長。",
   "perk.dungeontrain.vote-weight.name": "投票權重",

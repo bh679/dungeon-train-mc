@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.archivist;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.compat.vista.TvItems;
 import games.brennan.dungeontrain.event.LiveEyeHoldings;
 import games.brennan.dungeontrain.perks.PerkAttributeModifiers;
 import games.brennan.dungeontrain.perks.PerkEffect;
@@ -9,12 +10,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 
 /**
- * Live Armour: +1 armour per rank while a real (resolved) Live Eye is worn on the head. A permanent
+ * Live Armour: +1 armour per rank while a real (resolved) Live Eye or any Vista TV (on or off) is worn on
+ * the head. A permanent
  * {@code ARMOR} modifier of its own id, so it stacks with Tank Armour; set when the rank changes, when the
  * player entity is fresh (login, respawn, dimension change) and whenever the head slot changes.
  */
@@ -56,8 +59,13 @@ public final class LiveEyeArmour implements PerkEffect {
     }
 
     private static void apply(ServerPlayer player, int rank) {
-        boolean wearing = LiveEyeHoldings.isRealEye(player.getItemBySlot(EquipmentSlot.HEAD));
+        boolean wearing = countsAsWorn(player.getItemBySlot(EquipmentSlot.HEAD));
         PerkAttributeModifiers.apply(player, Attributes.ARMOR, ArchivistPerks.LIVE_EYE_ARMOUR,
             bonus(rank, wearing), AttributeModifier.Operation.ADD_VALUE);
+    }
+
+    /** A head item that turns the perk on: a real Live Eye, or a Vista TV worn as a hat. */
+    static boolean countsAsWorn(ItemStack head) {
+        return LiveEyeHoldings.isRealEye(head) || TvItems.isTv(head);
     }
 }
