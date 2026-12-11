@@ -28,11 +28,13 @@ import java.util.Set;
  * @param flash      per payment slot, the last ghost fill's flash (0 none, 1 short, 2 missing)
  * @param flashSeq   rises with each ghost fill, so the client flashes once per fill
  * @param book       the item book (item ids) once the player asked for it, else null
+ * @param offerDetail the offer on one of your listings open in detail, with its stacks in full, or null
  */
 public record ConsignmentView(String status, List<Listing> buy, @Nullable Selected selected, List<Listing> mine,
                               List<Offer> myOffers, List<BoxEntry> box, int open, int maxOpen,
                               @Nullable Quote quote, Set<String> shown, String message, boolean messageOk,
-                              int messageSeq, int[] flash, int flashSeq, @Nullable List<String> book) {
+                              int messageSeq, int[] flash, int flashSeq, @Nullable List<String> book,
+                              @Nullable OfferDetail offerDetail) {
 
     /** A market display row: {@code {id, count, hash, name, summary, value}}. */
     /**
@@ -72,12 +74,24 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
     public record Selected(String id, String state, @Nullable String blob, int offerCount, List<Offer> myOffers,
                            boolean sold) {}
 
+    /**
+     * An offer on one of your listings, opened in detail: {@code blobs} are its stacks in full, in the
+     * offer's order (null where the market sent none: an older relay, or too large to send).
+     */
+    public record OfferDetail(String id, List<String> blobs) {
+        /** Stack {@code i}'s full item, or null. */
+        @Nullable
+        public String blob(int i) {
+            return i >= 0 && i < blobs.size() ? blobs.get(i) : null;
+        }
+    }
+
     public record BoxEntry(String id, String reason, @Nullable Item item) {}
 
     public record Quote(int open, int max, int percent, int fee, long value) {}
 
     public static final ConsignmentView EMPTY = new ConsignmentView("loading", List.of(), null, List.of(),
-        List.of(), List.of(), 0, 0, null, Set.of(), "", true, 0, new int[0], 0, null);
+        List.of(), List.of(), 0, 0, null, Set.of(), "", true, 0, new int[0], 0, null, null);
 
     public boolean ok() {
         return "ok".equals(status);
@@ -132,7 +146,8 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
         return new ConsignmentView(str(o, "status"), listings(arr(o, "buy")), sel, listings(arr(o, "mine")),
             offers(arr(o, "offers")), List.copyOf(box), num(o, "open"), num(o, "maxOpen"), quote, Set.copyOf(shown),
             str(o, "message"), !o.has("messageOk") || bool(o, "messageOk"), num(o, "messageSeq"),
-            flashes(arr(o, "flash")), num(o, "flashSeq"), o.has("book") ? strings(arr(o, "book")) : null);
+            flashes(arr(o, "flash")), num(o, "flashSeq"), o.has("book") ? strings(arr(o, "book")) : null,
+            offerDetail(obj(o, "offerSel")));
     }
 
     private static List<String> strings(JsonArray a) {
@@ -164,6 +179,17 @@ public record ConsignmentView(String status, List<Listing> buy, @Nullable Select
                 EmeraldPrice.clamp(num(l, "price")), SellerText.plain(nullableStr(l, "book")), offers(arr(l, "offers")), bool(l, "sold")));
         }
         return List.copyOf(out);
+    }
+
+    /** The {@code offerSel} block: {@code {id, items: [{..., blob}]}}; a blob the market left out reads as null. */
+    @Nullable
+    static OfferDetail offerDetail(@Nullable JsonObject o) {
+        if (o == null || str(o, "id").isEmpty()) return null;
+        List<String> blobs = new ArrayList<>();
+        for (JsonElement e : arr(o, "items")) {
+            blobs.add(e.isJsonObject() ? nullableStr(e.getAsJsonObject(), "blob") : null);
+        }
+        return new OfferDetail(str(o, "id"), java.util.Collections.unmodifiableList(blobs));
     }
 
     private static List<Offer> offers(JsonArray a) {

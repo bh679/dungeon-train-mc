@@ -41,6 +41,8 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     final ConsignUi ui = new ConsignUi();
     final BuyPane buy = new BuyPane(this);
     final SellPane sell = new SellPane(this);
+    /** Looking inside a shulker box on offer, over the right pane (look only). */
+    final ContainerPreview preview = new ContainerPreview();
     private final ReportReasonPicker report = new ReportReasonPicker();
     private boolean openedOnce;
     private int seenMessageSeq;
@@ -97,6 +99,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
 
     void setPane(ConsignmentPane pane) {
         if (menu.pane() == pane || minecraft == null || minecraft.gameMode == null) return;
+        preview.close();
         menu.setClientPane(pane);
         minecraft.gameMode.handleInventoryButtonClick(menu.containerId, pane.ordinal());
     }
@@ -315,7 +318,14 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         for (ConsignUi.Hot h : topmostFirst()) {
             if (!h.contains(mouseX, mouseY)) continue;
             if (h.item() != null) {
-                g.renderTooltip(font, h.item(), mouseX, mouseY);
+                if (h.tooltip().isEmpty()) {
+                    g.renderTooltip(font, h.item(), mouseX, mouseY);
+                } else {
+                    // The item's own tooltip, then what clicking it does.
+                    List<Component> lines = new java.util.ArrayList<>(getTooltipFromItem(minecraft, h.item()));
+                    lines.addAll(h.tooltip());
+                    g.renderTooltip(font, lines, h.item().getTooltipImage(), h.item(), mouseX, mouseY);
+                }
                 return;
             }
             if (!h.tooltip().isEmpty()) {
@@ -370,6 +380,11 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
         }
         boolean leaving = key == GLFW.GLFW_KEY_ESCAPE
             || (minecraft != null && minecraft.options.keyInventory.matches(key, scan) && !sell.isTyping());
+        if (preview.isOpen() && !report.isOpen() && key == GLFW.GLFW_KEY_ESCAPE) {
+            // Esc steps out of the shulker box first, one box at a time.
+            preview.back();
+            return true;
+        }
         if (report.isOpen()) {
             // Esc steps through the box (clear, back, close); the inventory key closes it outright.
             if (key == GLFW.GLFW_KEY_ESCAPE) report.keyPressed(key);
@@ -394,6 +409,8 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
             }
         }
         if (overBook) return true;
+        // The payment slots are hidden under the open box: a shift-click would move items there out of sight.
+        if (preview.isOpen() && menu.pane().isBuy() && hasShiftDown()) return true;
         if (buy.ghostClick(view(), mouseX, mouseY, button)) return true;
         if (!menu.pane().isBuy() && sell.mouseClicked(mouseX, mouseY, button)) return true;
         return super.mouseClicked(mouseX, mouseY, button);
@@ -419,6 +436,7 @@ public final class ConsignmentScreen extends AbstractContainerScreen<Consignment
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
         if (modal()) return true;
+        if (preview.mouseScrolled(mouseX, mouseY, dy)) return true;
         if (!menu.pane().isBuy() && sell.mouseScrolled(mouseX, mouseY, dy)) return true;
         int lx = leftPos + ConsignmentLayout.LIST_X;
         int ly = topPos + ConsignmentLayout.LIST_Y;

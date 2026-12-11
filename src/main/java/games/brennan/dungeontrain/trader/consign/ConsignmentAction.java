@@ -27,7 +27,9 @@ public enum ConsignmentAction {
     /** Buy: put asked stack {@code arg}'s item from the inventory on the cursor. */
     PICK,
     /** Sell: send the item book (what the player can craft or has ever held) for building an ask. */
-    BOOK;
+    BOOK,
+    /** Sell: show this offer on one of your listings in full ({@code arg}; empty = none). Read only. */
+    SELECT_OFFER;
 
     public static ConsignmentAction byId(int id) {
         ConsignmentAction[] all = values();

@@ -44279,6 +44279,44 @@
       "released": true,
       "released_in": "v0.2302.0",
       "released_at": "2026-12-10T18:57:15Z"
+    },
+    {
+      "id": "something-secret-3203",
+      "version": "0.2302.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Saved for later",
+      "summary": "Something secret now knows when it isn't needed yet.",
+      "highlights": [],
+      "pr": 3203,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2304.0",
+      "released_at": "2026-12-11T05:02:26Z"
+    },
+    {
+      "id": "trader-look-inside-shulkers",
+      "version": "0.2304.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "ui"
+      ],
+      "title": "Look inside shulkers at the Riding Trader",
+      "summary": "Shulker boxes on offer at the Riding Trader can now be opened and looked through, item by item, with every enchantment and stat shown. Nothing can be taken out until the trade goes through.",
+      "highlights": [
+        "Click a shulker in a listing to see everything inside it",
+        "Offers made on your listings open in full, so you can check a shulker before you accept",
+        "Shulkers inside shulkers open too"
+      ],
+      "pr": 3205,
+      "date": "2026-12-11",
+      "released": true,
+      "released_in": "v0.2304.0",
+      "released_at": "2026-12-11T05:02:26Z"
     }
   ]
 }
