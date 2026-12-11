@@ -6754,7 +6754,7 @@
   "perk.dungeontrain.extra-journal.name": "Журналіст",
   "perk.dungeontrain.extra-journal.desc": "Журнали вміщують більше фото, перш ніж згоріти.",
   "perk.dungeontrain.live-eye-armour.name": "Жива броня",
-  "perk.dungeontrain.live-eye-armour.desc": "Поки на тобі Око наживо, ти отримуєш +1 до броні за кожне очко.",
+  "perk.dungeontrain.live-eye-armour.desc": "Поки на тобі Око наживо або телевізор, ти отримуєш +1 до броні за кожне очко.",
   "perk.dungeontrain.live-eye-safe-duration.name": "Захист Живого Ока",
   "perk.dungeontrain.live-eye-safe-duration.desc": "Поки трансляційна відеокамера у вас, її довше не можна відібрати.",
   "perk.dungeontrain.vote-weight.name": "Вага голосу",
