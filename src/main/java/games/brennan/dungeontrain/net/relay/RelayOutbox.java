@@ -162,7 +162,12 @@ public final class RelayOutbox {
      */
     private final Map<String, Integer> pathCaps = new ConcurrentHashMap<>();
 
-    private record Item(String key, String path, String body, long createdAtMs) {}
+    /** {@code owner} is the player the item came from (null for server-made records). */
+    private record Item(String key, String path, String body, long createdAtMs, String owner) {}
+
+    /** Last time an over-cap eviction was logged; one WARN a minute is enough to show it happened. */
+    private long lastEvictLogMs;
+    private int evictedSinceLog;
 
     /** Package-private for tests — inject the file location, single transport, relay base, and clock. */
     RelayOutbox(Supplier<Path> fileSupplier, Sender sender, Supplier<String> baseUrl, LongSupplier nowMs) {
@@ -215,6 +220,15 @@ public final class RelayOutbox {
      * Callers keep their own consent gate — nothing reaches here the player hasn't consented to.
      */
     public void enqueue(String path, String body) {
+        enqueue(path, body, null);
+    }
+
+    /**
+     * As {@link #enqueue(String, String)}, tagged with the player it came from. When the queue is over
+     * {@link #MAX_ITEMS} the fullest kind loses first, and within it the player holding the most, so one
+     * player or one kind can only ever push out its own items.
+     */
+    public void enqueue(String path, String body, UUID owner) {
         if (path == null || path.isBlank() || body == null || body.isBlank()) {
             return;
         }
@@ -227,7 +241,7 @@ public final class RelayOutbox {
         synchronized (this) {
             ensureLoaded();
             String key = UUID.randomUUID().toString(); // dedup handle + relay idempotency key
-            pending.put(key, new Item(key, path, body, nowMs.getAsLong()));
+            pending.put(key, new Item(key, path, body, nowMs.getAsLong(), owner == null ? null : owner.toString()));
             evictPath(path);
             evict();
             save();
@@ -520,13 +534,58 @@ public final class RelayOutbox {
                 changed = true;
             }
         }
-        Iterator<String> bySize = pending.keySet().iterator();
-        while (pending.size() > MAX_ITEMS && bySize.hasNext()) {
-            bySize.next();
-            bySize.remove();
+        int dropped = 0;
+        while (pending.size() > MAX_ITEMS) {
+            String victim = fairVictim();
+            if (victim == null) break; // everything left is in flight
+            pending.remove(victim);
+            dropped++;
+        }
+        if (dropped > 0) {
             changed = true;
+            noteEvicted(dropped);
         }
         return changed;
+    }
+
+    /**
+     * The item to drop when over the cap: the oldest one of the owner holding the most items of the kind
+     * (path) holding the most. Ties go to the older group. In-flight items are never picked.
+     */
+    private String fairVictim() {
+        Map<String, Integer> perPath = new java.util.HashMap<>();
+        Map<String, Integer> perOwner = new java.util.HashMap<>();
+        for (Item it : pending.values()) {
+            if (inFlight.contains(it.key())) continue;
+            perPath.merge(it.path(), 1, Integer::sum);
+            perOwner.merge(it.path() + '\n' + it.owner(), 1, Integer::sum);
+        }
+        String path = null;
+        int most = 0;
+        for (Item it : pending.values()) { // oldest first, so a strict > keeps the older group on a tie
+            Integer n = perPath.get(it.path());
+            if (n != null && n > most) { most = n; path = it.path(); }
+        }
+        if (path == null) return null;
+        String victim = null;
+        most = 0;
+        for (Item it : pending.values()) {
+            if (!it.path().equals(path) || inFlight.contains(it.key())) continue;
+            int n = perOwner.get(it.path() + '\n' + it.owner());
+            if (n > most) { most = n; victim = it.key(); }
+        }
+        return victim;
+    }
+
+    private void noteEvicted(int dropped) {
+        evictedSinceLog += dropped;
+        long now = nowMs.getAsLong();
+        if (now - lastEvictLogMs >= 60_000L) {
+            LOGGER.warn("[DungeonTrain] relay outbox full: dropped {} queued record(s) from the fullest kind.",
+                evictedSinceLog);
+            lastEvictLogMs = now;
+            evictedSinceLog = 0;
+        }
     }
 
     // --- persistence (best-effort) ---
@@ -560,7 +619,7 @@ public final class RelayOutbox {
                     String body = optString(o, "body");
                     long createdAtMs = optLong(o, "createdAtMs", nowMs.getAsLong());
                     if (key != null && path != null && !path.isBlank() && body != null && !body.isBlank()) {
-                        pending.put(key, new Item(key, path, body, createdAtMs));
+                        pending.put(key, new Item(key, path, body, createdAtMs, optString(o, "owner")));
                     }
                 }
             }
@@ -585,6 +644,7 @@ public final class RelayOutbox {
                 o.addProperty("path", it.path());
                 o.addProperty("body", it.body());
                 o.addProperty("createdAtMs", it.createdAtMs());
+                if (it.owner() != null) o.addProperty("owner", it.owner());
                 arr.add(o);
             }
             JsonObject obj = new JsonObject();

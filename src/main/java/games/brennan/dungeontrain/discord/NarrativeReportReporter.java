@@ -29,7 +29,7 @@ public final class NarrativeReportReporter {
             if (playerId == null || seriesId == null || seriesId.isEmpty()) return;
             String uuid = playerId.toString().replace("-", "");
             String json = buildPayload(uuid, playerName, seriesId, letterIndex, System.currentTimeMillis()).toString();
-            RelayOutbox.get().enqueue("/narratives/report", json);
+            RelayOutbox.get().enqueue("/narratives/report", json, playerId);
             LOGGER.debug("[DungeonTrain] narrative series report ({} letter {}) queued to the relay outbox.",
                 seriesId, letterIndex);
         } catch (Throwable t) {

@@ -391,6 +391,72 @@ class RelayOutboxTest {
     }
 
     @Test
+    void floodOfOneKindNeverDropsAnotherKind(@TempDir Path dir) {
+        RelayOutbox box = outbox(dir.resolve("outbox.json"), new RecordingSender(-1), offlineBatch(), () -> 1_000L);
+        java.util.UUID honest = java.util.UUID.randomUUID();
+        java.util.UUID flooder = java.util.UUID.randomUUID();
+
+        box.enqueue("/hacks/report", "{\"early\":1}", honest);
+        box.enqueue("/telemetry/run-summary", "{\"run\":1}");
+        for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
+            box.enqueue("/photos/report", "{\"i\":" + i + "}", flooder);
+        }
+        box.enqueue("/books/report", "{\"late\":1}", honest);
+
+        assertEquals(1, box.pendingCount("/hacks/report"), "an earlier report of another kind survives the flood");
+        assertEquals(1, box.pendingCount("/telemetry/run-summary"), "server records survive the flood");
+        assertEquals(1, box.pendingCount("/books/report"), "a report made after the flood is kept");
+        assertEquals(RelayOutbox.MAX_ITEMS, box.pendingCount(), "still bounded");
+    }
+
+    @Test
+    void floodingPlayerOnlyPushesOutTheirOwnItems(@TempDir Path dir) {
+        RelayOutbox box = outbox(dir.resolve("outbox.json"), new RecordingSender(-1), offlineBatch(), () -> 1_000L);
+        java.util.UUID honest = java.util.UUID.randomUUID();
+        java.util.UUID flooder = java.util.UUID.randomUUID();
+
+        box.enqueue("/photos/report", "{\"honest\":1}", honest);
+        for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
+            box.enqueue("/photos/report", "{\"i\":" + i + "}", flooder);
+        }
+        box.enqueue("/photos/report", "{\"honest\":2}", honest);
+
+        long honestLeft = pendingBodies(dir.resolve("outbox.json")).stream().filter(b -> b.contains("honest")).count();
+        assertEquals(2, honestLeft, "the flooder's own reports are evicted, never another player's");
+    }
+
+    @Test
+    void ownerSurvivesReloadAndLegacyFilesLoad(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("outbox.json");
+        Files.writeString(file, "{\"pending\":[{\"key\":\"k\",\"path\":\"/books/vote\",\"body\":\"{}\",\"createdAtMs\":1000}]}");
+        java.util.UUID p = java.util.UUID.randomUUID();
+        RelayOutbox box = outbox(file, new RecordingSender(-1), offlineBatch(), () -> 1_000L);
+        box.enqueue("/books/vote", "{\"x\":1}", p);
+        assertEquals(2, box.pendingCount("/books/vote"), "a file written before owners loads");
+        assertTrue(Files.readString(file).contains(p.toString()), "owner is persisted");
+        RelayOutbox again = outbox(file, new RecordingSender(-1), offlineBatch(), () -> 1_000L);
+        assertEquals(2, again.pendingCount("/books/vote"));
+    }
+
+    private static RecordingBatchSender offlineBatch() {
+        RecordingBatchSender b = new RecordingBatchSender(200);
+        b.batchStatus = -1;
+        return b;
+    }
+
+    private static List<String> pendingBodies(Path file) {
+        try {
+            List<String> out = new java.util.ArrayList<>();
+            for (var el : JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonArray("pending")) {
+                out.add(el.getAsJsonObject().get("body").getAsString());
+            }
+            return out;
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @Test
     void corruptFileLoadsEmptyAndNeverThrows(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("outbox.json");
         Files.writeString(file, "{ this is not json ]");
