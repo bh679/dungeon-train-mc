@@ -6757,7 +6757,7 @@
   "perk.dungeontrain.extra-journal.name": "Dziennikarz",
   "perk.dungeontrain.extra-journal.desc": "Dzienniki robią więcej zdjęć, zanim spłoną.",
   "perk.dungeontrain.live-eye-armour.name": "Pancerz na żywo",
-  "perk.dungeontrain.live-eye-armour.desc": "Dopóki nosisz Oko na żywo, dostajesz +1 pancerza za każdy punkt.",
+  "perk.dungeontrain.live-eye-armour.desc": "Dopóki nosisz Oko na żywo albo telewizor, dostajesz +1 pancerza za każdy punkt.",
   "perk.dungeontrain.live-eye-safe-duration.name": "Czas ochrony Żywego Oka",
   "perk.dungeontrain.live-eye-safe-duration.desc": "Gdy trzymasz Żywe Oko, dłużej nie da się go odebrać.",
   "perk.dungeontrain.vote-weight.name": "Waga głosu",

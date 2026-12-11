@@ -6688,7 +6688,7 @@
   "perk.dungeontrain.extra-journal.name": "Periodista",
   "perk.dungeontrain.extra-journal.desc": "Los diarios toman más fotos antes de quemarse.",
   "perk.dungeontrain.live-eye-armour.name": "Armadura en vivo",
-  "perk.dungeontrain.live-eye-armour.desc": "Mientras traes puesto el Ojo en vivo, ganas +1 de armadura por cada punto.",
+  "perk.dungeontrain.live-eye-armour.desc": "Mientras traes puesto el Ojo en vivo o una tele, ganas +1 de armadura por cada punto.",
   "perk.dungeontrain.live-eye-safe-duration.name": "Ojo en Directo Seguro",
   "perk.dungeontrain.live-eye-safe-duration.desc": "Mientras tengas el Ojo en Directo, nadie podrá quitártelo durante más tiempo.",
   "perk.dungeontrain.vote-weight.name": "Peso del Voto",

@@ -6688,7 +6688,7 @@
   "perk.dungeontrain.extra-journal.name": "Journalist",
   "perk.dungeontrain.extra-journal.desc": "Tagebücher machen mehr Fotos, bevor sie verbrennen.",
   "perk.dungeontrain.live-eye-armour.name": "Live-Rüstung",
-  "perk.dungeontrain.live-eye-armour.desc": "Solange du das Live-Auge trägst, bekommst du +1 Rüstung pro Punkt.",
+  "perk.dungeontrain.live-eye-armour.desc": "Solange du das Live-Auge oder einen Fernseher trägst, bekommst du +1 Rüstung pro Punkt.",
   "perk.dungeontrain.live-eye-safe-duration.name": "Live-Auge Schutzdauer",
   "perk.dungeontrain.live-eye-safe-duration.desc": "Hältst du das Live-Auge, kann es dir länger nicht abgenommen werden.",
   "perk.dungeontrain.vote-weight.name": "Stimmgewicht",

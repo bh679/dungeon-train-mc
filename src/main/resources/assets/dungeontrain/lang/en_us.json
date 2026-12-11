@@ -6663,7 +6663,7 @@
   "perk.dungeontrain.extra-journal.name": "Journalist",
   "perk.dungeontrain.extra-journal.desc": "Journals take more photos before they burn.",
   "perk.dungeontrain.live-eye-armour.name": "Live Armour",
-  "perk.dungeontrain.live-eye-armour.desc": "While you wear the Live Eye, you get +1 armour for each point.",
+  "perk.dungeontrain.live-eye-armour.desc": "While you wear the Live Eye or a TV, you get +1 armour for each point.",
   "perk.dungeontrain.live-eye-safe-duration.name": "Live Eye Safe Duration",
   "perk.dungeontrain.live-eye-safe-duration.desc": "While you hold the Live Eye, it can't be taken from you for longer.",
   "perk.dungeontrain.vote-weight.name": "Vote Weight",

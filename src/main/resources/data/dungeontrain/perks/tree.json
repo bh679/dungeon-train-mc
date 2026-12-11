@@ -126,7 +126,7 @@
    "id": "live-eye-armour",
    "cls": "c0",
    "name": "Live Armour",
-   "desc": "While you wear the Live Eye, you get +1 armour for each point.",
+   "desc": "While you wear the Live Eye or a TV, you get +1 armour for each point.",
    "x": 381.7,
    "y": 223.8,
    "tier": 2
