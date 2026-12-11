@@ -144,7 +144,8 @@
     3204,
     3203,
     3207,
-    3209
+    3209,
+    3210
   ],
   "entries": [
     "alchemist-perks",
@@ -287,6 +288,7 @@
     "cosmic-apples-stay-behind",
     "unlock-screen-rings-show-levels",
     "tribute-key-only-when-needed",
-    "dungeon-chest-in-ender-rooms"
+    "dungeon-chest-in-ender-rooms",
+    "enchant-max-full-ring"
   ]
 }

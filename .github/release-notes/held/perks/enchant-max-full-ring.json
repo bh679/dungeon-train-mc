@@ -1,0 +1,18 @@
+{
+  "id": "enchant-max-full-ring",
+  "version": "0.2309.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "loot",
+    "balance"
+  ],
+  "title": "A full bookshelf ring unlocks all of Enchant Max",
+  "summary": "Fill every bookshelf spot around an enchanting table and Enchant Max now gives its whole bonus at any rank. Before, the table stopped at +5 even when your rank went higher, and the bookshelf hint kept asking for shelves that had nowhere to go. With fewer shelves it works as before.",
+  "highlights": [],
+  "pr": 3210,
+  "date": "2026-12-11",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
