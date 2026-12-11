@@ -16,7 +16,6 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.function.IntConsumer;
 
 /**
  * A one-line text field that grows into a text box once what the player writes no longer fits on one line:
@@ -28,8 +27,10 @@ import java.util.function.IntConsumer;
  * selection, and places the caret where a click lands; Up and Down move between lines. Text is wrapped,
  * never broken by Enter: Enter keeps meaning what it means on each screen, and the posts flatten newlines.</p>
  *
- * <p>The height follows the line count, up to {@link #setMaxHeight}; past that the lines scroll with the
- * caret. {@link #setOnHeightChange} tells the screen, so it can move what sits below.</p>
+ * <p>Once the text is longer than the one-line field holds ({@link #setBaseWidth}), the box is
+ * {@linkplain #isExpanded expanded}: it takes the whole height the screen allows ({@link #setMaxHeight}) and the
+ * screen widens it to the room it has; past that height the lines scroll with the caret.
+ * {@link #setOnLayoutChange} tells the screen when it expands, collapses or changes height.</p>
  */
 public class ExpandingEditBox extends EditBox {
 
@@ -42,22 +43,32 @@ public class ExpandingEditBox extends EditBox {
     static final int PAD = 4;
     private static final int CARET_COLOR = -3092272;
     private static final int HIGHLIGHT_COLOR = -16776961;
+    /** The full-screen icon: a square of this size in the expanded box's top-right corner. */
+    static final int ICON = 7;
+    private static final int ICON_COLOR = 0xFFA0A0A0;
+    private static final int ICON_HOVER_COLOR = 0xFFFFFFFF;
 
     private final Font font;
     private final int baseHeight;
-    private int maxHeight = Integer.MAX_VALUE;
+    private int maxHeight;
+    private int baseWidth;
+    private boolean expanded;
     private List<TextWrap.Span> lines = List.of(new TextWrap.Span(0, 0));
     private String wrappedValue = "";
     private int wrappedWidth = -1;
     private int scroll;
     private long focusedAt = Util.getMillis();
     private @Nullable Consumer<String> responder;
-    private @Nullable IntConsumer onHeightChange;
+    private @Nullable Runnable onLayoutChange;
+    private @Nullable Runnable onFullscreen;
+    private boolean alwaysExpanded;
 
     public ExpandingEditBox(Font font, int x, int y, int width, int height, Component message) {
         super(font, x, y, width, height, message);
         this.font = font;
         this.baseHeight = height;
+        this.maxHeight = height;
+        this.baseWidth = width;
         super.setResponder(this::onChanged);
     }
 
@@ -69,12 +80,35 @@ public class ExpandingEditBox extends EditBox {
         this.responder = responder;
     }
 
-    /** Called with the new height whenever it changes. */
-    public void setOnHeightChange(@Nullable IntConsumer listener) {
-        this.onHeightChange = listener;
+    /** Called whenever the box expands, collapses or changes height, so the screen can place it. */
+    public void setOnLayoutChange(@Nullable Runnable listener) {
+        this.onLayoutChange = listener;
     }
 
-    /** The tallest the box may grow (never below its one-line height). */
+    /**
+     * What the expanded box's full-screen icon does ({@link BugNoteScreen}); null hides the icon (no full-screen
+     * view here, e.g. the page is showing on a tribute TV, or this box is already the full-screen one).
+     */
+    public void setOnFullscreen(@Nullable Runnable action) {
+        boolean shownBefore = onFullscreen != null;
+        this.onFullscreen = action;
+        if (shownBefore != (action != null)) relayout(true); // the icon's room changes the wrap
+    }
+
+    /** Always a text area, even empty: the full-screen editor's box. */
+    public void setAlwaysExpanded(boolean always) {
+        this.alwaysExpanded = always;
+        relayout(true);
+    }
+
+    /** The one-line field's width: text wider than it holds expands the box. */
+    public void setBaseWidth(int width) {
+        if (width == baseWidth) return;
+        this.baseWidth = width;
+        relayout(false);
+    }
+
+    /** The height an expanded box takes (never below its one-line height). */
     public void setMaxHeight(int maxHeight) {
         int m = Math.max(baseHeight, maxHeight);
         if (m == this.maxHeight) return;
@@ -94,30 +128,35 @@ public class ExpandingEditBox extends EditBox {
         if (responder != null) responder.accept(value);
     }
 
-    /** Whether the text is wrapping (more than one display line). */
-    public boolean isWrapped() {
-        return lines.size() > 1;
+    /** Whether the box is a text area: the text no longer fits the one-line field. */
+    public boolean isExpanded() {
+        return expanded;
     }
 
-    /** The height {@code lineCount} lines take, between the one-line height and {@code max}. Pure. */
-    static int heightFor(int lineCount, int baseHeight, int max) {
-        if (lineCount <= 1) return baseHeight;
-        int want = lineCount * LINE_H + 2 * PAD;
-        return Math.max(baseHeight, Math.min(want, Math.max(baseHeight, max)));
+    /** Whether text {@code textWidth} pixels wide overflows a one-line field {@code fieldWidth} wide. Pure. */
+    static boolean overflows(int textWidth, int fieldWidth) {
+        return textWidth > fieldWidth - 2 * PAD;
+    }
+
+    /** An expanded box's height: all of {@code max}, never below the one-line height. Pure. */
+    static int heightFor(boolean expanded, int baseHeight, int max) {
+        return expanded ? Math.max(baseHeight, max) : baseHeight;
     }
 
     private void relayout(boolean force) {
         String value = getValue();
-        int w = getInnerWidth();
+        boolean exp = alwaysExpanded || overflows(font.width(value), baseWidth);
+        int w = getInnerWidth() - (exp && onFullscreen != null ? ICON + PAD : 0);
         if (force || !value.equals(wrappedValue) || w != wrappedWidth) {
             lines = TextWrap.lines(font.getSplitter(), value, w);
             wrappedValue = value;
             wrappedWidth = w;
         }
-        int h = heightFor(lines.size(), baseHeight, maxHeight);
-        if (h != getHeight()) {
+        int h = heightFor(exp, baseHeight, maxHeight);
+        if (h != getHeight() || exp != expanded) {
+            expanded = exp;
             setHeight(h);
-            if (onHeightChange != null) onHeightChange.accept(h);
+            if (onLayoutChange != null) onLayoutChange.run();
         }
     }
 
@@ -136,8 +175,13 @@ public class ExpandingEditBox extends EditBox {
     @Override
     public void onClick(double mouseX, double mouseY) {
         relayout(false);
-        if (!isWrapped()) {
+        if (!isExpanded()) {
             super.onClick(mouseX, mouseY);
+            return;
+        }
+        if (overIcon(mouseX, mouseY)) {
+            Runnable action = onFullscreen;
+            if (action != null) action.run();
             return;
         }
         int row = Mth.clamp(scroll + (Mth.floor(mouseY) - getY() - PAD) / LINE_H, 0, lines.size() - 1);
@@ -147,7 +191,7 @@ public class ExpandingEditBox extends EditBox {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         relayout(false);
-        if (isWrapped() && isActive() && isFocused()
+        if (isExpanded() && isActive() && isFocused()
             && (keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_DOWN)) {
             int line = TextWrap.lineOf(lines, getCursorPosition());
             int target = line + (keyCode == GLFW.GLFW_KEY_UP ? -1 : 1);
@@ -161,6 +205,32 @@ public class ExpandingEditBox extends EditBox {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    /** Whether the point is on the full-screen icon (shown only when expanded with an action). */
+    private boolean overIcon(double mouseX, double mouseY) {
+        if (!isExpanded() || onFullscreen == null) return false;
+        int x = iconX();
+        int y = getY() + PAD;
+        return mouseX >= x - 1 && mouseX < x + ICON + 1 && mouseY >= y - 1 && mouseY < y + ICON + 1;
+    }
+
+    private int iconX() {
+        return getX() + getWidth() - PAD - ICON;
+    }
+
+    /** Four corner brackets: the usual "full screen" mark. */
+    private void drawIcon(GuiGraphics g, int mouseX, int mouseY) {
+        int c = overIcon(mouseX, mouseY) ? ICON_HOVER_COLOR : ICON_COLOR;
+        int x = iconX();
+        int y = getY() + PAD;
+        int r = x + ICON;
+        int b = y + ICON;
+        int arm = 3;
+        g.fill(x, y, x + arm, y + 1, c);       g.fill(x, y, x + 1, y + arm, c);
+        g.fill(r - arm, y, r, y + 1, c);       g.fill(r - 1, y, r, y + arm, c);
+        g.fill(x, b - 1, x + arm, b, c);       g.fill(x, b - arm, x + 1, b, c);
+        g.fill(r - arm, b - 1, r, b, c);       g.fill(r - 1, b - arm, r, b, c);
+    }
+
     /** The value index nearest pixel {@code x} on {@code span}. */
     private int columnAt(TextWrap.Span span, int x) {
         String text = getValue().substring(span.begin(), span.end());
@@ -172,7 +242,7 @@ public class ExpandingEditBox extends EditBox {
     @Override
     public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         relayout(false);
-        if (!isWrapped()) {
+        if (!isExpanded()) {
             super.renderWidget(g, mouseX, mouseY, partialTick);
             return;
         }
@@ -216,5 +286,6 @@ public class ExpandingEditBox extends EditBox {
                 g.drawString(font, "_", cx, cy, DEFAULT_TEXT_COLOR, getTextShadow());
             }
         }
+        if (onFullscreen != null) drawIcon(g, mouseX, mouseY);
     }
 }

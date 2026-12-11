@@ -57,12 +57,16 @@ class TextWrapTest {
     }
 
     @Test
-    void heightGrowsPerLineUpToTheCap() {
-        assertEquals(16, ExpandingEditBox.heightFor(1, 16, 200));
-        assertEquals(2 * 9 + 8, ExpandingEditBox.heightFor(2, 16, 200));
-        assertEquals(5 * 9 + 8, ExpandingEditBox.heightFor(5, 16, 200));
-        assertEquals(40, ExpandingEditBox.heightFor(9, 16, 40));
-        assertEquals(16, ExpandingEditBox.heightFor(9, 16, 4));
-        assertEquals(20, ExpandingEditBox.heightFor(1, 20, 200));
+    void expandsOnceTheTextOverflowsTheOneLineField() {
+        assertEquals(false, ExpandingEditBox.overflows(92, 100));
+        assertEquals(true, ExpandingEditBox.overflows(93, 100));
+        assertEquals(false, ExpandingEditBox.overflows(0, 100));
+    }
+
+    @Test
+    void expandedBoxTakesAllTheRoomItIsGiven() {
+        assertEquals(16, ExpandingEditBox.heightFor(false, 16, 200));
+        assertEquals(200, ExpandingEditBox.heightFor(true, 16, 200));
+        assertEquals(16, ExpandingEditBox.heightFor(true, 16, 4));
     }
 }
