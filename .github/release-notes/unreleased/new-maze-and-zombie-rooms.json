@@ -1,0 +1,17 @@
+{
+  "id": "new-maze-and-zombie-rooms",
+  "version": "0.2310.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "train"
+  ],
+  "title": "New maze and zombie rooms",
+  "summary": "A new walled maze room and a new zombie room join the train.",
+  "highlights": [],
+  "pr": 3212,
+  "date": "2026-12-11",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
