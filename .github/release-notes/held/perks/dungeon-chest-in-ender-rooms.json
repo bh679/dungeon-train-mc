@@ -1,0 +1,17 @@
+{
+  "id": "dungeon-chest-in-ender-rooms",
+  "version": "0.2308.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Dungeon Chests in ender rooms",
+  "summary": "The quiet room with the ender chest sometimes holds a Dungeon Chest instead, so you can stash your gear for the next life partway through a run.",
+  "highlights": [],
+  "pr": 3209,
+  "date": "2026-12-11",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
