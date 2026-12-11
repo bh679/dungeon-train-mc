@@ -483,6 +483,26 @@ public final class TributeRoomVisitService {
     }
 
     /**
+     * Back to where the visit began, facing the TV: the player walked out through a tube and then backed
+     * out of the new-run warning. Nothing happens when they are no longer visiting (the visit already ended).
+     */
+    public static void returnToRoom(ServerPlayer player) {
+        TributeRoomVisitSessions.Session session = TributeRoomVisitSessions.get(player.getUUID());
+        if (session == null) {
+            LOGGER.info("[DungeonTrain] tribute room: {} backed out of a new run but is no longer visiting — staying put",
+                player.getName().getString());
+            return;
+        }
+        TributeRoomCamera.Pose pose = session.pose();
+        if (player.isPassenger()) player.stopRiding();
+        player.teleportTo(player.getServer().overworld(), pose.x(), pose.y(), pose.z(), pose.yaw(), pose.pitch());
+        player.resetFallDistance();
+        LOGGER.info("[DungeonTrain] tribute room: {} backed out of a new run — back in the room at ({}, {}, {})",
+            player.getName().getString(), String.format("%.1f", pose.x()), String.format("%.1f", pose.y()),
+            String.format("%.1f", pose.z()));
+    }
+
+    /**
      * Each kit stack back in the slot it was carried in (armour worn, offhand held, hotbar as it was);
      * all slotted ones first so a loose stack cannot take an armour or offhand slot, then the rest
      * wherever they fit.

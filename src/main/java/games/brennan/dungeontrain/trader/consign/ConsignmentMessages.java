@@ -34,7 +34,7 @@ public final class ConsignmentMessages {
     /** Actions that say something when they work (selecting a row and filling ghosts are silent). */
     public static boolean saysDone(ConsignmentAction action) {
         return switch (action) {
-            case SELECT, FILL, FILL_ALL, PICK, BOOK -> false;
+            case SELECT, SELECT_OFFER, FILL, FILL_ALL, PICK, BOOK -> false;
             default -> true;
         };
     }

@@ -4,8 +4,9 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 
 /**
- * "Live" — a marker effect held while the player is streaming with the Live Eye (see
- * {@link games.brennan.dungeontrain.event.LiveEffectEvents}). Purely cosmetic: no gameplay tick, no
+ * "Live", "Live: Vote" and "Live: Open" — marker effects held while the player is streaming with the
+ * Live Eye, one per takeover stage (see {@link games.brennan.dungeontrain.event.LiveEffectEvents}).
+ * Purely cosmetic: no gameplay tick, no
  * attributes. Drawn without a timer by {@link games.brennan.dungeontrain.client.UntimedEffectClient}.
  */
 public final class LiveEffect extends MobEffect {

@@ -12,7 +12,7 @@
  "problems": [],
  "gaps": {
   "flat": 23.9,
-  "solid": 31.4
+  "solid": 28.6
  },
  "perks": {
   "stackable-book-quill": {
@@ -22,33 +22,39 @@
    "at3d": null
   },
   "extra-journal": {
-   "x": 403.5,
-   "y": 263.4,
-   "lift": 87.4,
+   "x": 419.3,
+   "y": 264.4,
+   "lift": 86.8,
    "at3d": null
   },
   "extra-cam-shots": {
-   "x": 405,
-   "y": 194.4,
-   "lift": 107.9,
+   "x": 427.7,
+   "y": 195.8,
+   "lift": 107,
    "at3d": null
   },
-  "fav-author": {
-   "x": 371.5,
-   "y": 262.9,
-   "lift": 102.7,
-   "at3d": null
-  },
-  "vote-weight": {
-   "x": 358.8,
-   "y": 191.9,
-   "lift": 140.2,
+  "live-eye-armour": {
+   "x": 387.8,
+   "y": 264.3,
+   "lift": 80.3,
    "at3d": null
   },
   "live-eye-safe-duration": {
-   "x": 347.1,
-   "y": 119.8,
-   "lift": 159.6,
+   "x": 382,
+   "y": 190.3,
+   "lift": 137.8,
+   "at3d": null
+  },
+  "fav-author": {
+   "x": 355.8,
+   "y": 266,
+   "lift": 101,
+   "at3d": null
+  },
+  "vote-weight": {
+   "x": 336.2,
+   "y": 196.4,
+   "lift": 137.7,
    "at3d": null
   },
   "friendliness": {

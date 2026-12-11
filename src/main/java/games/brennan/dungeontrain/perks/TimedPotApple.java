@@ -44,8 +44,8 @@ public final class TimedPotApple {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** Ten minutes of train time per apple. */
-    static final int TICKS_PER_APPLE = 20 * 60 * 10;
+    /** Twenty minutes of train time per apple. */
+    static final int TICKS_PER_APPLE = 20 * 60 * 20;
     /** Most apples waiting for a pot. */
     static final int MAX_OWED = 2;
     /** Ticks between checks (the caller's cadence). */
@@ -106,6 +106,8 @@ public final class TimedPotApple {
             boolean inRoom = !boarded && PortalCarriageEvents.portalStructurePairKey(
                 worldDims, player.getX(), player.getY(), player.getZ()) != null;
             if (!(boarded || inRoom) || !PlayerActivityTracker.isCountingTrain(player)) continue;
+            // Nothing left to spend an apple on: the clock waits too, so no backlog lands when that changes.
+            if (AppleNeed.satisfied(player)) continue;
             UUID id = player.getUUID();
             TimedPotAppleState.Entry e = state.entry(id);
             if (state.setProgress(id, advance(e.ticks, e.owed, STEP_TICKS, ticksPerApple))) {

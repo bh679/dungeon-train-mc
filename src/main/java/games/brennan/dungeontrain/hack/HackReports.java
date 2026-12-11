@@ -247,7 +247,8 @@ public final class HackReports {
 
     /**
      * Whether {@code score} answers DT's bug question with "Hack". Such an answer goes to Brennan as a hack
-     * report only: it skips DP's feedback threads and the bug-log upload, so no exploit detail reaches a
+     * report: DP posts only that it was a hack ({@code SurveyManagerHackAnswerMixin} drops the comment) and the
+     * bug-log upload is skipped, so no exploit detail reaches a
      * channel other players can read.
      */
     public static boolean isHackBugAnswer(String questionId, List<String> options, int score) {

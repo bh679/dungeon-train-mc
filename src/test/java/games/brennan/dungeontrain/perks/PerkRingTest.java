@@ -81,4 +81,23 @@ final class PerkRingTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("unlock screen: a moon per five before the last, the ring holds the last 1 to 5 levels")
+    void unlockScreen() {
+        assertEquals(new PerkRing(0, 0, 0, 0, 0, 0, 0), PerkRing.ofUnlocks(0));
+        assertEquals(new PerkRing(0, 0, 3, 0, 0, 0, 0), PerkRing.ofUnlocks(3));
+        assertEquals(new PerkRing(0, 0, 5, 0, 0, 0, 0), PerkRing.ofUnlocks(5));
+        assertEquals(new PerkRing(0, 1, 1, 0, 0, 0, 0), PerkRing.ofUnlocks(6), "the reported case: 1 moon, 1 segment");
+        assertEquals(new PerkRing(0, 1, 5, 0, 0, 0, 0), PerkRing.ofUnlocks(10), "1 moon, 5 segments");
+        assertEquals(new PerkRing(0, 2, 1, 0, 0, 0, 0), PerkRing.ofUnlocks(11));
+        assertEquals(new PerkRing(0, 10, 5, 0, 0, 0, 0), PerkRing.ofUnlocks(55));
+        assertEquals(new PerkRing(1, 1, 1, 0, 0, 0, 0), PerkRing.ofUnlocks(56));
+        for (int level = 1; level <= 300; level++) {
+            PerkRing r = PerkRing.ofUnlocks(level);
+            assertEquals(level, PerkRing.BIG * r.bigMoons() + PerkRing.LOOP * r.moons() + r.ringLevels(), "level " + level);
+            assertTrue(r.ringLevels() >= 1 && r.ringLevels() <= PerkRing.LOOP, "level " + level);
+            assertTrue(r.moons() <= PerkRing.MOONS_PER_BIG, "level " + level);
+        }
+    }
 }

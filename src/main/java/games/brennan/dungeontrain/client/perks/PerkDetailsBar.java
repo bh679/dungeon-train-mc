@@ -518,7 +518,7 @@ final class PerkDetailsBar {
         graphX = x + font.width(name) + 8;
         graphY = y;
         graphW = Math.max(0, contentRight - clsW - 8 - graphX);
-        graph = perkGraph(p, snap);
+        graph = unlockOnly && snap.points(p.id()) == 0 ? PointsGraph.forUnlocks(snap.unlockLevel(p.id()), 1) : perkGraph(p, snap);
         if (comingSoon) {
             // no points to show: a perk that isn't built yet carries a tag where its graph would be
             Component tag = Component.translatable("gui.dungeontrain.perks.coming_soon").withStyle(ChatFormatting.ITALIC);

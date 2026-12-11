@@ -56,11 +56,6 @@ public final class NapService {
     /** Server-thread only. */
     private static final Map<UUID, Offer> OFFERS = new HashMap<>();
 
-    /** Ticks before the same player is told again why a bed offers no nap (3 s). */
-    static final long REFUSAL_REPEAT_TICKS = 60;
-    /** Game time each player was last told why a bed offers no nap. Server-thread only. */
-    private static final Map<UUID, Long> LAST_REFUSAL = new HashMap<>();
-
     private NapService() {}
 
     /** What a bed or anchor use came to, for the caller's feedback. */
@@ -69,12 +64,8 @@ public final class NapService {
         OFFERED,
         /** No nap here; vanilla carries on as if this class did not exist. */
         NONE,
-        /** A natural spot, but monsters are nearby: vanilla's "monsters nearby" refusal. */
+        /** A spot that works, but monsters are nearby: vanilla's "monsters nearby" refusal. */
         MONSTERS,
-        /** A natural bed's own item placed again: "tampered with". */
-        MOVED,
-        /** A bed the player made: "a bed of your making". */
-        MADE,
         /** Another player (a LAN guest who left) is saved in this world; a nap would delete them with it. */
         GUESTS
     }
@@ -82,12 +73,7 @@ public final class NapService {
     /** Ask {@code player} about a nap at the bed or anchor at {@code spot}, if it and the run allow one. */
     public static Outcome offer(ServerPlayer player, BlockPos spot, boolean night) {
         if (!NapEligibility.runAllowsNap(player) || levelIdOf(player.getServer()) == null) return Outcome.NONE;
-        switch (NapEligibility.spotAt(player.serverLevel(), spot)) {
-            case NONE -> { return Outcome.NONE; }
-            case MOVED -> { return Outcome.MOVED; }
-            case MADE -> { return Outcome.MADE; }
-            default -> { }
-        }
+        if (!NapEligibility.spotWorks(player.serverLevel(), spot)) return Outcome.NONE;
         if (NapEligibility.monstersNearby(player, spot)) return Outcome.MONSTERS;
         if (NapGuests.othersSaved(player.getServer(), player.getUUID())) return Outcome.GUESTS;
         OFFERS.put(player.getUUID(), new Offer(spot.immutable(), night));
@@ -97,45 +83,23 @@ public final class NapService {
         return Outcome.OFFERED;
     }
 
-    /** The line for a tampered bed or a world holding another player, or null for any other outcome. */
-    public static Component tamperedMessage(Outcome outcome) {
-        return switch (outcome) {
-            case MOVED -> Component.translatable("chat.dungeontrain.nap.tampered.moved");
-            case MADE -> Component.translatable("chat.dungeontrain.nap.tampered.made");
-            case GUESTS -> Component.translatable("chat.dungeontrain.nap.guests");
-            default -> null;
-        };
+    /** The line for a world holding another player, or null for any other outcome. */
+    public static Component refusalMessage(Outcome outcome) {
+        return outcome == Outcome.GUESTS ? Component.translatable("chat.dungeontrain.nap.guests") : null;
     }
 
-    /**
-     * Tells {@code player} why a bed offers no nap. A made or moved bed's line goes to chat, in the
-     * train's grey italic like the other bed lines: it names what works (a naturally spawning bed) and
-     * runs too long for the action bar in most languages, which does not wrap. A repeat within
-     * {@link #REFUSAL_REPEAT_TICKS} is dropped so clicking a bed again does not fill the chat. Another
-     * player's saved things stay a short action-bar line. Any other outcome says nothing.
-     */
+    /** Tells {@code player} why a spot offers no nap, as a short action-bar line; most outcomes say nothing. */
     public static void tellRefusal(ServerPlayer player, Outcome outcome) {
-        Component line = tamperedMessage(outcome);
-        if (line == null) return;
-        if (outcome == Outcome.GUESTS) {
-            player.displayClientMessage(line, true);
-            return;
-        }
-        long now = player.serverLevel().getGameTime();
-        Long last = LAST_REFUSAL.get(player.getUUID());
-        if (last != null && now - last >= 0 && now - last < REFUSAL_REPEAT_TICKS) return;
-        LAST_REFUSAL.put(player.getUUID(), now);
-        player.sendSystemMessage(line.copy().withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        Component line = refusalMessage(outcome);
+        if (line != null) player.displayClientMessage(line, true);
     }
 
     public static void forget(UUID player) {
         OFFERS.remove(player);
-        LAST_REFUSAL.remove(player);
     }
 
     static void clear() {
         OFFERS.clear();
-        LAST_REFUSAL.clear();
     }
 
     public static void onResponse(ServerPlayer player, boolean accepted) {

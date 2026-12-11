@@ -44,6 +44,10 @@ public final class ConsignmentActions {
             if (session.select(arg)) menu.handBackOfferSlots(player);
             return;
         }
+        if (action == ConsignmentAction.SELECT_OFFER) {
+            session.selectOffer(arg);
+            return;
+        }
         if (action == ConsignmentAction.BOOK) {
             // Built once per window: the client keeps it until the window closes.
             if (!session.hasBook()) session.book(ItemBook.forPlayer(player));
@@ -93,7 +97,7 @@ public final class ConsignmentActions {
             case ACCEPT -> MarketService.accept(player, arg);
             case REJECT -> MarketService.reject(player, arg);
             case COLLECT -> MarketService.collect(player, arg.isEmpty() ? List.of() : List.of(arg));
-            case SELECT, FILL, FILL_ALL, PICK, BOOK -> CompletableFuture.completedFuture(MarketResult.success(null));
+            case SELECT, SELECT_OFFER, FILL, FILL_ALL, PICK, BOOK -> CompletableFuture.completedFuture(MarketResult.success(null));
         };
     }
 

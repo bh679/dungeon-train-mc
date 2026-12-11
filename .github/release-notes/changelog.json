@@ -43793,6 +43793,530 @@
       "released": true,
       "released_in": "v0.2274.0",
       "released_at": "2026-12-10T09:23:48Z"
+    },
+    {
+      "id": "fair-play-fix-report-feedback",
+      "version": "0.2275.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "Small fair play improvements.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2277.0",
+      "released_at": "2026-12-10T12:15:09Z"
+    },
+    {
+      "id": "fair-play-tweak-1210",
+      "version": "0.2275.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play tweak",
+      "summary": "Server tools are a little friendlier to fair play.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2277.0",
+      "released_at": "2026-12-10T12:15:09Z"
+    },
+    {
+      "id": "server-reliability-1210",
+      "version": "0.2275.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Server reliability fix",
+      "summary": "A few rare save and reporting hiccups are smoothed out.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2277.0",
+      "released_at": "2026-12-10T12:15:09Z"
+    },
+    {
+      "id": "trader-tweak-1210",
+      "version": "0.2275.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Riding Trader fix",
+      "summary": "Another small Riding Trader improvement.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2277.0",
+      "released_at": "2026-12-10T12:15:09Z"
+    },
+    {
+      "id": "crafted-beds-rest-on-train",
+      "version": "0.2278.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "train"
+      ],
+      "title": "Craftable Beds Save",
+      "summary": "Beds you craft and place on the train now let you rest and pick up your run later, not just the beds the train came with. Respawn anchors placed on the train work the same way where they work.",
+      "highlights": [
+        "A bed you placed on the train offers a rest, by day or night",
+        "Moving one of the train's own beds no longer stops it working"
+      ],
+      "pr": 3179,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2283.0",
+      "released_at": "2026-12-10T14:14:32Z",
+      "major": true,
+      "notable": true,
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/craftable-beds-save.gif",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/craftable-beds-save.mp4",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/craftable-beds-save.loop.mp4",
+      "video_cover": 1.2,
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/craftable-beds-save-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/craftable-beds-save-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/craftable-beds-save-story.mp4"
+      }
+    },
+    {
+      "id": "drifting-carriages-need-fuel",
+      "version": "0.2280.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "train"
+      ],
+      "title": "Drifting carriages need their engines fed",
+      "summary": "A drifting carriage with a cold engine stays where it is, and now tells you so when you step aboard. Feed it coal and it can travel on to someone else's train.",
+      "highlights": [
+        "Step into a cold or spent carriage and you will know.",
+        "What you leave in one only travels once its engine burns.",
+        "Text fix in the carriage report reply."
+      ],
+      "pr": 3182,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2283.0",
+      "released_at": "2026-12-10T14:14:32Z"
+    },
+    {
+      "id": "live-eye-stage-effects",
+      "version": "0.2281.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Live Eye shows how safe your stream is",
+      "summary": "While you stream, your Live effect now tells you whether someone else can take the Live Eye from you.",
+      "highlights": [
+        "Live: nobody can take your stream without a vote you take part in.",
+        "Live: Vote: if someone else puts on a Live Eye, viewers vote on it.",
+        "Live: Open: the next person to put on a Live Eye takes over."
+      ],
+      "pr": 3186,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2283.0",
+      "released_at": "2026-12-10T14:14:32Z"
+    },
+    {
+      "id": "something-secret-3180",
+      "version": "0.2278.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A tidier pantry",
+      "summary": "The developer tidied away something nobody has found yet.",
+      "highlights": [],
+      "pr": 3180,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2283.0",
+      "released_at": "2026-12-10T14:14:32Z"
+    },
+    {
+      "id": "something-secret-3181",
+      "version": "0.2279.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Only what is yours",
+      "summary": "Something secret now shows only what you have already earned.",
+      "highlights": [],
+      "pr": 3181,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2283.0",
+      "released_at": "2026-12-10T14:14:32Z"
+    },
+    {
+      "id": "something-secret-3184",
+      "version": "0.2281.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A fair price",
+      "summary": "The developer found something worth more than it looks.",
+      "highlights": [],
+      "pr": 3184,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2283.0",
+      "released_at": "2026-12-10T14:14:32Z"
+    },
+    {
+      "id": "something-secret-3185",
+      "version": "0.2281.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A different shade of no",
+      "summary": "Something secret now says no in a colour you can actually see.",
+      "highlights": [],
+      "pr": 3185,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2283.0",
+      "released_at": "2026-12-10T14:14:32Z"
+    },
+    {
+      "id": "something-secret-3183",
+      "version": "0.2281.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A light in the dark",
+      "summary": "Something new flickered on somewhere you have not looked yet.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2289.0",
+      "released_at": "2026-12-10T15:06:27Z"
+    },
+    {
+      "id": "something-secret-3188",
+      "version": "0.2284.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Left behind",
+      "summary": "Something secret now stays with the life that found it.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2289.0",
+      "released_at": "2026-12-10T15:06:27Z"
+    },
+    {
+      "id": "something-secret-3189",
+      "version": "0.2289.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Patience, traveller",
+      "summary": "Some good things now come to those who ride a little longer.",
+      "highlights": [],
+      "pr": 3189,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2289.0",
+      "released_at": "2026-12-10T15:06:27Z"
+    },
+    {
+      "id": "track-fix-dec10",
+      "version": "0.2277.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Track fix",
+      "summary": "The track no longer ends early in very distant parts of the world.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2289.0",
+      "released_at": "2026-12-10T15:06:27Z"
+    },
+    {
+      "id": "tribute-chest-help",
+      "version": "0.2285.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Tribute Chest explains itself",
+      "summary": "The Tribute Chest now has a small ? in its corner. Hover it to see where the chest's items end up.",
+      "highlights": [],
+      "pr": 3187,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2289.0",
+      "released_at": "2026-12-10T15:06:27Z"
+    },
+    {
+      "id": "fair-play-update-room-fix",
+      "version": "0.2293.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "something-secret-3191",
+      "version": "0.2289.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Time will tell",
+      "summary": "Something secret now keeps its own count.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "something-secret-3192",
+      "version": "0.2289.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "One last click",
+      "summary": "Something secret now knows when you are done with it.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "something-secret-3193",
+      "version": "0.2290.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Holding firm",
+      "summary": "Something secret now holds its ground a little better.",
+      "highlights": [],
+      "pr": 3193,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "something-secret-3197",
+      "version": "0.2294.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Something for the curious",
+      "summary": "The developer added something secret. It is waiting to be noticed.",
+      "highlights": [],
+      "pr": 3197,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "something-secret-3199",
+      "version": "0.2296.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A plus sign where it belongs",
+      "summary": "The developer tidied a hidden sum you cannot see yet.",
+      "highlights": [],
+      "pr": 3199,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "something-secret-apple-count",
+      "version": "0.2287.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A careful count",
+      "summary": "Something secret no longer sees double.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2296.0",
+      "released_at": "2026-12-10T17:33:30Z"
+    },
+    {
+      "id": "fair-play-tweak-exit",
+      "version": "0.2293.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play tweak",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2300.0",
+      "released_at": "2026-12-10T18:07:12Z"
+    },
+    {
+      "id": "new-train-go-back-returns-you",
+      "version": "0.2300.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Second thoughts",
+      "summary": "Changing your mind about boarding a new train now puts you back where you were, instead of leaving you stuck in the dark.",
+      "highlights": [],
+      "pr": 3201,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2300.0",
+      "released_at": "2026-12-10T18:07:12Z"
+    },
+    {
+      "id": "something-secret-3198",
+      "version": "0.2292.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Hands off",
+      "summary": "Something secret is now better left alone.",
+      "highlights": [],
+      "pr": 3198,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2300.0",
+      "released_at": "2026-12-10T18:07:12Z"
+    },
+    {
+      "id": "something-secret-3200",
+      "version": "0.2297.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Staying put",
+      "summary": "Some things are happier staying where you left them.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2300.0",
+      "released_at": "2026-12-10T18:07:12Z"
+    },
+    {
+      "id": "translator-notes",
+      "version": "0.2301.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "translations",
+        "ui"
+      ],
+      "title": "Translator notes",
+      "summary": "Translators can now leave a note on any line they translate, explaining why they chose the wording. Reviewers see it, and so do later translators of that line.",
+      "highlights": [
+        "A Note box under each translation, up to 2000 characters",
+        "Drag the border between the boxes to make the note bigger, or collapse it",
+        "Notes from earlier translators show under the English"
+      ],
+      "pr": 3202,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2301.0",
+      "released_at": "2026-12-10T18:23:54Z"
+    },
+    {
+      "id": "something-secret-3204",
+      "version": "0.2302.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tidied out of sight",
+      "summary": "A loose thread, pulled tight behind the curtain.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2302.0",
+      "released_at": "2026-12-10T18:57:15Z"
+    },
+    {
+      "id": "something-secret-3203",
+      "version": "0.2302.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Saved for later",
+      "summary": "Something secret now knows when it isn't needed yet.",
+      "highlights": [],
+      "pr": 3203,
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2304.0",
+      "released_at": "2026-12-11T05:02:26Z"
+    },
+    {
+      "id": "trader-look-inside-shulkers",
+      "version": "0.2304.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "ui"
+      ],
+      "title": "Look inside shulkers at the Riding Trader",
+      "summary": "Shulker boxes on offer at the Riding Trader can now be opened and looked through, item by item, with every enchantment and stat shown. Nothing can be taken out until the trade goes through.",
+      "highlights": [
+        "Click a shulker in a listing to see everything inside it",
+        "Offers made on your listings open in full, so you can check a shulker before you accept",
+        "Shulkers inside shulkers open too"
+      ],
+      "pr": 3205,
+      "date": "2026-12-11",
+      "released": true,
+      "released_in": "v0.2304.0",
+      "released_at": "2026-12-11T05:02:26Z"
     }
   ]
 }

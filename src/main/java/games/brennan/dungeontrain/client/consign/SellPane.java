@@ -41,6 +41,8 @@ final class SellPane {
     private int price;
     private int priceSlot = -1;
     @Nullable private String selectedId;
+    /** The offer on the listing on show that is open in detail, or null for the list of offers. */
+    @Nullable private String selectedOfferId;
     private int offerScroll;
 
     SellPane(ConsignmentScreen screen) {
@@ -73,7 +75,14 @@ final class SellPane {
         int y = screen.top() + ConsignmentLayout.PANE_Y;
         ConsignmentView.Listing l = selectedId == null ? null : v.mineListing(selectedId);
         if (screen.getMenu().pane() == ConsignmentPane.SELL_LISTING && l != null) {
-            drawListing(g, font, v, l, x, y, mx, my);
+            ConsignmentView.Offer open = openOffer(l);
+            if (open != null && screen.preview.isOpen()) {
+                screen.preview.draw(g, font, screen.ui, x, screen.top() + ConsignmentLayout.LIST_Y, mx, my);
+            } else if (open != null) {
+                drawOfferDetail(g, font, v, l, open, x, mx, my);
+            } else {
+                drawListing(g, font, v, l, x, y, mx, my);
+            }
         } else {
             drawNew(g, font, v, x, y, mx, my);
         }
@@ -105,6 +114,7 @@ final class SellPane {
 
     void pickListing(String id) {
         screen.buy.clear();
+        closeOffer();
         selectedId = id;
         offerScroll = 0;
         screen.setPane(ConsignmentPane.SELL_LISTING);
@@ -112,6 +122,7 @@ final class SellPane {
 
     void pickNew() {
         screen.buy.clear();
+        closeOffer();
         selectedId = null;
         if (!screen.getMenu().pane().isNewListing()) screen.setPane(ConsignmentPane.SELL_NEW_ASK);
     }
@@ -143,6 +154,9 @@ final class SellPane {
         boolean late = !v.shown().contains(o.id());
         int w = ConsignmentLayout.PANE_W - 2;
         ConsignUi.bevel(g, x, y, w, OFFER_ROW_H - 1, late ? ConsignUi.ROW_LATE : ConsignUi.ROW_FACE);
+        // The whole row opens the offer in full; registered first, so the buttons on it still take their clicks.
+        screen.ui.hot(x, y, w, OFFER_ROW_H - 1, () -> openOfferDetail(o.id()),
+            List.of(Component.translatable(KEY + "offer.open.tooltip")));
         net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, PlayerFaces.skin(o.buyer()), x + 2, y + 1, 16);
         g.drawString(font, ConsignUi.fit(font, o.buyer(), 44), x + 20, y + 5, ConsignUi.TEXT, false);
         int shown = 3;
@@ -160,6 +174,78 @@ final class SellPane {
             () -> screen.send(ConsignmentAction.ACCEPT, o.id()), Component.translatable(KEY + "accept"));
         screen.ui.iconButton(g, font, x + w - 16, y + 2, "✖", 0xFF9A3030,
             () -> screen.send(ConsignmentAction.REJECT, o.id()), Component.translatable(KEY + "reject"));
+    }
+
+    // ---- one offer in full ----------------------------------------------------------------------
+
+    /** The offer open in detail, while it still waits on {@code l}; else null (and the detail closes). */
+    @Nullable
+    private ConsignmentView.Offer openOffer(ConsignmentView.Listing l) {
+        if (selectedOfferId == null) return null;
+        for (ConsignmentView.Offer o : l.offers()) if (o.id().equals(selectedOfferId)) return o;
+        // Accepted, rejected or withdrawn: back to the listing's offers.
+        closeOffer();
+        return null;
+    }
+
+    private void openOfferDetail(String offerId) {
+        screen.preview.close();
+        if (offerId.equals(selectedOfferId)) return;
+        selectedOfferId = offerId;
+        screen.send(ConsignmentAction.SELECT_OFFER, offerId);
+    }
+
+    /** Back to the listing's offers (and the server stops holding the offer's stacks). */
+    void closeOffer() {
+        screen.preview.close();
+        if (selectedOfferId == null) return;
+        selectedOfferId = null;
+        screen.send(ConsignmentAction.SELECT_OFFER, "");
+    }
+
+    /**
+     * One offer in full: the buyer's card, every offered stack as the real item (full tooltip; a shulker
+     * box opens to look inside), Accept and Reject when it is yours to decide this visit, and Back.
+     * Until the stacks arrive in full (or when they can't), their display rows stand in.
+     */
+    private void drawOfferDetail(GuiGraphics g, Font font, ConsignmentView v, ConsignmentView.Listing l,
+                                 ConsignmentView.Offer o, int x, int mx, int my) {
+        int w = ConsignmentLayout.PANE_W - 2;
+        int cardY = screen.top() + ConsignmentLayout.LIST_Y;
+        ConsignUi.bevel(g, x, cardY, w, BuyPane.SELLER_CARD_H, 0xFFB4B4B4);
+        net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, PlayerFaces.skin(o.buyer()), x + 5, cardY + 4, 16);
+        Component back = Component.translatable(KEY + "preview.back");
+        int bw = Math.max(28, font.width(back) + 10);
+        int tw = w - 32 - bw - 4;
+        g.drawString(font, ConsignUi.fit(font, o.buyer(), tw), x + 27, cardY + 4, ConsignUi.TEXT, false);
+        String forWhat = Component.translatable(KEY + "offer.detail.for", ConsignUi.nameOf(l.item())).getString();
+        g.drawString(font, ConsignUi.fit(font, forWhat, tw), x + 27, cardY + 13, ConsignUi.TEXT_DIM, false);
+        screen.ui.button(g, font, x + w - bw - 4, cardY + 6, back, true, mx, my, this::closeOffer, List.of());
+
+        ConsignmentView.OfferDetail detail = v.offerDetail() != null && v.offerDetail().id().equals(o.id())
+            ? v.offerDetail() : null;
+        int itemX = x + 1;
+        int itemY = cardY + BuyPane.SELLER_CARD_H + 8;
+        for (int i = 0; i < ConsignmentMenu.OFFER_SLOTS; i++) {
+            int ix = itemX + (i % 4) * 18;
+            int iy = itemY + (i / 4) * 18;
+            ConsignUi.slot(g, ix, iy);
+            if (i >= o.items().size()) continue;
+            ItemStack full = detail == null ? null : screen.ui.decode(detail.blob(i));
+            screen.ui.item(g, font, ix, iy, o.items().get(i), full, null, screen.preview);
+        }
+        int bx = itemX + 4 * 18 + 8;
+        if (!v.shown().contains(o.id())) {
+            int line = 0;
+            for (var seq : font.split(Component.translatable(KEY + "offers.next_visit"), w - (bx - x))) {
+                g.drawString(font, seq, bx, itemY + 4 + line++ * 10, ConsignUi.TEXT_DIM, false);
+            }
+            return;
+        }
+        screen.ui.button(g, font, bx, itemY, Component.translatable(KEY + "accept"), true, mx, my,
+            () -> screen.send(ConsignmentAction.ACCEPT, o.id()), List.of());
+        screen.ui.button(g, font, bx, itemY + 18, Component.translatable(KEY + "reject"), true, mx, my,
+            () -> screen.send(ConsignmentAction.REJECT, o.id()), List.of());
     }
 
     // ---- the new-listing form ----------------------------------------------------------------

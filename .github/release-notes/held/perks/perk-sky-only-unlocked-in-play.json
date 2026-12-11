@@ -1,0 +1,21 @@
+{
+  "id": "perk-sky-only-unlocked-in-play",
+  "version": "0.2279.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Perk sky shows only what you can activate",
+  "summary": "Opening your perks during a life now shows only the perks you have unlocked, on the menu and on the Engine Star alike. Locked perks wait for the death screen, where you can unlock them.",
+  "highlights": [
+    "Locked perks are hidden while you activate",
+    "Classes with nothing unlocked step off the circle",
+    "The death screen still shows every perk to unlock"
+  ],
+  "pr": 3181,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

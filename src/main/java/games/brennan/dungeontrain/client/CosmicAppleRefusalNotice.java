@@ -17,8 +17,9 @@ import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /**
- * The Cosmic Apple's line when it won't go in the Ender Chest ({@link CosmicAppleEnderChestRefusal}, sent
- * as an action-bar message), drawn centred just above the open chest panel for a couple of seconds and
+ * The Cosmic Apple's line when it won't go in the Ender Chest ({@link CosmicAppleEnderChestRefusal}), or goes
+ * into a drifting carriage's storage ({@code item.CosmicAppleDriftNotice}); sent
+ * as an action-bar message, drawn centred just above the open chest panel for a couple of seconds and
  * fading out instead, since the action bar sits under the screen's dark backdrop. With no container screen
  * open it is left on the action bar. Every attempt restarts the timer; it keeps the same line unless
  * that line first appeared {@link #REROLL_AFTER_MS} or more ago, so a drag across a row reads as one message.
@@ -55,7 +56,8 @@ public final class CosmicAppleRefusalNotice {
 
     static boolean isAppleLine(Component message) {
         return message.getContents() instanceof TranslatableContents t
-                && CosmicAppleEnderChestRefusal.isMessageKey(t.getKey());
+                && (CosmicAppleEnderChestRefusal.isMessageKey(t.getKey())
+                    || games.brennan.dungeontrain.item.CosmicAppleDriftNotice.isMessageKey(t.getKey()));
     }
 
     /** Shows {@code message} on the open screen of {@code menuContainerId}. */

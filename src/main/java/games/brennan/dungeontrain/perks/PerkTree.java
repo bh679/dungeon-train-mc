@@ -193,6 +193,14 @@ public final class PerkTree {
     }
 
     /**
+     * Whether unlock points travel along {@code l}: a solid line, or a revealed class's dashed Engine line
+     * ({@link #openGate}). Other dashed lines carry active points only.
+     */
+    public boolean carriesUnlock(Link l, Predicate<String> unlocked) {
+        return l.kind() == LinkKind.REQ || openGate(l, unlocked);
+    }
+
+    /**
      * Whether {@code id} may be unlocked now, given which perks are unlocked. The Engine itself is
      * never unlockable; an unknown id is not reachable.
      */
@@ -216,7 +224,7 @@ public final class PerkTree {
         while (!queue.isEmpty()) {
             String cur = queue.poll();
             for (Link l : linksOf(cur)) {
-                if (l.kind() != LinkKind.REQ && !openGate(l, unlocked)) continue;
+                if (!carriesUnlock(l, unlocked)) continue;
                 String other = l.other(cur);
                 if (ROOT.equals(other) || unlocked.test(other)) return true;
                 if (passThrough.test(other) && seen.add(other)) queue.add(other);

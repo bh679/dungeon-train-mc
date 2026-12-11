@@ -26,7 +26,7 @@ import java.util.List;
 
 /**
  * A cosmic apple turns up in about one carriage group in {@link #EVERY} (plus {@link TimedPotApple}'s pot
- * apple every ten minutes on the train): one stack of one, in one chest,
+ * apple every twenty minutes on the train): one stack of one, in one chest,
  * barrel or shulker box of that group. Every Diff-Level, Level 0 included, gets at least {@link #MIN_PER_LEVEL}:
  * a level whose groups win fewer draws tops up with groups picked by seed ({@link #isFloorGroup}); each side
  * of the origin counts on its own, as Diff-Level uses distance. Which apple depends on depth

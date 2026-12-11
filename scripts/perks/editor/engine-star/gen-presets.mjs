@@ -257,11 +257,11 @@ function finish(family, name, title, description, perks, notes = []) {
   return { family, name, title, description, notes, problems, gaps: { flat: r1(g.flat), solid: r1(g.solid) }, perks };
 }
 
-/** Linked sphere designs: turn the whole arrangement to whichever way gives the roomiest flat map. */
+/** Linked sphere designs: turn the whole arrangement to whichever way gives the roomiest flat map (axes every 10°, turns every 4°). */
 function bestTurn(make) {
   let best = null;
-  for (let a = 0; a < 12; a++) for (let b = 0; b < 6; b++) {
-    const k = unit(fromAngles(a * Math.PI / 6, 0)), angle = b * deg(12);
+  for (let a = 0; a < 36; a++) for (let b = 0; b < 18; b++) {
+    const k = unit(fromAngles(a * Math.PI / 18, 0)), angle = b * deg(4);
     try {
       const p = make(u => rotate(u, k, angle));
       if (!best || (p.problems.length < best.problems.length) || (p.problems.length === best.problems.length && p.gaps.flat > best.gaps.flat)) best = p;

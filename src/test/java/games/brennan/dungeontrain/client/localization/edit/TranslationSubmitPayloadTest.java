@@ -52,6 +52,21 @@ class TranslationSubmitPayloadTest {
     }
 
     @Test
+    @DisplayName("a translator note rides with its unit, one line; no note means no field")
+    void translatorNoteRidesWithItsUnit() {
+        JsonObject body = TranslationSubmitClient.buildPayload(UUID, "x", "de_de", List.of(
+            new TranslationSubmitClient.Unit("lang", "dungeontrain", "a", "Depart", "", "Abfahren",
+                "  kept the verb\nnot the noun "),
+            new TranslationSubmitClient.Unit("lang", "dungeontrain", "b", "Arrive", "", "Ankommen")));
+        JsonObject first = body.getAsJsonArray("units").get(0).getAsJsonObject();
+        assertEquals("kept the verb not the noun", first.get("translatorNote").getAsString());
+        JsonObject second = body.getAsJsonArray("units").get(1).getAsJsonObject();
+        assertFalse(second.has("translatorNote"), "an empty note must not be sent");
+        // Never under the name the reviewer's reply already uses.
+        assertFalse(first.has("note"));
+    }
+
+    @Test
     @DisplayName("book units are tagged so the relay files them separately from lang keys")
     void bookUnitsAreTagged() {
         JsonObject second = payload().getAsJsonArray("units").get(1).getAsJsonObject();

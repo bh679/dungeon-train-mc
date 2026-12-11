@@ -34,7 +34,7 @@ public record ConsignmentStatePacket(int containerId, String json) implements Cu
         buf -> new ConsignmentStatePacket(buf.readVarInt(), buf.readUtf(MAX_JSON)));
 
     /**
-     * {@code json} with the parts it left out as unchanged ({@code selSame}, {@code bookSame}) taken from
+     * {@code json} with the parts it left out as unchanged ({@code selSame}, {@code bookSame}, {@code offerSelSame}) taken from
      * {@code previous}; null when {@code json} isn't an object. Pure, for tests.
      */
     @Nullable
@@ -47,6 +47,7 @@ public record ConsignmentStatePacket(int containerId, String json) implements Cu
         }
         keep(previous, next, "selSame", "sel");
         keep(previous, next, "bookSame", "book");
+        keep(previous, next, "offerSelSame", "offerSel");
         return next;
     }
 

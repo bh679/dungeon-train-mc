@@ -6,7 +6,7 @@
  "notes": [],
  "problems": [],
  "gaps": {
-  "flat": 39.2,
+  "flat": 31.1,
   "solid": 17.5
  },
  "perks": {
@@ -32,6 +32,12 @@
    "x": 426.5,
    "y": 120.4,
    "lift": 44.2,
+   "at3d": null
+  },
+  "live-eye-armour": {
+   "x": 381.7,
+   "y": 223.8,
+   "lift": 25.5,
    "at3d": null
   },
   "chest-sense": {

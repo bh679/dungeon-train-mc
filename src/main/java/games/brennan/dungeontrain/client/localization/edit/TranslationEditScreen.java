@@ -37,6 +37,8 @@ public final class TranslationEditScreen extends Screen {
     private static final int GAP = 4;
     private static final int TOP = 30;
     private static final int LABEL_COLOUR = 0xFFA0A0A0;
+    /** How far below its box MultiLineEditBox draws its character count. */
+    private static final int EDITOR_COUNT_DROP = 4;
     private static final int NOTE_COLOUR = 0xFFD8A657;
     /** The soft red this package already uses for errors (TranslationScreen.STATUS_ERROR). */
     private static final int ERROR_COLOUR = 0xFFDD7F7F;
@@ -56,6 +58,12 @@ public final class TranslationEditScreen extends Screen {
      * {@code init}, so a resized window or a shorter string cannot strand it out of range.</p>
      */
     private static Integer preferredPaneHeight;
+    /**
+     * The height the translator last dragged the note box to, or null while they never have; 0
+     * when they dragged it shut. Kept for the same reason, and re-clamped the same way, as
+     * {@link #preferredPaneHeight}.
+     */
+    private static Integer preferredNoteBoxHeight;
 
     private final TranslationScreen parent;
     private final String locale;
@@ -70,6 +78,12 @@ public final class TranslationEditScreen extends Screen {
     private final List<TranslationUnit> groupMembers;
 
     private MultiLineEditBox editor;
+    /** The translator's own note on this line (TranslatorNoteDrafts), sent with it. */
+    private MultiLineEditBox noteBox;
+    /** The handle between the edit box and the note box; dragging it trades height between them. */
+    private TranslationPaneSplitter noteSplitter;
+    /** What they have typed in {@link #noteBox}, or null until they type — kept across rebuilds. */
+    private String typedNote;
     /** The English, and any reviewer's reply about it — the whole of it, scrolled if need be. */
     private TranslationSourcePane sourcePane;
     /** Null when the English already fits and there is nothing to trade between the two. */
@@ -95,6 +109,8 @@ public final class TranslationEditScreen extends Screen {
     /** Why the typed text will not render, or null. Recomputed on every keystroke. */
     private TranslationFormatCheck.Problem formatProblem;
     private Button saveButton;
+    /** The shipped note on this line (TranslatorNoteRegistry), or null. Read on every init. */
+    private TranslatorNoteRegistry.Entry shippedNote;
 
     public TranslationEditScreen(TranslationScreen parent, String locale, TranslationUnit unit,
                                  List<TranslationUnit> groupMembers) {
@@ -124,6 +140,9 @@ public final class TranslationEditScreen extends Screen {
         // player is about to type in, because it is the reason they are here — a rejection they
         // could not otherwise explain (see TranslationReviewNotes).
         TranslationSubmissionsClient.ReviewNote reply = TranslationReviewNotes.forUnit(unit);
+        // An earlier translator's note on the line as it ships, so its reasoning is not lost on the
+        // next person to touch it. Shown under the reply, in gold (TranslationSourcePane).
+        shippedNote = TranslatorNoteRegistry.forUnit(locale, unit);
         Component replyBy = reply == null ? CommonComponents.EMPTY
             : Component.translatable("gui.dungeontrain.translate.edit.reply",
                 reply.noteBy() == null || reply.noteBy().isBlank() ? "admin" : reply.noteBy());
@@ -143,7 +162,8 @@ public final class TranslationEditScreen extends Screen {
                 ? FormattedText.of(
                     Component.translatable("gui.dungeontrain.translate.no_source").getString())
                 : TranslationVariableText.decorate(unit.id(), unit.source(), locale),
-            replyBy, reply == null ? "" : reply.note());
+            replyBy, reply == null ? "" : reply.note(),
+            shippedNoteBy(), shippedNote == null ? "" : shippedNote.note());
 
         int bottomRow = height - MARGIN - ROW_H;
         int noteHeight = noteHeight();
@@ -184,6 +204,7 @@ public final class TranslationEditScreen extends Screen {
         });
         addRenderableWidget(editor);
         setInitialFocus(editor);
+        addNoteBox(contentWidth, bottomRow);
 
         // Four now: the fourth is the answer this screen never had for the commonest case, which
         // is a machine translation that is already correct. Without it the only way out of the
@@ -223,6 +244,125 @@ public final class TranslationEditScreen extends Screen {
         // Once up front, not only on edit: an override stored before this check existed — or one
         // pulled down from the relay — can already be broken when the screen opens.
         revalidate();
+    }
+
+    /**
+     * The note box under the edit box, with the handle between them. Its label is drawn in
+     * {@link #render}, at its left; its count is the box's own, drawn under it like the edit box's.
+     */
+    private void addNoteBox(int contentWidth, int bottomRow) {
+        Component label = Component.translatable("gui.dungeontrain.translate.edit.translator_note");
+        int labelWidth = font.width(label) + GAP;
+        noteSplitter = addRenderableWidget(new TranslationPaneSplitter(
+            MARGIN, 0, contentWidth, SPLITTER_H, this::onNoteSplitterDragged));
+        noteSplitter.setTooltip(Tooltip.create(
+            Component.translatable("gui.dungeontrain.translate.edit.translator_note.resize.tip")));
+        noteBox = new MultiLineEditBox(font, MARGIN + labelWidth, 0,
+            Math.max(ROW_H * 2, contentWidth - labelWidth), ROW_H,
+            Component.translatable("gui.dungeontrain.translate.edit.translator_note.hint")
+                .withStyle(ChatFormatting.DARK_GRAY),
+            label);
+        noteBox.setCharacterLimit(TranslatorNoteDrafts.MAX_NOTE_CHARS);
+        noteBox.setValue(typedNote != null ? typedNote : TranslatorNoteDrafts.get(locale, unit));
+        noteBox.setTooltip(Tooltip.create(
+            Component.translatable("gui.dungeontrain.translate.edit.translator_note.tip")));
+        noteBox.setValueListener(value -> typedNote = value);
+        addRenderableWidget(noteBox);
+        placeNoteBox(bottomRow);
+    }
+
+    /** Where the note area ends: above the warning row, which sits above the buttons. */
+    private int noteAreaBottom(int bottomRow) {
+        return bottomRow - GAP - font.lineHeight - GAP;
+    }
+
+    /** The bottom edge of an open note box: its own count line sits between it and the area's end. */
+    private int noteBoxBottom(int bottomRow) {
+        return noteAreaBottom(bottomRow) - font.lineHeight - EDITOR_COUNT_DROP;
+    }
+
+    /** True while the translator has dragged the note box shut. */
+    private boolean noteCollapsed() {
+        return preferredNoteBoxHeight != null && preferredNoteBoxHeight == 0;
+    }
+
+    /**
+     * The note box's height: one line until the translator drags it taller, 0 once they drag it
+     * shut. Clamped so that, in this window, the English keeps two lines and the edit box two rows
+     * above it.
+     */
+    private int noteBoxHeight() {
+        if (preferredNoteBoxHeight == null) {
+            return ROW_H;
+        }
+        if (noteCollapsed()) {
+            return 0;
+        }
+        int bottomRow = height - MARGIN - ROW_H;
+        int countLine = font.lineHeight + EDITOR_COUNT_DROP;
+        int largest = noteBoxBottom(bottomRow) - SPLITTER_H - countLine - ROW_H * 2 - SPLITTER_H
+            - font.lineHeight * 2 - contentTop();
+        return Math.max(ROW_H, Math.min(largest, preferredNoteBoxHeight));
+    }
+
+    /**
+     * Follow the note handle. The note box grows upward and the edit box gives up the height; the
+     * edit box never drops below two rows. Pulled below half of the box's one-row height, the box
+     * shuts completely and only the handle is left, to be pulled up again.
+     */
+    private void onNoteSplitterDragged(double mouseY) {
+        int bottomRow = height - MARGIN - ROW_H;
+        int boxBottom = noteBoxBottom(bottomRow);
+        int editorTop = editor.getY();
+        int largest = boxBottom - SPLITTER_H - font.lineHeight - EDITOR_COUNT_DROP - ROW_H * 2
+            - editorTop;
+        int wanted = boxBottom - ((int) Math.round(mouseY) + SPLITTER_H / 2);
+        preferredNoteBoxHeight = wanted < ROW_H / 2 ? 0 : Math.max(ROW_H, Math.min(largest, wanted));
+        layoutBelowEditor(bottomRow, editorTop);
+    }
+
+    /** Re-places the edit box's bottom edge, the note handle and the note box for the note height. */
+    private void layoutBelowEditor(int bottomRow, int editorTop) {
+        placeNoteBox(bottomRow);
+        editor.setHeight(Math.max(ROW_H * 2, bottomRow - GAP - noteHeight() - editorTop));
+    }
+
+    /**
+     * Puts the note handle and box where the note height says. Shut, the box is hidden (so it
+     * takes no clicks or Tab focus) and the handle drops to the bottom of the note area.
+     */
+    private void placeNoteBox(int bottomRow) {
+        int boxHeight = noteBoxHeight();
+        boolean open = boxHeight > 0;
+        noteBox.visible = open;
+        if (open) {
+            int boxTop = noteBoxBottom(bottomRow) - boxHeight;
+            noteBox.setY(boxTop);
+            noteBox.setHeight(boxHeight);
+            noteSplitter.setY(boxTop - SPLITTER_H);
+        } else {
+            noteSplitter.setY(noteAreaBottom(bottomRow) - SPLITTER_H);
+            if (getFocused() == noteBox) {
+                setFocused(editor);
+            }
+        }
+    }
+
+    /** The byline over a shipped note: who wrote it, when they asked to be credited. */
+    private Component shippedNoteBy() {
+        if (shippedNote == null) {
+            return CommonComponents.EMPTY;
+        }
+        return shippedNote.by().isBlank()
+            ? Component.translatable("gui.dungeontrain.translate.edit.translator_note.shipped_anon")
+            : Component.translatable("gui.dungeontrain.translate.edit.translator_note.shipped",
+                shippedNote.by());
+    }
+
+    /** True when the note box holds something other than what is stored. */
+    private boolean noteChanged() {
+        return noteBox != null && !TranslatorNoteDrafts.clean(noteBox.getValue())
+            .equals(TranslatorNoteDrafts.get(locale, unit));
     }
 
     /** What the Preview button shows: the thing the text will be seen on. */
@@ -416,7 +556,7 @@ public final class TranslationEditScreen extends Screen {
      * be lost — the same three answers {@link #goToNext} offers, for the same reason.
      */
     private void leaveFor(Runnable go) {
-        if (editor.getValue().equals(currentValue())) {
+        if (editor.getValue().equals(currentValue()) && !noteChanged()) {
             go.run();
             return;
         }
@@ -459,6 +599,8 @@ public final class TranslationEditScreen extends Screen {
         boolean handled = super.mouseReleased(mouseX, mouseY, button);
         if (getFocused() == splitter || getFocused() == sourcePane) {
             setFocused(editor);
+        } else if (noteSplitter != null && getFocused() == noteSplitter) {
+            setFocused(noteBox.visible ? noteBox : editor);
         }
         return handled;
     }
@@ -481,19 +623,25 @@ public final class TranslationEditScreen extends Screen {
         splitter.setY(contentTop + paneHeight);
         int editorTop = contentTop + paneHeight + SPLITTER_H;
         editor.setY(editorTop);
-        editor.setHeight(Math.max(ROW_H * 2, bottomRow - GAP - noteHeight - editorTop));
+        layoutBelowEditor(bottomRow, editorTop);
     }
 
     /**
-     * The one-line warning row under the edit box.
+     * What sits between the edit box and the buttons: the edit box's count, the note handle, the
+     * note box and its count, then the one-line warning row.
      *
-     * <p>Always reserved, including for an ordinary lang string in a live locale that has nothing
-     * to say today. A format error appears and disappears as the translator types, and a row that
-     * only exists while the text is wrong would resize the edit box under their cursor — so the
-     * space is held whether or not it is used.</p>
+     * <p>The warning row is always reserved, including for an ordinary lang string in a live locale
+     * that has nothing to say today. A format error appears and disappears as the translator types,
+     * and a row that only exists while the text is wrong would resize the edit box under their
+     * cursor — so the space is held whether or not it is used.</p>
      */
     private int noteHeight() {
-        return font.lineHeight + GAP;
+        // Each box draws its own character count just under its bottom edge (vanilla puts it 4 px
+        // down), so a line is kept clear under each, or a count lands on whatever is below.
+        int countLine = font.lineHeight + EDITOR_COUNT_DROP;
+        int boxHeight = noteBoxHeight();
+        int noteBox = boxHeight > 0 ? boxHeight + countLine : 0;
+        return countLine + SPLITTER_H + noteBox + GAP + font.lineHeight + GAP;
     }
 
     private boolean isDismissed() {
@@ -578,6 +726,8 @@ public final class TranslationEditScreen extends Screen {
 
     private void revert() {
         store(unit.shipped());
+        // Back to the shipped line: a note explaining a change that is no longer there goes too.
+        TranslatorNoteDrafts.set(locale, unit, "");
         close();
     }
 
@@ -590,6 +740,8 @@ public final class TranslationEditScreen extends Screen {
      */
     private void store(String value) {
         String toStore = value.equals(unit.shipped()) ? "" : value;
+        // The note goes with the line it explains, and only while there is an edit to explain.
+        TranslatorNoteDrafts.set(locale, unit, toStore.isEmpty() || noteBox == null ? "" : noteBox.getValue());
         if (unit.type() == TranslationUnit.Type.BOOK) {
             TranslationOverrides.setBookFor(locale, unit.id(), toStore);
         } else {
@@ -614,6 +766,12 @@ public final class TranslationEditScreen extends Screen {
         if (setReadout != null) {
             g.drawString(font, setReadout, MARGIN, TOP + (ROW_H - font.lineHeight) / 2,
                 GROUP_COLOUR, false);
+        }
+
+        if (noteBox != null && noteBox.visible) {
+            int rowY = noteBox.getY() + (ROW_H - font.lineHeight) / 2;
+            g.drawString(font, Component.translatable("gui.dungeontrain.translate.edit.translator_note"),
+                MARGIN, rowY, LABEL_COLOUR, false);
         }
 
         Component note = null;

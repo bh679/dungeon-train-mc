@@ -635,8 +635,9 @@ public final class PerksScreen extends Screen {
         preview = !skyOnly && classHover != null && off.contains(classHover) ? classHover : null;
 
         // held unlock points only open up the sky on death, where they can be spent
-        vis = new ClassVisibility(tree, off, preview, snap.unlocks(), snap.active(), death != null ? snap.unlockPoints() : 0)
-            .showing(PathDenial.pathNow(now));
+        // in play the menu only activates, so a perk not yet unlocked stays off the sky
+        ClassVisibility rules = new ClassVisibility(tree, off, preview, snap.unlocks(), snap.active(), death != null ? snap.unlockPoints() : 0);
+        vis = (death == null ? rules.activating() : rules).showing(PathDenial.pathNow(now));
         drawn = tree.withPositions(layout.positions(tree, vis, now));
         boolean overChrome = !skyOnly && (card.contains(mouseX, mouseY) || bar.tabContains(mouseX, mouseY)
             || classesList.rowHover(mouseX, mouseY) != null || headEyeHover);
@@ -687,7 +688,7 @@ public final class PerksScreen extends Screen {
                 boolean sel = p.id().equals(selected), hov = p.id().equals(hovered) || p.id().equals(cardFor);
                 boolean glows = glow != null && glow.equals(p.cls());
                 StarPainter.render(g, font, drawn, p, snap, view, width, skyH(),
-                    new StarPainter.Look(hov, sel, names.get(p.id()), spendable, vis.ghost(p), glows),
+                    new StarPainter.Look(hov, sel, names.get(p.id()), spendable, vis.ghost(p), glows, death != null),
                     unlockedAt, pointAt, now, starFade);
             }
         } finally {
@@ -860,6 +861,15 @@ public final class PerksScreen extends Screen {
         return death != null && s.unlockPoints() <= 0 && death.spentHere(s);
     }
 
+    /**
+     * Opened by eating a cosmic apple, and its last point is spent, at least one of them in this opening:
+     * no rank is affordable any more. Opened from P, the pause menu or the advancements screen never
+     * counts, nor does opening with nothing to spend, so the sky can be browsed.
+     */
+    private boolean allSpent() {
+        return fromApple && death == null && spentAt != 0 && !last.canAffordRank();
+    }
+
     /** The death menu's way on: Skip in the header's top right, until {@link #nextCentred}. */
     private int nextX(PerkMenuSnapshot s) {
         return nextCentred(s) ? width / 2 - NEXT_W / 2 : width - 8 - NEXT_W;
@@ -922,6 +932,12 @@ public final class PerksScreen extends Screen {
         if (deathPage()) {
             if (games.brennan.dungeontrain.client.RefocusClickGuard.swallow()) return true;
             advanceDeath();
+            return true;
+        }
+        // an apple's menu with nothing left to spend: any click closes it
+        if (!skyOnly && allSpent()) {
+            play(SoundEvents.UI_BUTTON_CLICK.value(), 0.3F, 1.0F);
+            onClose();
             return true;
         }
         if (super.mouseClicked(mx, my, button)) return true;
