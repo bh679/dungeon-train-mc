@@ -43,6 +43,8 @@ final class BuyPane {
 
     void tick(ConsignmentView v) {
         ConsignmentView.Listing sel = selectedId == null ? null : v.anyListing(selectedId);
+        // A listing that closes takes its shulker box with it: nothing left to look inside.
+        if (sel != null && sel.sold() && screen.getMenu().pane().isBuy()) screen.preview.close();
         if (sel != null && sel.sold() && screen.getMenu().pane() == ConsignmentPane.BUY_OFFER) {
             screen.setPane(ConsignmentPane.BUY_VIEW);
         }
@@ -58,6 +60,7 @@ final class BuyPane {
     void select(String id) {
         screen.setPane(ConsignmentPane.BUY_VIEW);
         if (id.equals(selectedId)) return;
+        screen.preview.close();
         selectedId = id;
         book.reset();
         screen.send(ConsignmentAction.SELECT, id);
@@ -101,6 +104,12 @@ final class BuyPane {
         Font font = Minecraft.getInstance().font;
         ConsignmentView.Listing l = selectedId == null ? null : v.anyListing(selectedId);
         if (l == null) return;
+        if (screen.preview.isOpen()) {
+            // The box covers the payment slots: they move out of reach until it closes.
+            hidePaymentSlots();
+            screen.preview.draw(g, font, screen.ui, x, screen.top() + ConsignmentLayout.LIST_Y, mx, my);
+            return;
+        }
         drawDetail(g, font, v, l, x, y, mx, my);
     }
 
@@ -190,7 +199,7 @@ final class BuyPane {
         ConsignUi.bigTradeArrow(g, arrowX, itemY - 4, sold);
         int resultX = arrowX + ConsignUi.VANILLA_RESULT_X - ConsignUi.VANILLA_ARROW_X;
         ConsignUi.resultSlot(g, resultX, itemY - 4);
-        screen.ui.item(g, font, resultX + 5, itemY, l.item(), full, null);
+        screen.ui.item(g, font, resultX + 5, itemY, l.item(), full, null, screen.preview);
 
         // Centred under the result slot, as the result of the payment.
         drawButton(g, font, l, mine, sold, resultX + 13, itemY + 24, mx, my);

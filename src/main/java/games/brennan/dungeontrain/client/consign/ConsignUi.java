@@ -86,6 +86,11 @@ final class ConsignUi {
         hots.add(new Hot(x, y, 16, 16, onClick, List.of(), item));
     }
 
+    /** An item's full tooltip with {@code extra} lines under it (the screen draws them together). */
+    void hotItem(int x, int y, ItemStack item, @Nullable Runnable onClick, List<Component> extra) {
+        hots.add(new Hot(x, y, 16, 16, onClick, List.copyOf(extra), item));
+    }
+
     // ---- shapes ------------------------------------------------------------------------------
 
     /** The window: black outline, light/shade bevel and face, with vanilla's stepped round corners. */
@@ -300,6 +305,21 @@ final class ConsignUi {
         if (blob == null || blob.isEmpty() || mc.level == null) return ItemStack.EMPTY;
         return decoded.computeIfAbsent(blob,
             b -> MarketWire.decode(b, mc.level.registryAccess()).orElse(ItemStack.EMPTY));
+    }
+
+    /**
+     * Draws a display row's item with its count, and registers its tooltip. A full stack that can be
+     * looked inside (a shulker box, a bundle) opens {@code preview} when clicked, and says so.
+     */
+    void item(GuiGraphics g, Font font, int x, int y, @Nullable ConsignmentView.Item item, @Nullable ItemStack full,
+              @Nullable Runnable onClick, ContainerPreview preview) {
+        if (full != null && games.brennan.dungeontrain.trader.consign.PeekContents.canOpen(full)) {
+            g.renderItem(full, x, y);
+            g.renderItemDecorations(font, full, x, y);
+            hotItem(x, y, full, () -> preview.open(full), List.of(ContainerPreview.lookInside()));
+            return;
+        }
+        item(g, font, x, y, item, full, onClick);
     }
 
     /** Draws a display row's item with its count, and registers its tooltip. */
