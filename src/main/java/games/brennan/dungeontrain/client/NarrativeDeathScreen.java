@@ -313,6 +313,8 @@ public final class NarrativeDeathScreen extends Screen {
     // death (a new death = new screen instance = fresh pick). -1 = not yet picked.
     private int surveyIntro2Choice = -1;
     private EditBox commentBox;
+    /** Kept free as the survey comment box grows: the log notice appearing once an option is picked. */
+    private static final int COMMENT_ROOM_SLACK = 12;
     // ---- Photo page (PHOTOS): this run's camera shots + ride photos, before the final page ----
     private final PhotoStripPage photoStrip = new PhotoStripPage();
     // Fullscreen view of one photo; while open it takes every click, key and wheel event.
@@ -761,7 +763,8 @@ public final class NarrativeDeathScreen extends Screen {
 
         Page p = pages.get(currentPage);
         if (p.kind() == Kind.SURVEY && p.survey() != null && p.survey().allowComment()) {
-            commentBox = new EditBox(this.font, 0, 0, 100, 16,
+            // Grows into a text box once the answer no longer fits on one line.
+            commentBox = new games.brennan.dungeontrain.client.widget.ExpandingEditBox(this.font, 0, 0, 100, 16,
                     Component.translatable("gui.dungeontrain.death.narr.comment"));
             commentBox.setMaxLength(256);
             String qid = p.survey().id();
@@ -2048,10 +2051,20 @@ public final class NarrativeDeathScreen extends Screen {
             }
             if (e.allowComment() && commentBox != null) {
                 int boxW = Math.min(w, 256);
+                // Once the note overflows one line the box becomes a text area: the screen's width, and the
+                // page's free room (last frame's measure) in height, so nothing is pushed under the footer.
+                if (commentBox instanceof games.brennan.dungeontrain.client.widget.ExpandingEditBox grow) {
+                    grow.setBaseWidth(boxW);
+                    grow.setMaxHeight(commentBox.getHeight() + freeRoom() - COMMENT_ROOM_SLACK);
+                    // Full screen from the box's corner, only where this page is the window's screen.
+                    boolean canFull = this.minecraft != null && this.minecraft.screen == this && !onTv();
+                    grow.setOnFullscreen(canFull ? () -> openNoteFullscreen(e) : null);
+                    if (grow.isExpanded()) boxW = Math.max(boxW, this.width - 40);
+                }
                 commentBox.setX(cx - boxW / 2);
                 commentBox.setY(y);
                 commentBox.setWidth(boxW);
-                y += 16 + 6;
+                y += commentBox.getHeight() + 6;
             }
             // Privacy notice: only when the bug question has a real-bug option selected (not "No"),
             // warning that recent logs will be attached. For "Lag" the notice also mentions the
@@ -3286,6 +3299,21 @@ public final class NarrativeDeathScreen extends Screen {
         }
     }
 
+    /**
+     * The survey note in its own window ({@link games.brennan.dungeontrain.client.widget.BugNoteScreen}). Back
+     * here {@link #init} rebuilds the field from {@link #comments}, so the text is written into the new field,
+     * whose responder files it and clears a "Sent" badge as typing would.
+     */
+    private void openNoteFullscreen(SurveyQuestionPayload.Entry e) {
+        if (commentBox == null) return;
+        String qid = e.id();
+        Component question = Component.translatableWithFallback(SurveyKeys.promptKey(qid), e.prompt());
+        openChild(new games.brennan.dungeontrain.client.widget.BugNoteScreen(this, question, commentBox.getValue(), 256,
+            text -> {
+                if (commentBox != null && !text.equals(commentBox.getValue())) commentBox.setValue(text);
+            }));
+    }
+
     private void openGallery() {
         openChild(new RideGalleryScreen(this));
     }
@@ -3600,6 +3628,13 @@ public final class NarrativeDeathScreen extends Screen {
      * kicker and the footer. Zero for pages laid out against the bottom of the screen (the nap sky,
      * the supporter list, the photo strip, the live pages), whose height follows the screen.
      */
+    /** Unused height between this page's content (last frame) and the footer; 0 before the first measure. */
+    private int freeRoom() {
+        Integer bottom = contentBottoms.get(currentPage);
+        if (bottom == null) return 0;
+        return Math.max(0, (this.height - CENTRE_FOOT_Y) - bottom);
+    }
+
     private int centredShift(Page page) {
         switch (page.kind()) {
             case ONGOING, DONATE, BROADCAST, CROWD -> { return 0; }
