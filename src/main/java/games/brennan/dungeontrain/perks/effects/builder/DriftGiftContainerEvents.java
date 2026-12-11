@@ -25,6 +25,8 @@ import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.common.util.TriState;
 
 /**
@@ -109,9 +111,25 @@ public final class DriftGiftContainerEvents {
         if (event.getEntity() instanceof ServerPlayer player) DriftGiftHoldings.settleHeld(player, null);
     }
 
+    /** Fires before the player is saved: settle now, so what is saved is what was settled. */
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        DriftGiftLedger.forget(event.getEntity().getUUID());
+        if (event.getEntity() instanceof ServerPlayer player) DriftGiftExit.settleBeforeSave(DriftGiftExit.of(player));
+        else DriftGiftLedger.forget(event.getEntity().getUUID());
+    }
+
+    /** A stopping server saves every player before disconnecting them: settle everyone first. */
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            DriftGiftExit.settleBeforeSave(DriftGiftExit.of(player));
+        }
+    }
+
+    /** Nothing carries into the next world an integrated server opens. */
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        DriftGiftLedger.clearAll();
     }
 
     /** A new life starts with an empty ledger: the perk's points are per life too. */

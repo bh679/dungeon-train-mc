@@ -57,4 +57,9 @@ public final class DriftGiftLedger {
     public static void forget(UUID player) {
         BALANCE.remove(player);
     }
+
+    /** Forget every balance: the server stopped. */
+    public static void clearAll() {
+        BALANCE.clear();
+    }
 }
