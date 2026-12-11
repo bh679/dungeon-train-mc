@@ -313,8 +313,8 @@ public final class NarrativeDeathScreen extends Screen {
     // death (a new death = new screen instance = fresh pick). -1 = not yet picked.
     private int surveyIntro2Choice = -1;
     private EditBox commentBox;
-    /** Kept free under the survey comment box as it grows: the log notice, the opt-out and the footer. */
-    private static final int COMMENT_ROOM_BELOW = 72;
+    /** Kept free as the survey comment box grows: the log notice appearing once an option is picked. */
+    private static final int COMMENT_ROOM_SLACK = 12;
     // ---- Photo page (PHOTOS): this run's camera shots + ride photos, before the final page ----
     private final PhotoStripPage photoStrip = new PhotoStripPage();
     // Fullscreen view of one photo; while open it takes every click, key and wheel event.
@@ -2054,9 +2054,9 @@ public final class NarrativeDeathScreen extends Screen {
                 commentBox.setX(cx - boxW / 2);
                 commentBox.setY(y);
                 commentBox.setWidth(boxW);
-                // Leave room under a grown box for the log notice and the footer.
+                // Grow only into the page's free room (last frame's measure), so nothing is pushed under the footer.
                 if (commentBox instanceof games.brennan.dungeontrain.client.widget.ExpandingEditBox grow) {
-                    grow.setMaxHeight(this.height - COMMENT_ROOM_BELOW - y);
+                    grow.setMaxHeight(commentBox.getHeight() + freeRoom() - COMMENT_ROOM_SLACK);
                 }
                 y += commentBox.getHeight() + 6;
             }
@@ -3607,6 +3607,13 @@ public final class NarrativeDeathScreen extends Screen {
      * kicker and the footer. Zero for pages laid out against the bottom of the screen (the nap sky,
      * the supporter list, the photo strip, the live pages), whose height follows the screen.
      */
+    /** Unused height between this page's content (last frame) and the footer; 0 before the first measure. */
+    private int freeRoom() {
+        Integer bottom = contentBottoms.get(currentPage);
+        if (bottom == null) return 0;
+        return Math.max(0, (this.height - CENTRE_FOOT_Y) - bottom);
+    }
+
     private int centredShift(Page page) {
         switch (page.kind()) {
             case ONGOING, DONATE, BROADCAST, CROWD -> { return 0; }
