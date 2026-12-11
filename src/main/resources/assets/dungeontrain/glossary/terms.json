@@ -24,8 +24,17 @@
         "carriage",
         "carriages"
       ],
-      "about": "One car of the train. You fight your way forward from one carriage to the next.",
-      "notes": "The game's most used word. Choose one word for it and keep it everywhere, including inside the longer terms below."
+      "about": "One car of the train: its outside shell of floor, walls, roof, windows and doors. What fills it is a carriage room.",
+      "notes": "The car itself, as in a railway carriage or wagon. You fight your way forward from one carriage to the next. Not the room inside it."
+    },
+    "carriage_room": {
+      "kind": "concept",
+      "mentions": [
+        "carriage room",
+        "carriage rooms"
+      ],
+      "about": "What is inside a carriage: the mobs, chests, traps and everything else you fight through. Any room can appear in any carriage.",
+      "notes": "The inside of a carriage, not the carriage itself. Mostly seen in the build editor, where carriages and carriage rooms are built separately."
     },
     "drifting_carriage": {
       "kind": "concept",
