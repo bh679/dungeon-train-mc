@@ -105,8 +105,8 @@
         "engine",
         "engines"
       ],
-      "about": "The part of a carriage that makes it move. It needs coal.",
-      "notes": "The engine of a train or a machine, not a search engine."
+      "about": "What keeps a drifting carriage going. It burns coal, and each load takes it through more worlds.",
+      "notes": "A motor, like a car's engine, not a locomotive or a search engine. The Engine Star is a separate name."
     },
     "nap": {
       "kind": "concept",
@@ -253,6 +253,35 @@
       ],
       "about": "An optional mod that makes the game draw faster. Iris needs it.",
       "notes": "A mod's name. Most languages keep it in English, spelled exactly; translate it only if your players know it by a local name."
+    },
+    "drifting_engine_block": {
+      "kind": "block",
+      "key": "block.dungeontrain.drifting_engine_block",
+      "mentions": [
+        "Drifting Engine Block",
+        "Drifting Engine Blocks"
+      ],
+      "about": "The block that holds a drifting carriage's engine. Put coal in it to keep the carriage going.",
+      "notes": "Its Basic word is the block's own name. Use the same words as the drifting carriage and engine terms."
+    },
+    "disposable_camera": {
+      "kind": "item",
+      "key": "item.dungeontrain.disposable_camera",
+      "mentions": [
+        "Disposable Camera",
+        "Disposable Cameras"
+      ],
+      "about": "A cheap camera you find on the train. It takes instant photos.",
+      "notes": "Its Basic word is the item's own name. A camera you use and throw away."
+    },
+    "tv": {
+      "kind": "block",
+      "mentions": [
+        "TV",
+        "TVs"
+      ],
+      "about": "A television you can place or wear on your head. It plays live streams, videos and stories.",
+      "notes": "Use the everyday short word for a television if your language has one."
     }
   }
 }

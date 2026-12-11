@@ -4,147 +4,168 @@
     "echo": "Echo",
     "perk": "Perk",
     "death_note": "Todesnotiz",
-    "engine": "Lokomotive",
-    "nap": "Nickerchen"
+    "engine": "Motor",
+    "nap": "Nickerchen",
+    "tv": "Fernseher"
   },
   "es_es": {
     "echo": "eco",
     "perk": "ventaja",
     "death_note": "Nota de Muerte",
-    "engine": "locomotora",
-    "nap": "siesta"
+    "engine": "motor",
+    "nap": "siesta",
+    "tv": "tele"
   },
   "es_mx": {
     "echo": "eco",
     "perk": "ventaja",
     "death_note": "Nota de Muerte",
-    "engine": "locomotora",
-    "nap": "siesta"
+    "engine": "motor",
+    "nap": "siesta",
+    "tv": "tele"
   },
   "fil_ph": {
     "echo": "alingawngaw",
     "perk": "perk",
     "death_note": "Death Note",
-    "engine": "makina",
-    "nap": "idlip"
+    "engine": "engine",
+    "nap": "idlip",
+    "tv": "TV"
   },
   "fr_fr": {
     "echo": "écho",
     "perk": "atout",
     "death_note": "Note de Mort",
-    "engine": "locomotive",
-    "nap": "sieste"
+    "engine": "moteur",
+    "nap": "sieste",
+    "tv": "télé"
   },
   "id_id": {
     "echo": "gema",
     "perk": "perk",
     "death_note": "Catatan Kematian",
-    "engine": "lokomotif",
-    "nap": "tidur siang"
+    "engine": "mesin",
+    "nap": "tidur siang",
+    "tv": "TV"
   },
   "it_it": {
     "echo": "eco",
     "perk": "vantaggio",
     "death_note": "Nota di Morte",
-    "engine": "locomotiva",
-    "nap": "pisolino"
+    "engine": "motore",
+    "nap": "pisolino",
+    "tv": "TV"
   },
   "ja_jp": {
     "echo": "エコー",
     "perk": "パーク",
     "death_note": "デスノート",
-    "engine": "機関車",
-    "nap": "仮眠"
+    "engine": "エンジン",
+    "nap": "仮眠",
+    "tv": "テレビ"
   },
   "ko_kr": {
     "echo": "메아리",
     "perk": "특성",
     "death_note": "데스노트",
-    "engine": "기관차",
-    "nap": "낮잠"
+    "engine": "엔진",
+    "nap": "낮잠",
+    "tv": "TV"
   },
   "ms_my": {
     "echo": "gema",
     "perk": "perk",
     "death_note": "Nota Kematian",
     "engine": "enjin",
-    "nap": "tidur sebentar"
+    "nap": "tidur sebentar",
+    "tv": "TV"
   },
   "nl_nl": {
     "echo": "echo",
     "perk": "perk",
     "death_note": "Death Note",
-    "engine": "locomotief",
-    "nap": "dutje"
+    "engine": "motor",
+    "nap": "dutje",
+    "tv": "tv"
   },
   "pl_pl": {
     "echo": "echo",
     "perk": "perk",
     "death_note": "Notatnik Śmierci",
-    "engine": "lokomotywa",
-    "nap": "drzemka"
+    "engine": "silnik",
+    "nap": "drzemka",
+    "tv": "telewizor"
   },
   "pt_br": {
     "echo": "eco",
     "perk": "vantagem",
     "death_note": "Caderno da Morte",
-    "engine": "locomotiva",
-    "nap": "cochilo"
+    "engine": "motor",
+    "nap": "cochilo",
+    "tv": "TV"
   },
   "pt_pt": {
     "echo": "eco",
     "perk": "vantagem",
     "death_note": "Nota de Morte",
-    "engine": "locomotiva",
-    "nap": "sesta"
+    "engine": "motor",
+    "nap": "sesta",
+    "tv": "televisão"
   },
   "ro_ro": {
     "echo": "ecou",
     "perk": "avantaj",
     "death_note": "Caiet al morții",
-    "engine": "locomotivă",
-    "nap": "pui de somn"
+    "engine": "motor",
+    "nap": "pui de somn",
+    "tv": "televizor"
   },
   "ru_ru": {
     "echo": "эхо",
     "perk": "перк",
     "death_note": "Тетрадь смерти",
-    "engine": "локомотив",
-    "nap": "дрёма"
+    "engine": "двигатель",
+    "nap": "дрёма",
+    "tv": "телевизор"
   },
   "th_th": {
     "echo": "เสียงสะท้อน",
     "perk": "พลังพิเศษ",
     "death_note": "สมุดมรณะ",
-    "engine": "หัวรถจักร",
-    "nap": "งีบ"
+    "engine": "เครื่องยนต์",
+    "nap": "งีบ",
+    "tv": "ทีวี"
   },
   "uk_ua": {
     "echo": "відлуння",
     "perk": "перк",
     "death_note": "Зошит Смерті",
-    "engine": "локомотив",
-    "nap": "дрімота"
+    "engine": "двигун",
+    "nap": "дрімота",
+    "tv": "телевізор"
   },
   "vi_vn": {
     "echo": "tàn dư",
     "perk": "đặc quyền",
     "death_note": "Sổ Tử Thần",
-    "engine": "đầu máy",
-    "nap": "chợp mắt"
+    "engine": "động cơ",
+    "nap": "chợp mắt",
+    "tv": "TV"
   },
   "zh_cn": {
     "echo": "回声",
     "perk": "特权",
     "death_note": "死亡笔记",
-    "engine": "机车",
-    "nap": "小睡"
+    "engine": "引擎",
+    "nap": "小睡",
+    "tv": "电视"
   },
   "zh_tw": {
     "echo": "回聲",
     "perk": "特權",
     "death_note": "死亡筆記",
-    "engine": "機車",
-    "nap": "小睡"
+    "engine": "引擎",
+    "nap": "小睡",
+    "tv": "電視"
   }
 }

@@ -249,7 +249,10 @@ def contains(text: str, word: str, locale: str) -> list[tuple[int, int, bool]]:
             end = at + len(variant)
             ok = locale in UNSPACED or (
                 (at == 0 or not text[at - 1].isalnum()) and (end == len(text) or not text[end].isalnum()))
-            if ok:
+            # Never inside a URL or file name ("twitch.tv/…").
+            before = text[at - 1] if at else ""
+            after = text[end] if end < len(text) else ""
+            if ok and before not in (".", "/") and after != "/":
                 spans.append((at, end, caps))
             start = at + 1
     return spans
