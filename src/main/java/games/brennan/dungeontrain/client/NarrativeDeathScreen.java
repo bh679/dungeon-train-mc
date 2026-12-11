@@ -313,6 +313,8 @@ public final class NarrativeDeathScreen extends Screen {
     // death (a new death = new screen instance = fresh pick). -1 = not yet picked.
     private int surveyIntro2Choice = -1;
     private EditBox commentBox;
+    /** Kept free under the survey comment box as it grows: the log notice, the opt-out and the footer. */
+    private static final int COMMENT_ROOM_BELOW = 72;
     // ---- Photo page (PHOTOS): this run's camera shots + ride photos, before the final page ----
     private final PhotoStripPage photoStrip = new PhotoStripPage();
     // Fullscreen view of one photo; while open it takes every click, key and wheel event.
@@ -761,7 +763,8 @@ public final class NarrativeDeathScreen extends Screen {
 
         Page p = pages.get(currentPage);
         if (p.kind() == Kind.SURVEY && p.survey() != null && p.survey().allowComment()) {
-            commentBox = new EditBox(this.font, 0, 0, 100, 16,
+            // Grows into a text box once the answer no longer fits on one line.
+            commentBox = new games.brennan.dungeontrain.client.widget.ExpandingEditBox(this.font, 0, 0, 100, 16,
                     Component.translatable("gui.dungeontrain.death.narr.comment"));
             commentBox.setMaxLength(256);
             String qid = p.survey().id();
@@ -2051,7 +2054,11 @@ public final class NarrativeDeathScreen extends Screen {
                 commentBox.setX(cx - boxW / 2);
                 commentBox.setY(y);
                 commentBox.setWidth(boxW);
-                y += 16 + 6;
+                // Leave room under a grown box for the log notice and the footer.
+                if (commentBox instanceof games.brennan.dungeontrain.client.widget.ExpandingEditBox grow) {
+                    grow.setMaxHeight(this.height - COMMENT_ROOM_BELOW - y);
+                }
+                y += commentBox.getHeight() + 6;
             }
             // Privacy notice: only when the bug question has a real-bug option selected (not "No"),
             // warning that recent logs will be attached. For "Lag" the notice also mentions the

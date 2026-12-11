@@ -284,6 +284,8 @@
     "client.IntegratedServerTickPausedMixin",
     "client.SurveyScreenPauseMixin",
     "client.SurveyScreenLagPreselectMixin",
+    "client.SurveyScreenExpandingCommentMixin",
+    "client.EditBoxAccessor",
     "client.SurveyScreenBugOptionLabelMixin",
     "client.audio.ChannelMirrorMixin",
     "client.audio.SoundBufferMirrorMixin",
