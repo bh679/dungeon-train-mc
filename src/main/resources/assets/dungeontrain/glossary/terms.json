@@ -155,6 +155,104 @@
       ],
       "about": "A trader who rides the train and sells what other passengers list with them.",
       "notes": "Its Basic word is the trader's own name."
+    },
+    "celestial_bite": {
+      "kind": "item",
+      "key": "item.dungeontrain.celestial_bite",
+      "mentions": [
+        "Celestial Bite",
+        "Celestial Bites"
+      ],
+      "about": "A rarer apple, found further along the train. Eat it for 5 perk points.",
+      "notes": "Its Basic word is the item's own name. Keep it sounding like a kind of apple, alongside Cosmic Apple and Violet Core."
+    },
+    "violet_core": {
+      "kind": "item",
+      "key": "item.dungeontrain.violet_core",
+      "mentions": [
+        "Violet Core",
+        "Violet Cores"
+      ],
+      "about": "The rarest apple, found a very long way along the train. Eat it for 10 perk points.",
+      "notes": "Its Basic word is the item's own name. \"Core\" means the middle of an apple."
+    },
+    "dungeon_vault": {
+      "kind": "block",
+      "key": "item.dungeontrain.dungeon_vault",
+      "mentions": [
+        "Dungeon Vault",
+        "Dungeon Vaults"
+      ],
+      "about": "A green vault on the train. Open it with a Dungeon Trial Key for loot that is better than where you found it.",
+      "notes": "Its Basic word is the item's own name. Use the same word for \"vault\" as in Tribute Vault."
+    },
+    "tribute_vault": {
+      "kind": "block",
+      "key": "item.dungeontrain.tribute_vault",
+      "mentions": [
+        "Tribute Vault",
+        "Tribute Vaults"
+      ],
+      "about": "A vault on the train filled from a player's tribute chest. It opens without a key; a Tribute Key gets you more.",
+      "notes": "Its Basic word is the item's own name. Use the same words as the tribute term and as Dungeon Vault."
+    },
+    "sable": {
+      "kind": "mod",
+      "mentions": [
+        "Sable"
+      ],
+      "about": "The mod that lets the train move.",
+      "notes": "A mod's name. Most languages keep it in English, spelled exactly; translate it only if your players know it by a local name."
+    },
+    "adventure_item_stats": {
+      "kind": "mod",
+      "mentions": [
+        "Adventure Item Stats"
+      ],
+      "about": "A mod that gives found weapons and armour their own random stats.",
+      "notes": "A mod's name. Most languages keep it in English, spelled exactly; translate it only if your players know it by a local name."
+    },
+    "playermob": {
+      "kind": "mod",
+      "mentions": [
+        "PlayerMob",
+        "PlayerMobs"
+      ],
+      "about": "Other passengers on the train who look and act like players but are run by the game.",
+      "notes": "A mod's name and also what players call these passengers. Some languages describe them instead (\"player mobs\"); pick one and keep to it."
+    },
+    "edible_backpacks": {
+      "kind": "mod",
+      "mentions": [
+        "Edible Backpacks",
+        "Edible Backpack"
+      ],
+      "about": "Backpacks found in loot. Eat one for an extra inventory slot.",
+      "notes": "A mod's name and also the item's name. Some languages translate it; pick one and keep to it."
+    },
+    "distant_horizons": {
+      "kind": "mod",
+      "mentions": [
+        "Distant Horizons"
+      ],
+      "about": "An optional mod that draws land far into the distance.",
+      "notes": "A mod's name. Most languages keep it in English, spelled exactly; translate it only if your players know it by a local name."
+    },
+    "iris": {
+      "kind": "mod",
+      "mentions": [
+        "Iris"
+      ],
+      "about": "An optional mod that runs shaders.",
+      "notes": "A mod's name. Most languages keep it in English, spelled exactly; translate it only if your players know it by a local name."
+    },
+    "sodium": {
+      "kind": "mod",
+      "mentions": [
+        "Sodium"
+      ],
+      "about": "An optional mod that makes the game draw faster. Iris needs it.",
+      "notes": "A mod's name. Most languages keep it in English, spelled exactly; translate it only if your players know it by a local name."
     }
   }
 }

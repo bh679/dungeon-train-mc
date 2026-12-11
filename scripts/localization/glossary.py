@@ -232,6 +232,9 @@ def seed_words(english: dict, langs: dict[str, dict]) -> dict[str, dict[str, tup
                 out[loc][term_id] = (best, source)
             elif seeded.get(loc, {}).get(term_id):
                 out[loc][term_id] = (seeded[loc][term_id], "")
+            elif term.get("kind") == "mod":
+                # A mod's name stays in English unless a translator chooses otherwise.
+                out[loc][term_id] = (name, "")
     return out
 
 
