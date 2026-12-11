@@ -16,6 +16,7 @@
     "CombiningPredicateAccessor",
     "MinecraftServerStorageAccessor",
     "PlayerListSaveInvoker",
+    "PlayerListPlayerIoAccessor",
     "EnderChestSlotCosmicAppleMixin",
     "CosmicAppleEnderChestRefusalMixin",
     "DiskFeatureTestMemoMixin",

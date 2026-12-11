@@ -582,8 +582,9 @@ public final class MarketService {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (acc.isEmpty() || p == null) return;
             List<String> tokens = MarketEscrows.data(p).deliveredFor(acc.get().key());
-            // Ack only what is saved: an ack, then a crash before the autosave, would lose the item.
-            if (!tokens.isEmpty() && MarketSave.now(p)) MarketDelivery.ack(server, c, id, acc.get(), tokens);
+            // Ack only what is saved: an ack, then a crash before the autosave, would lose the item. A collect
+            // already saved these tokens with the items; save again only if the record changed since.
+            if (!tokens.isEmpty() && (MarketSave.isSaved(p) || MarketSave.now(p))) MarketDelivery.ack(server, c, id, acc.get(), tokens);
             refreshNews(server, c, id, acc.get());
             if (visitId != null) {
                 JsonObject b = acc.get().body();
