@@ -47,7 +47,7 @@ final class EnchantTableReachTest {
     }
 
     @Test
-    @DisplayName("shelves past 15 allow a level each 4: 16 +1, 20 +2, 24 +3, 28 +4, 32 +5")
+    @DisplayName("shelves past 15 allow a level each 4: 16 +1, 20 +2, 24 +3, 28 +4; a full ring (32) lifts the limit")
     void shelfLevels() {
         assertEquals(0, EnchantTableReach.shelfLevels(0));
         assertEquals(0, EnchantTableReach.shelfLevels(15));
@@ -56,8 +56,10 @@ final class EnchantTableReachTest {
         assertEquals(2, EnchantTableReach.shelfLevels(20));
         assertEquals(3, EnchantTableReach.shelfLevels(24));
         assertEquals(4, EnchantTableReach.shelfLevels(28));
-        assertEquals(5, EnchantTableReach.shelfLevels(32));
-        assertEquals(5, EnchantTableReach.shelfLevels(32.5f));
+        assertEquals(4, EnchantTableReach.shelfLevels(31));
+        assertEquals(EnchantTableReach.UNLIMITED, EnchantTableReach.shelfLevels(32));
+        assertEquals(EnchantTableReach.UNLIMITED, EnchantTableReach.shelfLevels(32.5f));
+        assertEquals(EnchantTableReach.UNLIMITED, EnchantTableReach.shelfLevels(64));
         for (int p = 17; p < 200; p++) {
             assertTrue(EnchantTableReach.shelfLevels(p) >= EnchantTableReach.shelfLevels(p - 1));
         }
@@ -73,6 +75,9 @@ final class EnchantTableReachTest {
         assertEquals(3, EnchantTableReach.rolledLevel(3, 4, 4, 5));   // below the top: untouched
         assertEquals(4, EnchantTableReach.rolledLevel(4, 4, 0, 5));   // no perk
         assertEquals(6, EnchantTableReach.rolledLevel(2, 2, 4, 4));   // Thorns II -> VI
+        int fullRing = EnchantTableReach.shelfLevels(EnchantTableReach.FULL_RING_POWER);
+        assertEquals(12, EnchantTableReach.rolledLevel(4, 4, 8, fullRing));   // full ring: whole perk bonus
+        assertEquals(8, EnchantTableReach.rolledLevel(4, 4, 8, EnchantTableReach.shelfLevels(31))); // one short: +4
     }
 
     @Test
@@ -83,5 +88,8 @@ final class EnchantTableReachTest {
         assertTrue(EnchantTableReach.wantsMoreShelves(4, 3));
         assertFalse(EnchantTableReach.wantsMoreShelves(4, 4));
         assertFalse(EnchantTableReach.wantsMoreShelves(4, 5));
+        assertTrue(EnchantTableReach.wantsMoreShelves(6, EnchantTableReach.shelfLevels(31)));
+        assertFalse(EnchantTableReach.wantsMoreShelves(6, EnchantTableReach.shelfLevels(32)));
+        assertFalse(EnchantTableReach.wantsMoreShelves(8, EnchantTableReach.shelfLevels(32)));
     }
 }

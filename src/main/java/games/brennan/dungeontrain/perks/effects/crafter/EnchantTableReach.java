@@ -13,7 +13,9 @@ import java.util.function.IntUnaryOperator;
  *   <li><b>Bookshelves.</b> Vanilla stops counting shelf power at {@value #VANILLA_SHELF_CAP}. Climbing
  *       past the table's top needs more than that: power 16 allows +1, and every
  *       {@value #SHELVES_PER_LEVEL} more another level ({@link #shelfLevels}). The ring around a table
- *       fits 32 plain shelves (+5); shelves worth more power go further.</li>
+ *       fits only 32 plain shelves, which on that curve would stop at +5 while the perk has no rank cap,
+ *       so a full ring ({@value #FULL_RING_POWER} power) lifts the shelf limit altogether
+ *       ({@link #UNLIMITED}): the perk's whole bonus applies.</li>
  * </ul>
  */
 public final class EnchantTableReach {
@@ -22,6 +24,10 @@ public final class EnchantTableReach {
     public static final int VANILLA_SHELF_CAP = 15;
     /** Extra shelf power past the cap for each further level. Balancing knob. */
     public static final int SHELVES_PER_LEVEL = 4;
+    /** Power of a full ring of plain shelves: 16 spots on each of the 2 layers of {@code EnchantingTableBlock.BOOKSHELF_OFFSETS}. */
+    public static final int FULL_RING_POWER = 32;
+    /** {@link #shelfLevels} for a full ring: the shelves no longer hold any perk bonus back. */
+    public static final int UNLIMITED = Integer.MAX_VALUE;
 
     /** The table's bottom-row price at 15 shelves, the most power a roll starts from. */
     private static final int TOP_ROW_LEVEL = 30;
@@ -52,9 +58,13 @@ public final class EnchantTableReach {
         return top;
     }
 
-    /** Levels past the table's top that this much shelf power allows: 0 up to 15, then 16 → 1, 20 → 2, 24 → 3 ... */
+    /**
+     * Levels past the table's top that this much shelf power allows: 0 up to 15, then 16 → 1, 20 → 2,
+     * 24 → 3, 28 → 4, and {@link #UNLIMITED} from a full ring ({@value #FULL_RING_POWER}) on.
+     */
     public static int shelfLevels(float shelfPower) {
         int power = (int) Math.floor(shelfPower);
+        if (power >= FULL_RING_POWER) return UNLIMITED;
         if (power <= VANILLA_SHELF_CAP) return 0;
         return 1 + (power - VANILLA_SHELF_CAP - 1) / SHELVES_PER_LEVEL;
     }
