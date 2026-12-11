@@ -54,6 +54,10 @@
   },
   "dirt": 2,
   "dirt2": 2,
+  "dungeonchest": {
+    "weight": 1,
+    "optIn": true
+  },
   "enchant": 2,
   "ender": 1,
   "enemies_box": {
