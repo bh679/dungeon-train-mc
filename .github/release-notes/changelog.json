@@ -44264,6 +44264,21 @@
       "released": true,
       "released_in": "v0.2301.0",
       "released_at": "2026-12-10T18:23:54Z"
+    },
+    {
+      "id": "something-secret-3204",
+      "version": "0.2302.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Tidied out of sight",
+      "summary": "A loose thread, pulled tight behind the curtain.",
+      "highlights": [],
+      "date": "2026-12-10",
+      "released": true,
+      "released_in": "v0.2302.0",
+      "released_at": "2026-12-10T18:57:15Z"
     }
   ]
 }

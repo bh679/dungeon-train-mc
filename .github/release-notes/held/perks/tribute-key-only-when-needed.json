@@ -1,0 +1,17 @@
+{
+  "id": "tribute-key-only-when-needed",
+  "version": "0.2302.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Tribute Keys wait until they're needed",
+  "summary": "A Tribute Vault now only takes your Tribute Key when your Tribute Chest holds something too valuable to get without one. Otherwise it hands the key back and tells you why, so you can open the vault empty-handed and save the key for a vault where it counts.",
+  "highlights": [],
+  "pr": 3203,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

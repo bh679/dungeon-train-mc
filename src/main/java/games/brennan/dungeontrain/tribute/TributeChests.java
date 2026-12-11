@@ -49,6 +49,12 @@ public final class TributeChests {
         return cheapest.isPresent() && cheapest.getAsLong() <= cap;
     }
 
+    /** What a Tribute Key would do for {@code player}'s chest ({@link TributeVaultPayout#keyVerdict}). */
+    public static TributeVaultPayout.KeyVerdict keyVerdict(UUID player, String key, long capWithout, long capWith,
+                                                           HolderLookup.Provider registries) {
+        return TributeVaultPayout.keyVerdict(slots(load(player, key, registries)), capWithout, capWith);
+    }
+
     /**
      * Take {@code player}'s payout under {@code cap} out of their chest and return it. Empty when nothing
      * fits, or when the chest could not be saved without it (nothing is paid that is still stored).
