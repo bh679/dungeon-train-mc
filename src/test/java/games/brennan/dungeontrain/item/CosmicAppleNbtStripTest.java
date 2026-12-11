@@ -16,7 +16,13 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -131,6 +137,36 @@ class CosmicAppleNbtStripTest {
         assertTrue(out.getList("set", Tag.TAG_COMPOUND).getCompound(0).getCompound("b")
             .getList("Items", Tag.TAG_COMPOUND).isEmpty());
         assertFalse(out.getList("ents", Tag.TAG_COMPOUND).getCompound(0).getCompound("n").contains("Item"));
+    }
+
+    /** Every CosmicAppleItem tier ModItems registers is one the id match knows, so a new tier can't slip past the strip. */
+    @Test
+    void everyRegisteredAppleTierIsInTheIdSet() throws IOException {
+        String source = Files.readString(games.brennan.dungeontrain.RepoPaths.root().resolve("src/main/java/games/brennan/dungeontrain/registry/ModItems.java"));
+        Matcher m = Pattern.compile("register\\(\\s*\"([a-z0-9_]+)\",\\s*\\(\\)\\s*->\\s*new\\s+[\\w.]*CosmicAppleItem\\(")
+            .matcher(source);
+        Set<String> registered = new HashSet<>();
+        while (m.find()) registered.add("dungeontrain:" + m.group(1));
+        assertFalse(registered.isEmpty(), "found no CosmicAppleItem registrations: the pattern needs updating");
+        assertEquals(registered, CosmicAppleNbtStrip.APPLE_IDS);
+    }
+
+    /** The real id match needs no registry: the release's fingerprint tool runs it without starting Minecraft. */
+    @Test
+    void realAppleIdsAreStrippedByIdAlone() {
+        CompoundTag apple = new CompoundTag();
+        apple.putString("id", "dungeontrain:violet_core");
+        apple.putInt("count", 1);
+        apple.putByte("Slot", (byte) 3);
+        CompoundTag pot = new CompoundTag();
+        pot.putString("id", "minecraft:decorated_pot");
+        CompoundTag chest = chest(apple, pot);
+        CompoundTag out = CosmicAppleNbtStrip.withoutApples(chest);
+        ListTag items = out.getList("Items", Tag.TAG_COMPOUND);
+        assertEquals(1, items.size());
+        assertEquals("minecraft:decorated_pot", items.getCompound(0).getString("id"));
+        CompoundTag plain = chest(pot.copy());
+        assertSame(plain, CosmicAppleNbtStrip.withoutApples(plain));
     }
 
     private static CompoundTag save(ItemStack stack) {
