@@ -194,7 +194,7 @@
     },
     {
       "id": "respawnoblisk",
-      "weight": 1,
+      "weight": 2,
       "phases": [
         "END"
       ]
@@ -218,6 +218,20 @@
     {
       "id": "oblisk",
       "weight": 1
+    },
+    {
+      "id": "4oblisks",
+      "weight": 2,
+      "phases": [
+        "END"
+      ]
+    },
+    {
+      "id": "2oblisks",
+      "weight": 2,
+      "phases": [
+        "END"
+      ]
     }
   ]
 }
