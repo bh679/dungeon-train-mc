@@ -143,7 +143,8 @@
     3200,
     3204,
     3203,
-    3207
+    3207,
+    3209
   ],
   "entries": [
     "alchemist-perks",
@@ -285,6 +286,7 @@
     "player-mobs-leave-tribute-chests",
     "cosmic-apples-stay-behind",
     "unlock-screen-rings-show-levels",
-    "tribute-key-only-when-needed"
+    "tribute-key-only-when-needed",
+    "dungeon-chest-in-ender-rooms"
   ]
 }
