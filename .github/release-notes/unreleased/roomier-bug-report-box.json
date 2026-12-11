@@ -1,0 +1,17 @@
+{
+  "id": "roomier-bug-report-box",
+  "version": "0.2305.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Roomier bug reports",
+  "summary": "Long bug reports now open up into a big text box, with a full screen button for writing it all out.",
+  "highlights": [],
+  "pr": 3206,
+  "date": "2026-12-11",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
