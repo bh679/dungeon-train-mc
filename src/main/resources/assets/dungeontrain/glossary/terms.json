@@ -24,8 +24,8 @@
         "carriage",
         "carriages"
       ],
-      "about": "One car of the train: its outside shell of floor, walls, roof, windows and doors. What fills it is a carriage room.",
-      "notes": "The car itself, as in a railway carriage or wagon. You fight your way forward from one carriage to the next. Not the room inside it."
+      "about": "One of the long cars the train is made of. Inside, it is split into a few rooms you go through one after another. Between one carriage and the next is an open flatbed where you can step outside.",
+      "notes": "The car itself, as in a railway carriage or wagon. The rooms inside it are carriage rooms."
     },
     "carriage_room": {
       "kind": "concept",
@@ -33,8 +33,8 @@
         "carriage room",
         "carriage rooms"
       ],
-      "about": "What is inside a carriage: the mobs, chests, traps and everything else you fight through. Any room can appear in any carriage.",
-      "notes": "The inside of a carriage, not the carriage itself. Mostly seen in the build editor, where carriages and carriage rooms are built separately."
+      "about": "One of the rooms inside a carriage. Each has its own mobs, chests and dangers, and you clear one to reach the next.",
+      "notes": "A room inside the train, not the whole carriage."
     },
     "drifting_carriage": {
       "kind": "concept",
@@ -132,8 +132,8 @@
         "stage",
         "stages"
       ],
-      "about": "Build editor: a stretch of the journey a room or carriage can appear in.",
-      "notes": "Only used in the build editor."
+      "about": "A part of the journey. As the train moves into a new one, its carriages are built from different blocks.",
+      "notes": "A stretch of the journey, like a stage of a trip. Not a theatre stage or a game level."
     },
     "cosmic_apple": {
       "kind": "item",
