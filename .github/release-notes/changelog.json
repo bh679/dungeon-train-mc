@@ -44382,6 +44382,22 @@
       "released": true,
       "released_in": "v0.2307.0",
       "released_at": "2026-12-11T09:07:50Z"
+    },
+    {
+      "id": "something-secret-3209",
+      "version": "0.2308.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Behind a familiar door",
+      "summary": "One of the rooms has learned to keep a secret.",
+      "highlights": [],
+      "pr": 3209,
+      "date": "2026-12-11",
+      "released": true,
+      "released_in": "v0.2308.0",
+      "released_at": "2026-12-11T10:46:01Z"
     }
   ]
 }
