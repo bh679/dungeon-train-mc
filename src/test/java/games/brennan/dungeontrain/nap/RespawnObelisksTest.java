@@ -22,4 +22,15 @@ final class RespawnObelisksTest {
             assertEquals(bottom, clicked.below(RespawnObelisks.partIndex(shape)), shape);
         }
     }
+
+    @Test
+    @DisplayName("withPart leaves a block with no shape property unchanged, and the obelisk stands three tall")
+    void withPartIgnoresOtherBlocks() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        net.minecraft.world.level.block.state.BlockState stone =
+            net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        assertEquals(stone, RespawnObelisks.withPart(stone, 2));
+        assertEquals(3, RespawnObelisks.height());
+    }
 }
