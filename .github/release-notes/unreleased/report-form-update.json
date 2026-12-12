@@ -1,0 +1,15 @@
+{
+  "id": "report-form-update",
+  "version": "0.2344.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Hack report form",
+  "summary": "Reporting a hack now walks you through a few quick questions and always asks for a short note.",
+  "highlights": [],
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
