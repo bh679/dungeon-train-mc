@@ -54,6 +54,11 @@ final class ArchivistFaceLayer extends RenderLayer<ArchivistEntity, ArchivistMod
         vertex(out, pose, x1, y1, z, u0, v1);
         vertex(out, pose, x0, y1, z, u1, v1);
         vertex(out, pose, x0, y0, z, u1, v0);
+        // Same quad wound the other way: whichever winding the mirrored pose leaves front-facing draws.
+        vertex(out, pose, x0, y0, z, u1, v0);
+        vertex(out, pose, x0, y1, z, u1, v1);
+        vertex(out, pose, x1, y1, z, u0, v1);
+        vertex(out, pose, x1, y0, z, u0, v0);
         poseStack.popPose();
     }
 
