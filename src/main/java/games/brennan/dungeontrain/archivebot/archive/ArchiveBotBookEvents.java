@@ -1,0 +1,162 @@
+package games.brennan.dungeontrain.archivebot.archive;
+
+import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.archivebot.ArchiveBotEntity;
+import games.brennan.dungeontrain.event.SharedBookReadMirror;
+import games.brennan.dungeontrain.narrative.BookReadMarkerTag;
+import games.brennan.dungeontrain.narrative.LeaderboardBookTag;
+import games.brennan.dungeontrain.narrative.NarrativeBookTag;
+import games.brennan.dungeontrain.narrative.PlayerWrittenBookTag;
+import games.brennan.dungeontrain.narrative.RandomBookTag;
+import games.brennan.dungeontrain.narrative.RunStatBookTag;
+import games.brennan.dungeontrain.narrative.SharedBookReadTag;
+import games.brennan.dungeontrain.net.ArchiveStatePacket;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.WrittenBookContent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.slf4j.Logger;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * The server side of the archive screen: what a handed-over book unlocks, sorting it, and sending the
+ * screen its data. Unlocks are grow-only and saved to {@link ArchiveStore} and the relay.
+ */
+@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+public final class ArchiveBotBookEvents {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** A handed-over book waiting for "what is this book for?". */
+    private record Pending(String key, String title) {}
+
+    private static final Map<UUID, Pending> PENDING_SORT = new ConcurrentHashMap<>();
+
+    private ArchiveBotBookEvents() {}
+
+    /** Called by the bot after it accepts {@code book} and before it takes it from the hand. No-throw. */
+    public static void onBookReceived(ServerPlayer player, ArchiveBotEntity bot, ItemStack book, boolean uploadedAsOwn) {
+        try {
+            UUID id = player.getUUID();
+            ArchiveRecord record = ArchiveStore.read(id);
+            Optional<ArchiveProgram> unlocked = ArchiveLadder.unlockFor(kindOf(player, book, uploadedAsOwn).qualifies(),
+                record.programs());
+            unlocked.ifPresent(p -> unlock(id, p));
+            Pending pending = new Pending(keyOf(book), titleOf(book));
+            PENDING_SORT.put(id, pending);
+            send(player, bot, unlocked.map(ArchiveProgram::id).orElse(""), pending);
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Archive: hand-over bookkeeping failed: {}", e.toString());
+        }
+    }
+
+    /** The player answered the sort prompt for {@code bookKey}; {@code purposeId} "" means skip. */
+    public static void onSorted(ServerPlayer player, ArchiveBotEntity bot, String bookKey, String purposeId) {
+        UUID id = player.getUUID();
+        Pending pending = PENDING_SORT.get(id);
+        if (pending == null || !pending.key().equals(bookKey)) return;
+        PENDING_SORT.remove(id);
+        Optional<ArchivePurpose> purpose = ArchivePurpose.byId(purposeId);
+        String justUnlocked = "";
+        if (purpose.isPresent() && ArchiveBookKey.isValid(bookKey)) {
+            ArchiveRecord before = ArchiveStore.read(id);
+            boolean isNew = !before.sorts().containsKey(bookKey);
+            ArchiveRecord after = ArchiveStore.save(id, before.withSort(bookKey, purpose.get()));
+            ArchiveRelayClient.postSort(id, bookKey, purpose.get());
+            if (isNew) justUnlocked = unlockBySorting(id, after).map(ArchiveProgram::id).orElse("");
+        }
+        send(player, bot, justUnlocked, null);
+    }
+
+    /** Send the screen its current data, with {@code justUnlocked} (or "") to celebrate. */
+    public static void sendState(ServerPlayer player, ArchiveBotEntity bot, String justUnlocked) {
+        send(player, bot, justUnlocked, PENDING_SORT.get(player.getUUID()));
+    }
+
+    private static void send(ServerPlayer player, ArchiveBotEntity bot, String justUnlocked, Pending pending) {
+        ArchiveRecord record = ArchiveStore.read(player.getUUID());
+        ArchiveState state = ArchiveStateBuilder.build(player, record, justUnlocked,
+            pending == null ? "" : pending.key(), pending == null ? "" : pending.title());
+        PacketDistributor.sendToPlayer(player, new ArchiveStatePacket(bot.getId(), state));
+    }
+
+    private static void unlock(UUID id, ArchiveProgram program) {
+        ArchiveStore.save(id, ArchiveStore.read(id).withUnlock(program));
+        ArchiveRelayClient.postUnlock(id, program);
+    }
+
+    /** Archive and Board unlock by sorting, once the program before them is unlocked. */
+    private static Optional<ArchiveProgram> unlockBySorting(UUID id, ArchiveRecord record) {
+        Optional<ArchiveProgram> next = ArchiveLadder.unlockFor(
+            ArchiveLadder.qualifiedBySorting(record.sortedCount()), record.programs());
+        next.ifPresent(p -> unlock(id, p));
+        return next;
+    }
+
+    static ArchiveBookKind kindOf(ServerPlayer player, ItemStack book, boolean uploadedAsOwn) {
+        WrittenBookContent content = book.get(DataComponents.WRITTEN_BOOK_CONTENT);
+        boolean own = uploadedAsOwn || (book.is(Items.WRITTEN_BOOK) && content != null
+            && PlayerWrittenBookTag.isPlayerWritten(book)
+            && content.author().equals(player.getName().getString()));
+        OptionalInt sharedId = SharedBookReadTag.readId(book);
+        boolean read = BookReadMarkerTag.isOpened(book)
+            || (sharedId.isPresent() && SharedBookReadMirror.has(player, sharedId.getAsInt()));
+        return new ArchiveBookKind(RunStatBookTag.is(book), LeaderboardBookTag.is(book), own, read, false);
+    }
+
+    static String keyOf(ItemStack book) {
+        OptionalInt shared = SharedBookReadTag.readId(book);
+        if (shared.isPresent()) return ArchiveBookKey.shared(shared.getAsInt());
+        Optional<RandomBookTag.RandomBookIdentity> random = RandomBookTag.read(book);
+        if (random.isPresent()) return ArchiveBookKey.random(random.get().basename(), random.get().variantIndex());
+        Optional<NarrativeBookTag.NarrativeIdentity> letter = NarrativeBookTag.read(book);
+        if (letter.isPresent()) return ArchiveBookKey.letter(letter.get().storyBasename(), letter.get().letterIndex());
+        WrittenBookContent content = book.get(DataComponents.WRITTEN_BOOK_CONTENT);
+        return content == null ? ArchiveBookKey.titled("", book.getHoverName().getString())
+            : ArchiveBookKey.titled(content.author(), content.title().raw());
+    }
+
+    private static String titleOf(ItemStack book) {
+        WrittenBookContent content = book.get(DataComponents.WRITTEN_BOOK_CONTENT);
+        String title = content != null ? content.title().raw() : book.getHoverName().getString();
+        return title.length() > 64 ? title.substring(0, 64) : title;
+    }
+
+    // ---- login: merge the relay copy, push what only this computer knows -------------------------
+
+    @SubscribeEvent
+    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+        UUID id = player.getUUID();
+        ArchiveRelayClient.fetch(id, relay -> server.execute(() -> mergeRelay(id, relay)));
+    }
+
+    private static void mergeRelay(UUID id, ArchiveRecord relay) {
+        ArchiveRecord local = ArchiveStore.read(id);
+        ArchiveStore.save(id, local.union(relay));
+        for (ArchiveProgram p : local.programs()) {
+            if (!relay.unlocks().contains(p.id())) ArchiveRelayClient.postUnlock(id, p);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        UUID id = event.getEntity().getUUID();
+        PENDING_SORT.remove(id);
+        ArchiveStore.evict(id);
+    }
+}

@@ -1,0 +1,61 @@
+package games.brennan.dungeontrain.archivebot.archive;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The Archive Bot's eight programs, in menu order. Each unlocks once its prerequisites are unlocked
+ * and the player hands a bot the right kind of book (or, for the last two, has sorted enough books).
+ * {@link #id} is the stable key saved locally and on the relay: never rename one.
+ */
+public enum ArchiveProgram {
+    MY_STATS("my_stats", true),
+    LIFE_STATS("life_stats", true),
+    LEADERBOARDS("leaderboards", true),
+    MY_BOOKS("my_books", false),
+    MY_READS("my_reads", false),
+    WIKI("wiki", false),
+    ARCHIVE("archive", false),
+    BOARD("board", false);
+
+    /** Sorted books needed for {@link #ARCHIVE} and {@link #BOARD}. */
+    public static final int ARCHIVE_SORTS = 5;
+    public static final int BOARD_SORTS = 50;
+
+    private final String id;
+    private final boolean built;
+
+    ArchiveProgram(String id, boolean built) {
+        this.id = id;
+        this.built = built;
+    }
+
+    public String id() {
+        return id;
+    }
+
+    /** False while the program's page is still to come (it unlocks, then shows "coming soon"). */
+    public boolean built() {
+        return built;
+    }
+
+    /** Programs that must be unlocked before this one can be. */
+    public List<ArchiveProgram> prerequisites() {
+        return switch (this) {
+            case LIFE_STATS -> List.of();
+            case MY_STATS, LEADERBOARDS -> List.of(LIFE_STATS);
+            case MY_BOOKS -> List.of(LEADERBOARDS, MY_STATS);
+            case MY_READS -> List.of(MY_BOOKS);
+            case WIKI -> List.of(MY_READS);
+            case ARCHIVE -> List.of(WIKI);
+            case BOARD -> List.of(ARCHIVE);
+        };
+    }
+
+    public static Optional<ArchiveProgram> byId(String id) {
+        for (ArchiveProgram p : values()) {
+            if (p.id.equals(id)) return Optional.of(p);
+        }
+        return Optional.empty();
+    }
+}

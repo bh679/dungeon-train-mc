@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.archivebot;
 
+import games.brennan.dungeontrain.archivebot.archive.ArchiveBotBookEvents;
+
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.net.CloseArchivePacket;
 import games.brennan.dungeontrain.net.OpenArchivePacket;
@@ -318,7 +320,15 @@ public class ArchiveBotEntity extends PathfinderMob {
      * stack in their hand. Seam for the archive UI, which classifies the book and records unlocks.
      */
     protected void onBookAccepted(ServerPlayer player, ItemStack book, boolean uploadedAsOwn) {
-        // Filled in by the archive UI (ArchiveBotBookEvents.onBookReceived).
+        // Hold still for the player and open the archive, then show what the book unlocked and ask what
+        // it is for. The stack is still whole here (it is split after this returns).
+        openFor(player);
+        ArchiveBotBookEvents.onBookReceived(player, this, book, uploadedAsOwn);
+    }
+
+    /** True when {@code player} is the one this bot is serving (the archive screen is open for them). */
+    public boolean isReader(ServerPlayer player) {
+        return player.getUUID().equals(reader);
     }
 
     // ---- damage and death -----------------------------------------------------------------------
