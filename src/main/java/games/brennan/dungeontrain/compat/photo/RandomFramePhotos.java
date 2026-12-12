@@ -22,8 +22,9 @@ import java.util.List;
 
 /**
  * A {@code dungeontrain:random_playerphoto} hung in a photo frame in a template becomes a community
- * photo each time the template is stamped on the train — the frame's counterpart of the chest roll in
- * {@code ContainerContentsRoller}, drawn from the same {@link SharedPhotos#rollFound} pool.
+ * photo each time the template is stamped on the train, drawn from the same pool as the chest roll in
+ * {@code ContainerContentsRoller} ({@link SharedPhotos#hangFound}). A frame shows its photo without
+ * spending it: the photo leaves the pool when a player opens it, so frames never drain the pool.
  *
  * <p>{@link #resolveIn} runs after a contents stamp, beside the player-head pass. Editor plots are
  * stamped with {@link CarriageContentsPlacer#EDITOR_SENTINEL_PIDX} and keep the placeholder, so an
@@ -75,7 +76,7 @@ public final class RandomFramePhotos {
                     BlockPos authored = ContentsFlip.mapLocal(localPos, size, flip);
                     long cellSeed = seedFor(seed, carriageIndex, authored);
                     ItemStack found = test ? SharedPhotos.previewFound(cellSeed)
-                        : SharedPhotos.rollFound(cellSeed, nearestPlayer(level, origin, size));
+                        : SharedPhotos.hangFound(cellSeed, nearestPlayer(level, origin, size));
                     if (found.isEmpty() && test) found = TestFramePhoto.create(level.registryAccess());
                     if (found.isEmpty()) {
                         frame.markPendingRandomPhoto();
@@ -97,8 +98,9 @@ public final class RandomFramePhotos {
      *
      * <p>Walks the block entities of the chunks the box overlaps rather than every cell, because a
      * room is tiled into many copies and each copy stamps through here. {@code spend} is true only
-     * for the arrival room: a spent photo leaves this server's pool, and the copies re-stamp as the
-     * tiling window slides, so they show a pool pick ({@link SharedPhotos#pickFound}) instead.</p>
+     * for the arrival room, which hangs photos as a carriage does ({@link SharedPhotos#hangFound}); the
+     * copies re-stamp as the tiling window slides, so they show a plain pool pick
+     * ({@link SharedPhotos#pickFound}) instead.</p>
      *
      * <p>Only placeholders are touched, so a restored copy keeps the photos it already shows. No flip:
      * rooms are stamped as authored.</p>
@@ -113,7 +115,7 @@ public final class RandomFramePhotos {
         for (PhotographFrameBlockEntity frame : frames) {
             BlockPos local = frame.getBlockPos().subtract(origin);
             long cellSeed = seedFor(seed, pairKey, local);
-            ItemStack found = spend ? SharedPhotos.rollFound(cellSeed, near) : SharedPhotos.pickFound(cellSeed);
+            ItemStack found = spend ? SharedPhotos.hangFound(cellSeed, near) : SharedPhotos.pickFound(cellSeed);
             if (found.isEmpty()) {
                 frame.markPendingRandomPhoto();
                 pending++;
@@ -156,9 +158,9 @@ public final class RandomFramePhotos {
     public static void tickPending(Level level, BlockPos pos, BlockState state, PhotographFrameBlockEntity frame) {
         if (!frame.pendingRandomPhoto() || frame.hasPhoto()) return;
         if (Math.floorMod(level.getGameTime() + pos.hashCode(), PENDING_RETRY_TICKS) != 0) return;
-        ItemStack found = level instanceof ServerLevel server
-            ? SharedPhotos.rollFound(seedFor(level.getGameTime(), 0, pos), nearestPlayer(server, pos, Vec3i.ZERO))
-            : SharedPhotos.rollFound(seedFor(level.getGameTime(), 0, pos));
+        if (!(level instanceof ServerLevel server)) return;
+        ItemStack found = SharedPhotos.hangFound(seedFor(level.getGameTime(), 0, pos),
+            nearestPlayer(server, pos, Vec3i.ZERO));
         if (!found.isEmpty()) frame.setPhoto(found);
     }
 
