@@ -24,7 +24,21 @@ final class ArchiveStateBuilder {
     static ArchiveState build(ServerPlayer player, ArchiveRecord record, String justUnlocked,
                               String sortKey, String sortTitle) {
         return new ArchiveState(List.copyOf(record.unlocks()), record.sortedCount(), life(player),
-            lifetime(player.getUUID()), boards(player.getUUID()), justUnlocked, sortKey, sortTitle);
+            lifetime(player.getUUID()), boards(player.getUUID()), justUnlocked, sortKey, sortTitle,
+            record.printPoints(), record.booksToNextPoint(), reads(ArchiveReadsStore.read(player.getUUID())));
+    }
+
+    /** My Reads rows, newest first, with up-votes the relay has told us about. */
+    static List<ArchiveState.Read> reads(ArchiveReads reads) {
+        List<ArchiveRead> rows = reads.rows();
+        int n = Math.min(rows.size(), ArchiveState.MAX_READS);
+        java.util.ArrayList<ArchiveState.Read> out = new java.util.ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            ArchiveRead r = rows.get(i);
+            out.add(new ArchiveState.Read(r.key(), r.title(), r.author(),
+                ArchiveBookLookup.upVotes(r.bookType(), r.bookId()), r.printable()));
+        }
+        return out;
     }
 
     private static List<ArchiveState.Stat> life(ServerPlayer player) {

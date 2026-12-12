@@ -7124,5 +7124,13 @@
   "gui.dungeontrain.archive.stat.damage_taken": "kerosakan diterima",
   "gui.dungeontrain.archive.boards.none": "Belum ada rekod markah",
   "gui.dungeontrain.archive.boards.you": "Anda: #%s, %s",
-  "gui.dungeontrain.archive.boards.you_none": "Anda belum berada di papan ini"
+  "gui.dungeontrain.archive.boards.you_none": "Anda belum berada di papan ini",
+  "gui.dungeontrain.archive.reads.points": "Mata cetak: %s",
+  "gui.dungeontrain.archive.reads.print": "Cetak",
+  "gui.dungeontrain.archive.reads.printed": "Sudah dicetak!",
+  "gui.dungeontrain.archive.reads.next_point": "Berikan %s buku lagi untuk satu mata cetak",
+  "gui.dungeontrain.archive.reads.page": "Halaman %s daripada %s",
+  "gui.dungeontrain.archive.reads.empty": "Buku yang anda baca akan disenaraikan di sini.",
+  "gui.dungeontrain.archive.reads.by": "oleh %s",
+  "gui.dungeontrain.archive.reads.untitled": "Buku komuniti"
 }

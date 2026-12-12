@@ -7195,5 +7195,13 @@
   "gui.dungeontrain.archive.stat.damage_taken": "damage taken",
   "gui.dungeontrain.archive.boards.none": "No tallies yet",
   "gui.dungeontrain.archive.boards.you": "You: #%s, %s",
-  "gui.dungeontrain.archive.boards.you_none": "You are not on this board yet"
+  "gui.dungeontrain.archive.boards.you_none": "You are not on this board yet",
+  "gui.dungeontrain.archive.reads.points": "Print points: %s",
+  "gui.dungeontrain.archive.reads.print": "Print",
+  "gui.dungeontrain.archive.reads.printed": "Printed!",
+  "gui.dungeontrain.archive.reads.next_point": "Give %s more books for a print point",
+  "gui.dungeontrain.archive.reads.page": "Page %s of %s",
+  "gui.dungeontrain.archive.reads.empty": "Books you read will be listed here.",
+  "gui.dungeontrain.archive.reads.by": "by %s",
+  "gui.dungeontrain.archive.reads.untitled": "Community book"
 }

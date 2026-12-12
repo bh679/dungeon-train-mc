@@ -7198,5 +7198,13 @@
   "gui.dungeontrain.archive.stat.damage_taken": "schade opgelopen",
   "gui.dungeontrain.archive.boards.none": "Nog geen ranglijsten",
   "gui.dungeontrain.archive.boards.you": "Jij: #%s, %s",
-  "gui.dungeontrain.archive.boards.you_none": "Je staat nog niet op dit bord"
+  "gui.dungeontrain.archive.boards.you_none": "Je staat nog niet op dit bord",
+  "gui.dungeontrain.archive.reads.points": "Printpunten: %s",
+  "gui.dungeontrain.archive.reads.print": "Printen",
+  "gui.dungeontrain.archive.reads.printed": "Geprint!",
+  "gui.dungeontrain.archive.reads.next_point": "Geef nog %s boeken voor een printpunt",
+  "gui.dungeontrain.archive.reads.page": "Pagina %s van %s",
+  "gui.dungeontrain.archive.reads.empty": "Boeken die je leest komen hier te staan.",
+  "gui.dungeontrain.archive.reads.by": "door %s",
+  "gui.dungeontrain.archive.reads.untitled": "Communityboek"
 }

@@ -268,6 +268,78 @@ final class ArchiveViews {
         }
     }
 
+    // ---- MY READS -------------------------------------------------------------------------------
+
+    /** Rows of My Reads that fit {@code h}, under the header and above the footer. */
+    static int readsPerPage(int h) {
+        return Math.max(1, (h - 26) / 22);
+    }
+
+    static void reads(ArchiveCanvas c, int x, int y, int w, int h, ArchiveState state, int page,
+                      java.util.Set<String> printed, Consumer<String> print) {
+        c.fitted(name(ArchiveProgram.MY_READS), x, y + 1, 1.2f, w / 2, ArchiveCanvas.AMBER);
+        String points = ArchiveCanvas.tr(K + "reads.points", state.printPoints());
+        float ps = c.fitScale(points, 0.7f, w / 2);
+        c.text(points, x + w - c.width(points, ps), y + 3, ps, ArchiveCanvas.MID);
+        List<ArchiveState.Read> reads = state.reads();
+        if (reads.isEmpty()) {
+            c.wrapped(ArchiveCanvas.tr(K + "reads.empty"), x + 4, y + h / 2 - 8, 0.85f, w - 8, 3, ArchiveCanvas.MID);
+            return;
+        }
+        int per = readsPerPage(h);
+        int pages = (reads.size() + per - 1) / per;
+        int p = Math.floorMod(page, pages);
+        int top = y + 16;
+        for (int i = 0; i < per; i++) {
+            int idx = p * per + i;
+            if (idx >= reads.size()) break;
+            readRow(c, x, top + i * 22, w, 20, reads.get(idx), state.printPoints(), printed.contains(reads.get(idx).key()), print);
+        }
+        String foot = state.printPoints() > 0 ? "" : ArchiveCanvas.tr(K + "reads.next_point", state.toNextPoint());
+        if (pages > 1) foot = (foot.isEmpty() ? "" : foot + "  ") + ArchiveCanvas.tr(K + "reads.page", p + 1, pages);
+        c.fitted(foot, x, y + h - 8, 0.6f, w, ArchiveCanvas.DIM);
+    }
+
+    private static void readRow(ArchiveCanvas c, int x, int y, int w, int rh, ArchiveState.Read r, int points,
+                                boolean printed, Consumer<String> print) {
+        c.box(x, y, w, rh, ArchiveCanvas.FAINT);
+        int right = x + w - 3;
+        if (printed) {
+            String done = ArchiveCanvas.tr(K + "reads.printed");
+            right -= c.width(done, 0.7f);
+            c.text(done, right, y + 6, 0.7f, ArchiveCanvas.AMBER);
+            right -= 6;
+        } else if (r.printable()) {
+            String label = ArchiveCanvas.tr(K + "reads.print");
+            int bw = c.width(label, 0.7f) + 8;
+            right -= bw;
+            if (points > 0) {
+                boolean hot = c.hovered(right, y + 3, bw, rh - 6);
+                if (hot) c.fill(right, y + 3, bw, rh - 6, ArchiveCanvas.AMBER);
+                else c.box(right, y + 3, bw, rh - 6, ArchiveCanvas.AMBER);
+                c.text(label, right + 4, y + 6, 0.7f, hot ? ArchiveCanvas.CRT : ArchiveCanvas.AMBER);
+                c.click(right, y + 3, bw, rh - 6, () -> print.accept(r.key()));
+            } else {
+                c.box(right, y + 3, bw, rh - 6, ArchiveCanvas.SHADOW);
+                c.text(label, right + 4, y + 6, 0.7f, ArchiveCanvas.SHADOW);
+            }
+            right -= 6;
+        }
+        if (r.up() >= 0) {
+            String votes = "\u25B2 " + r.up();
+            right -= c.width(votes, 0.7f);
+            c.text(votes, right, y + 6, 0.7f, ArchiveCanvas.AMBER);
+            right -= 6;
+        }
+        // Titles and authors are the books' own words: drawn as written, never upper-cased.
+        String title = r.title().isEmpty() ? ArchiveCanvas.tr(K + "reads.untitled") : r.title();
+        c.fitted(title, x + 3, y + 2, 0.8f, right - x - 4, ArchiveCanvas.AMBER);
+        if (!r.author().isEmpty()) {
+            c.fitted(net.minecraft.network.chat.Component.translatable(K + "reads.by", r.author()).getString(),
+                x + 3, y + 11, 0.6f, right - x - 4, ArchiveCanvas.MID);
+        }
+    }
+
     // ---- COMING SOON ----------------------------------------------------------------------------
 
     static void comingSoon(ArchiveCanvas c, int x, int y, int w, int h, ArchiveProgram p) {

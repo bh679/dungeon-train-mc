@@ -112,7 +112,15 @@ public final class ArchiveStore {
                 if (e.getValue().isJsonPrimitive()) notes.put(e.getKey(), ArchiveNote.clean(e.getValue().getAsString()));
             }
         }
-        return new ArchiveRecord(unlocks, sorts, notes);
+        return new ArchiveRecord(unlocks, sorts, notes, count(o, "given"), count(o, "printed"));
+    }
+
+    private static int count(JsonObject o, String key) {
+        try {
+            return o.has(key) && o.get(key).isJsonPrimitive() ? Math.max(0, o.get(key).getAsInt()) : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     static JsonObject encode(ArchiveRecord record) {
@@ -130,6 +138,8 @@ public final class ArchiveStore {
                 .forEach(e -> notes.addProperty(e.getKey(), e.getValue()));
             o.add("notes", notes);
         }
+        if (record.given() > 0) o.addProperty("given", record.given());
+        if (record.printed() > 0) o.addProperty("printed", record.printed());
         return o;
     }
 

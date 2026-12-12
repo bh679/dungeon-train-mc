@@ -20285,5 +20285,18 @@
   "gui.dungeontrain.archive.boards.you": {
     "1": { "label": "your rank on this leaderboard", "examples": ["4", "27"] },
     "2": { "label": "your score, already formatted (a time, a count or a distance)", "examples": ["2:08:23", "18044m"] }
+  },
+  "gui.dungeontrain.archive.reads.points": {
+    "1": { "label": "print points the player can spend", "examples": ["0", "3"] }
+  },
+  "gui.dungeontrain.archive.reads.next_point": {
+    "1": { "label": "how many more books to give before the next print point", "examples": ["1", "7"] }
+  },
+  "gui.dungeontrain.archive.reads.page": {
+    "1": { "label": "the page of the list shown", "examples": ["1", "2"] },
+    "2": { "label": "how many pages the list has", "examples": ["3", "12"] }
+  },
+  "gui.dungeontrain.archive.reads.by": {
+    "1": { "label": "the book's author, a name as written", "examples": ["Tess Ironside", "A Passenger"] }
   }
 }

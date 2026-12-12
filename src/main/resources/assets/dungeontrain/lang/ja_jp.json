@@ -7124,5 +7124,13 @@
   "gui.dungeontrain.archive.stat.damage_taken": "受けたダメージ",
   "gui.dungeontrain.archive.boards.none": "集計はまだありません",
   "gui.dungeontrain.archive.boards.you": "あなた: #%s、%s",
-  "gui.dungeontrain.archive.boards.you_none": "あなたはまだこのボードにいません"
+  "gui.dungeontrain.archive.boards.you_none": "あなたはまだこのボードにいません",
+  "gui.dungeontrain.archive.reads.points": "印刷ポイント: %s",
+  "gui.dungeontrain.archive.reads.print": "印刷",
+  "gui.dungeontrain.archive.reads.printed": "印刷しました！",
+  "gui.dungeontrain.archive.reads.next_point": "あと%s冊渡すと印刷ポイントが1つもらえます",
+  "gui.dungeontrain.archive.reads.page": "%s / %s ページ",
+  "gui.dungeontrain.archive.reads.empty": "読んだ本がここに並びます。",
+  "gui.dungeontrain.archive.reads.by": "著: %s",
+  "gui.dungeontrain.archive.reads.untitled": "コミュニティの本"
 }

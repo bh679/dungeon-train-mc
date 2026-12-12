@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.archivebot.archive.ArchiveProgram;
 import games.brennan.dungeontrain.archivebot.archive.ArchivePurpose;
 import games.brennan.dungeontrain.archivebot.archive.ArchiveState;
 import games.brennan.dungeontrain.net.ArchiveClosedPacket;
+import games.brennan.dungeontrain.net.ArchivePrintPacket;
 import games.brennan.dungeontrain.net.ArchiveSortPacket;
 import games.brennan.dungeontrain.net.ArchiveStateRequestPacket;
 import net.minecraft.client.Minecraft;
@@ -41,6 +42,10 @@ public final class ArchiveBotScreen extends Screen {
     /** Typing an "Other" answer on the sort page: null when not, else the words so far. */
     private String otherText;
     private int boardPage;
+    private int readsPage;
+    /** Books printed while this screen is open, to show "Printed!" on their rows. */
+    private final java.util.Set<String> printed = new java.util.HashSet<>();
+    private int bodyHeight = 1;
     private int bodyWidth = 1;
     private List<ArchiveCanvas.Hit> hits = List.of();
     private ArchiveFrame.Glass glass;
@@ -80,6 +85,7 @@ public final class ArchiveBotScreen extends Screen {
     private void pick(ArchiveProgram p) {
         program = p;
         boardPage = 0;
+        readsPage = 0;
         page = ArchiveLadder.state(p, unlocked()) == ArchiveLadder.State.OPEN ? Page.PROGRAM : Page.DENIED;
     }
 
@@ -108,6 +114,11 @@ public final class ArchiveBotScreen extends Screen {
         send(ArchivePurpose.OTHER.id(), words);
     }
 
+    private void print(String key) {
+        printed.add(key);
+        PacketDistributor.sendToServer(new ArchivePrintPacket(entityId, key));
+    }
+
     private void send(String purposeId, String note) {
         answeredSortKey = state.sortKey();
         otherText = null;
@@ -134,6 +145,7 @@ public final class ArchiveBotScreen extends Screen {
             () -> menuOpen = !menuOpen, this::home, this::pick) + ArchiveSideMenu.GAP;
         if (page != Page.SORT) otherText = null;
         bodyWidth = w - menuW;
+        bodyHeight = h;
         body(c, x + menuW, y, bodyWidth, h);
         ArchiveFrame.scanlines(c, glass);
         hits = List.copyOf(c.hits);
@@ -163,6 +175,7 @@ public final class ArchiveBotScreen extends Screen {
             case LIFE_STATS -> ArchiveViews.stats(c, x, y, w, h, state.life());
             case MY_STATS -> ArchiveViews.stats(c, x, y, w, h, state.lifetime());
             case LEADERBOARDS -> ArchiveViews.boards(c, x, y, w, h, state.boards(), boardPage);
+            case MY_READS -> ArchiveViews.reads(c, x, y, w, h, state, readsPage, printed, this::print);
             default -> ArchiveViews.comingSoon(c, x, y, w, h, program);
         }
     }
@@ -230,6 +243,12 @@ public final class ArchiveBotScreen extends Screen {
             int per = ArchiveViews.boardsPerPage(bodyWidth);
             int pages = Math.max(1, (state.boards().size() + per - 1) / per);
             boardPage = Math.floorMod(boardPage + (scrollY < 0 ? 1 : -1), pages);
+            return true;
+        }
+        if (page == Page.PROGRAM && program == ArchiveProgram.MY_READS && state != null && !state.reads().isEmpty()) {
+            int per = ArchiveViews.readsPerPage(bodyHeight);
+            int pages = Math.max(1, (state.reads().size() + per - 1) / per);
+            readsPage = Math.floorMod(readsPage + (scrollY < 0 ? 1 : -1), pages);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);

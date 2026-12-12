@@ -7198,5 +7198,13 @@
   "gui.dungeontrain.archive.stat.damage_taken": "daño recibido",
   "gui.dungeontrain.archive.boards.none": "Aún no hay clasificaciones",
   "gui.dungeontrain.archive.boards.you": "Tú: n.º %s, %s",
-  "gui.dungeontrain.archive.boards.you_none": "Aún no estás en este tablero"
+  "gui.dungeontrain.archive.boards.you_none": "Aún no estás en este tablero",
+  "gui.dungeontrain.archive.reads.points": "Puntos de impresión: %s",
+  "gui.dungeontrain.archive.reads.print": "Imprimir",
+  "gui.dungeontrain.archive.reads.printed": "¡Impreso!",
+  "gui.dungeontrain.archive.reads.next_point": "Entrega %s libros más para un punto de impresión",
+  "gui.dungeontrain.archive.reads.page": "Página %s de %s",
+  "gui.dungeontrain.archive.reads.empty": "Aquí aparecerán los libros que leas.",
+  "gui.dungeontrain.archive.reads.by": "de %s",
+  "gui.dungeontrain.archive.reads.untitled": "Libro de la comunidad"
 }

@@ -7272,5 +7272,13 @@
   "gui.dungeontrain.archive.stat.damage_taken": "получено урона",
   "gui.dungeontrain.archive.boards.none": "Пока нет рейтингов",
   "gui.dungeontrain.archive.boards.you": "Вы: №%s, %s",
-  "gui.dungeontrain.archive.boards.you_none": "Вас пока нет в этом рейтинге"
+  "gui.dungeontrain.archive.boards.you_none": "Вас пока нет в этом рейтинге",
+  "gui.dungeontrain.archive.reads.points": "Очки печати: %s",
+  "gui.dungeontrain.archive.reads.print": "Напечатать",
+  "gui.dungeontrain.archive.reads.printed": "Напечатано!",
+  "gui.dungeontrain.archive.reads.next_point": "Отдай ещё книг: %s, чтобы получить очко печати",
+  "gui.dungeontrain.archive.reads.page": "Страница %s из %s",
+  "gui.dungeontrain.archive.reads.empty": "Здесь появятся прочитанные тобой книги.",
+  "gui.dungeontrain.archive.reads.by": "автор: %s",
+  "gui.dungeontrain.archive.reads.untitled": "Книга сообщества"
 }

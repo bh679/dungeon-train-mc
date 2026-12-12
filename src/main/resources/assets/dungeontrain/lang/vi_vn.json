@@ -7124,5 +7124,13 @@
   "gui.dungeontrain.archive.stat.damage_taken": "sát thương nhận",
   "gui.dungeontrain.archive.boards.none": "Chưa có kiểm đếm",
   "gui.dungeontrain.archive.boards.you": "Bạn: #%s, %s",
-  "gui.dungeontrain.archive.boards.you_none": "Bạn chưa có trên bảng này"
+  "gui.dungeontrain.archive.boards.you_none": "Bạn chưa có trên bảng này",
+  "gui.dungeontrain.archive.reads.points": "Điểm in: %s",
+  "gui.dungeontrain.archive.reads.print": "In",
+  "gui.dungeontrain.archive.reads.printed": "Đã in!",
+  "gui.dungeontrain.archive.reads.next_point": "Trao thêm %s cuốn sách để nhận một điểm in",
+  "gui.dungeontrain.archive.reads.page": "Trang %s / %s",
+  "gui.dungeontrain.archive.reads.empty": "Những cuốn sách bạn đã đọc sẽ hiện ở đây.",
+  "gui.dungeontrain.archive.reads.by": "của %s",
+  "gui.dungeontrain.archive.reads.untitled": "Sách cộng đồng"
 }

@@ -7124,5 +7124,13 @@
   "gui.dungeontrain.archive.stat.damage_taken": "받은 피해",
   "gui.dungeontrain.archive.boards.none": "아직 집계 없음",
   "gui.dungeontrain.archive.boards.you": "나: #%s, %s",
-  "gui.dungeontrain.archive.boards.you_none": "아직 이 순위표에 없습니다"
+  "gui.dungeontrain.archive.boards.you_none": "아직 이 순위표에 없습니다",
+  "gui.dungeontrain.archive.reads.points": "인쇄 포인트: %s",
+  "gui.dungeontrain.archive.reads.print": "인쇄",
+  "gui.dungeontrain.archive.reads.printed": "인쇄됨!",
+  "gui.dungeontrain.archive.reads.next_point": "책을 %s권 더 주면 인쇄 포인트 1점",
+  "gui.dungeontrain.archive.reads.page": "%s / %s 페이지",
+  "gui.dungeontrain.archive.reads.empty": "읽은 책이 여기에 표시됩니다.",
+  "gui.dungeontrain.archive.reads.by": "지은이: %s",
+  "gui.dungeontrain.archive.reads.untitled": "커뮤니티 책"
 }

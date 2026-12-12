@@ -746,6 +746,7 @@ public final class RunStatsEvents {
         if (stack.isEmpty()) return;
         if (!(stack.getItem() instanceof WrittenBookItem)) return;
         player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementBooksRead(games.brennan.dungeontrain.nap.NapGateData.step(player));
+        games.brennan.dungeontrain.archivebot.archive.ArchiveReadRecorder.onHeldBookRead(player, stack);
     }
 
     /**

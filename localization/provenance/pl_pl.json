@@ -7272,5 +7272,13 @@
   "gui.dungeontrain.archive.stat.damage_taken": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "e9a4e83c71303cf2"},
   "gui.dungeontrain.archive.boards.none": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "210a3b32cbfc1379"},
   "gui.dungeontrain.archive.boards.you": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "d4dc473bd4993c32"},
-  "gui.dungeontrain.archive.boards.you_none": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "b6c61cfac1a1c4f0"}
+  "gui.dungeontrain.archive.boards.you_none": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "b6c61cfac1a1c4f0"},
+  "gui.dungeontrain.archive.reads.points": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "ba8db6cd48c03b63"},
+  "gui.dungeontrain.archive.reads.print": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "df0fe79898ef413e"},
+  "gui.dungeontrain.archive.reads.printed": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "549a01668d53eca8"},
+  "gui.dungeontrain.archive.reads.next_point": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "02b24c7128a57331"},
+  "gui.dungeontrain.archive.reads.page": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8875d01ed98fca75"},
+  "gui.dungeontrain.archive.reads.empty": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "cf210fdec556db5d"},
+  "gui.dungeontrain.archive.reads.by": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "2dc454f8959746ec"},
+  "gui.dungeontrain.archive.reads.untitled": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "2715df3b1cf49cc8"}
 }

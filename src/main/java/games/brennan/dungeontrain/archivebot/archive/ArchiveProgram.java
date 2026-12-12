@@ -13,7 +13,7 @@ public enum ArchiveProgram {
     LIFE_STATS("life_stats", true, true),
     LEADERBOARDS("leaderboards", true, true),
     MY_BOOKS("my_books", false, true),
-    MY_READS("my_reads", false, true),
+    MY_READS("my_reads", true, true),
     // Held back for now: never listed and never unlocked until shown again.
     WIKI("wiki", false, false),
     ARCHIVE("archive", false, false),

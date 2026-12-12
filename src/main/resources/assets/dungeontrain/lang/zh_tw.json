@@ -7138,5 +7138,13 @@
   "gui.dungeontrain.archive.stat.damage_taken": "承受傷害",
   "gui.dungeontrain.archive.boards.none": "尚無計數",
   "gui.dungeontrain.archive.boards.you": "你:第 %s 名,%s",
-  "gui.dungeontrain.archive.boards.you_none": "你還不在此榜上"
+  "gui.dungeontrain.archive.boards.you_none": "你還不在此榜上",
+  "gui.dungeontrain.archive.reads.points": "列印點數：%s",
+  "gui.dungeontrain.archive.reads.print": "列印",
+  "gui.dungeontrain.archive.reads.printed": "已列印！",
+  "gui.dungeontrain.archive.reads.next_point": "再交出 %s 本書可獲得一個列印點數",
+  "gui.dungeontrain.archive.reads.page": "第 %s / %s 頁",
+  "gui.dungeontrain.archive.reads.empty": "你讀過的書會列在這裡。",
+  "gui.dungeontrain.archive.reads.by": "作者：%s",
+  "gui.dungeontrain.archive.reads.untitled": "社群書籍"
 }

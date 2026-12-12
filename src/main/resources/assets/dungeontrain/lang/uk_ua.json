@@ -7269,5 +7269,13 @@
   "gui.dungeontrain.archive.stat.damage_taken": "отримано шкоди",
   "gui.dungeontrain.archive.boards.none": "Поки немає рекордів",
   "gui.dungeontrain.archive.boards.you": "Ви: №%s, %s",
-  "gui.dungeontrain.archive.boards.you_none": "Вас ще немає в цій таблиці"
+  "gui.dungeontrain.archive.boards.you_none": "Вас ще немає в цій таблиці",
+  "gui.dungeontrain.archive.reads.points": "Очки друку: %s",
+  "gui.dungeontrain.archive.reads.print": "Надрукувати",
+  "gui.dungeontrain.archive.reads.printed": "Надруковано!",
+  "gui.dungeontrain.archive.reads.next_point": "Віддай ще книжок: %s, щоб отримати очко друку",
+  "gui.dungeontrain.archive.reads.page": "Сторінка %s з %s",
+  "gui.dungeontrain.archive.reads.empty": "Тут з'являться книжки, які ти прочитаєш.",
+  "gui.dungeontrain.archive.reads.by": "автор: %s",
+  "gui.dungeontrain.archive.reads.untitled": "Книжка спільноти"
 }

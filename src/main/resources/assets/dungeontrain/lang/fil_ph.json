@@ -7124,5 +7124,13 @@
   "gui.dungeontrain.archive.stat.damage_taken": "pinsalang natamo",
   "gui.dungeontrain.archive.boards.none": "Wala pang ranggo",
   "gui.dungeontrain.archive.boards.you": "Ikaw: #%s, %s",
-  "gui.dungeontrain.archive.boards.you_none": "Wala ka pa sa board na ito"
+  "gui.dungeontrain.archive.boards.you_none": "Wala ka pa sa board na ito",
+  "gui.dungeontrain.archive.reads.points": "Print points: %s",
+  "gui.dungeontrain.archive.reads.print": "I-print",
+  "gui.dungeontrain.archive.reads.printed": "Na-print na!",
+  "gui.dungeontrain.archive.reads.next_point": "Magbigay ng %s pang aklat para sa isang print point",
+  "gui.dungeontrain.archive.reads.page": "Pahina %s ng %s",
+  "gui.dungeontrain.archive.reads.empty": "Dito ililista ang mga aklat na nabasa mo.",
+  "gui.dungeontrain.archive.reads.by": "ni %s",
+  "gui.dungeontrain.archive.reads.untitled": "Aklat ng komunidad"
 }

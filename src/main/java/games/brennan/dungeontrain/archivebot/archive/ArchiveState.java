@@ -19,9 +19,16 @@ import java.util.function.Function;
  * @param justUnlocked a program unlocked by the action that sent this, or "" (shows the unlock screen)
  * @param sortKey      a book waiting to be sorted, or "" (shows the sort prompt)
  * @param sortTitle    that book's title, for the prompt
+ * @param printPoints  print points to spend (My Reads)
+ * @param toNextPoint  books still to give before the next print point
+ * @param reads        books this player has read, newest first (at most {@link #MAX_READS})
  */
 public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> life, List<Stat> lifetime,
-                           List<Board> boards, String justUnlocked, String sortKey, String sortTitle) {
+                           List<Board> boards, String justUnlocked, String sortKey, String sortTitle,
+                           int printPoints, int toNextPoint, List<Read> reads) {
+
+    /** Most My Reads rows sent to the screen. */
+    public static final int MAX_READS = 200;
 
     private static final int MAX_LIST = 64;
     private static final int MAX_STRING = 256;
@@ -35,11 +42,15 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
 
     public record Board(String headerKey, String scopeKey, List<Row> top, int yourRank, String yourScore) {}
 
+    /** A My Reads row: {@code up} is its up-votes, or -1 when unknown. */
+    public record Read(String key, String title, String author, int up, boolean printable) {}
+
     public ArchiveState {
         unlocks = List.copyOf(unlocks);
         life = List.copyOf(life);
         lifetime = List.copyOf(lifetime);
         boards = List.copyOf(boards);
+        reads = List.copyOf(reads.size() > MAX_READS ? reads.subList(0, MAX_READS) : reads);
     }
 
     public Set<ArchiveProgram> programs() {
@@ -57,6 +68,16 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
         buf.writeUtf(justUnlocked, MAX_STRING);
         buf.writeUtf(sortKey, MAX_STRING);
         buf.writeUtf(sortTitle, MAX_STRING);
+        buf.writeVarInt(printPoints);
+        buf.writeVarInt(toNextPoint);
+        buf.writeVarInt(reads.size());
+        for (Read r : reads) {
+            buf.writeUtf(r.key(), MAX_STRING);
+            buf.writeUtf(r.title(), MAX_STRING);
+            buf.writeUtf(r.author(), MAX_STRING);
+            buf.writeVarInt(r.up() + 1);
+            buf.writeBoolean(r.printable());
+        }
     }
 
     public static ArchiveState read(FriendlyByteBuf buf) {
@@ -65,8 +86,20 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
         List<Stat> life = readList(buf, ArchiveState::readStat);
         List<Stat> lifetime = readList(buf, ArchiveState::readStat);
         List<Board> boards = readList(buf, ArchiveState::readBoard);
-        return new ArchiveState(unlocks, sorted, life, lifetime, boards,
-            buf.readUtf(MAX_STRING), buf.readUtf(MAX_STRING), buf.readUtf(MAX_STRING));
+        String justUnlocked = buf.readUtf(MAX_STRING);
+        String sortKey = buf.readUtf(MAX_STRING);
+        String sortTitle = buf.readUtf(MAX_STRING);
+        int points = buf.readVarInt();
+        int toNext = buf.readVarInt();
+        int n = buf.readVarInt();
+        if (n < 0 || n > MAX_READS) throw new IllegalArgumentException("archive reads too long: " + n);
+        List<Read> reads = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            reads.add(new Read(buf.readUtf(MAX_STRING), buf.readUtf(MAX_STRING), buf.readUtf(MAX_STRING),
+                buf.readVarInt() - 1, buf.readBoolean()));
+        }
+        return new ArchiveState(unlocks, sorted, life, lifetime, boards, justUnlocked, sortKey, sortTitle,
+            points, toNext, reads);
     }
 
     private static void writeStat(FriendlyByteBuf buf, Stat s) {
