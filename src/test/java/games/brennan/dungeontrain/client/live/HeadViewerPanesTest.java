@@ -188,6 +188,64 @@ final class HeadViewerPanesTest {
     }
 
     @Test
+    @DisplayName("changing the setting with an unset TV already on applies straight away")
+    void settingChangeAppliesToTheWornTv() {
+        HeadViewerPanes.wearing(true, 0, opt("BOTH"), 0L);
+        assertEquals(BOTH, HeadViewerPanes.choice());
+        HeadViewerPanes.wearing(true, 0, opt("STREAM_1"), 100L);
+        assertEquals(MAIN_ONLY, HeadViewerPanes.choice(), "no need to take the TV off and on");
+        HeadViewerPanes.wearing(true, 0, opt("STREAM_2"), 200L);
+        assertEquals(SECOND_ONLY, HeadViewerPanes.choice());
+        HeadViewerPanes.wearing(true, 0, opt("BOTH"), 300L);
+        assertEquals(BOTH, HeadViewerPanes.choice());
+    }
+
+    @Test
+    @DisplayName("an unchanged setting does not undo a click on later frames")
+    void unchangedSettingKeepsTheClick() {
+        HeadViewerPanes.wearing(false, 0, opt("STREAM_1"), 0L);
+        List<HeadViewerPanes.Pane> solo = HeadViewerPanes.current(480, H, 160, true, false);
+        assertTrue(HeadViewerPanes.apply(solo, solo.get(0).box().x() + 5, solo.get(0).box().y() + 5, 1_000L));
+        assertEquals(BOTH, HeadViewerPanes.choice());
+        HeadViewerPanes.wearing(false, 0, opt("STREAM_1"), 5_000L);
+        assertEquals(BOTH, HeadViewerPanes.choice());
+    }
+
+    @Test
+    @DisplayName("a TV that remembers a stream keeps it when the setting changes")
+    void rememberedStreamOutranksTheSetting() {
+        HeadViewerPanes.wearing(true, 2, opt("BOTH"), 0L);
+        HeadViewerPanes.wearing(true, 2, opt("STREAM_1"), 100L);
+        assertEquals(SECOND_ONLY, HeadViewerPanes.choice());
+    }
+
+    @Test
+    @DisplayName("a click waiting for its echo is not overwritten by a setting change")
+    void pendingClickOutranksTheSetting() {
+        HeadViewerPanes.wearing(true, 0, opt("BOTH"), 0L);
+        List<HeadViewerPanes.Pane> both = HeadViewerPanes.current(480, H, 160, true, false);
+        LiveHeadViewer.Box second = both.get(1).box();
+        assertTrue(HeadViewerPanes.apply(both, second.x() + 5, second.y() + 5, 1_000L));
+        HeadViewerPanes.wearing(true, 0, opt("STREAM_1"), 1_050L);
+        assertEquals(SECOND_ONLY, HeadViewerPanes.choice(), "held for the round trip");
+        HeadViewerPanes.wearing(true, 2, opt("STREAM_1"), 1_100L);
+        assertEquals(SECOND_ONLY, HeadViewerPanes.choice(), "the echo confirms the click");
+    }
+
+    @Test
+    @DisplayName("a Live Eye click gives way to a later setting change")
+    void liveEyeFollowsASettingChange() {
+        HeadViewerPanes.wearing(false, 0, opt("BOTH"), 0L);
+        List<HeadViewerPanes.Pane> both = HeadViewerPanes.current(480, H, 160, true, false);
+        LiveHeadViewer.Box second = both.get(1).box();
+        assertTrue(HeadViewerPanes.apply(both, second.x() + 5, second.y() + 5, 1_000L));
+        HeadViewerPanes.wearing(false, 0, opt("BOTH"), 4_000L);
+        assertEquals(SECOND_ONLY, HeadViewerPanes.choice());
+        HeadViewerPanes.wearing(false, 0, opt("STREAM_1"), 5_000L);
+        assertEquals(MAIN_ONLY, HeadViewerPanes.choice());
+    }
+
+    @Test
     @DisplayName("a window too short for two panes and the takeover button: one pane, the chosen or the first")
     void shortWindowShowsOnePane() {
         // 160 wide: 90 tall each; second pane ends at 8+90+2+8+90 = 198, button to 198+1+3+20 = 222.
