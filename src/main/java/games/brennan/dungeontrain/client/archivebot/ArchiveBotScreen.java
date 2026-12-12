@@ -47,10 +47,22 @@ public final class ArchiveBotScreen extends Screen {
     private int bodyWidth = 1;
     private List<ArchiveCanvas.Hit> hits = List.of();
     private ArchiveFrame.Glass glass;
+    /** Whether to open with the face ({@link ArchiveIntro}); false once it is done or skipped. */
+    private boolean intro;
+    /** When the opening started, set on the first frame drawn; -1 before. */
+    private long introStart = -1;
 
-    ArchiveBotScreen(int entityId) {
+    ArchiveBotScreen(int entityId, boolean intro) {
         super(Component.translatable(K + "title"));
         this.entityId = entityId;
+        this.intro = intro;
+    }
+
+    /** Milliseconds into the opening, starting the clock on the first call. */
+    private long introMs() {
+        long now = net.minecraft.Util.getMillis();
+        if (introStart < 0) introStart = now;
+        return now - introStart;
     }
 
     int entityId() {
@@ -146,6 +158,14 @@ public final class ArchiveBotScreen extends Screen {
         bodyWidth = w - menuW;
         bodyHeight = h;
         body(c, x + menuW, y, bodyWidth, h);
+        if (intro) {
+            long ms = introMs();
+            if (ArchiveIntro.phase(ms) == ArchiveIntro.Phase.DONE) intro = false;
+            else {
+                ArchiveIntro.paint(c, glass, entityId, ms);
+                c.hits.clear();
+            }
+        }
         ArchiveFrame.scanlines(c, glass);
         hits = List.copyOf(c.hits);
     }
@@ -195,6 +215,10 @@ public final class ArchiveBotScreen extends Screen {
             onClose();
             return true;
         }
+        if (intro) {
+            intro = false;
+            return true;
+        }
         if (button == 0) {
             for (int i = hits.size() - 1; i >= 0; i--) {
                 if (hits.get(i).contains(mouseX, mouseY)) {
@@ -222,6 +246,10 @@ public final class ArchiveBotScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
+        if (intro && key != GLFW.GLFW_KEY_ESCAPE) {
+            intro = false;
+            return true;
+        }
         if (otherText != null && page == Page.SORT) {
             switch (key) {
                 case GLFW.GLFW_KEY_ESCAPE -> otherText = null;

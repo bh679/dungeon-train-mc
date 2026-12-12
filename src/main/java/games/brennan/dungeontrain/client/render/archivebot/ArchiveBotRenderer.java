@@ -13,7 +13,7 @@ public final class ArchiveBotRenderer extends MobRenderer<ArchiveBotEntity, Arch
 
     static final ResourceLocation TEXTURE = texture("archive_bot");
     static final ResourceLocation GLOW_TEXTURE = texture("archive_bot_glow");
-    static final ResourceLocation FACE_TEXTURE = texture("archive_bot_face");
+    public static final ResourceLocation FACE_TEXTURE = texture("archive_bot_face");
 
     public ArchiveBotRenderer(EntityRendererProvider.Context context) {
         super(context, new ArchiveBotModel(context.bakeLayer(ArchiveBotClient.LAYER)), 0.3f);

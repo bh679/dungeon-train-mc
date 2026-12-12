@@ -327,7 +327,7 @@ public class ArchiveBotEntity extends PathfinderMob {
         if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || fleeTicks > 0) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
         if (held.isEmpty()) {
-            if (!level().isClientSide && player instanceof ServerPlayer sp) openFor(sp);
+            if (!level().isClientSide && player instanceof ServerPlayer sp) openFor(sp, true);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (!level().isClientSide) {
@@ -345,7 +345,7 @@ public class ArchiveBotEntity extends PathfinderMob {
                 }
                 if (!held.is(Items.WRITABLE_BOOK)) {
                     refuse();
-                    openFor(sp);
+                    openFor(sp, false);
                     return InteractionResult.CONSUME;
                 }
             }
@@ -356,11 +356,12 @@ public class ArchiveBotEntity extends PathfinderMob {
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
-    private void openFor(ServerPlayer player) {
+    /** Open the archive for {@code player}; {@code intro}: they opened it themselves, so it starts with the face. */
+    private void openFor(ServerPlayer player, boolean intro) {
         if (reader != null && !player.getUUID().equals(reader)) releaseReader(true);
         reader = player.getUUID();
         getNavigation().stop();
-        PacketDistributor.sendToPlayer(player, new OpenArchivePacket(getId()));
+        PacketDistributor.sendToPlayer(player, new OpenArchivePacket(getId(), intro));
     }
 
     private void handOver(ServerPlayer player, ItemStack held) {
@@ -378,7 +379,7 @@ public class ArchiveBotEntity extends PathfinderMob {
                 keep(player, held, true);
             }
             case KEEP -> keep(player, held, false);
-            case OPEN_ARCHIVE -> openFor(player);
+            case OPEN_ARCHIVE -> openFor(player, true);
         }
     }
 
@@ -388,7 +389,7 @@ public class ArchiveBotEntity extends PathfinderMob {
         if (last != null && now - last < HANDOVER_GAP_TICKS) return;
         lastHandover.put(player.getUUID(), now);
         getLookControl().setLookAt(player, 30f, 30f);
-        openFor(player);
+        openFor(player, false);
         if (ArchiveBotBookEvents.onRequestItems(player, this, held) > 0) {
             receiveTicks = RECEIVE_TICKS;
             playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8f, 1.4f);
@@ -418,7 +419,7 @@ public class ArchiveBotEntity extends PathfinderMob {
     protected void onBookAccepted(ServerPlayer player, ItemStack book, boolean uploadedAsOwn) {
         // Hold still for the player and open the archive, then show what the book unlocked and ask what
         // it is for. The stack is still whole here (it is split after this returns).
-        openFor(player);
+        openFor(player, false);
         ArchiveBotBookEvents.onBookReceived(player, this, book, uploadedAsOwn);
     }
 
