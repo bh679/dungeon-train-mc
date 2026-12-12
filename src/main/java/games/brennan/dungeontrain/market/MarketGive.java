@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.market;
 
 import games.brennan.dungeontrain.compat.BackpackRoom;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /** Inventory helpers for the market. Server thread. */
@@ -15,9 +16,32 @@ public final class MarketGive {
      */
     public static void give(ServerPlayer player, ItemStack stack) {
         if (stack.isEmpty()) return;
-        if (player.getInventory().add(stack) || stack.isEmpty()) return;
-        ItemStack left = BackpackRoom.insert(player, stack);
+        ItemStack left = intoInventory(player.getInventory(), stack);
+        if (!left.isEmpty()) left = BackpackRoom.insert(player, left);
         if (!left.isEmpty()) player.drop(left, false);
+    }
+
+    /**
+     * Put {@code stack} in the main inventory: topping up matching stacks, then empty slots. Returns what
+     * didn't fit. Not {@code Inventory.add}: in creative that deletes whatever doesn't fit and answers
+     * true, so nothing would reach the backpack. {@code stack} itself is left untouched.
+     */
+    private static ItemStack intoInventory(Inventory inventory, ItemStack stack) {
+        ItemStack left = stack.copy();
+        for (ItemStack in : inventory.items) {
+            if (left.isEmpty()) break;
+            if (in.isEmpty() || !ItemStack.isSameItemSameComponents(in, left)) continue;
+            int n = Math.min(inventory.getMaxStackSize(in) - in.getCount(), left.getCount());
+            if (n <= 0) continue;
+            in.grow(n);
+            left.shrink(n);
+        }
+        for (int slot = 0; slot < inventory.items.size() && !left.isEmpty(); slot++) {
+            if (!inventory.items.get(slot).isEmpty()) continue;
+            inventory.items.set(slot, left.split(inventory.getMaxStackSize(left)));
+        }
+        inventory.setChanged();
+        return left;
     }
 
     /**
