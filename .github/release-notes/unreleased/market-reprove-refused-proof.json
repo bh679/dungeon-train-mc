@@ -1,0 +1,18 @@
+{
+  "id": "market-reprove-refused-proof",
+  "version": "0.2330.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "community",
+    "loot"
+  ],
+  "title": "Riding Trader stays connected",
+  "summary": "Reopening a Riding Trader no longer gets stuck saying the market isn't answering.",
+  "highlights": [],
+  "pr": 3241,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
