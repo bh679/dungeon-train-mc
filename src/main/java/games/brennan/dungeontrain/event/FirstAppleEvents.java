@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.AppleCleanup;
 import games.brennan.dungeontrain.perks.FirstAppleBoost;
 import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.server.level.ServerLevel;
@@ -16,7 +17,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * Drives {@link FirstAppleBoost}: a container opened (before its menu shows, so a cleared or restored extra
  * is what the player sees), a marked container or pot broken, and a once-a-second check that fills the groups
- * already built when the boost comes on and settles the chest waiting to be emptied or left behind. Clicks arrive in plot space for carriage blocks, as {@link LuckyLootEvents} relies on.
+ * already built when the boost comes on and settles the chest waiting to be emptied or left behind. Also drives
+ * {@link AppleCleanup} (leftover apples hidden while nobody online needs one). Clicks arrive in plot space for carriage blocks, as {@link LuckyLootEvents} relies on.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class FirstAppleEvents {
@@ -34,6 +36,7 @@ public final class FirstAppleEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         // Sneaking with a block in hand places against the container instead of opening it.
         if (player.isShiftKeyDown() && event.getItemStack().getItem() instanceof BlockItem) return;
+        AppleCleanup.sync(level, event.getPos()); // hidden or restored before the boost counts its apples
         FirstAppleBoost.onOpen(level, player, event.getPos());
     }
 
@@ -41,6 +44,7 @@ public final class FirstAppleEvents {
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (!PerksGate.isOn()) return;
         if (!(event.getLevel() instanceof ServerLevel level)) return;
+        AppleCleanup.sync(level, event.getPos()); // a restorable apple drops, a hidden one doesn't
         FirstAppleBoost.onBreak(level, event.getPlayer() instanceof ServerPlayer p ? p : null, event.getPos());
     }
 
@@ -51,5 +55,6 @@ public final class FirstAppleEvents {
         FirstAppleBoost.backfillIfArmed(event.getServer());
         games.brennan.dungeontrain.perks.TimedPotApple.tick(event.getServer());
         FirstAppleBoost.tick(event.getServer());
+        if (event.getServer().getTickCount() % AppleCleanup.SWEEP_TICKS == 0) AppleCleanup.tick(event.getServer());
     }
 }
