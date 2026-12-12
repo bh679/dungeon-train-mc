@@ -1,0 +1,16 @@
+{
+  "id": "moderation-tooling-context",
+  "version": "0.2320.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "internal"
+  ],
+  "title": "Moderation tooling",
+  "summary": "Small improvements to moderation tools.",
+  "highlights": [],
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
