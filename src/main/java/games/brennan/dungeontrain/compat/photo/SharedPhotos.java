@@ -258,7 +258,7 @@ public final class SharedPhotos {
         body.addProperty("name", player.getGameProfile().getName());
         body.addProperty("cost", cost);
         lifeFields(player, body, true);
-        RelayOutbox.get().enqueue(BOOST_PATH, body.toString());
+        RelayOutbox.get().enqueue(BOOST_PATH, body.toString(), player.getUUID());
         player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementPhotosTributed();
         return true;
     }
@@ -559,7 +559,7 @@ public final class SharedPhotos {
         ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(player, EnchiridionAdvancements.VIEWED_FOUND_PHOTO);
         markSpent(photoId);
         player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementPhotosViewed();
-        RelayOutbox.get().enqueue(VIEW_PATH, action(player, photoId).toString());
+        RelayOutbox.get().enqueue(VIEW_PATH, action(player, photoId).toString(), player.getUUID());
     }
 
     /**
@@ -597,7 +597,7 @@ public final class SharedPhotos {
         // The price paid, for the relay's Most Emeralds Tributed board.
         body.addProperty("cost", cost);
         lifeFields(player, body, true);
-        RelayOutbox.get().enqueue(TRIBUTE_PATH, body.toString());
+        RelayOutbox.get().enqueue(TRIBUTE_PATH, body.toString(), player.getUUID());
         PlayerRunState run = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
         run.incrementPhotosTributed();
         run.recordTribute(cost);

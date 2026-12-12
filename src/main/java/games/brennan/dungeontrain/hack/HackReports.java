@@ -125,11 +125,13 @@ public final class HackReports {
             // The relay drops a second report from one player with the same ts as a duplicate: one ms apart each.
             long ts = now;
             for (ItemStack carried : batch.items()) {
-                outbox.enqueue(REPORT_PATH, body(player, ts++, cat, note, src, carried, batchId, size).toString());
+                outbox.enqueue(REPORT_PATH, body(player, ts++, cat, note, src, carried, batchId, size).toString(),
+                    player.getUUID());
             }
             if (summary) {
                 String text = batch.unflagged().isEmpty() || !"item".equals(cat) ? note : withPicked(note, batch.unflagged());
-                outbox.enqueue(REPORT_PATH, body(player, ts, cat, text, src, ItemStack.EMPTY, batchId, size).toString());
+                outbox.enqueue(REPORT_PATH, body(player, ts, cat, text, src, ItemStack.EMPTY, batchId, size).toString(),
+                    player.getUUID());
             }
             player.getInventory().setChanged();
             LOGGER.info("[DungeonTrain] Hack report by {} ({}, {}): {} item(s), {} found inside containers, {} not flagged",

@@ -44431,6 +44431,56 @@
       "released": true,
       "released_in": "v0.2311.0",
       "released_at": "2026-12-11T14:53:19Z"
+    },
+    {
+      "id": "market-trade-save-faster",
+      "version": "0.2312.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "multiplayer"
+      ],
+      "title": "Smoother trading on servers",
+      "summary": "Trading at the market on a multiplayer server no longer makes the server stutter. Each trade is still saved safely before it goes through.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2313.0",
+      "released_at": "2026-12-12T04:05:16Z"
+    },
+    {
+      "id": "something-secret-3213",
+      "version": "0.2310.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "A lighter step",
+      "summary": "Something out past the carriages is a little lighter on its feet.",
+      "highlights": [],
+      "pr": 3213,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2313.0",
+      "released_at": "2026-12-12T04:05:16Z"
+    },
+    {
+      "id": "stability-fix-outbox-fair",
+      "version": "0.2310.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Stability fix",
+      "summary": "Small reliability improvement behind the scenes.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2313.0",
+      "released_at": "2026-12-12T04:05:16Z"
     }
   ]
 }

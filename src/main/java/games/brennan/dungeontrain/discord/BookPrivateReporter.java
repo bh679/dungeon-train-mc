@@ -37,7 +37,7 @@ public final class BookPrivateReporter {
             if (playerId == null || p == null) return;
             String uuid = playerId.toString().replace("-", "");
             String json = buildPayload(uuid, playerName, p, System.currentTimeMillis()).toString();
-            RelayOutbox.get().enqueue("/books/private", json);
+            RelayOutbox.get().enqueue("/books/private", json, playerId);
             LOGGER.debug("[DungeonTrain] book private={} ({}:{}) queued to the relay outbox.",
                 p.makePrivate(), p.bookType(), p.bookId());
         } catch (Throwable t) {
