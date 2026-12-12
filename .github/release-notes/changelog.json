@@ -44513,6 +44513,21 @@
       "released": true,
       "released_in": "v0.2314.0",
       "released_at": "2026-12-12T05:06:54Z"
+    },
+    {
+      "id": "fair-play-update-dec-12b",
+      "version": "0.2314.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fair play update",
+      "summary": "Reporting hacked items is easier now.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2315.0",
+      "released_at": "2026-12-12T05:59:39Z"
     }
   ]
 }
