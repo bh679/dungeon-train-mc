@@ -81,8 +81,6 @@ public abstract class WorldGenRegionFloorMixin {
             cir.setReturnValue(false); // same answer vanilla gives for a write outside the world
         } else if (OverworldDecorationGuard.blocksWrite(pos.getX(), pos.getZ())) {
             cir.setReturnValue(false); // an overworld feature writing into the Nether core
-        } else if (OverworldDecorationGuard.blocksFluidWrite(pos.getX(), pos.getZ(), state)) {
-            cir.setReturnValue(false); // an overworld feature placing water beside the Nether core
         } else if (NetherCoreDecoration.isActive()) {
             if (NetherCoreDecoration.isAboveRoof(pos.getY())) {
                 cir.setReturnValue(false); // Nether decoration landing on top of the core slab's roof

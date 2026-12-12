@@ -46,23 +46,6 @@ final class NetherRockCoverTest {
     }
 
     @Test
-    @DisplayName("isNearCore: true within CORE_DRY_MARGIN of either core edge or inside it, false further out")
-    void nearCore() {
-        int m = NetherRockCover.CORE_DRY_MARGIN;
-        assertTrue(NetherRockCover.isNearCore(CORE, 1500, m), "inside the core");
-        assertTrue(NetherRockCover.isNearCore(CORE, 1000 - m, m));
-        assertFalse(NetherRockCover.isNearCore(CORE, 1000 - m - 1, m));
-        assertTrue(NetherRockCover.isNearCore(CORE, 1999 + m, m));
-        assertFalse(NetherRockCover.isNearCore(CORE, 2000 + m, m));
-        // A core as narrow as WALL_DEPTH, sitting between the margin's ends, is still found by the probes.
-        int w = NetherRockCover.WALL_DEPTH;
-        java.util.function.IntPredicate narrow = x -> x >= 100 && x < 100 + w;
-        for (int wx = 100 - m; wx < 100 + w + m; wx++) {
-            assertTrue(NetherRockCover.isNearCore(narrow, wx, m), "wx=" + wx);
-        }
-    }
-
-    @Test
     @DisplayName("isCoverable: overworld rock and water (still or flowing), never air, lava or Nether blocks")
     void coverable() {
         assertTrue(NetherRockCover.isCoverable(Blocks.GRAVEL.defaultBlockState()));

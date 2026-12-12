@@ -182,6 +182,7 @@
     "BrushableBlockUpsideDownMixin",
     "FallingBlockEntityUpsideDownMixin",
     "FlowingFluidChuncksMixin",
+    "FlowingFluidNetherCoreMixin",
     "FlowingFluidSpheresMixin",
     "FlowingFluidStacksMixin",
     "WorldGenTickAccessGravityMixin",

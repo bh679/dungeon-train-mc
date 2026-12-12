@@ -309,10 +309,8 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
                         // A Deeper Dark pass fades to sculk over deepslate; its core is copied whole from the
                         // Otherside, whose own walls close it, so the Nether-density face cover is skipped.
                         boolean otherside = NetherCoreStamp.isOthersideColumn(bandCtx, worldX, worldZ);
-                        boolean nearCore = NetherRockCover.isNearCore(cycle::isNetherCore, wx,
-                                NetherRockCover.CORE_DRY_MARGIN);
                         colChanged = recolorCrossfadeColumn(chunk, dx, dz, worldX, worldZ, minY, worldTop, n, seed,
-                                otherside ? CrossfadeSkin.OTHERSIDE : CrossfadeSkin.NETHER, nearCore);
+                                otherside ? CrossfadeSkin.OTHERSIDE : CrossfadeSkin.NETHER);
                         if (coreGeom != null && NetherRockCover.isCoreWall(cycle::isNetherCore, wx)) {
                             colChanged |= otherside
                                     ? coverOthersideFacingFace(chunk, dx, dz, worldX, worldZ, seed, cycle,
@@ -696,15 +694,13 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
      * the recoloured skin is only the top few blocks, so the mountain body underneath is still overworld
      * terrain and {@code aquifers_enabled} can leave water in it. The real Nether is bone-dry, so any
      * water in the netherrack crossfade is replaced with air — except inside the mountain's lush caves,
-     * which keep their pools and aquifer lakes as in a vanilla lush cave (outside the track's dry corridor, and
-     * more than {@link NetherRockCover#CORE_DRY_MARGIN} from the core). This runs during chunk generation (no
+     * which keep their pools and aquifer lakes as in a vanilla lush cave (outside the track's dry corridor). This runs during chunk generation (no
      * fluid-cascade hazard) and only for crossfade columns — overworld gaps, the green approach mountains,
      * the ocean beach/shore and the End band all keep their water. The Nether core needs no drain: its
      * whole band is already overwritten with netherrack/lava/air by {@link NetherCoreStamp}.</p>
      */
     private boolean recolorCrossfadeColumn(ChunkAccess chunk, int dx, int dz, int worldX, int worldZ,
-                                           int minY, int worldTop, double n, long seed, CrossfadeSkin skin,
-                                           boolean nearCore) {
+                                           int minY, int worldTop, double n, long seed, CrossfadeSkin skin) {
         int top = Math.max(minY, Math.min(worldTop, chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, dx, dz)));
         ColumnWriter w = new ColumnWriter(chunk);
         boolean changed = false;
@@ -731,9 +727,9 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
         // Drain any worldgen water in the column. Scan from the motion-blocking surface (the top of any
         // water) down to the build floor; only water cells are cleared, so solid terrain is untouched.
         // Lush caves inside the mountain keep their pools and lakes, away from the track (a pool over the
-        // track tunnel would be left floating above the rails) and away from the core (the core's caverns cut
-        // into the cave, and its water would pour down the netherrack wall).
-        boolean keepLushWater = !nearCore && !NetherBandFloodednessDensityFunction.inTrackDryCorridor(worldZ);
+        // track tunnel would be left floating above the rails). Their water can't flow into the core
+        // (FlowingFluidNetherCoreMixin), and a cell facing the core is sealed by coverCoreFacingFace.
+        boolean keepLushWater = !NetherBandFloodednessDensityFunction.inTrackDryCorridor(worldZ);
         int waterTop = Math.min(worldTop, chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, dx, dz));
         for (int y = waterTop; y >= minY; y--) {
             if (!w.isWater(dx, y, dz)) continue;

@@ -69,25 +69,4 @@ final class OverworldDecorationGuardTest {
         assertFalse(OverworldDecorationGuard.isActive());
         assertFalse(OverworldDecorationGuard.blocksWrite(370, 0), "no chunk context, no scope: every write passes");
     }
-
-    @Test
-    @DisplayName("near-core column: the core plus CORE_DRY_MARGIN at the edge-waved X, End band wins")
-    void nearCoreColumn() {
-        for (int z = -64; z <= 64; z += 16) {
-            for (int x = -50; x <= NETHER_AND_END.period() + 50; x++) {
-                int wx = NetherMountainTerrain.wavyX(SEED, x, z);
-                boolean expected = NETHER_AND_END.endMiddleRamp(wx) <= 0.0
-                        && NetherRockCover.isNearCore(NETHER_AND_END::isNetherCore, wx, NetherRockCover.CORE_DRY_MARGIN);
-                assertEquals(expected, OverworldDecorationGuard.isNearCoreColumn(NETHER_AND_END, SEED, true, x, z),
-                        "x=" + x + " z=" + z);
-                if (OverworldDecorationGuard.isCoreColumn(NETHER_AND_END, SEED, true, x, z)) {
-                    assertTrue(OverworldDecorationGuard.isNearCoreColumn(NETHER_AND_END, SEED, true, x, z),
-                            "every core column is near the core x=" + x);
-                }
-            }
-        }
-        assertFalse(OverworldDecorationGuard.isNearCoreColumn(NETHER_ONLY, SEED, false, 50, 0), "overworld gap");
-        assertFalse(OverworldDecorationGuard.blocksFluidWrite(370, 0,
-                net.minecraft.world.level.block.Blocks.WATER.defaultBlockState()), "no chunk context: water passes");
-    }
 }
