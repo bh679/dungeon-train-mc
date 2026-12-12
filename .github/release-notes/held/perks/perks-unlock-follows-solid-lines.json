@@ -1,0 +1,19 @@
+{
+  "id": "perks-unlock-follows-solid-lines",
+  "version": "0.2281.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Unlock view follows solid lines",
+  "summary": "On the death screen's unlock view, a class you have hidden now only shows the perks you can actually unlock next: ones joined by a solid line to a perk you have unlocked. Dotted lines are for activating perks, so they no longer show anything there.",
+  "highlights": [
+    "Dotted lines no longer show perks you can't unlock yet"
+  ],
+  "pr": 3183,
+  "date": "2026-12-10",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

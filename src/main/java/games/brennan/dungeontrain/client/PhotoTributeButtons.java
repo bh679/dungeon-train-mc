@@ -10,6 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.advancements.AdvancementType;
+import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Style;
@@ -30,6 +31,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import games.brennan.dungeontrain.perks.Perks;
+import games.brennan.dungeontrain.perks.effects.archivist.ArchivistPerks;
+import games.brennan.dungeontrain.perks.effects.archivist.follow.FollowRequestPacket;
+import games.brennan.dungeontrain.perks.effects.archivist.follow.FollowsClientState;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.components.Tooltip;
@@ -42,6 +47,7 @@ import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
 
 import java.util.List;
+import java.util.function.IntFunction;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -80,6 +86,20 @@ public final class PhotoTributeButtons {
 
     private PhotoTributeButtons() {}
 
+    /** Photos whose photographer was followed from here this session, so the button stays "Following". */
+    private static final java.util.Set<Integer> FOLLOWED_PHOTOS = new java.util.HashSet<>();
+
+    /**
+     * Favourite Author's Follow, on somebody else's photo: with a point free for one more follow, or the
+     * photographer already followed (it reads "Following").
+     */
+    private static boolean showsFollow(LocalPlayer player, String photographer, int photoId) {
+        if (photographer.isBlank() || photographer.equalsIgnoreCase(player.getGameProfile().getName())) return false;
+        if (!Perks.isUnlocked(player, ArchivistPerks.FAV_AUTHOR)) return false;
+        return FOLLOWED_PHOTOS.contains(photoId) || FollowsClientState.followsName(photographer)
+            || FollowsClientState.canFollowMore(Perks.rank(player, ArchivistPerks.FAV_AUTHOR));
+    }
+
     /** The found photo the player is holding, or an empty stack. */
     private static ItemStack heldFoundPhoto(LocalPlayer player) {
         if (SharedPhotos.sharedId(player.getMainHandItem()) > 0) return player.getMainHandItem();
@@ -106,35 +126,57 @@ public final class PhotoTributeButtons {
         }
 
         int cost = SharedPhotos.tributeCost(photo);
-        int emeralds = TributePayment.worth(player);
-        boolean canAfford = TributePayment.canPay(player, cost);
         int viewsLeft = SharedPhotos.viewsLeft(photo);
         int seen = SharedPhotos.viewsSeen(photo);
         // This viewer's own place: 1 / 10 for the first to open it, 10 / 10 for the last.
         ViewCounter views = new ViewCounter(font, seen + 1, seen + viewsLeft);
         int viewsWidth = views.getWidth();
         int tributeWidth = TributeButton.widthFor(font, cost);
-        int left = (screen.width - viewsWidth - GAP - tributeWidth - GAP - closeWidth) / 2;
+        // Favourite Author: Follow the photographer, beside Tribute (with a point free, see showsFollow).
+        int photoId = SharedPhotos.sharedId(photo);
+        String photographer = SharedPhotos.authorOf(photo);
+        boolean followShown = showsFollow(player, photographer, photoId);
+        boolean following = followShown && (FOLLOWED_PHOTOS.contains(photoId) || FollowsClientState.followsName(photographer));
+        Component followLabel = Component.translatable(following
+            ? "gui.dungeontrain.follows.following" : "gui.dungeontrain.follows.follow");
+        // wide enough for either label, so it does not clip when the click turns it to "Following"
+        int followWidth = followShown ? Math.max(font.width(Component.translatable("gui.dungeontrain.follows.follow")),
+            font.width(Component.translatable("gui.dungeontrain.follows.following"))) + 2 * PADDING + GAP : 0;
+        int left = (screen.width - viewsWidth - GAP - tributeWidth - GAP - followWidth - closeWidth
+            - GAP - PhotoReportOverlay.FLAG_SIZE) / 2;
 
         views.setPosition(left, y);
         views.setTooltip(Tooltip.create(viewerLine(seen + 1).append("\n").append(remainingLine(viewsLeft - 1))));
         left += viewsWidth + GAP;
-        TributeButton tribute = new TributeButton(left, y, tributeWidth, cost, canAfford, button -> {
+        TributeButton tribute = new TributeButton(left, y, tributeWidth, cost, button -> {
             DungeonTrainNet.sendToServer(new PhotoTributePacket());
             screen.onClose();
-        });
-        tribute.active = canAfford;
-        tribute.setTooltip(Tooltip.create(Component.translatable("gui.dungeontrain.photo_tribute.offer")
+        }, emeralds -> Tooltip.create(Component.translatable("gui.dungeontrain.photo_tribute.offer")
             .append("\n").append(Component.translatable("gui.dungeontrain.photo_tribute.have", emeralds))));
+        Button follow = null;
+        if (followShown) {
+            follow = Button.builder(followLabel, button -> {
+                    FOLLOWED_PHOTOS.add(photoId);
+                    DungeonTrainNet.sendToServer(new FollowRequestPacket(FollowRequestPacket.Op.FOLLOW_PHOTO,
+                        Integer.toString(photoId)));
+                    button.setMessage(Component.translatable("gui.dungeontrain.follows.following"));
+                    button.active = false;
+                })
+                .bounds(left + tributeWidth + GAP, y, followWidth - GAP, HEIGHT).build();
+            follow.active = !following;
+        }
         Button close = Button.builder(Component.literal(CLOSE_MARK), button -> screen.onClose())
-            .bounds(left + tributeWidth + GAP, y, closeWidth, HEIGHT)
+            .bounds(left + tributeWidth + GAP + followWidth, y, closeWidth, HEIGHT)
             .tooltip(Tooltip.create(closeLabel))
             .createNarration(message -> Component.translatable("gui.narrate.button", closeLabel)).build();
         event.addListener(views);
         event.addListener(tribute);
+        if (follow != null) event.addListener(follow);
         event.addListener(close);
+        // The report flag, faded, after X (PhotoReportOverlay draws it and its reason picker).
+        PhotoReportOverlay.attach(event, screen, left + tributeWidth + GAP + followWidth + closeWidth + GAP, y);
         shownOn = screen;
-        shown = List.of(tribute, close);
+        shown = follow != null ? List.of(tribute, follow, close) : List.of(tribute, close);
         viewsShown = views;
     }
 
@@ -153,12 +195,10 @@ public final class PhotoTributeButtons {
         int left = (screen.width - tributeWidth - closeWidth - trashWidth) / 2;
         List<Button> buttons = new java.util.ArrayList<>();
         if (cost > 0) {
-            boolean canAfford = TributePayment.canPay(player, cost);
-            TributeButton tribute = new TributeButton(left, y, tributeWidth - GAP, cost, canAfford, button -> {
+            TributeButton tribute = new TributeButton(left, y, tributeWidth - GAP, cost, button -> {
                 DungeonTrainNet.sendToServer(new OwnPhotoTributePacket());
                 screen.onClose();
-            });
-            tribute.active = canAfford;
+            }, null);
             tribute.setTooltip(Tooltip.create(TributeButton.LABEL));
             event.addListener(tribute);
             buttons.add(tribute);
@@ -344,27 +384,49 @@ public final class PhotoTributeButtons {
         }
     }
 
-    /** {@code <cost> <emerald>}: the cost is blue when the player carries enough emeralds, red when not. */
+    /**
+     * {@code <cost> <emerald>}: the cost is blue when the player carries enough emeralds, red when not.
+     * Re-checked every frame, so emeralds gifted while the photo is open make it payable at once.
+     */
     private static final class TributeButton extends Button {
 
         private static final Component LABEL = Component.translatable("gui.dungeontrain.photo_tribute.tribute");
         private static final ItemStack ICON = new ItemStack(Items.EMERALD);
 
+        private final int price;
         private final String cost;
-        private final boolean canAfford;
+        /** Builds the tooltip from the emeralds the player has, or null for a fixed tooltip. */
+        private final IntFunction<Tooltip> tooltipFor;
+        private boolean canAfford;
+        private int worthShown = -1;
 
-        TributeButton(int x, int y, int width, int cost, boolean canAfford, OnPress onPress) {
+        TributeButton(int x, int y, int width, int cost, OnPress onPress, IntFunction<Tooltip> tooltipFor) {
             super(x, y, width, HEIGHT, Component.empty(), onPress, DEFAULT_NARRATION);
+            this.price = cost;
             this.cost = String.valueOf(cost);
-            this.canAfford = canAfford;
+            this.tooltipFor = tooltipFor;
+            refresh();
         }
 
         static int widthFor(Font font, int cost) {
             return PADDING + font.width(String.valueOf(cost)) + 2 + ICON_SIZE + PADDING / 2;
         }
 
+        /** Reads what the player can pay with now; the tooltip is rebuilt only when that changes. */
+        private void refresh() {
+            LocalPlayer player = Minecraft.getInstance().player;
+            canAfford = player != null && TributePayment.canPay(player, price);
+            active = canAfford;
+            if (tooltipFor == null || player == null) return;
+            int worth = TributePayment.worth(player);
+            if (worth == worthShown) return;
+            worthShown = worth;
+            setTooltip(tooltipFor.apply(worth));
+        }
+
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            refresh();
             super.renderWidget(graphics, mouseX, mouseY, partialTick);
             Font font = Minecraft.getInstance().font;
             int textY = getY() + (height - font.lineHeight) / 2 + 1;
@@ -406,7 +468,15 @@ public final class PhotoTributeButtons {
             ResourceLocation id = ResourceLocation.tryParse(badge.id());
             Visibility seen = visibility(id);
             this.earned = seen == Visibility.EARNED;
-            setTooltip(Tooltip.create(tooltip(id, seen, type)));
+            setTooltip(Tooltip.create(tooltip(id, seen, type, seen == Visibility.HIDDEN ? null : display(id))));
+        }
+
+        /** The advancement's own display, as the server sent it; null when this player hasn't been sent it. */
+        static DisplayInfo display(ResourceLocation id) {
+            var connection = Minecraft.getInstance().getConnection();
+            if (id == null || connection == null) return null;
+            AdvancementHolder holder = connection.getAdvancements().get(id);
+            return holder == null ? null : holder.value().display().orElse(null);
         }
 
         /** What this player knows of an advancement: earned it, can see it (their next step), or neither. */
@@ -424,15 +494,19 @@ public final class PhotoTributeButtons {
         /**
          * Earned: title + description. Visible but not earned: title + its hint (or "?"). Not yet
          * visible to this player: "?" + "?" — the icon alone says what kind of thing it was.
+         * Title and description come from the advancement's own display ({@code display}), not keys
+         * guessed from its id: the photo-count tiers share one description key with the count as an
+         * argument, so a guessed {@code <id>.description} key does not exist. The guess is only a
+         * fallback for when the display isn't known.
          */
-        static Component tooltip(ResourceLocation id, Visibility seen, AdvancementType type) {
+        static Component tooltip(ResourceLocation id, Visibility seen, AdvancementType type, DisplayInfo display) {
             String base = id == null ? "" : "advancements." + id.getNamespace() + "." + id.getPath().replace('/', '.');
             int titleColour = type == AdvancementType.CHALLENGE ? CHALLENGE_TITLE_COLOUR : TITLE_COLOUR;
             MutableComponent title = seen == Visibility.HIDDEN
                     ? Component.literal(UNKNOWN)
-                    : Component.translatable(base + ".title");
+                    : display != null ? display.getTitle().copy() : Component.translatable(base + ".title");
             Component detail = switch (seen) {
-                case EARNED -> Component.translatable(base + ".description");
+                case EARNED -> display != null ? display.getDescription() : Component.translatable(base + ".description");
                 case VISIBLE -> I18n.exists(base + ".hint") ? Component.translatable(base + ".hint") : Component.literal(UNKNOWN);
                 case HIDDEN -> Component.literal(UNKNOWN);
             };

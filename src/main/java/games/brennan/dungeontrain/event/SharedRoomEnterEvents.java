@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.discord.WorldInfoReporter;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.Credits;
 import games.brennan.dungeontrain.train.SharedCarriageMessage;
 import games.brennan.dungeontrain.train.SharedRoomRegistry;
+import games.brennan.dungeontrain.train.engine.EngineStamp;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -73,16 +74,22 @@ public final class SharedRoomEnterEvents {
         Integer last = LAST_PAIR.put(id, inst.pairKey);
         if (last != null && last == inst.pairKey) return; // still in the same room
 
+        // A room whose engines have all been carried off can't drift on: nothing to announce, and no
+        // rate-limit slot spent on it.
+        int engines = EngineStamp.engineCount(level, inst);
+        if (engines >= 0 && !SharedCarriageMessage.announces(engines, inst.fuel())) {
+            PENDING.remove(id);
+            return;
+        }
+
         if (!admit(id, System.currentTimeMillis())) {
             PENDING.remove(id);
             return;
         }
         boolean own = inst.authoredHere;
-        player.sendSystemMessage(own
-                ? SharedCarriageMessage.ownRoom(level.getRandom())
-                : inst.leasedFromPool
-                        ? SharedCarriageMessage.seenRoom(level.getRandom())
-                        : SharedCarriageMessage.newRoom(level.getRandom()));
+        player.sendSystemMessage(SharedCarriageMessage.roomLine(
+                SharedCarriageMessage.pool(own, inst.leasedFromPool,
+                        games.brennan.dungeontrain.block.engine.EngineFuelTracker.fuelOf(level, inst)), level.getRandom()));
         Credits credits = inst.credits;
         Credits shown = own ? new Credits("", credits.editors(), credits.editorCount()) : credits;
         List<SharedCarriageEnterEvents.PendingLine> queue = new ArrayList<>(2);

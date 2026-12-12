@@ -55,6 +55,8 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_CARRIAGE_HEIGHT = "carriageHeight";
     private static final String TAG_GENERATION_SEED = "generationSeed";
     private static final String TAG_REVERSE_ORIGIN_X = "reverseOriginX";
+    private static final String TAG_PLOT_READOUT_DX = "plotReadoutDx";
+    private static final String TAG_PLOT_READOUT_DZ = "plotReadoutDz";
     private static final String TAG_REVERSE_REACH_X = "reverseReachX";
     private static final String TAG_REVERSE_EARNED = "reverseEarned";
     private static final String TAG_REVERSE_SLIDE = "reverseSlide";
@@ -66,6 +68,7 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_USED_CARRIAGE_IDS = "usedSharedCarriageIds";
     private static final String TAG_OWN_SHELF_PAIRS = "ownShelfPairs";
     private static final String TAG_AUTHOR_ROOM_PICKS = "authorRoomPicks";
+    private static final String TAG_VISIT_RULED_PICKS = "visitRuledRoomPicks";
     private static final String TAG_BUILDER_MODE = "builderMode";
     private static final String TAG_BUILDER_VARIANT = "builderVariant";
     private static final String TAG_BUILDER_STAGE = "builderStage";
@@ -82,17 +85,17 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_CUSTOM_CONTENT_CHOICE = "customContentChoice";
     private static final String TAG_PORTAL_RATE_TUNED = "portalRateTuned";
     private static final String TAG_KEEP_INVENTORY_USED = "keepInventoryUsed";
+    private static final String TAG_SERVER_COMMAND_FREE_PLAY = "serverCommandFreePlay";
+    private static final String TAG_WORLD_SETTING_FREE_PLAY = "worldSettingFreePlay";
     private static final String TAG_PLAYER_FREE_PLAY = "playerFreePlay";
+    private static final String TAG_PERKS_TEST = "perksTest";
     private static final String TAG_PLAYER_FREE_PLAY_NAME = "playerFreePlayName";
     private static final String TAG_PLAYER_FREE_PLAY_CAUSE = "playerFreePlayCause";
     private static final String TAG_FREE_PLAY_BACKFILL_DONE = "freePlayBackfillDone";
     private static final String TAG_HELP_PANEL_DISMISSED = "editorHelpPanelDismissed";
     private static final String TAG_PORTAL_TEST_RESEED = "portalTestReseed";
-    private static final String TAG_EDITOR_OBSERVERS_ON = "editorObserversOn";
-    private static final String TAG_EDITOR_REDSTONE_ON = "editorRedstoneOn";
-    private static final String TAG_EDITOR_TNT_ON = "editorTntOn";
-    private static final String TAG_EDITOR_MOBS_LIVE = "editorMobsLive";
-    private static final String TAG_TEST_MOBS_LIVE = "testMobsLive";
+    private static final String TAG_EDITOR_MIRROR_ON = "editorMirrorOn";
+    private static final String TAG_EDITOR_FRAME_ON = "editorFrameOn";
     private static final String TAG_DEBUG_GRANTS = "DebugGrants";
     private static final String TAG_EDITOR_PLOTS_STAMPED = "editorPlotsStamped";
     private static final String TAG_EDITOR_PORTAL_PLOT_BOXES = "editorPortalPlotBoxes";
@@ -159,6 +162,12 @@ public final class DungeonTrainWorldData extends SavedData {
      * until someone boards.
      */
     private long reverseOriginX = Long.MAX_VALUE;
+    /**
+     * How far the train's Sable plot sat from its real X and Z when it last spawned
+     * ({@link #setPlotReadoutOffset}); {@link Long#MAX_VALUE} before any train spawned under this field.
+     */
+    private long plotReadoutDx = Long.MAX_VALUE;
+    private long plotReadoutDz = Long.MAX_VALUE;
     /**
      * Lowest world X any counted player has reached, on the train or off it ({@code worldgen.ReverseSlide}),
      * or {@link Long#MAX_VALUE} before anyone has gone behind the origin. World space, never train-relative.
@@ -312,6 +321,21 @@ public final class DungeonTrainWorldData extends SavedData {
     private boolean keepInventoryUsed = false;
 
     /**
+     * The first tainting command run on this world from the <b>server side</b> (console, RCON, a
+     * command block) — e.g. {@code "/give"} — or empty when there has been none. Non-empty means the
+     * whole world is Free Play. Read through {@code ServerCommandIntegrity}. <b>One-way.</b>
+     */
+    private String serverCommandFreePlay = "";
+
+    /**
+     * The first easier-than-normal world setting this world was seen running with — a game rule
+     * such as {@code fallDamage} or a {@code server.properties} field such as {@code spawn-monsters}
+     * — or empty when none. Non-empty means the whole world is Free Play. Read through
+     * {@code WorldSettingsIntegrity}. <b>One-way.</b>
+     */
+    private String worldSettingFreePlay = "";
+
+    /**
      * True once any player on this world has gone Free Play for good (their {@code RUN_CHEATED}
      * attachment). Brennan's rule: one player in Free Play puts everyone on the world in Free Play,
      * since items move between players. A property of the <b>world</b> for the same reason
@@ -319,6 +343,13 @@ public final class DungeonTrainWorldData extends SavedData {
      * hot-path reason. <b>One-way.</b>
      */
     private boolean playerFreePlay = false;
+
+    /**
+     * True for a perks test world: one started from the title screen's tester-only button, the
+     * only kind of world perks are switched on in before they launch. Set once at creation, never
+     * cleared. Read through {@code PerksGate}, which mirrors it into a static.
+     */
+    private boolean perksTest = false;
 
     /** Who first put this world into Free Play ({@link #playerFreePlay}); empty when unknown. */
     private String playerFreePlayName = "";
@@ -350,25 +381,18 @@ public final class DungeonTrainWorldData extends SavedData {
      * by default: a test then stamps the same roll every time, which is what it always did.
      */
     private boolean portalTestReseed = false;
-    /** Editor Settings → Observers. Off mutes every observer inside an editor plot; see {@code EditorObservers}. */
-    private boolean editorObserversOn = true;
-    /** Editor Settings → Redstone. Off cuts every redstone signal inside an editor plot; see {@code EditorRedstone}. */
-    private boolean editorRedstoneOn = true;
-    /** Editor Settings → TNT. Off stops TNT exploding inside an editor plot; see {@code EditorTnt}. */
-    private boolean editorTntOn = true;
+    /** X menu quick toggle → Mirror. Off pauses every template's live mirroring; see {@code EditorQuickToggles}. */
+    private boolean editorMirrorOn = true;
+    /** X menu quick toggle / Settings → Frame. Off clears the carriage shell round Contents plots. */
+    private boolean editorFrameOn = true;
     /**
-     * Editor Settings → Mobs. Default Blocks ({@code false}): a spawn egg used in an editor plot places a
-     * frozen, one-hit mob and variant cells with mob entries show a ghost; Live restores vanilla eggs.
-     * See {@code FrozenMobs}.
+     * The editor Settings that keep an editing value and a test value — Observers, Redstone, TNT,
+     * Fluid flow, Auto fly, Mobs. See {@code EditorModeSetting}; go through
+     * {@code EditorModeSettingsService.set}, which keeps the gates' copy and every client in step.
      */
-    private boolean editorMobsLive = false;
+    private games.brennan.dungeontrain.editor.EditorModeSettings editorModeSettings =
+        games.brennan.dungeontrain.editor.EditorModeSettings.DEFAULTS;
 
-    /**
-     * Editor Settings → Test Mobs: Frozen ({@code false}, default) / Live. Live thaws the editor's
-     * frozen mobs inside a Test-the-Carriage copy, so the author sees them move. See
-     * {@code TestCopyMobs}.
-     */
-    private boolean testMobsLive = false;
 
     /**
      * Transient scheduling set of chunk keys ({@link net.minecraft.world.level.ChunkPos#toLong}) whose
@@ -412,6 +436,14 @@ public final class DungeonTrainWorldData extends SavedData {
 
     /** Most author-room picks remembered; well past the pairs that can stand at once. */
     private static final int MAX_AUTHOR_ROOM_PICKS = 512;
+
+    /**
+     * Rooms rolled through a group's visit rules (ordered steps, seen again, weight after the Xth
+     * visit), by pair key. Such a roll depends on who it was rolled for and what they had seen, none
+     * of which survives a restart, so a pair that re-plans reads its room back from here. Bounded by
+     * {@link #MAX_AUTHOR_ROOM_PICKS}, oldest first out.
+     */
+    private final java.util.LinkedHashMap<Integer, String> visitRuledPicks = new java.util.LinkedHashMap<>();
 
     /**
      * Pair key → {@code "<room>|<share>"} for pairs that landed on an author room. The room was fitted
@@ -576,6 +608,10 @@ public final class DungeonTrainWorldData extends SavedData {
         }
         // Absent on worlds saved before the reverse slide existed → no frontier yet, no slide.
         if (tag.contains(TAG_REVERSE_ORIGIN_X)) data.reverseOriginX = tag.getLong(TAG_REVERSE_ORIGIN_X);
+        if (tag.contains(TAG_PLOT_READOUT_DX) && tag.contains(TAG_PLOT_READOUT_DZ)) {
+            data.plotReadoutDx = tag.getLong(TAG_PLOT_READOUT_DX);
+            data.plotReadoutDz = tag.getLong(TAG_PLOT_READOUT_DZ);
+        }
         if (tag.contains(TAG_REVERSE_REACH_X)) data.reverseReachX = tag.getLong(TAG_REVERSE_REACH_X);
         if (tag.contains(TAG_REVERSE_EARNED)) data.reverseEarned = Math.max(0L, tag.getLong(TAG_REVERSE_EARNED));
         if (tag.contains(TAG_REVERSE_SLIDE)) data.reverseSlide = Math.max(0L, tag.getLong(TAG_REVERSE_SLIDE));
@@ -602,9 +638,14 @@ public final class DungeonTrainWorldData extends SavedData {
         // Absent on every world saved before this was tracked → false. Those worlds latch on the
         // next tick anyway if the rule is still on, so nothing is missed.
         data.keepInventoryUsed = tag.getBoolean(TAG_KEEP_INVENTORY_USED);
+        // Absent on every world saved before these were tracked → "" (clean). A world still running
+        // with an easier setting latches again within a second of loading.
+        data.serverCommandFreePlay = tag.getString(TAG_SERVER_COMMAND_FREE_PLAY);
+        data.worldSettingFreePlay = tag.getString(TAG_WORLD_SETTING_FREE_PLAY);
         // Absent on every world saved before Free Play went world-wide → false, and the backfill
         // flag false too, so PlayerFreePlayIntegrity scans that world's players once on load.
         data.playerFreePlay = tag.getBoolean(TAG_PLAYER_FREE_PLAY);
+        data.perksTest = tag.getBoolean(TAG_PERKS_TEST);
         data.playerFreePlayName = tag.getString(TAG_PLAYER_FREE_PLAY_NAME);
         data.playerFreePlayCauseJson = tag.getString(TAG_PLAYER_FREE_PLAY_CAUSE);
         data.freePlayBackfillDone = tag.getBoolean(TAG_FREE_PLAY_BACKFILL_DONE);
@@ -618,6 +659,15 @@ public final class DungeonTrainWorldData extends SavedData {
         for (String key : picks.getAllKeys()) {
             try {
                 data.authorRoomPicks.put(Integer.parseInt(key), picks.getString(key));
+            } catch (NumberFormatException ignored) {
+                // A hand-edited key that is not a pair key names no pair; skip it.
+            }
+        }
+        // Absent on every world saved before ordered sub-variants → nothing remembered.
+        net.minecraft.nbt.CompoundTag ruled = tag.getCompound(TAG_VISIT_RULED_PICKS);
+        for (String key : ruled.getAllKeys()) {
+            try {
+                data.visitRuledPicks.put(Integer.parseInt(key), ruled.getString(key));
             } catch (NumberFormatException ignored) {
                 // A hand-edited key that is not a pair key names no pair; skip it.
             }
@@ -693,20 +743,12 @@ public final class DungeonTrainWorldData extends SavedData {
         if (tag.contains(TAG_PORTAL_TEST_RESEED)) {
             data.portalTestReseed = tag.getBoolean(TAG_PORTAL_TEST_RESEED);
         }
-        if (tag.contains(TAG_EDITOR_OBSERVERS_ON)) {
-            data.editorObserversOn = tag.getBoolean(TAG_EDITOR_OBSERVERS_ON);
+        data.editorModeSettings = games.brennan.dungeontrain.editor.EditorModeSettings.load(tag);
+        if (tag.contains(TAG_EDITOR_MIRROR_ON)) {
+            data.editorMirrorOn = tag.getBoolean(TAG_EDITOR_MIRROR_ON);
         }
-        if (tag.contains(TAG_EDITOR_REDSTONE_ON)) {
-            data.editorRedstoneOn = tag.getBoolean(TAG_EDITOR_REDSTONE_ON);
-        }
-        if (tag.contains(TAG_EDITOR_TNT_ON)) {
-            data.editorTntOn = tag.getBoolean(TAG_EDITOR_TNT_ON);
-        }
-        if (tag.contains(TAG_EDITOR_MOBS_LIVE)) {
-            data.editorMobsLive = tag.getBoolean(TAG_EDITOR_MOBS_LIVE);
-        }
-        if (tag.contains(TAG_TEST_MOBS_LIVE)) {
-            data.testMobsLive = tag.getBoolean(TAG_TEST_MOBS_LIVE);
+        if (tag.contains(TAG_EDITOR_FRAME_ON)) {
+            data.editorFrameOn = tag.getBoolean(TAG_EDITOR_FRAME_ON);
         }
         if (tag.contains(TAG_HELP_PANEL_DISMISSED)) {
             net.minecraft.nbt.ListTag dismissed =
@@ -731,6 +773,10 @@ public final class DungeonTrainWorldData extends SavedData {
         tag.putInt(TAG_CARRIAGE_HEIGHT, dims.height());
         tag.putLong(TAG_GENERATION_SEED, generationSeed);
         if (reverseOriginX != Long.MAX_VALUE) tag.putLong(TAG_REVERSE_ORIGIN_X, reverseOriginX);
+        if (hasPlotReadoutOffset()) {
+            tag.putLong(TAG_PLOT_READOUT_DX, plotReadoutDx);
+            tag.putLong(TAG_PLOT_READOUT_DZ, plotReadoutDz);
+        }
         if (reverseReachX != Long.MAX_VALUE) tag.putLong(TAG_REVERSE_REACH_X, reverseReachX);
         if (reverseEarned > 0L) tag.putLong(TAG_REVERSE_EARNED, reverseEarned);
         if (reverseSlide > 0L) tag.putLong(TAG_REVERSE_SLIDE, reverseSlide);
@@ -756,7 +802,10 @@ public final class DungeonTrainWorldData extends SavedData {
         tag.putString(TAG_CUSTOM_CONTENT_CHOICE, customContentChoice.nbtId());
         tag.putBoolean(TAG_PORTAL_RATE_TUNED, portalRateTuned);
         tag.putBoolean(TAG_KEEP_INVENTORY_USED, keepInventoryUsed);
+        tag.putString(TAG_SERVER_COMMAND_FREE_PLAY, serverCommandFreePlay);
+        tag.putString(TAG_WORLD_SETTING_FREE_PLAY, worldSettingFreePlay);
         tag.putBoolean(TAG_PLAYER_FREE_PLAY, playerFreePlay);
+        tag.putBoolean(TAG_PERKS_TEST, perksTest);
         tag.putString(TAG_PLAYER_FREE_PLAY_NAME, playerFreePlayName);
         tag.putString(TAG_PLAYER_FREE_PLAY_CAUSE, playerFreePlayCauseJson);
         tag.putBoolean(TAG_FREE_PLAY_BACKFILL_DONE, freePlayBackfillDone);
@@ -769,6 +818,11 @@ public final class DungeonTrainWorldData extends SavedData {
             net.minecraft.nbt.CompoundTag picks = new net.minecraft.nbt.CompoundTag();
             authorRoomPicks.forEach((pairKey, pick) -> picks.putString(Integer.toString(pairKey), pick));
             tag.put(TAG_AUTHOR_ROOM_PICKS, picks);
+        }
+        if (!visitRuledPicks.isEmpty()) {
+            net.minecraft.nbt.CompoundTag ruled = new net.minecraft.nbt.CompoundTag();
+            visitRuledPicks.forEach((pairKey, room) -> ruled.putString(Integer.toString(pairKey), room));
+            tag.put(TAG_VISIT_RULED_PICKS, ruled);
         }
         if (!builderRelayBuilds.isEmpty()) {
             tag.put(TAG_BUILDER_RELAY_BUILDS, builderRelayBuilds.toTag());
@@ -831,11 +885,9 @@ public final class DungeonTrainWorldData extends SavedData {
             tag.put(TAG_HELP_PANEL_DISMISSED, dismissed);
         }
         if (portalTestReseed) tag.putBoolean(TAG_PORTAL_TEST_RESEED, true);
-        if (!editorObserversOn) tag.putBoolean(TAG_EDITOR_OBSERVERS_ON, false);
-        if (!editorRedstoneOn) tag.putBoolean(TAG_EDITOR_REDSTONE_ON, false);
-        if (!editorTntOn) tag.putBoolean(TAG_EDITOR_TNT_ON, false);
-        if (editorMobsLive) tag.putBoolean(TAG_EDITOR_MOBS_LIVE, true);
-        if (testMobsLive) tag.putBoolean(TAG_TEST_MOBS_LIVE, true);
+        editorModeSettings.save(tag);
+        if (!editorMirrorOn) tag.putBoolean(TAG_EDITOR_MIRROR_ON, false);
+        if (!editorFrameOn) tag.putBoolean(TAG_EDITOR_FRAME_ON, false);
         return tag;
     }
 
@@ -849,63 +901,67 @@ public final class DungeonTrainWorldData extends SavedData {
         return portalTestReseed;
     }
 
-    /** True unless the editor's Observers setting is Off — the default, and every play world. */
-    public boolean isEditorObserversOn() {
-        return editorObserversOn;
+    /** True unless the X menu's Mirror quick toggle is Off: live mirroring runs as each template's axes say. */
+    public boolean isEditorMirrorOn() {
+        return editorMirrorOn;
     }
 
-    /** Editor Settings → Observers On / Off. */
-    public void setEditorObserversOn(boolean on) {
-        if (editorObserversOn == on) return;
-        editorObserversOn = on;
+    /** X menu → Mirror On / Off. Go through {@code EditorQuickToggles.setMirror}, which tells every client. */
+    public void setEditorMirrorOn(boolean on) {
+        if (editorMirrorOn == on) return;
+        editorMirrorOn = on;
         setDirty();
     }
 
-    /** True unless the editor's Redstone setting is Off — the default, and every play world. */
-    public boolean isEditorRedstoneOn() {
-        return editorRedstoneOn;
+    /** True unless the Frame setting is Off: Contents plots stand inside their carriage shell. */
+    public boolean isEditorFrameOn() {
+        return editorFrameOn;
     }
 
-    /** Editor Settings → Redstone On / Off. Go through {@code EditorRedstone.set}, which keeps its fast path in step. */
-    public void setEditorRedstoneOn(boolean on) {
-        if (editorRedstoneOn == on) return;
-        editorRedstoneOn = on;
+    /** X menu / Settings → Frame On / Off. Go through {@code EditorQuickToggles.setFrame}, which restamps the plots. */
+    public void setEditorFrameOn(boolean on) {
+        if (editorFrameOn == on) return;
+        editorFrameOn = on;
         setDirty();
     }
 
-    /** True unless the editor's TNT setting is Off — the default, and every play world. */
-    public boolean isEditorTntOn() {
-        return editorTntOn;
+    /** Every editing and test value of the per-mode editor Settings. */
+    public games.brennan.dungeontrain.editor.EditorModeSettings editorModeSettings() {
+        return editorModeSettings;
     }
 
-    /** Editor Settings → TNT On / Off. */
-    public void setEditorTntOn(boolean on) {
-        if (editorTntOn == on) return;
-        editorTntOn = on;
+    /** Replace them. Go through {@code EditorModeSettingsService.set}, which tells the gates and every client. */
+    public void setEditorModeSettings(games.brennan.dungeontrain.editor.EditorModeSettings next) {
+        if (editorModeSettings.equals(next)) return;
+        editorModeSettings = next;
         setDirty();
     }
 
-    /** True when the editor's Mobs setting is Live — eggs spawn wandering mobs, no variant ghosts. */
-    public boolean isEditorMobsLive() {
-        return editorMobsLive;
+    /** Whether a train has spawned since the plot readout offset was recorded. */
+    public boolean hasPlotReadoutOffset() {
+        return plotReadoutDx != Long.MAX_VALUE && plotReadoutDz != Long.MAX_VALUE;
     }
 
-    /** Editor Settings → Mobs Blocks ({@code false}) / Live ({@code true}). */
-    public void setEditorMobsLive(boolean live) {
-        if (editorMobsLive == live) return;
-        editorMobsLive = live;
-        setDirty();
+    /** Plot X minus real X of the train at its last spawn; meaningful only when {@link #hasPlotReadoutOffset}. */
+    public long getPlotReadoutDx() {
+        return plotReadoutDx;
     }
 
-    /** True when Test the Carriage copies spawn the editor's frozen mobs alive. */
-    public boolean isTestMobsLive() {
-        return testMobsLive;
+    /** Plot Z minus real Z of the train at its last spawn; meaningful only when {@link #hasPlotReadoutOffset}. */
+    public long getPlotReadoutDz() {
+        return plotReadoutDz;
     }
 
-    /** Editor Settings → Test Mobs Frozen ({@code false}) / Live ({@code true}). */
-    public void setTestMobsLive(boolean live) {
-        if (testMobsLive == live) return;
-        testMobsLive = live;
+    /**
+     * Record how far the train's Sable plot sits from where it really is, at the moment it spawns. A
+     * readout of a block on a carriage takes this off its X and Z, so it reads near where the train
+     * started instead of some 20 million blocks out. Overwritten by every spawn. Saved when it changes.
+     */
+    public void setPlotReadoutOffset(long dx, long dz) {
+        if (dx == Long.MAX_VALUE || dz == Long.MAX_VALUE) return;
+        if (dx == plotReadoutDx && dz == plotReadoutDz) return;
+        plotReadoutDx = dx;
+        plotReadoutDz = dz;
         setDirty();
     }
 
@@ -1136,6 +1192,15 @@ public final class DungeonTrainWorldData extends SavedData {
         return box == null ? null : box.clone();
     }
 
+    /**
+     * Every Workbench plot box, by staged id, as a read-only view over the live record — for the
+     * per-tick lookups (which plot holds a position, which boxes are taken). Never mutate the arrays;
+     * a caller that changes the record while iterating takes the copy {@link #workbenchPlotBoxes()}.
+     */
+    public java.util.Map<String, int[]> workbenchPlotBoxesView() {
+        return java.util.Collections.unmodifiableMap(editorWorkbenchPlotBoxes);
+    }
+
     /** Every Workbench plot box, by staged id. A copy — write through the methods below. */
     public java.util.Map<String, int[]> workbenchPlotBoxes() {
         java.util.Map<String, int[]> out = new java.util.LinkedHashMap<>();
@@ -1210,6 +1275,19 @@ public final class DungeonTrainWorldData extends SavedData {
         return customContentChoice;
     }
 
+    /**
+     * Does a saved {@code data} compound of this SavedData carry any of the world's permanent Free Play
+     * flags? Read from disk when the world itself isn't open (crash recovery), so the keys and their
+     * types stay here, next to {@link #save}. Two of the five are labels: set means non-empty.
+     */
+    public static boolean isFreePlayFlagged(CompoundTag data) {
+        return data.getBoolean(TAG_PORTAL_RATE_TUNED)
+            || data.getBoolean(TAG_KEEP_INVENTORY_USED)
+            || !data.getString(TAG_SERVER_COMMAND_FREE_PLAY).isEmpty()
+            || !data.getString(TAG_WORLD_SETTING_FREE_PLAY).isEmpty()
+            || data.getBoolean(TAG_PLAYER_FREE_PLAY);
+    }
+
     /** True once this world's portal rate has been retuned — see {@link #portalRateTuned}. */
     public boolean isPortalRateTuned() {
         return portalRateTuned;
@@ -1231,6 +1309,42 @@ public final class DungeonTrainWorldData extends SavedData {
     public void markKeepInventoryUsed() {
         if (keepInventoryUsed) return;
         keepInventoryUsed = true;
+        setDirty();
+    }
+
+    /** The first server-side tainting command, or empty — see {@link #serverCommandFreePlay}. */
+    public String serverCommandFreePlay() {
+        return serverCommandFreePlay;
+    }
+
+    /** Record the first server-side tainting command. One-way: later calls keep the first label. */
+    public void markServerCommandFreePlay(String label) {
+        if (!serverCommandFreePlay.isEmpty() || label == null || label.isEmpty()) return;
+        serverCommandFreePlay = label;
+        setDirty();
+    }
+
+    /** The first easier world setting seen, or empty — see {@link #worldSettingFreePlay}. */
+    public String worldSettingFreePlay() {
+        return worldSettingFreePlay;
+    }
+
+    /** Record the first easier world setting seen. One-way: later calls keep the first label. */
+    public void markWorldSettingFreePlay(String label) {
+        if (!worldSettingFreePlay.isEmpty() || label == null || label.isEmpty()) return;
+        worldSettingFreePlay = label;
+        setDirty();
+    }
+
+    /** True for a perks test world — see {@link #perksTest}. */
+    public boolean isPerksTest() {
+        return perksTest;
+    }
+
+    /** Make this world a perks test world. One-way. */
+    public void markPerksTest() {
+        if (perksTest) return;
+        perksTest = true;
         setDirty();
     }
 
@@ -1463,6 +1577,22 @@ public final class DungeonTrainWorldData extends SavedData {
     /** Remember that {@code pairKey}'s room was rolled with the own-books library weighted up. */
     public void markOwnShelfPair(int pairKey) {
         if (ownShelfPairs.add(pairKey)) setDirty();
+    }
+
+    /** The room {@code pairKey} rolled through a group's visit rules, or null. */
+    public String visitRuledPick(int pairKey) {
+        return visitRuledPicks.get(pairKey);
+    }
+
+    /** Remember the room {@code pairKey} rolled through a group's visit rules. */
+    public void rememberVisitRuledPick(int pairKey, String room) {
+        if (room == null || room.equals(visitRuledPicks.get(pairKey))) return;
+        visitRuledPicks.remove(pairKey);
+        visitRuledPicks.put(pairKey, room);
+        while (visitRuledPicks.size() > MAX_AUTHOR_ROOM_PICKS) {
+            visitRuledPicks.remove(visitRuledPicks.keySet().iterator().next());
+        }
+        setDirty();
     }
 
     /** {@code pairKey}'s remembered author-room pick as {@code "<room>|<share>"}, or null. */

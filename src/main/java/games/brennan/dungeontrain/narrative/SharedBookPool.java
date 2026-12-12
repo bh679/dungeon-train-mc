@@ -114,7 +114,23 @@ public final class SharedBookPool {
 
     public record PoolBook(int id, String title, String author, List<String> pages, String lang, int weight,
                            boolean kidSafe, boolean political, String status, boolean isPrivate,
-                           int votesUp, int votesDown, boolean priority) {
+                           int votesUp, int votesDown, boolean priority, String authorToken) {
+
+        /**
+         * The pre-Favourite-Author shape: no author token. {@code authorToken} is the relay's opaque
+         * handle for the writer's account ({@code /books/authors}' {@code p…} token); "" when the relay
+         * sent none (an older relay, or a book with no player behind it).
+         */
+        public PoolBook(int id, String title, String author, List<String> pages, String lang, int weight,
+                        boolean kidSafe, boolean political, String status, boolean isPrivate,
+                        int votesUp, int votesDown, boolean priority) {
+            this(id, title, author, pages, lang, weight, kidSafe, political, status, isPrivate,
+                    votesUp, votesDown, priority, "");
+        }
+
+        public PoolBook {
+            if (authorToken == null) authorToken = "";
+        }
 
         /** The pre-Priority-Book shape: {@code priority} false. */
         public PoolBook(int id, String title, String author, List<String> pages, String lang, int weight,
@@ -232,6 +248,7 @@ public final class SharedBookPool {
         ItemStack stack = BookFactory.buildPlainBook(book.title(), book.author(), book.pages());
         SharedBookFoundTag.stamp(stack);               // "read a stranger's book" advancement marker
         SharedBookReadTag.stampId(stack, book.id());   // read-telemetry identity only
+        games.brennan.dungeontrain.narrative.reply.ReplyBooks.stampIfReply(stack, book.id()); // chain root, for Reply
         // The moderation state rides along as data ONLY. The book itself — title, author, pages — is
         // exactly the book its writer wrote: no tint, no renamed item, no added lore. Where the train
         // has something to say about it, it says so on the vote page (see BookVoteClientEvents), which
@@ -431,7 +448,7 @@ public final class SharedBookPool {
      * author-locked room's books come off the same endpoint in the same shape, and parsing them
      * twice in two places is how the two would eventually disagree about an optional field.</p>
      */
-    static PoolBook parseBook(JsonObject o) {
+    public static PoolBook parseBook(JsonObject o) {
         if (!o.has("id")) return null;
         int id = o.get("id").getAsInt();
         String title = o.has("title") && !o.get("title").isJsonNull() ? o.get("title").getAsString() : "";
@@ -496,8 +513,11 @@ public final class SharedBookPool {
         // `priority` — the writer spent a Priority Book on it. Own shelf only, omitted when false.
         boolean priority = o.has("priority") && !o.get("priority").isJsonNull()
                 && o.get("priority").isJsonPrimitive() && o.get("priority").getAsBoolean();
+        // Favourite Author: the writer's opaque account token (older relays send none).
+        String authorToken = o.has("authorToken") && o.get("authorToken").isJsonPrimitive()
+                ? o.get("authorToken").getAsString() : "";
         return new PoolBook(id, title, author, pages, lang, weight, kidSafe, political, status, isPrivate,
-            votesUp, votesDown, priority);
+            votesUp, votesDown, priority, authorToken);
     }
 
     /**

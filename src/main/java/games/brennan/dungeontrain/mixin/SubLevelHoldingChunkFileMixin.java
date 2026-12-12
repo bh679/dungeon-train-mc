@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * {@code SableShipyard.isHeld} report a merely-sleeping carriage group as gone for good.
  *
  * <p><b>Why this method and not {@code moveToUnloaded}.</b> Bytecode-verified against
- * {@code sable-2.0.5+mc1.21.1}: {@code moveToUnloaded} is called only from
+ * {@code sable-2.0.6+mc1.21.1}: {@code moveToUnloaded} is called only from
  * {@code PhysicsChunkTicketManager}, so it misses the chunk-status cull entirely — the private
  * {@code SubLevelHoldingChunkMap.processUnload} files to holding inline without going through it.
  * {@code acceptHoldingSubLevel} is the one method all three filing paths share (the physics

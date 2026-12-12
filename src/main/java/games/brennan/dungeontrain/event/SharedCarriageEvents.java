@@ -10,6 +10,7 @@ import games.brennan.dungeontrain.ship.sable.SableManagedShip;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.train.CarriageEntitySnapshot;
+import games.brennan.dungeontrain.train.CarriagePets;
 import games.brennan.dungeontrain.train.SharedCarriagePool;
 import games.brennan.dungeontrain.train.SharedGroupPool;
 import games.brennan.dungeontrain.train.SharedCarriageRegistry;
@@ -130,9 +131,10 @@ public final class SharedCarriageEvents {
             if (!inst.isOnRelay()) continue;
             Integer id = inst.relayId();
             String token = inst.leaseToken();
+            int fuel = inst.fuel();
             inst.clearRelayLease(); // stop the flusher touching it before the return lands
             if (id != null && token != null) {
-                SharedCarriageClient.returnLease(id, token, null, null, 0);
+                SharedCarriageClient.returnLease(id, token, null, null, 0, fuel);
                 detached++;
             }
         }
@@ -374,8 +376,10 @@ public final class SharedCarriageEvents {
                     // The fingerprint of what this upload actually carries — recorded only once the POST
                     // lands, so a failed upload is re-tried rather than mistaken for "the relay already
                     // has these entities".
-                    long sig = CarriageEntitySnapshot.decorFingerprint(uploadEnts(inst, cap));
-                    return new SharedUploadFlow.CapturedBlob(CarriageBlockSnapshot.encode(cap.tag()), cap.text(), sig);
+                    net.minecraft.nbt.ListTag ents = uploadEnts(inst, cap);
+                    long sig = CarriageEntitySnapshot.decorFingerprint(ents);
+                    return new SharedUploadFlow.CapturedBlob(CarriageBlockSnapshot.encode(cap.tag()), cap.text(), sig,
+                            photosOf(ship, inst, ents));
                 } catch (Throwable tErr) {
                     LOGGER.debug("[DungeonTrain] shared-carriage delta capture failed for pIdx={}: {}", inst.pIdx, tErr.toString());
                     return null;
@@ -390,12 +394,22 @@ public final class SharedCarriageEvents {
             CarriageBlockSnapshot.Captured cap =
                     CarriageBlockSnapshot.capture(ship, inst.level, inst.shipyardOrigin, inst.dims,
                             DungeonTrainConfig.getSharedCarriageMaxEntities());
-            long sig = CarriageEntitySnapshot.decorFingerprint(uploadEnts(inst, cap));
-            return new SharedUploadFlow.CapturedBlob(CarriageBlockSnapshot.encode(cap.tag()), cap.text(), sig);
+            net.minecraft.nbt.ListTag ents = uploadEnts(inst, cap);
+            long sig = CarriageEntitySnapshot.decorFingerprint(ents);
+            return new SharedUploadFlow.CapturedBlob(CarriageBlockSnapshot.encode(cap.tag()), cap.text(), sig,
+                    photosOf(ship, inst, ents));
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] shared-carriage full capture failed for pIdx={}: {}", inst.pIdx, t.toString());
             return null;
         }
+    }
+
+    /** The community photos the whole carriage holds, for the relay to keep their pictures. */
+    private static com.google.gson.JsonArray photosOf(SableManagedShip ship, SharedCarriageRegistry.Instance inst,
+                                                      net.minecraft.nbt.ListTag ents) {
+        return games.brennan.dungeontrain.compat.photo.CarriagePhotos.uploadList(
+                CarriageBlockSnapshot.blockEntities(ship, inst.shipyardOrigin, inst.dims), ents,
+                inst.level.registryAccess());
     }
 
     /**
@@ -437,7 +451,14 @@ public final class SharedCarriageEvents {
         // anything that doesn't land.
         for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.all()) {
             try {
-                finalFlushAndReturn(inst, true); // shutdown is one-time → always allow the final capture
+                // A pet sat down since the last upload changes no block, so nothing is queued for it:
+                // ask the pet rule first, or the carriage drifts off without it (the cull path does this
+                // too, in TrainCarriageAppender.tearDownShip).
+                SableManagedShip ship = liveShip(inst.level, inst);
+                List<net.minecraft.world.entity.Entity> drifters = ship == null ? List.of()
+                        : CarriagePets.sittingDrifters(inst.level, ship, inst);
+                // shutdown is one-time → always allow the final capture
+                if (finalFlushAndReturn(inst, true)) leaveWithCarriage(drifters);
             } catch (Throwable th) {
                 LOGGER.debug("[DungeonTrain] shared-carriage final return error for pIdx={}: {}", inst.pIdx, th.toString());
             }
@@ -446,11 +467,24 @@ public final class SharedCarriageEvents {
         SharedGroupPool.returnAllBuffered();
     }
 
+    /**
+     * Sitting pets that just uploaded with their carriage are gone from this world: a copy left here would
+     * be a second one of the same pet. Only these — a standing pet stays where it is, as before.
+     */
+    private static void leaveWithCarriage(List<net.minecraft.world.entity.Entity> drifters) {
+        for (net.minecraft.world.entity.Entity pet : drifters) {
+            pet.discard();
+            LOGGER.info("[DungeonTrain] Sitting pet {} left with its drifting carriage on shutdown",
+                    pet.getType().toShortString());
+        }
+    }
+
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         SharedCarriageRegistry.clear();
         SharedCarriagePool.clear();
         SharedGroupPool.clear();
+        games.brennan.dungeontrain.train.engine.EngineConversion.clear();
         lastMode = null; // the next world decides its own pool from scratch
     }
 }

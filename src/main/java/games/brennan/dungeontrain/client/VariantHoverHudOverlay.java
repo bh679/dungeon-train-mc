@@ -11,6 +11,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -83,6 +84,18 @@ public final class VariantHoverHudOverlay {
 
     public static void clear() {
         hoverStacks = Collections.emptyList();
+        showIcons = true;
+    }
+
+    /**
+     * Leaving a world drops the hover row. Only the server ever clears it otherwise, and a
+     * server that stops while the crosshair is on a variant cell sends nothing: the row then
+     * stayed drawn above the hotbar in the next world (e.g. Test Mode after the editor), and
+     * {@link #hasHover()} kept middle-click on variant copy there.
+     */
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        clear();
     }
 
     /**

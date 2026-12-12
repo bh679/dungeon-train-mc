@@ -31,6 +31,7 @@ public final class EnchiridionAdvancements {
             "dungeon_train/taking_notes",
             "dungeon_train/read_shared_book",
             "dungeon_train/signed_shared_book",
+            "dungeon_train/replied_shared_book",
             "dungeon_train/submitted_death_note",
             "dungeon_train/deathnote_self_target",
             "dungeon_train/submitted_love_note",
@@ -44,6 +45,7 @@ public final class EnchiridionAdvancements {
             "dungeon_train/read_all_stories",
             "dungeon_train/nothing_but_books",
             "dungeon_train/burned_unread",
+            "dungeon_train/void_starting_book",
             "dungeon_train/the_same_but_different",
             "dungeon_train/welcome_back", // switched off for now (welcome_back.json.disabled); kept so a rename re-enables it
             "dungeon_train/the_far_start");
@@ -56,6 +58,8 @@ public final class EnchiridionAdvancements {
     /** Paid Tribute to a photo someone else took. */
     public static final String TRIBUTED_OTHERS_PHOTO = "tributed_others_photo";
     public static final String PHOTOGRAPHED_BY_PLAYERMOB = "photographed_by_playermob";
+    /** A Live Eye selfie with a TV showing the streamer's own stream behind them ({@code compat/photo/SelfieStreamTv}). */
+    public static final String SELFIE_WITH_OWN_STREAM = "selfie_with_own_stream";
     /** Opened a found photo (or paid it Tribute) — "Found Footage", parent of the found-photo advancements. */
     public static final String VIEWED_FOUND_PHOTO = "viewed_found_photo";
     /** A creature that was in a player's photo died within a second of the shot — "Final Moments". */
@@ -97,7 +101,26 @@ public final class EnchiridionAdvancements {
 
     /** Collections that keep a photo for every entry, not just the one that completed them. */
     private static final Set<String> ENTITY_ALBUMS = Set.of(
-            PATH_PREFIX + "nature_documentary", PATH_PREFIX + "most_wanted");
+            PATH_PREFIX + "nature_documentary", PATH_PREFIX + "most_wanted",
+            PATH_PREFIX + "family_photo", PATH_PREFIX + "skeleton_crew", PATH_PREFIX + "photobomb");
+
+    /**
+     * The mob collections that share ticks by name ({@code SharedPhotoCriteria}): Most Wanted and its three
+     * subsets. The client reports which of their mobs it holds photos of at login.
+     */
+    public static final java.util.List<String> SHARED_PHOTO_LISTS = java.util.List.of(
+            PATH_PREFIX + "most_wanted", PATH_PREFIX + "family_photo", PATH_PREFIX + "skeleton_crew",
+            PATH_PREFIX + "photobomb");
+
+    /**
+     * Where a collection borrows a mob's photo when its own album has none: Family Photo, Skeleton Crew and
+     * Photobomb are subsets of Most Wanted, and a tick copied across from it ({@code SharedPhotoCriteria}) brings no photo.
+     * {@code null} for every other advancement.
+     */
+    public static String photoFallbackAlbum(String path) {
+        return (PATH_PREFIX + "family_photo").equals(path) || (PATH_PREFIX + "skeleton_crew").equals(path)
+                || (PATH_PREFIX + "photobomb").equals(path) ? PATH_PREFIX + "most_wanted" : null;
+    }
 
     /**
      * The photo-count categories' albums ({@code PhotoCounts}): every counted photo is kept, numbered,

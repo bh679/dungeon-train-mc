@@ -355,9 +355,9 @@ def test_real_config_every_mod_has_modrinth_pins():
         by_slug_all["windy"]
     cf_only = [o for o in cf_only_all if o["slug"] not in split]
     assert sorted(o["slug"] for o in cf_only) == [
-        "discord-presence", "dpi-bypass-detect", "dungeon-train-backup",
+        "discord-presence", "dpi-bypass-detect", "dungeon-totems", "dungeon-train-backup",
         "dungeon-train-mod-verification", "edible-backpacks", "keep-trim",
-        "lost-city-terrain-fit-wwoo-and-vanilla", "pigman-villagers",
+        "lost-city-terrain-fit-wwoo-and-vanilla", "mc-java-safety-check", "pigman-villagers",
         "sable-fence-trapdoor-fix", "stream-detect",
     ], cf_only
     for opt in cf_only:
@@ -365,7 +365,7 @@ def test_real_config_every_mod_has_modrinth_pins():
         assert not {"modrinth_version", "modrinth_pending_url"} & opt.keys(), opt
     # Hard pins mirrored from the CurseForge pack.
     sable = cfg["sable"]
-    assert sable["modrinth_version"] == "U678xqle", sable  # Sable 2.0.5+mc1.21.1
+    assert sable["modrinth_version"] == "fg9dTRz9", sable  # Sable 2.0.6+mc1.21.1
     by_slug = {o["slug"]: o for o in cfg["optional_mods"]}
     assert by_slug["jade"]["modrinth_version"] == "yd8FKCmx"            # Jade 15.10.5 (Sable compat)
     assert by_slug["distant-horizons"]["modrinth_version"] == "9w34y8ai"  # DH 3.3.3 (Vista needs 3.3.1+)

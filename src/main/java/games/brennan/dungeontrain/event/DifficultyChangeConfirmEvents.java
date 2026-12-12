@@ -7,54 +7,60 @@ import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.ShowDifficultyConfirmPacket;
 import games.brennan.dungeontrain.player.DifficultyPartition;
 import games.brennan.dungeontrain.player.LoadoutStore;
+import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.editor.EditorWorldLayout;
+import games.brennan.dungeontrain.mixin.DedicatedServerSettingsAccessor;
+import games.brennan.dungeontrain.mixin.SettingsInvoker;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.dedicated.DedicatedServer;
+import net.minecraft.server.dedicated.DedicatedServerProperties;
+import net.minecraft.server.dedicated.DedicatedServerSettings;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.CommandEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import org.slf4j.Logger;
 
-import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Holds a difficulty change until the player has been warned what it costs them.
+ * The one gate every difficulty change passes through. The rule: <b>a difficulty change never applies
+ * to the run in progress</b>; it only takes effect for the next run ({@link DifficultyChangePolicy}).
  *
- * <p>With {@code difficultyIsolatedStash} on, each vanilla difficulty is a separate run
- * ({@link DifficultyPartition}): changing difficulty takes the player's entire carried inventory,
- * their XP and their Ender Chest away and hands them the target difficulty's — which, for a
- * difficulty they have never played, is nothing at all ({@code LoadoutStore.clear}). That is
- * indistinguishable from a bug when it happens with no warning, and until now the only explanation
- * arrived <em>after</em> the fact, as a chat line ({@link DifficultyIsolationEvents}).</p>
- *
- * <p>Two entry points, one gate — both cancel and route through {@link #request}:</p>
  * <ul>
- *   <li>{@code ServerGamePacketListenerImplDifficultyMixin} — the vanilla Options-screen Difficulty
- *       button (and any other client that sends {@code ServerboundChangeDifficultyPacket}).</li>
- *   <li>{@link CommandEvent} — {@code /difficulty <level>}. A console, command block or function
- *       has no one to ask, so those run unheld.</li>
+ *   <li>Singleplayer host: the prompt offers "Save for next run" and "Abandon run &amp; restart now",
+ *       both of which leave this world's difficulty alone. Only the Train Editor, which is not a run,
+ *       still changes in place.</li>
+ *   <li>LAN guests, and command blocks or functions on an integrated server: refused. Only the host
+ *       makes the next world.</li>
+ *   <li>Dedicated server: the change is <b>queued for the next restart</b> by writing it into
+ *       {@code server.properties} ({@link #queueForRestart}); vanilla's {@code DedicatedServer#forceDifficulty}
+ *       re-applies that value at boot. An op is asked first ("Change at next restart"); the console, a
+ *       command block or a function queue at once.</li>
  * </ul>
  *
- * <p>On confirm the change is applied directly with {@code MinecraftServer#setDifficulty}, using the
- * same {@code force} flag the origin would have used (the packet handler passes {@code false}, the
- * command {@code true}). Deliberately <b>not</b> a command re-dispatch — re-running the command
- * would need a re-entrancy flag and would tangle with the Free Play confirmation's own re-dispatch
- * ({@code CheatDetectionEvents}), which already gates {@code /difficulty} for a clean run.</p>
+ * <p>Entry points, all routed through {@link #request} or {@link #onDifficultyCommand}:
+ * {@code ServerGamePacketListenerImplDifficultyMixin} (the Options-screen button),
+ * {@code DifficultyCommandMixin} ({@code /difficulty <level>}, {@link #onDifficultyCommand}), and {@code WorldSettingGate#holdDifficulty} (anything that calls
+ * {@code MinecraftServer#setDifficulty} directly, such as Essential's world panel).</p>
  *
- * <p>In singleplayer the prompt is always shown, isolation on or off: a run is a world there, so the
- * player chooses between <b>saving the difficulty for the next run</b> (the client remembers it and the
- * next world starts on it — nothing changes now) and <b>abandoning this run to restart on it now</b>
- * (the client kills the run and reboards). Both answers reach the server as a decline; only a
- * multiplayer client's "Change difficulty" applies the change here. On a dedicated server with
- * {@code difficultyIsolatedStash} off nothing is swapped, so changes there stay instant.</p>
+ * <p>Why so strict: every change applied to a live world fires {@code DifficultyIsolationEvents}, and a
+ * live difficulty switch used to bank and hand back a player's gear, a way for it to survive death.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DifficultyChangeConfirmEvents {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** The vanilla {@code server.properties} key for the difficulty. */
+    private static final String PROPERTIES_KEY = "difficulty";
 
     /**
      * A difficulty change held per-player while its confirmation is open. {@code force} is the
@@ -68,74 +74,138 @@ public final class DifficultyChangeConfirmEvents {
     private DifficultyChangeConfirmEvents() {}
 
     /**
-     * Hold {@code to} and prompt {@code player}, if this change is one worth warning about.
+     * Decide what {@code player}'s request to change to {@code to} does, and do it.
      *
      * @param force    the {@code MinecraftServer#setDifficulty} force flag of the origin path
      * @param announce whether to echo the vanilla command success message once it commits
-     * @return true when the change was held (the caller must cancel it), false to let it run
+     * @return true when the caller must cancel the change (held, queued or refused), false to let it run
      */
     public static boolean request(ServerPlayer player, Difficulty to, boolean force, boolean announce) {
         MinecraftServer server = player.getServer();
         if (server == null) {
             return false;
         }
-        boolean isolated = DungeonTrainConfig.getDifficultyIsolatedStash();
-        // Singleplayer always asks: a run is a world there, so the player picks between saving the
-        // difficulty for the next run and abandoning this one to restart on it now. A dedicated server
-        // with one shared stash has nothing to warn about, so its changes stay instant.
-        if (!isolated && server.isDedicatedServer()) {
-            return false;
+        DifficultyChangePolicy.Outcome outcome = DifficultyChangePolicy.decide(
+            server.isDedicatedServer(), true, server.isSingleplayerOwner(player.getGameProfile()));
+        if (outcome == DifficultyChangePolicy.Outcome.REFUSE) {
+            player.sendSystemMessage(hostOnlyMessage());
+            return true;
         }
         Difficulty from = server.getWorldData().getDifficulty();
-        if (from == to) {
+        if (server instanceof DedicatedServer dedicated) {
+            Difficulty queued = dedicated.getProperties().difficulty;
+            if (to == queued) {
+                // Already what the next restart brings: nothing to ask or change, but say so.
+                player.sendSystemMessage(to == from
+                    ? Component.translatable("commands.difficulty.failure", to.getDisplayName())
+                    : Component.translatable("chat.dungeontrain.difficulty_queued_restart", to.getDisplayName())
+                        .withStyle(ChatFormatting.YELLOW));
+                return true;
+            }
+            if (to == from) {
+                // Taking back a queued change costs nothing, so it needs no warning.
+                player.sendSystemMessage(queueForRestart(server, to));
+                return true;
+            }
+        } else if (from == to) {
             return false;
         }
+        // A test world keeps one profile whatever the difficulty, so there is no swap to warn about.
+        boolean isolated = DungeonTrainConfig.getDifficultyIsolatedStash()
+            && !games.brennan.dungeontrain.perks.PerksGate.isTestWorld();
         boolean targetEmpty = isolated && !LoadoutStore.has(player.getUUID(), DifficultyPartition.keyFor(to));
         PENDING.put(player.getUUID(), new Pending(to, force, announce));
         DungeonTrainNet.sendTo(player, new ShowDifficultyConfirmPacket(from, to, targetEmpty, isolated));
         return true;
     }
 
-    @SubscribeEvent
-    public static void onCommand(CommandEvent event) {
-        CommandSourceStack source = event.getParseResults().getContext().getSource();
-        ServerPlayer player = source.getPlayer();
-        if (player == null) return; // console / command block / function — no one to ask
-        Difficulty to = targetOf(event.getParseResults().getReader().getString());
-        if (to == null) return;     // not `/difficulty <level>` (a bare query changes nothing)
-        if (request(player, to, true, true)) {
-            event.setCanceled(true);
-        }
-    }
-
     /**
-     * The difficulty {@code raw} sets, or null when it isn't a {@code /difficulty <level>}. Parsed
-     * off the raw string rather than the Brigadier tree so aliases and the namespaced
-     * {@code minecraft:difficulty} form are handled uniformly — the same reasoning as
-     * {@code CommandAllowlist}.
+     * {@code /difficulty <level>} however it runs: typed, through {@code /execute as …}, a function or
+     * a command block. Called from {@code DifficultyCommandMixin} at the head of vanilla's
+     * {@code DifficultyCommand#setDifficulty}, where the source is the one the command really runs as.
+     *
+     * @return the command's result when this handled it (vanilla must not run), or null to let
+     *         vanilla run as normal
      */
-    private static Difficulty targetOf(String raw) {
-        String[] parts = raw.trim().toLowerCase(Locale.ROOT).split("\\s+");
-        if (parts.length < 2) return null;
-        String root = parts[0].startsWith("/") ? parts[0].substring(1) : parts[0];
-        if (!root.equals("difficulty") && !root.equals("minecraft:difficulty")) return null;
-        return Difficulty.byName(parts[1]);
+    public static Integer onDifficultyCommand(CommandSourceStack source, Difficulty to) {
+        ServerPlayer player = source.getPlayer();
+        MinecraftServer server = source.getServer();
+        if (player != null) {
+            if (DifficultyChangePolicy.decide(server.isDedicatedServer(), true,
+                    server.isSingleplayerOwner(player.getGameProfile())) == DifficultyChangePolicy.Outcome.REFUSE) {
+                source.sendFailure(hostOnlyMessage()); // a refusal fails the command (result 0)
+                return 0;
+            }
+            return request(player, to, true, true) ? 1 : null;
+        }
+        // Console, command block or function: no one to ask.
+        if (DifficultyChangePolicy.decide(server.isDedicatedServer(), false, false)
+                == DifficultyChangePolicy.Outcome.QUEUE_RESTART) {
+            Component message = queueForRestart(server, to);
+            source.sendSuccess(() -> message, true);
+            return 1;
+        }
+        source.sendFailure(hostOnlyMessage());
+        return 0;
     }
 
     /** Called from {@code DifficultyConfirmResponsePacket} on the server thread. */
     public static void onConfirmResponse(ServerPlayer player, boolean confirmed) {
         Pending pending = PENDING.remove(player.getUUID());
         if (pending == null) return;
-        if (!confirmed) return; // backed out — the difficulty stayed as it was
+        if (!confirmed) return; // backed out, or saved for the next run: the difficulty stayed as it was
         MinecraftServer server = player.getServer();
         if (server == null) return;
-        // Applied with the world-setting gate open: MinecraftServerDifficultyMixin would otherwise hold
-        // this confirmed change and ask about it a second time.
+        if (server.isDedicatedServer()) {
+            // "Change at next restart".
+            player.sendSystemMessage(queueForRestart(server, pending.to()));
+            return;
+        }
+        if (!EditorWorldLayout.isEditorWorld(player.level())) {
+            // A run world never offers an in-place change; a client that sends one anyway is refused.
+            LOGGER.warn("[DungeonTrain] Refused an in-place difficulty change from {} in a run world",
+                player.getName().getString());
+            return;
+        }
+        // The Train Editor, not a run: change in place. Applied with the world-setting gate open, or
+        // MinecraftServerWorldSettingsMixin would hold this confirmed change and ask a second time.
         WorldSettingGate.applying(() -> server.setDifficulty(pending.to(), pending.force()));
         if (pending.announce() && server.getWorldData().getDifficulty() == pending.to()) {
             player.createCommandSourceStack().sendSuccess(
                 () -> Component.translatable("commands.difficulty.success", pending.to().getDisplayName()), true);
         }
+    }
+
+    /**
+     * Queue {@code to} for a dedicated server's next restart: write it into {@code server.properties},
+     * in memory and on disk (through the settings holder, so a later vanilla save of the properties
+     * keeps it). The live world keeps its difficulty. Choosing the live difficulty takes a queued
+     * change back. Does nothing on an integrated server.
+     *
+     * @return the line to show whoever asked
+     */
+    public static Component queueForRestart(MinecraftServer server, Difficulty to) {
+        Difficulty live = server.getWorldData().getDifficulty();
+        if (server instanceof DedicatedServer dedicated) {
+            DedicatedServerSettings settings = ((DedicatedServerSettingsAccessor) dedicated).dungeontrain$settings();
+            settings.update(properties -> {
+                SettingsInvoker invoker = (SettingsInvoker) (Object) properties;
+                Properties raw = invoker.dungeontrain$cloneProperties();
+                raw.setProperty(PROPERTIES_KEY, to.getKey());
+                return (DedicatedServerProperties) invoker.dungeontrain$reload(server.registryAccess(), raw);
+            });
+            LOGGER.info("[DungeonTrain] Difficulty {} queued for the next restart (live: {})",
+                to.getKey(), live.getKey());
+        }
+        return to == live
+            ? Component.translatable("chat.dungeontrain.difficulty_queue_cancelled", to.getDisplayName())
+                .withStyle(ChatFormatting.YELLOW)
+            : Component.translatable("chat.dungeontrain.difficulty_queued_restart", to.getDisplayName())
+                .withStyle(ChatFormatting.YELLOW);
+    }
+
+    private static Component hostOnlyMessage() {
+        return Component.translatable("chat.dungeontrain.difficulty_host_only").withStyle(ChatFormatting.YELLOW);
     }
 
     /** A player who logs out mid-prompt has nothing held for them. */

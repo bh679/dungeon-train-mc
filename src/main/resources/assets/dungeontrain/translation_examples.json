@@ -1,4 +1,243 @@
 {
+  "chat.dungeontrain.hack_report.sent_many": {
+    "1": { "label": "how many items the report carried", "examples": ["3", "12"] }
+  },
+  "chat.dungeontrain.hack_report.sent_inside": {
+    "1": { "label": "how many of those were found inside a shulker box, bundle or backpack", "examples": ["2", "9"] }
+  },
+  "screen.dungeontrain.hack_report_picker.summary": {
+    "1": { "label": "how many inventory slots are ticked", "examples": ["1", "4"] }
+  },
+  "screen.dungeontrain.hack_report_picker.summary_inside": {
+    "1": { "label": "how many inventory slots are ticked", "examples": ["2", "5"] },
+    "2": { "label": "how many items are packed inside the ticked containers", "examples": ["27", "8"] }
+  },
+  "chat.dungeontrain.hack_report.prompt": {
+    "1": { "label": "the item's name in square brackets, hoverable", "examples": ["[Netherite Sword]", "[Diamond Chestplate]"] }
+  },
+  "chat.dungeontrain.editor.test_setting_value": {
+    "1": { "label": "an editor Settings row's name, as the X menu shows it", "examples": ["Redstone", "Fluid flow"] },
+    "2": { "label": "that row's new value, as its cell shows it", "examples": ["On", "Live"] }
+  },
+  "commands.dungeontrain.perks.unknown_perk": {
+    "1": { "label": "what the player typed as a perk id", "examples": ["share-hearts", "speedy"] }
+  },
+  "commands.dungeontrain.perks.unknown_class": {
+    "1": { "label": "what the player typed as a class id", "examples": ["lover", "wizard"] }
+  },
+  "commands.dungeontrain.perks.granted": {
+    "1": { "label": "a player name, or how many players", "examples": ["Steve", "3 players"] },
+    "2": { "label": "how many perks changed", "examples": ["4", "37"] }
+  },
+  "commands.dungeontrain.perks.revoked": {
+    "1": { "label": "a player name, or how many players", "examples": ["Steve", "3 players"] },
+    "2": { "label": "how many perks changed", "examples": ["4", "37"] }
+  },
+  "commands.dungeontrain.perks.players": {
+    "1": { "label": "how many players", "examples": ["2", "5"] }
+  },
+  "commands.dungeontrain.perks.points.unlimited": {
+    "1": { "label": "a player name, or how many players", "examples": ["Steve", "3 players"] }
+  },
+  "commands.dungeontrain.perks.points.normal": {
+    "1": { "label": "a player name, or how many players", "examples": ["Steve", "3 players"] }
+  },
+  "commands.dungeontrain.perks.points.reset": {
+    "1": { "label": "how many points came back", "examples": ["12", "220"] },
+    "2": { "label": "a player name, or how many players", "examples": ["Steve", "3 players"] }
+  },
+  "commands.dungeontrain.perks.display.set": {
+    "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
+  },
+  "commands.dungeontrain.perks.display.set_auto": {
+    "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
+  },
+  "commands.dungeontrain.perks.display.current": {
+    "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
+  },
+  "commands.dungeontrain.perks.display.current_auto": {
+    "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
+  },
+  "gui.dungeontrain.editor_menu.dates.title": {
+    "1": { "label": "the build's name", "examples": ["taschristmascarriage", "Spooky fall carriage"] }
+  },
+  "gui.dungeontrain.editor_menu.dates.row": {
+    "1": { "label": "a festival name", "examples": ["Christmas", "Diwali"] },
+    "2": { "label": "when it next falls", "examples": ["18 Dec to 26 Dec", "6 Nov to 10 Nov"] }
+  },
+  "gui.dungeontrain.editor_menu.dates.window": {
+    "1": { "label": "a day and short month", "examples": ["18 Dec", "6 Nov"] },
+    "2": { "label": "a day and short month", "examples": ["26 Dec", "10 Nov"] }
+  },
+  "chat.dungeontrain.editor.gate_periods_saved": {
+    "1": { "label": "a template id", "examples": ["taschristmascarriage", "maze"] },
+    "2": { "label": "festival ids, comma separated", "examples": ["christmas", "halloween, day_of_the_dead"] }
+  },
+  "chat.dungeontrain.editor.unknown_period": {
+    "1": { "label": "what the player typed", "examples": ["xmas", "easter2"] }
+  },
+  "gui.dungeontrain.tribute_webhook.renaming": {
+    "1": { "label": "the webhook's name as the player typed it, or 'Webhook 3' if it has none", "examples": ["Family server", "Webhook 3"] }
+  },
+  "gui.dungeontrain.tribute_webhook.unnamed": {
+    "1": { "label": "a number: which link this is, in the order the player added them", "examples": ["3"] }
+  },
+  "chat.dungeontrain.death_video.saved": {
+    "1": { "label": "the saved video's file name, a clickable link; never translated", "examples": ["death-2026-11-21_23-58-04.mp4"] }
+  },
+  "chat.dungeontrain.event.in_24h": {
+    "1": { "label": "the event's name, from the website, never translated; shown in bold", "examples": ["AshSeven goes for Everything Burrito"] }
+  },
+  "chat.dungeontrain.event.in_1h": {
+    "1": { "label": "the event's name, from the website, never translated; shown in bold", "examples": ["AshSeven goes for Everything Burrito"] }
+  },
+  "chat.dungeontrain.event.in_10m": {
+    "1": { "label": "the event's name, from the website, never translated; shown in bold", "examples": ["AshSeven goes for Everything Burrito"] }
+  },
+  "chat.dungeontrain.event.now": {
+    "1": { "label": "the event's name, from the website, never translated; shown in bold", "examples": ["AshSeven goes for Everything Burrito"] }
+  },
+  "chat.dungeontrain.public_posts.death.two": {
+    "1": {
+      "label": "the carriage number the player died at",
+      "examples": [
+        "412",
+        "87"
+      ]
+    },
+    "2": {
+      "label": "the social platform's name, never translated; shown as a link",
+      "examples": [
+        "Instagram",
+        "Facebook"
+      ]
+    },
+    "3": {
+      "label": "the second social platform's name, never translated; shown as a link",
+      "examples": [
+        "Facebook"
+      ]
+    }
+  },
+  "chat.dungeontrain.public_posts.death.plain.two": {
+    "1": {
+      "label": "the social platform's name, never translated; shown as a link",
+      "examples": [
+        "Instagram",
+        "Facebook"
+      ]
+    },
+    "2": {
+      "label": "the second social platform's name, never translated; shown as a link",
+      "examples": [
+        "Facebook"
+      ]
+    }
+  },
+  "chat.dungeontrain.public_posts.photo.two": {
+    "1": {
+      "label": "the photo's title",
+      "examples": [
+        "Sunset Bridge"
+      ]
+    },
+    "2": {
+      "label": "the social platform's name, never translated; shown as a link",
+      "examples": [
+        "Instagram",
+        "Facebook"
+      ]
+    },
+    "3": {
+      "label": "the second social platform's name, never translated; shown as a link",
+      "examples": [
+        "Facebook"
+      ]
+    }
+  },
+  "chat.dungeontrain.public_posts.photo.plain.two": {
+    "1": {
+      "label": "the social platform's name, never translated; shown as a link",
+      "examples": [
+        "Instagram",
+        "Facebook"
+      ]
+    },
+    "2": {
+      "label": "the second social platform's name, never translated; shown as a link",
+      "examples": [
+        "Facebook"
+      ]
+    }
+  },
+  "gui.dungeontrain.menu.backdrop.live_named": {
+    "1": {
+      "label": "the name of the player streaming live, shown over the main menu",
+      "examples": [
+        "Iffy8251",
+        "Steve"
+      ]
+    }
+  },
+  "gui.dungeontrain.menu.backdrop.photo_by": {
+    "1": {
+      "label": "the name of the player who took the tributed photo behind the main menu",
+      "examples": [
+        "Iffy8251",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.public_posts.death": {
+    "1": {
+      "label": "the carriage number the player died at",
+      "examples": [
+        "412",
+        "87"
+      ]
+    },
+    "2": {
+      "label": "the social platform's name, never translated",
+      "examples": [
+        "Instagram",
+        "Facebook"
+      ]
+    }
+  },
+  "chat.dungeontrain.public_posts.death.plain": {
+    "1": {
+      "label": "the social platform's name, never translated",
+      "examples": [
+        "Instagram",
+        "Facebook"
+      ]
+    }
+  },
+  "chat.dungeontrain.public_posts.photo": {
+    "1": {
+      "label": "the photo's title",
+      "examples": [
+        "Sunset Bridge",
+        "Ride photo"
+      ]
+    },
+    "2": {
+      "label": "the social platform's name, never translated",
+      "examples": [
+        "Instagram",
+        "Facebook"
+      ]
+    }
+  },
+  "chat.dungeontrain.public_posts.photo.plain": {
+    "1": {
+      "label": "the social platform's name, never translated",
+      "examples": [
+        "Instagram",
+        "Facebook"
+      ]
+    }
+  },
   "gui.dungeontrain.editor_screen.stages.delete_confirm": {
     "1": {
       "label": "the display name of the stage about to be deleted",
@@ -990,6 +1229,15 @@
       ]
     }
   },
+  "chat.dungeontrain.mailbox.not_yours": {
+    "1": {
+      "label": "the name of the player the mailbox belongs to",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.update_notice.ago": {
     "1": {
       "label": "how long ago the release was published, already translated with its unit",
@@ -997,6 +1245,51 @@
         "42 seconds",
         "7 minutes",
         "2 hours"
+      ]
+    }
+  },
+  "chat.dungeontrain.low_disk": {
+    "1": {
+      "label": "the free space left on the drive, with its unit",
+      "examples": [
+        "3.2 GB",
+        "4.8 GB"
+      ]
+    }
+  },
+  "chat.dungeontrain.low_disk.critical": {
+    "1": {
+      "label": "the free space left on the drive, with its unit",
+      "examples": [
+        "412 MB",
+        "950 MB"
+      ]
+    }
+  },
+  "chat.dungeontrain.low_disk.server": {
+    "1": {
+      "label": "the free space left on the drive, with its unit",
+      "examples": [
+        "812 MB",
+        "2.4 GB"
+      ]
+    }
+  },
+  "toast.dungeontrain.low_disk.body": {
+    "1": {
+      "label": "the free space left on the drive, with its unit",
+      "examples": [
+        "3.2 GB",
+        "4.8 GB"
+      ]
+    }
+  },
+  "toast.dungeontrain.low_disk.critical_body": {
+    "1": {
+      "label": "the free space left on the drive, with its unit",
+      "examples": [
+        "412 MB",
+        "950 MB"
       ]
     }
   },
@@ -1072,6 +1365,22 @@
       "examples": [
         "4",
         "3.5"
+      ]
+    }
+  },
+  "gui.dungeontrain.options.needs_mod": {
+    "1": { "label": "the other mod's name, always left in English", "examples": ["TrashSlot", "Scribble", "Sable: Ragdolls"] }
+  },
+  "gui.dungeontrain.options.stream.preview.click": {
+    "1": { "label": "the setting's current value, the same word its Options button shows (On/Off, a name choice or a size)", "examples": ["ON", "Minecraft", "100%"] },
+    "2": { "label": "the value one click changes it to, in the same form", "examples": ["OFF", "Discord", "150%"] }
+  },
+  "gui.dungeontrain.options.ffmpeg.downloading_percent": {
+    "1": {
+      "label": "how much of the download is done, a whole number from 0 to 100",
+      "examples": [
+        "42",
+        "100"
       ]
     }
   },
@@ -1275,6 +1584,23 @@
       ]
     }
   },
+  "chat.dungeontrain.nap.obelisk_needs.one": {
+    "1": {
+      "label": "how many more Amber Gems the obelisk needs (always 1)",
+      "examples": [
+        "1"
+      ]
+    }
+  },
+  "chat.dungeontrain.nap.obelisk_needs.other": {
+    "1": {
+      "label": "how many more Amber Gems the obelisk needs, 2 to 6",
+      "examples": [
+        "3",
+        "6"
+      ]
+    }
+  },
   "gui.dungeontrain.photo_tribute.viewer.st": {
     "1": {
       "label": "which viewer of the photo the player is (a number taking this ending)",
@@ -1373,6 +1699,9 @@
       ]
     }
   },
+  "item.dungeontrain.reply_draft": {
+    "1": { "label": "the title of the book being replied to", "examples": ["Lost Carriage", "My Third Life"] }
+  },
   "item.dungeontrain.shared_photo.by": {
     "1": {
       "label": "the player who took the photo",
@@ -1458,6 +1787,50 @@
       ]
     }
   },
+  "chat.dungeontrain.difficulty_profile.restart_banked": {
+    "1": {
+      "label": "the difficulty the server runs on since its restart",
+      "examples": [
+        "Hard",
+        "Easy"
+      ]
+    },
+    "2": {
+      "label": "the difficulty the player's carried gear belongs to",
+      "examples": [
+        "Normal",
+        "Hard"
+      ]
+    }
+  },
+  "chat.dungeontrain.difficulty_profile.restart_empty": {
+    "1": {
+      "label": "the difficulty the server runs on since its restart",
+      "examples": [
+        "Hard",
+        "Easy"
+      ]
+    }
+  },
+  "chat.dungeontrain.difficulty_queue_cancelled": {
+    "1": {
+      "label": "the difficulty the server keeps after its next restart",
+      "examples": [
+        "Normal",
+        "Hard"
+      ]
+    }
+  },
+  "chat.dungeontrain.difficulty_queued_restart": {
+    "1": {
+      "label": "the difficulty the server switches to at its next restart",
+      "examples": [
+        "Hard",
+        "Peaceful",
+        "Easy"
+      ]
+    }
+  },
   "chat.dungeontrain.difficulty_next_run": {
     "1": {
       "label": "the difficulty the next run starts on",
@@ -1475,12 +1848,14 @@
         "Hard",
         "Easy"
       ]
-    },
-    "2": {
-      "label": "the difficulty left behind",
+    }
+  },
+  "chat.dungeontrain.difficulty_profile.swapped_perks": {
+    "1": {
+      "label": "the difficulty just switched to",
       "examples": [
-        "Normal",
-        "Hard"
+        "Hard",
+        "Easy"
       ]
     }
   },
@@ -2136,6 +2511,24 @@
       "label": "the Adventure Item Stats settings that were changed",
       "examples": [
         "maxEnchantLevel: 5 -> 100"
+      ]
+    }
+  },
+  "chat.dungeontrain.free_play.cause.server_command": {
+    "1": {
+      "label": "the command the server ran",
+      "examples": [
+        "/give",
+        "/effect"
+      ]
+    }
+  },
+  "chat.dungeontrain.free_play.cause.world_setting": {
+    "1": {
+      "label": "the setting's technical name",
+      "examples": [
+        "fallDamage",
+        "spawn-monsters"
       ]
     }
   },
@@ -3122,6 +3515,303 @@
       ]
     }
   },
+  "chat.dungeontrain.shared_carriage.cold.1": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.cold.2": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.cold.3": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.cold.4": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.last.1": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.last.2": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.last.3": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.last.4": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.catches.1": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.catches.2": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
+  "chat.dungeontrain.shared_carriage.catches.3": {
+    "1": {
+      "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
+      "examples": [
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.1",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.2",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.3",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.4",
+          "args": []
+        },
+        {
+          "key": "chat.dungeontrain.shared_carriage.noun.room",
+          "args": []
+        }
+      ]
+    }
+  },
   "chat.dungeontrain.shared_carriage.seen.1": {
     "1": {
       "label": "the carriage noun for this line, from shared_carriage.noun.* — noun.room when the line announces a dimensional carriage",
@@ -3722,6 +4412,47 @@
       "examples": [
         "47",
         "100"
+      ]
+    }
+  },
+  "gui.dungeontrain.death.echo.mood_pair": {
+    "1": {
+      "label": "how friendly the echo is, as a personality word",
+      "examples": [
+        "Very Friendly",
+        "Skeptical"
+      ]
+    },
+    "2": {
+      "label": "how ready the echo is to fight, as a personality word",
+      "examples": [
+        "Shy",
+        "Very Aggressive"
+      ]
+    }
+  },
+  "gui.dungeontrain.death.echo.skill_tip": {
+    "1": {
+      "label": "the reaction skill's name",
+      "examples": [
+        "Ranged",
+        "Building"
+      ]
+    },
+    "2": {
+      "label": "the echo's reaction speed for that skill, 0 to 10",
+      "examples": [
+        "7",
+        "0"
+      ]
+    }
+  },
+  "gui.dungeontrain.death.echo.armour_tip": {
+    "1": {
+      "label": "the echo's armour points, as the armour bar shows them",
+      "examples": [
+        "14",
+        "7"
       ]
     }
   },
@@ -4532,6 +5263,33 @@
       ]
     }
   },
+  "gui.dungeontrain.nap.ongoing.headline": {
+    "1": {
+      "label": "which ride this is, as an ordinal in your language (previous deaths + 1)",
+      "examples": [
+        "fifth",
+        "37th"
+      ]
+    }
+  },
+  "gui.dungeontrain.nap.ongoing.subline_past.one": {
+    "1": {
+      "label": "how many lives came before this one (digits)",
+      "examples": [
+        "1",
+        "21"
+      ]
+    }
+  },
+  "gui.dungeontrain.nap.ongoing.subline_past.other": {
+    "1": {
+      "label": "how many lives came before this one (digits)",
+      "examples": [
+        "4",
+        "37"
+      ]
+    }
+  },
   "gui.dungeontrain.death.narr.photos": {
     "1": {
       "label": "how many photos this ride captured",
@@ -4589,7 +5347,33 @@
       ]
     }
   },
+  "gui.dungeontrain.difficulty_confirm.loss_server": {
+    "1": {
+      "label": "the difficulty the server switches to at the restart",
+      "examples": [
+        "Hard",
+        "Easy"
+      ]
+    },
+    "2": {
+      "label": "the difficulty the server runs on now",
+      "examples": [
+        "Normal",
+        "Hard"
+      ]
+    }
+  },
   "gui.dungeontrain.difficulty_confirm.kept": {
+    "1": {
+      "label": "a difficulty name",
+      "examples": [
+        "Hard",
+        "Peaceful",
+        "Normal"
+      ]
+    }
+  },
+  "gui.dungeontrain.difficulty_confirm.kept_perks": {
     "1": {
       "label": "a difficulty name",
       "examples": [
@@ -4828,6 +5612,14 @@
       ]
     }
   },
+  "gui.dungeontrain.editor_screen.sheet.oversized_blocks": {
+    "1": {
+      "label": "how many blocks the build holds, already formatted with thousands separators",
+      "examples": [
+        "63,669"
+      ]
+    }
+  },
   "gui.dungeontrain.editor_screen.sub_variants_of": {
     "1": {
       "label": "the name of the group template whose sub-variants are listed",
@@ -4920,6 +5712,24 @@
       "examples": [
         "Fill all",
         "Burst 2"
+      ]
+    }
+  },
+  "gui.dungeontrain.live.mic_hint": {
+    "1": {
+      "label": "the name of the key bound to Toggle Live Eye Mic, as the game shows it",
+      "examples": [
+        "K",
+        "Mouse Button 5"
+      ]
+    }
+  },
+  "gui.dungeontrain.options.mic_mix.value": {
+    "1": {
+      "label": "the mic's share of the stream's sound, a whole number from 0 to 100 (the percent sign follows)",
+      "examples": [
+        "50",
+        "75"
       ]
     }
   },
@@ -5254,6 +6064,15 @@
       "examples": [
         "%1$s",
         "%1$s, %2$s"
+      ]
+    }
+  },
+  "gui.dungeontrain.translate.edit.translator_note.shipped": {
+    "1": {
+      "label": "the translator who wrote the note",
+      "examples": [
+        "老本願",
+        "SandRuin"
       ]
     }
   },
@@ -6401,6 +7220,42 @@
       ]
     }
   },
+  "advancements.dungeontrain.dungeon_train.undead_commuter.description": {
+    "1": {
+      "label": "carriages to travel, from the requirement",
+      "examples": [
+        "1000",
+        "500"
+      ]
+    }
+  },
+  "advancements.dungeontrain.dungeon_train.heart_of_stone.description": {
+    "1": {
+      "label": "carriages to travel, from the requirement",
+      "examples": [
+        "500",
+        "250"
+      ]
+    }
+  },
+  "advancements.dungeontrain.dungeon_train.seeing_red.description": {
+    "1": {
+      "label": "carriages to travel, from the requirement",
+      "examples": [
+        "500",
+        "250"
+      ]
+    }
+  },
+  "advancements.dungeontrain.dungeon_train.party_of_one.description": {
+    "1": {
+      "label": "carriages to travel, from the requirement",
+      "examples": [
+        "500",
+        "250"
+      ]
+    }
+  },
   "advancements.dungeontrain.dungeon_train.no_container_100.description": {
     "1": {
       "label": "carriages to travel, from the requirement",
@@ -6505,10 +7360,45 @@
   },
   "chat.dungeontrain.lucky_loot.bonus": {
     "1": {
-      "label": "how many extra items the Luck effect added (3 to 10)",
+      "label": "how many extra items the Luck effect added (3 to 20)",
       "examples": [
         "3",
         "10"
+      ]
+    }
+  },
+  "chat.dungeontrain.lucky_loot.vault_bonus": {
+    "1": {
+      "label": "how many extra items the Luck effect added to the vault's reward (1 to 10)",
+      "examples": [
+        "1",
+        "4"
+      ]
+    }
+  },
+  "chat.dungeontrain.lucky_loot.vase_bonus_many": {
+    "1": {
+      "label": "how many extra items fell out of the vase (always more than one)",
+      "examples": [
+        "2"
+      ]
+    }
+  },
+  "chat.dungeontrain.lucky_loot.crumble": {
+    "1": {
+      "label": "how many of the chest's items Bad Luck destroyed (1 to 6)",
+      "examples": [
+        "1",
+        "4"
+      ]
+    }
+  },
+  "chat.dungeontrain.lucky_loot.vault_crumble": {
+    "1": {
+      "label": "how many items Bad Luck took from the vault's reward",
+      "examples": [
+        "1",
+        "3"
       ]
     }
   },
@@ -6702,6 +7592,22 @@
       ]
     }
   },
+  "gui.dungeontrain.editor_menu.plot.ground": {
+    "1": {
+      "label": "the Ground level, already translated",
+      "examples": [
+        "Bottom",
+        "Door"
+      ]
+    },
+    "2": {
+      "label": "the block row inside the room",
+      "examples": [
+        "0",
+        "5"
+      ]
+    }
+  },
   "gui.dungeontrain.editor_menu.plot.fog": {
     "1": {
       "label": "the Fog setting, already translated",
@@ -6717,6 +7623,15 @@
       "examples": [
         "On",
         "Off"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_menu.plot.entrance": {
+    "1": {
+      "label": "the Entrance setting, already translated",
+      "examples": [
+        "Two-way",
+        "One-way"
       ]
     }
   },
@@ -6787,6 +7702,15 @@
       "examples": [
         "8",
         "3"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_menu.plot.door_distance": {
+    "1": {
+      "label": "how many blocks of open floor stand between the room and each door",
+      "examples": [
+        "16",
+        "0"
       ]
     }
   },
@@ -7144,6 +8068,44 @@
       ]
     }
   },
+  "gui.dungeontrain.editor_menu.block_variant.group_ref_facing": {
+    "1": {
+      "label": "the referenced group's id",
+      "examples": [
+        "3",
+        "12"
+      ]
+    },
+    "2": {
+      "label": "the facing this reference pins (an English direction word or compass point)",
+      "examples": [
+        "north",
+        "east",
+        "NE"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_menu.block_variant.bed_colours_count": {
+    "1": {
+      "label": "how many bed colours are switched on",
+      "examples": [
+        "2",
+        "16"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_menu.block_variant.sign_screen_title_shared": {
+    "1": { "label": "how many sign options in the cell share this text", "examples": ["2", "4"] }
+  },
+  "gui.dungeontrain.editor_menu.block_variant.sign_screen_line": {
+    "1": { "label": "the line number on the sign, 1 to 4", "examples": ["1", "4"] }
+  },
+  "gui.dungeontrain.editor_menu.block_variant.sign_screen_colour": {
+    "1": { "label": "the dye colour name of the sign's text", "examples": ["Black", "Light Blue"] }
+  },
+  "gui.dungeontrain.editor_menu.block_variant.sign_screen_glow": {
+    "1": { "label": "whether the text glows: the word On or Off", "examples": ["On", "Off"] }
+  },
   "gui.dungeontrain.editor_menu.container.title_at": {
     "1": {
       "label": "the container's x,y,z inside the plot",
@@ -7161,12 +8123,79 @@
       ]
     }
   },
+  "gui.dungeontrain.editor_menu.container.book_ench": {
+    "1": {
+      "label": "how many random enchantments the book gets, one number or a range",
+      "examples": [
+        "1-7",
+        "3"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_menu.container.book_level": {
+    "1": { "label": "the levels the book's random enchantments roll at", "examples": ["max", "3-max", "2-4"] }
+  },
+  "gui.dungeontrain.editor_menu.container.book_list": {
+    "1": { "label": "how many enchantments are switched on", "examples": ["38", "12"] },
+    "2": { "label": "how many enchantments the list holds", "examples": ["42"] }
+  },
+  "gui.dungeontrain.editor_menu.container.book_list_new": {
+    "1": { "label": "how many enchantments the builder has not decided on yet", "examples": ["3", "1"] }
+  },
+  "chat.dungeontrain.editor_bar.contents_menu.book_ench_new": {
+    "1": { "label": "how many enchantments the builder has not decided on yet", "examples": ["3", "1"] }
+  },
   "gui.dungeontrain.editor_menu.container.vault_key": {
     "1": {
       "label": "the name of the key item that unlocks the vault",
       "examples": [
         "Trial Key",
         "Ominous Trial Key"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_menu.container.tier_basic": {
+    "1": {
+      "label": "how many picks the vault's Basic tier rolls: one number, or a min-max range",
+      "examples": [
+        "3-5",
+        "1"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_menu.container.tier_best": {
+    "1": {
+      "label": "how many picks the vault's Best tier rolls: one number, or a min-max range",
+      "examples": [
+        "3-5",
+        "1"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_menu.block_variant.trap_pct": {
+    "1": {
+      "label": "the percent chance the chest spawns as a trapped chest (a whole number, the % sign follows)",
+      "examples": [
+        "25",
+        "100"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_menu.container.contents": {
+    "1": {
+      "label": "the id of the loot prefab the shulker box is filled from",
+      "examples": [
+        "shulker_supplies",
+        "mining"
+      ]
+    }
+  },
+  "chat.dungeontrain.editor_bar.contents_menu.contents_set": {
+    "1": {
+      "label": "the id of the loot prefab the shulker box is filled from",
+      "examples": [
+        "shulker_supplies",
+        "mining"
       ]
     }
   },
@@ -8219,6 +9248,33 @@
       "examples": [
         "maze",
         "3"
+      ]
+    }
+  },
+  "chat.dungeontrain.editor.baked_track_stage_palette": {
+    "1": {
+      "label": "a stage id",
+      "examples": [
+        "stone",
+        "desert"
+      ]
+    },
+    "2": {
+      "label": "the solid block ids baked into the track palette",
+      "examples": [
+        "[minecraft:stone_bricks, minecraft:cobblestone]"
+      ]
+    },
+    "3": {
+      "label": "the wood family id",
+      "examples": [
+        "spruce"
+      ]
+    },
+    "4": {
+      "label": "the stone family id",
+      "examples": [
+        "stone_bricks"
       ]
     }
   },
@@ -11291,6 +12347,16 @@
       ]
     }
   },
+  "chat.dungeontrain.editor.unknown_ground_option_try": {
+    "1": {
+      "label": "what the player typed",
+      "examples": [
+        "north",
+        "x",
+        "12"
+      ]
+    }
+  },
   "chat.dungeontrain.editor.unknown_fog_option_try": {
     "1": {
       "label": "what the player typed",
@@ -11302,6 +12368,16 @@
     }
   },
   "chat.dungeontrain.editor.unknown_drift_option_try": {
+    "1": {
+      "label": "what the player typed",
+      "examples": [
+        "north",
+        "x",
+        "12"
+      ]
+    }
+  },
+  "chat.dungeontrain.editor.unknown_entrance_option_try": {
     "1": {
       "label": "what the player typed",
       "examples": [
@@ -14442,12 +15518,38 @@
       ]
     }
   },
+  "chat.dungeontrain.editor_bar.common.cell_already_references_group_facing": {
+    "1": {
+      "label": "the lock-id group number",
+      "examples": [
+        "3",
+        "12"
+      ]
+    },
+    "2": {
+      "label": "the facing the reference pins (an English direction word or compass point)",
+      "examples": [
+        "north",
+        "up",
+        "SW"
+      ]
+    }
+  },
   "chat.dungeontrain.editor_bar.variant_menu.added_group_reference": {
     "1": {
       "label": "lock-id (group number)",
       "examples": [
         "3",
         "12"
+      ]
+    }
+  },
+  "chat.dungeontrain.editor_bar.variant_menu.group_menu_no_cells": {
+    "1": {
+      "label": "lock-id (group number)",
+      "examples": [
+        "30",
+        "4"
       ]
     }
   },
@@ -14555,6 +15657,24 @@
       ]
     }
   },
+  "chat.dungeontrain.editor_bar.variant_menu.rotation_free": {
+    "1": {
+      "label": "lock-group number",
+      "examples": [
+        "2",
+        "9"
+      ]
+    }
+  },
+  "chat.dungeontrain.editor_bar.variant_menu.rotation_locked": {
+    "1": {
+      "label": "lock-group number",
+      "examples": [
+        "2",
+        "9"
+      ]
+    }
+  },
   "chat.dungeontrain.editor_bar.clipboard.lock_suffix": {
     "1": {
       "label": "lock-id number",
@@ -14588,6 +15708,24 @@
       "examples": [
         "copies",
         "not copies"
+      ]
+    }
+  },
+  "chat.dungeontrain.editor_bar.variant_menu.waterlogged": {
+    "1": {
+      "label": "block name",
+      "examples": [
+        "Oak Stairs",
+        "Stone Brick Slab"
+      ]
+    }
+  },
+  "chat.dungeontrain.editor_bar.variant_menu.dried": {
+    "1": {
+      "label": "block name",
+      "examples": [
+        "Oak Stairs",
+        "Stone Brick Slab"
       ]
     }
   },
@@ -15614,6 +16752,58 @@
       ]
     }
   },
+  "chat.dungeontrain.vault_first": {
+    "1": {
+      "label": "the item's name",
+      "examples": [
+        "Mace",
+        "Fox Spawn Egg"
+      ]
+    }
+  },
+  "lore.dungeontrain.vault_find.serial": {
+    "1": {
+      "label": "the item's number: how many of it have ever come out of a vault, counting this one",
+      "examples": [
+        "1",
+        "37"
+      ]
+    }
+  },
+  "lore.dungeontrain.vault_find.pulled_by": {
+    "1": {
+      "label": "the player who opened the vault",
+      "examples": [
+        "Steve"
+      ]
+    },
+    "2": {
+      "label": "the date it came out of the vault, year-month-day",
+      "examples": [
+        "2026-11-07"
+      ]
+    }
+  },
+  "gui.dungeontrain.update_help.intro.modpack": {
+    "1": {
+      "label": "the launcher's name, a brand name left untranslated",
+      "examples": [
+        "CurseForge",
+        "Modrinth App",
+        "Prism Launcher"
+      ]
+    }
+  },
+  "gui.dungeontrain.update_help.intro.mod": {
+    "1": {
+      "label": "the launcher's name, a brand name left untranslated",
+      "examples": [
+        "CurseForge",
+        "Modrinth App",
+        "ATLauncher"
+      ]
+    }
+  },
   "gui.dungeontrain.update_prompt.body": {
     "1": {
       "label": "the mod's name and newest version, shown in green",
@@ -15750,6 +16940,15 @@
       ]
     }
   },
+  "gui.dungeontrain.totem_pole.count": {
+    "1": {
+      "label": "how many kinds of Dungeon Totem have saved the player, out of all of them",
+      "examples": [
+        "5/19",
+        "19/19"
+      ]
+    }
+  },
   "chat.dungeontrain.discord.code": {
     "1": {
       "label": "the 6-character link code, shown as a clickable code",
@@ -15876,6 +17075,14 @@
       "label": "the clickable settings path, already translated (chat.dungeontrain.live.disabled.path)",
       "examples": [
         "Options / Dungeon Train / General / Livestreaming"
+      ]
+    }
+  },
+  "chat.dungeontrain.live.mic_off_hint": {
+    "1": {
+      "label": "the clickable settings path, already translated (chat.dungeontrain.live.mic_off_hint.path)",
+      "examples": [
+        "Options / Dungeon Train / Stream / Microphone"
       ]
     }
   },
@@ -16097,25 +17304,11 @@
       ]
     }
   },
-  "chat.dungeontrain.live.watch_links": {
-    "1": {
-      "label": "the clickable word Twitch, already translated (chat.dungeontrain.live.link.twitch)",
-      "examples": [
-        "Twitch"
-      ]
-    },
-    "2": {
-      "label": "the clickable name of the website's live page, already translated (chat.dungeontrain.live.link.tv)",
-      "examples": [
-        "DungeonTrain TV"
-      ]
-    }
-  },
   "chat.dungeontrain.live.watch_link": {
     "1": {
-      "label": "the clickable name of the website's live page, already translated (chat.dungeontrain.live.link.tv)",
+      "label": "a row of clickable platform logos (the Dungeon Train logo for the website, Twitch, YouTube, Kick), shown as small icons, not words",
       "examples": [
-        "DungeonTrain TV"
+        "[Dungeon Train] [Twitch] [YouTube] [Kick]"
       ]
     }
   },
@@ -16285,31 +17478,41 @@
       ]
     }
   },
-  "chat.dungeontrain.live.watch_links_own": {
+  "chat.dungeontrain.live.channel.live": {
     "1": {
-      "label": "the word Twitch, a link to the Dungeon Train Twitch channel",
+      "label": "the name of the player who just went live",
       "examples": [
-        "Twitch"
+        "AshSeven",
+        "Steve"
       ]
     },
     "2": {
-      "label": "the words DungeonTrain TV, a link to the website's live page",
+      "label": "a link to their Twitch channel",
       "examples": [
-        "DungeonTrain TV"
+        "twitch.tv/ashseven"
+      ]
+    }
+  },
+  "chat.dungeontrain.live.channel.join": {
+    "1": {
+      "label": "the name of the player whose stream you are watching",
+      "examples": [
+        "AshSeven",
+        "Steve"
       ]
     },
-    "3": {
-      "label": "the streamer's Twitch channel, shown as a clickable link",
+    "2": {
+      "label": "a link to their Twitch channel",
       "examples": [
-        "twitch.tv/brennanhattongames"
+        "twitch.tv/ashseven"
       ]
     }
   },
   "chat.dungeontrain.live.watch_link_own": {
     "1": {
-      "label": "the words DungeonTrain TV, a link to the website's live page",
+      "label": "a row of clickable platform logos (the Dungeon Train logo for the website, Twitch, YouTube, Kick), shown as small icons, not words",
       "examples": [
-        "DungeonTrain TV"
+        "[Dungeon Train] [Twitch] [YouTube] [Kick]"
       ]
     },
     "2": {
@@ -16494,6 +17697,22 @@
       ]
     }
   },
+  "chat.dungeontrain.workbench.send.sent": {
+    "1": {
+      "label": "the name of the player who built it",
+      "examples": [
+        "Alex"
+      ]
+    }
+  },
+  "gui.dungeontrain.builder.profile.suggestion.title": {
+    "1": {
+      "label": "the build's name",
+      "examples": [
+        "Brick Cabin"
+      ]
+    }
+  },
   "chat.dungeontrain.workbench.committed": {
     "1": {
       "label": "the staged build's Workbench id",
@@ -16512,6 +17731,26 @@
       "label": "the template name it landed under",
       "examples": [
         "brick_cabin"
+      ]
+    }
+  },
+  "chat.dungeontrain.workbench.committed_renamed": {
+    "1": {
+      "label": "the template name that was asked for but already in use",
+      "examples": [
+        "brick_cabin"
+      ]
+    },
+    "2": {
+      "label": "the kind it became",
+      "examples": [
+        "contents"
+      ]
+    },
+    "3": {
+      "label": "the free name it landed under instead",
+      "examples": [
+        "brick_cabin_2"
       ]
     }
   },
@@ -17405,6 +18644,15 @@
       ]
     }
   },
+  "gui.dungeontrain.contribute.recipient.self": {
+    "1": { "label": "the player's own Minecraft name", "examples": ["Brennan", "Steve"] }
+  },
+  "gui.dungeontrain.contribute.recipient.gifting": {
+    "1": { "label": "the Minecraft name the player typed to donate on behalf of", "examples": ["Steve", "Alex_42"] }
+  },
+  "gui.dungeontrain.contribute.recipient.confirm": {
+    "1": { "label": "the Minecraft name the player typed to donate on behalf of", "examples": ["Steve", "Alex_42"] }
+  },
   "gui.dungeontrain.currency.approx": {
     "1": {
       "label": "the name of the currency amounts are shown in",
@@ -17523,21 +18771,29 @@
       ]
     }
   },
+  "gui.dungeontrain.rewards.status.free_thanks": {
+    "1": {
+      "label": "the name of the person keeping the translations free",
+      "examples": [
+        "Brennan",
+        "Kestrel"
+      ]
+    }
+  },
+  "gui.dungeontrain.rewards.status.paid_by": {
+    "1": {
+      "label": "the name of the person who pays for this reward themselves",
+      "examples": [
+        "Brennan"
+      ]
+    }
+  },
   "gui.dungeontrain.rewards.status.on_until_tomorrow": {
     "1": {
       "label": "the name of the player who gave",
       "examples": [
         "Kestrel",
         "Moth"
-      ]
-    }
-  },
-  "gui.dungeontrain.rewards.give.month": {
-    "1": {
-      "label": "a month name, short or full",
-      "examples": [
-        "Nov",
-        "December"
       ]
     }
   },
@@ -17565,6 +18821,15 @@
       "examples": [
         "Two Streams, Quicker Streams",
         "Two Streams, HD Streams"
+      ]
+    }
+  },
+  "gui.dungeontrain.rewards.to_dev": {
+    "1": {
+      "label": "the amount of one gift left for the developer, figure only",
+      "examples": [
+        "$9",
+        "$0"
       ]
     }
   },
@@ -17642,5 +18907,1373 @@
         "2"
       ]
     }
+  },
+  "tooltip.dungeontrain.enchant_damage.undead": {
+    "1": {
+      "label": "the extra attack damage a weapon's enchantment adds against these mobs",
+      "examples": [
+        "2.5",
+        "12.5"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.enchant_damage.arthropods": {
+    "1": {
+      "label": "the extra attack damage a weapon's enchantment adds against these mobs",
+      "examples": [
+        "2.5",
+        "12.5"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.perk_damage": {
+    "1": {
+      "label": "the extra attack damage the player's perks add to every hit",
+      "examples": [
+        "0.1",
+        "1.5"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.enchant_damage.aquatic": {
+    "1": {
+      "label": "the extra attack damage a weapon's enchantment adds against these mobs",
+      "examples": [
+        "2.5",
+        "12.5"
+      ]
+    }
+  },
+  "chat.dungeontrain.perks.active_gained": {
+    "1": {
+      "label": "the name of the cosmic apple just eaten",
+      "examples": [
+        "Cosmic Apple",
+        "Violet Core"
+      ]
+    },
+    "2": {
+      "label": "perk points that apple gave",
+      "examples": [
+        "1",
+        "10"
+      ]
+    },
+    "3": {
+      "label": "active perk points the player now has this life",
+      "examples": [
+        "1",
+        "11"
+      ]
+    }
+  },
+  "chat.dungeontrain.perks.ready_to_spend": {
+    "1": {
+      "label": "active perk points ready to spend",
+      "examples": [
+        "1",
+        "4"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.bar.no_active": {
+    "1": { "label": "how many perks the player has unlocked", "examples": ["3", "12"] }
+  },
+  "gui.dungeontrain.perks.bar.some_active": {
+    "1": { "label": "how many perks the player has unlocked", "examples": ["3", "12"] },
+    "2": { "label": "how many of those are active this life", "examples": ["1", "4"] }
+  },
+  "gui.dungeontrain.perks.unlock_points": {
+    "1": {
+      "label": "how many unlock points are unspent",
+      "examples": [
+        "0",
+        "7"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.points": {
+    "1": {
+      "label": "how many active perk points are unspent",
+      "examples": [
+        "1",
+        "3"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.point_to_spend": {
+    "1": {
+      "label": "how many active perk points are waiting",
+      "examples": [
+        "1",
+        "2"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.tier_cost": {
+    "1": {
+      "label": "the perk's tier",
+      "examples": [
+        "1",
+        "3"
+      ]
+    },
+    "2": {
+      "label": "unlock points the perk costs",
+      "examples": [
+        "1",
+        "10"
+      ]
+    }
+  },
+  "gui.dungeontrain.follows.active": {
+    "1": { "label": "how many followed players are active (one per perk point)", "examples": ["2", "3"] },
+    "2": { "label": "how many players are followed in all", "examples": ["3", "5"] }
+  },
+  "gui.dungeontrain.follows.button": {
+    "1": { "label": "how many players are followed in all", "examples": ["3", "5"] },
+    "2": { "label": "how many of them are active", "examples": ["2", "3"] }
+  },
+  "gui.dungeontrain.follows.found": {
+    "1": { "label": "how many of that player's books and photos were found this life", "examples": ["0", "4"] }
+  },
+  "gui.dungeontrain.follows.looking": {
+    "1": { "label": "the player name being looked up", "examples": ["Wren", "Steve_Writes"] }
+  },
+  "gui.dungeontrain.perks.per_point": {
+    "1": {
+      "label": "what one point in the perk does",
+      "examples": [
+        "+2 max health",
+        "one more shot"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.needs": {
+    "1": {
+      "label": "the name of the perk that must be unlocked first",
+      "examples": [
+        "Health",
+        "Trade Values"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.locked_points": {
+    "1": {
+      "label": "unlock points the player has",
+      "examples": [
+        "3",
+        "12"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.locked_short": {
+    "1": {
+      "label": "unlock points the player has",
+      "examples": [
+        "3",
+        "0"
+      ]
+    },
+    "2": {
+      "label": "unlock points the perk costs",
+      "examples": [
+        "5",
+        "10"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.unlocked_points": {
+    "1": {
+      "label": "active points in the perk",
+      "examples": [
+        "0"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.active_points": {
+    "1": {
+      "label": "active points in the perk",
+      "examples": [
+        "1",
+        "10"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.links": {
+    "1": {
+      "label": "comma-separated names of the linked perks",
+      "examples": [
+        "Health, Armour",
+        "The Engine"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.hud_unlocked": {
+    "1": {
+      "label": "the perk's name",
+      "examples": [
+        "Health",
+        "Trade Values"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.hud_points": {
+    "1": {
+      "label": "the perk's name",
+      "examples": [
+        "Health"
+      ]
+    },
+    "2": {
+      "label": "active points in it now",
+      "examples": [
+        "3",
+        "10"
+      ]
+    }
+  },
+  "perk.dungeontrain.reroll_trades.tooltip_paid": {
+    "1": {
+      "label": "rerolls the player still has left with this villager this life",
+      "examples": [
+        "1",
+        "7"
+      ]
+    },
+    "2": {
+      "label": "emeralds the next reroll costs (doubles with each reroll of the same villager)",
+      "examples": [
+        "1",
+        "16"
+      ]
+    }
+  },
+  "perk.dungeontrain.reroll_trades.tooltip_free": {
+    "1": {
+      "label": "rerolls the player still has left with this villager this life",
+      "examples": [
+        "1",
+        "9"
+      ]
+    }
+  },
+  "perk.dungeontrain.restock_villager.button": {
+    "1": {
+      "label": "restocks the player still has left with this villager this life",
+      "examples": [
+        "0",
+        "2"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.rank_cost": {
+    "1": {
+      "label": "active perk points the next rank costs",
+      "examples": [
+        "2",
+        "9"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.raise_limit": {
+    "1": {
+      "label": "Advancement Points one more unlock costs",
+      "examples": [
+        "1",
+        "3"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.points_of": {
+    "1": {
+      "label": "points in the perk",
+      "examples": [
+        "2",
+        "7"
+      ]
+    },
+    "2": {
+      "label": "most points the perk can hold",
+      "examples": [
+        "3",
+        "10"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.refused.gate": {
+    "1": {
+      "label": "Advancement Points that must be spent in total",
+      "examples": [
+        "100",
+        "200"
+      ]
+    },
+    "2": {
+      "label": "the perk point limit to go past",
+      "examples": [
+        "10",
+        "20"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.ap.one": {
+    "1": {
+      "label": "how many Advancement Points (one)",
+      "examples": [
+        "1"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.ap.other": {
+    "1": {
+      "label": "how many Advancement Points",
+      "examples": [
+        "0",
+        "5"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.card.locked": {
+    "1": {
+      "label": "the perk's tier",
+      "examples": [
+        "1",
+        "3"
+      ]
+    },
+    "2": {
+      "label": "a number of Advancement Points, already worded (\"1 Advancement Point\", \"5 Advancement Points\")",
+      "examples": [
+        "1 Advancement Point",
+        "3 Advancement Points"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.card.you_hold": {
+    "1": {
+      "label": "Advancement Points the player holds",
+      "examples": [
+        "0",
+        "2"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.card.points": {
+    "1": {
+      "label": "points in the perk now",
+      "examples": [
+        "0",
+        "3"
+      ]
+    },
+    "2": {
+      "label": "the most points it can hold (its unlock level)",
+      "examples": [
+        "1",
+        "10"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.card.next_cost": {
+    "1": {
+      "label": "Active Points the next point costs",
+      "examples": [
+        "1",
+        "4"
+      ]
+    },
+    "2": {
+      "label": "Active Points the player holds",
+      "examples": [
+        "0",
+        "3"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.card.click_add": {
+    "1": {
+      "label": "Active Points the next point costs",
+      "examples": [
+        "1",
+        "4"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.card.gate": {
+    "1": {
+      "label": "a number of Advancement Points, already worded (\"1 Advancement Point\", \"5 Advancement Points\")",
+      "examples": [
+        "40 Advancement Points"
+      ]
+    },
+    "2": {
+      "label": "the current most points a perk can hold",
+      "examples": [
+        "10",
+        "20"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.card.again_cost": {
+    "1": {
+      "label": "a number of Advancement Points, already worded (\"1 Advancement Point\", \"5 Advancement Points\")",
+      "examples": [
+        "2 Advancement Points"
+      ]
+    },
+    "2": {
+      "label": "Advancement Points the player holds",
+      "examples": [
+        "0",
+        "1"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.card.click_again": {
+    "1": {
+      "label": "a number of Advancement Points, already worded (\"1 Advancement Point\", \"5 Advancement Points\")",
+      "examples": [
+        "1 Advancement Point",
+        "3 Advancement Points"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.bar.tier": {
+    "1": {
+      "label": "the perk's tier",
+      "examples": [
+        "1",
+        "3"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.bar.engine.active": {
+    "1": {
+      "label": "points put into perks this life",
+      "examples": [
+        "0",
+        "7"
+      ]
+    },
+    "2": {
+      "label": "how many points the unlocked perks can hold",
+      "examples": [
+        "3",
+        "12"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.luck_always": {
+    "1": {
+      "label": "a Luck level, as Roman numerals",
+      "examples": [
+        "I",
+        "II"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.luck_chance": {
+    "1": {
+      "label": "a Luck level, as Roman numerals",
+      "examples": [
+        "I",
+        "II"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.level_always": {
+    "1": {
+      "label": "how many effect levels are added, a whole number",
+      "examples": [
+        "1",
+        "2"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.level_chance": {
+    "1": {
+      "label": "how many effect levels are added, a whole number",
+      "examples": [
+        "1",
+        "2"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.next_at": {
+    "1": {
+      "label": "a number of perk points",
+      "examples": [
+        "5",
+        "10"
+      ]
+    }
+  },
+  "gui.dungeontrain.pocket_brewing.refuel": {
+    "1": {
+      "label": "a countdown in minutes and seconds",
+      "examples": [
+        "2:41",
+        "0:09"
+      ]
+    }
+  },
+  "gui.dungeontrain.pocket_brewing.page": {
+    "1": {
+      "label": "the page shown, a whole number",
+      "examples": [
+        "1",
+        "2"
+      ]
+    },
+    "2": {
+      "label": "how many pages there are, a whole number",
+      "examples": [
+        "2",
+        "3"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.looting_always": {
+    "1": {
+      "label": "how many extra Looting levels, a number",
+      "examples": [
+        "1",
+        "2"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.looting_chance": {
+    "1": {
+      "label": "how many extra Looting levels, a number",
+      "examples": [
+        "1",
+        "2"
+      ]
+    }
+  },
+  "gui.dungeontrain.drift_gift.slot": {
+    "1": {
+      "label": "a percentage number, without the % sign",
+      "examples": [
+        "35",
+        "40"
+      ]
+    }
+  },
+  "message.dungeontrain.drift_gift.paid.one": {
+    "1": {
+      "label": "how many emeralds (always 1)",
+      "examples": [
+        "1"
+      ]
+    }
+  },
+  "message.dungeontrain.drift_gift.paid.other": {
+    "1": {
+      "label": "how many emeralds",
+      "examples": [
+        "2",
+        "5"
+      ]
+    }
+  },
+  "message.dungeontrain.drift_gift.banked": {
+    "1": {
+      "label": "sixteenths of an emerald saved so far",
+      "examples": [
+        "3",
+        "11"
+      ]
+    },
+    "2": {
+      "label": "sixteenths in one emerald (always 16)",
+      "examples": [
+        "16"
+      ]
+    }
+  },
+  "message.dungeontrain.drift_gift.charged.one": {
+    "1": {
+      "label": "how many emeralds (always 1)",
+      "examples": [
+        "1"
+      ]
+    }
+  },
+  "message.dungeontrain.drift_gift.charged.other": {
+    "1": {
+      "label": "how many emeralds",
+      "examples": [
+        "2",
+        "5"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.unit.seconds": {
+    "1": {
+      "label": "a number of seconds",
+      "examples": [
+        "2",
+        "4.5"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.unit.plain": {
+    "1": {
+      "label": "a number, maybe with a sign",
+      "examples": [
+        "3",
+        "+1",
+        "-2"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.unit.percent": {
+    "1": {
+      "label": "a percentage number, without the % sign",
+      "examples": [
+        "5",
+        "80",
+        "12.5"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.unit.minutes": {
+    "1": {
+      "label": "a number of minutes",
+      "examples": [
+        "10",
+        "12.5"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.unit.multiplier": {
+    "1": {
+      "label": "a multiplier number",
+      "examples": [
+        "2",
+        "1.5"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.unit.blocks": {
+    "1": {
+      "label": "a number of blocks",
+      "examples": [
+        "0.1",
+        "1.5"
+      ]
+    }
+  },
+  "item.dungeontrain.reenchanted": {
+    "1": {
+      "label": "times this item has been re-enchanted",
+      "examples": [
+        "1",
+        "2"
+      ]
+    },
+    "2": {
+      "label": "re-enchants allowed per item at the viewer's rank",
+      "examples": [
+        "1",
+        "3"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.works_on.groups": {
+    "1": {
+      "label": "how many enchantment groups (3 to 9)",
+      "examples": [
+        "3",
+        "7"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.stat.or": {
+    "1": {
+      "label": "the smaller of two possible values (heart icons in game)",
+      "examples": [
+        "1",
+        "1.5"
+      ]
+    },
+    "2": {
+      "label": "the larger of two possible values (heart icons in game)",
+      "examples": [
+        "1.5",
+        "2"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.aura.buff.level": {
+    "1": {
+      "label": "an effect level as a Roman numeral",
+      "examples": [
+        "II",
+        "III"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.aura.debuff.level": {
+    "1": {
+      "label": "an effect level as a Roman numeral",
+      "examples": [
+        "II",
+        "III"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.death.question": {
+    "1": {
+      "label": "points put into perks this life",
+      "examples": [
+        "3",
+        "24"
+      ]
+    },
+    "2": {
+      "label": "how many perks held those points",
+      "examples": [
+        "1",
+        "5"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.story.earned": {
+    "1": {
+      "label": "how many advancements earned this life, already worded (\"4 advancements\")",
+      "examples": [
+        "1 advancement",
+        "4 advancements"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.story.earned_points": {
+    "1": {
+      "label": "the unlock points they earned, already worded (\"7 unlock points\")",
+      "examples": [
+        "1 unlock point",
+        "7 unlock points"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.story.advancements.one": {
+    "1": {
+      "label": "advancements earned this life",
+      "examples": [
+        "1"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.story.advancements.other": {
+    "1": {
+      "label": "advancements earned this life",
+      "examples": [
+        "0",
+        "4"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.story.points.one": {
+    "1": {
+      "label": "unlock points earned this life",
+      "examples": [
+        "1"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.story.points.other": {
+    "1": {
+      "label": "unlock points earned this life",
+      "examples": [
+        "0",
+        "7"
+      ]
+    }
+  },
+  "chat.dungeontrain.tribute_room.banner": {
+    "1": {
+      "label": "the name of the player whose tribute room this is",
+      "examples": [
+        "Wren",
+        "Brennan"
+      ]
+    }
+  },
+  "gui.dungeontrain.options.muted_streamers.button": {
+    "1": {
+      "label": "how many streamers you have muted",
+      "examples": [
+        "0",
+        "3"
+      ]
+    }
+  },
+  "gui.dungeontrain.muted_streamers.unmute.tip": {
+    "1": {
+      "label": "the streamer's Minecraft name",
+      "examples": [
+        "Alice"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_mute.hearing": {
+    "1": {
+      "label": "the streamer's Minecraft name",
+      "examples": [
+        "Alice"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_mute.button.streamer": {
+    "1": {
+      "label": "the streamer's Minecraft name",
+      "examples": [
+        "Alice"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_mute.button.streamer.hover": {
+    "1": {
+      "label": "the streamer's Minecraft name",
+      "examples": [
+        "Alice"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_mute.streamer_muted": {
+    "1": {
+      "label": "the streamer's Minecraft name",
+      "examples": [
+        "Alice"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_mute.unmuted": {
+    "1": {
+      "label": "the streamer's Minecraft name",
+      "examples": [
+        "Alice"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_mute.list": {
+    "1": {
+      "label": "the muted streamers' names, comma separated",
+      "examples": [
+        "Alice, Bob"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_mute.not_muted": {
+    "1": {
+      "label": "the name typed after /livemute unmute",
+      "examples": [
+        "Alice"
+      ]
+    }
+  },
+  "command.dungeontrain.live_report.stream": {
+    "1": {
+      "label": "which of the two live streams it is",
+      "examples": [
+        "1",
+        "2"
+      ]
+    },
+    "2": {
+      "label": "that stream's streamer name",
+      "examples": [
+        "Steve",
+        "Alex_42"
+      ]
+    }
+  },
+  "command.dungeontrain.live_report.stream_unnamed": {
+    "1": {
+      "label": "which of the two live streams it is",
+      "examples": [
+        "1",
+        "2"
+      ]
+    }
+  },
+  "command.dungeontrain.live_report.pick_reason": {
+    "1": {
+      "label": "the reported streamer's Minecraft player name, or \"the streamer\" when unknown",
+      "examples": [
+        "Steve",
+        "Alex_42"
+      ]
+    }
+  },
+  "command.dungeontrain.live_report.sent": {
+    "1": {
+      "label": "the reported streamer's Minecraft player name, or \"the streamer\" when unknown",
+      "examples": [
+        "Steve",
+        "Alex_42"
+      ]
+    }
+  },
+  "command.dungeontrain.live_report.open": {
+    "1": {
+      "label": "the reported streamer's Minecraft player name, or \"the streamer\" when unknown",
+      "examples": [
+        "Steve",
+        "Alex_42"
+      ]
+    },
+    "2": {
+      "label": "how long ago the earlier report was made, already translated (e.g. 'just now', '5 min ago')",
+      "examples": [
+        "5 min ago",
+        "just now"
+      ]
+    }
+  },
+  "command.dungeontrain.live_report.kept": {
+    "1": {
+      "label": "the reported streamer's Minecraft player name, or \"the streamer\" when unknown",
+      "examples": [
+        "Steve",
+        "Alex_42"
+      ]
+    }
+  },
+  "command.dungeontrain.live_report.not_live": {
+    "1": {
+      "label": "the reported streamer's Minecraft player name, or \"the streamer\" when unknown",
+      "examples": [
+        "Steve",
+        "Alex_42"
+      ]
+    }
+  },
+  "command.dungeontrain.live_report.not_found": {
+    "1": {
+      "label": "the reported streamer's Minecraft player name, or \"the streamer\" when unknown",
+      "examples": [
+        "Steve",
+        "Alex_42"
+      ]
+    }
+  },
+  "command.dungeontrain.live_report.ago.minutes": {
+    "1": {
+      "label": "a number of minutes",
+      "examples": [
+        "5",
+        "42"
+      ]
+    }
+  },
+  "command.dungeontrain.live_report.ago.hours": {
+    "1": {
+      "label": "a number of hours",
+      "examples": [
+        "2",
+        "13"
+      ]
+    }
+  },
+  "command.dungeontrain.live_report.ago.days": {
+    "1": {
+      "label": "a number of days",
+      "examples": [
+        "3",
+        "12"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.hacked.reported": {
+    "1": {
+      "label": "the player who reported the hacked item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.found_by": {
+    "1": {
+      "label": "the player who first held the item after it was found",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.made_by": {
+    "1": {
+      "label": "the player who crafted the item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.bought_by": {
+    "1": {
+      "label": "the player who bought the item from a villager",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.1": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.2": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.3": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.4": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.5": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.6": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.7": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.8": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.9": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.10": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.11": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.12": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.13": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.provenance.old.14": {
+    "1": {
+      "label": "the first player the train saw holding this old item",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "gui.dungeontrain.engine_block.worlds.one": {
+    "1": {
+      "label": "worlds the coal lasts (always 1)",
+      "examples": [
+        "1"
+      ]
+    }
+  },
+  "gui.dungeontrain.engine_block.worlds.other": {
+    "1": {
+      "label": "how many more worlds the coal lasts",
+      "examples": [
+        "3",
+        "40"
+      ]
+    }
+  },
+  "gui.dungeontrain.dungeon_chest.emeralds": {
+    "1": {
+      "label": "how many emeralds are kept in the chest, with thousands separators",
+      "examples": [
+        "12",
+        "1,240"
+      ]
+    }
+  },
+  "gui.dungeontrain.engine_block.carriage": {
+    "1": {
+      "label": "how many more worlds all the carriage's engines together last",
+      "examples": [
+        "8",
+        "30"
+      ]
+    }
+  },
+  "gui.dungeontrain.engine_block.carriage_id": {
+    "1": {
+      "label": "the drifting carriage's id, letters and digits, never translated",
+      "examples": [
+        "MZXW K 0C9-3",
+        "NOPI 3F L4 0C9P-7"
+      ]
+    }
+  },
+  "gui.dungeontrain.engine_block.placed_by": {
+    "1": {
+      "label": "the Minecraft player name of whoever placed the engine, never translated",
+      "examples": [
+        "Steve",
+        "brennan_h"
+      ]
+    }
+  },
+  "gui.dungeontrain.known_feature.off": {
+    "1": {
+      "label": "a mod's name, never translated",
+      "examples": [
+        "Nemo's Inventory Sorting",
+        "Just Enough Items"
+      ]
+    }
+  },
+  "gui.dungeontrain.known_feature.enable.curseforge": {
+    "1": {
+      "label": "a mod's name, never translated",
+      "examples": [
+        "Nemo's Inventory Sorting",
+        "Just Enough Items"
+      ]
+    }
+  },
+  "gui.dungeontrain.known_feature.enable.modrinth": {
+    "1": {
+      "label": "a mod's name, never translated",
+      "examples": [
+        "Nemo's Inventory Sorting",
+        "Just Enough Items"
+      ]
+    }
+  },
+  "gui.dungeontrain.known_feature.enable.other": {
+    "1": {
+      "label": "a mod's name, never translated",
+      "examples": [
+        "Nemo's Inventory Sorting",
+        "Just Enough Items"
+      ]
+    }
+  },
+  "chat.dungeontrain.known_feature.line": {
+    "1": {
+      "label": "the note's title, already translated",
+      "examples": [
+        "You already have a trash slot",
+        "Multiplayer is coming"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_bot_report.confirm": {
+    "1": {
+      "label": "the name of the Kick or Twitch account being reported",
+      "examples": [
+        "viewbot_4421"
+      ]
+    },
+    "2": {
+      "label": "the streaming site the message came from",
+      "examples": [
+        "Kick",
+        "Twitch"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_bot_report.done": {
+    "1": {
+      "label": "the name of the Kick or Twitch account that was reported",
+      "examples": [
+        "viewbot_4421"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_streamer_delete.confirm": {
+    "1": {
+      "label": "the name of the Kick or Twitch account whose message is being deleted",
+      "examples": [
+        "spammer_4421"
+      ]
+    },
+    "2": {
+      "label": "the streaming site the message came from",
+      "examples": [
+        "Kick",
+        "Twitch"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_streamer_delete.done": {
+    "1": {
+      "label": "the name of the Kick or Twitch account whose message was deleted",
+      "examples": [
+        "spammer_4421"
+      ]
+    },
+    "2": {
+      "label": "the streaming site the message came from",
+      "examples": [
+        "Kick",
+        "Twitch"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_streamer_delete.local": {
+    "1": {
+      "label": "the streaming site that kept the message",
+      "examples": [
+        "Kick",
+        "Twitch"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_bot_report.relink": {
+    "1": {
+      "label": "the in-game command that gives a link code",
+      "examples": [
+        "/discord"
+      ]
+    }
+  },
+  "gui.dungeontrain.editor_screen.sheet.order_step": {
+    "1": { "label": "the step number in the order", "examples": ["1", "2"] }
+  },
+  "chat.dungeontrain.editor.room_visit_rules_set": {
+    "1": { "label": "the sub-variant template's id", "examples": ["cmra_lobby", "cmra_hallway_basic"] },
+    "2": { "label": "the step number, 0 for any time", "examples": ["1", "0"] },
+    "3": { "label": "yes or no (English word)", "examples": ["yes", "no"] },
+    "4": { "label": "a visit count, 0 for off", "examples": ["3", "0"] },
+    "5": { "label": "a spawn weight number", "examples": ["4", "0"] }
+  },
+  "gui.dungeontrain.warlock.ready_in": {
+    "1": { "label": "a time left, in seconds", "examples": ["12s", "3s"] }
+  },
+  "gui.dungeontrain.warlock.convert.done": {
+    "1": { "label": "a mob's name", "examples": ["Zombie", "Skeleton"] }
+  },
+  "gui.dungeontrain.warlock.convert.immune": {
+    "1": { "label": "a mob's name", "examples": ["Wither", "Steve"] }
+  },
+  "gui.dungeontrain.warlock.call.playermob": {
+    "1": { "label": "a PlayerMob's name", "examples": ["Alex", "Notch"] }
+  },
+  "gui.dungeontrain.warlock.call.request": {
+    "1": { "label": "the calling player's name", "examples": ["Brennan", "Alex"] },
+    "2": { "label": "the clickable [Accept] button", "examples": ["[Accept]"] }
+  },
+  "gui.dungeontrain.warlock.call.sent": {
+    "1": { "label": "a player's name", "examples": ["Brennan", "Alex"] }
+  },
+  "gui.dungeontrain.warlock.call.arrived": {
+    "1": { "label": "a player's or PlayerMob's name", "examples": ["Brennan", "Alex"] }
+  },
+  "gui.dungeontrain.warlock.call.refused": {
+    "1": { "label": "a PlayerMob's name", "examples": ["Alex", "Notch"] }
+  },
+  "gui.dungeontrain.broker.offers.many": {"1": {"label": "how many offers a listing has (2 or more)", "examples": ["2", "7"]}},
+  "gui.dungeontrain.broker.offer.detail.for": {"1": {"label": "the item you listed, which the offer is for", "examples": ["Diamond Sword", "Red Shulker Box"]}},
+  "gui.dungeontrain.broker.limit": {"1": {"label": "the most listings one player can have open", "examples": ["10"]}},
+  "gui.dungeontrain.broker.price.total": {"1": {"label": "a listing's price, in emeralds", "examples": ["596", "20"]}},
+  "gui.dungeontrain.broker.list.tooltip": {"1": {"label": "what the trader charges to list the item, in emeralds", "examples": ["1", "9"]}},
+  "chat.dungeontrain.editor.stairs_platform_now": {
+    "1": { "label": "the template's name", "examples": ["default", "wide_deck"] },
+    "2": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "3": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "4": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "5": { "label": "an optional note about clamping, or nothing", "examples": ["", " (Clamped: a platform is 3 to 32 long, 3 to 32 wide, 2 to 16 tall.)"] }
+  },
+  "chat.dungeontrain.editor.stairs_platform_clamped": {
+    "1": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "2": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "3": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "4": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "5": { "label": "a number of blocks", "examples": ["7", "11"] },
+    "6": { "label": "a number of blocks", "examples": ["7", "11"] }
+  },
+  "chat.dungeontrain.editor.stairs_platform_unknown": {
+    "1": { "label": "the template's name", "examples": ["default", "wide_deck"] }
   }
 }

@@ -266,10 +266,12 @@ public final class EditorDirtyCheck {
                 String key = PillarEditor.adjunctSnapshotKey(adjunct, name);
                 java.util.Map<BlockPos, BlockState> snapshot = EditorPlotSnapshots.get(key);
 
-                Vec3i fp = new Vec3i(adjunct.xSize(), adjunct.ySize(), adjunct.zSize());
+                // The variant's own size: a stairs platform is as big as its author made it.
+                Vec3i fp = TrackSidePlots.footprint(kind, name, dims);
                 Set<BlockPos> skip = variantCellPositions(
                     TrackVariantBlocks.loadFor(kind, name, fp).entries());
                 boolean unsaved = EditorPlotSnapshots.sidecarEdited(key)
+                    || games.brennan.dungeontrain.track.variant.FreeSizeTemplates.hasPending(kind, name)
                     || (snapshot != null && !regionMatchesSnapshot(key, level, origin, fp.getX(), fp.getY(), fp.getZ(), snapshot, skip));
 
                 boolean unpromoted = devmode
@@ -318,8 +320,8 @@ public final class EditorDirtyCheck {
 
     /** Frame plots: the live blocks against the baseline taken at stamp and at save, plus sidecar edits. */
     private static void scanChunkFrames(ServerLevel level, List<DirtyEntry> out) {
-        Vec3i size = games.brennan.dungeontrain.portal.chunkframe.ChunkFrame.SIZE;
         for (String name : games.brennan.dungeontrain.portal.chunkframe.ChunkFrameRegistry.names()) {
+            Vec3i size = ChunkFrameEditor.plotSize(name);
             String key = ChunkFrameEditor.snapshotKey(name);
             if (!EditorPlotSnapshots.has(key) && !EditorPlotSnapshots.sidecarEdited(key)) continue;
             BlockPos origin = ChunkFrameEditor.registeredPlotOrigin(name);
@@ -428,12 +430,22 @@ public final class EditorDirtyCheck {
         // structurally cannot see: an item frame is an entity, so hanging one leaves every
         // BlockState in the plot exactly as the stamp left it.
         if (!EditorPlotSnapshots.decorMatches(key, level, origin, length, height, width)) return false;
+        // Every stamped plot is walked on each request, millions of cells in all, so the walk
+        // allocates nothing: one cursor for the local position (a mutable position equals and
+        // hashes as the BlockPos the snapshot is keyed by), one for the world position, and the
+        // chunk fetched once per column instead of once per block.
+        boolean noSkips = skip.isEmpty();
+        BlockPos.MutableBlockPos local = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos world = new BlockPos.MutableBlockPos();
         for (int dx = 0; dx < length; dx++) {
-            for (int dy = 0; dy < height; dy++) {
-                for (int dz = 0; dz < width; dz++) {
-                    BlockPos local = new BlockPos(dx, dy, dz);
-                    if (skip.contains(local)) continue;
-                    BlockState live = level.getBlockState(origin.offset(dx, dy, dz));
+            int x = origin.getX() + dx;
+            for (int dz = 0; dz < width; dz++) {
+                int z = origin.getZ() + dz;
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunk(x >> 4, z >> 4);
+                for (int dy = 0; dy < height; dy++) {
+                    local.set(dx, dy, dz);
+                    if (!noSkips && skip.contains(local)) continue;
+                    BlockState live = chunk.getBlockState(world.set(x, origin.getY() + dy, z));
                     BlockState exp = snapshot.get(local);
                     if (exp == null) {
                         if (!live.isAir()) return false;
@@ -550,8 +562,8 @@ public final class EditorDirtyCheck {
                     adj = PillarAdjunct.valueOf(prefix.substring("adjunct_".length()).toUpperCase(java.util.Locale.ROOT));
                 } catch (IllegalArgumentException e) { return out; }
                 BlockPos origin = PillarEditor.plotOriginAdjunct(new games.brennan.dungeontrain.template.PillarAdjunctTemplateId(adj, name), dims);
-                Vec3i fp = new Vec3i(adj.xSize(), adj.ySize(), adj.zSize());
                 TrackKind kind = PillarTemplateStore.adjunctKind(adj);
+                Vec3i fp = TrackSidePlots.footprint(kind, name, dims);
                 Set<BlockPos> skip = variantCellPositions(TrackVariantBlocks.loadFor(kind, name, fp).entries());
                 collectDiffs(overworld, origin, fp.getX(), fp.getY(), fp.getZ(),
                     EditorPlotSnapshots.get(PillarEditor.adjunctSnapshotKey(adj, name)), skip, out);

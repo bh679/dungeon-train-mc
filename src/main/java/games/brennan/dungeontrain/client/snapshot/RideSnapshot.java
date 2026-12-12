@@ -48,6 +48,9 @@ public final class RideSnapshot {
     private Path diskPath;                 // non-null once flushed to disk
     private boolean loadFailed;            // a disk reload that failed — don't retry every frame
     private CompletableFuture<NativeImage> preload; // off-thread disk decode awaiting its GPU upload in texture()
+    /** Background PNG write of a pixel copy; the texture stays live until it lands (see {@link #startFlush}). */
+    private final OffloadWrite<Path> write = new OffloadWrite<>();
+    private int failedWrites;              // background writes that failed; see OffloadOrder
 
     /** Live (in-memory) capture: keeps the {@link DynamicTexture} so its pixels can be flushed later. */
     public RideSnapshot(DynamicTexture texture, ResourceLocation textureId,
@@ -59,6 +62,13 @@ public final class RideSnapshot {
         this.width = width;
         this.height = height;
         this.createdTick = createdTick;
+    }
+
+    /** A photo already on disk (carried through a nap): no texture until {@link #texture()} loads it. */
+    public static RideSnapshot onDisk(Path diskPath, SnapshotTag tag, SnapshotMeta meta, int width, int height, long createdTick) {
+        RideSnapshot shot = new RideSnapshot(null, null, tag, meta, width, height, createdTick);
+        shot.diskPath = diskPath;
+        return shot;
     }
 
     /** Id-only capture (no live texture handle) — used by tests and any caller that won't flush. */
@@ -96,9 +106,19 @@ public final class RideSnapshot {
         return diskPath;
     }
 
-    /** In memory, holding a live texture and not yet flushed — a candidate for offloading. */
+    /** In memory, holding a live texture, not flushed and not being written: a candidate for offloading. */
     public boolean isInMemoryUnflushed() {
-        return diskPath == null && liveTexture != null;
+        return diskPath == null && liveTexture != null && !write.isRunning();
+    }
+
+    /** Background disk writes of this photo that failed; the gallery stops at {@link OffloadOrder#MAX_FAILURES}. */
+    public int writeFailures() {
+        return failedWrites;
+    }
+
+    /** A background disk write has been started and not yet collected by {@link #completeFlush()}. */
+    public boolean isWriting() {
+        return write.isRunning();
     }
 
     /**
@@ -202,6 +222,34 @@ public final class RideSnapshot {
         if (diskPath == null || loadFailed) return null;
         NativeImage img = takePreload();
         if (img == null) img = RideSnapshotDisk.read(diskPath);
+        return upload(img);
+    }
+
+    /**
+     * {@link #texture()} for a draw call: never reads the disk and never waits. A flushed shot whose
+     * PNG is not decoded yet starts (or keeps waiting on) a decode on {@code worker} and answers
+     * {@code null}; the caller draws its placeholder and asks again next frame. Once the decode has
+     * landed only the GPU upload is left, which has to happen here on the render thread. A decode
+     * that failed is remembered, so it is not retried every frame. Client thread only.
+     */
+    public ResourceLocation textureIfReady(Executor worker) {
+        if (textureId != null) return textureId;
+        if (diskPath == null || loadFailed) return null;
+        if (preload == null) {
+            preloadAsync(worker);
+            return null;
+        }
+        if (!preload.isDone()) return null;
+        return upload(takePreload());
+    }
+
+    /** True when a flushed shot is still being decoded, so a draw has nothing to show for it yet. */
+    public boolean isTexturePending() {
+        return textureId == null && diskPath != null && !loadFailed;
+    }
+
+    /** Upload decoded pixels as this shot's texture; a {@code null} image marks the reload failed. */
+    private ResourceLocation upload(NativeImage img) {
         if (img == null) {
             loadFailed = true;
             return null;
@@ -221,12 +269,70 @@ public final class RideSnapshot {
     }
 
     /**
-     * Offload this photo: write its pixels to disk and release the in-memory texture (free VRAM/RAM).
-     * No-op unless it is an in-memory unflushed shot with readable pixels. Returns {@code true} once
-     * it is on disk (already-flushed counts as success; a write failure leaves it in memory to retry).
+     * Start offloading this photo without blocking the client thread: its pixels are copied (a memcpy;
+     * the texture's own image is closed when the texture is released, so the worker must own a copy)
+     * and PNG-encoded to disk on {@code worker}. The texture stays live, so the photo keeps drawing,
+     * until {@link #completeFlush()} sees the file safely on disk. Returns {@code true} if a write was
+     * started. Client thread only.
+     */
+    public boolean startFlush(Executor worker) {
+        if (!isInMemoryUnflushed()) return false;
+        NativeImage px = liveTexture.getPixels();
+        if (px == null) {
+            releaseTexture(); // pixels already gone (double release): just drop the dead handle
+            return false;
+        }
+        NativeImage copy;
+        try {
+            copy = new NativeImage(px.format(), px.getWidth(), px.getHeight(), false);
+            copy.copyFrom(px);
+        } catch (Exception e) {
+            LOGGER.warn("[DungeonTrain] Ride snapshot pixel copy for disk offload failed", e);
+            return false;
+        }
+        try {
+            return write.start(() -> {
+                try {
+                    return RideSnapshotDisk.write(copy);
+                } finally {
+                    copy.close();
+                }
+            }, worker);
+        } catch (Exception e) {
+            LOGGER.warn("[DungeonTrain] Ride snapshot disk offload could not start", e);
+            copy.close();
+            return false;
+        }
+    }
+
+    /**
+     * Collect a finished background write: once the file is on disk, point at it and release the
+     * texture. A failed write leaves the photo in memory to retry later; one still running is left
+     * alone. Returns {@code true} when this call moved the photo to disk. Client thread only.
+     */
+    public boolean completeFlush() {
+        OffloadWrite.Result<Path> r = write.poll();
+        if (r.status() == OffloadWrite.Status.FAILED) failedWrites++;
+        if (r.status() != OffloadWrite.Status.DONE) return false;
+        this.diskPath = r.value();   // set before the release: the file now belongs to this photo
+        releaseTexture();            // frees VRAM; texture() reloads from disk on demand
+        return true;
+    }
+
+    /**
+     * Offload this photo now, blocking: write its pixels to disk and release the in-memory texture.
+     * Waits for a background write already running (and retries inline once if it failed). Used where
+     * the file is needed immediately (the nap stash at world leave). Returns {@code true} once it is on
+     * disk (already-flushed counts as success; a write failure leaves it in memory).
      */
     public boolean flush() {
         if (isFlushed()) return true;
+        OffloadWrite.Result<Path> pending = write.await();
+        if (pending.status() == OffloadWrite.Status.DONE) {
+            this.diskPath = pending.value();
+            releaseTexture();
+            return true;
+        }
         if (liveTexture == null) return false;
         NativeImage px = liveTexture.getPixels(); // live image owned by the texture (closed on release)
         if (px == null) {
@@ -260,9 +366,14 @@ public final class RideSnapshot {
         if (job != null) job.thenAccept(img -> { if (img != null) img.close(); });
     }
 
-    /** Release the live GPU texture (memory only); keeps any disk file so {@link #texture()} can reload. */
+    /**
+     * Release the live GPU texture (memory only); keeps any disk file so {@link #texture()} can reload.
+     * A background write still running is abandoned (its file is deleted when it lands): with the
+     * texture gone this photo is being dropped, and nothing will ever point at that file.
+     */
     public void releaseTexture() {
         dropPreload();
+        write.abandon(RideSnapshotDisk::delete);
         if (textureId != null) {
             try {
                 Minecraft.getInstance().getTextureManager().release(textureId);

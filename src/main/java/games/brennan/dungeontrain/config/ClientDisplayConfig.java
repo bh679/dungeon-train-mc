@@ -88,6 +88,9 @@ public final class ClientDisplayConfig {
     /** Those tabs' contents are left out of creative search unless asked for. See {@link #isCreativeModBlocksInSearch()}. */
     public static final boolean DEFAULT_CREATIVE_MOD_BLOCKS_IN_SEARCH = false;
 
+    /** Just Enough Items stays hidden unless the player turns it on. See {@link #isJeiEnabled()}. */
+    public static final boolean DEFAULT_JEI_ENABLED = false;
+
     /**
      * Whether the debug screen reports a surface Y inside a dimensional carriage.
      *
@@ -268,11 +271,14 @@ public final class ClientDisplayConfig {
     /** Whether BetterX's title-screen popups and version check are skipped. See {@link #isBetterXStartupScreensSuppressed()}. */
     public static final ModConfigSpec.BooleanValue BETTERX_SUPPRESS_STARTUP_SCREENS;
     public static final ModConfigSpec.BooleanValue CINEMATIC_HOTKEY_ENABLED;
+    public static final ModConfigSpec.BooleanValue DEATH_RECORDING_ENABLED;
     public static final ModConfigSpec.BooleanValue CREATIVE_SHIFT_CLICK_TO_HOTBAR;
     /** Whether the biome mods' creative tabs are drawn. See {@link #isCreativeModBlockTabs()}. */
     public static final ModConfigSpec.BooleanValue CREATIVE_MOD_BLOCK_TABS;
     /** Whether those tabs' contents are searchable. See {@link #isCreativeModBlocksInSearch()}. */
     public static final ModConfigSpec.BooleanValue CREATIVE_MOD_BLOCKS_IN_SEARCH;
+    /** Whether Just Enough Items is shown. See {@link #isJeiEnabled()}. */
+    public static final ModConfigSpec.BooleanValue JEI_ENABLED;
     /**
      * Relay pool ids of community (player-written) books this player has read, stored as decimal strings.
      * GLOBAL client-side read history — persists across worlds and servers (unlike the retired per-world
@@ -315,6 +321,7 @@ public final class ClientDisplayConfig {
      */
     public static final ModConfigSpec.EnumValue<ContentMode> CONTENT_MODE;
     public static final ModConfigSpec.BooleanValue DEV_CHAT_ENABLED;
+    public static final ModConfigSpec.BooleanValue PUBLIC_POSTS;
     /**
      * The config deviation the player last chose to keep, as a stable signature (see
      * {@code ConfigDeviationPromptHandler}). Empty when they have never dismissed the launch
@@ -336,14 +343,27 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue PROTECT_OWN_PETS;
     /** Chat line when a new Dungeon Train release lands mid-session — see {@code LiveUpdateNotice}. */
     public static final ModConfigSpec.BooleanValue UPDATE_NOTICE_CHAT;
+    public static final ModConfigSpec.BooleanValue EVENT_REMINDERS;
     /** Once-a-session boot card + chat line when the game has too little memory — see {@code LowMemoryNotice}. */
     public static final ModConfigSpec.BooleanValue LOW_MEMORY_NOTICE_CHAT;
+    /**
+     * LEGACY: the Java runtime the player said "don't show again" to on DT's own Java security
+     * warning, before it moved to the bundled MC Java Safety Check mod. Kept only so
+     * {@code compat/MCJavaSafetyCheckBridge} can hand the value over and clear it. Empty = nothing to hand over.
+     */
+    public static final ModConfigSpec.ConfigValue<String> JAVA_RCE_WARNING_DISMISSED_FOR;
+    /** Show "Playing Dungeon Train" and where you are on your Discord profile — see {@code client.discord.DiscordRichPresence}. On by default. */
+    public static final ModConfigSpec.BooleanValue DISCORD_RICH_PRESENCE;
     /** The top-left developer read-out on dev builds — see {@code VersionHudOverlay}. */
     public static final ModConfigSpec.BooleanValue DEV_HUD;
     /** Only Dungeon Train's tabs show on the advancements screen — see {@link #isHideOtherAdvancementTabs()}. */
     public static final ModConfigSpec.BooleanValue HIDE_OTHER_ADVANCEMENT_TABS;
     /** Only advancements in Dungeon Train's tabs pop a card — see {@link #isHideOtherAdvancementCards()}. */
     public static final ModConfigSpec.BooleanValue HIDE_OTHER_ADVANCEMENT_CARDS;
+    /** Which layout the 3D Engine Star draws in, by id — see {@link #getStarLayout()}. */
+    public static final ModConfigSpec.ConfigValue<String> STAR_LAYOUT;
+    /** The Engine Star layouts a player can pick (client/enginestar/EngineStarLayoutChoice ids); the first is the default. */
+    public static final List<String> STAR_LAYOUT_IDS = List.of("bands", "petals", "even", "dome", "steps", "wave");
 
     /**
      * Where each of the editor's three author-facing menus draws — see {@link EditorMenuSpace}.
@@ -358,6 +378,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.EnumValue<EditorMenuSpace> TEMPLATE_BLOCKS_MENU_SPACE;
     /** Where the C (container contents) menu draws. See {@link #COMMAND_MENU_SPACE}. */
     public static final ModConfigSpec.EnumValue<EditorMenuSpace> CONTAINER_CONTENTS_MENU_SPACE;
+    /** What the C menu's % cell shows on each loot row: its tier's chance, the whole container's, or a dot. */
+    public static final ModConfigSpec.EnumValue<LootPercentMode> LOOT_PERCENT_MODE;
     /** Where the Z (block variant) menu draws. See {@link #COMMAND_MENU_SPACE}. */
     public static final ModConfigSpec.EnumValue<EditorMenuSpace> BLOCK_VARIANT_MENU_SPACE;
 
@@ -469,9 +491,11 @@ public final class ClientDisplayConfig {
         SCRIBBLE_INSERT_PAGE_BUTTON_VISIBLE = pair.getLeft().scribbleInsertPageButtonVisible;
         BETTERX_SUPPRESS_STARTUP_SCREENS = pair.getLeft().betterXSuppressStartupScreens;
         CINEMATIC_HOTKEY_ENABLED = pair.getLeft().cinematicHotkeyEnabled;
+        DEATH_RECORDING_ENABLED = pair.getLeft().deathRecordingEnabled;
         CREATIVE_SHIFT_CLICK_TO_HOTBAR = pair.getLeft().creativeShiftClickToHotbar;
         CREATIVE_MOD_BLOCK_TABS = pair.getLeft().creativeModBlockTabs;
         CREATIVE_MOD_BLOCKS_IN_SEARCH = pair.getLeft().creativeModBlocksInSearch;
+        JEI_ENABLED = pair.getLeft().jeiEnabled;
         SHARED_BOOKS_READ = pair.getLeft().sharedBooksRead;
         SHARED_BOOKS_LANGUAGES = pair.getLeft().sharedBooksLanguages;
         SHARED_BOOKS_GAME_LANGUAGE_WEIGHT = pair.getLeft().sharedBooksGameLanguageWeight;
@@ -488,6 +512,7 @@ public final class ClientDisplayConfig {
         HUMAN_ONLY_TRANSLATIONS = pair.getLeft().humanOnlyTranslations;
         CONTENT_MODE = pair.getLeft().contentMode;
         DEV_CHAT_ENABLED = pair.getLeft().devChatEnabled;
+        PUBLIC_POSTS = pair.getLeft().publicPosts;
         CUSTOM_CONTENT_PREFERENCE = pair.getLeft().customContentPreference;
         CUSTOM_CONTENT_LAST_ANSWER = pair.getLeft().customContentLastAnswer;
         NEW_RUN_DIFFICULTY = pair.getLeft().newRunDifficulty;
@@ -497,13 +522,18 @@ public final class ClientDisplayConfig {
         BOOK_COPY_BUTTON = pair.getLeft().bookCopyButton;
         PROTECT_OWN_PETS = pair.getLeft().protectOwnPets;
         UPDATE_NOTICE_CHAT = pair.getLeft().updateNoticeChat;
+        EVENT_REMINDERS = pair.getLeft().eventReminders;
         LOW_MEMORY_NOTICE_CHAT = pair.getLeft().lowMemoryNoticeChat;
+        JAVA_RCE_WARNING_DISMISSED_FOR = pair.getLeft().javaRceWarningDismissedFor;
+        DISCORD_RICH_PRESENCE = pair.getLeft().discordRichPresence;
         DEV_HUD = pair.getLeft().devHud;
         HIDE_OTHER_ADVANCEMENT_TABS = pair.getLeft().hideOtherAdvancementTabs;
         HIDE_OTHER_ADVANCEMENT_CARDS = pair.getLeft().hideOtherAdvancementCards;
+        STAR_LAYOUT = pair.getLeft().starLayout;
         COMMAND_MENU_SPACE = pair.getLeft().commandMenuSpace;
         TEMPLATE_BLOCKS_MENU_SPACE = pair.getLeft().templateBlocksMenuSpace;
         CONTAINER_CONTENTS_MENU_SPACE = pair.getLeft().containerContentsMenuSpace;
+        LOOT_PERCENT_MODE = pair.getLeft().lootPercentMode;
         BLOCK_VARIANT_MENU_SPACE = pair.getLeft().blockVariantMenuSpace;
         EDITOR_SCREEN_THEME = pair.getLeft().editorScreenTheme;
         PLACEHOLDER_COLLISION = pair.getLeft().placeholderCollision;
@@ -700,10 +730,10 @@ public final class ClientDisplayConfig {
                 .comment("Show the Scribble mod's 16-swatch colour picker on the book-writing screen. Off by default: Dungeon Train keeps the book screen close to vanilla, and the picker is the one part of Scribble that changes what a book LOOKS like rather than how it is edited. No in-game control by design — flip this by hand to get the swatches back. Has no effect unless the Scribble mod is installed.")
                 .define("colorPickerVisible", false);
         ModConfigSpec.BooleanValue scribbleFileButtonsVisible = b
-                .comment("Show the Scribble mod's save-book-to-file and load-book-from-file buttons on the book-writing screen. Off by default. Set from Options > Dungeon Train. Has no effect unless the Scribble mod is installed.")
+                .comment("Show the Scribble mod's save-book-to-file and load-book-from-file buttons on the book-writing screen. Off by default. Set from Options > Dungeon Train > Mods. Has no effect unless the Scribble mod is installed.")
                 .define("fileButtonsVisible", false);
         ModConfigSpec.BooleanValue scribbleInsertPageButtonVisible = b
-                .comment("Show the Scribble mod's insert-page button on the book-writing screen. Off by default. Set from Options > Dungeon Train. Has no effect unless the Scribble mod is installed.")
+                .comment("Show the Scribble mod's insert-page button on the book-writing screen. Off by default. Set from Options > Dungeon Train > Mods. Has no effect unless the Scribble mod is installed.")
                 .define("insertPageButtonVisible", false);
         b.pop();
 
@@ -719,6 +749,12 @@ public final class ClientDisplayConfig {
                 .define("hotkeyEnabled", true);
         b.pop();
 
+        b.push("deathRecording");
+        ModConfigSpec.BooleanValue deathRecordingEnabled = b
+                .comment("Save each death cinematic as a video in dungeontrain/death-videos/, with the 8 seconds before the death. While on, the game keeps the last few seconds recorded in memory (an ffmpeg encoder runs the whole time you are in a world), so it costs some performance. Needs ffmpeg (the Live Feed's). Off by default.")
+                .define("enabled", false);
+        b.pop();
+
         b.push("creative");
         ModConfigSpec.BooleanValue creativeShiftClickToHotbar = b
                 .comment("Shift-clicking an item in the creative menu a second time drops that full stack",
@@ -729,12 +765,19 @@ public final class ClientDisplayConfig {
         ModConfigSpec.BooleanValue creativeModBlockTabs = b
                 .comment("Show the creative tabs the bundled mods add — BetterNether, BetterEnd, Biomes O' Plenty,",
                          "VanillaBackport and Exposure. Off by default, which keeps the creative menu on the vanilla and Dungeon",
-                         "Train tabs. Set in-game from Options > Dungeon Train > Editor.")
+                         "Train tabs. Set in-game from Options > Dungeon Train > Mods.")
                 .define("modBlockTabs", DEFAULT_CREATIVE_MOD_BLOCK_TABS);
         ModConfigSpec.BooleanValue creativeModBlocksInSearch = b
                 .comment("List the contents of those biome-mod tabs in the creative search tab. Off by default.",
-                         "Independent of modBlockTabs. Set in-game from Options > Dungeon Train > Editor.")
+                         "Independent of modBlockTabs. Set in-game from Options > Dungeon Train > Mods.")
                 .define("modBlocksInSearch", DEFAULT_CREATIVE_MOD_BLOCKS_IN_SEARCH);
+        b.pop();
+
+        b.push("mods");
+        ModConfigSpec.BooleanValue jeiEnabled = b
+                .comment("Show Just Enough Items (its item list, bookmarks and recipe lookups) when it is installed.",
+                         "Off by default: JEI loads but stays hidden. Set in-game from Options > Dungeon Train > Mods.")
+                .define("jeiEnabled", DEFAULT_JEI_ENABLED);
         b.pop();
 
         b.push("world");
@@ -776,6 +819,11 @@ public final class ClientDisplayConfig {
                          "WORLDSPACE: C edits one block cell, so the in-world panel sits beside the very",
                          "container being edited, which a centred GUI panel cannot show.")
                 .defineEnum("containerContentsMenuSpace", DEFAULT_CONTAINER_CONTENTS_MENU_SPACE);
+        ModConfigSpec.EnumValue<LootPercentMode> lootPercentMode = b
+                .comment("What the C (container contents) menu's % cell shows on each loot row: TIER (the chance",
+                         "this tier's rolls give the item), ALL (the chance the whole container does, both of a",
+                         "vault's tiers), or HIDE (a dot). Clicking the cell steps to the next.")
+                .defineEnum("lootPercentMode", LootPercentMode.TIER);
         ModConfigSpec.EnumValue<EditorMenuSpace> blockVariantMenuSpace = b
                 .comment("Where the Z (block variant) menu draws. See commandMenuSpace. Defaults to",
                          "WORLDSPACE for the same reason as containerContentsMenuSpace.")
@@ -833,19 +881,26 @@ public final class ClientDisplayConfig {
                 .comment("Chat with the developer in-game, both ways. A switch on the first-launch consent card",
                          "(Adult only) and an Options row. Kid mode keeps developer chat off regardless.")
                 .define("devChat", true);
+        ModConfigSpec.BooleanValue publicPosts = b
+                .comment("Public posts: your photos and deaths may be shared on the Dungeon Train Discord and socials",
+                         "(Instagram, Facebook stories), and you get a message with a link when one is. Off keeps",
+                         "them off Discord and the socials. A switch on the first-launch consent card (on for Adult,",
+                         "off for Kid) and an Options row; synced to the server and the relay.")
+                .define("publicPosts", true);
         b.pop();
 
         b.push("customContent");
         ModConfigSpec.EnumValue<CustomContentPreference> customContentPreference = b
                 .comment("What to do when a world starts with custom Train Editor content active",
                          "(your own edits, or an imported dtpack).",
-                         "ASK (default) — show the prompt each time a world is entered for the first time.",
+                         "DISABLE (default) — turn custom content off, so the world runs the bundled game",
+                         "  and your stats count. Free Play is off until you turn it on.",
                          "CONTINUE — always play with the custom content. Those runs are Free Play: they",
                          "  earn advancements live but don't count towards your cross-world profile or stats.",
-                         "DISABLE — always turn custom content off, so the world runs the bundled game and",
-                         "  your stats count. Set from the prompt's \"Remember decision\" checkbox, or the",
-                         "Custom Train Content row in Options -> Dungeon Train...")
-                .defineEnum("preference", CustomContentPreference.ASK);
+                         "ASK — show the prompt each time a world is entered for the first time.",
+                         "Set from the title screen's Free Play button, the prompt's \"Remember decision\"",
+                         "checkbox, or the Custom Train Content row in Options -> Dungeon Train...")
+                .defineEnum("preference", CustomContentPreference.DISABLE);
         ModConfigSpec.EnumValue<CustomContentPreference> customContentLastAnswer = b
                 .comment("The last answer you gave the custom-content prompt, recorded whether or not",
                          "you ticked \"Remember decision\". Reused when a run reboards automatically",
@@ -971,11 +1026,28 @@ public final class ClientDisplayConfig {
                          "announced, never the small automatic patch releases. Checks update.json on GitHub",
                          "every 10 minutes while you are in a world; nothing about you is sent. On by default.")
                 .define("updateNoticeChat", true);
+        ModConfigSpec.BooleanValue eventReminders = b
+                .comment("Event reminders: chat lines 24 hours, 1 hour and 10 minutes before a community event on",
+                         "dungeon.training/update, and when it starts. Synced to the server, which skips you when",
+                         "this is off. On by default.")
+                .define("eventReminders", true);
         ModConfigSpec.BooleanValue lowMemoryNoticeChat = b
                 .comment("Once per game session, show a notice on the title screen and one chat line when Minecraft",
                          "has been given less than 5 GB of memory on a computer with 8 GB or more, suggesting you",
                          "allocate 6 GB or more in your launcher. Nothing is sent anywhere. On by default.")
                 .define("lowMemoryNoticeChat", true);
+        ModConfigSpec.ConfigValue<String> javaRceWarningDismissedFor = b
+                .comment("Legacy: moved to config/mcjavasafetycheck-client.toml (warningDismissedFor).",
+                         "Dungeon Train hands this value over once and then empties it.")
+                .define("javaRceWarningDismissedFor", "");
+        b.pop();
+
+        b.push("discord");
+        ModConfigSpec.BooleanValue discordRichPresence = b
+                .comment("Discord status: show \"Playing Dungeon Train\" and where you are (the Overworld, the Nether,",
+                         "the End, or riding the train) on your Discord profile. Talks only to the Discord app",
+                         "running on this computer; nothing is sent anywhere else. On by default; turn it off in Options → Account.")
+                .define("richPresence", true);
         b.pop();
 
         b.push("dev");
@@ -997,6 +1069,14 @@ public final class ClientDisplayConfig {
                          "every other mod's are still earned and still announced in chat, just without the card.",
                          "Toggle in-game via Options > Dungeon Train. On by default.")
                 .define("hideOtherCards", true);
+        b.pop();
+
+        b.push("perks");
+        ModConfigSpec.ConfigValue<String> starLayout = b
+                .comment("How the stars round The Engine are arranged when you look at your perks in 3D. Only",
+                         "changes your own view; the perks are the same. Set in Options > Dungeon Train > Train",
+                         "(shown where perks are on). " + String.join(" | ", STAR_LAYOUT_IDS) + ". Default bands.")
+                .define("starLayout", STAR_LAYOUT_IDS.get(0), v -> v instanceof String str && STAR_LAYOUT_IDS.contains(str));
         b.pop();
 
         b.push("run");
@@ -1022,19 +1102,20 @@ public final class ClientDisplayConfig {
                 chuncksHideDistantHorizons, spheresHideDistantHorizons, stacksHideDistantHorizons,
                 sunkAtticHideDistantHorizons,
                 voidBandsDistantHorizonsMargin,
-                framerateThrottleEnabled, framerateThrottleFps, afkPauseEnabled, trainEngineVolume, windVolume, windScreenEffects, skyboxPunchEnabled, skyboxBlocksOn, portalCrossingFade, portalRoomSurfaceCoordinates, portalTwinSealCulling, shaderCrossingLift, shaderCrossfade, scribbleColorPickerVisible, scribbleFileButtonsVisible, scribbleInsertPageButtonVisible, betterXSuppressStartupScreens, cinematicHotkeyEnabled, creativeShiftClickToHotbar,
-                creativeModBlockTabs, creativeModBlocksInSearch, deleteWorldOnReboard,
+                framerateThrottleEnabled, framerateThrottleFps, afkPauseEnabled, trainEngineVolume, windVolume, windScreenEffects, skyboxPunchEnabled, skyboxBlocksOn, portalCrossingFade, portalRoomSurfaceCoordinates, portalTwinSealCulling, shaderCrossingLift, shaderCrossfade, scribbleColorPickerVisible, scribbleFileButtonsVisible, scribbleInsertPageButtonVisible, betterXSuppressStartupScreens, cinematicHotkeyEnabled, deathRecordingEnabled, creativeShiftClickToHotbar,
+                creativeModBlockTabs, creativeModBlocksInSearch, jeiEnabled, deleteWorldOnReboard,
                 builderTilesPerRow,
                 menuRenderDistance,
                 editorPlotLighting,
                 sharedBooksRead, sharedBooksLanguages, sharedBooksGameLanguageWeight,
                 deathScreenLastNps, deathFormAnsweredIds, deathFormMutedIds,
                 npsRecommendedHigh, motyNominated, motyVoted, motyModNominated, motyModVoted,
-                politicalFilter, contentMode, devChatEnabled, customContentPreference,
+                politicalFilter, contentMode, devChatEnabled, publicPosts, customContentPreference,
                 customContentLastAnswer,
-                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, updateNoticeChat,
-                lowMemoryNoticeChat, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
-                commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace,
+                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, updateNoticeChat, eventReminders,
+                lowMemoryNoticeChat, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
+                starLayout,
+                commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
                 blockVariantMenuSpace,
                 editorScreenTheme, placeholderCollision,
                 confirmBuildRestore, humanOnlyTranslations, newRunDifficulty);
@@ -1549,6 +1630,38 @@ public final class ClientDisplayConfig {
     }
 
     /**
+     * The Event reminders switch (Options row): whether the server sends this player the community-event
+     * countdown lines. Defaults on, including pre-load, so the countdown keeps reaching everyone who has
+     * not opted out.
+     */
+    public static boolean isEventReminders() {
+        return !isLoaded() || EVENT_REMINDERS.get();
+    }
+
+    /** Persist the Event reminders switch. Idempotent; no-op pre-load. */
+    public static void setEventReminders(boolean value) {
+        if (!isLoaded() || EVENT_REMINDERS.get() == value) return;
+        EVENT_REMINDERS.set(value);
+        EVENT_REMINDERS.save();
+    }
+
+    /**
+     * The Discord status switch (Options row, Account tab): whether this client shows its game on the
+     * player's Discord profile through the local Discord app. On by default, but off until the config has
+     * loaded, so nothing reaches Discord before the player's own setting is known.
+     */
+    public static boolean isDiscordRichPresence() {
+        return isLoaded() && DISCORD_RICH_PRESENCE.get();
+    }
+
+    /** Persist the Discord status switch. Idempotent; no-op pre-load. */
+    public static void setDiscordRichPresence(boolean value) {
+        if (!isLoaded() || DISCORD_RICH_PRESENCE.get() == value) return;
+        DISCORD_RICH_PRESENCE.set(value);
+        DISCORD_RICH_PRESENCE.save();
+    }
+
+    /**
      * Whether the advancements screen hides every tab outside the {@code dungeontrain} namespace. On
      * by default, pre-load included, so the screen never flashes the vanilla tabs before the config
      * loads. Read each time the screen is opened — see {@code AdvancementTabGate}.
@@ -1571,6 +1684,19 @@ public final class ClientDisplayConfig {
         return !isLoaded() || HIDE_OTHER_ADVANCEMENT_CARDS.get();
     }
 
+    /** The 3D Engine Star's layout id (one of {@link #STAR_LAYOUT_IDS}); the default until the config loads. */
+    public static String getStarLayout() {
+        if (!isLoaded()) return STAR_LAYOUT_IDS.get(0);
+        String id = STAR_LAYOUT.get();
+        return STAR_LAYOUT_IDS.contains(id) ? id : STAR_LAYOUT_IDS.get(0);
+    }
+
+    public static void setStarLayout(String id) {
+        if (!isLoaded() || !STAR_LAYOUT_IDS.contains(id)) return;
+        STAR_LAYOUT.set(id);
+        STAR_LAYOUT.save();
+    }
+
     public static void setHideOtherAdvancementCards(boolean value) {
         if (!isLoaded()) return;
         HIDE_OTHER_ADVANCEMENT_CARDS.set(value);
@@ -1585,6 +1711,16 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return;
         LOW_MEMORY_NOTICE_CHAT.set(value);
         LOW_MEMORY_NOTICE_CHAT.save();
+    }
+
+    public static String getJavaRceWarningDismissedFor() {
+        return isLoaded() ? JAVA_RCE_WARNING_DISMISSED_FOR.get() : "";
+    }
+
+    public static void setJavaRceWarningDismissedFor(String runtimeVersion) {
+        if (!isLoaded()) return;
+        JAVA_RCE_WARNING_DISMISSED_FOR.set(runtimeVersion);
+        JAVA_RCE_WARNING_DISMISSED_FOR.save();
     }
 
     /** Whether a dev build draws its top-left developer read-out. On by default, and before the config loads. */
@@ -1907,6 +2043,22 @@ public final class ClientDisplayConfig {
         return !isLoaded() || CINEMATIC_HOTKEY_ENABLED.get();
     }
 
+    /**
+     * Is the death cinematic saved to a video ({@code client.live.deathrec.DeathRecorder})? Off by
+     * default and pre-load: recording costs an always-running encoder, so it is strictly opt-in.
+     */
+    public static boolean isDeathRecordingEnabled() {
+        return isLoaded() && DEATH_RECORDING_ENABLED.get();
+    }
+
+    /** Persist the death-recording toggle. Idempotent: skips the TOML write when unchanged. */
+    public static void setDeathRecordingEnabled(boolean value) {
+        if (!isLoaded()) return;
+        if (DEATH_RECORDING_ENABLED.get() == value) return;
+        DEATH_RECORDING_ENABLED.set(value);
+        DEATH_RECORDING_ENABLED.save();
+    }
+
     /** Persist the cinematic-hotkey toggle. Idempotent: skips the TOML write when unchanged. */
     public static void setCinematicHotkeyEnabled(boolean value) {
         if (!isLoaded()) return;
@@ -1950,6 +2102,19 @@ public final class ClientDisplayConfig {
     /** Persist the mod-blocks-in-search preference. Idempotent — skips the TOML write when unchanged. */
     public static void setCreativeModBlocksInSearch(boolean on) {
         setCreativeFlag(CREATIVE_MOD_BLOCKS_IN_SEARCH, on);
+    }
+
+    /**
+     * Is Just Enough Items shown? Defaults to {@link #DEFAULT_JEI_ENABLED}, pre-load included. Read by
+     * {@code compat.jei.JeiGate}, which hides JEI's overlays and recipe screens while this is off.
+     */
+    public static boolean isJeiEnabled() {
+        return isLoaded() ? JEI_ENABLED.get() : DEFAULT_JEI_ENABLED;
+    }
+
+    /** Persist the JEI preference. Idempotent — skips the TOML write when unchanged. */
+    public static void setJeiEnabled(boolean on) {
+        setCreativeFlag(JEI_ENABLED, on);
     }
 
     private static void setCreativeFlag(ModConfigSpec.BooleanValue slot, boolean on) {
@@ -2164,15 +2329,31 @@ public final class ClientDisplayConfig {
         DEV_CHAT_ENABLED.save();
     }
 
+    /**
+     * The Public posts switch (consent card, Options row): whether this player's photos and deaths may be
+     * posted to Discord and the socials. Defaults on, including pre-load, so an unanswered install behaves
+     * as before; the consent card sets the per-mode default (off for Kid).
+     */
+    public static boolean isPublicPosts() {
+        return !isLoaded() || PUBLIC_POSTS.get();
+    }
+
+    /** Persist the Public posts switch. Idempotent; no-op pre-load. */
+    public static void setPublicPosts(boolean value) {
+        if (!isLoaded() || PUBLIC_POSTS.get() == value) return;
+        PUBLIC_POSTS.set(value);
+        PUBLIC_POSTS.save();
+    }
+
     // ----- Custom Train Editor content prompt (see CustomContentPromptClient) -----
 
     /**
      * This client's remembered answer to the custom-content prompt. Defaults to
-     * {@link CustomContentPreference#ASK}, including before the config loads — a pre-load read must
-     * never silently answer a prompt on the player's behalf.
+     * {@link CustomContentPreference#DISABLE}, including before the config loads: Free Play is off
+     * until the player turns it on, and a pre-load read must never turn it on for them.
      */
     public static CustomContentPreference getCustomContentPreference() {
-        return isLoaded() ? CUSTOM_CONTENT_PREFERENCE.get() : CustomContentPreference.ASK;
+        return isLoaded() ? CUSTOM_CONTENT_PREFERENCE.get() : CustomContentPreference.DISABLE;
     }
 
     /**
@@ -2370,6 +2551,18 @@ public final class ClientDisplayConfig {
         setMenuSpace(CONTAINER_CONTENTS_MENU_SPACE, value);
     }
 
+    /** The C menu's % cell mode. Pre-load, {@link LootPercentMode#TIER}. */
+    public static LootPercentMode getLootPercentMode() {
+        return isLoaded() ? LOOT_PERCENT_MODE.get() : LootPercentMode.TIER;
+    }
+
+    /** Persist the C menu's % cell mode. Idempotent: skips the TOML write when unchanged. */
+    public static void setLootPercentMode(LootPercentMode value) {
+        if (!isLoaded() || value == null || LOOT_PERCENT_MODE.get() == value) return;
+        LOOT_PERCENT_MODE.set(value);
+        LOOT_PERCENT_MODE.save();
+    }
+
     /** Shared body of the three setters above — the three differ only in which value they write. */
     private static void setMenuSpace(ModConfigSpec.EnumValue<EditorMenuSpace> slot, EditorMenuSpace value) {
         if (!isLoaded() || value == null) return;
@@ -2427,9 +2620,11 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue scribbleInsertPageButtonVisible,
             ModConfigSpec.BooleanValue betterXSuppressStartupScreens,
             ModConfigSpec.BooleanValue cinematicHotkeyEnabled,
+            ModConfigSpec.BooleanValue deathRecordingEnabled,
             ModConfigSpec.BooleanValue creativeShiftClickToHotbar,
             ModConfigSpec.BooleanValue creativeModBlockTabs,
             ModConfigSpec.BooleanValue creativeModBlocksInSearch,
+            ModConfigSpec.BooleanValue jeiEnabled,
             ModConfigSpec.BooleanValue deleteWorldOnReboard,
             ModConfigSpec.IntValue builderTilesPerRow,
             ModConfigSpec.IntValue menuRenderDistance,
@@ -2448,6 +2643,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.EnumValue<PoliticalFilter> politicalFilter,
             ModConfigSpec.EnumValue<ContentMode> contentMode,
             ModConfigSpec.BooleanValue devChatEnabled,
+            ModConfigSpec.BooleanValue publicPosts,
             ModConfigSpec.EnumValue<CustomContentPreference> customContentPreference,
             ModConfigSpec.EnumValue<CustomContentPreference> customContentLastAnswer,
             ModConfigSpec.ConfigValue<String> configDeviationAcknowledged,
@@ -2456,13 +2652,18 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue bookCopyButton,
             ModConfigSpec.BooleanValue protectOwnPets,
             ModConfigSpec.BooleanValue updateNoticeChat,
+            ModConfigSpec.BooleanValue eventReminders,
             ModConfigSpec.BooleanValue lowMemoryNoticeChat,
+            ModConfigSpec.ConfigValue<String> javaRceWarningDismissedFor,
+            ModConfigSpec.BooleanValue discordRichPresence,
             ModConfigSpec.BooleanValue devHud,
             ModConfigSpec.BooleanValue hideOtherAdvancementTabs,
             ModConfigSpec.BooleanValue hideOtherAdvancementCards,
+            ModConfigSpec.ConfigValue<String> starLayout,
             ModConfigSpec.EnumValue<EditorMenuSpace> commandMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> templateBlocksMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> containerContentsMenuSpace,
+            ModConfigSpec.EnumValue<LootPercentMode> lootPercentMode,
             ModConfigSpec.EnumValue<EditorMenuSpace> blockVariantMenuSpace,
             ModConfigSpec.EnumValue<EditorScreenTheme> editorScreenTheme,
             ModConfigSpec.EnumValue<PlaceholderCollision> placeholderCollision,

@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.mixin.client;
 
 import games.brennan.dungeontrain.client.CinematicCameraController;
+import games.brennan.dungeontrain.client.DeathCameraCycle;
 import games.brennan.dungeontrain.client.snapshot.RideSnapshotCapture;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
@@ -30,6 +31,8 @@ public abstract class CameraCinematicMixin {
 
     @Shadow protected abstract void setRotation(float yRot, float xRot);
 
+    @Shadow private boolean detached;
+
     @Inject(
         method = "setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V",
         at = @At("TAIL")
@@ -55,6 +58,22 @@ public abstract class CameraCinematicMixin {
         if (preview != null) {
             this.setPosition(preview.pos());
             this.setRotation(preview.yaw(), preview.pitch());
+            return;
+        }
+        // Death moment: three shots of the train cycling until Space (DeathMomentScreen).
+        CinematicCameraController.Pose death = DeathCameraCycle.pose(partialTick);
+        if (death != null) {
+            this.setPosition(death.pos());
+            this.setRotation(death.yaw(), death.pitch());
+            // A /dt cinematic show frames the living player: draw them, as in third person.
+            if (DeathCameraCycle.isShowing()) this.detached = true;
+            return;
+        }
+        // Arriving in the tribute room: square on to the TV, easing to the player's eyes.
+        CinematicCameraController.Pose arrival = games.brennan.dungeontrain.client.tributeroom.TributeArrivalCamera.pose(partialTick);
+        if (arrival != null) {
+            this.setPosition(arrival.pos());
+            this.setRotation(arrival.yaw(), arrival.pitch());
             return;
         }
         if (!CinematicCameraController.isActive()) return;

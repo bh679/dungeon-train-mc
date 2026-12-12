@@ -199,6 +199,7 @@ public final class TrackVariantRegistry {
         GROUP_WARNED.clear();
         // Room sizes are read off templates, so they belong to the world that was just closed.
         games.brennan.dungeontrain.portal.PortalRoomSizes.clear();
+        FreeSizeTemplates.clear();
     }
 
     /**
@@ -212,6 +213,25 @@ public final class TrackVariantRegistry {
      * (e.g. tunnel section vs portal at the same X) doesn't pick correlated
      * names.</p>
      */
+    /**
+     * The pool the train rolls from: tribute rooms sit out while perks are off
+     * ({@link games.brennan.dungeontrain.perks.PerksGate}), so every other world rolls exactly the
+     * rooms it did before tribute rooms existed.
+     */
+    static List<String> withoutHeldRooms(TrackKind kind, List<String> pool) {
+        if (kind != TrackKind.PORTAL_ROOM || games.brennan.dungeontrain.perks.PerksGate.isOn()) return pool;
+        return heldOut(pool);
+    }
+
+    /** {@code pool} without the tribute room templates. */
+    static List<String> heldOut(List<String> pool) {
+        List<String> out = new ArrayList<>(pool.size());
+        for (String name : pool) {
+            if (!name.startsWith(games.brennan.dungeontrain.portal.tribute.TributeRooms.TEMPLATE)) out.add(name);
+        }
+        return out;
+    }
+
     public static String pickName(TrackKind kind, long worldSeed, long tileIndex) {
         return pickName(kind, worldSeed, tileIndex, null);
     }
@@ -239,9 +259,21 @@ public final class TrackVariantRegistry {
      */
     public static String pickName(TrackKind kind, long worldSeed, long tileIndex, GateContext gateCtx,
                                   games.brennan.dungeontrain.template.TemplateGroup group) {
+        return pickName(kind, worldSeed, tileIndex, gateCtx, group, null);
+    }
+
+    /**
+     * {@link #pickName(TrackKind, long, long, GateContext, games.brennan.dungeontrain.template.TemplateGroup)}
+     * rolled for one player: {@code visits} answers how many times they have visited a sub-variant,
+     * and a group whose members carry {@link VisitRules} draws through {@link OrderedGroupRoll}.
+     * {@code null} (or a group with no rules) draws exactly as before.
+     */
+    public static String pickName(TrackKind kind, long worldSeed, long tileIndex, GateContext gateCtx,
+                                  games.brennan.dungeontrain.template.TemplateGroup group,
+                                  java.util.function.ToIntFunction<String> visits) {
         // Sub-variants are reached through their parent, never beside it — a member in the top-level
         // pool would be drawn twice over, once on its own and once through the group.
-        List<String> pool = games.brennan.dungeontrain.editor.TrackVariantGroupStore.topLevelNames(kind);
+        List<String> pool = withoutHeldRooms(kind, games.brennan.dungeontrain.editor.TrackVariantGroupStore.topLevelNames(kind));
         int n = pool.size();
         if (n == 0) return TrackKind.DEFAULT_NAME;
 
@@ -256,6 +288,8 @@ public final class TrackVariantRegistry {
                 effective = gated;
             } else {
                 warnGateEmptyOnce(kind);
+                // Last resort keeps the date gate: never an out-of-season variant.
+                effective = GateContext.withoutOutOfSeason(pool, name -> TrackVariantWeights.gateFor(kind, name));
             }
         }
         if (group != null) {
@@ -287,13 +321,13 @@ public final class TrackVariantRegistry {
         Random rng = new Random(mixed);
         if (total <= 0) {
             warnAllZeroOnce(kind);
-            return resolveGroup(kind, effective.get(rng.nextInt(en)), rng, gateCtx);
+            return resolveGroup(kind, effective.get(rng.nextInt(en)), rng, gateCtx, visits);
         }
         int r = rng.nextInt(total);
         for (int i = 0; i < en; i++) {
-            if (r < cumulative[i]) return resolveGroup(kind, effective.get(i), rng, gateCtx);
+            if (r < cumulative[i]) return resolveGroup(kind, effective.get(i), rng, gateCtx, visits);
         }
-        return resolveGroup(kind, effective.get(en - 1), rng, gateCtx);
+        return resolveGroup(kind, effective.get(en - 1), rng, gateCtx, visits);
     }
 
     /**
@@ -311,7 +345,7 @@ public final class TrackVariantRegistry {
      */
     public static java.util.Map<String, Double> leafOdds(TrackKind kind, GateContext gateCtx) {
         java.util.Map<String, Double> odds = new java.util.LinkedHashMap<>();
-        List<String> pool = games.brennan.dungeontrain.editor.TrackVariantGroupStore.topLevelNames(kind);
+        List<String> pool = withoutHeldRooms(kind, games.brennan.dungeontrain.editor.TrackVariantGroupStore.topLevelNames(kind));
         if (pool.isEmpty()) return odds;
 
         List<String> effective = pool;
@@ -342,7 +376,7 @@ public final class TrackVariantRegistry {
         List<TrackVariantGroup.Member> eligible = new ArrayList<>();
         if (groupOpt.isPresent()) {
             for (TrackVariantGroup.Member m : groupOpt.get().members()) {
-                if (gateCtx == null || gateCtx.allows(effectiveGateOf(m))) eligible.add(m);
+                if (gateCtx == null || gateCtx.allows(effectiveGateOf(kind, m))) eligible.add(m);
             }
         }
         int total = groupOpt.map(TrackVariantGroup::selfWeight).orElse(0);
@@ -376,7 +410,8 @@ public final class TrackVariantRegistry {
      * <p>Single-hop only: a member that is itself a parent is treated as a leaf and logged, matching
      * {@code CarriageContentsRegistry}. Anything unresolvable falls back to {@code picked}.</p>
      */
-    private static String resolveGroup(TrackKind kind, String picked, Random rng, GateContext gateCtx) {
+    private static String resolveGroup(TrackKind kind, String picked, Random rng, GateContext gateCtx,
+                                       java.util.function.ToIntFunction<String> visits) {
         Optional<TrackVariantGroup> groupOpt =
             games.brennan.dungeontrain.editor.TrackVariantGroupStore.get(kind, picked);
         if (groupOpt.isEmpty() || groupOpt.get().isEmpty()) return picked;
@@ -386,7 +421,7 @@ public final class TrackVariantRegistry {
         if (gateCtx != null) {
             List<TrackVariantGroup.Member> gated = new ArrayList<>(eligible.size());
             for (TrackVariantGroup.Member m : eligible) {
-                if (gateCtx.allows(effectiveGateOf(m))) gated.add(m);
+                if (gateCtx.allows(effectiveGateOf(kind, m))) gated.add(m);
             }
             if (gated.isEmpty()) {
                 // Every sub-variant is gated out here. The parent itself is still a real variant, so
@@ -397,7 +432,10 @@ public final class TrackVariantRegistry {
             eligible = gated;
         }
 
-        TrackVariantGroup.Member chosen = group.pick(rng, eligible);
+        // Visit rules only bite when the roll is for a player; without one the group draws by weight.
+        TrackVariantGroup.Member chosen = visits != null && group.usesVisitRules()
+            ? OrderedGroupRoll.pick(rng, OrderedGroupRoll.pool(group.selfWeight(), eligible, group.members(), visits))
+            : group.pick(rng, eligible);
         if (chosen == null) return picked; // self entry won, or every weight is 0
         if (!contains(kind, chosen.id())) {
             warnUnknownMemberOnce(kind, picked, chosen.id());
@@ -422,17 +460,26 @@ public final class TrackVariantRegistry {
         List<TrackVariantGroup.Member> out = new ArrayList<>();
         for (TrackVariantGroup.Member m : groupOpt.get().members()) {
             if (!contains(kind, m.id())) continue;
-            if (gateCtx == null || gateCtx.allows(effectiveGateOf(m))) out.add(m);
+            if (gateCtx == null || gateCtx.allows(effectiveGateOf(kind, m))) out.add(m);
         }
         return out;
     }
 
-    /** A member's effective gate — the union of its linked Stages' gates, else its inline gate. */
-    private static games.brennan.dungeontrain.template.TemplateGate effectiveGateOf(TrackVariantGroup.Member m) {
-        if (!m.isStageLinked()) return m.gate();
-        // Any linked Stage allowing the context is enough, so take the first that does; the caller
-        // only asks a yes/no question of the gate it gets back.
-        return games.brennan.dungeontrain.editor.StageStore.effectiveGate(m.gate(), m.stageIds().get(0));
+    /**
+     * A member's effective gate — the union of its linked Stages' gates, else its inline gate — plus
+     * the member template's own date periods. Dates belong to the template, not to the slot it is
+     * reached through: a room dated in its {@code weights.json} entry stays seasonal as a group
+     * member, unless the member entry carries dates of its own.
+     */
+    private static games.brennan.dungeontrain.template.TemplateGate effectiveGateOf(TrackKind kind, TrackVariantGroup.Member m) {
+        games.brennan.dungeontrain.template.TemplateGate g = !m.isStageLinked()
+            ? m.gate()
+            // Any linked Stage allowing the context is enough, so take the first that does; the caller
+            // only asks a yes/no question of the gate it gets back.
+            : games.brennan.dungeontrain.editor.StageStore.effectiveGate(m.gate(), m.stageIds().get(0));
+        if (g.isSeasonal()) return g;
+        games.brennan.dungeontrain.template.TemplateGate own = TrackVariantWeights.gateFor(kind, m.id());
+        return own.isSeasonal() ? g.withPeriods(own.periods()) : g;
     }
 
     private static final Set<String> GROUP_WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -569,6 +616,9 @@ public final class TrackVariantRegistry {
         ADJUNCT_ADAPTERS.put(PillarAdjunct.STAIRS_ENTRANCE,
             makeAdapter(TrackKind.ADJUNCT_STAIRS_ENTRANCE, TemplateKind.STAIRS_ENTRANCE,
                 n -> new Template.Adjunct(PillarAdjunct.STAIRS_ENTRANCE, n)));
+        ADJUNCT_ADAPTERS.put(PillarAdjunct.STAIRS_PLATFORM,
+            makeAdapter(TrackKind.ADJUNCT_STAIRS_PLATFORM, TemplateKind.STAIRS_PLATFORM,
+                n -> new Template.Adjunct(PillarAdjunct.STAIRS_PLATFORM, n)));
     }
 
     private static final EnumMap<TunnelVariant, TemplateRegistry<Template.Tunnel>> TUNNEL_ADAPTERS

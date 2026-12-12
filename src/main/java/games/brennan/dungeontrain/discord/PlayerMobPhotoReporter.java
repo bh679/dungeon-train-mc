@@ -37,6 +37,7 @@ public final class PlayerMobPhotoReporter {
      * @param png the photo, encoded for Discord
      */
     public static void post(ServerPlayer subject, String photographer, byte[] png) {
+        if (games.brennan.dungeontrain.cheat.RunIntegrity.isOffRecordWorld()) return; // Test mode: nothing goes to Discord
         if (png == null || png.length == 0) return;
         try {
             String name = subject.getGameProfile().getName();
@@ -47,6 +48,8 @@ public final class PlayerMobPhotoReporter {
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] PlayerMob photo post failed: {}", t.toString());
         }
+        PassengerLogWebhooks.post(subject, title(photographer, subject.getGameProfile().getName()),
+                description(photographer, subject.getGameProfile().getName()), List.of(), png, PHOTO_FILENAME, EMBED_COLOR);
     }
 
     /** {@code "📸 Shutterbug took a photo of Steve"}; a nameless mob is "a fellow passenger". */

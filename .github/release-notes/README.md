@@ -16,6 +16,18 @@ Released entries live in `changelog.json`. Each **unreleased** entry is its own 
 `changelog.json`, so open PRs don't conflict with each other or with a release marking entries
 released. That matters on GitHub, where a conflicting PR gets no CI run at all.
 
+### A third place: `held/<batch>/` (soft launches)
+
+A feature merged to main switched off (a soft launch) keeps its entries in
+`held/<batch>/<id>.json`, with `held/<batch>/batch.json` recording the MINOR bumps it is owed.
+Those entries stay out of every release's notes, the release marking step and the website. The
+one reader: `scripts/release-notes/notify-perks-channel.py` (a release.yml step) posts the
+`held/perks/` entries each release added (git diff since the previous release tag) to a private
+Discord channel only Value Adders can see (`DISCORD_PERKS_WEBHOOK_URL` secret; unset → skipped). `scripts/release-notes/held.py launch <batch>` (in the PR that
+switches the feature on) moves them into `unreleased/`, restamped to the launch version, and
+deletes `batch.json`; `version-bump.yml` then bumps main once per owed bump. Today:
+`held/perks/` (21 entries, 21 bumps), launched by also flipping `PerksGate.LAUNCHED`.
+
 Every script reads and writes through `changelog_io.load_changelog` / `save_changelog`, which
 present one merged `entries` list (ledger first, then the unreleased files ordered by `date`, `id`)
 and split it back on save. Outside readers of `changelog.json` (the in-game Versions page and
@@ -89,9 +101,15 @@ object, with `id` matching the file name.
 | `tags` | yes | Player-facing classification the in-game Versions page filters by, chosen by the agent from context (see [Tags](#tags)). The type-derived tag is always present (chore/ci/refactor/docs/test derive `internal`), so it is never empty. |
 | `title` | yes | Short headline. |
 | `summary` | yes | Player-facing prose. |
-| `major` | no | `true` makes the entry a major release: it renders first (title as a `#` heading, photo, then `description` — or, without one, the summary plus highlights under "Other significant updates"), above the tag line, so it opens the release body and Discord post. The web update page (brennan.games/dungeontrain/update/) shows it as a headline card with the photo. Log it with `append-entry.py --major`. |
+| `major` | no | `true` makes the entry a major release: it renders first (title as a `#` heading, photo, then `description` — or, without one, the summary plus highlights under "Other significant updates"), above the tag line, so it opens the release body and Discord post. The web update page (dungeon.training/update/) shows it as a headline card with the photo. Log it with `append-entry.py --major`. |
 | `description` | no | Major release only: markdown (headings, `-` bullets, `**bold**`, `*italic*`, `[links](https://…)`) shown under the title in place of summary + highlights. `--description-file` on `append-entry.py` / `set-major.py`. |
 | `image` | no | Major release only: `https://` URL of the release photo. Attach or change it any time, even after the release shipped: `set-major.py --id <entry> --image <url>` (`--clear-image` removes it). |
+| `loop` | no | Major release only, for an animated (GIF) `image`: `https://` URL of a silent `.mp4` copy, which the website's homepage Updates card plays in place of the GIF (a 6 MB GIF is about 0.3 MB this way). Make it with `scripts/release-notes/gif-to-loop.sh <image.gif>` (writes `<image>.loop.mp4` beside it), then `set-major.py --id <entry> --loop <url>` (`--clear-loop` removes it). Never rendered into the release notes. |
+| `video` | no | Major release only: `https://` URL of an `.mp4` clip with sound, at most 30 s. The relay builds the update's Facebook, Instagram (feed and story) and TikTok videos from it, keeping its sound, with the release's song 10 dB under it; without it they loop the `image`. `set-major.py --id <entry> --video <url>` (`--clear-video` removes it). |
+| `videos` | no | Major release only: one clip per social format, `{"feed", "story", "tiktok"}` (any of them), each an `https://` `.mp4` recorded for that post's visible area: `feed` (Facebook and Instagram) 1080×994, `story` 1080×1494, `tiktok` 1080×894 (the space above the title band; TikTok's also below its top bar). The relay uses a format's own clip and falls back to `video`. `append-entry.py` / `set-major.py --video-feed` / `--video-story` / `--video-tiktok <url>` (`--clear-video` removes them all). |
+| `video_cover` | no | With `video`: the second of the clip whose frame is the posts' cover (`--video-cover 4.5`); without it, 0.5 s in. |
+| `feed` | no | Major release only: how the `image` sits in the Instagram feed card (1080×1350). `crop` (the default, same as no field) fills the card and crops the picture; `fit` shows the whole picture, centred above the title band, over a blurred copy of itself, as the story does. Use `fit` for a wide screenshot whose edges matter. `set-major.py --id <entry> --feed fit` (`--feed crop` removes it), before or after release; `preview-social-posts.py` shows both. |
+| `mentions` | no | Major release only: `{"<link text>": {"instagram": "@handle", "tiktok": "@handle"}}`. The relay's Facebook, Instagram and TikTok captions carry the whole `description` as plain text (the summary when it would pass the platform's limit). Instagram and TikTok can't hold links, so a description link shows its text there, or the handle given for that text; Facebook keeps "text (url)". `set-major.py --id <entry> --mention AshSeven instagram @ashyseven7` (repeat; `--clear-mentions` removes them). |
 | `milestone` | no | Major release only: `true` for a moment rather than an update (a store launch, an approval). The update page labels its card "Milestone". `set-major.py --id <entry> --milestone` (`--not-milestone` drops it). |
 | `notable` | no | Major release only: `true` for the middle tier between a major and a minor update. It still leads the release notes and posts to Discord #highlights, but the update page shows it as a smaller, milestone-sized "Notable update" card (green, with its version and changes). Never with `milestone`. Log it with `append-entry.py --notable` (implies `--major`), or `set-major.py --id <entry> --notable` (`--not-notable` makes it a full major again). |
 | `highlights` | no | Bullet points. |

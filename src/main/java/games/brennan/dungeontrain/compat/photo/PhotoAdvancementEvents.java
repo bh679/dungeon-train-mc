@@ -79,7 +79,7 @@ public final class PhotoAdvancementEvents {
         // A shot is play wherever it is taken: it restarts the progress window and refreshes the idle
         // clocks before the triggers below run, so the shot itself can never be refused as idle.
         PlayerActivityTracker.creditProgress(player, "took a photo");
-        player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementPhotoShots();
+        player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementPhotoShots(games.brennan.dungeontrain.nap.NapGateData.step(player));
         rememberSubjects(player, event);
         LiveMomentPhotos.onFrameAdded(player, event.getFrame());
         // Every advancement this shot earns remembers it — see AdvancementPhotoCapture.
@@ -96,6 +96,9 @@ public final class PhotoAdvancementEvents {
             ModAdvancementTriggers.PHOTO_SUBJECT.get().trigger(player,
                     PhotoSubjects.keys(facts(player, data, inFrame), PhotoScene.of(player, inFrame)));
             SelfieChallengeHints.send(player, event, data.getOrDefault(Frame.SELFIE, false));
+            if (SelfieStreamTv.earns(player, data.getOrDefault(Frame.SELFIE, false))) {
+                ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(player, EnchiridionAdvancements.SELFIE_WITH_OWN_STREAM);
+            }
             BeaconPhotoHints.onShot(player, event);
             PhotoCounts.record(player, PhotoSubjectTally.of(player, inFrame));
             PhotoFinalMoments.remember(player, event.getFrame(), inFrame);
@@ -131,6 +134,8 @@ public final class PhotoAdvancementEvents {
         PhotoBiomeRideCredit.apply(player, world.biomes());
         // Photos that already cover every biome Terra Omnia asks for earn Coffee Table Book without another shot.
         checkEveryBiome(player, player.getPersistentData().getList(PHOTO_BIOMES_KEY, Tag.TAG_STRING));
+        // Zombies and skeletons already in Most Wanted count toward Family Photo and Skeleton Crew once the
+        // client reports their photos (PhotoAlbumReportPacket → SharedPhotoCriteria#onAlbumReport).
         syncPhotographedBiomes(player);
     }
 
@@ -146,7 +151,7 @@ public final class PhotoAdvancementEvents {
 
     /** Push this world's tallies to the cross-world copy. A Free Play run keeps its own. */
     static void mirrorTally(ServerPlayer player) {
-        if (RunIntegrity.isCheated(player)) return;
+        if (RunIntegrity.isOffRecord(player)) return;
         GlobalPhotoProgress.merge(player.getUUID(), worldTally(player));
     }
 
@@ -187,6 +192,7 @@ public final class PhotoAdvancementEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         AdvancementPhotoCapture.onCriterion(player, event.getAdvancement(), event.getCriterionName());
         PhotoProgressNotice.noteCollection(player, event.getAdvancement());
+        SharedPhotoCriteria.share(player, event.getAdvancement(), event.getCriterionName());
     }
 
     /** A print a PlayerMob took and tossed to its subject: whoever catches it earned "Candid". */

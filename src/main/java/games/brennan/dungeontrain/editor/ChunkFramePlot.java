@@ -48,7 +48,7 @@ public final class ChunkFramePlot implements BlockVariantPlot {
     @Override public String dirtySnapshotKey() { return ChunkFrameEditor.snapshotKey(name); }
     @Override public Path sidecarFile() { return ChunkFrameVariants.configPathFor(name); }
     @Override public BlockPos origin() { return origin; }
-    @Override public Vec3i footprint() { return ChunkFrame.SIZE; }
+    @Override public Vec3i footprint() { return ChunkFrameEditor.plotSize(name); }
     @Override public List<VariantState> statesAt(BlockPos l) { return sidecar.statesAt(l); }
     @Override public void put(BlockPos l, List<VariantState> s) { sidecar.put(l, s); BlockVariantPlot.noteEdit(this, l); }
     @Override public boolean remove(BlockPos l) { BlockVariantPlot.noteEdit(this, l); return sidecar.remove(l); }
@@ -62,6 +62,8 @@ public final class ChunkFramePlot implements BlockVariantPlot {
     @Override public void setLockId(BlockPos l, int id) { sidecar.setLockId(l, id); }
     @Override public VariantSpan spanAt(BlockPos l) { return sidecar.spanAt(l); }
     @Override public void setSpan(BlockPos l, VariantSpan span) { sidecar.setSpan(l, span); }
+    @Override public boolean rotationFreeAt(BlockPos l) { return sidecar.rotationFreeAt(l); }
+    @Override public void setRotationFree(BlockPos l, boolean free) { sidecar.setRotationFree(l, free); }
     @Override public Set<BlockPos> positionsWithLockId(int id) { return sidecar.positionsWithLockId(id); }
     @Override public VariantGroupResolver groupRefs() { return sidecar.groupRefs(); }
     @Override public Map<BlockPos, Integer> allLockIds() { return sidecar.allLockIds(); }

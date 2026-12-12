@@ -84,11 +84,34 @@ final class PortalRoomModeTest {
     }
 
     @Test
-    @DisplayName("clearing the surroundings is Void alone — no other mode writes or sweeps a boundary")
-    void onlyVoidClears() {
+    @DisplayName("clearing the surroundings is Void and World Border — no other mode sweeps a boundary")
+    void onlyVoidAndWorldBorderClear() {
         for (PortalRoomMode m : PortalRoomMode.values()) {
-            assertEquals(m == PortalRoomMode.VOID, m.clearsSurroundings(), m.id());
+            boolean expected = m == PortalRoomMode.VOID || m == PortalRoomMode.WORLD_BORDER
+                // A chunk room a frame encloses as Void or World Border sweeps exactly as they do.
+                || m == PortalRoomMode.CHUNK_VOID || m == PortalRoomMode.CHUNK_WORLD_BORDER
+                // And as Endless open, which sweeps the same clearance to lay its plain in.
+                || m == PortalRoomMode.CHUNK_ENDLESS_OPEN
+                // And as Plank bridge, whose doors stand out in the swept void.
+                || m == PortalRoomMode.CHUNK_PLANK_BRIDGE;
+            assertEquals(expected, m.clearsSurroundings(), m.id());
         }
+    }
+
+    @Test
+    @DisplayName("World Border alone draws a border, and otherwise behaves as Void")
+    void worldBorderDrawsBorderAndBehavesAsVoid() {
+        assertSame(PortalRoomMode.WORLD_BORDER, PortalRoomMode.parse("world_border"));
+        for (PortalRoomMode m : PortalRoomMode.values()) {
+            assertEquals(m == PortalRoomMode.WORLD_BORDER || m == PortalRoomMode.CHUNK_WORLD_BORDER,
+                m.drawsBorder(), m.id());
+        }
+        PortalRoomMode b = PortalRoomMode.WORLD_BORDER;
+        assertTrue(b.fogs());
+        assertFalse(b.tiles());
+        assertFalse(b.sealsRoomBox());
+        assertFalse(b.sealsCorridors());
+        assertFalse(b.generatesTerrain());
     }
 
     @Test
@@ -144,7 +167,16 @@ final class PortalRoomModeTest {
         assertTrue(PortalRoomMode.VOID.fogs());
         // A chunk dimension is one sealed box with nothing beyond it — no edge, nothing to hide.
         assertFalse(PortalRoomMode.CHUNK_DIMENSION.fogs());
-        assertEquals(5, PortalRoomMode.values().length,
+        // Void with a drawn edge: the same clearance, the same edge worth hiding.
+        assertTrue(PortalRoomMode.WORLD_BORDER.fogs());
+        // A chunk room enclosed as Void or World Border by its frame has the Void edge to hide.
+        assertTrue(PortalRoomMode.CHUNK_VOID.fogs());
+        assertTrue(PortalRoomMode.CHUNK_WORLD_BORDER.fogs());
+        // An Endless open plain runs out to the clearance's edge, which the fog hides.
+        assertTrue(PortalRoomMode.CHUNK_ENDLESS_OPEN.fogs());
+        // A Plank bridge chunk stands in the swept void, whose edge the fog hides.
+        assertTrue(PortalRoomMode.CHUNK_PLANK_BRIDGE.fogs());
+        assertEquals(10, PortalRoomMode.values().length,
             "a new mode must decide for itself whether it fogs — add it to this test");
     }
 
@@ -163,7 +195,13 @@ final class PortalRoomModeTest {
         assertFalse(PortalRoomMode.VOID.copiesApply());
         // A chunk dimension appends nothing: its terrain is one sample, sliced once.
         assertFalse(PortalRoomMode.CHUNK_DIMENSION.copiesApply());
-        assertEquals(5, PortalRoomMode.values().length,
+        assertFalse(PortalRoomMode.WORLD_BORDER.copiesApply());
+        // One sample, sliced once, whatever encloses it.
+        assertFalse(PortalRoomMode.CHUNK_VOID.copiesApply());
+        assertFalse(PortalRoomMode.CHUNK_WORLD_BORDER.copiesApply());
+        assertFalse(PortalRoomMode.CHUNK_ENDLESS_OPEN.copiesApply());
+        assertFalse(PortalRoomMode.CHUNK_PLANK_BRIDGE.copiesApply());
+        assertEquals(10, PortalRoomMode.values().length,
             "a new mode must decide for itself whether it takes a Copies setting — add it to this test");
     }
 
@@ -183,22 +221,34 @@ final class PortalRoomModeTest {
         // hillside has no walls, so the skin is the only thing between a player and the basement.
         assertTrue(PortalRoomMode.CHUNK_DIMENSION.sealsCorridors());
         assertTrue(PortalRoomMode.CHUNK_DIMENSION.sealsRoomBox());
-        assertEquals(5, PortalRoomMode.values().length,
+        // Its edge is a picture a player walks through, so nothing is sealed.
+        assertFalse(PortalRoomMode.WORLD_BORDER.sealsCorridors());
+        // A frame's Void or World Border takes the skin away, so nothing is sealed there either.
+        assertFalse(PortalRoomMode.CHUNK_VOID.sealsCorridors());
+        assertFalse(PortalRoomMode.CHUNK_WORLD_BORDER.sealsCorridors());
+        // Its corridors stand out on the plain, open like the rest of it.
+        assertFalse(PortalRoomMode.CHUNK_ENDLESS_OPEN.sealsCorridors());
+        // Its corridors stand out in the void at the ends of their bridges.
+        assertFalse(PortalRoomMode.CHUNK_PLANK_BRIDGE.sealsCorridors());
+        assertEquals(10, PortalRoomMode.values().length,
             "a new mode must decide for itself whether it seals its corridors — add it to this test");
     }
 
     @Test
-    @DisplayName("next() cycles through every mode and returns to where it started")
+    @DisplayName("next() cycles through every authored mode and returns to where it started")
     void nextCycles() {
         PortalRoomMode start = PortalRoomMode.DEFAULT;
+        long authored = java.util.Arrays.stream(PortalRoomMode.values()).filter(PortalRoomMode::authored).count();
         Set<PortalRoomMode> visited = new HashSet<>();
         PortalRoomMode m = start;
-        for (int i = 0; i < PortalRoomMode.values().length; i++) {
+        for (int i = 0; i < authored; i++) {
             assertTrue(visited.add(m), "next() revisited " + m + " before covering every mode");
+            assertTrue(m.authored(), "next() offered the frame-only mode " + m);
             assertNotEquals(m, m.next());
             m = m.next();
         }
         assertSame(start, m);
-        assertEquals(PortalRoomMode.values().length, visited.size());
+        assertEquals(authored, visited.size());
+        assertEquals(PortalRoomMode.values().length - 4, authored, "only the four chunk enclosures are frame-only");
     }
 }

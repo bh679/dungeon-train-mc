@@ -1,5 +1,9 @@
 package games.brennan.dungeontrain.train;
 
+import games.brennan.dungeontrain.train.id.CarriageIds;
+import games.brennan.dungeontrain.train.id.GroupRecord;
+import games.brennan.dungeontrain.train.id.RebuildScope;
+
 import games.brennan.dungeontrain.editor.ConnectPass;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
@@ -199,7 +203,8 @@ public final class TrainAssembler {
      * captured entities, which are NOT spawned here — they wait for the group to settle, exactly like a
      * local carriage's contents entities ({@link PendingRelayEntitySpawn}).
      */
-    private record RelayPlacement(Set<BlockPos> blocks, net.minecraft.nbt.ListTag ents) {}
+    /** A stamped lease: its blocks, its entities, and the coal its engine holds after this world's burn. */
+    private record RelayPlacement(Set<BlockPos> blocks, net.minecraft.nbt.ListTag ents, int fuel) {}
 
     /** {@code group=<id>} or {@code rooms=[a,-,b]} for the spawn log — what a re-spawn must reproduce. */
     private static String summariseWhole(WholeGroupSelection.GroupPick groupPick,
@@ -236,13 +241,19 @@ public final class TrainAssembler {
                 LOGGER.warn("[DungeonTrain] leased carriage id={} dims mismatch — falling back to fresh.", lease.id());
                 return null;
             }
+            // Joining this world costs the build one coal, burnt in the snapshot so the engine lands holding it.
+            games.brennan.dungeontrain.train.engine.EngineLease.Fuelled fuelled =
+                    games.brennan.dungeontrain.train.engine.EngineLease.burnOnArrival(lease, snap);
+            snap = fuelled.snap();
             int cellCount = snap.getList("cells", net.minecraft.nbt.Tag.TAG_COMPOUND).size();
             Set<BlockPos> placed = CarriageBlockSnapshot.place(level, carriageOrigin, snap);
             net.minecraft.nbt.ListTag ents = snap.getList("ents", net.minecraft.nbt.Tag.TAG_COMPOUND);
             LOGGER.debug("[DungeonTrain] relay carriage id={} at {}: {} cells → {} blocks in world ({} entities, baseSeq={} deltas={})",
                     lease.id(), carriageOrigin, cellCount, placed == null ? "FAILED" : placed.size(),
                     ents.size(), lease.baseSeq(), lease.deltas() == null ? 0 : lease.deltas().size());
-            return placed == null ? null : new RelayPlacement(placed, ents);
+            return placed == null ? null : new RelayPlacement(placed, ents, fuelled.coal());
+        } catch (RelayBlobTooLargeException e) {
+            return null;                               // LeaseSnapshots.fold has already said so, once
         } catch (Exception e) {
             LOGGER.warn("[DungeonTrain] Failed to place leased carriage id={}: {}", lease.id(), e.toString());
             return null;
@@ -252,13 +263,26 @@ public final class TrainAssembler {
     /** Register a leased Group carriage so later edits save back to the relay — one instance over the box. */
     private static void registerLeasedGroup(ServerLevel level, UUID subLevelId, UUID trainId, int anchorPIdx,
                                             BlockPos shipyardOrigin, CarriageDims box, CarriageVariant shell,
-                                            String stageId, SharedGroupDrift.Pick pick) {
+                                            String stageId, SharedGroupDrift.Pick pick, int fuel) {
         SharedCarriageClient.PoolLease lease = pick.lease();
         SharedCarriageRegistry.Instance inst = SharedCarriageRegistry.register(
             level, subLevelId, trainId, anchorPIdx, shipyardOrigin, box, shell.id(), true,
             pick.authoredHere(), lease.owner(), lease.id(), lease.token(), LeaseSnapshots.seqSeed(lease),
             stageId, lease.credits(), lease.deaths(), SharedCarriageClient.PoolLease.KIND_CARRIAGE_GROUP);
-        inst.stampContact(System.currentTimeMillis()); // fresh lease → no immediate heartbeat needed
+        inst.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forLease(lease, level, anchorPIdx));
+        reportArrival(inst, fuel);
+    }
+
+    /**
+     * A leased build has joined this world and burnt a coal. The relay hears the new count straight
+     * away rather than at the next idle heartbeat, so a world that closes in the next minute still
+     * paid for its visit. The same heartbeat carries the name id, which a build stored before name ids
+     * takes from here.
+     */
+    private static void reportArrival(SharedCarriageRegistry.Instance inst, int fuel) {
+        inst.setFuel(fuel);
+        inst.stampContact(System.currentTimeMillis());
+        games.brennan.dungeontrain.event.SharedUploadFlow.heartbeat(inst);
     }
 
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
@@ -277,11 +301,22 @@ public final class TrainAssembler {
      *     via {@link Trains#findById(ServerLevel, UUID)}.
      */
     public static ManagedShip spawnTrain(ServerLevel level, BlockPos origin, Vector3dc velocity, int count, Vector3dc spawnerWorldPos, CarriageDims dims) {
+        return spawnTrain(level, origin, velocity, count, spawnerWorldPos, dims, 0);
+    }
+
+    /**
+     * {@link #spawnTrain(ServerLevel, BlockPos, Vector3dc, int, Vector3dc, CarriageDims)} with the
+     * carriage numbering started at {@code pIdxBase} instead of 0: the carriage at {@code origin}
+     * is numbered {@code pIdxBase} (rounded down to its group), and the train is laid out exactly
+     * where it would be with base 0. A run woken from a nap passes the bed carriage's number, so
+     * everything that reads a carriage number as depth sees the run's real depth.
+     */
+    public static ManagedShip spawnTrain(ServerLevel level, BlockPos origin, Vector3dc velocity, int count, Vector3dc spawnerWorldPos, CarriageDims dims, int pIdxBase) {
         int deleted = deleteExistingTrains(level);
         if (deleted > 0) {
             LOGGER.info("[DungeonTrain] Deleted {} existing carriage(s) before spawn", deleted);
         }
-        return spawnCore(level, origin, velocity, count, spawnerWorldPos, dims);
+        return spawnCore(level, origin, velocity, count, spawnerWorldPos, dims, pIdxBase);
     }
 
     /**
@@ -295,10 +330,10 @@ public final class TrainAssembler {
      */
     @SuppressWarnings("unused")
     public static ManagedShip spawnSuccessor(ServerLevel level, BlockPos origin, Vector3dc velocity, int count, Vector3dc spawnerWorldPos, CarriageDims dims, int legacyGlobalPIdxBase) {
-        return spawnCore(level, origin, velocity, count, spawnerWorldPos, dims);
+        return spawnCore(level, origin, velocity, count, spawnerWorldPos, dims, 0);
     }
 
-    private static ManagedShip spawnCore(ServerLevel level, BlockPos origin, Vector3dc velocity, int count, Vector3dc spawnerWorldPos, CarriageDims dims) {
+    private static ManagedShip spawnCore(ServerLevel level, BlockPos origin, Vector3dc velocity, int count, Vector3dc spawnerWorldPos, CarriageDims dims, int pIdxBase) {
         if (count <= 0) {
             throw new IllegalArgumentException("Cannot spawn a train with count <= 0 (got " + count + ")");
         }
@@ -308,7 +343,7 @@ public final class TrainAssembler {
         // pIdx-to-world convention: origin.x is the world X of pIdx 0's
         // ENCLOSED CARRIAGE start (NOT the sub-level's back pad — the
         // back pad sits at origin.x − halfPadLen).
-        int initialPIdx = (int) Math.floor((spawnerWorldPos.x() - origin.getX()) / (double) dims.length());
+        int localPIdx = (int) Math.floor((spawnerWorldPos.x() - origin.getX()) / (double) dims.length());
 
         // Each Sable sub-level packs `groupSize` enclosed carriages PLUS
         // a half-flatbed pad on each side, sitting OUTSIDE the integer
@@ -343,9 +378,12 @@ public final class TrainAssembler {
         // tricked into stacking duplicates at the same anchor. Spawning
         // one per tick gives Sable's plot-loader a full tick to register
         // each new sub-level before the next is requested.
-        int seedAnchor = Math.floorDiv(initialPIdx, groupSize) * groupSize;
-        int seedGroupIdx = Math.floorDiv(seedAnchor, groupSize);
-        int seedGroupOriginX = origin.getX() + seedGroupIdx * subLevelStride - halfPadLen;
+        // Geometry is laid out from the LOCAL index (origin.x = local pIdx 0), so the base never moves
+        // the train; only its numbering shifts, by whole groups so slots keep their place in a group.
+        SeedNumbering seed = seedNumbering(localPIdx, pIdxBase, groupSize);
+        int initialPIdx = seed.initialPIdx();
+        int seedAnchor = seed.seedAnchor();
+        int seedGroupOriginX = origin.getX() + seed.localGroupIdx() * subLevelStride - halfPadLen;
         BlockPos seedGroupOrigin = new BlockPos(seedGroupOriginX, origin.getY(), origin.getZ());
 
         UUID trainId = UUID.randomUUID();
@@ -362,12 +400,48 @@ public final class TrainAssembler {
             velocity, origin);
 
         ManagedShip seedShip = spawnGroup(level, seedGroupOrigin, velocity, seedAnchor, groupSize, dims, trainId);
+        TrainCarriageAppender.holdSpawnedSeed(level, trainId, seedShip);
         if (seedShip.getKinematicDriver() instanceof TrainTransformProvider seedProvider) {
+            recordPlotReadoutOffset(level, seedProvider, seedGroupOrigin);
             seedProvider.setTrackGeometry(geometry);
             TrackGenerator.bootstrapPendingChunks(level, seedShip, seedProvider);
         }
 
         return seedShip;
+    }
+
+    /** The seed group's numbering: {@code initialPIdx}/{@code seedAnchor} numbered, {@code localGroupIdx} for placement. */
+    record SeedNumbering(int initialPIdx, int seedAnchor, int localGroupIdx) {}
+
+    /**
+     * Number the seed group. {@code localPIdx} is the spawner's carriage counted from the origin;
+     * {@code pIdxBase} is added after rounding it down to a whole group, so a group's anchor stays a
+     * multiple of {@code groupSize} and base 0 gives exactly the old numbering.
+     */
+    static SeedNumbering seedNumbering(int localPIdx, int pIdxBase, int groupSize) {
+        int g = Math.max(1, groupSize);
+        int localAnchor = Math.floorDiv(localPIdx, g) * g;
+        int shift = Math.floorDiv(pIdxBase, g) * g;
+        return new SeedNumbering(localPIdx + shift, localAnchor + shift, Math.floorDiv(localAnchor, g));
+    }
+
+    /**
+     * Remembers how far the seed group's Sable plot sits from its real X and Z right now, as the train
+     * spawns. Readouts of a targeted carriage block take this off, so they read near where the train
+     * started ({@code client/CoordinateDisguise#targetedBlock}). Display only: nothing reads it back on
+     * the server, so a fault here is logged and the spawn carries on.
+     */
+    private static void recordPlotReadoutOffset(ServerLevel level, TrainTransformProvider provider, BlockPos worldOrigin) {
+        try {
+            BlockPos plot = provider.getShipyardOrigin();
+            if (plot == null) return;
+            long dx = (long) plot.getX() - worldOrigin.getX();
+            long dz = (long) plot.getZ() - worldOrigin.getZ();
+            DungeonTrainWorldData.get(level.getServer().overworld()).setPlotReadoutOffset(dx, dz);
+            LOGGER.info("[DungeonTrain] Plot readout offset at train spawn: dx={} dz={}", dx, dz);
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Could not record the plot readout offset at train spawn", e);
+        }
     }
 
     /**
@@ -423,17 +497,77 @@ public final class TrainAssembler {
         // arms hold for the carriage's life. The finally drops a capture a failed lift left open.
         ConnectPass.beginLiftCapture();
         try {
-            return CarriageStampGuard.call(() -> ColliderBatch.call(() ->
-                spawnGroupGuarded(level, origin, velocity, anchorPIdx, groupSize, dims, trainId)));
+            long[] stampDone = new long[1];
+            return CarriageStampGuard.call(() -> {
+                ManagedShip ship = ColliderBatch.call(() -> {
+                    ManagedShip built = spawnGroupGuarded(level, origin, velocity, anchorPIdx, groupSize, dims, trainId);
+                    stampDone[0] = System.nanoTime();
+                    return built;
+                });
+                // The collider batch's one rebuild of every touched section runs as the scope closes.
+                if (stampDone[0] != 0L) AppenderPhases.add(AppenderPhases.Phase.COLLIDER, stampDone[0]);
+                return ship;
+            });
         } finally {
             ConnectPass.endLiftCapture();
         }
+    }
+
+    /** The blocks the last {@link #rebuildGroup} stood up; server-thread only, like the placement. */
+    private static Set<BlockPos> rebuiltBlocks = Set.of();
+    /** The running rebuild's stand-in for the lift's shape pass; see {@link #rebuildGroup}. */
+    private static Runnable rebuildSettle = () -> {};
+
+    /**
+     * Stand group {@code anchorPIdx} up again as ordinary world blocks at {@code origin}, through the
+     * same code the train builds it with. The caller opens the {@link RebuildScope} and the
+     * {@link games.brennan.dungeontrain.template.TestGate} carrying the recorded context; this does the
+     * placing, and returns every block it wrote.
+     *
+     * @param origin  where the back pad's lowest corner goes (the enclosed run starts a half pad after it
+     *                when the group has more than one carriage)
+     * @param settle  run where the train lifts the group: after the shells and pads, before the locked
+     *                fence / wall / pane arms are put back and before the contents go in, which the
+     *                train lays after the lift and so never re-shapes
+     */
+    public static Set<BlockPos> rebuildGroup(ServerLevel level, BlockPos origin, int anchorPIdx, int groupSize,
+                                             CarriageDims dims, Runnable settle) {
+        if (!RebuildScope.active()) throw new IllegalStateException("rebuildGroup needs a RebuildScope");
+        rebuiltBlocks = Set.of();
+        ConnectPass.beginLiftCapture();
+        try {
+            rebuildSettle = settle;
+            CarriageStampGuard.call(() -> spawnGroupGuarded(level, origin, null, anchorPIdx, groupSize, dims, UUID.randomUUID()));
+        } finally {
+            rebuildSettle = () -> {};
+            ConnectPass.endLiftCapture();
+        }
+        Set<BlockPos> out = rebuiltBlocks;
+        rebuiltBlocks = Set.of();
+        return out;
     }
 
     /**
      * The group's {@link CarriageLayout}: the session's forced Group cadence when one is set (a
      * testing aid — {@link FullCarriageSettings#force}), else the seeded draw on the layout weights.
      */
+    /** The {@code carriages}-long box at {@code origin} where first-find extras may go. */
+    private static games.brennan.dungeontrain.perks.FirstAppleBoost.Box appleBox(BlockPos origin, CarriageDims dims,
+                                                                               int carriages, int pIdx) {
+        return new games.brennan.dungeontrain.perks.FirstAppleBoost.Box(
+            net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(
+                origin, origin.offset(dims.length() * carriages - 1, dims.height(), dims.width())), pIdx,
+            dims.length());
+    }
+
+    /** One cosmic apple into a container of the {@code carriages}-long box at {@code origin}. */
+    private static boolean placeApple(ServerLevel level, BlockPos origin, CarriageDims dims, int carriages,
+                                    CarriageGenerationConfig genCfg, int pIdx) {
+        net.minecraft.world.level.levelgen.structure.BoundingBox box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(
+            origin, origin.offset(dims.length() * carriages - 1, dims.height(), dims.width()));
+        return games.brennan.dungeontrain.perks.CosmicAppleDrops.place(level, box, genCfg.seed(), pIdx);
+    }
+
     private static CarriageLayout layoutFor(ServerLevel level, int anchorPIdx, int groupSize, long seed) {
         if (FullCarriageSettings.forced() > 0) {
             return FullCarriageSelection.isFullGroup(level, anchorPIdx, groupSize, seed)
@@ -449,6 +583,8 @@ public final class TrainAssembler {
         }
 
         long tStart = System.nanoTime();
+        long cStart = AppenderPhases.cpuNow();
+        long cPhase = cStart;
         int length = dims.length();
         int halfPadLen = CarriagePlacer.halfPadLen(dims);
         boolean wrapWithPads = groupSize > 1;
@@ -468,10 +604,14 @@ public final class TrainAssembler {
         // (the "one carriage at render distance loads from a different stage" report). Placement below
         // still uses the live `origin`; only the gate input is stable. See Trains.gateWorldXOrRecord.
         int placedAnchorWorldX = origin.getX() + enclosedStartOffset;
-        int groupAnchorWorldX = Trains.gateWorldXOrRecord(trainId, anchorPIdx, placedAnchorWorldX);
+        // A rebuild gates on the recorded context (TestGate scope), not a world-X, and must not pin
+        // one into the real train's map.
+        int groupAnchorWorldX = RebuildScope.active()
+            ? placedAnchorWorldX : Trains.gateWorldXOrRecord(trainId, anchorPIdx, placedAnchorWorldX);
 
         int cleared = clearSubLevelVolume(level, origin, subLevelLength, dims);
-        long tAfterClear = System.nanoTime();
+        long tAfterClear = AppenderPhases.add(AppenderPhases.Phase.CLEAR, tStart);
+        cPhase = AppenderPhases.addCpu(AppenderPhases.Phase.CLEAR, cPhase);
         if (cleared > 0) {
             LOGGER.debug("[DungeonTrain] Cleared {} world blocks in sub-level footprint anchorPIdx={} groupSize={} subLevelLength={} at {}",
                 cleared, anchorPIdx, groupSize, subLevelLength, origin);
@@ -483,7 +623,7 @@ public final class TrainAssembler {
         // also caches this, but the world-load spawn runs before that tick has fired — leases taken here
         // would otherwise reach the relay with an empty holder, so the admin view can't say who has a
         // carriage locked.
-        if (!level.players().isEmpty()) {
+        if (!level.players().isEmpty() && !RebuildScope.active()) {
             net.minecraft.server.level.ServerPlayer host = level.players().get(0);
             // The display name is extra personal data, so it needs the contribution consent gate; the uuid
             // keeps its existing looser terms. No consent → uuid only, and our edits stay uncredited.
@@ -502,9 +642,13 @@ public final class TrainAssembler {
         // Transition flatbeds: slots claimed for a dimension/band transition stand as the full built-in
         // flatbed (open deck) whatever the rolls say. Claims ahead of the lead rider are made here, timed
         // to the train speed and their pace; respawns read the recorded claim. See TransitionFlatbeds.
-        final boolean[] transitionFlatbed = TransitionFlatbeds.forcedSlots(level, trainId, anchorPIdx, groupSize,
-            velocity == null ? 0.0 : velocity.x(),
-            subLevelLength + TrainCarriageAppender.TARGET_GAP_BLOCKS);
+        // A rebuild replays the claims its id recorded: live claims follow the riders.
+        final RebuildScope rebuild = RebuildScope.current();
+        final boolean[] transitionFlatbed = rebuild != null
+            ? rebuild.transitionSlots(groupSize)
+            : TransitionFlatbeds.forcedSlots(level, trainId, anchorPIdx, groupSize,
+                velocity == null ? 0.0 : velocity.x(),
+                subLevelLength + TrainCarriageAppender.TARGET_GAP_BLOCKS);
         final boolean anyTransitionFlatbed = transitionFlatbed != null;
         // The whole group stands as the group-sized flatbed; only a world that can't build it falls back
         // to single flatbed carriages in a run of rooms.
@@ -520,6 +664,7 @@ public final class TrainAssembler {
         SharedPick[] pickBySlot = new SharedPick[groupSize];
         // Each leased slot's captured entities, carried from placement to the deferred spawn below.
         net.minecraft.nbt.ListTag[] relayEntsBySlot = new net.minecraft.nbt.ListTag[groupSize];
+        int[] relayFuelBySlot = new int[groupSize];
         // Whose builds count as "own" for this group — resolved once, since it can't change mid-spawn.
         List<String> onlineUuids = onlinePlayerUuids(level);
         // Whole-room slots and the whole-group verdict — see WholeCarriageSelection / WholeGroupSelection.
@@ -546,7 +691,7 @@ public final class TrainAssembler {
             // resolved in the anchor's stage — one build, one stage, as the editor authored it.
             BlockPos runOrigin = origin.offset(enclosedStartOffset, 0, 0);
             String anchorStage = games.brennan.dungeontrain.template.StageResolver.stageIdFor(anchorGate);
-            blocks.addAll(StagePlacementScope.with(anchorStage,
+            blocks.addAll(StagePlacementScope.with(anchorStage, games.brennan.dungeontrain.block.flag.FlagRoll.scopeKey(level, anchorPIdx),
                 () -> WholeGroupSelection.place(level, runOrigin, groupPick, dims, groupSize, genCfg.seed(), anchorPIdx)));
         }
         final FullCarriageSelection.FullPick fullPick = wholeGroup ? null : drawnFull;
@@ -558,10 +703,13 @@ public final class TrainAssembler {
             ? games.brennan.dungeontrain.template.StageResolver.stageIdFor(anchorGate) : null;
         final CarriageDims groupBox = fullGroup
             ? ContentsSize.FULL.shellDims(dims, groupSize).orElse(null) : null;
-        final boolean groupDrifts = groupBox != null && transitionGroup == null
-            && SharedGroupDrift.drifts(anchorPIdx, groupSize, genCfg.seed(), fullStage);
+        // A rebuild never leases: the relay pool has moved on, so it stands the carriage generated here.
+        final boolean groupDrifts = groupBox != null && transitionGroup == null && rebuild == null
+            && SharedGroupDrift.drifts(anchorPIdx, groupSize, genCfg.seed(), fullStage,
+                games.brennan.dungeontrain.perks.tier1.DriftChance.bestRank(level));
         SharedGroupDrift.Pick groupLease = null;
         net.minecraft.nbt.ListTag groupLeaseEnts = null;
+        int groupLeaseFuelValue = -1;
         if (fullGroup) {
             BlockPos runOrigin = origin.offset(enclosedStartOffset, 0, 0);
             if (groupDrifts) {
@@ -570,7 +718,7 @@ public final class TrainAssembler {
                 if (pick != null) {
                     // Stamped verbatim like a slot's lease, under the anchor's stage so a placeholder
                     // block the author's world uploaded never reaches a live train.
-                    RelayPlacement placement = StagePlacementScope.with(fullStage,
+                    RelayPlacement placement = StagePlacementScope.with(fullStage, games.brennan.dungeontrain.block.flag.FlagRoll.scopeKey(level, anchorPIdx),
                         () -> placeRelayLease(level, runOrigin, pick.lease(), groupBox));
                     if (placement == null) {
                         SharedGroupPool.returnLease(pick.lease()); // failed → the Group carriage stands instead
@@ -578,16 +726,18 @@ public final class TrainAssembler {
                         blocks.addAll(placement.blocks());
                         groupLease = pick;
                         groupLeaseEnts = placement.ents();
+                        groupLeaseFuelValue = placement.fuel();
                     }
                 }
                 if (groupLease == null) SharedGroupDrift.logFresh(anchorPIdx);
             }
             if (groupLease == null) {
-                blocks.addAll(StagePlacementScope.with(fullStage,
+                blocks.addAll(StagePlacementScope.with(fullStage, games.brennan.dungeontrain.block.flag.FlagRoll.scopeKey(level, anchorPIdx),
                     () -> FullCarriageSelection.place(level, runOrigin, fullPick, dims, groupSize, genCfg.seed(), anchorPIdx)));
             }
         }
         final SharedGroupDrift.Pick groupLeasePick = groupLease;
+        final int groupLeaseFuel = groupLeaseFuelValue;
         // A Half pair: two Half shells end to end, each its own pick — see HalfCarriageSelection.
         HalfCarriageSelection.HalfPick halfPick = layout == CarriageLayout.HALVES && !wholeGroup
             ? HalfCarriageSelection.pick(level, anchorPIdx, groupSize, dims, genCfg.seed(), anchorGate) : null;
@@ -595,7 +745,7 @@ public final class TrainAssembler {
         if (halfGroup) {
             BlockPos runOrigin = origin.offset(enclosedStartOffset, 0, 0);
             String anchorStage = games.brennan.dungeontrain.template.StageResolver.stageIdFor(anchorGate);
-            blocks.addAll(StagePlacementScope.with(anchorStage,
+            blocks.addAll(StagePlacementScope.with(anchorStage, games.brennan.dungeontrain.block.flag.FlagRoll.scopeKey(level, anchorPIdx),
                 () -> HalfCarriageSelection.place(level, runOrigin, halfPick, dims, groupSize, genCfg.seed(), anchorPIdx)));
         }
 
@@ -660,16 +810,18 @@ public final class TrainAssembler {
             // in scope for the stamp exactly as CarriagePlacer.placeAt does — a placeholder must
             // never reach a live train. Otherwise fall through to normal placement (the FRESH path).
             Set<BlockPos> carriageBlocks = null;
-            SharedPick pick = forcedFlatbed ? null : tryLeaseShared(level, variant, carriagePIdx, dims, genCfg, stageId, onlineUuids);
+            SharedPick pick = forcedFlatbed || rebuild != null
+                ? null : tryLeaseShared(level, variant, carriagePIdx, dims, genCfg, stageId, onlineUuids);
             if (pick != null) {
                 SharedCarriageClient.PoolLease lease = pick.lease();
-                RelayPlacement placement = StagePlacementScope.with(stageId,
+                RelayPlacement placement = StagePlacementScope.with(stageId, games.brennan.dungeontrain.block.flag.FlagRoll.scopeKey(level, carriagePIdx),
                         () -> placeRelayLease(level, carriageOrigin, lease, dims));
                 if (placement == null) {               // decode/dims/place failure → hand the lease back
                     SharedCarriagePool.returnLease(lease);
                 } else {
                     carriageBlocks = placement.blocks();
                     relayEntsBySlot[slot] = placement.ents();
+                    relayFuelBySlot[slot] = placement.fuel();
                     pickBySlot[slot] = pick;
                     // This slot now holds somebody else's build, and this path never reaches
                     // CarriagePlacer.placeAt — so the record has to be cleared here or nowhere. The
@@ -689,7 +841,7 @@ public final class TrainAssembler {
                 WholeCarriageSelection.RoomPick room = WholeCarriageSelection.pickRoom(
                     level, variant, carriagePIdx, dims, genCfg.seed(), gateCtx);
                 if (room != null) {
-                    carriageBlocks = StagePlacementScope.with(stageId,
+                    carriageBlocks = StagePlacementScope.with(stageId, games.brennan.dungeontrain.block.flag.FlagRoll.scopeKey(level, carriagePIdx),
                         () -> WholeCarriageSelection.place(level, carriageOrigin, room, dims, genCfg.seed(), carriagePIdx));
                     roomBySlot[slot] = room;
                     PortalRegistry.get(level).noteStamped(carriagePIdx, false);
@@ -728,10 +880,38 @@ public final class TrainAssembler {
             StagePlacementScope.run(stageBySlot[groupSize - 1], () -> blocks.addAll(CarriagePlacer.placeHalfFlatbedPad(
                 level, frontPadOrigin, CarriagePlacer.HalfPadSide.FRONT, dims, padFlatbed)));
         }
-        long tAfterPlace = System.nanoTime();
+        long tAfterPlace = AppenderPhases.add(AppenderPhases.Phase.PLACE, tAfterClear);
+        long cBeforePlace = cPhase;
+        cPhase = AppenderPhases.addCpu(AppenderPhases.Phase.PLACE, cPhase);
+        long cpuPlace = cPhase - cBeforePlace;
+
+        // What this group was built with, for its carriages' ids. Recorded here, where the gate and
+        // every verdict are known, because nothing later can work them out again (see GroupRecord).
+        CarriageIds.record(level, anchorPIdx, CarriageIds.recordOf(anchorGate, groupSize,
+            PortalCarriageSelection.isPortalGroup(level, anchorPIdx), transitionFlatbed,
+            FullCarriageSettings.forced() > 0 || WholeGroupSettings.forced() > 0,
+            sharedBuildsBySlot(pickBySlot, groupLeasePick, groupSize)));
+
+        if (rebuild != null) {
+            // A rebuild stands as world blocks: no Sable ship. In the lift's place, its shape pass and the
+            // re-lock of locked cells; then the contents and entities the train defers until a group
+            // settles go straight in.
+            rebuildSettle.run();
+            ConnectPass.commitLiftCapture(level, origin, origin);
+            furnishRebuild(level, origin, dims, genCfg, anchorPIdx, groupSize, enclosedStartOffset,
+                groupAnchorWorldX, enclosedBySlot, roomBySlot, groupPick, fullPick, halfPick);
+            LOGGER.info("[DungeonTrain] Rebuilt group anchorPIdx={} groupSize={} enclosed=[{}] stages=[{}] whole={} at {}",
+                anchorPIdx, groupSize, summariseVariants(enclosedBySlot), summariseStages(stageBySlot),
+                summariseWhole(groupPick, roomBySlot), origin);
+            rebuiltBlocks = blocks;
+            return null;
+        }
 
         ManagedShip ship = Shipyards.of(level).assemble(blocks, 1.0);
-        long tAfterAssemble = System.nanoTime();
+        long tAfterAssemble = AppenderPhases.add(AppenderPhases.Phase.ASSEMBLE, tAfterPlace);
+        long cBeforeAssemble = cPhase;
+        cPhase = AppenderPhases.addCpu(AppenderPhases.Phase.ASSEMBLE, cPhase);
+        long cpuAssemble = cPhase - cBeforeAssemble;
 
         // Resolve the sub-level's shipyard origin = the back pad's
         // lowest-X corner in shipyard coords (or, for groupSize == 1,
@@ -762,6 +942,21 @@ public final class TrainAssembler {
         PendingContentsEntitySpawn[] pendingEntities = new PendingContentsEntitySpawn[groupSize];
         PendingRelayEntitySpawn[] pendingRelayEntities = new PendingRelayEntitySpawn[groupSize];
         PendingWholeDecorSpawn[] pendingWholeDecor = new PendingWholeDecorSpawn[groupSize];
+        // Cosmic apples: about one group in five, and at least one per Diff-Level (Level 0 too), in the drawn slot's
+        // containers (-1 = none here). A drawn slot with no free container (or no contents pass) hands the
+        // apple on to the next carriage of the group that has one. None until someone has unlocked a perk
+        // (CosmicAppleDrops.open), and none while nobody online has a rank left to spend one on (AppleNeed).
+        int appleSlot = games.brennan.dungeontrain.perks.CosmicAppleDrops.open(level.getServer())
+                && games.brennan.dungeontrain.perks.AppleNeed.needed(level.getServer())
+            ? games.brennan.dungeontrain.perks.CosmicAppleDrops.slotFor(genCfg.seed(), anchorPIdx, groupSize) : -1;
+        boolean appleOwed = appleSlot >= 0;
+        // First apple (FirstAppleBoost): while nobody on the server has taken one, the group is topped up to
+        // two apples, in the unshared boxes that ran a contents pass, after the loop.
+        games.brennan.dungeontrain.perks.FirstAppleBoost.Owed firstAppleOwed =
+            games.brennan.dungeontrain.perks.FirstAppleBoost.owed(level.getServer());
+        boolean firstAppleSeeking = firstAppleOwed != games.brennan.dungeontrain.perks.FirstAppleBoost.Owed.NONE;
+        // The unshared boxes that ran a contents pass: where a pot apple or a first-find extra may go after the loop.
+        java.util.List<games.brennan.dungeontrain.perks.FirstAppleBoost.Box> appleBoxes = new java.util.ArrayList<>();
         for (int slot = 0; slot < groupSize; slot++) {
             int carriagePIdx = anchorPIdx + slot;
             BlockPos carriageShipyardOrigin = shipyardOrigin.offset(enclosedStartOffset + slot * length, 0, 0);
@@ -786,7 +981,8 @@ public final class TrainAssembler {
                     lease.id(), lease.token(),
                     LeaseSnapshots.seqSeed(lease), // seq floor = max(baseSeq, delta seqs) so our edits clear the relay watermark
                     stageBySlot[slot], lease.credits(), lease.deaths());
-                inst.stampContact(System.currentTimeMillis()); // fresh lease → no immediate heartbeat needed
+                inst.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forLease(lease, level, carriagePIdx));
+                reportArrival(inst, relayFuelBySlot[slot]);
                 continue;
             }
             if (fullGroup) {
@@ -798,7 +994,7 @@ public final class TrainAssembler {
                     // A leased Group carriage: its blocks and entities are the build as its world left it,
                     // so nothing is generated. Registered once, at the first carriage, over the whole box.
                     registerLeasedGroup(level, ship.subLevelId(), trainId, carriagePIdx, carriageShipyardOrigin,
-                        groupBox, fullPick.shell(), fullStage, groupLeasePick);
+                        groupBox, fullPick.shell(), fullStage, groupLeasePick, groupLeaseFuel);
                     if (groupLeaseEnts != null && !groupLeaseEnts.isEmpty()) {
                         pendingRelayEntities[slot] = new PendingRelayEntitySpawn(
                             carriageShipyardOrigin, groupLeaseEnts, carriagePIdx, length, groupSize);
@@ -808,6 +1004,10 @@ public final class TrainAssembler {
                 if (slot == 0) {
                     CarriagePlacer.applyContentsBlocksAt(level, carriageShipyardOrigin, fullPick.shell(), dims,
                         genCfg, carriagePIdx, groupAnchorWorldX);
+                    if (appleOwed) appleOwed = !placeApple(level, carriageShipyardOrigin, dims, groupSize, genCfg, anchorPIdx);
+                    if (!groupDrifts) {
+                        appleBoxes.add(appleBox(carriageShipyardOrigin, dims, groupSize, anchorPIdx));
+                    }
                     pendingEntities[slot] = new PendingContentsEntitySpawn(
                         carriageShipyardOrigin, fullPick.shell(), dims, genCfg, carriagePIdx, groupAnchorWorldX);
                     pendingWholeDecor[slot] = new PendingWholeDecorSpawn(
@@ -816,10 +1016,14 @@ public final class TrainAssembler {
                         // A fresh drifting Group carriage: uploads whole the first time someone changes it.
                         // Registered AFTER the contents pass, as a fresh shared slot is — registered before
                         // it, every contents block would count as an edit and upload an untouched build.
-                        SharedCarriageRegistry.register(level, ship.subLevelId(), trainId, carriagePIdx,
+                        int coal = games.brennan.dungeontrain.train.engine.EngineStamp.ensure(level,
+                            carriageShipyardOrigin, groupBox, games.brennan.dungeontrain.train.engine.DriftEngine.FRESH_COAL);
+                        SharedCarriageRegistry.Instance fresh = SharedCarriageRegistry.register(level, ship.subLevelId(), trainId, carriagePIdx,
                             carriageShipyardOrigin, groupBox, fullPick.shell().id(), false, false, "", null, null, 0,
                             fullStage, SharedCarriageClient.Credits.EMPTY, SharedCarriageClient.Deaths.EMPTY,
                             SharedCarriageClient.PoolLease.KIND_CARRIAGE_GROUP);
+                        fresh.setFuel(coal);
+                        fresh.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forCarriage(level, carriagePIdx));
                     }
                 }
                 continue;
@@ -832,10 +1036,25 @@ public final class TrainAssembler {
                 if (halfOffset >= 0) {
                     BlockPos halfShipyardOrigin = shipyardOrigin.offset(enclosedStartOffset + halfOffset, 0, 0);
                     HalfCarriageSelection.Half half = slot == 0 ? halfPick.first() : halfPick.second();
-                    CarriagePlacer.applyContentsBlocksAt(level, halfShipyardOrigin, half.shell(), dims,
-                        genCfg, carriagePIdx, groupAnchorWorldX);
+                    // Both halves' lock groups roll at the pair's key (the second half's is remapped).
+                    try (games.brennan.dungeontrain.editor.LockRollKey.Scope pair =
+                             HalfCarriageSelection.pairScope(genCfg.seed(), anchorPIdx, groupSize)) {
+                        CarriagePlacer.applyContentsBlocksAt(level, halfShipyardOrigin, half.shell(), dims,
+                            genCfg, carriagePIdx, groupAnchorWorldX);
+                    }
+                    // The drawn half first; a first half with no free container hands it to the second.
+                    boolean firstHalf = appleSlot < (groupSize + 1) / 2;
+                    int halfLength = slot == 0 ? halfPick.secondOffset() : groupSize * length - halfPick.secondOffset();
+                    {
+                        appleBoxes.add(appleBox(halfShipyardOrigin,
+                            new CarriageDims(halfLength, dims.width(), dims.height()), 1, carriagePIdx));
+                    }
+                    if (appleOwed && (slot != 0 || firstHalf)) {
+                        appleOwed = !placeApple(level, halfShipyardOrigin, new CarriageDims(halfLength, dims.width(), dims.height()),
+                            1, genCfg, anchorPIdx);
+                    }
                     pendingEntities[slot] = new PendingContentsEntitySpawn(
-                        halfShipyardOrigin, half.shell(), dims, genCfg, carriagePIdx, groupAnchorWorldX);
+                        halfShipyardOrigin, half.shell(), dims, genCfg, carriagePIdx, groupAnchorWorldX, anchorPIdx);
                     pendingWholeDecor[slot] = new PendingWholeDecorSpawn(
                         halfShipyardOrigin, half.template(), carriagePIdx, 1);
                 }
@@ -863,6 +1082,7 @@ public final class TrainAssembler {
                 continue;
             }
             CarriagePlacer.applyContentsBlocksAt(level, carriageShipyardOrigin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX);
+            if (appleOwed && slot >= appleSlot) appleOwed = !placeApple(level, carriageShipyardOrigin, dims, 1, genCfg, carriagePIdx);
             // Stash for the appender's tick handler to fire once the
             // placement-collision tracker confirms this group has settled.
             // FLATBEDs (variant.type == FLATBED) have null entries — the
@@ -879,19 +1099,54 @@ public final class TrainAssembler {
             // The portal exclusion mirrors tryLeaseShared's: what stands in a portal slot is a corridor
             // (or the sealed cart between two of them), not this slot's rolled variant, so registering
             // it would upload a corridor to the community pool the first time anyone edited one.
+            // An ordinary carriage whose template carries a Drifting Engine Block drifts too: the engine is what
+            // makes a carriage drift. Every fresh drifting carriage gets one, empty (FRESH_COAL), set down
+            // before registering so it is not mistaken for somebody's edit.
+            boolean registeredShared = false;
             if (games.brennan.dungeontrain.event.SharedCarriageGate.canDiscover()
-                    && SharedCarriageFlags.isSharedVariant(variant.id())
                     && !PortalCarriageSelection.isPortalPart(level, carriagePIdx)
-                    && stageBySlot[slot] != null && !stageBySlot[slot].isEmpty()) {
+                    && stageBySlot[slot] != null && !stageBySlot[slot].isEmpty()
+                    && (SharedCarriageFlags.isSharedVariant(variant.id())
+                        || games.brennan.dungeontrain.train.engine.EngineStamp.find(level, carriageShipyardOrigin,
+                            games.brennan.dungeontrain.train.engine.EngineStamp.size(dims)) != null)) {
+                int coal = games.brennan.dungeontrain.train.engine.EngineStamp.ensure(level, carriageShipyardOrigin,
+                        dims, games.brennan.dungeontrain.train.engine.DriftEngine.FRESH_COAL);
                 // No credits and no deaths: nobody has contributed to — or died in — a brand-new local
                 // build yet.
-                SharedCarriageRegistry.register(level, ship.subLevelId(), trainId, carriagePIdx,
-                        carriageShipyardOrigin, dims, variant.id(), false, false, "", null, null, 0,
+                SharedCarriageRegistry.Instance fresh = SharedCarriageRegistry.register(level, ship.subLevelId(),
+                        trainId, carriagePIdx, carriageShipyardOrigin, dims, variant.id(), false, false, "", null, null, 0,
                         stageBySlot[slot], SharedCarriageClient.Credits.EMPTY,
                         SharedCarriageClient.Deaths.EMPTY);
+                fresh.setFuel(coal);
+                fresh.setNameId(games.brennan.dungeontrain.train.id.BuildNameIds.forCarriage(level, carriagePIdx));
+                registeredShared = true;
+            } else if (games.brennan.dungeontrain.event.SharedCarriageGate.canDiscover()
+                    && !PortalCarriageSelection.isPortalPart(level, carriagePIdx)
+                    && stageBySlot[slot] != null && !stageBySlot[slot].isEmpty()
+                    && !(variant instanceof CarriageVariant.Builtin b && b.type() == CarriagePlacer.CarriageType.FLATBED)) {
+                // Not drifting, but could be: setting a Drifting Engine Block down in it later makes it drift.
+                games.brennan.dungeontrain.train.engine.EngineConversion.remember(
+                        carriagePIdx, stageBySlot[slot], variant.id());
+            }
+            if (!registeredShared) {
+                // Not shared: a pot apple or a first-find extra may go here (and come out again) without uploading anything.
+                appleBoxes.add(appleBox(carriageShipyardOrigin, dims, 1, carriagePIdx));
             }
         }
-        long tAfterContents = System.nanoTime();
+        if (appleOwed && !appleBoxes.isEmpty()) {
+            // No chest took it by the group's last carriage: an empty decorated pot may.
+            appleOwed = !games.brennan.dungeontrain.perks.CosmicAppleDrops.placeInPot(level,
+                appleBoxes.stream().map(games.brennan.dungeontrain.perks.FirstAppleBoost.Box::box).toList(),
+                genCfg.seed(), anchorPIdx);
+        }
+        if (firstAppleSeeking) {
+            games.brennan.dungeontrain.perks.FirstAppleBoost.placeExtras(level, appleBoxes,
+                appleSlot >= 0 && !appleOwed, groupSize,
+                firstAppleOwed == games.brennan.dungeontrain.perks.FirstAppleBoost.Owed.MARKERS);
+        }
+        long tAfterContents = AppenderPhases.add(AppenderPhases.Phase.CONTENTS, tAfterAssemble);
+        long cAfterContents = AppenderPhases.addCpu(AppenderPhases.Phase.CONTENTS, cPhase);
+        long cpuContents = cAfterContents - cPhase;
 
         TrainTransformProvider provider = new TrainTransformProvider(
             velocity, shipyardOrigin, level.dimension(), anchorPIdx, groupSize, dims, trainId);
@@ -929,7 +1184,7 @@ public final class TrainAssembler {
         // A second spawn of the same anchorPIdx must show the SAME stages and the SAME enclosed
         // variants as the first — that equality is what Trains.gateWorldXOrRecord buys, and how the
         // "different stage at render distance" regression would announce itself again.
-        LOGGER.info("[DungeonTrain] Spawned group anchorPIdx={} groupSize={} enclosed=[{}] stages=[{}] whole={} gateX={} placedX={} pads={} trainId={} ship id={} shipyardOrigin={} blocks={} timing(ms): clear={} place={} assemble={} contents={} total={}",
+        LOGGER.info("[DungeonTrain] Spawned group anchorPIdx={} groupSize={} enclosed=[{}] stages=[{}] whole={} gateX={} placedX={} pads={} trainId={} ship id={} shipyardOrigin={} blocks={} timing(ms): clear={} place={} assemble={} contents={} total={} cpu(ms): place={} assemble={} contents={} total={}",
             anchorPIdx, groupSize, summariseVariants(enclosedBySlot),
             summariseStages(stageBySlot), summariseWhole(groupPick, roomBySlot), groupAnchorWorldX, placedAnchorWorldX,
             wrapWithPads ? "back+front" : "none",
@@ -938,9 +1193,74 @@ public final class TrainAssembler {
             (tAfterPlace - tAfterClear) / 1_000_000,
             (tAfterAssemble - tAfterPlace) / 1_000_000,
             (tAfterContents - tAfterAssemble) / 1_000_000,
-            (tEnd - tStart) / 1_000_000);
+            (tEnd - tStart) / 1_000_000,
+            cpuPlace / 1_000_000, cpuAssemble / 1_000_000, cpuContents / 1_000_000,
+            (AppenderPhases.cpuNow() - cStart) / 1_000_000);
 
         return ship;
+    }
+
+    /** The relay build each slot was leased from, {@link GroupRecord#NOT_SHARED} where none was. */
+    private static int[] sharedBuildsBySlot(SharedPick[] pickBySlot, SharedGroupDrift.Pick groupLease, int groupSize) {
+        int[] shared = new int[groupSize];
+        for (int slot = 0; slot < groupSize; slot++) {
+            shared[slot] = groupLease != null ? groupLease.lease().id()
+                : pickBySlot[slot] != null ? pickBySlot[slot].lease().id() : GroupRecord.NOT_SHARED;
+        }
+        return shared;
+    }
+
+    /**
+     * The rebuild's version of the post-assembly contents pass: the same calls, at world coordinates,
+     * with the entities and template decor the train defers to the settle tracker spawned at once —
+     * nothing lifts a rebuilt group, so there is nothing to wait for.
+     */
+    private static void furnishRebuild(ServerLevel level, BlockPos origin, CarriageDims dims,
+                                       CarriageGenerationConfig genCfg, int anchorPIdx, int groupSize,
+                                       int enclosedStartOffset, int groupAnchorWorldX,
+                                       CarriageVariant[] enclosedBySlot,
+                                       WholeCarriageSelection.RoomPick[] roomBySlot,
+                                       WholeGroupSelection.GroupPick groupPick,
+                                       FullCarriageSelection.FullPick fullPick,
+                                       HalfCarriageSelection.HalfPick halfPick) {
+        int length = dims.length();
+        BlockPos runOrigin = origin.offset(enclosedStartOffset, 0, 0);
+        if (groupPick != null) {
+            CarriagePlacer.spawnWholeDecorAt(level, runOrigin, groupPick.template(), anchorPIdx, groupSize, dims);
+            return;
+        }
+        if (fullPick != null) {
+            furnish(level, runOrigin, fullPick.shell(), dims, genCfg, anchorPIdx, groupAnchorWorldX);
+            CarriagePlacer.spawnWholeDecorAt(level, runOrigin, fullPick.template(), anchorPIdx, groupSize, dims);
+            return;
+        }
+        if (halfPick != null) {
+            furnish(level, runOrigin, halfPick.first().shell(), dims, genCfg, anchorPIdx, groupAnchorWorldX);
+            CarriagePlacer.spawnWholeDecorAt(level, runOrigin, halfPick.first().template(), anchorPIdx, 1, dims);
+            int last = anchorPIdx + groupSize - 1;
+            BlockPos secondOrigin = runOrigin.offset(halfPick.secondOffset(), 0, 0);
+            try (games.brennan.dungeontrain.editor.LockRollKey.Scope pair =
+                     HalfCarriageSelection.pairScope(genCfg.seed(), anchorPIdx, groupSize)) {
+                furnish(level, secondOrigin, halfPick.second().shell(), dims, genCfg, last, groupAnchorWorldX);
+            }
+            CarriagePlacer.spawnWholeDecorAt(level, secondOrigin, halfPick.second().template(), last, 1, dims);
+            return;
+        }
+        for (int slot = 0; slot < groupSize; slot++) {
+            int carriagePIdx = anchorPIdx + slot;
+            BlockPos carriageOrigin = runOrigin.offset(slot * length, 0, 0);
+            if (roomBySlot[slot] != null) {
+                CarriagePlacer.spawnWholeDecorAt(level, carriageOrigin, roomBySlot[slot].template(), carriagePIdx, 1, dims);
+            } else {
+                furnish(level, carriageOrigin, enclosedBySlot[slot], dims, genCfg, carriagePIdx, groupAnchorWorldX);
+            }
+        }
+    }
+
+    private static void furnish(ServerLevel level, BlockPos origin, CarriageVariant variant, CarriageDims dims,
+                                CarriageGenerationConfig genCfg, int carriagePIdx, int groupAnchorWorldX) {
+        CarriagePlacer.applyContentsBlocksAt(level, origin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX);
+        CarriagePlacer.applyContentsEntitiesAt(level, origin, variant, dims, genCfg, carriagePIdx, groupAnchorWorldX);
     }
 
     /**
@@ -995,15 +1315,16 @@ public final class TrainAssembler {
     }
 
     private static int deleteExistingTrains(ServerLevel level) {
+        // Before the registry goes: it is the only list of what is asleep in Sable holding.
+        Set<UUID> woken = wakeHeldGroups(level);
         // Wipe the spawn-time registry first so any trainIds being torn
         // down here don't linger as ghost entries that would block a
         // future appender from re-spawning at those anchors. Also clear
         // the appender's wait-for-Sable-settle tracker so the first
         // post-wipe spawn doesn't get gated on a now-deleted ship's AABB.
         Trains.clearRegistry();
-        // Held groups are not in findAll() and so survive the delete loop above; drop DT's
-        // record of them too, or they would answer isHeld for the freshly spawned train's
-        // re-used anchors.
+        // Anything wakeHeldGroups could not bring back would otherwise answer isHeld for the
+        // freshly spawned train's re-used anchors.
         games.brennan.dungeontrain.ship.sable.SableHoldingIndex.clear();
         // A regenerated train re-rolls every index, so last train's identities must not survive
         // to be reported for the new one.
@@ -1022,6 +1343,7 @@ public final class TrainAssembler {
                 trains.add(ship);
             }
         }
+        warnIfNotWoken(woken, trains);
         returnSharedCarriages(level, trains);
         // Sweep any trailing-segment force-load tickets before the train
         // re-fills. Guarantees no DT force-load survives a session boundary —
@@ -1038,6 +1360,41 @@ public final class TrainAssembler {
         // rebuilds the train through here — which is what reclaims files a crash left behind.
         ContentsSnapshotStore.clear(level);
         return trains.size();
+    }
+
+    /**
+     * Load every group of this level's known trains back from Sable holding, so the delete pass
+     * sees them in {@code findAll()}. {@code Shipyard.delete} cannot reach a held group, and one
+     * left there comes back when a player nears it, as a second train with its own trainId.
+     * Deleting a live sub-level is permanent.
+     *
+     * @return the sub-level ids asked back
+     */
+    private static Set<UUID> wakeHeldGroups(ServerLevel level) {
+        Shipyard shipyard = Shipyards.of(level);
+        Set<UUID> woken = new HashSet<>();
+        for (UUID trainId : Trains.registeredTrainIds()) {
+            for (ManagedShip ship : Trains.knownGroups(trainId).values()) {
+                if (ship == null || ship.isResident()) continue;
+                if (!(ship.getKinematicDriver() instanceof TrainTransformProvider p)) continue;
+                if (!level.dimension().equals(p.getDimensionKey())) continue;
+                UUID id = ship.subLevelId();
+                if (shipyard.isHeld(id) && shipyard.reloadFromHolding(id)) woken.add(id);
+            }
+        }
+        if (!woken.isEmpty()) {
+            LOGGER.info("[DungeonTrain] Woke {} held group(s) in {} to delete them", woken.size(), level.dimension().location());
+        }
+        return woken;
+    }
+
+    /** A snatch can succeed at the API and still load nothing; such a group can come back later. */
+    private static void warnIfNotWoken(Set<UUID> woken, List<ManagedShip> trains) {
+        Set<UUID> missing = new HashSet<>(woken);
+        trains.forEach(ship -> missing.remove(ship.subLevelId()));
+        if (!missing.isEmpty()) {
+            LOGGER.warn("[DungeonTrain] {} held group(s) did not load and may come back as a second train: {}", missing.size(), missing);
+        }
     }
 
     /**

@@ -3,6 +3,8 @@ package games.brennan.dungeontrain.portal;
 import games.brennan.dungeontrain.portal.chunkframe.ChunkFrame;
 import games.brennan.dungeontrain.portal.chunkframe.ChunkFramePlacer;
 import games.brennan.dungeontrain.train.CarriageDims;
+import games.brennan.dungeontrain.util.AsyncPerfLog;
+import games.brennan.dungeontrain.util.DtLogging;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.Vec3i;
@@ -46,14 +48,17 @@ import java.util.function.IntFunction;
  * walkway line, two blocks tall, cleared so a tree or a dune that grew in the doorway is not a wall
  * across it. Nothing is added: no floor is bridged in under a doorway the terrain left open.</p>
  *
- * <p>Every write skips {@link PortalCorridorMask}, which matters for the deferred path only: an
- * immediate fill runs before {@code stampCorridors} and could not reach a corridor if it tried,
- * while a fill that lands two ticks later would otherwise pour a hillside through a standing
- * twin.</p>
+ * <h2>Poured over several ticks</h2>
+ * <p>The stamp lays the template, the skin and the corridors and leaves the terrain to
+ * {@link PortalChunkPour}: a few rows a tick, then the frame and the doorways, which dress what the
+ * shell and the rows left. Anyone about to walk in has the rest written first
+ * ({@link #finishPourIfReady}), so nobody stands in a part-built room. Every write skips
+ * {@link PortalCorridorMask}, or a hillside would pour through the corridors already standing.</p>
  */
 public final class PortalChunkDimension {
 
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+    private static final org.slf4j.Logger PERF_LOGGER = org.slf4j.LoggerFactory.getLogger(DtLogging.PERF);
 
     /**
      * How many cells of each doorway are kept clear — the pair above the floor row, which is a
@@ -61,11 +66,108 @@ public final class PortalChunkDimension {
      */
     private static final int DOOR_HEIGHT = 2;
 
+    /** Furthest a grid room's buried doorway is dug inward: half a one-chunk room. */
+    static final int MAX_DOORWAY_DIG = PortalChunkTerrain.SIZE / 2;
+
+    /**
+     * How far in a buried doorway is dug: half the room — except in a room sampled as a grid of
+     * chunks ({@link PortalChunkArea#span}), where a mouth stood a few rows under a hill that keeps
+     * climbing was dug into a trench half the room long (24 blocks through a hillside or a frozen
+     * lake). Those dig no further than a one-chunk room would. Authored rooms keep their own depth.
+     */
+    static int doorwayDigDepth(Vec3i size) {
+        int half = size.getX() / 2;
+        return PortalChunkArea.span(size) > 1 ? Math.min(half, MAX_DOORWAY_DIG) : half;
+    }
+
     /** Pairs whose sampled mobs have already been spawned into their room. */
     private static final java.util.Set<Integer> POPULATED =
         java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** Rooms part-way through being written, oldest first. Server thread only. */
+    private static final java.util.Map<Integer, PortalChunkPour> POURS = new java.util.LinkedHashMap<>();
+
+    /**
+     * Terrain rooms stamped while their cube was not in hand (dropped from the cache after the room
+     * was first built, then re-stamped by a relocation): they wait for the resample and pour then,
+     * rather than standing as their bare template. Server thread only.
+     */
+    private static final java.util.Set<Integer> WAITING = new java.util.LinkedHashSet<>();
+
+    /**
+     * Rooms poured from a cube that has not had its decoration pass yet, so their cube must be kept
+     * until it lands and is applied. Server thread only.
+     */
+    private static final java.util.Set<Integer> UNDECORATED = new java.util.HashSet<>();
+
     private PortalChunkDimension() {}
+
+    /**
+     * The pairs whose rooms are still being built from their cube — pouring, framing, waiting for it,
+     * or waiting for its decoration — which {@link PortalChunkTerrain}'s cache must never drop.
+     * Forgets pairs whose room is gone, or whose decoration will never come.
+     */
+    private static java.util.Set<Integer> stillBuilding(IntFunction<PortalStructure> live) {
+        WAITING.removeIf(pairKey -> live.apply(pairKey) == null);
+        UNDECORATED.removeIf(pairKey -> {
+            PortalStructure structure = live.apply(pairKey);
+            return structure == null || PortalChunkTerrain.failed(pairKey, structure.roomName());
+        });
+        java.util.Set<Integer> building = new java.util.HashSet<>(POURS.keySet());
+        building.addAll(FRAMINGS.keySet());
+        building.addAll(WAITING);
+        building.addAll(UNDECORATED);
+        building.add(PortalTestSession.PAIR_KEY);
+        // A standing room's slice is only kept to diff its decoration against. Once the cache has let
+        // that pair's cube go, holding the slice here would keep it alive outside the budget; without
+        // it a later decoration is simply poured whole.
+        STANDING.keySet().removeIf(pairKey -> !building.contains(pairKey) && PortalChunkTerrain.peek(pairKey) == null);
+        return building;
+    }
+
+    /** Start pouring {@code slice} into {@code pairKey}'s room, keeping its cube until it is decorated. */
+    private static void startPour(int pairKey, PortalChunkSlice slice) {
+        POURS.put(pairKey, PortalChunkPour.of(slice));
+        if (!PortalChunkTerrain.isDecorated(pairKey, slice)) UNDECORATED.add(pairKey);
+    }
+
+    /** The decoration pass for {@code pairKey} is done with, applied or not needed. */
+    private static void decorationDone(int pairKey) {
+        PortalChunkTerrain.decorationApplied(pairKey);
+        UNDECORATED.remove(pairKey);
+    }
+
+    /**
+     * Rooms waiting on a resample: pour the ones whose cube has landed; stand the ones whose sample
+     * failed as their template, framed, as a room with no sample always has been.
+     */
+    private static void drainWaiting(ServerLevel level, CarriageDims dims, IntFunction<PortalStructure> live) {
+        if (WAITING.isEmpty()) return;
+        for (int pairKey : java.util.List.copyOf(WAITING)) {
+            PortalStructure structure = live.apply(pairKey);
+            if (structure == null) {
+                WAITING.remove(pairKey);
+                continue;
+            }
+            // Before asking again: asking clears the failure and samples once more.
+            if (PortalChunkTerrain.failed(pairKey, structure.roomName())) {
+                WAITING.remove(pairKey);
+                // Outside the stamp's stage scope here, so open it again for the frame's placeholders.
+                games.brennan.dungeontrain.train.StagePlacementScope.run(
+                    PortalCarriageBuilder.stageIdFor(level, pairKey, dims),
+                    java.util.OptionalLong.of(games.brennan.dungeontrain.block.flag.FlagRoll.roomKey(level.getSeed(), pairKey)),
+                    () -> frame(level, structure, dims, pairKey));
+                continue;
+            }
+            PortalChunkSlice slice = PortalChunkTerrain.slice(level, pairKey, structure.roomName());
+            if (slice == null) continue;
+            WAITING.remove(pairKey);
+            startPour(pairKey, slice);
+            // Somebody may already be standing in the bare room: lay it as fast as a tick allows.
+            POURS.put(pairKey, POURS.get(pairKey).rushed());
+            AsyncPerfLog.debug(PERF_LOGGER, "[portal.pour] pair={} room={} resampled; pouring", pairKey, structure.roomName());
+        }
+    }
 
     /**
      * Rewrite the rooms whose cube has since grown its structure and its features.
@@ -77,9 +179,9 @@ public final class PortalChunkDimension {
      */
     public static void applyPendingDecoration(ServerLevel level, CarriageDims dims,
                                               IntFunction<PortalStructure> live) {
-        Set<Integer> pending = PortalChunkTerrain.decorated();
-        if (pending.isEmpty()) return;
-        for (int pairKey : pending) {
+        PortalChunkTerrain.retainPins(stillBuilding(live));
+        drainWaiting(level, dims, live);
+        for (int pairKey : PortalChunkTerrain.decorated()) {
             PortalStructure structure = live.apply(pairKey);
             // Not stamped yet — normal, since a cube is usually decorated before the pair that asked
             // for it has been planned. It stays pending and is written when the room exists.
@@ -88,30 +190,338 @@ public final class PortalChunkDimension {
             // A room laid from a captured blob already stands as it was left — decorated, mined and
             // with whatever lived there — so the pass would only undo that.
             if (slice == null || structure.stampsFromBlob()) {
-                PortalChunkTerrain.decorationApplied(pairKey);
+                decorationDone(pairKey);
                 continue;
             }
-            // The decoration pass runs from the level tick, outside the stamp's stage scope — open it
-            // again so the frame's stage placeholders resolve as they did on the first write.
-            games.brennan.dungeontrain.train.StagePlacementScope.run(
-                PortalCarriageBuilder.stageIdFor(level, pairKey, dims), () -> write(level, structure, dims, slice, pairKey));
-            spawnOccupants(level, structure, dims, slice, pairKey);
-            PortalChunkTerrain.decorationApplied(pairKey);
+            PortalChunkPour pour = POURS.get(pairKey);
+            if (pour == null) {
+                // Standing from the very ground this was diffed against: write what grew, and only
+                // that, into the room as it is dressed. Anything else is poured whole, as before.
+                Standing standing = STANDING.get(pairKey);
+                POURS.put(pairKey, standing != null && slice.decorates(standing.slice())
+                    ? PortalChunkPour.patchOnly(slice, structure.roomSize().getY())
+                    : PortalChunkPour.of(slice));
+            } else if (pour.slice() != slice) {
+                // Part way through: carry on with the decorated slice rather than start again.
+                POURS.put(pairKey, slice.decorates(pour.slice()) ? pour.swappedTo(slice) : pour.restartedWith(slice));
+            }
         }
+        long tickStart = System.nanoTime();
+        drainPours(level, dims, live);
+        drainFramings(level, dims, live, tickStart);
     }
 
     /**
-     * Fill {@code structure}'s room with the chunk its pair sampled.
+     * Start writing the chunk {@code structure}'s pair sampled into its room.
      *
-     * <p>Called from {@code stampPairStructure} for a chunk-dimension room, after the room's own
-     * template has been stamped and before the corridors go down. A missing sample is a no-op rather
-     * than an error: the room then stands as its template, which is a room.</p>
+     * <p>Called from {@code stampPairStructure} for a chunk-dimension room, once the shell is down. A
+     * missing sample is a no-op rather than an error: the room then stands as its template, which is
+     * a room.</p>
+     *
+     * @return whether a pour started, which is whether it will dress the room in its frame
      */
-    public static void fill(ServerLevel level, PortalStructure structure, CarriageDims dims,
-                            int pairKey) {
+    public static boolean beginPour(ServerLevel level, PortalStructure structure, int pairKey) {
+        WAITING.remove(pairKey);
         PortalChunkSlice slice = PortalChunkTerrain.slice(level, pairKey, structure.roomName());
-        if (slice == null) return;
-        write(level, structure, dims, slice, pairKey);
+        // A fresh stamp: whatever stood under this key before is gone, and a decoration diff is only
+        // good against the ground this pour writes.
+        STANDING.remove(pairKey);
+        if (slice != null) {
+            startPour(pairKey, slice);
+            return true;
+        }
+        // A pair is planned only once its cube is in hand, so a miss here is a room re-stamped after
+        // its cube was dropped from the cache. slice() has just asked for it again (same roll, same
+        // site): wait for it and pour then, which dresses the room in its frame as any pour does.
+        if (PortalChunkTerrain.failed(pairKey, structure.roomName())) return false;
+        WAITING.add(pairKey);
+        AsyncPerfLog.debug(PERF_LOGGER, "[portal.pour] pair={} room={} cube not held; waiting for its resample",
+            pairKey, structure.roomName());
+        return true;
+    }
+
+    /**
+     * Write the rest of {@code pairKey}'s room now, unless one of its chunks is not there: that read
+     * would block the server until it was, so the pour carries on as it was instead.
+     */
+    public static void finishPourIfReady(ServerLevel level, CarriageDims dims, int pairKey, PortalStructure structure) {
+        if (!POURS.containsKey(pairKey) && !FRAMINGS.containsKey(pairKey)) return;
+        if (PortalCarriageBuilder.footprintReady(level, structure, dims)) finishPour(level, dims, pairKey, structure);
+    }
+
+    /**
+     * Make {@code pairKey}'s room safe for someone arriving at world column {@code (worldX, worldZ)},
+     * unless one of its chunks is not there (then the pour carries on as it was, as
+     * {@link #finishPourIfReady} does).
+     *
+     * <p>A one-chunk room, and any authored room, is simply finished: that is a chunk's worth of
+     * writing. A room sampled as a grid of chunks ({@link PortalChunkArea}) is nine times that, and
+     * writing all of it in the tick somebody crossed was a 950 ms tick for a 3x3 Nether. So only the
+     * columns within {@link #ARRIVAL_REACH} of where they land are written now, every row of them;
+     * the rest of the room is left to the pour, which is put in a hurry
+     * ({@link PortalChunkPour#rushed}) so it lands before they can walk out of what is written.</p>
+     */
+    public static void finishAround(ServerLevel level, CarriageDims dims, int pairKey, PortalStructure structure,
+                                    int worldX, int worldZ) {
+        PortalChunkPour pour = POURS.get(pairKey);
+        if (pour == null) return;
+        if (PortalChunkArea.span(structure.roomSize()) <= 1) {
+            finishPourIfReady(level, dims, pairKey, structure);
+            return;
+        }
+        long started = System.nanoTime();
+        PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
+        BlockPos origin = structure.roomOrigin(dims, layout);
+        int[] xs = arrivalSpan(worldX - origin.getX(), structure.roomSize().getX());
+        int[] zs = arrivalSpan(worldZ - origin.getZ(), structure.roomSize().getZ());
+        int height = structure.roomSize().getY();
+        // Only the chunks this patch is in need to be there: the rest of a 48-wide footprint often is
+        // not yet when someone arrives, and waiting on it left them in an unwritten room.
+        boolean ready = chunksLoaded(level, origin.getX() + xs[0], origin.getX() + xs[1],
+            origin.getZ() + zs[0], origin.getZ() + zs[1]);
+        if (ready && !pour.stripsDone(height)) {
+            writeStrips(level, structure, dims, pour.slice(), pour.nextStrip(), pour.totalStrips(height),
+                xs[0], xs[1], zs[0], zs[1], noDeadline());
+        }
+        POURS.put(pairKey, pour.rushed());
+        AsyncPerfLog.debug(PERF_LOGGER, "[portal.pour] pair={} room={} arrival x={}..{} z={}..{} ms={}",
+            pairKey, structure.roomName(), xs[0], xs[1], zs[0], zs[1], millis(System.nanoTime() - started));
+    }
+
+    /** Whether every chunk over world columns {@code x0..x1} by {@code z0..z1} is loaded, read without loading. */
+    private static boolean chunksLoaded(ServerLevel level, int x0, int x1, int z0, int z1) {
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                if (level.getChunkSource().getChunkNow(cx, cz) == null) return false;
+            }
+        }
+        return true;
+    }
+
+    /** Blocks either side of an arrival that a grid room writes at once — see {@link #finishAround}. */
+    static final int ARRIVAL_REACH = 8;
+
+    /**
+     * The room-local span, {@code {from, to}} inclusive, within {@link #ARRIVAL_REACH} of {@code local}
+     * — which is held inside the room first, since a player crossing stands in the corridor just
+     * outside its end face.
+     */
+    static int[] arrivalSpan(int local, int size) {
+        int at = Math.max(0, Math.min(size - 1, local));
+        return new int[] {Math.max(0, at - ARRIVAL_REACH), Math.min(size - 1, at + ARRIVAL_REACH)};
+    }
+
+    /** Write the rest of {@code pairKey}'s room now, whatever it costs — its frame included. */
+    public static void finishPour(ServerLevel level, CarriageDims dims, int pairKey, PortalStructure structure) {
+        PortalChunkPour pour = POURS.get(pairKey);
+        if (pour == null) {
+            stepFraming(level, dims, pairKey, structure, true);
+            return;
+        }
+        long started = System.nanoTime();
+        int height = structure.roomSize().getY();
+        if (!pour.done(height)) {
+            pour = writeTick(level, dims, pairKey, structure, pour, pour.totalStrips(height), noDeadline(), started);
+        }
+        completePour(level, dims, pairKey, structure, pour, System.nanoTime() - started, /*flushed*/ true);
+        // A wide room's frame is queued by the dress; whatever costs it, it is wanted now too.
+        stepFraming(level, dims, pairKey, structure, true);
+    }
+
+    /**
+     * Whether {@code pairKey}'s room is standing bare, waiting for its cube to be resampled — nothing
+     * in it is worth capturing, and a capture would carry the bare room on in place of its terrain.
+     */
+    public static boolean awaitingResample(int pairKey) {
+        return WAITING.contains(pairKey);
+    }
+
+    /** Stop writing {@code pairKey}'s room: it is being erased. */
+    public static void cancelPour(int pairKey) {
+        POURS.remove(pairKey);
+        FRAMINGS.remove(pairKey);
+        PENDING_OCCUPANTS.remove(pairKey);
+        WAITING.remove(pairKey);
+        UNDECORATED.remove(pairKey);
+        STANDING.remove(pairKey);
+    }
+
+    /**
+     * The slice a room was last poured from, and the frame it was dressed in — what a decoration
+     * diff has to be against for its cells to be all that is left to write. Server thread only.
+     */
+    private record Standing(PortalChunkSlice slice, ChunkFramePlacer.Picked frame, int rollIndex) {}
+
+    /** Rooms standing from a slice, by pair. Server thread only. */
+    private static final java.util.Map<Integer, Standing> STANDING = new java.util.HashMap<>();
+
+    /** A deadline that is never reached, compared as {@link System#nanoTime} differences are. */
+    private static long noDeadline() {
+        return System.nanoTime() + (Long.MAX_VALUE >> 2);
+    }
+
+    private static boolean past(long deadline) {
+        return System.nanoTime() - deadline >= 0;
+    }
+
+    /** One room's next step, the oldest whose chunks are there, so several never share a tick's cost. */
+    private static void drainPours(ServerLevel level, CarriageDims dims, IntFunction<PortalStructure> live) {
+        if (POURS.isEmpty()) return;
+        for (int pairKey : java.util.List.copyOf(POURS.keySet())) {
+            PortalStructure structure = live.apply(pairKey);
+            if (structure == null) {
+                POURS.remove(pairKey);
+                STANDING.remove(pairKey);
+                continue;
+            }
+            if (!PortalCarriageBuilder.footprintReady(level, structure, dims)) continue;
+            stepPour(level, dims, pairKey, structure, POURS.get(pairKey));
+            return;
+        }
+    }
+
+    private static void stepPour(ServerLevel level, CarriageDims dims, int pairKey, PortalStructure structure,
+                                 PortalChunkPour pour) {
+        long started = System.nanoTime();
+        int height = structure.roomSize().getY();
+        // A tick of its own, so the frame's cost does not land on top of the last rows'.
+        if (pour.done(height)) {
+            completePour(level, dims, pairKey, structure, pour, System.nanoTime() - started, /*flushed*/ false);
+            return;
+        }
+        // By time as well as by cells, because what a strip costs varies tenfold (a Nether room's lava
+        // and lighting made single ticks of 186 ms at the cell budget). In a hurry, for as long as the
+        // tick's rush allows; otherwise the cell budget or a fifth of a tick, whichever ends first.
+        long deadline = started + (pour.rush() ? PortalChunkPour.RUSH_NANOS : PortalChunkPour.POUR_NANOS);
+        int stripLimit = pour.rush() ? pour.totalStrips(height) : pour.stripsEnd(height);
+        POURS.put(pairKey, writeTick(level, dims, pairKey, structure, pour, stripLimit, deadline, started));
+    }
+
+    /**
+     * One tick's writing of {@code pour}: its patch first, then its strips up to {@code stripLimit},
+     * stopping at {@code deadline} — after at least one cell or one strip, so a pour always moves.
+     */
+    private static PortalChunkPour writeTick(ServerLevel level, CarriageDims dims, int pairKey,
+                                             PortalStructure structure, PortalChunkPour pour, int stripLimit,
+                                             long deadline, long started) {
+        int height = structure.roomSize().getY();
+        int patchAt = pour.patchDone() ? pour.patchNext()
+            : writePatch(level, dims, pairKey, structure, pour, deadline);
+        int strip = pour.nextStrip();
+        boolean patchedThisTick = patchAt > pour.patchNext();
+        if (patchAt >= pour.patch().length && !pour.stripsDone(height) && (!patchedThisTick || !past(deadline))) {
+            strip = writeStrips(level, structure, dims, pour.slice(), strip, stripLimit,
+                0, Integer.MAX_VALUE, 0, Integer.MAX_VALUE, deadline);
+        }
+        return pour.stepped(strip, patchAt, System.nanoTime() - started);
+    }
+
+    /**
+     * Write {@code pour}'s patch from where it got to, until {@code deadline}: each changed cell as
+     * a strip would write it and, in a room already in its frame, the frame back over any of them it
+     * owns — as the whole frame would have gone back over them when the room was dressed again.
+     *
+     * @return the next patch entry to write
+     */
+    private static int writePatch(ServerLevel level, CarriageDims dims, int pairKey, PortalStructure structure,
+                                  PortalChunkPour pour, long deadline) {
+        TerrainWriter writer = new TerrainWriter(level, structure, dims, pour.slice());
+        Standing standing = pour.dressed() ? STANDING.get(pairKey) : null;
+        int[] next = {pour.patchNext()};
+        if (standing == null || standing.frame() == null) {
+            next[0] = writePatchCells(writer, pour, next[0], deadline, null);
+            return next[0];
+        }
+        // The frame's stage placeholders resolve as they did when it was first put down.
+        games.brennan.dungeontrain.train.StagePlacementScope.run(
+            PortalCarriageBuilder.stageIdFor(level, pairKey, dims),
+            java.util.OptionalLong.of(games.brennan.dungeontrain.block.flag.FlagRoll.roomKey(level.getSeed(), pairKey)), () -> {
+                try (ChunkFramePlacer.CellPlacer frame = ChunkFramePlacer.cellPlacer(level, standing.frame(), writer.origin,
+                        PortalCarriageBuilder.corridorMask(structure, dims, /*withSeals*/ false), standing.rollIndex(),
+                        /*skipShell*/ !structure.mode().sealsRoomBox(), seaTopY(structure, dims, pairKey, writer.origin))) {
+                    next[0] = writePatchCells(writer, pour, next[0], deadline, frame);
+                }
+            });
+        return next[0];
+    }
+
+    /**
+     * Patch entries {@code from} on, until {@code deadline}: each terrain cell, then the frame's cell
+     * over it when {@code frame} is given — one clock for both. Returns the next entry.
+     */
+    private static int writePatchCells(TerrainWriter writer, PortalChunkPour pour, int from, long deadline,
+                                       ChunkFramePlacer.CellPlacer frame) {
+        int[] patch = pour.patch();
+        PortalChunkSlice slice = pour.slice();
+        int i = from;
+        while (i < patch.length) {
+            int index = patch[i++];
+            int x = slice.xOf(index);
+            int z = slice.zOf(index);
+            int roomY = slice.yOf(index) - writer.shift;
+            writer.cell(x, roomY, z);
+            // Frame-local: the frame stands one block out from the room on every side.
+            if (frame != null) {
+                frame.place(x - ChunkFrame.OFFSET.getX(), roomY - ChunkFrame.OFFSET.getY(), z - ChunkFrame.OFFSET.getZ());
+            }
+            if ((i & 15) == 0 && past(deadline)) break;
+        }
+        return i;
+    }
+
+    private static void completePour(ServerLevel level, CarriageDims dims, int pairKey, PortalStructure structure,
+                                     PortalChunkPour pour, long rowNanos, boolean flushed) {
+        POURS.remove(pairKey);
+        long started = System.nanoTime();
+        if (pour.dressed()) {
+            // The room is in its frame already: only what the patch may have grown into is put right.
+            touchUp(level, structure, dims, pour.slice(), pairKey);
+        } else {
+            STANDING.put(pairKey, new Standing(pour.slice(), null, 0));
+            // This runs from the level tick, outside the stamp's stage scope — open it again so the
+            // frame's stage placeholders resolve as they would have inside the stamp.
+            games.brennan.dungeontrain.train.StagePlacementScope.run(
+                PortalCarriageBuilder.stageIdFor(level, pairKey, dims),
+                java.util.OptionalLong.of(games.brennan.dungeontrain.block.flag.FlagRoll.roomKey(level.getSeed(), pairKey)), () -> dress(level, structure, dims, pour.slice(), pairKey));
+        }
+        // A sample decorated before its room was stamped needs no second pass: this was it.
+        if (PortalChunkTerrain.decorated().contains(pairKey) && PortalChunkTerrain.peek(pairKey) == pour.slice()) {
+            spawnOccupantsAfterFrame(level, structure, dims, pour.slice(), pairKey);
+            decorationDone(pairKey);
+        } else if (PortalChunkTerrain.isDecorated(pairKey, pour.slice())) {
+            // Poured from a cube decorated and applied before (a re-stamp): nothing more is coming.
+            UNDECORATED.remove(pairKey);
+        }
+        settleLiving(level, structure, dims, pairKey);
+        AsyncPerfLog.debug(PERF_LOGGER, "[portal.pour] pair={} room={} ticks={} rowsMs={} maxRowTickMs={} lastStepMs={} dressMs={} flushed={} patched={} dress={} fluidTicks={}",
+            pairKey, structure.roomName(), pour.ticks(), millis(pour.totalNanos()), millis(pour.maxNanos()),
+            millis(rowNanos), millis(System.nanoTime() - started), flushed, pour.patched(),
+            pour.dressed() ? "touchUp" : "full", level.getFluidTicks().count());
+    }
+
+    /**
+     * What a patch written into a dressed room leaves to do, short of dressing it again: the two
+     * doorways re-cut (a trunk may have grown in one), the biomes repainted only if the decoration
+     * changed them, and the room noted as standing from the decorated slice.
+     */
+    private static void touchUp(ServerLevel level, PortalStructure structure, CarriageDims dims,
+                                PortalChunkSlice slice, int pairKey) {
+        PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
+        BlockPos origin = structure.roomOrigin(dims, layout);
+        Vec3i size = structure.roomSize();
+        PortalCorridorMask mask = PortalCarriageBuilder.corridorMask(structure, dims);
+        openDoorway(level, structure, dims, layout, origin, size, mask, PortalCarriageRole.ENTRY, pairKey);
+        openDoorway(level, structure, dims, layout, origin, size, mask, PortalCarriageRole.EXIT, pairKey);
+        if (slice.biomesChanged() && slice.source().levelKey().equals(net.minecraft.world.level.Level.OVERWORLD)) {
+            paintBiomes(level, origin, size, copyShift(structure, dims, size), slice);
+        }
+        Standing standing = STANDING.get(pairKey);
+        STANDING.put(pairKey, standing == null ? new Standing(slice, null, 0)
+            : new Standing(slice, standing.frame(), standing.rollIndex()));
+    }
+
+    private static String millis(long nanos) {
+        return String.format(java.util.Locale.ROOT, "%.1f", nanos / 1_000_000.0);
     }
 
     /**
@@ -120,73 +530,314 @@ public final class PortalChunkDimension {
      * that is not a chunk box, is left as its terrain in its lock skin.
      */
     public static void frame(ServerLevel level, PortalStructure structure, CarriageDims dims, int pairKey) {
-        if (!structure.roomSize().equals(ChunkFrame.ROOM_SIZE)) return;
-        // The frame's own roll, salted apart from the room's so a test can re-roll either alone;
-        // unsalted it is a pure function of the pair, as in play.
-        int rollIndex = ChunkFramePlacer.rollIndex(structure.roomName(), pairKey);
-        java.util.Optional<ChunkFramePlacer.Picked> frame =
-            ChunkFramePlacer.frameFor(level, structure.roomName(), pairKey, rollIndex);
-        if (frame.isEmpty()) return;
+        frame(level, structure, dims, pairKey, null);
+    }
+
+    /**
+     * {@link #frame}, then {@code after} once the frame is down (or straight away when there is none).
+     *
+     * <p>A one-chunk room's frame is written here, in one go, as it always was. A room sampled as a
+     * grid of chunks has a frame nine times the size — a 3x3 frame in one tick was 180 to 800 ms —
+     * so it is queued instead and written a few layers a tick ({@link #drainFramings}), and
+     * {@code after} runs when the last layer is down.</p>
+     */
+    private static void frame(ServerLevel level, PortalStructure structure, CarriageDims dims, int pairKey,
+                              Runnable after) {
+        // A room that is not a generated box (an authored chunk-dimension room of its own size) has no
+        // frame that fits it; frameFor then picks among the frames sized for this room.
+        java.util.Optional<ChunkFramePlacer.Picked> frame = java.util.Optional.empty();
+        int rollIndex = 0;
+        if (ChunkFrame.validSize(ChunkFrame.sizeFor(structure.roomSize()))) {
+            // The frame's own roll, salted apart from the room's so a test can re-roll either alone;
+            // unsalted it is a pure function of the pair, as in play.
+            rollIndex = ChunkFramePlacer.rollIndex(structure.roomName(), pairKey);
+            frame = ChunkFramePlacer.frameFor(level, structure.roomName(), pairKey, rollIndex,
+                // A pair planned before a restart has no planned frame left: its column's own context.
+                games.brennan.dungeontrain.template.GateContext.forCarriage(level, pairKey, dims.length()));
+        }
+        if (frame.isEmpty()) {
+            if (after != null) after.run();
+            return;
+        }
+        // Remembered so a decoration patch can put the frame back over the cells it rewrites.
+        Standing standing = STANDING.get(pairKey);
+        if (standing != null) STANDING.put(pairKey, new Standing(standing.slice(), frame.get(), rollIndex));
+        if (PortalChunkArea.span(structure.roomSize()) > 1) {
+            FRAMINGS.put(pairKey, new Framing(frame.get(), rollIndex, 0, after, false));
+            return;
+        }
+        placeFrame(level, structure, dims, pairKey, frame.get(), rollIndex, 0, Integer.MAX_VALUE);
+        if (after != null) after.run();
+    }
+
+    private static int placeFrame(ServerLevel level, PortalStructure structure, CarriageDims dims, int pairKey,
+                                  ChunkFramePlacer.Picked frame, int rollIndex, int yFrom, int yTo) {
         PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
         // Without the seal planes: the frame may dress the mouth's plane, and only the corridor and
         // its plug are kept — which is what cuts the doorway through it.
-        ChunkFramePlacer.place(level, frame.get(), structure.roomOrigin(dims, layout),
-            PortalCarriageBuilder.corridorMask(structure, dims, /*withSeals*/ false), rollIndex);
+        // Under a frame's Void or World Border there is no skin, so the frame's shell is left out too.
+        return ChunkFramePlacer.place(level, frame, structure.roomOrigin(dims, layout),
+            PortalCarriageBuilder.corridorMask(structure, dims, /*withSeals*/ false), rollIndex, yFrom, yTo,
+            /*skipShell*/ !structure.mode().sealsRoomBox(),
+            seaTopY(structure, dims, pairKey, structure.roomOrigin(dims, layout)));
+    }
+
+    /** {@link #placeFrame} by rows, from {@code rowFrom} until {@code deadline}; returns the next row. */
+    private static int placeFrameRows(ServerLevel level, PortalStructure structure, CarriageDims dims, int pairKey,
+                                      ChunkFramePlacer.Picked frame, int rollIndex, int rowFrom, long deadline) {
+        PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
+        BlockPos origin = structure.roomOrigin(dims, layout);
+        return ChunkFramePlacer.placeRows(level, frame, origin,
+            PortalCarriageBuilder.corridorMask(structure, dims, /*withSeals*/ false), rollIndex, rowFrom, deadline,
+            /*skipShell*/ !structure.mode().sealsRoomBox(), seaTopY(structure, dims, pairKey, origin));
+    }
+
+    /**
+     * The world row of an underwater room's sea surface — the highest row of its sample holding water,
+     * brought into the room as its terrain was ({@link #copyShift}) — or
+     * {@link games.brennan.dungeontrain.portal.chunkframe.FrameWaterlog#NO_SEA} for any other room.
+     */
+    private static int seaTopY(PortalStructure structure, CarriageDims dims, int pairKey, BlockPos origin) {
+        PortalChunkSlice slice = PortalChunkTerrain.peek(pairKey);
+        // A room laid from a captured blob is framed with no cube of its own in hand, and the cache
+        // may have let its cube go by then: the row remembered from its first pour stands in.
+        int top = slice != null ? rememberTopWaterRow(pairKey, slice) : TOP_WATER_ROWS.getOrDefault(pairKey, -1);
+        if (top < 0) return games.brennan.dungeontrain.portal.chunkframe.FrameWaterlog.NO_SEA;
+        return origin.getY() + top - copyShift(structure, dims, structure.roomSize());
+    }
+
+    /**
+     * Each underwater pair's highest water row, kept past its cube so a room re-laid from a blob is
+     * still framed waterlogged after the cube has left the cache. A few ints a pair. Server thread only.
+     */
+    private static final java.util.Map<Integer, Integer> TOP_WATER_ROWS = new java.util.HashMap<>();
+
+    /** {@link #topWaterRow} of {@code slice}, or -1 for a room that is not underwater; remembered for the pair. */
+    private static int rememberTopWaterRow(int pairKey, PortalChunkSlice slice) {
+        if (!slice.source().underwater()) return -1;
+        int top = topWaterRow(slice);
+        TOP_WATER_ROWS.put(pairKey, top);
+        return top;
+    }
+
+    /** The highest row of {@code slice} with water in it, or -1 when it holds none. */
+    static int topWaterRow(PortalChunkSlice slice) {
+        for (int y = slice.height() - 1; y >= 0; y--) {
+            for (int z = 0; z < slice.width(); z++) {
+                for (int x = 0; x < slice.width(); x++) {
+                    BlockState state = slice.at(x, y, z);
+                    if (state != null && state.getFluidState().getType()
+                            .isSame(net.minecraft.world.level.material.Fluids.WATER)) {
+                        return y;
+                    }
+                }
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * A wide frame part way through being written: the next row ({@link ChunkFramePlacer#rows}), and
+     * what to do once it is down — which, once {@code afterPending}, is all that is left, and gets a
+     * tick of its own.
+     */
+    private record Framing(ChunkFramePlacer.Picked frame, int rollIndex, int nextRow, Runnable after,
+                           boolean afterPending) {}
+
+    /** Wide frames still being written, oldest first. Server thread only. */
+    private static final java.util.Map<Integer, Framing> FRAMINGS = new java.util.LinkedHashMap<>();
+
+    /**
+     * How long a tick spends on the room writing here, counted from the tick's start: a pour step
+     * that ran first leaves the frame what remains of it (always at least one row).
+     */
+    private static final long FRAMING_NANOS = 20_000_000L;
+
+    /** One wide frame's next rows, the oldest whose chunks are there, inside the tick's budget. */
+    private static void drainFramings(ServerLevel level, CarriageDims dims, IntFunction<PortalStructure> live,
+                                      long tickStart) {
+        if (FRAMINGS.isEmpty()) return;
+        for (int pairKey : java.util.List.copyOf(FRAMINGS.keySet())) {
+            PortalStructure structure = live.apply(pairKey);
+            if (structure == null) {
+                FRAMINGS.remove(pairKey);
+                PENDING_OCCUPANTS.remove(pairKey);
+                continue;
+            }
+            if (!PortalCarriageBuilder.footprintReady(level, structure, dims)) continue;
+            stepFraming(level, dims, pairKey, structure, false, tickStart + FRAMING_NANOS);
+            return;
+        }
+    }
+
+    /** Write {@code pairKey}'s frame for this tick's time — or all of it, its after-work too, when {@code all}. */
+    private static void stepFraming(ServerLevel level, CarriageDims dims, int pairKey, PortalStructure structure,
+                                    boolean all) {
+        stepFraming(level, dims, pairKey, structure, all, noDeadline());
+    }
+
+    private static void stepFraming(ServerLevel level, CarriageDims dims, int pairKey, PortalStructure structure,
+                                    boolean all, long deadline) {
+        Framing framing = FRAMINGS.get(pairKey);
+        if (framing == null) return;
+        long started = System.nanoTime();
+        int rows = ChunkFramePlacer.rows(framing.frame());
+        int depth = framing.frame().template().size().getZ();
+        int[] row = {framing.nextRow()};
+        boolean afterOnly = framing.afterPending();
+        games.brennan.dungeontrain.train.StagePlacementScope.run(
+            PortalCarriageBuilder.stageIdFor(level, pairKey, dims),
+            java.util.OptionalLong.of(games.brennan.dungeontrain.block.flag.FlagRoll.roomKey(level.getSeed(), pairKey)), () -> {
+                if (!afterOnly) {
+                    row[0] = placeFrameRows(level, structure, dims, pairKey, framing.frame(), framing.rollIndex(),
+                        row[0], all ? noDeadline() : deadline);
+                }
+                // The doorways, the biomes and their resend: on a tick of their own, after the last row's,
+                // unless the whole frame is wanted now.
+                if (row[0] >= rows && (afterOnly || all) && framing.after() != null) framing.after().run();
+            });
+        if (afterOnly || (row[0] >= rows && all)) {
+            FRAMINGS.remove(pairKey);
+            releasePendingOccupants(level, structure, dims, pairKey);
+        } else {
+            FRAMINGS.put(pairKey, new Framing(framing.frame(), framing.rollIndex(), row[0], framing.after(),
+                row[0] >= rows));
+        }
+        if (afterOnly) {
+            AsyncPerfLog.debug(PERF_LOGGER, "[portal.frame] pair={} room={} after ms={}",
+                pairKey, structure.roomName(), millis(System.nanoTime() - started));
+            return;
+        }
+        AsyncPerfLog.debug(PERF_LOGGER, "[portal.frame] pair={} room={} layers={}..{} ms={}{} rows={}..{}/{} growMs={}",
+            pairKey, structure.roomName(), framing.nextRow() / depth, (row[0] + depth - 1) / depth,
+            millis(System.nanoTime() - started), row[0] >= rows ? " done" : "", framing.nextRow(), row[0], rows,
+            millis(ChunkFramePlacer.lastGrowNanos()));
     }
 
     // ---- writing -------------------------------------------------------------
 
-    private static void write(ServerLevel level, PortalStructure structure, CarriageDims dims,
+    /**
+     * Write strips {@code fromStrip} up to {@code toStrip} of the room's box from {@code slice} — a
+     * strip being one row at one Z, {@code slice.width()} cells along X ({@link PortalChunkPour}) —
+     * held to room-local columns {@code xFrom..xTo} by {@code zFrom..zTo}, inclusive, and stopping
+     * at the first strip past {@code deadline} ({@link System#nanoTime}), after at least one.
+     *
+     * @return the next strip to write
+     */
+    private static int writeStrips(ServerLevel level, PortalStructure structure, CarriageDims dims,
+                                   PortalChunkSlice slice, int fromStrip, int toStrip,
+                                   int xFrom, int xTo, int zFrom, int zTo, long deadline) {
+        TerrainWriter writer = new TerrainWriter(level, structure, dims, slice);
+        Vec3i size = structure.roomSize();
+        // The whole box, faces included: the room has no shell of its own — its skybox is the lock
+        // skin one block outside it — so the chunk runs all 16 blocks to the sky. Where the end
+        // column is open, the mouth's seal ring falls back to that same skin rather than to the
+        // floor row (PortalCarriageBuilder#sealFillFor), so an open face still seals with sky.
+        int stripWidth = slice.width();
+        int strip = fromStrip;
+        while (strip < toStrip) {
+            int y = strip / stripWidth;
+            int z = strip % stripWidth;
+            strip++;
+            if (y >= size.getY() || z >= size.getZ() || z < zFrom || z > zTo) continue;
+            for (int x = xFrom; x <= xTo && x < size.getX() && x < slice.width(); x++) {
+                writer.cell(x, y, z);
+            }
+            if (past(deadline)) break;
+        }
+        return strip;
+    }
+
+    /**
+     * How the sampled terrain is written: shape updates and neighbour notifications skipped, drops
+     * suppressed. The sample is already consistent with itself — a fence's arms, a plant's soil — so
+     * shape updates only cost time, and they could break what a half-written row had not reached
+     * yet. Lighting, block entities and the client still see every write. The doorway cut is not
+     * terrain and keeps {@link Block#UPDATE_ALL}, so water beside a door still reacts to it.
+     *
+     * <p>A dev build started with {@code -Ddungeontrain.pourFlags=all} writes with
+     * {@link Block#UPDATE_ALL} instead, to measure one against the other.</p>
+     */
+    static int terrainFlags() {
+        if (games.brennan.dungeontrain.DungeonTrain.isDevBuild()
+                && "all".equals(System.getProperty("dungeontrain.pourFlags"))) {
+            return Block.UPDATE_ALL;
+        }
+        return Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+    }
+
+    /** One room's terrain write: where its cells go, and the one cell write the strips and patches share. */
+    private static final class TerrainWriter {
+        final ServerLevel level;
+        final PortalChunkSlice slice;
+        final BlockPos origin;
+        final Vec3i size;
+        final PortalCorridorMask mask;
+        /**
+         * Where the copy sits vertically is read off the DOOR, not off the box's own corner. The
+         * two are the same number in an ordinary room — the doorways were fitted to this column's
+         * ground before the structure was planned, so its ground row already is the door row — and
+         * they come apart exactly when a room cannot spend the offset the fit asked for: a world too
+         * shallow to stand a 32-tall box up holds it down (PortalCarriageBuilder#heldInRegion) and
+         * the offset clamps with it. Aligning on the corner there leaves the doorway hanging in the
+         * air above its own ground, or buried under it. Aligning on the door keeps a player's feet
+         * on the terrain and spends the shortfall at the top of the column, which is sky.
+         */
+        final int shift;
+        final int flags = terrainFlags();
+        final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
+        TerrainWriter(ServerLevel level, PortalStructure structure, CarriageDims dims, PortalChunkSlice slice) {
+            this.level = level;
+            this.slice = slice;
+            PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
+            this.origin = structure.roomOrigin(dims, layout);
+            this.size = structure.roomSize();
+            this.mask = PortalCarriageBuilder.corridorMask(structure, dims);
+            this.shift = copyShift(structure, dims, size);
+        }
+
+        /** Write room-local {@code (x, y, z)} from the slice, unless it is a corridor's or already that block. */
+        void cell(int x, int y, int z) {
+            if (x < 0 || y < 0 || z < 0 || x >= size.getX() || y >= size.getY() || z >= size.getZ()) return;
+            // Null for a row the cube does not reach. Those rows keep whatever the template
+            // put there, which is a room rather than a hole.
+            BlockState state = slice.at(x, y + shift, z);
+            if (state == null) return;
+            cursor.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
+            if (mask.covers(cursor)) return;
+            // Cheap, and it is what keeps a rewrite affordable: only cells that differ are written.
+            if (level.getBlockState(cursor) == state) return;
+            replaceQuietly(level, cursor, state, flags);
+            applyBlockEntity(level, cursor, slice.blockEntityAt(x, y + shift, z));
+        }
+    }
+
+    /** What goes over the terrain once it is all down: the frame, the doorways, the biomes. */
+    private static void dress(ServerLevel level, PortalStructure structure, CarriageDims dims,
                               PortalChunkSlice slice, int pairKey) {
         PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
         BlockPos origin = structure.roomOrigin(dims, layout);
         Vec3i size = structure.roomSize();
         PortalCorridorMask mask = PortalCarriageBuilder.corridorMask(structure, dims);
-
-        // Where the copy sits vertically is read off the DOOR, not off the box's own corner. The
-        // two are the same number in an ordinary room — the doorways were fitted to this column's
-        // ground before the structure was planned, so its ground row already is the door row — and
-        // they come apart exactly when a room cannot spend the offset the fit asked for: a world too
-        // shallow to stand a 32-tall box up holds it down (PortalCarriageBuilder#heldInRegion) and
-        // the offset clamps with it. Aligning on the corner there leaves the doorway hanging in the
-        // air above its own ground, or buried under it. Aligning on the door keeps a player's feet
-        // on the terrain and spends the shortfall at the top of the column, which is sky.
         int shift = copyShift(structure, dims, size);
 
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        // The whole box, faces included: the room has no shell of its own — its skybox is the lock
-        // skin one block outside it — so the chunk runs all 16 blocks to the sky. Where the end
-        // column is open, the mouth's seal ring falls back to that same skin rather than to the
-        // floor row (PortalCarriageBuilder#sealFillFor), so an open face still seals with sky.
-        for (int y = 0; y < size.getY(); y++) {
-            for (int z = 0; z < size.getZ() && z < slice.width(); z++) {
-                for (int x = 0; x < size.getX() && x < slice.width(); x++) {
-                    // Null for a row the cube does not reach. Those rows keep whatever the template
-                    // put there, which is a room rather than a hole.
-                    BlockState state = slice.at(x, y + shift, z);
-                    if (state == null) continue;
-                    cursor.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
-                    if (mask.covers(cursor)) continue;
-                    // Cheap, and it is what makes the decoration pass affordable: the second write
-                    // of a room differs from the first only where something grew, so all but a
-                    // handful of these cells are already the block being written.
-                    if (level.getBlockState(cursor) == state) continue;
-                    replaceQuietly(level, cursor, state);
-                    applyBlockEntity(level, cursor, slice.blockEntityAt(x, y + shift, z));
-                }
+        Runnable doorways = () -> {
+            openDoorway(level, structure, dims, layout, origin, size, mask, PortalCarriageRole.ENTRY, pairKey);
+            openDoorway(level, structure, dims, layout, origin, size, mask, PortalCarriageRole.EXIT, pairKey);
+        };
+        Runnable afterFrame = () -> {
+            // After the frame: its inner layer is written over the terrain's edge row, and the
+            // doorways are cut through it.
+            doorways.run();
+            if (slice.source().levelKey().equals(net.minecraft.world.level.Level.OVERWORLD)) {
+                paintBiomes(level, origin, size, shift, slice);
             }
-        }
-
-        // Before the doorways: the frame's inner layer is written over the terrain's edge row, and
-        // a rewrite of the terrain (the decoration pass) would otherwise bury it.
-        frame(level, structure, dims, pairKey);
-
-        openDoorway(level, structure, dims, layout, origin, size, mask, PortalCarriageRole.ENTRY);
-        openDoorway(level, structure, dims, layout, origin, size, mask, PortalCarriageRole.EXIT);
-
-        if (slice.source().levelKey().equals(net.minecraft.world.level.Level.OVERWORLD)) {
-            paintBiomes(level, origin, size, shift, slice);
-        }
+        };
+        // A wide room's frame lands over the next ticks; its doorways are open meanwhile, so someone
+        // walking in is not met by terrain in the mouth, and cut again once the frame is down.
+        if (PortalChunkArea.span(size) > 1) doorways.run();
+        frame(level, structure, dims, pairKey, afterFrame);
     }
 
     /**
@@ -255,6 +906,13 @@ public final class PortalChunkDimension {
      */
     public static void clear() {
         POPULATED.clear();
+        POURS.clear();
+        WAITING.clear();
+        UNDECORATED.clear();
+        TOP_WATER_ROWS.clear();
+        FRAMINGS.clear();
+        PENDING_OCCUPANTS.clear();
+        STANDING.clear();
     }
 
     /**
@@ -273,7 +931,10 @@ public final class PortalChunkDimension {
         Vec3i size = structure.roomSize();
         int shift = copyShift(structure, dims, size);
 
+        PortalCorridorMask mask = PortalCarriageBuilder.corridorMask(structure, dims);
         int spawned = 0;
+        int moved = 0;
+        int blocked = 0;
         for (PortalChunkSlice.Occupant occupant : slice.occupants()) {
             double x = origin.getX() + occupant.x();
             double y = origin.getY() + occupant.y() - shift;
@@ -293,11 +954,86 @@ public final class PortalChunkDimension {
                 return spawning;
             });
             if (entity == null) continue;
+            // The room is not quite the sample — its frame, its corridors and the rows the cube does
+            // not reach have blocks of their own — so a mob is fitted to what is actually there.
+            // Mobs only: a structure's item frames and armour stands keep their sampled spots.
+            if (entity instanceof net.minecraft.world.entity.Mob mob) {
+                PortalRoomMobFit.Outcome fit = PortalRoomMobFit.fit(level, mob, origin, size, mask);
+                if (fit == PortalRoomMobFit.Outcome.BLOCKED) {
+                    blocked++;
+                    continue;
+                }
+                if (fit == PortalRoomMobFit.Outcome.MOVED) moved++;
+            }
             if (level.addFreshEntity(entity)) spawned++;
         }
-        if (spawned > 0) {
-            LOGGER.info("[DungeonTrain] Chunk dimension pair {} spawned {} of its sample's {} mobs",
-                pairKey, spawned, slice.occupants().size());
+        if (spawned > 0 || blocked > 0) {
+            LOGGER.info("[DungeonTrain] Chunk dimension pair {} spawned {} of its sample's {} mobs "
+                    + "({} moved out of blocks, {} left out with nowhere to stand)",
+                pairKey, spawned, slice.occupants().size(), moved, blocked);
+        }
+    }
+
+    /**
+     * Sampled mobs waiting on a wide room's frame, by pair: spawned once its last row is down, so
+     * the frame is never built around them. Server thread only.
+     */
+    private static final java.util.Map<Integer, PortalChunkSlice> PENDING_OCCUPANTS = new java.util.HashMap<>();
+
+    /** Let {@code pairKey}'s next pour spawn its sample's mobs again — a test stamp's fresh room. */
+    public static void forgetOccupants(int pairKey) {
+        POPULATED.remove(pairKey);
+        PENDING_OCCUPANTS.remove(pairKey);
+    }
+
+    /** Spawn {@code slice}'s mobs now, or once the pair's frame is down if it is still being written. */
+    private static void spawnOccupantsAfterFrame(ServerLevel level, PortalStructure structure,
+                                                 CarriageDims dims, PortalChunkSlice slice, int pairKey) {
+        if (FRAMINGS.containsKey(pairKey)) {
+            PENDING_OCCUPANTS.put(pairKey, slice);
+            return;
+        }
+        spawnOccupants(level, structure, dims, slice, pairKey);
+    }
+
+    /** The mobs a just-finished frame was holding back, if any — and the room's living ones settled. */
+    private static void releasePendingOccupants(ServerLevel level, PortalStructure structure,
+                                                CarriageDims dims, int pairKey) {
+        PortalChunkSlice slice = PENDING_OCCUPANTS.remove(pairKey);
+        if (slice != null) spawnOccupants(level, structure, dims, slice, pairKey);
+        settleLiving(level, structure, dims, pairKey);
+    }
+
+    /**
+     * Move every mob already living in the room out of the blocks it was just written over.
+     *
+     * <p>A room is rewritten while its mobs stay: a re-stamp lays the template's ground rows back
+     * through the box before the pour carves the sample out of it again, and a frame goes down over
+     * whatever is standing in its cells. Once the last of that writing is done, a mob whose box is in
+     * a block is moved to the nearest spot it fits ({@link PortalRoomMobFit}); one with nowhere to go
+     * is left as it is, rather than removed.</p>
+     */
+    private static void settleLiving(ServerLevel level, PortalStructure structure, CarriageDims dims, int pairKey) {
+        if (FRAMINGS.containsKey(pairKey)) return;   // the frame's end settles them
+        PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
+        BlockPos origin = structure.roomOrigin(dims, layout);
+        Vec3i size = structure.roomSize();
+        PortalCorridorMask mask = PortalCarriageBuilder.corridorMask(structure, dims);
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(
+            origin.getX(), origin.getY(), origin.getZ(),
+            origin.getX() + size.getX(), origin.getY() + size.getY(), origin.getZ() + size.getZ());
+        int moved = 0;
+        int stuck = 0;
+        for (net.minecraft.world.entity.Mob mob : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, box)) {
+            // Only a mob actually in a block: one standing in a doorway's corridor is where it walked to.
+            if (!box.contains(mob.position()) || level.noCollision(mob)) continue;
+            PortalRoomMobFit.Outcome fit = PortalRoomMobFit.fit(level, mob, origin, size, mask);
+            if (fit == PortalRoomMobFit.Outcome.MOVED) moved++;
+            else if (fit == PortalRoomMobFit.Outcome.BLOCKED) stuck++;
+        }
+        if (moved > 0 || stuck > 0) {
+            LOGGER.info("[DungeonTrain] Chunk dimension pair {} settled its living mobs: {} moved out of "
+                + "blocks, {} with nowhere to go", pairKey, moved, stuck);
         }
     }
 
@@ -334,7 +1070,11 @@ public final class PortalChunkDimension {
      */
     private static void openDoorway(ServerLevel level, PortalStructure structure, CarriageDims dims,
                                     PortalCarriageLayout layout, BlockPos origin, Vec3i size,
-                                    PortalCorridorMask mask, PortalCarriageRole role) {
+                                    PortalCorridorMask mask, PortalCarriageRole role, int pairKey) {
+        // An Endless open chunk's doors stand out on its plain, not in its faces: the player walks
+        // round the tower, so nothing is cut into it. Its doors are pinned to the bottom row, which
+        // is rock, so the inward dig below would otherwise bore a tunnel clean through the chunk.
+        if (!opensDoorways(structure.mode())) return;
         boolean entry = role == PortalCarriageRole.ENTRY;
         BlockPos corridor = entry ? structure.origin() : structure.exitOrigin(dims);
 
@@ -354,7 +1094,7 @@ public final class PortalChunkDimension {
         // open cave rather than left as a door onto a wall. Where the terrain is already open, which
         // is every hillside and most caves, the next column is clear and this stops at the door.
         int step = entry ? 1 : -1;
-        int deepest = size.getX() / 2;
+        int deepest = doorwayDigDepth(size);
         for (int depth = 0; depth <= deepest; depth++) {
             int cx = x + depth * step;
             if (depth > 0 && walkwayOpen(level, cursor, cx, floorY, z)) break;
@@ -364,6 +1104,17 @@ public final class PortalChunkDimension {
                 if (!level.getBlockState(cursor).isAir()) replaceQuietly(level, cursor, air);
             }
         }
+        // A Plank bridge ends at this doorway: where the sample left no footing under it, one more
+        // plank carries the bridge onto the face, rather than leaving a hole at its end.
+        if (PortalPlankBridge.needsFootPlank(structure.mode(), level.getBlockState(cursor.set(x, floorY, z)))) {
+            replaceQuietly(level, cursor.immutable(),
+                PortalPlankBridge.planksFor(PortalCarriageBuilder.stageIdFor(level, pairKey, dims)));
+        }
+    }
+
+    /** Whether a chunk room of {@code mode} cuts its doorways into the sampled terrain. Pure. */
+    static boolean opensDoorways(PortalRoomMode mode) {
+        return !mode.laysGroundPlain();
     }
 
     /**
@@ -376,8 +1127,13 @@ public final class PortalChunkDimension {
      * chest held belongs to the chunk being replaced, not to the player.</p>
      */
     private static void replaceQuietly(ServerLevel level, BlockPos pos, BlockState state) {
+        replaceQuietly(level, pos, state, Block.UPDATE_ALL);
+    }
+
+    /** {@link #replaceQuietly}, with the block update flags given. */
+    private static void replaceQuietly(ServerLevel level, BlockPos pos, BlockState state, int flags) {
         if (level.getBlockState(pos).hasBlockEntity()) level.removeBlockEntity(pos);
-        level.setBlock(pos, state, Block.UPDATE_ALL);
+        level.setBlock(pos, state, flags);
     }
 
     /** Whether a player could already stand in the walkway at {@code cx}: its door cells are open. */

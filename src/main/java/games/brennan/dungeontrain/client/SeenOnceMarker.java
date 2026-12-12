@@ -1,0 +1,83 @@
+package games.brennan.dungeontrain.client;
+
+import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.data.PlayerDataPaths;
+import org.slf4j.Logger;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * Whether this player has ever watched something to its end; until they have, it can't be skipped.
+ * One marker file under the player-data root, kept on the client because the question is about this
+ * player's own eyes, not any one world or server; its presence is the whole answer, so a damaged file
+ * still reads as seen. Two of them: the death cinematic ({@link DeathMomentScreen}) and the story the
+ * perks menu tells as it builds up on death ({@code client.perks.DeathPerksPhase}).
+ *
+ * <p>Never throws: a failed write is logged and the flag stays set in memory for the session.</p>
+ */
+public final class SeenOnceMarker {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    static final String DEATH_CUTSCENE_FILE = "death-cutscene-seen.json";
+    static final String DEATH_PERKS_STORY_FILE = "death-perks-story-seen.json";
+    static final String PERKS_WORLD_FILE = "perks-world-seen.json";
+
+    private static SeenOnceMarker deathCutscene;
+    private static SeenOnceMarker deathPerksStory;
+    private static SeenOnceMarker perksWorld;
+
+    private final Path file;
+    private boolean seenThisSession;
+
+    SeenOnceMarker(Path file) {
+        this.file = file;
+    }
+
+    /** The death cinematic's marker in {@code <gameDir>/dungeontrain/}. */
+    public static SeenOnceMarker deathCutscene() {
+        if (deathCutscene == null) deathCutscene = new SeenOnceMarker(PlayerDataPaths.root().resolve(DEATH_CUTSCENE_FILE));
+        return deathCutscene;
+    }
+
+    /** The perks menu's death story marker in {@code <gameDir>/dungeontrain/}. */
+    public static SeenOnceMarker deathPerksStory() {
+        if (deathPerksStory == null) deathPerksStory = new SeenOnceMarker(PlayerDataPaths.root().resolve(DEATH_PERKS_STORY_FILE));
+        return deathPerksStory;
+    }
+
+    /**
+     * Whether this player has ever been in a world with perks on: until then the creative tab keeps
+     * perk items out of sight ({@code registry.ModCreativeTabs#perkItemsVisible}).
+     */
+    public static SeenOnceMarker perksWorld() {
+        if (perksWorld == null) perksWorld = new SeenOnceMarker(PlayerDataPaths.root().resolve(PERKS_WORLD_FILE));
+        return perksWorld;
+    }
+
+    /** True until it has once played to its end. */
+    public boolean isFirstEver() {
+        if (seenThisSession) return false;
+        try {
+            return !Files.exists(file);
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Couldn't check {}; treating it as seen: {}", file, e.toString());
+            return false;
+        }
+    }
+
+    /** Remember that it has played to its end. */
+    public void markSeen() {
+        seenThisSession = true;
+        if (Files.exists(file)) return;
+        try {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, "{\"seen\":true}", StandardCharsets.UTF_8);
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Couldn't save {}; the next one may be unskippable again: {}",
+                    file, e.toString());
+        }
+    }
+}

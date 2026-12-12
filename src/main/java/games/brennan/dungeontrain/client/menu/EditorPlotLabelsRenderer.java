@@ -102,6 +102,10 @@ public final class EditorPlotLabelsRenderer {
         COPIES_ROOF_EDIT,
         /** The furnishing row — whether the room takes a contents template, and how it is fitted. */
         ROOM_CONTENTS_CYCLE,
+        /** The ground row — which row an Endless Open copy repeats as its floor. */
+        GROUND_CYCLE,
+        /** The Everything Below checkbox under it. */
+        GROUND_BELOW_TOGGLE,
         /** The door-wall row — whether a copy carries its own wall through a corridor mouth. */
         DOOR_WALL_CYCLE,
         /** The sky row — whether the room is lit as though it stood outdoors, and under which sky. */
@@ -110,6 +114,8 @@ public final class EditorPlotLabelsRenderer {
         ROOM_FOG_CYCLE,
         /** The drift row — whether a Bedrock room is shared through the relay. */
         ROOM_DRIFT_CYCLE,
+        /** The entrance row — whether the entrance hallway leads back to the train. */
+        ENTRANCE_CYCLE,
         /** The author-lock row — whether the room stocks its shelves from one person. */
         ROOM_BOOKS_CYCLE,
         /** The Edit half of that row — the weights and the band, which only a stocking room has. */
@@ -121,7 +127,36 @@ public final class EditorPlotLabelsRenderer {
         /** How often the base pair's exit is walled off — one number cell. */
         EXIT_MOVE_NUMBER,
         /** Top-right {@code ↻} on the name row — face the player; shift resets to the grid. */
-        FACE
+        FACE,
+        /** Chunk frame Dimension row — one of four cells, the frame's current dimension lit. */
+        FRAME_DIM_BEDROCK,
+        FRAME_DIM_VOID,
+        FRAME_DIM_WORLD_BORDER,
+        FRAME_DIM_ENDLESS_OPEN,
+        FRAME_DIM_PLANK_BRIDGE,
+        /** Endless open frame's Ground row — the held half sets it from the hand, Edit opens the menu. */
+        FRAME_GROUND_HELD,
+        FRAME_GROUND_EDIT,
+        /** Endless open frame's Door distance — one number cell. */
+        FRAME_DOOR_DISTANCE_NUMBER,
+        /** An Endless Open room's Door distance — one number cell. */
+        DOOR_DISTANCE_NUMBER,
+        /** Chunk frame Min Lv | Max Lv row — two number cells. */
+        FRAME_MIN_LEVEL_NUMBER,
+        FRAME_MAX_LEVEL_NUMBER,
+        /** Chunk frame Phases… | Stage… row — two drill-in buttons. */
+        FRAME_PHASES,
+        FRAME_STAGE,
+        /** Chunk frame All | None row. */
+        FRAME_ROOMS_ALL,
+        FRAME_ROOMS_NONE,
+        /**
+         * One chunk room's on/off toggle. Repeated once per room, so which room it is comes from the
+         * row ({@link Hovered#row}), not the cell.
+         */
+        FRAME_ROOM_TOGGLE,
+        /** Chunk frame Save — full-width. */
+        FRAME_SAVE
     }
 
     /**
@@ -133,9 +168,18 @@ public final class EditorPlotLabelsRenderer {
      * {@link #rows} now, so the three cannot drift.</p>
      */
     public enum RowKind {
-        NAME, WEIGHT, LENGTH, WIDTH, HEIGHT, MODE, LOCK, COPIES, COPIES_FLOOR, COPIES_ROOF, DOOR_WALL,
-        DOOR_OFFSET, ROOM_CONTENTS, ROOM_BOOKS, ROOM_SKY, ROOM_FOG, ROOM_DRIFT, EXITS, EXIT_EVERY, EXIT_MOVE, ENTER,
-        ACTION, CONTENTS
+        NAME, NOTE, WEIGHT, LENGTH, WIDTH, HEIGHT, MODE, LOCK, COPIES, COPIES_FLOOR, COPIES_ROOF, GROUND, GROUND_BELOW,
+        DOOR_WALL,
+        DOOR_OFFSET, DOOR_DISTANCE, ENTRANCE, ROOM_CONTENTS, ROOM_BOOKS, ROOM_SKY, ROOM_FOG, ROOM_DRIFT, EXITS, EXIT_EVERY, EXIT_MOVE, ENTER,
+        ACTION, CONTENTS,
+        /**
+         * The chunk frame panel's rows. {@link #FRAME_ROOM} repeats once per chunk-dimension room,
+         * so a frame panel's row count follows the frame's sync snapshot
+         * ({@link games.brennan.dungeontrain.client.ChunkFrameRoomsClient}); {@link #FRAME_LOADING}
+         * stands in for the snapshot-backed rows until it arrives.
+         */
+        FRAME_DIMENSION, FRAME_GROUND, FRAME_DOOR_DISTANCE, FRAME_LEVELS, FRAME_GATE, FRAME_ROOMS_ALL,
+        FRAME_ROOM, FRAME_LOADING, FRAME_SAVE
     }
 
     /**
@@ -147,9 +191,11 @@ public final class EditorPlotLabelsRenderer {
 
     /** The rows {@code entry} shows, top to bottom. */
     public static RowKind[] rows(EditorPlotLabelsPacket.Entry entry) {
+        if (isFramePanel(entry)) return frameRows(entry);
         RowKind[] buf = new RowKind[RowKind.values().length];
         int n = 0;
         buf[n++] = RowKind.NAME;
+        if (!entry.note().isEmpty()) buf[n++] = RowKind.NOTE;
         if (entry.weight() != EditorPlotLabelsPacket.NO_WEIGHT) buf[n++] = RowKind.WEIGHT;
         if (hasDimensionRows(entry)) {
             buf[n++] = RowKind.LENGTH;
@@ -163,8 +209,12 @@ public final class EditorPlotLabelsRenderer {
             buf[n++] = RowKind.COPIES_FLOOR;
             buf[n++] = RowKind.COPIES_ROOF;
         }
+        if (hasGroundRow(entry)) buf[n++] = RowKind.GROUND;
+        if (hasGroundBelowRow(entry)) buf[n++] = RowKind.GROUND_BELOW;
         if (hasDoorWallRow(entry)) buf[n++] = RowKind.DOOR_WALL;
         if (hasDoorOffsetRow(entry)) buf[n++] = RowKind.DOOR_OFFSET;
+        if (hasDoorDistanceRow(entry)) buf[n++] = RowKind.DOOR_DISTANCE;
+        if (hasEntranceRow(entry)) buf[n++] = RowKind.ENTRANCE;
         if (hasRoomContentsRow(entry)) buf[n++] = RowKind.ROOM_CONTENTS;
         if (hasRoomBooksRow(entry)) buf[n++] = RowKind.ROOM_BOOKS;
         if (hasRoomSkyRow(entry)) buf[n++] = RowKind.ROOM_SKY;
@@ -177,6 +227,144 @@ public final class EditorPlotLabelsRenderer {
         if (hasActionRow(entry)) buf[n++] = RowKind.ACTION;
         if (hasContentsButton(entry)) buf[n++] = RowKind.CONTENTS;
         return java.util.Arrays.copyOf(buf, n);
+    }
+
+    // ---------- chunk frame panel ----------
+
+    /** Whether {@code entry} is a chunk frame's panel. */
+    public static boolean isFramePanel(EditorPlotLabelsPacket.Entry entry) {
+        return entry.plotCategory() == PlotCategory.CHUNK_FRAMES;
+    }
+
+    /** The frame's rooms snapshot, only while the player stands in its plot (the rows that use it are in-plot only). */
+    public static java.util.Optional<games.brennan.dungeontrain.net.ChunkFrameRoomsSyncPacket> frameSnapshot(
+        EditorPlotLabelsPacket.Entry entry
+    ) {
+        if (!entry.inPlot() || !isFramePanel(entry)) return java.util.Optional.empty();
+        return games.brennan.dungeontrain.client.ChunkFrameRoomsClient.snapshot(entry.modelName());
+    }
+
+    /**
+     * A frame panel's rows: Name, Dimension, Weight, Min|Max, Phases|Stage, All|None, one row per
+     * chunk room, Save. Everything but the name and the weight display needs the player in the plot;
+     * the Dimension and room rows need the sync snapshot too, and a Loading row stands in for them
+     * until it arrives.
+     */
+    private static RowKind[] frameRows(EditorPlotLabelsPacket.Entry entry) {
+        java.util.List<RowKind> buf = new java.util.ArrayList<>();
+        buf.add(RowKind.NAME);
+        if (!entry.note().isEmpty()) buf.add(RowKind.NOTE);
+        var snap = frameSnapshot(entry);
+        if (snap.isPresent()) buf.add(RowKind.FRAME_DIMENSION);
+        if (entry.weight() != EditorPlotLabelsPacket.NO_WEIGHT) buf.add(RowKind.WEIGHT);
+        if (entry.inPlot()) {
+            if (frameIsEndlessOpen(entry)) buf.add(RowKind.FRAME_GROUND);
+            if (frameOpensDoorDistance(entry)) buf.add(RowKind.FRAME_DOOR_DISTANCE);
+            buf.add(RowKind.FRAME_LEVELS);
+            buf.add(RowKind.FRAME_GATE);
+            if (snap.isPresent()) {
+                buf.add(RowKind.FRAME_ROOMS_ALL);
+                for (int i = 0; i < snap.get().rooms().size(); i++) buf.add(RowKind.FRAME_ROOM);
+            } else {
+                buf.add(RowKind.FRAME_LOADING);
+            }
+            buf.add(RowKind.FRAME_SAVE);
+        }
+        return buf.toArray(new RowKind[0]);
+    }
+
+    /**
+     * The chunk room behind row {@code rowIdx} of a frame panel, or null when that row is not a room
+     * toggle. Rooms are listed in snapshot order from the first {@link RowKind#FRAME_ROOM} row down.
+     */
+    public static String frameRoomAt(EditorPlotLabelsPacket.Entry entry, int rowIdx) {
+        RowKind[] rows = rows(entry);
+        if (rowIdx < 0 || rowIdx >= rows.length || rows[rowIdx] != RowKind.FRAME_ROOM) return null;
+        int first = 0;
+        while (rows[first] != RowKind.FRAME_ROOM) first++;
+        var snap = frameSnapshot(entry);
+        if (snap.isEmpty()) return null;
+        java.util.List<String> rooms = snap.get().rooms();
+        int i = rowIdx - first;
+        return i < rooms.size() ? rooms.get(i) : null;
+    }
+
+    /** The Dimension row's four cells: command token and label, in display order. */
+    public static final String[] FRAME_DIM_TOKENS = {"bedrock", "void", "world_border", "endless_open", "plank_bridge"};
+    public static final String[] FRAME_DIM_LABELS = {"Bedrock lock", "Void", "World border", "Endless open", "Plank bridge"};
+    private static final CellKind[] FRAME_DIM_CELLS = {CellKind.FRAME_DIM_BEDROCK, CellKind.FRAME_DIM_VOID,
+        CellKind.FRAME_DIM_WORLD_BORDER, CellKind.FRAME_DIM_ENDLESS_OPEN, CellKind.FRAME_DIM_PLANK_BRIDGE};
+
+    /** The Dimension row's cell at {@code hitX}: one equal cell per dimension, left to right. */
+    static CellKind frameDimensionCell(double halfW, double hitX) {
+        double w = halfW * 2.0;
+        int n = FRAME_DIM_CELLS.length;
+        int i = (int) Math.floor((hitX + halfW) / w * n);
+        return FRAME_DIM_CELLS[Math.max(0, Math.min(n - 1, i))];
+    }
+
+    /** Whether the frame behind {@code entry} stands its chunk on an Endless open plain. */
+    public static boolean frameIsEndlessOpen(EditorPlotLabelsPacket.Entry entry) {
+        return frameSnapshot(entry).map(s -> "endless_open".equals(s.dimension())).orElse(false);
+    }
+
+    /** True when the frame stands its doors out from the chunk: Endless open and Plank bridge. */
+    public static boolean frameOpensDoorDistance(EditorPlotLabelsPacket.Entry entry) {
+        return frameSnapshot(entry).map(s -> "endless_open".equals(s.dimension())
+            || "plank_bridge".equals(s.dimension())).orElse(false);
+    }
+
+    /** What the frame Door distance row reads, e.g. {@code "Door distance 16"}. */
+    public static String frameDoorDistanceLabel(int blocks) {
+        return "Door distance " + blocks;
+    }
+
+    /** Whether the room Door distance row shows: under Endless Open, the walls-open mode. */
+    public static boolean hasDoorDistanceRow(EditorPlotLabelsPacket.Entry entry) {
+        return hasModeRow(entry) && entry.roomMode() != null
+            && games.brennan.dungeontrain.portal.PortalRoomSettings.parse(entry.roomMode()).doorDistanceApplies();
+    }
+
+    /** The room Door distance row's label. */
+    public static String doorDistanceLabel(String modeTag) {
+        return MenuLang.t("plot.door_distance",
+            games.brennan.dungeontrain.portal.PortalRoomSettings.parse(modeTag).doorDistance().value());
+    }
+
+    /** The command token a Dimension cell sends, or null for any other cell. */
+    public static String frameDimensionToken(CellKind cell) {
+        return switch (cell) {
+            case FRAME_DIM_BEDROCK -> FRAME_DIM_TOKENS[0];
+            case FRAME_DIM_VOID -> FRAME_DIM_TOKENS[1];
+            case FRAME_DIM_WORLD_BORDER -> FRAME_DIM_TOKENS[2];
+            case FRAME_DIM_ENDLESS_OPEN -> FRAME_DIM_TOKENS[3];
+            case FRAME_DIM_PLANK_BRIDGE -> FRAME_DIM_TOKENS[4];
+            default -> null;
+        };
+    }
+
+    /** {@code left} on the left half of the row, {@code right} on the right. */
+    private static CellKind halfCell(double hitX, CellKind left, CellKind right) {
+        return hitX < 0 ? left : right;
+    }
+
+    /** What a frame room toggle reads, e.g. {@code "ocean [ON]"}. */
+    public static String frameRoomLabel(String room, boolean on) {
+        return room + (on ? " [ON]" : " [OFF]");
+    }
+
+    /** The Stage cell's label for stage id {@code stageId} ({@code ""} = the frame's own gate). */
+    public static String frameStageLabel(String stageId) {
+        return "Stage: " + (stageId == null || stageId.isEmpty() ? "Custom" : stageId);
+    }
+
+    /**
+     * Whether the status overlay is reporting this frame. It is pushed separately from the panel
+     * snapshot, so for a tick after stepping between plots it can still describe the last one.
+     */
+    public static boolean statusIsFor(EditorPlotLabelsPacket.Entry entry) {
+        return PlotCategory.CHUNK_FRAMES.id().equals(games.brennan.dungeontrain.client.EditorStatusHudOverlay.category())
+            && entry.modelName().equals(games.brennan.dungeontrain.client.EditorStatusHudOverlay.modelName());
     }
 
     /**
@@ -208,9 +396,22 @@ public final class EditorPlotLabelsRenderer {
      */
     public static boolean hasDimensionRows(EditorPlotLabelsPacket.Entry entry) {
         return entry.inPlot()
-            && isRoomPanel(entry)
+            && (isRoomPanel(entry) || isStairsPlatformPanel(entry))
             && entry.roomLength() != EditorPlotLabelsPacket.NO_SIZE;
     }
+
+    /**
+     * Whether {@code entry} is a stairs platform's panel — the one Tracks plot whose box the author
+     * chooses. It gets the dimension rows and nothing else a room has: no walls, copies or sky.
+     */
+    public static boolean isStairsPlatformPanel(EditorPlotLabelsPacket.Entry entry) {
+        return entry.plotCategory() == PlotCategory.TRACKS
+            && STAIRS_PLATFORM_MODEL_ID.equals(entry.modelId());
+    }
+
+    /** {@code Template.Adjunct#id()} for the stairs platform — {@code "adjunct_" + PillarAdjunct id}. */
+    public static final String STAIRS_PLATFORM_MODEL_ID =
+        "adjunct_" + games.brennan.dungeontrain.track.PillarAdjunct.STAIRS_PLATFORM.id();
 
     /** The value a dimension row displays, or {@code -1} if {@code kind} is not a dimension row. */
     public static int dimensionValue(EditorPlotLabelsPacket.Entry entry, RowKind kind) {
@@ -490,9 +691,50 @@ public final class EditorPlotLabelsRenderer {
         return hasModeRow(entry) && hasDoorWallRow(entry.roomMode());
     }
 
+    /** Whether the Ground row shows: see {@link #hasGroundRow(String)}. */
+    public static boolean hasGroundRow(EditorPlotLabelsPacket.Entry entry) {
+        return hasModeRow(entry) && hasGroundRow(entry.roomMode());
+    }
+
+    /** Whether the Ground row shows: only under Endless Open, the one mode it means anything in. */
+    public static boolean hasGroundRow(String modeTag) {
+        if (modeTag == null) return false;
+        return games.brennan.dungeontrain.portal.PortalRoomSettings.parse(modeTag).groundApplies();
+    }
+
+    /** Whether the Everything Below box shows: see {@link #hasGroundBelowRow(String)}. */
+    public static boolean hasGroundBelowRow(EditorPlotLabelsPacket.Entry entry) {
+        return hasModeRow(entry) && hasGroundBelowRow(entry.roomMode());
+    }
+
+    /** Whether the Everything Below box shows: only with a raised ground, which has rows under it. */
+    public static boolean hasGroundBelowRow(String modeTag) {
+        if (modeTag == null) return false;
+        return games.brennan.dungeontrain.portal.PortalRoomSettings.parse(modeTag).effectiveGround().level()
+            != games.brennan.dungeontrain.portal.PortalRoomGround.Level.BOTTOM;
+    }
+
+    /** What the Ground row reads, e.g. {@code "Ground: Door (Y 4)"}. */
+    public static String groundLabel(String modeTag) {
+        games.brennan.dungeontrain.portal.PortalRoomSettings settings =
+            games.brennan.dungeontrain.portal.PortalRoomSettings.parse(modeTag);
+        games.brennan.dungeontrain.portal.PortalRoomGround ground = settings.effectiveGround();
+        return MenuLang.t("plot.ground",
+            MenuLang.named("portal.ground", ground.level().id(), ground.level().displayName()),
+            ground.row(settings.doorHeightOffset().value()));
+    }
+
+    /** What the Everything Below row reads, a bracket checkbox like the parts rows draw. */
+    public static String groundBelowLabel(String modeTag) {
+        boolean below = games.brennan.dungeontrain.portal.PortalRoomSettings.parse(modeTag)
+            .effectiveGround().below();
+        return (below ? "[x] " : "[ ] ") + MenuLang.t("plot.ground_below");
+    }
+
     /**
-     * Whether the Door Wall row shows: only under Endless Repetition, the one mode whose appended
-     * tiles carry a wall of their own for the corridor mouth's plane to be filled from.
+     * Whether the Door Wall row shows: under Endless Repetition, the one mode whose appended tiles
+     * carry a wall of their own for the corridor mouth's plane to be filled from, and under Void,
+     * World Border and Endless Open, which may leave that plane open.
      */
     public static boolean hasDoorWallRow(String modeTag) {
         if (modeTag == null) return false;
@@ -501,8 +743,13 @@ public final class EditorPlotLabelsRenderer {
 
     /** What the Room Walls row reads, e.g. {@code "Room Walls: Kept"}. */
     public static String doorWallLabel(String modeTag) {
-        games.brennan.dungeontrain.portal.PortalRoomDoorWall wall =
-            games.brennan.dungeontrain.portal.PortalRoomSettings.parse(modeTag).effectiveDoorWall();
+        games.brennan.dungeontrain.portal.PortalRoomSettings settings =
+            games.brennan.dungeontrain.portal.PortalRoomSettings.parse(modeTag);
+        games.brennan.dungeontrain.portal.PortalRoomDoorWall wall = settings.effectiveDoorWall();
+        // A Void, World Border or Endless Open room has nothing to merge with: its Merged is the filled mouth.
+        if (settings.mode().opensDoorWall() && wall == games.brennan.dungeontrain.portal.PortalRoomDoorWall.SEALED) {
+            return MenuLang.t("plot.room_walls", MenuLang.named("portal.door_wall", "filled", "Filled"));
+        }
         return MenuLang.t("plot.room_walls",
             MenuLang.named("portal.door_wall", wall.id(), wall.displayName()));
     }
@@ -539,6 +786,22 @@ public final class EditorPlotLabelsRenderer {
         String up = height == 0 ? MenuLang.t("plot.door_at_floor")
             : MenuLang.plural("plot.door_up", height);
         return MenuLang.t("plot.door_position", across, up);
+    }
+
+    /**
+     * Whether the Entrance row shows: any portal room, directly under Door Position — whether the
+     * way in also leads back out is a question every room can answer, whatever its walls do.
+     */
+    public static boolean hasEntranceRow(EditorPlotLabelsPacket.Entry entry) {
+        return hasModeRow(entry);
+    }
+
+    /** What the Entrance row reads, e.g. {@code "Entrance: One-way"}. */
+    public static String entranceLabel(String modeTag) {
+        games.brennan.dungeontrain.portal.PortalRoomEntrance entrance =
+            games.brennan.dungeontrain.portal.PortalRoomSettings.parse(modeTag).entrance();
+        return MenuLang.t("plot.entrance",
+            MenuLang.named("portal.entrance", entrance.id(), entrance.displayName()));
     }
 
     /**
@@ -633,8 +896,13 @@ public final class EditorPlotLabelsRenderer {
     }
 
     /** Where the player's crosshair is currently pointing. */
-    public record Hovered(int entryIndex, CellKind cell) {
-        public static final Hovered NONE = new Hovered(-1, CellKind.NONE);
+    public record Hovered(int entryIndex, CellKind cell, int row) {
+        public static final Hovered NONE = new Hovered(-1, CellKind.NONE, -1);
+
+        /** A hit whose row does not matter — every cell but a repeated one. */
+        public Hovered(int entryIndex, CellKind cell) {
+            this(entryIndex, cell, -1);
+        }
     }
 
     /** Same composite as PartPositionMenuRenderer.PANEL_QUAD. */
@@ -681,6 +949,10 @@ public final class EditorPlotLabelsRenderer {
     private static final int ROW_SEP_COLOR = 0x40FFFFFF;
     /** Soft tint behind the action / contents buttons so they look pressable. */
     private static final int BUTTON_BG = 0x40FFEEBB;
+    /** The selected cell of a pick-one row — the keyboard menu's amber "this is the one you're on". */
+    private static final int LIT_BG = 0x80FFAA33;
+    /** A toggle that is on — the keyboard menu's toggle green. */
+    private static final int ON_BG = 0x8040AA40;
     /** Green border drawn around the panel when the player is inside a bundled-template plot. */
     private static final int BORDER_COLOR_BUNDLED = 0xFF55FF55;
     /** Blue border drawn around the panel when the player is inside a user-authored plot. */
@@ -696,6 +968,8 @@ public final class EditorPlotLabelsRenderer {
 
     private static final int NAME_COLOR = 0xFFFFFFFF;
     private static final int WEIGHT_COLOR = 0xFFFFEEBB;
+    /** The note row's band: a pale wash of the weight colour. */
+    private static final int NOTE_BG = 0x28FFEEBB;
     private static final int BUTTON_TEXT_COLOR = 0xFFFFFFFF;
     private static final int BUTTON_TEXT_DIM_COLOR = 0xFFAAAAAA;
     /** The Copies Block row's "nothing here yet" hint — dimmer than a value. */
@@ -782,7 +1056,13 @@ public final class EditorPlotLabelsRenderer {
             // ...and Auto also drops whatever is too far off to be what you're working on.
             if (!games.brennan.dungeontrain.client.EditorMenusModeState.withinRange(anchor, cam)) continue;
             CellKind hitCell = (hovered.entryIndex == i) ? hovered.cell : CellKind.NONE;
-            drawPanel(ps, buffer, font, cam, anchor, entry, hitCell);
+            int hitRow = (hovered.entryIndex == i) ? hovered.row : -1;
+            // A frame panel's settings rows draw from the frame's sync snapshot; keep it fresh
+            // while the player stands in the plot (throttled, and pushed after every edit anyway).
+            if (entry.inPlot() && isFramePanel(entry)) {
+                games.brennan.dungeontrain.client.ChunkFrameRoomsClient.requestThrottled(entry.modelName());
+            }
+            drawPanel(ps, buffer, font, cam, anchor, entry, hitCell, hitRow);
         }
 
         buffer.endBatch(PANEL_QUAD);
@@ -817,6 +1097,9 @@ public final class EditorPlotLabelsRenderer {
         // The name stays centred, so the face button's square is reserved on both sides of it.
         double w = Math.max(MIN_HALF_W * 2.0,
             measure.applyAsInt(entry.name()) * TEXT_SCALE + 2 * PAD_X + 2 * EditorPanelFacing.BUTTON_W);
+        if (!entry.note().isEmpty()) {
+            w = Math.max(w, measure.applyAsInt(entry.note()) * TEXT_SCALE + 2 * PAD_X);
+        }
         if (hasModeRow(entry)) {
             w = Math.max(w, measure.applyAsInt(modeLabel(entry.roomMode())) * TEXT_SCALE + 2 * PAD_X);
         }
@@ -841,7 +1124,32 @@ public final class EditorPlotLabelsRenderer {
             w = Math.max(w, measure.applyAsInt(exitMoveLabel(entry.roomMode())) * 3 * TEXT_SCALE
                 + 2 * PAD_X);
         }
+        if (isFramePanel(entry) && entry.inPlot()) {
+            w = Math.max(w, frameWidth(entry, measure));
+        }
         return w / 2.0;
+    }
+
+    /**
+     * The full width a frame panel's own rows need: the widest of its three-cell row, its half-cell
+     * rows and its room toggles, each cell with padding on both sides.
+     */
+    private static double frameWidth(EditorPlotLabelsPacket.Entry entry,
+                                     java.util.function.ToIntFunction<String> measure) {
+        int third = 0;
+        for (String label : FRAME_DIM_LABELS) third = Math.max(third, measure.applyAsInt(label));
+        double w = FRAME_DIM_LABELS.length * (third * TEXT_SCALE + 2 * PAD_X);
+        int half = Math.max(measure.applyAsInt("Max Lv all"), measure.applyAsInt("Phases…"));
+        half = Math.max(half, measure.applyAsInt(frameStageLabel(
+            statusIsFor(entry) ? games.brennan.dungeontrain.client.EditorStatusHudOverlay.stageId() : "")));
+        w = Math.max(w, 2 * (half * TEXT_SCALE + 2 * PAD_X));
+        var snap = frameSnapshot(entry);
+        if (snap.isPresent()) {
+            for (String room : snap.get().rooms()) {
+                w = Math.max(w, measure.applyAsInt(frameRoomLabel(room, false)) * TEXT_SCALE + 2 * PAD_X);
+            }
+        }
+        return w;
     }
 
     /**
@@ -859,7 +1167,8 @@ public final class EditorPlotLabelsRenderer {
 
     /** "Enter" row — visible only when the player is already inside this plot. */
     public static boolean hasEnterRow(EditorPlotLabelsPacket.Entry entry) {
-        return entry.inPlot() && !entry.category().isEmpty();
+        // Not a frame: its Enter would go through the action packet, which frames have no handler for.
+        return entry.inPlot() && !entry.category().isEmpty() && !isFramePanel(entry);
     }
 
     public static double halfHeight(EditorPlotLabelsPacket.Entry entry) {
@@ -932,6 +1241,14 @@ public final class EditorPlotLabelsRenderer {
      * {@link Font} — everything below it is pure arithmetic over the row list, which is exactly
      * the part worth testing.</p>
      */
+    /** The row index (0 = name) under panel-local {@code hitY}, or -1 off the panel. */
+    public static int rowIndexAt(EditorPlotLabelsPacket.Entry entry, double hitY) {
+        double halfH = halfHeight(entry);
+        if (hitY < -halfH || hitY > halfH) return -1;
+        int row = (int) Math.floor((halfH - hitY) / ROW_H);
+        return row < 0 || row >= rowCount(entry) ? -1 : row;
+    }
+
     public static CellKind cellAt(EditorPlotLabelsPacket.Entry entry, double halfW,
                                   double hitX, double hitY) {
         double halfH = halfHeight(entry);
@@ -948,6 +1265,7 @@ public final class EditorPlotLabelsRenderer {
             // Name — clickable teleport target, except on parts plots, which have an empty
             // category and stay non-interactive to match their lack of action buttons.
             case NAME -> entry.category().isEmpty() ? CellKind.NONE : CellKind.NAME;
+            case NOTE -> CellKind.NONE;
             // Weight is always visible (display only) but its arrows are clickable only from
             // inside the plot.
             case WEIGHT -> hasWeightArrows(entry) ? CellKind.WEIGHT_NUMBER : CellKind.NONE;
@@ -966,10 +1284,14 @@ public final class EditorPlotLabelsRenderer {
             case COPIES_FLOOR -> copiesFloorCell(halfW, hitX);
             case COPIES_ROOF -> copiesBlockHitIsEdit(halfW, hitX)
                 ? CellKind.COPIES_ROOF_EDIT : CellKind.COPIES_ROOF_HELD;
+            case GROUND -> CellKind.GROUND_CYCLE;
+            case GROUND_BELOW -> CellKind.GROUND_BELOW_TOGGLE;
             case DOOR_WALL -> CellKind.DOOR_WALL_CYCLE;
             // Read-only — there is nothing to click. The door offset is detected from a placed door,
             // not dialled in here; see PortalRoomDoorDetection.
             case DOOR_OFFSET -> CellKind.NONE;
+            case DOOR_DISTANCE -> CellKind.DOOR_DISTANCE_NUMBER;
+            case ENTRANCE -> CellKind.ENTRANCE_CYCLE;
             case ROOM_CONTENTS -> CellKind.ROOM_CONTENTS_CYCLE;
             case ROOM_BOOKS -> roomBooksRowCell(entry, hitX, halfW);
             case ROOM_SKY -> CellKind.ROOM_SKY_CYCLE;
@@ -981,6 +1303,16 @@ public final class EditorPlotLabelsRenderer {
             case ENTER -> CellKind.BUTTON_ENTER_INSIDE;
             case ACTION -> actionRowCell(hitX, halfW);
             case CONTENTS -> CellKind.BUTTON_CONTENTS;
+            case FRAME_DIMENSION -> frameDimensionCell(halfW, hitX);
+            case FRAME_GROUND -> copiesBlockHitIsEdit(halfW, hitX)
+                ? CellKind.FRAME_GROUND_EDIT : CellKind.FRAME_GROUND_HELD;
+            case FRAME_DOOR_DISTANCE -> CellKind.FRAME_DOOR_DISTANCE_NUMBER;
+            case FRAME_LEVELS -> halfCell(hitX, CellKind.FRAME_MIN_LEVEL_NUMBER, CellKind.FRAME_MAX_LEVEL_NUMBER);
+            case FRAME_GATE -> halfCell(hitX, CellKind.FRAME_PHASES, CellKind.FRAME_STAGE);
+            case FRAME_ROOMS_ALL -> halfCell(hitX, CellKind.FRAME_ROOMS_ALL, CellKind.FRAME_ROOMS_NONE);
+            case FRAME_ROOM -> CellKind.FRAME_ROOM_TOGGLE;
+            case FRAME_LOADING -> CellKind.NONE;
+            case FRAME_SAVE -> CellKind.FRAME_SAVE;
         };
     }
 
@@ -1023,7 +1355,7 @@ public final class EditorPlotLabelsRenderer {
     private static void drawPanel(
         PoseStack ps, MultiBufferSource buffer, Font font,
         Vec3 cam, Vec3 anchor,
-        EditorPlotLabelsPacket.Entry entry, CellKind hovered
+        EditorPlotLabelsPacket.Entry entry, CellKind hovered, int hoveredRow
     ) {
         Vec3[] b = EditorPanelFacing.basis(entry.worldPos(), anchor, cam);
         Vec3 right = b[0], up = b[1], normal = b[2];
@@ -1108,6 +1440,12 @@ public final class EditorPlotLabelsRenderer {
                     }
                     drawCenteredText(ps, buffer, font, EditorPanelFacing.BUTTON_GLYPH,
                         faceLeft + EditorPanelFacing.BUTTON_W / 2.0, rCY, EditorPanelFacing.BUTTON_COLOR);
+                }
+                // Note — a read-only line under the name, e.g. which pool slot a contents group shares.
+                case NOTE -> {
+                    drawQuad(ps, buffer, -halfW, rTop - 0.005, halfW, rTop + 0.005, ROW_SEP_COLOR);
+                    drawQuad(ps, buffer, -halfW + 0.005, rBot + 0.005, halfW - 0.005, rTop - 0.005, NOTE_BG);
+                    drawCenteredText(ps, buffer, font, entry.note(), 0, rCY, WEIGHT_COLOR);
                 }
                 // Weight — display always when there's a weight pool; arrows only when inside
                 // the plot (the player has to step into the cage to edit).
@@ -1202,6 +1540,18 @@ public final class EditorPlotLabelsRenderer {
                         drawCenteredText(ps, buffer, font, roomBooksLabel(entry.roomMode()), 0, rCY, WEIGHT_COLOR);
                     }
                 }
+                // Ground — which row an Endless Open copy repeats as its floor. Same one-cell cycle
+                // as Sky; the checkbox under it is one cell too.
+                case GROUND -> {
+                    int bg = hovered == CellKind.GROUND_CYCLE ? HOVER_COLOR : BUTTON_BG;
+                    drawQuad(ps, buffer, -halfW + 0.01, rBot + 0.005, halfW - 0.01, rTop - 0.005, bg);
+                    drawCenteredText(ps, buffer, font, groundLabel(entry.roomMode()), 0, rCY, WEIGHT_COLOR);
+                }
+                case GROUND_BELOW -> {
+                    int bg = hovered == CellKind.GROUND_BELOW_TOGGLE ? HOVER_COLOR : BUTTON_BG;
+                    drawQuad(ps, buffer, -halfW + 0.01, rBot + 0.005, halfW - 0.01, rTop - 0.005, bg);
+                    drawCenteredText(ps, buffer, font, groundBelowLabel(entry.roomMode()), 0, rCY, WEIGHT_COLOR);
+                }
                 // Door Wall — whether the copies standing against the portal carriages carry their
                 // own end wall through the corridor mouth's plane. Sealed by default, which is what
                 // every room did before the setting existed.
@@ -1215,6 +1565,12 @@ public final class EditorPlotLabelsRenderer {
                 // set here — so there is nothing to draw but the text.
                 case DOOR_OFFSET ->
                     drawCenteredText(ps, buffer, font, doorOffsetLabel(entry.roomMode()), 0, rCY, WEIGHT_COLOR);
+                // Entrance — whether the way in also leads back out. Same one-cell cycle as Sky.
+                case ENTRANCE -> {
+                    int bg = hovered == CellKind.ENTRANCE_CYCLE ? HOVER_COLOR : BUTTON_BG;
+                    drawQuad(ps, buffer, -halfW + 0.01, rBot + 0.005, halfW - 0.01, rTop - 0.005, bg);
+                    drawCenteredText(ps, buffer, font, entranceLabel(entry.roomMode()), 0, rCY, WEIGHT_COLOR);
+                }
                 // Sky — whether this room is lit as though it stood outdoors, and under which sky.
                 // Off by default, which is every room lit only by whatever its own build gives it.
                 case ROOM_SKY -> {
@@ -1270,10 +1626,106 @@ public final class EditorPlotLabelsRenderer {
                     drawQuad(ps, buffer, -halfW + 0.01, rBot + 0.005, halfW - 0.01, rTop - 0.005, bg);
                     drawCenteredText(ps, buffer, font, MenuLang.t("editor.contents"), 0, rCY, BUTTON_TEXT_COLOR);
                 }
+                // How far out along the plain the corridors stand. One number cell.
+                case DOOR_DISTANCE -> {
+                    drawNumberCell(ps, buffer, halfW, rTop, rBot, hovered == CellKind.DOOR_DISTANCE_NUMBER);
+                    drawCenteredText(ps, buffer, font, doorDistanceLabel(entry.roomMode()), 0, rCY, WEIGHT_COLOR);
+                }
+                case FRAME_DIMENSION, FRAME_GROUND, FRAME_DOOR_DISTANCE, FRAME_LEVELS, FRAME_GATE,
+                     FRAME_ROOMS_ALL, FRAME_ROOM, FRAME_LOADING, FRAME_SAVE ->
+                    drawFrameRow(ps, buffer, font, entry, rowKind, rowIdx, halfW, rTop, rBot, rCY,
+                        hovered, hoveredRow);
             }
         }
 
         ps.popPose();
+    }
+
+    /** One row of a chunk frame panel. */
+    private static void drawFrameRow(
+        PoseStack ps, MultiBufferSource buffer, Font font, EditorPlotLabelsPacket.Entry entry,
+        RowKind rowKind, int rowIdx, double halfW, double rTop, double rBot, double rCY,
+        CellKind hovered, int hoveredRow
+    ) {
+        var snap = frameSnapshot(entry);
+        boolean status = statusIsFor(entry);
+        switch (rowKind) {
+            case FRAME_DIMENSION -> {
+                drawQuad(ps, buffer, -halfW, rTop - 0.005, halfW, rTop + 0.005, ROW_SEP_COLOR);
+                String current = snap.map(games.brennan.dungeontrain.net.ChunkFrameRoomsSyncPacket::dimension).orElse("");
+                double w = halfW * 2.0;
+                int n = FRAME_DIM_CELLS.length;
+                for (int c = 0; c < n; c++) {
+                    double l = -halfW + c * w / n;
+                    double r = -halfW + (c + 1) * w / n;
+                    boolean lit = FRAME_DIM_TOKENS[c].equals(current);
+                    drawFrameCell(ps, buffer, font, l, r, rTop, rBot, rCY, FRAME_DIM_LABELS[c],
+                        hovered == FRAME_DIM_CELLS[c], lit ? LIT_BG : BUTTON_BG);
+                }
+            }
+            // The block the plain is laid in: the held half sets it from the hand, Edit opens the
+            // Block Variant menu — the same row an Endless Open room's Floor is.
+            case FRAME_GROUND -> drawCopiesPlaneRow(ps, buffer, font, halfW, rBot, rTop, rCY, hovered,
+                "Ground:", snap.map(games.brennan.dungeontrain.net.ChunkFrameRoomsSyncPacket::groundBlock).orElse(""),
+                CellKind.FRAME_GROUND_HELD, CellKind.FRAME_GROUND_EDIT);
+            case FRAME_DOOR_DISTANCE -> {
+                drawNumberCell(ps, buffer, halfW, rTop, rBot, hovered == CellKind.FRAME_DOOR_DISTANCE_NUMBER);
+                drawCenteredText(ps, buffer, font, frameDoorDistanceLabel(snap.map(
+                    games.brennan.dungeontrain.net.ChunkFrameRoomsSyncPacket::doorDistance).orElse(0)),
+                    0, rCY, WEIGHT_COLOR);
+            }
+            case FRAME_LEVELS -> {
+                drawQuad(ps, buffer, -halfW, rTop - 0.005, halfW, rTop + 0.005, ROW_SEP_COLOR);
+                int min = games.brennan.dungeontrain.client.EditorStatusHudOverlay.minLevel();
+                int max = games.brennan.dungeontrain.client.EditorStatusHudOverlay.maxLevel();
+                String minText = "Min Lv " + (status ? Integer.toString(min) : "…");
+                String maxText = "Max Lv " + (status ? (max < 0 ? "all" : Integer.toString(max)) : "…");
+                drawFrameCell(ps, buffer, font, -halfW, 0, rTop, rBot, rCY, minText,
+                    hovered == CellKind.FRAME_MIN_LEVEL_NUMBER, BUTTON_BG);
+                drawFrameCell(ps, buffer, font, 0, halfW, rTop, rBot, rCY, maxText,
+                    hovered == CellKind.FRAME_MAX_LEVEL_NUMBER, BUTTON_BG);
+            }
+            case FRAME_GATE -> {
+                String stage = status ? games.brennan.dungeontrain.client.EditorStatusHudOverlay.stageId() : "";
+                drawFrameCell(ps, buffer, font, -halfW, 0, rTop, rBot, rCY, "Phases…",
+                    hovered == CellKind.FRAME_PHASES, BUTTON_BG);
+                drawFrameCell(ps, buffer, font, 0, halfW, rTop, rBot, rCY, frameStageLabel(stage),
+                    hovered == CellKind.FRAME_STAGE, stage.isEmpty() ? BUTTON_BG : LIT_BG);
+            }
+            case FRAME_ROOMS_ALL -> {
+                drawQuad(ps, buffer, -halfW, rTop - 0.005, halfW, rTop + 0.005, ROW_SEP_COLOR);
+                boolean all = snap.map(games.brennan.dungeontrain.net.ChunkFrameRoomsSyncPacket::all).orElse(false);
+                boolean none = snap.map(s -> s.selected().isEmpty()).orElse(false);
+                drawFrameCell(ps, buffer, font, -halfW, 0, rTop, rBot, rCY, "All",
+                    hovered == CellKind.FRAME_ROOMS_ALL, all ? LIT_BG : BUTTON_BG);
+                drawFrameCell(ps, buffer, font, 0, halfW, rTop, rBot, rCY, "None",
+                    hovered == CellKind.FRAME_ROOMS_NONE, none ? LIT_BG : BUTTON_BG);
+            }
+            case FRAME_ROOM -> {
+                String room = frameRoomAt(entry, rowIdx);
+                if (room == null) return;
+                boolean on = snap.map(s -> s.selected().contains(room)).orElse(false);
+                drawFrameCell(ps, buffer, font, -halfW, halfW, rTop, rBot, rCY, frameRoomLabel(room, on),
+                    hovered == CellKind.FRAME_ROOM_TOGGLE && hoveredRow == rowIdx, on ? ON_BG : BUTTON_BG);
+            }
+            case FRAME_LOADING -> drawCenteredText(ps, buffer, font, "Loading…", 0, rCY, LABEL_COLOR);
+            case FRAME_SAVE -> {
+                drawQuad(ps, buffer, -halfW, rTop - 0.005, halfW, rTop + 0.005, ROW_SEP_COLOR);
+                drawFrameCell(ps, buffer, font, -halfW, halfW, rTop, rBot, rCY, MenuLang.t("common.save"),
+                    hovered == CellKind.FRAME_SAVE, BUTTON_BG);
+            }
+            default -> {}
+        }
+    }
+
+    /** One button spanning {@code [left, right]} of a row: its fill (hover wins over {@code bg}) and its label. */
+    private static void drawFrameCell(
+        PoseStack ps, MultiBufferSource buffer, Font font,
+        double left, double right, double rTop, double rBot, double rCY,
+        String label, boolean hovered, int bg
+    ) {
+        drawQuad(ps, buffer, left + 0.01, rBot + 0.005, right - 0.01, rTop - 0.005, hovered ? HOVER_COLOR : bg);
+        drawCenteredText(ps, buffer, font, label, (left + right) / 2.0, rCY, BUTTON_TEXT_COLOR);
     }
 
     /**

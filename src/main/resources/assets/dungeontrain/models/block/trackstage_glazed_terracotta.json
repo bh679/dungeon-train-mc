@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_glazed_terracotta",
+  "textures": {
+    "pattern": "dungeontrain:block/trackstage_glazed_terracotta"
+  }
+}

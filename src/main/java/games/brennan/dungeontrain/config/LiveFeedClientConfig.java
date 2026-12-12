@@ -17,23 +17,32 @@ public final class LiveFeedClientConfig {
     public static final ModConfigSpec.BooleanValue STREAM_GUI;
     public static final ModConfigSpec.BooleanValue STREAM_CHAT;
     public static final ModConfigSpec.BooleanValue STREAM_AUDIO;
+    // Microphone (Live Eye mic): grouped here so other live settings merge around them.
+    public static final ModConfigSpec.BooleanValue MIC_SUPPORT;
+    public static final ModConfigSpec.ConfigValue<String> MIC_DEVICE;
+    public static final ModConfigSpec.IntValue MIC_MIX_PERCENT;
+    public static final ModConfigSpec.BooleanValue MIC_PUSH_TO_TALK;
+    public static final ModConfigSpec.BooleanValue MIC_NOISE_GATE;
     public static final ModConfigSpec.EnumValue<NameTag> STREAM_NAME_TAG;
     public static final ModConfigSpec.EnumValue<WornTvStreams> WORN_TV_STREAMS;
     public static final ModConfigSpec.EnumValue<StreamerBoxStreams> STREAMER_BOX_STREAMS;
     public static final ModConfigSpec.EnumValue<LiveChatTranslation> LIVE_CHAT_TRANSLATION;
 
-    /** Where a Live chat line's translation goes while the Live Translations reward is on. */
-    public enum LiveChatTranslation { UNDER, REPLACE, FIRST }
+    /** Where a Live chat line's translation goes while the Live Translations reward is on; OFF shows lines as written. */
+    public enum LiveChatTranslation { UNDER, REPLACE, FIRST, OFF }
     public static final ModConfigSpec.BooleanValue POPUPS_OVER_NAME_TAG;
     public static final ModConfigSpec.BooleanValue LIVE_CHAT;
     public static final ModConfigSpec.BooleanValue LIVE_MOMENT_ADVANCEMENTS;
     public static final ModConfigSpec.BooleanValue LIVE_MOMENT_PHOTOS;
     public static final ModConfigSpec.BooleanValue LIVE_MOMENT_BOOKS;
     public static final ModConfigSpec.BooleanValue TWITCH_SHOUTOUT_HINT;
+    public static final ModConfigSpec.BooleanValue MIC_HINT;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> STREAM_MUTED_NOTICE_SEEN;
     public static final ModConfigSpec.IntValue CAPTURE_WIDTH;
     public static final ModConfigSpec.IntValue CAPTURE_FPS;
     public static final ModConfigSpec.IntValue BITRATE_KBPS;
     public static final ModConfigSpec.BooleanValue SAVE_BANDWIDTH;
+    public static final ModConfigSpec.EnumValue<PreviewPlacement> STREAM_PREVIEW_PLACEMENT;
     public static final ModConfigSpec.BooleanValue ADAPTIVE_QUALITY;
     public static final ModConfigSpec.IntValue LEARNED_UPLOAD_KBPS;
     public static final ModConfigSpec.IntValue SEGMENT_SECONDS;
@@ -49,6 +58,9 @@ public final class LiveFeedClientConfig {
     /** Which of the streamer's names viewers see above the hotbar. */
     public enum NameTag { MINECRAFT, DISCORD, NONE }
 
+    /** Where the Options Stream tab's viewer preview goes, in the row's cycle order. */
+    public enum PreviewPlacement { PINNED_BELOW, UNDER_LIST, ABOVE_LIST, OFF }
+
     /** What a TV worn on the head shows while two streams are live, when the TV itself remembers no stream. */
     public enum WornTvStreams { BOTH, STREAM_1, STREAM_2 }
 
@@ -63,6 +75,10 @@ public final class LiveFeedClientConfig {
     static final List<Integer> CAPTURE_SIZES = List.of(640, 854, 960, 1280, 1920);
     static final int CAPTURE_WIDTH_MIN = 320;
     static final int CAPTURE_WIDTH_MAX = 1920;
+    /** The game/mic balance's default: the voice at full, the game at half, so a voice is heard over the game. */
+    static final int MIC_MIX_DEFAULT = 75;
+    /** The Microphone option starts off: a streamer opts in before their mic can join a stream. */
+    static final boolean MIC_SUPPORT_DEFAULT = false;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -77,8 +93,23 @@ public final class LiveFeedClientConfig {
             .comment("Show the chat lines on your screen to viewers, whispers included. What you type is never shown. Always off in Kid mode, whatever this says.")
             .define("streamChat", true);
         STREAM_AUDIO = b
-            .comment("Send in-game sounds with your stream: everything you hear from Minecraft and Dungeon Train, music included. Never your microphone, voice chat or other apps. On by default; takes effect from your next stream.")
+            .comment("Send in-game sounds with your stream: everything you hear from Minecraft and Dungeon Train, music included. Never voice chat or other apps. Your microphone is its own switch (micSupport). On by default; takes effect from your next stream.")
             .define("streamAudio", true);
+        MIC_SUPPORT = b
+            .comment("Your microphone on your stream: the one mic switch. The mic button by LIVE in your inventory and the Toggle Mic key flip this same setting, and the icon by LIVE shows it. Needs streamAudio. A stream starts with the mic as this is set; switched on during a stream that started without a mic, the stream gains a mic track and the voice joins it in about half a minute (once Kid-mode viewers have moved to the game-only track). Off by default.")
+            .define("micSupport", MIC_SUPPORT_DEFAULT);
+        MIC_DEVICE = b
+            .comment("Which microphone to use, by the name your system gives it. Empty = the system default. A name that is no longer plugged in falls back to the default.")
+            .define("micDevice", "");
+        MIC_MIX_PERCENT = b
+            .comment("Game sound versus your voice on the stream, while the mic is on. 0 = game only, 50 = both at full volume, 100 = your voice only. Moving off 50 turns the other one down. 75 by default (voice at full, game at half). Applies at once.")
+            .defineInRange("micMixPercent", MIC_MIX_DEFAULT, 0, 100);
+        MIC_PUSH_TO_TALK = b
+            .comment("Push to talk: with the mic switched on, you are only heard while the Push to Talk key is held. Off = heard whenever the mic is on.")
+            .define("micPushToTalk", false);
+        MIC_NOISE_GATE = b
+            .comment("Silence the microphone between words, so fans and breathing stay off the stream.")
+            .define("micNoiseGate", true);
         STREAM_NAME_TAG = b
             .comment("Your name on the stream, bottom-middle above the hotbar: MINECRAFT, DISCORD (your linked Discord name; nothing if not linked) or NONE. Always NONE in Kid mode.")
             .defineEnum("streamNameTag", NameTag.MINECRAFT);
@@ -95,8 +126,9 @@ public final class LiveFeedClientConfig {
             .comment("Mirror the stream's Discord chat into your in-game chat while you stream or wear a TV (a worn TV is in the chat even with nobody live), and post what you type back to it. Off while you stream only hides the chat from you: everyone else can still talk. Always off in Kid mode, whatever this says.")
             .define("liveChat", true);
         LIVE_CHAT_TRANSLATION = b
-            .comment("While the Live Translations community reward is on, how a Live chat line translated into your language shows: UNDER the original in grey, REPLACE it (the original on hover), or FIRST with the original under it.")
-            .defineEnum("liveChatTranslation", LiveChatTranslation.UNDER);
+            .comment("How a Live chat line translated into your language shows: REPLACE the original (hover its flag for the original, click it to flip), UNDER the original in grey, or FIRST with the original under it. OFF shows every line as written and asks for no translations.")
+            // Renamed from liveChatTranslation: the old default, UNDER, was saved in every player's file, so a new default never reached them.
+            .defineEnum("liveChatTranslationMode", LiveChatTranslation.REPLACE);
         LIVE_MOMENT_ADVANCEMENTS = b
             .comment("While you stream with the Live Eye, say in the stream's Live chat (Discord, Twitch, the website and TV wearers) when you earn an advancement. Always off in Kid mode.")
             .define("liveMomentAdvancements", true);
@@ -109,6 +141,12 @@ public final class LiveFeedClientConfig {
         TWITCH_SHOUTOUT_HINT = b
             .comment("When you go live without a Twitch saved, say in chat that dropping your Twitch username or URL there gets you a shout-out on the official Dungeon Train Twitch. Never shown once a Twitch is saved, or in Kid mode.")
             .define("twitchShoutoutHint", true);
+        MIC_HINT = b
+            .comment("When you go live with your microphone off (on a stream with sound), say in chat where to turn it on. Turned on mid-stream, the voice joins that stream.")
+            .define("micHint", true);
+        STREAM_MUTED_NOTICE_SEEN = b
+            .comment("Music mods you asked not to be told about again: the title-screen notice that their music and lyrics stay off your Live Eye stream. It shows again when a new one is installed. Managed automatically; empty it to see the notice again.")
+            .defineListAllowEmpty("streamMutedNoticeSeen", () -> java.util.List.<String>of(), () -> "", o -> o instanceof String);
         CAPTURE_WIDTH = b
             .comment("Width of the broadcast picture in pixels (16:9). 1280 = 720p. Lower if encoding costs you frame rate.")
             .defineInRange("captureWidth", 1280, CAPTURE_WIDTH_MIN, CAPTURE_WIDTH_MAX);
@@ -121,6 +159,9 @@ public final class LiveFeedClientConfig {
         SAVE_BANDWIDTH = b
             .comment("Compress the stream harder on your own computer: a slower x264 preset at about half of bitrateKbps, for roughly the same picture with less upload. Costs CPU and so frame rate. Off by default; takes effect from your next stream.")
             .define("saveBandwidth", false);
+        STREAM_PREVIEW_PLACEMENT = b
+            .comment("Where the Options Stream tab shows its 'What viewers see' preview: PINNED_BELOW (fixed under the rows, which scroll), UNDER_LIST or ABOVE_LIST (inside the list, scrolling with it), or OFF (no preview, and no frame copies for it).")
+            .defineEnum("streamPreviewPlacement", PreviewPlacement.PINNED_BELOW);
         ADAPTIVE_QUALITY = b
             .comment("Lower the stream's bitrate while your upload can't keep up, and raise it again when it can, so viewers don't see it stall. Never goes above bitrateKbps. Off = always send bitrateKbps.")
             .define("adaptiveQuality", true);
@@ -221,11 +262,22 @@ public final class LiveFeedClientConfig {
     /** The chat switch as set; {@code StreamCapture} still forces chat off in Kid mode. */
     public static boolean streamChat() { return !loaded() || STREAM_CHAT.get(); }
 
-    /** Whether the stream carries in-game sounds (never the microphone). On unless the player turns it off. */
+    /** Whether the stream carries in-game sounds (the microphone is {@link #micSupport}). On unless the player turns it off. */
     public static boolean streamAudio() { return !loaded() || STREAM_AUDIO.get(); }
 
     /** Whether the encoder trades CPU for upload (slower preset, lower bitrate). Off unless the player turns it on. */
     public static boolean saveBandwidth() { return loaded() && SAVE_BANDWIDTH.get(); }
+
+    /** Where the Options Stream tab shows its viewer preview. Pinned below by default. */
+    public static PreviewPlacement streamPreviewPlacement() {
+        return loaded() ? STREAM_PREVIEW_PLACEMENT.get() : PreviewPlacement.PINNED_BELOW;
+    }
+
+    public static void setStreamPreviewPlacement(PreviewPlacement value) {
+        if (!loaded() || STREAM_PREVIEW_PLACEMENT.get() == value) return;
+        STREAM_PREVIEW_PLACEMENT.set(value);
+        STREAM_PREVIEW_PLACEMENT.save();
+    }
 
     public static boolean adaptiveQuality() { return !loaded() || ADAPTIVE_QUALITY.get(); }
 
@@ -250,6 +302,50 @@ public final class LiveFeedClientConfig {
         STREAM_AUDIO.set(value);
         STREAM_AUDIO.save();
     }
+
+    // ---- microphone ----
+
+    /**
+     * The one mic switch: the Microphone option, which the mic button by LIVE and the Toggle Mic key
+     * flip too ({@code LiveMic.set}). Off unless the player turns it on.
+     */
+    public static boolean micSupport() { return loaded() ? MIC_SUPPORT.get() : MIC_SUPPORT_DEFAULT; }
+
+    public static void setMicSupport(boolean value) {
+        if (!loaded() || MIC_SUPPORT.get() == value) return;
+        MIC_SUPPORT.set(value);
+        MIC_SUPPORT.save();
+    }
+
+    /** The chosen capture device's name; empty = the system default. */
+    public static String micDevice() { return loaded() ? MIC_DEVICE.get() : ""; }
+
+    public static void setMicDevice(String value) {
+        String v = value == null ? "" : value;
+        if (!loaded() || MIC_DEVICE.get().equals(v)) return;
+        MIC_DEVICE.set(v);
+        MIC_DEVICE.save();
+    }
+
+    /** The game-versus-mic balance on the stream: 0 = game only, 50 = both at full, 100 = mic only; 75 by default. */
+    public static int micMixPercent() { return loaded() ? MIC_MIX_PERCENT.get() : MIC_MIX_DEFAULT; }
+
+    public static void setMicMixPercent(int value) {
+        int v = Math.max(0, Math.min(100, value));
+        if (!loaded() || MIC_MIX_PERCENT.get() == v) return;
+        MIC_MIX_PERCENT.set(v);
+        MIC_MIX_PERCENT.save();
+    }
+
+    public static boolean micPushToTalk() { return loaded() && MIC_PUSH_TO_TALK.get(); }
+
+    public static void setMicPushToTalk(boolean value) {
+        if (!loaded() || MIC_PUSH_TO_TALK.get() == value) return;
+        MIC_PUSH_TO_TALK.set(value);
+        MIC_PUSH_TO_TALK.save();
+    }
+
+    public static boolean micNoiseGate() { return !loaded() || MIC_NOISE_GATE.get(); }
 
     /** The name tag as set; {@code StreamNameTag} still forces it off in Kid mode. */
     public static NameTag streamNameTag() { return loaded() ? STREAM_NAME_TAG.get() : NameTag.MINECRAFT; }
@@ -308,6 +404,32 @@ public final class LiveFeedClientConfig {
         TWITCH_SHOUTOUT_HINT.save();
     }
 
+    /** Music mods whose stream-muted notice the player ticked "Don't show again" for. */
+    public static java.util.Set<String> streamMutedNoticeSeen() {
+        if (!loaded()) return java.util.Set.of();
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (Object o : STREAM_MUTED_NOTICE_SEEN.get()) if (o instanceof String id && !id.isBlank()) out.add(id);
+        return java.util.Set.copyOf(out);
+    }
+
+    /** Remember {@code ids} as seen, keeping any already there. */
+    public static void addStreamMutedNoticeSeen(java.util.Collection<String> ids) {
+        if (!loaded() || ids.isEmpty()) return;
+        java.util.TreeSet<String> merged = new java.util.TreeSet<>(streamMutedNoticeSeen());
+        if (!merged.addAll(ids)) return;
+        STREAM_MUTED_NOTICE_SEEN.set(java.util.List.copyOf(merged));
+        STREAM_MUTED_NOTICE_SEEN.save();
+    }
+
+    /** The "your mic is off" reminder at stream start ({@code LiveMicHint}). */
+    public static boolean micHint() { return !loaded() || MIC_HINT.get(); }
+
+    public static void setMicHint(boolean value) {
+        if (!loaded() || MIC_HINT.get() == value) return;
+        MIC_HINT.set(value);
+        MIC_HINT.save();
+    }
+
     /** The Discord live chat switch as set; {@code LiveChatBridge} still forces it off in Kid mode. */
     public static boolean liveChat() { return !loaded() || LIVE_CHAT.get(); }
 
@@ -318,7 +440,10 @@ public final class LiveFeedClientConfig {
     }
 
     /** Where a translated Live chat line goes; UNDER until the config loads. */
-    public static LiveChatTranslation liveChatTranslation() { return loaded() ? LIVE_CHAT_TRANSLATION.get() : LiveChatTranslation.UNDER; }
+    public static LiveChatTranslation liveChatTranslation() { return loaded() ? LIVE_CHAT_TRANSLATION.get() : LiveChatTranslation.REPLACE; }
+
+    /** Whether Live chat lines are translated for this reader at all (any mode but OFF). */
+    public static boolean liveChatTranslationOn() { return liveChatTranslation() != LiveChatTranslation.OFF; }
 
     public static void setLiveChatTranslation(LiveChatTranslation value) {
         if (!loaded() || LIVE_CHAT_TRANSLATION.get() == value) return;
@@ -438,7 +563,7 @@ public final class LiveFeedClientConfig {
         return Math.max(0, Math.min(HEAD_VIEWER_SIZES.length - 1, index));
     }
 
-    static int nextSize(int index) {
+    public static int nextSize(int index) {
         return (Math.floorMod(index, HEAD_VIEWER_SIZES.length) + 1) % HEAD_VIEWER_SIZES.length;
     }
 

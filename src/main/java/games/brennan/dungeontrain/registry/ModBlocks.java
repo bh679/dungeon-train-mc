@@ -1,10 +1,14 @@
 package games.brennan.dungeontrain.registry;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.block.ConstellationHazeBlock;
+import games.brennan.dungeontrain.block.ConstellationWindowBlock;
+import games.brennan.dungeontrain.block.ForcedAirBlock;
 import games.brennan.dungeontrain.block.PhotographFrameBlock;
 import games.brennan.dungeontrain.block.SkyboxBlock;
 import games.brennan.dungeontrain.block.SkyboxSky;
 import games.brennan.dungeontrain.block.VariantPlaceholderBlock;
+import games.brennan.dungeontrain.block.engine.EngineBlock;
 import games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks;
 import games.brennan.dungeontrain.narrative.block.NarrativeLecternBlock;
 import net.minecraft.world.item.BlockItem;
@@ -120,6 +124,61 @@ public final class ModBlocks {
         () -> new SkyboxBlock(SkyboxSky.SUNRISE, skyboxProperties(MapColor.COLOR_ORANGE))
     );
 
+    /**
+     * Shared properties for the two constellation blocks: walk-in, never stand-on. {@code noCollission}
+     * also clears occlusion, and the pair are never suffocating or view-blocking, so a camera inside
+     * one sees the world as before. No loot, and only do anything where perks are on. How hard each
+     * is to break is the block's own: see {@link #constellationWindowProperties()} and
+     * {@link #constellationHazeProperties()}.
+     */
+    private static BlockBehaviour.Properties constellationProperties() {
+        return BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLUE)
+            .noCollission()
+            .noOcclusion()
+            .noLootTable()
+            .isValidSpawn((state, level, pos, type) -> false)
+            .isSuffocating((state, level, pos) -> false)
+            .isViewBlocking((state, level, pos) -> false)
+            .isRedstoneConductor((state, level, pos) -> false)
+            .pushReaction(PushReaction.BLOCK);
+    }
+
+    /** Glass's hardness: the cosmic carpet breaks as quickly as a glass pane, by hand or any tool. */
+    static final float CONSTELLATION_WINDOW_HARDNESS = 0.3F;
+
+    /**
+     * The cosmic carpet: mined like glass, with glass's sound and shatter (its particle is blue stained
+     * glass), and destroyed by it: no loot, you get nothing back.
+     */
+    private static BlockBehaviour.Properties constellationWindowProperties() {
+        return constellationProperties()
+            .strength(CONSTELLATION_WINDOW_HARDNESS)
+            .sound(SoundType.GLASS);
+    }
+
+    /** The haze: unmineable in survival; it only reaches a world through {@code /give} or {@code /setblock}. */
+    private static BlockBehaviour.Properties constellationHazeProperties() {
+        return constellationProperties()
+            .strength(-1.0F, 3600000.8F)
+            .noTerrainParticles()
+            .sound(SoundType.AMETHYST);
+    }
+
+    /** Constellation block, look 1: a skybox window onto the constellation sky. */
+    public static final DeferredBlock<ConstellationWindowBlock> CONSTELLATION_WINDOW = BLOCKS.register(
+        SkyboxSky.CONSTELLATION.blockName(), () -> new ConstellationWindowBlock(constellationWindowProperties()));
+
+    /** Constellation block, look 2: a translucent starry haze. */
+    public static final DeferredBlock<ConstellationHazeBlock> CONSTELLATION_HAZE = BLOCKS.register(
+        "constellation_haze", () -> new ConstellationHazeBlock(constellationHazeProperties()));
+
+    /** Block items for {@code /give}; deliberately in no creative tab. */
+    public static final DeferredItem<BlockItem> CONSTELLATION_WINDOW_ITEM = BLOCK_ITEMS.register(
+        SkyboxSky.CONSTELLATION.blockName(), () -> new BlockItem(CONSTELLATION_WINDOW.get(), new Item.Properties()));
+    public static final DeferredItem<BlockItem> CONSTELLATION_HAZE_ITEM = BLOCK_ITEMS.register(
+        "constellation_haze", () -> new BlockItem(CONSTELLATION_HAZE.get(), new Item.Properties()));
+
     /** Matching {@link BlockItem}s so the blocks can be placed from the creative tab. */
     public static final DeferredItem<BlockItem> SKYBOX_BLOCK_ITEM = BLOCK_ITEMS.register(
         SkyboxSky.LIVE.blockName(), () -> new BlockItem(SKYBOX_BLOCK.get(), new Item.Properties()));
@@ -166,6 +225,31 @@ public final class ModBlocks {
         "variant_placeholder", () -> new BlockItem(VARIANT_PLACEHOLDER.get(), new Item.Properties()));
 
     /**
+     * Forced Air — air in the editor, and written as plain air over water or terrain in live runs.
+     * See {@link ForcedAirBlock} and {@link games.brennan.dungeontrain.block.ForcedAir}. Properties
+     * follow vanilla's light block: replaceable, unbreakable, no drops, no occlusion.
+     */
+    public static final DeferredBlock<ForcedAirBlock> FORCED_AIR = BLOCKS.register(
+        "forced_air",
+        () -> new ForcedAirBlock(
+            BlockBehaviour.Properties.of()
+                .mapColor(MapColor.NONE)
+                .replaceable()
+                .strength(-1.0F, 3600000.8F)
+                .noLootTable()
+                .noOcclusion()
+                .noTerrainParticles()
+                .isValidSpawn((state, level, pos, type) -> false)
+                .isSuffocating((state, level, pos) -> false)
+                .isViewBlocking((state, level, pos) -> false)
+                .pushReaction(PushReaction.DESTROY)
+        )
+    );
+
+    public static final DeferredItem<BlockItem> FORCED_AIR_ITEM = BLOCK_ITEMS.register(
+        "forced_air", () -> new BlockItem(FORCED_AIR.get(), new Item.Properties()));
+
+    /**
      * Exposure's hanging photo frame as blocks, so it rides the train — see {@link PhotographFrameBlock}.
      * No {@link BlockItem}: players hang it with Exposure's own frame items. Breaks in one hit like
      * the entity; drops come from the block entity, not a loot table.
@@ -186,12 +270,125 @@ public final class ModBlocks {
     );
 
     /**
+     * The Drifting Engine Block: what makes a carriage drift — see {@link EngineBlock}. Creative and
+     * editor only, so no recipe. Mines exactly like obsidian (same hardness and blast resistance, and
+     * the {@code mineable/pickaxe} + {@code needs_diamond_tool} tags, so a diamond pickaxe is fast and
+     * anything else slow), but always drops itself whatever the tool — see
+     * {@link EngineBlock#canHarvestBlock}. Its coal is burnt and never drops.
+     */
+    public static final DeferredBlock<EngineBlock> ENGINE_BLOCK = BLOCKS.register(
+        "drifting_engine_block",
+        () -> new EngineBlock(
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OBSIDIAN)
+                .mapColor(MapColor.COLOR_BLACK)
+                .lightLevel(EngineBlock::lightLevel)
+                .sound(SoundType.METAL)
+        )
+    );
+
+    public static final DeferredItem<BlockItem> ENGINE_BLOCK_ITEM = BLOCK_ITEMS.register(
+        "drifting_engine_block", () -> new BlockItem(ENGINE_BLOCK.get(), new Item.Properties()));
+
+    /**
+     * The Dungeon Chest: opens on the player's own gear, the same in every Dungeon Chest of every life —
+     * see {@link games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlock}. Placed in templates only:
+     * no recipe, no drop, and like the variant placeholder survival can't mine it or blow it up, while
+     * creative (and so the editor) still breaks it. Sounds and particles are a dark oak chest's.
+     */
+    public static final DeferredBlock<games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlock> DUNGEON_CHEST =
+        BLOCKS.register("dungeon_chest", () -> new games.brennan.dungeontrain.block.dungeonchest.DungeonChestBlock(
+            BlockBehaviour.Properties.ofFullCopy(Blocks.CHEST)
+                .mapColor(MapColor.COLOR_BROWN)
+                .strength(-1.0F, 3600000.8F)
+                .noLootTable()));
+
+    public static final DeferredItem<BlockItem> DUNGEON_CHEST_ITEM = BLOCK_ITEMS.register(
+        "dungeon_chest", () -> new BlockItem(DUNGEON_CHEST.get(), new Item.Properties()));
+
+    /**
+     * The Engine Star a cosmic apple puts at the player's feet, a carpet-thin night-sky window — see
+     * {@link games.brennan.dungeontrain.block.EngineStarBlock}. No {@link BlockItem}, no loot, no
+     * collision: {@code perks/EngineStarPlacement} places and removes it. It can also be mined, as
+     * quickly as glass and with glass's sound and shatter, and is destroyed by it: you get nothing.
+     */
+    /** Glass's hardness: the Engine Star breaks as quickly as a glass pane, by hand or any tool. */
+    static final float ENGINE_STAR_HARDNESS = 0.3F;
+
+    public static final DeferredBlock<games.brennan.dungeontrain.block.EngineStarBlock> ENGINE_STAR = BLOCKS.register(
+        "engine_star",
+        () -> new games.brennan.dungeontrain.block.EngineStarBlock(
+            BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_PURPLE)
+                .strength(ENGINE_STAR_HARDNESS)
+                .noCollission()
+                .noOcclusion()
+                .noLootTable()
+                .lightLevel(state -> 7)
+                .isValidSpawn((state, level, pos, type) -> false)
+                .pushReaction(PushReaction.BLOCK)
+                .sound(SoundType.GLASS)
+        )
+    );
+
+    /** Obsidian's hardness and blast resistance: the mailbox mines like obsidian. */
+    static final float MAILBOX_HARDNESS = 50.0F;
+    static final float MAILBOX_RESISTANCE = 1200.0F;
+    /** Its copper-bulb lamp, while it holds mail: bright enough to light the carriage around it. */
+    static final int MAILBOX_LIGHT = 12;
+
+    /**
+     * The mailbox the train puts in a carriage for a player with mail, a dispenser-shaped cube with a button
+     * — see {@link games.brennan.dungeontrain.block.mail.MailboxBlock}. No {@link BlockItem}, no loot:
+     * {@code mail/MailboxDelivery} places it and it goes by itself once empty. Mines like obsidian (same
+     * hardness and blast resistance, diamond pickaxe via the block tags); mined, it drops only the letters
+     * it still holds.
+     */
+    public static final DeferredBlock<games.brennan.dungeontrain.block.mail.MailboxBlock> MAILBOX = BLOCKS.register(
+        "mailbox",
+        () -> new games.brennan.dungeontrain.block.mail.MailboxBlock(
+            BlockBehaviour.Properties.of()
+                .mapColor(state -> state.getValue(games.brennan.dungeontrain.block.mail.MailboxBlock.FINISH).mapColor())
+                .strength(MAILBOX_HARDNESS, MAILBOX_RESISTANCE)
+                .requiresCorrectToolForDrops()
+                .noLootTable()
+                .lightLevel(state -> state.getValue(games.brennan.dungeontrain.block.mail.MailboxBlock.LIT) ? MAILBOX_LIGHT : 0)
+                .isValidSpawn((state, level, pos, type) -> false)
+                .pushReaction(PushReaction.BLOCK)
+                .sound(SoundType.COPPER)
+        )
+    );
+
+    /**
+     * The Tribute Chest ({@link games.brennan.dungeontrain.block.tribute.TributeChestBlock}): placed in each
+     * tribute room as it stands, opening its owner's chest stored outside the world. Can't be broken
+     * (bedrock's hardness), drops nothing. Its block item is for {@code /give} and the editor only.
+     */
+    public static final DeferredBlock<games.brennan.dungeontrain.block.tribute.TributeChestBlock> TRIBUTE_CHEST = BLOCKS.register(
+        "tribute_chest",
+        () -> new games.brennan.dungeontrain.block.tribute.TributeChestBlock(
+            BlockBehaviour.Properties.of()
+                .mapColor(net.minecraft.world.level.material.MapColor.GOLD)
+                .strength(-1.0F, 3600000.0F)
+                .noOcclusion()
+                .noLootTable()
+                .isValidSpawn((state, level, pos, type) -> false)
+                .pushReaction(PushReaction.BLOCK)
+                .sound(SoundType.WOOD)
+        )
+    );
+    public static final DeferredItem<BlockItem> TRIBUTE_CHEST_ITEM = BLOCK_ITEMS.register(
+        "tribute_chest", () -> new BlockItem(TRIBUTE_CHEST.get(), new Item.Properties()));
+
+    /**
      * The stage placeholder blocks ({@code stage_block_1..10}, stairs/slab slots, button, plate and
      * the wood set) — registered in bulk by {@link StagePlaceholderBlocks}, which owns the catalogue.
      * Static-init ordering: this runs after the fields above, so the deferred registers exist.
      */
     static {
         StagePlaceholderBlocks.register(BLOCKS, BLOCK_ITEMS);
+        // The Track Stage set (trackstage_*): same catalogue, its own per-stage palette.
+        games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.register(BLOCKS, BLOCK_ITEMS);
+        games.brennan.dungeontrain.block.flag.FlagPlaceholders.register(BLOCKS, BLOCK_ITEMS);
     }
 
     private ModBlocks() {}
@@ -218,6 +415,10 @@ public final class ModBlocks {
             event.accept(SKYBOX_NIGHT_ITEM.get());
             event.accept(SKYBOX_SUNRISE_ITEM.get());
             event.accept(VARIANT_PLACEHOLDER_ITEM.get());
+            event.accept(FORCED_AIR_ITEM.get());
+            event.accept(ENGINE_BLOCK_ITEM.get());
+            // A perk block: hidden like the other perk items (ModCreativeTabs#perkItemsVisible).
+            if (ModCreativeTabs.perkItemsVisible()) event.accept(DUNGEON_CHEST_ITEM.get());
         }
     }
 }

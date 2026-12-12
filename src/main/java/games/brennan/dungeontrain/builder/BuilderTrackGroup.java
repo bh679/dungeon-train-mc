@@ -35,7 +35,8 @@ public enum BuilderTrackGroup {
     TUNNELS("tunnels", List.of(TrackKind.TUNNEL_SECTION, TrackKind.TUNNEL_PORTAL)),
 
     /** The climb up a pillar, and the doorway at the bottom of it. */
-    STAIRS("stairs", List.of(TrackKind.ADJUNCT_STAIRS, TrackKind.ADJUNCT_STAIRS_ENTRANCE)),
+    STAIRS("stairs", List.of(TrackKind.ADJUNCT_STAIRS, TrackKind.ADJUNCT_STAIRS_ENTRANCE,
+            TrackKind.ADJUNCT_STAIRS_PLATFORM)),
 
     /** The columns that carry the line, ground-up — the order they stack in the world. */
     PILLARS("pillars", List.of(TrackKind.PILLAR_BOTTOM, TrackKind.PILLAR_MIDDLE, TrackKind.PILLAR_TOP));

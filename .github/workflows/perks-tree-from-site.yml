@@ -1,0 +1,113 @@
+# The owner's edit on dungeon.training/perks/ becomes ONE PR on tree.json.
+#
+# The relay never writes the game's tree. When the owner saves a change to names, text, tiers, classes,
+# links or positions there, it keeps the edit as a draft and dispatches this workflow with its id. We fetch
+# it, merge exactly what the site changed onto main's tree.json (scripts/perks/site_draft.py: the same
+# converter as the local editor's Save, then a field-level 3-way merge), and open or refresh the PR on
+# branch auto/perks-tree-from-site. Merging it runs perks-tree-sync.yml, which pushes the result back to
+# the site and clears the draft. The PR goes through Gate 3 like any other (perk changelog entries are
+# withheld: a "something secret" public entry plus a held/perks one).
+name: Perks tree from the website
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Relay draft id (24 hex chars)
+        required: true
+
+concurrency:
+  group: perks-tree-from-site
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PERKS_RELAY_BASE: ${{ vars.PERKS_RELAY_BASE || 'https://brennan.games/api/dp-relay' }}
+  BRANCH: auto/perks-tree-from-site
+  TREE: src/main/resources/data/dungeontrain/perks/tree.json
+
+jobs:
+  pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the draft id
+        env:
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          [[ "$DRAFT" =~ ^[0-9a-f]{24}$ ]] || { echo "::error::bad draft id"; exit 1; }
+      # A PAT, not GITHUB_TOKEN: a push or PR made with GITHUB_TOKEN starts no workflows, so CI would
+      # never run on the PR.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.PERKS_PR_TOKEN }}
+      - name: Merge the site's edit into tree.json
+        id: apply
+        env:
+          PERKS_SYNC_TOKEN: ${{ secrets.PERKS_SYNC_TOKEN }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          python3 scripts/perks/site_draft.py fetch "$DRAFT" --out "$RUNNER_TEMP/draft.json"
+          python3 scripts/perks/site_draft.py apply "$RUNNER_TEMP/draft.json"
+          if git diff --quiet -- "$TREE"; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or refresh the PR
+        if: steps.apply.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PERKS_PR_TOKEN }}
+          PERKS_SYNC_TOKEN: ${{ secrets.PERKS_SYNC_TOKEN }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          git config user.name "dungeon-train-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add "$TREE"
+          git commit -q -m "feat: perks tree edits from the website" -m "Site draft $DRAFT, merged onto main by scripts/perks/site_draft.py."
+          # The branch is this workflow's own: each run rebuilds it from main plus the latest draft.
+          git push --force origin "$BRANCH"
+          sha=$(git rev-parse HEAD)
+          # Only this repo's own PR. The repo is public, so a fork can open a PR from a branch with the same
+          # name, and --head alone matches it; we would then report a stranger's PR to the site as the
+          # owner's edit.
+          # head=<owner>:<branch> filters on the server, and the --jq keeps only a head in this very repo.
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" \
+            --jq '[.[] | select(.head.repo.full_name == env.GITHUB_REPOSITORY)][0] | select(. != null) | "\(.number) \(.html_url)"')
+          # Each run can replace what is on the branch, so the body names the commit it was built at and
+          # the merge command refuses any other: review, then merge exactly that.
+          body=$(cat <<EOF
+          The owner's edits to names, text, tiers, classes, links or positions on dungeon.training/perks/, merged onto main's
+          \`tree.json\` by \`scripts/perks/site_draft.py\` (only what the site changed is applied; anything main changed meanwhile is kept).
+
+          Merging pushes the result back to the site (\`perks-tree-sync.yml\`) and clears the pending draft there.
+
+          **A newer save on the site rebuilds this branch.** Built from site draft \`$DRAFT\` at \`$sha\`. Merge only the commit you reviewed:
+
+          \`\`\`
+          gh pr merge <this PR> --squash --match-head-commit $sha
+          \`\`\`
+
+          - [ ] Review the \`tree.json\` diff
+          - [ ] Gate 3: withheld perk changelog entry (public "something secret" + held/perks)
+
+          🤖 Opened by the perks-tree-from-site workflow
+          EOF
+          )
+          if [ -z "$pr" ]; then
+            url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
+              --title "feat: perks tree edits from the website" --body "$body")
+          else
+            num=${pr%% *}; url=${pr#* }
+            # Best effort: the relay must still hear about the PR. A body left stale names the old sha, so
+            # --match-head-commit with it refuses the merge rather than landing unreviewed content.
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$num" -f body="$body" > /dev/null \
+              || echo "::warning::couldn't update the PR body; it still names the previous commit"
+            gh api "repos/$GITHUB_REPOSITORY/issues/$num/comments" > /dev/null \
+              -f body="Rebuilt from site draft \`$DRAFT\` at \`$sha\`. Anything reviewed before this is out of date: review again, then merge with \`--match-head-commit $sha\`." \
+              || echo "::warning::couldn't comment on the PR"
+          fi
+          echo "PR: $url"
+          python3 scripts/perks/site_draft.py report "$DRAFT" "$url"
+      - name: Nothing to change
+        if: steps.apply.outputs.changed != 'true'
+        run: echo "The site's draft makes no change to main's tree.json."

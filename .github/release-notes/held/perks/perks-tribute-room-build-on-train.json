@@ -1,0 +1,16 @@
+{
+  "id": "perks-tribute-room-build-on-train",
+  "version": "0.2072.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Build in your tribute room on the train",
+  "summary": "When your tribute room turns up on the train you can build in it: place blocks in empty space and break the ones you placed, saved to your room. Everyone else can still only look.",
+  "highlights": [],
+  "pr": 2943,
+  "date": "2026-11-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

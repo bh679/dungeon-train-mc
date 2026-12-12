@@ -89,6 +89,7 @@ public final class MultiBlockVariants {
 
     private static List<Write> expandCell(List<VariantState> cell, VariantSpan span, VariantState picked,
                                           BlockPos localPos, long worldSeed, int index, Rotator rotator) {
+        if (cellHasObelisk(cell)) return expandObeliskCell(picked, localPos, rotator);
         BlockPos footprint = MultiBlockFootprint.cellFootprint(cell);
         boolean empty = picked.isMob() || CarriageVariantBlocks.isEmptyPlaceholder(picked.state());
 
@@ -101,7 +102,13 @@ public final class MultiBlockVariants {
         BlockState rotated = rotator.rotate(picked);
         BlockPos partner = MultiBlockFootprint.partnerOffset(rotated);
         if (partner != null) {
-            List<Write> out = new ArrayList<>(3);
+            List<Write> out = new ArrayList<>(4);
+            // Clear the partner space first. The stamp already put the template's own two halves
+            // here, and a silent write still runs shape updates: writing a different bed (another
+            // colour) or door over one half makes the template's other half see a stranger, drop to
+            // air, and take the new half with it, leaving half a bed. With the partner space empty,
+            // the new half sees nothing to react to and the new partner lands beside it.
+            out.add(Write.air(localPos.offset(partner)));
             out.add(new Write(localPos, picked, rotated));
             if (footprint != null && !footprint.equals(partner)) {
                 out.add(Write.air(localPos.offset(footprint)));
@@ -141,6 +148,47 @@ public final class MultiBlockVariants {
         return secondSpace
             ? List.of(Write.air(localPos), new Write(second, picked, rotated))
             : List.of(here, Write.air(second));
+    }
+
+    /** Matches a Respawn Obelisk part; swapped only by tests, which can't register BetterEnd's block. */
+    static java.util.function.Predicate<BlockState> obelisk =
+        games.brennan.dungeontrain.nap.RespawnObelisks::isObelisk;
+    /** Sets an obelisk state's part (0 bottom, 1 middle, 2 top); swapped only by tests. */
+    static java.util.function.BiFunction<BlockState, Integer, BlockState> obeliskPart =
+        games.brennan.dungeontrain.nap.RespawnObelisks::withPart;
+
+    /** True when any concrete entry of {@code cell} is a Respawn Obelisk (any of its parts). */
+    public static boolean cellHasObelisk(List<VariantState> cell) {
+        for (VariantState v : cell) {
+            if (v == null || v.isMob() || v.isGroupRef()) continue;
+            if (obelisk.test(v.state())) return true;
+        }
+        return false;
+    }
+
+    /**
+     * A cell holding a Respawn Obelisk, three blocks tall: an obelisk pick stands bottom, middle and top
+     * up from the cell, whichever part was authored (the two spaces above cleared first, so a silent
+     * write's shape update never meets a stranger part). Any other pick fills the cell as a single block
+     * would and clears the two spaces above, so a saved obelisk's upper parts never float.
+     */
+    private static List<Write> expandObeliskCell(VariantState picked, BlockPos localPos, Rotator rotator) {
+        int height = games.brennan.dungeontrain.nap.RespawnObelisks.height();
+        List<Write> out = new ArrayList<>(2 * height);
+        for (int i = 1; i < height; i++) out.add(Write.air(localPos.above(i)));
+        if (picked.isMob() || CarriageVariantBlocks.isEmptyPlaceholder(picked.state())) {
+            out.add(0, Write.air(localPos));
+            return out;
+        }
+        BlockState rotated = rotator.rotate(picked);
+        if (!obelisk.test(rotated)) {
+            out.add(0, new Write(localPos, picked, rotated));
+            return out;
+        }
+        for (int i = 0; i < height; i++) {
+            out.add(new Write(localPos.above(i), picked, obeliskPart.apply(rotated, i)));
+        }
+        return out;
     }
 
     /**

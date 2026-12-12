@@ -74,6 +74,26 @@ public final class ModItems {
      * {@link games.brennan.dungeontrain.narrative.RandomBookRegistry} so the
      * slot is never wasted.
      */
+    /**
+     * Edible loot finds, three tiers of active perk points for this life
+     * ({@link games.brennan.dungeontrain.item.CosmicAppleItem}); deeper carriages hold the rarer ones
+     * ({@link games.brennan.dungeontrain.perks.CosmicAppleDrops}).
+     */
+    public static final DeferredItem<Item> COSMIC_APPLE = ITEMS.register(
+        "cosmic_apple",
+        () -> new games.brennan.dungeontrain.item.CosmicAppleItem(new Item.Properties().stacksTo(8), 1)
+    );
+    public static final DeferredItem<Item> CELESTIAL_BITE = ITEMS.register(
+        "celestial_bite",
+        () -> new games.brennan.dungeontrain.item.CosmicAppleItem(
+            new Item.Properties().stacksTo(8).rarity(Rarity.RARE), 5)
+    );
+    public static final DeferredItem<Item> VIOLET_CORE = ITEMS.register(
+        "violet_core",
+        () -> new games.brennan.dungeontrain.item.CosmicAppleItem(
+            new Item.Properties().stacksTo(8).rarity(Rarity.EPIC), 10)
+    );
+
     public static final DeferredItem<Item> RANDOM_PLAYERBOOK = ITEMS.register(
         "random_playerbook",
         () -> new Item(new Item.Properties().stacksTo(1))
@@ -110,6 +130,13 @@ public final class ModItems {
      * shows the second player who is live, or the first stream while there is no second. A right-click on
      * a TV cycles off / Stream 1 / Stream 2 ({@code mixin.vista.TVBlockMixin}). Never a player's item either.
      */
+    /** The cassette a tribute room's TV is tuned with; never a player's item. */
+    public static final DeferredItem<Item> TRIBUTE_CASSETTE = ITEMS.register(
+        "tribute_cassette",
+        () -> new games.brennan.dungeontrain.item.TributeTvCassetteItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)
+            .component(VistaMod.LINKED_FEED_COMPONENT.get(), games.brennan.dungeontrain.compat.vista.TributeTvBroadcast.FEED_UUID))
+    );
+
     public static final DeferredItem<Item> LIVE_CASSETTE_2 = ITEMS.register(
         "live_cassette_2",
         () -> new LiveCassetteItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)
@@ -234,6 +261,38 @@ public final class ModItems {
     );
 
     /**
+     * Editor-only placeholder for "any pottery sherd". Substituted at chest spawn time by
+     * {@code editor.RandomVariantLoot#bakeSherd} for a real sherd from the
+     * {@code minecraft:decorated_pot_sherds} tag; the entry's count is kept.
+     */
+    public static final DeferredItem<Item> RANDOM_POTTERY_SHERD = ITEMS.register(
+        "random_pottery_sherd",
+        () -> new Item(new Item.Properties())
+    );
+
+    /**
+     * Editor-only placeholder for "a goat horn of any sound". Substituted at chest spawn time by
+     * {@code editor.RandomVariantLoot#bakeGoatHorn} for a goat horn with a random instrument from
+     * the {@code minecraft:goat_horns} tag.
+     */
+    public static final DeferredItem<Item> RANDOM_GOAT_HORN = ITEMS.register(
+        "random_goat_horn",
+        () -> new Item(new Item.Properties().stacksTo(1))
+    );
+
+    /**
+     * Loot placeholder for "a random Dungeon Totem". Substituted at chest spawn time by
+     * {@code ContainerContentsRoller} for one totem drawn from {@code editor.RandomTotemTable}'s
+     * weights; each totem in a multi-count roll is picked on its own. DT's loot carries this wherever
+     * it used to carry the vanilla Totem of Undying, except ominous vaults, which keep the vanilla one.
+     * Falls back to the vanilla totem when no Dungeon Totem is registered.
+     */
+    public static final DeferredItem<Item> RANDOM_TOTEM = ITEMS.register(
+        "random_totem",
+        () -> new Item(new Item.Properties().stacksTo(1))
+    );
+
+    /**
      * The loot-facing book, and the only one of these five that ordinary loot tables place: a
      * coin-flip between the two above. Half the time the slot becomes a tall
      * {@link #RANDOM_LEADERBOARD_BOOK} — a ranked board of the whole server — and half the time a
@@ -271,6 +330,15 @@ public final class ModItems {
         () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON))
     );
 
+    /**
+     * The key to a tribute vault ({@code block.VaultTribute}): the vault opens without one, and pays twice
+     * as much with it ({@code tribute.TributeVaultPayout}). {@code editor.VaultLoot#TRIBUTE_KEY} names it.
+     */
+    public static final DeferredItem<Item> TRIBUTE_KEY = ITEMS.register(
+        "tribute_key",
+        () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON))
+    );
+
     public static final DeferredItem<Item> KNOCKBACK_SLIME = ITEMS.register(
         "knockback_slime",
         () -> new KnockbackSlimeItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON))
@@ -287,6 +355,15 @@ public final class ModItems {
         "buckler_piglin_brute_spawn_egg",
         () -> new DeferredSpawnEggItem(() -> EntityType.PIGLIN_BRUTE, 0x592A10, 0xC9A46A,
             new Item.Properties().component(DataComponents.ENTITY_DATA, CustomData.of(bucklerBruteNbt())))
+    );
+
+    /**
+     * The Riding Trader (consignment trader) spawn egg. A trader spawned from it rolls its own name and
+     * coat from its UUID, like one seated by the train. Shown in the vanilla Spawn Eggs tab.
+     */
+    public static final DeferredItem<Item> RIDING_TRADER_SPAWN_EGG = ITEMS.register(
+        "riding_trader_spawn_egg",
+        () -> new DeferredSpawnEggItem(ModEntities.BROKER, 0x2E2340, 0xD8C07A, new Item.Properties())
     );
 
     private static CompoundTag bucklerBruteNbt() {
@@ -335,6 +412,7 @@ public final class ModItems {
             event.accept(KNOCKBACK_SLIME.get());
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(BUCKLER_PIGLIN_BRUTE_SPAWN_EGG.get());
+            event.accept(RIDING_TRADER_SPAWN_EGG.get());
         }
     }
 }

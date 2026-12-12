@@ -63,15 +63,15 @@ class EditorPlotLabelsRendererTest {
     }
 
     @Test
-    @DisplayName("A portal room in-plot shows name, weight, L/W/H, Walls, Lock, Contents, Books, Sky, Fog, Drift, Enter and actions")
+    @DisplayName("A portal room in-plot shows name, weight, L/W/H, Walls, Lock, Door Position, Entrance, Contents, Books, Sky, Fog, Drift, Enter and actions")
     void portalInPlot_rowOrder() {
         assertArrayEquals(
             new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.LENGTH, RowKind.WIDTH,
-                RowKind.HEIGHT, RowKind.MODE, RowKind.LOCK, RowKind.DOOR_OFFSET,
+                RowKind.HEIGHT, RowKind.MODE, RowKind.LOCK, RowKind.DOOR_OFFSET, RowKind.ENTRANCE,
                 RowKind.ROOM_CONTENTS,
                 RowKind.ROOM_BOOKS, RowKind.ROOM_SKY, RowKind.ROOM_FOG, RowKind.ROOM_DRIFT, RowKind.ENTER, RowKind.ACTION},
             EditorPlotLabelsRenderer.rows(portalInPlot()));
-        assertEquals(15, EditorPlotLabelsRenderer.rowCount(portalInPlot()));
+        assertEquals(16, EditorPlotLabelsRenderer.rowCount(portalInPlot()));
     }
 
     @Test
@@ -119,7 +119,7 @@ class EditorPlotLabelsRendererTest {
         // spacing stepper as well as Copies.
         assertArrayEquals(
             new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.LENGTH, RowKind.WIDTH,
-                RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.DOOR_WALL, RowKind.DOOR_OFFSET,
+                RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.DOOR_WALL, RowKind.DOOR_OFFSET, RowKind.ENTRANCE,
                 RowKind.ROOM_CONTENTS, RowKind.ROOM_BOOKS, RowKind.ROOM_SKY, RowKind.ROOM_FOG,
                 RowKind.EXITS, RowKind.EXIT_EVERY, RowKind.ENTER, RowKind.ACTION},
             EditorPlotLabelsRenderer.rows(
@@ -130,7 +130,8 @@ class EditorPlotLabelsRendererTest {
         // Copies: those cells roll from the variant sidecar like any others.
         assertArrayEquals(
             new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.LENGTH, RowKind.WIDTH,
-                RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.DOOR_OFFSET, RowKind.ROOM_CONTENTS,
+                RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.GROUND, RowKind.DOOR_WALL, RowKind.DOOR_OFFSET,
+                RowKind.DOOR_DISTANCE, RowKind.ENTRANCE, RowKind.ROOM_CONTENTS,
                 RowKind.ROOM_BOOKS, RowKind.ROOM_SKY, RowKind.ROOM_FOG, RowKind.EXITS, RowKind.ENTER, RowKind.ACTION},
             EditorPlotLabelsRenderer.rows(entry("PORTALS", true, 1, 11, 13, 7, "endless_open")));
 
@@ -141,7 +142,8 @@ class EditorPlotLabelsRendererTest {
         assertArrayEquals(
             new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.LENGTH, RowKind.WIDTH,
                 RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.COPIES_FLOOR,
-                RowKind.COPIES_ROOF, RowKind.DOOR_OFFSET,
+                RowKind.COPIES_ROOF, RowKind.GROUND, RowKind.DOOR_WALL, RowKind.DOOR_OFFSET, RowKind.DOOR_DISTANCE,
+                RowKind.ENTRANCE,
                 RowKind.ROOM_CONTENTS, RowKind.ROOM_BOOKS, RowKind.ROOM_SKY, RowKind.ROOM_FOG, RowKind.EXITS, RowKind.ENTER,
                 RowKind.ACTION},
             EditorPlotLabelsRenderer.rows(
@@ -150,7 +152,7 @@ class EditorPlotLabelsRendererTest {
         // Under Endless Repetition the same stored tag means Exact, so there is no block to show.
         assertArrayEquals(
             new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.LENGTH, RowKind.WIDTH,
-                RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.DOOR_WALL, RowKind.DOOR_OFFSET,
+                RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.DOOR_WALL, RowKind.DOOR_OFFSET, RowKind.ENTRANCE,
                 RowKind.ROOM_CONTENTS,
                 RowKind.ROOM_BOOKS, RowKind.ROOM_SKY, RowKind.ROOM_FOG, RowKind.EXITS, RowKind.EXIT_EVERY, RowKind.ENTER,
                 RowKind.ACTION},
@@ -161,7 +163,7 @@ class EditorPlotLabelsRendererTest {
         // it is the one mode a single blob describes, so it alone has a Drift row.
         assertArrayEquals(
             new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.LENGTH, RowKind.WIDTH,
-                RowKind.HEIGHT, RowKind.MODE, RowKind.LOCK, RowKind.DOOR_OFFSET,
+                RowKind.HEIGHT, RowKind.MODE, RowKind.LOCK, RowKind.DOOR_OFFSET, RowKind.ENTRANCE,
                 RowKind.ROOM_CONTENTS, RowKind.ROOM_BOOKS, RowKind.ROOM_SKY, RowKind.ROOM_FOG, RowKind.ROOM_DRIFT, RowKind.ENTER,
                 RowKind.ACTION},
             EditorPlotLabelsRenderer.rows(entry("PORTALS", true, 1, 11, 13, 7, "bedrock")));
@@ -234,13 +236,15 @@ class EditorPlotLabelsRendererTest {
     }
 
     @Test
-    @DisplayName("Door Wall shows under Endless Repetition alone — the one mode whose tiles have a wall")
+    @DisplayName("Door Wall shows under Endless Repetition, Endless Open, Void and World Border")
     void doorWallRowFollowsEndlessRepetitionOnly() {
-        assertTrue(EditorPlotLabelsRenderer.hasDoorWallRow(
-            entry("PORTALS", true, 1, 11, 13, 7, "endless_repetition")));
+        for (String mode : new String[]{"endless_repetition", "endless_open", "void", "world_border"}) {
+            assertTrue(EditorPlotLabelsRenderer.hasDoorWallRow(
+                entry("PORTALS", true, 1, 11, 13, 7, mode)), mode);
+        }
         // Endless Open writes floor and ceiling and nothing between them, so a copy there has no wall
         // to carry through the mouth's plane — the row would be a control over nothing.
-        for (String mode : new String[]{"endless_open", "bedrock", "void"}) {
+        for (String mode : new String[]{"bedrock", "chunk_dimension"}) {
             assertFalse(EditorPlotLabelsRenderer.hasDoorWallRow(
                 entry("PORTALS", true, 1, 11, 13, 7, mode)), mode);
         }
@@ -258,6 +262,15 @@ class EditorPlotLabelsRendererTest {
             EditorPlotLabelsRenderer.doorWallLabel("endless_repetition/dynamic"));
         assertEquals("Room Walls: Merged", EditorPlotLabelsRenderer.doorWallLabel(
             "endless_repetition/dynamic/off/lattice:8/off/none/sealed"));
+    }
+
+    @Test
+    @DisplayName("A Void room reads Filled until set to Open")
+    void voidDoorWallLabelIsFilledOrOpen() {
+        assertEquals("Room Walls: Filled", EditorPlotLabelsRenderer.doorWallLabel("void"));
+        assertEquals("Room Walls: Open",
+            EditorPlotLabelsRenderer.doorWallLabel("void/exact/off/off/off/day/open"));
+        assertEquals("Room Walls: Filled", EditorPlotLabelsRenderer.doorWallLabel("endless_open"));
     }
 
     @Test
@@ -370,7 +383,7 @@ class EditorPlotLabelsRendererTest {
             entry("PORTALS", true, 1, 11, 13, 7, "endless_repetition/dynamic/off/random:4:6");
         assertArrayEquals(
             new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.LENGTH, RowKind.WIDTH,
-                RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.DOOR_WALL, RowKind.DOOR_OFFSET,
+                RowKind.HEIGHT, RowKind.MODE, RowKind.COPIES, RowKind.DOOR_WALL, RowKind.DOOR_OFFSET, RowKind.ENTRANCE,
                 RowKind.ROOM_CONTENTS, RowKind.ROOM_BOOKS, RowKind.ROOM_SKY, RowKind.ROOM_FOG,
                 RowKind.EXITS, RowKind.EXIT_EVERY, RowKind.EXIT_MOVE, RowKind.ENTER, RowKind.ACTION},
             EditorPlotLabelsRenderer.rows(random));
@@ -477,7 +490,7 @@ class EditorPlotLabelsRendererTest {
         EditorPlotLabelsPacket.Entry on = entry("PORTALS", true, 1, 11, 13, 7, "bedrock/exact/fit");
         assertArrayEquals(
             new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.LENGTH, RowKind.WIDTH,
-                RowKind.HEIGHT, RowKind.MODE, RowKind.LOCK, RowKind.DOOR_OFFSET,
+                RowKind.HEIGHT, RowKind.MODE, RowKind.LOCK, RowKind.DOOR_OFFSET, RowKind.ENTRANCE,
                 RowKind.ROOM_CONTENTS,
                 RowKind.ROOM_BOOKS, RowKind.ROOM_SKY, RowKind.ROOM_FOG, RowKind.ROOM_DRIFT, RowKind.ENTER,
                 RowKind.ACTION, RowKind.CONTENTS},
@@ -892,5 +905,157 @@ class EditorPlotLabelsRendererTest {
             EditorPlotLabelsRenderer.roomSkyLabel("bedrock/exact/off/off/off/nether"));
         assertEquals("Sky: End",
             EditorPlotLabelsRenderer.roomSkyLabel("bedrock/exact/off/off/off/end"));
+    }
+
+    // ---------- chunk frame panel ----------
+
+    private static final String FRAME = "stone_frame";
+
+    private static EditorPlotLabelsPacket.Entry frame(boolean inPlot) {
+        return new EditorPlotLabelsPacket.Entry(
+            POS, FRAME, 3, "CHUNK_FRAMES", "chunk_frame", FRAME, inPlot, false, false);
+    }
+
+    private static void seedFrameSnapshot(java.util.List<String> rooms, java.util.List<String> selected) {
+        seedFrameSnapshot(rooms, selected, "void");
+    }
+
+    private static void seedFrameSnapshot(java.util.List<String> rooms, java.util.List<String> selected,
+                                          String dimension) {
+        games.brennan.dungeontrain.client.ChunkFrameRoomsClient.accept(
+            new games.brennan.dungeontrain.net.ChunkFrameRoomsSyncPacket(
+                FRAME, rooms, selected, false, 3, dimension, 16, "minecraft:grass_block"));
+    }
+
+    @Test
+    @DisplayName("An Endless open frame shows Ground and Door distance under its Dimension row")
+    void frameInPlot_endlessOpenRows() {
+        seedFrameSnapshot(java.util.List.of("ocean"), java.util.List.of("ocean"), "endless_open");
+        EditorPlotLabelsPacket.Entry e = frame(true);
+        assertArrayEquals(
+            new RowKind[]{RowKind.NAME, RowKind.FRAME_DIMENSION, RowKind.WEIGHT, RowKind.FRAME_GROUND,
+                RowKind.FRAME_DOOR_DISTANCE, RowKind.FRAME_LEVELS, RowKind.FRAME_GATE,
+                RowKind.FRAME_ROOMS_ALL, RowKind.FRAME_ROOM, RowKind.FRAME_SAVE},
+            EditorPlotLabelsRenderer.rows(e));
+        double halfW = 1.5;
+        double y = rowCentreY(e, 3);
+        assertEquals(CellKind.FRAME_GROUND_HELD, EditorPlotLabelsRenderer.cellAt(e, halfW, -halfW + 0.1, y));
+        assertEquals(CellKind.FRAME_GROUND_EDIT, EditorPlotLabelsRenderer.cellAt(e, halfW, halfW - 0.05, y));
+        assertEquals(CellKind.FRAME_DOOR_DISTANCE_NUMBER,
+            EditorPlotLabelsRenderer.cellAt(e, halfW, 0, rowCentreY(e, 4)));
+        assertEquals(CellKind.FRAME_DIM_PLANK_BRIDGE,
+            EditorPlotLabelsRenderer.cellAt(e, halfW, halfW - 0.1, rowCentreY(e, 1)));
+    }
+
+    @Test
+    @DisplayName("A Plank bridge frame shows Door distance, but no Ground, under its Dimension row")
+    void frameInPlot_plankBridgeRows() {
+        seedFrameSnapshot(java.util.List.of("ocean"), java.util.List.of("ocean"), "plank_bridge");
+        EditorPlotLabelsPacket.Entry e = frame(true);
+        assertArrayEquals(
+            new RowKind[]{RowKind.NAME, RowKind.FRAME_DIMENSION, RowKind.WEIGHT,
+                RowKind.FRAME_DOOR_DISTANCE, RowKind.FRAME_LEVELS, RowKind.FRAME_GATE,
+                RowKind.FRAME_ROOMS_ALL, RowKind.FRAME_ROOM, RowKind.FRAME_SAVE},
+            EditorPlotLabelsRenderer.rows(e));
+        assertEquals(CellKind.FRAME_DOOR_DISTANCE_NUMBER,
+            EditorPlotLabelsRenderer.cellAt(e, 1.5, 0, rowCentreY(e, 3)));
+        assertEquals("plank_bridge", EditorPlotLabelsRenderer.frameDimensionToken(CellKind.FRAME_DIM_PLANK_BRIDGE));
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void clearFrameSnapshots() {
+        games.brennan.dungeontrain.client.ChunkFrameRoomsClient.clear();
+    }
+
+    @Test
+    @DisplayName("A frame panel outside its plot shows only its name and weight, neither clickable but the name")
+    void frameOutOfPlot_nameAndWeightOnly() {
+        seedFrameSnapshot(java.util.List.of("ocean", "desert"), java.util.List.of("ocean"));
+        EditorPlotLabelsPacket.Entry e = frame(false);
+        assertArrayEquals(new RowKind[]{RowKind.NAME, RowKind.WEIGHT}, EditorPlotLabelsRenderer.rows(e));
+        assertEquals(CellKind.NAME, EditorPlotLabelsRenderer.cellAt(e, 1.5, 0, rowCentreY(e, 0)));
+        assertEquals(CellKind.NONE, EditorPlotLabelsRenderer.cellAt(e, 1.5, 0, rowCentreY(e, 1)));
+    }
+
+    @Test
+    @DisplayName("A frame panel in its plot without a snapshot yet shows Loading where the snapshot rows go, and no Enter or action row")
+    void frameInPlot_loading() {
+        assertArrayEquals(
+            new RowKind[]{RowKind.NAME, RowKind.WEIGHT, RowKind.FRAME_LEVELS, RowKind.FRAME_GATE,
+                RowKind.FRAME_LOADING, RowKind.FRAME_SAVE},
+            EditorPlotLabelsRenderer.rows(frame(true)));
+        EditorPlotLabelsPacket.Entry e = frame(true);
+        assertEquals(CellKind.NONE, EditorPlotLabelsRenderer.cellAt(e, 1.5, 0, rowCentreY(e, 4)));
+    }
+
+    @Test
+    @DisplayName("A frame panel in its plot lays out Name, Dimension, Weight, Min|Max, Phases|Stage, All|None, one row per room, Save")
+    void frameInPlot_rowOrder() {
+        seedFrameSnapshot(java.util.List.of("ocean", "desert", "mesa"), java.util.List.of("desert"));
+        assertArrayEquals(
+            new RowKind[]{RowKind.NAME, RowKind.FRAME_DIMENSION, RowKind.WEIGHT, RowKind.FRAME_LEVELS,
+                RowKind.FRAME_GATE, RowKind.FRAME_ROOMS_ALL, RowKind.FRAME_ROOM, RowKind.FRAME_ROOM,
+                RowKind.FRAME_ROOM, RowKind.FRAME_SAVE},
+            EditorPlotLabelsRenderer.rows(frame(true)));
+    }
+
+    @Test
+    @DisplayName("A frame panel's cells: five dimensions, two levels, Phases/Stage, All/None, a toggle per room, Save")
+    void frameInPlot_cells() {
+        seedFrameSnapshot(java.util.List.of("ocean", "desert"), java.util.List.of("desert"));
+        EditorPlotLabelsPacket.Entry e = frame(true);
+        double halfW = 1.5;
+        double fifth = 2 * halfW / 5.0;
+        // Dimension row: five equal cells, left to right.
+        double y = rowCentreY(e, 1);
+        assertEquals(CellKind.FRAME_DIM_BEDROCK, EditorPlotLabelsRenderer.cellAt(e, halfW, -halfW + fifth / 2, y));
+        assertEquals(CellKind.FRAME_DIM_VOID, EditorPlotLabelsRenderer.cellAt(e, halfW, -halfW + 1.5 * fifth, y));
+        assertEquals(CellKind.FRAME_DIM_WORLD_BORDER, EditorPlotLabelsRenderer.cellAt(e, halfW, 0, y));
+        assertEquals(CellKind.FRAME_DIM_ENDLESS_OPEN, EditorPlotLabelsRenderer.cellAt(e, halfW, halfW - 1.5 * fifth, y));
+        assertEquals(CellKind.FRAME_DIM_PLANK_BRIDGE, EditorPlotLabelsRenderer.cellAt(e, halfW, halfW - fifth / 2, y));
+        assertEquals("bedrock", EditorPlotLabelsRenderer.frameDimensionToken(CellKind.FRAME_DIM_BEDROCK));
+        assertEquals("world_border", EditorPlotLabelsRenderer.frameDimensionToken(CellKind.FRAME_DIM_WORLD_BORDER));
+        // Weight is a number cell in the plot.
+        assertEquals(CellKind.WEIGHT_NUMBER, EditorPlotLabelsRenderer.cellAt(e, halfW, 0, rowCentreY(e, 2)));
+        // Min | Max.
+        assertEquals(CellKind.FRAME_MIN_LEVEL_NUMBER, EditorPlotLabelsRenderer.cellAt(e, halfW, -0.5, rowCentreY(e, 3)));
+        assertEquals(CellKind.FRAME_MAX_LEVEL_NUMBER, EditorPlotLabelsRenderer.cellAt(e, halfW, 0.5, rowCentreY(e, 3)));
+        // Phases | Stage.
+        assertEquals(CellKind.FRAME_PHASES, EditorPlotLabelsRenderer.cellAt(e, halfW, -0.5, rowCentreY(e, 4)));
+        assertEquals(CellKind.FRAME_STAGE, EditorPlotLabelsRenderer.cellAt(e, halfW, 0.5, rowCentreY(e, 4)));
+        // All | None.
+        assertEquals(CellKind.FRAME_ROOMS_ALL, EditorPlotLabelsRenderer.cellAt(e, halfW, -0.5, rowCentreY(e, 5)));
+        assertEquals(CellKind.FRAME_ROOMS_NONE, EditorPlotLabelsRenderer.cellAt(e, halfW, 0.5, rowCentreY(e, 5)));
+        // Each room row is the same cell; the row says which room.
+        assertEquals(CellKind.FRAME_ROOM_TOGGLE, EditorPlotLabelsRenderer.cellAt(e, halfW, 0, rowCentreY(e, 6)));
+        assertEquals(CellKind.FRAME_ROOM_TOGGLE, EditorPlotLabelsRenderer.cellAt(e, halfW, 0, rowCentreY(e, 7)));
+        assertEquals(6, EditorPlotLabelsRenderer.rowIndexAt(e, rowCentreY(e, 6)));
+        assertEquals("ocean", EditorPlotLabelsRenderer.frameRoomAt(e, 6));
+        assertEquals("desert", EditorPlotLabelsRenderer.frameRoomAt(e, 7));
+        assertEquals(null, EditorPlotLabelsRenderer.frameRoomAt(e, 5));
+        assertEquals(CellKind.FRAME_SAVE, EditorPlotLabelsRenderer.cellAt(e, halfW, 0, rowCentreY(e, 8)));
+        assertEquals("desert [ON]", EditorPlotLabelsRenderer.frameRoomLabel("desert", true));
+        assertEquals("Stage: Custom", EditorPlotLabelsRenderer.frameStageLabel(""));
+    }
+
+    @Test
+    @DisplayName("A frame panel is wide enough for its three-cell Dimension row")
+    void frameInPlot_widthFitsDimensionRow() {
+        seedFrameSnapshot(java.util.List.of("ocean"), java.util.List.of());
+        double halfW = EditorPlotLabelsRenderer.halfWidth(frame(true), SIX_PX);
+        double third = 2 * halfW / 3.0;
+        assertTrue(third >= "World border".length() * 6 * EditorPlotLabelsRenderer.TEXT_SCALE,
+            "each Dimension cell fits its label");
+    }
+
+    @Test
+    @DisplayName("A portal room's panel is untouched by a frame snapshot of the same name")
+    void portalRoom_ignoresFrameSnapshot() {
+        seedFrameSnapshot(java.util.List.of("ocean"), java.util.List.of());
+        EditorPlotLabelsPacket.Entry room = new EditorPlotLabelsPacket.Entry(
+            POS, FRAME, 1, "PORTALS", "portal_room", FRAME, true, false, false, 11, 13, 7, "bedrock");
+        for (RowKind k : EditorPlotLabelsRenderer.rows(room)) {
+            assertFalse(k.name().startsWith("FRAME_"), k.name());
+        }
     }
 }

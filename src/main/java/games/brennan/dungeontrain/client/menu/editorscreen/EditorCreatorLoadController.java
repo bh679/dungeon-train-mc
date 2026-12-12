@@ -181,6 +181,10 @@ final class EditorCreatorLoadController {
         // One fetch at a time: the pane withholds the button while a Load is out, and nothing else
         // should get to send the same build down twice either.
         if (entry == null || loading) return;
+        loadNow(entry);
+    }
+
+    private void loadNow(BuilderProfilePacket.Entry entry) {
         boolean live = BuilderProfileState.live();
         // The row's own owner, not the builder being viewed: the pooled listing spans them.
         String owner = EditorCreatorBuilds.ownerOf(entry);
@@ -240,6 +244,10 @@ final class EditorCreatorLoadController {
     void stageSelected() {
         BuilderProfilePacket.Entry entry = selected();
         if (entry == null || loading) return;
+        stageNow(entry);
+    }
+
+    private void stageNow(BuilderProfilePacket.Entry entry) {
         lastDownload = null;
         lastStageRelayId = entry.relayId();
         DungeonTrainNet.sendToServer(new WorkbenchStagePacket(entry.relayId(),
@@ -385,32 +393,27 @@ final class EditorCreatorLoadController {
      * has of it.
      *
      * <p>A change of selection resets to the build as it is now, because a seq belongs to one relay
-     * row and means nothing in another's history. The index ask goes out once per build — the cache
-     * remembers the answer, including "no versions", so this costs a map lookup a frame after
-     * that.</p>
+     * row and means nothing in another's history. Naming the build as selected every frame is what
+     * puts its picture, its version index and its whole history ahead of every other build's — the
+     * cache remembers each answer, "no versions" included, so a frame after that costs lookups.</p>
      */
     void trackVersionsOf(int relayId, String ownerUuid) {
         if (relayId != previewRelayId) {
             previewRelayId = relayId;
             previewSeq = 0;
         }
-        if (relayId > 0 && RelayBuildPreviews.versions(relayId) == null) {
-            // -1: the newest recorded frame, and the index of every seq with it.
-            RelayBuildPreviews.request(relayId, ownerUuid, BuilderProfileState.live(), -1);
-        }
+        RelayBuildPreviews.select(relayId, ownerUuid, BuilderProfileState.live(), previewSeq);
     }
 
-    /** Step the preview one version older or newer, and fetch it if it is not here yet. */
+    /**
+     * Step the preview one version older or newer. The selected build's history is already on its
+     * way at the front of the queue, and the version paged to goes to the very front next frame.
+     */
     void pageVersion(boolean older) {
         int[] seqs = RelayBuildPreviews.versions(previewRelayId);
         if (seqs == null || seqs.length == 0) return;
         int next = older ? VersionStrip.older(seqs, previewSeq) : VersionStrip.newer(seqs, previewSeq);
         if (next == previewSeq) return;
         previewSeq = next;
-        if (next != 0) {
-            RelayBuildPreviews.request(previewRelayId,
-                EditorCreatorBuilds.active() ? EditorCreatorBuilds.ownerOf(selected()) : "",
-                BuilderProfileState.live(), next);
-        }
     }
 }

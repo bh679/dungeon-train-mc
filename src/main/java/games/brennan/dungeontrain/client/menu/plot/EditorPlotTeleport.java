@@ -52,6 +52,9 @@ public final class EditorPlotTeleport {
      * is spliced in. That is safe because the dimension rows only render while the player is inside
      * the plot.</p>
      */
+    /** Root of the stairs platform resize commands, acting on the platform plot the player stands in. */
+    public static final String STAIRS_PLATFORM_COMMAND = "dungeontrain editor tracks platform";
+
     public static String dimensionCommandFor(PlotCategory category, String axis, String dir) {
         if (category == null || !category.hasRoomBox()) return null;
         return "dungeontrain editor portals " + axis + " " + dir;
@@ -137,10 +140,28 @@ public final class EditorPlotTeleport {
         return "dungeontrain editor portals sky next";
     }
 
+    /** As {@link #modeCycleCommandFor}, for which row an Endless Open copy repeats as its floor. */
+    public static String groundCycleCommandFor(PlotCategory category) {
+        if (category == null || !category.hasRoomBox()) return null;
+        return "dungeontrain editor portals ground next";
+    }
+
+    /** As {@link #modeCycleCommandFor}, for the Everything Below checkbox. */
+    public static String groundBelowCommandFor(PlotCategory category) {
+        if (category == null || !category.hasRoomBox()) return null;
+        return "dungeontrain editor portals ground below";
+    }
+
     /** As {@link #modeCycleCommandFor}, for whether the room is fogged. */
     public static String roomFogCycleCommandFor(PlotCategory category) {
         if (category == null || !category.hasRoomBox()) return null;
         return "dungeontrain editor portals fog next";
+    }
+
+    /** As {@link #modeCycleCommandFor}, for whether the entrance hallway leads back out. */
+    public static String entranceCycleCommandFor(PlotCategory category) {
+        if (category == null || !category.hasRoomBox()) return null;
+        return "dungeontrain editor portals entrance next";
     }
 
     /** As {@link #modeCycleCommandFor}, for whether a locked room drifts through the relay. */
@@ -162,6 +183,12 @@ public final class EditorPlotTeleport {
     }
 
     /** As {@link #dimensionCommandFor}, for the spacing those extra corridors are laid at. */
+    /** As {@link #exitEveryCommandFor}, for how far out an Endless Open room's doors stand. */
+    public static String doorDistanceCommandFor(PlotCategory category, String dir) {
+        if (category == null || !category.hasRoomBox()) return null;
+        return "dungeontrain editor portals doordistance " + dir;
+    }
+
     public static String exitEveryCommandFor(PlotCategory category, String dir) {
         if (category == null || !category.hasRoomBox()) return null;
         return "dungeontrain editor portals exitevery " + dir;
@@ -297,7 +324,8 @@ public final class EditorPlotTeleport {
             case WHOLE -> "dungeontrain editor stage apply whole " + modelId + " " + stageToken;
             case WHOLE_GROUP -> "dungeontrain editor stage apply whole_group " + modelId + " " + stageToken;
             case WHOLE_HALF -> "dungeontrain editor stage apply whole_half " + modelId + " " + stageToken;
-            case PARTS, CHUNK_FRAMES, BUILDINGS, LOST_CITY, ARCHITECTURE, WORKBENCH -> null; // no stage link — refused by the guard above
+            case CHUNK_FRAMES -> "dungeontrain editor chunkframe stage " + modelName + " " + stageToken;
+            case PARTS, BUILDINGS, LOST_CITY, ARCHITECTURE, WORKBENCH -> null; // no stage link — refused by the guard above
         };
     }
 

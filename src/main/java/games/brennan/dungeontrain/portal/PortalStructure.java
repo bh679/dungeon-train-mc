@@ -217,7 +217,18 @@ public record PortalStructure(BlockPos origin, String roomName, Vec3i roomSize,
      * assuming either shape.</p>
      */
     public int exitTwinOffsetX(CarriageDims dims) {
-        return PortalCorridorSize.corridorLength(dims, kind) + roomLength();
+        return PortalCorridorSize.corridorLength(dims, kind) + roomLength() + 2 * doorGap();
+    }
+
+    /**
+     * Blocks of open floor between the room's box and each corridor mouth — this pair's
+     * {@link PortalRoomDoorDistance}, zero for every room whose walls are not open. Added once on
+     * each side: the room's box starts this far past the entry corridor ({@link #roomOrigin}) and
+     * the exit twin stands twice this further on ({@link #exitTwinOffsetX}). Zero gives exactly the
+     * geometry every pair had before the setting existed.
+     */
+    public int doorGap() {
+        return settings.effectiveDoorDistance().value();
     }
 
     /**
@@ -282,7 +293,8 @@ public record PortalStructure(BlockPos origin, String roomName, Vec3i roomSize,
         // the corridor's own fixed floor line the author has spent the room's height instead.
         return PortalRoomLayout.roomOrigin(
             origin, dims, layout, roomSize.getZ(), roomSize.getY(),
-            settings.doorOffset().value(), settings.doorHeightOffset().value());
+            settings.doorOffset().value(), settings.doorHeightOffset().value())
+            .offset(doorGap(), 0, 0);
     }
 
     /**
@@ -315,7 +327,7 @@ public record PortalStructure(BlockPos origin, String roomName, Vec3i roomSize,
         // Void repeats nothing, so "five rooms out" has nothing to count. What it has instead
         // is the clearance it swept, and fogging at exactly that distance is what puts the fog where
         // the emptiness ends rather than somewhere inside it.
-        if (mode() == PortalRoomMode.VOID) return PortalRoomLayout.VOID_CLEARANCE;
+        if (mode().clearsSurroundings()) return PortalRoomLayout.VOID_CLEARANCE;
         return (float) PortalRoomTiling.MAX_RADIUS * Math.min(roomLength(), roomWidth());
     }
 
@@ -330,7 +342,10 @@ public record PortalStructure(BlockPos origin, String roomName, Vec3i roomSize,
      * Void is the mode with an outside, and the walk into it is the thing worth dramatising.</p>
      */
     public float fogMinRadius() {
-        return mode() == PortalRoomMode.VOID ? PortalRoomLayout.VOID_FOG_MIN : fogRadius();
+        // An Endless open plain is part of the room, not an outside to walk into: no ramp, so the
+        // tower stays in view from anywhere on the grass.
+        if (mode().laysGroundPlain()) return fogRadius();
+        return mode().clearsSurroundings() ? PortalRoomLayout.VOID_FOG_MIN : fogRadius();
     }
 
     /**
@@ -342,7 +357,7 @@ public record PortalStructure(BlockPos origin, String roomName, Vec3i roomSize,
      * while still standing in the void it was hiding.</p>
      */
     public int fogPad() {
-        return mode() == PortalRoomMode.VOID ? PortalRoomLayout.VOID_CLEARANCE : 0;
+        return mode().clearsSurroundings() ? PortalRoomLayout.VOID_CLEARANCE : 0;
     }
 
     /** How many blocks one copy of this room occupies — what the tiling budget is measured in. */

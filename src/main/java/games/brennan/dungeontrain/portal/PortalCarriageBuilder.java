@@ -28,11 +28,15 @@ import games.brennan.dungeontrain.train.CarriageStampGuard;
 import games.brennan.dungeontrain.train.TrainMembership;
 import games.brennan.dungeontrain.train.CarriageVariant;
 import games.brennan.dungeontrain.train.StagePlacementScope;
+import games.brennan.dungeontrain.util.AsyncPerfLog;
+import games.brennan.dungeontrain.util.DtLogging;
 import games.brennan.dungeontrain.worldgen.SilentBlockOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -51,6 +55,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -102,6 +107,11 @@ import java.util.Set;
 public final class PortalCarriageBuilder {
 
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+    private static final org.slf4j.Logger PERF_LOGGER = org.slf4j.LoggerFactory.getLogger(DtLogging.PERF);
+
+    /** Asks for a column {@link #footprintReady} is waiting on; restated each tick it still waits. */
+    private static final TicketType<ChunkPos> STAMP_WAIT_TICKET =
+        TicketType.create("dungeontrain_portal_stamp_wait", Comparator.comparingLong(ChunkPos::toLong), 60);
 
     /**
      * Size mismatches already reported, so the editor's size steppers do not fill a log.
@@ -866,25 +876,121 @@ public final class PortalCarriageBuilder {
      * the stronger case of the two: the kind decides how far apart the twins stand, so a pair that
      * re-drew it mid-visit would move the exit frame out from under a player walking back.</p>
      */
+    /**
+     * {@code settings} enclosed as the frame that will dress the room says: sealed, Void or World
+     * Border ({@link games.brennan.dungeontrain.portal.chunkframe.ChunkFrameDimension}). Decided when
+     * the pair is planned, with the mode, so the skin or sweep, the lane claim, the fog and the border
+     * all follow from it as they do for any other room. One-chunk boxes only: that is all a frame
+     * dresses. Shared by play and Test the Carriage.
+     */
+    public static PortalRoomSettings framedEnclosure(ServerLevel level, String roomName, int pairKey,
+                                                     net.minecraft.core.Vec3i size, PortalRoomSettings settings) {
+        return framedEnclosure(level, roomName, pairKey, size, settings, null);
+    }
+
+    /** {@link #framedEnclosure} with the frame picked among those whose spawn gate admits {@code gateCtx}. */
+    public static PortalRoomSettings framedEnclosure(ServerLevel level, String roomName, int pairKey,
+                                                     net.minecraft.core.Vec3i size, PortalRoomSettings settings,
+                                                     games.brennan.dungeontrain.template.GateContext gateCtx) {
+        if (!settings.mode().generatesTerrain()
+                || !games.brennan.dungeontrain.portal.chunkframe.ChunkFrame.validSize(
+                    games.brennan.dungeontrain.portal.chunkframe.ChunkFrame.sizeFor(size))) {
+            return settings;
+        }
+        games.brennan.dungeontrain.portal.chunkframe.ChunkFrameMeta meta =
+            games.brennan.dungeontrain.portal.chunkframe.ChunkFramePlacer
+                .planFor(level, roomName, pairKey, gateCtx).meta();
+        PortalRoomMode framed = meta.dimension().roomMode(settings.mode());
+        if (framed == settings.mode()) return settings;
+        LOGGER.info("[DungeonTrain] Chunk frame encloses pair {} ({}) as {}{}", pairKey, roomName, framed.id(),
+            framed.laysGroundPlain() ? ", doors " + meta.doorDistance() + " out on its plain"
+                : framed.laysPlankBridge() ? ", doors " + meta.doorDistance() + " out over plank bridges" : "");
+        PortalRoomSettings enclosed = settings.withMode(framed);
+        // A Plank bridge chunk keeps the door heights the fit will give it, on the sampled ground as
+        // in any chunk room; only the distance out to its doors comes from the frame.
+        if (framed.laysPlankBridge()) return enclosed.withDoorDistance(new PortalRoomDoorDistance(meta.doorDistance()));
+        if (!framed.laysGroundPlain()) return enclosed;
+        // An Endless open chunk stands on its plain: both doorways open level with the plain — the
+        // box's bottom row, which a door height of zero is — rather than on the sampled surface the
+        // door fit found, and each stands the frame's distance out along it.
+        return enclosed
+            .withDoorHeightOffset(PortalRoomDoorHeightOffset.DEFAULT)
+            .withExitDoorHeightOffset(PortalRoomDoorHeightOffset.DEFAULT)
+            .withDoorDistance(new PortalRoomDoorDistance(meta.doorDistance()));
+    }
+
+    /**
+     * The seeded part of a pair's room roll: the weighted pick (or the visit-ruled one it already
+     * stood), adjusted for how often a library of the rider's own books may answer. Everything
+     * {@link #planStructure} rolls before the author-room split, which is the one part that commits
+     * anything (locks and a remembered pick) and so stays there.
+     *
+     * <p>Shared with {@link PortalChunkPrefetch}, which asks for a chunk dimension's terrain once a
+     * player is within confirm range, long before planning: one function, so the room it samples for
+     * is the room planning rolls from the same inputs. When the inputs move in between (another rider
+     * now nearest, a gate crossed), planning still rolls afresh and the sampler re-samples for the
+     * room it lands on.</p>
+     *
+     * @param pickAt the draw at any key, as {@link PortalAuthorRooms#plan} and the own-books redraw read it
+     */
+    public record RoomRoll(PortalOwnShelves.Outcome picked, java.util.function.LongFunction<String> pickAt) {}
+
+    /** See {@link RoomRoll}. Side-effect free. */
+    public static RoomRoll rollRoom(ServerLevel level, int pairKey,
+                                    games.brennan.dungeontrain.template.GateContext gateCtx,
+                                    boolean ownShelfBoost,
+                                    net.minecraft.server.level.ServerPlayer rider) {
+        long seed = level.getSeed();
+        // A group with visit rules (ordered steps, seen again, weight after the Xth visit) draws for
+        // the rider; every other group ignores the view and draws by weight as it always has.
+        java.util.function.ToIntFunction<String> visits = PortalRoomVisits.viewFor(rider, pairKey);
+        // A visit-ruled roll does not survive a restart (it read the rider's visits), so a pair that
+        // already stood one reads its room back rather than rolling again.
+        String recalled = games.brennan.dungeontrain.world.DungeonTrainWorldData.get(level).visitRuledPick(pairKey);
+        // A room deleted since stands nowhere; the pair rolls afresh.
+        String remembered = recalled != null && TrackVariantRegistry.contains(TrackKind.PORTAL_ROOM, recalled)
+            ? recalled : null;
+        return rollRoomFrom(seed, pairKey, remembered,
+            index -> TrackVariantRegistry.pickName(TrackKind.PORTAL_ROOM, seed, index, gateCtx, null, visits),
+            () -> TrackVariantRegistry.leafOdds(TrackKind.PORTAL_ROOM, gateCtx),
+            PortalAuthorRooms::lotteryBooks,
+            DungeonTrainConfig.getOwnLibraryChanceScale(ownShelfBoost));
+    }
+
+    /**
+     * {@link #rollRoom} once its inputs have been read off the level and the rider: pure, and so
+     * the same answer for the same inputs every time it is asked, which is what lets the terrain be
+     * sampled ahead of planning.
+     *
+     * @param remembered the visit-ruled room this pair already stood, or null
+     * @param draw       the seeded weighted pick at any key
+     */
+    static RoomRoll rollRoomFrom(long seed, int pairKey, String remembered,
+                                 java.util.function.LongFunction<String> draw,
+                                 java.util.function.Supplier<java.util.Map<String, Double>> leafOdds,
+                                 java.util.function.Function<String, PortalRoomBooks> booksOf,
+                                 double ownLibraryScale) {
+        java.util.function.LongFunction<String> pickAt = index -> remembered != null && index == pairKey
+            ? remembered
+            : draw.apply(index);
+        // The seeded pick, then how often it may answer "a library of the rider's own books" — the
+        // one outcome whose weight depends on the run rather than on the room weights alone. See
+        // PortalOwnShelves; at a scale of 1 this is the pick and nothing else. An author room's
+        // share is its parent's split, so that is the Books the lottery reads for one.
+        PortalOwnShelves.Outcome picked = PortalOwnShelves.adjust(seed, pairKey,
+            pickAt.apply(pairKey), leafOdds, booksOf, pickAt, ownLibraryScale);
+        return new RoomRoll(picked, pickAt);
+    }
+
     public static PortalStructure planStructure(ServerLevel level, CarriageDims dims,
                                                 BlockPos entryOrigin, int pairKey,
                                                 PortalTwinRegion region,
                                                 games.brennan.dungeontrain.template.GateContext gateCtx,
                                                 boolean ownShelfBoost,
                                                 net.minecraft.server.level.ServerPlayer rider) {
-        long seed = level.getSeed();
-        java.util.function.LongFunction<String> pickAt =
-            index -> TrackVariantRegistry.pickName(TrackKind.PORTAL_ROOM, seed, index, gateCtx);
-        // The seeded pick, then how often it may answer "a library of the rider's own books" — the
-        // one outcome whose weight depends on the run rather than on the room weights alone. See
-        // PortalOwnShelves; at a scale of 1 this is the pick and nothing else. An author room's
-        // share is its parent's split, so that is the Books the lottery reads for one.
-        PortalOwnShelves.Outcome picked = PortalOwnShelves.adjust(seed, pairKey,
-            pickAt.apply(pairKey),
-            () -> TrackVariantRegistry.leafOdds(TrackKind.PORTAL_ROOM, gateCtx),
-            PortalAuthorRooms::lotteryBooks,
-            pickAt,
-            DungeonTrainConfig.getOwnLibraryChanceScale(ownShelfBoost));
+        RoomRoll roll = rollRoom(level, pairKey, gateCtx, ownShelfBoost, rider);
+        PortalOwnShelves.Outcome picked = roll.picked();
+        java.util.function.LongFunction<String> pickAt = roll.pickAt();
         // Landing on an author room is one outcome; which of them stands is decided by the parent's
         // split and what fits it. See PortalAuthorRooms.
         PortalAuthorRooms.Planned authorRoom = PortalAuthorRooms.plan(
@@ -905,7 +1011,11 @@ public final class PortalCarriageBuilder {
         if (settings.mode().generatesTerrain()) {
             PortalChunkSlice slice = PortalChunkTerrain.slice(level, pairKey, roomName);
             if (slice == null) return null;
-            settings = PortalChunkDoors.fit(settings, slice, dims, layoutFor(dims, kind), size);
+            settings = framedEnclosure(level, roomName, pairKey, size, settings, gateCtx);
+            // An Endless open chunk's doors stand on its plain, not on the sampled ground.
+            if (!settings.mode().laysGroundPlain()) {
+                settings = PortalChunkDoors.fit(settings, slice, dims, layoutFor(dims, kind), size);
+            }
         }
 
         // Where this pair stands its exit, decided here with everything else about the pair and then
@@ -998,14 +1108,24 @@ public final class PortalCarriageBuilder {
         PortalCarriageLayout layout = layoutFor(dims, structure.kind());
         BlockPos roomOrigin = structure.roomOrigin(dims, layout);
         Vec3i roomSize = structure.roomSize();
+        long startedAt = System.nanoTime();
+        PortalChunkStampTrim.Plan laid = null;
+        long clearNanos = 0L;
+        long templateNanos = 0L;
 
         if (structure.stampsFromBlob()) {
             // A drifted copy, or this world's own room carried across a relocation: laid as
             // captured, with none of the passes that would re-roll what somebody built.
             stampRoomFromBlob(level, roomOrigin, roomSize, structure.blob(), pairKey);
         } else {
-            stampRoomAt(level, roomOrigin, dims, structure.roomName(), roomSize, /*relight*/ true,
-                PortalCorridorMask.NONE, PortalCorridorMask.NONE,
+            // A generated room's template is plain rows of ground and air that its pour mostly writes
+            // over, so it is laid straight into the sections rather than stamped. See PortalChunkStampTrim.
+            laid = structure.mode().generatesTerrain()
+                ? PortalChunkStampTrim.plan(roomOrigin, roomSize,
+                    PortalRoomTemplateStore.get(level, structure.roomName(), dims).orElse(null))
+                : null;
+            PortalCopyTiming.begin();
+            stampRoomAt(level, roomOrigin, dims, structure.roomName(), roomSize, laid,
                 structure.variantIndexFor(PortalRoomTiling.Tile.BASE, pairKey),
                 structure.variantIndexFor(PortalRoomTiling.Tile.BASE, pairKey), pairKey,
                 PortalRoomTiling.Tile.BASE,
@@ -1014,6 +1134,9 @@ public final class PortalCarriageBuilder {
                 // The base room lands in solid rock with no copy beside it yet, so every liquid in its
                 // skin is an aquifer; the copies the tiler adds later are what spare their neighbours.
                 PLUG_EVERY_FLUID);
+            PortalCopyTiming.end();
+            clearNanos = PortalCopyTiming.phaseNanos(PortalCopyTiming.Phase.CLEAR);
+            templateNanos = PortalCopyTiming.phaseNanos(PortalCopyTiming.Phase.TEMPLATE);
         }
 
         // Before the corridors, so each mode acts on the room as it actually turned out rather than
@@ -1024,24 +1147,35 @@ public final class PortalCarriageBuilder {
         // they are down, which is the other half of the same shell; the endless modes settle its own
         // side walls, which for Endless Open means taking them away so there is somewhere to walk
         // out to. Void writes nothing around the room at all and sweeps the space instead.
-        // A generated room fills the box the template just laid before anything is wrapped around
-        // it: the skin is written one column outside the room, so the two never touch, but the order
-        // keeps "what the room turned out to be" true for the mode branch below.
-        // Not over a captured room: the blob already holds the terrain as it was left, and re-laying
-        // the sample would put back every ore a player mined out of it.
-        if (structure.mode().generatesTerrain() && !structure.stampsFromBlob()) {
-            PortalChunkDimension.fill(level, structure, dims, pairKey);
-        }
-
+        long roomAt = System.nanoTime();
+        // A generated room's shell goes into the sections rather than through setBlock, all but the
+        // cells beside a corridor. See PortalQuietFill.
+        List<BoundingBox> quiet = quietAround(structure, dims);
         if (structure.mode().sealsRoomBox()) {
-            bedrockSkin(level, roomOrigin, roomSize, lockStateFor(structure));
+            bedrockSkin(level, roomOrigin, roomSize, lockStateFor(structure), quiet);
         } else if (structure.mode().clearsSurroundings()) {
             clearVoidAround(level, structure, dims);
+            // A chunk of terrain enclosed as Void or World Border has no skin, and its sea or lava
+            // runs right up to the box's faces. Fluid must never leave it — not even after a restart,
+            // when the fluid barrier no longer knows the room is there — so it gets a skin that only
+            // fluid notices: invisible, walk-through, and refusing every fluid (ForcedAirBlock).
+            BlockState guard = fluidGuardFor(structure.mode());
+            if (guard != null) bedrockSkin(level, roomOrigin, roomSize, guard, quiet);
+            // The skin leaves its two X faces to the corridor mouths' seal rings, which close them
+            // when the corridors stand against the room. Corridors a door gap out leave those faces
+            // open onto the plain, so the guard closes them itself.
+            if (guard != null && structure.doorGap() > 0) guardEndFaces(level, roomOrigin, roomSize, guard, quiet);
         } else if (structure.mode().tiles()) {
             PortalRoomTiler.refreshFacesAround(level, dims, structure, PortalRoomTiling.Tile.BASE);
         }
 
+        long skinAt = System.nanoTime();
         stampCorridors(level, structure, dims, pairKey);
+        // After the corridors, so the plain is laid around them rather than under a twin's floor.
+        PortalGroundPlain.lay(level, structure, dims, pairKey);
+        // After the skin's fluid guard too, whose face cell under each doorway the bridge's last
+        // plank replaces.
+        PortalPlankBridge.lay(level, structure, dims, pairKey);
 
         // After the corridors, unlike the room's own skin, and necessarily so: this shell sits one
         // block outside a corridor rather than around the room, and stampCorridors clears and
@@ -1050,16 +1184,44 @@ public final class PortalCarriageBuilder {
         if (structure.mode().sealsCorridors()) {
             BlockState lock = lockStateFor(structure);
             bedrockSkinCorridor(level, structure.origin(), dims, layout, PortalCarriageRole.ENTRY,
-                roomOrigin, roomSize, lock);
+                roomOrigin, roomSize, lock, quiet);
             bedrockSkinCorridor(level, structure.exitOrigin(dims), dims, layout,
-                PortalCarriageRole.EXIT, roomOrigin, roomSize, lock);
+                PortalCarriageRole.EXIT, roomOrigin, roomSize, lock, quiet);
         }
 
-        // Last of all: a chunk dimension's frame stands where the skin, the mouth seals and the
-        // corridor rings were just laid, and dresses them — see ChunkFramePlacer.
-        if (structure.mode().generatesTerrain()) {
+        long corridorsAt = System.nanoTime();
+
+        // A generated room's terrain, then its frame, which dresses the skin, the mouth seals and the
+        // corridor rings just laid (see ChunkFramePlacer). Poured over the next few ticks, so the
+        // frame comes after the terrain's last row. Not over a captured room: the blob already holds
+        // the terrain as it was left, and re-laying the sample would put back every ore a player mined
+        // out of it. It and a room with no sample only want the frame, which they get now.
+        boolean poured = structure.mode().generatesTerrain() && !structure.stampsFromBlob()
+            && PortalChunkDimension.beginPour(level, structure, pairKey);
+        if (structure.mode().generatesTerrain() && !poured) {
             PortalChunkDimension.frame(level, structure, dims, pairKey);
         }
+
+        long endedAt = System.nanoTime();
+        AsyncPerfLog.debug(PERF_LOGGER, "[portal.stamp] pair={} room={} mode={} roomMs={} (clearMs={} templateMs={}) skinMs={} corridorsMs={} restMs={} totalMs={} poured={} laid={}",
+            pairKey, structure.roomName(), structure.mode().name(), stampMillis(roomAt - startedAt),
+            stampMillis(clearNanos), stampMillis(templateNanos), stampMillis(skinAt - roomAt),
+            stampMillis(corridorsAt - skinAt), stampMillis(endedAt - corridorsAt), stampMillis(endedAt - startedAt), poured,
+            laid != null);
+    }
+
+    /**
+     * For a room that generates terrain, the cells its quiet shell writes must still write loudly:
+     * its corridors and plugs, grown by one ({@link PortalQuietFill}). Null for every other room,
+     * whose shell is written as it always was.
+     */
+    private static List<BoundingBox> quietAround(PortalStructure structure, CarriageDims dims) {
+        if (!structure.mode().generatesTerrain()) return null;
+        return PortalQuietFill.grown(corridorMask(structure, dims, /*withSeals*/ false));
+    }
+
+    private static String stampMillis(long nanos) {
+        return String.format(java.util.Locale.ROOT, "%.1f", nanos / 1_000_000.0);
     }
 
     /**
@@ -1202,13 +1364,25 @@ public final class PortalCarriageBuilder {
         // leaving that plane — and the door hanging in it — untouched. The mouth is the far end of an
         // entry corridor and the near end of an exit one.
         int sealX = PortalCorridorMask.sealPlaneX(corridorOrigin, layout, role);
-        sealCorridorMouth(level, sealX, corridorOrigin, dims, roomOrigin, roomSize,
+        // A corridor a door gap out stands alone on an open plain: its mouth faces open floor, not
+        // the room's face, so there is no cross-section around it to wall off.
+        // A Void or World Border room set to Open leaves the plane as the void it stands in: the
+        // corridor hangs there with only its own door (PortalRoomDoorWall#OPEN).
+        boolean openMouth = base.settings().effectiveDoorWall() == PortalRoomDoorWall.OPEN;
+        if (structure.doorGap() == 0 && !openMouth) sealCorridorMouth(level, sealX, corridorOrigin, dims, roomOrigin, roomSize,
             sealSource.roomOrigin(dims, layout), role,
             /*wallOnly*/ base.settings().effectiveDoorWall().repeats(),
             // A chunk dimension has no floor row of its own to fall back on — its bottom row is
             // sampled terrain — so an open cell of its end column seals with its lock skin, the sky
             // the whole chunk stands in, rather than with a slab of stone across open air.
-            base.mode().generatesTerrain() ? lockStateFor(base) : null);
+            // Under a frame's Void or World Border there is no skin to match: those cells take the
+            // fluid guard, open to walk through but closed to the room's water.
+            base.mode().generatesTerrain()
+                ? (base.mode().sealsRoomBox() ? lockStateFor(base) : fluidGuardOrAir(base.mode()))
+                : null,
+            // A generated room's seal plane goes into the sections, all but the cells beside the
+            // corridor, whose blocks still get their shape updates. See PortalQuietFill.
+            quietAround(base, dims));
 
         // Dead space behind the door that leads nowhere, at the other end. Unbreakable under Bedrock
         // Lock: the room's own skin stops at its ±X ends, so the plugs are what closes off the two
@@ -1322,8 +1496,37 @@ public final class PortalCarriageBuilder {
      * room. The corridor's own ring stops one column short of the same plane for the mirror-image
      * reason: bedrock there would frame the doorway.</p>
      */
+    /**
+     * The skin a room that generates terrain but is not sealed gets so its fluids stay in: Forced
+     * Air, which looks and walks like air but no fluid can enter. Null for every other mode — a sealed
+     * room has its lock, and an authored Void room is its author's to make watertight.
+     */
+    static BlockState fluidGuardFor(PortalRoomMode mode) {
+        if (mode == null || !mode.generatesTerrain() || mode.sealsRoomBox()) return null;
+        if (!games.brennan.dungeontrain.registry.ModBlocks.FORCED_AIR.isBound()) return null;
+        return games.brennan.dungeontrain.registry.ModBlocks.FORCED_AIR.get().defaultBlockState();
+    }
+
+    private static BlockState fluidGuardOrAir(PortalRoomMode mode) {
+        BlockState guard = fluidGuardFor(mode);
+        return guard != null ? guard : Blocks.AIR.defaultBlockState();
+    }
+
+    /** {@code guard} across the room's whole cross-section one block past each X face. */
+    private static void guardEndFaces(ServerLevel level, BlockPos roomOrigin, Vec3i size, BlockState guard,
+                                      List<BoundingBox> quiet) {
+        int floorY = roomOrigin.getY();
+        int ceilingY = floorY + size.getY() - 1;
+        int z0 = roomOrigin.getZ();
+        int z1 = z0 + size.getZ() - 1;
+        for (int x : new int[] {roomOrigin.getX() - 1, roomOrigin.getX() + size.getX()}) {
+            PortalQuietFill.fill(level, new BoundingBox(x, floorY, z0, x, ceilingY, z1), guard,
+                quiet == null ? List.of() : quiet);
+        }
+    }
+
     private static void bedrockSkin(ServerLevel level, BlockPos roomOrigin, Vec3i size,
-                                    BlockState lock) {
+                                    BlockState lock, List<BoundingBox> quiet) {
         int x0 = roomOrigin.getX() - 1;
         int x1 = roomOrigin.getX() + size.getX();
         int z0 = roomOrigin.getZ();
@@ -1332,6 +1535,17 @@ public final class PortalCarriageBuilder {
         int ceilingY = floorY + size.getY() - 1;
         int belowY = lowestWritableY(level.getMinBuildHeight(), floorY);
         int aboveY = highestWritableY(level.getMaxBuildHeight(), ceilingY);
+
+        if (quiet != null && PortalQuietFill.quietSafe(lock)) {
+            // The same planes as below, written into the sections.
+            PortalQuietFill.fill(level, new BoundingBox(x0, belowY, z0 - 1, x1, aboveY, z0 - 1), lock, quiet);
+            PortalQuietFill.fill(level, new BoundingBox(x0, belowY, z1 + 1, x1, aboveY, z1 + 1), lock, quiet);
+            PortalQuietFill.fill(level, new BoundingBox(x0, aboveY, z0 - 1, x1, aboveY, z1 + 1), lock, quiet);
+            if (belowY < floorY) {
+                PortalQuietFill.fill(level, new BoundingBox(x0, belowY, z0 - 1, x1, belowY, z1 + 1), lock, quiet);
+            }
+            return;
+        }
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
@@ -1372,17 +1586,25 @@ public final class PortalCarriageBuilder {
     private static void bedrockSkinCorridor(ServerLevel level, BlockPos corridorOrigin,
                                             CarriageDims dims, PortalCarriageLayout layout,
                                             PortalCarriageRole role, BlockPos roomOrigin,
-                                            Vec3i roomSize, BlockState lock) {
+                                            Vec3i roomSize, BlockState lock, List<BoundingBox> quiet) {
         int worldMinY = level.getMinBuildHeight();
         int worldMaxY = level.getMaxBuildHeight();
         fill(level, corridorLockBoxes(
-            corridorOrigin, dims, layout.length(), role, worldMinY, worldMaxY), lock);
+            corridorOrigin, dims, layout.length(), role, worldMinY, worldMaxY), lock, quiet);
         fill(level, roomEndCapBoxes(
-            corridorOrigin, dims, role, roomOrigin, roomSize, worldMinY, worldMaxY), lock);
+            corridorOrigin, dims, role, roomOrigin, roomSize, worldMinY, worldMaxY), lock, quiet);
     }
 
-    /** Write {@code lock} into every cell of every box. */
-    private static void fill(ServerLevel level, List<BoundingBox> boxes, BlockState lock) {
+    /**
+     * Write {@code lock} into every cell of every box: into the sections when {@code quiet} is given
+     * and the block allows it ({@link PortalQuietFill}), through {@code setBlock} otherwise.
+     */
+    private static void fill(ServerLevel level, List<BoundingBox> boxes, BlockState lock,
+                             List<BoundingBox> quiet) {
+        if (quiet != null && PortalQuietFill.quietSafe(lock)) {
+            for (BoundingBox box : boxes) PortalQuietFill.fill(level, box, lock, quiet);
+            return;
+        }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (BoundingBox box : boxes) {
             for (int x = box.minX(); x <= box.maxX(); x++) {
@@ -1654,14 +1876,44 @@ public final class PortalCarriageBuilder {
      * clean up. The one consequence worth knowing is that another pair's room may later be stamped
      * inside a void this one swept; that is no worse than the two structures being neighbours
      * anywhere else, which the Y lanes already make rare.</p>
+     *
+     * <p><b>Never waits for a column.</b> The halo reaches 50 blocks past the room, often into chunks
+     * still generating, and reading one blocks the server until it is done. Nothing is stamped in the
+     * halo, so a column that is not ready is cleared when it is; a client is not sent a chunk before it
+     * is ready, so at most it sees the rock for a tick.</p>
      */
     private static void clearVoidAround(ServerLevel level, PortalStructure structure,
                                         CarriageDims dims) {
         BoundingBox halo = voidHaloOf(level, structure, dims);
         BoundingBox footprint = footprintOf(level, structure, dims);
+        // An Endless open plain's row is spared: PortalGroundPlain lays every cell of it, and a clear
+        // deferred to a column that loads later must not take its grass back out.
+        BoundingBox plainRow = PortalGroundPlain.rowFor(level, structure, dims);
+        PortalCorridorMask spare = plainRow == null ? PortalCorridorMask.NONE
+            : PortalCorridorMask.NONE.plus(plainRow);
         for (BoundingBox slab : voidSlabs(halo, footprint)) {
-            PortalClear.clearBox(level, slab, PortalCorridorMask.NONE);
+            PortalClear.clearBoxDeferring(level, slab, spare);
         }
+    }
+
+    /**
+     * Whether every chunk column of a structure's footprint has finished generating, asked before it
+     * is stamped so the stamp cannot block the server on one. Asks for the missing ones as it goes: the
+     * blocking read this replaces was also what got a column nobody held loaded at all. The ticket is
+     * timed, so it lapses by itself once the caller stops asking.
+     */
+    public static boolean footprintReady(ServerLevel level, PortalStructure structure, CarriageDims dims) {
+        BoundingBox footprint = footprintOf(level, structure, dims);
+        boolean ready = true;
+        for (int cx = footprint.minX() >> 4; cx <= footprint.maxX() >> 4; cx++) {
+            for (int cz = footprint.minZ() >> 4; cz <= footprint.maxZ() >> 4; cz++) {
+                if (level.getChunkSource().getChunkNow(cx, cz) != null) continue;
+                ChunkPos pos = new ChunkPos(cx, cz);
+                level.getChunkSource().addRegionTicket(STAMP_WAIT_TICKET, pos, 0, pos);
+                ready = false;
+            }
+        }
+        return ready;
     }
 
     /**
@@ -1680,6 +1932,8 @@ public final class PortalCarriageBuilder {
      */
     public static void eraseTwin(ServerLevel level, PortalStructure structure, CarriageDims dims) {
         PortalClear.clearBox(level, footprintOf(level, structure, dims), PortalCorridorMask.NONE);
+        // An Endless open plain runs out to the fog, well past the footprint.
+        PortalGroundPlain.erase(level, structure, dims);
     }
 
     /**
@@ -1835,6 +2089,35 @@ public final class PortalCarriageBuilder {
      * ran through a plain {@code setBlock} over a live block entity — so each copy sprayed its
      * contents across the floor. See {@link PortalClear} for the same hazard, found earlier.</p>
      */
+    /**
+     * The base room of a pair: {@code laid}, when there is one, puts the template down straight into
+     * the chunk sections ({@link PortalChunkStampTrim}); otherwise it is stamped through the light
+     * engine with no masks. The passes after it are the same either way.
+     */
+    private static void stampRoomAt(ServerLevel level, BlockPos roomOrigin, CarriageDims dims,
+                                    String roomName, Vec3i size, PortalChunkStampTrim.Plan laid,
+                                    int variantIndex, int exactIndex, int pairKey,
+                                    PortalRoomTiling.Tile tile,
+                                    int liveMobCount, PortalRoomContents contents,
+                                    PortalRoomBooks books,
+                                    java.util.function.Predicate<BlockPos> keepFluid) {
+        if (laid == null) {
+            stampRoomAt(level, roomOrigin, dims, roomName, size, /*relight*/ true,
+                PortalCorridorMask.NONE, PortalCorridorMask.NONE, variantIndex, exactIndex, pairKey, tile,
+                liveMobCount, contents, books, keepFluid);
+            return;
+        }
+        CarriageStampGuard.run(() -> {
+            // What stampRoomAtGuarded does, in its order: the box, the intruders, the skin's liquids.
+            PortalChunkStampTrim.lay(level, laid, roomOrigin.getY());
+            clearIntruders(level, roomOrigin, size);
+            plugFluidsAround(level, roomOrigin, size, keepFluid);
+            PortalCopyTiming.mark(PortalCopyTiming.Phase.CLEAR);
+            applyRoomPasses(level, roomOrigin, roomName, size, PortalCorridorMask.NONE, variantIndex,
+                exactIndex, pairKey, tile, liveMobCount, contents, books);
+        });
+    }
+
     public static void stampRoomAt(ServerLevel level, BlockPos roomOrigin, CarriageDims dims,
                                    String roomName, Vec3i size, boolean relight,
                                    PortalCorridorMask clearMask, PortalCorridorMask writeMask,
@@ -1859,6 +2142,16 @@ public final class PortalCarriageBuilder {
                                               PortalRoomBooks books,
                                               java.util.function.Predicate<BlockPos> keepFluid) {
         stampRoomAt(level, roomOrigin, dims, roomName, size, relight, clearMask, writeMask, keepFluid);
+        PortalCopyTiming.mark(PortalCopyTiming.Phase.TEMPLATE);
+        applyRoomPasses(level, roomOrigin, roomName, size, writeMask, variantIndex, exactIndex, pairKey,
+            tile, liveMobCount, contents, books);
+    }
+
+    /** Everything a template room gets after its blocks are down: decor, contents, pools, variants, books. */
+    private static void applyRoomPasses(ServerLevel level, BlockPos roomOrigin, String roomName, Vec3i size,
+                                        PortalCorridorMask writeMask, int variantIndex, int exactIndex,
+                                        int pairKey, PortalRoomTiling.Tile tile, int liveMobCount,
+                                        PortalRoomContents contents, PortalRoomBooks books) {
         // Claim the pictures that stamp just hung, before anything else can walk in and be mistaken
         // for one. A dimensional carriage REPEATS — the tiling window is 121 copies and it has no
         // memory, so walking back over ground you left re-stamps it — and an item frame is a
@@ -1876,6 +2169,16 @@ public final class PortalCarriageBuilder {
         PortalRoomPools.apply(level, roomOrigin, roomName, size, writeMask, variantIndex, pairKey);
         applyRoomVariants(level, roomOrigin, roomName, size, writeMask, variantIndex, exactIndex,
             pairKey, tile, liveMobCount);
+        // The room's photo frames, after the variant pass so a variant cell's frame counts too: the arrival room spends real finds, its copies show pool
+        // picks so the sliding window does not drain the pool. Same seed mix as applyRoomContents.
+        games.brennan.dungeontrain.compat.photo.RandomFramePhotos.resolveInRoom(level, roomOrigin, size,
+            level.getSeed() ^ (variantIndex * CONTENTS_GOLDEN_GAMMA), pairKey, writeMask,
+            PortalRoomTiling.Tile.BASE.equals(tile));
+        // Gear baked into the room's storage is a new find, not an old one. Before the fingerprint, which
+        // hashes the items' data: marking after it would make every baked chest look touched. No carriage
+        // index — a room has no ProvenanceScope, so it reads as gear rolled here does.
+        games.brennan.dungeontrain.provenance.BakedGear.markStorage(level, roomOrigin, size,
+            java.util.OptionalInt.empty());
         // Template-baked chest contents were never rolled: fingerprint them as stamped (difficulty swap).
         games.brennan.dungeontrain.event.DifficultyWorldLootEvents.fingerprintRoom(level, roomOrigin, size);
         // Last, and only a registration: the shelves are stocked by PortalRoomLibrarian on a later
@@ -2014,18 +2317,16 @@ public final class PortalCarriageBuilder {
         boolean baseTile = PortalRoomTiling.Tile.BASE.equals(tile);
         java.util.function.Predicate<BlockPos> within = games.brennan.dungeontrain.editor.GrowthPass
             .inside(roomOrigin, size.getX(), size.getY(), size.getZ()).and(pos -> !mask.covers(pos));
-        try (games.brennan.dungeontrain.editor.GrowthPass.Scope grown = games.brennan.dungeontrain.editor.GrowthPass.open();
+        // Connect styles (fence / wall / pane Auto or Lock) resolve when this scope closes, once the
+        // whole room is in, so Auto joins to the room's real neighbours.
+        try (games.brennan.dungeontrain.editor.ConnectPass.Scope connected = games.brennan.dungeontrain.editor.ConnectPass.open();
+             games.brennan.dungeontrain.editor.GrowthPass.Scope grown = games.brennan.dungeontrain.editor.GrowthPass.open();
              games.brennan.dungeontrain.editor.VariantConditions.Scope conds = games.brennan.dungeontrain.editor.VariantConditions.open(
                  games.brennan.dungeontrain.editor.VariantConditions.stamped(level, roomOrigin::offset, size))) {
             for (CarriageVariantBlocks.Entry entry : sidecar.entries()) {
                 BlockPos local = entry.localPos();
                 BlockPos world = roomOrigin.offset(local);
                 if (mask.covers(world)) continue;
-                // Scoped out of this tile: leave the cell completely alone, so what the room's own
-                // template stamped there stands. Skipped BEFORE the roll, the eviction and the write —
-                // "does not apply here" has to mean untouched, not cleared and then not refilled.
-                if (!sidecar.copyScopeAt(local).appliesTo(baseTile)) continue;
-
                 // Which index this cell rolls at: the room's own (follow it), the base tile's (one
                 // roll every copy shares, whatever the room does), or the base tile's mixed with this
                 // copy's place on the grid (a fresh roll per copy, whatever the room does).
@@ -2034,7 +2335,13 @@ public final class PortalCarriageBuilder {
                     case EXACT -> exactIndex;
                     case VARY -> perCopyIndex(exactIndex, tile);
                 };
-                VariantState picked = sidecar.resolve(local, worldSeed, cellIndex);
+                // Scoped out of this tile: an empty pick, written as air by the branch below. NOT
+                // left to the template: a variant cell's template block is whichever entry the
+                // editor preview was cycling through when the room was saved (VariantCopyScope's
+                // javadoc), so "untouched" put a random entry — often a stage block — in every
+                // copy. The roll is skipped, so the cell draws nothing from the seed here.
+                VariantState picked = sidecar.copyScopeAt(local).pickFor(baseTile,
+                    () -> sidecar.resolve(local, worldSeed, cellIndex));
                 if (picked == null) continue;
                 // Every write below goes through the entry's authored facing / half / toggle, as the
                 // carriage stamp does — writing the captured state alone ignored the menu's T/B pick.
@@ -2061,7 +2368,7 @@ public final class PortalCarriageBuilder {
                     for (MultiBlockVariants.Write w : MultiBlockVariants.expand(entry.states(), sidecar.spanAt(local), picked, local,
                             worldSeed, cellIndex, v -> games.brennan.dungeontrain.editor.RotationApplier.apply(
                                 games.brennan.dungeontrain.train.StagePlacementScope.resolve(v.state()), v,
-                                local, worldSeed, rollIndex, lockId))) {
+                                local, worldSeed, rollIndex, lockId, sidecar.rotationLockIdAt(local)))) {
                         BlockPos wWorld = roomOrigin.offset(w.localPos());
                         if (!wWorld.equals(world) && mask.covers(wWorld)) continue;
                         if (w.isAir()) {
@@ -2077,6 +2384,7 @@ public final class PortalCarriageBuilder {
                             w.entry().linkedLootPrefabId());
                         games.brennan.dungeontrain.editor.GrowthPass.note(level, wWorld, w.entry(), placedState,
                             w.localPos(), worldSeed, cellIndex, within);
+                        games.brennan.dungeontrain.editor.ConnectPass.note(level, wWorld, w.entry(), placedState);
                     }
                     continue;
                 }
@@ -2102,13 +2410,14 @@ public final class PortalCarriageBuilder {
                 // frame, never the difficulty one — pairKey stays that, see the javadoc above.
                 BlockState placedState = games.brennan.dungeontrain.editor.RotationApplier.apply(
                     games.brennan.dungeontrain.train.StagePlacementScope.resolve(picked.state()), picked,
-                    local, worldSeed, cellIndex, lockId);
+                    local, worldSeed, cellIndex, lockId, sidecar.rotationLockIdAt(local));
                 ContainerContentsPlacement.place(level, world,
                     placedState, picked.blockEntityNbt(),
                     plotKey, local, worldSeed, cellIndex, /*diffIndex*/ pairKey,
                     picked.linkedLootPrefabId());
                 games.brennan.dungeontrain.editor.GrowthPass.note(level, world, picked, placedState,
                     local, worldSeed, cellIndex, within);
+                games.brennan.dungeontrain.editor.ConnectPass.note(level, world, picked, placedState);
             }
         }
     }
@@ -2185,6 +2494,7 @@ public final class PortalCarriageBuilder {
         clearRoomBox(level, roomOrigin, size, clearMask, relight);
         clearIntruders(level, roomOrigin, size);
         plugFluidsAround(level, roomOrigin, size, keepFluid);
+        PortalCopyTiming.mark(PortalCopyTiming.Phase.CLEAR);
 
         Optional<StructureTemplate> stored = PortalRoomTemplateStore.get(level, roomName, dims);
         if (stored.isEmpty()) {
@@ -2257,7 +2567,20 @@ public final class PortalCarriageBuilder {
                     TemplateDecor.Rule.ROOM);
             }
             PortalRoomMobs.markDecor(level, roomOrigin, size, pairKey, PortalRoomTiling.Tile.BASE, 0);
+            resolveRestoredFrames(level, roomOrigin, size, pairKey, PortalRoomTiling.Tile.BASE,
+                PortalCorridorMask.NONE);
         });
+    }
+
+    /**
+     * A snapshot saved before rooms resolved their frames still holds the placeholder. Swap any left
+     * for a pool pick, never spending: a restore is a re-visit, not a new find. Real photos stay.
+     */
+    private static void resolveRestoredFrames(ServerLevel level, BlockPos origin, Vec3i size, int pairKey,
+                                              PortalRoomTiling.Tile tile, PortalCorridorMask mask) {
+        long seed = level.getSeed() ^ ((long) tile.x() * CONTENTS_GOLDEN_GAMMA) ^ ((long) tile.z() << 32);
+        games.brennan.dungeontrain.compat.photo.RandomFramePhotos.resolveInRoom(level, origin, size, seed,
+            pairKey, mask, /*spend*/ false);
     }
 
     /**
@@ -2277,6 +2600,7 @@ public final class PortalCarriageBuilder {
             clearRoomBox(level, origin, size, clearMask, /*relight*/ true);
             clearIntruders(level, origin, size);
             plugFluidsAround(level, origin, size, keepFluid);
+            PortalCopyTiming.mark(PortalCopyTiming.Phase.CLEAR);
             StructureTemplate template = games.brennan.dungeontrain.train.CarriageSnapshotTemplate.toTemplate(
                 blob.snapshot(), level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK));
             if (!template.getSize().equals(size)) {
@@ -2284,7 +2608,9 @@ public final class PortalCarriageBuilder {
             }
             CarriagePlacer.stampTemplateAt(level, origin, template, clipTo(origin, size, writeMask),
                 /*relight*/ true, boxOf(origin, size), TemplateDecor.Rule.ROOM);
+            PortalCopyTiming.mark(PortalCopyTiming.Phase.TEMPLATE);
             PortalRoomMobs.markDecor(level, origin, size, pairKey, tile, 0);
+            resolveRestoredFrames(level, origin, size, pairKey, tile, writeMask);
         });
     }
 
@@ -2553,7 +2879,8 @@ public final class PortalCarriageBuilder {
     private static void sealCorridorMouth(ServerLevel level, int planeX, BlockPos corridorOrigin,
                                           CarriageDims dims, BlockPos roomOrigin, Vec3i roomSize,
                                           BlockPos baseRoomOrigin, PortalCarriageRole role,
-                                          boolean wallOnly, BlockState openFill) {
+                                          boolean wallOnly, BlockState openFill,
+                                          List<BoundingBox> quiet) {
         int floorY = roomOrigin.getY();
         int ceilingY = floorY + roomSize.getY() - 1;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -2574,7 +2901,12 @@ public final class PortalCarriageBuilder {
                 BlockState fill = sealFillFor(level, baseRoomOrigin, roomOrigin, roomSize, role,
                     y, z, floorY, wallOnly, openFill);
                 if (fill == null) continue;
-                level.setBlock(pos.set(planeX, y, z), fill, Block.UPDATE_ALL);
+                pos.set(planeX, y, z);
+                if (quiet != null && PortalQuietFill.quietSafe(fill)) {
+                    PortalQuietFill.set(level, pos, fill, quiet);
+                } else {
+                    level.setBlock(pos, fill, Block.UPDATE_ALL);
+                }
             }
         }
     }

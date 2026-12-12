@@ -71,6 +71,7 @@ import book_format
 import lang_format
 import plural_forms
 import provenance_io as pio
+import translator_notes
 
 HERE = Path(__file__).resolve().parent
 STAMP = HERE / "stamp-provenance.py"
@@ -814,6 +815,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--contributors-file", type=Path)
     parser.add_argument("--manifest-dir", type=Path)
     parser.add_argument("--narrative-provenance-dir", type=Path)
+    parser.add_argument("--notes-dir", type=Path, default=translator_notes.DEFAULT_NOTES_DIR,
+                        help="where translators' notes on shipped lines are kept "
+                             "(localization_notes/<locale>.json)")
     args = parser.parse_args(argv)
 
     if bool(args.lang_dir) != bool(args.provenance_dir):
@@ -842,6 +846,12 @@ def main(argv: list[str] | None = None) -> int:
     books = import_books(
         [r for r in rows if r["unitType"] == "book"], args.narrative_dir, args.narrative_en_dir,
         args.dry_run, problems, deferred, authors, args.narrative_provenance_dir)
+
+    notes = translator_notes.update_notes(
+        rows, shipped_reader(ns_dirs, args.narrative_dir), approval_rank, args.notes_dir,
+        args.dry_run)
+    if notes:
+        print(f"  {notes} translator note(s) set or retired")
 
     touched = ({(loc, b) for (loc, *_), bs in books.rewritten.items() for b in bs}
                | {(loc, b) for (loc, b, *_) in books.fielded}
@@ -873,6 +883,24 @@ def main(argv: list[str] | None = None) -> int:
     stamp_lang(revised, confirmed, args)
     stamp_books(books, args)
     return report(problems, stale, deferred, args)
+
+
+def shipped_reader(ns_dirs: dict, narrative_dir: Path):
+    """``row -> the text its line reads now``, or None — what a translator note is matched to."""
+    def current(row: dict) -> str | None:
+        locale, unit_id = row["locale"], row["unitId"]
+        if row.get("unitType") == "book":
+            book_path, _, field = unit_id.partition("#")
+            path = narrative_dir / locale / f"{book_path}.json"
+            if not field or not path.is_file():
+                return None
+            return pio.book_field_value(json.loads(path.read_text(encoding="utf-8")), field)
+        ns = ns_dirs.get(row.get("namespace") or "dungeontrain")
+        path = ns.lang_dir / f"{locale}.json" if ns else None
+        if path is None or not path.is_file():
+            return None
+        return pio.load_lang(path).get(unit_id)
+    return current
 
 
 def report(problems: list[str], stale: list[str], deferred: list[str], args) -> int:

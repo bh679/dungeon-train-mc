@@ -16,10 +16,13 @@
     "betterend.BetterEndOreLayerPerThreadMixin",
     "betterend.BetterEndStaticShuffleMixin",
     "betterend.BetterEndWallScatterShuffleMixin",
+    "betternether.BetterNetherCityCenterMixin",
+    "betternether.BetterNetherNagaClientEffectMixin",
     "wover.WoverBiomePickerOrderMixin",
     "wover.WoverBiomePickerSampleMixin",
     "wover.WoverPossibleBiomesCompatOrderMixin",
-    "wover.WoverPossibleBiomesOrderMixin"
+    "wover.WoverPossibleBiomesOrderMixin",
+    "wover.WoverWorldConfigInvoker"
   ],
   "client": [
     "bclib.BclibFixPromptMixin",

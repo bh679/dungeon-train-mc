@@ -221,7 +221,7 @@ public final class WindServer {
             List<Trains.Carriage> near = entry.getValue();
             boolean full = withinReach(e, players, reach);
             WindSample w = full
-                    ? s.sampleAt(e.getX(), tick).scaled(WindZones.deepDarkFactor(level, e.blockPosition()))
+                    ? s.sampleAt(e.getX(), tick).scaled(WindZones.positionFactor(level, e.blockPosition()))
                     : groupWind.computeIfAbsent(near.get(0), c -> groupSample(level, c, s, tick));
             if (w.isCalm()) continue;
             String verdict = full ? nearVerdict(near, e, w) : farVerdict(near, e);
@@ -268,7 +268,7 @@ public final class WindServer {
     private static WindSample groupSample(ServerLevel level, Trains.Carriage c, State s, long tick) {
         AABBdc bb = c.ship().worldAABB();
         double cx = (bb.minX() + bb.maxX()) / 2.0;
-        return s.sampleAt(cx, tick).scaled(WindZones.deepDarkFactor(level,
+        return s.sampleAt(cx, tick).scaled(WindZones.positionFactor(level,
                 BlockPos.containing(cx, bb.maxY(), (bb.minZ() + bb.maxZ()) / 2.0)));
     }
 

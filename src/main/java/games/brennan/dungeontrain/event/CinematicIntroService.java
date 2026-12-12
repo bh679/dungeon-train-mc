@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.cheat.ProtectionHolds;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.net.CinematicIntroPacket;
 import games.brennan.dungeontrain.net.CinematicPreloadBeginPacket;
@@ -158,7 +159,7 @@ public final class CinematicIntroService {
         }
         DungeonTrainNet.sendTo(player, new CinematicPreloadBeginPacket(PLACE_HOLD_TIMEOUT_TICKS));
         ACTIVE.add(player.getUUID());
-        beginInvuln(player, PLACE_HOLD_TIMEOUT_TICKS);
+        beginWindow(player, PLACE_HOLD_TIMEOUT_TICKS, true);
         LOGGER.info("[DungeonTrain] Preload hold armed for {} (placeTimeout={}t)",
             player.getName().getString(), PLACE_HOLD_TIMEOUT_TICKS);
     }
@@ -176,6 +177,16 @@ public final class CinematicIntroService {
      *     the cinematic starts immediately.
      */
     public static void play(ServerPlayer player, PlayerJoinEvents.SpawnPlacement groundPose, boolean preloadChunks) {
+        play(player, groundPose, preloadChunks, true);
+    }
+
+    /**
+     * @param protect whether the player is kept from harm across the window. Only the join intro
+     *     is: the player is on a loading screen and cannot react. The on-demand replay is run by a
+     *     player in the middle of a live run, so it must not hand them a window no mob can reach.
+     */
+    private static void play(ServerPlayer player, PlayerJoinEvents.SpawnPlacement groundPose,
+                             boolean preloadChunks, boolean protect) {
         int duration = DungeonTrainConfig.getIntroCinematicDurationTicks();
         int preloadMaxWaitTicks =
             (preloadChunks && DungeonTrainConfig.isIntroCinematicChunkPreloadEnabled())
@@ -191,7 +202,7 @@ public final class CinematicIntroService {
         // Cover the client-side preload wait, the story hold that can follow it,
         // and the cinematic itself — the player is on a loading screen and can't
         // react at any point during this window.
-        beginInvuln(player, duration + preloadMaxWaitTicks + STORY_WAIT_SAFETY_TICKS);
+        beginWindow(player, duration + preloadMaxWaitTicks + STORY_WAIT_SAFETY_TICKS, protect);
         LOGGER.info("[DungeonTrain] Intro cinematic for {}: camStart=({}, {}, {}) yaw={} pitch={} duration={}t preloadWait={}t",
             player.getName().getString(),
             String.format("%.1f", groundPose.x()), String.format("%.1f", groundPose.y() + EYE_HEIGHT),
@@ -233,22 +244,31 @@ public final class CinematicIntroService {
                 player.blockPosition());
         }
         // Replay is triggered in-world with chunks already loaded — no preload wait.
-        play(player, pose, false);
+        play(player, pose, false, false);
         return used;
     }
 
-    private static void beginInvuln(ServerPlayer player, int duration) {
-        long deadline = player.serverLevel().getGameTime() + duration + INVULN_GRACE_TICKS;
-        INVULN_UNTIL.put(player.getUUID(), deadline);
-        player.setInvulnerable(true);
+    /**
+     * Open the cinematic window: {@link #ACTIVE} is dropped at its deadline by {@link #tick}, and when
+     * {@code protect} is set the player is held from harm for the same span ({@link ProtectionHolds},
+     * in memory only, so a quit mid-intro cannot save it). A replay passes {@code false}, and also
+     * ends any join hold still open, so the replay cannot extend it.
+     */
+    private static void beginWindow(ServerPlayer player, int duration, boolean protect) {
+        int ticks = duration + INVULN_GRACE_TICKS;
+        INVULN_UNTIL.put(player.getUUID(), player.serverLevel().getGameTime() + ticks);
+        if (protect) {
+            ProtectionHolds.hold(player, ProtectionHolds.Reason.INTRO, ticks);
+        } else {
+            ProtectionHolds.release(player, ProtectionHolds.Reason.INTRO);
+        }
     }
 
     /** Client signalled the cinematic ended — clear the shield early and release the lightning. */
     public static void onClientDone(ServerPlayer player) {
         ACTIVE.remove(player.getUUID());
-        if (INVULN_UNTIL.remove(player.getUUID()) != null) {
-            player.setInvulnerable(false);
-        }
+        INVULN_UNTIL.remove(player.getUUID());
+        ProtectionHolds.release(player, ProtectionHolds.Reason.INTRO);
     }
 
     /**
@@ -262,7 +282,7 @@ public final class CinematicIntroService {
         INVULN_UNTIL.entrySet().removeIf(e -> {
             if (now < e.getValue()) return false;
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
-            if (p != null) p.setInvulnerable(false);
+            if (p != null) ProtectionHolds.release(p, ProtectionHolds.Reason.INTRO);
             ACTIVE.remove(e.getKey());
             return true;
         });

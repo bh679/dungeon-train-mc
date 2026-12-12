@@ -18,11 +18,11 @@ import games.brennan.dungeontrain.editor.ContainerContentsPool;
 import games.brennan.dungeontrain.editor.ContainerContentsRoller;
 import games.brennan.dungeontrain.editor.LootPrefabStore;
 import games.brennan.dungeontrain.ship.ManagedShip;
-import games.brennan.dungeontrain.train.CarriageContentsPlacer;
 import games.brennan.dungeontrain.train.Trains;
 import games.brennan.dungeontrain.ship.Shipyards;
 import games.brennan.dungeontrain.ship.sable.ColliderBatch;
 import games.brennan.dungeontrain.ship.sable.PhysicsFreezeController;
+import games.brennan.dungeontrain.perf.TickPhaseClock;
 import games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner;
 import games.brennan.dungeontrain.ship.sable.SableManagedShip;
 import games.brennan.dungeontrain.train.CarriageDims;
@@ -69,10 +69,24 @@ public final class DebugCommand {
     public static LiteralArgumentBuilder<CommandSourceStack> build() {
         return Commands.literal("debug")
             .then(Commands.literal("scan").executes(ctx -> runScan(ctx.getSource())))
+            // /dungeontrain debug mailbox mail add <n> | mail clear | place | clear | status
+            .then(MailboxDebugCommand.build())
+            // /dungeontrain debug date <yyyy-mm-dd|clear>, date-periods — try seasonal templates
+            // without changing the machine's clock.
+            .then(DatePeriodDebugCommand.date())
+            .then(DatePeriodDebugCommand.list())
             // /dungeontrain debug stage-placeholders — walks every live carriage's footprint and
             // counts stage placeholder blocks that survived generation (expected: none) plus the
             // top real blocks, so a build's placeholders can be proven resolved without a client.
             .then(Commands.literal("stage-placeholders").executes(ctx -> runStagePlaceholderScan(ctx.getSource())))
+            // /dungeontrain debug track-stage-placeholders [radius] — counts Track Stage blocks
+            // (trackstage_*) left in the loaded chunks around the caller (expected: none outside the
+            // editor's track plots), and what the nearest one is, so a track stamp can be proven resolved.
+            .then(Commands.literal("track-stage-placeholders")
+                .executes(ctx -> runTrackStagePlaceholderScan(ctx.getSource(), 8))
+                .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 32))
+                    .executes(ctx -> runTrackStagePlaceholderScan(ctx.getSource(),
+                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius")))))
             // /dungeontrain debug editor-locate — the (category, model) the status HUD resolves for
             // the running player, plus the resident category; editor-layer — blocks standing in the
             // plot layer inside vs outside the resident category's plots (loaded chunks). Together
@@ -112,6 +126,19 @@ public final class DebugCommand {
             // substepsPerTick tuner (2→1 on a real train, see PhysicsSubstepTuner). `off` restores
             // Sable's baseline next reconcile. Drives the Gate 2 matched-toggle A/B: same ride,
             // compare [mspt] physMs= and avgTickMs= at equal carriages= with it on vs off.
+            // /dungeontrain debug ticktimers <on|off|status> — toggles TickPhaseClock, the per-phase
+            // tick timing behind [mspt] entMs=/beMs=/chunkMs=/evMs= and [mspt.phases]. Drives the
+            // Gate 2 overhead A/B: same ride, compare [mspt] tickMs= with it on vs off.
+            // `stall <ms>` (dev builds only) sleeps the server thread so ServerStallWatchdog can be
+            // seen to tell a real stall (watchdogLateMs near 0) from a process pause.
+            .then(Commands.literal("ticktimers")
+                .then(Commands.literal("on").executes(ctx -> setTickTimers(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setTickTimers(ctx.getSource(), false)))
+                .then(Commands.literal("status").executes(ctx -> setTickTimers(ctx.getSource(), TickPhaseClock.ENABLED)))
+                .then(Commands.literal("stall")
+                    .then(Commands.argument("ms", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 60_000))
+                        .executes(ctx -> stallServerThread(ctx.getSource(),
+                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "ms"))))))
             .then(Commands.literal("substep-tuner")
                 .then(Commands.literal("on").executes(ctx -> setSubstepTuner(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setSubstepTuner(ctx.getSource(), false)))
@@ -123,7 +150,16 @@ public final class DebugCommand {
             .then(Commands.literal("contentsdespawn")
                 .then(Commands.literal("on").executes(ctx -> setContentsDespawn(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setContentsDespawn(ctx.getSource(), false)))
-                .then(Commands.literal("status").executes(ctx -> contentsDespawnStatus(ctx.getSource()))))
+                .then(Commands.literal("status").executes(ctx -> contentsDespawnStatus(ctx.getSource())))
+                // disk <normal|slow <ms>|fail> — dev builds: fake a slow or failing disk under the
+                // snapshot writer, to prove the sweep never waits on it and never loses a mob.
+                .then(Commands.literal("disk")
+                    .then(Commands.literal("normal").executes(ctx -> setSnapshotDisk(ctx.getSource(), 0, false)))
+                    .then(Commands.literal("fail").executes(ctx -> setSnapshotDisk(ctx.getSource(), 0, true)))
+                    .then(Commands.literal("slow")
+                        .then(Commands.argument("ms", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 600_000))
+                            .executes(ctx -> setSnapshotDisk(ctx.getSource(),
+                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "ms"), false))))))
             // /dungeontrain debug gen-timing <on|off|status> — toggles the [gen.timing] chunk-gen
             // attribution profiler (see GenProfiler). Default ON in dev, OFF in prod. Grep [gen.timing]
             // in latest.log while riding to read per-chunk DT gen-cost buckets.
@@ -153,6 +189,13 @@ public final class DebugCommand {
                 .then(Commands.literal("on").executes(ctx -> setBiomeMemo(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setBiomeMemo(ctx.getSource(), false)))
                 .then(Commands.literal("status").executes(ctx -> biomeMemoStatus(ctx.getSource()))))
+            // /dungeontrain debug postprocess-fluid <on|off|status> — toggles skipping provably inert
+            // fluid ticks when a new chunk starts ticking (InertFluidSource). OFF = vanilla ticks every
+            // post-process fluid mark — drives the Gate 2 A/B; status prints skipped/ticked counts.
+            .then(Commands.literal("postprocess-fluid")
+                .then(Commands.literal("on").executes(ctx -> setPostProcessFluid(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setPostProcessFluid(ctx.getSource(), false)))
+                .then(Commands.literal("status").executes(ctx -> postProcessFluidStatus(ctx.getSource()))))
             // /dungeontrain debug lost-city-memo <on|off|status> — toggles the per-chunk memo of the Lost City
             // start veto (LostCityChunkVeto). OFF = the pre-change per-call path, byte-identical output —
             // drives the Gate 2 A/B: same seed, compare the structure starts with it on vs off.
@@ -160,6 +203,34 @@ public final class DebugCommand {
                 .then(Commands.literal("on").executes(ctx -> setLostCityMemo(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setLostCityMemo(ctx.getSource(), false)))
                 .then(Commands.literal("status").executes(ctx -> lostCityMemoStatus(ctx.getSource()))))
+            // /dungeontrain debug unsaved-scan: ask for the editor's unsaved list the way the menu does
+            // (EditorDirtyScanQueue: plot chunks loaded by ticket first), where `editor unsaved` scans inline.
+            // The pair is the A/B for whether the scan makes the server thread wait on chunk loads.
+            .then(Commands.literal("unsaved-scan").executes(ctx -> {
+                games.brennan.dungeontrain.editor.EditorDirtyScanQueue.request(ctx.getSource().getPlayerOrException());
+                return 1;
+            }))
+            // /dungeontrain debug chunk-saves — overworld chunks dropped vs written since the server started
+            // (UntouchedChunkSaves): an untouched chunk with no player near it is not saved.
+            // `touch` marks the chunk you stand in as changed by a player, so it is always saved.
+            .then(Commands.literal("chunk-saves").executes(ctx -> chunkSavesStatus(ctx.getSource()))
+                .then(Commands.literal("touch").executes(ctx -> touchChunk(ctx.getSource())))
+                // `pacer on|off`: ChunkSavePacer (per-tick budgeted chunk saves), to measure autosaves with and without it
+                .then(Commands.literal("pacer")
+                    .then(Commands.literal("on").executes(ctx -> setChunkSavePacer(ctx.getSource(), true)))
+                    .then(Commands.literal("off").executes(ctx -> setChunkSavePacer(ctx.getSource(), false))))
+                // `leveldata on|off`: LevelDataWriter (autosave writes level.dat off the server thread)
+                .then(Commands.literal("leveldata")
+                    .then(Commands.literal("on").executes(ctx -> setLevelDataWriter(ctx.getSource(), true)))
+                    .then(Commands.literal("off").executes(ctx -> setLevelDataWriter(ctx.getSource(), false)))))
+            // /dungeontrain debug disk-memo <on|off|verify|status> — toggles DiskTestMemo, which skips the disk
+            // feature's repeated block tests (WWOO's cliff disks). OFF = vanilla's path; VERIFY re-runs the real
+            // test on every remembered answer and counts mismatches (expect 0). status prints and resets counts.
+            .then(Commands.literal("disk-memo")
+                .then(Commands.literal("on").executes(ctx -> setDiskMemo(ctx.getSource(), games.brennan.dungeontrain.worldgen.DiskTestMemo.Mode.ON)))
+                .then(Commands.literal("off").executes(ctx -> setDiskMemo(ctx.getSource(), games.brennan.dungeontrain.worldgen.DiskTestMemo.Mode.OFF)))
+                .then(Commands.literal("verify").executes(ctx -> setDiskMemo(ctx.getSource(), games.brennan.dungeontrain.worldgen.DiskTestMemo.Mode.VERIFY)))
+                .then(Commands.literal("status").executes(ctx -> diskMemoStatus(ctx.getSource()))))
             // /dungeontrain debug lod-lite <auto|force|off|status> — Distant Horizons LOD-lite Nether-core
             // decoration (see LodGeneration). `auto` (default) = lite only on DH-World Gen threads; `force`
             // = lite on every worldgen thread so a headless server measures the saving with no DH
@@ -172,12 +243,24 @@ public final class DebugCommand {
             // /dungeontrain debug nether-passes — core X range + core biomes of the first Nether bands
             // (even passes vanilla, odd passes BetterNether). Also logged at INFO for RCON runs.
             .then(Commands.literal("nether-passes").executes(ctx -> NetherPassesDebug.report(ctx.getSource())))
+            .then(Commands.literal("room-visits").executes(ctx -> RoomVisitsDebug.report(ctx.getSource()))
+                .then(Commands.literal("reset").executes(ctx -> RoomVisitsDebug.reset(ctx.getSource()))))
             // /dungeontrain debug wind [reload|export|on|off] — the train wind at your feet; reload the tuned
             // profile (scripts/wind/); export band edges for the tuner; a temporary on/off. See wind/WindServer.
             .then(WindDebug.build())
+            // /dungeontrain debug perk set|unlock|clear|list: dev builds only (perks/Perks).
+            .then(PerkDebug.build())
+            // /dungeontrain debug carriage-id [rebuild <id>|verify|back] — the id of the carriage you're in,
+            // that carriage's group stood up again from an id, and a cell-by-cell check against the train.
+            .then(CarriageIdDebug.build())
+            // /dungeontrain debug market … — drive the consignment trader market without his screens (MarketDebug).
+            .then(MarketDebug.build())
+            .then(NapGateDebug.build())
             // /dungeontrain debug mixin-guards — the guarded WorldWeaver/BCLib/BetterEnd/TerraBlender mixins
             // that are off this boot and what each falls back to. Also logged at INFO for RCON runs.
             .then(Commands.literal("mixin-guards").executes(ctx -> MixinGuardsDebug.report(ctx.getSource())))
+            // /dungeontrain debug hack-check — dev-build self-test of hacked-item detection (HackCheckDebug).
+            .then(HackCheckDebug.build())
             // /dungeontrain debug lost-city-templates [status|reset|reach|legacy] — the Big Lost City template
             // cache: pre-loads, evictions and cold lookups by thread kind. `legacy` = the pre-change rule
             // (player's own X, no demand signal) for a same-seed A/B against `reach` (default).
@@ -194,7 +277,7 @@ public final class DebugCommand {
                     games.brennan.dungeontrain.worldgen.LostCityTemplatePreload.Mode.LEGACY))))
             // /dungeontrain debug trade-values dump — every registered item with its name, Trade
             // Everything's current value and where it comes from, to <server dir>/trade-values-catalog.json.
-            // Copied verbatim to the relay page's catalog.json (brennan.games/dungeontrain/items/).
+            // Copied verbatim to the relay page's catalog.json (dungeon.training/items/).
             .then(Commands.literal("trade-values")
                 .then(Commands.literal("dump").executes(ctx -> dumpTradeValues(ctx.getSource()))))
             // /dungeontrain debug cycle-layout [runs] — every band slot's world-X range (run 0 and the doubled
@@ -222,6 +305,13 @@ public final class DebugCommand {
             // at your feet until one rolls a skeleton jockey; reports whether the rider is in the level
             // and carries the contents tag (regression probe for the ghost-passenger bug).
             .then(Commands.literal("spider-jockey").executes(ctx -> SpiderJockeyDebug.run(ctx.getSource())))
+            // /dungeontrain debug brokers lineup|pack: one consignment broker per coat in front of you;
+            // swing nearby traders' packs open or closed.
+            .then(Commands.literal("brokers")
+                .then(Commands.literal("lineup").executes(ctx -> BrokerDebug.lineup(ctx.getSource())))
+                .then(Commands.literal("pack")
+                    .then(Commands.literal("open").executes(ctx -> BrokerDebug.pack(ctx.getSource(), true)))
+                    .then(Commands.literal("close").executes(ctx -> BrokerDebug.pack(ctx.getSource(), false)))))
             // /dungeontrain debug transition-flatbeds — each band transition's world X, timing and the
             // carriage(s) its flatbed claimed (or the lead rider's predicted carriage while pending).
             .then(Commands.literal("transition-flatbeds").executes(ctx -> TransitionFlatbedsDebug.report(ctx.getSource())))
@@ -241,6 +331,10 @@ public final class DebugCommand {
             // which second-lap mod owns each (WWOO before, Biomes O' Plenty after, odd laps) and a biome
             // census sampled from the overworld source. Also logged at INFO for RCON runs.
             .then(Commands.literal("overworld-laps").executes(ctx -> OverworldLapsDebug.report(ctx.getSource())))
+            // /dungeontrain debug event-countdown — all four upcoming-event chat lines (24 h, 1 h, 10 min,
+            // now) for the next update-page event, sent to you at once.
+            .then(Commands.literal("event-countdown").executes(ctx ->
+                games.brennan.dungeontrain.event.upcoming.EventCountdownDebug.preview(ctx.getSource())))
             // /dungeontrain debug sampler-pool — the shared End-band / sphere sampler pool: threads, jobs
             // waiting, and what the queue cap has evicted or refused since this world loaded.
             .then(Commands.literal("sampler-pool").executes(ctx -> {
@@ -342,6 +436,14 @@ public final class DebugCommand {
             .then(Commands.literal("loot-rolls")
                 .then(Commands.literal("on").executes(ctx -> setLogLootRolls(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setLogLootRolls(ctx.getSource(), false))))
+            // /dungeontrain debug vault-roll <trial|ominous|green> [times] — rolls a vault type's default
+            // reward as that many players and logs every item ([DT-vault-roll]); chat gets the tally.
+            .then(VaultRollDebug.node())
+            // /dungeontrain debug hacked <mark|info|registry>: the hacked-item flag (provenance.HackedItem).
+            .then(HackedDebug.node())
+            // /dungeontrain debug lucky-gear <level> [count] [entity] — runs the carriage difficulty pass on
+            // off-world mobs and reports the lucky-gear share and lucky vs normal armor (LuckyGearDebug).
+            .then(LuckyGearDebug.node())
             // /dungeontrain debug traingen on|off|status — the backward-generation
             // investigation switch. `on` arms EVERY probe the backward lane has in one
             // go (the [bwdgen] decision trace, the spawn-stall detector, the
@@ -531,6 +633,28 @@ public final class DebugCommand {
         return 1;
     }
 
+    private static int setTickTimers(CommandSourceStack source, boolean on) {
+        TickPhaseClock.ENABLED = on;
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Tick timers " + (on ? "ON" : "OFF — [mspt] phase fields read 0 from the next tick")
+        ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        return 1;
+    }
+
+    private static int stallServerThread(CommandSourceStack source, int ms) {
+        if (!games.brennan.dungeontrain.DungeonTrain.isDevBuild()) {
+            source.sendFailure(Component.literal("[DungeonTrain] Stalling the server thread is dev builds only"));
+            return 0;
+        }
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        source.sendSuccess(() -> Component.literal("[DungeonTrain] Server thread slept " + ms + " ms"), true);
+        return 1;
+    }
+
     private static int setSubstepTuner(CommandSourceStack source, boolean on) {
         PhysicsSubstepTuner.ENABLED = on;
         source.sendSuccess(() -> Component.literal(
@@ -558,10 +682,22 @@ public final class DebugCommand {
 
     private static int contentsDespawnStatus(CommandSourceStack source) {
         source.sendSuccess(() -> Component.literal(String.format(
-            "[DungeonTrain] Contents-despawn %s — groups=%d away=%d snapshotted=%d entitiesHeld=%d",
+            "[DungeonTrain] Contents-despawn %s — groups=%d away=%d snapshotted=%d entitiesHeld=%d writeBacklog=%b",
             ContentsDespawnController.ENABLED ? "ON" : "OFF",
             ContentsDespawnController.lastGroups(), ContentsDespawnController.lastAway(),
-            ContentsDespawnController.lastSnapshotted(), ContentsDespawnController.lastEntitiesHeld())), false);
+            ContentsDespawnController.lastSnapshotted(), ContentsDespawnController.lastEntitiesHeld(),
+            games.brennan.dungeontrain.train.ContentsSnapshotStore.hasBacklog())), false);
+        return 1;
+    }
+
+    private static int setSnapshotDisk(CommandSourceStack source, int delayMs, boolean fail) {
+        if (!games.brennan.dungeontrain.DungeonTrain.isDevBuild()) {
+            source.sendFailure(Component.literal("[DungeonTrain] Snapshot disk faking is dev builds only"));
+            return 0;
+        }
+        games.brennan.dungeontrain.train.ContentsSnapshotStore.setDevDisk(delayMs, fail);
+        source.sendSuccess(() -> Component.literal(String.format(
+            "[DungeonTrain] Contents-despawn snapshot disk: delay=%d ms fail=%b", delayMs, fail)), true);
         return 1;
     }
 
@@ -636,6 +772,28 @@ public final class DebugCommand {
         return 1;
     }
 
+    private static int setPostProcessFluid(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.world.InertFluidSource.enabled = on;
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Post-process inert fluid skip " + (on
+                ? "ON (inert source ticks skipped)"
+                : "OFF (vanilla: every mark ticked, A/B mode)")
+        ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GOLD), true);
+        return 1;
+    }
+
+    private static int postProcessFluidStatus(CommandSourceStack source) {
+        boolean on = games.brennan.dungeontrain.world.InertFluidSource.enabled;
+        long skipped = games.brennan.dungeontrain.world.InertFluidSource.SKIPPED.get();
+        long ticked = games.brennan.dungeontrain.world.InertFluidSource.TICKED.get();
+        String line = "[DungeonTrain] Post-process inert fluid skip " + (on ? "ON" : "OFF")
+            + " skipped=" + skipped + " ticked=" + ticked;
+        LOGGER.info(line);
+        source.sendSuccess(() -> Component.literal(line)
+            .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GOLD), false);
+        return 1;
+    }
+
     private static int setBiomeMemo(CommandSourceStack source, boolean on) {
         games.brennan.dungeontrain.worldgen.density.ColumnBiomePlan.ENABLED = on;
         source.sendSuccess(() -> Component.literal(
@@ -651,6 +809,61 @@ public final class DebugCommand {
         source.sendSuccess(() -> Component.literal(
             "[DungeonTrain] Biome-source column memo " + (on ? "ON" : "OFF")
         ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GOLD), false);
+        return 1;
+    }
+
+    private static int setDiskMemo(CommandSourceStack source, games.brennan.dungeontrain.worldgen.DiskTestMemo.Mode mode) {
+        games.brennan.dungeontrain.worldgen.DiskTestMemo.mode = mode;
+        boolean off = mode == games.brennan.dungeontrain.worldgen.DiskTestMemo.Mode.OFF;
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Disk test memo " + mode + (off ? " (vanilla path, A/B mode)" : "")
+        ).withStyle(off ? ChatFormatting.GOLD : ChatFormatting.GREEN), true);
+        return 1;
+    }
+
+    private static int setLevelDataWriter(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.world.LevelDataWriter.setEnabled(on);
+        source.sendSuccess(() -> Component.literal("[DungeonTrain] level.dat background writer " + (on ? "on" : "off")), true);
+        return 1;
+    }
+
+    private static int setChunkSavePacer(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.world.ChunkSavePacer.setEnabled(on);
+        source.sendSuccess(() -> Component.literal("[DungeonTrain] Chunk save pacer " + (on ? "on" : "off")), true);
+        return 1;
+    }
+
+    private static int chunkSavesStatus(CommandSourceStack source) {
+        long dropped = games.brennan.dungeontrain.worldgen.UntouchedChunkSaves.dropped();
+        long kept = games.brennan.dungeontrain.worldgen.UntouchedChunkSaves.kept();
+        int rooms = games.brennan.dungeontrain.portal.PortalRoomSaveHold.heldChunks();
+        long judged = games.brennan.dungeontrain.worldgen.UntouchedChunkSaves.judged();
+        long cacheHits = games.brennan.dungeontrain.worldgen.UntouchedChunkSaves.terrainCacheHits();
+        long cacheMisses = games.brennan.dungeontrain.worldgen.UntouchedChunkSaves.terrainCacheMisses();
+        boolean off = !games.brennan.dungeontrain.config.DungeonTrainCommonConfig.isDropUntouchedWorldGen();
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Chunk saves: dropped=" + dropped + " chunks, kept=" + kept + " saves, roomChunks=" + rooms + " held, judged="
+                + judged + " saves, terrain cached=" + cacheHits + " worked out=" + cacheMisses
+                + (off ? " (dropUntouchedWorldGen is off: nothing is dropped)" : "")
+                + "; " + games.brennan.dungeontrain.world.AutosaveStats.summary()
+        ), false);
+        return 1;
+    }
+
+    private static int touchChunk(CommandSourceStack source) {
+        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(source.getPosition());
+        games.brennan.dungeontrain.world.TouchedChunks.mark(source.getLevel(), pos);
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Chunk " + new net.minecraft.world.level.ChunkPos(pos) + " marked as changed: it is always saved"
+        ), false);
+        return 1;
+    }
+
+    private static int diskMemoStatus(CommandSourceStack source) {
+        String counters = games.brennan.dungeontrain.worldgen.DiskTestMemo.drainCounters();
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Disk test memo " + games.brennan.dungeontrain.worldgen.DiskTestMemo.mode + " " + counters
+        ), false);
         return 1;
     }
 
@@ -832,7 +1045,8 @@ public final class DebugCommand {
             + " | holding index: " + (indexOn ? "on" : "DISABLED")
             + " held=" + games.brennan.dungeontrain.ship.sable.SableHoldingIndex.size()
             + " filed=" + games.brennan.dungeontrain.ship.sable.SableHoldingIndex.filedCount()
-            + " gaveUp=" + games.brennan.dungeontrain.ship.sable.SableHoldingIndex.gaveUpCount();
+            + " gaveUp=" + games.brennan.dungeontrain.ship.sable.SableHoldingIndex.gaveUpCount()
+            + " | leftover groups deleted=" + games.brennan.dungeontrain.ship.sable.DriverlessCarriageReaper.reapedCount();
         LOGGER.info(line);
         source.sendSuccess(() -> Component.literal(line)
             .withStyle(c[0] == 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW), false);
@@ -887,6 +1101,48 @@ public final class DebugCommand {
         LOGGER.info("[DungeonTrain] Stage placeholder scan: {} leaked across {} carriage(s); top {}",
             leaked, carriages, fTop);
         return leaked == 0 ? 1 : 0;
+    }
+
+    /** Count {@code trackstage_*} blocks in the loaded chunks within {@code radius} chunks of the caller. */
+    private static int runTrackStagePlaceholderScan(CommandSourceStack source, int radius) {
+        ServerLevel level = source.getLevel();
+        net.minecraft.world.level.ChunkPos centre = new net.minecraft.world.level.ChunkPos(
+            BlockPos.containing(source.getPosition()));
+        java.util.function.Predicate<BlockState> isTrackStage =
+            games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks::isPlaceholder;
+        int found = 0;
+        int chunks = 0;
+        BlockPos first = null;
+        for (int cx = centre.x - radius; cx <= centre.x + radius; cx++) {
+            for (int cz = centre.z - radius; cz <= centre.z + radius; cz++) {
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                chunks++;
+                net.minecraft.world.level.chunk.LevelChunkSection[] sections = chunk.getSections();
+                for (int i = 0; i < sections.length; i++) {
+                    net.minecraft.world.level.chunk.LevelChunkSection sec = sections[i];
+                    if (sec.hasOnlyAir() || !sec.maybeHas(isTrackStage)) continue;
+                    int baseY = net.minecraft.core.SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i));
+                    for (int x = 0; x < 16; x++) {
+                        for (int y = 0; y < 16; y++) {
+                            for (int z = 0; z < 16; z++) {
+                                if (!isTrackStage.test(sec.getBlockState(x, y, z))) continue;
+                                found++;
+                                if (first == null) first = new BlockPos(cx * 16 + x, baseY + y, cz * 16 + z);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        final int fFound = found;
+        final int fChunks = chunks;
+        final String where = first == null ? "" : " First at " + first.toShortString() + ".";
+        source.sendSuccess(() -> Component.literal("Track Stage placeholders: " + fFound + " in " + fChunks
+            + " loaded chunk(s)." + where)
+            .withStyle(fFound == 0 ? ChatFormatting.GREEN : ChatFormatting.RED), false);
+        LOGGER.info("[DungeonTrain] Track stage placeholder scan: {} in {} chunk(s){}", found, chunks, where);
+        return found == 0 ? 1 : 0;
     }
 
     /** See {@link games.brennan.dungeontrain.compat.TradeValuesCatalogDump}. Gated like the bridge. */
@@ -1046,8 +1302,9 @@ public final class DebugCommand {
                         if (!state.is(sourceBlock)) continue;
                         matched++;
                         CompoundTag baseNbt = be.saveWithFullMetadata(level.registryAccess());
-                        int diffIndex = pIdxByShip.getOrDefault(
-                            ship, CarriageContentsPlacer.EDITOR_SENTINEL_PIDX);
+                        // Unknown ship → carriage 0 (tier 0). Never the editor sentinel, which is
+                        // a compare-only marker and not a plausible position.
+                        int diffIndex = pIdxByShip.getOrDefault(ship, 0);
                         CompoundTag rolled = ContainerContentsRoller.roll(
                             pool, state, pos, worldSeed, salt, diffIndex, baseNbt,
                             level.registryAccess(), level);

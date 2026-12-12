@@ -95,6 +95,7 @@ public final class LetterSigning {
 
         // Count it for the death-screen "books written" cargo tally (a book was authored + signed).
         player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementBooksWritten();
+        games.brennan.dungeontrain.narrative.reply.ReplyUnlock.onBookWritten(player);
 
         player.sendSystemMessage(Component.translatable("chat.dungeontrain.letter.sealed",
                 finalTitle, series.letterIndex()).withStyle(ChatFormatting.GRAY));

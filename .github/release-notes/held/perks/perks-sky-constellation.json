@@ -1,0 +1,17 @@
+{
+  "id": "perks-sky-constellation",
+  "version": "0.2097.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "A patch of night sky",
+  "summary": "A tear opens in the sky in front of you and shows your perks as a constellation of stars. Click a star to read it, click again to spend a point. A carpet of night sky lies at your feet while it is open, and blocks in the way fade out so nothing hides a star.",
+  "highlights": [],
+  "pr": 2969,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

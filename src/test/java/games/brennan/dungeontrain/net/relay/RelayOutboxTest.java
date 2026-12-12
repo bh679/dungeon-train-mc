@@ -153,6 +153,21 @@ class RelayOutboxTest {
     }
 
     @Test
+    void testModeQueuesNothing(@TempDir Path dir) {
+        Path file = dir.resolve("outbox.json");
+        RecordingBatchSender batch = new RecordingBatchSender(200);
+        RelayOutbox box = outbox(file, NOOP_SENDER, batch, () -> 1_000L);
+        games.brennan.dungeontrain.perks.PerksGate.setTestWorldForTests(true);
+        try {
+            box.enqueue("/telemetry/run-summary", "{\"a\":1}");
+        } finally {
+            games.brennan.dungeontrain.perks.PerksGate.setTestWorldForTests(false);
+        }
+        assertEquals(0, batch.urls.size(), "Test mode is off the record: nothing is sent");
+        assertEquals(0, box.pendingCount(), "and nothing is queued to flush later from a live world");
+    }
+
+    @Test
     void heldWhenOfflineAndSurvivesReload(@TempDir Path dir) {
         Path file = dir.resolve("outbox.json");
         RecordingBatchSender offline = new RecordingBatchSender(200);
@@ -358,6 +373,90 @@ class RelayOutboxTest {
     }
 
     @Test
+    void cappedPathNeverPushesOtherRecordsOut(@TempDir Path dir) {
+        Path file = dir.resolve("outbox.json");
+        RecordingBatchSender offline = new RecordingBatchSender(200);
+        offline.batchStatus = -1;
+        RecordingSender offlineSingle = new RecordingSender(-1);
+        RelayOutbox box = outbox(file, offlineSingle, offline, () -> 1_000L);
+        box.capPath("/hacks/report", 50);
+
+        box.enqueue("/hacks/detect", "{\"detect\":1}");
+        for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
+            box.enqueue("/hacks/report", "{\"i\":" + i + "}");
+        }
+        assertEquals(1, box.pendingCount("/hacks/detect"), "a report flood leaves the detection record queued");
+        assertEquals(50, box.pendingCount("/hacks/report"), "reports keep to their own cap");
+        assertEquals(51, box.pendingCount());
+    }
+
+    @Test
+    void floodOfOneKindNeverDropsAnotherKind(@TempDir Path dir) {
+        RelayOutbox box = outbox(dir.resolve("outbox.json"), new RecordingSender(-1), offlineBatch(), () -> 1_000L);
+        java.util.UUID honest = java.util.UUID.randomUUID();
+        java.util.UUID flooder = java.util.UUID.randomUUID();
+
+        box.enqueue("/hacks/report", "{\"early\":1}", honest);
+        box.enqueue("/telemetry/run-summary", "{\"run\":1}");
+        for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
+            box.enqueue("/photos/report", "{\"i\":" + i + "}", flooder);
+        }
+        box.enqueue("/books/report", "{\"late\":1}", honest);
+
+        assertEquals(1, box.pendingCount("/hacks/report"), "an earlier report of another kind survives the flood");
+        assertEquals(1, box.pendingCount("/telemetry/run-summary"), "server records survive the flood");
+        assertEquals(1, box.pendingCount("/books/report"), "a report made after the flood is kept");
+        assertEquals(RelayOutbox.MAX_ITEMS, box.pendingCount(), "still bounded");
+    }
+
+    @Test
+    void floodingPlayerOnlyPushesOutTheirOwnItems(@TempDir Path dir) {
+        RelayOutbox box = outbox(dir.resolve("outbox.json"), new RecordingSender(-1), offlineBatch(), () -> 1_000L);
+        java.util.UUID honest = java.util.UUID.randomUUID();
+        java.util.UUID flooder = java.util.UUID.randomUUID();
+
+        box.enqueue("/photos/report", "{\"honest\":1}", honest);
+        for (int i = 0; i < RelayOutbox.MAX_ITEMS * 2; i++) {
+            box.enqueue("/photos/report", "{\"i\":" + i + "}", flooder);
+        }
+        box.enqueue("/photos/report", "{\"honest\":2}", honest);
+
+        long honestLeft = pendingBodies(dir.resolve("outbox.json")).stream().filter(b -> b.contains("honest")).count();
+        assertEquals(2, honestLeft, "the flooder's own reports are evicted, never another player's");
+    }
+
+    @Test
+    void ownerSurvivesReloadAndLegacyFilesLoad(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("outbox.json");
+        Files.writeString(file, "{\"pending\":[{\"key\":\"k\",\"path\":\"/books/vote\",\"body\":\"{}\",\"createdAtMs\":1000}]}");
+        java.util.UUID p = java.util.UUID.randomUUID();
+        RelayOutbox box = outbox(file, new RecordingSender(-1), offlineBatch(), () -> 1_000L);
+        box.enqueue("/books/vote", "{\"x\":1}", p);
+        assertEquals(2, box.pendingCount("/books/vote"), "a file written before owners loads");
+        assertTrue(Files.readString(file).contains(p.toString()), "owner is persisted");
+        RelayOutbox again = outbox(file, new RecordingSender(-1), offlineBatch(), () -> 1_000L);
+        assertEquals(2, again.pendingCount("/books/vote"));
+    }
+
+    private static RecordingBatchSender offlineBatch() {
+        RecordingBatchSender b = new RecordingBatchSender(200);
+        b.batchStatus = -1;
+        return b;
+    }
+
+    private static List<String> pendingBodies(Path file) {
+        try {
+            List<String> out = new java.util.ArrayList<>();
+            for (var el : JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonArray("pending")) {
+                out.add(el.getAsJsonObject().get("body").getAsString());
+            }
+            return out;
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @Test
     void corruptFileLoadsEmptyAndNeverThrows(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("outbox.json");
         Files.writeString(file, "{ this is not json ]");
@@ -454,5 +553,25 @@ class RelayOutboxTest {
 
         assertEquals(1, single.urls.size(), "an unwatched one-off path is unchanged");
         assertEquals(0, body.urls.size(), "and never pays for reading the response body");
+    }
+
+    @Test
+    void hackPostsAreHeldOn404UntilTheRelayHasThem() {
+        assertTrue(RelayOutbox.isRetryable("/hacks/report", 404));
+        assertTrue(RelayOutbox.isRetryable("/hacks/detect", 404));
+        org.junit.jupiter.api.Assertions.assertFalse(RelayOutbox.isRetryable("/telemetry/book-read", 404));
+        org.junit.jupiter.api.Assertions.assertFalse(RelayOutbox.isRetryable("/hacks/report", 400));
+    }
+
+    @Test
+    void hackReportIsKeptWhenTheRelayAnswers404(@TempDir Path dir) {
+        RecordingSender sender = new RecordingSender(404);
+        RelayOutbox box = outbox(dir.resolve("outbox.json"), sender, NOOP_BATCH, () -> 1_000L);
+        box.enqueue("/hacks/report", "{\"uuid\":\"abc\"}");
+        box.enqueue("/telemetry/other-path", "{\"uuid\":\"abc\"}");
+        assertEquals(1, box.pendingCount(), "the hack report waits for the relay; another path's 404 is dropped");
+        sender.status = 200;
+        box.flush();
+        assertEquals(0, box.pendingCount(), "delivered once the relay has the endpoint");
     }
 }

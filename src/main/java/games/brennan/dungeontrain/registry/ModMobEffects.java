@@ -1,7 +1,10 @@
 package games.brennan.dungeontrain.registry;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.registry.effect.DriftingEffect;
 import games.brennan.dungeontrain.registry.effect.FreePlayEffect;
+import games.brennan.dungeontrain.registry.effect.LiveEffect;
+import games.brennan.dungeontrain.registry.effect.PerkCooldownEffect;
 import games.brennan.dungeontrain.registry.effect.WarmthOfTheFireEffect;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
@@ -24,6 +27,45 @@ public final class ModMobEffects {
     /** "Free Play" — run-scoped marker shown while the run is unranked. */
     public static final DeferredHolder<MobEffect, FreePlayEffect> FREE_PLAY =
         MOB_EFFECTS.register("free_play", FreePlayEffect::new);
+
+    /** "Test" — marker shown in a perks test world (Test mode: live play + perks, off the record). */
+    public static final DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.TestModeEffect> TEST_MODE =
+        MOB_EFFECTS.register("test_mode", games.brennan.dungeontrain.registry.effect.TestModeEffect::new);
+
+    /** "Drifting" — marker shown while inside a drifting carriage or drifting room. */
+    public static final DeferredHolder<MobEffect, DriftingEffect> DRIFTING =
+        MOB_EFFECTS.register("drifting", DriftingEffect::new);
+
+    /**
+     * The Live Eye's three markers, one at a time ({@link games.brennan.dungeontrain.event.LiveEffectEvents}):
+     * "Live" while a takeover needs a vote the streamer takes part in, "Live: Vote" while it needs the
+     * audience's vote alone, "Live: Open" once anyone can take over.
+     */
+    public static final DeferredHolder<MobEffect, LiveEffect> LIVE =
+        MOB_EFFECTS.register("live", LiveEffect::new);
+    public static final DeferredHolder<MobEffect, LiveEffect> LIVE_VOTE =
+        MOB_EFFECTS.register("live_vote", LiveEffect::new);
+    public static final DeferredHolder<MobEffect, LiveEffect> LIVE_OPEN =
+        MOB_EFFECTS.register("live_open", LiveEffect::new);
+
+    /**
+     * Perk cooldowns shown as effects, one per perk with a cooldown
+     * ({@link games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects}). Tinted in the perk's class colour.
+     */
+    public static final DeferredHolder<MobEffect, PerkCooldownEffect> TOTEM_COOLDOWN =
+        MOB_EFFECTS.register("totem_cooldown", () -> new PerkCooldownEffect(0xE8956A));
+    public static final DeferredHolder<MobEffect, PerkCooldownEffect> SAVE_ALLY_COOLDOWN =
+        MOB_EFFECTS.register("save_ally_cooldown", () -> new PerkCooldownEffect(0xF08AA8));
+    public static final DeferredHolder<MobEffect, PerkCooldownEffect> TELEPORT_COOLDOWN =
+        MOB_EFFECTS.register("teleport_cooldown", () -> new PerkCooldownEffect(0xA07CFF));
+    public static final DeferredHolder<MobEffect, PerkCooldownEffect> CONVERT_COOLDOWN =
+        MOB_EFFECTS.register("convert_cooldown", () -> new PerkCooldownEffect(0xA07CFF));
+    public static final DeferredHolder<MobEffect, PerkCooldownEffect> CHEST_SENSE_COOLDOWN =
+        MOB_EFFECTS.register("chest_sense_cooldown", () -> new PerkCooldownEffect(0xFFD140));
+
+    /** "Chest Sense" — shown while the Chest Sense perk's outlines glow. */
+    public static final DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.ChestSenseEffect> CHEST_SENSE =
+        MOB_EFFECTS.register("chest_sense", games.brennan.dungeontrain.registry.effect.ChestSenseEffect::new);
 
     private ModMobEffects() {}
 

@@ -4,7 +4,7 @@
   "variants": [
     {
       "id": "2ndlevel",
-      "weight": 6
+      "weight": 5
     },
     {
       "id": "hall",
@@ -42,12 +42,12 @@
         "BETA",
         "ALPHA",
         "INFDEV",
-        "CLASSIC",
         "FAR_LANDS",
+        "CLASSIC",
+        "CAVES_OF_CHAOS",
         "LARGE_BIOMES",
         "AMPLIFIED",
-        "LOST_CITY",
-        "CAVES_OF_CHAOS"
+        "LOST_CITY"
       ]
     },
     {
@@ -98,7 +98,7 @@
     },
     {
       "id": "craftingmaze",
-      "weight": 2
+      "weight": 1
     },
     {
       "id": "leaves",
@@ -106,6 +106,30 @@
     },
     {
       "id": "ice",
+      "weight": 1
+    },
+    {
+      "id": "maze7",
+      "weight": 1
+    },
+    {
+      "id": "maze8",
+      "weight": 2
+    },
+    {
+      "id": "maze9",
+      "weight": 2
+    },
+    {
+      "id": "maze10",
+      "weight": 1
+    },
+    {
+      "id": "maze11",
+      "weight": 1
+    },
+    {
+      "id": "maze12wall",
       "weight": 1
     }
   ]

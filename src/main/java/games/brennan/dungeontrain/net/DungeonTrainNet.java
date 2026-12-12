@@ -1,6 +1,11 @@
 package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.effects.hoarder.ChestSensePacket;
+import games.brennan.dungeontrain.perks.effects.trader.RerollTradesRequestPacket;
+import games.brennan.dungeontrain.perks.effects.trader.RerollTradesStatusPacket;
+import games.brennan.dungeontrain.perks.effects.trader.RestockVillagerRequestPacket;
+import games.brennan.dungeontrain.perks.effects.trader.RestockVillagerStatusPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -28,7 +33,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "173";
+    public static final String PROTOCOL_VERSION = "243";
 
     private DungeonTrainNet() {}
 
@@ -41,8 +46,12 @@ public final class DungeonTrainNet {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(DungeonTrain.MOD_ID).versioned(PROTOCOL_VERSION);
 
+        // The broker's consignment window (trader/consign): market state down, presses up.
+        registrar.playToClient(ConsignmentStatePacket.TYPE, ConsignmentStatePacket.STREAM_CODEC, ConsignmentStatePacket::handle);
+        registrar.playToServer(ConsignmentActionPacket.TYPE, ConsignmentActionPacket.STREAM_CODEC, ConsignmentActionPacket::handle);
         registrar.playToClient(VariantHoverPacket.TYPE, VariantHoverPacket.STREAM_CODEC, VariantHoverPacket::handle);
         registrar.playToClient(CarriageIndexPacket.TYPE, CarriageIndexPacket.STREAM_CODEC, CarriageIndexPacket::handle);
+        registrar.playToClient(DeathScenePacket.TYPE, DeathScenePacket.STREAM_CODEC, DeathScenePacket::handle);
 
         // Dev-HUD read-out: is time on the train banking, and if not, which idle rule stopped it.
         registrar.playToClient(ActivityStatePacket.TYPE, ActivityStatePacket.STREAM_CODEC, ActivityStatePacket::handle);
@@ -58,6 +67,7 @@ public final class DungeonTrainNet {
         registrar.playToClient(EditorStatusPacket.TYPE, EditorStatusPacket.STREAM_CODEC, EditorStatusPacket::handle);
         registrar.playToClient(EditorMirrorPlotPacket.TYPE, EditorMirrorPlotPacket.STREAM_CODEC, EditorMirrorPlotPacket::handle);
         registrar.playToClient(BookSuspensionSyncPacket.TYPE, BookSuspensionSyncPacket.STREAM_CODEC, BookSuspensionSyncPacket::handle);
+        registrar.playToClient(ReplyUnlockSyncPacket.TYPE, ReplyUnlockSyncPacket.STREAM_CODEC, ReplyUnlockSyncPacket::handle);
         registrar.playToServer(VariantHotkeyPacket.TYPE, VariantHotkeyPacket.STREAM_CODEC, VariantHotkeyPacket::handle);
         registrar.playToClient(PartAssignmentSyncPacket.TYPE, PartAssignmentSyncPacket.STREAM_CODEC, PartAssignmentSyncPacket::handle);
         registrar.playToServer(PartAssignmentEditPacket.TYPE, PartAssignmentEditPacket.STREAM_CODEC, PartAssignmentEditPacket::handle);
@@ -75,14 +85,15 @@ public final class DungeonTrainNet {
         registrar.playToClient(EditorStrayBlocksPacket.TYPE, EditorStrayBlocksPacket.STREAM_CODEC, EditorStrayBlocksPacket::handle);
         registrar.playToClient(EditorDoorGhostsPacket.TYPE, EditorDoorGhostsPacket.STREAM_CODEC, EditorDoorGhostsPacket::handle);
         registrar.playToClient(EditorTunnelEnvelopePacket.TYPE, EditorTunnelEnvelopePacket.STREAM_CODEC, EditorTunnelEnvelopePacket::handle);
+        registrar.playToClient(WorkbenchShellFadePacket.TYPE, WorkbenchShellFadePacket.STREAM_CODEC, WorkbenchShellFadePacket::handle);
         registrar.playToClient(EditorPlotLabelsPacket.TYPE, EditorPlotLabelsPacket.STREAM_CODEC, EditorPlotLabelsPacket::handle);
         registrar.playToServer(EditorPlotActionPacket.TYPE, EditorPlotActionPacket.STREAM_CODEC, EditorPlotActionPacket::handle);
         registrar.playToClient(EditorTypeMenusPacket.TYPE, EditorTypeMenusPacket.STREAM_CODEC, EditorTypeMenusPacket::handle);
         registrar.playToClient(EditorMenusModePacket.TYPE, EditorMenusModePacket.STREAM_CODEC, EditorMenusModePacket::handle);
-        registrar.playToClient(EditorObserversPacket.TYPE, EditorObserversPacket.STREAM_CODEC, EditorObserversPacket::handle);
-        registrar.playToClient(EditorRedstoneTntPacket.TYPE, EditorRedstoneTntPacket.STREAM_CODEC, EditorRedstoneTntPacket::handle);
-        registrar.playToClient(EditorMobsModePacket.TYPE, EditorMobsModePacket.STREAM_CODEC, EditorMobsModePacket::handle);
-        registrar.playToClient(EditorTestMobsPacket.TYPE, EditorTestMobsPacket.STREAM_CODEC, EditorTestMobsPacket::handle);
+        registrar.playToClient(EditorResidentCategoryPacket.TYPE, EditorResidentCategoryPacket.STREAM_CODEC,
+            EditorResidentCategoryPacket::handle);
+        registrar.playToClient(EditorModeSettingsPacket.TYPE, EditorModeSettingsPacket.STREAM_CODEC, EditorModeSettingsPacket::handle);
+        registrar.playToClient(EditorQuickTogglesPacket.TYPE, EditorQuickTogglesPacket.STREAM_CODEC, EditorQuickTogglesPacket::handle);
         registrar.playToClient(EditorMobGhostsPacket.TYPE, EditorMobGhostsPacket.STREAM_CODEC, EditorMobGhostsPacket::handle);
         registrar.playToClient(CarriageGroupGapPacket.TYPE, CarriageGroupGapPacket.STREAM_CODEC, CarriageGroupGapPacket::handle);
         registrar.playToClient(PortalTwinBoxesPacket.TYPE, PortalTwinBoxesPacket.STREAM_CODEC, PortalTwinBoxesPacket::handle);
@@ -93,6 +104,8 @@ public final class DungeonTrainNet {
         registrar.playToServer(ReplayRecordingStatePacket.TYPE, ReplayRecordingStatePacket.STREAM_CODEC, ReplayRecordingStatePacket::handle);
         registrar.playToClient(DebugFlagsPacket.TYPE, DebugFlagsPacket.STREAM_CODEC, DebugFlagsPacket::handle);
         registrar.playToClient(BoardingProgressPacket.TYPE, BoardingProgressPacket.STREAM_CODEC, BoardingProgressPacket::handle);
+        // Craft Level Stats: the level tier a craft would be stamped at, for the result-slot range tooltip.
+        registrar.playToClient(CraftLevelTierPacket.TYPE, CraftLevelTierPacket.STREAM_CODEC, CraftLevelTierPacket::handle);
         // Dev-HUD read-out: is this player's movement being booked as travel on the train, and if
         // not, what is withholding it (an elytra glide outside the train, or simply being off it).
         registrar.playToClient(TravelCreditPacket.TYPE, TravelCreditPacket.STREAM_CODEC, TravelCreditPacket::handle);
@@ -106,6 +119,9 @@ public final class DungeonTrainNet {
         // corridor is occupied, and once empty when it clears. See portal/PortalPuppets.
         registrar.playToClient(PortalPuppetsPacket.TYPE, PortalPuppetsPacket.STREAM_CODEC, PortalPuppetsPacket::handle);
         registrar.playToClient(PortalRoomFogPacket.TYPE, PortalRoomFogPacket.STREAM_CODEC, PortalRoomFogPacket::handle);
+        // A World Border room's walls, as a box: the client draws the border on them and decides
+        // red or blue from the player each frame. See client/PortalRoomBorderRenderer.
+        registrar.playToClient(PortalRoomBorderPacket.TYPE, PortalRoomBorderPacket.STREAM_CODEC, PortalRoomBorderPacket::handle);
         // …and the same region trick again for the lightmap: a room whose template asked to be lit as
         // though it stood outdoors is named to the client as a box, and the client lifts its own
         // lightmap inside it. See client/ClientPortalRoomSky.
@@ -170,6 +186,7 @@ public final class DungeonTrainNet {
         registrar.playToServer(PhotoTributePacket.TYPE, PhotoTributePacket.STREAM_CODEC, PhotoTributePacket::handle);
         registrar.playToServer(OwnPhotoTributePacket.TYPE, OwnPhotoTributePacket.STREAM_CODEC, OwnPhotoTributePacket::handle);
         registrar.playToServer(OwnPhotoTrashPacket.TYPE, OwnPhotoTrashPacket.STREAM_CODEC, OwnPhotoTrashPacket::handle);
+        registrar.playToServer(PhotoReportPacket.TYPE, PhotoReportPacket.STREAM_CODEC, PhotoReportPacket::handle);
         registrar.playToClient(OwnPhotoTributeCostPacket.TYPE, OwnPhotoTributeCostPacket.STREAM_CODEC, OwnPhotoTributeCostPacket::handle);
 
         // Book-read telemetry: client measures a book read (open→close, per-page timing) and sends it on
@@ -199,12 +216,62 @@ public final class DungeonTrainNet {
         // Book vote: client casts 👍/👎 from the virtual vote page (buttons or Y/N hotkeys); server
         // re-validates the held stack's identity, stamps dt_book_vote (offline burn color), and
         // consent-gates the relay POST.
+        // Restock Villager perk: server tells the trade menu how many restocks are left on this
+        // villager; the menu's Restock button asks for one (server re-validates).
+        registrar.playToClient(RestockVillagerStatusPacket.TYPE,
+            RestockVillagerStatusPacket.STREAM_CODEC,
+            RestockVillagerStatusPacket::handle);
+        registrar.playToServer(RestockVillagerRequestPacket.TYPE,
+            RestockVillagerRequestPacket.STREAM_CODEC,
+            RestockVillagerRequestPacket::handle);
+        registrar.playToClient(ChestSensePacket.TYPE,
+            ChestSensePacket.STREAM_CODEC,
+            ChestSensePacket::handle);
+        registrar.playToClient(games.brennan.dungeontrain.perks.effects.archivist.follow.FollowsSyncPacket.TYPE,
+            games.brennan.dungeontrain.perks.effects.archivist.follow.FollowsSyncPacket.STREAM_CODEC,
+            games.brennan.dungeontrain.perks.effects.archivist.follow.FollowsSyncPacket::handle);
+        registrar.playToServer(games.brennan.dungeontrain.perks.effects.archivist.follow.FollowRequestPacket.TYPE,
+            games.brennan.dungeontrain.perks.effects.archivist.follow.FollowRequestPacket.STREAM_CODEC,
+            games.brennan.dungeontrain.perks.effects.archivist.follow.FollowRequestPacket::handle);
+        registrar.playToClient(RerollTradesStatusPacket.TYPE,
+            RerollTradesStatusPacket.STREAM_CODEC,
+            RerollTradesStatusPacket::handle);
+        registrar.playToServer(RerollTradesRequestPacket.TYPE,
+            RerollTradesRequestPacket.STREAM_CODEC,
+            RerollTradesRequestPacket::handle);
+        // Warlock: Summon Lightning's empty-hand attack, and Teleport Player's list/call/accept (server re-validates).
+        registrar.playToServer(games.brennan.dungeontrain.perks.effects.warlock.SummonLightningPacket.TYPE,
+            games.brennan.dungeontrain.perks.effects.warlock.SummonLightningPacket.STREAM_CODEC,
+            games.brennan.dungeontrain.perks.effects.warlock.SummonLightningPacket::handle);
+        registrar.playToServer(games.brennan.dungeontrain.perks.effects.warlock.TeleportCallPacket.TYPE,
+            games.brennan.dungeontrain.perks.effects.warlock.TeleportCallPacket.STREAM_CODEC,
+            games.brennan.dungeontrain.perks.effects.warlock.TeleportCallPacket::handle);
+        registrar.playToClient(games.brennan.dungeontrain.perks.effects.warlock.SacrificialBoltPacket.TYPE,
+            games.brennan.dungeontrain.perks.effects.warlock.SacrificialBoltPacket.STREAM_CODEC,
+            games.brennan.dungeontrain.perks.effects.warlock.SacrificialBoltPacket::handle);
+        registrar.playToClient(games.brennan.dungeontrain.perks.effects.warlock.TeleportListPacket.TYPE,
+            games.brennan.dungeontrain.perks.effects.warlock.TeleportListPacket.STREAM_CODEC,
+            games.brennan.dungeontrain.perks.effects.warlock.TeleportListPacket::handle);
+        // Standless Brewing: the inventory's Brew button asks the server to open the pocket brewing stand.
+        registrar.playToServer(games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewOpenPacket.TYPE,
+            games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewOpenPacket.STREAM_CODEC,
+            games.brennan.dungeontrain.perks.effects.alchemist.PocketBrewOpenPacket::handle);
+        registrar.playToClient(games.brennan.dungeontrain.perks.aura.AuraSyncPacket.TYPE,
+            games.brennan.dungeontrain.perks.aura.AuraSyncPacket.STREAM_CODEC,
+            games.brennan.dungeontrain.perks.aura.AuraSyncPacket::handle);
+        registrar.playToServer(games.brennan.dungeontrain.perks.aura.AuraTogglePacket.TYPE,
+            games.brennan.dungeontrain.perks.aura.AuraTogglePacket.STREAM_CODEC,
+            games.brennan.dungeontrain.perks.aura.AuraTogglePacket::handle);
+
         registrar.playToServer(BookVotePacket.TYPE, BookVotePacket.STREAM_CODEC, BookVotePacket::handle);
 
         // Book report: client asks for a community book to be pulled from the shared pool (the ⚠
         // control on the same vote page); server re-validates the held stack, stamps
         // dt_book_reported, and consent-gates the relay POST. Shared books only.
         registrar.playToServer(BookReportPacket.TYPE, BookReportPacket.STREAM_CODEC, BookReportPacket::handle);
+        // ⚠ on a lectern's player-written letter: reports its whole series. Server reads the series
+        // off the lectern at the sent position after a reach check — the client names no identity.
+        registrar.playToServer(LecternReportPacket.TYPE, LecternReportPacket.STREAM_CODEC, LecternReportPacket::handle);
         // The author-only siblings of Report — see BookVoteClientEvents for which book gets which.
         registrar.playToServer(BookProtestPacket.TYPE, BookProtestPacket.STREAM_CODEC, BookProtestPacket::handle);
         registrar.playToServer(BookPrivatePacket.TYPE, BookPrivatePacket.STREAM_CODEC, BookPrivatePacket::handle);
@@ -255,17 +322,25 @@ public final class DungeonTrainNet {
         registrar.playToClient(CinematicIntroPacket.TYPE, CinematicIntroPacket.STREAM_CODEC, CinematicIntroPacket::handle);
         registrar.playToClient(CinematicPreloadBeginPacket.TYPE, CinematicPreloadBeginPacket.STREAM_CODEC, CinematicPreloadBeginPacket::handle);
         registrar.playToServer(CinematicDonePacket.TYPE, CinematicDonePacket.STREAM_CODEC, CinematicDonePacket::handle);
+        // /dt cinematic loop | <shot> | stop: the death camera's shots on the living player.
+        registrar.playToClient(DeathShotsShowPacket.TYPE, DeathShotsShowPacket.STREAM_CODEC, DeathShotsShowPacket::handle);
 
         // On-train spawn deck-hold: server → joining/respawning player to keep
         // the client from free-falling off the deck during the spawn-storm stall.
         registrar.playToClient(SpawnDeckHoldPacket.TYPE, SpawnDeckHoldPacket.STREAM_CODEC, SpawnDeckHoldPacket::handle);
         registrar.playToClient(PortalLoadScreenPacket.TYPE, PortalLoadScreenPacket.STREAM_CODEC, PortalLoadScreenPacket::handle);
         registrar.playToClient(PortalTestSessionPacket.TYPE, PortalTestSessionPacket.STREAM_CODEC, PortalTestSessionPacket::handle);
+        registrar.playToServer(TributeRoomVisitPacket.TYPE, TributeRoomVisitPacket.STREAM_CODEC, TributeRoomVisitPacket::handle);
+        registrar.playToServer(TributeRoomVisitEndPacket.TYPE, TributeRoomVisitEndPacket.STREAM_CODEC, TributeRoomVisitEndPacket::handle);
+        registrar.playToClient(TributeRoomVisitStatePacket.TYPE, TributeRoomVisitStatePacket.STREAM_CODEC, TributeRoomVisitStatePacket::handle);
+        registrar.playToClient(TributeRoomSavedPacket.TYPE, TributeRoomSavedPacket.STREAM_CODEC, TributeRoomSavedPacket::handle);
+        registrar.playToClient(TributeRoomReportPacket.TYPE, TributeRoomReportPacket.STREAM_CODEC, TributeRoomReportPacket::handle);
 
         // Advancements keybind hint: server → the earning player on a gameplay
         // advancement. The client decides whether to show it (gated on its local
         // "opened advancements" flag) and renders it with the live keybind.
         registrar.playToClient(AdvancementsHintPacket.TYPE, AdvancementsHintPacket.STREAM_CODEC, AdvancementsHintPacket::handle);
+        registrar.playToClient(OpenPerksMenuPacket.TYPE, OpenPerksMenuPacket.STREAM_CODEC, OpenPerksMenuPacket::handle);
         registrar.playToClient(LifeDisqualifiedPacket.TYPE, LifeDisqualifiedPacket.STREAM_CODEC, LifeDisqualifiedPacket::handle);
         registrar.playToClient(ChallengesLockedPacket.TYPE, ChallengesLockedPacket.STREAM_CODEC, ChallengesLockedPacket::handle);
         registrar.playToClient(EarnedPhotoPacket.TYPE, EarnedPhotoPacket.STREAM_CODEC, EarnedPhotoPacket::handle);
@@ -281,6 +356,12 @@ public final class DungeonTrainNet {
         registrar.playToServer(CustomContentChoicePacket.TYPE, CustomContentChoicePacket.STREAM_CODEC, CustomContentChoicePacket::handle);
         registrar.playToClient(ShowDifficultyConfirmPacket.TYPE, ShowDifficultyConfirmPacket.STREAM_CODEC, ShowDifficultyConfirmPacket::handle);
         registrar.playToServer(DifficultyConfirmResponsePacket.TYPE, DifficultyConfirmResponsePacket.STREAM_CODEC, DifficultyConfirmResponsePacket::handle);
+
+        // Nap beds: a natural bed asks to save and quit (nap/NapService); the client answers.
+        registrar.playToClient(ShowNapPromptPacket.TYPE, ShowNapPromptPacket.STREAM_CODEC, ShowNapPromptPacket::handle);
+        registrar.playToServer(NapResponsePacket.TYPE, NapResponsePacket.STREAM_CODEC, NapResponsePacket::handle);
+        registrar.playToClient(NapSavedPacket.TYPE, NapSavedPacket.STREAM_CODEC, NapSavedPacket::handle);
+        registrar.playToClient(NapWokePacket.TYPE, NapWokePacket.STREAM_CODEC, NapWokePacket::handle);
 
         // Pause-menu "Abandon This Run": client → server kill request, ending the run via the death screen.
         registrar.playToServer(AbandonRunPacket.TYPE, AbandonRunPacket.STREAM_CODEC, AbandonRunPacket::handle);
@@ -305,6 +386,7 @@ public final class DungeonTrainNet {
         registrar.playToServer(BuilderProfileRequestPacket.TYPE, BuilderProfileRequestPacket.STREAM_CODEC, BuilderProfileRequestPacket::handle);
         registrar.playToClient(BuilderProfilePacket.TYPE, BuilderProfilePacket.STREAM_CODEC, BuilderProfilePacket::handle);
         registrar.playToServer(BuilderProfileActionPacket.TYPE, BuilderProfileActionPacket.STREAM_CODEC, BuilderProfileActionPacket::handle);
+        registrar.playToServer(BuilderSuggestionPacket.TYPE, BuilderSuggestionPacket.STREAM_CODEC, BuilderSuggestionPacket::handle);
         registrar.playToServer(BuilderProfileDeletePacket.TYPE, BuilderProfileDeletePacket.STREAM_CODEC, BuilderProfileDeletePacket::handle);
         registrar.playToClient(BuilderProfileDeleteResultPacket.TYPE, BuilderProfileDeleteResultPacket.STREAM_CODEC, BuilderProfileDeleteResultPacket::handle);
         registrar.playToServer(BuilderProfileDownloadPacket.TYPE, BuilderProfileDownloadPacket.STREAM_CODEC, BuilderProfileDownloadPacket::handle);
@@ -371,7 +453,10 @@ public final class DungeonTrainNet {
         // Network-access consent (community shared books): client → server login sync of the player's
         // Discord Presence "use the internet?" consent, so the server can gate book uploads.
         registrar.playToServer(NetworkConsentSyncPacket.TYPE, NetworkConsentSyncPacket.STREAM_CODEC, NetworkConsentSyncPacket::handle);
+        // The Riding Trader: the player's own unproven-account secret, fetched by their client (market/MarketKeys).
+        registrar.playToServer(MarketKeyPacket.TYPE, MarketKeyPacket.STREAM_CODEC, MarketKeyPacket::handle);
         registrar.playToServer(ContentModeSyncPacket.TYPE, ContentModeSyncPacket.STREAM_CODEC, ContentModeSyncPacket::handle);
+        registrar.playToServer(TributeWebhookSyncPacket.TYPE, TributeWebhookSyncPacket.STREAM_CODEC, TributeWebhookSyncPacket::handle);
 
         // Political Filter (community content): client → server login sync (+ on change) of the
         // player's preference, so per-player book selection can withhold politically-tagged content.
@@ -388,6 +473,11 @@ public final class DungeonTrainNet {
         // player's GLOBAL client-side read set, the fallback source for the loot selector's unread-first
         // when the relay can't personalise the pool. NOT consent-gated — carries only public pool ids.
         registrar.playToServer(SharedBookReadSyncPacket.TYPE, SharedBookReadSyncPacket.STREAM_CODEC, SharedBookReadSyncPacket::handle);
+        // Book replies: Reply button → Book and Quill handed over → editor opens; mail held state.
+        registrar.playToServer(BookReplyStartPacket.TYPE, BookReplyStartPacket.STREAM_CODEC, BookReplyStartPacket::handle);
+        registrar.playToClient(OpenReplyEditorPacket.TYPE, OpenReplyEditorPacket.STREAM_CODEC, OpenReplyEditorPacket::handle);
+        registrar.playToServer(MailHeldSyncPacket.TYPE, MailHeldSyncPacket.STREAM_CODEC, MailHeldSyncPacket::handle);
+        registrar.playToClient(MailHeldNotifyPacket.TYPE, MailHeldNotifyPacket.STREAM_CODEC, MailHeldNotifyPacket::handle);
 
         // World disintegration band: server → joining player with the per-world
         // carriage length + train flag, so the client can fade the sky/fog toward
@@ -419,6 +509,8 @@ public final class DungeonTrainNet {
         registrar.playToClient(TrainDebugBandPacket.TYPE, TrainDebugBandPacket.STREAM_CODEC, TrainDebugBandPacket::handle);
         // The band as the debug screen names it, for every player. See event/BandDimensionEvents.
         registrar.playToClient(BandDimensionPacket.TYPE, BandDimensionPacket.STREAM_CODEC, BandDimensionPacket::handle);
+        // How far the train's plot sat from its real X/Z at spawn, for targeted-block readouts. See event/PlotReadoutOffsetEvents.
+        registrar.playToClient(PlotReadoutOffsetPacket.TYPE, PlotReadoutOffsetPacket.STREAM_CODEC, PlotReadoutOffsetPacket::handle);
         // Where a save's relay upload has got to — drives the editor screen's "Uploading…" note and
         // its refresh once the build lands. See BuilderUploadStatusPacket.
         registrar.playToClient(BuilderUploadStatusPacket.TYPE, BuilderUploadStatusPacket.STREAM_CODEC, BuilderUploadStatusPacket::handle);
@@ -427,6 +519,11 @@ public final class DungeonTrainNet {
         // Hand-held Vista TV: right-click switches the set on or off (compat/vista/TvItems).
         registrar.playToServer(TvHeldTogglePacket.TYPE, TvHeldTogglePacket.STREAM_CODEC, TvHeldTogglePacket::handle);
         registrar.playToServer(TvStreamChoicePacket.TYPE, TvStreamChoicePacket.STREAM_CODEC, TvStreamChoicePacket::handle);
+        // Perks menu: unlock a perk / put a point in; the server judges and re-syncs (client/perks/PerksScreen).
+        registrar.playToServer(PerkUnlockPacket.TYPE, PerkUnlockPacket.STREAM_CODEC, PerkUnlockPacket::handle);
+        registrar.playToServer(PerkSpendPacket.TYPE, PerkSpendPacket.STREAM_CODEC, PerkSpendPacket::handle);
+        registrar.playToClient(PerkBalancesPacket.TYPE, PerkBalancesPacket.STREAM_CODEC, PerkBalancesPacket::handle);
+        registrar.playToClient(PerkRefusedPacket.TYPE, PerkRefusedPacket.STREAM_CODEC, PerkRefusedPacket::handle);
         // /dt flyspeed: the local player's creative sprint-fly multiplier. See player/SprintFlyBoost.
         registrar.playToClient(SprintFlyBoostPacket.TYPE, SprintFlyBoostPacket.STREAM_CODEC, SprintFlyBoostPacket::handle);
         // How many hidden advancements sit between two linked ones, for the "…" on the advancements
@@ -434,10 +531,19 @@ public final class DungeonTrainNet {
         registrar.playToClient(AdvancementGapsPacket.TYPE, AdvancementGapsPacket.STREAM_CODEC, AdvancementGapsPacket::handle);
         // Train wind: profile + seed + start X, so the client computes the wind itself. See wind/WindServer.
         registrar.playToClient(WindProfilePacket.TYPE, WindProfilePacket.STREAM_CODEC, WindProfilePacket::handle);
+        registrar.playToClient(PerkStatePacket.TYPE, PerkStatePacket.STREAM_CODEC, PerkStatePacket::handle);
+        // Past lives' perks, for the nap sky's past-life paths. See perks/PerkLifeHistory.
+        registrar.playToClient(PerkLivesPacket.TYPE, PerkLivesPacket.STREAM_CODEC, PerkLivesPacket::handle);
         // Spheres-band comets: launch + end only, the client flies and draws them. See event/SpheresComet.
         registrar.playToClient(CometPacket.TYPE, CometPacket.STREAM_CODEC, CometPacket::handle);
         // A shower of far-off comets around one about to strike the train (lap 0). See client/DistantComets.
         registrar.playToClient(CometShowerPacket.TYPE, CometShowerPacket.STREAM_CODEC, CometShowerPacket::handle);
+        // Login: which mobs the client holds photos of, for the shared mob collections. See compat/photo/SharedPhotoCriteria.
+        registrar.playToServer(PhotoAlbumReportPacket.TYPE, PhotoAlbumReportPacket.STREAM_CODEC, PhotoAlbumReportPacket::handle);
+        // Effects stuck at 00:00 on the client: the server re-sends or removes each. See client/StuckEffectWatcher.
+        registrar.playToServer(EffectStatusQueryPacket.TYPE, EffectStatusQueryPacket.STREAM_CODEC, EffectStatusQueryPacket::handle);
+        registrar.playToClient(HackPromptPacket.TYPE, HackPromptPacket.STREAM_CODEC, HackPromptPacket::handle);
+        registrar.playToServer(HackReportPacket.TYPE, HackReportPacket.STREAM_CODEC, HackReportPacket::handle);
     }
 
     /** Convenience: send a payload to the server (client → server). */

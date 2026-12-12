@@ -12,6 +12,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.security.PublicKey;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,10 +26,24 @@ import java.util.function.Consumer;
  * <pre>
  * GET  &lt;relayBase&gt;/restore/pending?uuid=&lt;no-dash uuid&gt;
  *   200 { "ok": true, "restore": { "id": "r_…", "inventory": [Stack], "armor": [Stack],
- *                                  "offhand": [Stack], "xpLevels": 32 } }
+ *                                  "offhand": [Stack], "xpLevels": 32, "run": Run } }
  *   200 { "ok": true, "restore": null }
+ *   Only the signed copy is read: "signed" is {"v":1,"uuid":"&lt;no-dash&gt;","exp":&lt;ms&gt;,"restore":{…}} as a
+ *   string and "sig" its Ed25519 signature ({@link RestoreSignature}). Unsigned, wrong player or
+ *   expired answers are ignored.
  *   Stack = { "slot": 0, "id": "minecraft:…", "count": 1, "nbt": "&lt;SNBT&gt;" }
- * POST /restore/ack  { uuid, id, state: "applied"|"declined", reason, placed, displaced, skipped }
+ *   Run   = { "x": 9140.6, "runState": "&lt;SNBT of dungeontrain:player_run_state&gt;",
+ *             "longWayBackMaxCarriage": 237 }   (optional; returns the player to that depth)
+ *   EnderChest = { "slot": "&lt;ECP slot key&gt;", "items": [Stack] }  (optional; from a relay backup.
+ *             Asked for with {@code &ec=1}: the relay holds such a restore back from older jars,
+ *             which would apply the items and lose the chest.)
+ * POST /restore/ack  { uuid, id, state: "applied"|"declined", reason, placed, displaced, skipped, relocatedX,
+ *                      chestPlaced }
+ * POST /restore/claim { uuid, id, nonce, world }  (asked for with {@code &claim=1} on pending)
+ *   200 { "ok": true, "first": true, "signed": "{v,kind:'restore-claim',uuid,exp,doc:{id,nonce,world}}", "sig" }
+ *   200 { "ok": true, "first": false, "reason": "claimed" }
+ *   The one-time go-ahead, asked for right before applying with a fresh nonce: the relay says yes to
+ *   one claim only, so a restore can't be applied twice even if its ack never arrives.
  * </pre>
  *
  * <p>Restores are queued by hand on the relay's admin explorer, only after Brennan has seen a bug
@@ -40,6 +55,14 @@ public final class InventoryRestoreClient {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     static final String ACK_PATH = "/restore/ack";
+    static final String CLAIM_PATH = "/restore/claim";
+    static final String CLAIM_KIND = "restore-claim";
+    /** Seconds before each claim retry (same nonce, so a lost yes comes back the same). */
+    static final long[] CLAIM_RETRY_DELAYS_SECONDS = {3L, 8L};
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
+    /** Furthest world-X a {@code run} may name: inside the world border with room for the train. */
+    static final double MAX_RUN_X = 29_000_000;
 
     // Pin HTTP/1.1 for local cleartext testing — see BookStatsClient for the rationale.
     private static final HttpClient HTTP = HttpClient.newBuilder()
@@ -54,8 +77,27 @@ public final class InventoryRestoreClient {
     /** One stack as the relay stores it. {@code nbt} is authoritative; {@code id}/{@code count} are for logs. */
     public record Stack(int slot, String id, int count, String nbt) {}
 
-    /** A pending restore. {@code xpLevels} is negative when the admin didn't set one. */
-    public record Restore(String id, List<Stack> inventory, List<Stack> armor, List<Stack> offhand, int xpLevels) {
+    /**
+     * Where a crashed or bugged run was, to put the player back there: world-X {@code x}, the run
+     * state as SNBT (authoritative, decoded by {@code PlayerRunState.CODEC}), and Long Way Back's
+     * furthest carriage, or negative when the save had none.
+     */
+    public record Run(double x, String runState, int longWayBackMaxCarriage) {}
+
+    /** One Ender Chest slot's contents, for the ECP slot key {@code slot}. Stack slots are 0..80. */
+    public record EnderChest(String slot, List<Stack> items) {}
+
+    /**
+     * A pending restore. {@code xpLevels} is negative when the admin didn't set one; {@code run} is
+     * null unless the admin also asked to return the player to their depth.
+     */
+    public record Restore(String id, List<Stack> inventory, List<Stack> armor, List<Stack> offhand, int xpLevels,
+                          Run run, EnderChest enderChest) {
+        public Restore(String id, List<Stack> inventory, List<Stack> armor, List<Stack> offhand, int xpLevels,
+                       Run run) {
+            this(id, inventory, armor, offhand, xpLevels, run, null);
+        }
+
         public List<Stack> all() {
             List<Stack> out = new ArrayList<>(inventory);
             out.addAll(armor);
@@ -70,7 +112,7 @@ public final class InventoryRestoreClient {
      */
     public static void fetch(UUID player, Consumer<Restore> callback) {
         try {
-            String url = DungeonTrain.relayBaseUrl() + "/restore/pending?uuid=" + noDashes(player);
+            String url = DungeonTrain.relayBaseUrl() + "/restore/pending?uuid=" + noDashes(player) + "&ec=1&claim=1";
             HttpRequest req = HttpRequest.newBuilder(URI.create(url))
                     .timeout(REQUEST_TIMEOUT)
                     .header("Accept", "application/json")
@@ -87,7 +129,8 @@ public final class InventoryRestoreClient {
                                 LOGGER.debug("[DungeonTrain] restore fetch -> HTTP {}", resp.statusCode());
                                 return;
                             }
-                            Restore restore = parse(resp.body());
+                            Restore restore = parseSigned(resp.body(), player, System.currentTimeMillis(),
+                                RestoreSignature.relayKey());
                             if (restore != null) callback.accept(restore);
                         } catch (Throwable t) {
                             LOGGER.debug("[DungeonTrain] restore parse failed: {}", t.toString());
@@ -98,8 +141,109 @@ public final class InventoryRestoreClient {
         }
     }
 
+    /** A fresh claim nonce: 32 lower-case hex characters. */
+    public static String newNonce() {
+        byte[] b = new byte[16];
+        RANDOM.nextBytes(b);
+        StringBuilder sb = new StringBuilder(32);
+        for (byte x : b) sb.append(String.format("%02x", x));
+        return sb.toString();
+    }
+
+    /**
+     * Ask the relay for the one-time go-ahead to apply restore {@code id} in world {@code world}.
+     * {@code callback} runs exactly once, on an HTTP thread: true only for a relay-signed yes to this
+     * very claim. Errors, 429 and 5xx are retried with the same nonce; anything else is a no.
+     * Direct, not through {@link RelayOutbox}: a late claim is how a restore could apply twice.
+     */
+    public static void claim(UUID player, String id, String nonce, String world, Consumer<Boolean> callback) {
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", noDashes(player));
+        body.addProperty("id", id);
+        body.addProperty("nonce", nonce);
+        body.addProperty("world", world);
+        try {
+            sendClaim(body, 0, callback);
+        } catch (Throwable t) {
+            LOGGER.info("[DungeonTrain] restore claim failed to start: {}", t.toString());
+            callback.accept(false);
+        }
+    }
+
+    private static void sendClaim(JsonObject body, int attempt, Consumer<Boolean> callback) {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + CLAIM_PATH))
+                .timeout(REQUEST_TIMEOUT)
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), java.nio.charset.StandardCharsets.UTF_8))
+                .build();
+        HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> {
+            boolean yes = false;
+            try {
+                boolean retryable = err != null || resp.statusCode() == 429 || resp.statusCode() >= 500;
+                if (retryable && attempt < CLAIM_RETRY_DELAYS_SECONDS.length) {
+                    java.util.concurrent.CompletableFuture
+                        .delayedExecutor(CLAIM_RETRY_DELAYS_SECONDS[attempt], java.util.concurrent.TimeUnit.SECONDS)
+                        .execute(() -> sendClaim(body, attempt + 1, callback));
+                    return;
+                }
+                yes = err == null && resp.statusCode() / 100 == 2
+                    && claimAccepted(resp.body(), body, System.currentTimeMillis(), null);
+                if (!yes) {
+                    LOGGER.info("[DungeonTrain] restore claim {} refused: {}", body.get("id").getAsString(),
+                        err != null ? err.toString() : "HTTP " + resp.statusCode());
+                }
+            } catch (Throwable t) {
+                LOGGER.info("[DungeonTrain] restore claim answer unreadable: {}", t.toString());
+            }
+            callback.accept(yes);
+        });
+    }
+
+    /**
+     * Whether {@code answer} is a relay-signed yes to the claim in {@code sent}: kind
+     * {@value #CLAIM_KIND}, this player, and the same id, nonce and world. {@code key} null means the
+     * relay's real key (and a dev build's test key). Never throws.
+     */
+    static boolean claimAccepted(String answer, JsonObject sent, long nowMs, PublicKey key) {
+        try {
+            JsonElement root = JsonParser.parseString(answer);
+            if (!root.isJsonObject()) return false;
+            JsonObject o = root.getAsJsonObject();
+            JsonElement first = o.get("first");
+            if (first == null || !first.isJsonPrimitive() || !first.getAsJsonPrimitive().isBoolean() || !first.getAsBoolean()) {
+                return false;
+            }
+            String uuid = sent.get("uuid").getAsString();
+            java.util.Optional<JsonObject> doc = key == null
+                ? SignedRelayDoc.read(o, CLAIM_KIND, uuid, nowMs)
+                : SignedRelayDoc.read(o, CLAIM_KIND, uuid, nowMs, key);
+            return doc.isPresent()
+                && SignedRelayDoc.hasString(doc.get(), "id", sent.get("id").getAsString())
+                && SignedRelayDoc.hasString(doc.get(), "nonce", sent.get("nonce").getAsString())
+                && SignedRelayDoc.hasString(doc.get(), "world", sent.get("world").getAsString());
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     /** What happened to a restore, as reported back to the relay. */
-    public record Outcome(boolean applied, String reason, int placed, int displaced, int skipped) {}
+    public record Outcome(boolean applied, String reason, int placed, int displaced, int skipped, Double relocatedX,
+                          Integer chestPlaced) {
+        public Outcome(boolean applied, String reason, int placed, int displaced, int skipped) {
+            this(applied, reason, placed, displaced, skipped, null, null);
+        }
+
+        public Outcome withRelocatedX(double x) {
+            return new Outcome(applied, reason, placed, displaced, skipped, x, chestPlaced);
+        }
+
+        /** {@code reason} is only filled in when it had none (a chest skipped on a slot mismatch). */
+        public Outcome withChest(int placedInChest, String why) {
+            String r = reason == null || reason.isBlank() ? why : reason;
+            return new Outcome(applied, r, placed, displaced, skipped, relocatedX, placedInChest);
+        }
+    }
 
     /** Queue the answer for delivery through {@link RelayOutbox}, which retries. Never throws. */
     public static void ack(UUID player, String id, Outcome outcome) {
@@ -115,12 +259,44 @@ public final class InventoryRestoreClient {
         o.addProperty("placed", outcome.placed());
         o.addProperty("displaced", outcome.displaced());
         o.addProperty("skipped", outcome.skipped());
+        if (outcome.relocatedX() != null) o.addProperty("relocatedX", outcome.relocatedX());
+        if (outcome.chestPlaced() != null) o.addProperty("chestPlaced", outcome.chestPlaced());
         return o.toString();
     }
 
     /**
-     * Parse the relay body, or null when there is no usable restore — none pending, or a shape we
-     * don't understand. Package-private so the wire contract is pinned in a test.
+     * The restore in a relay answer, or null unless it is signed by {@code key}, addressed to
+     * {@code player} and not yet expired at {@code nowMs}. The restore is read out of the signed
+     * string itself, so nothing outside the signature is ever trusted.
+     */
+    static Restore parseSigned(String body, UUID player, long nowMs, PublicKey key) {
+        JsonElement root = JsonParser.parseString(body);
+        if (!root.isJsonObject()) return null;
+        JsonObject o = root.getAsJsonObject();
+        if (!o.has("signed") || !o.get("signed").isJsonPrimitive() || !o.has("sig") || !o.get("sig").isJsonPrimitive()) {
+            return null;
+        }
+        String signed = o.get("signed").getAsString();
+        if (!RestoreSignature.verify(key, signed, o.get("sig").getAsString())) {
+            LOGGER.warn("[DungeonTrain] Ignoring a restore with a bad signature");
+            return null;
+        }
+        JsonElement inner = JsonParser.parseString(signed);
+        if (!inner.isJsonObject()) return null;
+        JsonObject s = inner.getAsJsonObject();
+        if (!s.has("v") || s.get("v").getAsInt() != 1) return null;
+        if (!s.has("uuid") || !noDashes(player).equals(s.get("uuid").getAsString())) return null;
+        if (!s.has("exp") || s.get("exp").getAsLong() < nowMs) return null;
+        JsonObject wrapped = new JsonObject();
+        wrapped.addProperty("ok", true);
+        if (s.has("restore")) wrapped.add("restore", s.get("restore"));
+        return parse(wrapped.toString());
+    }
+
+    /**
+     * The restore object's shape, or null when there is no usable restore — none pending, or a shape
+     * we don't understand. Only reached through {@link #parseSigned}; package-private so the wire
+     * contract is pinned in a test.
      */
     static Restore parse(String body) {
         JsonElement root = JsonParser.parseString(body);
@@ -133,8 +309,38 @@ public final class InventoryRestoreClient {
         String id = r.get("id").getAsString();
         if (id.isBlank()) return null;
         int xp = r.has("xpLevels") && r.get("xpLevels").isJsonPrimitive() ? r.get("xpLevels").getAsInt() : -1;
-        Restore restore = new Restore(id, stacks(r, "inventory"), stacks(r, "armor"), stacks(r, "offhand"), xp);
-        return restore.all().isEmpty() && xp < 0 ? null : restore;
+        Run run = run(r);
+        EnderChest chest = enderChest(r);
+        Restore restore = new Restore(id, stacks(r, "inventory"), stacks(r, "armor"), stacks(r, "offhand"), xp, run,
+            chest);
+        return restore.all().isEmpty() && xp < 0 && run == null && chest == null ? null : restore;
+    }
+
+    /**
+     * The optional {@code run} block, or null when absent or malformed — a bad {@code run} never costs
+     * the player their items, it only means they stay where they are.
+     */
+    private static Run run(JsonObject r) {
+        if (!r.has("run") || !r.get("run").isJsonObject()) return null;
+        JsonObject o = r.getAsJsonObject("run");
+        if (!o.has("x") || !o.get("x").isJsonPrimitive() || !o.get("x").getAsJsonPrimitive().isNumber()) return null;
+        if (!o.has("runState") || !o.get("runState").isJsonPrimitive()) return null;
+        double x = o.get("x").getAsDouble();
+        String state = o.get("runState").getAsString();
+        if (!Double.isFinite(x) || Math.abs(x) > MAX_RUN_X || state.isBlank()) return null;
+        int lwb = o.has("longWayBackMaxCarriage") && o.get("longWayBackMaxCarriage").isJsonPrimitive()
+            ? o.get("longWayBackMaxCarriage").getAsInt() : -1;
+        return new Run(x, state, lwb);
+    }
+
+    /** The optional {@code enderChest} block, or null when absent or malformed. */
+    private static EnderChest enderChest(JsonObject r) {
+        if (!r.has("enderChest") || !r.get("enderChest").isJsonObject()) return null;
+        JsonObject o = r.getAsJsonObject("enderChest");
+        if (!o.has("slot") || !o.get("slot").isJsonPrimitive()) return null;
+        String slot = o.get("slot").getAsString();
+        if (slot.isBlank()) return null;
+        return new EnderChest(slot, stacks(o, "items"));
     }
 
     /** Stacks under {@code key}; an entry missing its slot or SNBT is dropped, never guessed at. */

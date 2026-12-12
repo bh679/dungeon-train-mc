@@ -1,0 +1,21 @@
+{
+  "id": "dungeon-chest",
+  "version": "0.2263.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "ui"
+  ],
+  "title": "Dungeon Chest",
+  "summary": "A new chest that keeps your gear from one life to the next. Store your armour, weapons, tools, keys and as many emeralds as you like, and find them waiting in the next world.",
+  "highlights": [
+    "Slots for armour, two weapons, a pickaxe, shovel and hoe, and each kind of trial key",
+    "An emerald slot with no limit"
+  ],
+  "pr": 3163,
+  "date": "2026-12-09",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

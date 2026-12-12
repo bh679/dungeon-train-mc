@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.event;
 
+import games.brennan.dungeontrain.cheat.ProtectionHolds;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
@@ -106,6 +107,9 @@ public final class RespawnDimensionEvents {
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        // A death visit respawns the player into their tribute room; the train comes after
+        // (placeAfterTributeRoom), once they have left it.
+        if (games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions.isVisiting(player.getUUID())) return;
         MinecraftServer server = player.getServer();
         if (server == null || server.isHardcore()) return;
 
@@ -133,6 +137,28 @@ public final class RespawnDimensionEvents {
         }
 
         placeOrWake(player, target, data, "Respawn");
+    }
+
+    /**
+     * The placement a respawn would have had, run once a tribute room visit ends: roll the starting
+     * dimension and put the player on its train. {@code true} when they were placed, {@code false}
+     * when this world has no train to place them on (they are left where they are).
+     */
+    public static boolean placeAfterTributeRoom(ServerPlayer player) {
+        MinecraftServer server = player.getServer();
+        if (server == null || server.isHardcore()) return false;
+        ServerLevel overworld = server.overworld();
+        DungeonTrainWorldData data = DungeonTrainWorldData.get(overworld);
+        if (!data.startsWithTrain()) return false;
+        StartingDimension rolled = StartingDimension.rollRespawnDimension(overworld.random.nextDouble());
+        ServerLevel target = server.getLevel(rolled.levelKey());
+        if (target == null) {
+            LOGGER.warn("[DungeonTrain] Tribute room: rolled dim {} not loaded — leaving {} where they are", rolled, player.getName().getString());
+            return false;
+        }
+        LOGGER.info("[DungeonTrain] Tribute room: rolled startingDimension={} for {}", rolled, player.getName().getString());
+        placeOrWake(player, target, data, "Tribute room");
+        return true;
     }
 
     /**
@@ -226,7 +252,7 @@ public final class RespawnDimensionEvents {
         player.teleportTo(target, sp.x(), sp.y(), sp.z(), sp.yaw(), sp.pitch());
         player.resetFallDistance();
         // DtpPlacementService clears this on landing or timeout, exactly as it does for /dtp.
-        player.setInvulnerable(true);
+        ProtectionHolds.hold(player, ProtectionHolds.Reason.PLACEMENT, ProtectionHolds.Reason.PLACEMENT.maxTicks());
         DtpPlacementService.enqueue(player, target, sp.x());
     }
 

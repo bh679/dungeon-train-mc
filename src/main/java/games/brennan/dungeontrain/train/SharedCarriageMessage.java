@@ -14,16 +14,17 @@ import java.util.List;
 /**
  * Dark-gray flavour chat line shown the moment a player steps onto a shared carriage — the same muted
  * "no one is here to answer" styling as {@link games.brennan.dungeontrain.narrative.SharedBookMessage}
- * (the book-burn / vote line). Two pools, chosen by whether the carriage is a fresh local canvas or a
+ * (the book-burn / vote line). Five pools, chosen by its fuel and by whether the carriage is a fresh local canvas or a
  * build leased from the relay pool:
  *
  * <ul>
- *   <li>{@link #newCarriage} — a fresh shared carriage; the lines hint, indirectly, that it invites
- *       change.</li>
- *   <li>{@link #seenCarriage} — a carriage someone else authored; the lines hint that another traveller
- *       has been here before.</li>
- *   <li>{@link #ownCarriage} — a build by someone in this world, come back around; the lines hint at
- *       recognising your own work.</li>
+ *   <li>{@code new} — a fresh shared carriage; the lines hint, indirectly, that it invites change.</li>
+ *   <li>{@code seen} — a carriage someone else authored; the lines hint that another traveller has been
+ *       here before.</li>
+ *   <li>{@code own} — a build by someone in this world, come back around; the lines hint at recognising
+ *       your own work.</li>
+ *   <li>{@code cold} / {@code last} — either with no fuel: a fresh one waits for its engine to be fed, a
+ *       travelled one has reached its last stop unless someone feeds it ({@link #pool}).</li>
  * </ul>
  *
  * <p>Each line is a {@link Component#translatable} template with a {@code %s} slot filled by a randomly
@@ -52,20 +53,65 @@ public final class SharedCarriageMessage {
     private static final int OWN_LINES = 6;
     /** Nouns keyed {@code chat.dungeontrain.shared_carriage.noun.1..NOUNS} (room / carriage / cart / space). */
     private static final int NOUNS = 4;
+    /** "Its engine is cold" lines for a fresh carriage with no fuel, keyed {@code ….cold.1..COLD_LINES}. */
+    private static final int COLD_LINES = 4;
+    /** "This is as far as it goes" lines for a travelled build arriving on no fuel, keyed {@code ….last.1..N}. */
+    private static final int LAST_LINES = 4;
+    /** "The engine catches" lines for the player who fuels a cold build, keyed {@code ….catches.1..N}. */
+    private static final int CATCH_LINES = 3;
 
-    /** A random "this is a fresh carriage that invites change" line, gray. */
-    public static Component newCarriage(RandomSource rng) {
-        return line("new", NEW_LINES, rng);
+    /** Which family of entry line a drifting build gets. */
+    public enum Pool { NEW, SEEN, OWN, COLD, LAST }
+
+    /**
+     * The entry line's family. Fuel comes first: a build with no coal (a known zero, never an unknown -1)
+     * goes nowhere until someone feeds it, so "invites change" would promise what it can't keep. A fresh one
+     * reads cold; one that has travelled, a stranger's or the player's own come back, is on its last stop.
+     * Pure, for the test.
+     */
+    public static Pool pool(boolean own, boolean leased, int fuel) {
+        if (fuel == 0) return own || leased ? Pool.LAST : Pool.COLD;
+        return own ? Pool.OWN : leased ? Pool.SEEN : Pool.NEW;
     }
 
-    /** A random "someone else has built here before you" line, gray. */
-    public static Component seenCarriage(RandomSource rng) {
-        return line("seen", SEEN_LINES, rng);
+    /** A random entry line from {@code pool} for a drifting carriage. */
+    public static Component carriageLine(Pool pool, RandomSource rng) {
+        return line(group(pool), count(pool), rng);
     }
 
-    /** A random "this one came back around to you" line, gray. */
-    public static Component ownCarriage(RandomSource rng) {
-        return line("own", OWN_LINES, rng);
+    /** A random entry line from {@code pool} for a drifting dimensional carriage's room. */
+    public static Component roomLine(Pool pool, RandomSource rng) {
+        return line(group(pool), count(pool), rng, roomNoun());
+    }
+
+    private static String group(Pool pool) {
+        return switch (pool) {
+            case NEW -> "new";
+            case SEEN -> "seen";
+            case OWN -> "own";
+            case COLD -> "cold";
+            case LAST -> "last";
+        };
+    }
+
+    private static int count(Pool pool) {
+        return switch (pool) {
+            case NEW -> NEW_LINES;
+            case SEEN -> SEEN_LINES;
+            case OWN -> OWN_LINES;
+            case COLD -> COLD_LINES;
+            case LAST -> LAST_LINES;
+        };
+    }
+
+    /** "The engine catches", to the player who fuelled a cold drifting carriage. */
+    public static Component catchesCarriage(RandomSource rng) {
+        return line("catches", CATCH_LINES, rng);
+    }
+
+    /** {@link #catchesCarriage} for a dimensional carriage's room. */
+    public static Component catchesRoom(RandomSource rng) {
+        return line("catches", CATCH_LINES, rng, roomNoun());
     }
 
     private static Component line(String group, int count, RandomSource rng) {
@@ -84,19 +130,13 @@ public final class SharedCarriageMessage {
         return Component.translatable("chat.dungeontrain.shared_carriage.noun.room");
     }
 
-    /** {@link #newCarriage} for a dimensional carriage's room. */
-    public static Component newRoom(RandomSource rng) {
-        return line("new", NEW_LINES, rng, roomNoun());
-    }
-
-    /** {@link #seenCarriage} for a dimensional carriage's room. */
-    public static Component seenRoom(RandomSource rng) {
-        return line("seen", SEEN_LINES, rng, roomNoun());
-    }
-
-    /** {@link #ownCarriage} for a dimensional carriage's room. */
-    public static Component ownRoom(RandomSource rng) {
-        return line("own", OWN_LINES, rng, roomNoun());
+    /**
+     * Whether stepping aboard a drifting build should be announced at all. Not once every engine has been
+     * carried off: it can't drift on, so it reads as an ordinary carriage. A build that never had an engine
+     * (an old one with nowhere to put one) still has its fuel count, and keeps its message while that lasts.
+     */
+    public static boolean announces(int engines, int fuel) {
+        return engines > 0 || fuel > 0;
     }
 
     /** Ways to name the original builder, keyed {@code ….credit.creator.1..CREDIT_CREATOR_LINES}. */

@@ -1,0 +1,20 @@
+{
+  "id": "brew-button-clear-of-sorting-buttons",
+  "version": "0.2120.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Brew button no longer covers the sorting buttons",
+  "summary": "With the inventory sorting buttons installed, the Brew button sat on top of Drop All and part of the first sort button. While the Brew button shows, the sorting buttons now line up beside it, evenly spaced, with Drop All just above them.",
+  "highlights": [
+    "Drop All is visible and clickable again next to the Brew button",
+    "The sort buttons sit evenly spaced to the right of it"
+  ],
+  "pr": 2994,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

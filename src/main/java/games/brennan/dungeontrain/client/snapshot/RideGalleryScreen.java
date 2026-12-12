@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.slf4j.Logger;
 
@@ -32,6 +33,7 @@ public final class RideGalleryScreen extends Screen {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     // ---- Palette (ARGB), echoing NarrativeDeathScreen ----
+    private static final int BACKDROP     = 0xFF000000;
     private static final int OVERLAY      = 0xF2090A0D;
     private static final int TITLE        = 0xFFE6D6B0;
     private static final int SUBTITLE     = 0xFF9A8F74;
@@ -110,6 +112,9 @@ public final class RideGalleryScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        // Solid first: the world keeps rendering behind (the death screen does not pause), and the
+        // translucent wash alone let it flicker through.
+        g.fill(0, 0, this.width, this.height, BACKDROP);
         g.fill(0, 0, this.width, this.height, OVERLAY);
 
         int cx = this.width / 2;
@@ -177,7 +182,10 @@ public final class RideGalleryScreen extends Screen {
         }
         int dx = cx + (cw - dw) / 2;
         int dy = cy + (ch - dh) / 2;
-        g.blit(shot.texture(), dx, dy, dw, dh, 0.0f, 0.0f, shot.width(), shot.height(), shot.width(), shot.height());
+        // Still decoding (or lost): leave the cell empty this frame and never read the disk here.
+        ResourceLocation texture = shot.textureIfReady(Util.backgroundExecutor());
+        if (texture == null) return;
+        g.blit(texture, dx, dy, dw, dh, 0.0f, 0.0f, shot.width(), shot.height(), shot.width(), shot.height());
     }
 
     private void drawTab(GuiGraphics g, int x, int y, String text, int border, int textColor) {

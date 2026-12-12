@@ -81,8 +81,8 @@ public final class WindClientEvents {
         long tick = level.getGameTime();
         WindProfile profile = ClientWind.profile();
         SubLevel sub = ClientWind.pastStart(player.getX()) ? TrainExposure.subLevelUnder(level, player) : null;
-        double deepDark = WindZones.deepDarkFactor(level, player.blockPosition());
-        WindSample now = ClientWind.sampleAt(player.getX(), tick).scaled(deepDark);
+        double hereFactor = WindZones.positionFactor(level, player.blockPosition());
+        WindSample now = ClientWind.sampleAt(player.getX(), tick).scaled(hereFactor);
 
         TrainExposure.Result exposure = classify(sub, player, now);
         String skip = skipReason(player, sub);
@@ -96,7 +96,7 @@ public final class WindClientEvents {
                 ? now.strength() * extra * (player.onGround() ? 1.0 : profile.airFactor()) : 0.0;
         WindFeel.update(windOnYou, now);
 
-        WindSample ahead = ClientWind.sampleAt(player.getX(), tick + profile.visualLeadTicks()).scaled(deepDark);
+        WindSample ahead = ClientWind.sampleAt(player.getX(), tick + profile.visualLeadTicks()).scaled(hereFactor);
         // Timing of a gust: sound and streaks both start visualLeadTicks early (you hear and see it coming before
         // it shoves); while it is pushing you the sound also follows the wind now, so it lasts through the shove.
         WindSound.update(player, now, ahead, exposure, TrainExposure.underTerrain(player));

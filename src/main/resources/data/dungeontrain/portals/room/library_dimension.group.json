@@ -1,9 +1,27 @@
 {
   "schemaVersion": 3,
-  "selfWeight": 3,
+  "selfWeight": 8,
   "variants": [
     {
       "id": "pretty",
+      "weight": 1
+    },
+    {
+      "id": "librarydimension2",
+      "weight": 8
+    },
+    {
+      "id": "openlibrary",
+      "weight": 3,
+      "minLevel": 5
+    },
+    {
+      "id": "openlibflat",
+      "weight": 2,
+      "minLevel": 4
+    },
+    {
+      "id": "parkslibrary",
       "weight": 1
     }
   ]

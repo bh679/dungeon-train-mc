@@ -1,0 +1,137 @@
+package games.brennan.dungeontrain.perf;
+
+import games.brennan.dungeontrain.perf.TickPhaseClock.EntityGroup;
+import games.brennan.dungeontrain.perf.TickPhaseClock.Phase;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+/** Drives {@link TickPhaseClock} with a hand-stepped clock: 1 ms per step. */
+final class TickPhaseClockTest {
+
+    private long now;
+    private final TickPhaseClock clock = new TickPhaseClock(() -> now);
+    private final Object level = new Object();
+
+    private void ms(long n) {
+        now += n * 1_000_000L;
+    }
+
+    /** One tick: 1 ms server pre, a level with 2 ms events, 3 ms world, 10 ms entities, 4 ms post, 5 ms connections. */
+    private void tick() {
+        clock.start();
+        ms(1);
+        clock.enter(level);
+        ms(2);
+        clock.switchTo(Phase.WORLD);
+        ms(3);
+        clock.switchTo(Phase.ENTITIES);
+        ms(10);
+        clock.switchTo(Phase.EV_POST);
+        ms(4);
+        clock.exit();
+        clock.switchTo(Phase.CONN);
+        ms(5);
+        clock.end();
+        ms(25); // between ticks: nobody's time
+    }
+
+    @Test
+    @DisplayName("phases partition the tick: every millisecond lands in exactly one")
+    void partition() {
+        tick();
+        tick();
+        TickPhaseClock.Window w = clock.drainWindow(level);
+        assertEquals(2, w.ticks());
+        assertEquals(1.0, w.serverMs(Phase.SRV_PRE), 1e-9);
+        assertEquals(2.0, w.levelMs(Phase.EV_PRE), 1e-9);
+        assertEquals(3.0, w.levelMs(Phase.WORLD), 1e-9);
+        assertEquals(10.0, w.levelMs(Phase.ENTITIES), 1e-9);
+        assertEquals(4.0, w.levelMs(Phase.EV_POST), 1e-9);
+        assertEquals(5.0, w.serverMs(Phase.CONN), 1e-9);
+        assertEquals(25.0, w.totalMs(), 1e-9, "the 25 ms between ticks is not counted");
+    }
+
+    @Test
+    @DisplayName("a drain mid-tick sees only completed ticks")
+    void wholeTicksOnly() {
+        tick();
+        clock.start();
+        ms(1);
+        clock.enter(level);
+        ms(7);
+        TickPhaseClock.Window w = clock.drainWindow(level);
+        assertEquals(1, w.ticks());
+        assertEquals(2.0, w.levelMs(Phase.EV_PRE), 1e-9);
+        clock.exit();
+        clock.end();
+        TickPhaseClock.Window next = clock.drainWindow(level);
+        assertEquals(1, next.ticks());
+        assertEquals(7.0, next.levelMs(Phase.EV_PRE), 1e-9);
+    }
+
+    @Test
+    @DisplayName("nested work is taken out of its parent phase")
+    void pushPop() {
+        clock.start();
+        clock.enter(level);
+        clock.switchTo(Phase.ENTITIES);
+        ms(4);
+        Phase outer = clock.pushPhase(Phase.CHUNK_WAIT);
+        ms(30);
+        clock.popPhase(outer);
+        ms(6);
+        clock.exit();
+        clock.end();
+        TickPhaseClock.Window w = clock.drainWindow(level);
+        assertEquals(10.0, w.levelMs(Phase.ENTITIES), 1e-9);
+        assertEquals(30.0, w.levelMs(Phase.CHUNK_WAIT), 1e-9);
+    }
+
+    @Test
+    @DisplayName("the entity phase reads live, without the nested time")
+    void entityNanosNow() {
+        clock.start();
+        clock.enter(level);
+        clock.switchTo(Phase.ENTITIES);
+        ms(4);
+        long before = clock.phaseNanosNow(Phase.ENTITIES);
+        Phase outer = clock.pushPhase(Phase.PHYS);
+        ms(50);
+        clock.popPhase(outer);
+        ms(3);
+        assertEquals(3_000_000L, clock.phaseNanosNow(Phase.ENTITIES) - before);
+        clock.addEntity(EntityGroup.CARRIAGE, 3_000_000L);
+        clock.exit();
+        clock.end();
+        assertEquals(3.0, clock.drainWindow(level).entityMs(EntityGroup.CARRIAGE), 1e-9);
+    }
+
+    @Test
+    @DisplayName("chunk markers outside the level's chunk phase are ignored")
+    void chunkMarkersOnlyInChunkPhase() {
+        clock.start();
+        clock.switchTo(Phase.SAVE);
+        ms(8);
+        clock.switchChunk(Phase.CHUNK_UNLOAD); // ServerChunkCache.tick called from the save
+        ms(2);
+        clock.end();
+        TickPhaseClock.Window w = clock.drainWindow(level);
+        assertEquals(0, w.ticks(), "a level that never ticked has no window");
+        assertEquals(10_000_000L, w.server()[Phase.SAVE.ordinal()]);
+        assertEquals(0L, w.server()[Phase.CHUNK_UNLOAD.ordinal()]);
+    }
+
+    @Test
+    @DisplayName("markers and pushes do nothing while the clock is stopped")
+    void stoppedClock() {
+        clock.switchTo(Phase.ENTITIES);
+        ms(5);
+        assertNull(clock.pushPhase(Phase.PHYS));
+        clock.popPhase(null);
+        clock.end();
+        assertEquals(0.0, clock.drainWindow(level).totalMs(), 1e-9);
+    }
+}

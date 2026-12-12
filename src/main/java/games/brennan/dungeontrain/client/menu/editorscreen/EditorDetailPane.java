@@ -49,7 +49,8 @@ public final class EditorDetailPane {
     static final int OFFSET_DISTANCE_MIN_W = 16;
 
     /** What a click landed on. */
-    public enum HitKind { NONE, ICON, ROW, TEST, RESEED, PREVIEW, SHEET, GO_HERE, OLDER, NEWER, PAGE_PREV, PAGE_NEXT, LOOT_ITEM, EDIT_NOTE, BLOCK_GROUP, TEST_ICON, TEST_ROW, OFFSET_ICON, OFFSET_DISTANCE }
+    public enum HitKind { NONE, ICON, ROW, TEST, RESEED, PREVIEW, SHEET, GO_HERE, OLDER, NEWER, PAGE_PREV, PAGE_NEXT, LOOT_ITEM, EDIT_NOTE, BLOCK_GROUP, TEST_ICON, TEST_ROW,
+        OFFSET_ICON, OFFSET_DISTANCE, REVIEW_ACCEPT, REVIEW_FEEDBACK, REVIEW_RESUBMIT, REVIEW_DECLINE }
 
     private final VersionStrip versions = new VersionStrip();
     /** The relay row of the selected template, and the version of it being shown (0 = as it is now). */
@@ -75,6 +76,14 @@ public final class EditorDetailPane {
     private String reviewComment = "";
     private String reviewVersion = "";
     private String reviewVersionOp = "";
+    /**
+     * The relay row behind a staged Workbench build, when it is somebody else's: the verdict row on
+     * the Submitted answers page reviews this. Null for the player's own build and for anything that
+     * is not staged.
+     */
+    private BuilderProfilePacket.Entry reviewEntry;
+    private boolean reviewLive;
+    private SubmissionPage.Buttons reviewButtons = SubmissionPage.Buttons.NONE;
     /** Which questions the selection earns and whether the player may edit them — asked of the server once. */
     private BuilderSubmitHintsRequests.Answer submitAnswer = BuilderSubmitHintsRequests.Answer.UNKNOWN;
     /** The Submitted answers page's Edit button as last drawn; null when not on screen. */
@@ -156,16 +165,21 @@ public final class EditorDetailPane {
         // The offset row gives way to a test: the author stands in the test copy, not the plot, and
         // the floor-size pane has no room for both rows above the sheet.
         boolean offsetOpen = EditorScreenState.offsetRowOpen() && ctx.hasSelection() && !testing;
-        // The editing row first: the offset row under it takes the size its buttons came out at.
+        // The Flip button's axis row takes the same slot, and gives way the same way.
+        boolean flipOpen = EditorScreenState.flipRowOpen() && ctx.hasSelection() && !testing;
+        // The editing row first: the row under it takes the size its buttons came out at.
         icons = EditorScreenActions.icons(ctx, DungeonTrainNet::sendToServer, relayId);
         IconRow row = layoutIcons(icons.size(), layout.icons().x(), layout.icons().w());
         iconX = row.x();
         iconCell = row.cell();
-        this.layout = testing ? layout.withTestRow() : offsetOpen ? layout.withOffsetRow(iconCell) : layout;
+        this.layout = testing ? layout.withTestRow()
+            : offsetOpen || flipOpen ? layout.withOffsetRow(iconCell) : layout;
         layout = this.layout;
         offsetIcons = offsetOpen
-            ? OffsetControls.icons(ctx.standingInSelection(), EditorScreenState.offsetDistance()) : List.of();
-        int[] offsetX = layoutOffsetIcons(offsetIcons.size(), layout.offsetIcons().x(), iconCell);
+            ? OffsetControls.icons(ctx.standingInSelection(), EditorScreenState.offsetDistance())
+            : flipOpen ? FlipControls.icons(ctx.standingInSelection()) : List.of();
+        int[] offsetX = flipOpen ? layoutFlipIcons(offsetIcons.size(), layout.offsetIcons().x(), iconCell)
+            : layoutOffsetIcons(offsetIcons.size(), layout.offsetIcons().x(), iconCell);
         offsetIconX = java.util.Arrays.copyOf(offsetX, offsetIcons.size());
         offsetDistanceRect = offsetOpen ? new InventoryEditorLayout.Rect(offsetX[offsetIcons.size()],
             layout.offsetIcons().y(), offsetDistanceWidth(iconCell), iconCell) : null;
@@ -197,15 +211,32 @@ public final class EditorDetailPane {
         // is the only one that carries the answers. No answers, no page — as with the Loot page.
         // Any template the relay holds has the page, answered or not: its questions are worth seeing,
         // and editable, before the build is ever submitted.
-        BuilderProfilePacket.Entry own = BuilderProfileState.ownBuild(relayId);
-        submitNote = own == null ? SubmitNote.EMPTY : own.note();
-        review = own == null ? "" : own.review();
-        reviewComment = own == null ? "" : own.reviewComment();
-        reviewVersion = own == null ? "" : own.reviewVersion();
-        reviewVersionOp = own == null ? "" : own.reviewVersionOp();
-        submitAnswer = own == null ? BuilderSubmitHintsRequests.Answer.UNKNOWN
-            : BuilderSubmitHintsRequests.peek(relayId, "", false);
-        int submitPages = own == null ? 0 : 1;
+        // A build staged on the Workbench is somebody's relay row too: its answers and review state
+        // come from the row the Workbench tab (or Find a Builder) listed, and the developer gets the
+        // verdict row on it here, standing in the build, rather than only on the relay listing.
+        // Never read off My Builds for one: the dev and live relays number rows independently, so a
+        // live build can share its id with one of this player's own dev builds and read as "mine".
+        boolean staged = ctx.hasSelection() && ctx.selection().category() == PlotCategory.WORKBENCH;
+        BuilderProfilePacket.Entry own = staged ? null : BuilderProfileState.ownBuild(relayId);
+        BuilderProfilePacket.Entry other = staged && relayId > 0 ? EditorCreatorBuilds.byId(relayId) : null;
+        // The server's answer is cached by relay id alone, so a staged build asks afresh on selection
+        // rather than inheriting an answer given about the other relay's row of the same number.
+        if (other != null && newSelection) BuilderSubmitHintsRequests.forget(relayId);
+        // No listing has carried this row yet (the Workbench tab was not opened this session): fetch
+        // the queue it sits in, and the page appears once the answer lands.
+        if (staged && relayId > 0 && other == null) EditorCreatorBuilds.requestRowFor(relayId);
+        BuilderProfilePacket.Entry shownEntry = own != null ? own : other;
+        reviewEntry = other;
+        reviewLive = other == null ? false : EditorCreatorBuilds.liveOf(relayId);
+        submitNote = shownEntry == null ? SubmitNote.EMPTY : shownEntry.note();
+        review = shownEntry == null ? "" : shownEntry.review();
+        reviewComment = shownEntry == null ? "" : shownEntry.reviewComment();
+        reviewVersion = shownEntry == null ? "" : shownEntry.reviewVersion();
+        reviewVersionOp = shownEntry == null ? "" : shownEntry.reviewVersionOp();
+        submitAnswer = own != null ? BuilderSubmitHintsRequests.peek(relayId, "", false)
+            : other != null ? BuilderSubmitHintsRequests.peek(relayId, EditorCreatorBuilds.ownerOf(other), reviewLive)
+            : BuilderSubmitHintsRequests.Answer.UNKNOWN;
+        int submitPages = shownEntry == null ? 0 : 1;
         int perBlockPage = LootGrid.of(lootGridArea(), 0).capacity();
         int blockPages = blockEntries.isEmpty() || perBlockPage <= 0 ? 0
             : (blockEntries.size() + perBlockPage - 1) / perBlockPage;
@@ -266,6 +297,13 @@ public final class EditorDetailPane {
             xs[i] = x;
             x += cell + ICON_GAP;
         }
+        return xs;
+    }
+
+    /** Where each axis button of the Flip row starts: side by side, one group, no distance box. */
+    static int[] layoutFlipIcons(int count, int x0, int cell) {
+        int[] xs = new int[count];
+        for (int i = 0; i < count; i++) xs[i] = x0 + i * (cell + ICON_GAP);
         return xs;
     }
 
@@ -423,6 +461,26 @@ public final class EditorDetailPane {
     /** True while the Submitted answers page is showing. */
     public boolean onSubmitPage() { return pages.isSubmitPage(page); }
 
+    /** Whether the verdict row is offered: a staged build of somebody else's, and this player may review. */
+    private boolean canReview() {
+        return reviewEntry != null && submitAnswer.canReview();
+    }
+
+    /** The developer's verdict on the staged build behind the selection — the Submitted answers page's row. */
+    public void openReview(String verdict) {
+        openReview(verdict, null);
+    }
+
+    /** As above, with what follows the sent verdict — the commit picker after an accept. */
+    public void openReview(String verdict, Runnable afterSent) {
+        if (!canReview()) return;
+        games.brennan.dungeontrain.client.builder.BuilderReviewCommentScreen.open(reviewEntry, reviewLive, verdict, afterSent);
+    }
+
+    private static boolean hits(InventoryEditorLayout.Rect r, double mx, double my) {
+        return r != null && r.contains(mx, my);
+    }
+
     /** The page the body is on, zero-based: 0 is the model and its sheet, the rest are the rows. */
     public int page() { return page; }
 
@@ -437,6 +495,7 @@ public final class EditorDetailPane {
                        float yaw, int mouseX, int mouseY) {
         hovered = hitTest(mouseX, mouseY);
         editNoteRect = null;
+        reviewButtons = SubmissionPage.Buttons.NONE;
         drawHeader(g, font, theme, art);
         String name = tile == null ? "" : tile.variant().displayName();
         shownName = name;
@@ -467,9 +526,22 @@ public final class EditorDetailPane {
                 sheetLines = TemplateDataSheet.lines(tile, pathLabel, summary,
                     tile == null ? EditorRosterIndex.Provenance.BUILTIN : EditorRosterIndex.provenanceOf(tile.variant()),
                     ctx.selection(), roomRows);
-                sheetCells = TemplateDataSheet.place(sheetLines, layout.sheet(), font);
-                TemplateDataSheet.draw(g, font, layout.sheet(), sheetLines, sheetCells,
+                // A reviewer's verdict row stands at the foot of the first page too, in sight without
+                // turning to the answers: the sheet gives up one row's height to it.
+                InventoryEditorLayout.Rect sheet = layout.sheet();
+                if (canReview()) {
+                    int rowH = SubmissionPage.BUTTON_H + 2;
+                    sheet = new InventoryEditorLayout.Rect(sheet.x(), sheet.y(), sheet.w(), Math.max(0, sheet.h() - rowH));
+                }
+                sheetCells = TemplateDataSheet.place(sheetLines, sheet, font);
+                TemplateDataSheet.draw(g, font, sheet, sheetLines, sheetCells,
                     hovered.kind() == HitKind.SHEET ? hovered.index() : -1);
+                if (canReview()) {
+                    InventoryEditorLayout.Rect full = layout.sheet();
+                    reviewButtons = SubmissionPage.drawVerdicts(g, font, new InventoryEditorLayout.Rect(
+                        full.x() + 2, full.bottom() - SubmissionPage.BUTTON_H - 1, Math.max(10, full.w() - 4),
+                        SubmissionPage.BUTTON_H), review, mouseX, mouseY);
+                }
             }
         } else {
             // Nothing of the model page is hittable while another page is up.
@@ -477,9 +549,12 @@ public final class EditorDetailPane {
             sheetCells = List.of();
             if (onBlocksPage()) drawBlocksPage(g, font);
             else if (onLootPage()) drawLootPage(g, font, theme);
-            else if (onSubmitPage()) editNoteRect = SubmissionPage.draw(g, font, rowArea(), submitNote,
-                submitAnswer.hints(), submitAnswer.canEdit(), false, review, reviewComment, reviewVersion, reviewVersionOp,
-                mouseX, mouseY).edit();
+            else if (onSubmitPage()) {
+                reviewButtons = SubmissionPage.draw(g, font, rowArea(), submitNote,
+                    submitAnswer.hints(), submitAnswer.canEdit(), canReview(), review, reviewComment, reviewVersion,
+                    reviewVersionOp, mouseX, mouseY);
+                editNoteRect = reviewButtons.edit();
+            }
             else drawRows(g, font, theme);
         }
         if (pages.hasPager()) drawPager(g, font);
@@ -496,8 +571,9 @@ public final class EditorDetailPane {
         DetailPainters.drawIconStrip(g, offsetIcons, offsetIconX, iconCell, layout.offsetIcons().y(), hov,
             i -> false,
             i -> !offsetIcons.get(i).enabled() ? DISABLED_ICON : i == hov ? DetailPainters.HOVER_INK : 0);
-        // The distance box: the step each button moves, typed over by clicking it.
+        // The distance box: the step each button moves, typed over by clicking it. Offset only.
         InventoryEditorLayout.Rect d = offsetDistanceRect;
+        if (d == null) return;
         boolean dHov = hovered.kind() == HitKind.OFFSET_DISTANCE;
         g.fill(d.x(), d.y(), d.right(), d.bottom(), dHov ? MenuRowPainter.CELL_HOVER : MenuRowPainter.CELL_IDLE);
         String step = String.valueOf(EditorScreenState.offsetDistance());
@@ -648,7 +724,10 @@ public final class EditorDetailPane {
         if (!icon.enabled()) return DISABLED_ICON;
         if ("save".equals(icon.id())) return EditorSaveStatus.tint(ctx.dirty(), System.currentTimeMillis());
         // Lit while its row is open, so the arrow says what pressing it again will do.
-        if (OffsetControls.TOGGLE.equals(icon.id()) && !offsetIcons.isEmpty()) return OFFSET_OPEN_TINT;
+        if (OffsetControls.TOGGLE.equals(icon.id()) && offsetDistanceRect != null) return OFFSET_OPEN_TINT;
+        if (FlipControls.TOGGLE.equals(icon.id()) && !offsetIcons.isEmpty() && offsetDistanceRect == null) {
+            return OFFSET_OPEN_TINT;
+        }
         if ("submit".equals(icon.id()) || "withdraw".equals(icon.id())) {
             return SubmitTint.of("withdraw".equals(icon.id()), System.currentTimeMillis());
         }
@@ -773,6 +852,12 @@ public final class EditorDetailPane {
         if (editNoteRect != null && onSubmitPage() && editNoteRect.contains(mx, my)) {
             return new Hit(HitKind.EDIT_NOTE, 0, 0);
         }
+        if ((onSubmitPage() || (onModelPage() && !testing)) && canReview()) {
+            if (hits(reviewButtons.accept(), mx, my)) return new Hit(HitKind.REVIEW_ACCEPT, 0, 0);
+            if (hits(reviewButtons.feedback(), mx, my)) return new Hit(HitKind.REVIEW_FEEDBACK, 0, 0);
+            if (hits(reviewButtons.resubmit(), mx, my)) return new Hit(HitKind.REVIEW_RESUBMIT, 0, 0);
+            if (hits(reviewButtons.decline(), mx, my)) return new Hit(HitKind.REVIEW_DECLINE, 0, 0);
+        }
         if (pages.hasPager() && pagerRect().contains(mx, my)) {
             return switch (EditorPager.hit(pagerRect(), page, pages.pageCount(), mx, my)) {
                 case PREV -> new Hit(HitKind.PAGE_PREV, 0, 0);
@@ -785,7 +870,9 @@ public final class EditorDetailPane {
             for (int i = 0; i < offsetIconX.length; i++) {
                 if (mx >= offsetIconX[i] && mx < offsetIconX[i] + iconCell) return new Hit(HitKind.OFFSET_ICON, i, 0);
             }
-            if (offsetDistanceRect.contains(mx, my)) return new Hit(HitKind.OFFSET_DISTANCE, 0, 0);
+            if (offsetDistanceRect != null && offsetDistanceRect.contains(mx, my)) {
+                return new Hit(HitKind.OFFSET_DISTANCE, 0, 0);
+            }
         }
         InventoryEditorLayout.Rect tr = layout.testIcons();
         if (testing && my >= tr.y() && my < tr.y() + ICON_CELL) {

@@ -1,6 +1,9 @@
 package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.editor.VariantBedColours;
+import games.brennan.dungeontrain.editor.VariantCharges;
+import games.brennan.dungeontrain.editor.VariantState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -45,8 +48,53 @@ public record BlockVariantSyncPacket(
     byte copyScope,
     byte spanMode,
     boolean connectSupported,
-    boolean growthSupported
+    boolean growthSupported,
+    boolean rotationFree,
+    byte slot
 ) implements CustomPacketPayload {
+
+    /** {@link #slot} of the cell's own menu. */
+    public static final byte SLOT_MAIN = 0;
+    /**
+     * {@link #slot} of the group panel stacked above it: right-click a "+ Group N" row and that
+     * group's menu opens there, while the main one stays open. The client places it itself.
+     */
+    public static final byte SLOT_CHILD = 1;
+
+    /** A sync for the main panel. */
+    public BlockVariantSyncPacket(String variantId, @Nullable BlockPos localPos, List<Entry> entries,
+                                  int lockId, Vec3 anchorPos, Vec3 anchorRight, Vec3 anchorUp,
+                                  byte copyRoll, boolean copySettingsSupported, byte copyScope,
+                                  byte spanMode, boolean connectSupported, boolean growthSupported,
+                                  boolean rotationFree) {
+        this(variantId, localPos, entries, lockId, anchorPos, anchorRight, anchorUp,
+            copyRoll, copySettingsSupported, copyScope, spanMode, connectSupported, growthSupported,
+            rotationFree, SLOT_MAIN);
+    }
+
+    /** This sync, addressed to {@code panel} ({@link #SLOT_MAIN} or {@link #SLOT_CHILD}). */
+    public BlockVariantSyncPacket withSlot(byte panel) {
+        return new BlockVariantSyncPacket(variantId, localPos, entries, lockId, anchorPos, anchorRight,
+            anchorUp, copyRoll, copySettingsSupported, copyScope, spanMode, connectSupported,
+            growthSupported, rotationFree, panel);
+    }
+
+    /** True when this sync is for the stacked group panel. */
+    public boolean isChild() {
+        return slot == SLOT_CHILD;
+    }
+
+    /**
+     * Pre-Rot-Free shape: the cell's lock group shares one rotation, the default. The menu draws
+     * the Rot pill only for a cell in a lock group ({@code lockId > 0}).
+     */
+    public BlockVariantSyncPacket(String variantId, @Nullable BlockPos localPos, List<Entry> entries,
+                                  int lockId, Vec3 anchorPos, Vec3 anchorRight, Vec3 anchorUp,
+                                  byte copyRoll, boolean copySettingsSupported, byte copyScope,
+                                  byte spanMode, boolean connectSupported, boolean growthSupported) {
+        this(variantId, localPos, entries, lockId, anchorPos, anchorRight, anchorUp,
+            copyRoll, copySettingsSupported, copyScope, spanMode, connectSupported, growthSupported, false);
+    }
 
     /**
      * Pre-growth shape: the plot does not grow columns at spawn, so the menu hides
@@ -131,13 +179,68 @@ public record BlockVariantSyncPacket(
      * reference renders red, the same warning the editor gives a dangling
      * loot-prefab link. Liveness is computed server-side because only the
      * server holds the sidecar's full reference graph.</p>
+     *
+     * <p>{@code charges} is a respawn anchor row's packed {@link VariantCharges#toInt} and
+     * {@code bedColours} a white bed row's {@link VariantBedColours#mask}; both carry their
+     * defaults on every other row. {@code slime} is a slime-type mob row's
+     * {@link games.brennan.dungeontrain.editor.VariantSlime#mask} (0 elsewhere), and
+     * {@code villagerMode} a villager row's {@link games.brennan.dungeontrain.editor.VariantVillager.Mode}
+     * ordinal (0, Job, elsewhere).</p>
      */
     public record Entry(String stateString, @Nullable String beNbt, int weight,
                         byte rotMode, byte rotDirMask, @Nullable String linkedLootPrefabId,
                         @Nullable String entityId, byte halfMode, int minDiff, int maxDiff,
                         int groupRef, boolean groupRefLive, byte activeMode, byte connectMode,
                         int growth, String painting, String condition, boolean conditionLive,
-                        String conditionGroupValues, String candles, String pot) {
+                        String conditionGroupValues, String candles, String pot, int trapped,
+                        int charges, int bedColours, int slime, byte sign, byte villagerMode) {
+
+        /** Backward-compat constructor for call sites that don't carry a villager job mode (Job, 0). */
+        public Entry(String stateString, @Nullable String beNbt, int weight,
+                     byte rotMode, byte rotDirMask, @Nullable String linkedLootPrefabId,
+                     @Nullable String entityId, byte halfMode, int minDiff, int maxDiff,
+                     int groupRef, boolean groupRefLive, byte activeMode, byte connectMode,
+                     int growth, String painting, String condition, boolean conditionLive,
+                     String conditionGroupValues, String candles, String pot, int trapped,
+                     int charges, int bedColours, int slime, byte sign) {
+            this(stateString, beNbt, weight, rotMode, rotDirMask, linkedLootPrefabId, entityId,
+                halfMode, minDiff, maxDiff, groupRef, groupRefLive, activeMode, connectMode, growth,
+                painting, condition, conditionLive, conditionGroupValues, candles, pot, trapped,
+                charges, bedColours, slime, sign, (byte) 0);
+        }
+
+        /** {@link #sign} bit: the row picks its mount at spawn (Auto). */
+        public static final byte SIGN_AUTO = 1;
+        /** {@link #sign} bit: the row's text is the cell's shared text. */
+        public static final byte SIGN_SHARED = 2;
+        /** {@link #sign} bit: the row is locked to the cell's other sign rows. */
+        public static final byte SIGN_LOCKED = 4;
+
+        /** Packs a row's {@link games.brennan.dungeontrain.editor.VariantSign} into {@link #sign}. */
+        public static byte signBits(games.brennan.dungeontrain.editor.VariantSign s) {
+            return (byte) ((s.auto() ? SIGN_AUTO : 0) | (s.shared() ? SIGN_SHARED : 0)
+                | (s.locked() ? SIGN_LOCKED : 0));
+        }
+
+        /** The row's sign options, unpacked. */
+        public games.brennan.dungeontrain.editor.VariantSign signOptions() {
+            return new games.brennan.dungeontrain.editor.VariantSign((sign & SIGN_AUTO) != 0, (sign & SIGN_SHARED) != 0,
+                (sign & SIGN_LOCKED) != 0);
+        }
+
+        /** Backward-compat constructor for call sites that don't carry sign options (none). */
+        public Entry(String stateString, @Nullable String beNbt, int weight,
+                     byte rotMode, byte rotDirMask, @Nullable String linkedLootPrefabId,
+                     @Nullable String entityId, byte halfMode, int minDiff, int maxDiff,
+                     int groupRef, boolean groupRefLive, byte activeMode, byte connectMode,
+                     int growth, String painting, String condition, boolean conditionLive,
+                     String conditionGroupValues, String candles, String pot, int trapped,
+                     int charges, int bedColours, int slime) {
+            this(stateString, beNbt, weight, rotMode, rotDirMask, linkedLootPrefabId, entityId,
+                halfMode, minDiff, maxDiff, groupRef, groupRefLive, activeMode, connectMode, growth,
+                painting, condition, conditionLive, conditionGroupValues, candles, pot, trapped,
+                charges, bedColours, slime, (byte) 0);
+        }
 
         /** Cap on the condition token over the wire: eight namespaced ids and a target. */
         public static final int CONDITION_MAX_LEN = 1024;
@@ -150,8 +253,38 @@ public record BlockVariantSyncPacket(
             if (pot == null) pot = "";
         }
 
+        /** Backward-compat constructor for call sites that don't carry slime options (any). */
+        public Entry(String stateString, @Nullable String beNbt, int weight,
+                     byte rotMode, byte rotDirMask, @Nullable String linkedLootPrefabId,
+                     @Nullable String entityId, byte halfMode, int minDiff, int maxDiff,
+                     int groupRef, boolean groupRefLive, byte activeMode, byte connectMode,
+                     int growth, String painting, String condition, boolean conditionLive,
+                     String conditionGroupValues, String candles, String pot, int trapped,
+                     int charges, int bedColours) {
+            this(stateString, beNbt, weight, rotMode, rotDirMask, linkedLootPrefabId, entityId,
+                halfMode, minDiff, maxDiff, groupRef, groupRefLive, activeMode, connectMode, growth,
+                painting, condition, conditionLive, conditionGroupValues, candles, pot, trapped,
+                charges, bedColours, 0);
+        }
+
         /** Cap on the flower pot token over the wire: {@code VariantPot.MAX_PLANTS} namespaced ids. */
         public static final int POT_MAX_LEN = 1024;
+
+        /**
+         * Backward-compat constructor for call sites that don't carry a trapped-chest chance, the
+         * respawn anchor charge range or white bed colours (0 / as placed / white only).
+         */
+        public Entry(String stateString, @Nullable String beNbt, int weight,
+                     byte rotMode, byte rotDirMask, @Nullable String linkedLootPrefabId,
+                     @Nullable String entityId, byte halfMode, int minDiff, int maxDiff,
+                     int groupRef, boolean groupRefLive, byte activeMode, byte connectMode,
+                     int growth, String painting, String condition, boolean conditionLive,
+                     String conditionGroupValues, String candles, String pot) {
+            this(stateString, beNbt, weight, rotMode, rotDirMask, linkedLootPrefabId, entityId,
+                halfMode, minDiff, maxDiff, groupRef, groupRefLive, activeMode, connectMode, growth,
+                painting, condition, conditionLive, conditionGroupValues, candles, pot, 0,
+                VariantCharges.AS_PLACED.toInt(), VariantBedColours.WHITE_ONLY.mask());
+        }
 
         /**
          * Backward-compat constructor for call sites that don't carry candle / flower pot options
@@ -307,7 +440,13 @@ public record BlockVariantSyncPacket(
             Vec3.ZERO, Vec3.ZERO, Vec3.ZERO);
     }
 
+    /** Closes the stacked group panel only; the main panel stays. */
+    public static BlockVariantSyncPacket emptyChild() {
+        return empty().withSlot(SLOT_CHILD);
+    }
+
     public void encode(FriendlyByteBuf buf) {
+        buf.writeByte(slot);
         buf.writeUtf(variantId);
         if (localPos == null) {
             buf.writeBoolean(false);
@@ -332,6 +471,8 @@ public record BlockVariantSyncPacket(
         buf.writeBoolean(connectSupported);
         // Whether this plot's spawn path grows columns from the per-row growth.
         buf.writeBoolean(growthSupported);
+        // The cell's lock group rolls rotation per cell (Rot Free) rather than sharing one.
+        buf.writeBoolean(rotationFree);
         writeVec3(buf, anchorPos);
         writeVec3(buf, anchorRight);
         writeVec3(buf, anchorUp);
@@ -364,10 +505,21 @@ public record BlockVariantSyncPacket(
             buf.writeUtf(e.conditionGroupValues(), Entry.CONDITION_MAX_LEN * 2);
             buf.writeUtf(e.candles(), 16);
             buf.writeUtf(e.pot(), Entry.POT_MAX_LEN);
+            buf.writeVarInt(e.trapped());
+            buf.writeVarInt(e.charges());
+            buf.writeVarInt(e.bedColours());
+            buf.writeVarInt(e.slime());
+            buf.writeByte(e.sign());
+            buf.writeByte(e.villagerMode());
         }
     }
 
     public static BlockVariantSyncPacket decode(FriendlyByteBuf buf) {
+        byte slot = buf.readByte();
+        return decodeBody(buf).withSlot(slot == SLOT_CHILD ? SLOT_CHILD : SLOT_MAIN);
+    }
+
+    private static BlockVariantSyncPacket decodeBody(FriendlyByteBuf buf) {
         String id = buf.readUtf(64);
         boolean active = buf.readBoolean();
         if (!active) {
@@ -383,6 +535,7 @@ public record BlockVariantSyncPacket(
         byte spanMode = buf.readByte();
         boolean connectSupported = buf.readBoolean();
         boolean growthSupported = buf.readBoolean();
+        boolean rotationFree = buf.readBoolean();
         Vec3 anchor = readVec3(buf);
         Vec3 right = readVec3(buf);
         Vec3 up = readVec3(buf);
@@ -413,13 +566,20 @@ public record BlockVariantSyncPacket(
             String conditionGroupValues = buf.readUtf(Entry.CONDITION_MAX_LEN * 2);
             String candles = buf.readUtf(16);
             String pot = buf.readUtf(Entry.POT_MAX_LEN);
+            int trapped = Math.max(0, Math.min(VariantState.MAX_TRAPPED, buf.readVarInt()));
+            int charges = buf.readVarInt();
+            int bedColours = buf.readVarInt();
+            int slime = buf.readVarInt();
+            byte sign = buf.readByte();
+            byte villagerMode = buf.readByte();
             entries.add(new Entry(stateStr, nbt, weight, rotMode, rotDirMask,
                 linkedLootPrefabId, entityId, halfMode, minDiff, maxDiff, groupRef, groupRefLive,
                 activeMode, connectMode, growth, painting, condition, conditionLive, conditionGroupValues,
-                candles, pot));
+                candles, pot, trapped, charges, bedColours, slime, sign, villagerMode));
         }
         return new BlockVariantSyncPacket(id, local, entries, lockId, anchor, right, up,
-            copyRoll, copySettingsSupported, copyScope, spanMode, connectSupported, growthSupported);
+            copyRoll, copySettingsSupported, copyScope, spanMode, connectSupported, growthSupported,
+            rotationFree);
     }
 
     @Override

@@ -229,11 +229,29 @@ public final class EditorCommand {
             return builder.buildFuture();
         };
 
+    private static final SuggestionProvider<CommandSourceStack> PORTAL_ROOM_GROUND_SUGGESTIONS =
+        (ctx, builder) -> {
+            for (games.brennan.dungeontrain.portal.PortalRoomGround.Level level
+                    : games.brennan.dungeontrain.portal.PortalRoomGround.Level.values()) {
+                builder.suggest(level.id());
+            }
+            return builder.buildFuture();
+        };
+
     private static final SuggestionProvider<CommandSourceStack> PORTAL_ROOM_FOG_SUGGESTIONS =
         (ctx, builder) -> {
             for (games.brennan.dungeontrain.portal.PortalRoomFog fog
                     : games.brennan.dungeontrain.portal.PortalRoomFog.values()) {
                 builder.suggest(fog.id());
+            }
+            return builder.buildFuture();
+        };
+
+    private static final SuggestionProvider<CommandSourceStack> PORTAL_ROOM_ENTRANCE_SUGGESTIONS =
+        (ctx, builder) -> {
+            for (games.brennan.dungeontrain.portal.PortalRoomEntrance entrance
+                    : games.brennan.dungeontrain.portal.PortalRoomEntrance.values()) {
+                builder.suggest(entrance.id());
             }
             return builder.buildFuture();
         };
@@ -551,11 +569,18 @@ public final class EditorCommand {
                                 IntegerArgumentType.getInteger(ctx, "value")))))))
             .then(minLevelTrack())
             .then(maxLevelTrack())
-            .then(phaseTrack());
+            .then(phaseTrack())
+            .then(periodTrack());
+    }
+
+    /** The per-mode Settings nodes ({@link EditorModeSettingsCommand}) under {@code editor}. */
+    private static LiteralArgumentBuilder<CommandSourceStack> withModeSettings(LiteralArgumentBuilder<CommandSourceStack> editor) {
+        for (LiteralArgumentBuilder<CommandSourceStack> node : EditorModeSettingsCommand.nodes()) editor.then(node);
+        return editor;
     }
 
     public static LiteralArgumentBuilder<CommandSourceStack> build(CommandBuildContext buildContext) {
-        return Commands.literal("editor")
+        return withModeSettings(Commands.literal("editor"))
             .executes(ctx -> runEnterCategory(ctx.getSource(), EditorCategory.CARRIAGES))
             // Test the Carriage for a carriage or contents template — see CarriageTestCommand.
             .then(CarriageTestCommand.build())
@@ -579,12 +604,18 @@ public final class EditorCommand {
                 .then(mirrorAxisNode("y"))
                 .then(mirrorAxisNode("z"))
                 .then(mirrorAxisNode("v"))
+                // X menu quick toggle: pause / resume every template's live mirroring.
+                .then(Commands.literal("live")
+                    .then(Commands.literal("on").executes(ctx -> runMirrorLive(ctx.getSource(), true)))
+                    .then(Commands.literal("off").executes(ctx -> runMirrorLive(ctx.getSource(), false))))
                 .then(Commands.literal("rebuild")
                     .executes(ctx -> runMirrorRebuild(ctx.getSource()))))
             .then(attachTrackVariantNodes(Commands.literal("tracks")
                 .executes(ctx -> runEnterCategory(ctx.getSource(), EditorCategory.TRACKS)))
                 // Tunnel template groups — one group per tunnel, entrance to exit.
-                .then(TunnelGroupCommands.node()))
+                .then(TunnelGroupCommands.node())
+                // Stairs platforms are the one Tracks kind an author may resize.
+                .then(StairsPlatformCommand.node()))
             // PORTALS takes the same (kind, name) variant subcommands — the pocket room is a
             // TrackKind under the hood, so weight / gate / new / reset are literally the same
             // handlers — plus one of its own: length, the axis only a portal room may choose.
@@ -738,21 +769,9 @@ public final class EditorCommand {
             .then(Commands.literal("helppanel")
                 .then(Commands.literal("on").executes(ctx -> runHelpPanel(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> runHelpPanel(ctx.getSource(), false))))
-            .then(Commands.literal("observers")
-                .then(Commands.literal("on").executes(ctx -> runObservers(ctx.getSource(), true)))
-                .then(Commands.literal("off").executes(ctx -> runObservers(ctx.getSource(), false))))
-            .then(Commands.literal("redstone")
-                .then(Commands.literal("on").executes(ctx -> runRedstone(ctx.getSource(), true)))
-                .then(Commands.literal("off").executes(ctx -> runRedstone(ctx.getSource(), false))))
-            .then(Commands.literal("tnt")
-                .then(Commands.literal("on").executes(ctx -> runTnt(ctx.getSource(), true)))
-                .then(Commands.literal("off").executes(ctx -> runTnt(ctx.getSource(), false))))
-            .then(Commands.literal("mobs")
-                .then(Commands.literal("blocks").executes(ctx -> runMobsMode(ctx.getSource(), false)))
-                .then(Commands.literal("live").executes(ctx -> runMobsMode(ctx.getSource(), true))))
-            .then(Commands.literal("testmobs")
-                .then(Commands.literal("frozen").executes(ctx -> runTestMobs(ctx.getSource(), false)))
-                .then(Commands.literal("live").executes(ctx -> runTestMobs(ctx.getSource(), true))))
+            .then(Commands.literal("frame")
+                .then(Commands.literal("on").executes(ctx -> runFrame(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> runFrame(ctx.getSource(), false))))
             .then(Commands.literal("carriage-contents")
                 .then(Commands.argument("variant", StringArgumentType.word())
                     .suggests(CARRIAGE_VARIANT_SUGGESTIONS)
@@ -896,6 +915,7 @@ public final class EditorCommand {
                 .then(minLevelSingle(CONTENTS_SUGGESTIONS, EditorCommand::applyContentsGate))
                 .then(maxLevelSingle(CONTENTS_SUGGESTIONS, EditorCommand::applyContentsGate))
                 .then(phaseSingle(CONTENTS_SUGGESTIONS, EditorCommand::applyContentsGate))
+                .then(periodSingle(CONTENTS_SUGGESTIONS, EditorCommand::applyContentsGate))
                 .then(Commands.literal("group")
                     .then(Commands.literal("new")
                         .then(Commands.argument("parent", StringArgumentType.word())
@@ -1056,6 +1076,7 @@ public final class EditorCommand {
             .then(minLevelSingle(CARRIAGE_VARIANT_SUGGESTIONS, EditorCommand::applyCarriageGate))
             .then(maxLevelSingle(CARRIAGE_VARIANT_SUGGESTIONS, EditorCommand::applyCarriageGate))
             .then(phaseSingle(CARRIAGE_VARIANT_SUGGESTIONS, EditorCommand::applyCarriageGate))
+            .then(periodSingle(CARRIAGE_VARIANT_SUGGESTIONS, EditorCommand::applyCarriageGate))
             .then(buildStageSubtree())
             // One creaking heart's settings — its Creative right-click menu runs these.
             .then(CreakingHeartCommand.build())
@@ -1578,6 +1599,10 @@ public final class EditorCommand {
         }
         String phaseStr = phases.toString();
         source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.gate_level_phases_saved", id, g.minLevel(), maxStr, phaseStr, path).withStyle(ChatFormatting.GREEN), true);
+        if (g.isSeasonal()) {
+            String periods = String.join(", ", g.periods());
+            source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.gate_periods_saved", id, periods).withStyle(ChatFormatting.GREEN), false);
+        }
         if (linkedStage != null) {
             source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.note_linked_stage_inline", id, linkedStage).withStyle(ChatFormatting.YELLOW), false);
         }
@@ -1656,6 +1681,65 @@ public final class EditorCommand {
                         g -> toggleOtherPhases(g, StringArgumentType.getString(c, "phase")))))));
     }
 
+    /**
+     * {@code … period <id> <period> on|off} and {@code … period <id> clear}: lock a template to date
+     * periods (it spawns only while one is on), or back to any time. The data sheet's Dates picker
+     * sends these.
+     */
+    static LiteralArgumentBuilder<CommandSourceStack> periodSingle(
+            SuggestionProvider<CommandSourceStack> sug, SingleGateOp run) {
+        return Commands.literal("period")
+            .then(Commands.argument("id", StringArgumentType.word()).suggests(sug)
+                .then(Commands.literal("clear").executes(c -> run.run(c.getSource(),
+                    StringArgumentType.getString(c, "id"), g -> g.withPeriods(java.util.Set.of()))))
+                .then(Commands.argument("period", StringArgumentType.word()).suggests(PERIOD_SUGGESTIONS)
+                    .then(Commands.literal("on").executes(c -> periodToggle(c, run, true)))
+                    .then(Commands.literal("off").executes(c -> periodToggle(c, run, false)))));
+    }
+
+    private static int periodToggle(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c,
+                                    SingleGateOp run, boolean on) {
+        String period = knownPeriod(c.getSource(), StringArgumentType.getString(c, "period"));
+        if (period == null) return 0;
+        return run.run(c.getSource(), StringArgumentType.getString(c, "id"), g -> g.withPeriod(period, on));
+    }
+
+    /** {@code … period <kind> <name> <period> on|off} / {@code … clear} for the track-side kinds and portal rooms. */
+    private static LiteralArgumentBuilder<CommandSourceStack> periodTrack() {
+        return Commands.literal("period")
+            .then(Commands.argument("kind", StringArgumentType.word()).suggests(TRACK_KIND_SUGGESTIONS)
+                .then(Commands.argument("name", StringArgumentType.word()).suggests(TRACK_VARIANT_NAME_SUGGESTIONS)
+                    .then(Commands.literal("clear").executes(c -> applyTrackGate(c.getSource(),
+                        StringArgumentType.getString(c, "kind"), StringArgumentType.getString(c, "name"),
+                        g -> g.withPeriods(java.util.Set.of()))))
+                    .then(Commands.argument("period", StringArgumentType.word()).suggests(PERIOD_SUGGESTIONS)
+                        .then(Commands.literal("on").executes(c -> periodTrackToggle(c, true)))
+                        .then(Commands.literal("off").executes(c -> periodTrackToggle(c, false))))));
+    }
+
+    private static int periodTrackToggle(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, boolean on) {
+        String period = knownPeriod(c.getSource(), StringArgumentType.getString(c, "period"));
+        if (period == null) return 0;
+        return applyTrackGate(c.getSource(), StringArgumentType.getString(c, "kind"),
+            StringArgumentType.getString(c, "name"), g -> g.withPeriod(period, on));
+    }
+
+    /** The lower-cased id when it names a bundled date period, else reports the failure and returns null. */
+    private static String knownPeriod(CommandSourceStack source, String raw) {
+        String id = raw.toLowerCase(Locale.ROOT);
+        if (games.brennan.dungeontrain.template.dateperiod.DatePeriods.exists(id)) return id;
+        source.sendFailure(Component.translatable("chat.dungeontrain.editor.unknown_period", raw));
+        return null;
+    }
+
+    private static final SuggestionProvider<CommandSourceStack> PERIOD_SUGGESTIONS = (ctx, builder) -> {
+        for (games.brennan.dungeontrain.template.dateperiod.DatePeriod p
+                : games.brennan.dungeontrain.template.dateperiod.DatePeriods.all()) {
+            builder.suggest(p.id());
+        }
+        return builder.buildFuture();
+    };
+
     // ============================================================
     // Stages — named, reusable gate presets. CRUD + gate-edit + link/detach.
     // The Stages window and the "Stage / Custom" picker dispatch these.
@@ -1706,6 +1790,13 @@ public final class EditorCommand {
                 .executes(c -> runStageBake(c.getSource(), "all"))
                 .then(Commands.argument("id", StringArgumentType.word()).suggests(STAGE_SUGGESTIONS)
                     .executes(c -> runStageBake(c.getSource(), StringArgumentType.getString(c, "id")))))
+            // Re-derive a track stage's palette (default / nether / deeper_dark) from its band's templates.
+            .then(Commands.literal("trackbake")
+                .then(Commands.argument("id", StringArgumentType.word())
+                    .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                        java.util.Arrays.stream(games.brennan.dungeontrain.template.TrackStage.values())
+                            .map(games.brennan.dungeontrain.template.TrackStage::id), b))
+                    .executes(c -> runStageTrackBake(c.getSource(), StringArgumentType.getString(c, "id")))))
             // Chat listing of the stage's parts and their unique blocks (debug / discoverability).
             .then(Commands.literal("blocks")
                 .then(Commands.argument("id", StringArgumentType.word()).suggests(STAGE_SUGGESTIONS)
@@ -1962,6 +2053,25 @@ public final class EditorCommand {
             return 1;
         } catch (Throwable t) {
             return gateFail(source, "stage bake", rawId, t);
+        }
+    }
+
+    private static int runStageTrackBake(CommandSourceStack source, String rawId) {
+        String id = rawId == null ? "" : rawId.toLowerCase(java.util.Locale.ROOT);
+        try {
+            java.util.Optional<games.brennan.dungeontrain.template.TrackStage> stage =
+                games.brennan.dungeontrain.template.TrackStage.byId(id);
+            if (stage.isEmpty()) {
+                source.sendFailure(Component.translatable("chat.dungeontrain.editor.no_such_stage", rawId).withStyle(ChatFormatting.RED));
+                return 0;
+            }
+            games.brennan.dungeontrain.template.StagePalette p =
+                games.brennan.dungeontrain.editor.TrackStagePaletteBaker.bake(source.getServer().overworld(), stage.get());
+            source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.baked_track_stage_palette",
+                id, p.solid().toString(), p.wood(), p.stone()).withStyle(ChatFormatting.GREEN), true);
+            return 1;
+        } catch (Throwable t) {
+            return gateFail(source, "stage trackbake", rawId, t);
         }
     }
 
@@ -4076,104 +4186,26 @@ public final class EditorCommand {
     }
 
     /**
-     * Settings → Observers On / Off for this world: while Off, an observer inside an editor plot
-     * never pulses, so an author can place and break around a contraption without firing it
-     * ({@link games.brennan.dungeontrain.editor.EditorObservers}). World state, so every online
-     * player's Settings row is told.
+     * X menu → Mirror On / Off for this world: while Off no edit is mirrored live, whatever each
+     * template's X / Y / Z / V axes say; the axes are kept ({@link games.brennan.dungeontrain.editor.EditorQuickToggles}).
      */
-    private static int runObservers(CommandSourceStack source, boolean on) {
-        net.minecraft.server.MinecraftServer server = source.getServer();
-        games.brennan.dungeontrain.world.DungeonTrainWorldData.get(server.overworld())
-            .setEditorObserversOn(on);
-        games.brennan.dungeontrain.net.EditorObserversPacket packet =
-            new games.brennan.dungeontrain.net.EditorObserversPacket(on);
-        for (ServerPlayer online : server.getPlayerList().getPlayers()) {
-            games.brennan.dungeontrain.net.DungeonTrainNet.sendTo(online, packet);
-        }
-        source.sendSuccess(() -> (on ? Component.translatable("chat.dungeontrain.editor.observers_observers_plots_pulse") : Component.translatable("chat.dungeontrain.editor.observers_off_observers_plots")).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.YELLOW), false);
-        return 1;
-    }
-
-    /**
-     * Settings → Redstone On / Off for this world: while Off, no redstone signal is given inside an
-     * editor plot, so a contraption can be wired without running
-     * ({@link games.brennan.dungeontrain.editor.EditorRedstone}). World state, so every online
-     * player's Settings row is told.
-     */
-    private static int runRedstone(CommandSourceStack source, boolean on) {
-        net.minecraft.server.MinecraftServer server = source.getServer();
-        games.brennan.dungeontrain.editor.EditorRedstone.set(server, on);
-        broadcastRedstoneTnt(server);
+    private static int runMirrorLive(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.editor.EditorQuickToggles.setMirror(source.getServer(), on);
         source.sendSuccess(() -> Component.translatable(on
-                ? "chat.dungeontrain.editor.redstone_on"
-                : "chat.dungeontrain.editor.redstone_off")
+                ? "chat.dungeontrain.editor.mirror_live_on" : "chat.dungeontrain.editor.mirror_live_off")
             .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.YELLOW), false);
         return 1;
     }
 
     /**
-     * Settings → TNT On / Off for this world: while Off, TNT set off inside an editor plot fizzles
-     * instead of exploding ({@link games.brennan.dungeontrain.editor.EditorTnt}). World state, so
-     * every online player's Settings row is told.
+     * X menu / Settings → Frame On / Off for this world: whether Contents plots stand inside their
+     * carriage shell. Applies to every standing plot at once; the interiors are kept.
      */
-    private static int runTnt(CommandSourceStack source, boolean on) {
-        net.minecraft.server.MinecraftServer server = source.getServer();
-        games.brennan.dungeontrain.world.DungeonTrainWorldData.get(server.overworld()).setEditorTntOn(on);
-        broadcastRedstoneTnt(server);
+    private static int runFrame(CommandSourceStack source, boolean on) {
+        games.brennan.dungeontrain.editor.EditorQuickToggles.setFrame(source.getServer(), on);
         source.sendSuccess(() -> Component.translatable(on
-                ? "chat.dungeontrain.editor.tnt_on"
-                : "chat.dungeontrain.editor.tnt_off")
+                ? "chat.dungeontrain.editor.frame_on" : "chat.dungeontrain.editor.frame_off")
             .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.YELLOW), false);
-        return 1;
-    }
-
-    /** Tell every online player's Settings rows the world's current Redstone and TNT settings. */
-    private static void broadcastRedstoneTnt(net.minecraft.server.MinecraftServer server) {
-        games.brennan.dungeontrain.world.DungeonTrainWorldData data =
-            games.brennan.dungeontrain.world.DungeonTrainWorldData.get(server.overworld());
-        games.brennan.dungeontrain.net.EditorRedstoneTntPacket packet =
-            new games.brennan.dungeontrain.net.EditorRedstoneTntPacket(data.isEditorRedstoneOn(), data.isEditorTntOn());
-        for (ServerPlayer online : server.getPlayerList().getPlayers()) {
-            games.brennan.dungeontrain.net.DungeonTrainNet.sendTo(online, packet);
-        }
-    }
-
-    /**
-     * Settings → Mobs Blocks / Live for this world. Blocks: a spawn egg used in an editor plot places
-     * a frozen, one-hit mob and variant cells with mob entries show a ghost
-     * ({@link games.brennan.dungeontrain.editor.FrozenMobs}); Live is vanilla eggs. World state, so
-     * every online player's Settings row is told.
-     */
-    private static int runMobsMode(CommandSourceStack source, boolean live) {
-        net.minecraft.server.MinecraftServer server = source.getServer();
-        games.brennan.dungeontrain.world.DungeonTrainWorldData.get(server.overworld())
-            .setEditorMobsLive(live);
-        games.brennan.dungeontrain.net.EditorMobsModePacket packet =
-            new games.brennan.dungeontrain.net.EditorMobsModePacket(live);
-        for (ServerPlayer online : server.getPlayerList().getPlayers()) {
-            games.brennan.dungeontrain.net.DungeonTrainNet.sendTo(online, packet);
-        }
-        source.sendSuccess(() -> (live ? Component.translatable("chat.dungeontrain.editor.mobs_live_spawn_eggs") : Component.translatable("chat.dungeontrain.editor.mobs_blocks_spawn_eggs")).withStyle(live ? ChatFormatting.YELLOW : ChatFormatting.GREEN), false);
-        return 1;
-    }
-
-    /**
-     * Settings → Test Mobs Frozen / Live for this world. Live: mobs frozen by Mobs | Blocks come
-     * alive inside a Test-the-Carriage copy ({@link games.brennan.dungeontrain.editor.TestCopyMobs});
-     * Frozen keeps them statues there, as in the plot. Applies from the next test or Reseed.
-     */
-    private static int runTestMobs(CommandSourceStack source, boolean live) {
-        net.minecraft.server.MinecraftServer server = source.getServer();
-        games.brennan.dungeontrain.world.DungeonTrainWorldData.get(server.overworld())
-            .setTestMobsLive(live);
-        games.brennan.dungeontrain.net.EditorTestMobsPacket packet =
-            new games.brennan.dungeontrain.net.EditorTestMobsPacket(live);
-        for (ServerPlayer online : server.getPlayerList().getPlayers()) {
-            games.brennan.dungeontrain.net.DungeonTrainNet.sendTo(online, packet);
-        }
-        source.sendSuccess(() -> Component.translatable(live
-                ? "chat.dungeontrain.editor.test_mobs_live" : "chat.dungeontrain.editor.test_mobs_frozen")
-            .withStyle(live ? ChatFormatting.YELLOW : ChatFormatting.GREEN), false);
         return 1;
     }
 
@@ -5699,6 +5731,8 @@ public final class EditorCommand {
             .then(minLevelTrackGroup(PORTAL_ROOM_KIND, PORTAL_ROOM_NAME_SUGGESTIONS))
             .then(maxLevelTrackGroup(PORTAL_ROOM_KIND, PORTAL_ROOM_NAME_SUGGESTIONS))
             .then(phaseTrackGroup(PORTAL_ROOM_KIND, PORTAL_ROOM_NAME_SUGGESTIONS))
+            // Order, seen again and the weight after the Xth visit — the X menu's Order lines.
+            .then(PortalRoomVisitRulesCommand.node(PORTAL_ROOM_NAME_SUGGESTIONS))
             .then(Commands.literal("remove")
                 .then(Commands.argument("parent", StringArgumentType.word())
                     .suggests(PORTAL_ROOM_NAME_SUGGESTIONS)
@@ -5915,8 +5949,7 @@ public final class EditorCommand {
             String baseStage = m.stageIds().isEmpty() ? null : m.stageIds().get(0);
             TemplateGate next = op.apply(
                 games.brennan.dungeontrain.editor.StageStore.effectiveGate(m.gate(), baseStage));
-            saveTrackGroupMember(kind, parent, new games.brennan.dungeontrain.track.variant.TrackVariantGroup.Member(
-                m.id(), m.weight(), next, java.util.List.of()));
+            saveTrackGroupMember(kind, parent, m.withGate(next).withStages(java.util.List.of()));
             // The member was just detached to Custom above (by design), so it is unlinked now.
             gateSuccess(source, parent + ":" + member, next,
                 games.brennan.dungeontrain.editor.TrackVariantGroupStore.fileFor(kind, parent).toString(), null);
@@ -5952,8 +5985,7 @@ public final class EditorCommand {
                 if (m.stageIds().size() == 1) {
                     inline = games.brennan.dungeontrain.editor.StageStore.effectiveGate(inline, m.stageIds().get(0));
                 }
-                updated = new games.brennan.dungeontrain.track.variant.TrackVariantGroup.Member(
-                    m.id(), m.weight(), inline, java.util.List.of());
+                updated = m.withGate(inline).withStages(java.util.List.of());
             } else {
                 updated = m.withStageToggled(link);
             }
@@ -6453,6 +6485,66 @@ public final class EditorCommand {
             games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).withFog(wanted));
     }
 
+    /** {@code /dt editor portals ground next} — step Bottom → Enter → Door. */
+    private static int runPortalRoomGroundCycle(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        String name = portalRoomOf(ctx);
+        if (name == null) return 0;
+        return applyPortalRoomSettings(source, name,
+            games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).nextGroundLevel());
+    }
+
+    /** {@code /dt editor portals ground below} — flip Everything Below. */
+    private static int runPortalRoomGroundBelow(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        String name = portalRoomOf(ctx);
+        if (name == null) return 0;
+        return applyPortalRoomSettings(source, name,
+            games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).toggleGroundBelow());
+    }
+
+    /** {@code /dt editor portals ground <bottom|enter|door>} — set it outright. Rejects a misspelling rather than falling back to Bottom. */
+    private static int runPortalRoomGround(CommandContext<CommandSourceStack> ctx, String raw) {
+        CommandSourceStack source = ctx.getSource();
+        String name = portalRoomOf(ctx);
+        if (name == null) return 0;
+
+        games.brennan.dungeontrain.portal.PortalRoomGround.Level wanted =
+            games.brennan.dungeontrain.portal.PortalRoomGround.Level.byId(raw);
+        if (wanted == null) {
+            source.sendFailure(Component.translatable("chat.dungeontrain.editor.unknown_ground_option_try", raw));
+            return 0;
+        }
+        games.brennan.dungeontrain.portal.PortalRoomSettings current =
+            games.brennan.dungeontrain.portal.PortalRoomSettings.of(name);
+        return applyPortalRoomSettings(source, name, current.withGround(current.ground().withLevel(wanted)));
+    }
+
+    /** {@code /dt editor portals entrance next} — step Two-way → One-way. */
+    private static int runPortalRoomEntranceCycle(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        String name = portalRoomOf(ctx);
+        if (name == null) return 0;
+        return applyPortalRoomSettings(source, name,
+            games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).nextEntrance());
+    }
+
+    /** {@code /dt editor portals entrance <two_way|one_way>} — set it outright. Rejects a misspelling. */
+    private static int runPortalRoomEntrance(CommandContext<CommandSourceStack> ctx, String raw) {
+        CommandSourceStack source = ctx.getSource();
+        String name = portalRoomOf(ctx);
+        if (name == null) return 0;
+
+        games.brennan.dungeontrain.portal.PortalRoomEntrance wanted =
+            games.brennan.dungeontrain.portal.PortalRoomEntrance.parse(raw);
+        if (!wanted.id().equalsIgnoreCase(raw.trim())) {
+            source.sendFailure(Component.translatable("chat.dungeontrain.editor.unknown_entrance_option_try", raw));
+            return 0;
+        }
+        return applyPortalRoomSettings(source, name,
+            games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).withEntrance(wanted));
+    }
+
     /** {@code /dt editor portals drift next} — step On → Off. */
     private static int runPortalRoomDriftCycle(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
@@ -6507,6 +6599,27 @@ public final class EditorCommand {
     }
 
     /** Nudge the Exits spacing of the room plot the player is standing in by {@code delta}. */
+    private static int runPortalRoomDoorDistanceStep(CommandContext<CommandSourceStack> ctx, int delta) {
+        String name = portalRoomOf(ctx);
+        if (name == null) return 0;
+        return runPortalRoomDoorDistance(ctx,
+            games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).doorDistance().value() + delta);
+    }
+
+    /**
+     * {@code /dt editor portals doordistance <blocks>} — stand both corridors this far out from an
+     * Endless Open room, on its plain. Clamped like the other numeric portal settings.
+     */
+    private static int runPortalRoomDoorDistance(CommandContext<CommandSourceStack> ctx, int blocks) {
+        CommandSourceStack source = ctx.getSource();
+        String name = portalRoomOf(ctx);
+        if (name == null) return 0;
+        games.brennan.dungeontrain.portal.PortalRoomSettings current =
+            games.brennan.dungeontrain.portal.PortalRoomSettings.of(name);
+        return applyPortalRoomSettings(source, name,
+            current.withDoorDistance(new games.brennan.dungeontrain.portal.PortalRoomDoorDistance(blocks)));
+    }
+
     private static int runPortalRoomExitEveryStep(CommandContext<CommandSourceStack> ctx, int delta) {
         CommandSourceStack source = ctx.getSource();
         String name = portalRoomOf(ctx);
@@ -6730,6 +6843,17 @@ public final class EditorCommand {
                     .suggests(PORTAL_ROOM_SKY_SUGGESTIONS)
                     .executes(ctx -> runPortalRoomSky(ctx,
                         StringArgumentType.getString(ctx, "sky")))))
+            // Which rows an Endless Open copy repeats as its ground. The bottom row by default, and
+            // means nothing under the modes that do not lay copies that way.
+            .then(Commands.literal("ground")
+                .then(Commands.literal("next")
+                    .executes(ctx -> runPortalRoomGroundCycle(ctx)))
+                .then(Commands.literal("below")
+                    .executes(ctx -> runPortalRoomGroundBelow(ctx)))
+                .then(Commands.argument("ground", StringArgumentType.word())
+                    .suggests(PORTAL_ROOM_GROUND_SUGGESTIONS)
+                    .executes(ctx -> runPortalRoomGround(ctx,
+                        StringArgumentType.getString(ctx, "ground")))))
             // Whether the room is fogged. Auto by default — whatever the walls mode says — with
             // On and Off as the author's override either way.
             .then(Commands.literal("fog")
@@ -6739,6 +6863,16 @@ public final class EditorCommand {
                     .suggests(PORTAL_ROOM_FOG_SUGGESTIONS)
                     .executes(ctx -> runPortalRoomFog(ctx,
                         StringArgumentType.getString(ctx, "fog")))))
+            // Whether the entrance hallway leads back to the train. Two-way by default; One-way
+            // closes the way back once a traveller crosses its portal. Means something under
+            // every mode.
+            .then(Commands.literal("entrance")
+                .then(Commands.literal("next")
+                    .executes(ctx -> runPortalRoomEntranceCycle(ctx)))
+                .then(Commands.argument("entrance", StringArgumentType.word())
+                    .suggests(PORTAL_ROOM_ENTRANCE_SUGGESTIONS)
+                    .executes(ctx -> runPortalRoomEntrance(ctx,
+                        StringArgumentType.getString(ctx, "entrance")))))
             // Whether a Bedrock room drifts — is uploaded when edited and may be served from
             // the shared pool. On by default; means nothing under the modes a blob cannot describe.
             .then(Commands.literal("drift")
@@ -6758,6 +6892,16 @@ public final class EditorCommand {
                     .executes(ctx -> runPortalRoomExits(ctx,
                         StringArgumentType.getString(ctx, "exits")))))
             // The X both readings of Exits are measured in — every X tiles, or one tile in X.
+            // How many blocks of open floor stand between an Endless Open room and each corridor.
+            .then(Commands.literal("doordistance")
+                .then(Commands.literal("inc")
+                    .executes(ctx -> runPortalRoomDoorDistanceStep(ctx, +1)))
+                .then(Commands.literal("dec")
+                    .executes(ctx -> runPortalRoomDoorDistanceStep(ctx, -1)))
+                .then(Commands.argument("blocks", IntegerArgumentType.integer(
+                        0, games.brennan.dungeontrain.portal.PortalRoomDoorDistance.MAX))
+                    .executes(ctx -> runPortalRoomDoorDistance(ctx,
+                        IntegerArgumentType.getInteger(ctx, "blocks")))))
             .then(Commands.literal("exitevery")
                 .then(Commands.literal("inc")
                     .executes(ctx -> runPortalRoomExitEveryStep(ctx, +1)))
@@ -6851,17 +6995,29 @@ public final class EditorCommand {
             source.sendFailure(Component.translatable("chat.dungeontrain.editor.only_player_can_pick"));
             return 0;
         }
-        ItemStack held = player.getMainHandItem();
+        java.util.List<games.brennan.dungeontrain.editor.VariantState> states =
+            statesFromHeld(source, player.getMainHandItem());
+        if (states == null) return 0;
+        return savePortalRoomCopiesVariant(source, name, plane, states);
+    }
 
+    /**
+     * What a held item authors a one-cell palette as — a Copies plane, or a frame's ground: a block,
+     * a variant clipboard's whole candidate list, a bucket's liquid source, or (empty hand) air.
+     * Null, with the failure already sent, for anything else.
+     */
+    public static java.util.List<games.brennan.dungeontrain.editor.VariantState> statesFromHeld(
+        CommandSourceStack source, ItemStack held
+    ) {
         if (held.isEmpty()) {
             // The empty-placeholder sentinel, stored verbatim: PortalRoomSinglePlanes translates it
             // to a no-cascade air write at stamp time, exactly as applyRoomVariants does for a cell.
             // Air is a candidate like any other here, so this is authoring the plane rather than
             // clearing it — the row keeps showing a value, and the plane is deliberately empty
             // rather than merely unset.
-            return savePortalRoomCopiesVariant(source, name, plane, java.util.List.of(
+            return java.util.List.of(
                 new games.brennan.dungeontrain.editor.VariantState(
-                    games.brennan.dungeontrain.editor.CarriageVariantBlocks.emptyPlaceholder(), null)));
+                    games.brennan.dungeontrain.editor.CarriageVariantBlocks.emptyPlaceholder(), null));
         }
 
         if (held.getItem() instanceof games.brennan.dungeontrain.item.VariantClipboardItem) {
@@ -6870,9 +7026,9 @@ public final class EditorCommand {
                     games.brennan.dungeontrain.item.VariantClipboardItem.readClipboardTag(held));
             if (states.isEmpty()) {
                 source.sendFailure(Component.translatable("chat.dungeontrain.editor.that_clipboard_empty"));
-                return 0;
+                return null;
             }
-            return savePortalRoomCopiesVariant(source, name, plane, states);
+            return states;
         }
         // A bucket is a BucketItem, not a BlockItem, so it has to be asked about before the block
         // branch or it falls through to the rejection below — the same gap VariantLiquids closed for
@@ -6880,16 +7036,16 @@ public final class EditorCommand {
         net.minecraft.world.level.block.state.BlockState bucketSource =
             games.brennan.dungeontrain.editor.VariantLiquids.sourceStateFrom(held);
         if (bucketSource != null) {
-            return savePortalRoomCopiesVariant(source, name, plane, java.util.List.of(
-                new games.brennan.dungeontrain.editor.VariantState(bucketSource, null)));
+            return java.util.List.of(
+                new games.brennan.dungeontrain.editor.VariantState(bucketSource, null));
         }
         if (held.getItem() instanceof BlockItem blockItem) {
-            return savePortalRoomCopiesVariant(source, name, plane, java.util.List.of(
+            return java.util.List.of(
                 new games.brennan.dungeontrain.editor.VariantState(
-                    blockItem.getBlock().defaultBlockState(), null)));
+                    blockItem.getBlock().defaultBlockState(), null));
         }
         source.sendFailure(Component.translatable("chat.dungeontrain.editor.hold_block_or_variant"));
-        return 0;
+        return null;
     }
 
     /**
@@ -7256,7 +7412,16 @@ public final class EditorCommand {
             && !games.brennan.dungeontrain.portal.PortalRoomLock.DEFAULT.equals(settings.lock())
             ? ", sealed in: " + (settings.lock().isAir() ? "nothing" : settings.lock().blockId())
             : "";
-        source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.dimensional_carriage_walls_portals", name, settings.mode().displayName() + copies + contents + exits + books + sky + doorOffset + lock, subVariantNote(name)).withStyle(ChatFormatting.GREEN), true);
+        // Same rule again: the bottom row is what every copy did before this could be chosen.
+        String ground = !games.brennan.dungeontrain.portal.PortalRoomGround.DEFAULT.equals(settings.effectiveGround())
+            ? ", ground: " + settings.ground().level().displayName()
+                + (settings.ground().below() ? " and everything below" : "")
+            : "";
+        // Same rule again: two-way is what every entrance did before this could be chosen.
+        String entrance = settings.entrance().oneWay()
+            ? ", entrance: " + settings.entrance().displayName()
+            : "";
+        source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.dimensional_carriage_walls_portals", name, settings.mode().displayName() + copies + contents + exits + books + sky + doorOffset + lock + ground + entrance, subVariantNote(name)).withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 
@@ -7524,6 +7689,10 @@ public final class EditorCommand {
                 overworld, TunnelVariant.PORTAL);
             case ADJUNCT_STAIRS -> games.brennan.dungeontrain.editor.PillarEditor.stampPlot(
                 overworld, PillarAdjunct.STAIRS, dims);
+            case ADJUNCT_STAIRS_ENTRANCE -> games.brennan.dungeontrain.editor.PillarEditor.stampPlot(
+                overworld, PillarAdjunct.STAIRS_ENTRANCE, dims);
+            case ADJUNCT_STAIRS_PLATFORM -> games.brennan.dungeontrain.editor.PillarEditor.stampPlot(
+                overworld, PillarAdjunct.STAIRS_PLATFORM, dims);
             case PORTAL_ROOM -> games.brennan.dungeontrain.editor.PortalRoomEditor.stampAllPlots(
                 overworld, dims);
         }
@@ -7552,6 +7721,10 @@ public final class EditorCommand {
                 overworld, TunnelVariant.PORTAL, name);
             case ADJUNCT_STAIRS -> games.brennan.dungeontrain.editor.PillarEditor.clearPlotAdjunct(
                 overworld, PillarAdjunct.STAIRS, name, dims);
+            case ADJUNCT_STAIRS_ENTRANCE -> games.brennan.dungeontrain.editor.PillarEditor.clearPlotAdjunct(
+                overworld, PillarAdjunct.STAIRS_ENTRANCE, name, dims);
+            case ADJUNCT_STAIRS_PLATFORM -> games.brennan.dungeontrain.editor.PillarEditor.clearPlotAdjunct(
+                overworld, PillarAdjunct.STAIRS_PLATFORM, name, dims);
             case PORTAL_ROOM -> games.brennan.dungeontrain.editor.PortalRoomEditor.clearPlot(
                 overworld, name, dims);
         }
@@ -7652,6 +7825,15 @@ public final class EditorCommand {
             return 0;
         }
 
+        if (kind == games.brennan.dungeontrain.track.variant.TrackKind.PORTAL_ROOM) {
+            // A new room's doors open onto whatever its walls become (PortalRoomSettings.NEW_ROOM).
+            try {
+                games.brennan.dungeontrain.track.variant.TrackVariantWeights.setMode(kind, key,
+                    games.brennan.dungeontrain.portal.PortalRoomSettings.NEW_ROOM.toTag());
+            } catch (java.io.IOException e) {
+                LOGGER.warn("[DungeonTrain] new portal room '{}': could not store its Open door walls", key, e);
+            }
+        }
         games.brennan.dungeontrain.track.variant.TrackVariantRegistry.register(kind, key);
         restampPlotForKind(overworld, kind, dims);
         teleportToPlot(player, overworld, kind, key, dims);
@@ -7809,8 +7991,11 @@ public final class EditorCommand {
         //
         // For a cumulatively-packed row (portal rooms) removing a name also shifts every plot
         // after it, so the whole row has to go, not just this one.
-        if (kind.freeSizeAboveFloor()) {
+        if (kind == games.brennan.dungeontrain.track.variant.TrackKind.PORTAL_ROOM) {
             PortalRoomEditor.clearAllPlots(overworld, dims);
+        } else if (kind.freeSizeAboveFloor()) {
+            // A stairs platform: a member delete below skips its own clear, so wipe the whole row.
+            games.brennan.dungeontrain.editor.StairsPlatformEditor.clearAllPlots(overworld, dims);
         } else {
             clearPlotForVariant(overworld, kind, name, dims);
         }
@@ -7868,9 +8053,7 @@ public final class EditorCommand {
         games.brennan.dungeontrain.track.variant.TrackVariantRegistry.unregister(kind, name);
         // Drop the removed room's cached size, or re-creating the same name later would silently
         // inherit the dead variant's dimensions.
-        if (kind.hasBuiltInFallback()) {
-            games.brennan.dungeontrain.portal.PortalRoomSizes.forget(name);
-        }
+        games.brennan.dungeontrain.track.variant.FreeSizeTemplates.forget(kind, name);
         return cleanup;
     }
 

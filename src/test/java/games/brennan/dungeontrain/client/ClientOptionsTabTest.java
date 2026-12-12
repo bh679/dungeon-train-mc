@@ -43,6 +43,34 @@ final class ClientOptionsTabTest {
         return rows;
     }
 
+    // ---- Chat links' tab and row names ----
+
+    @Test
+    @DisplayName("A chat link's tab and row names resolve, and unknown ones are null rather than a throw")
+    void linkNamesResolve() {
+        assertEquals(ClientOptionsTab.STREAM, ClientOptionsTab.tabNamed("STREAM"));
+        assertEquals(ClientOptionsTab.Row.TV_STREAM_SOUND, ClientOptionsTab.rowNamed("TV_STREAM_SOUND"));
+        assertNull(ClientOptionsTab.tabNamed("NOT_A_TAB"));
+        assertNull(ClientOptionsTab.rowNamed("NOT_A_ROW"));
+    }
+
+    @Test
+    @DisplayName("Every row a chat link points at is a setting row on the Stream tab, in every combination")
+    void chatLinkRowsAreOnStreamTab() {
+        Set<ClientOptionsTab.Row> linked = EnumSet.of(ClientOptionsTab.Row.LIVESTREAM, ClientOptionsTab.Row.LIVE_CHAT,
+                ClientOptionsTab.Row.LIVE_CHAT_TRANSLATION, ClientOptionsTab.Row.TV_STREAM_SOUND,
+                ClientOptionsTab.Row.MUTED_STREAMERS);
+        for (boolean chinese : BOOLS) {
+            for (boolean translate : BOOLS) {
+                for (boolean writable : BOOLS) {
+                    List<ClientOptionsTab.Row> rows = ClientOptionsTab.rowsFor(ClientOptionsTab.STREAM, chinese, translate, writable);
+                    assertTrue(rows.containsAll(linked));
+                    assertTrue(linked.stream().noneMatch(ClientOptionsTab::isHeading));
+                }
+            }
+        }
+    }
+
     // ---- Tab integrity across every visibility combination ----
 
     @Test
@@ -85,21 +113,22 @@ final class ClientOptionsTabTest {
     }
 
     @Test
-    @DisplayName("Tab order is General, Account, Backups, Train, Stream, Editor, Performance")
+    @DisplayName("Tab order is General, Account, Backups, Train, Stream, Editor, Mods, Performance")
     void tabOrder() {
         assertEquals(List.of(ClientOptionsTab.GENERAL, ClientOptionsTab.ACCOUNT, ClientOptionsTab.BACKUPS,
-                        ClientOptionsTab.TRAIN, ClientOptionsTab.STREAM, ClientOptionsTab.EDITOR, ClientOptionsTab.PERFORMANCE),
+                        ClientOptionsTab.TRAIN, ClientOptionsTab.STREAM, ClientOptionsTab.EDITOR, ClientOptionsTab.MODS,
+                        ClientOptionsTab.PERFORMANCE),
                 List.of(ClientOptionsTab.values()));
     }
 
     // ---- The conditional rows ----
 
     @Test
-    @DisplayName("Plain client: sixty-four rows (five repeated on Performance), none of the conditional rows present")
+    @DisplayName("Plain client: ninety-three rows (five repeated on Performance), none of the conditional rows present")
     void plainClient() {
         List<ClientOptionsTab.Row> rows = allRows(false, false, false);
 
-        assertEquals(64, rows.size());
+        assertEquals(93, rows.size());
         assertFalse(rows.contains(ClientOptionsTab.Row.POLITICAL_FILTER));
         assertFalse(rows.contains(ClientOptionsTab.Row.TRANSLATE));
         assertFalse(rows.contains(ClientOptionsTab.Row.CATCH_UP_BURST));
@@ -112,6 +141,16 @@ final class ClientOptionsTabTest {
     }
 
     @Test
+    @DisplayName("The Tribute webhook closes the Account tab, under its own heading")
+    void tributeWebhookClosesAccount() {
+        List<ClientOptionsTab.Row> account = ClientOptionsTab.rowsFor(ClientOptionsTab.ACCOUNT, false, false, true);
+        assertEquals(List.of(ClientOptionsTab.Row.SHOW_NAME, ClientOptionsTab.Row.CREDITED_NAME, ClientOptionsTab.Row.DISCORD_ACCOUNT, ClientOptionsTab.Row.DISCORD_STATUS,
+                ClientOptionsTab.Row.TWITCH_ACCOUNT, ClientOptionsTab.Row.ACCOUNT_SECTION_OWN_DISCORD,
+                ClientOptionsTab.Row.TRIBUTE_WEBHOOK), account);
+        assertTrue(ClientOptionsTab.isHeading(ClientOptionsTab.Row.ACCOUNT_SECTION_OWN_DISCORD));
+    }
+
+    @Test
     @DisplayName("Chinese locale adds Political Filter to General, right after Content")
     void chineseLocale_addsPoliticalFilter() {
         List<ClientOptionsTab.Row> general =
@@ -121,16 +160,16 @@ final class ClientOptionsTabTest {
                         ClientOptionsTab.Row.CONTENT_MODE,
                         ClientOptionsTab.Row.POLITICAL_FILTER,
                         ClientOptionsTab.Row.DEV_CHAT,
+                        ClientOptionsTab.Row.PUBLIC_POSTS,
                         ClientOptionsTab.Row.BOOK_AUTHOR_CHAT,
                         ClientOptionsTab.Row.UPDATE_NOTICE_CHAT,
-                        ClientOptionsTab.Row.OTHER_ADVANCEMENT_TABS,
-                        ClientOptionsTab.Row.OTHER_ADVANCEMENT_CARDS,
+                        ClientOptionsTab.Row.EVENT_REMINDERS,
                         ClientOptionsTab.Row.PROTECT_OWN_PETS,
+                        ClientOptionsTab.Row.MENU_BACKDROP,
+                        ClientOptionsTab.Row.DEATH_RECORDING,
                         ClientOptionsTab.Row.CINEMATIC_HOTKEY,
                         ClientOptionsTab.Row.BACKPACK_BUTTON,
                         ClientOptionsTab.Row.BACKPACK_AUTO_COLLECT,
-                        ClientOptionsTab.Row.BOOK_FILE_BUTTONS,
-                        ClientOptionsTab.Row.BOOK_INSERT_PAGE_BUTTON,
                         ClientOptionsTab.Row.BOOK_COPY_BUTTON,
                         ClientOptionsTab.Row.AI_POLICY,
                         ClientOptionsTab.Row.BOOK_LANGUAGES),
@@ -161,7 +200,8 @@ final class ClientOptionsTabTest {
         assertEquals(List.of(ClientOptionsTab.Row.LOW_MEMORY_NOTICE_CHAT,
                         ClientOptionsTab.Row.LIVE_FEED_VIEWING, ClientOptionsTab.Row.LIVESTREAM,
                         ClientOptionsTab.Row.STREAM_SIZE, ClientOptionsTab.Row.STREAM_SAVE_BANDWIDTH,
-                        ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG, ClientOptionsTab.Row.PERFORMANCE_TIPS),
+                        ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG, ClientOptionsTab.Row.DROP_UNTOUCHED_WORLD_GEN,
+                        ClientOptionsTab.Row.PERFORMANCE_TIPS),
                 ClientOptionsTab.rowsFor(ClientOptionsTab.PERFORMANCE, false, false, true));
         assertFalse(ClientOptionsTab.rowsFor(ClientOptionsTab.GENERAL, true, true, true)
                 .contains(ClientOptionsTab.Row.LOW_MEMORY_NOTICE_CHAT));
@@ -215,28 +255,62 @@ final class ClientOptionsTabTest {
     void allConditions_surfaceEveryRow() {
         List<ClientOptionsTab.Row> rows = new ArrayList<>();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
-            rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true));
+            rows.addAll(ClientOptionsTab.rowsFor(tab, true, true, true, true, true, true));
         }
 
-        // 64 rows, five of them (the Live Feed's frame-rate costs) listed on Performance as well as Stream.
-        assertEquals(68, rows.size());
+        // 91 rows (section titles and the perks-only Star layout included), five (the Live Feed's frame-rate costs) listed on
+        // Performance as well as Stream.
+        assertEquals(101, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
 
     @Test
-    @DisplayName("The Stream tab holds Livestreaming and the what-viewers-see rows; General no longer does")
+    @DisplayName("The Stream tab holds Livestreaming and the what-viewers-see rows in titled sections; General no longer does")
     void streamTabRows() {
-        assertEquals(List.of(ClientOptionsTab.Row.LIVESTREAM, ClientOptionsTab.Row.STREAM_GUI,
-                        ClientOptionsTab.Row.STREAM_CHAT, ClientOptionsTab.Row.STREAM_AUDIO, ClientOptionsTab.Row.STREAM_NAME_TAG,
-                        ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG, ClientOptionsTab.Row.LIVE_CHAT,
+        assertEquals(List.of(ClientOptionsTab.Row.STREAM_SECTION_BROADCAST, ClientOptionsTab.Row.LIVESTREAM,
+                        ClientOptionsTab.Row.STREAM_GUI, ClientOptionsTab.Row.STREAM_CHAT, ClientOptionsTab.Row.STREAM_NAME_TAG,
+                        ClientOptionsTab.Row.STREAM_POPUPS_OVER_TAG, ClientOptionsTab.Row.STREAM_AUDIO,
+                        ClientOptionsTab.Row.STREAM_SECTION_SOUND, ClientOptionsTab.Row.STREAM_VOLUME, ClientOptionsTab.Row.MIC_MIX,
+                        ClientOptionsTab.Row.STREAM_SECTION_MIC, ClientOptionsTab.Row.MIC_SUPPORT, ClientOptionsTab.Row.MIC_DEVICE,
+                        ClientOptionsTab.Row.MIC_MODE, ClientOptionsTab.Row.MIC_HINT,
+                        ClientOptionsTab.Row.STREAM_SECTION_PICTURE, ClientOptionsTab.Row.STREAM_SIZE,
+                        ClientOptionsTab.Row.STREAM_SAVE_BANDWIDTH, ClientOptionsTab.Row.STREAM_PREVIEW,
+                        ClientOptionsTab.Row.STREAM_SECTION_CHAT, ClientOptionsTab.Row.LIVE_CHAT,
                         ClientOptionsTab.Row.LIVE_CHAT_TRANSLATION, ClientOptionsTab.Row.LIVE_MOMENT_ADVANCEMENTS, ClientOptionsTab.Row.LIVE_MOMENT_PHOTOS,
-                        ClientOptionsTab.Row.LIVE_MOMENT_BOOKS, ClientOptionsTab.Row.TWITCH_HINT, ClientOptionsTab.Row.LIVE_FEED_VIEWING, ClientOptionsTab.Row.WORN_TV_STREAMS, ClientOptionsTab.Row.STREAMER_BOX_STREAMS, ClientOptionsTab.Row.STREAM_SIZE,
-                        ClientOptionsTab.Row.STREAM_SAVE_BANDWIDTH,
-                        ClientOptionsTab.Row.HEAD_VIEWER_SIZE, ClientOptionsTab.Row.HEAD_VIEWER_NAMES, ClientOptionsTab.Row.HEAD_VIEWER_SIZE_STREAMING),
+                        ClientOptionsTab.Row.LIVE_MOMENT_BOOKS, ClientOptionsTab.Row.TWITCH_HINT,
+                        ClientOptionsTab.Row.STREAM_SECTION_WATCHING, ClientOptionsTab.Row.LIVE_FEED_VIEWING,
+                        ClientOptionsTab.Row.WORN_TV_STREAMS, ClientOptionsTab.Row.STREAMER_BOX_STREAMS,
+                        ClientOptionsTab.Row.TV_STREAM_SOUND, ClientOptionsTab.Row.TV_SOUND_ON_TRAIN,
+                        ClientOptionsTab.Row.MUTED_STREAMERS,
+                        ClientOptionsTab.Row.HEAD_VIEWER_SIZE, ClientOptionsTab.Row.HEAD_VIEWER_NAMES, ClientOptionsTab.Row.HEAD_VIEWER_SIZE_STREAMING,
+                        ClientOptionsTab.Row.FFMPEG),
                 ClientOptionsTab.rowsFor(ClientOptionsTab.STREAM, false, false, true));
+        // Every section title is a heading, and every heading opens a section that has rows under it.
+        List<ClientOptionsTab.Row> stream = ClientOptionsTab.rowsFor(ClientOptionsTab.STREAM, false, false, true);
+        assertTrue(ClientOptionsTab.isHeading(stream.get(0)));
+        for (int i = 0; i < stream.size(); i++) {
+            if (!ClientOptionsTab.isHeading(stream.get(i))) continue;
+            assertTrue(i + 1 < stream.size() && !ClientOptionsTab.isHeading(stream.get(i + 1)),
+                    stream.get(i) + " has no rows under it");
+        }
         assertFalse(ClientOptionsTab.rowsFor(ClientOptionsTab.GENERAL, false, false, true)
                 .contains(ClientOptionsTab.Row.LIVESTREAM));
+    }
+
+    @Test
+    @DisplayName("A missing FFmpeg leads the Stream tab, above its first heading; the rest keep their order")
+    void ffmpegFirstLiftsOnlyThatRow() {
+        List<ClientOptionsTab.Row> stream = ClientOptionsTab.rowsFor(ClientOptionsTab.STREAM, false, false, true);
+        List<ClientOptionsTab.Row> lifted = ClientOptionsTab.ffmpegFirst(stream);
+        assertEquals(ClientOptionsTab.Row.FFMPEG, lifted.get(0));
+        assertEquals(stream.size(), lifted.size());
+        List<ClientOptionsTab.Row> rest = new java.util.ArrayList<>(stream);
+        rest.remove(ClientOptionsTab.Row.FFMPEG);
+        assertEquals(rest, lifted.subList(1, lifted.size()));
+        // A tab without the row is returned as it was.
+        List<ClientOptionsTab.Row> general = ClientOptionsTab.rowsFor(ClientOptionsTab.GENERAL, false, false, true);
+        assertEquals(general, ClientOptionsTab.ffmpegFirst(general));
     }
 
     @Test
@@ -291,9 +365,7 @@ final class ClientOptionsTabTest {
                 ClientOptionsTab.Row.MENU_SPACE_COMMAND,
                 ClientOptionsTab.Row.MENU_SPACE_TEMPLATE_BLOCKS,
                 ClientOptionsTab.Row.MENU_SPACE_CONTAINER_CONTENTS,
-                ClientOptionsTab.Row.MENU_SPACE_BLOCK_VARIANT,
-                ClientOptionsTab.Row.CREATIVE_MOD_BLOCK_TABS,
-                ClientOptionsTab.Row.CREATIVE_MOD_BLOCKS_IN_SEARCH);
+                ClientOptionsTab.Row.MENU_SPACE_BLOCK_VARIANT);
 
         for (boolean chinese : BOOLS) {
             for (boolean translate : BOOLS) {
@@ -301,6 +373,16 @@ final class ClientOptionsTabTest {
                 assertEquals(editor, ClientOptionsTab.rowsFor(ClientOptionsTab.EDITOR, chinese, translate, true));
             }
         }
+    }
+
+    @Test
+    @DisplayName("Smaller saves is absent on a multiplayer client, and only the unpaired tips follow it")
+    void dropUntouchedWorldGen_absentWhenNotWritable() {
+        List<ClientOptionsTab.Row> remote = ClientOptionsTab.rowsFor(ClientOptionsTab.PERFORMANCE, false, false, false);
+        assertFalse(remote.contains(ClientOptionsTab.Row.DROP_UNTOUCHED_WORLD_GEN));
+        List<ClientOptionsTab.Row> local = ClientOptionsTab.rowsFor(ClientOptionsTab.PERFORMANCE, false, false, true);
+        assertEquals(ClientOptionsTab.Row.PERFORMANCE_TIPS,
+                local.get(local.indexOf(ClientOptionsTab.Row.DROP_UNTOUCHED_WORLD_GEN) + 1));
     }
 
     @Test
@@ -392,13 +474,16 @@ final class ClientOptionsTabTest {
         JsonObject en = JsonParser.parseString(Files.readString(RepoPaths.langFile("en_us"), StandardCharsets.UTF_8))
                 .getAsJsonObject();
         for (ClientOptionsTab.Row row : ClientOptionsTab.Row.values()) {
-            if (row == ClientOptionsTab.Row.DISCORD_ACCOUNT || row == ClientOptionsTab.Row.TWITCH_ACCOUNT || row == ClientOptionsTab.Row.PERFORMANCE_TIPS) {
+            if (row == ClientOptionsTab.Row.DISCORD_ACCOUNT || row == ClientOptionsTab.Row.TWITCH_ACCOUNT || row == ClientOptionsTab.Row.PERFORMANCE_TIPS
+                    || row == ClientOptionsTab.Row.MOD_SETTINGS) {
                 assertNull(row.captionKey(), row + " stands for several rows and has no caption of its own");
                 continue;
             }
             String key = row.captionKey();
             assertNotNull(key, row + " has no caption key");
             assertTrue(en.has(key), row + ": en_us lacks its name " + key);
+            // A section title is a caption alone: no hint.
+            if (ClientOptionsTab.isHeading(row)) continue;
             assertTrue(en.has(key + ".hint"), row + ": en_us lacks its hint " + key + ".hint");
         }
     }
@@ -409,11 +494,52 @@ final class ClientOptionsTabTest {
         JsonObject en = JsonParser.parseString(Files.readString(RepoPaths.langFile("en_us"), StandardCharsets.UTF_8))
                 .getAsJsonObject();
         for (ClientOptionsTab.Row row : ClientOptionsTab.Row.values()) {
-            if (row.captionKey() == null) continue;
+            if (row.captionKey() == null || ClientOptionsTab.isHeading(row)) continue;
             String hint = en.get(row.captionKey() + ".hint").getAsString();
             // ~180px of 5-6px glyphs at GUI scale 1 beside a 100px control; longer reads as cut.
             assertTrue(hint.length() <= 44, row + ": hint too long to fit the row: \"" + hint + "\"");
             assertFalse(hint.endsWith("."), row + ": a hint is a fragment, not a sentence: \"" + hint + "\"");
         }
+    }
+
+    @Test
+    @DisplayName("Pinned preview: rows that fit keep their height; too many leave the preview 40% and scroll")
+    void pinnedListHeight_keepsThePreviewItsShare() {
+        assertEquals(300, ClientOptionsTab.pinnedListHeight(800, 300), "short list: the preview gets the rest");
+        assertEquals(480, ClientOptionsTab.pinnedListHeight(800, 830), "long list: 40% of 800 stays the preview's");
+        assertEquals(40, ClientOptionsTab.pinnedListHeight(100, 830), "tiny tab: the preview keeps its 60 px floor");
+        assertEquals(0, ClientOptionsTab.pinnedListHeight(50, 830), "never negative");
+    }
+
+    // ---- Star layout: perks-on worlds only, last on the Train tab ----
+
+    @Test
+    @DisplayName("Star layout shows only where perks are on, last on the Train tab, and nowhere else")
+    void starLayoutOnlyWithPerks() {
+        for (boolean chinese : BOOLS) for (boolean translate : BOOLS) for (boolean writable : BOOLS) for (boolean dev : BOOLS) {
+            for (ClientOptionsTab tab : ClientOptionsTab.values()) {
+                List<ClientOptionsTab.Row> off = ClientOptionsTab.rowsFor(tab, chinese, translate, writable, dev, false);
+                List<ClientOptionsTab.Row> on = ClientOptionsTab.rowsFor(tab, chinese, translate, writable, dev, true);
+                assertFalse(off.contains(ClientOptionsTab.Row.STAR_LAYOUT), tab + ": shown with perks off");
+                if (tab != ClientOptionsTab.TRAIN) {
+                    assertEquals(off, on, tab + ": perks change a tab they shouldn't");
+                    continue;
+                }
+                assertEquals(ClientOptionsTab.Row.STAR_LAYOUT, on.get(on.size() - 1), "Star layout is the Train tab's last row");
+                assertEquals(off, on.subList(0, on.size() - 1), "and changes nothing before it");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("Mods tab: the creative-inventory rows show only in Creative")
+    void creativeRowsOnlyInCreative() {
+        List<ClientOptionsTab.Row> survival = ClientOptionsTab.rowsFor(ClientOptionsTab.MODS, false, false, true, false, false, false);
+        List<ClientOptionsTab.Row> creative = ClientOptionsTab.rowsFor(ClientOptionsTab.MODS, false, false, true, false, false, true);
+        assertFalse(survival.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCK_TABS));
+        assertFalse(survival.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCKS_IN_SEARCH));
+        assertTrue(creative.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCK_TABS));
+        assertTrue(creative.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCKS_IN_SEARCH));
+        assertEquals(survival.size() + 2, creative.size());
     }
 }

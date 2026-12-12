@@ -1,16 +1,15 @@
 package games.brennan.dungeontrain.mixin.client;
 
-import games.brennan.dungeontrain.client.ClientBandDimension;
+import games.brennan.dungeontrain.client.ClientPlotReadoutOffset;
 import games.brennan.dungeontrain.client.ClientPortalRoomDepth;
+import games.brennan.dungeontrain.client.CoordinateDisguise;
 import games.brennan.dungeontrain.client.DebugScreenDepthLines;
 import games.brennan.dungeontrain.client.DebugScreenDimensionLine;
-import games.brennan.dungeontrain.worldgen.BandDimensionName;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.DebugScreenOverlay;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,7 +26,8 @@ import java.util.List;
  * inside the upside-down band, over its lid). Left alone, F3 prints a Y a hundred and fifty blocks
  * down and gives the whole trick away, and its X and Z place the room somewhere along the track
  * when it is meant to be a space of its own. {@link ClientPortalRoomDepth} holds the box and the
- * shift; {@link DebugScreenDepthLines} does the rewriting, and says there why the printed text is
+ * shift, {@link CoordinateDisguise} the answer this and every approved map/HUD mod share;
+ * {@link DebugScreenDepthLines} does the rewriting, and says there why the printed text is
  * what is touched rather than the position the method reads.</p>
  *
  * <p>Both columns: the left carries the camera's position, the right the Targeted Block and Fluid
@@ -45,7 +45,25 @@ public abstract class DebugScreenOverlayDepthMixin {
 
     @Inject(method = "getSystemInformation", at = @At("RETURN"), cancellable = true)
     private void dungeontrain$disguiseRight(CallbackInfoReturnable<List<String>> cir) {
+        dungeontrain$moveCarriageTargets(cir);
         dungeontrain$disguise(cir);
+    }
+
+    /**
+     * A Targeted Block or Fluid on a train carriage prints Sable's plot position, some 20.48 million
+     * blocks out; this brings it in by how far the plot sat from the train when it spawned
+     * ({@link ClientPlotReadoutOffset}). Before the camera shift, so that lands on the moved figure.
+     */
+    @Unique
+    private static void dungeontrain$moveCarriageTargets(CallbackInfoReturnable<List<String>> cir) {
+        try {
+            List<String> lines = cir.getReturnValue();
+            List<String> moved = DebugScreenDepthLines.carriageTargetsMoved(lines, CoordinateDisguise::onCarriage,
+                ClientPlotReadoutOffset.dx(), ClientPlotReadoutOffset.dz());
+            if (moved != lines) cir.setReturnValue(moved);
+        } catch (Throwable ignored) {
+            // A readout: vanilla's own line stands if anything is off.
+        }
     }
 
     /**
@@ -58,14 +76,9 @@ public abstract class DebugScreenOverlayDepthMixin {
             List<String> lines = cir.getReturnValue();
             if (lines == null || lines.isEmpty()) return;
 
-            Minecraft minecraft = Minecraft.getInstance();
-            ClientLevel level = minecraft.level;
-            Entity camera = minecraft.getCameraEntity();
-            if (level == null || camera == null || !level.dimension().equals(Level.OVERWORLD)) return;
-
-            boolean inCarriage =
-                !ClientPortalRoomDepth.shiftAt(camera.getX(), camera.getY(), camera.getZ()).isZero();
-            String shown = inCarriage ? BandDimensionName.DIMENSIONAL_CARRIAGE : ClientBandDimension.id();
+            String shown = CoordinateDisguise.shownDimensionId();
+            ClientLevel level = Minecraft.getInstance().level;
+            if (shown == null || level == null) return;
             cir.setReturnValue(DebugScreenDimensionLine.renamed(
                 lines, level.dimension().location().toString(), shown));
         } catch (Throwable ignored) {
@@ -82,8 +95,7 @@ public abstract class DebugScreenOverlayDepthMixin {
             Entity camera = Minecraft.getInstance().getCameraEntity();
             if (camera == null) return;
 
-            DebugScreenDepthLines.Shift shift =
-                ClientPortalRoomDepth.shiftAt(camera.getX(), camera.getY(), camera.getZ());
+            DebugScreenDepthLines.Shift shift = CoordinateDisguise.shiftFor(camera);
             if (shift.isZero()) return;
 
             BlockPos block = camera.blockPosition();

@@ -14,8 +14,9 @@ import java.util.Set;
  *
  * <p>Allowed (clean):
  * <ul>
- *   <li>Dungeon Train: {@code cinematic} (on-rails intro replay) and {@code debug},
- *       plus the read-only {@code narrative list} / {@code narrative progress}. The
+ *   <li>Dungeon Train: {@code cinematic} (on-rails intro replay) and {@code debug} (operator
+ *       only, and an operator's world is Free Play already; from the server side only its
+ *       reporting leaves stay clean, see {@link #SERVER_DT_DEBUG_READONLY}), plus the read-only {@code narrative list} / {@code narrative progress}. The
  *       editor-authoring commands ({@code editor}, {@code save}, {@code reset},
  *       {@code package}, {@code export}, {@code import}) are dev tools and
  *       <b>taint</b> — as does {@code cinematographer} (a free-fly spectator
@@ -42,7 +43,9 @@ public final class CommandAllowlist {
 
     /**
      * Dungeon Train subcommands that don't taint a run. Deliberately minimal: only the on-rails
-     * {@code cinematic} intro replay and the read-only {@code debug} tooling. The editor/authoring
+     * {@code cinematic} intro replay and the {@code debug} tooling. {@code debug} is NOT read-only: a player
+     * only reaches it as an operator (Free Play already), and the server side is held to
+     * {@link #SERVER_DT_DEBUG_READONLY} instead. The editor/authoring
      * commands ({@code editor}, {@code save}, {@code reset}, {@code package}, and the
      * {@code export}/{@code import} nested under {@code editor}) are <b>not</b> here — they are
      * dev/authoring tools, so running one taints the run. In practice authoring happens in creative
@@ -51,6 +54,14 @@ public final class CommandAllowlist {
 
      */
     private static final Set<String> DT_ALLOWED_SUBS = Set.of("cinematic", "debug");
+
+    /**
+     * The words of {@code /perks} and {@code /dungeontrain perks} that only pick how a cosmic apple shows
+     * the perks ({@code perks/PerkDisplayMode} ids; {@code CommandAllowlistTest} keeps them in step).
+     * Choosing a view gives nothing, so these never taint; every other {@code perks} form does
+     * ({@code grant}, {@code revoke}, {@code points}).
+     */
+    static final Set<String> PERK_DISPLAY_WORDS = Set.of("2d", "3d", "sky", "auto");
 
     /** Read-only {@code narrative} subcommands (the rest of the tree taints). */
     private static final Set<String> NARRATIVE_READONLY = Set.of("list", "progress");
@@ -81,6 +92,12 @@ public final class CommandAllowlist {
      * builds the relay lost) are player-facing and can give a player nothing, so they are exempt like
      * {@code /bug}; {@code /dungeonbackup} is the root the {@code /dtbackup}/{@code /dtrestore} aliases
      * point at. All of those are kept out of survival tab completion by {@link HiddenCommands}.
+     * {@code /e4steam} and {@code /e4mc} belong to the approved world-hosting mods of those names
+     * (see {@code approved_mods.curated.json}, group {@code multiplayer}). Every subcommand only
+     * starts, stops, restarts, invites to or diagnoses the hosting connection, and only the world's
+     * owner may run them: nothing in either tree changes the game. The ban/pardon/banlist/whitelist
+     * commands both mods restore in single player stay off this list. They are not DT commands, so
+     * {@link HiddenCommands} leaves them alone.
      * {@code advancement} is handled in {@link #isAllowed} rather than here:
      * only the exact form {@code /advancement revoke @s everything} is clean
      * (see {@link #isSelfRevokeEverything}) — every other spelling, target
@@ -89,8 +106,8 @@ public final class CommandAllowlist {
     private static final Set<String> ALLOWED_ROOTS = Set.of(
         "help", "me", "msg", "tell", "w", "teammsg", "tm", "trigger", "list",
         "feedback", "bug", "log", "fixaisconfig", "fixconfig", "customcontent", "new-world",
-        "playanimation", "stopsound", "dtbackup", "dtrestore", "dungeonbackup", "liveappeal",
-        "reportcarriage", "dtrebuild");
+        "playanimation", "stopsound", "dtbackup", "dtrestore", "dungeonbackup", "liveappeal", "livereport",
+        "reportcarriage", "reporthack", "dtrebuild", "e4steam", "e4mc");
 
     /**
      * Roots DT registers <b>client-side only</b> ({@code RegisterClientCommandsEvent}) that players type
@@ -106,9 +123,121 @@ public final class CommandAllowlist {
     private static final Set<String> CLIENT_ONLY_ROOTS = Set.of(
         "streamer", "dungeontrain-options", "dungeontrain-rewards", "framerate-throttle", "twitch",
         "discord", "dt-ledger-preview", "dungeontrain-debug-contribute", "dungeontrain-debug-death-pages",
-        "offereye");
+        "offereye", "livemute");
+
+    /**
+     * Roots that run from the <b>server side</b> (the console, RCON, a command block) without
+     * tainting the world, on top of everything a player may run ({@link #ALLOWED_ROOTS} and friends).
+     * They keep a server running, talk to its players, or decide who may play — none of them can put
+     * anything into a run. A backup tool's {@code save-off}/{@code save-all}/{@code save-on} over RCON
+     * is the case that matters most: a world must never go Free Play for being backed up.
+     *
+     * <p>{@code op} is clean here because {@link OperatorIntegrity} already answers for an operator the
+     * moment they are online. {@code difficulty} is clean because difficulty is DT's own system
+     * (separate leaderboards per difficulty), not a Free Play cause. See
+     * {@link ServerCommandIntegrity}.</p>
+     */
+    private static final Set<String> SERVER_ALLOWED_ROOTS = Set.of(
+        "stop", "save-all", "save-off", "save-on", "say", "tellraw", "title", "kick", "ban", "ban-ip",
+        "banlist", "pardon", "pardon-ip", "whitelist", "op", "deop", "reload", "seed",
+        "setidletimeout", "perf", "jfr", "difficulty", "forge", "neoforge", "spark");
+
+    /**
+     * {@code /debug start} and {@code /debug stop} only profile. {@code /debug function <id>} runs a
+     * datapack function, so it is NOT clean.
+     */
+    private static final Set<String> SERVER_DEBUG_SUBS = Set.of("start", "stop");
+
+    /** Stands for exactly one argument token in {@link #SERVER_DT_DEBUG_READONLY}. */
+    private static final String ARG = "#";
+
+    /**
+     * The {@code /dungeontrain debug} leaves that only <b>report</b>, as the exact tokens after
+     * {@code debug} ({@link #ARG} = one argument token). Whole-path matches only, never prefixes:
+     * {@code chunk-saves} reports but {@code chunk-saves touch} does not, {@code wind} reports but
+     * {@code wind drop} spawns entities.
+     *
+     * <p>Read only for the server side ({@link #taintsFromServer}). A player can only reach
+     * {@code debug} as an operator, and an operator's world is already Free Play
+     * ({@link OperatorIntegrity}); the console is not a player, so there every other leaf (re-rolls,
+     * run-state edits, spawn and guard switches, spawned mobs, and the trace/wireframe toggles,
+     * which broadcast to every player) taints. A leaf added later taints until it is listed here.
+     * {@code CommandAllowlistTest} walks the real {@code DebugCommand} tree: every executable path
+     * must be listed here or in the test's tainting set, and every pattern here must exist in the
+     * tree, so a new or renamed leaf fails the build until someone classifies it.</p>
+     */
+    static final Set<String> SERVER_DT_DEBUG_READONLY = Set.of(
+        "", "scan", "date-periods", "stage-placeholders", "track-stage-placeholders",
+        "track-stage-placeholders #", "editor-locate", "editor-layer",
+        "physicsfreeze status", "physicsfreeze rooms status", "colliderbatch status",
+        "substep-tuner status", "contentsdespawn status", "gen-timing status", "mirror-drain status",
+        "band-earlyout status", "biome-memo status", "postprocess-fluid status", "lost-city-memo status",
+        "disk-memo status", "lod-lite status", "traingen status", "dupe-guard status",
+        "chunk-saves", "nether-passes", "room-visits", "wind", "wind export", "trade-values dump",
+        "mixin-guards", "mix-pick", "sphere-gravity", "comet", "transition-flatbeds", "overworld-laps",
+        "event-countdown", "sampler-pool", "mailbox status", "perk list", "carriage-id", "hacked info",
+        "nap-gate # show", "market status", "market quote", "market box", "market browse",
+        "market browse #", "market listing #", "lost-city-templates", "lost-city-templates status",
+        "lost-city-templates at #", "cycle-layout", "cycle-layout #", "band-advancements",
+        "band-advancements at #", "portal-sites", "portal-sites #", "portal-sites probe-end",
+        "portal-sites probe-end #", "author-rooms", "author-rooms #", "author-rooms # #",
+        "vault-roll enchants", "vault-roll trial", "vault-roll trial #", "vault-roll ominous",
+        "vault-roll ominous #", "vault-roll green", "vault-roll green #",
+        // Switches that only change what goes to the server log (or set a flag to its own value).
+        "ticktimers status", "ticktimers on", "ticktimers off", "gen-timing on", "gen-timing off",
+        "loot-rolls on", "loot-rolls off", "seamgap-trace on", "seamgap-trace off",
+        "trains-trace on", "trains-trace off", "contents-entities on", "contents-entities off",
+        // Asks for the caller's editor scan; needs a player, so it fails from the console.
+        "unsaved-scan");
 
     private CommandAllowlist() {}
+
+    /**
+     * Does a command run from the server side (console, RCON, command block) put the world into Free
+     * Play? Everything a player may run stays clean, as do the server-admin roots in
+     * {@link #SERVER_ALLOWED_ROOTS}; everything else ({@code give}, {@code effect}, {@code tp},
+     * {@code gamerule}, {@code time}…) taints. Unlike the player path there is nobody to ask, so a
+     * tainting command is not held: it runs and the world goes Free Play for good.
+     */
+    public static boolean taintsFromServer(String rawCommand) {
+        String[] parts = tokens(rawCommand);
+        if (parts.length == 0) return false;
+        String root = stripNamespace(parts[0]);
+        if (SERVER_ALLOWED_ROOTS.contains(root)) return false;
+        String sub = parts.length > 1 ? parts[1].toLowerCase(Locale.ROOT) : "";
+        if (root.equals("debug")) return !(parts.length == 2 && SERVER_DEBUG_SUBS.contains(sub));
+        // The player rules let all of /dungeontrain debug through (only an operator can reach it);
+        // from the server side only the leaves that just report stay clean.
+        if (DT_ROOTS.contains(root) && sub.equals("debug")) return !isServerDebugReadOnly(parts);
+        // "/gamerule <name>" with no value only reads the rule back.
+        if (root.equals("gamerule")) return parts.length != 2;
+        // Bare /kill from the console has no "self" to kill — it fails — so it is harmless too; the
+        // player rules already allow it. Everything else falls through to the player classifier.
+        return taints(rawCommand);
+    }
+
+    /**
+     * {@code parts} is {@code [dungeontrain|dt, debug, …]}: is the rest one of the
+     * {@link #SERVER_DT_DEBUG_READONLY} paths? Literal words compare case-insensitively; each
+     * {@link #ARG} slot takes exactly one token, so an argument with spaces in it does not match.
+     */
+    private static boolean isServerDebugReadOnly(String[] parts) {
+        String[] rest = new String[parts.length - 2];
+        for (int i = 2; i < parts.length; i++) rest[i - 2] = parts[i].toLowerCase(Locale.ROOT);
+        for (String pattern : SERVER_DT_DEBUG_READONLY) {
+            if (matchesPath(pattern, rest)) return true;
+        }
+        return false;
+    }
+
+    private static boolean matchesPath(String pattern, String[] rest) {
+        String[] want = pattern.isEmpty() ? new String[0] : pattern.split(" ");
+        if (want.length != rest.length) return false;
+        for (int i = 0; i < want.length; i++) {
+            if (!want[i].equals(ARG) && !want[i].equals(rest[i])) return false;
+        }
+        return true;
+    }
 
     /** @return true when running this parsed command should mark the run cheated. */
     public static boolean taints(ParseResults<CommandSourceStack> parse) {
@@ -132,12 +261,20 @@ public final class CommandAllowlist {
                 String n = parts.length > 2 ? parts[2].toLowerCase(Locale.ROOT) : "";
                 return NARRATIVE_READONLY.contains(n);
             }
+            if (sub.equals("perks")) return isPerkDisplayForm(parts, 2);
             return false; // editor/save/reset/package, cinematographer, spawn, speed, carriages, tracks, narrative give/reset/…
         }
         if (root.equals("kill")) return sub.isEmpty(); // bare /kill (self) only; /kill @e taints
+        if (root.equals("perks")) return isPerkDisplayForm(parts, 1);
         // Exactly "/advancement revoke @s everything" — see isSelfRevokeEverything.
         if (root.equals("advancement")) return isSelfRevokeEverything(root, parts);
         return ALLOWED_ROOTS.contains(root) || CLIENT_ONLY_ROOTS.contains(root);
+    }
+
+    /** {@code parts} ends at {@code perks} (index {@code at - 1}), or has exactly one display word after it. */
+    private static boolean isPerkDisplayForm(String[] parts, int at) {
+        if (parts.length == at) return true;
+        return parts.length == at + 1 && PERK_DISPLAY_WORDS.contains(parts[at].toLowerCase(Locale.ROOT));
     }
 
     /**

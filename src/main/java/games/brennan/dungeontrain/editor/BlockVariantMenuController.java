@@ -133,6 +133,8 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
         if (plot == null) return;
         sendSync(player, plot, open.localPos(), plot.origin().offset(open.localPos()),
             open.face(), open.up());
+        BlockPos child = childCell(player, plot);
+        if (child != null) sendChild(player, plot, child);
     }
 
     /**
@@ -148,6 +150,7 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
     public static void toggle(ServerPlayer player, boolean open) {
         if (!open) {
             INSTANCE.remove(player);
+            CHILD_CELL.remove(player.getUUID());
             DungeonTrainNet.sendTo(player, BlockVariantSyncPacket.empty());
             return;
         }
@@ -188,6 +191,7 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
         Direction face = bhit.getDirection();
         Vec3 up = MenuPanelGeometry.computeUp(face, player);
         INSTANCE.put(player, new OpenMenu(plot.key(), clampedLocal, face, up, anchorWorld));
+        CHILD_CELL.remove(player.getUUID());
         sendSync(player, plot, clampedLocal, anchorWorld, face, up);
     }
 
@@ -217,7 +221,27 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
         }
         games.brennan.dungeontrain.portal.PortalRoomCopiesPlot plot =
             copiesPlotFor(roomName, plane, room.origin());
+        openOneCell(player, plot, games.brennan.dungeontrain.portal.PortalRoomCopiesPlot.CELL);
+    }
 
+    /**
+     * Open the menu on an Endless open frame's ground — the frame panel's Ground Edit button. The
+     * frame twin of {@link #openForCopies}: a setting on the frame, presented as a one-cell plot
+     * ({@link ChunkFrameGroundPlot}), the panel hung in front of the player.
+     */
+    public static void openForFrameGround(ServerPlayer player, String frame) {
+        if (!INSTANCE.requireOp(player)) return;
+        BlockPos origin = ChunkFrameEditor.registeredPlotOrigin(frame);
+        if (origin == null) {
+            actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.variant_menu.stand_in_dimensional_plot"), ChatFormatting.YELLOW);
+            return;
+        }
+        ChunkFrameGroundPlot plot = new ChunkFrameGroundPlot(frame, origin);
+        openOneCell(player, plot, ChunkFrameGroundPlot.CELL);
+    }
+
+    /** Hang the menu for {@code plot}'s one {@code cell} in front of the player, at eye level. */
+    private static void openOneCell(ServerPlayer player, BlockVariantPlot plot, BlockPos cell) {
         // In front of the player at eye level, not on a block. Every other opening of this menu
         // targets a cell in the world and hangs the panel off that cell's face, but a Copies variant
         // is not anywhere — anchoring it to whatever block the crosshair happened to be over put it
@@ -235,10 +259,10 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
         up = up.normalize();
         Vec3 right = MenuPanelGeometry.right(up, normal);
 
-        BlockPos cell = games.brennan.dungeontrain.portal.PortalRoomCopiesPlot.CELL;
         // The stored face is only used to re-anchor a later re-sync; UP keeps that stable rather
         // than tying it to a block face this panel never had.
         INSTANCE.put(player, new OpenMenu(plot.key(), cell, Direction.UP, up, anchor, right));
+        CHILD_CELL.remove(player.getUUID());
         List<VariantState> states = plot.statesAt(cell);
         DungeonTrainNet.sendTo(player, buildSyncPacket(plot, cell, states == null ? List.of() : states,
             plot.lockIdAt(cell), anchor, right, up));
@@ -272,6 +296,11 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
     private static BlockVariantPlot resolvePlotFor(ServerPlayer player, CarriageDims dims,
                                                    String variantId) {
         ServerLevel level = player.serverLevel();
+        String groundFrame = ChunkFrameGroundPlot.frameOf(variantId);
+        if (groundFrame != null) {
+            BlockPos origin = ChunkFrameEditor.registeredPlotOrigin(groundFrame);
+            return origin == null ? null : new ChunkFrameGroundPlot(groundFrame, origin);
+        }
         String room = games.brennan.dungeontrain.portal.PortalRoomCopiesPlot.roomOf(variantId);
         if (room == null) {
             return BlockVariantPlot.resolveByKey(level, variantId, dims);
@@ -348,13 +377,17 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                 s.condition().id(),
                 VariantConditionEdits.isLive(s.condition(), lockIdsInUse, cellLockId),
                 conditionValuesToken(plot, localPos, s.condition()),
-                s.candles().id(), s.pot().id()));
+                s.candles().id(), s.pot().id(), s.trapped(),
+                s.charges().toInt(), s.bedColours().mask(), s.slime().mask(),
+                BlockVariantSyncPacket.Entry.signBits(s.sign()),
+                (byte) s.villager().ordinal()));
         }
         return new BlockVariantSyncPacket(plot.key(), localPos, entries, lockId, anchor, right, up,
             (byte) plot.copyRollAt(localPos).ordinal(), plot.supportsCopySettings(),
             (byte) plot.copyScopeAt(localPos).ordinal(),
             (byte) plot.spanAt(localPos).toByte(),
-            plot.supportsConnectMode(), plot.supportsGrowth());
+            plot.supportsConnectMode(), plot.supportsGrowth(),
+            plot.lockIdAt(localPos) > 0 && plot.rotationFreeAt(localPos));
     }
 
     /**
@@ -395,6 +428,16 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
             return;
         }
 
+        // Opening / closing the stacked group panel is not an edit: nothing to undo.
+        if (packet.op() == BlockVariantEditPacket.Op.OPEN_GROUP_MENU) {
+            openGroupMenu(player, plot, localPos, packet.entryIndex());
+            return;
+        }
+        if (packet.op() == BlockVariantEditPacket.Op.CLOSE_GROUP_MENU) {
+            closeGroupMenu(player);
+            return;
+        }
+
         INSTANCE.armUndo(player);
 
         // CYCLE_LOCK_ID has its own short flow — handle before the
@@ -407,6 +450,10 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
         }
         if (packet.op() == BlockVariantEditPacket.Op.CYCLE_COPY_ROLL) {
             cycleCopyRoll(player, plot, localPos);
+            return;
+        }
+        if (packet.op() == BlockVariantEditPacket.Op.TOGGLE_ROTATION_FREE) {
+            toggleRotationFree(player, plot, localPos);
             return;
         }
         if (packet.op() == BlockVariantEditPacket.Op.CYCLE_COPY_SCOPE) {
@@ -451,8 +498,9 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                 // cell and join the group); only Add reads the clipboard as a
                 // reference.
                 if (held.getItem() instanceof VariantClipboardItem) {
-                    int refGroup = VariantClipboardItem.decodeLockId(
-                        VariantClipboardItem.readClipboardTag(held));
+                    CompoundTag clipTag = VariantClipboardItem.readClipboardTag(held);
+                    int refGroup = VariantClipboardItem.decodeLockId(clipTag);
+                    VariantRotation refRotation = VariantClipboardItem.decodeRefRotation(clipTag);
                     if (refGroup <= 0) {
                         actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.clipboard_unlocked_source"),
                             ChatFormatting.YELLOW);
@@ -474,10 +522,10 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                         actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.group_would_loop", refGroup, cellLock), ChatFormatting.YELLOW);
                         return;
                     }
+                    VariantState newRef = VariantState.ofGroupRef(refGroup, targetStates, refRotation);
                     for (VariantState existing : mutated) {
-                        if (existing.groupRef() == refGroup) {
-                            actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.cell_already_references_group", refGroup),
-                                ChatFormatting.YELLOW);
+                        if (GroupRefFacing.sameRef(existing, newRef)) {
+                            actionBar(player, alreadyReferences(newRef), ChatFormatting.YELLOW);
                             return;
                         }
                     }
@@ -498,7 +546,7 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                     // path always follows the reference instead.
                     // The reference also carries a copy of the group's options, so
                     // the group outlives its last cell in this template.
-                    mutated.add(VariantState.ofGroupRef(refGroup, targetStates));
+                    mutated.add(newRef);
                     actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.variant_menu.added_group_reference", refGroup), ChatFormatting.GREEN);
                     dirty = true;
                     break;
@@ -507,20 +555,29 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                 // AIR at spawn (mob entries are auto-stamped with the
                 // empty-placeholder sentinel) and a deferred entity pass
                 // creates the mob, gated by the existing 48-block player-
-                // distance check.
-                if (held.getItem() instanceof net.minecraft.world.item.SpawnEggItem egg) {
-                    net.minecraft.world.entity.EntityType<?> type = egg.getType(held);
-                    if (type == null) {
-                        actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.spawn_egg_no_type"), ChatFormatting.YELLOW);
-                        return;
+                // distance check. A bucket of fish is its mob here too, not
+                // water (BucketMob), carrying the bucket's pattern.
+                VariantState bucketMob = BucketMob.from(held);
+                if (bucketMob != null || held.getItem() instanceof net.minecraft.world.item.SpawnEggItem) {
+                    net.minecraft.resources.ResourceLocation eid;
+                    CompoundTag mobNbt;
+                    if (bucketMob != null) {
+                        eid = bucketMob.entityId();
+                        mobNbt = bucketMob.blockEntityNbt();
+                    } else {
+                        net.minecraft.world.entity.EntityType<?> type =
+                            ((net.minecraft.world.item.SpawnEggItem) held.getItem()).getType(held);
+                        if (type == null) {
+                            actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.spawn_egg_no_type"), ChatFormatting.YELLOW);
+                            return;
+                        }
+                        eid = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type);
+                        if (eid == null) {
+                            actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.spawn_egg_no_id"), ChatFormatting.YELLOW);
+                            return;
+                        }
+                        mobNbt = SpawnEggMobNbt.read(held);
                     }
-                    net.minecraft.resources.ResourceLocation eid =
-                        net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type);
-                    if (eid == null) {
-                        actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.spawn_egg_no_id"), ChatFormatting.YELLOW);
-                        return;
-                    }
-                    CompoundTag mobNbt = SpawnEggMobNbt.read(held);
                     if (wasEmpty) {
                         // Mob added to an empty cell — seed with the empty-
                         // placeholder sentinel so the picker can still roll
@@ -648,10 +705,18 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                 VariantState newVariant = withNewRowDefaults(HeadAim.aim(new VariantState(
                     oriented.state(), itemBeNbt, 1, oriented.rotation(), linkedPrefabId)
                     .withPainting(addedPainting), localPos, plot.footprint()));
+                // Rot Free: the cell owns its rows' orientation, so the new row takes it from the
+                // same block, then the most similar block type, then the most recent facing — the
+                // rule every sibling applies to it too (VariantRowOrientation.keepOwnOrientation).
+                if (plot.lockIdAt(localPos) > 0 && plot.rotationFreeAt(localPos)) {
+                    newVariant = orientedToCell(newVariant, mutated);
+                }
                 if (mutated.size() >= MAX_ENTRIES) {
                     actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.variant_cell_full", MAX_ENTRIES), ChatFormatting.YELLOW);
                     return;
                 }
+                // A sign added to a "same in cell" cell takes the cell's text.
+                newVariant = SignRowEdits.joinShared(mutated, newVariant);
                 for (VariantState existing : mutated) {
                     // Two rows linked to different loot prefabs are distinct
                     // even if their state + beNbt match — the link makes them
@@ -697,6 +762,33 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                 VariantState replacement = replaceWithHeld(player, plot, localPos, mutated, idx);
                 if (replacement == null) return;
                 mutated.set(idx, replacement);
+                dirty = true;
+            }
+            case TOGGLE_WATERLOGGED -> {
+                if (wasEmpty) return;
+                int idx = packet.entryIndex();
+                if (idx < 0 || idx >= mutated.size()) return;
+                VariantState old = mutated.get(idx);
+                net.minecraft.world.level.block.state.BlockState wet = old.isMob() || old.isGroupRef()
+                    || CarriageVariantBlocks.isEmptyPlaceholder(old.state()) ? null : VariantWaterlog.toggle(old.state());
+                if (wet == null) {
+                    actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.variant_menu.cannot_hold_water"),
+                        ChatFormatting.YELLOW);
+                    return;
+                }
+                VariantState replacement = old.withState(wet, old.blockEntityNbt());
+                for (int i = 0; i < mutated.size(); i++) {
+                    VariantState other = mutated.get(i);
+                    if (i != idx && !other.isGroupRef() && sameCandidate(other, replacement)) {
+                        actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.variant_already_in_cell"),
+                            ChatFormatting.YELLOW);
+                        return;
+                    }
+                }
+                mutated.set(idx, replacement);
+                actionBar(player, Component.translatable(VariantWaterlog.isWaterlogged(wet)
+                    ? "chat.dungeontrain.editor_bar.variant_menu.waterlogged"
+                    : "chat.dungeontrain.editor_bar.variant_menu.dried", blockName(wet)), ChatFormatting.GREEN);
                 dirty = true;
             }
             case BUMP_WEIGHT -> {
@@ -843,6 +935,39 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                 VariantEditorPreviewState.setPinned(plot.key(), localPos, idx);
                 dirty = true;
             }
+            case SET_SIGN_MOUNT, SET_SIGN_SHARED, SET_SIGN_WAXED, SET_SIGN_TEXT, SET_SIGN_LOCKED -> {
+                if (wasEmpty) return;
+                int idx = packet.entryIndex();
+                List<VariantState> next = signEdit(mutated, idx, packet, plot.supportsConnectMode());
+                if (next == null) return;
+                mutated.clear();
+                mutated.addAll(next);
+                VariantEditorPreviewState.setPinned(plot.key(), localPos, idx);
+                dirty = true;
+            }
+            case SET_CHARGES -> {
+                // delta = VariantCharges.toInt(); the canonical constructor clamps the range.
+                if (wasEmpty) return;
+                int idx = packet.entryIndex();
+                if (idx < 0 || idx >= mutated.size()) return;
+                VariantState entry = mutated.get(idx);
+                if (entry.isMob() || entry.isGroupRef() || !VariantCharges.isChargeable(entry.state())) return;
+                mutated.set(idx, entry.withCharges(
+                    VariantCharges.fromInt(packet.delta()).clampedTo(VariantCharges.maxFor(entry.state()))));
+                VariantEditorPreviewState.setPinned(plot.key(), localPos, idx);
+                dirty = true;
+            }
+            case SET_BED_COLOURS -> {
+                // delta = VariantBedColours mask; an empty mask falls back to white only.
+                if (wasEmpty) return;
+                int idx = packet.entryIndex();
+                if (idx < 0 || idx >= mutated.size()) return;
+                VariantState entry = mutated.get(idx);
+                if (entry.isMob() || entry.isGroupRef() || !VariantBedColours.isWhiteBed(entry.state())) return;
+                mutated.set(idx, entry.withBedColours(new VariantBedColours(packet.delta())));
+                VariantEditorPreviewState.setPinned(plot.key(), localPos, idx);
+                dirty = true;
+            }
             case SET_POT, ADD_POT_PLANT, REMOVE_POT_PLANT -> {
                 if (wasEmpty) return;
                 int idx = packet.entryIndex();
@@ -853,6 +978,46 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                 if (next == null) return;
                 mutated.set(idx, entry.withPot(next));
                 VariantEditorPreviewState.setPinned(plot.key(), localPos, idx);
+                dirty = true;
+            }
+            case SET_SLIME -> {
+                // delta = VariantSlime mask; the canonical VariantState constructor drops the type
+                // bits on a slime / magma cube row.
+                if (wasEmpty) return;
+                int idx = packet.entryIndex();
+                if (idx < 0 || idx >= mutated.size()) return;
+                VariantState entry = mutated.get(idx);
+                if (!entry.isMob() || !VariantSlime.isSlime(entry.entityId())) return;
+                VariantSlime next = new VariantSlime(packet.delta());
+                if (next.equals(entry.slime())) return;
+                mutated.set(idx, entry.withSlime(next));
+                VariantEditorPreviewState.setPinned(plot.key(), localPos, idx);
+                dirty = true;
+            }
+            case SET_VILLAGER_MODE -> {
+                // delta = VariantVillager.Mode ordinal; only a villager mob row carries one.
+                if (wasEmpty) return;
+                int idx = packet.entryIndex();
+                if (idx < 0 || idx >= mutated.size()) return;
+                VariantState entry = mutated.get(idx);
+                if (!entry.isMob() || !VariantVillager.isVillager(entry.entityId())) return;
+                VariantVillager.Mode next = VariantVillager.Mode.fromOrdinal(packet.delta());
+                if (next == entry.villager()) return;
+                mutated.set(idx, entry.withVillager(next));
+                VariantEditorPreviewState.setPinned(plot.key(), localPos, idx);
+                dirty = true;
+            }
+            case BUMP_TRAPPED, SET_TRAPPED -> {
+                if (wasEmpty) return;
+                int idx = packet.entryIndex();
+                if (idx < 0 || idx >= mutated.size()) return;
+                VariantState entry = mutated.get(idx);
+                if (entry.isMob() || entry.isGroupRef() || !TrappedChestRoll.isTrappable(entry.state())) return;
+                int next = packet.op() == BlockVariantEditPacket.Op.SET_TRAPPED
+                    ? Math.max(0, Math.min(VariantState.MAX_TRAPPED, packet.delta()))
+                    : TrappedChestRoll.wrapChance(entry.trapped(), packet.delta());
+                if (next == entry.trapped()) return;
+                mutated.set(idx, entry.withTrapped(next));
                 dirty = true;
             }
             case BUMP_DIFF_MIN -> {
@@ -965,6 +1130,27 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
                     return;
                 }
                 mutated.set(idx, entry.withCondition(result.condition()));
+                VariantConditionMemory.record(
+                    VariantConditionMemory.key(plot.key(), localPos, plot.lockIdAt(localPos)), result.condition());
+                VariantEditorPreviewState.setPinned(plot.key(), localPos, idx);
+                dirty = true;
+            }
+            case PREFILL_COND -> {
+                // If opened on a row with no condition: take the one last changed here, else the
+                // nearest row's. A row that already has one keeps it.
+                if (wasEmpty) return;
+                int idx = packet.entryIndex();
+                if (idx < 0 || idx >= mutated.size()) return;
+                VariantState entry = mutated.get(idx);
+                if (!entry.condition().isDefault()) return;
+                List<VariantCondition> rows = new ArrayList<>(mutated.size());
+                for (VariantState s : mutated) rows.add(s.condition());
+                VariantCondition fill = VariantConditionMemory.prefillFor(
+                    VariantConditionMemory.recall(
+                        VariantConditionMemory.key(plot.key(), localPos, plot.lockIdAt(localPos))),
+                    rows, idx);
+                if (fill == null) return;
+                mutated.set(idx, entry.withCondition(fill));
                 VariantEditorPreviewState.setPinned(plot.key(), localPos, idx);
                 dirty = true;
             }
@@ -983,12 +1169,24 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
         Set<BlockPos> targets = lockId > 0 ? plot.positionsWithLockId(lockId) : Set.of(localPos);
         if (targets.isEmpty()) targets = Set.of(localPos);
 
+        // Rot Free: each cell owns its rows' rotation and flip. An orientation edit stays on this
+        // cell; any other edit still reaches the whole group, but every sibling keeps its own
+        // orientation on the rows it already had (VariantRowOrientation).
+        boolean ownOrientation = lockId > 0 && plot.rotationFreeAt(localPos);
+        boolean orientationEdit = packet.op() == BlockVariantEditPacket.Op.SET_ROTATION_MODE
+            || packet.op() == BlockVariantEditPacket.Op.SET_ROTATION_DIRS
+            || packet.op() == BlockVariantEditPacket.Op.SET_HALF_MODE;
+        if (ownOrientation && orientationEdit) targets = Set.of(localPos);
+
         for (BlockPos target : targets) {
             if (dropCell) {
                 plot.remove(target);
                 VariantEditorPreviewState.clearPinned(plot.key(), target);
             } else if (mutated.size() >= CarriageVariantBlocks.MIN_STATES_PER_ENTRY) {
-                plot.put(target, mutated);
+                List<VariantState> rows = ownOrientation && !target.equals(localPos)
+                    ? VariantRowOrientation.keepOwnOrientation(plot.statesAt(target), mutated)
+                    : mutated;
+                plot.put(target, rows);
             }
         }
         try {
@@ -1010,12 +1208,78 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
         }
 
         if (dropCell) {
+            BlockPos child = childCell(player, plot);
+            if (child != null && child.equals(localPos)) {
+                // The stacked group panel's cell went empty: close that panel, keep the main one.
+                CHILD_CELL.remove(player.getUUID());
+                DungeonTrainNet.sendTo(player, BlockVariantSyncPacket.emptyChild());
+                OpenMenu open = INSTANCE.open(player);
+                if (open != null && open.variantId().equals(plot.key())) resyncMain(player, plot, open.localPos());
+                return;
+            }
             INSTANCE.remove(player);
+            CHILD_CELL.remove(player.getUUID());
             DungeonTrainNet.sendTo(player, BlockVariantSyncPacket.empty());
             return;
         }
 
         resyncSameFace(player, plot, localPos);
+    }
+
+    /**
+     * Per player: the cell whose menu is stacked above the main one — any cell of the lock group a
+     * "+ Group N" row was right-clicked for. Edits there already reach the whole group. Cleared
+     * whenever the main menu opens, closes or moves to another cell.
+     */
+    private static final java.util.Map<java.util.UUID, BlockPos> CHILD_CELL =
+        new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The stacked panel's cell, when the player has one open on {@code plot}. */
+    @Nullable
+    private static BlockPos childCell(ServerPlayer player, BlockVariantPlot plot) {
+        OpenMenu open = INSTANCE.open(player);
+        if (open == null || !open.variantId().equals(plot.key())) return null;
+        return CHILD_CELL.get(player.getUUID());
+    }
+
+    /** Sync the stacked panel; the client lays it out above the main panel, so no anchor is sent. */
+    private static void sendChild(ServerPlayer player, BlockVariantPlot plot, BlockPos cell) {
+        List<VariantState> states = plot.statesAt(cell);
+        if (states == null) {
+            CHILD_CELL.remove(player.getUUID());
+            DungeonTrainNet.sendTo(player, BlockVariantSyncPacket.emptyChild());
+            return;
+        }
+        DungeonTrainNet.sendTo(player, buildSyncPacket(plot, cell, states, plot.lockIdAt(cell),
+            Vec3.ZERO, new Vec3(1, 0, 0), new Vec3(0, 1, 0)).withSlot(BlockVariantSyncPacket.SLOT_CHILD));
+    }
+
+    /**
+     * Right-click on a "+ Group N" row ({@code row} of the cell at {@code localPos}): stack group
+     * N's menu above. It shows the lowest cell of the group, so the same group always opens the
+     * same cell. Swaps an already-open stacked panel.
+     */
+    private static void openGroupMenu(ServerPlayer player, BlockVariantPlot plot, BlockPos localPos, int row) {
+        List<VariantState> states = plot.statesAt(localPos);
+        if (states == null || row < 0 || row >= states.size()) return;
+        VariantState entry = states.get(row);
+        if (!entry.isGroupRef()) return;
+        java.util.Set<BlockPos> cells = plot.positionsWithLockId(entry.groupRef());
+        if (cells.isEmpty()) {
+            actionBar(player, Component.translatable(
+                "chat.dungeontrain.editor_bar.variant_menu.group_menu_no_cells", entry.groupRef()),
+                ChatFormatting.YELLOW);
+            return;
+        }
+        BlockPos cell = java.util.Collections.min(cells);
+        CHILD_CELL.put(player.getUUID(), cell);
+        sendChild(player, plot, cell);
+    }
+
+    /** Close the stacked group panel, leaving the main menu open. */
+    private static void closeGroupMenu(ServerPlayer player) {
+        CHILD_CELL.remove(player.getUUID());
+        DungeonTrainNet.sendTo(player, BlockVariantSyncPacket.emptyChild());
     }
 
     /**
@@ -1027,6 +1291,21 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
      */
     private static void resyncSameFace(ServerPlayer player, BlockVariantPlot plot,
                                        BlockPos localPos) {
+        BlockPos child = childCell(player, plot);
+        if (child != null && child.equals(localPos)) {
+            // An edit in the stacked group panel: refresh it, and the main panel under it, whose
+            // group row may have changed (it reads the group's liveness).
+            sendChild(player, plot, child);
+            OpenMenu open = INSTANCE.open(player);
+            if (open != null && open.variantId().equals(plot.key())) resyncMain(player, plot, open.localPos());
+            return;
+        }
+        resyncMain(player, plot, localPos);
+        if (child != null) sendChild(player, plot, child);
+    }
+
+    /** {@link #resyncSameFace} for the main panel alone. */
+    private static void resyncMain(ServerPlayer player, BlockVariantPlot plot, BlockPos localPos) {
         OpenMenu open = INSTANCE.open(player);
         boolean sameMenu = open != null
             && open.variantId().equals(plot.key())
@@ -1145,15 +1424,47 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
     }
 
     /**
+     * Toggle the cell's lock group between one shared rotation (Rot Lock, the default) and a
+     * rotation rolled per cell (Rot Free). Written to every cell of the group, so the group always
+     * agrees — the setting belongs to the group, the cell is only where it is stored. Ignored on an
+     * ungrouped cell, which already rolls by its own position; the menu draws no Rot pill there.
+     */
+    private static void toggleRotationFree(ServerPlayer player, BlockVariantPlot plot, BlockPos localPos) {
+        int lockId = plot.lockIdAt(localPos);
+        if (lockId <= 0 || plot.statesAt(localPos) == null) return;
+        boolean next = !plot.rotationFreeAt(localPos);
+        // Back to Rot Lock: while free, the cells may each have taken their own rotation settings.
+        // Rot Lock means one rotation for the group, so every cell takes this cell's rows.
+        List<VariantState> rows = plot.statesAt(localPos);
+        for (BlockPos member : plot.positionsWithLockId(lockId)) {
+            if (!next && !member.equals(localPos) && rows != null
+                    && rows.size() >= CarriageVariantBlocks.MIN_STATES_PER_ENTRY) {
+                plot.put(member, rows);
+            }
+            plot.setRotationFree(member, next);
+        }
+        try {
+            plot.save();
+        } catch (IOException e) {
+            LOGGER.error("[DungeonTrain] BlockVariantMenu rotation-free save failed for {}: {}",
+                plot.key(), e.toString());
+            actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.save_failed", e.getClass().getSimpleName()), ChatFormatting.RED);
+        }
+        actionBar(player, Component.translatable(next
+            ? "chat.dungeontrain.editor_bar.variant_menu.rotation_free"
+            : "chat.dungeontrain.editor_bar.variant_menu.rotation_locked", lockId), ChatFormatting.AQUA);
+        resyncSameFace(player, plot, localPos);
+    }
+
+    /**
      * Cycle which tiles of a repeating room the cell applies in: both → copies only → not copies.
      *
      * <p>Where the cell does not apply it is skipped at stamp time, so the block the room's own
      * template laid stands there instead — see {@link VariantCopyScope}.</p>
      *
-     * <p><b>The lock group is left alone</b>, which is the opposite of what
-     * {@link #toggleRerollPerCopy} does, and deliberately: a group exists so its cells draw the
-     * same index, and that promise is about the roll, not about where the cells are. A group whose
-     * members live in different tiles still agrees with itself in every tile any of them is in.</p>
+     * <p><b>A lock group moves as one</b>, as it does for {@link #cycleCopyRoll}: the setting
+     * belongs to the group, the cell is only where it is stored. Setting any member sets the
+     * group, so a grouped block never stands in the copies at one cell and not at its sibling.</p>
      */
     private static void cycleCopyScope(ServerPlayer player, BlockVariantPlot plot, BlockPos localPos) {
         if (!plot.supportsCopySettings()) {
@@ -1167,6 +1478,12 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
         }
         VariantCopyScope next = plot.copyScopeAt(localPos).next();
         plot.setCopyScope(localPos, next);
+        int lockId = plot.lockIdAt(localPos);
+        if (lockId > 0) {
+            for (BlockPos sibling : plot.positionsWithLockId(lockId)) {
+                if (!sibling.equals(localPos)) plot.setCopyScope(sibling, next);
+            }
+        }
         try {
             plot.save();
         } catch (IOException e) {
@@ -1322,6 +1639,7 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
         Vec3 up = open != null ? open.up() : MenuPanelGeometry.computeUp(face, player);
         // Close the block-variant menu — the container menu takes over.
         INSTANCE.remove(player);
+        CHILD_CELL.remove(player.getUUID());
         DungeonTrainNet.sendTo(player, BlockVariantSyncPacket.empty());
         ContainerContentsMenuController.openAt(player, plot, localPos, face, up);
     }
@@ -1359,8 +1677,13 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
             return;
         }
         ItemStack stack = new ItemStack(ModItems.VARIANT_CLIPBOARD.get());
-        VariantClipboardItem.writeClipboardTag(stack,
-            VariantClipboardItem.encodeStates(plot.groupRefs().refreshed(options, group), group));
+        // The group's Rot Lock / Rot Free travels with it, so a group rebuilt from this copy faces
+        // the way the original did.
+        boolean rotationFree = plot.positionsWithLockId(group).stream().anyMatch(plot::rotationFreeAt);
+        VariantClipboardItem.writeClipboardTag(stack, VariantClipboardItem.withRefRotation(
+            VariantClipboardItem.withRotationFree(
+                VariantClipboardItem.encodeStates(plot.groupRefs().refreshed(options, group), group), rotationFree),
+            row.rotation()));
         giveToHotbar(player, new Clipboard(stack, Component.translatable("chat.dungeontrain.editor_bar.clipboard.summary",
             options.size(), Component.translatable("chat.dungeontrain.editor_bar.clipboard.lock_suffix", group),
             Component.empty(), Component.empty(), Component.empty())));
@@ -1449,8 +1772,17 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
         VariantCopyRoll roll = plot.copyRollAt(localPos);
         VariantCopyScope scope = plot.copyScopeAt(localPos);
         ItemStack stack = new ItemStack(ModItems.VARIANT_CLIPBOARD.get());
-        CompoundTag tag = VariantClipboardItem.withSpan(VariantClipboardItem.encodeStates(current, lockId,
-            poolCaptured ? pool : null, roll, scope), plot.spanAt(localPos));
+        CompoundTag tag = VariantClipboardItem.withRotationFree(
+            VariantClipboardItem.withSpan(VariantClipboardItem.encodeStates(current, lockId,
+                poolCaptured ? pool : null, roll, scope), plot.spanAt(localPos)),
+            lockId > 0 && plot.rotationFreeAt(localPos));
+        // A Rot Free group's cells each face their own way, so the copy remembers which way this
+        // one faces: Add then makes a reference pinned to it (GroupRefFacing), and the same group
+        // can be added again from a cell facing another way.
+        if (lockId > 0 && plot.rotationFreeAt(localPos)) {
+            BlockState standing = player.serverLevel().getBlockState(plot.origin().offset(localPos));
+            tag = VariantClipboardItem.withRefRotation(tag, RotationApplier.lockToCurrent(standing));
+        }
         VariantClipboardItem.writeClipboardTag(stack, tag);
         Component lockSuffix = lockId > 0
             ? Component.translatable("chat.dungeontrain.editor_bar.clipboard.lock_suffix", lockId)
@@ -1592,12 +1924,46 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
     }
 
     /**
+     * {@link VariantRowOrientation#orientToCell} for the clicked cell's own new row, with its state
+     * turned to a locked facing so state and rotation stay aligned, as on any other Add.
+     */
+    static VariantState orientedToCell(VariantState row, List<VariantState> cellRows) {
+        VariantState out = VariantRowOrientation.orientToCell(row, cellRows);
+        VariantRotation rot = out.rotation();
+        if (rot.mode() != VariantRotation.Mode.LOCK || Integer.bitCount(rot.dirMask()) != 1) return out;
+        BlockState turned = RotationApplier.applySlot(out.state(), Integer.numberOfTrailingZeros(rot.dirMask()));
+        return turned == out.state() ? out : out.withState(turned, out.blockEntityNbt());
+    }
+
+    /**
      * A freshly added row's option defaults: a candle starts lit with a Random count, so a new
-     * candle row varies without the author touching it. Everything else is unchanged.
+     * candle row varies without the author touching it; a sign with no text of its own starts
+     * waxed, so passengers can't rewrite it. Everything else is unchanged.
      */
     static VariantState withNewRowDefaults(VariantState v) {
-        if (v.isMob() || !VariantCandles.isCandle(v.state())) return v;
+        if (v.isMob()) return v;
+        if (SignVariants.isSign(v.state())) {
+            return v.withState(v.state(), SignVariants.defaultNbt(v.state(), v.blockEntityNbt()));
+        }
+        if (!VariantCandles.isCandle(v.state())) return v;
         return v.withActive(VariantActive.active()).withCandles(VariantCandles.RANDOM);
+    }
+
+    /** The cell's rows after one of the Sign popup's edits, or {@code null} to ignore it. */
+    @org.jetbrains.annotations.Nullable
+    static List<VariantState> signEdit(List<VariantState> rows, int idx, BlockVariantEditPacket packet,
+                                       boolean autoAllowed) {
+        return switch (packet.op()) {
+            case SET_SIGN_MOUNT -> SignRowEdits.setMount(rows, idx, packet.delta(), autoAllowed);
+            case SET_SIGN_SHARED -> SignRowEdits.setShared(rows, idx, packet.delta() != 0);
+            case SET_SIGN_WAXED -> SignRowEdits.setWaxed(rows, idx, packet.delta() != 0);
+            case SET_SIGN_LOCKED -> SignRowEdits.setLocked(rows, idx, packet.delta() != 0);
+            case SET_SIGN_TEXT -> {
+                SignVariants.Text text = SignVariants.fromWire(packet.stateString());
+                yield text == null ? null : SignRowEdits.setText(rows, idx, text);
+            }
+            default -> null;
+        };
     }
 
     /**
@@ -1757,7 +2123,8 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
             actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.variant_menu.cannot_replace_mob_row"), ChatFormatting.YELLOW);
             return null;
         }
-        int refGroup = VariantClipboardItem.decodeLockId(VariantClipboardItem.readClipboardTag(held));
+        CompoundTag clipTag = VariantClipboardItem.readClipboardTag(held);
+        int refGroup = VariantClipboardItem.decodeLockId(clipTag);
         if (refGroup <= 0) {
             actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.clipboard_unlocked_source"),
                 ChatFormatting.YELLOW);
@@ -1777,18 +2144,18 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
             actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.group_would_loop", refGroup, cellLock), ChatFormatting.YELLOW);
             return null;
         }
-        if (old.isGroupRef() && old.groupRef() == refGroup) {
+        VariantState replacement = VariantState.ofGroupRef(refGroup, targetStates,
+            VariantClipboardItem.decodeRefRotation(clipTag)).withWeight(old.weight());
+        if (GroupRefFacing.sameRef(old, replacement)) {
             actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.variant_menu.row_already_references_group", refGroup), ChatFormatting.YELLOW);
             return null;
         }
         for (int i = 0; i < rows.size(); i++) {
-            if (i != idx && rows.get(i).groupRef() == refGroup) {
-                actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.common.cell_already_references_group", refGroup), ChatFormatting.YELLOW);
+            if (i != idx && GroupRefFacing.sameRef(rows.get(i), replacement)) {
+                actionBar(player, alreadyReferences(replacement), ChatFormatting.YELLOW);
                 return null;
             }
         }
-        VariantState replacement = VariantState.ofGroupRef(refGroup, targetStates)
-            .withWeight(old.weight());
         actionBar(player, Component.translatable("chat.dungeontrain.editor_bar.variant_menu.replaced_with_group_reference", rowName(old), refGroup),
             ChatFormatting.GREEN);
         return replacement;
@@ -1822,6 +2189,16 @@ public final class BlockVariantMenuController extends PlayerMenuController<Block
             if (VariantGroupRefs.reaches(plot.groupRefs(), s.groupRef(), cellLock)) return true;
         }
         return false;
+    }
+
+    /** "This cell already references group N" — with the facing when the reference pins one. */
+    private static Component alreadyReferences(VariantState ref) {
+        int slot = GroupRefFacing.slotOf(ref);
+        if (slot < 0) {
+            return Component.translatable("chat.dungeontrain.editor_bar.common.cell_already_references_group", ref.groupRef());
+        }
+        return Component.translatable("chat.dungeontrain.editor_bar.common.cell_already_references_group_facing",
+            ref.groupRef(), GroupRefFacing.facingLabel(ref));
     }
 
     private static Component rowName(VariantState row) {

@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.PortalTestSessionPacket;
 import games.brennan.dungeontrain.portal.PortalClear;
@@ -252,8 +253,18 @@ public final class CarriageTestCommand {
         stampFlatbed(overworld, origin, dims, shellSeed);
         CarriagePlacer.placeForTest(overworld, originA, plan.shell(), plan.contents(), dims, shellSeed,
             contentsSeed, CarriageTestSession.TEST_INDEX, /*flatbedAtBack*/ true, /*flatbedAtFront*/ false);
-        CarriagePlacer.placeForTest(overworld, originB, planB.shell(), planB.contents(), dims, shellSeedB,
-            contentsSeedB, CarriageTestSession.TEST_INDEX, /*flatbedAtBack*/ false, /*flatbedAtFront*/ false);
+        // A Half template's two copies are the pair it makes on the train: copy B rolls its own cells,
+        // but its lock groups land as copy A's (HalfCarriageSelection#pairScope does the same there).
+        boolean halfPair = CarriagePlacer.sizeOf(plan.shell()) == games.brennan.dungeontrain.train.ContentsSize.HALF
+            && CarriagePlacer.sizeOf(planB.shell()) == games.brennan.dungeontrain.train.ContentsSize.HALF;
+        try (games.brennan.dungeontrain.editor.LockRollKey.Scope pair = games.brennan.dungeontrain.editor.LockRollKey.open()) {
+            if (halfPair) {
+                pair.map(shellSeedB, CarriageTestSession.TEST_INDEX, shellSeed, CarriageTestSession.TEST_INDEX)
+                    .map(contentsSeedB, CarriageTestSession.TEST_INDEX, contentsSeed, CarriageTestSession.TEST_INDEX);
+            }
+            CarriagePlacer.placeForTest(overworld, originB, planB.shell(), planB.contents(), dims, shellSeedB,
+                contentsSeedB, CarriageTestSession.TEST_INDEX, /*flatbedAtBack*/ false, /*flatbedAtFront*/ false);
+        }
 
         arrive(overworld, player, origin, sizeOf(dims), previous, id);
 
@@ -265,7 +276,7 @@ public final class CarriageTestCommand {
             plan.shell().id(), contentsId, shellSeed, contentsSeed,
             planB.shell().id(), contentsIdB, shellSeedB, contentsSeedB);
         source.sendSuccess(() -> Component.translatable("chat.dungeontrain.carriage_test.standing_in",
-            games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch.shownName(id), games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch.shownName(plan.shell().id()), games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch.shownName(contentsId)).withStyle(ChatFormatting.AQUA), false);
+            WorkbenchTestScratch.shownName(id), WorkbenchTestScratch.shownName(plan.shell().id()), WorkbenchTestScratch.shownName(contentsId)).withStyle(ChatFormatting.AQUA), false);
         return 1;
     }
 
@@ -402,7 +413,7 @@ public final class CarriageTestCommand {
             shell.id(), contentsId, band.phase(), band.level(), testSeed, sceneSeed);
         Component bandName = Component.translatable(
             "gui.dungeontrain.editor_menu.phase." + band.phase().name().toLowerCase(java.util.Locale.ROOT));
-        source.sendSuccess(() -> Component.translatable("chat.dungeontrain.track_test.standing_in", games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch.shownName(name), bandName)
+        source.sendSuccess(() -> Component.translatable("chat.dungeontrain.track_test.standing_in", WorkbenchTestScratch.shownName(name), bandName)
             .withStyle(ChatFormatting.AQUA), false);
         return 1;
     }
@@ -448,7 +459,7 @@ public final class CarriageTestCommand {
         player.teleportTo(overworld, arrival.getX() + 0.5, arrival.getY(), arrival.getZ() + 0.5,
             FACE_EAST, 0.0f);
         DungeonTrainNet.sendTo(player, PortalTestSessionPacket.active(player,
-            games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch.shownName(id)));
+            WorkbenchTestScratch.shownName(id)));
     }
 
     /** A carriage footprint as a size: x = length, y = height, z = width. */
@@ -529,7 +540,7 @@ public final class CarriageTestCommand {
             kind.literal(), id, origin, player.getName().getString(), shellSeed,
             room ? ", second roll seed=" + seedB : "");
         source.sendSuccess(() -> Component.translatable("chat.dungeontrain.carriage_test.standing_in",
-            games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch.shownName(id), games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch.shownName(id), "none").withStyle(ChatFormatting.AQUA), false);
+            WorkbenchTestScratch.shownName(id), WorkbenchTestScratch.shownName(id), "none").withStyle(ChatFormatting.AQUA), false);
         return 1;
     }
 
@@ -774,7 +785,7 @@ public final class CarriageTestCommand {
             player.getName().getString(), cleared, discarded, session.kind().literal(), session.templateId());
         // A piece of the line is filed as model:name; the author knows it by its name.
         String shown = TrackTestPiece.parseTemplateId(session.templateId())
-            .map(TrackTestPiece.Named::name).map(games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch::shownName).orElse(games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch.shownName(session.templateId()));
+            .map(TrackTestPiece.Named::name).map(WorkbenchTestScratch::shownName).orElse(WorkbenchTestScratch.shownName(session.templateId()));
         source.sendSuccess(() -> Component.translatable("chat.dungeontrain.portal.back_plot_test_has",
             shown).withStyle(ChatFormatting.GRAY), false);
         return 1;

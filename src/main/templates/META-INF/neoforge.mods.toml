@@ -105,6 +105,35 @@ logoFile="logo.png"
     ordering="AFTER"
     side="BOTH"
 
+# Luminous Monsters — REQUIRED. Its mobs spawn naturally, so its entities have to exist on both sides. AFTER also
+# lets DT's data/luminous_monsters/neoforge/biome_modifier overrides win over the mod's own every-biome spawn lists.
+[[dependencies.${mod_id}]]
+    modId="luminous_monsters"
+    type="required"
+    versionRange="[${luminous_monsters_min_version},)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Async Locator Refined — REQUIRED. Moves explorer-map, dolphin, Eye of Ender and /locate structure searches off the
+# server thread; in DT's world one search can freeze the server for minutes. Server logic, but singleplayer runs the
+# server inside the client, so BOTH.
+[[dependencies.${mod_id}]]
+    modId="asynclocator"
+    type="required"
+    versionRange="[${asynclocator_min_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+# Creeper Overhaul — REQUIRED. Its creepers stand in carriages and spawn naturally, so its entities have to exist on
+# both sides. AFTER also lets DT's data/creeperoverhaul/neoforge/biome_modifier overrides win over the mod's own
+# (remove_vanilla.json is emptied: event/NaturalSpawnLevelGate drops the vanilla creeper per biome instead).
+[[dependencies.${mod_id}]]
+    modId="creeperoverhaul"
+    type="required"
+    versionRange="[${creeperoverhaul_min_version},)"
+    ordering="AFTER"
+    side="BOTH"
+
 # Piglin Proliferation — REQUIRED. Its Piglin Alchemist and Piglin Traveler stand in carriages; its entities,
 # items and blocks have to exist on both sides.
 [[dependencies.${mod_id}]]
@@ -145,6 +174,25 @@ logoFile="logo.png"
     type="required"
     versionRange="[${exposurepolaroid_min_version},)"
     ordering="AFTER"
+    side="BOTH"
+
+# Sable: Ragdolls — third-party, REQUIRED. The ragdoll body a player leaves where they died
+# (ship/sable/DeathBodyRagdoll); a Sable sub-level, so both sides need it. All Rights Reserved in
+# every released jar, so never bundled. Floor = CurseForge's newest file (see gradle.properties).
+[[dependencies.${mod_id}]]
+    modId="sable_player_ragdoll"
+    type="required"
+    versionRange="[${sableragdolls_min_version},)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Sable: Ragdoll - Patch — third-party, OPTIONAL. Render/compat fixes for Sable: Ragdolls; it needs
+# Ragdolls 0.7.5, which CurseForge does not carry, so it ships in the Modrinth pack only.
+[[dependencies.${mod_id}]]
+    modId="sable_player_ragdoll_patch"
+    type="optional"
+    versionRange="[${sableragdollpatch_min_version},)"
+    ordering="NONE"
     side="BOTH"
 
 # Vista — third-party, REQUIRED. The TVs the Live Feed plays on; DT's antenna block implements its
@@ -275,6 +323,15 @@ logoFile="logo.png"
     ordering="AFTER"
     side="BOTH"
 
+# Dungeon Totems — sibling (cursed Totems of Undying): jarJar'd INSIDE this jar until its store listings
+# are approved, so the nested copy always satisfies this. Sends its own S2C payloads: BOTH sides.
+[[dependencies.${mod_id}]]
+    modId="dungeontotems"
+    type="required"
+    versionRange="[${dungeontotems_min_version},)"
+    ordering="AFTER"
+    side="BOTH"
+
 # Pigman Villagers — hybrid sibling: jarJar'd INSIDE this jar (Modrinth / manual installs) AND a
 # required external download on CurseForge, where the CF app's top-level copy replaces the nested one. Adds a synced entity-data flag to Villager, so it must be on BOTH sides. Range keys off the
 # FLOOR so a separately installed copy is checked like the other siblings.
@@ -351,6 +408,15 @@ logoFile="logo.png"
     modId="dtmodverify"
     type="optional"
     versionRange="[${dtmodverify_min_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+# MC Java Safety Check — the Java4Shell warning card (client) and log line (server). jarJar'd inside
+# this jar; `optional` so DT still loads without it (compat/MCJavaSafetyCheckBridge does nothing then).
+[[dependencies.${mod_id}]]
+    modId="mcjavasafetycheck"
+    type="optional"
+    versionRange="[${mcjavasafetycheck_min_version},)"
     ordering="NONE"
     side="BOTH"
 
@@ -497,6 +563,24 @@ logoFile="logo.png"
 [[mixins]]
     config="${mod_id}.journeymap.mixins.json"
 
+# Approved map and HUD mods that print the player's position (Xaero's Minimap and World Map, BetterF3,
+# Jade, Sodium Extra) print the one the debug screen does. dungeontrain.positionreadout.mixins.json,
+# gated per mod by PositionReadoutMixinPlugin; each hook is a no-op when its mod is absent.
+[[mixins]]
+    config="${mod_id}.positionreadout.mixins.json"
+
+# TrashSlot (modpack companion, not a dependency) draws its bin tooltip in the background pass, under the
+# slots, so durability bars painted over it. dungeontrain.trashslot.mixins.json, gated by
+# TrashSlotMixinPlugin, defers it to after the screen (client/DeferredTrashTooltip). No-op without TrashSlot.
+[[mixins]]
+    config="${mod_id}.trashslot.mixins.json"
+
+# Nemo's Inventory Sorting (modpack companion, not a dependency) puts its Drop All button under Standless
+# Brewing's Brew button in the survival inventory. dungeontrain.nemo.mixins.json, gated by NemoMixinPlugin,
+# lays Nemo's three buttons out evenly beside it while it shows. No-op without Nemo.
+[[mixins]]
+    config="${mod_id}.nemo.mixins.json"
+
 # Sodium replaces chunk meshing wholesale, so the upside-down band's per-block flip needs a second
 # copy of itself on Sodium's pipeline (dungeontrain.sodium.mixins.json, gated by SodiumMixinPlugin).
 # Every Iris install has Sodium under it, and the modpack ships both. No dependency is declared here:
@@ -527,3 +611,10 @@ logoFile="logo.png"
 # wind (client/wind/WindVisuals). @Pseudo, so DT has no compile dependency on Windy.
 [[mixins]]
     config="${mod_id}.windy.mixins.json"
+
+# Stream-muted music mods (Show the Lyrics, Dango Music, Concerto: ApprovedModList#streamMuted). Their lyrics
+# are drawn into the frame Live Eye captures, so dungeontrain.musicmods.mixins.json (gated by
+# MusicModsMixinPlugin: each mixin only when its mod is installed) skips them while this client streams.
+# @Pseudo, so DT has no compile dependency on any of them.
+[[mixins]]
+    config="${mod_id}.musicmods.mixins.json"

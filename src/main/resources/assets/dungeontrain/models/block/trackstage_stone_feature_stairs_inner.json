@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "dungeontrain:block/trackstage_stone_feature_bottom",
+    "side": "dungeontrain:block/trackstage_stone_feature_half_side",
+    "top": "dungeontrain:block/trackstage_stone_feature_top"
+  }
+}

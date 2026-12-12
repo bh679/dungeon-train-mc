@@ -1,0 +1,61 @@
+# Keep dungeon.training/perks/ on this repo's perks tree.json, and its Progression tab on
+# docs/perks/progression.json (every perk stat at every rank, from PerkStats; PerkProgressionExportTest
+# keeps that file on the code). Both are pushed and drift-checked the same way.
+#
+# tree.json is the one store for perk ids, names, descriptions, tiers, classes, links and positions. On
+# every merge to main that touches it, push it byte for byte to the relay (PUT /perks/source); the page
+# lays its own fields (dev notes, work, reviewed, icon) over it. Hourly, check the relay still serves
+# main's bytes (its /health sourceSha) and go red if not — a missed push, a relay restored from backup.
+# An owner's edit on the site comes back here as a PR (perks-tree-from-site.yml), never as a relay write.
+# See scripts/perks/relay_sync.py.
+name: Perks tree to the website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/main/resources/data/dungeontrain/perks/tree.json
+      - docs/perks/progression.json
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: perks-tree-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PERKS_RELAY_BASE: ${{ vars.PERKS_RELAY_BASE || 'https://brennan.games/api/dp-relay' }}
+
+jobs:
+  push:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      # main, never the dispatched ref: a `gh workflow run --ref <branch>` must not publish an unmerged tree.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Push tree.json and progression.json to the relay
+        env:
+          PERKS_SYNC_TOKEN: ${{ secrets.PERKS_SYNC_TOKEN }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          if [ -z "$PERKS_SYNC_TOKEN" ]; then
+            echo "::error::PERKS_SYNC_TOKEN is not set (gh secret set PERKS_SYNC_TOKEN; same value as the relay's .env)."
+            exit 1
+          fi
+          python3 scripts/perks/relay_sync.py push
+
+  freshness:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: The perks page serves main's tree.json and progression.json
+        run: python3 scripts/perks/relay_sync.py check

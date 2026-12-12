@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.portal;
 
 import games.brennan.dungeontrain.track.variant.TrackKind;
 import games.brennan.dungeontrain.track.variant.TrackVariantWeights;
+import games.brennan.dungeontrain.train.CarriageDims;
 
 /**
  * Everything a {@code portal_room} variant says about its own boundary: what it does at its walls,
@@ -62,6 +63,11 @@ import games.brennan.dungeontrain.track.variant.TrackVariantWeights;
  * @param fog  whether the room is fogged — Auto leaves it to the walls mode, On and Off override it
  * @param drift whether the room takes part in the shared-carriage relay — read only under Bedrock
  *              Lock, the one mode a single blob can describe
+ * @param ground which rows an Endless Open copy repeats as its ground — read only under that mode
+ * @param entrance whether the entrance hallway can be walked back out of — see
+ *                 {@link PortalRoomEntrance}; read under every mode
+ * @param doorDistance blocks of open floor between the room's box and each corridor mouth — see
+ *                     {@link PortalRoomDoorDistance}; read only under a mode with open walls
  */
 public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
                                  PortalRoomContents contents, PortalRoomExits exits,
@@ -70,7 +76,9 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
                                  PortalRoomDoorHeightOffset doorHeightOffset,
                                  PortalRoomDoorOffset exitDoorOffset,
                                  PortalRoomDoorHeightOffset exitDoorHeightOffset,
-                                 PortalRoomLock lock, PortalRoomFog fog, PortalRoomDrift drift) {
+                                 PortalRoomLock lock, PortalRoomFog fog, PortalRoomDrift drift,
+                                 PortalRoomGround ground, PortalRoomEntrance entrance,
+                                 PortalRoomDoorDistance doorDistance) {
 
     /** Separates the mode from the settings that follow it in the stored tag. */
     private static final String SEPARATOR = "/";
@@ -79,7 +87,15 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         PortalRoomMode.DEFAULT, PortalRoomCopies.DEFAULT, PortalRoomContents.DEFAULT, null,
         PortalRoomBooks.DEFAULT, PortalRoomSky.NONE, PortalRoomDoorWall.DEFAULT,
         PortalRoomDoorOffset.DEFAULT, PortalRoomDoorHeightOffset.DEFAULT, null, null,
-        PortalRoomLock.DEFAULT, PortalRoomFog.DEFAULT, PortalRoomDrift.DEFAULT);
+        PortalRoomLock.DEFAULT, PortalRoomFog.DEFAULT, PortalRoomDrift.DEFAULT,
+        PortalRoomGround.DEFAULT, PortalRoomEntrance.DEFAULT, PortalRoomDoorDistance.DEFAULT);
+
+    /**
+     * What a room made with the editor's New button starts as: {@link #DEFAULT} with its corridor
+     * mouths Open, so a new Void, World Border or Endless Open room has no fill around its doors.
+     * Rooms made before this existed carry no Open mark and keep their filled mouths.
+     */
+    public static final PortalRoomSettings NEW_ROOM = DEFAULT.withDoorWall(PortalRoomDoorWall.OPEN);
 
     public PortalRoomSettings {
         if (mode == null) mode = PortalRoomMode.DEFAULT;
@@ -101,6 +117,51 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         if (lock == null) lock = PortalRoomLock.DEFAULT;
         if (fog == null) fog = PortalRoomFog.DEFAULT;
         if (drift == null) drift = PortalRoomDrift.DEFAULT;
+        if (ground == null) ground = PortalRoomGround.DEFAULT;
+        if (entrance == null) entrance = PortalRoomEntrance.DEFAULT;
+        if (doorDistance == null) doorDistance = PortalRoomDoorDistance.DEFAULT;
+    }
+
+    /** The sixteen settings this record carried before Door Distance existed, with no gap. */
+    public PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
+                              PortalRoomContents contents, PortalRoomExits exits,
+                              PortalRoomBooks books, PortalRoomSky sky, PortalRoomDoorWall doorWall,
+                              PortalRoomDoorOffset doorOffset,
+                              PortalRoomDoorHeightOffset doorHeightOffset,
+                              PortalRoomDoorOffset exitDoorOffset,
+                              PortalRoomDoorHeightOffset exitDoorHeightOffset,
+                              PortalRoomLock lock, PortalRoomFog fog, PortalRoomDrift drift,
+                              PortalRoomGround ground, PortalRoomEntrance entrance) {
+        this(mode, copies, contents, exits, books, sky, doorWall, doorOffset, doorHeightOffset,
+            exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance,
+            PortalRoomDoorDistance.DEFAULT);
+    }
+
+    /** The fifteen settings this record carried before an entrance could be one-way. */
+    public PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
+                              PortalRoomContents contents, PortalRoomExits exits,
+                              PortalRoomBooks books, PortalRoomSky sky, PortalRoomDoorWall doorWall,
+                              PortalRoomDoorOffset doorOffset,
+                              PortalRoomDoorHeightOffset doorHeightOffset,
+                              PortalRoomDoorOffset exitDoorOffset,
+                              PortalRoomDoorHeightOffset exitDoorHeightOffset,
+                              PortalRoomLock lock, PortalRoomFog fog, PortalRoomDrift drift,
+                              PortalRoomGround ground) {
+        this(mode, copies, contents, exits, books, sky, doorWall, doorOffset, doorHeightOffset,
+            exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, PortalRoomEntrance.DEFAULT);
+    }
+
+    /** The fourteen settings this record carried before a copy's ground could be raised. */
+    public PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
+                              PortalRoomContents contents, PortalRoomExits exits,
+                              PortalRoomBooks books, PortalRoomSky sky, PortalRoomDoorWall doorWall,
+                              PortalRoomDoorOffset doorOffset,
+                              PortalRoomDoorHeightOffset doorHeightOffset,
+                              PortalRoomDoorOffset exitDoorOffset,
+                              PortalRoomDoorHeightOffset exitDoorHeightOffset,
+                              PortalRoomLock lock, PortalRoomFog fog, PortalRoomDrift drift) {
+        this(mode, copies, contents, exits, books, sky, doorWall, doorOffset, doorHeightOffset,
+            exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, PortalRoomGround.DEFAULT);
     }
 
     /** The thirteen settings this record carried before a room could be kept off the relay. */
@@ -232,7 +293,10 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             segment(parts, 10) == null ? null : PortalRoomDoorHeightOffset.parse(segment(parts, 10)),
             PortalRoomLock.parse(segment(parts, 11)),
             PortalRoomFog.parse(segment(parts, 12)),
-            PortalRoomDrift.parse(segment(parts, 13)));
+            PortalRoomDrift.parse(segment(parts, 13)),
+            PortalRoomGround.parse(segment(parts, 14)),
+            PortalRoomEntrance.parse(segment(parts, 15)),
+            PortalRoomDoorDistance.parse(segment(parts, 16)));
     }
 
     /** Segment {@code index} of a split tag, or null when the tag is shorter than that. */
@@ -269,15 +333,58 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         PortalRoomCopies effectiveCopies = effectiveCopies();
         PortalRoomExits effectiveExits = effectiveExits();
         PortalRoomDoorWall effectiveDoorWall = effectiveDoorWall();
+        // What goes on disk: the effective value, except that an Open mark is kept whatever the mode
+        // says, so a new room (born Open, see NEW_ROOM) still opens its doors once its walls are
+        // switched to Void, World Border or Endless Open. No tag before this existed carried Open.
+        PortalRoomDoorWall storedDoorWall =
+            doorWall == PortalRoomDoorWall.OPEN ? PortalRoomDoorWall.OPEN : effectiveDoorWall;
         PortalRoomLock effectiveLock = effectiveLock();
+        if (!PortalRoomDoorDistance.DEFAULT.equals(effectiveDoorDistance())) {
+            // The longest tag this class writes. No gap is never written — it is what every tag from
+            // before the setting existed already means — and the effective value is what is tested,
+            // so a room changed away from Endless Open does not keep a segment nothing reads.
+            return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
+                + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + doorHeightOffset.id()
+                + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id()
+                + SEPARATOR + effectiveLock.id() + SEPARATOR + fog.id() + SEPARATOR + drift.id()
+                + SEPARATOR + effectiveGround().id() + SEPARATOR + entrance.id()
+                + SEPARATOR + doorDistance.id();
+        }
+        if (entrance != PortalRoomEntrance.DEFAULT) {
+            // The longest tag this class writes. Two-way is never written — it is what every tag
+            // from before the setting existed already means — and it applies under every mode, so
+            // the raw value is the effective one. Every earlier segment goes out at its effective
+            // value as placeholder, which each parse reads back as the same value.
+            return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
+                + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + doorHeightOffset.id()
+                + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id()
+                + SEPARATOR + effectiveLock.id() + SEPARATOR + fog.id() + SEPARATOR + drift.id()
+                + SEPARATOR + effectiveGround().id() + SEPARATOR + entrance.id();
+        }
+        if (!PortalRoomGround.DEFAULT.equals(effectiveGround())) {
+            // The longest tag with a two-way entrance. Bottom is never written — it is what every tag from
+            // before the setting existed already means — and the effective value is what is tested,
+            // so a room changed away from Endless Open does not keep a segment nothing reads.
+            return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
+                + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + doorHeightOffset.id()
+                + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id()
+                + SEPARATOR + effectiveLock.id() + SEPARATOR + fog.id() + SEPARATOR + drift.id()
+                + SEPARATOR + ground.id();
+        }
         if (driftApplies() && drift != PortalRoomDrift.DEFAULT) {
-            // The longest tag this class writes. On is never written — it is what every tag from
+            // The longest tag with the ground at its default. On is never written — it is what every tag from
             // before the setting existed already means — and, like Door Wall, the raw value is
             // tested only where the control applies: an endless room carrying Off from before its
             // walls changed must not grow a segment for a choice nothing reads.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
                 + SEPARATOR + doorHeightOffset.id()
                 + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id()
                 + SEPARATOR + effectiveLock.id() + SEPARATOR + fog.id() + SEPARATOR + drift.id();
@@ -289,7 +396,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             // as placeholder.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
                 + SEPARATOR + doorHeightOffset.id()
                 + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id()
                 + SEPARATOR + effectiveLock.id() + SEPARATOR + fog.id();
@@ -302,7 +409,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             // which parse reads back as the mirroring it always was.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
                 + SEPARATOR + doorHeightOffset.id()
                 + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id()
                 + SEPARATOR + effectiveLock.id();
@@ -314,7 +421,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             // two doors agree is saying what the entry segment already says.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
                 + SEPARATOR + doorHeightOffset.id()
                 + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id();
         }
@@ -324,22 +431,25 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             // and each parse reads its own placeholder back as the same value.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
                 + SEPARATOR + doorHeightOffset.id();
         }
         if (!PortalRoomDoorOffset.DEFAULT.equals(doorOffset)) {
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id() + SEPARATOR + doorOffset.id();
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id();
         }
         // The raw value gated on the control applying, not the effective one: effectiveDoorWall
         // pins every non-repetition mode to Merged, which is no longer the default, and testing it
         // here would grow a "/sealed" segment onto every Endless Open and Bedrock tag on its
         // next save — a segment that says nothing, since parse pins those modes the same way.
-        if (doorWallApplies() && doorWall != PortalRoomDoorWall.DEFAULT) {
+        // Under Void and World Border the default is Merged (Filled), so only Open grows the tag; an
+        // endless room's stored Open reads as Kept and grows nothing.
+        if (storedDoorWall == PortalRoomDoorWall.OPEN
+                || (doorWallApplies() && effectiveDoorWall != defaultDoorWall())) {
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
-                + SEPARATOR + effectiveDoorWall.id();
+                + SEPARATOR + storedDoorWall.id();
         }
         if (sky.lights()) {
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
@@ -378,7 +488,16 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
      * non-tiling modes append nothing at all.</p>
      */
     public boolean doorWallApplies() {
-        return mode.tilesWholeRoom();
+        return mode.tilesWholeRoom() || mode.opensDoorWall();
+    }
+
+    /**
+     * What the Room Walls row reads when the author has said nothing: Kept on an endless room, and
+     * Merged (shown as Filled) on a Void or World Border room, which is what those rooms always
+     * built — so a short {@code void} tag keeps its filled mouth.
+     */
+    public PortalRoomDoorWall defaultDoorWall() {
+        return mode.opensDoorWall() ? PortalRoomDoorWall.SEALED : PortalRoomDoorWall.DEFAULT;
     }
 
     /**
@@ -399,7 +518,11 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
      * modes the control does not apply to are pinned to Merged whatever the default says.</p>
      */
     public PortalRoomDoorWall effectiveDoorWall() {
-        return doorWallApplies() ? doorWall : PortalRoomDoorWall.SEALED;
+        if (mode.opensDoorWall()) {
+            return doorWall == PortalRoomDoorWall.OPEN ? PortalRoomDoorWall.OPEN : PortalRoomDoorWall.SEALED;
+        }
+        if (!doorWallApplies()) return PortalRoomDoorWall.SEALED;
+        return doorWall == PortalRoomDoorWall.OPEN ? PortalRoomDoorWall.DEFAULT : doorWall;
     }
 
     /** True when the Copies control applies at all — either endless mode appends tiles to roll. */
@@ -473,7 +596,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
 
     public PortalRoomSettings withLock(PortalRoomLock newLock) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, newLock, fog, drift);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, newLock, fog, drift, ground, entrance, doorDistance);
     }
 
     /** True when the Exits control applies at all — only an endless room has anywhere to put one. */
@@ -506,37 +629,38 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
     public PortalRoomSettings withMode(PortalRoomMode newMode) {
         boolean inherited = exits.equals(mode.defaultExits());
         return new PortalRoomSettings(newMode, copies, contents, inherited ? null : exits, books, sky,
-            doorWall, doorOffset, doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift);
+            doorWall, doorOffset, doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift,
+            ground, entrance, doorDistance);
     }
 
     public PortalRoomSettings withCopies(PortalRoomCopies newCopies) {
         return new PortalRoomSettings(mode, newCopies, contents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance);
     }
 
     public PortalRoomSettings withContents(PortalRoomContents newContents) {
         return new PortalRoomSettings(mode, copies, newContents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance);
     }
 
     public PortalRoomSettings withExits(PortalRoomExits newExits) {
         return new PortalRoomSettings(mode, copies, contents, newExits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance);
     }
 
     public PortalRoomSettings withBooks(PortalRoomBooks newBooks) {
         return new PortalRoomSettings(mode, copies, contents, exits, newBooks, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance);
     }
 
     public PortalRoomSettings withSky(PortalRoomSky newSky) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, newSky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance);
     }
 
     public PortalRoomSettings withFog(PortalRoomFog newFog) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, newFog, drift);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, newFog, drift, ground, entrance, doorDistance);
     }
 
     /** The same settings at the next Fog value — what the editor's one cycling button steps to. */
@@ -555,7 +679,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
 
     public PortalRoomSettings withDrift(PortalRoomDrift newDrift) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, newDrift);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, newDrift, ground, entrance, doorDistance);
     }
 
     /** The same settings at the next Drift value — what the editor's one cycling button steps to. */
@@ -594,13 +718,71 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         return effectiveDrift() == PortalRoomDrift.ON;
     }
 
+    /** True when the Ground control applies at all — {@link PortalRoomMode#ENDLESS_OPEN} alone. */
+    public boolean groundApplies() {
+        return mode == PortalRoomMode.ENDLESS_OPEN;
+    }
+
+    /**
+     * What an appended copy's ground actually is: {@link #ground} where the control applies, and
+     * {@link PortalRoomGround#DEFAULT} where it does not.
+     *
+     * <p>Read this rather than {@link #ground} anywhere the answer drives block writes, for the same
+     * reason {@link #effectiveCopies} exists — a room carries whatever setting it was last given.</p>
+     */
+    public PortalRoomGround effectiveGround() {
+        return groundApplies() ? ground : PortalRoomGround.DEFAULT;
+    }
+
+    /**
+     * The rows an appended copy's ground fills in this room, relative to its bottom row.
+     *
+     * <p>Off the <b>entry</b> door alone: one plain has one ground, and a room with two door heights
+     * has to pick. The entry is the door a player first walks out of.</p>
+     */
+    public PortalRoomGround.Rows groundRows(CarriageDims dims, int roomHeight) {
+        return effectiveGround().rows(
+            PortalRoomLayout.clampDoorHeightOffset(dims, roomHeight, doorHeightOffset.value()),
+            roomHeight);
+    }
+
+    public PortalRoomSettings withGround(PortalRoomGround newGround) {
+        return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, newGround, entrance, doorDistance);
+    }
+
+    public PortalRoomSettings withEntrance(PortalRoomEntrance newEntrance) {
+        return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground,
+            newEntrance, doorDistance);
+    }
+
+    /** The same settings with the entrance at its next value — what the editor's button steps to. */
+    public PortalRoomSettings nextEntrance() {
+        return withEntrance(entrance.next());
+    }
+
+    /** The same settings at the next Ground level — what the editor's one cycling button steps to. */
+    public PortalRoomSettings nextGroundLevel() {
+        return withGround(ground.nextLevel());
+    }
+
+    /** The same settings with the Everything Below box flipped. */
+    public PortalRoomSettings toggleGroundBelow() {
+        return withGround(ground.toggleBelow());
+    }
+
     public PortalRoomSettings withDoorWall(PortalRoomDoorWall newDoorWall) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, newDoorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance);
     }
 
     /** The same settings at the next Door Wall value — what the editor's one cycling button steps to. */
     public PortalRoomSettings nextDoorWall() {
+        if (mode.opensDoorWall()) {
+            return withDoorWall(effectiveDoorWall() == PortalRoomDoorWall.OPEN
+                ? PortalRoomDoorWall.SEALED : PortalRoomDoorWall.OPEN);
+        }
         return withDoorWall(doorWall.next());
     }
 
@@ -620,7 +802,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
      */
     public PortalRoomSettings withDoorOffset(PortalRoomDoorOffset newDoorOffset) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, newDoorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance);
     }
 
     /**
@@ -630,7 +812,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
      */
     public PortalRoomSettings withDoorHeightOffset(PortalRoomDoorHeightOffset newDoorHeightOffset) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
-            newDoorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift);
+            newDoorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance);
     }
 
     /**
@@ -639,14 +821,14 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
      */
     public PortalRoomSettings withExitDoorOffset(PortalRoomDoorOffset newExitDoorOffset) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, newExitDoorOffset, exitDoorHeightOffset, lock, fog, drift);
+            doorHeightOffset, newExitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance);
     }
 
     /** The vertical twin of {@link #withExitDoorOffset}, likewise unclamped. */
     public PortalRoomSettings withExitDoorHeightOffset(
         PortalRoomDoorHeightOffset newExitDoorHeightOffset) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, newExitDoorHeightOffset, lock, fog, drift);
+            doorHeightOffset, exitDoorOffset, newExitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance);
     }
 
     /**
@@ -660,5 +842,26 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
     public boolean doorsDiffer() {
         return !doorOffset.equals(exitDoorOffset)
             || !doorHeightOffset.equals(exitDoorHeightOffset);
+    }
+
+    /**
+     * True when the Door Distance control applies at all — a room whose walls are open, so there is
+     * plain between its face and its corridors for the gap to be made of. See
+     * {@link PortalRoomDoorDistance}.
+     */
+    public boolean doorDistanceApplies() {
+        return mode.opensDoorDistance();
+    }
+
+    /** {@link #doorDistance} where it applies, no gap anywhere else. What the geometry reads. */
+    public PortalRoomDoorDistance effectiveDoorDistance() {
+        return doorDistanceApplies() ? doorDistance : PortalRoomDoorDistance.DEFAULT;
+    }
+
+    /** The same settings with the gap between the room and each corridor set to {@code newDoorDistance}. */
+    public PortalRoomSettings withDoorDistance(PortalRoomDoorDistance newDoorDistance) {
+        return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance,
+            newDoorDistance);
     }
 }

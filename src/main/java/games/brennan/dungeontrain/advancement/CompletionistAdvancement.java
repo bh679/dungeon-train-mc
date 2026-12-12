@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.advancement;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.requirement.AdvancementRequirementOverrides;
+import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.resources.ResourceLocation;
@@ -12,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The "Everything Burrito" capstone — a code-driven advancement granted once a
@@ -58,6 +60,10 @@ import java.util.Set;
  * are covered by their tab-complete advancements in that tab — Dungeon Train Explored, All Others,
  * Challenge Complete ({@link TabCompleteAdvancements}) — rather than one by one. The editor's per-advancement
  * {@code burrito} override still wins either way.</p>
+ *
+ * <p><b>The apple chain waits for perks.</b> The hidden Cosmic Apple advancements
+ * ({@link #PERKS_LAUNCH_PATHS}) count only once perks are live for everyone ({@link PerksGate#LAUNCHED});
+ * a perks test world does not count as live.</p>
  */
 public final class CompletionistAdvancement {
 
@@ -71,7 +77,16 @@ public final class CompletionistAdvancement {
     public static final ResourceLocation DUNGEON_TRAIN_ROOT =
         ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "dungeon_train/root");
 
+    /** Advancements that count only once perks are live for everyone ({@link PerksGate#LAUNCHED}): the apple chain. */
+    public static final Set<String> PERKS_LAUNCH_PATHS = Set.of(
+        "dungeon_train/cosmic_apple", "dungeon_train/celestial_bite", "dungeon_train/violet_core");
+
     private CompletionistAdvancement() {}
+
+    /** Does advancement {@code path} wait for the perks launch before it counts? */
+    public static boolean isPerksLaunchGated(String path) {
+        return PERKS_LAUNCH_PATHS.contains(path);
+    }
 
     /**
      * Does {@code holder} count towards the capstone? The one definition of the required set, shared
@@ -95,6 +110,12 @@ public final class CompletionistAdvancement {
      * passed in. Public for the client's "what you still need" halo ({@code client/CapstoneNeeds}).
      */
     public static boolean isRequiredId(ResourceLocation rl, Set<ResourceLocation> notRequired, boolean inDungeonTrainTab) {
+        return isRequiredId(rl, notRequired, inDungeonTrainTab, PerksGate.LAUNCHED);
+    }
+
+    /** {@link #isRequiredId(ResourceLocation, Set, boolean)} with the perks launch passed in, for tests. */
+    static boolean isRequiredId(ResourceLocation rl, Set<ResourceLocation> notRequired, boolean inDungeonTrainTab,
+                                boolean perksLaunched) {
         if (!DungeonTrain.MOD_ID.equals(rl.getNamespace())) return false; // other mods / vanilla
         if (rl.getPath().startsWith("editor/")) return false;             // editor tree excluded
         if (rl.equals(ID)) return false;                                  // never require itself
@@ -105,7 +126,44 @@ public final class CompletionistAdvancement {
         if (!inDungeonTrainTab) return false;                             // the other tabs count through their tab-complete advancements
         if (BandAdvancements.isBackwards(rl.getPath())) return false;     // The Secrete Menu: optional, never required
         if (EnchiridionAdvancements.isEnchiridion(rl.getPath())) return false; // The Enchiridion: books + photos, a collection of its own
+        if (!perksLaunched && isPerksLaunchGated(rl.getPath())) return false; // the apple chain: counts once perks launch
         return !notRequired.contains(rl);                                 // the operator dropped it from the capstone (relay)
+    }
+
+    /**
+     * Is a grant derived from the player's whole profile — the capstone, or a tab-complete
+     * advancement — standing on progress this install saw earned? False when any Dungeon Train
+     * gameplay id in the current profile was taken on trust ({@link GlobalAchievementStore#unverified}:
+     * absorbed from a world's own advancement file, or read from a profile with no seal), or when
+     * the clock or stats the burrito's time would come from could not be vouched for. The grant
+     * itself still happens; only the records (Discord milestone, first-ever claim, burrito time)
+     * stand down, since every one of those files is as editable as the profile.
+     */
+    public static boolean isVerifiedEarn(ServerPlayer player) {
+        UUID uuid = player.getUUID();
+        int onTrust = heldOnTrust(player);
+        if (onTrust > 0) {
+            LOGGER.warn("[DungeonTrain] {}'s profile holds {} Dungeon Train advancement(s) on trust; this grant "
+                + "makes no record.", player.getName().getString(), onTrust);
+            return false;
+        }
+        if (BurritoClock.isUnverified(uuid) || GlobalPlayerStats.isUnverified(uuid)) {
+            LOGGER.info("[DungeonTrain] {}'s clock or stats could not be vouched for; this grant makes no record.",
+                player.getName().getString());
+            return false;
+        }
+        return true;
+    }
+
+    /** How many Dungeon Train gameplay ids the player's current profile holds on trust. */
+    public static int heldOnTrust(ServerPlayer player) {
+        return AdvancementVouch.gameplayIds(GlobalAchievementStore.unverified(
+            player.getUUID(), AdvancementProfiles.currentKey(player))).size();
+    }
+
+    /** Is {@code id} a grant derived from the rest of the profile, which {@link #isVerifiedEarn} must judge? */
+    public static boolean isDerivedGrant(ResourceLocation id) {
+        return id.equals(ID) || TabCompleteAdvancements.isTabComplete(id);
     }
 
     /**

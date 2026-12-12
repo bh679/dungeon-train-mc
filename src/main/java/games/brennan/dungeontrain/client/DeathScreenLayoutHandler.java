@@ -1,8 +1,7 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.client.snapshot.NapRideSnapshots;
 import com.mojang.logging.LogUtils;
-import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
-import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.builder.BuilderWorldCheck;
 import games.brennan.dungeontrain.client.crash.CrashRunTracker;
@@ -11,12 +10,10 @@ import games.brennan.dungeontrain.config.DungeonTrainCommonConfig;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.net.DeathStatsPacket;
 import games.brennan.dungeontrain.player.PendingInventory;
-import games.brennan.dungeontrain.ship.ManagedShip;
-import games.brennan.dungeontrain.ship.Shipyard;
+import games.brennan.dungeontrain.ship.TrainSubLevelDrain;
+import games.brennan.dungeontrain.client.tributeroom.TributeArrivalScreen;
 import games.brennan.dungeontrain.client.worldgen.PendingStartingDimension;
 import games.brennan.dungeontrain.client.worldgen.PendingWorldPreset;
-import games.brennan.dungeontrain.ship.Shipyards;
-import games.brennan.dungeontrain.train.TrainTransformProvider;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import games.brennan.dungeontrain.world.StartingDimension;
 import net.minecraft.client.Minecraft;
@@ -54,10 +51,11 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 /**
@@ -120,6 +118,12 @@ public final class DeathScreenLayoutHandler {
         // to narrate. This one guard covers everything downstream of the swap: the narrative
         // pages, the survey, mod recommendations, the support card, and reboard.
         if (BuilderWorldCheck.isBuilderWorld()) return;
+        // Vanilla re-opens the death screen whenever a screen closes to nothing while the player is
+        // dead. This death's scene has played: carry on to what follows it, never start it again.
+        if (DeathMomentScreen.playedFor(Minecraft.getInstance().player)) {
+            event.setNewScreen(DeathMomentScreen.resume());
+            return;
+        }
         // The run is over. Forget the crash-recovery record now rather than at logout, so a crash
         // while sitting on this screen doesn't offer to reload a world the player is dead in.
         CrashRunTracker.runEnded();
@@ -183,14 +187,14 @@ public final class DeathScreenLayoutHandler {
         }
 
         WorldData worldData = server.getWorldData();
-        LevelSettings cur = worldData.getLevelSettings();
-        WorldOptions curOpts = worldData.worldGenOptions();
 
         StartingDimension startingDim = StartingDimension.OVERWORLD;
         ServerLevel overworld = server.overworld();
         if (overworld != null) {
             try {
                 DungeonTrainWorldData dt = DungeonTrainWorldData.get(overworld);
+                // "Board anew" from a perks test world boards another one; from any other world, not.
+                games.brennan.dungeontrain.perks.PendingPerksTest.set(dt != null && dt.isPerksTest());
                 if (dt != null && dt.dims() != null) {
                     PendingWorldChoices.set(
                             dt.getTrainY(),
@@ -208,10 +212,36 @@ public final class DeathScreenLayoutHandler {
         // ServerStartedEvent.
         PendingStartingDimension.set(startingDim);
 
-        // When the current world has keepInventory on, snapshot the player's
-        // inventory + XP (consumed on the next world's first login by
-        // KeepInventoryCarryEvents). Both carried rules come back in one read.
-        CarriedRules carried = captureCarriedRules(server);
+        // The dying world's save is not worth keeping by default (new world per run): skip its
+        // chunk save and delete the folder after teardown. Double-gated: the client toggle (trash
+        // chip on the death screen) AND the auto-generated name prefix; a renamed or hand-made
+        // world is never auto-deleted.
+        String oldLevelId = deletableLevelId(server);
+        // When the old world is being discarded the vanilla "Saving world" label would be a lie:
+        // show one of the discard messages instead (picked at random per reboard).
+        Component message = oldLevelId != null
+                ? randomDiscardMessage() : Component.translatable("menu.savingLevel");
+
+        // The server thread's part, queued in the order it must run and never waited for here:
+        // the leaving message draws while it runs (see LeavingRunScreen).
+        CompletableFuture<CarriedRules> carried = captureCarriedRules(server);
+        CompletableFuture<Void> ready = serverWork(server, oldLevelId != null, true);
+        LeavingRunScreen.open(message, CompletableFuture.allOf(carried, ready),
+                () -> finishLaunch(worldData, sameSeed, forceSurvival, startingDim, oldLevelId, message,
+                        carried.getNow(CarriedRules.NONE)),
+                lastScreen instanceof TributeArrivalScreen);
+    }
+
+    /**
+     * The second half of a reboard, once the server's part is done: tear the integrated server
+     * down, delete the old save when it is being discarded, create the next world.
+     */
+    private static void finishLaunch(WorldData worldData, boolean sameSeed, boolean forceSurvival,
+                                     StartingDimension startingDim, String oldLevelId, Component message,
+                                     CarriedRules carried) {
+        Minecraft mc = Minecraft.getInstance();
+        LevelSettings cur = worldData.getLevelSettings();
+        WorldOptions curOpts = worldData.worldGenOptions();
 
         String name = WORLD_NAME_PREFIX + System.currentTimeMillis();
         GameRules gameRules = new GameRules();
@@ -265,33 +295,13 @@ public final class DeathScreenLayoutHandler {
         LOGGER.info("DeathScreenLayout: launching {} world (seed={}, dim={}, preset={})",
                 sameSeed ? "same-seed" : "fresh-seed", seed, startingDim, targetPreset.location());
 
-        // Dungeon Train is a new-world-per-run game, so by default the dying
-        // world's save is not worth keeping: skip its chunk save and delete the
-        // folder after teardown. Double-gated — the client toggle (trash chip on
-        // the death screen) AND the auto-generated name prefix; a renamed or
-        // hand-made world is never auto-deleted.
-        String oldLevelId = deletableLevelId(server);
-        if (oldLevelId != null) {
-            suppressLevelSaving(server);
-        }
-
-        // Pre-drain Sable sub-levels on the server thread before disconnect, so
-        // ChunkMap.hasWork() doesn't spin vanilla's stopServer() wait loop
-        // forever on the "freshly-created world → immediate disconnect" path.
-        preDrainTrainSubLevels(server);
-
         // Tear down the running integrated server before loading the new world —
         // mirror the vanilla "Save and Quit to Title" sequence so the
         // IntegratedServer tick loop ends before createFreshLevel starts.
         if (mc.level != null) {
             mc.level.disconnect();
         }
-        // When the old world is being discarded the vanilla "Saving world" label
-        // would be a lie — show one of the discard messages instead (picked at
-        // random per reboard, same flavour-variant pattern as the death screen's
-        // survey intros).
-        mc.disconnect(new GenericMessageScreen(
-                oldLevelId != null ? randomDiscardMessage() : Component.translatable("menu.savingLevel")));
+        mc.disconnect(new GenericMessageScreen(message));
 
         // disconnect() has fully halted the integrated server and released its
         // session lock, so the old save folder can be deleted before the new
@@ -302,6 +312,43 @@ public final class DeathScreenLayoutHandler {
 
         WorldOpenFlows flows = mc.createWorldOpenFlows();
         flows.createFreshLevel(name, settings, options, dims, new TitleScreen());
+    }
+
+    /**
+     * Queue the server thread's share of every leave, in the order it must run: the no-save flag
+     * (when the world is being discarded), then the Sable train drain. The drain goes last and
+     * before the disconnect, so {@code ChunkMap.hasWork()} cannot spin vanilla's
+     * {@code stopServer()} wait loop on the "freshly-created world, immediate disconnect" path.
+     * Nothing here waits: the caller hands the future to {@link LeavingRunScreen}.
+     */
+    private static CompletableFuture<Void> serverWork(MinecraftServer server, boolean discardWorld) {
+        return serverWork(server, discardWorld, false);
+    }
+
+    /**
+     * @param newRun a new run is about to start, or a finished run is being left (the next one is a new
+     *               run): with perks on, the owner's Ender Chest is wiped first
+     *               ({@link games.brennan.dungeontrain.player.LoseAllOnDeath#wipeEnderChest}), while
+     *               EnderChestPersistence still holds them, so it saves the empty chest into this profile.
+     */
+    private static CompletableFuture<Void> serverWork(MinecraftServer server, boolean discardWorld, boolean newRun) {
+        List<LeaveSteps.Step> steps = new ArrayList<>();
+        if (newRun) {
+            steps.add(new LeaveSteps.Step("ender chest wipe", () -> wipeOwnersEnderChest(server)));
+        }
+        if (discardWorld) {
+            steps.add(new LeaveSteps.Step("no-save flag", () -> suppressLevelSaving(server)));
+        }
+        steps.add(new LeaveSteps.Step("train drain", () -> preDrainTrainSubLevels(server)));
+        return LeaveSteps.queue(server, steps);
+    }
+
+    /** The new run starts with an empty Ender Chest where perks are on. Server thread. */
+    private static void wipeOwnersEnderChest(MinecraftServer server) {
+        if (server.getSingleplayerProfile() == null) return;
+        net.minecraft.server.level.ServerPlayer owner =
+                server.getPlayerList().getPlayer(server.getSingleplayerProfile().getId());
+        if (owner != null) games.brennan.dungeontrain.player.LoseAllOnDeath.wipeEnderChest(owner);
     }
 
     /**
@@ -329,27 +376,15 @@ public final class DeathScreenLayoutHandler {
     }
 
     /**
-     * Flip {@code noSave} on every {@link ServerLevel} (on the server thread) so
+     * Flip {@code noSave} on every {@link ServerLevel} (call on the server thread) so
      * the imminent shutdown skips the chunk save — pure teardown cost saved on a
      * world whose folder is deleted right after. Metadata (level.dat, playerdata)
-     * still writes; harmless, the whole folder goes next. Best-effort: on timeout
-     * the world simply saves normally before deletion.
+     * still writes; harmless, the whole folder goes next. Best-effort: if the leave goes ahead
+     * before this ran, the world simply saves normally before deletion.
      */
     private static void suppressLevelSaving(MinecraftServer server) {
-        CompletableFuture<Void> done = new CompletableFuture<>();
-        server.execute(() -> {
-            try {
-                for (ServerLevel level : server.getAllLevels()) {
-                    level.noSave = true;
-                }
-            } finally {
-                done.complete(null);
-            }
-        });
-        try {
-            done.get(10, TimeUnit.SECONDS);
-        } catch (Exception e) {
-            LOGGER.warn("DeathScreenLayout: noSave flag wait timed out; old world will save before deletion", e);
+        for (ServerLevel level : server.getAllLevels()) {
+            level.noSave = true;
         }
     }
 
@@ -395,10 +430,11 @@ public final class DeathScreenLayoutHandler {
      * Read the current world's carried game rules and, when {@code keepInventory} is
      * on, snapshot the local player's inventory + experience into
      * {@link PendingInventory} so {@link games.brennan.dungeontrain.event.KeepInventoryCarryEvents}
-     * can re-apply it on the next world's first login. Returns the rule values so the
-     * caller can mirror them onto the new world's {@link GameRules}.
+     * can re-apply it on the next world's first login. Completes with the rule values so the
+     * caller can mirror them onto the new world's {@link GameRules}; never waited for on the
+     * render thread.
      */
-    private static CarriedRules captureCarriedRules(MinecraftServer server) {
+    private static CompletableFuture<CarriedRules> captureCarriedRules(MinecraftServer server) {
         UUID localId = Minecraft.getInstance().player != null
                 ? Minecraft.getInstance().player.getUUID() : null;
         CompletableFuture<CarriedRules> result = new CompletableFuture<>();
@@ -425,50 +461,22 @@ public final class DeathScreenLayoutHandler {
                 result.complete(CarriedRules.NONE);
             }
         });
-        try {
-            return result.get(10, TimeUnit.SECONDS);
-        } catch (Exception e) {
-            LOGGER.warn("DeathScreenLayout: game-rule capture wait timed out or errored", e);
-            return CarriedRules.NONE;
-        }
+        return result;
     }
 
+    /**
+     * Delete the train's Sable sub-levels and let Sable drop them ({@link TrainSubLevelDrain}),
+     * before the client disconnects. Call on the server thread. A failure only logs
+     * ({@link LeaveSteps}), since the server's own stopping listener drains again.
+     */
     private static void preDrainTrainSubLevels(MinecraftServer server) {
-        CompletableFuture<Void> done = new CompletableFuture<>();
-        server.execute(() -> {
-            try {
-                for (ServerLevel level : server.getAllLevels()) {
-                    Shipyard shipyard = Shipyards.of(level);
-                    int deleted = 0;
-                    for (ManagedShip ship : shipyard.findAll()) {
-                        if (ship.getKinematicDriver() instanceof TrainTransformProvider) {
-                            shipyard.delete(ship);
-                            deleted++;
-                        }
-                    }
-                    ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
-                    if (container != null && deleted > 0) {
-                        long deadline = System.nanoTime() + 1_000_000_000L; // 1 s
-                        int ticks = 0;
-                        while (System.nanoTime() < deadline) {
-                            container.tick();
-                            ticks++;
-                            Thread.yield();
-                        }
-                        LOGGER.info("DeathScreenLayout: pre-drained {} train sub-levels in {} ({} ticks, ~1s wall)",
-                                deleted, level.dimension().location(), ticks);
-                    }
-                }
-            } catch (Throwable t) {
-                LOGGER.warn("DeathScreenLayout: pre-drain failed; falling back to vanilla shutdown path", t);
-            } finally {
-                done.complete(null);
+        for (ServerLevel level : server.getAllLevels()) {
+            TrainSubLevelDrain.Result r = TrainSubLevelDrain.drain(level);
+            if (r.deleted() > 0 || r.ticks() > 0) {
+                LOGGER.info("DeathScreenLayout: pre-drained {} train sub-levels in {} ({} ticks, {} ms{})",
+                        r.deleted(), level.dimension().location(), r.ticks(), r.elapsedMs(),
+                        r.drained() ? "" : ", cap reached");
             }
-        });
-        try {
-            done.get(10, TimeUnit.SECONDS);
-        } catch (Exception e) {
-            LOGGER.warn("DeathScreenLayout: pre-drain wait timed out or errored", e);
         }
     }
 
@@ -479,29 +487,130 @@ public final class DeathScreenLayoutHandler {
      * map's stopServer wait loop spins forever (see {@link #preDrainTrainSubLevels}).
      */
     public static void goToTitleScreen() {
-        // The title path is not a "next world" transition — drop any snapshot a
-        // prior (failed/abandoned) launchWorld may have left so it can't leak
-        // into the next world the player loads from the title screen.
+        leave(false, false);
+    }
+
+    /**
+     * Leave a run that is over although the player is alive: a tribute room visit, where they stand
+     * after the death that ended it. The world goes the way a dead run's does from the death screen
+     * (deleted when {@link #deletableLevelId} allows), so it can never be reopened and played on.
+     *
+     * @param quitGame end in {@link Minecraft#stop()} instead of the title screen
+     */
+    public static void leaveFinishedRun(boolean quitGame) {
+        leave(true, quitGame);
+    }
+
+    /**
+     * The one exit: drop any pending carry-over, discard the world when the run is over, drain Sable's
+     * sub-levels, tear the integrated server down, then the title screen or {@link Minecraft#stop()}.
+     *
+     * @param runOver treat the run as finished whether or not the local player is dead
+     */
+    private static void leave(boolean runOver, boolean quitGame) {
+        // Not a "next world" transition: drop any snapshot a prior (failed/abandoned) launchWorld
+        // may have left so it can't leak into the next world the player loads from the title screen.
         PendingInventory.clear();
         Minecraft mc = Minecraft.getInstance();
         MinecraftServer server = mc.getSingleplayerServer();
-        String deadLevelId = deadRunLevelId(mc, server);
-        if (deadLevelId != null) {
-            suppressLevelSaving(server);
+        String deadLevelId = runOver ? finishedRunLevelId(server) : deadRunLevelId(mc, server);
+        if (server == null) {
+            // A remote server: nothing of ours to wait for.
+            finishLeave(null, null, quitGame);
+            return;
         }
-        if (server != null) {
-            preDrainTrainSubLevels(server);
-        }
+        Component message = deadLevelId != null
+                ? randomDiscardMessage() : Component.translatable("menu.savingLevel");
+        // A finished run (dead, or in its tribute room) is left for good: what comes next is a new run,
+        // so the Ender Chest goes now, as it does on Board anew. A live run being saved and quit keeps it.
+        boolean finished = runOver || (mc.player != null && mc.player.isDeadOrDying());
+        LeavingRunScreen.open(message, serverWork(server, deadLevelId != null, finished),
+                () -> finishLeave(deadLevelId, message, quitGame),
+                mc.screen instanceof TributeArrivalScreen);
+    }
+
+    /**
+     * The second half of {@link #leave}: disconnect, delete a discarded world, then the title screen
+     * or {@link Minecraft#stop()}.
+     *
+     * @param message the leaving message already on screen; null on a remote server
+     */
+    private static void finishLeave(String deadLevelId, Component message, boolean quitGame) {
+        Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) {
             mc.level.disconnect();
         }
-        if (deadLevelId != null) {
-            mc.disconnect(new GenericMessageScreen(randomDiscardMessage()));
-            RunWorldCleanup.deleteWorld(mc, deadLevelId);
+        if (message == null) {
+            mc.disconnect();
         } else {
-            disconnectWithSaveNotice(mc, server != null);
+            mc.disconnect(new GenericMessageScreen(message));
         }
-        mc.setScreen(new TitleScreen());
+        if (deadLevelId != null) {
+            RunWorldCleanup.deleteWorld(mc, deadLevelId);
+        }
+        if (quitGame) {
+            mc.stop();
+        } else {
+            mc.setScreen(new TitleScreen());
+        }
+    }
+
+    /**
+     * Leave a run the player napped out of ({@code nap/NapService}): the nap is already on disk, so
+     * the world goes the way a finished run's does (no chunk save, folder deleted) and the title
+     * screen comes up. Deleted whatever the reboard toggle says, since a nap and its world must
+     * never both exist; {@code levelId} must still be an auto-generated name and the current world.
+     *
+     * <p>With {@code quitGame} (the farewell's Shift-held "Quit Game") it ends in {@link Minecraft#stop()}
+     * instead of the title screen. A delete that fails on a locked file and is still retrying when the
+     * game stops is picked up by the next title screen's nap sweep.</p>
+     */
+    public static void leaveNappedRun(String levelId, boolean quitGame) {
+        PendingInventory.clear();
+        // Before the world leave clears the gallery: the life's ride photos wait for its wake.
+        NapRideSnapshots.stash(levelId);
+        Minecraft mc = Minecraft.getInstance();
+        MinecraftServer server = mc.getSingleplayerServer();
+        String current = server == null ? null : currentLevelId(server);
+        boolean delete = levelId.equals(current) && RunWorldCleanup.isAutoGeneratedWorldName(levelId);
+        Runnable finish = () -> finishNappedLeave(levelId, current, delete, quitGame);
+        if (server == null) {
+            finish.run();
+            return;
+        }
+        LeavingRunScreen.open(Component.translatable("menu.savingLevel"), serverWork(server, delete), finish, false);
+    }
+
+    /** The second half of {@link #leaveNappedRun}, once the server's part is done. */
+    private static void finishNappedLeave(String levelId, String current, boolean delete, boolean quitGame) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) {
+            mc.level.disconnect();
+        }
+        mc.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
+        if (delete) {
+            RunWorldCleanup.deleteWorldWithRetry(mc, levelId);
+        } else {
+            // A different save is open than the one napped. A nap is only ever saved for an auto-generated
+            // world (NapService#levelIdOf), so the title screen's napped-world sweep still finds that world
+            // by its nap file and deletes it; a hand-named world is never napped, so never deleted.
+            LOGGER.warn("DeathScreenLayout: napped world '{}' is not the current auto-generated save ({}); leaving it to the sweep.",
+                    levelId, current);
+        }
+        if (quitGame) {
+            mc.stop();
+        } else {
+            mc.setScreen(new TitleScreen());
+        }
+    }
+
+    private static String currentLevelId(MinecraftServer server) {
+        try {
+            return server.getWorldPath(LevelResource.ROOT).normalize().getFileName().toString();
+        } catch (Exception e) {
+            LOGGER.warn("DeathScreenLayout: could not resolve current save folder.", e);
+            return null;
+        }
     }
 
     /**
@@ -514,26 +623,7 @@ public final class DeathScreenLayoutHandler {
      * orderly shutdown as the title-screen Quit button.
      */
     public static void quitToDesktop() {
-        PendingInventory.clear();
-        Minecraft mc = Minecraft.getInstance();
-        MinecraftServer server = mc.getSingleplayerServer();
-        String deadLevelId = deadRunLevelId(mc, server);
-        if (deadLevelId != null) {
-            suppressLevelSaving(server);
-        }
-        if (server != null) {
-            preDrainTrainSubLevels(server);
-        }
-        if (mc.level != null) {
-            mc.level.disconnect();
-        }
-        if (deadLevelId != null) {
-            mc.disconnect(new GenericMessageScreen(randomDiscardMessage()));
-            RunWorldCleanup.deleteWorld(mc, deadLevelId);
-        } else {
-            disconnectWithSaveNotice(mc, server != null);
-        }
-        mc.stop();
+        leave(false, true);
     }
 
     /**
@@ -543,21 +633,14 @@ public final class DeathScreenLayoutHandler {
      * through {@link #goToTitleScreen} / {@link #quitToDesktop}, and a live run is kept.
      */
     private static String deadRunLevelId(Minecraft mc, MinecraftServer server) {
-        if (server == null || mc.player == null || !mc.player.isDeadOrDying()) return null;
-        if (BuilderWorldCheck.isBuilderWorld()) return null;
-        return deletableLevelId(server);
+        if (mc.player == null || !mc.player.isDeadOrDying()) return null;
+        return finishedRunLevelId(server);
     }
 
-    /**
-     * Leave the current level. "Saving level" is only true of an integrated server; on a remote
-     * server (the pause menu's Shift pair works there too) the plain disconnect screen is shown.
-     */
-    private static void disconnectWithSaveNotice(Minecraft mc, boolean integratedServer) {
-        if (integratedServer) {
-            mc.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
-        } else {
-            mc.disconnect();
-        }
+    /** {@link #deadRunLevelId} without the death check, for a run that ended while the player lives on. */
+    private static String finishedRunLevelId(MinecraftServer server) {
+        if (server == null || BuilderWorldCheck.isBuilderWorld()) return null;
+        return deletableLevelId(server);
     }
 
     private static ResourceKey<WorldPreset> presetFor(StartingDimension dim) {

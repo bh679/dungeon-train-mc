@@ -18,6 +18,7 @@ import games.brennan.dungeontrain.discord.RunPosition;
 import games.brennan.dungeontrain.discord.TributePhotoReporter;
 import games.brennan.dungeontrain.discord.WorldInfoReporter;
 import games.brennan.dungeontrain.narrative.PluralRules;
+import games.brennan.dungeontrain.narrative.WorldLanguage;
 import games.brennan.dungeontrain.event.SharedBookGate;
 import games.brennan.dungeontrain.event.StartingBookEvents;
 import games.brennan.dungeontrain.net.relay.RelayOutbox;
@@ -38,6 +39,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import games.brennan.dungeontrain.perks.effects.archivist.follow.FollowService;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
@@ -45,6 +47,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -66,9 +69,12 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.IntConsumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import games.brennan.dungeontrain.compat.photo.PoolSelection.PoolPhoto;
 
 /**
  * Community photos — the picture counterpart of shared books. A disposable-camera print is uploaded
@@ -105,12 +111,14 @@ public final class SharedPhotos {
     /** Frame extra-data key carrying how many people had opened a found photo when it was handed out. */
     public static final String SHARED_VIEWS_KEY = "dt_shared_photo_views";
 
-    /** Frame extra-data key carrying the views a Tribute refills a found photo to (more if its photographer boosted it). */
+    /** Frame extra-data key carrying the views a Tribute refills a found photo to (more once a Tribute has earned it more reach). */
     public static final String SHARED_MAX_VIEWS_KEY = "dt_shared_photo_max_views";
 
     /**
-     * Views a photo goes back to after any Tribute, its photographer's own included (the relay's
-     * PLAYER_PHOTOS_VIEWS). Before its first Tribute a photo has fewer (PLAYER_PHOTOS_FRESH_VIEWS, 3).
+     * Views a photo goes back to after a one-emerald Tribute, its photographer's own included (the
+     * relay's PLAYER_PHOTOS_VIEWS); a dearer Tribute from someone else earns more
+     * ({@link TributePayment#reach}). Before its first Tribute a photo has fewer
+     * (PLAYER_PHOTOS_FRESH_VIEWS, 3).
      */
     public static final int VIEWS_MAX = 5;
 
@@ -126,6 +134,8 @@ public final class SharedPhotos {
     static final String RESTORE_PATH = "/photos/restore";
     static final String BOOST_PATH = "/photos/boost";
     static final String WITHDRAW_PATH = "/photos/withdraw";
+    /** A player's report on a found photo, with its reason ({@link PhotoReports}). */
+    static final String REPORT_PATH = "/photos/report";
 
     /** Chat line families, keyed {@code <key>.1..N} in the lang files. */
     private static final int SEND_OFF_LINES = 5;
@@ -137,6 +147,12 @@ public final class SharedPhotos {
     private static final int PIXEL_WAIT_TICKS = 100;
     private static final int REFRESH_PERIOD_TICKS = 600;
     private static final int FIRST_REFRESH_DELAY_TICKS = 100;
+    /** A join asks for a pool the relay has checked against the newcomer, this soon. */
+    private static final int JOIN_REFRESH_DELAY_TICKS = 20;
+    /** A refresh that falls due while one is still in flight tries again this soon. */
+    private static final int BUSY_RETRY_TICKS = 20;
+    /** An ordinary find held longer than this is dropped, unseen: its views and Tributes have gone stale. */
+    static final long HELD_MAX_AGE_MS = 60 * 60 * 1000L;
     static final int POOL_FETCH_LIMIT = 10;
     private static final int POOL_MAX = 40;
     /** How many handed-out or opened photo ids this server remembers, so it never asks for them again. */
@@ -156,10 +172,6 @@ public final class SharedPhotos {
     private record PendingMobPost(UUID playerId, String photographer, String exposureId, int ticksLeft) {
         PendingMobPost tick() { return new PendingMobPost(playerId, photographer, exposureId, ticksLeft - 1); }
     }
-
-    /** One photo from the relay, decoded. {@code tributedBy} is set on a photographer's own tributed photo. */
-    record PoolPhoto(int id, String author, String tributedBy, int tributes, int viewsLeft, int views, int maxViews,
-                             List<String> advancements, PhotoPngCodec.Decoded image) {}
 
     /** Server thread only. */
     private static List<PendingUpload> pendingUploads = List.of();
@@ -186,7 +198,7 @@ public final class SharedPhotos {
      */
     static void lifeFields(ServerPlayer player, JsonObject json, boolean withVersion) {
         json.addProperty("lifeId", LifeKey.of(player));
-        json.addProperty("freePlay", RunIntegrity.isCheated(player));
+        json.addProperty("freePlay", RunIntegrity.isOffRecord(player));
         if (withVersion) {
             ModList.get().getModContainerById(DungeonTrain.MOD_ID)
                     .ifPresent(mod -> json.addProperty("modVersion", mod.getModInfo().getVersion().toString()));
@@ -218,9 +230,10 @@ public final class SharedPhotos {
         PhotoSubjectTally.Subjects subjects = shot.subjects();
         // This life's tally, for the Faulthurst note that twins the one-life photo boards.
         player.getData(ModDataAttachments.PLAYER_RUN_STATE.get())
-                .recordPhotoTaken(subjects.passengers(), subjects.hostile(), subjects.animals());
+                .recordPhotoTaken(subjects.passengers(), subjects.hostile(), subjects.animals(),
+                        games.brennan.dungeontrain.nap.NapGateData.step(player));
         // A Free Play photo stays with its photographer: it is never sent to be found by other players.
-        if (RunIntegrity.isCheated(player)) return;
+        if (RunIntegrity.isOffRecord(player)) return;
         String key = newKey();
         // The print carries its upload key, so a Tribute from its photographer can boost it later.
         photograph.set(Exposure.DataComponents.PHOTOGRAPH_FRAME, frame.toMutable().updateExtraData(tag -> tag.putString(UPLOAD_KEY, key)).toImmutable());
@@ -245,7 +258,7 @@ public final class SharedPhotos {
         body.addProperty("name", player.getGameProfile().getName());
         body.addProperty("cost", cost);
         lifeFields(player, body, true);
-        RelayOutbox.get().enqueue(BOOST_PATH, body.toString());
+        RelayOutbox.get().enqueue(BOOST_PATH, body.toString(), player.getUUID());
         player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementPhotosTributed();
         return true;
     }
@@ -546,7 +559,7 @@ public final class SharedPhotos {
         ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(player, EnchiridionAdvancements.VIEWED_FOUND_PHOTO);
         markSpent(photoId);
         player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementPhotosViewed();
-        RelayOutbox.get().enqueue(VIEW_PATH, action(player, photoId).toString());
+        RelayOutbox.get().enqueue(VIEW_PATH, action(player, photoId).toString(), player.getUUID());
     }
 
     /**
@@ -570,7 +583,7 @@ public final class SharedPhotos {
         boolean ownPhoto = isOwnPhoto(held, player.getGameProfile().getName());
         // Big Spender's running total: clean runs only, so Free Play emeralds can't bank progress for later.
         int totalToOthers = ownPhoto ? 0
-                : RunIntegrity.isCheated(player) ? GlobalTributeStats.totalPaidToOthers(player.getUUID())
+                : RunIntegrity.isOffRecord(player) ? GlobalTributeStats.totalPaidToOthers(player.getUUID())
                 : GlobalTributeStats.addPaidToOthers(player.getUUID(), cost);
         AdvancementPhotoCapture.during(held, () -> {
             ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(player, EnchiridionAdvancements.TRIBUTED_PHOTO);
@@ -584,13 +597,13 @@ public final class SharedPhotos {
         // The price paid, for the relay's Most Emeralds Tributed board.
         body.addProperty("cost", cost);
         lifeFields(player, body, true);
-        RelayOutbox.get().enqueue(TRIBUTE_PATH, body.toString());
+        RelayOutbox.get().enqueue(TRIBUTE_PATH, body.toString(), player.getUUID());
         PlayerRunState run = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
         run.incrementPhotosTributed();
         run.recordTribute(cost);
         announceTribute(player, held, photoId, cost);
         StartingBookEvents.dropAndBurnApproved(player, held);
-        player.sendSystemMessage(tributePaidLine(player, cost, VIEWS_MAX));
+        player.sendSystemMessage(tributePaidLine(player, cost, TributePayment.reach(cost, maxViews(held), ownPhoto)));
     }
 
     /**
@@ -611,7 +624,11 @@ public final class SharedPhotos {
      */
     private static void announceTribute(ServerPlayer player, ItemStack held, int photoId, int cost) {
         MinecraftServer server = player.getServer();
-        if (server == null || RunIntegrity.isCheated(player)) return;
+        if (server == null) return;
+        // The player's own Discord gets every Tribute; the public feed keeps its rules below.
+        boolean personal = TributePhotoReporter.hasPersonalWebhook(player);
+        boolean clean = !RunIntegrity.isOffRecord(player);
+        if (!clean && !personal) return;
         Frame frame = held.get(Exposure.DataComponents.PHOTOGRAPH_FRAME);
         String photographer = frame == null ? "" : frame.extraData().getString(SHARED_AUTHOR_KEY);
         // The frame carries the Tributes the photo had when handed out; this one is the next.
@@ -622,17 +639,26 @@ public final class SharedPhotos {
             LOGGER.debug("[DungeonTrain] Tributed photo {} has no copy in this world; not posted.", photoId);
             return;
         }
-        if (!GlobalTributeStats.recordIfHighest(player.getUUID(), cost)) {
-            LOGGER.debug("[DungeonTrain] Tribute of {} to photo {} is not {}'s best (best {}); not posted.",
+        boolean announce = clean && GlobalTributeStats.recordIfHighest(player.getUUID(), cost);
+        if (clean && !announce) {
+            LOGGER.debug("[DungeonTrain] Tribute of {} to photo {} is not {}'s best (best {}); not posted publicly.",
                     cost, photoId, player.getGameProfile().getName(), GlobalTributeStats.highestTributePaid(player.getUUID()));
-            return;
         }
+        if (!announce && !personal) return;
         // As the tributer held it: how many hands before theirs, and the paper those views had worn.
         int hands = viewsSeen(held) + 1;
         int viewsLeft = viewsLeft(held);
         Optional<int[]> paper = PhotoPaperTextures.paper(WornPhotographs.forViewsLeft(viewsLeft, maxViews(held), photoId));
         encodeThen(server, data.get(), (w, h, pixels, palette) -> discordPng(w, h, pixels, palette, paper), exposureId,
-                png -> TributePhotoReporter.post(player, photographer, photoId, tributeNumber, cost, hands, viewsLeft, png));
+                png -> {
+                    if (announce) {
+                        TributePhotoReporter.post(player, photographer, photoId, tributeNumber, cost, hands, viewsLeft, png);
+                    }
+                    if (personal) {
+                        TributePhotoReporter.postPersonal(player, TributePhotoReporter.title(player.getGameProfile().getName(), photographer),
+                                TributePhotoReporter.description(tributeNumber, cost, hands, viewsLeft), png);
+                    }
+                });
     }
 
     /** Registration only — no network, no game state. Called once at mod construction. */
@@ -694,8 +720,34 @@ public final class SharedPhotos {
         tickUploads(server);
         tickMobPosts(server);
         if (--ticksUntilRefresh > 0) return;
+        // Still waiting on the last answer: try again shortly rather than a whole period later, so a
+        // join's refresh is never lost behind one already in flight.
+        if (fetchInFlight.get()) {
+            ticksUntilRefresh = BUSY_RETRY_TICKS;
+            return;
+        }
         ticksUntilRefresh = REFRESH_PERIOD_TICKS;
+        // Nobody here to find a photo: nothing to fetch until someone joins.
+        if (server.getPlayerList().getPlayerCount() == 0) return;
         if (SharedBookGate.canDiscover()) refreshPool(server);
+    }
+
+    /**
+     * A newcomer: drop what the relay never checked against them (they may have opened it in another
+     * world), and ask for a pool that it has, shortly.
+     */
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.getServer() == null) return;
+        Set<String> online = new HashSet<>(onlineUuids(player.getServer()));
+        online.add(bare(player.getUUID()));
+        pool = PoolSelection.prune(pool, System.currentTimeMillis(), HELD_MAX_AGE_MS, online, spentIds());
+        ticksUntilRefresh = Math.min(ticksUntilRefresh, JOIN_REFRESH_DELAY_TICKS);
+    }
+
+    private static Set<String> onlineUuids(MinecraftServer server) {
+        return server.getPlayerList().getPlayers().stream().map(p -> bare(p.getUUID()))
+                .collect(Collectors.toCollection(java.util.LinkedHashSet::new));
     }
 
     @SubscribeEvent
@@ -706,80 +758,95 @@ public final class SharedPhotos {
         greeted.clear();
         synchronized (spent) { spent.clear(); }
         ticksUntilRefresh = FIRST_REFRESH_DELAY_TICKS;
+        FollowedPhotos.clear();
     }
 
     private static void refreshPool(MinecraftServer server) {
         if (!fetchInFlight.compareAndSet(false, true)) return;
-        List<PoolPhoto> held = pool;
+        long now = System.currentTimeMillis();
+        Set<String> online = onlineUuids(server);
+        List<PoolPhoto> held = PoolSelection.prune(pool, now, HELD_MAX_AGE_MS, online, spentIds());
+        pool = held;
         String base = DungeonTrain.relayBaseUrl();
         StringBuilder url = new StringBuilder(base).append("/photos/pool?limit=").append(POOL_FETCH_LIMIT);
         // Who is here, so the relay can skip what they have already opened and lead with their own tributed photos.
-        String uuids = server.getPlayerList().getPlayers().stream().map(p -> bare(p.getUUID())).collect(Collectors.joining(","));
-        if (!uuids.isEmpty()) url.append("&uuids=").append(uuids);
+        if (!online.isEmpty()) url.append("&uuids=").append(String.join(",", online));
+        // The Tribute prices they still need a photo at, so the relay can hold those photos to a floor.
+        List<Integer> needCosts = PhotoTierNeed.costsOf(server);
+        String needs = PhotoTierNeed.param(needCosts);
+        if (!needs.isEmpty()) url.append("&needs=").append(needs);
         String exclude = Stream.concat(held.stream().map(PoolPhoto::id), spentIds().stream())
                 .map(String::valueOf).collect(Collectors.joining(","));
         if (!exclude.isEmpty()) url.append("&exclude=").append(exclude);
+        // A Kid-mode host (or none we can resolve: fail closed, as the book pool does) asks for kid-safe
+        // photos only, and hears which held ones were reported since (`notKidSafe`) so they are dropped.
+        if (WorldLanguage.hostFetchesKidSafeBooks(server)) url.append("&kidsafe=1");
+        AtomicReference<Set<Integer>> notKidSafe = new AtomicReference<>(Set.of());
         HttpRequest request = HttpRequest.newBuilder(URI.create(url.toString()))
                 .timeout(REQUEST_TIMEOUT).header("Accept", "application/json").GET().build();
         HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofString())
-                .thenApplyAsync(response -> fetchNew(base, response, total -> relayTotal = total))
+                .thenApplyAsync(response -> {
+                    String body = okBody(response);
+                    List<PoolSelection.Row> rows = PoolSelection.parseRows(body, total -> relayTotal = total);
+                    notKidSafe.set(PoolSelection.parseNotKidSafe(body));
+                    List<PoolPhoto> kept = PoolSelection.without(held, notKidSafe.get());
+                    // Only what there is room for, plus what must not be lost: the rest stay on the relay.
+                    List<PoolSelection.Row> chosen = PoolSelection.toDownload(rows, kept, POOL_MAX, needCosts);
+                    return PoolSelection.download(chosen, kept, imageFetcher(base), now, online);
+                })
                 .whenComplete((fetched, error) -> {
                     fetchInFlight.set(false);
                     if (error != null) {
                         LOGGER.debug("[DungeonTrain] Shared-photo pool refresh failed: {}", error.toString());
                         return;
                     }
-                    server.execute(() -> pool = merge(pool, fetched, spentIds()));
+                    server.execute(() -> {
+                        // Someone may have joined while this was in flight: what wasn't checked against them goes.
+                        List<PoolPhoto> vetted = PoolSelection.prune(fetched, System.currentTimeMillis(),
+                                HELD_MAX_AGE_MS, onlineUuids(server), spentIds());
+                        Set<Integer> drop = notKidSafe.get();
+                        if (!drop.isEmpty()) LOGGER.debug("[DungeonTrain] Dropping {} photo(s) no longer kid-safe.", drop.size());
+                        pool = PoolSelection.merge(PoolSelection.without(pool, drop), PoolSelection.without(vetted, drop),
+                                spentIds(), POOL_MAX, needCosts);
+                    });
                 });
+    }
+
+    private static String okBody(HttpResponse<String> response) {
+        if (response.statusCode() != 200) throw new IllegalStateException("pool answered " + response.statusCode());
+        return response.body();
+    }
+
+    /** Images from the relay at {@code base}, over {@link #HTTP}. */
+    static PoolSelection.ImageFetcher imageFetcher(String base) {
+        return new PoolSelection.ImageFetcher() {
+            @Override
+            public Optional<byte[]> fetch(int id) throws Exception {
+                return fetch(id, "");
+            }
+
+            @Override
+            public Optional<byte[]> fetch(PoolSelection.Row row) throws Exception {
+                return fetch(row.id(), row.image());
+            }
+
+            // The relay's CDN copy when the pool names one (keeps the bytes off the relay box), else the relay.
+            private Optional<byte[]> fetch(int id, String cdnUrl) throws Exception {
+                HttpResponse<byte[]> bytes = PhotoCdn.send(HTTP, cdnUrl, base + "/photos/" + id + "/image", REQUEST_TIMEOUT);
+                return bytes.statusCode() == 200 ? Optional.of(bytes.body()) : Optional.empty();
+            }
+        };
     }
 
     /** Off-thread: download and decode every photo in the response; {@code onTotal} hears the pool's size. */
     static List<PoolPhoto> fetchNew(String base, HttpResponse<String> response, IntConsumer onTotal) {
-        if (response.statusCode() != 200) throw new IllegalStateException("pool answered " + response.statusCode());
-        JsonObject body = JsonParser.parseString(response.body()).getAsJsonObject();
-        if (body.has("total")) onTotal.accept(body.get("total").getAsInt());
-        JsonArray photos = body.getAsJsonArray("photos");
-        List<PoolPhoto> fetched = new ArrayList<>();
-        for (int i = 0; photos != null && i < photos.size(); i++) {
-            JsonObject row = photos.get(i).getAsJsonObject();
-            int id = row.get("id").getAsInt();
-            String author = row.has("author") ? row.get("author").getAsString() : "";
-            String tributedBy = row.has("tributedBy") ? row.get("tributedBy").getAsString() : "";
-            try {
-                HttpRequest image = HttpRequest.newBuilder(URI.create(base + "/photos/" + id + "/image"))
-                        .timeout(REQUEST_TIMEOUT).GET().build();
-                HttpResponse<byte[]> bytes = HTTP.send(image, HttpResponse.BodyHandlers.ofByteArray());
-                if (bytes.statusCode() != 200) continue;
-                int tributes = row.has("tributes") ? row.get("tributes").getAsInt() : 0;
-                int viewsLeft = row.has("viewsLeft") ? row.get("viewsLeft").getAsInt() : VIEWS_MAX;
-                int views = row.has("views") ? row.get("views").getAsInt() : 0;
-                int maxViews = row.has("maxViews") ? row.get("maxViews").getAsInt() : VIEWS_MAX;
-                // What the photo earned its photographer — shown under it in the viewer (older relays send none).
-                List<String> advancements = PhotoAdvancementBadges.idsFrom(
-                        row.has("advancements") && row.get("advancements").isJsonArray() ? row.getAsJsonArray("advancements") : null);
-                fetched.add(new PoolPhoto(id, author, tributedBy, tributes, viewsLeft, views, maxViews, advancements,
-                        PhotoPngCodec.decode(bytes.body())));
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            } catch (Exception e) {
-                LOGGER.debug("[DungeonTrain] Shared photo {} could not be fetched: {}", id, e.toString());
-            }
-        }
-        return fetched;
-    }
-
-    /** Newly fetched photos replace a held copy of the same id; spent ids stay out; the oldest give way. */
-    private static List<PoolPhoto> merge(List<PoolPhoto> held, List<PoolPhoto> fetched, List<Integer> spentIds) {
-        Set<Integer> fresh = fetched.stream().map(PoolPhoto::id).collect(Collectors.toSet());
-        List<PoolPhoto> merged = Stream.concat(held.stream().filter(p -> !fresh.contains(p.id())), fetched.stream())
-                .filter(p -> !spentIds.contains(p.id())).toList();
-        return List.copyOf(merged.subList(Math.max(0, merged.size() - POOL_MAX), merged.size()));
+        List<PoolSelection.Row> rows = PoolSelection.parseRows(okBody(response), onTotal);
+        return PoolSelection.download(rows, List.of(), imageFetcher(base), System.currentTimeMillis(), Set.of());
     }
 
     // ---- found photo ----------------------------------------------------------
 
-    private static String exposureIdFor(String base, int photoId) {
+    static String exposureIdFor(String base, int photoId) {
         return "dt_shared_" + Integer.toHexString(base.hashCode()) + "_" + photoId;
     }
 
@@ -851,14 +918,71 @@ public final class SharedPhotos {
         return LivePreviewPhotos.preview(seed);
     }
 
-    private static ItemStack rollFound(long seed, boolean spend) {
+    /**
+     * A pool photo picked by {@code seed} alone, left in the pool: no spend, no Favourite Author, and
+     * no tributed-first preference. For a dimensional room's tiled copies, which re-stamp as the
+     * window slides; spending there would drain the pool, and the tributed-first rule would hang the
+     * same photo in every copy frame.
+     */
+    public static ItemStack pickFound(long seed) {
+        if (!SharedBookGate.canDiscover()) return ItemStack.EMPTY;
         List<PoolPhoto> photos = pool;
-        if (photos.isEmpty() || !SharedBookGate.canDiscover()) return ItemStack.EMPTY;
-        PoolPhoto photo = photos.stream().filter(p -> !p.tributedBy().isBlank()).findFirst()
-                .orElseGet(() -> photos.get((int) Math.floorMod(seed, (long) photos.size())));
+        if (photos.isEmpty()) return ItemStack.EMPTY;
+        return stackFor(photos.get(pickIndex(seed, photos.size())), DungeonTrain.relayBaseUrl(), true);
+    }
+
+    /** Index into a pool of {@code size} for {@code seed}. Pure, for the test. */
+    static int pickIndex(long seed, int size) {
+        return (int) Math.floorMod(seed, (long) size);
+    }
+
+    private static ItemStack rollFound(long seed, boolean spend) {
+        return rollFoundFor(seed, spend, null);
+    }
+
+    /**
+     * A found photo for a frame resolved near {@code near} (null: nobody near). With Favourite Author, a
+     * share of them are unseen photos by the authors {@code near} follows ({@link FollowedPhotos}); the
+     * rest, and every miss, are the shared pool's pick. The find counts toward {@code near}'s life.
+     */
+    public static ItemStack rollFound(long seed, ServerPlayer near) {
+        return rollFoundFor(seed, true, near);
+    }
+
+    private static ItemStack rollFoundFor(long seed, boolean spend, ServerPlayer near) {
+        if (!SharedBookGate.canDiscover()) return ItemStack.EMPTY;
+        PoolPhoto photo = near == null ? null : followedPick(seed, near);
+        if (photo == null) {
+            List<PoolPhoto> photos = pool;
+            if (photos.isEmpty()) return ItemStack.EMPTY;
+            photo = photos.stream().filter(p -> !p.tributedBy().isBlank()).findFirst()
+                    .orElseGet(() -> photos.get((int) Math.floorMod(seed, (long) photos.size())));
+        }
         ItemStack stack = stackFor(photo, DungeonTrain.relayBaseUrl(), true);
-        if (spend && !stack.isEmpty()) markSpent(photo.id());
+        if (spend && !stack.isEmpty()) {
+            markSpent(photo.id());
+            if (near != null) FollowService.recordFound(near, photo.authorToken(), photo.author());
+        }
         return stack;
+    }
+
+    /** Favourite Author's roll for {@code near}: a followed author's unseen photo, or null for the normal pick. */
+    private static PoolPhoto followedPick(long seed, ServerPlayer near) {
+        double share = FollowService.share(near);
+        if (share <= 0 || followRoll(seed) >= share) return null;
+        PoolPhoto photo = FollowedPhotos.take(near, FollowService.findableTokens(near), spentIds());
+        LOGGER.debug("[DungeonTrain] Favourite Author: frame photo for {} -> {}", near.getScoreboardName(),
+            photo == null ? "none held yet" : "photo " + photo.id() + " from a followed author");
+        return photo;
+    }
+
+    /** A uniform [0, 1) from {@code seed}, independent of the pool index drawn from it. */
+    static double followRoll(long seed) {
+        long z = seed ^ 0x464F4C4C4F57L; // "FOLLOW"
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        z = z ^ (z >>> 31);
+        return (z >>> 11) * 0x1.0p-53;
     }
 
     /**

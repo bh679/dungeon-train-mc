@@ -1,0 +1,17 @@
+{
+  "id": "perks-names-in-your-language",
+  "version": "0.2071.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "translations"
+  ],
+  "title": "Perk names in your language",
+  "summary": "The perks menu shows class and perk names in your language, and the Chinese, Japanese and Korean class names now match their classes.",
+  "highlights": [],
+  "pr": 2942,
+  "date": "2026-11-28",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

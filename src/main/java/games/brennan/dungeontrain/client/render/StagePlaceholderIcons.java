@@ -21,10 +21,12 @@ public final class StagePlaceholderIcons {
      */
     @Nullable
     public static String iconModel(String name) {
-        if (name.equals("stage_door") || name.startsWith("stage_glass_pane_")) {
+        // The Track Stage set (trackstage_*) shares the shapes; only the prefix differs.
+        String px = name.startsWith("trackstage_") ? "trackstage_" : "stage_";
+        if (name.equals(px + "door") || name.startsWith(px + "glass_pane_")) {
             return "item/" + name + "_sprite";
         }
-        if (name.equals("stage_fence") || name.equals("stage_button") || name.equals("stage_wood_button")
+        if (name.equals(px + "fence") || name.equals(px + "button") || name.equals(px + "wood_button")
             || name.endsWith("_wall")) {
             return "block/" + name + "_inventory";
         }

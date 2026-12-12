@@ -26,6 +26,7 @@
   "screen.adventureitemnames.spawn_chances.mob_passive": "Nombrado de criatura pasiva",
   "screen.adventureitemnames.spawn_chances.mob_villager": "Nombrado de aldeano",
   "screen.adventureitemnames.spawn_chances.mob_player": "Nombrado de criatura jugador",
+  "screen.adventureitemnames.spawn_chances.mob_hostile": "Nombrado de criatura hostil",
   "screen.adventureitemnames.spawn_chances.crafted_description": "Descripción de objeto fabricado",
   "screen.adventureitemnames.spawn_chances.purchased_description": "Descripción de objeto comprado",
   "screen.adventureitemnames.spawn_chances.trade_item": "Nombrado de trueque de aldeano",
@@ -67,5 +68,19 @@
   "command.adventureitemnames.config.client_only": "La pantalla de configuración de nombres es solo de cliente: ejecuta este comando en una sesión de un jugador o de cliente remoto.",
   "item.adventureitemnames.random_chest": "Cofre aleatorio",
   "item.adventureitemnames.random_named_chest": "Cofre nombrado aleatorio",
-  "item.adventureitemnames.random_enchanted_chest": "Cofre encantado aleatorio"
+  "item.adventureitemnames.random_enchanted_chest": "Cofre encantado aleatorio",
+  "screen.adventureitemnames.skip_if.button": "Si…",
+  "screen.adventureitemnames.skip_if.button_count": "Si (%s)",
+  "screen.adventureitemnames.skip_if.tooltip_none": "Siempre se tira. Da clic para omitir esta parte cuando aparezcan otras partes.",
+  "screen.adventureitemnames.skip_if.tooltip": "Se omite cuando aparece alguna de estas: %s",
+  "screen.adventureitemnames.skip_if.title": "%s: solo cuando estas no aparecen",
+  "screen.adventureitemnames.skip_if.hint": "Se omite si alguna parte marcada aparece en el mismo nombre, antes o después.",
+  "screen.adventureitemnames.skip_if.reset": "Restablecer",
+  "screen.adventureitemnames.chance_if.header": "Cambios de probabilidad (definidos en el archivo de la cadena)",
+  "screen.adventureitemnames.chance_if.rule": "%s cuando %s",
+  "screen.adventureitemnames.chance_if.appears": "aparece %s",
+  "screen.adventureitemnames.chance_if.picks": "%s elige %s",
+  "screen.adventureitemnames.chance_if.and": " y ",
+  "screen.adventureitemnames.chance_if.or": " o ",
+  "screen.adventureitemnames.chance_if.tooltip": "Su probabilidad también cambia según otras partes."
 }

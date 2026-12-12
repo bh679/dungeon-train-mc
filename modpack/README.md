@@ -44,6 +44,14 @@ pack must list them explicitly. Everything else is a manifest file with a `requi
 | Biomes O' Plenty | `220318` (slug `biomes-o-plenty`) | **enabled** | Third-party **hard dep**: on odd laps the overworld gap after the Nether band uses BoP biomes (`worldgen/density/OverworldStretchBiomes`; vanilla elsewhere, and kept out of the Nether/End bands). **Pinned**; floor `biomesoplenty_min_version` (not strict semver, so `check-pins.py` skips it). Requires **TerraBlender** + **GlitchCore**. |
 | TerraBlender (NeoForge) | `940057` (slug `terrablender-neoforge`) | **enabled** (library) | BoP's required library; DT also compiles against its Regions API. **Pinned**. |
 | GlitchCore | `955399` (slug `glitchcore`) | **enabled** (library) | BoP's required library. **Pinned**. |
+| Luminous Monsters | `1066090` (slug `luminous-monsters`) | **enabled** | Third-party **hard dep** (RipleysMods; All Rights Reserved in the jar, author permits modpack use): 16 zombie and skeleton variants that spawn naturally by biome. Needed on client AND server. DT overrides 10 of its biome modifiers (`data/luminous_monsters/neoforge/biome_modifier/`) because they list every biome, and hides its spawn eggs under the two creative settings. Audit: [`audits/luminous-monsters.md`](audits/luminous-monsters.md). **Pinned** (1.3.1); floor `luminous_monsters_min_version`. |
+| Async Locator Refined | `1331921` (slug `async-locator-refined`) | **enabled** | Third-party **hard dep** (alvaro842, after bright_spark; MIT): runs the structure searches behind explorer-map trades, explorer-map loot, dolphin treasure, Eyes of Ender and `/locate` on a background thread. In DT's world one search can take 1-2 minutes, which froze the server on the server thread. Server logic, needed in singleplayer too. DT passes map offers through unchanged so the mod can fill them in place, and drops map trades if the mod is missing (`StructureMapListings`). Audit: [`audits/async-locator-refined.md`](audits/async-locator-refined.md). **Pinned** (1.6.0, file 1.21.1-1.6.0); floor `asynclocator_min_version`. |
+| Creeper Overhaul | `561625` (slug `creeper-overhaul`) | **enabled** | Third-party **hard dep** (Joosh + ThatGravyBoat; All Rights Reserved): 16 biome creepers placed in carriage rooms. Needed on client AND server. Its natural spawns wait for the train's Diff-Level, and a biome keeps the vanilla creeper until one of its own creepers unlocks (`event/NaturalSpawnLevelGate`; DT empties its `remove_vanilla.json`). Spawn eggs hidden under the two creative settings. Audit: [`audits/creeper-overhaul.md`](audits/creeper-overhaul.md). **Pinned** (4.0.6); floor `creeperoverhaul_min_version`. |
+| VanillaBackport | `417430` (slug `vanillabackport`) | **enabled** | Third-party **hard dep** (BlackGear, MIT): sulfur caves on the way out of every Nether pass, the backport biomes in the vanilla overworld stretches, creaking hearts on the train, and spears in loot and mob gear. Needed on client AND server. Audit: [`audits/vanillabackport.md`](audits/vanillabackport.md). **Pinned** (1.2.2); floor `vanillabackport_min_version`. |
+| Platform | `997634` (slug `platform`) | **enabled** (library) | VanillaBackport's required library (BlackGear, LGPL-3.0). Client AND server. **Pinned** (1.4.2); floor `platform_min_version`. |
+| GeckoLib | `388172` (slug `geckolib`) | **enabled** | Library (MIT) required by Creeper Overhaul's animated models. Client AND server. **Pinned** (4.9.3); floor `geckolib_min_version`. |
+| Resourceful Lib | `570073` (slug `resourceful-lib`) | **enabled** | Library (MIT) required by Creeper Overhaul (networking). Client AND server. **Pinned** (3.0.12); floor `resourcefullib_min_version`. |
+| Resourceful Config | `714059` (slug `resourceful-config`) | **enabled** | Library (MIT) required by Creeper Overhaul (its config). Client AND server. **Pinned** (3.0.11); floor `resourcefulconfig_min_version`. |
 | AppleSkin | `248787` | **enabled** | Food saturation / hunger overlay. **Pinned** file ID. |
 | FerriteCore | `429235` | **enabled** | Memory-usage reducer (data-structure dedup) — no render/physics/chunk hooks, safe with Sable. **Pinned**. |
 | ModernFix | `790626` | **enabled** | Launch-time / world-load / memory optimiser. **Pinned**. |
@@ -72,6 +80,7 @@ pack must list them explicitly. Everything else is a manifest file with a `requi
 | SuperMartijn642's Config Lib | `438332` | **enabled** (library) | Durability Tooltip's required dependency — not jarJar'd. Inert config library with no gameplay of its own; enabled so Durability Tooltip loads on a default install. **Pinned** (1.1.8). |
 | PotionLevelFix | `1070801` | **enabled** | Shows potion effect levels above X as real numbers in tooltips, the effect list and Jade, and stops amplifiers above 127 wrapping on the way to the client. Must match on both sides (it patches the effect packet). No render/physics/chunk hooks, safe with Sable. **Pinned** (1.6). |
 | Crash Assistant | `1154099` | **enabled** | Post-crash GUI: analyses the crash report / logs / `hs_err` against ~40 known causes and offers a one-click upload of all of them to mclo.gs plus a ready-to-paste report message. Client-only (`server_side=unsupported` — auto-skipped on dedicated servers), no dependencies. Shipped **on**: a crash reporter is useless unless it is already installed when the crash happens. Configured via `overrides/config/crash_assistant/config.toml` to point players at **#bugs-feedback** on the Dungeon Train Discord — left at its default the help button would send them to the *NeoForge* Discord. **Pinned** (1.11.12). |
+| Cubes Without Borders | `975120` (slug `cubes-without-borders`) | **enabled, Modrinth pack only** | Borderless fullscreen (Kira-NT, MIT; modId `cwb`): swaps the Fullscreen on/off for Off / Exclusive / Borderless / Windowed, on Sodium's video page. Fullscreen stays off by default; turning it on goes borderless instead of exclusive. No gameplay content, no dependencies (its config button needs YACL or Cloth Config, so it shows on Modrinth only). Client-only. ⚠️ **It crashes a dedicated server** (`@Mod` has no `dist`): the Modrinth pack skips it on servers (`server_side=unsupported`), but its CurseForge file is tagged Client **and** Server. A server built from a copied client `mods/` is already broken by Sodium. **So it is `modrinth_only` until upstream fixes it** ([Kira-NT/cubes-without-borders#155](https://github.com/Kira-NT/cubes-without-borders/issues/155)); then drop `modrinth_only` and put `cubes-without-borders(optional)` back in `release.yml`. Audit: [`audits/cubes-without-borders.md`](audits/cubes-without-borders.md). **Pinned** (5.0.0). |
 | Particle Effects | `1120746` | **enabled** | Replaces the flat coloured swirl of every vanilla status effect with a unique textured particle per effect (Speed, Poison, Regeneration, …), so a glance tells you what a mob or player is under. Client-only render (`side="CLIENT"`, auto-skipped on dedicated servers), no dependencies on NeoForge (its only optional dep is Fabric API; declares `inventory_particles` <2.0.1 incompatible — not in this pack). Two client mixins on the particle engine — verified on the moving train under Sodium + Iris. CC-BY-ND 4.0 (attribution via the platform listing; bundled by reference, unmodified). **Pinned** (1.5.0). |
 | Advanced Shulkerboxes | `253861` | **enabled** | Open a Shulker Box straight from your hand (right-click it in the main hand) instead of placing it first. henkelmax; modId `shulkerbox`; no dependencies beyond NeoForge. Server-side logic (Modrinth lists client as unsupported/optional) with a few item-use mixins. All Rights Reserved — bundled by reference (CurseForge/Modrinth ID), unmodified. **Pinned** (1.21.1-2.0.5, the only NeoForge 1.21.1 build; beta channel). |
 | What Are They Up To | `945479` (slug `what-are-they-up-to`) | **enabled** | Shows what other players are doing — typing, in a menu, idle — on their model. Corosus; modId `watut`. ⚠️ **Needed on client AND server**: its two payloads (`watut:nbt_server`, `watut:nbt_client`) are registered non-optional, so a client with it is refused by a server without it and vice versa (tested both ways — see `scripts/deptest/README.md` §"Client-join test"). A dedicated server for pack players must install it too. Only animates real players. Requires **CoroUtil**. All Rights Reserved — bundled by reference (CurseForge/Modrinth ID), unmodified. **Pinned** (1.21.0-1.2.7). |
@@ -107,7 +116,7 @@ flag straight into the manifest:
   **TerraBlender**, **GlitchCore**). These are not companions: DT declares them as hard dependencies and will not
   load without them, so shipping any of them `required:false` (i.e. switched OFF) would break
   the pack outright. **Keep Trim**, **Dungeon Backup**, **Sable Fence & Trapdoor Fix**, **Stream Detect**, **DPI Bypass
-  Detect**, **Pigman Villagers** and **Lost City Terrain Fit** ride the same row on
+  Detect**, **Pigman Villagers**, **Lost City Terrain Fit** and **MC Java Safety Check** ride the same row on
   CurseForge only (`curseforge_only: true`): they are also jarJar'd inside the DT jar, so the
   Modrinth pack leaves them out and Modrinth players get them built in, while the CurseForge pack
   ships them as Includes so the CF app installs them from their own pages (NeoForge drops the
@@ -235,6 +244,8 @@ produce that:
    wholesale and would reset every player's controls, video and audio on each pack update. The
    one-shot above exists precisely to avoid that.
 
+**Sable: Ragdolls' "Ragdoll" key (H) ships unbound the same way:** `RagdollKeybindDefault` clears it once at the first title screen through the shared `OneShotKeybindUnbind` (marker `ragdoll_keybind_defaulted.marker`). A player who binds it in Controls can still ragdoll themself; DT's death bodies don't use the key.
+
 ## Declared dependencies (CurseForge "Relations")
 
 Mods jarJar'd inside DT must **not** be separate `files` entries (that would double-load them
@@ -317,7 +328,7 @@ afterwards — leaving the workflow green and the release silently missing from 
 `approval_timeout_minutes` (default `300` — the most the 360-min job limit allows after the upload + verify) runs out, the run **defers** (`--on-timeout defer`):
 nothing is uploaded, every later step is skipped, and the run ends green with a warning and a
 step-summary note. It reads `api.curseforge.com` when `CURSEFORGE_API_KEY` is set
-(authoritative: `fileStatus == 4`), otherwise the caching cfwidget mirror — where the file
+(authoritative: `fileStatus == 4` and available), otherwise the caching cfwidget mirror — where the file
 appearing proves approval but its absence may just be cache lag. Either way an unapproved file
 never reaches a manifest.
 
@@ -393,8 +404,46 @@ credential and cannot read listings.)
 / v0.592.0 for a full 30 minutes after curseforge.com already listed 261 / v0.613.0. A cache
 cannot prove absence, so without an API key `--verify` downgrades a negative result to
 `INCONCLUSIVE`: it prints a warning with a link to check by hand and **does not fail the
-release**. Set the secret and the check becomes authoritative — a genuine rejection then fails
-the run, which is the whole point.
+release**. The public listing also hides files under review and rejected ones, so a quick green
+`verify-curseforge-upload.yml` run without the key says nothing about an unlisted file.
+
+**What a verify run means with the key.** `verify-curseforge-upload.yml` and
+`reupload-curseforge.yml` pass `--file-id`, which polls that file's own status:
+
+| API says | Run | Do |
+|---|---|---|
+| Approved | Green | Nothing |
+| Rejected, ChangesRequired, MalwareDetected, Deleted, FailedPublishing | **Red at once** | See the reason in the author dashboard; `reupload-curseforge.yml` if it was a CurseForge fault |
+| Still under review at the timeout | Green + warning | **Don't re-upload.** Re-dispatch to check again |
+| File unreadable to the timeout (including 404) | Green + warning, "UNKNOWN" | Check the author dashboard |
+| Key refused (401/403) | **Red** | Replace the key |
+
+`release-modpack.yml`'s pack check has no file id, so it searches the listing: red if the version
+is not listed within 30 min. That can't tell a rejected pack file from one that is still held.
+
+**Known gap:** manual review holds last days and one run stops at 300 min, so a rejection after
+that is not caught automatically.
+
+**Setting it up.** Get a key from the [CurseForge console](https://console.curseforge.com/); the
+[API docs](https://docs.curseforge.com/rest-api/) send non-game-developers to an application form.
+Then paste it at this prompt, so it stays out of shell history:
+
+```bash
+gh secret set CURSEFORGE_API_KEY --repo bh679/dungeon-train-mc
+```
+
+To test it without a release, pick a tag whose file is under review:
+
+```bash
+gh workflow run verify-curseforge-upload.yml -f tag=<tag> -f file_id=<id> -f timeout_minutes=15
+```
+
+The log should show `UnderManualReview` readings every 5 min, ending in the "still under review"
+warning. If it reports `lookup failed … 404` instead, CurseForge hides held files from the API
+too, so holds will read as UNKNOWN.
+
+The API allows at most 50 results per page with an undocumented sort order, so
+`cf_api.list_approved_files` walks every page and keeps only approved files.
 
 If verification fails, open the pack's file list in CurseForge Studio — a rejected file
 shows the reason inline. A rejection with a `500` body is CurseForge-side; the manifest
@@ -507,6 +556,10 @@ stay in `src/main/whitelist/approved_mods.curated.json`.
   `python3 scripts/modpack/check-mod-ids.py --fill`, which reads the pinned jar.
 - After bumping a pin, run `check-mod-ids.py --verify` (CI does too) — a new version can add or
   rename a module.
+- `--verify` opens the **Modrinth** jar, so it never sees the CurseForge `file_id`. A CurseForge
+  release is often one file per Minecraft version and loader: pick the `1.21.1` + `NeoForge` one.
+  `check-cf-game-versions.py` (CI and `release-modpack.yml`) fails on any other; PlayerMob's 26.2
+  file shipped in the CurseForge packs v0.1835.0 to v0.1840.0 and none of them loaded.
 - `sha1` is the pinned jar's file hash, also written by `--fill` and checked by `--verify`. The
   hash-verified whitelist bakes it into `approved_mods.json` `hashes`, so a stock install passes the
   FILE check offline (a mod id is a line in mods.toml anyone can edit; the hash is not). Every
@@ -586,6 +639,30 @@ their CurseForge slug: **FerriteCore** is `ferrite-core`, **Distant Horizons** i
 CI guards the pins: `build-mrpack.py --check-config` (in the `modpack-checks` job) fails the build
 if any mod is missing its `modrinth_project`/`modrinth_version`, so a new companion can't silently
 drop out of the Modrinth pack.
+
+### The same pins apply to the DT mod on its own
+A player who adds the Dungeon Train **mod** (not the pack) to an instance in the Modrinth app gets
+whatever version of each dependency DT's Modrinth release names. mc-publish names none (project
+only), so until Nov 2026 that meant the newest of everything: Sable 2.0.6 (DT exact-pins 2.0.5) and
+Vista 5.6.12 (removed an API DT calls) broke mod-page installs. Now `release.yml` runs
+`scripts/modpack/pin-modrinth-deps.py` right after the upload, which gives each required third-party
+dependency of that version the `modrinth_version` from this file. The Modrinth app installs exactly
+that version.
+
+- **A pin bump here also changes what mod-page installs get**, from the next release on.
+- **Optional here means optional there.** The same step turns a *required* dependency into an
+  optional one when this file gives it `dependency_type: optional`. The app installs required deps
+  of required deps, and Ragdoll Patch requires Ragdoll Corpse on Modrinth, so a required Patch gave
+  every mob a corpse and players two bodies (#2988). Patch is optional; the pack still ships it.
+- **Our own siblings are left unpinned** (`"modrinth_pin": false` on AIN/AIS/PMOB/ECP/TE): DT dev-runs
+  against their newest release, usually well past the pack's pin.
+- **A pin step that warns** leaves that release on "newest". Repair it with
+  `gh workflow run pin-modrinth-deps.yml -f version_id=<DT Modrinth version id>` (add `-f dry_run=true`
+  to preview, `-f unpin=true` to roll back). It only edits that version's dependency list.
+- **CI guard:** `check-relations.py` fails if a required Modrinth dependency in `release.yml` has no
+  config entry or no `modrinth_version` (unless it's `"modrinth_pin": false`).
+- **Not covered:** "Update all" in the app still takes the newest, an instance that already has a newer
+  copy keeps it, and CurseForge has no per-version dependency pin.
 
 ### `env` (client / server)
 Modrinth files carry a per-file `env` (`client`/`server` ∈ `required|optional|unsupported`)

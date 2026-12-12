@@ -15,6 +15,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -78,7 +79,7 @@ public final class LootPrefabStore {
 
     static final String SUBDIR = "prefabs/loot";
     private static final String EXT = ".json";
-    public static final int CURRENT_SCHEMA_VERSION = 4;
+    public static final int CURRENT_SCHEMA_VERSION = 5;
     private static final ResourceLocation FALLBACK_BLOCK = ResourceLocation.fromNamespaceAndPath("minecraft", "chest");
 
     /** Prefab authored on a container block (chest, barrel, etc.) — the default. */
@@ -452,6 +453,28 @@ public final class LootPrefabStore {
             ? obj.get("fillMax").getAsInt() : ContainerContentsPool.FILL_ALL;
         String vaultKey = obj.has("vaultKey") && obj.get("vaultKey").isJsonPrimitive()
             ? obj.get("vaultKey").getAsString() : ContainerContentsPool.DEFAULT_VAULT_KEY;
+        List<ContainerContentsEntry> entries = parseEntries(obj);
+        return Optional.of(new Data(key, block, category,
+            new ContainerContentsPool(entries, fillMin, fillMax, vaultKey, parseBest(obj))));
+    }
+
+    /**
+     * The vault's Best tier ({@link ContainerContentsPool.Tier#BEST}), from {@code "best": {fillMin, fillMax,
+     * entries}}; null when the file has none (every v4 file).
+     */
+    @Nullable
+    static ContainerContentsPool parseBest(JsonObject obj) {
+        if (!obj.has("best") || !obj.get("best").isJsonObject()) return null;
+        JsonObject b = obj.getAsJsonObject("best");
+        int min = b.has("fillMin") && b.get("fillMin").isJsonPrimitive()
+            ? b.get("fillMin").getAsInt() : ContainerContentsPool.BEST_DEFAULT_FILL;
+        int max = b.has("fillMax") && b.get("fillMax").isJsonPrimitive()
+            ? b.get("fillMax").getAsInt() : ContainerContentsPool.BEST_DEFAULT_FILL;
+        return new ContainerContentsPool(parseEntries(b), min, max);
+    }
+
+    /** The {@code "entries"} array of {@code obj}, skipping anything malformed. */
+    private static List<ContainerContentsEntry> parseEntries(JsonObject obj) {
         List<ContainerContentsEntry> entries = new ArrayList<>();
         if (obj.has("entries") && obj.get("entries").isJsonArray()) {
             JsonArray arr = obj.getAsJsonArray("entries");
@@ -464,6 +487,8 @@ public final class LootPrefabStore {
                 if (rl == null) continue;
                 int count = e.has("count") && e.get("count").isJsonPrimitive()
                     ? e.get("count").getAsInt() : 1;
+                int minCount = e.has("minCount") && e.get("minCount").isJsonPrimitive()
+                    ? e.get("minCount").getAsInt() : ContainerContentsEntry.DEFAULT_MIN_COUNT;
                 int weight = e.has("weight") && e.get("weight").isJsonPrimitive()
                     ? e.get("weight").getAsInt() : 1;
                 boolean randDur = e.has("randDur") && e.get("randDur").isJsonPrimitive()
@@ -490,12 +515,18 @@ public final class LootPrefabStore {
                 PotionForm form = e.has("form") && e.get("form").isJsonPrimitive()
                     ? PotionForm.parse(e.get("form").getAsString())
                     : ContainerContentsEntry.DEFAULT_POTION_FORM;
+                boolean luck = e.has("luck") && e.get("luck").isJsonPrimitive()
+                    ? e.get("luck").getAsBoolean()
+                    : ContainerContentsEntry.DEFAULT_INCLUDE_LUCK;
                 StoredBook book = ContainerContentsBooks.fromJson(e.get("book"));
-                entries.add(new ContainerContentsEntry(rl, count, weight,
-                    randDur, durChance, randEnch, enchChance, slotOverride, potionId, scale, form, book));
+                entries.add(new ContainerContentsEntry(rl, count, minCount, weight,
+                    randDur, durChance, randEnch, enchChance, slotOverride, potionId, scale, form, book,
+                    BookEnchantsCodec.fromJson(e), luck,
+                    e.has("contents") && e.get("contents").isJsonPrimitive() ? e.get("contents").getAsString() : null));
             }
         }
-        return Optional.of(new Data(key, block, category, new ContainerContentsPool(entries, fillMin, fillMax, vaultKey)));
+        return entries;
+
     }
 
     private static String toJsonText(ContainerContentsPool pool, ResourceLocation sourceBlock, String category) {
@@ -514,10 +545,30 @@ public final class LootPrefabStore {
             sb.append("  \"vaultKey\": \"").append(pool.vaultKey()).append("\",\n");
         }
         sb.append("  \"entries\": [");
+        appendEntries(sb, pool.entries(), "    ");
+        sb.append("\n  ]");
+        appendBest(sb, pool.best(), "  ");
+        sb.append("\n}\n");
+        return sb.toString();
+    }
+
+    /** {@code ,"best": {fillMin, fillMax, entries}} at {@code indent}; nothing when {@code best} is null. */
+    static void appendBest(StringBuilder sb, @Nullable ContainerContentsPool best, String indent) {
+        if (best == null) return;
+        sb.append(",\n").append(indent).append("\"best\": {\n");
+        sb.append(indent).append("  \"fillMin\": ").append(best.fillMin()).append(",\n");
+        sb.append(indent).append("  \"fillMax\": ").append(best.fillMax()).append(",\n");
+        sb.append(indent).append("  \"entries\": [");
+        appendEntries(sb, best.entries(), indent + "    ");
+        sb.append("\n").append(indent).append("  ]\n").append(indent).append("}");
+    }
+
+    /** Each entry as one JSON object per line, {@code indent} deep. */
+    static void appendEntries(StringBuilder sb, List<ContainerContentsEntry> entries, String indent) {
         boolean first = true;
-        for (ContainerContentsEntry e : pool.entries()) {
+        for (ContainerContentsEntry e : entries) {
             if (!first) sb.append(",");
-            sb.append("\n    {")
+            sb.append("\n").append(indent).append("{")
                 .append(" \"id\": \"").append(e.itemId().toString()).append("\",")
                 .append(" \"count\": ").append(e.count()).append(",")
                 .append(" \"weight\": ").append(e.weight()).append(",")
@@ -525,13 +576,19 @@ public final class LootPrefabStore {
                 .append(" \"durChance\": ").append(e.durabilityChance()).append(",")
                 .append(" \"randEnch\": ").append(e.randomEnchantment()).append(",")
                 .append(" \"enchChance\": ").append(e.enchantmentChance());
+            if (e.hasMinCount()) {
+                sb.append(", \"minCount\": ").append(e.minCount());
+            }
             if (e.slotOverride() != ContainerContentsEntry.SLOT_AUTO) {
                 sb.append(", \"slot\": ").append(e.slotOverride());
             }
             if (e.potionId() != null) {
                 sb.append(", \"potion\": \"").append(e.potionId()).append("\"");
             }
-            if (!e.scaleWithDistance()) {
+            if (e.includeLuck()) {
+                    sb.append(", \"luck\": true");
+                }
+                if (!e.scaleWithDistance()) {
                 sb.append(", \"scale\": false");
             }
             if (e.potionForm() != PotionForm.ANY) {
@@ -540,11 +597,14 @@ public final class LootPrefabStore {
             if (e.book() != null) {
                 sb.append(", \"book\": ").append(ContainerContentsBooks.toJsonText(e.book()));
             }
+            BookEnchantsCodec.appendJson(sb, e.enchants());
+            if (e.hasContents()) {
+                sb.append(", \"contents\": \"").append(e.contents()).append("\"");
+            }
             sb.append(" }");
             first = false;
         }
-        sb.append("\n  ]\n}\n");
-        return sb.toString();
+
     }
 
     private static Path sourceDirectory() {

@@ -52,7 +52,7 @@ public final class BuilderRelayUpload {
      * player is told their build is too big by the game, in the builder, rather than by a 400 from a
      * server they can't see.
      */
-    static final int MAX_BLOCKS_CHARS = 690_000;
+    public static final int MAX_BLOCKS_CHARS = 690_000;
 
     private BuilderRelayUpload() {}
 
@@ -104,6 +104,13 @@ public final class BuilderRelayUpload {
     public static void afterSave(ServerPlayer player, ServerLevel level, BuilderSave.Written written,
                                  String stageId, CompoundTag template) {
         if (written == null || !canUpload(player)) return;
+        String gateKey = BuilderRelayBuilds.keyOf(BuilderRelayKinds.idOf(written.kind()), written.subKind(), written.id());
+        if (SUBMITS.isSubmitting(gateKey)) {
+            // This build's first upload is still out. Wait for it, so this save lands on the row it
+            // makes instead of submitting a second one (see BuilderSubmitGate).
+            SUBMITS.holdLatest(gateKey, () -> afterSave(player, level, written, stageId, template));
+            return;
+        }
         String blocks;
         String text;
         try {
@@ -163,7 +170,7 @@ public final class BuilderRelayUpload {
         Extras extras = new Extras(sidecars, lootPrefabs);
 
         DungeonTrainWorldData data = DungeonTrainWorldData.get(level);
-        String key = BuilderRelayBuilds.keyOf(BuilderRelayKinds.idOf(written.kind()), written.subKind(), written.id());
+        String key = gateKey;
         BuilderRelayBuilds.Entry known = data.builderRelayBuilds().get(key);
         if (known != null && !known.token().isEmpty()) {
             saveThrough(player, level, key, known, blocks, text, extras, written);
@@ -180,7 +187,24 @@ public final class BuilderRelayUpload {
             }
             return;
         }
+        if (!SUBMITS.begin(key)) {
+            SUBMITS.holdLatest(key, () -> afterSave(player, level, written, stageId, template));
+            return;
+        }
         submitNew(player, level, key, blocks, text, extras, written, stageId);
+    }
+
+    /** One first upload per build at a time — see {@link BuilderSubmitGate}. */
+    private static final BuilderSubmitGate SUBMITS = new BuilderSubmitGate();
+
+    /**
+     * End {@code key}'s first upload, however it went, and run the save that waited for it. Must be
+     * reached on every path out of {@link #submitNew}: a key left claimed would hold every later save
+     * of that build forever.
+     */
+    private static void releaseSubmit(ServerLevel level, String key) {
+        Runnable waiting = SUBMITS.finish(key);
+        if (waiting != null) onServer(level, waiting);
     }
 
     /**
@@ -204,11 +228,15 @@ public final class BuilderRelayUpload {
                         tell(player, "gui.dungeontrain.builder.profile.full", ChatFormatting.YELLOW,
                                 mine.cap());
                         settle(player, written, false, 0);
+                        releaseSubmit(level, key);
                         return;
                     }
                     submitNewNow(player, level, key, blocks, text, extras, written, stageId);
                 }))
-                .exceptionally(t -> failed(player, level, written, t));
+                .exceptionally(t -> {
+                    releaseSubmit(level, key);
+                    return failed(player, level, written, t);
+                });
     }
 
     /** The upload itself, once there is known to be room for it. */
@@ -225,6 +253,7 @@ public final class BuilderRelayUpload {
                     if (result.isEmpty()) {
                         tell(player, "gui.dungeontrain.builder.profile.upload_failed", ChatFormatting.RED, written.id());
                         settle(player, written, false, 0);
+                        releaseSubmit(level, key);
                         return;
                     }
                     SharedCarriageClient.BuildUpload up = result.get();
@@ -234,8 +263,13 @@ public final class BuilderRelayUpload {
                     live.markBuilderRelayBuildsDirty();
                     tell(player, "gui.dungeontrain.builder.profile.saved", ChatFormatting.GRAY, written.id());
                     settle(player, written, true, up.id());
+                    // After the record is written, so the waiting save finds it and saves through it.
+                    releaseSubmit(level, key);
                 }))
-                .exceptionally(t -> failed(player, level, written, t));
+                .exceptionally(t -> {
+                    releaseSubmit(level, key);
+                    return failed(player, level, written, t);
+                });
     }
 
     /** A later save of a template this world still holds the lease on. */
@@ -447,6 +481,45 @@ public final class BuilderRelayUpload {
                     }
                     return DeleteOutcome.of(result);
                 }));
+    }
+
+    /**
+     * The owner's answer to an edit the developer sent back ({@link WorkbenchSendEdits}): accept makes
+     * it their build on the relay and then re-downloads it over this install's copy, so the template
+     * here matches; otherwise the relay drops it and their build stands as it was.
+     *
+     * <p>The secret path every My Builds action takes ({@link #withSecret}). The re-download replaces
+     * the local template by name but stops on unsaved editor changes, as any download does — the chat
+     * line then says so, and Load from My Builds finishes it.</p>
+     */
+    public static CompletableFuture<Component> answerSuggestion(ServerPlayer player, ServerLevel level,
+                                                                int relayId, boolean accept) {
+        return withSecret(player, level, relayId, (key, entry, kind) ->
+                games.brennan.dungeontrain.net.relay.SuggestionClient.decide(RelayTarget.dev(), entry.relayId(),
+                                entry.secret(), accept)
+                        .thenCompose(status -> {
+                            if (status != SharedCarriageClient.CallStatus.OK || !accept) {
+                                return CompletableFuture.completedFuture(suggestionMessage(status, accept));
+                            }
+                            return BuilderRelayDownload.download(player, level, relayId,
+                                            BuilderRelayInstall.Resolution.REPLACE, "", "", "", false, false, "")
+                                    .thenApply(result -> result.outcome() == BuilderRelayDownload.Outcome.INSTALLED
+                                            ? suggestionMessage(status, true)
+                                            : msg("gui.dungeontrain.builder.profile.suggestion.accepted_relay_only",
+                                                    ChatFormatting.YELLOW));
+                        }));
+    }
+
+    /** The chat line for the relay's answer to accept/keep. Package-private for tests. */
+    static Component suggestionMessage(SharedCarriageClient.CallStatus status, boolean accept) {
+        return switch (status) {
+            case OK -> accept
+                    ? msg("gui.dungeontrain.builder.profile.suggestion.accepted", ChatFormatting.GREEN)
+                    : msg("gui.dungeontrain.builder.profile.suggestion.kept", ChatFormatting.GREEN);
+            case UNKNOWN -> msg("gui.dungeontrain.builder.profile.suggestion.none", ChatFormatting.YELLOW);
+            case FORBIDDEN -> msg("gui.dungeontrain.builder.profile.not_yours", ChatFormatting.YELLOW);
+            case ERROR, TIMEOUT -> msg("gui.dungeontrain.builder.profile.action_failed", ChatFormatting.RED);
+        };
     }
 
     /**

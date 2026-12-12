@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.live;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.client.live.audio.LiveMic;
 import games.brennan.dungeontrain.client.live.life.LiveLifeEvents;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.Result;
@@ -75,7 +76,9 @@ public final class LiveUploader implements AutoCloseable {
     }
 
     private static final Storage LIVE = new Storage() {
-        @Override public CompletableFuture<Result> presign(String token, List<String> files) { return LiveFeedClient.presign(token, files); }
+        @Override public CompletableFuture<Result> presign(String token, List<String> files) {
+            return LiveFeedClient.presign(token, files, LiveMic.heartbeatMicOn(), LiveMic.heartbeatMicTrack());
+        }
         @Override public CompletableFuture<Result> upload(SignedPut target, Path file) { return LiveFeedClient.upload(target, file); }
         @Override public CompletableFuture<Result> upload(SignedPut target, String body) { return LiveFeedClient.upload(target, body); }
     };
@@ -94,6 +97,9 @@ public final class LiveUploader implements AutoCloseable {
     /** Sequence numbers where a restarted encoder picked the stream up (ffmpeg's own DISCONTINUITY tags). */
     private final NavigableSet<Long> encoderBreaks = new TreeSet<>();
     private final LiveUploadHealth health;
+    /** Where each signed PUT goes (LiveRoutePicker), and who hears whether it got through; tests stand in. */
+    private final java.util.function.UnaryOperator<SignedPut> router;
+    private final java.util.function.BiConsumer<String, Boolean> reporter;
     private volatile boolean held;
     private String lastPublished;
     private long presignBackoffMs; // uploader thread only
@@ -108,7 +114,7 @@ public final class LiveUploader implements AutoCloseable {
     private volatile long publishedThrough = -1;
 
     public LiveUploader(Path dir, String token, Consumer<String> onCutOff, LiveUploadHealth health) {
-        this(dir, token, onCutOff, LIVE, System::currentTimeMillis, health, true);
+        this(dir, token, onCutOff, LIVE, System::currentTimeMillis, health, true, LiveRoutePicker::upload, LiveRoutePicker::reportUpload);
     }
 
     LiveUploader(Path dir, String token, Consumer<String> onCutOff, Storage storage, boolean start) {
@@ -122,6 +128,15 @@ public final class LiveUploader implements AutoCloseable {
     /** {@code start} false = the thread is not started; the caller drives {@link #pass} (tests). */
     LiveUploader(Path dir, String token, Consumer<String> onCutOff, Storage storage, LongSupplier clock,
                  LiveUploadHealth health, boolean start) {
+        this(dir, token, onCutOff, storage, clock, health, start, t -> t, (url, ok) -> { });
+    }
+
+    /** As above, with the upload route supplied (tests: identity, or a stand-in picker). */
+    LiveUploader(Path dir, String token, Consumer<String> onCutOff, Storage storage, LongSupplier clock,
+                 LiveUploadHealth health, boolean start, java.util.function.UnaryOperator<SignedPut> router,
+                 java.util.function.BiConsumer<String, Boolean> reporter) {
+        this.router = router;
+        this.reporter = reporter;
         this.dir = dir;
         this.health = health;
         this.token = token;
@@ -254,6 +269,13 @@ public final class LiveUploader implements AutoCloseable {
         if (r.ok()) {
             LiveLifeEvents.heartbeat(count);
             LiveLifeEvents.crowd(LiveFeedClient.parseCrowd(r));
+            // The relay's word on the mic, every heartbeat: a ban landing mid-stream silences the voice here.
+            if (LiveMic.relayAllows(LiveFeedClient.parseMic(r).allowed())) {
+                LOGGER.info("[DungeonTrain] live mic: the relay turned the mic off for this streamer mid-stream");
+            }
+            // A track added mid-stream is heard once the relay counts it (viewers pick tracks by that).
+            Boolean track = LiveFeedClient.parseMicTrack(r);
+            LiveMic.relayTrack(track == null ? LiveMic.TrackWord.UNSAID : track ? LiveMic.TrackWord.YES : LiveMic.TrackWord.NO);
         }
         if (urls.isEmpty()) {
             presignFailed(r);
@@ -268,7 +290,7 @@ public final class LiveUploader implements AutoCloseable {
             Path file = dir.resolve(seg);
             long bytes = sizeOf(file);
             long t0 = System.nanoTime();
-            Result put = await(storage.upload(target, file));
+            Result put = routedPut(target, routed -> storage.upload(routed, file));
             long putMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
             if (put.status() >= 200 && put.status() < 300) {
                 uploaded.add(seg);
@@ -292,7 +314,8 @@ public final class LiveUploader implements AutoCloseable {
         SignedPut pl = urls.get(LivePlaylist.FILE_NAME);
         // Held (encoder swap): the text may carry the old encoder's ENDLIST. Not published, so a later pass comes back.
         if (!published && pl != null && !(held && !last)) {
-            Result put = await(storage.upload(pl, publish.get()));
+            String body = publish.get();
+            Result put = routedPut(pl, routed -> storage.upload(routed, body));
             if (put.status() >= 200 && put.status() < 300) {
                 lastPublished = publish.get();
                 published = true;
@@ -306,6 +329,26 @@ public final class LiveUploader implements AutoCloseable {
         }
         // Only once nothing is left to retry: until then every poll comes back for the pending segments.
         if (allDone && published) lastPlaylistMtime = mtime;
+    }
+
+    /**
+     * One PUT on the upload route {@link LiveRoutePicker} holds now. A route failure (no answer at all, or a
+     * fallback's gateway error) is reported to the picker; when that moves the lane to another route, the same
+     * file goes straight out again there, and only that second answer counts for the segment's retries and the
+     * upload health. Signed URLs never change, only the host they go through.
+     */
+    private Result routedPut(SignedPut target, java.util.function.Function<SignedPut, CompletableFuture<Result>> send) {
+        SignedPut routed = router.apply(target);
+        Result put = await(send.apply(routed));
+        boolean failed = LiveRoutePicker.routeFailed(put, !routed.url().equals(target.url()));
+        reporter.accept(routed.url(), !failed);
+        if (!failed) return put;
+        SignedPut again = router.apply(target);
+        if (again.url().equals(routed.url())) return put;
+        LOGGER.info("[DungeonTrain] live upload: retrying on another route");
+        Result retry = await(send.apply(again));
+        reporter.accept(again.url(), !LiveRoutePicker.routeFailed(retry, !again.url().equals(target.url())));
+        return retry;
     }
 
     /** The highest {@code segNNNNN.ts} index a playlist names, by name (a skipped one leaves a gap); −1 if none. */

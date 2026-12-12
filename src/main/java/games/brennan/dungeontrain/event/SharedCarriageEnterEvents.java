@@ -4,12 +4,11 @@ import games.brennan.dungeontrain.discord.WorldInfoReporter;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.Credits;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.Deaths;
-import games.brennan.dungeontrain.ship.CarriageDeck;
-import games.brennan.dungeontrain.ship.ManagedShip;
+import games.brennan.dungeontrain.train.SharedCarriageLookup;
 import games.brennan.dungeontrain.train.SharedCarriageMessage;
 import games.brennan.dungeontrain.train.SharedCarriageRegistry;
 import games.brennan.dungeontrain.train.StorageContents;
-import games.brennan.dungeontrain.train.Trains;
+import games.brennan.dungeontrain.train.engine.EngineStamp;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +17,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import org.joml.Vector3d;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -125,25 +123,14 @@ public final class SharedCarriageEnterEvents {
         boolean ownByThisPlayer = false;
         Credits credits = Credits.EMPTY;
         Deaths deaths = Deaths.EMPTY;
-        List<Trains.Carriage> carriages = Trains.allCarriages(level);
-        if (!carriages.isEmpty()) {
-            Trains.Carriage c = CarriageDeck.carriageUnder(carriages, player);
-            if (c != null) {
-                ManagedShip ship = c.ship();
-                Vector3d local = new Vector3d(player.getX(), player.getY(), player.getZ());
-                ship.worldToShip(local);
-                SharedCarriageRegistry.Instance inst = SharedCarriageRegistry.resolve(
-                        ship.subLevelId(),
-                        (int) Math.floor(local.x), (int) Math.floor(local.y), (int) Math.floor(local.z));
-                if (inst != null) {
-                    key = ship.subLevelId() + ":" + inst.pIdx;
-                    leased = inst.leasedFromPool;
-                    own = inst.authoredHere;
-                    ownByThisPlayer = inst.isAuthoredBy(player.getUUID());
-                    credits = inst.credits;
-                    deaths = inst.deaths();
-                }
-            }
+        SharedCarriageRegistry.Instance inst = SharedCarriageLookup.byEntity(level, player);
+        if (inst != null) {
+            key = inst.subLevelId + ":" + inst.pIdx;
+            leased = inst.leasedFromPool;
+            own = inst.authoredHere;
+            ownByThisPlayer = inst.isAuthoredBy(player.getUUID());
+            credits = inst.credits;
+            deaths = inst.deaths();
         }
 
         UUID id = player.getUUID();
@@ -176,6 +163,14 @@ public final class SharedCarriageEnterEvents {
                     .trigger(player, "drift_own_return");
         }
 
+        // A carriage whose engines have all been carried off can't drift on: nothing to announce. Checked
+        // before the rate limit so the silent entry doesn't spend one of the player's announcements.
+        int engines = inst == null ? -1 : EngineStamp.engineCount(level, inst);
+        if (engines >= 0 && !SharedCarriageMessage.announces(engines, inst.fuel())) {
+            PENDING.remove(id);
+            return;
+        }
+
         if (!admit(id, System.currentTimeMillis())) {
             // Nothing announces this carriage, so an earlier carriage's held lines must not arrive now and
             // appear to describe it.
@@ -183,11 +178,9 @@ public final class SharedCarriageEnterEvents {
             return;
         }
 
-        player.sendSystemMessage(own
-                ? SharedCarriageMessage.ownCarriage(level.getRandom())
-                : leased
-                        ? SharedCarriageMessage.seenCarriage(level.getRandom())
-                        : SharedCarriageMessage.newCarriage(level.getRandom()));
+        player.sendSystemMessage(SharedCarriageMessage.carriageLine(
+                SharedCarriageMessage.pool(own, leased,
+                        games.brennan.dungeontrain.block.engine.EngineFuelTracker.fuelOf(level, inst)), level.getRandom()));
         // Second line naming who built it, held back a beat so it doesn't land in the same instant as the
         // flavour line. Null whenever there is nobody to credit — a fresh local carriage, a relay too old
         // to send names, or a build stored before names were captured — so those carriages keep exactly

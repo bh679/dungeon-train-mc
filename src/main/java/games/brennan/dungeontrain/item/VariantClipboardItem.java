@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.BlockVariantPlot;
 import games.brennan.dungeontrain.editor.CarriageVariantBlocks;
 import games.brennan.dungeontrain.editor.ContainerContentsBooks;
+import games.brennan.dungeontrain.editor.BookEnchantsCodec;
 import games.brennan.dungeontrain.editor.ContainerContentsEntry;
 import games.brennan.dungeontrain.editor.StoredBook;
 import games.brennan.dungeontrain.editor.PotionForm;
@@ -104,6 +105,11 @@ public final class VariantClipboardItem extends Item {
     public static final String NBT_COPY_SCOPE = "dt_copyScope";
     /** The cell's multi-space {@code VariantSpan} token. Absent when AUTO. */
     public static final String NBT_SPAN = "dt_span";
+    /** True when the source cell's lock group rolls rotation per cell (Rot Free). Absent when locked. */
+    public static final String NBT_ROTATION_FREE = "dt_rotFree";
+    /** Facing a group reference made from this clipboard pins (mode / mask). Absent = none. */
+    private static final String NBT_REF_ROT_MODE = "dt_refRotMode";
+    private static final String NBT_REF_ROT_DIRS = "dt_refRotDirs";
 
     /**
      * Top-level NBT key carrying the source cell's container contents pool
@@ -146,6 +152,18 @@ public final class VariantClipboardItem extends Item {
     private static final String NBT_CANDLES = "cd";
     /** Per-entry flower pot plant token ({@code VariantPot#id}). Absent when off. */
     private static final String NBT_POT = "po";
+    /** Per-entry respawn anchor charge range, packed ({@code VariantCharges#toInt}). Absent when as placed. */
+    private static final String NBT_CHARGES = "ch";
+    /** Per-entry white bed colour mask ({@code VariantBedColours#mask}). Absent when white only. */
+    private static final String NBT_BED_COLOURS = "bc";
+    /** Per-entry slime size / End slime type mask ({@code VariantSlime#mask}). Absent when any. */
+    private static final String NBT_SLIME = "sl";
+    /** Per-entry villager job mode ordinal ({@code VariantVillager.Mode}). Absent when Job. */
+    private static final String NBT_VILLAGER = "vj";
+    /** Per-entry sign options token ({@code VariantSign#id}). Absent when none. */
+    private static final String NBT_SIGN = "sg";
+    /** Per-entry trapped-chest chance, 1..100. Absent when 0. */
+    private static final String NBT_TRAPPED = "tr";
 
     /** Pool sub-keys, kept short for compact NBT. */
     private static final String NBT_POOL_FILL_MIN = "fmin";
@@ -153,16 +171,24 @@ public final class VariantClipboardItem extends Item {
     /** A vault's unlock key; absent means the default trial key. */
     private static final String NBT_POOL_VAULT_KEY = "vkey";
     private static final String NBT_POOL_ENTRIES = "e";
+    /** A vault pool's Best tier, encoded like the pool itself ({@link ContainerContentsPool#best()}). */
+    private static final String NBT_POOL_BEST = "best";
     private static final String NBT_POOL_ENTRY_ID = "id";
     private static final String NBT_POOL_ENTRY_COUNT = "c";
     private static final String NBT_POOL_ENTRY_WEIGHT = "w";
     /** Stored vanilla potion id of a potion entry; absent when the entry has none. */
     private static final String NBT_POOL_ENTRY_POTION = "p";
     private static final String NBT_POOL_ENTRY_BOOK = "b";
+    /** A book entry's enchantments ({@code BookEnchants}); absent when the entry has none. */
+    private static final String NBT_POOL_ENTRY_ENCHANTS = "e";
     /** Random-potion scale-with-distance toggle; absent means the default (on). */
     private static final String NBT_POOL_ENTRY_SCALE = "s";
+    /** Random-potion Luck toggle; absent means the default (off). */
+    private static final String NBT_POOL_ENTRY_LUCK = "lk";
     /** Random-potion bottle form id; absent means Any. */
     private static final String NBT_POOL_ENTRY_FORM = "f";
+    /** Loot prefab a shulker box entry is filled from; absent for an empty box. */
+    private static final String NBT_POOL_ENTRY_CONTENTS = "c";
 
     public VariantClipboardItem(Properties properties) {
         super(properties);
@@ -250,6 +276,7 @@ public final class VariantClipboardItem extends Item {
         VariantCopyRoll copyRoll = decodeCopyRoll(tag);
         VariantCopyScope copyScope = decodeCopyScope(tag);
         games.brennan.dungeontrain.editor.VariantSpan span = decodeSpan(tag);
+        boolean rotationFree = decodeRotationFree(tag);
         if (states.size() < CarriageVariantBlocks.MIN_STATES_PER_ENTRY) {
             return PasteOutcome.fail(Component.translatable("chat.dungeontrain.editor_bar.clipboard.paste_needs_min_variants",
                 CarriageVariantBlocks.MIN_STATES_PER_ENTRY), ChatFormatting.YELLOW);
@@ -301,13 +328,31 @@ public final class VariantClipboardItem extends Item {
         plot.setCopyScope(localPos, copyScope);
         plot.setSpan(localPos, span);
         if (lockId > 0) {
+            // Rot Lock / Rot Free belongs to the group, and a group that already exists keeps its
+            // own: extending a group with a clipboard copied before its Rot toggle was flipped must
+            // not quietly flip it back. Only a paste that starts the group brings the copied value.
+            boolean joinsExistingGroup = false;
+            boolean existingFree = false;
+            for (net.minecraft.core.BlockPos member : plot.positionsWithLockId(lockId)) {
+                if (member.equals(localPos)) continue;
+                joinsExistingGroup = true;
+                existingFree |= plot.rotationFreeAt(member);
+            }
+            boolean groupRotationFree = joinsExistingGroup ? existingFree : rotationFree;
             plot.setLockId(localPos, lockId);
             // Every cell in a lock group draws one index, so they must agree about how they roll:
             // a member that repeated while the rest varied would show a different block from its
             // siblings in every copy but the first. The pasted value wins and the group follows
-            // it — the same thing the menu's own button does.
+            // it — the same thing the menu's own button does. Scope (room / copies / both) is a
+            // group setting too, so it follows the same way.
             for (net.minecraft.core.BlockPos sibling : plot.positionsWithLockId(lockId)) {
-                if (!sibling.equals(localPos)) plot.setCopyRoll(sibling, copyRoll);
+                if (sibling.equals(localPos)) continue;
+                plot.setCopyRoll(sibling, copyRoll);
+                plot.setCopyScope(sibling, copyScope);
+            }
+            // Every member agrees, as the menu's Rot button sets the whole group at once.
+            for (net.minecraft.core.BlockPos member : plot.positionsWithLockId(lockId)) {
+                plot.setRotationFree(member, groupRotationFree);
             }
         }
 
@@ -396,6 +441,39 @@ public final class VariantClipboardItem extends Item {
         return root;
     }
 
+    /** Add the lock group's Rot Free setting to an encoded clipboard tag (omitted when locked). */
+    public static CompoundTag withRotationFree(CompoundTag root, boolean free) {
+        if (free) root.putBoolean(NBT_ROTATION_FREE, true);
+        return root;
+    }
+
+    /**
+     * Add the facing a reference made from this clipboard pins ({@code GroupRefFacing}): the copied
+     * block's facing when its group is Rot Free. Omitted for a default rotation, so every clipboard
+     * made before it, and every copy of a locked group, reads as a plain reference.
+     */
+    public static CompoundTag withRefRotation(CompoundTag root, @Nullable VariantRotation rotation) {
+        if (rotation != null && !rotation.isDefault()) {
+            root.putByte(NBT_REF_ROT_MODE, (byte) rotation.mode().ordinal());
+            root.putByte(NBT_REF_ROT_DIRS, (byte) rotation.dirMask());
+        }
+        return root;
+    }
+
+    /** The facing a reference made from this clipboard pins; {@link VariantRotation#NONE} when none. */
+    public static VariantRotation decodeRefRotation(@Nullable CompoundTag tag) {
+        if (tag == null || !tag.contains(NBT_REF_ROT_MODE, Tag.TAG_BYTE)) return VariantRotation.NONE;
+        int ord = tag.getByte(NBT_REF_ROT_MODE) & 0xFF;
+        VariantRotation.Mode[] modes = VariantRotation.Mode.values();
+        if (ord >= modes.length) return VariantRotation.NONE;
+        return new VariantRotation(modes[ord], tag.getByte(NBT_REF_ROT_DIRS) & 0xFF);
+    }
+
+    /** The captured Rot Free setting; false (locked) for a clipboard that carries none. */
+    public static boolean decodeRotationFree(@Nullable CompoundTag tag) {
+        return tag != null && tag.getBoolean(NBT_ROTATION_FREE);
+    }
+
     /** The captured multi-space span; AUTO for a clipboard that carries none. */
     public static games.brennan.dungeontrain.editor.VariantSpan decodeSpan(@Nullable CompoundTag tag) {
         if (tag == null || !tag.contains(NBT_SPAN)) return games.brennan.dungeontrain.editor.VariantSpan.NONE;
@@ -480,6 +558,24 @@ public final class VariantClipboardItem extends Item {
             if (!s.pot().isDefault()) {
                 entry.putString(NBT_POT, s.pot().id());
             }
+            if (s.trapped() > 0) {
+                entry.putInt(NBT_TRAPPED, s.trapped());
+            }
+            if (!s.charges().isDefault()) {
+                entry.putInt(NBT_CHARGES, s.charges().toInt());
+            }
+            if (!s.bedColours().isDefault()) {
+                entry.putInt(NBT_BED_COLOURS, s.bedColours().mask());
+            }
+            if (!s.slime().isDefault()) {
+                entry.putInt(NBT_SLIME, s.slime().mask());
+            }
+            if (!s.villager().isDefault()) {
+                entry.putByte(NBT_VILLAGER, (byte) s.villager().ordinal());
+            }
+            if (!s.sign().isDefault()) {
+                entry.putString(NBT_SIGN, s.sign().id());
+            }
             list.add(entry);
         }
         root.put(NBT_ROOT_KEY, list);
@@ -508,6 +604,7 @@ public final class VariantClipboardItem extends Item {
             tag.putString(NBT_POOL_VAULT_KEY, pool.vaultKey());
         }
         ListTag entries = new ListTag();
+        if (pool.best() != null) tag.put(NBT_POOL_BEST, encodePool(pool.best()));
         for (ContainerContentsEntry e : pool.entries()) {
             CompoundTag et = new CompoundTag();
             et.putString(NBT_POOL_ENTRY_ID, e.itemId().toString());
@@ -515,8 +612,11 @@ public final class VariantClipboardItem extends Item {
             et.putInt(NBT_POOL_ENTRY_WEIGHT, e.weight());
             if (e.potionId() != null) et.putString(NBT_POOL_ENTRY_POTION, e.potionId().toString());
             if (!e.scaleWithDistance()) et.putBoolean(NBT_POOL_ENTRY_SCALE, false);
+            if (e.includeLuck()) et.putBoolean(NBT_POOL_ENTRY_LUCK, true);
             if (e.potionForm() != PotionForm.ANY) et.putString(NBT_POOL_ENTRY_FORM, e.potionForm().id());
             if (e.book() != null) et.put(NBT_POOL_ENTRY_BOOK, ContainerContentsBooks.toNbt(e.book()));
+            if (e.enchants() != null) et.put(NBT_POOL_ENTRY_ENCHANTS, BookEnchantsCodec.toNbt(e.enchants()));
+            if (e.hasContents()) et.putString(NBT_POOL_ENTRY_CONTENTS, e.contents());
             entries.add(et);
         }
         tag.put(NBT_POOL_ENTRIES, entries);
@@ -561,10 +661,21 @@ public final class VariantClipboardItem extends Item {
                     ? ContainerContentsBooks.fromNbt(et.getCompound(NBT_POOL_ENTRY_BOOK)) : null;
                 entries.add(new ContainerContentsEntry(id, count, weight)
                     .withPotion(potionId).withScaleWithDistance(scale).withPotionForm(form)
-                    .withBook(book));
+                    .withIncludeLuck(et.getBoolean(NBT_POOL_ENTRY_LUCK))
+                    .withBook(book)
+                    .withEnchants(et.contains(NBT_POOL_ENTRY_ENCHANTS, Tag.TAG_COMPOUND)
+                        ? BookEnchantsCodec.fromNbt(et.getCompound(NBT_POOL_ENTRY_ENCHANTS)) : null)
+                    .withContents(et.contains(NBT_POOL_ENTRY_CONTENTS, Tag.TAG_STRING)
+                        ? et.getString(NBT_POOL_ENTRY_CONTENTS) : null));
             }
         }
-        return new ContainerContentsPool(entries, fillMin, fillMax, vaultKey);
+        ContainerContentsPool best = null;
+        if (pt.contains(NBT_POOL_BEST, Tag.TAG_COMPOUND)) {
+            CompoundTag wrap = new CompoundTag();
+            wrap.put(NBT_POOL, pt.getCompound(NBT_POOL_BEST));
+            best = decodePool(wrap);
+        }
+        return new ContainerContentsPool(entries, fillMin, fillMax, vaultKey, best);
     }
 
     /** Decode the variant list from an ItemStack's NBT. Empty list when malformed. */
@@ -630,7 +741,12 @@ public final class VariantClipboardItem extends Item {
                     continue;
                 }
                 out.add(VariantState.ofMob(eid, beNbt, weight, rotation).withHalf(half).withDifficulty(difficulty)
-                    .withCondition(condition));
+                    .withCondition(condition)
+                    .withSlime(entry.contains(NBT_SLIME, Tag.TAG_INT)
+                        ? new games.brennan.dungeontrain.editor.VariantSlime(entry.getInt(NBT_SLIME))
+                        : games.brennan.dungeontrain.editor.VariantSlime.NONE)
+                    .withVillager(games.brennan.dungeontrain.editor.VariantVillager.Mode.fromOrdinal(
+                        entry.contains(NBT_VILLAGER, Tag.TAG_BYTE) ? entry.getByte(NBT_VILLAGER) : 0)));
                 continue;
             }
             String stateStr = entry.getString(NBT_STATE);
@@ -669,7 +785,16 @@ public final class VariantClipboardItem extends Item {
                 games.brennan.dungeontrain.editor.VariantCandles.parse(
                     entry.contains(NBT_CANDLES, Tag.TAG_STRING) ? entry.getString(NBT_CANDLES) : null),
                 games.brennan.dungeontrain.editor.VariantPot.parse(
-                    entry.contains(NBT_POT, Tag.TAG_STRING) ? entry.getString(NBT_POT) : null)));
+                    entry.contains(NBT_POT, Tag.TAG_STRING) ? entry.getString(NBT_POT) : null),
+                entry.contains(NBT_TRAPPED, Tag.TAG_INT) ? entry.getInt(NBT_TRAPPED) : 0,
+                entry.contains(NBT_CHARGES, Tag.TAG_INT)
+                    ? games.brennan.dungeontrain.editor.VariantCharges.fromInt(entry.getInt(NBT_CHARGES))
+                    : games.brennan.dungeontrain.editor.VariantCharges.AS_PLACED,
+                entry.contains(NBT_BED_COLOURS, Tag.TAG_INT)
+                    ? new games.brennan.dungeontrain.editor.VariantBedColours(entry.getInt(NBT_BED_COLOURS))
+                    : games.brennan.dungeontrain.editor.VariantBedColours.WHITE_ONLY)
+                .withSign(games.brennan.dungeontrain.editor.VariantSign.parse(
+                    entry.contains(NBT_SIGN, Tag.TAG_STRING) ? entry.getString(NBT_SIGN) : null)));
         }
         return out;
     }

@@ -27,12 +27,32 @@ public final class BlockVariantMenuRaycast {
 
     private BlockVariantMenuRaycast() {}
 
+    /**
+     * Hover for every open panel, top first: the stacked group panel wins where the crosshair is on
+     * it, otherwise the main panel. The one hit becomes {@link BlockVariantMenu#hoverPanel}, which is
+     * the panel a click is dispatched in.
+     */
     public static void updateHovered() {
         if (!BlockVariantMenu.isActiveWorldspace() || BlockVariantMenu.localPos() == null) {
             BlockVariantMenu.setHovered(BlockVariantMenu.Hit.NONE);
             return;
         }
+        BlockVariantMenu.layoutChild(ClientDisplayConfig.getWorldspaceScale());
+        for (BlockVariantMenu.Panel panel : BlockVariantMenu.openPanels()) {
+            BlockVariantMenu.Hit hit = BlockVariantMenu.fromPanel(panel, () -> {
+                updateHoveredCurrent();
+                return BlockVariantMenu.hovered();
+            });
+            if (hit.kind() != BlockVariantMenu.CellKind.NONE) {
+                BlockVariantMenu.setHoverPanel(panel);
+                return;
+            }
+        }
+        BlockVariantMenu.setHoverPanel(BlockVariantMenu.MAIN);
+    }
 
+    /** Hover for the panel {@link BlockVariantMenu} currently points at. */
+    private static void updateHoveredCurrent() {
         Minecraft mc = Minecraft.getInstance();
         Camera camera = mc.gameRenderer.getMainCamera();
         Vec3 rayOrigin = camera.getPosition();
@@ -268,12 +288,16 @@ public final class BlockVariantMenuRaycast {
             && VariantConnect.Mode.fromOrdinal(entry.connectMode() & 0xFF) == VariantConnect.Mode.LOCK;
         double armsCellR = connectCellL;
         double armsCellL = showArms ? armsCellR - BlockVariantMenuRenderer.ARMS_CELL_WIDTH : armsCellR;
-        // A painting, candle or flower pot row puts its own pill in the Grow slot (none of them grows).
+        // A painting, candle, flower pot, respawn anchor or white bed row puts its own pill in the
+        // Grow slot (none of them grows).
         boolean growable = (parsed != null && concrete && BlockVariantMenu.growthSupported()
             && GrowthShapes.canGrow(parsed))
-            || (concrete && BlockVariantMenu.growthSupported() && BlockVariantMenu.usesGrowSlot(entry, parsed));
+            || (concrete && BlockVariantMenu.growthSupported() && BlockVariantMenu.usesGrowSlot(entry, parsed))
+            || BlockVariantMenu.isSlimeRow(entry) || BlockVariantMenu.isVillagerRow(entry);
         double growthCellR = armsCellL;
-        double growthCellL = growable ? growthCellR - BlockVariantMenuRenderer.GROWTH_CELL_WIDTH : growthCellR;
+        double growthCellL = !growable ? growthCellR
+            : growthCellR - (BlockVariantMenu.isVillagerRow(entry)
+                ? BlockVariantMenuRenderer.VILLAGER_MODE_CELL_WIDTH : BlockVariantMenuRenderer.GROWTH_CELL_WIDTH);
         // Difficulty cells (mob rows only) — mirror the renderer geometry: they
         // occupy the space the rotation/half cells leave free on a mob row.
         boolean showDiff = entry.isMob();
@@ -314,6 +338,9 @@ public final class BlockVariantMenuRaycast {
             return new BlockVariantMenu.Hit(BlockVariantMenu.ARM_SEGMENTS[seg], idx);
         }
         if (growable && hitX >= growthCellL && hitX <= growthCellR) {
+            if (BlockVariantMenu.isVillagerRow(entry)) {
+                return new BlockVariantMenu.Hit(BlockVariantMenu.CellKind.ENTRY_VILLAGER_MODE, idx);
+            }
             return new BlockVariantMenu.Hit(BlockVariantMenu.CellKind.ENTRY_GROWTH, idx);
         }
         if (showDiff && hitX >= diffMinCellL && hitX <= diffMinCellR) {

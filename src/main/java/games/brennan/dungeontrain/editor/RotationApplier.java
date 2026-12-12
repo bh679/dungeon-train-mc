@@ -200,9 +200,23 @@ public final class RotationApplier {
         BlockState base, VariantRotation rot, VariantHalf half, VariantActive active,
         BlockPos localPos, long worldSeed, int carriageIndex, int lockId
     ) {
+        return apply(base, rot, half, active, localPos, worldSeed, carriageIndex, lockId, lockId);
+    }
+
+    /**
+     * {@link #apply(BlockState, VariantRotation, VariantHalf, VariantActive, BlockPos, long, int, int)}
+     * with the orientation keyed apart: facing and the upside-down flip roll on
+     * {@code rotationLockId}, the redstone toggle on {@code lockId}. A lock group whose rotation is
+     * free passes {@code rotationLockId = 0} ({@link VariantDoc#rotationLockIdAt}), so each cell
+     * faces its own way while the group still shares one block.
+     */
+    public static BlockState apply(
+        BlockState base, VariantRotation rot, VariantHalf half, VariantActive active,
+        BlockPos localPos, long worldSeed, int carriageIndex, int lockId, int rotationLockId
+    ) {
         if (rot == null) rot = VariantRotation.NONE;
         if (half == null) half = VariantHalf.NONE;
-        BlockState facingApplied = applyFacing(base, rot, localPos, worldSeed, carriageIndex, lockId);
+        BlockState facingApplied = applyFacing(base, rot, localPos, worldSeed, carriageIndex, rotationLockId);
         BlockState halfApplied;
         if (half.mode() == VariantHalf.Mode.RANDOM
             && rot.mode() != VariantRotation.Mode.RANDOM) {
@@ -210,7 +224,7 @@ public final class RotationApplier {
             // half (v7 semantics).
             halfApplied = facingApplied;
         } else {
-            halfApplied = applyHalf(facingApplied, half, localPos, worldSeed, carriageIndex, lockId);
+            halfApplied = applyHalf(facingApplied, half, localPos, worldSeed, carriageIndex, rotationLockId);
         }
         return RedstoneToggle.apply(halfApplied, active, localPos, worldSeed, carriageIndex, lockId);
     }
@@ -220,18 +234,56 @@ public final class RotationApplier {
      * redstone toggle. {@code base} is normally {@code entry.state()} after the caller's stage
      * resolution — passed separately so this class stays free of the train package. Use this from
      * any stamp pass that writes a picked {@link VariantState}; writing {@code entry.state()}
-     * directly drops the T/R/B, L/R/O and On/R/Off cells the menu offers, and the candle count
-     * ({@link VariantCandles}) and flower pot plant ({@link VariantPot}) options.
+     * directly drops the T/R/B, L/R/O and On/R/Off cells the menu offers, the candle count
+     * ({@link VariantCandles}), flower pot plant ({@link VariantPot}), respawn anchor charge
+     * ({@link VariantCharges}) and white bed colour ({@link VariantBedColours}) options, and a
+     * chest row's trapped-chest chance ({@link TrappedChestRoll}).
      */
     public static BlockState apply(
         BlockState base, VariantState entry,
         BlockPos localPos, long worldSeed, int carriageIndex, int lockId
     ) {
+        return apply(base, entry, localPos, worldSeed, carriageIndex, lockId, lockId);
+    }
+
+    /**
+     * Whole-entry apply with the orientation keyed on {@code rotationLockId} (see the nine-arg
+     * {@link #apply(BlockState, VariantRotation, VariantHalf, VariantActive, BlockPos, long, int, int, int)}).
+     * Every stamp pass passes the sidecar's {@link VariantDoc#rotationLockIdAt} here, so a lock
+     * group's Rot Free setting takes effect wherever the group is placed.
+     */
+    public static BlockState apply(
+        BlockState base, VariantState entry,
+        BlockPos localPos, long worldSeed, int carriageIndex, int lockId, int rotationLockId
+    ) {
         BlockState placed = apply(base, entry.rotation(), entry.half(), entry.active(),
-            localPos, worldSeed, carriageIndex, lockId);
+            localPos, worldSeed, carriageIndex, lockId, rotationLockId);
         long key = posOrLockKey(localPos, lockId);
-        placed = entry.candles().apply(placed, key, worldSeed, carriageIndex);
-        return entry.pot().apply(placed, key, worldSeed, carriageIndex);
+        // A lock group's rolls follow its pair key (LockRollKey); an unlocked cell keeps its own.
+        long keySeed = LockRollKey.seed(lockId, worldSeed, carriageIndex);
+        int keyIndex = LockRollKey.index(lockId, worldSeed, carriageIndex);
+        placed = entry.candles().apply(placed, key, keySeed, keyIndex);
+        placed = entry.pot().apply(placed, key, keySeed, keyIndex);
+        placed = entry.charges().apply(placed, key, keySeed, keyIndex);
+        // Keyed on the bed's head cell (not this cell) so both halves roll the same colour.
+        placed = entry.bedColours().apply(placed, localPos, lockId, worldSeed, carriageIndex);
+        return TrappedChestRoll.apply(placed, entry.trapped(), localPos, worldSeed, carriageIndex);
+    }
+
+    /**
+     * After a stamp pass writes {@code placed} at {@code world}: when it is a Respawn Obelisk's bottom
+     * part, set the gems it holds from {@code entry}'s range ({@link VariantCharges#rollCount}, rolled
+     * like the anchor's charge; none for the as-placed default). An obelisk has no state to keep them,
+     * so they go in {@code nap/RespawnObeliskGems}; a re-stamp overwrites what was there.
+     */
+    public static void stampObeliskGems(net.minecraft.server.level.ServerLevel level, BlockPos world,
+                                        BlockState placed, VariantState entry,
+                                        BlockPos localPos, long worldSeed, int carriageIndex, int lockId) {
+        if (!games.brennan.dungeontrain.nap.RespawnObelisks.isBottom(placed)) return;
+        int gems = entry.charges().rollCount(posOrLockKey(localPos, lockId),
+            LockRollKey.seed(lockId, worldSeed, carriageIndex), LockRollKey.index(lockId, worldSeed, carriageIndex),
+            VariantCharges.MAX_GEMS);
+        games.brennan.dungeontrain.nap.RespawnObeliskGems.get(level).set(world, gems);
     }
 
     /** The cell's roll key: its lock group when it has one (so the group rolls as one), else its position. */
@@ -399,7 +451,7 @@ public final class RotationApplier {
      * rotation property. Compass blocks snap their 16-step rotation to the
      * nearest of the 8 slots.
      */
-    private static int slotOf(BlockState state) {
+    static int slotOf(BlockState state) {
         Rotatable r = findRotatable(state);
         if (r == null) return -1;
         if (r.compass) {
@@ -535,8 +587,8 @@ public final class RotationApplier {
         long posOrLock = lockId > 0
             ? (long) lockId * 0xBF58476D1CE4E5B9L
             : (((long) localPos.getX() * 31L + localPos.getY()) * 31L + localPos.getZ()) * 0xBF58476D1CE4E5B9L;
-        long seed = worldSeed
-            ^ ((long) carriageIndex * 0x9E3779B97F4A7C15L)
+        long seed = LockRollKey.seed(lockId, worldSeed, carriageIndex)
+            ^ ((long) LockRollKey.index(lockId, worldSeed, carriageIndex) * 0x9E3779B97F4A7C15L)
             ^ posOrLock
             ^ ROT_SEED_SALT;
         int idx = new Random(seed).nextInt(options.size());
@@ -583,8 +635,8 @@ public final class RotationApplier {
                 long posOrLock = lockId > 0
                     ? (long) lockId * 0xBF58476D1CE4E5B9L
                     : (((long) localPos.getX() * 31L + localPos.getY()) * 31L + localPos.getZ()) * 0xBF58476D1CE4E5B9L;
-                long seed = worldSeed
-                    ^ ((long) carriageIndex * 0x9E3779B97F4A7C15L)
+                long seed = LockRollKey.seed(lockId, worldSeed, carriageIndex)
+                    ^ ((long) LockRollKey.index(lockId, worldSeed, carriageIndex) * 0x9E3779B97F4A7C15L)
                     ^ posOrLock
                     ^ FLIP_SEED_SALT;
                 top = new Random(seed).nextBoolean();

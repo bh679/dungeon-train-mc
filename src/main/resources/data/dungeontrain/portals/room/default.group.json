@@ -24,12 +24,20 @@
     },
     {
       "id": "mirror",
-      "weight": 1
+      "weight": 0
     },
     {
       "id": "trapped_default2",
       "weight": 4,
       "minLevel": 55
+    },
+    {
+      "id": "flooded",
+      "weight": 2
+    },
+    {
+      "id": "underwatertunnel2",
+      "weight": 2
     }
   ]
 }

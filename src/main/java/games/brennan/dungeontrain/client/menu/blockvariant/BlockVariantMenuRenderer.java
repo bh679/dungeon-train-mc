@@ -14,6 +14,7 @@ import games.brennan.dungeontrain.client.menu.PrefabTabState;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.editor.RedstoneToggle;
 import games.brennan.dungeontrain.editor.VariantConnect;
+import games.brennan.dungeontrain.editor.VariantVillager;
 import games.brennan.dungeontrain.editor.RotationApplier;
 import games.brennan.dungeontrain.editor.VariantActive;
 import games.brennan.dungeontrain.editor.VariantRotation;
@@ -100,9 +101,17 @@ public final class BlockVariantMenuRenderer {
      */
     static final double SPAN_EXTRA_PANEL_WIDTH = 0.5;
 
+    /**
+     * Extra minimum width while the Rot pill is on the toolbar (any cell in a lock group): one more
+     * toolbar cell, sized so "Rot Free" fits at full text scale (it overran into Remove without it,
+     * Gate 2 screenshot). Longer translations shrink to their cell instead ({@link #drawCenteredTextFit}).
+     */
+    static final double ROT_EXTRA_PANEL_WIDTH = 0.9;
+
     /** The minimum width this opening of the panel draws at — see {@link #COPY_SETTINGS_MIN_PANEL_WIDTH}. */
     static double minPanelWidth() {
         double base = BlockVariantMenu.copySettingsSupported() ? COPY_SETTINGS_MIN_PANEL_WIDTH : MIN_PANEL_WIDTH;
+        if (BlockVariantMenu.lockId() > 0) base += ROT_EXTRA_PANEL_WIDTH;
         return BlockVariantMenu.spanButtonShown() ? base + SPAN_EXTRA_PANEL_WIDTH : base;
     }
 
@@ -122,11 +131,17 @@ public final class BlockVariantMenuRenderer {
      * the single-letter T/R/B pill because "Off" is three glyphs: at the shared width the labels
      * overran into the neighbouring pill (Gate 2 screenshot, v0.928.1).
      */
-    static final double ACTIVE_MODE_CELL_WIDTH = 0.78;
+    /**
+     * One cell showing the row's On / R / Off and cycling on click — a three-segment pill used to
+     * crowd latching rows (trapdoors, doors, levers) until their name and icon had no room left.
+     */
+    static final double ACTIVE_MODE_CELL_WIDTH = 0.28;
     /** Def/Auto/Lock pill width — the fence / wall / pane connect-mode control (four-glyph-max labels). */
     static final double CONNECT_CELL_WIDTH = 0.96;
     /** Grow pill width — "Grow" or a column range such as "↓12-32". */
     static final double GROWTH_CELL_WIDTH = 0.62;
+    /** Villager row's J / R / N pill: one letter, so a thin cell in place of the Grow slot. */
+    static final double VILLAGER_MODE_CELL_WIDTH = 0.16;
     /** N/E/S/W locked-arm toggles width — shown beside the connect pill on a Lock row. */
     static final double ARMS_CELL_WIDTH = 0.72;
     /** Inset of the connect pill's segments inside its cell — shared with the raycaster's segment maths. */
@@ -147,11 +162,20 @@ public final class BlockVariantMenuRenderer {
         if (!BlockVariantMenu.isActiveWorldspace()) return;
         if (BlockVariantMenu.localPos() == null) return;
 
+        BlockVariantMenu.layoutChild(ClientDisplayConfig.getWorldspaceScale());
         // Not inside a TV/mirror pass: Vista swaps the main camera there, so hover would be lost.
         if (!games.brennan.dungeontrain.compat.vista.VistaRenderPass.isNestedRender()) {
             BlockVariantMenuRaycast.updateHovered();
         }
 
+        // The main panel, then the group panel stacked above it when one is open.
+        for (BlockVariantMenu.Panel panel : BlockVariantMenu.openPanels()) {
+            BlockVariantMenu.withPanel(panel, () -> renderCurrentPanel(event));
+        }
+    }
+
+    /** Draw the panel {@link BlockVariantMenu} currently points at, hung at its own anchor. */
+    private static void renderCurrentPanel(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
         PoseStack ps = event.getPoseStack();
@@ -289,6 +313,12 @@ public final class BlockVariantMenuRenderer {
                 } else {
                     tint = isHover ? 0xC0AAAAAA : 0x60777777;
                 }
+            } else if (cellKind == BlockVariantMenu.CellKind.ROT_LOCK) {
+                // Grey at the default (one rotation for the group), lit teal once the group rolls
+                // rotation per cell — the non-default state is the one worth seeing across the panel.
+                tint = BlockVariantMenu.rotationFree()
+                    ? (isHover ? 0xC066E0B8 : 0x8033AA88)
+                    : (isHover ? 0xC0AAAAAA : 0x60777777);
             } else if (cellKind == BlockVariantMenu.CellKind.COPY_ROLL) {
                 // Same treatment as Lock: lit when the cell overrides its room, grey when it is
                 // simply following it — which is the thing worth seeing from across the panel.
@@ -322,6 +352,8 @@ public final class BlockVariantMenuRenderer {
                 case LOCK -> cellLockId > 0 ? Integer.toString(cellLockId) : "-";
                 // "Exact" is the word the room's own Copies setting uses for repeating one roll,
                 // so the cell says whether it is following that or breaking from it.
+                case ROT_LOCK -> MenuLang.t(BlockVariantMenu.rotationFree()
+                    ? "block_variant.rotation_free" : "block_variant.rotation_locked");
                 case COPY_ROLL -> copyRoll.displayName();
                 case COPY_SCOPE -> copyScope.displayName();
                 case SPAN -> SpanPopupLayout.shortLabel(BlockVariantMenu.resolvedSpan());
@@ -331,7 +363,9 @@ public final class BlockVariantMenuRenderer {
                 default -> "";
             };
             int colour = isHover ? 0xFF000000 : 0xFFFFFFFF;
-            drawCenteredText(ps, buffer, font, label, (xL + xR) / 2.0, toolbarCY, colour);
+            // Shrunk to its cell when a translation runs long, so it never paints over a neighbour.
+            drawCenteredTextFit(ps, buffer, font, label, (xL + xR) / 2.0, toolbarCY, colour,
+                cellW - TOOLBAR_LABEL_PAD);
         }
 
         // Grid
@@ -399,12 +433,15 @@ public final class BlockVariantMenuRenderer {
             boolean painting = concrete && BlockVariantMenu.growthSupported()
                 && BlockVariantMenu.isPaintingRow(entry, parsed);
             // Candle and flower pot rows do the same with their Candles / Plant pills.
-            boolean slotRow = concrete && BlockVariantMenu.growthSupported()
-                && BlockVariantMenu.usesGrowSlot(entry, parsed);
+            boolean slotRow = (concrete && BlockVariantMenu.growthSupported()
+                && BlockVariantMenu.usesGrowSlot(entry, parsed))
+                || BlockVariantMenu.isSlimeRow(entry);
+            boolean villagerRow = BlockVariantMenu.isVillagerRow(entry);
             boolean growable = (parsed != null && concrete && BlockVariantMenu.growthSupported()
-                && GrowthShapes.canGrow(parsed)) || slotRow;
+                && GrowthShapes.canGrow(parsed)) || slotRow || villagerRow;
             double growthCellR = armsCellL;
-            double growthCellL = growable ? growthCellR - GROWTH_CELL_WIDTH : growthCellR;
+            double growthCellL = !growable ? growthCellR
+                : growthCellR - (villagerRow ? VILLAGER_MODE_CELL_WIDTH : GROWTH_CELL_WIDTH);
             // Difficulty min/max cells (mob rows only) sit between the name and
             // weight, reusing the space the rotation/half cells leave free on a
             // mob row. They collapse to zero width on block rows, so nameCellR
@@ -419,6 +456,13 @@ public final class BlockVariantMenuRenderer {
 
             // Name highlight + icon + label
             boolean nameHover = hovered.kind() == BlockVariantMenu.CellKind.ENTRY_NAME && hovered.index() == i;
+            // The group row whose menu is stacked above this panel stays tinted while it is open.
+            boolean shownAbove = !BlockVariantMenu.isChildPanel() && entry.isGroupRef()
+                && entry.groupRef() == BlockVariantMenu.childLockId();
+            if (shownAbove && !nameHover) {
+                drawQuad(ps, buffer, nameCellL + 0.01, rowBottom + 0.005,
+                    nameCellR - 0.005, rowTop - 0.005, 0x40FFB000);
+            }
             if (nameHover) {
                 drawQuad(ps, buffer, nameCellL + 0.01, rowBottom + 0.005,
                     nameCellR - 0.005, rowTop - 0.005, 0x60FFCC33);
@@ -428,6 +472,10 @@ public final class BlockVariantMenuRenderer {
             // sentinel and from regular block entries.
             if (entry.isMob()) {
                 drawMobIcon(ps, buffer, entry.entityId(), nameCellL, rowCY, icons);
+            } else if (isPinnedRef(entry) && games.brennan.dungeontrain.client.menu.BlockStateIcon.canDraw(parsed)) {
+                // An item icon is always the default facing; a reference pinned to a facing
+                // draws its (already turned) placeholder from the block model instead.
+                drawTurnedBlockIcon(ps, buffer, parsed, nameCellL, rowCY, icons);
             } else {
                 drawBlockIcon(ps, buffer, entry.stateString(), nameCellL, rowCY, icons);
             }
@@ -444,7 +492,12 @@ public final class BlockVariantMenuRenderer {
                 // A dead reference (group deleted, or the row was pasted into
                 // a template that has no such group) renders red, the same
                 // warning a dangling loot-prefab link gets.
-                label = MenuLang.t("block_variant.group_ref", entry.groupRef());
+                // A reference pinned to a facing (GroupRefFacing) names it, so one group added
+                // once per facing reads as distinct rows; the icon is already the turned block.
+                String facing = refFacingLabel(entry, parsed);
+                label = facing.isEmpty()
+                    ? MenuLang.t("block_variant.group_ref", entry.groupRef())
+                    : MenuLang.t("block_variant.group_ref_facing", entry.groupRef(), facing);
                 labelColour = entry.groupRefLive()
                     ? (nameHover ? 0xFF000000 : 0xFF7FD4FF)
                     : (nameHover ? 0xFF660000 : 0xFFFF5555);
@@ -481,6 +534,22 @@ public final class BlockVariantMenuRenderer {
                 String picture = p.image() == null
                     ? MenuLang.t("block_variant.painting_random") : p.image().getPath();
                 label = MenuLang.t("common.name_value", shortenStateLabel(entry.stateString()), picture);
+                labelColour = nameHover ? 0xFF000000 : 0xFFFFFFFF;
+            } else if (BlockVariantMenu.isSignRow(entry, parsed)
+                && !BlockVariantMenu.signText(entry).firstLine().isEmpty()) {
+                // "oak_wall_sign: Mind the gap" — the text is what tells two sign rows apart.
+                label = MenuLang.t("common.name_value", shortenStateLabel(entry.stateString()),
+                    "\"" + BlockVariantMenu.signText(entry).firstLine() + "\"");
+                // Cut to the name cell so the quoted text never runs under the row's pills. When the
+                // name and text don't both fit, the text wins: it is what tells sign rows apart (the
+                // icon already shows the block).
+                int room = (int) ((nameCellR - nameCellL - NAME_TEXT_LEFT_OFFSET) / TEXT_SCALE) - 2;
+                if (font.width(label) > room) {
+                    label = "\"" + BlockVariantMenu.signText(entry).firstLine() + "\"";
+                }
+                if (font.width(label) > room) {
+                    label = font.plainSubstrByWidth(label, Math.max(0, room - font.width("…"))) + "…";
+                }
                 labelColour = nameHover ? 0xFF000000 : 0xFFFFFFFF;
             } else {
                 label = shortenStateLabel(entry.stateString());
@@ -520,7 +589,10 @@ public final class BlockVariantMenuRenderer {
             }
 
             // Grow pill (vines / ladders / bamboo / dripstone …)
-            if (slotRow) {
+            if (villagerRow) {
+                drawVillagerModeCell(ps, buffer, font, i, entry,
+                    growthCellL, growthCellR, rowBottom, rowTop, rowCY, hovered);
+            } else if (slotRow) {
                 drawSlotCell(ps, buffer, font, i, entry, parsed,
                     growthCellL, growthCellR, rowBottom, rowTop, rowCY, hovered);
             } else if (growable) {
@@ -557,6 +629,13 @@ public final class BlockVariantMenuRenderer {
                 drawCenteredText(ps, buffer, font, "X",
                     (xCellL + xCellR) / 2.0, rowCY, 0xFFFFFFFF);
             }
+
+            // A waterlogged row looks like its dry block in the icon, so it carries a blue dot at the
+            // icon's top-left. Drawn last in the row: on a crowded row (a trapdoor's Off/half cells)
+            // the other cells overlap the icon, and the dot has to sit on top of them.
+            if (!entry.isMob() && parsed != null && games.brennan.dungeontrain.editor.VariantWaterlog.isWaterlogged(parsed)) {
+                drawWaterloggedDot(ps, buffer, nameCellL, rowCY);
+            }
         }
 
         // Span option strip, floating just above the panel.
@@ -570,7 +649,21 @@ public final class BlockVariantMenuRenderer {
             BlockState growthState = BlockVariantMenu.parseState(entries.get(growthRow).stateString());
             BlockVariantMenu.SlotPopup slot = growthState == null ? null
                 : BlockVariantMenu.slotPopup(entries.get(growthRow), growthState, panelW, halfH);
-            if (slot != null) {
+            if (slot != null && slot.kind() == BlockVariantMenu.CellKind.SLIME_OPTION) {
+                games.brennan.dungeontrain.editor.VariantSlime slime = BlockVariantMenu.slime(entries.get(growthRow));
+                drawPopupRows(ps, buffer, font, slot.rows(), slot.kind(), hovered,
+                    (row, i) -> SlimePopupLayout.isSelected(slime, row, i));
+            } else if (slot != null && slot.kind() == BlockVariantMenu.CellKind.SIGN_OPTION) {
+                BlockVariantSyncPacket.Entry signEntry = entries.get(growthRow);
+                games.brennan.dungeontrain.editor.VariantSign sign = signEntry.signOptions();
+                boolean waxed = BlockVariantMenu.signText(signEntry).waxed();
+                drawPopupRows(ps, buffer, font, slot.rows(), slot.kind(), hovered,
+                    (row, i) -> SignPopupLayout.isSelected(sign, waxed, row, i));
+                drawSignToggleIcons(ps, buffer, slot.rows(), icons);
+            } else if (slot != null && slot.kind() == BlockVariantMenu.CellKind.BED_COLOUR_OPTION) {
+                drawBedColourPopup(ps, buffer, font, slot.rows(),
+                    BlockVariantMenu.bedColours(entries.get(growthRow)), hovered);
+            } else if (slot != null) {
                 drawPopupRows(ps, buffer, font, slot.rows(), slot.kind(), hovered);
             } else if (growthState != null) {
                 drawGrowthPopup(ps, buffer, font, entries.get(growthRow), growthState, panelW, halfH, hovered);
@@ -691,6 +784,34 @@ public final class BlockVariantMenuRenderer {
         }
     }
 
+    /** The Sign popup's icon row: the honeycomb (wax) and book-and-quill (edit text) over their buttons. */
+    private static void drawSignToggleIcons(PoseStack ps, MultiBufferSource buffer,
+                                            List<GrowthPopupLayout.Row> rows, @Nullable PanelIconBatch icons) {
+        for (GrowthPopupLayout.Row row : rows) {
+            if (row.section() != SignPopupLayout.SECTION_TOGGLES) continue;
+            double cy = (row.bottom() + row.top()) / 2.0;
+            drawPopupIcon(ps, buffer, row, SignPopupLayout.TOGGLE_WAX, new ItemStack(Items.HONEYCOMB), cy, icons);
+            drawPopupIcon(ps, buffer, row, SignPopupLayout.TOGGLE_EDIT, new ItemStack(Items.WRITABLE_BOOK), cy, icons);
+        }
+    }
+
+    private static void drawPopupIcon(PoseStack ps, MultiBufferSource buffer, GrowthPopupLayout.Row row, int i,
+                                      ItemStack stack, double cy, @Nullable PanelIconBatch icons) {
+        double size = Math.min(ICON_SIZE, row.buttonWidth() * 0.8);
+        double centerX = row.buttonLeft(i) + row.buttonWidth() / 2.0;
+        if (icons != null) {
+            icons.add(ps, stack, centerX, cy, size);
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        ps.pushPose();
+        ps.translate(centerX, cy, 0.002);
+        ps.scale((float) size, (float) size, (float) size);
+        mc.getItemRenderer().renderStatic(stack, ItemDisplayContext.GUI, LightTexture.FULL_BRIGHT,
+            OverlayTexture.NO_OVERLAY, ps, buffer, mc.level, 0);
+        ps.popPose();
+    }
+
     /** The item a condition value shows as; {@code null} for air. Liquids show their bucket. */
     @Nullable
     private static ItemStack conditionIcon(net.minecraft.resources.ResourceLocation id) {
@@ -726,8 +847,9 @@ public final class BlockVariantMenuRenderer {
     }
 
     /**
-     * The pill a painting, candle or flower pot row shows in the Grow slot: its key word when off,
-     * a short read-out ({@code 2×1}, {@code Rnd}, {@code ×3}, a plant) in green when on, lit while
+     * The pill a painting, candle, flower pot, respawn anchor, white bed or chest row shows in the
+     * Grow slot: its key word when off, a short read-out ({@code 2×1}, {@code Rnd}, {@code ×3}, a plant,
+     * {@code 1-4}, {@code 3 col}) in green when on, lit while
      * its popup is open — the Grow pill's look.
      */
     private static void drawSlotCell(PoseStack ps, MultiBufferSource buffer, Font font,
@@ -737,7 +859,11 @@ public final class BlockVariantMenuRenderer {
                                      BlockVariantMenu.Hit hovered) {
         boolean on;
         String label;
-        if (BlockVariantMenu.isPaintingRow(entry, parsed)) {
+        if (BlockVariantMenu.isSlimeRow(entry)) {
+            games.brennan.dungeontrain.editor.VariantSlime slime = BlockVariantMenu.slime(entry);
+            on = !slime.isDefault();
+            label = SlimePopupLayout.shortLabel(slime);
+        } else if (BlockVariantMenu.isPaintingRow(entry, parsed)) {
             games.brennan.dungeontrain.editor.VariantPainting painting = BlockVariantMenu.painting(entry);
             on = painting.on();
             label = PaintingPopupLayout.shortLabel(painting);
@@ -745,6 +871,21 @@ public final class BlockVariantMenuRenderer {
             games.brennan.dungeontrain.editor.VariantCandles candles = BlockVariantMenu.candles(entry);
             on = !candles.isDefault();
             label = CandlePopupLayout.shortLabel(candles);
+        } else if (BlockVariantMenu.isAnchorRow(entry, parsed)) {
+            games.brennan.dungeontrain.editor.VariantCharges charges = BlockVariantMenu.charges(entry);
+            on = !charges.isDefault();
+            label = ChargePopupLayout.shortLabel(charges);
+        } else if (BlockVariantMenu.isWhiteBedRow(entry, parsed)) {
+            games.brennan.dungeontrain.editor.VariantBedColours colours = BlockVariantMenu.bedColours(entry);
+            on = !colours.isDefault();
+            label = BedColourPopupLayout.shortLabel(colours);
+        } else if (BlockVariantMenu.isSignRow(entry, parsed)) {
+            games.brennan.dungeontrain.editor.VariantSign sign = entry.signOptions();
+            on = !sign.isDefault();
+            label = SignPopupLayout.shortLabel(sign);
+        } else if (BlockVariantMenu.isTrapRow(entry, parsed)) {
+            on = entry.trapped() > 0;
+            label = on ? MenuLang.t("block_variant.trap_pct", entry.trapped()) : MenuLang.t("block_variant.trap");
         } else {
             games.brennan.dungeontrain.editor.VariantPot pot = BlockVariantMenu.pot(entry);
             on = pot.on();
@@ -758,6 +899,32 @@ public final class BlockVariantMenuRenderer {
         drawQuad(ps, buffer, cellL + 0.01, rowBottom + 0.02, cellR - 0.01, rowTop - 0.02, tint);
         drawCenteredText(ps, buffer, font, label,
             (cellL + cellR) / 2.0, rowCY, on || hover ? 0xFFFFFFFF : 0xFF888888);
+    }
+
+    /**
+     * The Colours popup: {@link #drawPopupRows}' tinted buttons (lit = enabled) with each dye's
+     * swatch inset over its button and a tick on the enabled ones.
+     */
+    private static void drawBedColourPopup(PoseStack ps, MultiBufferSource buffer, Font font,
+                                           List<GrowthPopupLayout.Row> rows,
+                                           games.brennan.dungeontrain.editor.VariantBedColours colours,
+                                           BlockVariantMenu.Hit hovered) {
+        drawPopupRows(ps, buffer, font, rows, BlockVariantMenu.CellKind.BED_COLOUR_OPTION, hovered,
+            (row, i) -> BedColourPopupLayout.isSelected(colours, row, i));
+        for (GrowthPopupLayout.Row row : rows) {
+            double bBot = row.bottom() + 0.04;
+            double bTop = row.top() - 0.04;
+            double cy = (bBot + bTop) / 2.0;
+            for (int i = 0; i < row.buttons().length; i++) {
+                net.minecraft.world.item.DyeColor dye = BedColourPopupLayout.colour(row.section(), i);
+                double bL = row.buttonLeft(i) + 0.025;
+                double bR = row.buttonLeft(i) + row.buttonWidth() - 0.025;
+                drawQuad(ps, buffer, bL, bBot, bR, bTop, BedColourPopupLayout.swatchColour(dye));
+                if (colours.has(dye)) {
+                    drawCenteredText(ps, buffer, font, "✔", (bL + bR) / 2.0, cy, BedColourPopupLayout.tickColour(dye));
+                }
+            }
+        }
     }
 
     /** The Grow popup: the visible sections of {@link GrowthPopupLayout} for one row. */
@@ -985,34 +1152,46 @@ public final class BlockVariantMenuRenderer {
                                            BlockVariantMenu.Hit hovered) {
         VariantActive.Mode mode = decodeActiveMode(entry.activeMode());
         boolean modeHover = hovered.kind() == BlockVariantMenu.CellKind.ENTRY_ACTIVE_MODE && hovered.index() == rowIndex;
+        // One cell, the current setting in its colour; a click steps On → R → Off (the input handler).
+        int tint = switch (mode) {
+            case ACTIVE -> modeHover ? 0xC0FF6655 : 0x80CC3322;   // powered red
+            case RANDOM -> modeHover ? 0xC066AAFF : 0x8033679B;   // shared blue
+            case INACTIVE -> modeHover ? 0xC099AAAA : 0x80557777; // slate
+        };
+        drawQuad(ps, buffer, cellL + 0.01, rowBottom + 0.02, cellR - 0.01, rowTop - 0.02, tint);
+        String label = switch (mode) {
+            case ACTIVE -> MenuLang.t("block_variant.active_on");
+            case RANDOM -> MenuLang.t("block_variant.active_random");
+            case INACTIVE -> MenuLang.t("block_variant.active_off");
+        };
+        drawCenteredText(ps, buffer, font, label, (cellL + cellR) / 2.0, rowCY, 0xFFFFFFFF);
+    }
 
-        double pillBot = rowBottom + 0.02;
-        double pillTop = rowTop - 0.02;
-        double segW = (cellR - cellL - 0.02) / 3.0;
-        for (int seg = 0; seg < 3; seg++) {
-            double sL = cellL + 0.01 + seg * segW;
-            double sR = sL + segW - 0.005;
-            boolean selected = seg == mode.ordinal();
-            int tint;
-            if (selected) {
-                tint = switch (seg) {
-                    case 0 -> modeHover ? 0xC0FF6655 : 0x80CC3322; // ACTIVE red (powered)
-                    case 1 -> modeHover ? 0xC066AAFF : 0x8033679B; // RANDOM blue (shared)
-                    default -> modeHover ? 0xC099AAAA : 0x80557777; // INACTIVE slate
-                };
-            } else {
-                tint = modeHover ? 0x60AAAAAA : 0x30777777;
-            }
-            drawQuad(ps, buffer, sL, pillBot, sR, pillTop, tint);
-            String label = switch (seg) {
-                case 0 -> MenuLang.t("block_variant.active_on");
-                case 1 -> MenuLang.t("block_variant.active_random");
-                default -> MenuLang.t("block_variant.active_off");
-            };
-            drawCenteredText(ps, buffer, font, label,
-                (sL + sR) / 2.0, rowCY,
-                selected ? 0xFFFFFFFF : 0xFF888888);
-        }
+    /**
+     * Draw a villager row's job-mode pill — J / R / N (Job / Random / Nitwit) — in the Grow slot.
+     * Amber for Job (the default), the shared blue for Random, muted green for Nitwit. A click steps
+     * J → R → N (the input handler).
+     */
+    private static void drawVillagerModeCell(PoseStack ps, MultiBufferSource buffer, Font font,
+                                             int rowIndex, BlockVariantSyncPacket.Entry entry,
+                                             double cellL, double cellR,
+                                             double rowBottom, double rowTop, double rowCY,
+                                             BlockVariantMenu.Hit hovered) {
+        VariantVillager.Mode mode = VariantVillager.Mode.fromOrdinal(entry.villagerMode() & 0xFF);
+        boolean hover = hovered.kind() == BlockVariantMenu.CellKind.ENTRY_VILLAGER_MODE && hovered.index() == rowIndex;
+        int tint = switch (mode) {
+            case JOB -> hover ? 0xC0D0A040 : 0x808A6A2B;     // amber
+            case RANDOM -> hover ? 0xC066AAFF : 0x8033679B;  // shared blue
+            case NITWIT -> hover ? 0xC07FA07F : 0x804D6B4D;  // muted green
+        };
+        // No inset: the pill fills its whole cell.
+        drawQuad(ps, buffer, cellL, rowBottom, cellR, rowTop, tint);
+        String label = switch (mode) {
+            case JOB -> MenuLang.t("block_variant.villager_job");
+            case RANDOM -> MenuLang.t("block_variant.villager_random");
+            case NITWIT -> MenuLang.t("block_variant.villager_nitwit");
+        };
+        drawCenteredText(ps, buffer, font, label, (cellL + cellR) / 2.0, rowCY, 0xFFFFFFFF);
     }
 
     /**
@@ -1389,6 +1568,31 @@ public final class BlockVariantMenuRenderer {
         ps.popPose();
     }
 
+    /** Space kept clear on each toolbar label so a shrunk label still reads as inside its cell. */
+    static final double TOOLBAR_LABEL_PAD = 0.06;
+
+    /**
+     * {@link #drawCenteredText}, scaled down (never up) so the label fits {@code maxWorldWidth}.
+     * Toolbar cells share the panel width equally, and several of their labels are translated.
+     */
+    static void drawCenteredTextFit(PoseStack ps, MultiBufferSource buffer, Font font,
+                                    String text, double worldX, double worldY, int colour,
+                                    double maxWorldWidth) {
+        int textWidth = font.width(text);
+        double full = textWidth * TEXT_SCALE;
+        float scale = (float) (full > maxWorldWidth && maxWorldWidth > 0
+            ? TEXT_SCALE * (maxWorldWidth / full) : TEXT_SCALE);
+        ps.pushPose();
+        ps.translate(worldX, worldY, 0.001f);
+        ps.scale(scale, -scale, scale);
+        float x = -textWidth / 2f;
+        float y = -font.lineHeight / 2f;
+        Matrix4f mat = ps.last().pose();
+        font.drawInBatch(text, x, y, colour, false, mat, buffer,
+            Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
+        ps.popPose();
+    }
+
     static void drawLeftText(PoseStack ps, MultiBufferSource buffer, Font font,
                              String text, double worldX, double worldY, int colour) {
         ps.pushPose();
@@ -1400,6 +1604,23 @@ public final class BlockVariantMenuRenderer {
         font.drawInBatch(text, 0, y, colour, false, mat, buffer,
             Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
         ps.popPose();
+    }
+
+    /** Water blue, opaque. */
+    private static final int WATERLOGGED_DOT = 0xFF3F76E4;
+
+    /** How wide the waterlogged dot is, in panel units. */
+    private static final double WATERLOGGED_DOT_SIZE = 0.06;
+
+    /**
+     * The waterlogged mark: a small blue square at the top-left corner of a row's icon. It sits
+     * mostly in the gap left of the icon, because the icons are drawn after the panel's quads and
+     * would cover anything placed inside them.
+     */
+    static void drawWaterloggedDot(PoseStack ps, MultiBufferSource buffer, double cellLeftX, double rowCY) {
+        double left = cellLeftX + ICON_LEFT_PAD - WATERLOGGED_DOT_SIZE * 0.6;
+        double top = rowCY + ICON_SIZE / 2.0;
+        drawQuad(ps, buffer, left, top - WATERLOGGED_DOT_SIZE, left + WATERLOGGED_DOT_SIZE, top, WATERLOGGED_DOT);
     }
 
     static void drawQuad(PoseStack ps, MultiBufferSource buffer,
@@ -1414,5 +1635,30 @@ public final class BlockVariantMenuRenderer {
         vc.addVertex(mat, (float) x2, (float) y1, (float) 0).setColor(r, g, b, a);
         vc.addVertex(mat, (float) x2, (float) y2, (float) 0).setColor(r, g, b, a);
         vc.addVertex(mat, (float) x1, (float) y2, (float) 0).setColor(r, g, b, a);
+    }
+
+    /** True for a group-reference row that pins a facing. */
+    private static boolean isPinnedRef(BlockVariantSyncPacket.Entry entry) {
+        return entry.isGroupRef()
+            && !new VariantRotation(decodeMode(entry.rotMode()), entry.rotDirMask() & 0xFF).isDefault();
+    }
+
+    /** {@link #drawBlockIcon}'s layout, drawn from the block model so its facing shows. */
+    private static void drawTurnedBlockIcon(PoseStack ps, MultiBufferSource buffer, BlockState state,
+                                            double cellLeftX, double rowCY, @Nullable PanelIconBatch icons) {
+        double centerX = cellLeftX + ICON_LEFT_PAD + ICON_SIZE / 2.0;
+        if (icons != null) {
+            icons.addBlock(ps, state, centerX, rowCY, ICON_SIZE);
+            return;
+        }
+        games.brennan.dungeontrain.client.menu.BlockStateIcon.drawWorld(ps, buffer, state, centerX, rowCY, ICON_SIZE);
+    }
+
+    /** The facing a group-reference row pins, or "" when it pins none. */
+    private static String refFacingLabel(BlockVariantSyncPacket.Entry entry, BlockState parsed) {
+        VariantRotation rot = new VariantRotation(decodeMode(entry.rotMode()), entry.rotDirMask() & 0xFF);
+        if (parsed == null || rot.isDefault()) return "";
+        return games.brennan.dungeontrain.editor.GroupRefFacing.facingLabel(
+            games.brennan.dungeontrain.editor.VariantState.ofGroupRef(entry.groupRef(), parsed).withRotation(rot));
     }
 }

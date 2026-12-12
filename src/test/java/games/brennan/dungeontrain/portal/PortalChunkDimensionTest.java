@@ -36,7 +36,10 @@ class PortalChunkDimensionTest {
 
         // Nothing else generates, and Bedrock still seals exactly what it always did.
         for (PortalRoomMode other : PortalRoomMode.values()) {
-            if (other != mode) assertTrue(!other.generatesTerrain(), other + " must not generate terrain");
+            // The frame-enclosed chunk modes are the same terrain under Void, World Border or Endless open.
+            boolean chunk = other == PortalRoomMode.CHUNK_VOID || other == PortalRoomMode.CHUNK_WORLD_BORDER
+                || other == PortalRoomMode.CHUNK_ENDLESS_OPEN || other == PortalRoomMode.CHUNK_PLANK_BRIDGE;
+            if (other != mode && !chunk) assertTrue(!other.generatesTerrain(), other + " must not generate terrain");
         }
         assertTrue(PortalRoomMode.BEDROCK.sealsRoomBox());
         assertTrue(PortalRoomMode.BEDROCK.sealsCorridors());

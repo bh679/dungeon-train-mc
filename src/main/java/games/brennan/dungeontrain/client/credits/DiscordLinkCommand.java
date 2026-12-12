@@ -118,7 +118,7 @@ public final class DiscordLinkCommand {
             CommunityLinkClient.status().whenComplete((s, err) -> {
                 if (err == null && s != null && s.ok() && s.linked()) {
                     onClient(() -> {
-                        DiscordAccountState.invalidate();
+                        DiscordAccountState.onLinked();
                         if (generation == watchGeneration) {
                             say(Component.translatable("chat.dungeontrain.discord.linked_now").withStyle(ChatFormatting.GREEN));
                             say(optionsHint());

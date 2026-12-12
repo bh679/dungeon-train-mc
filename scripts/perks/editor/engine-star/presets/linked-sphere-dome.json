@@ -1,0 +1,366 @@
+{
+ "family": "linked",
+ "name": "linked-sphere-dome",
+ "title": "Sphere: dome overhead",
+ "description": "Tier 1 on the upper half of an 85-unit sphere only, heights alternating so neighbours don't line up. Lobes fan out flat. Nothing under the floor: standing at The Engine, every class is in view.",
+ "notes": [
+  "Warlock lobe shrunk to 86% to fit the map",
+  "steps 120% long"
+ ],
+ "problems": [],
+ "gaps": {
+  "flat": 24.3,
+  "solid": 24.2
+ },
+ "perks": {
+  "stackable-book-quill": {
+   "x": 392.4,
+   "y": 320.4,
+   "lift": 33.2,
+   "at3d": null
+  },
+  "extra-journal": {
+   "x": 410.6,
+   "y": 254.1,
+   "lift": 67,
+   "at3d": null
+  },
+  "extra-cam-shots": {
+   "x": 415.3,
+   "y": 188.8,
+   "lift": 93.3,
+   "at3d": null
+  },
+  "live-eye-armour": {
+   "x": 386.3,
+   "y": 255.2,
+   "lift": 60.4,
+   "at3d": null
+  },
+  "live-eye-safe-duration": {
+   "x": 379.6,
+   "y": 184.8,
+   "lift": 125.2,
+   "at3d": null
+  },
+  "fav-author": {
+   "x": 361.4,
+   "y": 256,
+   "lift": 84.7,
+   "at3d": null
+  },
+  "vote-weight": {
+   "x": 343.8,
+   "y": 189.9,
+   "lift": 128.4,
+   "at3d": null
+  },
+  "friendliness": {
+   "x": 429.1,
+   "y": 343.6,
+   "lift": 37.9,
+   "at3d": null
+  },
+  "good-gifter": {
+   "x": 492.4,
+   "y": 290.5,
+   "lift": 16.6,
+   "at3d": null
+  },
+  "spare-enemies": {
+   "x": 534.6,
+   "y": 240.4,
+   "lift": 22.6,
+   "at3d": null
+  },
+  "share-hearts": {
+   "x": 453.1,
+   "y": 260.6,
+   "lift": 7.8,
+   "at3d": null
+  },
+  "pet-health": {
+   "x": 477.2,
+   "y": 250.6,
+   "lift": 97.8,
+   "at3d": null
+  },
+  "aura": {
+   "x": 454.1,
+   "y": 190.1,
+   "lift": 10.7,
+   "at3d": null
+  },
+  "save-ally": {
+   "x": 464.1,
+   "y": 151.5,
+   "lift": 56.8,
+   "at3d": null
+  },
+  "see-trade-values": {
+   "x": 344.2,
+   "y": 328.9,
+   "lift": 113,
+   "at3d": null
+  },
+  "reduced-reduction": {
+   "x": 321.5,
+   "y": 244.6,
+   "lift": 217.5,
+   "at3d": null
+  },
+  "persuade-enemy": {
+   "x": 204.5,
+   "y": 196.5,
+   "lift": 349.3,
+   "at3d": null
+  },
+  "reroll-trades": {
+   "x": 218.8,
+   "y": 169.3,
+   "lift": 372.3,
+   "at3d": null
+  },
+  "restock-villager": {
+   "x": 174.6,
+   "y": 207.6,
+   "lift": 373.3,
+   "at3d": null
+  },
+  "bigger-backpacks": {
+   "x": 302.8,
+   "y": 366.3,
+   "lift": -42.9,
+   "at3d": null
+  },
+  "chest-sense": {
+   "x": 240.1,
+   "y": 344.6,
+   "lift": -43.8,
+   "at3d": null
+  },
+  "luck": {
+   "x": 173.1,
+   "y": 300.3,
+   "lift": -69.1,
+   "at3d": null
+  },
+  "looting": {
+   "x": 118.3,
+   "y": 327,
+   "lift": -144.9,
+   "at3d": null
+  },
+  "craft-level-stats": {
+   "x": 383.7,
+   "y": 484.5,
+   "lift": 34.7,
+   "at3d": null
+  },
+  "cooking-time": {
+   "x": 345.5,
+   "y": 549,
+   "lift": 70.8,
+   "at3d": null
+  },
+  "enchant-cost": {
+   "x": 383,
+   "y": 552.3,
+   "lift": 43.6,
+   "at3d": null
+  },
+  "re-enchant": {
+   "x": 355.2,
+   "y": 631.9,
+   "lift": 122.9,
+   "at3d": null
+  },
+  "enchant-bonus": {
+   "x": 345,
+   "y": 684.2,
+   "lift": 42.2,
+   "at3d": null
+  },
+  "enchant-max": {
+   "x": 392.9,
+   "y": 624.2,
+   "lift": 77.5,
+   "at3d": null
+  },
+  "health": {
+   "x": 426.2,
+   "y": 465.6,
+   "lift": 88.4,
+   "at3d": null
+  },
+  "hunger": {
+   "x": 432.5,
+   "y": 515.5,
+   "lift": 136.7,
+   "at3d": null
+  },
+  "healing": {
+   "x": 446.9,
+   "y": 566.4,
+   "lift": 194,
+   "at3d": null
+  },
+  "armour": {
+   "x": 458.3,
+   "y": 510.4,
+   "lift": 151.4,
+   "at3d": null
+  },
+  "totem": {
+   "x": 480.6,
+   "y": 552.7,
+   "lift": 193.3,
+   "at3d": null
+  },
+  "speed": {
+   "x": 301.2,
+   "y": 503.5,
+   "lift": -81.9,
+   "at3d": null
+  },
+  "haste": {
+   "x": 257.7,
+   "y": 504,
+   "lift": -39.2,
+   "at3d": null
+  },
+  "wind-resistance": {
+   "x": 109.4,
+   "y": 612.3,
+   "lift": -196.1,
+   "at3d": null
+  },
+  "sprint-hunger": {
+   "x": 288.8,
+   "y": 539.4,
+   "lift": -42.3,
+   "at3d": null
+  },
+  "sprint-speed": {
+   "x": 131.3,
+   "y": 681.5,
+   "lift": -229.8,
+   "at3d": null
+  },
+  "sprint-jump": {
+   "x": 182.1,
+   "y": 729.2,
+   "lift": -237.2,
+   "at3d": null
+  },
+  "damage": {
+   "x": 497.5,
+   "y": 469.5,
+   "lift": 125.7,
+   "at3d": null
+  },
+  "debuff-aura": {
+   "x": 544,
+   "y": 522.6,
+   "lift": 188.3,
+   "at3d": null
+  },
+  "kill-buff": {
+   "x": 661.6,
+   "y": 622.8,
+   "lift": 366.8,
+   "at3d": null
+  },
+  "crits": {
+   "x": 587.4,
+   "y": 510.7,
+   "lift": 228.3,
+   "at3d": null
+  },
+  "vampirism": {
+   "x": 613.1,
+   "y": 525.8,
+   "lift": 229.6,
+   "at3d": null
+  },
+  "drift-chance": {
+   "x": 315.7,
+   "y": 420.4,
+   "lift": -5.2,
+   "at3d": null
+  },
+  "own-carriage-return": {
+   "x": 233.4,
+   "y": 412.1,
+   "lift": -31.7,
+   "at3d": null
+  },
+  "drift-reach": {
+   "x": 182.6,
+   "y": 397.9,
+   "lift": 27.9,
+   "at3d": null
+  },
+  "keep-carriage": {
+   "x": 176.1,
+   "y": 435,
+   "lift": -7.6,
+   "at3d": null
+  },
+  "bonus-blocks": {
+   "x": 238.7,
+   "y": 453.5,
+   "lift": -37.6,
+   "at3d": null
+  },
+  "drift-gift-repaid": {
+   "x": 248.7,
+   "y": 479.7,
+   "lift": -40.1,
+   "at3d": null
+  },
+  "stack-potions": {
+   "x": 479.5,
+   "y": 354.1,
+   "lift": -19.7,
+   "at3d": null
+  },
+  "standless-brewing": {
+   "x": 554,
+   "y": 311.2,
+   "lift": -57.9,
+   "at3d": null
+  },
+  "brewmaster": {
+   "x": 598,
+   "y": 285.9,
+   "lift": -15.7,
+   "at3d": null
+  },
+  "throwables": {
+   "x": 527.7,
+   "y": 406.2,
+   "lift": 150.6,
+   "at3d": null
+  },
+  "teleport-player": {
+   "x": 632.5,
+   "y": 411.2,
+   "lift": 274.4,
+   "at3d": null
+  },
+  "convert-mob": {
+   "x": 663.5,
+   "y": 412.7,
+   "lift": 307.2,
+   "at3d": null
+  },
+  "summon-lightning": {
+   "x": 724.4,
+   "y": 415.6,
+   "lift": 375.1,
+   "at3d": null
+  }
+ },
+ "choice": "dome"
+}

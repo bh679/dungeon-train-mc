@@ -12,6 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -26,6 +27,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Applies an admin-queued, one-time inventory restore to a player (server thread only).
@@ -35,8 +37,14 @@ import java.util.Map;
  *   <li><b>Never into Free Play.</b> A run that {@link RunIntegrity#isCheated} gets nothing and the
  *       restore stays pending on the relay. Restoring never reads or clears {@code RUN_CHEATED}, so
  *       it can't launder a cheated run.</li>
+ *   <li><b>A {@code run} block waits for a lone player.</b> Returning someone to their depth
+ *       replaces the world's train, so with anyone else online the whole restore stays pending
+ *       ({@link RunRestore}).</li>
  *   <li><b>Once per install.</b> The id is written to {@value #APPLIED_FILE} before any item moves,
  *       so a lost ack can't make it apply twice here.</li>
+ *   <li><b>Once, full stop.</b> Right before applying, the relay is asked for a one-time go-ahead
+ *       ({@link InventoryRestoreClient#claim}) with a fresh nonce and this world's id; it says yes to
+ *       one claim only, signed. No yes, nothing moves, and the restore stays on the relay.</li>
  *   <li><b>Nothing is deleted.</b> Each restored stack takes its snapshot slot; whatever the
  *       player held there is packed into "Before restore" chest items (see
  *       {@link RestorePlacement}).</li>
@@ -53,10 +61,30 @@ public final class InventoryRestore {
     /** Apply {@code restore} to {@code player} if allowed, and ack the relay. */
     public static void apply(ServerPlayer player, Restore restore) {
         String name = player.getName().getString();
-        if (RunIntegrity.isCheated(player)) {
+        if (RunIntegrity.isOffRecord(player)) {
             LOGGER.warn("[DungeonTrain] Inventory restore {} for {} held: this run is Free Play", restore.id(), name);
             player.sendSystemMessage(Component.translatable("chat.dungeontrain.restore.waiting")
                 .withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        PlayerRunState runState = null;
+        if (restore.run() != null) {
+            String blocked = RunRestore.blockedReason(player);
+            if (blocked != null) {
+                // Admin-only and never advertised, so no chat line: it stays pending for the next login.
+                LOGGER.warn("[DungeonTrain] Inventory restore {} for {} held: its run can't apply ({})",
+                    restore.id(), name, blocked);
+                return;
+            }
+            runState = RunRestore.decode(restore.run());
+        }
+        if (restore.enderChest() != null && restore.all().isEmpty() && restore.xpLevels() < 0
+                && restore.run() == null && !EnderChestRestore.matchesLiveSlot(player, restore.enderChest())) {
+            // Chest-only: skipping the chest would waste the whole restore, so it waits for a login
+            // in that slot (the right difficulty, say). Admin-only, so no chat line.
+            LOGGER.warn("[DungeonTrain] Inventory restore {} for {} held: its Ender Chest is for slot '{}', live is '{}'",
+                restore.id(), name, restore.enderChest().slot(),
+                games.brennan.dungeontrain.compat.EnderChestLockBridge.effectiveSlotKey(player));
             return;
         }
         Path dir = PlayerDataPaths.dir(PlayerDataPaths.OUTBOX);
@@ -66,15 +94,69 @@ public final class InventoryRestore {
                 new Outcome(true, "already_applied_here", 0, 0, 0));
             return;
         }
+        MinecraftServer server = player.getServer();
+        if (server == null || !CLAIMING.add(restore.id())) return;   // a claim for it is already out
+        UUID uuid = player.getUUID();
+        String nonce = InventoryRestoreClient.newNonce();
+        PlayerRunState decoded = runState;
+        InventoryRestoreClient.claim(uuid, restore.id(), nonce, worldId(server), yes -> server.execute(() -> {
+            CLAIMING.remove(restore.id());
+            if (!yes) {
+                LOGGER.warn("[DungeonTrain] Inventory restore {} for {} held: the relay gave no go-ahead", restore.id(), name);
+                return;
+            }
+            ServerPlayer now = server.getPlayerList().getPlayer(uuid);
+            if (now == null || !now.isAlive() || RunIntegrity.isOffRecord(now)) {
+                // Claimed but can't land: tell the relay so the operator sees it and can queue it again.
+                LOGGER.warn("[DungeonTrain] Inventory restore {} for {} claimed, but the player left or changed run", restore.id(), name);
+                InventoryRestoreClient.ack(uuid, restore.id(), new Outcome(false, "gone_after_claim", 0, 0, 0));
+                return;
+            }
+            applyClaimed(now, restore, decoded, dir);
+        }));
+    }
+
+    /** Restore ids with a claim in flight (server thread only), so a second login can't claim twice. */
+    private static final java.util.Set<String> CLAIMING = new java.util.HashSet<>();
+
+    /** Server stopped: forget claims in flight (their answers find no server to land on). */
+    public static void clearClaims() {
+        CLAIMING.clear();
+    }
+
+    /**
+     * This world's id for a claim: opaque, stable for the save, the same on every relay call. The
+     * nonce is what makes a claim one-time; the world is recorded so the operator can see where it went.
+     */
+    static String worldId(MinecraftServer server) {
+        long seed = server.getWorldData().worldGenOptions().seed();
+        String level = server.getWorldData().getLevelName();
+        return worldId(seed, level);
+    }
+
+    static String worldId(long seed, String levelName) {
+        long h = seed * 31 + (levelName == null ? 0 : levelName.hashCode());
+        return String.format("%016x", h);
+    }
+
+    /** The claimed restore, applied: marker first, then the items, run and chest, then the ack. Server thread. */
+    private static void applyClaimed(ServerPlayer player, Restore restore, PlayerRunState runState, Path dir) {
+        String name = player.getName().getString();
         if (!markApplied(dir, restore.id())) {
-            // Without the marker a lost ack could apply it twice — wait for a writable disk instead.
-            LOGGER.warn("[DungeonTrain] Inventory restore {} for {} held: couldn't record it as applied", restore.id(), name);
+            // Without the marker a lost ack could apply it twice. It is claimed now, so say so: the
+            // operator sees the decline and can queue it again once the disk is writable.
+            LOGGER.warn("[DungeonTrain] Inventory restore {} for {} not applied: couldn't record it as applied", restore.id(), name);
+            InventoryRestoreClient.ack(player.getUUID(), restore.id(), new Outcome(false, "marker_unwritable", 0, 0, 0));
             return;
         }
         Outcome outcome = place(player, restore);
-        LOGGER.info("[DungeonTrain] Inventory restore {} applied for {} ({}): placed={} displaced={} skipped={} xpLevels={}",
+        if (restore.enderChest() != null) outcome = placeChest(player, restore, outcome);
+        if (runState != null && RunRestore.apply(player, restore.run(), runState)) {
+            outcome = outcome.withRelocatedX(restore.run().x());
+        }
+        LOGGER.info("[DungeonTrain] Inventory restore {} applied for {} ({}): placed={} displaced={} skipped={} xpLevels={} chestPlaced={}",
             restore.id(), name, player.getUUID(), outcome.placed(), outcome.displaced(), outcome.skipped(),
-            restore.xpLevels());
+            restore.xpLevels(), outcome.chestPlaced());
         player.sendSystemMessage(Component.translatable(outcome.displaced() > 0
                 ? "chat.dungeontrain.restore.applied_with_chest" : "chat.dungeontrain.restore.applied")
             .withStyle(ChatFormatting.GREEN));
@@ -110,6 +192,24 @@ public final class InventoryRestore {
         player.inventoryMenu.broadcastChanges();
         return new Outcome(true, null, plan.placements().size(), plan.displaced().size(),
             plan.skipped() + unreadable);
+    }
+
+    /** The Ender Chest half (EnderChestRestore); skipped and reported when the live slot differs. */
+    private static Outcome placeChest(ServerPlayer player, Restore restore, Outcome outcome) {
+        List<ItemStack> displaced = new ArrayList<>();
+        int placed = EnderChestRestore.apply(player, restore.enderChest(), displaced);
+        if (placed < 0) {
+            String live = games.brennan.dungeontrain.compat.EnderChestLockBridge.effectiveSlotKey(player);
+            LOGGER.warn("[DungeonTrain] Inventory restore {}: Ender Chest for slot '{}' skipped, live slot is '{}'",
+                restore.id(), restore.enderChest().slot(), live);
+            return outcome.withChest(0, "chest_slot_mismatch:" + live);
+        }
+        for (List<ItemStack> group : RestorePlacement.packIntoChests(displaced)) {
+            player.getInventory().placeItemBackInInventory(chestOf(group));
+        }
+        player.inventoryMenu.broadcastChanges();
+        return new Outcome(outcome.applied(), outcome.reason(), outcome.placed(),
+            outcome.displaced() + displaced.size(), outcome.skipped(), outcome.relocatedX(), placed);
     }
 
     private static ItemStack parse(HolderLookup.Provider registries, Stack s) {

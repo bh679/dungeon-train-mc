@@ -45,8 +45,15 @@ public final class ChunkFramePlacer {
     private ChunkFramePlacer() {}
 
     /** Forget the per-session warnings — a new world may have the missing frames. */
+    /** A frame's gate as selection reads it: its Stage's when it links one, else its own. */
+    static games.brennan.dungeontrain.template.TemplateGate effectiveGate(ChunkFrameMeta meta) {
+        return meta.stageId() == null ? meta.gate()
+            : games.brennan.dungeontrain.editor.StageStore.effectiveGate(meta.gate(), meta.stageId());
+    }
+
     public static void clear() {
         WARNED.clear();
+        PLANNED.clear();
         FORCED.clear();
         SALTS.clear();
     }
@@ -97,14 +104,38 @@ public final class ChunkFramePlacer {
     /**
      * {@code roomName}'s frame for pair {@code pairKey}, or empty when no frame dresses it.
      *
-     * <p>The candidates are every frame whose {@link ChunkFrameMeta} names this room (or every room),
+     * <p>The candidates are every frame that fits the room ({@link ChunkFrame#sizeForRoom}) and whose
+     * {@link ChunkFrameMeta} names this room (or every room),
      * picked by their weights on {@code rollIndex} — the room's variant index, fixed for a live pair
      * so a room keeps its frame every time it is re-stamped, and salted by a test's reseed.</p>
      */
     public static Optional<Picked> frameFor(ServerLevel level, String roomName, int pairKey, int rollIndex) {
+        return frameFor(level, roomName, pairKey, rollIndex, null);
+    }
+
+    /**
+     * {@link #frameFor} among the frames whose spawn gate admits {@code gateCtx} (null: every frame).
+     * A frame already chosen for this pair at plan time ({@link #plannedFrame}) is the answer when the
+     * room and roll still match, so the frame that decided the enclosure is the frame that dresses it.
+     */
+    public static Optional<Picked> frameFor(ServerLevel level, String roomName, int pairKey, int rollIndex,
+                                            games.brennan.dungeontrain.template.GateContext gateCtx) {
+        Vec3i frameSize = ChunkFrame.sizeForRoom(roomName);
         String name = FORCED.get(pairKey);
-        if (name == null) name = pick(roomName, level.getSeed() ^ FRAME_SALT ^ ((long) rollIndex << 20));
-        if (name == null) return Optional.empty();
+        if (name == null) {
+            Planned planned = PLANNED.get(pairKey);
+            name = planned != null && planned.matches(roomName, rollIndex)
+                ? planned.frame()
+                : pick(roomName, frameSize, level.getSeed() ^ FRAME_SALT ^ ((long) rollIndex << 20), gateCtx);
+        }
+        if (name == null || name.isEmpty()) return Optional.empty();
+        // A forced frame is a test's choice, and still has to fit the room it dresses.
+        if (!ChunkFrameStore.sizeOf(name).equals(frameSize)) {
+            if (WARNED.add(roomName + "/" + name + "/size")) {
+                LOGGER.warn("[DungeonTrain] Chunk frame '{}' does not fit room {}; it stays unframed", name, roomName);
+            }
+            return Optional.empty();
+        }
         Optional<ChunkFrameTemplate> template = ChunkFrameStore.get(level, name);
         if (template.isEmpty()) {
             if (WARNED.add(roomName + "/" + name)) {
@@ -116,14 +147,140 @@ public final class ChunkFramePlacer {
         return Optional.of(new Picked(name, template.get(), ChunkFrameVariants.loadFor(name)));
     }
 
-    /** The frame {@code seed} lands on among those that dress {@code roomName}, or null. */
-    static String pick(String roomName, long seed) {
+    /**
+     * How the frame {@code roomName} gets at {@code pairKey} encloses it — the same pick
+     * {@link #frameFor} makes (the forced frame first, then the weighted roll), read from the frames'
+     * meta alone so it is cheap enough for plan time. {@link ChunkFrameDimension#BEDROCK} when no
+     * frame dresses the room.
+     */
+    public static ChunkFrameDimension dimensionFor(ServerLevel level, String roomName, int pairKey) {
+        return dimensionFor(level, roomName, pairKey, null);
+    }
+
+    /**
+     * {@link #dimensionFor} for a pair planned in {@code gateCtx}: the frame is picked among those
+     * whose gate admits it, and remembered for the pair ({@link #plannedFrame}) so the later dress
+     * places that same frame.
+     */
+    public static ChunkFrameDimension dimensionFor(ServerLevel level, String roomName, int pairKey,
+                                                   games.brennan.dungeontrain.template.GateContext gateCtx) {
+        return planFor(level, roomName, pairKey, gateCtx).meta().dimension();
+    }
+
+    /**
+     * The frame a pair planned in {@code gateCtx} is dressed in — its name ({@code null} for none) and
+     * its meta ({@link ChunkFrameMeta#DEFAULT} for none, or one that could not be read). The pick
+     * {@link #dimensionFor} makes, with everything else plan time needs from the frame alongside it:
+     * an Endless open frame's door distance and the ground its plain is laid in.
+     */
+    public static FramePlan planFor(ServerLevel level, String roomName, int pairKey,
+                                    games.brennan.dungeontrain.template.GateContext gateCtx) {
+        try {
+            String name = FORCED.get(pairKey);
+            if (name == null) name = plannedFrame(level, roomName, pairKey, gateCtx);
+            if (name == null || name.isEmpty()) return FramePlan.NONE;
+            return new FramePlan(name, ChunkFrameMetaStore.get(name));
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Could not read the frame dimension for room {}: {}", roomName, e.toString());
+            return FramePlan.NONE;
+        }
+    }
+
+    /**
+     * The frame {@code pairKey} was planned (or forced) with this session, or null when none is known.
+     * What a stamp reads the planned frame's ground from — the pick is already made by then.
+     */
+    public static String plannedName(int pairKey) {
+        String forced = FORCED.get(pairKey);
+        if (forced != null) return forced.isEmpty() ? null : forced;
+        Planned planned = PLANNED.get(pairKey);
+        return planned == null || planned.frame().isEmpty() ? null : planned.frame();
+    }
+
+    /** See {@link #planFor}. {@code name} is null when no frame dresses the room. */
+    public record FramePlan(String name, ChunkFrameMeta meta) {
+        public static final FramePlan NONE = new FramePlan(null, ChunkFrameMeta.DEFAULT);
+    }
+
+    /** A frame chosen for a pair at plan time: the room and roll it was chosen for, and the frame ("" for none). */
+    record Planned(String room, int rollIndex, String frame) {
+        boolean matches(String roomName, int roll) {
+            return java.util.Objects.equals(room, roomName) && rollIndex == roll;
+        }
+    }
+
+    /** Frames chosen at plan time, by pair — so the dress places the frame the plan enclosed the room for. */
+    private static final java.util.Map<Integer, Planned> PLANNED = new ConcurrentHashMap<>();
+
+    /**
+     * Pick {@code roomName}'s frame for {@code pairKey} in {@code gateCtx} and remember it. Returns the
+     * frame name, or "" when no frame's gate admits the pair.
+     */
+    public static String plannedFrame(ServerLevel level, String roomName, int pairKey,
+                                      games.brennan.dungeontrain.template.GateContext gateCtx) {
+        int roll = rollIndex(roomName, pairKey);
+        String name = pick(roomName, ChunkFrame.sizeForRoom(roomName),
+            level.getSeed() ^ FRAME_SALT ^ ((long) roll << 20), gateCtx);
+        String frame = name == null ? "" : name;
+        PLANNED.put(pairKey, new Planned(roomName, roll, frame));
+        return frame;
+    }
+
+    /**
+     * Read every frame that could dress {@code roomName} into its cache, off the server thread.
+     *
+     * <p>A frame's sidecar runs to megabytes, and the first stamp to ask for it would otherwise parse
+     * it inside the tick. Called from the sampler ahead of the room's ground, and a pair cannot be
+     * planned until the ground lands, so the stamp finds these already cached. A failure here costs
+     * only that: the stamp reads the frame itself, as it would have anyway.</p>
+     */
+    public static void preload(ServerLevel level, String roomName) {
+        try {
+            Vec3i frameSize = ChunkFrame.sizeForRoom(roomName);
+            for (String name : ChunkFrameRegistry.names()) {
+                if (!ChunkFrameMetaStore.get(name).appliesTo(roomName)) continue;
+                if (!ChunkFrameStore.sizeOf(name).equals(frameSize)) continue;
+                ChunkFrameStore.get(level, name);
+                ChunkFrameVariants.loadFor(name);
+            }
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Could not preload the chunk frames for room {}: {}", roomName, e.toString());
+        }
+    }
+
+    /**
+     * The frame {@code seed} lands on among those that dress {@code roomName} and are
+     * {@code frameSize} — the size that fits the room — or null.
+     */
+    static String pick(String roomName, Vec3i frameSize, long seed) {
+        return pick(roomName, frameSize, seed, null);
+    }
+
+    /** {@link #pick} among the frames whose gate admits {@code gateCtx} (null: no gating). */
+    static String pick(String roomName, Vec3i frameSize, long seed,
+                       games.brennan.dungeontrain.template.GateContext gateCtx) {
+        java.util.List<String> fitting = new java.util.ArrayList<>();
+        for (String name : ChunkFrameRegistry.names()) {
+            if (ChunkFrameStore.sizeOf(name).equals(frameSize)) fitting.add(name);
+        }
+        return pickAmong(fitting, ChunkFrameMetaStore::get, roomName, seed, gateCtx);
+    }
+
+    /**
+     * The weighted pick itself, over {@code frameNames} with their meta from {@code metaOf} — pure, so a
+     * test can run it without the registry. A frame is a candidate when it dresses {@code roomName} and,
+     * given a context, its effective gate (its own, or its Stage's) admits it.
+     */
+    static String pickAmong(java.util.List<String> frameNames,
+                            java.util.function.Function<String, ChunkFrameMeta> metaOf, String roomName,
+                            long seed, games.brennan.dungeontrain.template.GateContext gateCtx) {
         java.util.List<String> names = new java.util.ArrayList<>();
         java.util.List<Integer> weights = new java.util.ArrayList<>();
         int total = 0;
-        for (String name : ChunkFrameRegistry.names()) {
-            ChunkFrameMeta meta = ChunkFrameMetaStore.get(name);
+        for (String name : frameNames) {
+            ChunkFrameMeta meta = metaOf.apply(name);
             if (!meta.appliesTo(roomName)) continue;
+            if (gateCtx != null && !gateCtx.allows(effectiveGate(meta))) continue;
             names.add(name);
             weights.add(meta.weight());
             total += meta.weight();
@@ -150,57 +307,266 @@ public final class ChunkFramePlacer {
      * @return cells changed
      */
     public static int place(ServerLevel level, Picked picked, BlockPos roomOrigin, PortalCorridorMask mask, int rollIndex) {
-        ChunkFrameTemplate frame = picked.template();
-        VariantDoc variants = picked.variants();
-        long seed = level.getSeed();
-        int changed = 0;
-        Vec3i size = frame.size();
-        BlockPos.MutableBlockPos local = new BlockPos.MutableBlockPos();
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        // A grown column stays inside the room: the frame's outer layer is the skybox skin, and a
-        // column through it would open the lock.
-        java.util.function.Predicate<BlockPos> within = games.brennan.dungeontrain.editor.GrowthPass
-            .inside(roomOrigin, size.getX() - 2, size.getY() - 2, size.getZ() - 2)
-            .and(p -> !mask.covers(p));
+        return place(level, picked, roomOrigin, mask, rollIndex, 0, picked.template().size().getY(), false);
+    }
+
+    /**
+     * {@link #place} for the frame's layers {@code yFrom} up to (not including) {@code yTo} — what
+     * lets a wide frame be written a few layers a tick, bottom up, instead of all at once.
+     */
+    public static int place(ServerLevel level, Picked picked, BlockPos roomOrigin, PortalCorridorMask mask, int rollIndex,
+                            int yFrom, int yTo) {
+        return place(level, picked, roomOrigin, mask, rollIndex, yFrom, yTo, false);
+    }
+
+    /**
+     * {@link #place}, leaving the frame's shell layer out when {@code skipShell} — a room enclosed
+     * as Void or World Border ({@link ChunkFrameDimension}) has no skin for the shell to dress, and
+     * the shell would otherwise hang in the swept space around the chunk.
+     */
+    public static int place(ServerLevel level, Picked picked, BlockPos roomOrigin, PortalCorridorMask mask, int rollIndex,
+                            int yFrom, int yTo, boolean skipShell) {
+        return place(level, picked, roomOrigin, mask, rollIndex, yFrom, yTo, skipShell, FrameWaterlog.NO_SEA);
+    }
+
+    /**
+     * {@link #place}, with the room's sea: a block that can hold water and lands at or under world
+     * row {@code seaTopY} is written waterlogged, unless it touches the frame's Forced Air
+     * ({@link FrameWaterlog}). {@link FrameWaterlog#NO_SEA} for a room with no sea.
+     */
+    public static int place(ServerLevel level, Picked picked, BlockPos roomOrigin, PortalCorridorMask mask, int rollIndex,
+                            int yFrom, int yTo, boolean skipShell, int seaTopY) {
+        Writer writer = new Writer(level, picked, roomOrigin, mask, rollIndex, skipShell, seaTopY);
+        int depth = picked.template().size().getZ();
+        int height = picked.template().size().getY();
+        int from = Math.max(0, yFrom) * depth;
+        int to = Math.min(height, Math.max(0, yTo)) * depth;
         try (games.brennan.dungeontrain.editor.GrowthPass.Scope grown = games.brennan.dungeontrain.editor.GrowthPass.open()) {
-            for (int y = 0; y < size.getY(); y++) {
-                for (int z = 0; z < size.getZ(); z++) {
-                    for (int x = 0; x < size.getX(); x++) {
-                        BlockState state = frame.at(x, y, z);
-                        CompoundTag blockEntity = frame.blockEntityAt(x, y, z);
-                        VariantState roll = null;
-                        if (variants.statesAt(local.set(x, y, z)) != null) {
-                            roll = variants.resolve(local.immutable(), seed, rollIndex);
-                            if (roll == null || roll.isMob()) continue;
-                            // The roll's authored facing / half / toggle, not just its captured state.
-                            state = CarriageVariantBlocks.isEmptyPlaceholder(roll.state()) ? null
-                                : games.brennan.dungeontrain.editor.RotationApplier.apply(roll.state(), roll,
-                                    local.immutable(), seed, rollIndex, variants.lockIdAt(local.immutable()));
-                            blockEntity = roll.blockEntityNbt();
-                        }
-                        if (state == null || state.isAir()) continue;
-                        // Stage placeholders become the stage's real blocks, as in every other stamp.
-                        state = games.brennan.dungeontrain.train.StagePlacementScope.resolve(state);
-                        cursor.set(roomOrigin.getX() + ChunkFrame.OFFSET.getX() + x,
-                            roomOrigin.getY() + ChunkFrame.OFFSET.getY() + y,
-                            roomOrigin.getZ() + ChunkFrame.OFFSET.getZ() + z);
-                        if (mask.covers(cursor)) continue;
-                        BlockState current = level.getBlockState(cursor);
-                        if (current != state) {
-                            if (current.hasBlockEntity()) level.removeBlockEntity(cursor);
-                            level.setBlock(cursor, state, Block.UPDATE_ALL);
-                            applyBlockEntity(level, cursor, blockEntity);
-                            changed++;
-                        }
-                        if (roll != null) {
-                            games.brennan.dungeontrain.editor.GrowthPass.note(level, cursor.immutable(), roll, state,
-                                local.immutable(), seed, rollIndex, within);
-                        }
-                    }
-                }
+            for (int row = from; row < to; row++) writer.row(row);
+        }
+        writer.logWet(yFrom, yTo);
+        return writer.changed;
+    }
+
+    /**
+     * How long the last {@link #placeRows} spent growing and hanging what its rows noted, once they
+     * were down — work its deadline cannot stop part way. For the perf line; server thread only.
+     */
+    private static long lastGrowNanos;
+
+    /** See {@link #lastGrowNanos}. */
+    public static long lastGrowNanos() {
+        return lastGrowNanos;
+    }
+
+    /** Rows in {@code picked}'s frame — a row being one layer at one Z, {@code size.x} cells along X. */
+    public static int rows(Picked picked) {
+        return picked.template().size().getY() * picked.template().size().getZ();
+    }
+
+    /**
+     * {@link #place}, by rows rather than whole layers ({@link #rows}), from row {@code rowFrom} and
+     * stopping at the first row boundary past {@code deadlineNanos} ({@link System#nanoTime}) — always
+     * after at least one row. A 3x3 frame's layer is 2,500 cells, so stopping only between layers
+     * overran a 20 ms tick budget by a layer's worth.
+     *
+     * @return the next row to write; {@link #rows} once the frame is down
+     */
+    public static int placeRows(ServerLevel level, Picked picked, BlockPos roomOrigin, PortalCorridorMask mask,
+                                int rollIndex, int rowFrom, long deadlineNanos, boolean skipShell, int seaTopY) {
+        Writer writer = new Writer(level, picked, roomOrigin, mask, rollIndex, skipShell, seaTopY);
+        int rows = rows(picked);
+        int row = Math.max(0, rowFrom);
+        long growFrom;
+        try (games.brennan.dungeontrain.editor.GrowthPass.Scope grown = games.brennan.dungeontrain.editor.GrowthPass.open()) {
+            while (row < rows) {
+                writer.row(row++);
+                if (System.nanoTime() - deadlineNanos >= 0) break;
+            }
+            growFrom = System.nanoTime();
+        }
+        lastGrowNanos = System.nanoTime() - growFrom;
+        int depth = picked.template().size().getZ();
+        writer.logWet(rowFrom / depth, (row + depth - 1) / depth);
+        return row;
+    }
+
+    /**
+     * A frame written one cell at a time, wherever its caller says ({@link CellPlacer#place}), so the
+     * caller can interleave it with its own writes and stop on its own clock. Closing it grows what
+     * the cells noted, as {@link #place}'s scope does.
+     */
+    public static CellPlacer cellPlacer(ServerLevel level, Picked picked, BlockPos roomOrigin, PortalCorridorMask mask,
+                                        int rollIndex, boolean skipShell, int seaTopY) {
+        return new CellPlacer(new Writer(level, picked, roomOrigin, mask, rollIndex, skipShell, seaTopY));
+    }
+
+    /** See {@link #cellPlacer}. */
+    public static final class CellPlacer implements AutoCloseable {
+        private final Writer writer;
+        private final games.brennan.dungeontrain.editor.GrowthPass.Scope scope;
+
+        private CellPlacer(Writer writer) {
+            this.writer = writer;
+            this.scope = games.brennan.dungeontrain.editor.GrowthPass.open();
+        }
+
+        /** Write the frame's cell at frame-local {@code (x, y, z)}, if the frame has one there. */
+        public void place(int x, int y, int z) {
+            Vec3i size = writer.size;
+            if (x < 0 || y < 0 || z < 0 || x >= size.getX() || y >= size.getY() || z >= size.getZ()) return;
+            writer.cell(x, y, z);
+        }
+
+        /** How many cells changed so far. */
+        public int changed() {
+            return writer.changed;
+        }
+
+        @Override
+        public void close() {
+            scope.close();
+        }
+    }
+
+    /** One placement's state: what it writes with, and what it has written. */
+    private static final class Writer {
+        private final ServerLevel level;
+        private final Picked picked;
+        private final ChunkFrameTemplate frame;
+        private final VariantDoc variants;
+        private final long seed;
+        private final BlockPos roomOrigin;
+        private final PortalCorridorMask mask;
+        private final int rollIndex;
+        private final boolean skipShell;
+        private final int seaTopY;
+        private final Vec3i size;
+        private final BlockPos.MutableBlockPos local = new BlockPos.MutableBlockPos();
+        private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        private final java.util.function.Predicate<BlockPos> within;
+        int changed;
+        int wetted;
+        int keptDry;
+
+        Writer(ServerLevel level, Picked picked, BlockPos roomOrigin, PortalCorridorMask mask, int rollIndex,
+               boolean skipShell, int seaTopY) {
+            this.level = level;
+            this.picked = picked;
+            this.frame = picked.template();
+            this.variants = picked.variants();
+            this.seed = level.getSeed();
+            this.roomOrigin = roomOrigin;
+            this.mask = mask;
+            this.rollIndex = rollIndex;
+            this.skipShell = skipShell;
+            this.seaTopY = seaTopY;
+            this.size = frame.size();
+            // A grown column stays inside the room: the frame's outer layer is the skybox skin, and a
+            // column through it would open the lock.
+            this.within = games.brennan.dungeontrain.editor.GrowthPass
+                .inside(roomOrigin, size.getX() - 2, size.getY() - 2, size.getZ() - 2)
+                .and(p -> !mask.covers(p));
+        }
+
+        /** Row {@code row}: layer {@code row / size.z}, at Z {@code row % size.z}. */
+        void row(int row) {
+            int y = row / size.getZ();
+            int z = row % size.getZ();
+            for (int x = 0; x < size.getX(); x++) cell(x, y, z);
+        }
+
+        void logWet(int yFrom, int yTo) {
+            if (wetted + keptDry > 0) {
+                LOGGER.debug("[DungeonTrain] Chunk frame '{}' layers {}..{}: {} block(s) waterlogged under the sea "
+                    + "(top y {}), {} kept dry beside Forced Air", picked.name(), yFrom, yTo - 1, wetted, seaTopY, keptDry);
             }
         }
-        return changed;
+
+        void cell(int x, int y, int z) {
+            if (skipShell && ChunkFrame.isShell(x, y, z, size)) return;
+            BlockState state = frame.at(x, y, z);
+            CompoundTag blockEntity = frame.blockEntityAt(x, y, z);
+            VariantState roll = null;
+            if (variants.statesAt(local.set(x, y, z)) != null) {
+                roll = variants.resolve(local.immutable(), seed, rollIndex);
+                if (roll == null || roll.isMob()) return;
+                // The roll's authored facing / half / toggle, not just its captured state.
+                state = CarriageVariantBlocks.isEmptyPlaceholder(roll.state()) ? null
+                    : games.brennan.dungeontrain.editor.RotationApplier.apply(roll.state(), roll,
+                        local.immutable(), seed, rollIndex, variants.lockIdAt(local.immutable()),
+                        variants.rotationLockIdAt(local.immutable()));
+                blockEntity = roll.blockEntityNbt();
+            }
+            // Frames are only ever placed into live rooms (the frame editor saves from its own
+            // plot), so this is live whether or not a placement scope is open.
+            if (games.brennan.dungeontrain.block.ForcedAir.forStamp(state, true) != state) {
+                // The one block a frame writes as air: plain air in a frame leaves the
+                // sampled terrain (and the sea) alone, Forced Air carves it out.
+                at(x, y, z);
+                if (mask.covers(cursor) || level.getBlockState(cursor).isAir()) return;
+                if (level.getBlockState(cursor).hasBlockEntity()) level.removeBlockEntity(cursor);
+                games.brennan.dungeontrain.worldgen.SilentBlockOps.setBlockSilentNoCascade(level, cursor,
+                    net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), null);
+                changed++;
+                return;
+            }
+            if (state == null || state.isAir()) return;
+            // Stage placeholders become the stage's real blocks, as in every other stamp.
+            state = games.brennan.dungeontrain.train.StagePlacementScope.resolve(state);
+            // Dungeon Train flags roll into their banners, as in every other stamp.
+            games.brennan.dungeontrain.block.flag.FlagPlaceholders.Resolved flag =
+                games.brennan.dungeontrain.block.flag.FlagPlaceholders.resolveInScope(
+                    state, level.registryAccess(), level.getSeed());
+            if (flag != null) {
+                state = flag.state();
+                blockEntity = flag.nbt();
+            }
+            at(x, y, z);
+            if (mask.covers(cursor)) return;
+            if (seaTopY != FrameWaterlog.NO_SEA && cursor.getY() <= seaTopY
+                    && FrameWaterlog.canHoldWater(state)) {
+                boolean dry = touchesForcedAir(frame, variants, x, y, z, seed, rollIndex);
+                state = FrameWaterlog.apply(state, cursor.getY(), seaTopY, dry);
+                if (dry) keptDry++; else wetted++;
+            }
+            BlockState current = level.getBlockState(cursor);
+            if (current != state) {
+                if (current.hasBlockEntity()) level.removeBlockEntity(cursor);
+                level.setBlock(cursor, state, Block.UPDATE_ALL);
+                applyBlockEntity(level, cursor, blockEntity);
+                changed++;
+            }
+            if (roll != null) {
+                games.brennan.dungeontrain.editor.GrowthPass.note(level, cursor.immutable(), roll, state,
+                    local.immutable(), seed, rollIndex, within);
+            }
+        }
+
+        private void at(int x, int y, int z) {
+            cursor.set(roomOrigin.getX() + ChunkFrame.OFFSET.getX() + x,
+                roomOrigin.getY() + ChunkFrame.OFFSET.getY() + y,
+                roomOrigin.getZ() + ChunkFrame.OFFSET.getZ() + z);
+        }
+    }
+
+    /** The six cells around frame cell {@code (x, y, z)}: does any of them write Forced Air, as rolled? */
+    private static boolean touchesForcedAir(ChunkFrameTemplate frame, VariantDoc variants, int x, int y, int z,
+                                            long seed, int rollIndex) {
+        Vec3i size = frame.size();
+        int[][] sides = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        for (int[] d : sides) {
+            int nx = x + d[0], ny = y + d[1], nz = z + d[2];
+            if (nx < 0 || ny < 0 || nz < 0 || nx >= size.getX() || ny >= size.getY() || nz >= size.getZ()) continue;
+            BlockPos at = new BlockPos(nx, ny, nz);
+            BlockState state = frame.at(nx, ny, nz);
+            if (variants.statesAt(at) != null) {
+                VariantState roll = variants.resolve(at, seed, rollIndex);
+                state = roll == null || roll.isMob() ? null : roll.state();
+            }
+            if (state != null && games.brennan.dungeontrain.block.ForcedAir.is(state)) return true;
+        }
+        return false;
     }
 
     private static void applyBlockEntity(ServerLevel level, BlockPos pos, CompoundTag nbt) {

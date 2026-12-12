@@ -246,6 +246,8 @@ public final class BuilderStructureNeeds {
             case PILLAR_TOP, PILLAR_MIDDLE, PILLAR_BOTTOM -> pillars(out, ctx);
             case ADJUNCT_STAIRS -> stairs(out, ctx);
             case ADJUNCT_STAIRS_ENTRANCE -> stairsEntrance(out, ctx);
+            // The platform tops the same climb the stairs plot shows, so it gets the same scene.
+            case ADJUNCT_STAIRS_PLATFORM -> stairs(out, ctx);
             // Not authored on a track plot at all — Train Dimensions opens it as its own volume, and
             // this mode never puts one up. Asking BuilderTrackPlot for its origin would throw.
             case PORTAL_ROOM -> { }

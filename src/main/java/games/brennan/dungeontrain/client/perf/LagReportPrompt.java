@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.chat.ChatClick;
 import games.brennan.dungeontrain.client.ChatClickActions;
+import games.brennan.dungeontrain.client.ChatClickTokens;
 import games.brennan.dungeontrain.client.LogCollector;
 import games.brennan.dungeontrain.client.SystemSpecCollector;
 import games.brennan.dungeontrain.net.BugReportLogsPacket;
@@ -18,12 +19,13 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.List;
 
 /**
- * "Lag detected - send log to developer? [Yes] [No]": the chat line {@link ClientStallWatchdog}
+ * "Lag detected - send log to developer? [Yes] [Yes with info] [No]": the chat line {@link ClientStallWatchdog}
  * prints once the render thread comes back from a freeze it dumped.
  *
  * <p>The dump is in {@code latest.log} by then, but a log on the player's disk helps nobody. Until
@@ -38,13 +40,29 @@ import java.util.List;
  * {@link #PROMPT_COOLDOWN_MS}, and never again this session after a [No]. The buttons are
  * {@link ChatClick} actions, so there is no command to type. Old builds are never asked
  * ({@link LagReportVersionGate}).</p>
+ *
+ * <p>[Yes with info] is for a player who knows something about the freeze: it opens the {@code /bug}
+ * form with Lag already picked ({@link LagReportFormHandoff}), so their note travels with the same logs
+ * and spec. Submitting it sends the upload ({@code BugLogReporter}); closing the form sends nothing.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class LagReportPrompt {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    /** The buttons' action ({@link ChatClick}): {@code lag-log/send|decline/<prompt id>}. */
+    /**
+     * The buttons' action ({@link ChatClick}): {@code lag-log/send|info|decline/<prompt id>/<token>}. Any sender can print
+     * a {@code dungeontrain:} click and the prompt id is a small count, so the buttons carry a {@link ChatClickTokens}
+     * token minted when this client printed the line: a copy from anyone else sends nothing.
+     */
     static final String CLICK_ACTION = "lag-log";
+    /** The buttons' {@link ChatClickTokens} scope. */
+    static final String TOKEN_SCOPE = CLICK_ACTION;
+    static final String STEP_SEND = "send";
+    /** [Yes with info]: open the bug form with Lag picked. */
+    static final String STEP_INFO = "info";
+    static final String STEP_DECLINE = "decline";
+    /** How long the buttons work. */
+    static final long TOKEN_TTL_MS = 10L * 60L * 1000L;
     /** No prompt until the player has been in the world this long: a short visit is not asked about. */
     static final long JOIN_GRACE_MS = 10 * 60_000;
     /** At most one prompt this often. */
@@ -53,7 +71,7 @@ public final class LagReportPrompt {
     static final long NEVER = -1;
     /** The upload's label; "Lag" so the server folds the spec in, as for a death-screen Lag answer. */
     private static final String UPLOAD_LABEL = "Lag";
-    /** Headless seam ({@code -PlagReportClick=send|decline}, dev builds): answer the prompt at once. */
+    /** Headless seam ({@code -PlagReportClick=send|info|decline}, dev builds): answer the prompt at once. */
     private static final String AUTO_CLICK_PROPERTY = "dungeontrain.lagReportClick";
 
     // Client thread only.
@@ -97,30 +115,58 @@ public final class LagReportPrompt {
         lastPromptAt = now;
         pendingId = nextId++;
         pendingFreezeMs = freezeMs;
+        ChatClickTokens.clear(TOKEN_SCOPE); // an earlier prompt's buttons stop working
         mc.gui.getChat().addMessage(promptLine(pendingId));
         String autoClick = DungeonTrain.isDevBuild() ? System.getProperty(AUTO_CLICK_PROPERTY) : null;
         if (autoClick != null) {
             LOGGER.info("[DungeonTrain] -PlagReportClick seam: answering the lag prompt with {}", autoClick);
-            respond(pendingId, "send".equals(autoClick));
+            respond(pendingId, autoClick);
         }
     }
 
     /** Wire the [Yes] / [No] buttons ({@code DungeonTrainClient.clientSetup}). */
     public static void registerClicks() {
         ChatClickActions.register(CLICK_ACTION, args -> {
-            if (args.size() < 2) return;
-            int id;
-            try {
-                id = Integer.parseInt(args.get(1));
-            } catch (NumberFormatException ex) {
+            int id = idOf(args);
+            if (id < 1) return;
+            String step = args.get(0);
+            if (!isStep(step)) return;
+            // The token before anything else: a refused click leaves the prompt as it was.
+            if (!clickAllowed(id, pendingId, args.get(2))) {
+                expired();
                 return;
             }
-            switch (args.get(0)) {
-                case "send" -> respond(id, true);
-                case "decline" -> respond(id, false);
-                default -> { }
-            }
+            respond(id, step);
         });
+    }
+
+    /** The buttons' steps. Pure. */
+    static boolean isStep(String step) {
+        return STEP_SEND.equals(step) || STEP_INFO.equals(step) || STEP_DECLINE.equals(step);
+    }
+
+    /** {@code [step, id, token]} → the id, or -1 for any other shape (an older click among them). Pure. */
+    static int idOf(List<String> args) {
+        if (args.size() != 3 || args.get(2).isEmpty()) return -1;
+        try {
+            int id = Integer.parseInt(args.get(1));
+            return id >= 1 ? id : -1;
+        } catch (NumberFormatException ex) {
+            return -1;
+        }
+    }
+
+    /**
+     * Whether a click on prompt {@code id}'s buttons may answer it: still the open prompt, and {@code token} is the
+     * one its line was printed with. Uses the token up. Changes nothing else.
+     */
+    static boolean clickAllowed(int id, int pending, @Nullable String token) {
+        return id >= 1 && id == pending && ChatClickTokens.consume(TOKEN_SCOPE, id, token);
+    }
+
+    private static void expired() {
+        Minecraft.getInstance().gui.getChat().addMessage(Component.translatable("chat.dungeontrain.lag_report.expired")
+            .withStyle(ChatFormatting.GRAY));
     }
 
     @SubscribeEvent
@@ -132,9 +178,11 @@ public final class LagReportPrompt {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         joinedAt = NEVER;
         pendingId = -1;
+        ChatClickTokens.clear(TOKEN_SCOPE);
+        LagReportFormHandoff.clear();
     }
 
-    private static void respond(int id, boolean send) {
+    private static void respond(int id, String step) {
         Minecraft mc = Minecraft.getInstance();
         if (id < 1 || id != pendingId) {
             mc.gui.getChat().addMessage(Component.translatable("chat.dungeontrain.lag_report.expired")
@@ -142,7 +190,11 @@ public final class LagReportPrompt {
             return;
         }
         pendingId = -1;
-        if (!send) {
+        if (STEP_INFO.equals(step)) {
+            openForm(mc);
+            return;
+        }
+        if (!STEP_SEND.equals(step)) {
             declined = true;
             mc.gui.getChat().addMessage(Component.translatable("chat.dungeontrain.lag_report.declined")
                 .withStyle(ChatFormatting.GRAY));
@@ -151,7 +203,19 @@ public final class LagReportPrompt {
         mc.gui.getChat().addMessage(Component.translatable("chat.dungeontrain.lag_report.sent")
             .withStyle(ChatFormatting.GRAY));
         // The spec reads GL state: render thread, here.
-        upload("Detected client freeze: ~" + pendingFreezeMs + " ms\n" + SystemSpecCollector.collect());
+        upload(LagReportFormHandoff.freezeLine(pendingFreezeMs) + SystemSpecCollector.collect());
+    }
+
+    /**
+     * [Yes with info]: close chat (so the form opens over the world and pauses it) and run {@code /bug};
+     * the form starts on Lag and its submit carries this freeze. Nothing is sent until it is submitted.
+     */
+    private static void openForm(Minecraft mc) {
+        LagReportFormHandoff.arm(pendingFreezeMs, System.currentTimeMillis());
+        mc.setScreen(null);
+        if (mc.player != null) {
+            mc.player.connection.sendCommand("bug");
+        }
     }
 
     private static void upload(String spec) {
@@ -168,13 +232,17 @@ public final class LagReportPrompt {
         });
     }
 
-    private static Component promptLine(int id) {
+    static Component promptLine(int id) {
+        String token = ChatClickTokens.mint(TOKEN_SCOPE, id, TOKEN_TTL_MS);
         MutableComponent line = Component.translatable("chat.dungeontrain.lag_report.prompt")
             .withStyle(ChatFormatting.YELLOW)
             .append(Component.literal(" "));
-        line.append(button("chat.dungeontrain.lag_report.send", ChatClick.event(CLICK_ACTION, "send", Integer.toString(id)), ChatFormatting.GREEN));
+        String idArg = Integer.toString(id);
+        line.append(button("chat.dungeontrain.lag_report.send", ChatClick.event(CLICK_ACTION, STEP_SEND, idArg, token), ChatFormatting.GREEN));
         line.append(Component.literal(" "));
-        line.append(button("chat.dungeontrain.lag_report.decline", ChatClick.event(CLICK_ACTION, "decline", Integer.toString(id)), ChatFormatting.GRAY));
+        line.append(button("chat.dungeontrain.lag_report.send_info", ChatClick.event(CLICK_ACTION, STEP_INFO, idArg, token), ChatFormatting.AQUA));
+        line.append(Component.literal(" "));
+        line.append(button("chat.dungeontrain.lag_report.decline", ChatClick.event(CLICK_ACTION, STEP_DECLINE, idArg, token), ChatFormatting.GRAY));
         return line;
     }
 

@@ -7,6 +7,15 @@ import games.brennan.discordpresence.survey.SurveyKeys;
 import games.brennan.discordpresence.survey.SurveyRegistry;
 import games.brennan.discordpresence.network.SurveySubmitPayload;
 import games.brennan.dungeontrain.client.moty.ModOfTheYearPopupHandler;
+import games.brennan.dungeontrain.client.nap.NapQuit;
+import games.brennan.dungeontrain.client.nap.NapSky;
+import games.brennan.dungeontrain.client.nap.NapSkyLives;
+import games.brennan.dungeontrain.client.nap.NapSkyPainter;
+import games.brennan.dungeontrain.client.nap.NapSkyStars;
+import games.brennan.dungeontrain.narrative.LocaleOrdinalWords;
+import games.brennan.dungeontrain.client.survey.KnownFeature;
+import games.brennan.dungeontrain.client.survey.KnownFeatureDetector;
+import games.brennan.dungeontrain.client.survey.KnownFeatureNotes;
 import games.brennan.dungeontrain.client.analytics.UiAnalytics;
 import games.brennan.dungeontrain.client.bugresponse.BugIssueClassifier;
 import games.brennan.dungeontrain.narrative.PluralRules;
@@ -29,6 +38,7 @@ import games.brennan.dungeontrain.client.deathphotos.DeathPhoto;
 import games.brennan.dungeontrain.client.deathphotos.DeathPhotoSet;
 import games.brennan.dungeontrain.client.deathphotos.PhotoStripPage;
 import games.brennan.dungeontrain.client.deathphotos.PhotoViewerOverlay;
+import games.brennan.dungeontrain.client.deathpages.EchoPage;
 import games.brennan.dungeontrain.client.live.deathpages.BroadcastPage;
 import games.brennan.dungeontrain.client.live.deathpages.CrowdPage;
 import games.brennan.dungeontrain.client.live.deathpages.LiveDeathChrome;
@@ -63,9 +73,11 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.advancements.AdvancementHolder;
@@ -119,14 +131,21 @@ import java.util.concurrent.ThreadLocalRandom;
  * cached {@link DeathStatsPacket} ({@link DeathStatsCache}); the screen reads
  * it live each frame so a one-tick-late packet simply fills in. The survey
  * page set is rebuilt if the cached questions arrive after the screen opens.</p>
+ *
+ * <p><b>Nap mode</b> ({@link #afterNap}): after a nap is saved ({@code nap/NapService}) the same
+ * screen shows "a life ongoing" first, then the feedback questions and the Contribute page, with Main Menu in place of
+ * Board anew / Leave. It pauses the world, sends no death photos and no death-funnel analytics, and
+ * leaves through {@code NapQuit#leaveNow}, which deletes the napped world.</p>
  */
 public final class NarrativeDeathScreen extends Screen {
 
-    private enum Kind { FALL, BROADCAST, CROWD, DEEDS, GEAR, LIVES, SURVEY, BUG_RESPONSE, DONATE, PHOTOS, PLATFORM }
+    private enum Kind { FALL, ECHO, BROADCAST, CROWD, DEEDS, GEAR, LIVES, SURVEY, BUG_RESPONSE, NOTE, DONATE, PHOTOS, PLATFORM, ONGOING }
 
-    private record Page(Kind kind, SurveyQuestionPayload.Entry survey) {
-        static Page of(Kind k) { return new Page(k, null); }
-        static Page survey(SurveyQuestionPayload.Entry e) { return new Page(Kind.SURVEY, e); }
+    /** {@code slot} is which of its form's notes a NOTE page shows (see {@link #notes}); 0 elsewhere. */
+    private record Page(Kind kind, SurveyQuestionPayload.Entry survey, int slot) {
+        static Page of(Kind k) { return new Page(k, null, 0); }
+        static Page survey(SurveyQuestionPayload.Entry e) { return new Page(Kind.SURVEY, e, 0); }
+        static Page note(SurveyQuestionPayload.Entry e, int slot) { return new Page(Kind.NOTE, e, slot); }
     }
 
     private record Rect(int x, int y, int w, int h) {
@@ -245,6 +264,8 @@ public final class NarrativeDeathScreen extends Screen {
     // The id and the collect-and-ship logic live in the shared {@link BugLogReporter} (also used
     // by the on-demand /bug + /feedback survey).
     private static final String BUG_REPORT_ID = BugLogReporter.BUG_REPORT_ID;
+    /** NOTE pages after each question: one per note an answer can earn. */
+    private static final int KNOWN_FEATURE_NOTE_PAGES = KnownFeatureDetector.MAX_NOTES;
 
     // Which death-screen forms this player has answered before, and which they have asked not to be
     // shown again. Read ONCE, at construction: buildPages() and the opt-out checkbox both consult
@@ -273,6 +294,8 @@ public final class NarrativeDeathScreen extends Screen {
     private String openedPage = null;
     private String openedQuestionId = null;
     private long pageOpenedAtMs = 0L;
+    /** "a life ongoing": how far a click has fast-forwarded the page's animation clock, in millis. */
+    private long ongoingSkipMs = 0L;
     // Plea variants shown above the 2nd (and any later) survey question. The 1st question keeps the
     // calm "ledger" intro; the 2nd swaps to one of these urgent pleas, chosen at random per death
     // (see surveyIntro2Choice).
@@ -290,10 +313,14 @@ public final class NarrativeDeathScreen extends Screen {
     // death (a new death = new screen instance = fresh pick). -1 = not yet picked.
     private int surveyIntro2Choice = -1;
     private EditBox commentBox;
+    /** Kept free as the survey comment box grows: the log notice appearing once an option is picked. */
+    private static final int COMMENT_ROOM_SLACK = 12;
     // ---- Photo page (PHOTOS): this run's camera shots + ride photos, before the final page ----
     private final PhotoStripPage photoStrip = new PhotoStripPage();
     // Fullscreen view of one photo; while open it takes every click, key and wheel event.
     private final PhotoViewerOverlay photoViewer = new PhotoViewerOverlay();
+    /** True only while {@link #openChild} swaps in a screen that returns here, so removed() keeps the engine fade. */
+    private boolean openingChild;
     // Photo count the page set was built with — camera frames ride in the death packet, which can
     // land a tick after the screen opens, so tick() rebuilds when this goes stale.
     private int lastPhotoCount = -1;
@@ -304,6 +331,12 @@ public final class NarrativeDeathScreen extends Screen {
     private String liveLifeId = LiveLifeEvents.lifeForScreen();
     // Dev preview (LiveDeathPagesPreview): open on "the broadcast" instead of the fall.
     private boolean openOnLivePages = false;
+    // Another player's last death, replayed on their tribute room's TV: the stats come from the saved
+    // report, nothing is sent, answered or ended from here, and the run-end controls stay hidden.
+    @Nullable
+    private DeathStatsPacket reportOverride;
+    private boolean foreign;
+    private String foreignTitle = "";
     private final long diedAtMs = System.currentTimeMillis();
     private BroadcastPage broadcastPage;
     private CrowdPage crowdPage;
@@ -342,9 +375,13 @@ public final class NarrativeDeathScreen extends Screen {
 
     /** Renders the DEEDS-page befriended/killed PlayerMob portrait; cleared on removal. */
     private final DeathPortraitRenderer portrait = new DeathPortraitRenderer();
+    /** The echo page, drawn with this screen's fade and bevels; its portrait is cleared on removal. */
+    private EchoPage echoPage;
+    /** Whether the deck was last built with an echo page (rebuilt when the packet's echo lands). */
+    private boolean lastHasEcho;
 
     // Clickable regions, recomputed each render() and read by mouseClicked().
-    private Rect reboardRect, leaveRect, continueRect, backRect, boardAnewRect, platformLeaveRect;
+    private Rect reboardRect, leaveRect, continueRect, backRect, boardAnewRect, platformLeaveRect, fullscreenRect;
     // DONATE page: the in-body Contribute button (opens the Revolut donate link), the per-tile
     // hover-tooltip regions, and the scrollable supporter-name list state.
     private Rect donateRect;
@@ -356,6 +393,9 @@ public final class NarrativeDeathScreen extends Screen {
     // The way back in for someone who muted a form: the muted page still draws its (ticked)
     // "Don't ask me this again" row, so reaching it is also how it gets un-muted.
     private Rect envelopeRect;
+    // Top-bar "✦" chip — final (platform) page of the tribute visit's own recap only: the perks
+    // menu back on the TV (TributeTvVisit.showPerks), whose Next Screen starts the recap over.
+    private Rect perksRect;
     // Ticks since the screen opened, for the respawn hold-off (see runEndReady).
     private int ticksOpen;
     /** Vanilla's death-screen button delay — one second before an exit control may fire. */
@@ -396,6 +436,12 @@ public final class NarrativeDeathScreen extends Screen {
     // Red "Submit Bug" shortcut (start page only); null when absent or shown as the
     // non-clickable green "Bug Submitted" status.
     private Rect bugReportRect;
+    private Rect noteActionRect;            // a NOTE page's button (AI Policy, Key Binds, roadmap)
+    /**
+     * The notes each submitted answer earned ({@link KnownFeatureNotes#forAnswer}), by form id. A
+     * NOTE page joins the flow once its form has a note in its slot; changing the answer clears them.
+     */
+    private final Map<String, List<KnownFeature>> notes = new HashMap<>();
     // Set when the bug page is opened via the shortcut, so the next Next Screen on that
     // page returns to the start page instead of advancing forward.
     private boolean returnToStartAfterBug = false;
@@ -422,11 +468,87 @@ public final class NarrativeDeathScreen extends Screen {
     private Rect advViewport;               // advancements scroll viewport (hover / scroll hit-test)
     private final List<AdvIcon> gearAdvIcons = new ArrayList<>();  // resolved this frame, for hover
 
+    /** The napped world's save folder in nap mode ({@link #afterNap}); null on a death. */
+    private String napLevelId = null;
+    /** The space under a page's kicker, now that the train rides in the top bar ({@link #drawTopTrain}). */
+    private static final int TRAIN_GAP = 10;
+    private static final int TOP_TRAIN_MARGIN = 14, TOP_TRAIN_MIN_W = 80;
+    /** Halo behind the nap sky's text: rings out, each ring's alpha, and the eight directions. */
+    private static final int HALO_RINGS = 3;
+    /** Where every page starts (its kicker), and the gap kept above the footer's buttons when centring. */
+    private static final int CONTENT_TOP_Y = 40, CENTRE_FOOT_Y = 40;
+    /** Room between the bottom of the donation page's supporter list and the footer's buttons. */
+    private static final int DONATE_LIST_FOOT_GAP = 8;
+    private static final float[] HALO_ALPHA = {1.0f, 0.55f, 0.25f};
+    private static final int[][] HALO_DIRS = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}};
+    /** Set once a nap-mode exit has started, so a second click can't leave twice. */
+    private boolean napLeaving = false;
+    /** The "a life ongoing" sky (nap mode), made once the lifetime stats arrive. */
+    private NapSkyPainter napSky = null;
+    /** The nap sky's band: from this far down the screen to this far above its bottom edge. */
+    private static final int NAP_SKY_TOP = 44, NAP_SKY_BOTTOM_GAP = 34;
+    /** The bottom question / answer line under the nap sky. */
+    private static final int NAP_SKY_TEXT = 0xFFD8C79A;
+
     public NarrativeDeathScreen() {
-        super(Component.translatable("gui.dungeontrain.death.narr.title"));
+        this(Component.translatable("gui.dungeontrain.death.narr.title"));
+    }
+
+    private NarrativeDeathScreen(Component title) {
+        super(title);
         // The bug-report response and the platform page's Update button read the launcher
         // listings + changelog; start (or reuse) that fetch now so it has landed by then.
         VersionCompareState.ensureFetched();
+    }
+
+    /**
+     * Another player's last death, as their tribute room's TV replays it: their saved stats, their
+     * death message as the fall title, the story pages only — no survey, no donation, no Board anew,
+     * nothing sent anywhere.
+     */
+    public static NarrativeDeathScreen foreignReport(DeathStatsPacket stats, String ownerName, String deathMessage) {
+        NarrativeDeathScreen screen = new NarrativeDeathScreen();
+        screen.reportOverride = stats;
+        screen.foreign = true;
+        screen.foreignTitle = deathMessage == null || deathMessage.isBlank() ? ownerName : deathMessage;
+        return screen;
+    }
+
+    /** The stats this screen tells: a replayed report's, else this client's own last death. */
+    @Nullable
+    private DeathStatsPacket stats() {
+        return reportOverride != null ? reportOverride : DeathStatsCache.get();
+    }
+
+    /**
+     * The nap farewell: "a life ongoing", the feedback questions and the Contribute page, shown once the nap is saved
+     * and before the player leaves {@code levelId} for the title screen.
+     */
+    public static NarrativeDeathScreen afterNap(String levelId) {
+        NarrativeDeathScreen screen = new NarrativeDeathScreen(Component.translatable("gui.dungeontrain.nap.main_menu"));
+        screen.napLevelId = levelId;
+        return screen;
+    }
+
+    /** True for the nap farewell rather than a death. */
+    private boolean nap() {
+        return napLevelId != null;
+    }
+
+    /**
+     * Leave the napped run (world deleted); nap mode only. To the title screen, or with Shift held
+     * out to the desktop: render and click both poll {@link Screen#hasShiftDown()}, so the action
+     * matches the drawn "Main Menu" / "Quit Game" label ({@link #napLeaveLabel}).
+     */
+    private void leaveNap() {
+        if (napLeaving) return;
+        napLeaving = true;
+        NapQuit.leaveNow(napLevelId, Screen.hasShiftDown());
+    }
+
+    /** The nap farewell's way out: "Quit Game" while Shift is held, else "Main Menu". */
+    private static Component napLeaveLabel() {
+        return Component.translatable(Screen.hasShiftDown() ? "menu.quit" : "gui.dungeontrain.nap.main_menu");
     }
 
     /** Dev builds only: a death screen telling {@code lifeId}'s Live Eye pages, opened on "the broadcast". */
@@ -445,7 +567,25 @@ public final class NarrativeDeathScreen extends Screen {
         }
     }
 
+    /**
+     * Dev preview: show {@code feature}'s note page as if the first question's answer had earned it.
+     * False when the survey sent no question that can carry a note.
+     */
+    public boolean previewNote(KnownFeature feature) {
+        for (int i = 0; i < pages.size(); i++) {
+            Page p = pages.get(i);
+            if (p.kind() == Kind.NOTE && p.slot() == 0) {
+                notes.put(p.survey().id(), List.of(feature));
+                if (i == currentPage) init(this.minecraft, this.width, this.height);
+                else startTransition(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
     private List<Page> buildPages() {
+        if (nap()) return buildNapPages();
         List<Page> list = new ArrayList<>();
         list.add(Page.of(Kind.FALL));
         // "The broadcast" and "the crowd" — straight after the fall, on a life that went out on the
@@ -456,16 +596,14 @@ public final class NarrativeDeathScreen extends Screen {
         }
         list.add(Page.of(Kind.DEEDS));
         list.add(Page.of(Kind.GEAR));
-        list.add(Page.of(Kind.LIVES));
-        for (SurveyQuestionPayload.Entry e : SurveyClientState.questions()) {
-            // A muted form stays in the deck but sits out of the normal Next-Screen flow (see
-            // outOfFlow), exactly like the gated-out donation page — that keeps it reachable
-            // through the envelope chip, which is where it gets un-muted.
-            list.add(Page.survey(e));
-            // The answer to a submitted bug report gets its own page straight after the question.
-            // Always in the deck, but out of flow until a real bug has been sent (see outOfFlow).
-            if (BUG_REPORT_ID.equals(e.id())) list.add(Page.of(Kind.BUG_RESPONSE));
+        // "The echo" — the echo this death left behind, after the cargo it now carries, when
+        // PlayerMob captured one (the death packet carries it; it can land a tick after the screen opens).
+        lastHasEcho = hasEcho();
+        if (lastHasEcho) {
+            list.add(Page.of(Kind.ECHO));
         }
+        list.add(Page.of(Kind.LIVES));
+        addSurveyPages(list);
         // "Support the line" — the donation ledger. Always in the list (so the "$" chip can always
         // reach it); whether it appears in the normal Next-Screen flow is gated by donateInFlow
         // (see shouldShowDonate). advance()/back() find it by kind(), not index, so the pages
@@ -474,9 +612,46 @@ public final class NarrativeDeathScreen extends Screen {
         // The photo page shows off this run's photos and photo stats, right before the final page,
         // only when there are photos or any of the stats is above zero.
         lastPhotoCount = photoSet().size();
-        lastPhotoStats = hasPhotoStats(DeathStatsCache.get());
+        lastPhotoStats = hasPhotoStats(stats());
         if (lastPhotoCount > 0 || lastPhotoStats) list.add(Page.of(Kind.PHOTOS));
         list.add(Page.of(Kind.PLATFORM));
+        if (foreign) {
+            // Another player's replayed report: the story pages only, nothing that asks or sends.
+            list.removeIf(p -> switch (p.kind()) {
+                case ECHO, SURVEY, BUG_RESPONSE, NOTE, DONATE, BROADCAST, CROWD -> true;
+                default -> false;
+            });
+        }
+        return list;
+    }
+
+    /** One page per feedback question, each followed by its bug-response or note pages. */
+    private void addSurveyPages(List<Page> list) {
+        for (SurveyQuestionPayload.Entry e : SurveyClientState.questions()) {
+            // A muted form stays in the deck but sits out of the normal Next-Screen flow (see
+            // outOfFlow), exactly like the gated-out donation page — that keeps it reachable
+            // through the envelope chip, which is where it gets un-muted.
+            list.add(Page.survey(e));
+            // The answer to a submitted bug report gets its own page straight after the question.
+            // Always in the deck, but out of flow until a real bug has been sent (see outOfFlow).
+            if (BUG_REPORT_ID.equals(e.id())) {
+                list.add(Page.of(Kind.BUG_RESPONSE));
+            } else {
+                // "You already have this" notes, out of flow until the answer earns one (see notes).
+                for (int slot = 0; slot < KNOWN_FEATURE_NOTE_PAGES; slot++) list.add(Page.note(e, slot));
+            }
+        }
+    }
+
+    /** Nap mode's deck: "a life ongoing" first, then the feedback questions (with their answer pages), then Contribute. */
+    private List<Page> buildNapPages() {
+        List<Page> list = new ArrayList<>();
+        list.add(Page.of(Kind.ONGOING));
+        addSurveyPages(list);
+        list.add(Page.of(Kind.DONATE));
+        // Kept in step with what tick() compares, so it doesn't rebuild every tick.
+        lastPhotoCount = photoSet().size();
+        lastPhotoStats = hasPhotoStats(DeathStatsCache.get());
         return list;
     }
 
@@ -494,8 +669,16 @@ public final class NarrativeDeathScreen extends Screen {
     private boolean outOfFlow(Page p) {
         if (p.kind() == Kind.DONATE) return !donateInFlow;
         if (p.kind() == Kind.BUG_RESPONSE) return bugCard == null;
+        if (p.kind() == Kind.NOTE) return noteFor(p) == null;
         String id = formId(p);
         return id != null && deckMutedForms.contains(id);
+    }
+
+    /** The note a NOTE page shows, or null while its form has earned none in that slot. */
+    private KnownFeature noteFor(Page p) {
+        if (p.survey() == null) return null;
+        List<KnownFeature> earned = notes.getOrDefault(p.survey().id(), List.of());
+        return p.slot() < earned.size() ? earned.get(p.slot()) : null;
     }
 
     /** Index of the first feedback-survey page, or -1 when the survey sent no questions. */
@@ -535,7 +718,7 @@ public final class NarrativeDeathScreen extends Screen {
      */
     private boolean shouldShowDonate() {
         if (ClientDisplayConfig.getLastNpsScore() > DONATE_NPS_THRESHOLD) return true;
-        DeathStatsPacket s = DeathStatsCache.get();
+        DeathStatsPacket s = stats();
         if (s == null) return false;
         if (s.trainTimeTicks() > DONATE_PLAYTIME_TICKS) return true;
         long runs = s.lifeDeaths();
@@ -546,13 +729,14 @@ public final class NarrativeDeathScreen extends Screen {
     protected void init() {
         // Freeze the gallery for as long as the death screen is up: no flush / eviction / texture
         // release may run while we're blitting these photos (a released texture would blank a page).
-        RideSnapshotGallery.freeze();
+        if (!foreign) RideSnapshotGallery.freeze();
         if (broadcastPage == null) {
             broadcastPage = new BroadcastPage(liveChrome);
             crowdPage = new CrowdPage(liveChrome);
+            echoPage = new EchoPage(liveChrome);
         }
         pages = buildPages();
-        donateInFlow = shouldShowDonate();
+        donateInFlow = nap() || shouldShowDonate();
         // chipReturnPage is deliberately NOT reset here: init() re-runs on every page swap, so
         // clearing it would wipe the return index between a chip click and the page landing —
         // Next Screen then paged forward instead of going back where the chip was pressed. A new
@@ -563,22 +747,26 @@ public final class NarrativeDeathScreen extends Screen {
         if (currentPage >= pages.size()) currentPage = pages.size() - 1;
         if (currentPage < 0) currentPage = 0;
         assignBackgrounds();
-        maybeSendRidePhoto();
-        maybeSendRideGallery();
-        kickDonationFetch();
+        if (!foreign && !nap()) {
+            // Death-report photos: a nap is not a death, and a replayed tribute report is not ours.
+            maybeSendRidePhoto();
+            maybeSendRideGallery();
+        }
+        if (!foreign) kickDonationFetch();
         lastSurveyCount = SurveyClientState.questions().size();
         gearAdvScroll = 0;
         donateScroll = 0f;
         donateScrollTarget = 0f;
         commentBox = null;
         LOGGER.info("[DungeonTrain] NarrativeDeathScreen: page {}/{}, surveyQuestions={}, statsCached={}",
-                currentPage, pages.size(), lastSurveyCount, DeathStatsCache.get() != null);
+                currentPage, pages.size(), lastSurveyCount, stats() != null);
 
         Page p = pages.get(currentPage);
         if (p.kind() == Kind.SURVEY && p.survey() != null && p.survey().allowComment()) {
-            commentBox = new EditBox(this.font, 0, 0, 100, 16,
+            // Grows into a text box once the answer no longer fits on one line.
+            commentBox = new games.brennan.dungeontrain.client.widget.ExpandingEditBox(this.font, 0, 0, 100, 16,
                     Component.translatable("gui.dungeontrain.death.narr.comment"));
-            commentBox.setMaxLength(256);
+            commentBox.setMaxLength(games.brennan.discordpresence.survey.SurveyLimits.MAX_COMMENT);
             String qid = p.survey().id();
             commentBox.setValue(comments.getOrDefault(qid, ""));
             // Editing an already-sent answer clears its "Sent" badge so the new text
@@ -587,6 +775,7 @@ public final class NarrativeDeathScreen extends Screen {
             commentBox.setResponder(s -> {
                 comments.put(qid, s);
                 submitted.remove(qid);
+                notes.remove(qid);
                 if (qid.equals(BUG_REPORT_ID)) bugCard = null;
             });
             // The bug question asks for a detailed free-text description; otherwise a text question
@@ -679,11 +868,13 @@ public final class NarrativeDeathScreen extends Screen {
     @Override
     public void tick() {
         ticksOpen++;
+        if (foreign) return; // a replayed report never changes under the screen
         // The death packet + survey questions arrive a tick or two after the
         // screen opens. If the survey set changed, rebuild so the pages match.
         if (SurveyClientState.questions().size() != lastSurveyCount
                 || photoSet().size() != lastPhotoCount
-                || hasPhotoStats(DeathStatsCache.get()) != lastPhotoStats) {
+                || hasPhotoStats(stats()) != lastPhotoStats
+                || (!nap() && hasEcho() != lastHasEcho)) {
             this.rebuildWidgets();
         }
     }
@@ -723,6 +914,8 @@ public final class NarrativeDeathScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        hoverX = mouseX;
+        hoverY = mouseY;
         // Advance the transition first: it may apply the deferred page switch
         // (and rebuild widgets) when the fade-out ends, so everything below sees
         // the right page.
@@ -742,7 +935,7 @@ public final class NarrativeDeathScreen extends Screen {
             mouseY = Integer.MIN_VALUE / 2;
         }
 
-        DeathStatsPacket stats = DeathStatsCache.get();
+        DeathStatsPacket stats = stats();
         DeathNarrative narr = stats != null ? stats.narrative() : DeathNarrative.EMPTY;
         Page page = pages.isEmpty() ? Page.of(Kind.FALL) : pages.get(currentPage);
 
@@ -757,10 +950,13 @@ public final class NarrativeDeathScreen extends Screen {
                 : (fromShot != null ? fromShot : bgFor(currentPage));
         int backdropPage = photoNew && toShot != null ? toPage : (fromShot != null ? fromPage : currentPage);
         // A live streamer's death clip loops behind the opening page, under the same dip-to-black.
-        boolean clip = backdropPage == openingPage && openingPage >= 0
+        boolean clip = !foreign && !nap() && backdropPage == openingPage && openingPage >= 0
             && DeathClipBackground.draw(g, this.width, this.height, ticksOpen, partialTick);
         if (clip || photo != null) {
-            if (!clip) DeathBackgroundPainter.drawPhoto(g, photo, this.width, this.height);
+            // A photo still decoding draws nothing: the solid overlay stands in for those frames.
+            if (!clip && !DeathBackgroundPainter.drawPhoto(g, photo, this.width, this.height)) {
+                g.fill(0, 0, this.width, this.height, OVERLAY);
+            }
             if (photoBlack > 0.0f) {
                 int a = Math.min(255, Math.round(photoBlack * 255.0f));
                 g.fill(0, 0, this.width, this.height, a << 24);
@@ -779,13 +975,19 @@ public final class NarrativeDeathScreen extends Screen {
         if (!pages.isEmpty() && pages.get(currentPage).kind() == Kind.DONATE) {
             g.fill(0, 0, this.width, this.height, DONATE_WASH);
         }
+        // "a life ongoing" (nap): the perks sky, its paths traced out from the Engine.
+        if (nap() && !pages.isEmpty() && pages.get(currentPage).kind() == Kind.ONGOING) {
+            drawNapSky(g, now);
+        }
 
         // Train engine: full on the first screen (as if aboard), fading evenly to
         // silence by the last screen — and rising again if the player steps back.
-        TrainEngineSound.deathScreenActive = true;
-        TrainEngineSound.deathFade = pages.size() > 1
-                ? Math.max(0.0f, 1.0f - (float) currentPage / (pages.size() - 1))
-                : 1.0f;
+        if (!nap()) {
+            TrainEngineSound.deathScreenActive = true;
+            TrainEngineSound.deathFade = pages.size() > 1
+                    ? Math.max(0.0f, 1.0f - (float) currentPage / (pages.size() - 1))
+                    : 1.0f;
+        }
 
         // Clickable regions are set by the page body / footer each frame; clear
         // any from last frame so a page that doesn't draw one can't be clicked.
@@ -795,6 +997,7 @@ public final class NarrativeDeathScreen extends Screen {
         donateRect = null;
         dollarRect = null;
         envelopeRect = null;
+        perksRect = null;
         donateTips.clear();
         donateListViewport = null;
         deleteWorldRect = null;
@@ -802,6 +1005,7 @@ public final class NarrativeDeathScreen extends Screen {
         continueRect = null;
         backRect = null;
         bugReportRect = null;
+        noteActionRect = null;
         containersRect = null;
         booksRect = null;
         writtenRect = null;
@@ -823,15 +1027,22 @@ public final class NarrativeDeathScreen extends Screen {
         if (commentBox != null) commentBox.visible = settled();
         if (uiAlpha > UI_EPS) {
             drawTopBar(g, mouseX, mouseY);
+            drawTopTrain(g);
 
-            int y = 40;
+            // The kicker stays at the top; everything under it is centred in the room above the
+            // footer, using where this page's content ended last frame (measured unshifted).
+            contentShift = centredShift(page);
+            int y = CONTENT_TOP_Y + contentShift;
             switch (page.kind()) {
                 case FALL -> y = drawFall(g, stats, narr, left, contentW, cx, y, mouseX, mouseY);
+                case ECHO -> y = drawEcho(g, stats, cx, contentW, y, mouseX, mouseY);
                 case DEEDS -> y = drawDeeds(g, stats, narr, left, contentW, cx, y, partialTick);
                 case GEAR -> y = drawGear(g, stats, narr, left, contentW, cx, y, mouseX, mouseY);
                 case LIVES -> y = drawLives(g, stats, narr, left, contentW, cx, y);
+                case ONGOING -> y = drawOngoing(g, stats, left, contentW, cx, y);
                 case SURVEY -> y = drawSurvey(g, page.survey(), left, contentW, cx, y);
                 case BUG_RESPONSE -> y = drawBugResponse(g, left, contentW, cx, y);
+                case NOTE -> y = drawNote(g, page, left, contentW, cx, y);
                 case BROADCAST -> y = broadcastPage.draw(g, liveStats(), RewardsLink.rewards(), Util.getEpochMillis(),
                         diedAtMs, left, contentW, cx, y, this.height - 32);
                 case CROWD -> y = crowdPage.draw(g, liveStats(), RewardsLink.rewards(), Util.getEpochMillis(),
@@ -840,6 +1051,8 @@ public final class NarrativeDeathScreen extends Screen {
                 case PHOTOS -> y = drawPhotos(g, left, contentW, cx, y, mouseX, mouseY);
                 case PLATFORM -> y = drawPlatform(g, narr, left, contentW, cx, y);
             }
+            contentBottoms.put(currentPage, y - contentShift);
+            contentShift = 0;
 
             drawFooter(g, page, mouseX, mouseY);
 
@@ -851,6 +1064,10 @@ public final class NarrativeDeathScreen extends Screen {
             // Cargo-page hover tooltips last, above everything — only when settled.
             if (page.kind() == Kind.GEAR && stats != null && settled()) {
                 drawCargoTooltips(g, stats, mouseX, mouseY);
+            }
+            // Echo-page item and armour-bar tooltips (same "settled" gate).
+            if (page.kind() == Kind.ECHO && settled()) {
+                echoPage.drawTooltips(g, mouseX, mouseY);
             }
             // All-lives icon-row hover tooltips (same "settled" gate as the cargo row).
             if (page.kind() == Kind.LIVES && stats != null && settled()) {
@@ -881,6 +1098,10 @@ public final class NarrativeDeathScreen extends Screen {
                 g.renderTooltip(this.font,
                         Component.translatable("gui.dungeontrain.death.narr.donate_chip_tip"), mouseX, mouseY);
             }
+            // Perks chip hover — what it does.
+            if (settled() && perksRect != null && perksRect.has(mouseX, mouseY)) {
+                g.renderTooltip(this.font, Component.translatable("key.dungeontrain.perks"), mouseX, mouseY);
+            }
             // Envelope chip hover — what it does.
             if (settled() && envelopeRect != null && envelopeRect.has(mouseX, mouseY)) {
                 g.renderTooltip(this.font,
@@ -906,17 +1127,18 @@ public final class NarrativeDeathScreen extends Screen {
      * is used instead.
      */
     private void assignBackgrounds() {
-        if (!ClientDisplayConfig.isRideSnapshotsEnabled() || RideSnapshotGallery.isEmpty() || pages.isEmpty()) {
+        if (foreign || !ClientDisplayConfig.isRideSnapshotsEnabled() || RideSnapshotGallery.isEmpty() || pages.isEmpty()) {
             pageBackgrounds = NO_BACKGROUNDS;
             return;
         }
         List<List<SnapshotTag>> chains = new ArrayList<>(pages.size());
         for (Page p : pages) chains.add(chainFor(p.kind()));
         pageBackgrounds = DeathBackgroundAssigner.assign(chains, RideSnapshotGallery.all());
-        // Pre-resolve now so the first frame of each page doesn't hitch loading a disk-backed photo.
+        // Start decoding now so each page's photo is ready by the time it is drawn. Only the decode
+        // is started: reading a disk-backed photo here froze the screen for a second as it opened.
         // Only the assigned shots (≈ one per page) are touched, not the whole gallery.
         for (RideSnapshot s : pageBackgrounds) {
-            if (s != null) s.texture();
+            if (s != null) s.preloadAsync(Util.backgroundExecutor());
         }
     }
 
@@ -924,10 +1146,11 @@ public final class NarrativeDeathScreen extends Screen {
     private static List<SnapshotTag> chainFor(Kind kind) {
         return switch (kind) {
             case FALL     -> List.of(SnapshotTag.SCENIC);
+            case ECHO     -> List.of(SnapshotTag.SOCIAL, SnapshotTag.SCENIC);
             case DEEDS    -> List.of(SnapshotTag.COMBAT, SnapshotTag.SCENIC);
             case GEAR     -> List.of(SnapshotTag.GEAR, SnapshotTag.SCENIC);
-            case LIVES    -> List.of(SnapshotTag.SOCIAL, SnapshotTag.SCENIC);
-            case BROADCAST, CROWD, SURVEY, BUG_RESPONSE, DONATE, PHOTOS, PLATFORM -> List.of();
+            case LIVES, ONGOING -> List.of(SnapshotTag.SOCIAL, SnapshotTag.SCENIC);
+            case BROADCAST, CROWD, SURVEY, BUG_RESPONSE, NOTE, DONATE, PHOTOS, PLATFORM -> List.of();
         };
     }
 
@@ -944,28 +1167,32 @@ public final class NarrativeDeathScreen extends Screen {
             case DEEDS -> UiAnalytics.PAGE_DEEDS;
             case GEAR -> UiAnalytics.PAGE_GEAR;
             case LIVES -> UiAnalytics.PAGE_LIVES;
-            case SURVEY, BUG_RESPONSE -> UiAnalytics.PAGE_SURVEY;
+            case SURVEY, BUG_RESPONSE, NOTE -> UiAnalytics.PAGE_SURVEY;
             case BROADCAST -> UiAnalytics.PAGE_BROADCAST;
             case CROWD -> UiAnalytics.PAGE_CROWD;
             case DONATE -> UiAnalytics.PAGE_DONATE;
             case PLATFORM -> UiAnalytics.PAGE_PLATFORM;
             // Untracked: UiAnalytics PAGE_* ids are lock-step with the relay's ui-events.js.
-            case PHOTOS -> null;
+            case PHOTOS, ECHO -> null;
+            // Nap mode only, and nap mode sends no analytics.
+            case ONGOING -> null;
         };
     }
 
     /** Start timing a newly-shown page and fire its {@code open} funnel event (consent-gated). */
     private void openPageAnalytics(Page page) {
-        openedPage = pageAnalyticsId(page.kind());
+        // Naps stay out of the death funnel (and the relay accepts no nap surface).
+        openedPage = nap() ? null : pageAnalyticsId(page.kind());
         openedQuestionId = page.kind() == Kind.SURVEY && page.survey() != null ? page.survey().id() : null;
         pageOpenedAtMs = Util.getMillis();
-        if (openedPage == null) return; // untracked page — leavePageAnalytics skips it too
+        ongoingSkipMs = 0L;
+        if (openedPage == null || foreign) return; // untracked page — leavePageAnalytics skips it too
         UiAnalytics.pageOpen(UiAnalytics.SURFACE_DEATH_SCREEN, openedPage, openedQuestionId);
     }
 
     /** Close the currently-timed page: fire its {@code page_time} with the dwell so far. Idempotent. */
     private void leavePageAnalytics() {
-        if (openedPage == null) return;
+        if (openedPage == null || foreign) return;
         UiAnalytics.pageTime(UiAnalytics.SURFACE_DEATH_SCREEN, openedPage, openedQuestionId,
                 Util.getMillis() - pageOpenedAtMs);
         openedPage = null;
@@ -1141,14 +1368,15 @@ public final class NarrativeDeathScreen extends Screen {
         // The fall-page title is the second-person death cause ("You fell from a high
         // place") when the server sent one, wrapped in the kicker style so a long cause
         // can't clip; otherwise the static "the fall" kicker.
-        if (s != null && s.deathCause() != null && !s.deathCause().isEmpty()) {
-            y = drawCentered(g, Component.literal(s.deathCause()), cx, w, y, KICKER) + 3;
+        if (foreign && !foreignTitle.isEmpty()) {
+            y = drawCentered(g, Component.literal(foreignTitle), cx, w, y - contentShift, KICKER) + 3 + contentShift;
+        } else if (s != null && s.deathCause() != null && !s.deathCause().isEmpty()) {
+            y = drawCentered(g, Component.literal(s.deathCause()), cx, w, y - contentShift, KICKER) + 3 + contentShift;
         } else {
             drawKicker(g, cx, y, "gui.dungeontrain.death.narr.kicker_fall");
             y += 14;
         }
-        drawTrain(g, left, w, y, currentPage);
-        y += 46;
+        y += TRAIN_GAP;
         y = drawQuestion(g, n.fallQuestion(), cx, w, y);
         y = drawNarration(g, n.fallNarration(), cx, w, y);
         y += 10;
@@ -1161,12 +1389,29 @@ public final class NarrativeDeathScreen extends Screen {
         return y + 34;
     }
 
+    /** "The echo": kicker, question, then the inventory-style panel ({@link EchoPage}). */
+    private int drawEcho(GuiGraphics g, DeathStatsPacket s, int cx, int w, int y, int mouseX, int mouseY) {
+        drawKicker(g, cx, y, "gui.dungeontrain.death.echo.kicker");
+        // No train gap here: the card takes that room to grow (it fills down to the footer).
+        y += 14;
+        y = drawQuestion(g, Component.translatable("gui.dungeontrain.death.echo.question").getString(), cx, w, y);
+        y += 1;
+        if (s == null || s.echo() == null) return y;
+        return echoPage.draw(g, s.echo(), s.cartsTravelled(), cx, y, this.height - 32 + contentShift, w,
+                mouseX, mouseY, settled());
+    }
+
+    /** Whether the death packet carries this death's echo (the echo page's subject). */
+    private static boolean hasEcho() {
+        DeathStatsPacket s = DeathStatsCache.get();
+        return s != null && s.echo() != null;
+    }
+
     private int drawDeeds(GuiGraphics g, DeathStatsPacket s, DeathNarrative n,
                           int left, int w, int cx, int y, float partialTick) {
         drawKicker(g, cx, y, "gui.dungeontrain.death.narr.kicker_deeds");
         y += 14;
-        drawTrain(g, left, w, y, currentPage);
-        y += 46;
+        y += TRAIN_GAP;
         y = drawQuestion(g, n.deedsQuestion(), cx, w, y);
         y = drawNarration(g, n.deedsNarration(), cx, w, y);
         y += 10;
@@ -1211,8 +1456,7 @@ public final class NarrativeDeathScreen extends Screen {
                          int left, int w, int cx, int y, int mouseX, int mouseY) {
         drawKicker(g, cx, y, "gui.dungeontrain.death.narr.kicker_gear");
         y += 14;
-        drawTrain(g, left, w, y, currentPage);
-        y += 46;
+        y += TRAIN_GAP;
         y = drawQuestion(g, n.gearQuestion(), cx, w, y);
         y = drawNarration(g, n.gearNarration(), cx, w, y);
         y += 8;
@@ -1396,8 +1640,7 @@ public final class NarrativeDeathScreen extends Screen {
                           int left, int w, int cx, int y) {
         drawKicker(g, cx, y, "gui.dungeontrain.death.narr.kicker_lives");
         y += 14;
-        drawTrain(g, left, w, y, currentPage);
-        y += 46;
+        y += TRAIN_GAP;
         y = drawQuestion(g, n.livesQuestion(), cx, w, y);
         if (!n.livesSubline().isEmpty()) {
             y = drawCentered(g, styled(n.livesSubline()), cx, w, y, SUBLINE);
@@ -1405,6 +1648,214 @@ public final class NarrativeDeathScreen extends Screen {
         }
         y = drawNarration(g, n.livesNarration(), cx, w, y);
         y += 10;
+        return drawLifetimeTotals(g, s, left, w, y);
+    }
+
+    /**
+     * The nap farewell's first page: "a life ongoing". The ride count as an ordinal ("The fifth to ride,
+     * and not yet to fall.") over the perks sky ({@link #drawNapSky}): one line per previous life, then
+     * this life's, still open. The quiet totals line holds only the lives before this one
+     * ({@code RunStatsEvents#napPacket}); a first life has none.
+     */
+    private int drawOngoing(GuiGraphics g, DeathStatsPacket s, int left, int w, int cx, int y) {
+        // Every line here sits over the sky's star lines, so each gets a halo in the sky's own colour.
+        drawHaloed(g, Component.translatable("gui.dungeontrain.nap.ongoing.kicker"), cx, w, y, KICKER);
+        y += 14;
+        y += TRAIN_GAP;
+        if (s == null) return y;
+        long past = Math.max(0L, s.lifeDeaths());
+        String locale = Minecraft.getInstance().getLanguageManager().getSelected();
+        String nth = LocaleOrdinalWords.forLocale(locale, past + 1L, LocaleOrdinalWords.Gender.MASCULINE);
+        String headline = Component.translatable("gui.dungeontrain.nap.ongoing.headline", nth).getString();
+        y = drawHaloed(g, styled(headline), cx, w, y + 2, QUESTION) + 2;
+        y += 2;
+        Component sub = past == 0L ? Component.translatable("gui.dungeontrain.nap.ongoing.subline_first")
+            : PluralRules.clause(locale, "gui.dungeontrain.nap.ongoing.subline_past", past);
+        y = drawHaloed(g, sub, cx, w, y, NARR);
+
+        int rowY = this.height - 28;
+        // The question asks while the paths cycle; once this life's path settles the sky speaks for itself.
+        boolean settled = napSky != null && napSky.settled(ongoingStart(), Util.getMillis());
+        if (!settled) {
+            drawHaloed(g, Component.translatable("gui.dungeontrain.nap.ongoing.question"), cx, w, rowY - 14, NAP_SKY_TEXT);
+        }
+        if (past > 0L) drawOngoingCards(g, s, y);
+        return y;
+    }
+
+    /** Width of one "a life ongoing" totals card, and the gap between cards and to the screen edge. */
+    private static final int ONGOING_CARD_W = 76, ONGOING_CARD_GAP = 4, ONGOING_CARD_EDGE = 12;
+    /** A totals card's height, as {@link #drawCell} draws it. */
+    private static final int ONGOING_CARD_H = 26;
+    /** The cards appear one at a time: the first this long after the sky's path settles, then one per step. */
+    private static final long ONGOING_CARD_DELAY_MS = 300L, ONGOING_CARD_STEP_MS = 450L, ONGOING_CARD_FADE_MS = 500L;
+    /** Next Screen and Main Menu show by this long into "a life ongoing", whatever is still coming. */
+    private static final long ONGOING_REVEAL_CAP_MS = 12_000L;
+    /** Next Screen and Main Menu fade in over this long once the last card is in. */
+    private static final long ONGOING_CONTROLS_FADE_MS = 400L;
+    /** How far a card rises as it fades in, in GUI pixels. */
+    private static final int ONGOING_CARD_RISE = 4;
+    /** Below this a card isn't drawn: the font draws near-zero alpha text fully opaque. */
+    private static final float ONGOING_CARD_MIN_ALPHA = 0.03f;
+
+    /**
+     * The lives before this one, as a column of cards down the right edge of "a life ongoing": how
+     * many lives, time aboard, carriages, distance. Centred on the sky's middle but never above {@code textBottom}
+     * (the headline lines run wide), each card backed by the sky's colour so the star lines don't
+     * show through it. They wait for this life's path to settle on the sky, then fade in one at a
+     * time, top first, each rising a little as it comes.
+     */
+    private void drawOngoingCards(GuiGraphics g, DeathStatsPacket s, int textBottom) {
+        List<String[]> cards = ongoingCards(s);
+        int columnH = cards.size() * ONGOING_CARD_H + (cards.size() - 1) * ONGOING_CARD_GAP;
+        int skyMid = (NAP_SKY_TOP + (this.height - NAP_SKY_BOTTOM_GAP)) / 2;
+        int top = Math.max(textBottom + ONGOING_CARD_GAP * 2, skyMid - columnH / 2);
+        int centerX = this.width - ONGOING_CARD_EDGE - ONGOING_CARD_W / 2;
+        int x = centerX - ONGOING_CARD_W / 2;
+        long from = ongoingCardsFrom();
+        if (from == Long.MAX_VALUE) return; // the sky is still coming
+        long shown = Util.getMillis() - from - ONGOING_CARD_DELAY_MS;
+        float pageAlpha = uiAlpha;
+        try {
+            for (int i = 0; i < cards.size(); i++) {
+                float k = Mth.clamp((shown - i * ONGOING_CARD_STEP_MS) / (float) ONGOING_CARD_FADE_MS, 0.0f, 1.0f);
+                float cardAlpha = pageAlpha * smooth(k);
+                if (cardAlpha < ONGOING_CARD_MIN_ALPHA) continue;
+                uiAlpha = cardAlpha;
+                int y = top + i * (ONGOING_CARD_H + ONGOING_CARD_GAP) + Math.round((1.0f - smooth(k)) * ONGOING_CARD_RISE);
+                g.fill(x, y, x + ONGOING_CARD_W, y + ONGOING_CARD_H, fade(0xFF000000 | NapSkyPainter.BG));
+                drawCell(g, centerX, y, cards.get(i)[0], cards.get(i)[1], ONGOING_CARD_W);
+            }
+        } finally {
+            uiAlpha = pageAlpha;
+        }
+    }
+
+    /** The totals cards, top to bottom, as {value, label key}: lives first, then the lifetime totals. */
+    private List<String[]> ongoingCards(DeathStatsPacket s) {
+        return List.of(
+            new String[] {Long.toString(s.lifeDeaths()), "gui.dungeontrain.nap.ongoing.lbl_lives"},
+            new String[] {fmtAboard(s.lifeTrainTicks()), "gui.dungeontrain.death.narr.lbl_total_aboard"},
+            new String[] {Long.toString(s.lifeCarriages()), "gui.dungeontrain.death.narr.lbl_carriages"},
+            new String[] {fmtDist(s.lifeDistance()), "gui.dungeontrain.death.narr.lbl_distance"});
+    }
+
+    /** True while "a life ongoing" is the page on screen in the nap farewell. */
+    private boolean onOngoingPage() {
+        return nap() && !pages.isEmpty() && pages.get(currentPage).kind() == Kind.ONGOING;
+    }
+
+    /** The start of "a life ongoing"'s animation clock: the page's open time, pulled back by any skip. */
+    private long ongoingStart() {
+        return pageOpenedAtMs - ongoingSkipMs;
+    }
+
+    /**
+     * When the cards start counting: this life's path settling on the sky, or the page opening when no
+     * sky geometry is bundled (nothing will settle). {@link Long#MAX_VALUE} while the sky is still coming.
+     */
+    private long ongoingCardsFrom() {
+        if (napSky != null) return napSky.settledAt(ongoingStart());
+        return NapSky.get() == null ? ongoingStart() : Long.MAX_VALUE;
+    }
+
+    /**
+     * When "a life ongoing" has finished showing itself: the last card fully in, or the path settled
+     * when there are no cards (a first life). Never later than {@link #ONGOING_REVEAL_CAP_MS} into the
+     * page, so missing stats (the server's send can fail) can't leave the farewell with no way out.
+     */
+    private long ongoingRevealDoneAt() {
+        long cap = ongoingStart() + ONGOING_REVEAL_CAP_MS;
+        DeathStatsPacket s = DeathStatsCache.get();
+        long from = ongoingCardsFrom();
+        if (s == null || from == Long.MAX_VALUE) return cap;
+        int cards = s.lifeDeaths() > 0L ? ongoingCards(s).size() : 0;
+        if (cards == 0) return Math.min(cap, from);
+        return Math.min(cap, from + ONGOING_CARD_DELAY_MS + (cards - 1) * ONGOING_CARD_STEP_MS + ONGOING_CARD_FADE_MS);
+    }
+
+    /**
+     * How present Next Screen and Main Menu are: on "a life ongoing" they wait for the cards, then
+     * fade in; on every other page they are simply there.
+     */
+    private float ongoingControlsAlpha() {
+        if (!onOngoingPage()) return 1.0f;
+        long doneAt = ongoingRevealDoneAt();
+        return smooth(Mth.clamp((Util.getMillis() - doneAt) / (float) ONGOING_CONTROLS_FADE_MS, 0.0f, 1.0f));
+    }
+
+    /**
+     * A click on "a life ongoing" before it has finished: jump the sky and the cards to their end, so
+     * the controls fade in now. Returns false when there is nothing left to skip.
+     */
+    private boolean skipOngoingReveal() {
+        if (!onOngoingPage()) return false;
+        long doneAt = ongoingRevealDoneAt();
+        long now = Util.getMillis();
+        if (doneAt <= now) return false;
+        ongoingSkipMs += doneAt - now;
+        return true;
+    }
+
+    /**
+     * {@code text} centred and wrapped like {@link #drawCentered}, over a soft halo in the nap sky's
+     * background colour: rings of copies 1 to {@link #HALO_RINGS} pixels out, fainter further out.
+     * The halo copies are unstyled, so styled figures do not tint it.
+     */
+    private int drawHaloed(GuiGraphics g, Component text, int cx, int w, int y, int color) {
+        Component plain = Component.literal(text.getString());
+        PoseStack ps = g.pose();
+        for (int r = HALO_RINGS; r >= 1; r--) {
+            int a = Math.round(0xFF * HALO_ALPHA[r - 1]);
+            int halo = fade((a << 24) | NapSkyPainter.BG);
+            for (int[] d : HALO_DIRS) {
+                ps.pushPose();
+                ps.translate(d[0] * r, d[1] * r, 0);
+                DeathScreenText.drawCentered(g, this.font, plain, cx, w, y, halo);
+                ps.popPose();
+            }
+        }
+        return drawCentered(g, text, cx, w, y, color);
+    }
+
+    /**
+     * The perks sky behind "a life ongoing" ({@link NapSkyPainter}), filling the screen under the text,
+     * the constellation centred in the space between the headline and the footer. Waits for the
+     * lifetime stats (the number of past lives).
+     */
+    private void drawNapSky(GuiGraphics g, long now) {
+        DeathStatsPacket s = DeathStatsCache.get();
+        if (napSky == null) {
+            NapSky sky = NapSky.get();
+            if (s == null || sky == null) return;
+            UUID player = this.minecraft != null && this.minecraft.getUser() != null
+                ? this.minecraft.getUser().getProfileId() : null;
+            napSky = new NapSkyPainter(sky, player, s.lifeDeaths(), now ^ System.nanoTime(), napSkyLives(sky));
+        }
+        double top = NAP_SKY_TOP, bottom = this.height - NAP_SKY_BOTTOM_GAP;
+        double size = Math.min(this.width - 24, (bottom - top) * 1.3);
+        double cy = (top + bottom) / 2.0 + size * 0.04;
+        napSky.render(g, this.width, this.height, this.width / 2.0, cy, size, ongoingStart(), now, uiAlpha);
+    }
+
+    /**
+     * The perk history the nap sky draws: past lives' activated perks and this life's so far. The plain
+     * sky ({@link NapSkyLives#NONE}) while perks are off.
+     */
+    private NapSkyLives napSkyLives(NapSky sky) {
+        boolean on = games.brennan.dungeontrain.perks.PerksGate.isOnClient();
+        if (!on || this.minecraft == null || this.minecraft.player == null) {
+            return NapSkyLives.NONE;
+        }
+        NapSkyStars stars = NapSkyStars.match(sky,
+            games.brennan.dungeontrain.perks.PerkTreeLoader.get());
+        return NapSkyLives.of(sky, stars,
+            PerkClientLives.get().lives(),
+            games.brennan.dungeontrain.perks.Perks.state(this.minecraft.player).active().keySet(), true);
+    }
+
+    /** The six lifetime text tiles and the 3×3 icon grid, shared by "all your lives" and "a life ongoing". */
+    private int drawLifetimeTotals(GuiGraphics g, DeathStatsPacket s, int left, int w, int y) {
         if (s != null) {
             // Left: the six lifetime text tiles (narrowed, 3 cols × 2 rows). Right: a 3×3 hover-icon
             // grid, top-aligned with the tiles, so the icons sit beside — not below — the text.
@@ -1497,20 +1948,41 @@ public final class NarrativeDeathScreen extends Screen {
     private int drawBugResponse(GuiGraphics g, int left, int w, int cx, int y) {
         drawKicker(g, cx, y, "gui.dungeontrain.death.narr.kicker_upgrades");
         y += 14;
-        drawTrain(g, left, w, y, currentPage);
-        y += 46;
+        y += TRAIN_GAP;
         if (bugCard == null) return y;
         // Wider than the page column: the card carries buttons and release titles.
         int cardW = Math.max(w, Math.min(this.width - 24, 460));
         return bugCard.render(g, this.font, bugCardChrome, cx, cardW, y) + 4;
     }
 
+    /** A "you already have this" note from Brennan, after the answer that asked for it. */
+    private int drawNote(GuiGraphics g, Page page, int left, int w, int cx, int y) {
+        drawKicker(g, cx, y, "gui.dungeontrain.known_feature.kicker");
+        y += 14;
+        y += TRAIN_GAP;
+        KnownFeature note = noteFor(page);
+        if (note == null) return y;
+        y = drawQuestion(g, KnownFeatureNotes.title(note).getString(), cx, w, y);
+        y += 6;
+        for (Component paragraph : KnownFeatureNotes.paragraphs(note)) {
+            y = drawCentered(g, paragraph, cx, w, y, NARR);
+            y += 6;
+        }
+        Component label = KnownFeatureNotes.buttonLabel(note);
+        if (label != null) {
+            y += 4;
+            int bw = Math.max(140, this.font.width(label) + 24);
+            noteActionRect = drawBevel(g, cx - bw / 2, y, bw, 20, label, BTN_BG, BTN_LIGHT, BTN_DARK, BTN_TEXT);
+            y += 26;
+        }
+        return y;
+    }
+
     private int drawSurvey(GuiGraphics g, SurveyQuestionPayload.Entry e, int left, int w, int cx, int y) {
         scoreRects.clear();
         drawKicker(g, cx, y, "gui.dungeontrain.death.narr.kicker_ledger");
         y += 14;
-        drawTrain(g, left, w, y, currentPage);
-        y += 46;
+        y += TRAIN_GAP;
         // The first survey question keeps the calm "ledger" intro; the second (and any later)
         // question switches to a more urgent plea. drawSurvey only runs for the current page, so
         // the survey's ordinal is how many SURVEY pages occur up to and including this one.
@@ -1553,7 +2025,7 @@ public final class NarrativeDeathScreen extends Screen {
                     boolean sel = selected == value;
                     g.fill(tx, y, tx + cellW, y + tileH, fade(sel ? BTN_PRI_BG : SCORE_BG));
                     drawBorder(g, tx, y, cellW, tileH, sel ? BTN_PRI_LIGHT : SCORE_BORDER);
-                    drawCenteredStr(g, Component.translatableWithFallback(SurveyKeys.optionKey(e.id(), i), options.get(i)).getString(),
+                    drawCenteredStr(g, games.brennan.dungeontrain.hack.BugOptionLabels.component(e.id(), i, options.get(i)).getString(),
                             tx + cellW / 2, y + (tileH - this.font.lineHeight) / 2 + 1,
                             sel ? 0xFFFFFFFF : SCORE_TEXT);
                     scoreRects.add(new Rect(tx, y, cellW, tileH));
@@ -1579,10 +2051,20 @@ public final class NarrativeDeathScreen extends Screen {
             }
             if (e.allowComment() && commentBox != null) {
                 int boxW = Math.min(w, 256);
+                // Once the note overflows one line the box becomes a text area: the screen's width, and the
+                // page's free room (last frame's measure) in height, so nothing is pushed under the footer.
+                if (commentBox instanceof games.brennan.dungeontrain.client.widget.ExpandingEditBox grow) {
+                    grow.setBaseWidth(boxW);
+                    grow.setMaxHeight(commentBox.getHeight() + freeRoom() - COMMENT_ROOM_SLACK);
+                    // Full screen from the box's corner, only where this page is the window's screen.
+                    boolean canFull = this.minecraft != null && this.minecraft.screen == this && !onTv();
+                    grow.setOnFullscreen(canFull ? () -> openNoteFullscreen(e) : null);
+                    if (grow.isExpanded()) boxW = Math.max(boxW, this.width - 40);
+                }
                 commentBox.setX(cx - boxW / 2);
                 commentBox.setY(y);
                 commentBox.setWidth(boxW);
-                y += 16 + 6;
+                y += commentBox.getHeight() + 6;
             }
             // Privacy notice: only when the bug question has a real-bug option selected (not "No"),
             // warning that recent logs will be attached. For "Lag" the notice also mentions the
@@ -1613,8 +2095,7 @@ public final class NarrativeDeathScreen extends Screen {
     private int drawDonate(GuiGraphics g, int left, int w, int cx, int y, int mouseX, int mouseY) {
         drawKicker(g, cx, y, "gui.dungeontrain.death.narr.kicker_donate");
         y += 14;
-        drawTrain(g, left, w, y, currentPage);
-        y += 46;
+        y += TRAIN_GAP;
 
         DonationSummaryClient.Summary s = DonationSummaryCache.get();
         // Resolved before the narration, not with the tiles below, because the pitch itself quotes
@@ -1690,7 +2171,7 @@ public final class NarrativeDeathScreen extends Screen {
         int lc0 = left + cellW / 2;
         int lc1 = left + cellW + cellGap + cellW / 2;
         int ly = y + 30;
-        String costValue = s.monthlyCostUsd() >= 0 ? fmtUsd(s.monthlyCostUsd()) : "—";
+        String costValue = s.monthlyCostUsd() >= 0 ? fmtUsd(s.monthlyCostUsd()) : "?";
 
         // Slot 1 — the ask. One card with three renderings, picked off the ladder: the running cost
         // in orange while the bill is what is being asked for; the next rung's cost in orange, with
@@ -1751,7 +2232,10 @@ public final class NarrativeDeathScreen extends Screen {
         drawCenteredStr(g, Component.translatable("gui.dungeontrain.death.narr.lbl_leaderboard_monthly"),
                 rightX + colW / 2, y, KICKER);
         int listTop = y + 12;
-        int listH = Math.max(this.font.lineHeight + 2, leftBottom - listTop); // align to the left block
+        // Down to just above the footer's buttons, so the names use the room under the tiles; never
+        // shorter than the left block.
+        int listBottom = Math.max(leftBottom, this.height - 28 - DONATE_LIST_FOOT_GAP);
+        int listH = Math.max(this.font.lineHeight + 2, listBottom - listTop);
         int rowH = this.font.lineHeight + 2;
         List<DonationSummaryClient.Entry> board = s.monthly();
         donateListMaxScroll = Math.max(0, board.size() * rowH - listH);
@@ -1845,7 +2329,7 @@ public final class NarrativeDeathScreen extends Screen {
         // Contribute click, so a difference can be traced to where in the page it happened. The
         // pair rides alongside it for the rotating arm, whose arm id alone cannot say what was
         // on screen.
-        UiAnalytics.setVariant(donateAssignment.experimentId(), donateAssignment.arm(),
+        if (!foreign) UiAnalytics.setVariant(donateAssignment.experimentId(), donateAssignment.arm(),
                 assigned.rotating() ? donatePair.id() : null);
     }
 
@@ -1965,8 +2449,7 @@ public final class NarrativeDeathScreen extends Screen {
     private int drawPlatform(GuiGraphics g, DeathNarrative n, int left, int w, int cx, int y) {
         drawKicker(g, cx, y, "gui.dungeontrain.death.narr.kicker_platform");
         y += 14;
-        drawTrain(g, left, w, y, currentPage);
-        y += 46;
+        y += TRAIN_GAP;
         // Fallback so the final page is never blank — e.g. a low-deaths Free Play
         // (creative) death where no conditioned platform lore entry matched.
         String platformNarration = n.platformNarration();
@@ -1994,13 +2477,19 @@ public final class NarrativeDeathScreen extends Screen {
         int upW = updateLabel != null ? this.font.width(updateLabel) + 20 : 0;
         int gap = updateLabel != null ? 6 : 0;
         int bx = cx - (baW + gap + upW) / 2;
-        boardAnewRect = drawBevel(g, bx, y, baW, baH, runEndLabel(false),
+        boardAnewRect = foreign ? null : drawBevel(g, bx, y, baW, baH, runEndLabel(false),
                 shiftReboard ? BTN_PRI_SHIFT_BG : BTN_PRI_BG,
                 shiftReboard ? BTN_PRI_SHIFT_LIGHT : BTN_PRI_LIGHT,
                 BTN_DARK, 0xFFFFFFFF);
-        if (updateLabel != null) {
+        if (updateLabel != null && !foreign) {
             updateRect = drawBevel(g, bx + baW + gap, y, upW, baH, updateLabel,
                     BTN_UPD_BG, BTN_UPD_LIGHT, BTN_DARK, 0xFFFFFFFF);
+        }
+        // Another player's recap on a tribute TV: none of the ways out are the viewer's. Leave the
+        // line would take them out of their own world, so the page ends at the epitaph.
+        if (foreign) {
+            platformLeaveRect = null;
+            return y;
         }
         y += baH + 8;
         // Leave the line — smaller, secondary, beneath it. Hold Shift to convert it
@@ -2076,11 +2565,6 @@ public final class NarrativeDeathScreen extends Screen {
         }
 
         @Override
-        public void train(GuiGraphics g, int left, int w, int y) {
-            drawTrain(g, left, w, y, currentPage);
-        }
-
-        @Override
         public void cell(GuiGraphics g, int centerX, int y, String value, Component label, int cw) {
             drawCell(g, centerX, y, value, label, cw, VALUE);
         }
@@ -2127,6 +2611,34 @@ public final class NarrativeDeathScreen extends Screen {
     private void drawTopBar(GuiGraphics g, int mouseX, int mouseY) {
         g.drawString(this.font, Component.translatable("gui.dungeontrain.death.narr.brand"),
                 12, 10, fade(0xFF7A828C), false);
+        if (nap()) {
+            // One way out at any point: Main Menu, which leaves the napped run. Holding Shift turns
+            // it into the death screen's darker "Quit Game" chip, which quits to the desktop.
+            // On "a life ongoing" it waits, with Next Screen, for the page to finish showing itself.
+            boolean quit = Screen.hasShiftDown();
+            Component menu = napLeaveLabel();
+            int menuW = this.font.width(menu) + 16;
+            int menuX = this.width - 10 - menuW;
+            leaveRect = null;
+            float controls = ongoingControlsAlpha();
+            if (controls >= ONGOING_CARD_MIN_ALPHA) {
+                float pageAlpha = uiAlpha;
+                uiAlpha = pageAlpha * controls;
+                try {
+                    leaveRect = quit
+                            ? drawChip(g, menuX, 8, menu, CHIP_LV_QUIT_BG, CHIP_LV_QUIT_BORDER, CHIP_LV_QUIT_TEXT)
+                            : drawChip(g, menuX, 8, menu, CHIP_LV_BORDER, CHIP_LV_TEXT);
+                } finally {
+                    uiAlpha = pageAlpha;
+                }
+            }
+            reboardRect = null;
+            // "$" beside it, as on a death's last page: jumps to the Contribute page from any question.
+            Component dollar = Component.literal("$");
+            int dollarW = this.font.width(dollar) + 16;
+            dollarRect = drawChip(g, menuX - 6 - dollarW, 8, dollar, CHIP_PH_BORDER, CHIP_PH_TEXT);
+            return;
+        }
         // Right-aligned: [photos] [reboard] [leave]. leave on the far right. Holding
         // Shift turns the leave chip into a "Quit Game" chip (darker, lighter border + text)
         // and turns the reboard chip blue — signalling reboard will preserve the current
@@ -2139,12 +2651,18 @@ public final class NarrativeDeathScreen extends Screen {
         Component reboard = runEndLabel(true);
         int leaveW = this.font.width(leave) + 16;
         int reboardW = this.font.width(reboard) + 16;
-        int leaveX = this.width - 10 - leaveW;
+        // On a tribute TV a fullscreen toggle sits in the very corner, right of leave: it lifts the
+        // page onto the window, and while it is up there it is the way back down, as Esc is.
+        boolean onTv = onTv();
+        int fsW = onTv ? FULLSCREEN_CHIP_W : 0;
+        fullscreenRect = onTv ? drawFullscreenChip(g, this.width - 10 - fsW, 8, zoomedOnWindow(), mouseX, mouseY) : null;
+        // A wide gap from Leave: aimed through a TV from across a room, a chip is a coarse target.
+        int leaveX = this.width - 10 - leaveW - (onTv ? fsW + 14 : 0);
         int reboardX = leaveX - 6 - reboardW;
-        leaveRect = shiftHeld
+        leaveRect = foreign ? null : shiftHeld
                 ? drawChip(g, leaveX, 8, leave, CHIP_LV_QUIT_BG, CHIP_LV_QUIT_BORDER, CHIP_LV_QUIT_TEXT)
                 : drawChip(g, leaveX, 8, leave, CHIP_LV_BORDER, CHIP_LV_TEXT);
-        reboardRect = shiftReboard
+        reboardRect = foreign ? null : shiftReboard
                 ? drawChip(g, reboardX, 8, reboard, CHIP_RB_SHIFT_BORDER, CHIP_RB_SHIFT_TEXT)
                 : drawChip(g, reboardX, 8, reboard, CHIP_RB_BORDER, CHIP_RB_TEXT);
 
@@ -2162,7 +2680,7 @@ public final class NarrativeDeathScreen extends Screen {
         int chipLeftX = reboardX;
         deleteWorldRect = null;
         boolean deleteOn = ClientDisplayConfig.isDeleteWorldOnReboard();
-        if (!remote() && (shiftHeld || !deleteOn)) {
+        if (!foreign && !remote() && (shiftHeld || !deleteOn)) {
             int trashW = 14;
             chipLeftX = reboardX - 6 - trashW;
             deleteWorldRect = drawTrashChip(g, chipLeftX, 8, deleteOn);
@@ -2192,6 +2710,14 @@ public final class NarrativeDeathScreen extends Screen {
             // no questions (disabled / no webhook / no consent), so it is never a dead control.
             if (firstSurveyPageIndex() >= 0) {
                 envelopeRect = drawEnvelopeChip(g, dollarRect.x() - 6 - 14, 8);
+            }
+            // "✦" → the perks menu, leftmost: only on the tribute visit's own recap, the one with a
+            // perks menu to go back to.
+            if (!foreign && games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.canShowPerks(this)) {
+                int starAnchorX = envelopeRect != null ? envelopeRect.x() : dollarRect.x();
+                Component star = Component.literal("\u2726");
+                int starW = this.font.width(star) + 16;
+                perksRect = drawChip(g, starAnchorX - 6 - starW, 8, star, CHIP_PH_BORDER, CHIP_PH_TEXT);
             }
         }
     }
@@ -2321,37 +2847,53 @@ public final class NarrativeDeathScreen extends Screen {
 
         // Continue (centered) on every page except the platform, where Board anew /
         // Leave live in the page body instead.
-        if (page.kind() != Kind.PLATFORM) {
-            Component cont = Component.translatable("gui.dungeontrain.death.continue");
-            int bw = 120, h = 18;
-            int bx = this.width / 2 - bw / 2;
-            continueRect = drawBevel(g, bx, rowY, bw, h, cont, BTN_BG, BTN_LIGHT, BTN_DARK, BTN_TEXT);
-
-            // Right of Next Screen: the bug shortcut (start page) or a per-form "Sent" badge.
-            int slotX = bx + bw + 8;
-            if (page.kind() == Kind.FALL && bugPageIndex() >= 0) {
-                if (bugReported()) {
-                    // Faded-green status — not clickable (bugReportRect stays null).
-                    Component done = Component.translatable("gui.dungeontrain.death.narr.bug_submitted");
-                    int dw = this.font.width(done) + 16;
-                    drawBevel(g, slotX, rowY, dw, h, done, BTN_DONE_BG, BTN_DONE_LIGHT, BTN_DONE_DARK, BTN_DONE_TEXT);
-                } else {
-                    Component submit = Component.translatable("gui.dungeontrain.death.narr.bug_submit");
-                    int sw = this.font.width(submit) + 16;
-                    // Prompt above the button inviting a report (red state only).
-                    drawCenteredStr(g, Component.translatable("gui.dungeontrain.death.narr.bug_prompt"),
-                            slotX + sw / 2, rowY - this.font.lineHeight - 2, BTN_BUG_LIGHT);
-                    bugReportRect = drawBevel(g, slotX, rowY, sw, h, submit, BTN_BUG_BG, BTN_BUG_LIGHT, BTN_DARK, BTN_BUG_TEXT);
-                }
-            } else if (page.kind() == Kind.SURVEY && page.survey() != null
-                    && submitted.contains(page.survey().id())) {
-                // Confirmation that this feedback form was sent (clears if the answer changes).
-                drawChip(g, slotX, rowY + 2, Component.translatable("gui.dungeontrain.death.narr.feedback_sent"),
-                        CHIP_RB_BORDER, CHIP_RB_TEXT);
+        float controls = ongoingControlsAlpha();
+        if (page.kind() != Kind.PLATFORM && controls >= ONGOING_CARD_MIN_ALPHA) {
+            float pageAlpha = uiAlpha;
+            uiAlpha = pageAlpha * controls;
+            try {
+                drawContinueRow(g, page, rowY);
+            } finally {
+                uiAlpha = pageAlpha;
             }
         }
+        drawBackArrow(g, page, rowY, mouseX, mouseY);
+    }
 
-        // Bare back-arrow (icon only), left of the button row — hidden on page 0.
+    /** Next Screen, centred, and what sits to its right (the bug shortcut or a "Sent" badge). */
+    private void drawContinueRow(GuiGraphics g, Page page, int rowY) {
+        Component cont = nap() && lastNapPage()
+                ? napLeaveLabel() : Component.translatable("gui.dungeontrain.death.continue");
+        int bw = 120, h = 18;
+        int bx = this.width / 2 - bw / 2;
+        continueRect = drawBevel(g, bx, rowY, bw, h, cont, BTN_BG, BTN_LIGHT, BTN_DARK, BTN_TEXT);
+
+        // Right of Next Screen: the bug shortcut (start page) or a per-form "Sent" badge.
+        int slotX = bx + bw + 8;
+        if (page.kind() == Kind.FALL && bugPageIndex() >= 0) {
+            if (bugReported()) {
+                // Faded-green status — not clickable (bugReportRect stays null).
+                Component done = Component.translatable("gui.dungeontrain.death.narr.bug_submitted");
+                int dw = this.font.width(done) + 16;
+                drawBevel(g, slotX, rowY, dw, h, done, BTN_DONE_BG, BTN_DONE_LIGHT, BTN_DONE_DARK, BTN_DONE_TEXT);
+            } else {
+                Component submit = Component.translatable("gui.dungeontrain.death.narr.bug_submit");
+                int sw = this.font.width(submit) + 16;
+                // Prompt above the button inviting a report (red state only).
+                drawCenteredStr(g, Component.translatable("gui.dungeontrain.death.narr.bug_prompt"),
+                        slotX + sw / 2, rowY - this.font.lineHeight - 2, BTN_BUG_LIGHT);
+                bugReportRect = drawBevel(g, slotX, rowY, sw, h, submit, BTN_BUG_BG, BTN_BUG_LIGHT, BTN_DARK, BTN_BUG_TEXT);
+            }
+        } else if (page.kind() == Kind.SURVEY && page.survey() != null
+                && submitted.contains(page.survey().id())) {
+            // Confirmation that this feedback form was sent (clears if the answer changes).
+            drawChip(g, slotX, rowY + 2, Component.translatable("gui.dungeontrain.death.narr.feedback_sent"),
+                    CHIP_RB_BORDER, CHIP_RB_TEXT);
+        }
+    }
+
+    /** Bare back-arrow (icon only), left of the button row; hidden on page 0. */
+    private void drawBackArrow(GuiGraphics g, Page page, int rowY, int mouseX, int mouseY) {
         if (currentPage > 0) {
             int ax = this.width / 2 - (page.kind() == Kind.PLATFORM ? 110 : 60) - 22;
             boolean hover = mouseX >= ax - 4 && mouseX < ax + 14 && mouseY >= rowY && mouseY < rowY + 18;
@@ -2364,20 +2906,34 @@ public final class NarrativeDeathScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        // The click that re-activates the window is not a click on a control (Board anew sits
+        // at the top right, where a window is grabbed to bring it back).
+        if (RefocusClickGuard.swallow()) return true;
         // While the chrome is mid-fade, any click fast-tracks it rather than acting
         // on the fading / hidden controls beneath. Once settled (incl. the slow image
         // rise) clicks fall through, so only the Continue button advances — not empty space.
         if (photoViewer.isOpen()) return photoViewer.mouseClicked(photos(), mx, my, button);
-        if (button == 0 && uiBusy) { skipTransition(); return true; }
+        if (button == 0 && uiBusy) {
+            // One click skips everything: the page's fade, and on "a life ongoing" its sky and cards too.
+            skipTransition();
+            skipOngoingReveal();
+            return true;
+        }
+        // "a life ongoing" still showing itself: a click skips to its end (the "$" chip still works).
+        if (button == 0 && !(dollarRect != null && dollarRect.has(mx, my)) && skipOngoingReveal()) return true;
         if (button == 0) {
             if (photosRect != null && photosRect.has(mx, my)) { openGallery(); return true; }
             if (dollarRect != null && dollarRect.has(mx, my)) {
                 // Jump to the donation page from anywhere; Next/back there return to this page.
                 if (!pages.isEmpty() && pages.get(currentPage).kind() != Kind.DONATE) {
-                    UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_CHIP);
+                    if (!foreign) UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_CHIP);
                     chipReturnPage = currentPage;
                     startTransition(donatePageIndex());
                 }
+                return true;
+            }
+            if (perksRect != null && perksRect.has(mx, my)) {
+                games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.showPerks();
                 return true;
             }
             if (envelopeRect != null && envelopeRect.has(mx, my)) {
@@ -2385,7 +2941,7 @@ public final class NarrativeDeathScreen extends Screen {
                 // reachable this way — and their ticked checkbox is how they get un-muted.
                 int dest = firstSurveyPageIndex();
                 if (dest >= 0 && dest != currentPage) {
-                    UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_CHIP);
+                    if (!foreign) UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_CHIP);
                     chipReturnPage = currentPage;
                     surveyTour = true;
                     startTransition(dest);
@@ -2411,7 +2967,10 @@ public final class NarrativeDeathScreen extends Screen {
             }
             if (reboardRect != null && reboardRect.has(mx, my)) { boardAnew(); return true; }
             if (leaveRect != null && leaveRect.has(mx, my)) { leaveOrQuit(); return true; }
+            if (fullscreenRect != null && fullscreenRect.has(mx, my)) { toggleFullscreen(); return true; }
             Page page = pages.isEmpty() ? Page.of(Kind.FALL) : pages.get(currentPage);
+            // The echo page's tabs and inventory slots.
+            if (page.kind() == Kind.ECHO && echoPage != null && echoPage.mouseClicked(mx, my)) return true;
             if (bugReportRect != null && bugReportRect.has(mx, my)) {
                 // Jump straight to the bug-report question; Next Screen there returns here.
                 returnToStartAfterBug = true;
@@ -2451,6 +3010,11 @@ public final class NarrativeDeathScreen extends Screen {
             if (page.kind() == Kind.BUG_RESPONSE && bugCard != null && bugCard.click(mx, my)) {
                 return true;
             }
+            if (page.kind() == Kind.NOTE && noteActionRect != null && noteActionRect.has(mx, my)) {
+                KnownFeature note = noteFor(page);
+                if (note != null) KnownFeatureNotes.runAction(note, this);
+                return true;
+            }
             if (page.kind() == Kind.SURVEY && page.survey() != null) {
                 String qid = page.survey().id();
                 for (int i = 0; i < scoreRects.size(); i++) {
@@ -2460,6 +3024,7 @@ public final class NarrativeDeathScreen extends Screen {
                         // Next Screen; re-clicking the same tile is a no-op for that state.
                         if (value != scores.getOrDefault(qid, -1)) {
                             submitted.remove(qid);
+                            notes.remove(qid);
                             if (qid.equals(BUG_REPORT_ID)) bugCard = null;
                         }
                         scores.put(qid, value);
@@ -2519,13 +3084,22 @@ public final class NarrativeDeathScreen extends Screen {
                 }
             }
         }
+        // An answer that earned a "you already have this" note shows it before anything else, on
+        // the survey tour and from a chip too.
+        if (page.kind() == Kind.SURVEY || page.kind() == Kind.NOTE) {
+            int next = currentPage + 1;
+            if (next < pages.size() && pages.get(next).kind() == Kind.NOTE && !outOfFlow(pages.get(next))) {
+                startTransition(next);
+                return;
+            }
+        }
         // Bug page (or its response page) reached via the start-page shortcut: Next Screen returns
         // to the start (page 0) instead of paging forward. Consume the flag either way.
         boolean returnToStart = returnToStartAfterBug && isBugFlowPage(page);
         returnToStartAfterBug = false;
         // Walking the survey via the envelope chip: Next Screen steps to the following question
         // (muted ones included) and only hands back once they have all been offered.
-        if (surveyTour && (page.kind() == Kind.SURVEY || page.kind() == Kind.BUG_RESPONSE)) {
+        if (surveyTour && (page.kind() == Kind.SURVEY || page.kind() == Kind.BUG_RESPONSE || page.kind() == Kind.NOTE)) {
             int next = nextSurveyPage(currentPage, +1);
             if (next >= 0) {
                 startTransition(next);
@@ -2548,13 +3122,31 @@ public final class NarrativeDeathScreen extends Screen {
             // can be a run of them, so this is a loop rather than a single skip.
             while (next < pages.size() && outOfFlow(pages.get(next))) next++;
             if (next < pages.size()) startTransition(next);
+            else if (nap()) leaveNap();
+        } else if (nap()) {
+            leaveNap();
         }
+    }
+
+    /** Nap mode: no in-flow page after this one, so Next Screen leaves (and reads Main Menu). */
+    private boolean lastNapPage() {
+        // Opened from the "$" chip: Next Screen goes back to the question, so it isn't the last page.
+        if (chipReturnPage >= 0) return false;
+        for (int i = currentPage + 1; i < pages.size(); i++) {
+            if (!outOfFlow(pages.get(i))) return false;
+        }
+        return true;
     }
 
     private void back() {
         if (uiBusy) return;
         if (!pages.isEmpty() && pages.get(currentPage).kind() == Kind.BUG_RESPONSE && bugPageIndex() >= 0) {
             startTransition(bugPageIndex());
+            return;
+        }
+        // A note steps back to the answer (or the note) right before it, in every flow.
+        if (!pages.isEmpty() && pages.get(currentPage).kind() == Kind.NOTE && currentPage > 0) {
+            startTransition(currentPage - 1);
             return;
         }
         returnToStartAfterBug = false;
@@ -2600,6 +3192,14 @@ public final class NarrativeDeathScreen extends Screen {
         if (e.scaleMax() >= e.scaleMin() && SurveyRegistry.NPS_ID.equals(e.id())) {
             ModOfTheYearPopupHandler.onNpsAnswered(score);
         }
+        // Asked for something the game already has (or that is coming)? Its note is the next page.
+        List<KnownFeature> earned = KnownFeatureNotes.forAnswer(e.id(), e.scaleMax() >= e.scaleMin() ? score : -1, comment);
+        if (earned.isEmpty()) {
+            notes.remove(e.id());
+        } else {
+            notes.put(e.id(), earned);
+            if (earned.contains(KnownFeature.AI)) UiAnalytics.shown(UiAnalytics.SURFACE_NPS_AI_NOTE, "note");
+        }
         DPNetwork.sendToServer(new SurveySubmitPayload(e.id(), score, comment));
         submitted.add(e.id());
         // Answered at least once — from the next death this form offers its opt-out checkbox.
@@ -2607,11 +3207,13 @@ public final class NarrativeDeathScreen extends Screen {
         // Funnel: record the chosen rating for scale questions (the score drives the death-screen
         // survey-response distribution). Text-only questions have no meaningful score, so they're
         // left out — never the free-text comment either way.
-        if (e.scaleMax() >= e.scaleMin()) {
+        if (!nap() && e.scaleMax() >= e.scaleMin()) {
             UiAnalytics.surveyAnswer(UiAnalytics.SURFACE_DEATH_SCREEN, e.id(), score, e.scaleMax());
         }
         // For a real-bug answer, collect + ship logs (shared with the /bug + /feedback path).
         BugLogReporter.maybeReport(e, score);
+        // A "Hack" answer is also a hack report (hack policy: report early, keep what it gave you).
+        games.brennan.dungeontrain.client.hack.HackReportSubmit.onDeathScreenSubmit(e, score, comment);
     }
 
     /**
@@ -2621,14 +3223,22 @@ public final class NarrativeDeathScreen extends Screen {
      * funnel stays comparable across both.
      */
     private void boardAnew() {
-        if (!runEndReady()) return;
-        UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_BOARD_ANEW);
+        if (!runEndReady() || foreign) return;
+        if (!foreign) UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_BOARD_ANEW);
         leavePageAnalytics(); // terminal exit — close the current page's dwell
+        boolean keepMode = Screen.hasShiftDown();
+        // Perks on: the new run starts empty and wipes the Ender Chest, so ask first when there is
+        // something to lose. Before the tribute room is saved, so Go back leaves the visit as it was.
+        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(this, () -> boardAnewNow(keepMode));
+    }
+
+    private void boardAnewNow(boolean keepMode) {
+        // From the tribute room the server has to save the room first; it answers, and the run ends then.
+        if (games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.endRun(this, keepMode)) return;
         if (remote()) {
             respawn();
             return;
         }
-        boolean keepMode = Screen.hasShiftDown();
         DeathScreenLayoutHandler.launchWorld(this, false, !keepMode);
     }
 
@@ -2655,17 +3265,58 @@ public final class NarrativeDeathScreen extends Screen {
      * {@link Screen#hasShiftDown()}, so the action matches the drawn label.
      */
     private void leaveOrQuit() {
+        if (foreign) return;
+        if (nap()) {
+            leaveNap();
+            return;
+        }
         UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_LEAVE);
         leavePageAnalytics(); // terminal exit — close the current page's dwell
-        if (Screen.hasShiftDown()) {
-            DeathScreenLayoutHandler.quitToDesktop();
-        } else {
-            leave();
+        boolean quit = Screen.hasShiftDown();
+        // In the tribute room the player is alive, so the plain exit would neither save the room nor close
+        // the run: leave the way the pause menu's Main Menu does (it asks first, the same as below).
+        if (games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.isActive()) {
+            games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.leave(quit);
+            return;
+        }
+        // Perks on: leaving a finished run wipes the Ender Chest, so ask first when there is something to lose.
+        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmLeaveThen(this, () -> {
+            if (quit) {
+                DeathScreenLayoutHandler.quitToDesktop();
+            } else {
+                leave();
+            }
+        });
+    }
+
+    /** Open a screen that returns here on close, keeping the page's engine fade while it is up. */
+    private void openChild(Screen child) {
+        openingChild = true;
+        try {
+            Minecraft.getInstance().setScreen(child);
+        } finally {
+            openingChild = false;
         }
     }
 
+    /**
+     * The survey note in its own window ({@link games.brennan.dungeontrain.client.widget.BugNoteScreen}). Back
+     * here {@link #init} rebuilds the field from {@link #comments}, so the text is written into the new field,
+     * whose responder files it and clears a "Sent" badge as typing would.
+     */
+    private void openNoteFullscreen(SurveyQuestionPayload.Entry e) {
+        if (commentBox == null) return;
+        String qid = e.id();
+        Component question = Component.translatableWithFallback(SurveyKeys.promptKey(qid), e.prompt());
+        openChild(new games.brennan.dungeontrain.client.widget.BugNoteScreen(this, question, commentBox.getValue(),
+                games.brennan.discordpresence.survey.SurveyLimits.MAX_COMMENT,
+            text -> {
+                if (commentBox != null && !text.equals(commentBox.getValue())) commentBox.setValue(text);
+            }));
+    }
+
     private void openGallery() {
-        Minecraft.getInstance().setScreen(new RideGalleryScreen(this));
+        openChild(new RideGalleryScreen(this));
     }
 
     /**
@@ -2693,8 +3344,8 @@ public final class NarrativeDeathScreen extends Screen {
 
     /** Open the full-screen Contribute window (Revolut / Patreon options), returning here on close. */
     private void openDonateLink() {
-        UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_CONTRIBUTE);
-        Minecraft.getInstance().setScreen(new DonationOptionsScreen(this));
+        if (!foreign && !nap()) UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_CONTRIBUTE);
+        openChild(new DonationOptionsScreen(this));
     }
 
     /** Whole-dollar USD for a leaderboard/tile figure, e.g. {@code $1,250}. */
@@ -2707,12 +3358,11 @@ public final class NarrativeDeathScreen extends Screen {
     private int drawPhotos(GuiGraphics g, int left, int w, int cx, int y, int mouseX, int mouseY) {
         drawKicker(g, cx, y, "gui.dungeontrain.death.photos.kicker");
         y += 14;
-        drawTrain(g, left, w, y, currentPage);
-        y += 46;
+        y += TRAIN_GAP;
         y = drawQuestion(g, Component.translatable("gui.dungeontrain.death.photos.title").getString(), cx, w, y);
         drawCenteredStr(g, Component.translatable("gui.dungeontrain.death.photos.subtitle"), cx, y + 2, KICKER);
         y += this.font.lineHeight + 4;
-        DeathStatsPacket s = DeathStatsCache.get();
+        DeathStatsPacket s = stats();
         if (s != null) {
             y = drawPhotoStats(g, s, left, w, y + 4);
         }
@@ -2743,10 +3393,10 @@ public final class NarrativeDeathScreen extends Screen {
      * those inputs are unchanged, so developed camera textures survive every frame and page swap.
      */
     private DeathPhotoSet photoSet() {
-        DeathStatsPacket s = DeathStatsCache.get();
+        DeathStatsPacket s = stats();
         return DeathPhotoSet.of(
                 s != null ? s.cameraFrames() : List.of(),
-                ClientDisplayConfig.isRideSnapshotsEnabled() ? RideSnapshotGallery.all() : List.of());
+                !foreign && ClientDisplayConfig.isRideSnapshotsEnabled() ? RideSnapshotGallery.all() : List.of());
     }
 
     private List<DeathPhoto> photos() {
@@ -2756,11 +3406,125 @@ public final class NarrativeDeathScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (photoViewer.isOpen()) return photoViewer.keyPressed(photos(), keyCode);
+        // Zoomed in on the tribute TV: Esc steps back to the room, the page staying on the screen.
+        // Esc steps back; so does Enter while typing in a field, as chat gives the keys back on Enter.
+        boolean enterInField = textFieldFocused()
+            && (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER);
+        if ((keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE || enterInField)
+            && (games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.leaveZoom(this)
+                || games.brennan.dungeontrain.client.tributeroom.TributeTvShowcase.leaveZoom(this))) return true;
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    // ---- the tribute TV's fullscreen toggle --------------------------------------------------
+
+    /** Whether this page is showing on a tribute TV (the visit's, or one on the train). */
+    private boolean onTv() {
+        return games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.showsPage(this)
+            || games.brennan.dungeontrain.client.tributeroom.TributeTvShowcase.showsPage(this);
+    }
+
+    /** Whether the page is up on the window right now rather than drawn only on the TV. */
+    private boolean zoomedOnWindow() {
+        return this.minecraft != null && this.minecraft.screen == this;
+    }
+
+    /** The corner chip: lift the page onto the window, or, once it is there, put it back on the TV. */
+    private void toggleFullscreen() {
+        if (zoomedOnWindow()) {
+            if (!games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.leaveZoom(this)) {
+                games.brennan.dungeontrain.client.tributeroom.TributeTvShowcase.leaveZoom(this);
+            }
+            return;
+        }
+        if (!games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.lift(this)) {
+            games.brennan.dungeontrain.client.tributeroom.TributeTvShowcase.lift(this);
+        }
+    }
+
+    static final int FULLSCREEN_CHIP_W = 24;
+
+    /**
+     * A chip with a fullscreen glyph: four corner brackets opening outward to go up, and a square
+     * inside them to come back down. Lit while the pointer (the crosshair, on a TV) is over it.
+     */
+    private Rect drawFullscreenChip(GuiGraphics g, int x, int y, boolean zoomed, int mouseX, int mouseY) {
+        int s = 14, w = FULLSCREEN_CHIP_W;
+        boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + s;
+        g.fill(x, y, x + w, y + s, fade(hover ? 0x99FFFFFF : 0x66000000));
+        drawBorder(g, x, y, w, s, hover ? 0xFFFFFFFF : CHIP_LV_BORDER);
+        int c = fade(hover ? 0xFF101010 : CHIP_LV_TEXT);
+        int l = x + (w - 8) / 2, t = y + 3, r = l + 8, b = y + s - 3; // 8x8 glyph box, centred
+        // Corner brackets, each two 3px arms.
+        g.fill(l, t, l + 3, t + 1, c); g.fill(l, t, l + 1, t + 3, c);
+        g.fill(r - 3, t, r, t + 1, c); g.fill(r - 1, t, r, t + 3, c);
+        g.fill(l, b - 1, l + 3, b, c); g.fill(l, b - 3, l + 1, b, c);
+        g.fill(r - 3, b - 1, r, b, c); g.fill(r - 1, b - 3, r, b, c);
+        if (zoomed) g.fill(l + 2, t + 2, r - 2, b - 2, c);
+        return new Rect(x, y, w, s);
+    }
+
+    /** Whether a text field on this page has the keyboard. */
+    public boolean textFieldFocused() {
+        return getFocused() instanceof EditBox box && box.isFocused();
+    }
+
+    /**
+     * Give the page's text field the keyboard, for a page just lifted onto the window because a
+     * click on the TV landed on that field. {@link #init} rebuilt the field, so the focus is set anew.
+     */
+    public void focusTextField() {
+        if (commentBox == null) return;
+        setFocused(commentBox);
+        commentBox.setFocused(true);
+    }
+
+    /** Take the keyboard back from any text field, as the page goes back down onto the TV. */
+    public void blurTextField() {
+        if (commentBox != null) commentBox.setFocused(false);
+        if (getFocused() instanceof EditBox) setFocused(null);
+    }
+
+    // ---- the tribute TV's channel controls -----------------------------------------------------
+
+    /** Next page, as the Next Screen button does. For the tribute TV, where a click is the only control. */
+    public void tvAdvance() {
+        advance();
+    }
+
+    /** Whether the page showing is the last one, the platform (board anew) page: the TV button loops from here. */
+    public boolean tvOnLastPage() {
+        return !pages.isEmpty() && pages.get(currentPage).kind() == Kind.PLATFORM;
+    }
+
+    /** Back to the first page, leaving any chip-opened detour: the TV starting the recap over. */
+    public void tvRestart() {
+        chipReturnPage = -1;
+        surveyTour = false;
+        returnToStartAfterBug = false;
+        if (!pages.isEmpty() && currentPage != 0) startTransition(0);
+    }
+
+    /** Previous page, as the back button does. */
+    public void tvBack() {
+        back();
+    }
+
+    /**
+     * Whether the page showing needs the player's hands — a form to fill, a strip to scroll, a button
+     * to press — and so has to come up on the window rather than be driven from the TV.
+     */
+    public boolean tvPageTakesInput() {
+        if (pages.isEmpty()) return false;
+        return switch (pages.get(currentPage).kind()) {
+            case SURVEY, BUG_RESPONSE, DONATE, PHOTOS, PLATFORM -> true;
+            default -> false;
+        };
+    }
+
     private void drawKicker(GuiGraphics g, int cx, int y, String key) {
-        drawCenteredStr(g, Component.translatable(key), cx, y, KICKER);
+        // Pinned to the top: the page's y arrives shifted down by the centring.
+        drawCenteredStr(g, Component.translatable(key), cx, y - contentShift, KICKER);
     }
 
     private void drawSecLabel(GuiGraphics g, int cx, int y, String key) {
@@ -2845,11 +3609,59 @@ public final class NarrativeDeathScreen extends Screen {
 
     /**
      * The train fading into the dark — solid carriages on the left dissolving
-     * into fainter ones, then the ∞. The solid run grows with the page: a
+     * into fainter ones. The solid run grows with the page: a
      * single carriage on the first screen, filling the whole rail by the last,
-     * where the fade falls away and only the assembled train and its ∞ remain
+     * where the fade falls away and only the assembled train remains
      * — a train that completes itself exactly as the narrative ends.
      */
+    /**
+     * The page's train, in the top bar between the brand and the leftmost chip, its rail on the chips'
+     * bottom edge, so every page's text starts just under its kicker. Left out when the bar is too
+     * narrow for a few carriages.
+     */
+    /** This frame's centring offset; the kicker draws {@code contentShift} higher so it stays put. */
+    private int contentShift;
+    /** Each page's content bottom from its last frame, as if drawn unshifted. */
+    private final java.util.Map<Integer, Integer> contentBottoms = new java.util.HashMap<>();
+
+    /**
+     * How far down to move a page's content (all but its kicker) so it sits centred between the
+     * kicker and the footer. Zero for pages laid out against the bottom of the screen (the nap sky,
+     * the supporter list, the photo strip, the live pages), whose height follows the screen.
+     */
+    /** Unused height between this page's content (last frame) and the footer; 0 before the first measure. */
+    private int freeRoom() {
+        Integer bottom = contentBottoms.get(currentPage);
+        if (bottom == null) return 0;
+        return Math.max(0, (this.height - CENTRE_FOOT_Y) - bottom);
+    }
+
+    private int centredShift(Page page) {
+        switch (page.kind()) {
+            case ONGOING, DONATE, BROADCAST, CROWD -> { return 0; }
+            case PHOTOS -> { if (!photos().isEmpty()) return 0; }
+            default -> { }
+        }
+        Integer bottom = contentBottoms.get(currentPage);
+        if (bottom == null) return 0;
+        int top = CONTENT_TOP_Y + 14 + TRAIN_GAP;   // where content starts under the kicker
+        int room = (this.height - CENTRE_FOOT_Y) - top;
+        int used = bottom - top;
+        return Math.max(0, (room - used) / 2);
+    }
+
+    private void drawTopTrain(GuiGraphics g) {
+        int left = 12 + this.font.width(Component.translatable("gui.dungeontrain.death.narr.brand")) + TOP_TRAIN_MARGIN;
+        int right = this.width - 10;
+        for (Rect r : new Rect[] {leaveRect, reboardRect, deleteWorldRect, photosRect, dollarRect, envelopeRect, perksRect}) {
+            if (r != null) right = Math.min(right, r.x());
+        }
+        right -= TOP_TRAIN_MARGIN;
+        if (right - left < TOP_TRAIN_MIN_W) return;
+        // drawTrain puts the rail 30 below y: -8 lays it along the chips' bottom edge (y 22).
+        drawTrain(g, left, right - left, -8, currentPage);
+    }
+
     private void drawTrain(GuiGraphics g, int left, int w, int y, int advance) {
         DeathScreenText.drawTrain(g, this.font, left, w, y, advance, pages.size(), this::fade);
     }
@@ -2933,29 +3745,51 @@ public final class NarrativeDeathScreen extends Screen {
     private void openAdvancements() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getConnection() == null) return;
-        mc.setScreen(new AdvancementsScreen(mc.getConnection().getAdvancements(), this));
+        openChild(new AdvancementsScreen(mc.getConnection().getAdvancements(), this));
     }
 
     private Rect drawChip(GuiGraphics g, int x, int y, Component text, int border, int textColor) {
         return drawChip(g, x, y, text, 0x66000000, border, textColor);
     }
 
+    /** Where the pointer is this frame (the crosshair, on a TV), for every chip and button's hover. */
+    private int hoverX = -1, hoverY = -1;
+
+    private boolean hovering(int x, int y, int w, int h) {
+        return hoverX >= x && hoverX < x + w && hoverY >= y && hoverY < y + h;
+    }
+
+    /** A colour lifted towards white, for a control under the pointer. */
+    private static int lift(int argb, float amount) {
+        int a = argb >>> 24, r = (argb >> 16) & 0xFF, gg = (argb >> 8) & 0xFF, b = argb & 0xFF;
+        r += Math.round((255 - r) * amount);
+        gg += Math.round((255 - gg) * amount);
+        b += Math.round((255 - b) * amount);
+        return (Math.max(a, 0xAA) << 24) | (r << 16) | (gg << 8) | b;
+    }
+
+    /** A chip; under the pointer it fills brighter, with a white border and a wider halo. */
     private Rect drawChip(GuiGraphics g, int x, int y, Component text, int bg, int border, int textColor) {
         int w = this.font.width(text) + 16, h = 14;
-        g.fill(x, y, x + w, y + h, fade(bg));
-        drawBorder(g, x, y, w, h, border);
-        g.drawString(this.font, text, x + 8, y + (h - this.font.lineHeight) / 2 + 1, fade(textColor), false);
+        boolean hover = hovering(x, y, w, h);
+        if (hover) g.fill(x - 2, y - 2, x + w + 2, y + h + 2, fade(0x66FFFFFF));
+        g.fill(x, y, x + w, y + h, fade(hover ? lift(bg, 0.35f) : bg));
+        drawBorder(g, x, y, w, h, hover ? 0xFFFFFFFF : border);
+        g.drawString(this.font, text, x + 8, y + (h - this.font.lineHeight) / 2 + 1, fade(hover ? 0xFFFFFFFF : textColor), false);
         return new Rect(x, y, w, h);
     }
 
+    /** A bevelled button; under the pointer it brightens, its bevel turns white and a halo rings it. */
     private Rect drawBevel(GuiGraphics g, int x, int y, int w, int h, Component text,
                            int bg, int light, int dark, int textColor) {
-        g.fill(x, y, x + w, y + h, fade(bg));
-        g.fill(x, y, x + w, y + 2, fade(light));
-        g.fill(x, y, x + 2, y + h, fade(light));
-        g.fill(x, y + h - 2, x + w, y + h, fade(dark));
-        g.fill(x + w - 2, y, x + w, y + h, fade(dark));
-        drawCenteredStr(g, text, x + w / 2, y + (h - this.font.lineHeight) / 2 + 1, textColor);
+        boolean hover = hovering(x, y, w, h);
+        if (hover) g.fill(x - 2, y - 2, x + w + 2, y + h + 2, fade(0x66FFFFFF));
+        g.fill(x, y, x + w, y + h, fade(hover ? lift(bg, 0.3f) : bg));
+        g.fill(x, y, x + w, y + 2, fade(hover ? 0xFFFFFFFF : light));
+        g.fill(x, y, x + 2, y + h, fade(hover ? 0xFFFFFFFF : light));
+        g.fill(x, y + h - 2, x + w, y + h, fade(hover ? lift(dark, 0.5f) : dark));
+        g.fill(x + w - 2, y, x + w, y + h, fade(hover ? lift(dark, 0.5f) : dark));
+        drawCenteredStr(g, text, x + w / 2, y + (h - this.font.lineHeight) / 2 + 1, hover ? 0xFFFFFFFF : textColor);
         return new Rect(x, y, w, h);
     }
 
@@ -3001,8 +3835,9 @@ public final class NarrativeDeathScreen extends Screen {
     public boolean isPauseScreen() {
         // Like the vanilla death screen, do NOT pause — so the world keeps
         // ticking and the train engine keeps sounding behind the screen (which
-        // we then fade out page by page).
-        return false;
+        // we then fade out page by page). A nap is the exception: it is already
+        // saved, so nothing may happen to the player behind the farewell.
+        return nap();
     }
 
     @Override
@@ -3016,13 +3851,17 @@ public final class NarrativeDeathScreen extends Screen {
         // NOT here — removed() also fires when a child screen is pushed (Contribute window, gallery,
         // advancements), which must not end the current page's dwell.
         // Screen going away (Board anew / Leave / replaced) — hand the train back
-        // to its normal world-driven volume.
-        TrainEngineSound.deathScreenActive = false;
-        TrainEngineSound.deathFade = 1.0f;
+        // to its normal world-driven volume. Not for a child screen that returns here (photos,
+        // Contribute, advancements): the train stays as faded as the page that opened it.
+        if (!openingChild) {
+            TrainEngineSound.deathScreenActive = false;
+            TrainEngineSound.deathFade = 1.0f;
+        }
         portrait.clear();
+        if (echoPage != null) echoPage.clear();
         if (crowdPage != null) crowdPage.clear();
         // Lift the gallery freeze. The world-leave paths clear the gallery anyway, but if the
         // screen is ever dismissed without disconnecting, capture/offload must resume normally.
-        RideSnapshotGallery.unfreeze();
+        if (!foreign) RideSnapshotGallery.unfreeze();
     }
 }

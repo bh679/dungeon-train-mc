@@ -1,0 +1,17 @@
+{
+  "id": "perks-display-choice",
+  "version": "0.2105.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Choose how your perks show",
+  "summary": "Type /perks to pick how a cosmic apple shows your perks: 2d for the perks menu, 3d for the Engine Star around you, sky for the constellation over the Cosmic Carpet. Left on auto, they take turns: the Engine Star one life, the sky the next. Your choice stays with you from world to world.",
+  "highlights": [],
+  "pr": 2976,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

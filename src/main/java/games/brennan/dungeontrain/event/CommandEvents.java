@@ -53,8 +53,31 @@ public final class CommandEvents {
         // /reportcarriage [reason] — player-facing report of the shared carriage underfoot (also a
         // subcommand of the op-gated /dungeontrain root). Any player, any game mode.
         ReportCarriageCommand.register(event.getDispatcher());
+        // /reporthack — the /bug form focused on hacks; see the hack policy. Any player, any game mode.
+        games.brennan.dungeontrain.command.ReportHackCommand.register(event.getDispatcher());
+        // /perks [2d|3d|sky|auto] — how a cosmic apple shows the perks (also under /dungeontrain perks).
+        games.brennan.dungeontrain.command.PerkDisplayCommand.register(event.getDispatcher());
         // /liveappeal <reason> — a player banned from the Live Eye by the text filter asks for review.
         games.brennan.dungeontrain.command.LiveAppealCommand.register(event.getDispatcher());
+        // /livereport [reason] — any player reports a Live Eye streamer for review.
+        games.brennan.dungeontrain.command.LiveReportCommand.register(event.getDispatcher());
+        // Dev-only: show the hack report prompt for the held item (the hacked-item detection's call).
+        if (!FMLEnvironment.production) {
+            event.getDispatcher().register(net.minecraft.commands.Commands.literal("dungeontrain-debug-hack-prompt")
+                .requires(s -> s.hasPermission(2))
+                .executes(ctx -> {
+                    net.minecraft.server.level.ServerPlayer p = ctx.getSource().getPlayerOrException();
+                    games.brennan.dungeontrain.hack.HackReports.offer(p, p.getInventory().selected);
+                    return 1;
+                }));
+            // ...and ask the relay for this player's hack report outcomes now, instead of on the next login or poll.
+            event.getDispatcher().register(net.minecraft.commands.Commands.literal("dungeontrain-debug-hack-outcomes")
+                .requires(s -> s.hasPermission(2))
+                .executes(ctx -> {
+                    HackReportOutcomes.poll(ctx.getSource().getPlayerOrException());
+                    return 1;
+                }));
+        }
         // Dev-only: a relay-free way to drive the remote-echo encounter journal end-to-end.
         // Never registered in production, and only when PlayerMob (whose types the command
         // references) is present.

@@ -8,6 +8,7 @@ import games.brennan.dungeontrain.client.crash.CrashRunTracker;
 import games.brennan.dungeontrain.client.menu.AbandonConfirmScreen;
 import games.brennan.dungeontrain.client.analytics.UiAnalytics;
 import games.brennan.dungeontrain.client.shaders.ShaderMenuScreen;
+import games.brennan.dungeontrain.client.tributeroom.TributeTvVisit;
 import games.brennan.dungeontrain.client.menu.DarkTintedButton;
 import games.brennan.dungeontrain.client.menu.PauseMenuActionButton;
 import games.brennan.dungeontrain.client.version.VersionCheckState;
@@ -86,8 +87,13 @@ public final class PauseMenuLayoutHandler {
     /** The same key the Train Builder's own pause menu uses — one name for one screen. */
     private static final Component MY_BUILDS_LABEL = Component.translatable("gui.dungeontrain.builder.profile");
     /** Salvage sessions only — see {@link #addFreshRunRow}. */
+    /** A tribute room visit's face of the exit slot, in place of Abandon — see {@link #layoutTributeVisit}. */
+    /** The run-start button's own word, shared with the title screen's New World row. */
+    private static final Component REBOARD_LABEL = Component.translatable("gui.dungeontrain.new_world.reboard");
+    private static final Component MAIN_MENU_LABEL = Component.translatable("gui.dungeontrain.tribute_room.main_menu");
     private static final Component FRESH_RUN_LABEL = Component.translatable("gui.dungeontrain.crash_recovery.fresh_run");
 
+    private static final Component PERKS_LABEL = Component.translatable("gui.dungeontrain.perks.title");
     private static final Component MODS_KEY = Component.translatable("fml.menu.mods");
     private static final Component SHADERS_LABEL = Component.translatable("gui.dungeontrain.shaders.button");
 
@@ -156,6 +162,12 @@ public final class PauseMenuLayoutHandler {
         returnToMenu.visible = false;
         returnToMenu.active = false;
 
+        // Perks: the constellation, first of the things you can do from here (also on P).
+        if (showPerksRow()) {
+            addPerksRow(event, slotX, slotY, slotW, slotH);
+            slotY += slotH + GAP;
+        }
+
         // My Builds, for a creative player — see addMyBuildsRow. It takes the Save-and-Quit slot and
         // pushes the exits down a row, which puts it last among the things you can *do* and first
         // above the ways out: the same place it sits in the Train Builder's own pause menu.
@@ -169,6 +181,12 @@ public final class PauseMenuLayoutHandler {
             slotY += slotH + GAP;
         }
 
+        // In the tribute room after a death the run is already over: nothing to abandon.
+        if (TributeTvVisit.isActive()) {
+            layoutTributeVisit(event, slotX, slotY, slotW, slotH);
+            return;
+        }
+
         // Red "Abandon This Run" — full slot, shown when Shift is NOT held.
         PauseMenuActionButton abandon = new PauseMenuActionButton(
                 slotX, slotY, slotW, slotH, ABANDON_LABEL,
@@ -178,6 +196,30 @@ public final class PauseMenuLayoutHandler {
 
         addShiftExitPair(event, slotX, slotY, slotW, slotH);
         applyShiftVisibility(abandon);
+    }
+
+    /**
+     * Tribute room layout: the player is already dead for the run, so in place of the red Abandon
+     * the slot splits into a green <b>Reboard</b> ({@link TributeTvVisit#reboard}, what walking out
+     * through a tube does) and a grey <b>Main Menu</b>. Main Menu and the Shift pair save the room
+     * and close the world as a finished run ({@link TributeTvVisit#leave}), so the run cannot be
+     * reopened and played on, which a plain save and quit would allow.
+     */
+    private static void layoutTributeVisit(ScreenEvent.Init.Post event, int slotX, int slotY, int slotW, int slotH) {
+        int halfW = (slotW - GAP) / 2;
+        PauseMenuActionButton reboard = new PauseMenuActionButton(
+                slotX, slotY, halfW, slotH, REBOARD_LABEL,
+                0.30F, 1.0F, 0.30F, false,
+                b -> TributeTvVisit.reboard());
+        event.addListener(reboard);
+        PauseMenuActionButton mainMenu = new PauseMenuActionButton(
+                slotX + halfW + GAP, slotY, slotW - halfW - GAP, slotH, MAIN_MENU_LABEL,
+                1.0F, 1.0F, 1.0F, false,
+                b -> TributeTvVisit.leave(false));
+        event.addListener(mainMenu);
+        addShiftExitPair(event, slotX, slotY, slotW, slotH,
+                () -> TributeTvVisit.leave(false), () -> TributeTvVisit.leave(true));
+        applyShiftVisibility(reboard, mainMenu);
     }
 
     /**
@@ -211,25 +253,51 @@ public final class PauseMenuLayoutHandler {
                     DISCONNECT_KEY.getString());
             return;
         }
+        // Perks takes the Disconnect slot and pushes Disconnect (and the Shift pair) down a row.
+        if (showPerksRow()) {
+            addPerksRow(event, disconnect.getX(), disconnect.getY(), disconnect.getWidth(), disconnect.getHeight());
+            disconnect.setY(disconnect.getY() + disconnect.getHeight() + GAP);
+        }
         addShiftExitPair(event, disconnect.getX(), disconnect.getY(),
                 disconnect.getWidth(), disconnect.getHeight());
         disconnect.visible = !Screen.hasShiftDown();
     }
 
+    /**
+     * The Perks row waits for the player's first unlock: until then the constellation is empty, and
+     * their first look at it is the guided one on death. The P key still opens it.
+     */
+    private static boolean showPerksRow() {
+        return games.brennan.dungeontrain.perks.PerksGate.isOnClient()
+            && !games.brennan.dungeontrain.client.perks.PerkMenuSnapshot.current().unlocks().isEmpty();
+    }
+
+    /** The perks constellation ({@link games.brennan.dungeontrain.client.perks.PerksScreen}), a full-slot row. */
+    private static void addPerksRow(ScreenEvent.Init.Post event, int slotX, int slotY, int slotW, int slotH) {
+        event.addListener(new DarkTintedButton(slotX, slotY, slotW, slotH, PERKS_LABEL,
+                b -> games.brennan.dungeontrain.client.perks.PerksScreen.open(false)));
+    }
+
     /** Shift-revealed pair, splitting the slot: Exit to Title (grey) | Quit Game (dark grey). */
     private static void addShiftExitPair(ScreenEvent.Init.Post event,
                                          int slotX, int slotY, int slotW, int slotH) {
+        addShiftExitPair(event, slotX, slotY, slotW, slotH,
+                DeathScreenLayoutHandler::goToTitleScreen, DeathScreenLayoutHandler::quitToDesktop);
+    }
+
+    private static void addShiftExitPair(ScreenEvent.Init.Post event, int slotX, int slotY, int slotW, int slotH,
+                                         Runnable exitToTitle, Runnable quit) {
         int halfW = (slotW - GAP) / 2;
         PauseMenuActionButton exitTitle = new PauseMenuActionButton(
                 slotX, slotY, halfW, slotH, EXIT_LABEL,
                 1.0F, 1.0F, 1.0F, true,
-                b -> DeathScreenLayoutHandler.goToTitleScreen());
+                b -> exitToTitle.run());
         event.addListener(exitTitle);
 
         PauseMenuActionButton quitGame = new PauseMenuActionButton(
                 slotX + halfW + GAP, slotY, slotW - halfW - GAP, slotH, QUIT_LABEL,
                 0.50F, 0.50F, 0.50F, true,
-                b -> DeathScreenLayoutHandler.quitToDesktop());
+                b -> quit.run());
         event.addListener(quitGame);
         applyShiftVisibility(exitTitle, quitGame);
     }
@@ -277,8 +345,10 @@ public final class PauseMenuLayoutHandler {
         Screen screen = event.getScreen();
         event.addListener(new DarkTintedButton(x, y, width, height, FRESH_RUN_LABEL, b -> {
             LOGGER.info("PauseMenuLayout: salvage session over; starting a fresh run.");
-            CrashRunTracker.runEnded();
-            DeathScreenLayoutHandler.launchWorld(screen, false);
+            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(screen, () -> {
+                CrashRunTracker.runEnded();
+                DeathScreenLayoutHandler.launchWorld(screen, false);
+            });
         }));
         return true;
     }

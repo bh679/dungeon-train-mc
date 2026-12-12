@@ -90,8 +90,10 @@ public final class PortalRoomDriftPlanner {
             log(pairKey, roomName, own ? "POOL_HIT_OWN" : "POOL_HIT", lease);
             return blob;
         } catch (Exception e) {
-            LOGGER.warn("[DungeonTrain] drifted room id={} for '{}' failed to decode: {} — returning it.",
-                lease.id(), roomName, e.toString());
+            if (!(e instanceof games.brennan.dungeontrain.train.RelayBlobTooLargeException)) { // already logged once
+                LOGGER.warn("[DungeonTrain] drifted room id={} for '{}' failed to decode: {} — returning it.",
+                    lease.id(), roomName, e.toString());
+            }
             SharedRoomPool.returnLease(lease);
             return null;
         }
@@ -100,7 +102,7 @@ public final class PortalRoomDriftPlanner {
     /**
      * Whether this pair's room takes part in drifting at all: the room's mode and the author's
      * setting say it may, it is not the editor's test rig, and the pair won its
-     * {@code sharedRoomChance} roll — one in fifteen by default. The same answer registers a fresh
+     * {@code sharedRoomChance} roll — one in five by default. The same answer registers a fresh
      * room for upload ({@code SharedRoomEvents.onStructureStamped}) and lets the planner draw a
      * copy, so a pair that lost the roll is a plain template room in every respect.
      */
@@ -111,7 +113,9 @@ public final class PortalRoomDriftPlanner {
             return false;
         }
         if (PortalTestSession.isTestStamp(pairKey)) return false;
-        double chance = DungeonTrainConfig.getSharedRoomChance();
+        // Drift Chance perk (Builder): the best rank on the level raises the room chance.
+        double chance = games.brennan.dungeontrain.perks.tier1.DriftChance.boostedFor(level,
+            DungeonTrainConfig.getSharedRoomChance());
         boolean drifts = SharedCarriageRolls.roomDrifts(level.getSeed(), pairKey, chance);
         // Logged either way, at the same rate as pairs stamp: a session in which every pair lost the
         // roll is otherwise silent, and "no room ever drifted" reads exactly like "the feature is

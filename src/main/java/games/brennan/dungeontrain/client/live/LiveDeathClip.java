@@ -112,6 +112,27 @@ public final class LiveDeathClip {
         return ready;
     }
 
+    /** Where the death recorder's own clip goes ({@code deathrec.DeathScreenClip}); never uploaded. */
+    public static Path localClipPath() {
+        return clipsRoot().resolve("death-local.mp4");
+    }
+
+    /** The current death's generation: a clip offered later for an older one is dropped. */
+    public static int generation() {
+        return generation;
+    }
+
+    /**
+     * Render thread: the death recorder's clip of this death (Record Deaths), for the death page's
+     * backdrop. Taken only when the stream has none of its own for it (pending or ready), so a
+     * streamer's broadcast clip wins; and only for the death it was cut for ({@code forGeneration}).
+     */
+    public static void offerLocal(Path clip, int forGeneration) {
+        if (forGeneration != generation || pending != null || ready != null) return;
+        ready = clip;
+        LOGGER.info("[DungeonTrain] death screen clip ready (Record Deaths)");
+    }
+
     static Path clipsRoot() {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("dungeontrain").resolve("live-clips");
     }
@@ -212,8 +233,12 @@ public final class LiveDeathClip {
                 LOGGER.info("[DungeonTrain] live: death clip not uploaded (relay said {})", r.status());
                 return java.util.concurrent.CompletableFuture.completedFuture(null);
             }
-            return LiveFeedClient.upload(target, clip).thenAccept(u ->
-                LOGGER.info("[DungeonTrain] live: death clip uploaded ({})", u.status()));
+            // Through the streamer's upload route (LiveRoutePicker), like the stream's own segments.
+            SignedPut routed = LiveRoutePicker.upload(target);
+            return LiveFeedClient.upload(routed, clip).thenAccept(u -> {
+                LiveRoutePicker.reportUpload(routed.url(), !LiveRoutePicker.routeFailed(u, !routed.url().equals(target.url())));
+                LOGGER.info("[DungeonTrain] live: death clip uploaded ({})", u.status());
+            });
         }).exceptionally(e -> {
             LOGGER.warn("[DungeonTrain] live: death clip upload failed: {}", e.toString());
             return null;

@@ -46,6 +46,7 @@ public final class SharedCarriageChangeFilter {
             "attached",   // tripwire
             "disarmed",   // tripwire
             "lit",        // redstone lamps/ore/torch, furnaces, campfires
+            "low",        // Drifting Engine Block on its last coal (embers)
             "power",      // redstone wire, weighted pressure plates, daylight detectors
             "locked",     // repeaters
             "vault_state" // vaults: inactive / active / unlocking / ejecting as players come and go
@@ -59,6 +60,8 @@ public final class SharedCarriageChangeFilter {
      * only flips {@link #TRANSIENT_PROPERTIES} on the same block.
      */
     public static boolean isBuildChange(BlockState oldState, BlockState newState, boolean onRelay) {
+        // An Engine Star going down or away under a player is not building (it never uploads either).
+        if (CarriageBlockSnapshot.isPlayerOnly(oldState) || CarriageBlockSnapshot.isPlayerOnly(newState)) return false;
         if (!onRelay && newState.isAir() && isLootContainer(oldState)) return false;
         return !isTransientFlip(oldState, newState);
     }

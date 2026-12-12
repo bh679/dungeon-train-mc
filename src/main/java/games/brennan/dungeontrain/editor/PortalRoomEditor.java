@@ -549,6 +549,9 @@ public final class PortalRoomEditor {
         Vec3i size = plotSize(name, dims);
         StructureTemplate template = TemplateDecor.capture(overworld, origin, size, Blocks.STRUCTURE_VOID, TemplateDecor.Rule.ROOM);
         PortalRoomTemplateStore.save(name, template);
+        // A new room's doors open onto whatever its walls become, rather than a filled plane.
+        games.brennan.dungeontrain.track.variant.TrackVariantWeights.setMode(TrackKind.PORTAL_ROOM, name,
+            games.brennan.dungeontrain.portal.PortalRoomSettings.NEW_ROOM.toTag());
 
         // Fresh baseline, or the brand-new plot reads as already edited.
         captureSnapshot(overworld, origin, size, name);

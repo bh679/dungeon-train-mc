@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.event;
 
+import games.brennan.dungeontrain.cheat.ProtectionHolds;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
@@ -169,7 +170,7 @@ public final class DtpPlacementService {
         LOGGER.warn("[DungeonTrain] /dtp placement timed out for {} after {} ticks — releasing at holding spot",
             player.getName().getString(), ticks);
         logWaitDiagnostics(pending, data);
-        player.setInvulnerable(false);
+        ProtectionHolds.release(player, ProtectionHolds.Reason.PLACEMENT);
         player.sendSystemMessage(Component.literal(
             "The train didn't settle in time — you've been left at the holding spot. Try /dtp again."));
         return null;
@@ -211,6 +212,20 @@ public final class DtpPlacementService {
         });
     }
 
+    /**
+     * The landing line, with the depth the player now reads at: the carriage number under them, their
+     * travelled count and the carriage's position tier. Bug logs and the relocation check read it.
+     */
+    private static void logLanded(ServerPlayer player, int relands) {
+        int pIdx = games.brennan.playermob.compat.TrainConfinement.carriageIndex(player);
+        int travelled = player.getData(games.brennan.dungeontrain.registry.ModDataAttachments.PLAYER_RUN_STATE.get())
+            .travelledCarriageIndex();
+        boolean onCarriage = pIdx != games.brennan.playermob.compat.TrainConfinement.NO_CARRIAGE;
+        LOGGER.info("[DungeonTrain] /dtp landing confirmed for {} after {} re-landing(s): carriage pIdx={} travelled={} positionTier={}",
+            player.getName().getString(), relands, onCarriage ? pIdx : "none", travelled,
+            onCarriage ? games.brennan.dungeontrain.difficulty.DifficultyProgression.positionTier(pIdx) : "-");
+    }
+
     // ---- LANDING ----------------------------------------------------------------------------
 
     /** @return the next state, or {@code null} once the request is finished. */
@@ -222,8 +237,7 @@ public final class DtpPlacementService {
             case KEEP_WATCHING:
                 return pending.withTicks(ticks);
             case LANDED:
-                LOGGER.info("[DungeonTrain] /dtp landing confirmed for {} after {} re-landing(s)",
-                    player.getName().getString(), pending.relands());
+                logLanded(player, pending.relands());
                 return null;
             case RELAND:
                 return reland(player, pending, data);
@@ -263,7 +277,7 @@ public final class DtpPlacementService {
             return counted;
         }
         // The train is gone or unsettled again: back to the holding spot to wait for it.
-        player.setInvulnerable(true);
+        ProtectionHolds.hold(player, ProtectionHolds.Reason.PLACEMENT, ProtectionHolds.Reason.PLACEMENT.maxTicks());
         pinAtHoldingSpot(player, counted);
         return counted.waiting();
     }
@@ -286,7 +300,7 @@ public final class DtpPlacementService {
         player.resetFallDistance();
         DungeonTrainNet.sendTo(player, new SpawnDeckHoldPacket(
             deckTopY(data), SpawnDeckHoldPacket.DEFAULT_HOLD_TICKS));
-        player.setInvulnerable(false);
+        ProtectionHolds.release(player, ProtectionHolds.Reason.PLACEMENT);
         player.sendSystemMessage(Component.literal(String.format(
             "Train ready — you're on the flatbed at (%.1f, %.1f, %.1f).", flat.x(), flat.y(), flat.z())));
 

@@ -72,7 +72,15 @@ public enum PortalRoomDoorWall {
      * The walls are the room's. Every tile keeps them exactly as the author built them. The
      * default.
      */
-    REPEATED("repeated", "Kept");
+    REPEATED("repeated", "Kept"),
+
+    /**
+     * No wall at the corridor mouths at all: the plane around each door is left as the void it
+     * stands in. Offered only where {@link PortalRoomMode#opensDoorWall} says so (Void, World
+     * Border and Endless Open), whose rooms otherwise get that plane filled from their end wall, their floor or the
+     * built-in palette. Anywhere else it reads as {@link #DEFAULT}.
+     */
+    OPEN("open", "Open");
 
     /** What a variant with no door-wall segment — or an unreadable one — behaves as. */
     public static final PortalRoomDoorWall DEFAULT = REPEATED;
@@ -120,9 +128,12 @@ public enum PortalRoomDoorWall {
         return this == REPEATED;
     }
 
-    /** The value after this one, wrapping — what the editor's Room Walls button steps through. */
+    /**
+     * The value after this one among the two an endless room offers, Merged and Kept — what the
+     * editor's Room Walls button steps through there. {@link #OPEN} is not one of them and steps to
+     * Merged. A Void room's Filled / Open cycle is {@code PortalRoomSettings.nextDoorWall}'s.
+     */
     public PortalRoomDoorWall next() {
-        PortalRoomDoorWall[] all = values();
-        return all[(ordinal() + 1) % all.length];
+        return this == SEALED ? REPEATED : SEALED;
     }
 }

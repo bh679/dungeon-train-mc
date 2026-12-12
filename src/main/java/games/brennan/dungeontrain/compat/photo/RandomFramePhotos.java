@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.compat.photo;
 
 import games.brennan.dungeontrain.block.entity.PhotographFrameBlockEntity;
 import games.brennan.dungeontrain.portal.PortalCorridorMask;
+import games.brennan.dungeontrain.ship.PlotWorldPositions;
 import games.brennan.dungeontrain.train.CarriageContentsPlacer;
 import games.brennan.dungeontrain.train.CarriageTestSession;
 import games.brennan.dungeontrain.train.ContentsFlip;
@@ -9,6 +10,7 @@ import games.brennan.dungeontrain.train.ContentsFlip.Flip;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -72,7 +74,8 @@ public final class RandomFramePhotos {
                     // mapLocal is its own inverse: the authored cell, so the pick follows the frame.
                     BlockPos authored = ContentsFlip.mapLocal(localPos, size, flip);
                     long cellSeed = seedFor(seed, carriageIndex, authored);
-                    ItemStack found = test ? SharedPhotos.previewFound(cellSeed) : SharedPhotos.rollFound(cellSeed);
+                    ItemStack found = test ? SharedPhotos.previewFound(cellSeed)
+                        : SharedPhotos.rollFound(cellSeed, nearestPlayer(level, origin, size));
                     if (found.isEmpty() && test) found = TestFramePhoto.create(level.registryAccess());
                     if (found.isEmpty()) {
                         frame.markPendingRandomPhoto();
@@ -88,12 +91,97 @@ public final class RandomFramePhotos {
         }
     }
 
+    /**
+     * {@link #resolveIn} for a dimensional room's own blocks: the frames its template hung, not a
+     * contents stamp's.
+     *
+     * <p>Walks the block entities of the chunks the box overlaps rather than every cell, because a
+     * room is tiled into many copies and each copy stamps through here. {@code spend} is true only
+     * for the arrival room: a spent photo leaves this server's pool, and the copies re-stamp as the
+     * tiling window slides, so they show a pool pick ({@link SharedPhotos#pickFound}) instead.</p>
+     *
+     * <p>Only placeholders are touched, so a restored copy keeps the photos it already shows. No flip:
+     * rooms are stamped as authored.</p>
+     */
+    public static void resolveInRoom(ServerLevel level, BlockPos origin, Vec3i size, long seed, int pairKey,
+                                     PortalCorridorMask mask, boolean spend) {
+        if (size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0) return;
+        List<PhotographFrameBlockEntity> frames = placeholderFramesIn(level, origin, size, mask);
+        if (frames.isEmpty()) return;
+        ServerPlayer near = spend ? nearestPlayer(level, origin, size) : null;
+        int pending = 0;
+        for (PhotographFrameBlockEntity frame : frames) {
+            BlockPos local = frame.getBlockPos().subtract(origin);
+            long cellSeed = seedFor(seed, pairKey, local);
+            ItemStack found = spend ? SharedPhotos.rollFound(cellSeed, near) : SharedPhotos.pickFound(cellSeed);
+            if (found.isEmpty()) {
+                frame.markPendingRandomPhoto();
+                pending++;
+            } else {
+                frame.setPhoto(found);
+            }
+        }
+        LOGGER.debug("[DungeonTrain] room frames at {} pair={} spend={}: {} placeholders, {} photos, {} pending",
+            origin, pairKey, spend, frames.size(), frames.size() - pending, pending);
+    }
+
+    /** Placeholder frames standing in the box, outside {@code mask}, from the loaded chunks' block entities. */
+    private static List<PhotographFrameBlockEntity> placeholderFramesIn(ServerLevel level, BlockPos origin,
+                                                                        Vec3i size, PortalCorridorMask mask) {
+        BlockPos max = origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1);
+        List<PhotographFrameBlockEntity> out = new ArrayList<>();
+        for (int cx = origin.getX() >> 4; cx <= max.getX() >> 4; cx++) {
+            for (int cz = origin.getZ() >> 4; cz <= max.getZ() >> 4; cz++) {
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                for (net.minecraft.world.level.block.entity.BlockEntity be : chunk.getBlockEntities().values()) {
+                    if (!(be instanceof PhotographFrameBlockEntity frame)) continue;
+                    BlockPos pos = frame.getBlockPos();
+                    if (!insideBox(pos, origin, max) || mask.covers(pos)) continue;
+                    if (frame.hasRandomPlaceholder()) out.add(frame);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** True when {@code pos} lies in the inclusive box {@code min}..{@code max}. Pure, for the test. */
+    static boolean insideBox(BlockPos pos, BlockPos min, BlockPos max) {
+        return pos.getX() >= min.getX() && pos.getX() <= max.getX()
+            && pos.getY() >= min.getY() && pos.getY() <= max.getY()
+            && pos.getZ() >= min.getZ() && pos.getZ() <= max.getZ();
+    }
+
     /** Server ticker for every frame master; only a pending frame does any work. */
     public static void tickPending(Level level, BlockPos pos, BlockState state, PhotographFrameBlockEntity frame) {
         if (!frame.pendingRandomPhoto() || frame.hasPhoto()) return;
         if (Math.floorMod(level.getGameTime() + pos.hashCode(), PENDING_RETRY_TICKS) != 0) return;
-        ItemStack found = SharedPhotos.rollFound(seedFor(level.getGameTime(), 0, pos));
+        ItemStack found = level instanceof ServerLevel server
+            ? SharedPhotos.rollFound(seedFor(level.getGameTime(), 0, pos), nearestPlayer(server, pos, Vec3i.ZERO))
+            : SharedPhotos.rollFound(seedFor(level.getGameTime(), 0, pos));
         if (!found.isEmpty()) frame.setPhoto(found);
+    }
+
+    /**
+     * The player nearest the stamped box's centre (Favourite Author: whose follows its frames draw for),
+     * or null with nobody in the level. Measured from the carriage's world position
+     * ({@link PlotWorldPositions}). No distance cap: carriages are stamped well ahead of the train, and
+     * the nearest player is still the one riding toward them.
+     */
+    static ServerPlayer nearestPlayer(ServerLevel level, BlockPos origin, Vec3i size) {
+        net.minecraft.world.phys.Vec3 c = PlotWorldPositions.worldPoint(level, origin,
+            size.getX() / 2.0, size.getY() / 2.0, size.getZ() / 2.0);
+        ServerPlayer best = null;
+        double bestD = Double.MAX_VALUE;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator()) continue;
+            double d = p.distanceToSqr(c.x, c.y, c.z);
+            if (d < bestD) {
+                bestD = d;
+                best = p;
+            }
+        }
+        return best;
     }
 
     /** Deterministic per-cell seed for the photo a frame draws. */

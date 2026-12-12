@@ -62,9 +62,19 @@ public final class BlockVariantMenuInputHandler {
      */
     private static final int TYPED_WEIGHT_MAX = 1000;
 
+    /** One click on a chest row's Trap pill, in percent. */
+    private static final int TRAP_STEP = 5;
+
+    /**
+     * Hover and clicks span both panels: the hit is whichever panel the crosshair is on (the stacked
+     * group panel or the main one), and the click runs with the menu pointed at that panel, so every
+     * packet it sends carries that panel's cell.
+     */
     private static final WorldPanelInput<BlockVariantMenu.Hit> INPUT = new WorldPanelInput<>(
-        BlockVariantMenu::hovered, hit -> hit.kind() == BlockVariantMenu.CellKind.NONE,
-        BlockVariantMenuInputHandler::shouldHandle, true, BlockVariantMenuInputHandler::dispatch);
+        BlockVariantMenu::hoveredAny, hit -> hit.kind() == BlockVariantMenu.CellKind.NONE,
+        BlockVariantMenuInputHandler::shouldHandle, true,
+        (hit, shift, button) -> BlockVariantMenu.withPanel(BlockVariantMenu.hoverPanel(),
+            () -> dispatch(hit, shift, button)));
 
     private BlockVariantMenuInputHandler() {}
 
@@ -96,7 +106,9 @@ public final class BlockVariantMenuInputHandler {
     public static void onMiddleClick(InputEvent.MouseButton.Pre event) {
         if (event.getButton() != GLFW.GLFW_MOUSE_BUTTON_MIDDLE || event.getAction() != GLFW.GLFW_PRESS) return;
         if (!shouldHandle() || Minecraft.getInstance().screen != null) return;
-        if (copyGroupRow(BlockVariantMenu.hovered())) event.setCanceled(true);
+        boolean copied = BlockVariantMenu.fromPanel(BlockVariantMenu.hoverPanel(),
+            () -> copyGroupRow(BlockVariantMenu.hovered()));
+        if (copied) event.setCanceled(true);
     }
 
     /**
@@ -115,11 +127,19 @@ public final class BlockVariantMenuInputHandler {
         return true;
     }
 
+    /** A right-click on any of a row's cells but its number cells, holding a water bucket — the waterlog toggle. */
+    private static boolean isWaterBucketOnRow(BlockVariantMenu.Hit hit) {
+        if (BlockVariantMenu.screen() != BlockVariantMenu.Screen.ROOT || !isRowCell(hit.kind()) || isNumberCell(hit)) return false;
+        if (hit.index() < 0 || hit.index() >= BlockVariantMenu.entries().size()) return false;
+        net.minecraft.client.player.LocalPlayer me = Minecraft.getInstance().player;
+        return me != null && me.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET);
+    }
+
     /** The cells drawn on a variant row, whose {@code index} is that row. */
     private static boolean isRowCell(BlockVariantMenu.CellKind kind) {
         return switch (kind) {
             case ENTRY_NAME, ENTRY_WEIGHT, ENTRY_REMOVE_X, ENTRY_ROT_MODE, ENTRY_ROT_DIRS,
-                 ENTRY_HALF_MODE, ENTRY_ACTIVE_MODE, ENTRY_DIFF_MIN, ENTRY_DIFF_MAX -> true;
+                 ENTRY_HALF_MODE, ENTRY_ACTIVE_MODE, ENTRY_VILLAGER_MODE, ENTRY_DIFF_MIN, ENTRY_DIFF_MAX -> true;
             default -> false;
         };
     }
@@ -149,8 +169,20 @@ public final class BlockVariantMenuInputHandler {
      * through this same body — the screen-space path differs only in where the Hit came from.
      */
     static void dispatch(BlockVariantMenu.Hit hit, boolean shift, int button) {
-        // Right-click is a number cell's step-down and nothing else — on any other cell it is
-        // swallowed (the press was already cancelled so nothing is placed).
+        // Right-click (no shift) on a "+ Group N" row opens group N's menu stacked above this one.
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && !shift && openGroupPanel(hit)) return;
+        // Otherwise right-click is a number cell's step-down and nothing else — on any other cell
+        // it is swallowed (the press was already cancelled so nothing is placed).
+        // Right-click anywhere on a row (name, On/R/Off, half, rotation…) holding a water bucket
+        // waterlogs that row's block, or dries it. Number cells keep right-click as their step-down.
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && isWaterBucketOnRow(hit)) {
+            net.minecraft.core.BlockPos waterAt = BlockVariantMenu.localPos();
+            if (waterAt != null) {
+                DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
+                    BlockVariantEditPacket.Op.TOGGLE_WATERLOGGED, BlockVariantMenu.variantId(), waterAt, hit.index(), "", 0));
+            }
+            return;
+        }
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && !isNumberCell(hit)) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.getSoundManager() != null) {
@@ -165,12 +197,37 @@ public final class BlockVariantMenuInputHandler {
         }
     }
 
+    /**
+     * Right-click on a group-reference row: open that group's menu stacked above, or close it when
+     * it is the group already shown there. A group row inside the stacked panel swaps it. World-space
+     * only — the screen-space host draws a single panel. True when it acted.
+     */
+    private static boolean openGroupPanel(BlockVariantMenu.Hit hit) {
+        if (!BlockVariantMenu.space().isWorldspace()) return false;
+        if (BlockVariantMenu.screen() != BlockVariantMenu.Screen.ROOT || !isRowCell(hit.kind())) return false;
+        // The weight / difficulty cells keep right-click as their step-down.
+        if (isNumberCell(hit)) return false;
+        int row = hit.index();
+        if (row < 0 || row >= BlockVariantMenu.entries().size()) return false;
+        BlockVariantSyncPacket.Entry entry = BlockVariantMenu.entries().get(row);
+        if (!entry.isGroupRef()) return false;
+        net.minecraft.core.BlockPos local = BlockVariantMenu.localPos();
+        if (local == null) return false;
+        boolean alreadyShown = BlockVariantMenu.childLockId() == entry.groupRef();
+        DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
+            alreadyShown ? BlockVariantEditPacket.Op.CLOSE_GROUP_MENU : BlockVariantEditPacket.Op.OPEN_GROUP_MENU,
+            BlockVariantMenu.variantId(), local, row, "", 0));
+        return true;
+    }
+
     /** Whether {@code hit} is one of this panel's numbers. */
     private static boolean isNumberCell(BlockVariantMenu.Hit hit) {
         if (BlockVariantMenu.screen() != BlockVariantMenu.Screen.ROOT) return false;
         return switch (hit.kind()) {
             case ENTRY_WEIGHT, ENTRY_DIFF_MIN, ENTRY_DIFF_MAX -> true;
+            case ENTRY_GROWTH -> isTrapRow(hit.index());
             case GROWTH_OPTION -> hit.secondary() >= 0 && GrowthPopupLayout.isNumber(GrowthPopupLayout.section(hit.secondary()));
+            case CHARGE_OPTION -> hit.secondary() >= 0 && ChargePopupLayout.isNumber(GrowthPopupLayout.section(hit.secondary()));
             default -> false;
         };
     }
@@ -198,6 +255,8 @@ public final class BlockVariantMenuInputHandler {
                 new BlockVariantEditPacket(BlockVariantEditPacket.Op.ADD, variantId, local, -1, "", 0));
             case LOCK -> DungeonTrainNet.sendToServer(
                 new BlockVariantEditPacket(BlockVariantEditPacket.Op.CYCLE_LOCK_ID, variantId, local, -1, "", 0));
+            case ROT_LOCK -> DungeonTrainNet.sendToServer(
+                new BlockVariantEditPacket(BlockVariantEditPacket.Op.TOGGLE_ROTATION_FREE, variantId, local, -1, "", 0));
             case COPY_ROLL -> DungeonTrainNet.sendToServer(
                 new BlockVariantEditPacket(BlockVariantEditPacket.Op.CYCLE_COPY_ROLL, variantId, local, -1, "", 0));
             case COPY_SCOPE -> DungeonTrainNet.sendToServer(
@@ -209,6 +268,12 @@ public final class BlockVariantMenuInputHandler {
             }
             case ENTRY_GROWTH -> {
                 if (hit.index() < 0 || hit.index() >= BlockVariantMenu.entries().size()) return;
+                // A chest row's Grow slot is its Trap number: step it, no popup.
+                if (isTrapRow(hit.index())) {
+                    NumberStepper.click(trapNumber(variantId, local, hit.index(),
+                        BlockVariantMenu.entries().get(hit.index())), button, shift, MenuClickModifiers.cmdDown(), pad());
+                    return;
+                }
                 BlockVariantMenu.closeRotPopup();
                 BlockVariantMenu.closeSpanPopup();
                 BlockVariantMenu.closeCondPopup();
@@ -219,7 +284,13 @@ public final class BlockVariantMenuInputHandler {
                 BlockVariantMenu.closeRotPopup();
                 BlockVariantMenu.closeSpanPopup();
                 BlockVariantMenu.closeGrowthPopup();
+                boolean opening = BlockVariantMenu.condPopupRow() != hit.index();
                 BlockVariantMenu.toggleCondPopup(hit.index());
+                // An empty row opens holding the condition last changed in this cell (server decides).
+                String token = BlockVariantMenu.entries().get(hit.index()).condition();
+                if (opening && games.brennan.dungeontrain.editor.VariantCondition.parse(token).isDefault()) {
+                    send(BlockVariantEditPacket.Op.PREFILL_COND, variantId, local, hit.index(), 0);
+                }
             }
             case COND_OPTION -> dispatchCondition(hit, variantId, local, shift);
             case GROWTH_OPTION -> {
@@ -288,6 +359,10 @@ public final class BlockVariantMenuInputHandler {
                     BlockVariantEditPacket.Op.SET_CANDLES, variantId, local, hit.index(), next.id(), 0));
             }
             case POT_OPTION -> dispatchPot(hit, variantId, local);
+            case SIGN_OPTION -> dispatchSign(hit, variantId, local);
+            case CHARGE_OPTION -> dispatchCharges(hit, variantId, local, shift, button);
+            case BED_COLOUR_OPTION -> dispatchBedColours(hit, variantId, local);
+            case SLIME_OPTION -> dispatchSlime(hit, variantId, local);
             case SPAN_OPTION -> {
                 // -2 = clicked elsewhere in the panel (close), -1 = the popup's own margin (ignore).
                 // A button sets that one section and leaves the popup open for the next choice.
@@ -324,6 +399,13 @@ public final class BlockVariantMenuInputHandler {
                 if (shift) {
                     DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
                         BlockVariantEditPacket.Op.REPLACE_WITH_HELD, variantId, local, hit.index(), "", 0));
+                    return;
+                }
+                // Right-click holding a water bucket waterlogs the row's block (or dries it).
+                net.minecraft.client.player.LocalPlayer me = net.minecraft.client.Minecraft.getInstance().player;
+                if (button == 1 && me != null && me.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET)) {
+                    DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
+                        BlockVariantEditPacket.Op.TOGGLE_WATERLOGGED, variantId, local, hit.index(), "", 0));
                     return;
                 }
                 BlockVariantSyncPacket.Entry e = BlockVariantMenu.entries().get(hit.index());
@@ -369,6 +451,14 @@ public final class BlockVariantMenuInputHandler {
                 int nextOrd = (currentOrd + 1) % modeCount;
                 DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
                     BlockVariantEditPacket.Op.SET_ACTIVE_MODE, variantId, local, hit.index(), "", nextOrd));
+            }
+            case ENTRY_VILLAGER_MODE -> {
+                if (hit.index() < 0 || hit.index() >= BlockVariantMenu.entries().size()) return;
+                BlockVariantSyncPacket.Entry e = BlockVariantMenu.entries().get(hit.index());
+                games.brennan.dungeontrain.editor.VariantVillager.Mode next =
+                    games.brennan.dungeontrain.editor.VariantVillager.Mode.fromOrdinal(e.villagerMode() & 0xFF).next();
+                DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
+                    BlockVariantEditPacket.Op.SET_VILLAGER_MODE, variantId, local, hit.index(), "", next.ordinal()));
             }
             case ENTRY_ARM_NORTH, ENTRY_ARM_EAST, ENTRY_ARM_SOUTH, ENTRY_ARM_WEST -> {
                 if (hit.index() < 0 || hit.index() >= BlockVariantMenu.entries().size()) return;
@@ -444,6 +534,188 @@ public final class BlockVariantMenuInputHandler {
      * The number behind one row's weight or difficulty cell: click and shift/right-click send the
      * stepping op, cmd-click types an absolute value with its SET twin.
      */
+    /**
+     * A respawn anchor row's Charge popup. Same modal rules as the Grow popup: -2 closes, -1 is the
+     * popup's own margin. As is / Range set the mode; Min / Max are number cells (click steps,
+     * shift- or right-click steps down, cmd-click types).
+     */
+    private static void dispatchCharges(BlockVariantMenu.Hit hit, String variantId,
+                                        net.minecraft.core.BlockPos local, boolean shift, int button) {
+        int code = hit.secondary();
+        if (code == -1) return;
+        if (code < 0 || hit.index() < 0 || hit.index() >= BlockVariantMenu.entries().size()) {
+            BlockVariantMenu.closeGrowthPopup();
+            return;
+        }
+        int row = hit.index();
+        int section = GrowthPopupLayout.section(code);
+        games.brennan.dungeontrain.editor.VariantCharges current =
+            BlockVariantMenu.charges(BlockVariantMenu.entries().get(row));
+        int max = games.brennan.dungeontrain.editor.VariantCharges.maxFor(
+            BlockVariantMenu.parseState(BlockVariantMenu.entries().get(row).stateString()));
+        if (ChargePopupLayout.isNumber(section)) {
+            int value = ChargePopupLayout.value(current, section);
+            java.util.function.IntConsumer setValue = v -> DungeonTrainNet.sendToServer(
+                new BlockVariantEditPacket(BlockVariantEditPacket.Op.SET_CHARGES, variantId, local, row, "",
+                    ChargePopupLayout.withValue(current, section, v, max).toInt()));
+            String kind = ChargePopupLayout.isGems(max) ? "gems" : "charges";
+            NumberStepper.click(new NumberField(
+                    NumberTitle.of(kind + (section == ChargePopupLayout.SECTION_MIN ? "_min" : "_max")),
+                    value, 0, max, false,
+                    () -> setValue.accept(value + 1), () -> setValue.accept(value - 1), setValue),
+                button, shift, MenuClickModifiers.cmdDown(), pad());
+            return;
+        }
+        games.brennan.dungeontrain.editor.VariantCharges next =
+            ChargePopupLayout.applyMode(current, GrowthPopupLayout.option(code), max);
+        if (next.equals(current)) return;
+        DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
+            BlockVariantEditPacket.Op.SET_CHARGES, variantId, local, row, "", next.toInt()));
+    }
+
+    /**
+     * A white bed row's Colours popup: a swatch switches its colour on or off. Clearing the last
+     * enabled colour is ignored, so one always stays on. Same modal rules as the Grow popup.
+     */
+    /**
+     * A sign row's Sign popup: the icon row toggles the lock and the wax and opens
+     * {@link SignTextScreen}; Mount switches the block (or turns Auto on); Text sets the cell's
+     * shared text. Same modal rules as the Grow popup.
+     */
+    private static void dispatchSign(BlockVariantMenu.Hit hit, String variantId,
+                                     net.minecraft.core.BlockPos local) {
+        int code = hit.secondary();
+        if (code == -1) return;
+        if (code < 0 || hit.index() < 0 || hit.index() >= BlockVariantMenu.entries().size()) {
+            BlockVariantMenu.closeGrowthPopup();
+            return;
+        }
+        BlockVariantSyncPacket.Entry e = BlockVariantMenu.entries().get(hit.index());
+        net.minecraft.world.level.block.state.BlockState parsed = BlockVariantMenu.parseState(e.stateString());
+        if (!BlockVariantMenu.isSignRow(e, parsed)) return;
+        int option = GrowthPopupLayout.option(code);
+        games.brennan.dungeontrain.editor.VariantSign sign = e.signOptions();
+        games.brennan.dungeontrain.editor.SignVariants.Text text = BlockVariantMenu.signText(e);
+        int section = GrowthPopupLayout.section(code);
+        if (SignPopupLayout.isMountSection(section)) {
+            int[] wires = SignPopupLayout.mountWires(parsed);
+            int button = SignPopupLayout.mountButton(section, option);
+            if (button < 0 || button >= wires.length) return;
+            warnIfTooWide(text, wires[button]);
+            DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
+                BlockVariantEditPacket.Op.SET_SIGN_MOUNT, variantId, local, hit.index(), "", wires[button]));
+            return;
+        }
+        switch (section) {
+            case SignPopupLayout.SECTION_TEXT -> {
+                boolean shared = option == SignPopupLayout.TEXT_SHARED;
+                if (shared == sign.shared()) return;
+                DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
+                    BlockVariantEditPacket.Op.SET_SIGN_SHARED, variantId, local, hit.index(), "", shared ? 1 : 0));
+            }
+            case SignPopupLayout.SECTION_TOGGLES -> {
+                switch (option) {
+                    case SignPopupLayout.TOGGLE_LOCK -> DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
+                        BlockVariantEditPacket.Op.SET_SIGN_LOCKED, variantId, local, hit.index(), "",
+                        sign.locked() ? 0 : 1));
+                    case SignPopupLayout.TOGGLE_WAX -> DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
+                        BlockVariantEditPacket.Op.SET_SIGN_WAXED, variantId, local, hit.index(), "",
+                        text.waxed() ? 0 : 1));
+                    case SignPopupLayout.TOGGLE_EDIT -> openSignText(hit.index(), e, parsed, variantId, local);
+                    default -> { }
+                }
+            }
+            default -> { }
+        }
+    }
+
+    /**
+     * A hanging sign's lines are narrower than a sign's; text written for the wider one is cut
+     * off when it hangs. Say so when a mount switch (or Auto, which may hang) would do that.
+     */
+    private static void warnIfTooWide(games.brennan.dungeontrain.editor.SignVariants.Text text, int wire) {
+        boolean mayHang = wire == games.brennan.dungeontrain.editor.SignVariants.AUTO_WIRE
+            || games.brennan.dungeontrain.editor.SignVariants.isHanging(
+                games.brennan.dungeontrain.editor.SignVariants.Mount.values()[wire]);
+        if (!mayHang) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        java.util.List<String> lines = new java.util.ArrayList<>(text.front().lines());
+        lines.addAll(text.back().lines());
+        for (String line : lines) {
+            if (mc.font.width(line) > games.brennan.dungeontrain.editor.SignVariants.HANGING_LINE_WIDTH) {
+                mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    games.brennan.dungeontrain.client.menu.MenuLang.t("block_variant.sign_too_wide")), true);
+                return;
+            }
+        }
+    }
+
+    /** Open the sign text screen for row {@code index}, sized to the narrowest sign it can land on. */
+    private static void openSignText(int index, BlockVariantSyncPacket.Entry e,
+                                     net.minecraft.world.level.block.state.BlockState parsed,
+                                     String variantId, net.minecraft.core.BlockPos local) {
+        boolean hanging = false;
+        int shared = 0;
+        java.util.List<BlockVariantSyncPacket.Entry> all = BlockVariantMenu.entries();
+        for (int i = 0; i < all.size(); i++) {
+            BlockVariantSyncPacket.Entry other = all.get(i);
+            boolean target = i == index || (e.signOptions().shared() && other.signOptions().shared());
+            if (!target) continue;
+            net.minecraft.world.level.block.state.BlockState st = BlockVariantMenu.parseState(other.stateString());
+            if (!BlockVariantMenu.isSignRow(other, st)) continue;
+            shared++;
+            games.brennan.dungeontrain.editor.SignVariants.Mount m = games.brennan.dungeontrain.editor.SignVariants.mountOf(st);
+            // Auto can land on a hanging sign, so it gets the narrower width too.
+            if (other.signOptions().auto() || (m != null && games.brennan.dungeontrain.editor.SignVariants.isHanging(m))) {
+                hanging = true;
+            }
+        }
+        int width = hanging ? games.brennan.dungeontrain.editor.SignVariants.HANGING_LINE_WIDTH
+            : games.brennan.dungeontrain.editor.SignVariants.SIGN_LINE_WIDTH;
+        Minecraft.getInstance().setScreen(new SignTextScreen(variantId, local, index,
+            BlockVariantMenu.signText(e), width, Math.max(1, shared),
+            BlockVariantMenu.space().isScreenspace() ? new BlockVariantMenuScreen() : null));
+    }
+
+    private static void dispatchBedColours(BlockVariantMenu.Hit hit, String variantId,
+                                           net.minecraft.core.BlockPos local) {
+        int code = hit.secondary();
+        if (code == -1) return;
+        if (code < 0 || hit.index() < 0 || hit.index() >= BlockVariantMenu.entries().size()) {
+            BlockVariantMenu.closeGrowthPopup();
+            return;
+        }
+        games.brennan.dungeontrain.editor.VariantBedColours current =
+            BlockVariantMenu.bedColours(BlockVariantMenu.entries().get(hit.index()));
+        games.brennan.dungeontrain.editor.VariantBedColours next = current.toggled(
+            BedColourPopupLayout.colour(GrowthPopupLayout.section(code), GrowthPopupLayout.option(code)));
+        if (next.equals(current)) return;
+        DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
+            BlockVariantEditPacket.Op.SET_BED_COLOURS, variantId, local, hit.index(), "", next.mask()));
+    }
+
+    /**
+     * A slime-type row's Slime popup: a size or End slime type button switches it in or out of the
+     * spawn's pool (none lit = any). Same modal rules as the Grow popup.
+     */
+    private static void dispatchSlime(BlockVariantMenu.Hit hit, String variantId,
+                                      net.minecraft.core.BlockPos local) {
+        int code = hit.secondary();
+        if (code == -1) return;
+        if (code < 0 || hit.index() < 0 || hit.index() >= BlockVariantMenu.entries().size()) {
+            BlockVariantMenu.closeGrowthPopup();
+            return;
+        }
+        games.brennan.dungeontrain.editor.VariantSlime current =
+            BlockVariantMenu.slime(BlockVariantMenu.entries().get(hit.index()));
+        games.brennan.dungeontrain.editor.VariantSlime next = SlimePopupLayout.toggled(
+            current, GrowthPopupLayout.section(code), GrowthPopupLayout.option(code));
+        if (next.equals(current)) return;
+        DungeonTrainNet.sendToServer(new BlockVariantEditPacket(
+            BlockVariantEditPacket.Op.SET_SLIME, variantId, local, hit.index(), "", next.mask()));
+    }
+
     private static NumberField rowNumber(BlockVariantMenu.CellKind kind, String variantId,
                                          net.minecraft.core.BlockPos local, int row,
                                          BlockVariantSyncPacket.Entry entry) {
@@ -465,6 +737,23 @@ public final class BlockVariantMenuInputHandler {
             default -> new NumberField(NumberTitle.of("weight"), entry.weight(), 1, TYPED_WEIGHT_MAX, false,
                 inc, dec, set);
         };
+    }
+
+    /** True when row {@code index} is a plain chest row, whose Grow slot is the Trap number. */
+    private static boolean isTrapRow(int index) {
+        if (index < 0 || index >= BlockVariantMenu.entries().size()) return false;
+        BlockVariantSyncPacket.Entry e = BlockVariantMenu.entries().get(index);
+        return BlockVariantMenu.isTrapRow(e, BlockVariantMenu.parseState(e.stateString()));
+    }
+
+    /** The Trap pill as a number: click +5, right-click -5 (wrapping 0..100), cmd-click types it. */
+    private static NumberField trapNumber(String variantId, net.minecraft.core.BlockPos local, int row,
+                                          BlockVariantSyncPacket.Entry entry) {
+        return new NumberField(NumberTitle.of("trapped_chance"), entry.trapped(), 0,
+            games.brennan.dungeontrain.editor.VariantState.MAX_TRAPPED, false,
+            () -> send(BlockVariantEditPacket.Op.BUMP_TRAPPED, variantId, local, row, TRAP_STEP),
+            () -> send(BlockVariantEditPacket.Op.BUMP_TRAPPED, variantId, local, row, -TRAP_STEP),
+            v -> send(BlockVariantEditPacket.Op.SET_TRAPPED, variantId, local, row, v));
     }
 
     /**

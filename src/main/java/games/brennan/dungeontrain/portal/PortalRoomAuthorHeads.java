@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.slf4j.Logger;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import games.brennan.dungeontrain.util.StrictBase64;
 import java.util.Optional;
 
 /**
@@ -41,7 +41,7 @@ public final class PortalRoomAuthorHeads {
     private PortalRoomAuthorHeads() {}
 
     /** The skin a head should wear: a CDN texture URL and its arm model. */
-    record Skin(String url, boolean slim) {}
+    public record Skin(String url, boolean slim) {}
 
     /** Dress every unowned player head in the room box. Returns how many were dressed. */
     public static int dress(ServerLevel level, BlockPos origin, Vec3i size,
@@ -87,10 +87,10 @@ public final class PortalRoomAuthorHeads {
      * The SKIN entry of a session-server {@code textures} property, or empty for anything else
      * (offline-mode profiles carry none; a malformed one is ignored rather than thrown).
      */
-    static Optional<Skin> fromTextures(String base64) {
+    public static Optional<Skin> fromTextures(String base64) {
         if (base64 == null || base64.isBlank()) return Optional.empty();
         try {
-            String json = new String(Base64.getDecoder().decode(base64), StandardCharsets.UTF_8);
+            String json = new String(StrictBase64.decode(base64), StandardCharsets.UTF_8);
             JsonElement root = JsonParser.parseString(json);
             if (!root.isJsonObject()) return Optional.empty();
             JsonObject textures = root.getAsJsonObject().getAsJsonObject("textures");

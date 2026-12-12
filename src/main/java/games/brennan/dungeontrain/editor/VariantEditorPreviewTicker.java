@@ -108,10 +108,10 @@ public final class VariantEditorPreviewTicker {
                 if (FrozenMobs.isBlocksMode(level)) showPlaceholder(level, worldPos);
                 continue;
             }
-            // A two-space cell (door / bed / tall plant) previews both spaces, rolled the way
+            // A two-space cell (door / bed / tall plant) or a Respawn Obelisk cell (three tall) previews every space, rolled the way
             // spawn rolls them (MultiBlockVariants), with the preview tick as the seed so the
             // span choices cycle too.
-            if (MultiBlockFootprint.cellFootprint(states) != null) {
+            if (MultiBlockFootprint.cellFootprint(states) != null || MultiBlockVariants.cellHasObelisk(states)) {
                 previewMultiSpace(level, plot, localPos, states, picked, previewTick);
                 continue;
             }
@@ -140,7 +140,8 @@ public final class VariantEditorPreviewTicker {
             if (!existing.equals(toShow)) {
                 if (joins) {
                     SilentBlockOps.setBlockSilent(level, worldPos, toShow);
-                } else if (VariantLiquids.isLiquid(toShow)) {
+                } else if (VariantLiquids.writesSectionLocal(toShow)) {
+                    // (Fire too: a ticking previewed fire would spread over the build and burn it.)
                     // Liquids go in section-local, which is the whole reason a previewed source
                     // sits still: a section write never reaches LevelChunk.setBlockState, so
                     // LiquidBlock.onPlace never runs and no fluid tick is ever scheduled. That
@@ -241,9 +242,12 @@ public final class VariantEditorPreviewTicker {
     static BlockState computePreviewState(VariantState picked, long previewTick) {
         BlockState shown = applyActivePreview(computeOrientationPreview(picked, previewTick),
             picked.active(), previewTick);
-        // Random candle counts and pot plants re-roll each preview tick, so the author sees the spread.
+        // Random candle counts, pot plants, anchor charges and bed colours re-roll each preview
+        // tick, so the author sees the spread. Both bed halves share the tick, so they agree.
         shown = picked.candles().apply(shown, previewTick, 0L, 0);
-        return picked.pot().apply(shown, previewTick, 0L, 0);
+        shown = picked.pot().apply(shown, previewTick, 0L, 0);
+        shown = picked.charges().apply(shown, previewTick, 0L, 0);
+        return picked.bedColours().apply(shown, previewTick, 0L, 0);
     }
 
     /** Facing + half portion of {@link #computePreviewState}; the redstone toggle layers on top. */

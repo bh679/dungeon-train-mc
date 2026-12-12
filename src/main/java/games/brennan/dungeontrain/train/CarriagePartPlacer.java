@@ -233,7 +233,8 @@ public final class CarriagePartPlacer {
                         entry.localPos(), seed, carriageIndex,
                         v -> games.brennan.dungeontrain.editor.RotationApplier.apply(
                             StagePlacementScope.resolve(v.state()), v,
-                            entry.localPos(), seed, carriageIndex, lockId))) {
+                            entry.localPos(), seed, carriageIndex, lockId,
+                            sidecar.rotationLockIdAt(entry.localPos())))) {
                     BlockPos world = transformLocal(stampOrigin, w.localPos(), p.mirror(), partSize);
                     if (w.isAir()) {
                         SilentBlockOps.setBlockSilent(level, world, Blocks.AIR.defaultBlockState());
@@ -248,7 +249,9 @@ public final class CarriagePartPlacer {
                         level, world, toPlace, w.entry().blockEntityNbt(),
                         games.brennan.dungeontrain.editor.BlockVariantPlot.partKey(kind, name), w.localPos(), seed, carriageIndex,
                         w.entry().linkedLootPrefabId());
-                    ConnectPass.note(level, world, w.entry().connect(), toPlace);
+                    ConnectPass.note(level, world, w.entry(), toPlace);
+                    games.brennan.dungeontrain.editor.RotationApplier.stampObeliskGems(level, world, toPlace,
+                        w.entry(), entry.localPos(), seed, carriageIndex, lockId);
                     GrowthPass.note(level, world, w.entry(), toPlace, w.localPos(), seed, carriageIndex, within);
                 }
             }

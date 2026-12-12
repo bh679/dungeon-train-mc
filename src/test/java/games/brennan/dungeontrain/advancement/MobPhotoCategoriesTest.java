@@ -61,6 +61,13 @@ class MobPhotoCategoriesTest {
         return out;
     }
 
+    /**
+     * Mobs whose spawn category is MONSTER while their class is not an {@code Enemy}, so the photo tally
+     * ({@code PhotoSubjectTally}) still counts them as animals. VanillaBackport 1.2 makes zombie horses
+     * MONSTER-category night spawns, as vanilla's Mounts of Mayhem does, without making them enemies.
+     */
+    private static final Set<String> MONSTER_CATEGORY_ANIMALS = Set.of("minecraft:zombie_horse");
+
     @Test
     @DisplayName("vanilla hostile/animal calls match the game's mob category")
     void vanillaMatchesGame() throws IOException {
@@ -76,7 +83,8 @@ class MobPhotoCategoriesTest {
                 wrong.add(id + " is not a vanilla entity type");
                 continue;
             }
-            boolean monster = type.getCategory() == MobCategory.MONSTER;
+            boolean monster = type.getCategory() == MobCategory.MONSTER
+                    && !MONSTER_CATEGORY_ANIMALS.contains(e.getKey());
             if (monster != "hostile".equals(category)) wrong.add(id + " is " + type.getCategory() + " but listed " + category);
         }
         assertTrue(wrong.isEmpty(), String.join("\n", wrong));
@@ -93,6 +101,24 @@ class MobPhotoCategoriesTest {
                 JsonElement category = categories.get(criterion.getKey());
                 assertTrue(category != null, criterion.getKey() + " in " + c.getKey() + " has no category");
                 assertEquals(c.getValue(), category.getAsString(), criterion.getKey() + " in " + c.getKey());
+                assertEquals("entity:" + criterion.getKey(), criterion.getValue().getAsJsonObject()
+                        .getAsJsonObject("conditions").get("subject").getAsString());
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("each family collection holds only its own hostile mobs")
+    void familiesMatchTheirLists() throws IOException {
+        JsonObject categories = categories();
+        for (Map.Entry<String, JsonElement> family : doc().getAsJsonObject("families").entrySet()) {
+            if (family.getKey().startsWith("_")) continue;
+            Set<String> members = new HashSet<>();
+            family.getValue().getAsJsonArray().forEach(e -> members.add(e.getAsString()));
+            members.forEach(m -> assertEquals("hostile", categories.get(m).getAsString(), m));
+            JsonObject advancement = json(RepoPaths.advancements().resolve("enchiridion/" + family.getKey() + ".json"));
+            for (Map.Entry<String, JsonElement> criterion : advancement.getAsJsonObject("criteria").entrySet()) {
+                assertTrue(members.contains(criterion.getKey()), criterion.getKey() + " in " + family.getKey());
                 assertEquals("entity:" + criterion.getKey(), criterion.getValue().getAsJsonObject()
                         .getAsJsonObject("conditions").get("subject").getAsString());
             }

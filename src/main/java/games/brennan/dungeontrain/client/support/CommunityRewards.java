@@ -39,12 +39,12 @@ public final class CommunityRewards {
 
     /** The shelf, in its display order. */
     public enum Reward {
-        QUICKER_STREAMS(LiveRewards.QUICKER_STREAMS, Group.STREAMS, 94),
-        TWO_STREAMS(LiveRewards.TWO_STREAMS, Group.STREAMS, 100),
-        VOICE_ON_STREAM(LiveRewards.VOICE_ON_STREAM, Group.STREAMS, 160),
+        QUICKER_STREAMS(LiveRewards.QUICKER_STREAMS, Group.STREAMS, 146),
+        TWO_STREAMS(LiveRewards.TWO_STREAMS, Group.STREAMS, 139),
+        VOICE_ON_STREAM(LiveRewards.VOICE_ON_STREAM, Group.STREAMS, 193),
         HD_STREAMS(LiveRewards.HD_STREAMS, Group.EXTRA, 90),
         REPLAYS_KEPT(LiveRewards.REPLAYS_KEPT, Group.EXTRA, 80),
-        LIVE_TRANSLATION(LiveRewards.LIVE_TRANSLATION, Group.EXTRA, 90);
+        LIVE_TRANSLATION(LiveRewards.LIVE_TRANSLATION, Group.EXTRA, 99);
 
         private final String id;
         private final Group group;
@@ -72,9 +72,9 @@ public final class CommunityRewards {
         public String nameKey() { return KEY + id + ".name"; }
         /** One line: "Reduce delay, from 30s to 5s. For EVERYONE, 1 month." */
         public String lineKey() { return KEY + id + ".line"; }
-        /** The gift with its currency, "$94 AUD": the shelf's cost line and the payment confirm. */
+        /** The gift with its currency, "$146 AUD": the shelf's cost line and the payment confirm. */
         public String amountKey() { return KEY + id + ".amount"; }
-        /** The bare figure, "$94", for the featured card's "Give $94". */
+        /** The bare figure, "$146", for the featured card's "Give $94". */
         public String amountShortKey() { return KEY + id + ".amount_short"; }
 
         /** The {@link UiAnalytics} target for this reward's Give button; relay ui-events.js must know it. */
@@ -100,6 +100,29 @@ public final class CommunityRewards {
     /** Whether {@code reward} is on at {@code now}. */
     static boolean active(LiveRewards state, Reward reward, long now) {
         return state.active(reward.id(), now);
+    }
+
+    /**
+     * Whether a gift's month of {@code reward} is running: free credits leave a new gift starting now,
+     * not queued, and a dev-paid reward takes no gifts at all.
+     */
+    static boolean giftRunning(LiveRewards state, Reward reward, long now) {
+        if (!active(state, reward, now)) return false;
+        LiveRewards.Reward live = state.find(reward.id());
+        return !live.free() && !live.devPaid();
+    }
+
+    /**
+     * Whether the dev pays for {@code reward} outright: it shows "ON · paid by …" with no Give button,
+     * no price and no dev-share line, and the Contribute card never features it.
+     */
+    static boolean devPaid(LiveRewards state, Reward reward, long now) {
+        return active(state, reward, now) && state.find(reward.id()).devPaid();
+    }
+
+    /** Whether {@code reward} is on through free credits, thanking {@link LiveRewards.Reward#by()} instead of a giver. */
+    static boolean onFreeCredits(LiveRewards state, Reward reward, long now) {
+        return active(state, reward, now) && state.find(reward.id()).free();
     }
 
     /**
@@ -129,7 +152,8 @@ public final class CommunityRewards {
     /**
      * The reward the Contribute panel features: the first in {@link #FEATURE_ORDER} that is off now,
      * so there is always something a giver can switch on today; when all six are on, the one whose
-     * next free month comes soonest (ties in {@link #FEATURE_ORDER}).
+     * next free month comes soonest (ties in {@link #FEATURE_ORDER}). A dev-paid reward is never
+     * featured: there is nothing to give.
      */
     static Reward featured(LiveRewards state, long now) {
         return featured(state, now, CommunityRewards::givingOpen);
@@ -140,8 +164,10 @@ public final class CommunityRewards {
      * card leads with one a giver can actually give; all six when none are open yet.
      */
     static Reward featured(LiveRewards state, long now, java.util.function.Predicate<Reward> open) {
-        List<Reward> order = FEATURE_ORDER.stream().filter(open).toList();
-        if (order.isEmpty()) order = FEATURE_ORDER;
+        List<Reward> givable = FEATURE_ORDER.stream().filter(r -> !devPaid(state, r, now)).toList();
+        if (givable.isEmpty()) givable = FEATURE_ORDER;
+        List<Reward> order = givable.stream().filter(open).toList();
+        if (order.isEmpty()) order = givable;
         for (Reward r : order) {
             if (!active(state, r, now)) return r;
         }
@@ -165,6 +191,8 @@ public final class CommunityRewards {
         return live == null ? List.of() : live.queuedBy();
     }
 
+    static final String PAID_BY = KEY + "status.paid_by";
+
     /** Who kept {@code reward} on this month, or "" when it is off. */
     static String keptOnBy(LiveRewards state, Reward reward, long now) {
         LiveRewards.Reward live = state.find(reward.id());
@@ -186,7 +214,7 @@ public final class CommunityRewards {
         return List.copyOf(out);
     }
 
-    /** "$94", or the relay's raised amount: the Give buttons. */
+    /** "$146", or the relay's raised amount: the Give buttons. */
     public static net.minecraft.network.chat.Component amountShort(Reward reward) {
         java.util.OptionalInt raised = raisedAud(LiveRewards.quote(reward.id()));
         return raised.isPresent()
@@ -194,7 +222,7 @@ public final class CommunityRewards {
                 : games.brennan.dungeontrain.client.support.currency.CurrencyFormat.amount(reward.costAud(), reward.amountShortKey());
     }
 
-    /** "$94 AUD", or the relay's raised amount in AUD: the payment confirm, which always names AUD. */
+    /** "$146 AUD", or the relay's raised amount in AUD: the payment confirm, which always names AUD. */
     public static net.minecraft.network.chat.Component amountFull(Reward reward) {
         java.util.OptionalInt raised = raisedAud(LiveRewards.quote(reward.id()));
         return raised.isPresent()
@@ -216,6 +244,25 @@ public final class CommunityRewards {
         return net.minecraft.network.chat.Component.translatable(by.size() == 1 ? RAISED_ONE : RAISED_MANY, names);
     }
 
+    /** "$9 goes to the dev": the relay's {@code devAud}, or empty when it sent none. */
+    static java.util.OptionalInt devShareAud(@Nullable LiveRewards.Quote quote) {
+        return quote != null && quote.hasDevShare() ? java.util.OptionalInt.of(quote.devAud()) : java.util.OptionalInt.empty();
+    }
+
+    /**
+     * "$9 goes to the dev" under a reward's description: what of one gift is left for the dev once its
+     * worst-case running cost and the card fee are paid, in the player's currency; null when the relay
+     * did not say.
+     */
+    @Nullable
+    public static net.minecraft.network.chat.Component devShareLine(Reward reward) {
+        java.util.OptionalInt dev = devShareAud(LiveRewards.quote(reward.id()));
+        if (dev.isEmpty()) return null;
+        return net.minecraft.network.chat.Component.translatable(TO_DEV,
+                games.brennan.dungeontrain.client.support.currency.CurrencyFormat.amount(dev.getAsInt()));
+    }
+
+    static final String TO_DEV = KEY + "to_dev";
     static final String RAISED_ONE = KEY + "raised";
     static final String RAISED_MANY = KEY + "raised_many";
 

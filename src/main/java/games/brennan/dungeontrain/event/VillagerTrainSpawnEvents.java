@@ -5,11 +5,11 @@ import games.brennan.adventureitemnames.api.NameComposer;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.difficulty.DifficultyProgression;
+import games.brennan.dungeontrain.difficulty.NewJobMendingBlock;
 import games.brennan.dungeontrain.difficulty.ProceduralTiers;
-import games.brennan.dungeontrain.difficulty.TradeGearScaler;
+import games.brennan.dungeontrain.difficulty.VillagerOfferRoll;
 import games.brennan.dungeontrain.train.CarriageContentsPlacer;
 import games.brennan.dungeontrain.train.TrainMembership;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -17,18 +17,12 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerData;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.npc.VillagerTrades;
-import net.minecraft.world.item.trading.MerchantOffer;
-import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import org.slf4j.Logger;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Random;
 
 /**
  * Rerolls trade offers and weighted-randomizes the level (1-5; 1-2 most common,
@@ -56,11 +50,8 @@ import java.util.Random;
  * bound job-site POI — i.e. all of them, on a ship) by granting 1 trade-XP. See
  * the inline note in {@link #onEntityJoin}.</p>
  *
- * <p>Trade regeneration bypasses {@code Villager#updateTrades()} (private in
- * vanilla, no AT in this project) and instead builds a fresh
- * {@link MerchantOffers} directly from {@link VillagerTrades#TRADES}. We loop
- * levels {@code 1..N} and sample up to 2 listings per level, mirroring vanilla
- * {@code Villager#addOffersFromItemListings} behaviour at each level-up.</p>
+ * <p>The trades themselves are rolled by {@link VillagerOfferRoll}, which the
+ * Reroll Trades perk shares.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class VillagerTrainSpawnEvents {
@@ -78,9 +69,6 @@ public final class VillagerTrainSpawnEvents {
 
     /** Vanilla villager max level (Master). */
     private static final int MAX_LEVEL = 5;
-
-    /** Listings sampled per level when regenerating offers (vanilla default). */
-    private static final int OFFERS_PER_LEVEL = 2;
 
     /**
      * Per-level pick weights, indexed by {@code level - 1}. Sums to 100 so the
@@ -157,12 +145,10 @@ public final class VillagerTrainSpawnEvents {
         // villager as a merchant: a fresh spawn we haven't rerolled, or one that
         // just claimed a job this tick. An established villager loaded from disk
         // keeps its saved offers — we must not re-roll its trades on every chunk
-        // load. (Restocking never happens regardless — our offers are pre-baked,
-        // not workstation-driven.)
+        // load. (Nor do they restock by themselves: TrainVillagerNoRestockMixin.)
         if (villager.getTags().contains(REROLLED_TAG) && !justClaimed) return;
 
-        Int2ObjectMap<VillagerTrades.ItemListing[]> tradeMap = VillagerTrades.TRADES.get(profession);
-        if (tradeMap == null) return;
+        if (VillagerTrades.TRADES.get(profession) == null) return;
 
         // The villager's own carriage is its difficulty frame — deeper carriages
         // host stronger traders, independent of any player's travelled progress.
@@ -184,13 +170,11 @@ public final class VillagerTrainSpawnEvents {
 
         // Beyond-Master progression: scale each SOLD item (enchants + AIS stats
         // + AIN name + enchant-value pricing) to the carriage's difficulty tier.
-        MerchantOffers offers = generateOffersFor(villager, tradeMap, newLevel);
-        MerchantOffers scaled = new MerchantOffers();
-        for (MerchantOffer offer : offers) {
-            scaled.add(TradeGearScaler.scale(offer, carriageIndex, posTier,
-                villager.getRandom(), serverLevel.registryAccess()));
-        }
-        villager.setOffers(scaled);
+        // Only a librarian the train spawns may sell Mending. A roll on reload is a villager
+        // that took its job in play (or claimed a placed lectern), so its Mending books go.
+        VillagerOfferRoll.roll(villager, serverLevel, newLevel, event.loadedFromDisk())
+            .ifPresent(villager::setOffers);
+        if (event.loadedFromDisk()) villager.addTag(NewJobMendingBlock.BLOCKED_TAG);
         villager.addTag(REROLLED_TAG);
 
         LOGGER.info("[DungeonTrain] Rerolled train villager: uuid={} profession={} level={}",
@@ -232,24 +216,5 @@ public final class VillagerTrainSpawnEvents {
      */
     static int cappedLevel(RandomSource rng, int difficultyTier) {
         return Math.min(pickLevel(rng), maxLevelForTier(difficultyTier));
-    }
-
-    private static MerchantOffers generateOffersFor(Villager villager,
-                                                    Int2ObjectMap<VillagerTrades.ItemListing[]> tradeMap,
-                                                    int targetLevel) {
-        MerchantOffers offers = new MerchantOffers();
-        RandomSource rng = villager.getRandom();
-        for (int lv = 1; lv <= targetLevel; lv++) {
-            VillagerTrades.ItemListing[] listings = tradeMap.get(lv);
-            if (listings == null || listings.length == 0) continue;
-            List<VillagerTrades.ItemListing> pool = new ArrayList<>(List.of(listings));
-            Collections.shuffle(pool, new Random(rng.nextLong()));
-            int count = Math.min(OFFERS_PER_LEVEL, pool.size());
-            for (int i = 0; i < count; i++) {
-                MerchantOffer offer = pool.get(i).getOffer(villager, rng);
-                if (offer != null) offers.add(offer);
-            }
-        }
-        return offers;
     }
 }

@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.data;
 
+import games.brennan.dungeontrain.world.DungeonTrainWorldData;
+import games.brennan.dungeontrain.world.WorldDataFixtures;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import org.junit.jupiter.api.Test;
@@ -8,6 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -135,5 +138,56 @@ class SaveFreePlayProbeTest {
     @Test
     void backfillOnAnEmptyWorldIsClean(@TempDir Path dir) {
         assertFalse(SaveFreePlayProbe.anyPlayerRunCheated(dir));
+    }
+
+    /** Writes {@code data/dungeontrain_world.dat} through the real SavedData save, so key or type drift shows. */
+    private static void world(Path dir, Consumer<DungeonTrainWorldData> mark) throws Exception {
+        DungeonTrainWorldData data = WorldDataFixtures.fresh();
+        mark.accept(data);
+        CompoundTag root = new CompoundTag();
+        root.put(SavedDataFile.TAG_SAVED_DATA, data.save(new CompoundTag(), null));
+        Path d = dir.resolve(SavedDataFile.DATA_DIR);
+        Files.createDirectories(d);
+        NbtIo.writeCompressed(root, d.resolve(DungeonTrainWorldData.NAME + ".dat"));
+    }
+
+    private static void assertWorldFlagIsFreePlay(Path dir, Consumer<DungeonTrainWorldData> mark) throws Exception {
+        level(dir, false);
+        player(dir, false, 0);
+        world(dir, mark);
+        assertTrue(SaveFreePlayProbe.wasFreePlay(dir, PLAYER));
+    }
+
+    @Test
+    void portalTuningFlagIsFreePlay(@TempDir Path dir) throws Exception {
+        assertWorldFlagIsFreePlay(dir, DungeonTrainWorldData::markPortalRateTuned);
+    }
+
+    @Test
+    void keepInventoryFlagIsFreePlay(@TempDir Path dir) throws Exception {
+        assertWorldFlagIsFreePlay(dir, DungeonTrainWorldData::markKeepInventoryUsed);
+    }
+
+    @Test
+    void serverCommandFlagIsFreePlay(@TempDir Path dir) throws Exception {
+        assertWorldFlagIsFreePlay(dir, w -> w.markServerCommandFreePlay("/give"));
+    }
+
+    @Test
+    void worldSettingFlagIsFreePlay(@TempDir Path dir) throws Exception {
+        assertWorldFlagIsFreePlay(dir, w -> w.markWorldSettingFreePlay("fallDamage"));
+    }
+
+    @Test
+    void playerFreePlayFlagIsFreePlay(@TempDir Path dir) throws Exception {
+        assertWorldFlagIsFreePlay(dir, w -> w.markPlayerFreePlay("someone", ""));
+    }
+
+    @Test
+    void aCleanWorldFileIsNotFreePlay(@TempDir Path dir) throws Exception {
+        level(dir, false);
+        player(dir, false, 0);
+        world(dir, w -> w.markPerksTest());
+        assertFalse(SaveFreePlayProbe.wasFreePlay(dir, PLAYER));
     }
 }

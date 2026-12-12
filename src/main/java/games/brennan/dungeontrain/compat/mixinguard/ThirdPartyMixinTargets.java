@@ -14,7 +14,7 @@ import static games.brennan.dungeontrain.compat.mixinguard.MixinTargetRequiremen
 
 /**
  * What each DT mixin into a third-party library's <b>internals</b> needs to find there. These libraries
- * (WorldWeaver, BCLib, BetterEnd, TerraBlender, Deeper Darker) are declared with open-ended {@code [floor,)} ranges, so a
+ * (WorldWeaver, BCLib, BetterEnd, BetterNether, TerraBlender, Deeper Darker) are declared with open-ended {@code [floor,)} ranges, so a
  * player can load a newer build that renamed one of those internals. {@code ThirdPartyMixinPlugin} checks
  * every entry here before the mixin applies, and skips a mixin whose targets moved instead of crashing the
  * game. The feature then falls back as {@link Spec#degradesTo} says.
@@ -114,6 +114,11 @@ public final class ThirdPartyMixinTargets {
             Map.of("org.betterx.wover.ui.impl.client.VersionCheckerClient", List.of(
                 method("presentUpdateScreen", "(Ljava/util/List;)V"))),
             Map.of(), "WorldWeaver's welcome and update screens show at startup", false)),
+        Map.entry(MIXIN_PACKAGE + "wover.WoverWorldConfigInvoker", new Spec(
+            Map.of("org.betterx.wover.state.impl.WorldConfigImpl", List.of(
+                method("loadForWorld", "(Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;)V"))),
+            Map.of(), "WorldWeaver saves a new run's generator file into the previous world's folder; "
+                    + "RunWorldCleanup removes the left-over folders at the title screen", false)),
 
         // ── BCLib ────────────────────────────────────────────────────────────────────────────────
         Map.entry(MIXIN_PACKAGE + "bclib.BclibFixPromptMixin", new Spec(
@@ -203,6 +208,19 @@ public final class ThirdPartyMixinTargets {
                 readsStaticIn(PLACE, "FUNCTION"))),
             Map.of(), END_VANILLA, true)),
 
+        // ── BetterNether ─────────────────────────────────────────────────────────────────────────
+        Map.entry(MIXIN_PACKAGE + "betternether.BetterNetherCityCenterMixin", new Spec(
+            Map.of("org.betterx.betternether.world.structures.city.CityStructure", List.of(
+                method("getCenter", "(Lnet/minecraft/world/level/levelgen/structure/Structure$GenerationContext;"
+                        + "Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/chunk/ChunkGenerator;"
+                        + "Lnet/minecraft/world/level/LevelHeightAccessor;)Lnet/minecraft/core/BlockPos;"))),
+            Map.of(), "BetterNether cities in the BetterNether Nether bands build at the overworld's y 40, under the core", false)),
+        Map.entry(MIXIN_PACKAGE + "betternether.BetterNetherNagaClientEffectMixin", new Spec(
+            Map.of("org.betterx.betternether.entity.EntityNagaProjectile", List.of(
+                invokes("onCollision", "net/minecraft/world/entity/LivingEntity", "addEffect",
+                        "(Lnet/minecraft/world/effect/MobEffectInstance;)Z"))),
+            Map.of(), "a Naga shot the client sees hit can leave a harmless Wither II stuck at 00:00", false)),
+
         // ── TerraBlender ─────────────────────────────────────────────────────────────────────────
         Map.entry(MIXIN_PACKAGE + "terrablender.RegionsMixin", new Spec(
             Map.of("terrablender.api.Regions", List.of(
@@ -239,7 +257,10 @@ public final class ThirdPartyMixinTargets {
                             + "Lnet/minecraft/world/level/portal/DimensionTransition;")),
                 DD + "world.otherside.OthersideDimension", List.of(
                     staticField("OTHERSIDE_PORTAL", "Lnet/neoforged/neoforge/registries/DeferredHolder;"))),
-            OTHERSIDE_REAL, false))
+            OTHERSIDE_REAL, false)),
+        Map.entry(MIXIN_PACKAGE + "deeperdarker.SculkSnapperNoMendingMixin", new Spec(
+            Map.of(DD + "content.entities.SculkSnapper", List.of(method("tick", "()V"))),
+            Map.of(), "tamed sculk snappers can drop Mending books", false))
     );
 
     /** Mod id by package prefix, for every class a {@link Spec} checks. */
@@ -247,6 +268,7 @@ public final class ThirdPartyMixinTargets {
             "org.betterx.wover.", "wover",
             "org.betterx.bclib.", "bclib",
             "org.betterx.betterend.", "betterend",
+            "org.betterx.betternether.", "betternether",
             "terrablender.", "terrablender",
             "com.kyanite.deeperdarker.", "deeperdarker");
 

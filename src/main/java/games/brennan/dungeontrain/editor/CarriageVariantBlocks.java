@@ -171,6 +171,16 @@ public final class CarriageVariantBlocks {
      */
     static final String SPAN_KEY = "span";
 
+    /**
+     * Cell-level {@code "rotation": "free"}: a lock-group cell that rolls its own facing and flip
+     * instead of the group's shared one ({@link VariantDoc#rotationLockIdAt}). Absent = locked, the
+     * default (additive, no schema bump). Not a candidate's own {@code "rotation"} inside {@code states}.
+     */
+    static final String ROTATION_KEY = "rotation";
+
+    /** The one value {@link #ROTATION_KEY} is written with. */
+    static final String ROTATION_FREE = "free";
+
     static final String SUBDIR = "templates";
     static final String EXT = ".variants.json";
     private static final String RESOURCE_PREFIX = "/data/dungeontrain/templates/";
@@ -397,7 +407,9 @@ public final class CarriageVariantBlocks {
                 }
                 VariantState mob = VariantState.ofMob(eid, mobNbt, mobWeight, mobRot);
                 return mob.withHalf(mobHalf).withDifficulty(mobDiff).withLinkedLootPrefabId(mobLootPrefab)
-                    .withCondition(parseCondition(obj.get("if"), contextId, contextPos));
+                    .withCondition(parseCondition(obj.get("if"), contextId, contextPos))
+                    .withSlime(parseSlime(obj.get("slime"), contextId, contextPos))
+                    .withVillager(parseVillager(obj.get("villager"), contextId, contextPos));
             }
             if (!obj.has("state") || !obj.get("state").isJsonPrimitive()) {
                 LOGGER.warn("[DungeonTrain] Variant sidecar {} pos {}: object entry missing 'state' field, skipping.",
@@ -476,10 +488,17 @@ public final class CarriageVariantBlocks {
             // Additive candle count / flower pot plant. Absent → as placed, so older files spawn unchanged.
             VariantCandles candles = parseCandles(obj.get("candles"), contextId, contextPos);
             VariantPot pot = parsePot(obj.get("pot"), contextId, contextPos);
+            // Additive trapped-chest chance (0-100). Absent → 0, so older files spawn unchanged.
+            int trapped = parseTrapped(obj.get("trapped"), contextId, contextPos);
+            // Additive respawn anchor charge range / white bed colours. Absent → as placed / white.
+            VariantCharges charges = parseCharges(obj.get("charges"), contextId, contextPos);
+            VariantBedColours bedColours = parseBedColours(obj.get("colours"), contextId, contextPos);
             return new VariantState(base.state(), nbt, weight, rotation, lootPrefab, null, half,
                 VariantDifficulty.NONE, groupRef, active, connect, growth, painting, hung,
                 groupRef > 0 ? parseGroupStates(obj.get("groupStates"), blocks, contextId, contextPos) : List.of(),
-                condition, candles, pot);
+                condition, candles, pot, trapped, charges, bedColours)
+                // Additive sign options (Auto mount / shared text). Absent → as placed, own text.
+                .withSign(parseSign(obj.get("sign"), contextId, contextPos));
         }
         LOGGER.warn("[DungeonTrain] Variant sidecar {} pos {}: unrecognized entry {}, skipping.",
             contextId, contextPos, el);
@@ -613,8 +632,9 @@ public final class CarriageVariantBlocks {
             if (w < 1) w = 1;
             total += w;
         }
-        long seed = worldSeed
-            ^ ((long) carriageIndex * 0x9E3779B97F4A7C15L)
+        // A Half pair's second stamp rolls its groups at the first stamp's key (LockRollKey).
+        long seed = LockRollKey.seed(lockId, worldSeed, carriageIndex)
+            ^ ((long) LockRollKey.index(lockId, worldSeed, carriageIndex) * 0x9E3779B97F4A7C15L)
             ^ ((long) lockId * 0xBF58476D1CE4E5B9L);
         int draw = new Random(seed).nextInt(total);
         int acc = 0;
@@ -638,8 +658,9 @@ public final class CarriageVariantBlocks {
     /** {@link #pickIndexFromLockGroup} with the zero rule of {@link #pickIndexFromWeightsAllowZero}. */
     public static int pickIndexFromLockGroupAllowZero(int lockId, long worldSeed, int carriageIndex, int[] weights) {
         if (lockId <= 0) throw new IllegalArgumentException("lockId must be > 0");
-        long seed = worldSeed
-            ^ ((long) carriageIndex * 0x9E3779B97F4A7C15L)
+        // A Half pair's second stamp rolls its groups at the first stamp's key (LockRollKey).
+        long seed = LockRollKey.seed(lockId, worldSeed, carriageIndex)
+            ^ ((long) LockRollKey.index(lockId, worldSeed, carriageIndex) * 0x9E3779B97F4A7C15L)
             ^ ((long) lockId * 0xBF58476D1CE4E5B9L);
         return drawAllowZero(new Random(seed), weights);
     }
@@ -667,12 +688,20 @@ public final class CarriageVariantBlocks {
      * cell authored before v10.
      */
     public record ParsedCell(List<VariantState> states, int lockId, VariantCopyRoll roll,
-                             VariantCopyScope scope, VariantSpan span) {
+                             VariantCopyScope scope, VariantSpan span, boolean rotationFree) {
 
         public ParsedCell {
             if (roll == null) roll = VariantCopyRoll.DEFAULT;
             if (scope == null) scope = VariantCopyScope.BOTH;
             if (span == null) span = VariantSpan.NONE;
+            // Free rotation is a lock-group setting; an ungrouped cell has nothing to free.
+            if (lockId <= 0) rotationFree = false;
+        }
+
+        /** Five-arg form for callers that predate the lock group's free rotation. */
+        public ParsedCell(List<VariantState> states, int lockId, VariantCopyRoll roll,
+                          VariantCopyScope scope, VariantSpan span) {
+            this(states, lockId, roll, scope, span, false);
         }
 
         /** Four-arg form for callers that predate the per-cell {@link VariantSpan}. */
@@ -714,6 +743,7 @@ public final class CarriageVariantBlocks {
         VariantCopyRoll roll = VariantCopyRoll.DEFAULT;
         VariantCopyScope scope = VariantCopyScope.BOTH;
         VariantSpan span = VariantSpan.NONE;
+        boolean rotationFree = false;
         if (value.isJsonArray()) {
             arr = value.getAsJsonArray();
         } else if (value.isJsonObject()) {
@@ -746,6 +776,9 @@ public final class CarriageVariantBlocks {
                 scope = VariantCopyScope.parse(cellObj.get(SCOPE_KEY).getAsString());
             }
             span = parseSpan(cellObj);
+            rotationFree = cellObj.has(ROTATION_KEY) && cellObj.get(ROTATION_KEY).isJsonPrimitive()
+                && cellObj.get(ROTATION_KEY).getAsJsonPrimitive().isString()
+                && ROTATION_FREE.equals(cellObj.get(ROTATION_KEY).getAsString());
         } else {
             LOGGER.warn("[DungeonTrain] Variant sidecar {}: value for {} is neither array nor object, skipping.",
                 contextId, contextPos);
@@ -756,7 +789,7 @@ public final class CarriageVariantBlocks {
             VariantState parsed = parseVariantElement(el, blocks, contextId, contextPos);
             if (parsed != null) states.add(parsed);
         }
-        return new ParsedCell(states, lockId, roll, scope, span);
+        return new ParsedCell(states, lockId, roll, scope, span, rotationFree);
     }
 
     /** The cell object's {@link #SPAN_KEY}, or {@link VariantSpan#NONE} when absent / malformed. */
@@ -808,12 +841,25 @@ public final class CarriageVariantBlocks {
      */
     public static void appendCellJson(StringBuilder sb, List<VariantState> states, int lockId,
                                       VariantCopyRoll roll, VariantCopyScope scope, VariantSpan span) {
+        appendCellJson(sb, states, lockId, roll, scope, span, false);
+    }
+
+    /**
+     * The full cell writer plus the lock group's free rotation ({@link #ROTATION_KEY}). Written
+     * only on a cell in a lock group, so it never forces the object form on its own.
+     */
+    public static void appendCellJson(StringBuilder sb, List<VariantState> states, int lockId,
+                                      VariantCopyRoll roll, VariantCopyScope scope, VariantSpan span,
+                                      boolean rotationFree) {
         if (roll == null) roll = VariantCopyRoll.DEFAULT;
         if (scope == null) scope = VariantCopyScope.BOTH;
         if (span == null) span = VariantSpan.NONE;
         if (lockId > 0 || !roll.isDefault() || !scope.isDefault() || !span.isDefault()) {
             sb.append("{ ");
             if (lockId > 0) sb.append("\"lockId\": ").append(lockId).append(", ");
+            if (lockId > 0 && rotationFree) {
+                sb.append('"').append(ROTATION_KEY).append("\": \"").append(ROTATION_FREE).append("\", ");
+            }
             if (!roll.isDefault()) {
                 sb.append('"').append(ROLL_KEY).append("\": \"").append(roll.id()).append("\", ");
             }
@@ -876,6 +922,10 @@ public final class CarriageVariantBlocks {
                 sb.append(", \"active\": \"").append(activeModeName(s.active().mode())).append("\"");
             }
             appendConditionJson(sb, s.condition());
+            appendSlimeJson(sb, s.slime());
+            if (!s.villager().isDefault()) {
+                sb.append(", \"villager\": \"").append(s.villager().id()).append("\"");
+            }
             sb.append("}");
             return;
         }
@@ -940,6 +990,24 @@ public final class CarriageVariantBlocks {
         }
         if (!s.pot().isDefault()) {
             sb.append(", \"pot\": \"").append(s.pot().id()).append("\"");
+        }
+        if (s.trapped() > 0) {
+            sb.append(", \"trapped\": ").append(s.trapped());
+        }
+        if (!s.charges().isDefault()) {
+            sb.append(", \"charges\": \"").append(s.charges().id()).append("\"");
+        }
+        if (!s.bedColours().isDefault()) {
+            sb.append(", \"colours\": [");
+            List<String> names = s.bedColours().names();
+            for (int i = 0; i < names.size(); i++) {
+                if (i > 0) sb.append(", ");
+                sb.append("\"").append(names.get(i)).append("\"");
+            }
+            sb.append("]");
+        }
+        if (!s.sign().isDefault()) {
+            sb.append(", \"sign\": \"").append(s.sign().id()).append("\"");
         }
         sb.append("}");
     }
@@ -1109,6 +1177,125 @@ public final class CarriageVariantBlocks {
         return candles;
     }
 
+    /** Parse an optional {@code "charges"} range ({@code "1-4"}). Absent or malformed → as placed. */
+    private static VariantCharges parseCharges(JsonElement el, String contextId, BlockPos contextPos) {
+        if (el == null || el.isJsonNull()) return VariantCharges.AS_PLACED;
+        String token = el.isJsonPrimitive() ? el.getAsString() : null;
+        VariantCharges charges = token == null ? null : VariantCharges.parse(token);
+        if (charges == null) {
+            LOGGER.warn("[DungeonTrain] Variant sidecar {} pos {}: unknown charges '{}', using as placed.",
+                contextId, contextPos, el);
+            return VariantCharges.AS_PLACED;
+        }
+        return charges;
+    }
+
+    /** Emit {@code , "slime": {"sizes": [...], "types": [...]}} when any part is set. */
+    private static void appendSlimeJson(StringBuilder sb, VariantSlime slime) {
+        if (slime.isDefault()) return;
+        sb.append(", \"slime\": {");
+        boolean first = true;
+        if (slime.sizesSet()) {
+            sb.append("\"sizes\": [");
+            List<Integer> sizes = slime.litSizes();
+            for (int i = 0; i < sizes.size(); i++) {
+                if (i > 0) sb.append(", ");
+                sb.append(sizes.get(i));
+            }
+            sb.append("]");
+            first = false;
+        }
+        if (slime.typesSet()) {
+            if (!first) sb.append(", ");
+            sb.append("\"types\": [");
+            List<String> names = slime.typeNames();
+            for (int i = 0; i < names.size(); i++) {
+                if (i > 0) sb.append(", ");
+                sb.append("\"").append(names.get(i)).append("\"");
+            }
+            sb.append("]");
+        }
+        sb.append("}");
+    }
+
+    /** Parse an optional {@code "villager"} job mode. Absent or unrecognised → Job. */
+    static VariantVillager.Mode parseVillager(JsonElement el, String contextId, BlockPos contextPos) {
+        if (el == null || el.isJsonNull()) return VariantVillager.Mode.JOB;
+        VariantVillager.Mode mode = el.isJsonPrimitive() && el.getAsJsonPrimitive().isString()
+            ? VariantVillager.Mode.parse(el.getAsString()) : null;
+        if (mode == null) {
+            LOGGER.warn("[DungeonTrain] Variant sidecar {} pos {}: bad villager mode '{}', using job.",
+                contextId, contextPos, el);
+            return VariantVillager.Mode.JOB;
+        }
+        return mode;
+    }
+
+    /** Parse an optional {@code "slime"} object. Absent or malformed → any size / type. */
+    static VariantSlime parseSlime(JsonElement el, String contextId, BlockPos contextPos) {
+        if (el == null || el.isJsonNull()) return VariantSlime.NONE;
+        VariantSlime slime = null;
+        try {
+            if (el.isJsonObject()) {
+                JsonObject obj = el.getAsJsonObject();
+                List<Integer> sizes = new ArrayList<>();
+                List<String> types = new ArrayList<>();
+                if (obj.has("sizes")) {
+                    for (JsonElement n : obj.getAsJsonArray("sizes")) sizes.add(n.getAsInt());
+                }
+                if (obj.has("types")) {
+                    for (JsonElement n : obj.getAsJsonArray("types")) types.add(n.getAsString());
+                }
+                slime = VariantSlime.fromLists(sizes, types);
+            }
+        } catch (RuntimeException e) {
+            slime = null;
+        }
+        if (slime == null) {
+            LOGGER.warn("[DungeonTrain] Variant sidecar {} pos {}: bad slime options '{}', using any.",
+                contextId, contextPos, el);
+            return VariantSlime.NONE;
+        }
+        return slime;
+    }
+
+    /** Parse an optional {@code "colours"} array of dye names. Absent or malformed → white only. */
+    private static VariantBedColours parseBedColours(JsonElement el, String contextId, BlockPos contextPos) {
+        if (el == null || el.isJsonNull()) return VariantBedColours.WHITE_ONLY;
+        VariantBedColours colours = null;
+        if (el.isJsonArray()) {
+            List<String> names = new ArrayList<>();
+            boolean ok = true;
+            for (JsonElement n : el.getAsJsonArray()) {
+                if (!n.isJsonPrimitive()) {
+                    ok = false;
+                    break;
+                }
+                names.add(n.getAsString());
+            }
+            if (ok) colours = VariantBedColours.fromNames(names);
+        }
+        if (colours == null) {
+            LOGGER.warn("[DungeonTrain] Variant sidecar {} pos {}: unknown colours '{}', using white.",
+                contextId, contextPos, el);
+            return VariantBedColours.WHITE_ONLY;
+        }
+        return colours;
+    }
+
+    /** Parse an optional {@code "sign"} token ({@code "auto"}, {@code "shared"}). Absent or malformed → none. */
+    private static VariantSign parseSign(JsonElement el, String contextId, BlockPos contextPos) {
+        if (el == null || el.isJsonNull()) return VariantSign.NONE;
+        String token = el.isJsonPrimitive() && el.getAsJsonPrimitive().isString() ? el.getAsString() : null;
+        VariantSign sign = token == null ? null : VariantSign.parse(token);
+        if (sign == null) {
+            LOGGER.warn("[DungeonTrain] Variant sidecar {} pos {}: unknown sign '{}', using none.",
+                contextId, contextPos, el);
+            return VariantSign.NONE;
+        }
+        return sign;
+    }
+
     /** Parse an optional {@code "pot"} token ({@code "random"}, {@code "minecraft:poppy,…"}). Absent or malformed → off. */
     private static VariantPot parsePot(JsonElement el, String contextId, BlockPos contextPos) {
         if (el == null || el.isJsonNull()) return VariantPot.NONE;
@@ -1120,6 +1307,17 @@ public final class CarriageVariantBlocks {
             return VariantPot.NONE;
         }
         return pot;
+    }
+
+    /** Parse an optional {@code "trapped"} percent. Absent → 0; malformed → 0 with a warning; clamped to 0..100. */
+    private static int parseTrapped(JsonElement el, String contextId, BlockPos contextPos) {
+        if (el == null || el.isJsonNull()) return 0;
+        if (!el.isJsonPrimitive() || !el.getAsJsonPrimitive().isNumber()) {
+            LOGGER.warn("[DungeonTrain] Variant sidecar {} pos {}: bad trapped '{}', using 0.",
+                contextId, contextPos, el);
+            return 0;
+        }
+        return Math.max(0, Math.min(VariantState.MAX_TRAPPED, el.getAsInt()));
     }
 
     private static VariantActive parseActive(JsonElement el, String contextId, BlockPos contextPos) {

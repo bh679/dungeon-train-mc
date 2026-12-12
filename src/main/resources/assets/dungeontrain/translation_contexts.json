@@ -551,6 +551,12 @@
  "chat.dungeontrain.book_burns_author.copy": [
   "tooltip"
  ],
+ "chat.dungeontrain.mailbox.arrived": [
+  "chat"
+ ],
+ "chat.dungeontrain.mailbox.not_yours": [
+  "chat"
+ ],
  "chat.dungeontrain.update_notice": [
   "chat"
  ],
@@ -956,6 +962,12 @@
   "screen"
  ],
  "gui.dungeontrain.cinematic.press_space_to_skip": [
+  "screen"
+ ],
+ "gui.dungeontrain.death_moment.continue": [
+  "screen"
+ ],
+ "gui.dungeontrain.death_moment.change_view": [
   "screen"
  ],
  "gui.dungeontrain.loading.title": [
@@ -2503,6 +2515,39 @@
   "chat"
  ],
  "chat.dungeontrain.shared_carriage.own.6": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.cold.1": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.cold.2": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.cold.3": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.cold.4": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.last.1": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.last.2": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.last.3": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.last.4": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.catches.1": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.catches.2": [
+  "chat"
+ ],
+ "chat.dungeontrain.shared_carriage.catches.3": [
   "chat"
  ],
  "chat.dungeontrain.shared_carriage.noun.1": [
@@ -5890,6 +5935,12 @@
  "item.dungeontrain.random_bad_potion": [
   "item"
  ],
+ "item.dungeontrain.random_pottery_sherd": [
+  "item"
+ ],
+ "item.dungeontrain.random_goat_horn": [
+  "item"
+ ],
  "gui.dungeontrain.prefab_tab.variants": [
   "screen",
   "tooltip"
@@ -6448,6 +6499,9 @@
  "advancements.dungeontrain.dungeon_train.signed_shared_book.hint": [
   "advancement_screen"
  ],
+ "advancements.dungeontrain.dungeon_train.replied_shared_book.hint": [
+  "advancement_screen"
+ ],
  "advancements.dungeontrain.dungeon_train.submitted_death_note.hint": [
   "advancement_screen"
  ],
@@ -6473,6 +6527,15 @@
   "advancement_screen"
  ],
  "advancements.dungeontrain.dungeon_train.drift_first_marks.hint": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_engine.hint": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_carriage.hint": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_room.hint": [
   "advancement_screen"
  ],
  "advancements.dungeontrain.dungeon_train.drift_rearranged.hint": [
@@ -7309,7 +7372,15 @@
   "advancement_screen",
   "chat"
  ],
+ "advancements.dungeontrain.dungeon_train.replied_shared_book.title": [
+  "advancement",
+  "advancement_screen",
+  "chat"
+ ],
  "advancements.dungeontrain.dungeon_train.signed_shared_book.description": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.replied_shared_book.description": [
   "advancement_screen"
  ],
  "advancements.dungeontrain.dungeon_train.submitted_death_note.title": [
@@ -7381,7 +7452,31 @@
   "advancement_screen",
   "chat"
  ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_engine.title": [
+  "advancement",
+  "advancement_screen",
+  "chat"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_carriage.title": [
+  "advancement",
+  "advancement_screen",
+  "chat"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_room.title": [
+  "advancement",
+  "advancement_screen",
+  "chat"
+ ],
  "advancements.dungeontrain.dungeon_train.drift_first_marks.description": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_engine.description": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_carriage.description": [
+  "advancement_screen"
+ ],
+ "advancements.dungeontrain.dungeon_train.drift_fuel_room.description": [
   "advancement_screen"
  ],
  "advancements.dungeontrain.dungeon_train.drift_rearranged.title": [
@@ -9505,6 +9600,21 @@
  "gui.dungeontrain.editor_menu.plot.sky": [
   "world"
  ],
+ "gui.dungeontrain.editor_menu.plot.ground": [
+  "world"
+ ],
+ "gui.dungeontrain.editor_menu.plot.ground_below": [
+  "world"
+ ],
+ "gui.dungeontrain.editor_menu.portal.ground.bottom": [
+  "world"
+ ],
+ "gui.dungeontrain.editor_menu.portal.ground.enter": [
+  "world"
+ ],
+ "gui.dungeontrain.editor_menu.portal.ground.door": [
+  "world"
+ ],
  "gui.dungeontrain.editor_menu.plot.fog": [
   "world"
  ],
@@ -10300,6 +10410,10 @@
   "screen",
   "world"
  ],
+ "gui.dungeontrain.editor_menu.block_variant.group_ref_facing": [
+  "screen",
+  "world"
+ ],
  "gui.dungeontrain.editor_menu.block_variant.mode_lock": [
   "button",
   "screen",
@@ -10453,6 +10567,16 @@
   "world"
  ],
  "gui.dungeontrain.editor_menu.container.scale_off": [
+  "button",
+  "screen",
+  "world"
+ ],
+ "gui.dungeontrain.editor_menu.container.luck_on": [
+  "button",
+  "screen",
+  "world"
+ ],
+ "gui.dungeontrain.editor_menu.container.luck_off": [
   "button",
   "screen",
   "world"
@@ -11021,6 +11145,9 @@
   "chat"
  ],
  "chat.dungeontrain.editor.baked_stage_palette_solid": [
+  "chat"
+ ],
+ "chat.dungeontrain.editor.baked_track_stage_palette": [
   "chat"
  ],
  "chat.dungeontrain.editor.stage_has_no_linked": [
@@ -11765,6 +11892,9 @@
   "chat"
  ],
  "chat.dungeontrain.editor.unknown_door_wall_option": [
+  "chat"
+ ],
+ "chat.dungeontrain.editor.unknown_ground_option_try": [
   "chat"
  ],
  "chat.dungeontrain.editor.unknown_fog_option_try": [

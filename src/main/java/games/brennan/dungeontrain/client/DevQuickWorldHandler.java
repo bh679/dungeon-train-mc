@@ -88,6 +88,14 @@ public final class DevQuickWorldHandler {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Component SINGLEPLAYER_KEY = Component.translatable("menu.singleplayer");
     private static final Component NEW_WORLD_LABEL = Component.translatable("gui.dungeontrain.new_world");
+    private static final Component PERKS_TEST_LABEL = Component.literal("\u2726");
+    private static final Component PERKS_TEST_TOOLTIP = Component.translatable("gui.dungeontrain.perks_test_world");
+    /** Dark red tint for the perks test world button (multiplied over the vanilla button sprite). */
+    private static final float[] PERKS_TEST_TINT = {0.55F, 0.08F, 0.08F};
+    private static final Component REBOARD_LABEL = Component.translatable("gui.dungeontrain.new_world.reboard");
+    /** Sprite tint for a Reboard button (blue; blue channel stays 1). */
+    private static final float REBOARD_TINT_R = 0.35F;
+    private static final float REBOARD_TINT_G = 0.6F;
     private static final Component SETTINGS_ICON_LABEL =
             Component.literal("⚙").withStyle(ChatFormatting.BOLD);
     /**
@@ -144,6 +152,9 @@ public final class DevQuickWorldHandler {
     private static WeakReference<Button> survivalNewWorldRef = new WeakReference<>(null);
     private static WeakReference<Button> settingsIconRef = new WeakReference<>(null);
     private static WeakReference<Button> contentToggleRef = new WeakReference<>(null);
+    private static WeakReference<Button> perksTestRef = new WeakReference<>(null);
+    /** Where the survival New World starts when the perks test square is not in front of it. */
+    private static int survivalBaseX;
     private static WeakReference<Screen> screenRef = new WeakReference<>(null);
 
     private DevQuickWorldHandler() {}
@@ -176,30 +187,37 @@ public final class DevQuickWorldHandler {
 
         // Dev row uses the SAME wide+square split as the survival row, so the two rows line up
         // whichever is showing — only the square's occupant differs (perf world vs settings).
-        Button creativeNewWorld = Button.builder(NEW_WORLD_LABEL,
-                        b -> launchCreativeWorld(titleScreen))
-                .bounds(spX, spY, wideW, spH)
-                .build();
+        Button creativeNewWorld = newWorldButton(true, spX, spY, wideW, spH,
+                b -> launchCreativeWorld(titleScreen));
 
         Button perfNewWorld = Button.builder(PERF_ICON_LABEL,
                         b -> launchPerfWorld(titleScreen))
                 .bounds(spX + wideW + GAP, spY, iconW, spH)
                 .build();
 
-        Button survivalNewWorld = Button.builder(NEW_WORLD_LABEL,
-                        b -> launchSurvivalWorld(titleScreen))
-                .bounds(survivalX, spY, survivalW, spH)
-                .build();
+        Button survivalNewWorld = newWorldButton(false, survivalX, spY, survivalW, spH,
+                b -> launchSurvivalWorld(titleScreen));
 
         CustomContentToggleButton contentToggle = hasBuilds ? buildContentToggle(spX, spY, iconW) : null;
 
         Button settingsIcon = buildSettingsIcon(
                 spX + wideW + GAP, spY, iconW, spH, titleScreen);
 
+        // Approved perks testers only, and only while Shift is held: a perks test world.
+        games.brennan.dungeontrain.client.perks.PerkTesterStatus.refresh();
+        // Dark red, so a tester can tell it apart from the ordinary New World buttons at a glance.
+        Button perksTest = new games.brennan.dungeontrain.client.menu.ColorTintedButton(
+                survivalX, spY, iconW, spH, PERKS_TEST_LABEL,
+                PERKS_TEST_TINT[0], PERKS_TEST_TINT[1], PERKS_TEST_TINT[2],
+                b -> launchPerksTestWorld(titleScreen));
+        perksTest.setTooltip(net.minecraft.client.gui.components.Tooltip.create(PERKS_TEST_TOOLTIP));
+        perksTest.visible = false;
+
         event.addListener(creativeNewWorld);
         event.addListener(perfNewWorld);
         event.addListener(survivalNewWorld);
         event.addListener(settingsIcon);
+        event.addListener(perksTest);
         if (contentToggle != null) {
             event.addListener(contentToggle);
         }
@@ -210,6 +228,8 @@ public final class DevQuickWorldHandler {
         survivalNewWorldRef = new WeakReference<>(survivalNewWorld);
         settingsIconRef = new WeakReference<>(settingsIcon);
         contentToggleRef = new WeakReference<>(contentToggle);
+        perksTestRef = new WeakReference<>(perksTest);
+        survivalBaseX = survivalX;
         screenRef = new WeakReference<>(titleScreen);
 
         applyVisibility();
@@ -229,6 +249,9 @@ public final class DevQuickWorldHandler {
      */
     private static void applyVisibility() {
         boolean shift = Screen.hasShiftDown();
+        // Holding Shift is asking for the perks square: check again if the answer is due (it is rate
+        // limited, so most frames do nothing). A player who linked Discord here sees it appear.
+        if (shift) games.brennan.dungeontrain.client.perks.PerkTesterStatus.refresh();
         applyVisibility(currentMode(shift), shift);
     }
 
@@ -258,6 +281,13 @@ public final class DevQuickWorldHandler {
         int survivalRight = showSettings
                 ? settings.getX() - GAP
                 : settings.getX() + settings.getWidth();
+        // The perks test square sits in front of New World for an approved tester (anyone, on a dev
+        // build) holding Shift,
+        // and New World gives up one square for it.
+        Button perksTest = perksTestRef.get();
+        boolean showPerksTest = perksTest != null && showRow && shift && perksTestAllowed();
+        if (perksTest != null) perksTest.visible = showPerksTest;
+        survival.setX(showPerksTest ? survivalBaseX + perksTest.getWidth() + GAP : survivalBaseX);
         survival.setWidth(survivalRight - survival.getX());
         // Outside the null guard above: a clean install has no toggle at all, and that is not a
         // reason to stop laying out the rest of the row.
@@ -435,6 +465,35 @@ public final class DevQuickWorldHandler {
         return prefix + i;
     }
 
+    /**
+     * A New World button: blue and reading "Reboard" when a nap is waiting for the run it starts (its
+     * Free Play or Survival slot, at the next run's difficulty), since that run wakes the nap;
+     * otherwise the plain "New World".
+     */
+    private static Button newWorldButton(boolean freePlay, int x, int y, int w, int h, Button.OnPress onPress) {
+        boolean reboard = napWaiting(freePlay);
+        return new games.brennan.dungeontrain.client.menu.PauseMenuActionButton(x, y, w, h,
+            reboard ? REBOARD_LABEL : NEW_WORLD_LABEL,
+            reboard ? REBOARD_TINT_R : 1.0F, reboard ? REBOARD_TINT_G : 1.0F, 1.0F, false, onPress);
+    }
+
+    private static boolean napWaiting(boolean freePlay) {
+        try {
+            java.util.UUID player = Minecraft.getInstance().getUser().getProfileId();
+            String slot = games.brennan.dungeontrain.nap.NapSlot.key(freePlay, ClientDisplayConfig.getNewRunDifficulty());
+            if (player == null) return false;
+            // A nap whose life is already saved in a world that is still there wakes only there (crash recovery).
+            return games.brennan.dungeontrain.nap.NapStore.local().load(player, slot)
+                .filter(nap -> games.brennan.dungeontrain.nap.NapBinding.waitsForNewWorld(nap,
+                    nap.bound() && games.brennan.dungeontrain.nap.NapBoundWorld.holdsLife(
+                        Minecraft.getInstance().getLevelSource().getBaseDir(), nap.wakeLevelId(), player)))
+                .isPresent();
+        } catch (RuntimeException e) {
+            LOGGER.debug("DevQuickWorld: nap check for the New World button failed", e);
+            return false;
+        }
+    }
+
     private static void launchCreativeWorld(Screen lastScreen) {
         String name = "Dev World " + System.currentTimeMillis();
         LevelSettings settings = new LevelSettings(
@@ -474,6 +533,39 @@ public final class DevQuickWorldHandler {
                 rules,
                 WorldDataConfiguration.DEFAULT);
         openLevel(name, settings, lastScreen, true);
+    }
+
+    /**
+     * Who may make a perks test world: an approved perks tester, or anyone on a dev build (every
+     * branch but main), so a dev client can always test perks without the relay saying yes.
+     */
+    private static boolean perksTestAllowed() {
+        return games.brennan.dungeontrain.DungeonTrain.isDevBuild()
+            || games.brennan.dungeontrain.client.perks.PerkTesterStatus.isTester();
+    }
+
+    /**
+     * A perks test world: a survival New World in Test mode (perks on, off the record)
+     * ({@link games.brennan.dungeontrain.perks.PerksGate}). Asks the custom-content question first,
+     * like every New World, and publishes the perks flag only once the world is really being made.
+     */
+    private static void launchPerksTestWorld(Screen lastScreen) {
+        if (!perksTestAllowed()) return;
+        // Timestamped like the other run worlds, so a nap may save it (and delete it): RunWorldNames.
+        String name = "Perks Test " + System.currentTimeMillis();
+        LevelSettings settings = new LevelSettings(
+                name,
+                GameType.SURVIVAL,
+                false,
+                ClientDisplayConfig.getNewRunDifficulty(),
+                false,
+                new GameRules(),
+                WorldDataConfiguration.DEFAULT);
+        ResourceKey<WorldPreset> preset = DungeonTrainCommonConfig.getDefaultCompatibleTerrain()
+                ? DT_COMPAT_PRESET : DT_DEFAULT_PRESET;
+        Runnable open = () -> openLevelNow(name, settings, lastScreen, preset, false, true);
+        if (CustomContentGate.askFirst(settings.gameType(), lastScreen, open)) return;
+        open.run();
     }
 
     private static void launchSurvivalWorld(Screen lastScreen) {
@@ -529,6 +621,13 @@ public final class DevQuickWorldHandler {
 
     private static void openLevelNow(String name, LevelSettings settings, Screen lastScreen,
                                      ResourceKey<WorldPreset> preset, boolean pinnedSeed) {
+        openLevelNow(name, settings, lastScreen, preset, pinnedSeed, false);
+    }
+
+    private static void openLevelNow(String name, LevelSettings settings, Screen lastScreen,
+                                     ResourceKey<WorldPreset> preset, boolean pinnedSeed, boolean perksTest) {
+        // Every New World says whether it is a perks test world, so a stale answer never carries.
+        games.brennan.dungeontrain.perks.PendingPerksTest.set(perksTest);
         Minecraft mc = Minecraft.getInstance();
         mc.options.tutorialStep = TutorialSteps.NONE;
         mc.options.save();
@@ -564,6 +663,7 @@ public final class DevQuickWorldHandler {
         perfNewWorldRef = new WeakReference<>(null);
         survivalNewWorldRef = new WeakReference<>(null);
         settingsIconRef = new WeakReference<>(null);
+        perksTestRef = new WeakReference<>(null);
         screenRef = new WeakReference<>(null);
     }
 

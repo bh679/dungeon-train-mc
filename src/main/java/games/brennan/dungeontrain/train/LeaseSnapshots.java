@@ -1,9 +1,12 @@
 package games.brennan.dungeontrain.train;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.compat.photo.CarriagePhotos;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.PoolLease;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -30,18 +33,61 @@ public final class LeaseSnapshots {
      * @throws IOException when the base blob itself cannot be decoded — the lease is unusable
      */
     public static CompoundTag fold(PoolLease lease) throws IOException {
-        return foldDeltas(CarriageBlockSnapshot.decode(lease.blocks()), lease);
+        RelayBlobLimits.FoldBudget budget = new RelayBlobLimits.FoldBudget();
+        try {
+            CompoundTag base = CarriageBlockSnapshot.decode(lease.blocks(), budget);
+            return adoptPhotos(foldDeltas(base, lease, budget), lease);
+        } catch (RelayBlobTooLargeException e) {
+            if (RelayBlobLimits.firstReport("lease:" + lease.id())) {
+                LOGGER.warn("[DungeonTrain] leased build id={} is over the size limit ({}) — skipping it.",
+                        lease.id(), e.getMessage());
+            }
+            throw e;
+        }
     }
 
-    /** Fold a lease's opaque delta log (seq &gt; baseSeq, ascending seq) onto its decoded base snapshot. */
-    public static CompoundTag foldDeltas(CompoundTag base, PoolLease lease) {
+    /**
+     * Point the build's photos at the relay's pictures where this world has none of its own, and send
+     * for those pictures ({@link CarriagePhotos#adopt}). Both lease sites fold on the server thread.
+     */
+    private static CompoundTag adoptPhotos(CompoundTag snapshot, PoolLease lease) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return snapshot;
+        try {
+            return CarriagePhotos.adopt(snapshot, lease.photos(), server, server.registryAccess());
+        } catch (RuntimeException e) {
+            // A photo that cannot be adopted stays blank; the build itself still stands.
+            LOGGER.warn("[DungeonTrain] leased build id={} photos could not be adopted: {}", lease.id(), e.toString());
+            return snapshot;
+        }
+    }
+
+    /**
+     * Fold a lease's opaque delta log (seq &gt; baseSeq, ascending seq) onto its decoded base snapshot,
+     * every delta drawing on the build's one {@code budget}.
+     *
+     * @throws RelayBlobTooLargeException when the build as a whole is over its limits (too many deltas,
+     *                                    or the budget spent). Folding partway is not an option: the
+     *                                    build's seq seed claims every delta, so the holder's next save
+     *                                    would compact a state with edits missing.
+     */
+    static CompoundTag foldDeltas(CompoundTag base, PoolLease lease, RelayBlobLimits.FoldBudget budget)
+            throws RelayBlobTooLargeException {
         List<SharedCarriageClient.DeltaRec> pending =
                 SharedCarriageClient.pendingDeltas(lease.deltas(), lease.baseSeq());
         if (pending.isEmpty()) return base;
+        RelayBlobLimits.checkDeltaCount(pending.size());
         CompoundTag folded = base;
         for (SharedCarriageClient.DeltaRec d : pending) {
             try {
-                folded = CarriageBlockSnapshot.applyDeltaCells(folded, CarriageBlockSnapshot.decode(d.cells()));
+                folded = CarriageBlockSnapshot.applyDeltaCells(folded, CarriageBlockSnapshot.decode(d.cells(), budget));
+            } catch (RelayBlobTooLargeException e) {
+                if (e.wholeBuild()) throw e;
+                // One oversize delta costs that frame, like an unreadable one.
+                if (RelayBlobLimits.firstReport("lease:" + lease.id() + ":" + d.seq())) {
+                    LOGGER.warn("[DungeonTrain] leased build id={} delta seq={} is over the size limit — skipping it.",
+                            lease.id(), d.seq());
+                }
             } catch (Exception e) {
                 // One unreadable frame costs that frame, not the build: the base and every other
                 // delta still stand, which is what the player was shown last time too.

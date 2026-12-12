@@ -54,11 +54,30 @@ public final class PlayerDataPaths {
     public static final String STATS = "stats";
     public static final String NARRATIVE = "narrative";
     public static final String LOADOUTS = "loadouts";
+    /** Per-player, per-difficulty perk unlocks. New store: never lived in {@code config/}. */
+    public static final String PERKS = "perks";
     public static final String TRANSLATIONS = "translations";
     public static final String OUTBOX = "outbox";
     public static final String BACKUPS = "backups";
+    /**
+     * Saved death cinematics ({@code client.live.deathrec.DeathRecorder}, opt-in). The player's own
+     * videos, several MB each: Dungeon Backup leaves them out of its archives ({@link DungeonTrainBackup}).
+     */
+    public static final String DEATH_VIDEOS = "death-videos";
     /** Per-player Ender Chest flags (Free Play expansion). New store — never lived in {@code config/}. */
     public static final String ENDER_CHEST = "enderchest";
+    /** Per-player Tribute Chest contents, one tag per room key. New store: never lived in {@code config/}. */
+    public static final String TRIBUTE_CHEST = "tribute-chest";
+    /** Per-player, per-profile Dungeon Chest contents. New store: never lived in {@code config/}. */
+    public static final String DUNGEON_CHEST = "dungeon_chest";
+
+    /**
+     * The Live chat report keys ({@code client.live.ReportKeyStore}), a file at the root. A credential: Dungeon Backup
+     * leaves it out of its archives ({@link DungeonTrainBackup}). Never lived here under another name; it moved from
+     * {@code config/dungeontrain/live-report-key.json}, which the store migrates itself (not a {@link #RELOCATIONS}
+     * entry: those run only when a server starts, and a player who only joins servers never starts one).
+     */
+    public static final String REPORT_KEY = ".live-report-key.json";
 
     /** Folder name used outside the instance, under the OS's per-user application data dir. */
     public static final String EXTERNAL_DIR = "DungeonTrain";

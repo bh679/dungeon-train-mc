@@ -20,9 +20,15 @@ import games.brennan.dungeontrain.portal.PortalConnectionStats;
 import games.brennan.dungeontrain.discord.RunPosition;
 import games.brennan.dungeontrain.discord.RunSummaryReporter;
 import games.brennan.dungeontrain.discord.DeathManifestFormat;
+import games.brennan.dungeontrain.discord.PassengerLogWebhooks;
 import games.brennan.dungeontrain.discord.DeathReportFormat;
 import games.brennan.dungeontrain.narrative.DeathLoreStore;
 import games.brennan.dungeontrain.net.DeathNarrative;
+import games.brennan.dungeontrain.net.DeathScenePacket;
+import games.brennan.dungeontrain.ship.sable.DeadRiderAnchors;
+import games.brennan.dungeontrain.ship.sable.DeathBodyRagdoll;
+import games.brennan.dungeontrain.echo.EchoSummary;
+import games.brennan.dungeontrain.echo.EchoSummaryReader;
 import games.brennan.dungeontrain.net.DeathStatsPacket;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.relay.RelayOutbox;
@@ -34,11 +40,13 @@ import games.brennan.dungeontrain.util.SecondPersonDeathMessage;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -62,6 +70,8 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
+import net.minecraft.world.phys.Vec3;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -129,13 +139,15 @@ public final class RunStatsEvents {
         // "deaths I caused".
         if (victim == killer) return;
         PlayerRunState run = killer.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
-        run.incrementMobKills();
+        // Behind a nap point the kill counts against the run instead (re-rolled carriages).
+        int step = games.brennan.dungeontrain.nap.NapGateData.step(killer);
+        run.incrementMobKills(step);
         // PlayerMob kills are also tallied separately (the "players killed"
         // death-screen cell) and the victim's look is snapshotted for the
         // death-screen portrait (most-recent kill wins). mobKills still counts
         // everything, so the two overlap by design — a killed PlayerMob bumps both.
         if (victim instanceof PlayerMobEntity pm) {
-            run.incrementPlayerKills();
+            run.incrementPlayerKills(step);
             run.setKilledAppearance(PlayerMobAppearance.capture(pm));
             // ...and they stop being a friend you made. The kill still counts on the kill
             // side; it just can't also count on the friends side.
@@ -164,7 +176,7 @@ public final class RunStatsEvents {
         if (weaponStack == null) {
             weaponStack = killer.getMainHandItem().copy();
         }
-        run.recordWeaponKill(weaponStack);
+        run.recordWeaponKill(weaponStack, step);
     }
 
     /**
@@ -210,7 +222,7 @@ public final class RunStatsEvents {
         // Cheated runs don't accrue the cross-world lifetime counters. The death
         // screen still renders below — it reads the per-run state plus the current
         // (un-incremented) totals — so a cheating player still sees their summary.
-        boolean cheated = RunIntegrity.isCheated(player);
+        boolean cheated = RunIntegrity.isOffRecord(player);
         // Where this life started and where it ended, resolved ONCE — respawn re-stamps the origin
         // it is measured from, so there is exactly one moment this can be read. Shared by the
         // lifetime displacement counter below and by every reporter that describes this death.
@@ -242,6 +254,11 @@ public final class RunStatsEvents {
             lifeDeaths = GlobalPlayerStats.addDeaths(id, 1L);
         }
 
+        if (run.napSaves() > 0) {
+            LOGGER.info("[DungeonTrain] Life of {} ended after {} nap save(s)", player.getName().getString(),
+                run.napSaves());
+        }
+
         // Roll the per-death narrative from the data-driven pool, keyed on the
         // killer + this run's depth / social / lifetime context. On a Free Play
         // run we don't persist the death increment, but the narrative should still
@@ -264,8 +281,15 @@ public final class RunStatsEvents {
                 GlobalPlayerStats.totalBooks(id),
                 GlobalPlayerStats.trainTicks(id),
                 narrative,
-                deathCause);
+                deathCause,
+                false,
+                // PlayerMob wrote this death's echo record before LivingDeathEvent fired.
+                EchoSummaryReader.read(player));
         DungeonTrainNet.sendTo(player, packet);
+        DungeonTrainNet.sendTo(player, deathScene(player, event.getSource()));
+        // Kept for the tribute room: the visit that follows saves it beside the room, and a tribute TV on
+        // the train replays it. The third-person message too, since the packet's cause says "You".
+        games.brennan.dungeontrain.portal.tribute.LastDeathReports.remember(player, packet, deathMessage(player));
 
         // Relay all ~5 per-death telemetry signals to dp-relay inside ONE RelayOutbox batch window, so
         // the coalescing outbox folds them into a single POST /telemetry/batch instead of one request
@@ -343,12 +367,15 @@ public final class RunStatsEvents {
      * Vanilla and modded death messages always lead with the victim's display name (e.g.
      * "Brennan was slain by Zombie") — swap that name for "You", then fix the dominant
      * "was …" verb agreement ("You was" → "You were"). If the message doesn't begin with
-     * the player's name (an unusual modded format), it is returned unchanged.
+     * the player's name (an unusual modded format), it is returned unchanged. A message in
+     * another language is also returned unchanged, so the line never mixes in English.
      */
     private static String secondPersonCause(ServerPlayer player) {
         String msg = deathMessage(player);
         String name = player.getDisplayName().getString();
-        return SecondPersonDeathMessage.rewrite(msg, name);
+        // The language the message was rendered in: the player's own in singleplayer, en_us on a server.
+        String lang = Language.getInstance().getOrDefault("language.code", "en_us");
+        return SecondPersonDeathMessage.rewrite(msg, name, lang);
     }
 
     /**
@@ -367,10 +394,28 @@ public final class RunStatsEvents {
      * the same stats the death screen shows, and the most-used weapon + worn armor as the
      * composed item image. Discord Presence handles the embed, image, and posting off-thread.
      */
+    /** What the death moment's camera needs: void death, the killer, and the other mob (see DeathScenePacket). */
+    private static DeathScenePacket deathScene(ServerPlayer player, DamageSource source) {
+        // No place to look at: fell out of the world.
+        boolean voidDeath = source.is(DamageTypes.FELL_OUT_OF_WORLD)
+            || player.getY() < player.serverLevel().getMinBuildHeight();
+        int killer = source.getEntity() instanceof LivingEntity living && living != player
+            ? living.getId() : DeathScenePacket.NONE;
+        int contact = RecentMobContacts.nearestAlive(player, killer);
+        LOGGER.info("[DungeonTrain] Death scene for {}: void={} killer={} ({}) contact={}", player.getGameProfile().getName(),
+            voidDeath, killer, source.getEntity() == null ? "none" : source.getEntity().getType().toShortString(), contact);
+        List<DeathScenePacket.Target> targets = voidDeath ? List.of()
+            : DeathSceneTargets.near(player.serverLevel(), DeadRiderAnchors.anchorPos(player));
+        Vec3 hazard = voidDeath ? null : DeathHazard.find(player, source);
+        // The body left where they died (a Sable: Ragdolls ragdoll); the spot and carriage shots track it.
+        UUID body = DeathBodyRagdoll.spawn(player, source, voidDeath);
+        return new DeathScenePacket(voidDeath, killer, contact, targets, hazard, body);
+    }
+
     private static void postRunSummary(ServerPlayer player, DamageSource source, DeathStatsPacket packet,
                                        boolean cheated) {
         String cause = DiscordMarkdown.escape(deathMessage(player));
-        String title = "💀 " + DiscordMarkdown.escape(player.getGameProfile().getName()) + " — Run Ended";
+        String title = "💀 " + DiscordMarkdown.escape(player.getGameProfile().getName()) + " - Run Ended";
         List<DeathField> fields = runFields(packet);
         List<ItemStack> icons = runIcons(packet);
         DiscordService.get().postDeathReport(player, title, cause, fields, icons);
@@ -394,7 +439,19 @@ public final class RunStatsEvents {
             LOGGER.debug("[DungeonTrain] {} ended at {} carriages (< {}, no echo kill) — skipping public death feed",
                     player.getGameProfile().getName(), packet.cartsTravelled(), MIN_CARRIAGES_FOR_PUBLIC_FEED);
         }
-        if ((!cheated || DungeonTrain.isDevBuild()) && !shortRun) {
+        // A player with Public posts off keeps their deaths off the public feed (the threaded report
+        // above still posts). The relay drops the post for an opted-out player too.
+        boolean publicPosts = ContentModeMirror.isPublicPostsOn(player.getUUID());
+        if (!publicPosts) {
+            LOGGER.debug("[DungeonTrain] {} has Public posts off — skipping public death feed",
+                    player.getGameProfile().getName());
+        }
+        boolean publicFeed = (!cheated || (DungeonTrain.isDevBuild() && !RunIntegrity.isOffRecordWorld()))
+                && !shortRun && publicPosts;
+        // The player's own Discord webhooks that get their passenger log get every death, whatever the
+        // public feed's rules: it is their channel (PassengerLogWebhooks gates Test/Kid mode + consent).
+        List<String> personalLinks = PassengerLogWebhooks.links(player);
+        if (publicFeed || !personalLinks.isEmpty()) {
             List<String> advTitles = resolveAdvancementTitles(player, packet.earnedAdvancements());
             String manifestTitle = DeathManifestFormat.title(
                     player.getGameProfile().getName(), packet.cartsTravelled());
@@ -410,7 +467,7 @@ public final class RunStatsEvents {
             // Buffer the top-level report until the client sends this run's scenic ride photo
             // (DeathPhotoPacket); a 5s timeout posts it with the gear composite if the photo never comes.
             DeathReportBuffer.await(player, manifestTitle, manifestDesc, manifestFields, icons,
-                    DungeonTrain.manifestWebhookOverride());
+                    DungeonTrain.manifestWebhookOverride(), publicFeed, personalLinks);
         }
     }
 
@@ -448,6 +505,19 @@ public final class RunStatsEvents {
      * counter) so the login-replay re-fire of {@code AdvancementEarnEvent} can't inflate it. Vanilla
      * advancement completion is permanent per-player, so this is a true across-all-lives total.
      */
+    /** Dungeon Train advancements this life earned that the point-in-time count includes. */
+    private static long ownAdvancements(ServerPlayer player, PlayerRunState run) {
+        var manager = player.server.getAdvancements();
+        var progress = player.getAdvancements();
+        long count = 0;
+        for (ResourceLocation id : run.earnedAdvancements()) {
+            if (!DungeonTrain.MOD_ID.equals(id.getNamespace())) continue;
+            AdvancementHolder h = manager.get(id);
+            if (h != null && progress.getOrStartProgress(h).isDone()) count++;
+        }
+        return count;
+    }
+
     private static long countDungeonTrainAdvancements(ServerPlayer player) {
         var manager = player.server.getAdvancements();
         var progress = player.getAdvancements();
@@ -495,6 +565,26 @@ public final class RunStatsEvents {
     }
 
     /**
+     * The nap farewell's "a life ongoing" page ({@code nap/NapService}): this run's stats with the
+     * lifetime totals of the lives before it, built like the alive-logout summary. Nothing is accrued
+     * and nothing is posted; the client only caches it for the page.
+     */
+    public static DeathStatsPacket napPacket(ServerPlayer player) {
+        UUID id = player.getUUID();
+        PlayerRunState run = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
+        // Time aboard accrues live (and not on a cheated run), so this life's share comes back out.
+        long ownTicks = RunIntegrity.isOffRecord(player) ? 0L : run.trainTimeTicks();
+        return buildPacket(player,
+                GlobalPlayerStats.totalDeaths(id),
+                GlobalPlayerStats.totalCarriages(id),
+                GlobalPlayerStats.totalDistance(id),
+                GlobalPlayerStats.totalFriends(id),
+                GlobalPlayerStats.totalBooks(id),
+                Math.max(0L, GlobalPlayerStats.trainTicks(id) - ownTicks),
+                DeathNarrative.EMPTY, "", true, null);
+    }
+
+    /**
      * Snapshot the player's current run stats + worn armor into a {@link DeathStatsPacket}, shared by
      * the death summary and the alive-logout summary. The equipment slots reflect the player's gear
      * right now (at death — before respawn/keep-inventory; at logout — their live gear).
@@ -503,6 +593,20 @@ public final class RunStatsEvents {
             long lifeDeaths, long lifeCarriages, double lifeDistance,
             long lifeFriends, long lifeBooks, long lifeTrainTicks,
             DeathNarrative narrative, String deathCause) {
+        return buildPacket(player, lifeDeaths, lifeCarriages, lifeDistance, lifeFriends, lifeBooks,
+                lifeTrainTicks, narrative, deathCause, false, null);
+    }
+
+    /**
+     * @param previousLivesOnly the lifetime icons count only the lives before this one ({@link #napPacket}):
+     *                          the totals that accrue live (players and echoes met) and the advancement
+     *                          count lose what this life added. The death-accrued totals never held it.
+     * @param echo the echo this death left behind (the echo page), or null — always null off a death.
+     */
+    private static DeathStatsPacket buildPacket(ServerPlayer player,
+            long lifeDeaths, long lifeCarriages, double lifeDistance,
+            long lifeFriends, long lifeBooks, long lifeTrainTicks,
+            DeathNarrative narrative, String deathCause, boolean previousLivesOnly, EchoSummary echo) {
         PlayerRunState run = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
         UUID id = player.getUUID();
         // All-lives icon-row lifetime totals — the current cross-world totals (accrued just above at
@@ -514,8 +618,18 @@ public final class RunStatsEvents {
         long lifePlayersEncountered = GlobalPlayerStats.playersEncountered(id);
         long lifeEchos = GlobalPlayerStats.totalEchos(id);
         long lifeAdvancements = countDungeonTrainAdvancements(player);
+        // This life's advancements that earn unlock points, and what they earned (the perks menu's opening line).
+        int[] lifeUnlock = games.brennan.dungeontrain.perks.PerkPointEvents.pointsFor(player, run.earnedAdvancements());
         double lifeDamageDealt = GlobalPlayerStats.totalDamageDealt(id);
         double lifeDamageTaken = GlobalPlayerStats.totalDamageTaken(id);
+        if (previousLivesOnly) {
+            // Encounters only reach the lifetime total off a cheated run (onLevelTick), so a cheated
+            // life added none.
+            long ownMet = RunIntegrity.isOffRecord(player) ? 0L : run.encounteredCount();
+            lifePlayersEncountered = Math.max(0L, lifePlayersEncountered - ownMet);
+            lifeEchos = Math.max(0L, lifeEchos - run.echoesMet());
+            lifeAdvancements = Math.max(0L, lifeAdvancements - ownAdvancements(player, run));
+        }
         // Death-screen portrait subject: prefer a befriended mob (drawn left),
         // else the most-recent killed mob (drawn right), else none.
         byte side;
@@ -564,7 +678,10 @@ public final class RunStatsEvents {
                 run.photoShots(),
                 run.photosViewed(),
                 run.tributesMade(),
-                run.tributeEmeralds()
+                run.tributeEmeralds(),
+                lifeUnlock[0],
+                lifeUnlock[1],
+                echo
         );
     }
 
@@ -618,7 +735,7 @@ public final class RunStatsEvents {
         BlockState state = event.getState();
         if (!(state.getBlock() instanceof DecoratedPotBlock)
             && !games.brennan.dungeontrain.editor.ContainerContentsRoller.isGloomslatePot(state)) return;
-        player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementContainersOpened();
+        player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementContainersOpened(games.brennan.dungeontrain.nap.NapGateData.step(player));
     }
 
     @SubscribeEvent
@@ -628,7 +745,7 @@ public final class RunStatsEvents {
         ItemStack stack = event.getItemStack();
         if (stack.isEmpty()) return;
         if (!(stack.getItem() instanceof WrittenBookItem)) return;
-        player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementBooksRead();
+        player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementBooksRead(games.brennan.dungeontrain.nap.NapGateData.step(player));
     }
 
     /**
@@ -678,18 +795,21 @@ public final class RunStatsEvents {
         if (players.isEmpty()) return;
         for (ServerPlayer player : players) {
             PlayerRunState run = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
-            boolean cheated = RunIntegrity.isCheated(player);
+            boolean cheated = RunIntegrity.isOffRecord(player);
+            // Behind a nap point, mobs met are re-rolled copies: neither met nor befriended.
+            boolean behindNap = games.brennan.dungeontrain.nap.NapGateData.step(player) < 0;
             AABB box = player.getBoundingBox().inflate(ENCOUNTER_RADIUS);
             for (Entity mob : level.getEntitiesOfClass(Entity.class, box, RunStatsEvents::isPlayerMob)) {
                 // Per-run encounter set still records (death-screen stat); the
                 // cross-world lifetime counter + milestone freeze for cheated runs.
-                if (run.recordEncounter(mob.getUUID()) && !cheated) {
+                if (!behindNap && run.recordEncounter(mob.getUUID()) && !cheated) {
                     long total = GlobalPlayerStats.addPlayersEncountered(player.getUUID(), 1L);
                     AchievementEvents.notifyEncounter(player, total);
                     // Echoes (reincarnations of a fallen player) are a distinct subset of encountered
                     // PlayerMobs — tally them separately for the all-lives "Echos come across" icon.
                     if (EchoIdentity.sourcePlayer(mob).isPresent()) {
                         GlobalPlayerStats.addEchos(player.getUUID(), 1L);
+                        run.countEchoMet();
                     }
                 }
                 // "Others?" — within 4 blocks of any PlayerMob. Earns regardless of
@@ -706,7 +826,7 @@ public final class RunStatsEvents {
                 // is loaded near the player.
                 if (mob instanceof PlayerMobEntity pm) {
                     float feeling = pm.feelingToward(player);
-                    if (feeling > FRIEND_FEELING_MIN) {
+                    if (feeling > FRIEND_FEELING_MIN && !behindNap) {
                         run.recordBefriended(mob.getUUID());
                         if (feeling > run.friendFeeling()) {
                             run.captureFriendAppearance(mob.getUUID(), PlayerMobAppearance.capture(pm), feeling);

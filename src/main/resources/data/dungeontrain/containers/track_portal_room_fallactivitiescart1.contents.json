@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 3,
+  "pools": {},
+  "links": {
+    "7,5,32": "horse",
+    "7,5,34": "fish",
+    "7,5,39": "meals",
+    "7,5,40": "meals",
+    "7,6,40": "meat",
+    "7,12,27": "music",
+    "7,12,29": "music",
+    "8,5,40": "meals",
+    "9,6,7": "villager",
+    "13,5,40": "meat",
+    "13,6,40": "meat",
+    "14,5,40": "meals",
+    "14,6,40": "meat",
+    "14,7,40": "meat",
+    "14,12,27": "music",
+    "14,12,29": "music",
+    "24,5,3": "potionbarrel",
+    "27,5,42": "loot",
+    "27,5,46": "gamble",
+    "28,5,9": "upsidedown",
+    "32,5,6": "writing",
+    "32,5,12": "potionbarrel",
+    "35,5,2": "librarian"
+  }
+}

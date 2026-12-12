@@ -146,7 +146,7 @@ public final class EditorTypeMenus {
         CarriageDims box = resident.boxOrRoom(dims, games.brennan.dungeontrain.config.DungeonTrainConfig.getGroupSize());
         Vec3i footprint = new Vec3i(box.length(), box.height(), box.width());
         BlockPos anchor = anchorForXRow(firstOrigin, footprint);
-        List<EditorTypeMenusPacket.Variant> rows = contentsRows(shown);
+        List<EditorTypeMenusPacket.Variant> rows = withPoolHeaders(contentsRows(shown));
         return List.of(new EditorTypeMenusPacket.Menu(
             anchor, contentsTypeName(resident), rows, false,
             EditorCategory.CONTENTS.id(), buildCategoryBar(), buildContentsTypeStrip(topLevel)));
@@ -232,7 +232,7 @@ public final class EditorTypeMenus {
         List<String> frames = ChunkFrameRegistry.names();
         if (!frames.isEmpty()) {
             out.add(new EditorTypeMenusPacket.Menu(
-                anchorForXRow(ChunkFrameEditor.rowOrigin(), ChunkFrame.SIZE), FRAMES_TYPE_NAME,
+                anchorForXRow(ChunkFrameEditor.rowOrigin(), ChunkFrameEditor.rowSize()), FRAMES_TYPE_NAME,
                 chunkFrameRows(frames), false, activeId, categoryBar, typeStrip));
         }
         return out;
@@ -337,11 +337,28 @@ public final class EditorTypeMenus {
         List<EditorTypeMenusPacket.Variant> rows = new ArrayList<>(names.size());
         for (String name : names) {
             EditorPlotLabels.Provenance p = EditorPlotLabels.provenanceOf(ChunkFrameStore.fileFor(name));
-            rows.add(new EditorTypeMenusPacket.Variant(
-                name, EditorPlotLabelsPacket.NO_WEIGHT, PlotCategory.CHUNK_FRAMES.name(),
-                ChunkFrameEditor.MODEL_ID, name, p.isUser(), p.isImported()));
+            games.brennan.dungeontrain.portal.chunkframe.ChunkFrameMeta meta =
+                games.brennan.dungeontrain.portal.chunkframe.ChunkFrameMetaStore.get(name);
+            TemplateGate gate = meta.stageId() == null ? meta.gate()
+                : StageStore.effectiveGate(meta.gate(), meta.stageId());
+            rows.add(chunkFrameRow(name, meta, gate, p.isUser(), p.isImported()));
         }
         return rows;
+    }
+
+    /**
+     * One Frames row: the frame's weight, its effective spawn gate (its Stage's while linked) and the
+     * Stage it is linked to — the same cells a carriage or track row carries, routed to
+     * {@code editor chunkframe …} by {@link PlotCategory#CHUNK_FRAMES}.
+     */
+    static EditorTypeMenusPacket.Variant chunkFrameRow(String name,
+            games.brennan.dungeontrain.portal.chunkframe.ChunkFrameMeta meta, TemplateGate gate,
+            boolean isUser, boolean isImported) {
+        return new EditorTypeMenusPacket.Variant(
+            name, meta.weight(), gate.minLevel(), gate.maxLevel(), TrainPhase.toMask(gate.phases()),
+            PlotCategory.CHUNK_FRAMES.name(), ChunkFrameEditor.MODEL_ID, name, isUser, isImported,
+            meta.stageId() == null ? "" : meta.stageId())
+            .withPeriods(gate.periods());
     }
 
     /**
@@ -417,7 +434,8 @@ public final class EditorTypeMenus {
                 cat, v.id(), v.id(), p.isUser(), p.isImported(),
                 stageId == null ? "" : stageId).withDisplayName(weights.nameFor(v.id()))
                 .withBuilder(builderUuid(TemplateBuilderLookup.carriage(weights, v.id())),
-                    builderName(TemplateBuilderLookup.carriage(weights, v.id()))));
+                    builderName(TemplateBuilderLookup.carriage(weights, v.id())))
+                .withPeriods(g.periods()));
         }
         return rows;
     }
@@ -464,9 +482,38 @@ public final class EditorTypeMenus {
                 subVariantsFor(c.id(), cat), stageId == null ? "" : stageId)
                 .withDisplayName(weights.nameFor(c.id()))
                 .withBuilder(builderUuid(TemplateBuilderLookup.contents(weights, c.id())),
-                    builderName(TemplateBuilderLookup.contents(weights, c.id()))));
+                    builderName(TemplateBuilderLookup.contents(weights, c.id())))
+                .withPeriods(g.periods()));
         }
         return rows;
+    }
+
+    /**
+     * {@code rows} as the in-world Contents menu lists them: each {@link CarriageContentsPools pool}'s groups
+     * gathered under a header row carrying the pool's slot weight, in the pool's member order, where the
+     * first of them stood. A pooled row keeps its gate and Stage cells, which still decide where it can spawn.
+     */
+    static List<EditorTypeMenusPacket.Variant> withPoolHeaders(List<EditorTypeMenusPacket.Variant> rows) {
+        java.util.Map<String, EditorTypeMenusPacket.Variant> byId = new java.util.HashMap<>();
+        for (EditorTypeMenusPacket.Variant v : rows) byId.put(v.name(), v);
+        String cat = EditorCategory.CONTENTS.name();
+        List<EditorTypeMenusPacket.Variant> out = new ArrayList<>(rows.size() + 1);
+        java.util.Set<String> placed = new java.util.HashSet<>();
+        for (EditorTypeMenusPacket.Variant v : rows) {
+            games.brennan.dungeontrain.train.CarriageContentsPools.Pool pool =
+                games.brennan.dungeontrain.train.CarriageContentsPools.poolOf(v.name());
+            if (pool == null) {
+                out.add(v);
+                continue;
+            }
+            if (!placed.add(pool.id())) continue;
+            out.add(EditorTypeMenusPacket.Variant.poolHeader(pool.id(), pool.name(), pool.weight(), cat));
+            for (String member : pool.members()) {
+                EditorTypeMenusPacket.Variant m = byId.get(member);
+                if (m != null) out.add(m.inPool(pool.id()));
+            }
+        }
+        return out;
     }
 
     /** One packet row per top-level variant of a track-side kind, owned by {@code owner}'s category. */
@@ -488,7 +535,8 @@ public final class EditorTypeMenus {
                 .withDisplayName(TrackVariantWeights.nameFor(kind, name))
                 .withBuilder(builderUuid(TemplateBuilderLookup.track(kind, name)),
                     builderName(TemplateBuilderLookup.track(kind, name)))
-                .withGroups(TrackVariantWeights.groupsFor(kind, name)));
+                .withGroups(TrackVariantWeights.groupsFor(kind, name))
+                .withPeriods(g.periods()));
         }
         return rows;
     }
@@ -654,7 +702,12 @@ public final class EditorTypeMenus {
                 prov.isUser(), prov.isImported(),
                 java.util.List.of(), m.stageIds()).withDisplayName(TrackVariantWeights.nameFor(kind, m.id()))
                 .withBuilder(builderUuid(TemplateBuilderLookup.track(kind, m.id())),
-                    builderName(TemplateBuilderLookup.track(kind, m.id()))));
+                    builderName(TemplateBuilderLookup.track(kind, m.id())))
+                // Dates belong to the member template itself (its weights.json entry), the same
+                // place the pick reads them from and the Dates picker writes them to.
+                .withPeriods(TrackVariantWeights.gateFor(kind, m.id()).periods())
+                // Order, seen again and the weight after the Xth visit: the sheet's Order lines.
+                .withVisits(m.visits()));
         }
         return out;
     }

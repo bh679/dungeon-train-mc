@@ -17,6 +17,11 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import games.brennan.dungeontrain.editor.BookEnchants;
+import games.brennan.dungeontrain.editor.ContainerContentsEnchants;
+import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.config.LootPercentMode;
+import games.brennan.dungeontrain.editor.ContainerContentsPool;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -102,6 +107,19 @@ public final class ContainerContentsMenuRenderer {
      * wider pre-icon column width rather than the compact grid one.
      */
     static final double SEARCH_COLUMN_WIDTH = 1.9;
+    /** The % cell's width while it shows a chance ("22.1% t1"), and while hidden to a dot. */
+    static final double PERCENT_CELL_WIDTH = 0.62;
+    static final double PERCENT_DOT_WIDTH = 0.08;
+
+    /** Narrowest a root-grid column draws: {@link #COLUMN_WIDTH} plus 40%, the extra going to the name area. */
+    static final double MIN_COLUMN_WIDTH = COLUMN_WIDTH * 1.4;
+
+    /** Count cell text: {@code x5} when the stack rolls from 1, {@code x2-5} once a min is set. */
+    static String countLabel(ContainerContentsSyncPacket.Entry entry) {
+        return entry.minCount() > 1
+            ? "x" + entry.minCount() + "-" + entry.count()
+            : "x" + entry.count();
+    }
 
     /** True when the menu currently has a link sub-row to draw. */
     static boolean hasLinkRow() {
@@ -113,9 +131,42 @@ public final class ContainerContentsMenuRenderer {
         return ContainerContentsMenu.vaultKey() != null;
     }
 
-    /** Height of the optional rows between the header and the toolbar: link, then vault key. */
+    /** True when the target is a vault with Basic / Best tier tabs, drawn under its Key row. */
+    static boolean hasTierRow() {
+        return ContainerContentsMenu.tiers() != null;
+    }
+
+    /** Height of the optional rows between the header and the toolbar: link, vault key, then tier tabs. */
     static double topRowsHeight() {
-        return (hasLinkRow() ? LINK_ROW_HEIGHT : 0.0) + (hasVaultKeyRow() ? LINK_ROW_HEIGHT : 0.0);
+        return (hasLinkRow() ? LINK_ROW_HEIGHT : 0.0) + (hasVaultKeyRow() ? LINK_ROW_HEIGHT : 0.0)
+            + (hasTierRow() ? LINK_ROW_HEIGHT : 0.0);
+    }
+
+    /** Top edge of the tier tab row, below the link and Key rows. */
+    static double tierRowTop(double halfH) {
+        return halfH - HEADER_HEIGHT - (hasLinkRow() ? LINK_ROW_HEIGHT : 0.0)
+            - (hasVaultKeyRow() ? LINK_ROW_HEIGHT : 0.0);
+    }
+
+    /** The % cell's width in the current mode. */
+    static double percentCellWidth() {
+        return ClientDisplayConfig.getLootPercentMode() == LootPercentMode.HIDE ? PERCENT_DOT_WIDTH : PERCENT_CELL_WIDTH;
+    }
+
+    /** The % cell's text: "22.1% t1" (tier, on a vault), "22.1%", or "." when hidden. */
+    static String percentLabel(ContainerContentsSyncPacket.Entry entry) {
+        LootPercentMode mode = ClientDisplayConfig.getLootPercentMode();
+        if (mode == LootPercentMode.HIDE) return ".";
+        int bp = mode == LootPercentMode.ALL ? entry.allPct() : entry.tierPct();
+        String pct = String.format(java.util.Locale.ROOT, "%.1f%%", bp / 100.0);
+        ContainerContentsSyncPacket.Tiers tiers = ContainerContentsMenu.tiers();
+        return mode == LootPercentMode.TIER && tiers != null ? pct + " t" + (tiers.shown() + 1) : pct;
+    }
+
+    /** A tier's roll range for its tab: "3-5", "1", or "1-all". */
+    static String tierRange(int min, int max) {
+        String hi = max == ContainerContentsPool.FILL_ALL ? MenuLang.t("stages.all") : String.valueOf(max);
+        return String.valueOf(min).equals(hi) ? hi : min + "-" + hi;
     }
 
     /** The key's item name, from the item's own translation. */
@@ -185,6 +236,9 @@ public final class ContainerContentsMenuRenderer {
     record PanelSize(double panelW, double panelH) {}
 
     static PanelSize panelSize() {
+        if (ContainerContentsMenu.screen() == ContainerContentsMenu.Screen.BOOK_ENCHANTS) {
+            return BookEnchantListPanel.size();
+        }
         if (ContainerContentsMenu.screen() != ContainerContentsMenu.Screen.ROOT) {
             List<String> filtered = ContainerContentsMenu.filteredItemIds();
             int maxRows = ContainerContentsMenu.ROWS_PER_COLUMN * 4;
@@ -214,6 +268,8 @@ public final class ContainerContentsMenuRenderer {
                           @Nullable PanelIconBatch icons) {
         if (ContainerContentsMenu.screen() == ContainerContentsMenu.Screen.ROOT) {
             drawRoot(ps, buffer, font, icons);
+        } else if (ContainerContentsMenu.screen() == ContainerContentsMenu.Screen.BOOK_ENCHANTS) {
+            BookEnchantListPanel.draw(ps, buffer, font);
         } else {
             drawSearch(ps, buffer, font);
         }
@@ -289,6 +345,27 @@ public final class ContainerContentsMenuRenderer {
                 0, (keyTop + keyBottom) / 2.0, keyHover ? 0xFF000000 : 0xFFFFFFFF);
         }
 
+        // Tier tabs (only on a vault) — left half Basic, right half Best; the shown one is lit.
+        if (hasTierRow()) {
+            ContainerContentsSyncPacket.Tiers t = ContainerContentsMenu.tiers();
+            double tabTop = tierRowTop(halfH);
+            double tabBottom = tabTop - LINK_ROW_HEIGHT;
+            double tabCY = (tabTop + tabBottom) / 2.0;
+            String[] labels = {
+                MenuLang.t("container.tier_basic", tierRange(t.basicMin(), t.basicMax())),
+                MenuLang.t("container.tier_best", tierRange(t.bestMin(), t.bestMax()))};
+            for (int tab = 0; tab < 2; tab++) {
+                double l = tab == 0 ? -halfW : 0.0;
+                double r = tab == 0 ? 0.0 : halfW;
+                boolean shown = t.shown() == tab;
+                boolean hover = hovered.kind() == ContainerContentsMenu.CellKind.TIER_TAB && hovered.index() == tab;
+                int tint = hover ? 0xC0FFCC55 : shown ? 0xA05A8A3A : 0x40404040;
+                drawQuad(ps, buffer, l + 0.01, tabBottom + 0.005, r - 0.01, tabTop - 0.005, tint);
+                drawCenteredText(ps, buffer, font, labels[tab], (l + r) / 2.0, tabCY,
+                    hover ? 0xFF000000 : shown ? 0xFFE9FFD9 : 0xFFAAAAAA);
+            }
+        }
+
         // Toolbar — 6 cells: Add | Save | FillMin | FillMax | Clear | X
         double toolbarTop = halfH - HEADER_HEIGHT - linkH;
         double toolbarBottom = toolbarTop - TOOLBAR_HEIGHT;
@@ -361,8 +438,10 @@ public final class ContainerContentsMenuRenderer {
             double weightL = weightR - WEIGHT_CELL_WIDTH;
             double countR = weightL;
             double countL = countR - COUNT_CELL_WIDTH;
+            double pctR = countL;
+            double pctL = pctR - percentCellWidth();
             double iconL = colXL;
-            double iconR = countL;
+            double iconR = pctL;
 
             // Icon cell — click to reveal / hide the item name beside it. The
             // hit region spans the revealed name too, so a second click on the
@@ -380,12 +459,19 @@ public final class ContainerContentsMenuRenderer {
                     iconHover ? 0xFF000000 : 0xFFFFFFFF);
             }
 
+            // % cell — the row's chance; click to step every row through tier / all / hidden.
+            boolean pctHover = hovered.kind() == ContainerContentsMenu.CellKind.ENTRY_PERCENT && hovered.index() == i;
+            drawQuad(ps, buffer, pctL + 0.005, rowBottom + 0.005,
+                pctR - 0.005, rowTop - 0.005, pctHover ? 0xC0FFCC33 : 0x30B38B40);
+            drawCenteredText(ps, buffer, font, percentLabel(entry),
+                (pctL + pctR) / 2.0, rowCY, pctHover ? 0xFF000000 : 0xFFFFE07A);
+
             // Count cell
             boolean countHover = hovered.kind() == ContainerContentsMenu.CellKind.ENTRY_COUNT_PLUS && hovered.index() == i;
             int countTint = countHover ? 0xC0FFCC33 : 0x40FFFFFF;
             drawQuad(ps, buffer, countL + 0.005, rowBottom + 0.005,
                 countR - 0.005, rowTop - 0.005, countTint);
-            drawCenteredText(ps, buffer, font, "x" + entry.count(),
+            drawCenteredText(ps, buffer, font, countLabel(entry),
                 (countL + countR) / 2.0, rowCY,
                 countHover ? 0xFF000000 : 0xFFFFFFFF);
 
@@ -432,7 +518,8 @@ public final class ContainerContentsMenuRenderer {
             boolean showDur = layout.showDur[i];
             boolean showEnch = layout.showEnch[i];
             boolean showScale = layout.showScale[i];
-            if (!showDur && !showEnch && !showScale) continue;
+            boolean showBookEnch = layout.showBookEnch[i];
+            if (!layout.hasSubRow(i)) continue;
 
             double subTop = rowBottom;
             double subBottom = subTop - SUB_ROW_HEIGHT;
@@ -451,19 +538,53 @@ public final class ContainerContentsMenuRenderer {
             double ench2L = ench1R;
             double ench2R = colXR - 0.01;
 
+            if (layout.showContents[i]) {
+                // Shulker box: one wide cell naming the loot prefab it is packed from. Click while holding
+                // a loot prefab to pack it from that prefab, with anything else to empty it.
+                boolean contentsHover = hovered.kind() == ContainerContentsMenu.CellKind.ENTRY_CONTENTS && hovered.index() == i;
+                boolean packed = entry.contents() != null && !entry.contents().isEmpty();
+                int contentsTint = contentsHover
+                    ? (packed ? 0xC0CC99FF : 0xC0AAAAAA)
+                    : (packed ? 0x73A06EDC : 0x40555555);
+                drawQuad(ps, buffer, dur1L + 0.005, subBottom + 0.005,
+                    ench2R - 0.005, subTop - 0.005, contentsTint);
+                drawCenteredText(ps, buffer, font,
+                    packed ? MenuLang.t("container.contents", entry.contents()) : MenuLang.t("container.contents_empty"),
+                    (dur1L + ench2R) / 2.0, subCY,
+                    contentsHover ? 0xFF000000 : 0xFFFFFFFF);
+                continue;
+            }
+
             if (showScale) {
                 // Random-potion placeholder: scale-with-distance toggle. Potions are
                 // neither damageable nor enchantable, so this is the sub-row's only cell.
+                // Placeholders that can roll Luck give its right quarter to the Luck toggle.
+                boolean showLuck = hasLuckToggle(entry.itemId());
+                double scaleR = showLuck ? dur1R : dur2R;
                 boolean scaleHover = hovered.kind() == ContainerContentsMenu.CellKind.ENTRY_SCALE_TOGGLE && hovered.index() == i;
                 boolean scaleOn = entry.scaleWithDistance();
                 int scaleTint = scaleHover
                     ? (scaleOn ? 0xC0FFCC99 : 0xC0AAAAAA)
                     : (scaleOn ? 0x60CC8833 : 0x40555555);
                 drawQuad(ps, buffer, dur1L + 0.005, subBottom + 0.005,
-                    dur2R - 0.005, subTop - 0.005, scaleTint);
+                    scaleR - 0.005, subTop - 0.005, scaleTint);
                 drawCenteredText(ps, buffer, font, MenuLang.t(scaleOn ? "container.scale_on" : "container.scale_off"),
-                    (dur1L + dur2R) / 2.0, subCY,
+                    (dur1L + scaleR) / 2.0, subCY,
                     scaleHover ? 0xFF000000 : 0xFFFFFFFF);
+
+                if (showLuck) {
+                    // Luck toggle: off leaves Potion of Luck and Luck II out of the pick.
+                    boolean luckHover = hovered.kind() == ContainerContentsMenu.CellKind.ENTRY_LUCK_TOGGLE && hovered.index() == i;
+                    boolean luckOn = entry.includeLuck();
+                    int luckTint = luckHover
+                        ? (luckOn ? 0xC066FF99 : 0xC0AAAAAA)
+                        : (luckOn ? 0x6033CC66 : 0x40555555);
+                    drawQuad(ps, buffer, dur2L + 0.005, subBottom + 0.005,
+                        dur2R - 0.005, subTop - 0.005, luckTint);
+                    drawCenteredText(ps, buffer, font, MenuLang.t(luckOn ? "container.luck_on" : "container.luck_off"),
+                        (dur2L + dur2R) / 2.0, subCY,
+                        luckHover ? 0xFF000000 : 0xFFFFFFFF);
+                }
 
                 // Bottle form cell: Any / Potion / Splash / Lingering, click to step.
                 boolean formHover = hovered.kind() == ContainerContentsMenu.CellKind.ENTRY_POTION_FORM && hovered.index() == i;
@@ -501,7 +622,44 @@ public final class ContainerContentsMenuRenderer {
                     durChanceHover ? 0xFF000000 : 0xFFFFFFFF);
             }
 
-            if (showEnch) {
+            if (showBookEnch) {
+                // A book's random-enchantment range. Off, it takes the left half (books have no
+                // durability cells). On, it decides the book's enchantments, so the ordinary toggle
+                // and % give way to its Level and List cells.
+                boolean bookHover = hovered.kind() == ContainerContentsMenu.CellKind.ENTRY_BOOK_ENCH && hovered.index() == i;
+                boolean bookOn = entry.hasRandomBookEnchants();
+                double bookR = bookOn ? dur1R : dur2R;
+                int bookTint = bookHover
+                    ? (bookOn ? 0xC0CCAAFF : 0xC0AAAAAA)
+                    : (bookOn ? 0x806A4A9F : 0x40555555);
+                drawQuad(ps, buffer, dur1L + 0.005, subBottom + 0.005,
+                    bookR - 0.005, subTop - 0.005, bookTint);
+                String range = entry.bookEnchMin() == entry.bookEnchMax()
+                    ? Integer.toString(entry.bookEnchMax())
+                    : entry.bookEnchMin() + "-" + entry.bookEnchMax();
+                drawCenteredText(ps, buffer, font,
+                    bookOn ? MenuLang.t("container.book_ench", range) : MenuLang.t("container.book_ench_off"),
+                    (dur1L + bookR) / 2.0, subCY,
+                    bookHover ? 0xFF000000 : 0xFFFFFFFF);
+                if (bookOn) {
+                    boolean levelHover = hovered.kind() == ContainerContentsMenu.CellKind.ENTRY_BOOK_LEVEL && hovered.index() == i;
+                    drawQuad(ps, buffer, dur2L + 0.005, subBottom + 0.005,
+                        dur2R - 0.005, subTop - 0.005, levelHover ? 0xC0CCAAFF : 0x806A4A9F);
+                    drawCenteredText(ps, buffer, font,
+                        MenuLang.t("container.book_level", BookEnchants.levelLabel(entry.bookLevelMin(), entry.bookLevelMax())
+                            .replace("max", MenuLang.t("container.book_level_max"))),
+                        (dur2L + dur2R) / 2.0, subCY, levelHover ? 0xFF000000 : 0xFFFFFFFF);
+                    boolean listHover = hovered.kind() == ContainerContentsMenu.CellKind.ENTRY_BOOK_LIST && hovered.index() == i;
+                    boolean undecided = BookEnchantListPanel.hasUndecided(entry);
+                    drawQuad(ps, buffer, ench1L + 0.005, subBottom + 0.005,
+                        ench2R - 0.005, subTop - 0.005,
+                        listHover ? 0xC0FFCC33 : undecided ? 0xA0B07A10 : 0x6033AACC);
+                    drawCenteredText(ps, buffer, font, BookEnchantListPanel.summary(entry) + " >",
+                        (ench1L + ench2R) / 2.0, subCY, listHover ? 0xFF000000 : 0xFFFFFFFF);
+                }
+            }
+
+            if (showEnch && !(showBookEnch && entry.hasRandomBookEnchants())) {
                 // Random-enchantment toggle.
                 boolean enchTogHover = hovered.kind() == ContainerContentsMenu.CellKind.ENTRY_RAND_ENCH_TOGGLE && hovered.index() == i;
                 boolean enchOn = entry.randomEnchantment();
@@ -544,11 +702,12 @@ public final class ContainerContentsMenuRenderer {
      * is.</p>
      */
     record EntryLayout(double[] rowDispTop, boolean[] showDur, boolean[] showEnch, boolean[] showScale,
+                       boolean[] showBookEnch, boolean[] showContents,
                        double gridHeight, double[] colWidth, double[] colLeft, double panelWidth) {
 
         /** True when entry {@code i} draws a sub-row (any of its per-entry options applies). */
         boolean hasSubRow(int i) {
-            return showDur[i] || showEnch[i] || showScale[i];
+            return showDur[i] || showEnch[i] || showScale[i] || showBookEnch[i] || showContents[i];
         }
     }
 
@@ -559,6 +718,8 @@ public final class ContainerContentsMenuRenderer {
         boolean[] showDur = new boolean[n];
         boolean[] showEnch = new boolean[n];
         boolean[] showScale = new boolean[n];
+        boolean[] showBookEnch = new boolean[n];
+        boolean[] showContents = new boolean[n];
         double[] colTotalH = new double[cols];
         // Extra width each column needs for the longest name revealed inside it.
         double[] colNameW = new double[cols];
@@ -569,11 +730,15 @@ public final class ContainerContentsMenuRenderer {
             showDur[i] = isDamageable(id);
             showEnch[i] = isEnchantable(id);
             showScale[i] = isRandomPotionPlaceholder(id);
-            double h = (showDur[i] || showEnch[i] || showScale[i]) ? ENTRY_BLOCK_HEIGHT : ROW_HEIGHT;
+            showBookEnch[i] = isBook(id);
+            showContents[i] = isShulkerBox(id);
+            double h = (showDur[i] || showEnch[i] || showScale[i] || showBookEnch[i] || showContents[i])
+                ? ENTRY_BLOCK_HEIGHT : ROW_HEIGHT;
             rowDispTop[i] = colTotalH[col];
             colTotalH[col] += h;
             if (ContainerContentsMenu.isExpanded(i)) {
-                double nameW = font.width(shortenItemLabel(id)) * TEXT_SCALE + NAME_PAD;
+                // The full row label: a book title or enchantments widen it past the item name.
+                double nameW = font.width(entryLabel(entries.get(i))) * TEXT_SCALE + NAME_PAD;
                 colNameW[col] = Math.max(colNameW[col], nameW);
             }
         }
@@ -586,7 +751,7 @@ public final class ContainerContentsMenuRenderer {
         double[] colWidth = new double[cols];
         double sumW = 0;
         for (int c = 0; c < cols; c++) {
-            colWidth[c] = COLUMN_WIDTH + colNameW[c];
+            colWidth[c] = Math.max(MIN_COLUMN_WIDTH, COLUMN_WIDTH + percentCellWidth() + colNameW[c]);
             sumW += colWidth[c];
         }
         // A narrow grid still fills MIN_PANEL_WIDTH so the header and toolbar
@@ -599,7 +764,14 @@ public final class ContainerContentsMenuRenderer {
         }
         double[] colLeft = new double[cols];
         for (int c = 1; c < cols; c++) colLeft[c] = colLeft[c - 1] + colWidth[c - 1];
-        return new EntryLayout(rowDispTop, showDur, showEnch, showScale, gridH, colWidth, colLeft, sumW);
+        return new EntryLayout(rowDispTop, showDur, showEnch, showScale, showBookEnch, showContents, gridH, colWidth,
+            colLeft, sumW);
+    }
+
+    /** True for a plain or enchanted book: its row offers the random-enchantment range. */
+    static boolean isBook(String itemId) {
+        ResourceLocation id = ResourceLocation.tryParse(itemId);
+        return id != null && ContainerContentsEnchants.isBookId(id);
     }
 
     /**
@@ -637,12 +809,29 @@ public final class ContainerContentsMenuRenderer {
      * {@code random_bad_potion} placeholders — the only entries that carry the
      * scale-with-distance toggle.
      */
+    /** A shulker box of any colour: its sub-row is the Contents cell. */
+    static boolean isShulkerBox(String itemId) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(itemId);
+        return id != null && games.brennan.dungeontrain.editor.ContainerContentsEntry.isShulkerBox(id);
+    }
+
     static boolean isRandomPotionPlaceholder(String itemId) {
         Item item = resolveItem(itemId);
         return item != null
             && (item == games.brennan.dungeontrain.registry.ModItems.RANDOM_POTION.get()
                 || item == games.brennan.dungeontrain.registry.ModItems.RANDOM_GOOD_POTION.get()
                 || item == games.brennan.dungeontrain.registry.ModItems.RANDOM_BAD_POTION.get());
+    }
+
+    /**
+     * True for the placeholders whose pick can hold Potion of Luck ({@code random_potion} /
+     * {@code random_good_potion}) — the entries that carry the Luck toggle.
+     */
+    static boolean hasLuckToggle(String itemId) {
+        Item item = resolveItem(itemId);
+        return item != null
+            && (item == games.brennan.dungeontrain.registry.ModItems.RANDOM_POTION.get()
+                || item == games.brennan.dungeontrain.registry.ModItems.RANDOM_GOOD_POTION.get());
     }
 
     private static Item resolveItem(String itemId) {
@@ -718,7 +907,7 @@ public final class ContainerContentsMenuRenderer {
     /**
      * Row label for an entry: the short item id, plus the stored potion in parentheses for a
      * potion entry so "potion (healing)" and "potion (water)" are told apart at a glance, and the
-     * stored book's title for a signed-book entry.
+     * stored book's title for a signed-book entry (or its enchantments for an enchanted-book one).
      */
     static String entryLabel(ContainerContentsSyncPacket.Entry entry) {
         String base = shortenItemLabel(entry.itemId());

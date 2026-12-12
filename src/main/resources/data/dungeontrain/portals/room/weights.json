@@ -30,7 +30,7 @@
   },
   "backrooms": {
     "weight": 1,
-    "mode": "endless_repetition/dynamic/off/random:20:10"
+    "mode": "endless_repetition/dynamic/off/random:20:10/off/none/repeated/0/0/0/0/minecraft:bedrock/auto/on/bottom/one_way"
   },
   "beam": {
     "weight": 3,
@@ -72,8 +72,40 @@
       "name": "Firefly_on_ytb"
     }
   },
-  "chunk_dimension": {
+  "chunk_3x3": {
     "weight": 1,
+    "mode": "chunk_dimension/exact/off/off/off/day/sealed/0/9/0/9/dungeontrain:skybox_surface"
+  },
+  "chunk_3x3_bop": {
+    "weight": 1,
+    "mode": "chunk_dimension/exact/off/off/off/day/sealed/0/9/0/9/dungeontrain:skybox_surface"
+  },
+  "chunk_3x3_end": {
+    "weight": 1,
+    "mode": "chunk_dimension/exact/off/off/off/end/sealed/0/9/0/9/dungeontrain:skybox_end"
+  },
+  "chunk_3x3_end_better": {
+    "weight": 1,
+    "mode": "chunk_dimension/exact/off/off/off/end/sealed/0/9/0/9/dungeontrain:skybox_end"
+  },
+  "chunk_3x3_nether": {
+    "weight": 1,
+    "mode": "chunk_dimension/exact/off/off/off/nether/sealed/0/9/0/9/dungeontrain:skybox_nether"
+  },
+  "chunk_3x3_nether_better": {
+    "weight": 1,
+    "mode": "chunk_dimension/exact/off/off/off/nether/sealed/0/9/0/9/dungeontrain:skybox_nether"
+  },
+  "chunk_3x3_underwater": {
+    "weight": 1,
+    "mode": "chunk_dimension/exact/off/off/off/day/sealed/0/9/0/9/dungeontrain:skybox_surface"
+  },
+  "chunk_3x3_wwoo": {
+    "weight": 1,
+    "mode": "chunk_dimension/exact/off/off/off/day/sealed/0/9/0/9/dungeontrain:skybox_surface"
+  },
+  "chunk_dimension": {
+    "weight": 2,
     "mode": "chunk_dimension/exact/off/off/off/day/sealed/0/9/0/9/dungeontrain:skybox_surface"
   },
   "chunk_dimension_bop": {
@@ -96,10 +128,55 @@
     "weight": 1,
     "mode": "chunk_dimension/exact/off/off/off/nether/sealed/0/9/0/9/dungeontrain:skybox_nether"
   },
+  "chunk_dimension_underwater": {
+    "weight": 1,
+    "mode": "chunk_dimension/exact/off/off/off/day/sealed/0/9/0/9/dungeontrain:skybox_surface"
+  },
   "chunk_dimension_wwoo": {
     "weight": 1,
     "mode": "chunk_dimension/exact/off/off/off/day/sealed/0/9/0/9/dungeontrain:skybox_surface"
   },
+  "cmra_hallway_alcove_01": {
+    "weight": 1,
+    "name": "hallway_alcove",
+    "builder": {
+      "uuid": "6f7af1de8d4e4239ae1cc76dc9320291",
+      "name": "PouncingHen"
+    }
+  },
+  "cmra_hallway_alcove_breakroom": {
+    "weight": 1,
+    "name": "hallway_alcove_breakroom",
+    "builder": {
+      "uuid": "6f7af1de8d4e4239ae1cc76dc9320291",
+      "name": "PouncingHen"
+    }
+  },
+  "cmra_hallway_basic": {
+    "weight": 1,
+    "name": "hallway_basic",
+    "builder": {
+      "uuid": "6f7af1de8d4e4239ae1cc76dc9320291",
+      "name": "PouncingHen"
+    }
+  },
+  "cmra_hallway_basic_warped": {
+    "weight": 1,
+    "name": "hallway_basic_warped",
+    "builder": {
+      "uuid": "6f7af1de8d4e4239ae1cc76dc9320291",
+      "name": "PouncingHen"
+    }
+  },
+  "cmra_lobby": {
+    "weight": 1,
+    "name": "lobby",
+    "builder": {
+      "uuid": "6f7af1de8d4e4239ae1cc76dc9320291",
+      "name": "PouncingHen"
+    }
+  },
+  "crma": 1,
   "cubes": {
     "weight": 1,
     "mode": "endless_repetition/exact/off/on/off/end"
@@ -203,6 +280,46 @@
       "name": "AntonioMacarely"
     }
   },
+  "fallactivitiescart1": {
+    "weight": 1,
+    "periods": [
+      "halloween"
+    ],
+    "mode": "bedrock/exact/off/off/off/none/sealed/3/2/3/4/dungeontrain:skybox_surface",
+    "builder": {
+      "uuid": "bf78a277957245c2989316320cd5dace",
+      "name": "Nikeeta707"
+    }
+  },
+  "fallspookycarriage1": {
+    "weight": 1,
+    "periods": [
+      "halloween"
+    ],
+    "builder": {
+      "uuid": "bf78a277957245c2989316320cd5dace",
+      "name": "Nikeeta707"
+    }
+  },
+  "flooded": {
+    "weight": 2,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END",
+      "BETA",
+      "ALPHA",
+      "INFDEV",
+      "FAR_LANDS",
+      "CLASSIC",
+      "CAVES_OF_CHAOS",
+      "LARGE_BIOMES",
+      "AMPLIFIED",
+      "LOST_CITY"
+    ],
+    "mode": "bedrock/exact/off/off/off/none/sealed/0/6/5/7"
+  },
   "foundation": {
     "weight": 1,
     "mode": "endless_repetition/exact/off/off/off/end/repeated/0/30",
@@ -240,6 +357,10 @@
     "mode": "bedrock/exact/off/off/off/none/sealed/0/0/17/72/minecraft:bedrock/on"
   },
   "gravityfalls": 1,
+  "gridpath": {
+    "weight": 1,
+    "mode": "endless_repetition/dynamic/off/random:64:10/off/none/repeated/-1/1"
+  },
   "house": {
     "weight": 1,
     "mode": "bedrock",
@@ -247,6 +368,11 @@
       "uuid": "e79d74abff784cf8b96fa36e343dfcef",
       "name": "AntonioMacarely"
     }
+  },
+  "housetown": {
+    "weight": 1,
+    "minLevel": 5,
+    "mode": "endless_repetition/dynamic/off/random:50:10"
   },
   "icebears": {
     "weight": 1,
@@ -259,7 +385,7 @@
   "kfc": 1,
   "labrynth": {
     "weight": 2,
-    "mode": "endless_repetition/dynamic/off/random:20:8"
+    "mode": "endless_repetition/dynamic/off/random:20:8/off/none/repeated/0/0/0/0/minecraft:bedrock/auto/on/bottom/one_way"
   },
   "largerlibrary": {
     "weight": 1,
@@ -268,7 +394,17 @@
   "library_dimension": {
     "weight": 1,
     "minLevel": 5,
-    "mode": "endless_repetition/dynamic/off/on/off/none/repeated"
+    "mode": "endless_repetition/dynamic/off/random:25:4/off/none/repeated/0/0/0/0/minecraft:bedrock/off"
+  },
+  "librarydimension2": {
+    "weight": 1,
+    "minLevel": 5,
+    "mode": "endless_repetition/dynamic/off/random:25:4/off/none/repeated/0/0/0/0/minecraft:bedrock/off"
+  },
+  "librarypark": {
+    "weight": 1,
+    "minLevel": 5,
+    "mode": "endless_open/single:minecraft:stone/off/off/mix:1:1:1:1:20:0/day/sealed/0/0/0/0/minecraft:bedrock/off"
   },
   "lowkeyabridge": {
     "weight": 1,
@@ -324,6 +460,39 @@
     "weight": 1,
     "mode": "endless_repetition/dynamic/off/on:15"
   },
+  "nikeeta707dimensional1": {
+    "weight": 2,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END"
+    ],
+    "mode": "bedrock/exact/fit/off/off/day/sealed/2/0/0/0/dungeontrain:skybox_block",
+    "builder": {
+      "uuid": "bf78a277957245c2989316320cd5dace",
+      "name": "Nikeeta707"
+    }
+  },
+  "nnout": {
+    "weight": 2,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END",
+      "BETA",
+      "ALPHA",
+      "INFDEV",
+      "FAR_LANDS",
+      "CLASSIC",
+      "CAVES_OF_CHAOS",
+      "LARGE_BIOMES",
+      "AMPLIFIED",
+      "LOST_CITY"
+    ],
+    "mode": "void/exact/off/off/off/none/sealed/0/7"
+  },
   "nobeam": {
     "weight": 1,
     "mode": "void"
@@ -336,18 +505,43 @@
       "name": "AntonioMacarely"
     }
   },
+  "onionman": 1,
+  "openlibflat": {
+    "weight": 1,
+    "minLevel": 5,
+    "mode": "endless_repetition/dynamic/off/random:64:4/off/day/repeated/0/0/0/0/minecraft:bedrock/off"
+  },
+  "openlibrary": {
+    "weight": 1,
+    "minLevel": 5,
+    "mode": "endless_repetition/dynamic/off/random:64:4/off/day/repeated/0/0/0/0/minecraft:bedrock/off"
+  },
   "outsidethebox": {
-    "weight": 0,
-    "mode": "endless_open/single:minecraft:stone"
+    "weight": 3,
+    "mode": "void/exact/off/off/off/day/sealed/0/13/0/14",
+    "builder": {
+      "uuid": "e79d74abff784cf8b96fa36e343dfcef",
+      "name": "AntonioMacarely"
+    }
   },
   "parkour": {
     "weight": 2,
     "minLevel": 2,
     "mode": "void"
   },
+  "parkourup": {
+    "weight": 2,
+    "minLevel": 2,
+    "mode": "bedrock/exact/off/off/off/day/sealed/0/3/0/11/dungeontrain:skybox_surface"
+  },
+  "parkslibrary": {
+    "weight": 1,
+    "minLevel": 5,
+    "mode": "endless_open/single:minecraft:stone/off/off/mix/day/sealed/0/0/0/0/minecraft:bedrock/off"
+  },
   "paths": {
     "weight": 1,
-    "mode": "endless_repetition/dynamic/off/random:10:10"
+    "mode": "endless_repetition/dynamic/off/random:10:10/off/none/repeated/0/0/0/0/minecraft:bedrock/auto/on/bottom/one_way"
   },
   "pathsforever": {
     "weight": 1,
@@ -372,7 +566,8 @@
   },
   "pretty": {
     "weight": 1,
-    "mode": "endless_repetition/dynamic"
+    "mode": "endless_repetition/dynamic",
+    "name": "old"
   },
   "randomized": {
     "weight": 1,
@@ -397,7 +592,7 @@
   "safe": {
     "weight": 2,
     "minLevel": 4,
-    "mode": "void/exact/off/off/off/none/sealed/0/8"
+    "mode": "void/exact/off/off/off/day/sealed/0/8"
   },
   "safehaven": 1,
   "sanemaze": {
@@ -421,7 +616,7 @@
     "weight": 4,
     "minLevel": 2,
     "maxLevel": 40,
-    "mode": "endless_open/exact/off/off/off/none/sealed/0/1"
+    "mode": "endless_open/exact/off/off/off/none/sealed/0/2/0/2/minecraft:bedrock/auto/on/door"
   },
   "singlesomething": {
     "weight": 1,
@@ -429,7 +624,7 @@
   },
   "skymaze": {
     "weight": 1,
-    "mode": "void/exact/off/off/off/none/sealed/0/5"
+    "mode": "void/exact/off/off/off/day/sealed/0/5"
   },
   "slime": {
     "weight": 1,
@@ -447,6 +642,10 @@
   "squidwardshouse_2": {
     "weight": 1,
     "mode": "bedrock/exact/off/off/off/none/sealed/0/1/-1/1"
+  },
+  "staircase": {
+    "weight": 1,
+    "mode": "void/exact/off/off/off/end/sealed/0/0/0/43/minecraft:bedrock/on"
   },
   "statue2": {
     "weight": 1,
@@ -509,6 +708,89 @@
       "name": "AntonioMacarely"
     }
   },
+  "tas_archive_01": {
+    "weight": 1,
+    "builder": {
+      "uuid": "6f7af1de8d4e4239ae1cc76dc9320291",
+      "name": "PouncingHen"
+    }
+  },
+  "tas_readingnook": {
+    "weight": 1,
+    "mode": "bedrock/exact/off/off/off/none/sealed/0/0/0/0/dungeontrain:skybox_surface",
+    "builder": {
+      "uuid": "6f7af1de8d4e4239ae1cc76dc9320291",
+      "name": "PouncingHen"
+    }
+  },
+  "taschristmascarriage": {
+    "weight": 1,
+    "periods": [
+      "christmas"
+    ],
+    "builder": {
+      "uuid": "bf78a277957245c2989316320cd5dace",
+      "name": "Nikeeta707"
+    }
+  },
+  "taslibrary1": {
+    "weight": 1,
+    "minLevel": 5,
+    "mode": "bedrock/exact/off/off/mix/day/sealed/0/0/0/0/dungeontrain:skybox_surface",
+    "builder": {
+      "uuid": "d54abc84c5ff436f96e63bde8f1185c4",
+      "name": "Nikeeta"
+    }
+  },
+  "tassortinghouse": {
+    "weight": 0,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END",
+      "BETA",
+      "ALPHA",
+      "INFDEV",
+      "FAR_LANDS",
+      "CLASSIC",
+      "CAVES_OF_CHAOS",
+      "LARGE_BIOMES",
+      "AMPLIFIED",
+      "LOST_CITY"
+    ],
+    "mode": "bedrock/exact/off/off/off/day/sealed/0/0/0/0/dungeontrain:skybox_surface/off",
+    "builder": {
+      "uuid": "d54abc84c5ff436f96e63bde8f1185c4",
+      "name": "Nikeeta"
+    }
+  },
+  "tasuschristmascarriage": {
+    "weight": 2,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END",
+      "BETA",
+      "ALPHA",
+      "INFDEV",
+      "FAR_LANDS",
+      "CLASSIC",
+      "CAVES_OF_CHAOS",
+      "LARGE_BIOMES",
+      "AMPLIFIED",
+      "LOST_CITY"
+    ],
+    "periods": [
+      "christmas"
+    ],
+    "mode": "chunk_dimension/exact/fit/off/mix/cycle/sealed/-2/4/-2/4/dungeontrain:skybox_block",
+    "builder": {
+      "uuid": "bf78a277957245c2989316320cd5dace",
+      "name": "Nikeeta707"
+    }
+  },
   "terrarium": {
     "weight": 1,
     "mode": "bedrock/exact/off/off/off/day/sealed/0/73/0/19",
@@ -517,10 +799,54 @@
       "name": "Firefly_on_ytb"
     }
   },
+  "thearchivistsociety": {
+    "weight": 2,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END",
+      "BETA",
+      "ALPHA",
+      "INFDEV",
+      "FAR_LANDS",
+      "CLASSIC",
+      "CAVES_OF_CHAOS",
+      "LARGE_BIOMES",
+      "AMPLIFIED",
+      "LOST_CITY"
+    ],
+    "mode": "bedrock/exact/off/off/off/day/sealed/0/0/1/0/dungeontrain:skybox_surface",
+    "builder": {
+      "uuid": "d54abc84c5ff436f96e63bde8f1185c4",
+      "name": "Nikeeta"
+    }
+  },
+  "thearchivistsocietycourtyard": {
+    "weight": 1,
+    "mode": "bedrock/exact/off/off/off/none/sealed/-2/0/-2/0/dungeontrain:skybox_surface",
+    "builder": {
+      "uuid": "bf78a277957245c2989316320cd5dace",
+      "name": "Nikeeta707"
+    }
+  },
+  "thearchivistsocietypagoda": {
+    "weight": 1,
+    "mode": "bedrock/exact/off/off/off/none/sealed/0/0/0/0/dungeontrain:skybox_block",
+    "builder": {
+      "uuid": "bf78a277957245c2989316320cd5dace",
+      "name": "Nikeeta707"
+    }
+  },
   "tntlong": {
     "weight": 1,
     "minLevel": 10,
     "mode": "bedrock"
+  },
+  "traineditor": {
+    "weight": 1,
+    "minLevel": 5,
+    "mode": "endless_repetition/dynamic/off/on/off/none/repeated/0/9/0/0"
   },
   "trap": {
     "weight": 1,
@@ -531,6 +857,33 @@
     "weight": 1,
     "mode": "bedrock/exact/off/off/off/none/sealed/0/1"
   },
+  "tribute": {
+    "weight": 1,
+    "mode": "world_border/exact/off/off/off/day/sealed/0/2"
+  },
+  "tribute_entrance": {
+    "weight": 0,
+    "mode": "bedrock/exact/off/off/off/none/sealed/0/0/0/0//auto/off"
+  },
+  "underwatertunnel2": {
+    "weight": 2,
+    "phases": [
+      "OVERWORLD",
+      "NETHER",
+      "VOID",
+      "END",
+      "BETA",
+      "ALPHA",
+      "INFDEV",
+      "FAR_LANDS",
+      "CLASSIC",
+      "CAVES_OF_CHAOS",
+      "LARGE_BIOMES",
+      "AMPLIFIED",
+      "LOST_CITY"
+    ],
+    "mode": "bedrock/exact/off/off/off/none/sealed/0/4"
+  },
   "upsidedown": {
     "weight": 1,
     "mode": "bedrock/exact/off/off/off/none/sealed/-1",
@@ -538,6 +891,24 @@
       "uuid": "e79d74abff784cf8b96fa36e343dfcef",
       "name": "AntonioMacarely"
     }
+  },
+  "vaultchambers": {
+    "weight": 1,
+    "mode": "endless_repetition/dynamic/off/random:50:10/off/none/repeated/0/0/0/0/minecraft:bedrock/auto/on/bottom/one_way",
+    "builder": {
+      "uuid": "7b7774bd61fc44b59b8b3f38ce70a443",
+      "name": "AshSeven"
+    }
+  },
+  "voidparkour": {
+    "weight": 2,
+    "minLevel": 2,
+    "mode": "void/exact/off/off/off/day/sealed/0/3/0/11"
+  },
+  "waterparkour": {
+    "weight": 2,
+    "minLevel": 2,
+    "mode": "bedrock/exact/off/off/off/day/sealed/0/3/0/3/dungeontrain:skybox_surface"
   },
   "window": {
     "weight": 1,

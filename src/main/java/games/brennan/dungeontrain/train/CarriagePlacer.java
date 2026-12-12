@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.train;
 
+import games.brennan.dungeontrain.provenance.ProvenanceScope;
 import games.brennan.dungeontrain.editor.VariantDoc;
 import games.brennan.dungeontrain.editor.GrowthPass;
 import games.brennan.dungeontrain.editor.ConnectPass;
@@ -310,9 +311,9 @@ public final class CarriagePlacer {
         // The stage this carriage lands in is what its stage placeholder blocks resolve to — held
         // in scope for the whole stamp (shell, parts, portal corridor, sidecars, contents).
         String stageId = stageIdFor(level, carriageIndex, dims, groupAnchorWorldX);
-        return CarriageStampGuard.call(() -> StagePlacementScope.with(stageId, () -> placeAtGuarded(
-            level, origin, variant, dims, config, carriageIndex,
-            applyContents, flatbedAtBack, flatbedAtFront, groupAnchorWorldX)));
+        return CarriageStampGuard.call(() -> StagePlacementScope.with(stageId, () -> ProvenanceScope.with(carriageIndex,
+            () -> placeAtGuarded(level, origin, variant, dims, config, carriageIndex,
+                applyContents, flatbedAtBack, flatbedAtFront, groupAnchorWorldX))));
     }
 
     /**
@@ -579,8 +580,8 @@ public final class CarriagePlacer {
         if (PortalCarriageSelection.isPortalPart(level, carriageIndex)) return null;
         // Contents stamp after Sable assembly, outside placeAt's scope — re-enter it for the same stage.
         String stageId = stageIdFor(level, carriageIndex, dims, groupAnchorWorldX);
-        return StagePlacementScope.with(stageId, () -> applyContents(level, origin, variant, dims, config,
-            carriageIndex, /*placeBlocks*/ true, /*spawnEntities*/ false, groupAnchorWorldX));
+        return StagePlacementScope.with(stageId, () -> ProvenanceScope.with(carriageIndex, () -> applyContents(level,
+            origin, variant, dims, config, carriageIndex, /*placeBlocks*/ true, /*spawnEntities*/ false, groupAnchorWorldX)));
     }
 
     /**
@@ -593,6 +594,15 @@ public final class CarriagePlacer {
      * previous carriage at this shipyard position (rolling-window cycle).</p>
      */
     public static void applyContentsEntitiesAt(
+        ServerLevel level, BlockPos origin, CarriageVariant variant,
+        CarriageDims dims, CarriageGenerationConfig config, int carriageIndex, int groupAnchorWorldX
+    ) {
+        // Gear rolled onto stands and into frames here is marked with this carriage (ItemProvenance).
+        ProvenanceScope.run(carriageIndex,
+            () -> applyContentsEntitiesInScope(level, origin, variant, dims, config, carriageIndex, groupAnchorWorldX));
+    }
+
+    private static void applyContentsEntitiesInScope(
         ServerLevel level, BlockPos origin, CarriageVariant variant,
         CarriageDims dims, CarriageGenerationConfig config, int carriageIndex, int groupAnchorWorldX
     ) {
@@ -885,6 +895,10 @@ public final class CarriagePlacer {
                 ? null
                 : GateContext.forCarriageAtWorldX(level, groupAnchorWorldX, carriageIndex, dims.length());
             CarriageContents contents = CarriageContentsRegistry.pick(config.seed(), carriageIndex, variant, gateCtx);
+            RestStopPlan.Kind restStop = restStopKind(variant, config, carriageIndex, gateCtx);
+            if (restStop != RestStopPlan.Kind.NONE) {
+                contents = CarriageContentsRegistry.find(restStop.contentsId()).orElse(contents);
+            }
             // The one place the roll actually happens, with the placement-time gate context. The
             // F3+4 panel reads this back rather than re-rolling, which it cannot do correctly once
             // the train has moved — see PlacedCarriageFacts.
@@ -945,6 +959,35 @@ public final class CarriagePlacer {
      */
     public static CarriageDims variantDims(CarriageVariant variant, CarriageDims dims) {
         return sizeOf(variant).boxOrRoom(dims, games.brennan.dungeontrain.config.DungeonTrainConfig.getGroupSize());
+    }
+
+    /**
+     * What rest stop this carriage is ({@link RestStopPlan}), or {@link RestStopPlan.Kind#NONE}.
+     * Neighbouring shells are predicted with {@link #variantForIndex} under this carriage's gate, so a
+     * stretch whose phase or level flips inside the window can rarely miss or double its stop; the
+     * gap rule still holds everywhere else.
+     */
+    private static RestStopPlan.Kind restStopKind(CarriageVariant variant, CarriageGenerationConfig config,
+                                                  int carriageIndex, GateContext gateCtx) {
+        if (gateCtx == null || RestStopPlan.windowOf(config.seed(), carriageIndex) == null) return RestStopPlan.Kind.NONE;
+        RestStopPlan.Kind kind = RestStopPlan.kindFor(gateCtx.phase());
+        if (kind == RestStopPlan.Kind.NONE) return kind;
+        // No authored room for this kind yet (the Nether's anchor room): no rest stop rather than a
+        // room that would not work here.
+        if (CarriageContentsRegistry.find(kind.contentsId()).isEmpty()) return RestStopPlan.Kind.NONE;
+        boolean isStop = RestStopPlan.isRestStop(config.seed(), carriageIndex, i -> {
+            CarriageVariant v = i == carriageIndex ? variant
+                : variantForIndex(i, config, CarriageWeights.current(), gateCtx);
+            return !isAnyFlatbed(v) && sizeOf(v) == ContentsSize.ROOM && takesRestStop(v, kind);
+        });
+        return isStop ? kind : RestStopPlan.Kind.NONE;
+    }
+
+    /** A shell whose author's allow-list keeps the rest-stop room out never gets one forced in. */
+    private static boolean takesRestStop(CarriageVariant v, RestStopPlan.Kind kind) {
+        return games.brennan.dungeontrain.editor.CarriageVariantContentsAllowStore.get(v)
+            .map(allow -> allow.isAllowed(kind.contentsId()))
+            .orElse(true);
     }
 
     /**
@@ -1009,7 +1052,8 @@ public final class CarriagePlacer {
                 for (MultiBlockVariants.Write w : MultiBlockVariants.expand(e.states(), sidecar.spanAt(e.localPos()), picked, e.localPos(),
                         seed, carriageIndex, v -> games.brennan.dungeontrain.editor.RotationApplier.apply(
                             StagePlacementScope.resolve(v.state()), v,
-                            e.localPos(), seed, carriageIndex, lockId))) {
+                            e.localPos(), seed, carriageIndex, lockId,
+                            sidecar.rotationLockIdAt(e.localPos())))) {
                     BlockPos world = origin.offset(w.localPos());
                     if (w.isAir()) {
                         SilentBlockOps.setBlockSilent(level, world, Blocks.AIR.defaultBlockState());
@@ -1018,7 +1062,9 @@ public final class CarriagePlacer {
                             level, world, w.state(), w.entry().blockEntityNbt(),
                             games.brennan.dungeontrain.editor.BlockVariantPlot.carriageKey(variant.id()), w.localPos(), seed, carriageIndex,
                             w.entry().linkedLootPrefabId());
-                        ConnectPass.note(level, world, w.entry().connect(), w.state());
+                        ConnectPass.note(level, world, w.entry(), w.state());
+                        games.brennan.dungeontrain.editor.RotationApplier.stampObeliskGems(level, world, w.state(),
+                            w.entry(), e.localPos(), seed, carriageIndex, lockId);
                         GrowthPass.note(level, world, w.entry(), w.state(), w.localPos(), seed, carriageIndex, within);
                     }
                 }
@@ -1058,6 +1104,8 @@ public final class CarriagePlacer {
      * no train pair to repair; see the two-placeAt note on this class.</p>
      */
     private static void repairSeveredPair(ServerLevel level, int pairKey) {
+        // A rebuild is a copy; the real pair's severed state is none of its business.
+        if (games.brennan.dungeontrain.train.id.RebuildScope.active()) return;
         if (!PortalRegistry.get(level).repairPair(pairKey)) return;
         LOGGER.info("[DungeonTrain] Portal pair {} repaired: its corridors are being re-stamped from "
             + "their template, so the shell that was broken open is whole again.", pairKey);
@@ -1714,7 +1762,8 @@ public final class CarriagePlacer {
             return levelOnly;
         }
         warnGateEmptyAllStagesOnce();
-        return pool;
+        // Last resort keeps the date gate: never an out-of-season carriage.
+        return GateContext.withoutOutOfSeason(pool, v -> weights.gateFor(v.id()));
     }
 
     /** Throttle for the all-zero-weights fallback warning — one log line per server session. */
@@ -1810,10 +1859,27 @@ public final class CarriagePlacer {
         stampTemplate(level, origin, template, processor, relight, decorBox, decorRule);
     }
 
+    /**
+     * {@link #stampTemplateAt} mirrored: {@code mirror} is applied to the blocks and their decor
+     * alike. {@link Mirror#FRONT_BACK} negates local X, so a caller stamping a template of length
+     * {@code n} mirrored lands it over {@code [origin.x - n + 1, origin.x]} — pass the far corner as
+     * {@code origin} to keep it where the unmirrored copy would stand (the flatbed pads do the same).
+     */
+    public static void stampTemplateMirroredAt(ServerLevel level, BlockPos origin, StructureTemplate template,
+                                               Mirror mirror, boolean relight, TemplateDecor.Rule decorRule) {
+        stampTemplate(level, origin, template, null, relight, null, decorRule, mirror);
+    }
+
     private static void stampTemplate(ServerLevel level, BlockPos origin, StructureTemplate template,
                                       StructureProcessor processor, boolean relight,
                                       BoundingBox decorBox, TemplateDecor.Rule decorRule) {
-        StructurePlaceSettings settings = new StructurePlaceSettings().setIgnoreEntities(true);
+        stampTemplate(level, origin, template, processor, relight, decorBox, decorRule, Mirror.NONE);
+    }
+
+    private static void stampTemplate(ServerLevel level, BlockPos origin, StructureTemplate template,
+                                      StructureProcessor processor, boolean relight,
+                                      BoundingBox decorBox, TemplateDecor.Rule decorRule, Mirror mirror) {
+        StructurePlaceSettings settings = new StructurePlaceSettings().setIgnoreEntities(true).setMirror(mirror);
         if (processor != null) settings.addProcessor(processor);
         if (relight) {
             stampTemplateRelit(level, origin, template, settings);
@@ -1828,7 +1894,7 @@ public final class CarriagePlacer {
         // standing on the track — that one spawns deferred, at shipyard coords, from
         // {@link #applyContentsEntitiesAt}.
         if (relight) {
-            StructurePlaceSettings decorSettings = new StructurePlaceSettings();
+            StructurePlaceSettings decorSettings = new StructurePlaceSettings().setMirror(mirror);
             if (decorBox != null) decorSettings.setBoundingBox(decorBox);
             TemplateDecor.replace(level, origin, template, decorSettings, /*mark*/ null, decorRule);
         }
@@ -1856,6 +1922,8 @@ public final class CarriagePlacer {
                                           StructureTemplate template, StructurePlaceSettings settings) {
         // Stage placeholders first — the block must be its real self before anything reads it.
         settings.addProcessor(new StagePlaceholderProcessor());
+        // Dungeon Train flags roll into their banners (play-side only, scope-gated).
+        settings.addProcessor(new FlagPlaceholderProcessor(level));
         // Then any stray variant placeholder goes to air — play-side only (scope-gated).
         settings.addProcessor(new VariantPlaceholderAirProcessor());
         // Before the capture processor, which returns null for every cell and so ends the chain.
@@ -1887,7 +1955,10 @@ public final class CarriagePlacer {
         // The portal room's own path. Vanilla loads each block entity from the processed tag here, so
         // this is where a template that was saved holding impossible gear gets it rolled again.
         settings.addProcessor(new StagePlaceholderProcessor());
+        settings.addProcessor(new FlagPlaceholderProcessor(level));
         settings.addProcessor(new VariantPlaceholderAirProcessor());
+        // Forced Air becomes air here; placeInWorld writes the air (the section-local twin writes it itself).
+        settings.addProcessor(new ForcedAirProcessor());
         settings.addProcessor(new BakedItemStatsProcessor(level));
         template.placeInWorld(level, stampPos, stampPos, settings, level.getRandom(), CarriageStampGuard.STAMP_FLAGS);
     }

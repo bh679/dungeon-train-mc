@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import games.brennan.dungeontrain.RepoPaths;
+import games.brennan.dungeontrain.perks.PerksGate;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AdvancementTabsTest {
 
     private static final String DT = "dungeon_train/";
+    private static final String DT_ID = "dungeontrain:" + DT;
     private static final String TRAIN_EXPLORER = DT + "tab_train_explorer";
     private static final String OTHERS = DT + "tab_others";
     private static final String ENCHIRIDION = EnchiridionAdvancements.ROOT;
@@ -50,6 +52,16 @@ class AdvancementTabsTest {
             }
         }
         return out;
+    }
+
+    /** A {@code neoforge:false} load condition keeps the advancement out of the game (an unlaunched one). */
+    static boolean switchedOff(JsonObject adv) {
+        if (!adv.has("neoforge:conditions")) return false;
+        for (JsonElement c : adv.getAsJsonArray("neoforge:conditions")) {
+            if (c.isJsonObject() && c.getAsJsonObject().has("type")
+                    && "neoforge:false".equals(c.getAsJsonObject().get("type").getAsString())) return true;
+        }
+        return false;
     }
 
     private static String parentPath(JsonObject adv) {
@@ -206,6 +218,7 @@ class AdvancementTabsTest {
         List<String> required = new ArrayList<>();
         Map<String, JsonObject> all = advancements();
         for (String path : all.keySet()) {
+            if (switchedOff(all.get(path))) continue; // never loaded, so never required
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath("dungeontrain", path);
             if (CompletionistAdvancement.isRequiredId(id, Set.of(), (DT + "root").equals(tabOf(all, path)))) required.add(id.toString());
         }
@@ -218,6 +231,31 @@ class AdvancementTabsTest {
         assertEquals(golden, String.join("\n", required),
                 "regenerate src/test/resources/advancement/burrito_required.txt with test_apply.py --regen-golden "
                 + "and check scripts/advancements/editor/capstone_rules.py still mirrors CompletionistAdvancement");
+    }
+
+    @Test
+    @DisplayName("the apple chain counts towards the burrito (and Start Again) only once perks launch")
+    void appleChainWaitsForPerksLaunch() throws IOException {
+        java.util.Set<String> before = new java.util.TreeSet<>();
+        java.util.Set<String> after = new java.util.TreeSet<>();
+        Map<String, JsonObject> all = advancements();
+        for (String path : all.keySet()) {
+            if (switchedOff(all.get(path))) continue;
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("dungeontrain", path);
+            boolean inTab = (DT + "root").equals(tabOf(all, path));
+            if (CompletionistAdvancement.isRequiredId(id, Set.of(), inTab, false)) before.add(id.toString());
+            if (CompletionistAdvancement.isRequiredId(id, Set.of(), inTab, true)) after.add(id.toString());
+        }
+        java.util.Set<String> added = new java.util.TreeSet<>(after);
+        added.removeAll(before);
+        assertTrue(after.containsAll(before), "launching perks only adds");
+        assertEquals(java.util.Set.of(DT_ID + "cosmic_apple", DT_ID + "celestial_bite", DT_ID + "violet_core"), added,
+                "launching perks adds exactly the apple chain");
+        ResourceLocation apple = ResourceLocation.fromNamespaceAndPath("dungeontrain", DT + "cosmic_apple");
+        assertEquals(PerksGate.LAUNCHED, CompletionistAdvancement.isRequiredId(apple, Set.of(), true),
+                "the public rule follows PerksGate.LAUNCHED");
+        assertFalse(StartAgainAdvancement.isWiped(apple, CompletionistAdvancement.isRequiredId(apple, Set.of(), true, false)));
+        assertTrue(StartAgainAdvancement.isWiped(apple, CompletionistAdvancement.isRequiredId(apple, Set.of(), true, true)));
     }
 
     @Test

@@ -144,9 +144,9 @@ public interface BlockVariantPlot {
     /**
      * True when this plot's spawn path honours the per-row fence / wall
      * {@link VariantState#connect()} mode ({@link ConnectPass}) — carriage,
-     * whole-carriage, contents and part plots. False elsewhere (tracks, portal
-     * rooms, chunk frames), where the menu hides the toggle rather than let the
-     * editor preview promise arms the spawned world would not give.
+     * whole-carriage, contents, part, and every track-side plot (tiles, pillars, stairs, platforms,
+     * tunnels, portal rooms). False elsewhere (chunk frames), where the menu hides the toggle rather than let
+     * the editor preview promise arms the spawned world would not give.
      */
     default boolean supportsConnectMode() {
         return false;
@@ -205,6 +205,18 @@ public interface BlockVariantPlot {
 
     /** Set the cell's span. A no-op on plots that don't store it. */
     default void setSpan(BlockPos localPos, VariantSpan span) {
+    }
+
+    /**
+     * True when the cell's lock group rolls rotation per cell (Rot Free) rather than sharing one
+     * ({@link VariantDoc#rotationFreeAt}). False on plots that don't store it.
+     */
+    default boolean rotationFreeAt(BlockPos localPos) {
+        return false;
+    }
+
+    /** Free or lock the cell's rotation. A no-op on plots that don't store it. */
+    default void setRotationFree(BlockPos localPos, boolean free) {
     }
 
     /**
@@ -579,6 +591,8 @@ public interface BlockVariantPlot {
         @Override public void setLockId(BlockPos l, int id) { sidecar.setLockId(l, id); }
         @Override public VariantSpan spanAt(BlockPos l) { return sidecar.spanAt(l); }
         @Override public void setSpan(BlockPos l, VariantSpan span) { sidecar.setSpan(l, span); }
+        @Override public boolean rotationFreeAt(BlockPos l) { return sidecar.rotationFreeAt(l); }
+        @Override public void setRotationFree(BlockPos l, boolean free) { sidecar.setRotationFree(l, free); }
         @Override public java.util.Set<BlockPos> positionsWithLockId(int id) { return sidecar.positionsWithLockId(id); }
         @Override public VariantGroupResolver groupRefs() { return sidecar.groupRefs(); }
         @Override public Map<BlockPos, Integer> allLockIds() { return sidecar.allLockIds(); }
@@ -677,6 +691,10 @@ public interface BlockVariantPlot {
         @Override public String dirtySnapshotKey() { return EditorDirtyCheck.snapshotKeyFor(kind, name); }
         // A portal room is the one track template that repeats — see PortalRoomCopies.
         @Override public boolean supportsCopySettings() { return kind == TrackKind.PORTAL_ROOM; }
+        // Every track-side placer applies the connect mode: the portal room's
+        // (PortalCarriageBuilder#applyRoomVariants), and the tile, pillar, stairs, entrance, platform
+        // and tunnel stamps through ConnectPass's worldgen form.
+        @Override public boolean supportsConnectMode() { return true; }
         @Override public VariantCopyRoll copyRollAt(BlockPos l) { return sidecar.copyRollAt(l); }
         @Override public void setCopyRoll(BlockPos l, VariantCopyRoll r) { sidecar.setCopyRoll(l, r); }
         @Override public VariantCopyScope copyScopeAt(BlockPos l) { return sidecar.copyScopeAt(l); }

@@ -72,8 +72,30 @@ public final class EditorPlotLabels {
         String roomMode,
         String copiesFloorBlock,
         String copiesRoofBlock,
-        int copiesFloorHeight
+        int copiesFloorHeight,
+        String note
     ) {
+        public Label {
+            if (note == null) note = "";
+        }
+
+        /** The shape before plots carried a note line — none. */
+        public Label(BlockPos worldPos, String name, int weight, String category,
+                     String modelId, String modelName,
+                     boolean inPlot, boolean isUser, boolean isImported,
+                     int roomLength, int roomWidth, int roomHeight, String roomMode,
+                     String copiesFloorBlock, String copiesRoofBlock, int copiesFloorHeight) {
+            this(worldPos, name, weight, category, modelId, modelName, inPlot, isUser, isImported,
+                roomLength, roomWidth, roomHeight, roomMode, copiesFloorBlock, copiesRoofBlock, copiesFloorHeight, "");
+        }
+
+        /** Copy carrying {@code text} as the line drawn under the name. */
+        public Label withNote(String text) {
+            return new Label(worldPos, name, weight, category, modelId, modelName,
+                inPlot, isUser, isImported, roomLength, roomWidth, roomHeight, roomMode,
+                copiesFloorBlock, copiesRoofBlock, copiesFloorHeight, text);
+        }
+
         /** The shape before the floor had a depth — one plane. */
         public Label(BlockPos worldPos, String name, int weight, String category,
                      String modelId, String modelName,
@@ -106,7 +128,7 @@ public final class EditorPlotLabels {
         public Label withInPlot(boolean newInPlot) {
             return new Label(worldPos, name, weight, category, modelId, modelName,
                 newInPlot, isUser, isImported, roomLength, roomWidth, roomHeight, roomMode,
-                copiesFloorBlock, copiesRoofBlock, copiesFloorHeight);
+                copiesFloorBlock, copiesRoofBlock, copiesFloorHeight, note);
         }
     }
 
@@ -241,7 +263,8 @@ public final class EditorPlotLabels {
             int w = weights.weightFor(c.id());
             Provenance p = provenanceOf(CarriageContentsStore.fileForId(c.id()));
             out.add(new Label(anchorAbove(origin, footprint),
-                weights.nameFor(c.id()), w, category, c.id(), c.id(), false, p.isUser, p.isImported));
+                weights.nameFor(c.id()), w, category, c.id(), c.id(), false, p.isUser, p.isImported)
+                .withNote(ContentsPoolNotes.noteFor(c.id())));
         }
         return out;
     }
@@ -260,6 +283,14 @@ public final class EditorPlotLabels {
         // Pillar adjuncts (stairs, etc.).
         for (PillarAdjunct a : PillarAdjunct.values()) {
             addTrackKindLabels(out, PillarTemplateStore.adjunctKind(a), dims);
+        }
+        // A stairs platform's box is the author's to choose, so its label carries the live size for
+        // the [-] N [+] rows — and nothing else a room carries.
+        for (int i = 0; i < out.size(); i++) {
+            Label l = out.get(i);
+            if (TrackKind.ADJUNCT_STAIRS_PLATFORM.id().equals(l.modelId())) {
+                out.set(i, withSizeOnly(l, TrackSidePlots.footprint(TrackKind.ADJUNCT_STAIRS_PLATFORM, l.modelName(), dims)));
+            }
         }
 
         // Tunnels — section + portal, each with their named variants.
@@ -325,7 +356,27 @@ public final class EditorPlotLabels {
         for (int i = 0; i < out.size(); i++) {
             out.set(i, withRoomFacts(out.get(i), out.get(i).modelName(), dims));
         }
+        // After the room loop, so a frame never carries a room's size or settings tag: the frame
+        // panel draws its own rows from the frame's sync packet and the status packet instead.
+        addChunkFrameLabels(out);
         return out;
+    }
+
+    /**
+     * One panel per chunk frame, over its plot beside the Dimensions rooms. Category
+     * {@code CHUNK_FRAMES} and model id {@code chunk_frame}, so it can never be mistaken for a portal
+     * room of the same name.
+     */
+    private static void addChunkFrameLabels(List<Label> out) {
+        String category = PlotCategory.CHUNK_FRAMES.name();
+        for (String name : games.brennan.dungeontrain.portal.chunkframe.ChunkFrameRegistry.names()) {
+            BlockPos origin = ChunkFrameEditor.registeredPlotOrigin(name);
+            if (origin == null) continue;
+            Provenance p = provenanceOf(games.brennan.dungeontrain.portal.chunkframe.ChunkFrameStore.fileFor(name));
+            int weight = games.brennan.dungeontrain.portal.chunkframe.ChunkFrameMetaStore.get(name).weight();
+            out.add(new Label(anchorAbove(origin, ChunkFrameEditor.plotSize(name)),
+                name, weight, category, ChunkFrameEditor.MODEL_ID, name, false, p.isUser, p.isImported));
+        }
     }
 
     /**
@@ -359,6 +410,14 @@ public final class EditorPlotLabels {
             l.modelId(), l.modelName(), l.inPlot(), l.isUser(), l.isImported(),
             size.getX(), size.getZ(), size.getY(), mode, copiesFloorBlock, copiesRoofBlock,
             copiesFloorHeight);
+    }
+
+    /** {@code l} carrying a box size and no room settings — a stairs platform's label. */
+    private static Label withSizeOnly(Label l, Vec3i size) {
+        return new Label(l.worldPos(), l.name(), l.weight(), l.category(),
+            l.modelId(), l.modelName(), l.inPlot(), l.isUser(), l.isImported(),
+            size.getX(), size.getZ(), size.getY(), games.brennan.dungeontrain.net.EditorPlotLabelsPacket.NO_MODE,
+            "", "", 1);
     }
 
     private static void addTrackKindLabels(List<Label> out, TrackKind kind, CarriageDims dims) {

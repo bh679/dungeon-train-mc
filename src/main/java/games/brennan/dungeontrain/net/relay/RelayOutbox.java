@@ -156,8 +156,18 @@ public final class RelayOutbox {
     private Path file;
     private boolean loaded;
     private int batchDepth; // >0 while inside runBatched(): suppresses the per-enqueue flush so a burst coalesces
+    /**
+     * path -> most items of that path the queue holds. A capped path evicts its own oldest first, so a
+     * burst on it (player-driven) can never push other telemetry out of the shared {@link #MAX_ITEMS}.
+     */
+    private final Map<String, Integer> pathCaps = new ConcurrentHashMap<>();
 
-    private record Item(String key, String path, String body, long createdAtMs) {}
+    /** {@code owner} is the player the item came from (null for server-made records). */
+    private record Item(String key, String path, String body, long createdAtMs, String owner) {}
+
+    /** Last time an over-cap eviction was logged; one WARN a minute is enough to show it happened. */
+    private long lastEvictLogMs;
+    private int evictedSinceLog;
 
     /** Package-private for tests — inject the file location, single transport, relay base, and clock. */
     RelayOutbox(Supplier<Path> fileSupplier, Sender sender, Supplier<String> baseUrl, LongSupplier nowMs) {
@@ -191,6 +201,18 @@ public final class RelayOutbox {
         responseHandlers.put(path, handler);
     }
 
+    /** Hold at most {@code max} queued items of {@code path} (oldest of that path evicted first). Idempotent. */
+    public void capPath(String path, int max) {
+        if (path == null || path.isBlank() || max < 1) return;
+        pathCaps.put(path, max);
+    }
+
+    /** Queued items of {@code path}. Tests and diagnostics. */
+    public synchronized int pendingCount(String path) {
+        ensureLoaded();
+        return pendingCount0(path);
+    }
+
     /**
      * Queue a telemetry {@code body} for relay {@code path} (e.g. {@code /telemetry/run-summary}) and
      * immediately try to deliver it. Called on the server thread; never throws. Online → the flush
@@ -198,14 +220,29 @@ public final class RelayOutbox {
      * Callers keep their own consent gate — nothing reaches here the player hasn't consented to.
      */
     public void enqueue(String path, String body) {
+        enqueue(path, body, null);
+    }
+
+    /**
+     * As {@link #enqueue(String, String)}, tagged with the player it came from. When the queue is over
+     * {@link #MAX_ITEMS} the fullest kind loses first, and within it the player holding the most, so one
+     * player or one kind can only ever push out its own items.
+     */
+    public void enqueue(String path, String body, UUID owner) {
         if (path == null || path.isBlank() || body == null || body.isBlank()) {
+            return;
+        }
+        if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
+            // Test mode is off the record: nothing it does is queued, so nothing can flush later
+            // from a live world either.
             return;
         }
         boolean flushNow;
         synchronized (this) {
             ensureLoaded();
             String key = UUID.randomUUID().toString(); // dedup handle + relay idempotency key
-            pending.put(key, new Item(key, path, body, nowMs.getAsLong()));
+            pending.put(key, new Item(key, path, body, nowMs.getAsLong(), owner == null ? null : owner.toString()));
+            evictPath(path);
             evict();
             save();
             flushNow = (batchDepth == 0); // inside a runBatched() scope → defer to its single trailing flush
@@ -436,12 +473,20 @@ public final class RelayOutbox {
     private void onResult(Item it, int status) {
         if (status >= 200 && status < 300) {
             remove(it.key());
-        } else if (isRetryable(status)) {
+        } else if (isRetryable(it.path(), status)) {
             LOGGER.debug("[DungeonTrain] relay outbox held {} -> HTTP {} (will retry).", it.path(), status);
         } else {
             LOGGER.warn("[DungeonTrain] relay outbox dropping {} -> HTTP {} (non-retryable).", it.path(), status);
             remove(it.key());
         }
+    }
+
+    /** Paths whose 404 means "relay not updated yet": held until it is (or {@link #MAX_AGE_MS}), not dropped. */
+    static final String HELD_ON_404_PREFIX = "/hacks/";
+
+    /** {@link #isRetryable(int)}, plus a 404 on a {@link #HELD_ON_404_PREFIX} path. */
+    static boolean isRetryable(String path, int status) {
+        return isRetryable(status) || (status == 404 && path != null && path.startsWith(HELD_ON_404_PREFIX));
     }
 
     /** A negative (network) result, request-timeout, rate-limit, or any 5xx is worth retrying later. */
@@ -455,6 +500,29 @@ public final class RelayOutbox {
         }
     }
 
+    /** Drop the oldest items of {@code path} beyond its {@link #capPath cap}, if it has one. */
+    private void evictPath(String path) {
+        Integer cap = pathCaps.get(path);
+        if (cap == null) return;
+        int over = pendingCount0(path) - cap;
+        Iterator<Item> it = pending.values().iterator();
+        while (over > 0 && it.hasNext()) {
+            Item item = it.next();
+            if (item.path().equals(path) && !inFlight.contains(item.key())) {
+                it.remove();
+                over--;
+            }
+        }
+    }
+
+    private int pendingCount0(String path) {
+        int n = 0;
+        for (Item it : pending.values()) {
+            if (it.path().equals(path)) n++;
+        }
+        return n;
+    }
+
     /** Drop items past {@link #MAX_AGE_MS}, then the oldest beyond {@link #MAX_ITEMS}. Returns true if changed. */
     private boolean evict() {
         boolean changed = false;
@@ -466,13 +534,58 @@ public final class RelayOutbox {
                 changed = true;
             }
         }
-        Iterator<String> bySize = pending.keySet().iterator();
-        while (pending.size() > MAX_ITEMS && bySize.hasNext()) {
-            bySize.next();
-            bySize.remove();
+        int dropped = 0;
+        while (pending.size() > MAX_ITEMS) {
+            String victim = fairVictim();
+            if (victim == null) break; // everything left is in flight
+            pending.remove(victim);
+            dropped++;
+        }
+        if (dropped > 0) {
             changed = true;
+            noteEvicted(dropped);
         }
         return changed;
+    }
+
+    /**
+     * The item to drop when over the cap: the oldest one of the owner holding the most items of the kind
+     * (path) holding the most. Ties go to the older group. In-flight items are never picked.
+     */
+    private String fairVictim() {
+        Map<String, Integer> perPath = new java.util.HashMap<>();
+        Map<String, Integer> perOwner = new java.util.HashMap<>();
+        for (Item it : pending.values()) {
+            if (inFlight.contains(it.key())) continue;
+            perPath.merge(it.path(), 1, Integer::sum);
+            perOwner.merge(it.path() + '\n' + it.owner(), 1, Integer::sum);
+        }
+        String path = null;
+        int most = 0;
+        for (Item it : pending.values()) { // oldest first, so a strict > keeps the older group on a tie
+            Integer n = perPath.get(it.path());
+            if (n != null && n > most) { most = n; path = it.path(); }
+        }
+        if (path == null) return null;
+        String victim = null;
+        most = 0;
+        for (Item it : pending.values()) {
+            if (!it.path().equals(path) || inFlight.contains(it.key())) continue;
+            int n = perOwner.get(it.path() + '\n' + it.owner());
+            if (n > most) { most = n; victim = it.key(); }
+        }
+        return victim;
+    }
+
+    private void noteEvicted(int dropped) {
+        evictedSinceLog += dropped;
+        long now = nowMs.getAsLong();
+        if (now - lastEvictLogMs >= 60_000L) {
+            LOGGER.warn("[DungeonTrain] relay outbox full: dropped {} queued record(s) from the fullest kind.",
+                evictedSinceLog);
+            lastEvictLogMs = now;
+            evictedSinceLog = 0;
+        }
     }
 
     // --- persistence (best-effort) ---
@@ -506,7 +619,7 @@ public final class RelayOutbox {
                     String body = optString(o, "body");
                     long createdAtMs = optLong(o, "createdAtMs", nowMs.getAsLong());
                     if (key != null && path != null && !path.isBlank() && body != null && !body.isBlank()) {
-                        pending.put(key, new Item(key, path, body, createdAtMs));
+                        pending.put(key, new Item(key, path, body, createdAtMs, optString(o, "owner")));
                     }
                 }
             }
@@ -531,6 +644,7 @@ public final class RelayOutbox {
                 o.addProperty("path", it.path());
                 o.addProperty("body", it.body());
                 o.addProperty("createdAtMs", it.createdAtMs());
+                if (it.owner() != null) o.addProperty("owner", it.owner());
                 arr.add(o);
             }
             JsonObject obj = new JsonObject();

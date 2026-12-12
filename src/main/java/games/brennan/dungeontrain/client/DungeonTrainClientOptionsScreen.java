@@ -7,23 +7,33 @@ import games.brennan.dungeontrain.client.bugresponse.BugResponse;
 import games.brennan.dungeontrain.client.bugresponse.BugResponseCard;
 import games.brennan.dungeontrain.client.bugresponse.LagTips;
 import games.brennan.dungeontrain.client.credits.CommunityLinkClient;
+import games.brennan.dungeontrain.client.discord.DiscordRichPresence;
+import games.brennan.dungeontrain.client.social.PublicPostsRelay;
 import games.brennan.dungeontrain.client.support.SupporterStatus;
 import games.brennan.dungeontrain.client.credits.DiscordAccountState;
 import games.brennan.dungeontrain.client.credits.DiscordLinkScreen;
+import games.brennan.dungeontrain.client.credits.PublicNameSwitch;
 import games.brennan.dungeontrain.client.twitch.TwitchAccountState;
 import games.brennan.dungeontrain.client.twitch.TwitchLinkClient;
 import games.brennan.dungeontrain.client.credits.DonationPrefsClient;
 import games.brennan.dungeontrain.client.credits.DonationPrefsState;
 import games.brennan.dungeontrain.client.display.DisplayScaleOption;
+import games.brennan.dungeontrain.client.live.FfmpegSetupButton;
+import games.brennan.dungeontrain.client.live.LiveMicHotkeys;
 import games.brennan.dungeontrain.client.live.StreamNameTag;
 import games.brennan.dungeontrain.client.live.StreamerBoxPanes;
+import games.brennan.dungeontrain.client.live.audio.MicCapture;
 import games.brennan.dungeontrain.client.live.StreamPreviewWidget;
 import games.brennan.dungeontrain.client.localization.edit.TranslationScreen;
 import games.brennan.dungeontrain.client.localization.edit.TranslationTarget;
 import games.brennan.dungeontrain.client.policy.AiPolicyScreen;
+import games.brennan.dungeontrain.client.sound.MicBalanceOption;
+import games.brennan.dungeontrain.client.sound.StreamVolumeOption;
 import games.brennan.dungeontrain.client.sound.TrainVolumeOption;
 import games.brennan.dungeontrain.client.version.compare.VersionCompareScreen;
+import games.brennan.dungeontrain.client.enginestar.StarLayoutPreviewWidget;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.config.TributeWebhookClientConfig;
 import games.brennan.dungeontrain.config.ContentMode;
 import games.brennan.dungeontrain.config.CustomContentPreference;
 import games.brennan.dungeontrain.config.DungeonTrainCommonConfig;
@@ -40,11 +50,15 @@ import games.brennan.ediblebackpacks.client.ClientAutoCollect;
 import games.brennan.ediblebackpacks.config.AutoCollectMode;
 import games.brennan.ediblebackpacks.config.EBClientConfig;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
+import games.brennan.dungeontrain.config.MenuClientConfig;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.components.tabs.TabManager;
@@ -58,7 +72,9 @@ import net.minecraft.world.Difficulty;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -137,6 +153,27 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
      */
     @Nullable private Runnable onReturn;
     private boolean donationPrefsRequested = false;
+    /**
+     * The row a chat link asked to show, kept until the player clicks, scrolls or presses a key:
+     * the Account tab's relay answer rebuilds every list, which would otherwise scroll away from it.
+     */
+    @Nullable private ClientOptionsTab.Row focusRow;
+    /** When the highlight began; a rebuild carries on the same fade. Unset until the row is first shown. */
+    private long focusStartMs = -1;
+    /**
+     * The Stream rows a click on the preview also flips, kept so the row shows the new value at once
+     * (a rebuild would lose the list's scroll). Set by {@link #build} on every init.
+     */
+    @Nullable private CycleButton<Boolean> streamGuiButton;
+    @Nullable private CycleButton<Boolean> streamChatButton;
+    @Nullable private CycleButton<LiveFeedClientConfig.NameTag> streamNameTagButton;
+    @Nullable private CycleButton<Integer> headViewerStreamingButton;
+
+    /** The screen on {@link ClientOptionsTab#active()}, scrolled to {@code row} with that row highlighted. */
+    public DungeonTrainClientOptionsScreen(Screen parent, ClientOptionsTab.Row row) {
+        this(parent);
+        this.focusRow = row;
+    }
 
     public DungeonTrainClientOptionsScreen(Screen parent) {
         // ".client." because gui.dungeontrain.options.title is already taken by the WORLD options screen.
@@ -155,12 +192,16 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         // counts is the server's and our write would change nothing they can see.
         Minecraft mc = Minecraft.getInstance();
         boolean trainSettingsWritable = mc.level == null || mc.hasSingleplayerServer();
+        boolean creative = mc.player != null && mc.player.isCreative();
 
         this.tabs.clear();
         for (ClientOptionsTab tab : ClientOptionsTab.values()) {
-            this.tabs.add(new OptionsTab(tab,
-                    ClientOptionsTab.rowsFor(tab, chinese, !this.translateTarget.isEmpty(), trainSettingsWritable,
-                            DungeonTrain.isDevBuild())));
+            List<ClientOptionsTab.Row> rows = ClientOptionsTab.rowsFor(tab, chinese, !this.translateTarget.isEmpty(),
+                    trainSettingsWritable, DungeonTrain.isDevBuild(), games.brennan.dungeontrain.perks.PerksGate.isOnClient(),
+                    creative);
+            // No FFmpeg, no stream: its button leads the Stream tab until it is installed.
+            if (tab == ClientOptionsTab.STREAM && FfmpegSetupButton.needed()) rows = ClientOptionsTab.ffmpegFirst(rows);
+            this.tabs.add(new OptionsTab(tab, rows));
         }
 
         this.tabNavigationBar = TabNavigationBar.builder(this.tabManager, this.width)
@@ -177,6 +218,24 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         // Reopen (and re-init after a resize) on whichever tab the player last chose.
         this.tabNavigationBar.selectTab(ClientOptionsTab.active().ordinal(), false);
         repositionElements();
+        applyFocus();
+    }
+
+    /** Runs once the current tab has its size: {@code centerScrollOn} clamps to the list's height. */
+    private void applyFocus() {
+        if (this.focusRow == null || !(this.tabManager.getCurrentTab() instanceof OptionsTab current)) {
+            return;
+        }
+        SettingsRowList.Entry entry = current.entries.get(this.focusRow);
+        if (entry == null) {
+            // A conditional row this client doesn't have: the tab alone is the best the link can do.
+            this.focusRow = null;
+            return;
+        }
+        if (this.focusStartMs < 0) {
+            this.focusStartMs = Util.getMillis();
+        }
+        current.list.focus(entry, this.focusStartMs);
     }
 
     /**
@@ -241,7 +300,20 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     }
 
     @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        this.focusRow = null;
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        this.focusRow = null;
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        this.focusRow = null;
         // Ctrl+Tab / Ctrl+Shift+Tab between tabs, as on every other tabbed vanilla screen.
         return this.tabNavigationBar.keyPressed(keyCode) || super.keyPressed(keyCode, scanCode, modifiers);
     }
@@ -261,20 +333,34 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         /** The list's top and bottom padding around its rows. */
         private static final int LIST_PAD = 8;
         private static final int PREVIEW_MARGIN = 20;
+        /** Rows the preview takes inside the list (Under list / Above list): a caption and a 310-wide picture. */
+        private static final int PREVIEW_LINES = 8;
 
         private final ClientOptionsTab id;
         private final SettingsRowList list;
-        /** Stream tab only: what viewers would see, under the rows that change it. */
+        /** This tab's setting rows, for a chat link to find one. */
+        private final Map<ClientOptionsTab.Row, SettingsRowList.Entry> entries = new EnumMap<>(ClientOptionsTab.Row.class);
+        /** Stream tab only, unless its placement is Off: what viewers would see. */
         @Nullable private final StreamPreviewWidget preview;
+        /** The preview sits under the list rather than inside it (Pinned below). */
+        private final boolean previewPinned;
 
         OptionsTab(ClientOptionsTab id, List<ClientOptionsTab.Row> rows) {
             this.id = id;
             this.list = new SettingsRowList(DungeonTrainClientOptionsScreen.this.minecraft,
                     DungeonTrainClientOptionsScreen.this.width, 0, 0);
+            LiveFeedClientConfig.PreviewPlacement placement = id == ClientOptionsTab.STREAM
+                    ? LiveFeedClientConfig.streamPreviewPlacement() : LiveFeedClientConfig.PreviewPlacement.OFF;
+            // Off: no widget at all, so nothing asks StreamPreview for frames.
+            this.preview = placement == LiveFeedClientConfig.PreviewPlacement.OFF ? null
+                    : new StreamPreviewWidget(DungeonTrainClientOptionsScreen.this::syncPreviewRow);
+            this.previewPinned = placement == LiveFeedClientConfig.PreviewPlacement.PINNED_BELOW;
+            if (placement == LiveFeedClientConfig.PreviewPlacement.ABOVE_LIST) this.list.addTallWidget(this.preview, PREVIEW_LINES);
             for (ClientOptionsTab.Row row : rows) {
-                addRow(this.list, row);
+                SettingsRowList.Entry entry = addRow(this.list, row);
+                if (entry != null) this.entries.put(row, entry);
             }
-            this.preview = id == ClientOptionsTab.STREAM ? new StreamPreviewWidget() : null;
+            if (placement == LiveFeedClientConfig.PreviewPlacement.UNDER_LIST) this.list.addTallWidget(this.preview, PREVIEW_LINES);
         }
 
         @Override
@@ -285,18 +371,19 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         @Override
         public void visitChildren(Consumer<AbstractWidget> consumer) {
             consumer.accept(this.list);
-            if (this.preview != null) consumer.accept(this.preview);
+            // In the list, the list draws it and passes it clicks.
+            if (this.preview != null && this.previewPinned) consumer.accept(this.preview);
         }
 
         @Override
         public void doLayout(ScreenRectangle rectangle) {
-            if (this.preview == null) {
+            if (this.preview == null || !this.previewPinned) {
                 this.list.updateSizeAndPosition(rectangle.width(), rectangle.height(), rectangle.top());
                 return;
             }
-            // The list shrinks to its rows; the preview takes the rest (the widget hides itself
-            // when that is too small to show a picture).
-            int listH = Math.min(rectangle.height(), this.list.rowCount() * SettingsRowList.ROW_H + LIST_PAD);
+            // Pinned below: the list shrinks to its rows but leaves the preview at least its share of
+            // the tab, scrolling the rows in what is left.
+            int listH = ClientOptionsTab.pinnedListHeight(rectangle.height(), this.list.rowCount() * SettingsRowList.ROW_H + LIST_PAD);
             this.list.updateSizeAndPosition(rectangle.width(), listH, rectangle.top());
             this.preview.setX(rectangle.left() + PREVIEW_MARGIN);
             this.preview.setY(rectangle.top() + listH + 4);
@@ -308,19 +395,73 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     /**
      * Adds one row of the model to a tab's list: a setting row with its icon, name, hint and control,
      * or — for the two rows that stand for several — the expanded lines.
+     *
+     * @return the setting row's entry; null for a heading or a row that expands into several lines
      */
-    private void addRow(SettingsRowList list, ClientOptionsTab.Row row) {
+    @Nullable
+    private SettingsRowList.Entry addRow(SettingsRowList list, ClientOptionsTab.Row row) {
+        // Discord is 13+: no own-Discord webhook in Kid mode, heading included.
+        if ((row == ClientOptionsTab.Row.ACCOUNT_SECTION_OWN_DISCORD || row == ClientOptionsTab.Row.TRIBUTE_WEBHOOK)
+                && ClientDisplayConfig.isKidMode()) {
+            return null;
+        }
+        if (ClientOptionsTab.isHeading(row)) {
+            list.addWidget(caption(Component.translatable(row.captionKey()).withStyle(ChatFormatting.BOLD)));
+            return null;
+        }
         switch (row) {
             case PERFORMANCE_TIPS -> addPerformanceTips(list);
+            case MOD_SETTINGS -> addModSettings(list);
             case DISCORD_ACCOUNT -> addDiscordAccount(list);
             case TWITCH_ACCOUNT -> addTwitchAccount(list);
+            case STAR_LAYOUT -> {
+                return addStarLayout(list, row);
+            }
+            // Discord is 13+: no Discord status in Kid mode, like the Twitch block.
+            case DISCORD_STATUS -> {
+                if (ClientDisplayConfig.isKidMode()) return null;
+                return addSettingRow(list, row);
+            }
             default -> {
-                Setting setting = build(row);
-                list.addSetting(ClientOptionsIcons.of(row), Component.translatable(row.captionKey()),
-                        setting.hint != null ? setting.hint : Component.translatable(row.captionKey() + ".hint"),
-                        setting.control, setting.tooltip);
+                return addSettingRow(list, row);
             }
         }
+        return null;
+    }
+
+    /** Whether the Star layout row's preview is open (for this game session). */
+    private static boolean starPreviewOpen;
+    /** Rows the Star layout preview takes under its row. */
+    private static final int STAR_PREVIEW_LINES = 6;
+    /** The Star layout row's small show/hide preview button. */
+    private static final int PREVIEW_TOGGLE_W = 20;
+
+    /**
+     * The Star layout row: the layout picker and a small button that shows or hides a turning picture of the
+     * chosen layout under the row (rebuilt in place, the list kept where it was scrolled).
+     */
+    private SettingsRowList.Entry addStarLayout(SettingsRowList list, ClientOptionsTab.Row row) {
+        Setting setting = build(row);
+        setting.control.setWidth(CONTROL_W - PREVIEW_TOGGLE_W - SettingsRowList.CONTROLS_GAP);
+        Button toggle = Button.builder(Component.literal(starPreviewOpen ? "\u25B2" : "\u25BC"), b -> {
+                    starPreviewOpen = !starPreviewOpen;
+                    rebuildKeepingScroll();
+                })
+                .width(PREVIEW_TOGGLE_W)
+                .tooltip(Tooltip.create(Component.translatable(row.captionKey() + ".preview")))
+                .build();
+        SettingsRowList.Entry entry = list.addSetting(ClientOptionsIcons.of(row), Component.translatable(row.captionKey()),
+                Component.translatable(row.captionKey() + ".hint"), List.of(setting.control, toggle), setting.tooltip);
+        if (starPreviewOpen) list.addTallWidget(new StarLayoutPreviewWidget(), STAR_PREVIEW_LINES);
+        return entry;
+    }
+
+    /** One ordinary setting row: icon, caption, hint and the control {@link #build} makes for it. */
+    private SettingsRowList.Entry addSettingRow(SettingsRowList list, ClientOptionsTab.Row row) {
+        Setting setting = build(row);
+        return list.addSetting(ClientOptionsIcons.of(row), Component.translatable(row.captionKey()),
+                setting.hint != null ? setting.hint : Component.translatable(row.captionKey() + ".hint"),
+                setting.control, setting.tooltip);
     }
 
     /**
@@ -520,8 +661,9 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         String restreamKey = "gui.dungeontrain.options.account.twitch.restream";
         CycleButton<Boolean> restream = onOff(Component.translatable(restreamKey), status.restream(), on -> TwitchAccountState.setRestream(on, this::rebuildIfShown));
         restream.active = verified;
+        // Paused for everyone on the relay (transfer costs): the opt-in still saves, the hint says why nothing is sent.
         list.addSetting(ClientOptionsIcons.TWITCH, Component.translatable(restreamKey),
-                Component.translatable(restreamKey + ".hint"), restream,
+                Component.translatable(restreamKey + (status.restreamPaused() ? ".paused" : ".hint")), restream,
                 verified ? Component.translatable(restreamKey + ".tip") : verifyTip);
         String titleKey = "gui.dungeontrain.options.account.twitch.set_title";
         CycleButton<Boolean> title = onOff(Component.translatable(titleKey), status.setTitle(),
@@ -618,6 +760,19 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
      * the very {@code init()} that was still adding its own tab bar, Done button and list. The outer
      * init then finished on top of the rebuilt screen, and every reopen stacked another tab bar.</p>
      */
+    /**
+     * {@link #rebuildIfShown}, with the current tab's list left where it was scrolled: the preview's
+     * placement adds or removes list rows, and the row that changed it should stay under the mouse.
+     */
+    private void rebuildKeepingScroll() {
+        this.minecraft.tell(() -> {
+            if (this.minecraft.screen != this) return;
+            double scroll = this.tabManager.getCurrentTab() instanceof OptionsTab t ? t.list.getScrollAmount() : 0;
+            rebuildWidgets();
+            if (this.tabManager.getCurrentTab() instanceof OptionsTab t) t.list.setScrollAmount(scroll);
+        });
+    }
+
     private void rebuildIfShown() {
         this.minecraft.tell(() -> {
             if (this.minecraft.screen == this) {
@@ -683,9 +838,14 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                 ContentModeSyncClient.syncNow();
             }), key + ".tip");
 
+            // What the Live Eye streams with and TVs play with; pressable only while it is missing.
+            case FFMPEG -> Setting.of(new FfmpegSetupButton(CONTROL_W, ROW_H), key + ".tip");
+
             // What viewers see; the preview under the rows follows both switches live.
-            case STREAM_GUI -> Setting.of(onOff(Component.translatable(key), LiveFeedClientConfig.streamGui(), LiveFeedClientConfig::setStreamGui),
-                    key + ".tip");
+            case STREAM_GUI -> {
+                this.streamGuiButton = onOff(Component.translatable(key), LiveFeedClientConfig.streamGui(), LiveFeedClientConfig::setStreamGui);
+                yield Setting.of(this.streamGuiButton, key + ".tip");
+            }
 
             // Kid mode and Live chat off never stream chat: the switch shows Off and is greyed, whatever is stored.
             case STREAM_CHAT -> {
@@ -694,6 +854,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                 CycleButton<Boolean> streamChat = onOff(Component.translatable(key),
                         !kid && !liveChatOff && LiveFeedClientConfig.streamChat(), LiveFeedClientConfig::setStreamChat);
                 streamChat.active = !kid && !liveChatOff;
+                this.streamChatButton = streamChat;
                 yield Setting.of(streamChat, kid ? key + ".kid_tip" : liveChatOff ? key + ".live_chat_off_tip" : key + ".tip");
             }
 
@@ -701,9 +862,58 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             case STREAM_AUDIO -> Setting.of(onOff(Component.translatable(key), LiveFeedClientConfig.streamAudio(),
                     LiveFeedClientConfig::setStreamAudio), key + ".tip");
 
+            // ---- Microphone (LiveMic). The Microphone row IS the mic switch, the same one as the button by
+            // LIVE: on a stream with a mic track it opens or closes the mic at once. The device is read when
+            // the next stream starts; the balance and mode apply at once.
+            case MIC_SUPPORT -> Setting.of(onOff(Component.translatable(key), LiveFeedClientConfig.micSupport(),
+                    LiveMicHotkeys::setFromOptions), key + ".tip");
+            case MIC_HINT -> Setting.of(onOff(Component.translatable(key), LiveFeedClientConfig.micHint(),
+                    LiveFeedClientConfig::setMicHint), key + ".tip");
+            case MIC_DEVICE -> {
+                List<String> devices = new ArrayList<>();
+                devices.add("");
+                devices.addAll(MicCapture.devices());
+                String current = LiveFeedClientConfig.micDevice();
+                if (!devices.contains(current)) current = "";
+                yield Setting.of(
+                        CycleButton.<String>builder(DungeonTrainClientOptionsScreen::micDeviceLabel)
+                                .withValues(devices)
+                                .withInitialValue(current)
+                                .displayOnlyValue()
+                                .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                        (btn, v) -> LiveFeedClientConfig.setMicDevice(v)),
+                        key + ".tip");
+            }
+            // One slider for game sound against voice in the mix; applies at once.
+            case MIC_MIX -> Setting.of(slider(MicBalanceOption.forModScreen()), key + ".tip");
+            // How loud streams play from TVs; the speakers read it every tick, so a drag is heard at once.
+            case STREAM_VOLUME -> Setting.of(slider(StreamVolumeOption.valueOnly()), key + ".tip");
+            case MIC_MODE -> Setting.of(
+                    CycleButton.<Boolean>builder(ptt -> Component.translatable(ptt ? key + ".push_to_talk" : key + ".always_on"))
+                            .withValues(false, true)
+                            .withInitialValue(LiveFeedClientConfig.micPushToTalk())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, v) -> LiveFeedClientConfig.setMicPushToTalk(v)),
+                    key + ".tip");
+
             // Slower x264 at a lower bitrate; read when the next stream starts. On Performance too, as a frame-rate cost.
             case STREAM_SAVE_BANDWIDTH -> Setting.of(onOff(Component.translatable(key), LiveFeedClientConfig.saveBandwidth(),
                     LiveFeedClientConfig::setSaveBandwidth), key + ".tip");
+
+            // The viewer preview under the rows. Off hides it and gives the list the room; a hidden
+            // preview never asks StreamPreview for frames, so the copies stop too.
+            case STREAM_PREVIEW -> Setting.of(
+                    CycleButton.<LiveFeedClientConfig.PreviewPlacement>builder(p -> Component.translatable(
+                                    key + "." + p.name().toLowerCase(java.util.Locale.ROOT)))
+                            .withValues(LiveFeedClientConfig.PreviewPlacement.values())
+                            .withInitialValue(LiveFeedClientConfig.streamPreviewPlacement())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key), (btn, p) -> {
+                                LiveFeedClientConfig.setStreamPreviewPlacement(p);
+                                rebuildKeepingScroll();
+                            }),
+                    key + ".tip");
 
             // Decoding live feeds onto TVs and the pinned viewer, and whether spawned TVs may come on
             // (TvSpawnPower); off = static, and the idle watchdog stops the decoder. On the
@@ -728,8 +938,29 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                                 .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
                                         (btn, tag) -> LiveFeedClientConfig.setStreamNameTag(tag));
                 nameTag.active = !kid;
+                this.streamNameTagButton = nameTag;
                 yield Setting.of(nameTag, kid ? key + ".kid_tip" : key + ".tip");
             }
+
+            // Whether TVs play stream sound, and the streamers muted on them (LiveTvSpeakers, LiveViewerMutes).
+            // TVs on the train follows this switch (greyed while it is off), so the rows are rebuilt.
+            case TV_STREAM_SOUND -> Setting.of(onOff(Component.translatable(key),
+                    games.brennan.dungeontrain.config.LiveViewerClientConfig.tvStreamSound(),
+                    on -> { games.brennan.dungeontrain.config.LiveViewerClientConfig.setTvStreamSound(on); rebuildIfShown(); }),
+                    key + ".tip");
+            // Placed TVs only; a worn or held TV plays regardless. Inert and greyed while TV stream sound is off.
+            case TV_SOUND_ON_TRAIN -> {
+                boolean soundOff = !games.brennan.dungeontrain.config.LiveViewerClientConfig.tvStreamSound();
+                CycleButton<Boolean> onTrain = onOff(Component.translatable(key),
+                        !soundOff && games.brennan.dungeontrain.config.LiveViewerClientConfig.tvSoundOnTrain(),
+                        games.brennan.dungeontrain.config.LiveViewerClientConfig::setTvSoundOnTrain);
+                onTrain.active = !soundOff;
+                yield Setting.of(onTrain, key + ".tip");
+            }
+            case MUTED_STREAMERS -> Setting.of(Button.builder(Component.translatable(key + ".button",
+                            games.brennan.dungeontrain.config.LiveViewerClientConfig.mutedStreamers().size()),
+                            b -> this.minecraft.setScreen(new MutedStreamersScreen(this)))
+                    .bounds(0, 0, CONTROL_W, ROW_H).build(), key + ".tip");
 
             // Two streams live: what a worn TV shows by default (a TV that remembers a stream wins).
             case WORN_TV_STREAMS -> Setting.of(
@@ -812,7 +1043,13 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // The pinned top-right feed, one size while you watch and one while you stream (the
             // preview outlines the streaming one).
             case HEAD_VIEWER_SIZE -> headViewerSize(key, false);
-            case HEAD_VIEWER_SIZE_STREAMING -> headViewerSize(key, true);
+            case HEAD_VIEWER_SIZE_STREAMING -> {
+                Setting size = headViewerSize(key, true);
+                @SuppressWarnings("unchecked")
+                CycleButton<Integer> button = (CycleButton<Integer>) size.control;
+                this.headViewerStreamingButton = button;
+                yield size;
+            }
             // Who is live, under each pane of the pinned feed (HeadViewerCaption).
             case HEAD_VIEWER_NAMES -> Setting.of(onOff(Component.translatable(key), LiveFeedClientConfig.headViewerNames(),
                     LiveFeedClientConfig::setHeadViewerNames), key + ".tip");
@@ -826,6 +1063,35 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                 });
                 devChat.active = !ClientDisplayConfig.isKidMode();
                 yield Setting.of(devChat, key + ".tip");
+            }
+
+            // The consent card's Public posts switch: the server's Discord gates and the relay both
+            // follow it, so a flip re-syncs both.
+            case PUBLIC_POSTS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isPublicPosts(), on -> {
+                    ClientDisplayConfig.setPublicPosts(on);
+                    ContentModeSyncClient.syncNow();
+                    PublicPostsRelay.syncNow();
+                }), key + ".tip");
+
+            // Show my name: Credits and the website's player reviews, one switch (PublicNameSwitch).
+            // Inert in Kid mode, where the name never shows whatever this says.
+            case SHOW_NAME -> {
+                boolean kid = ClientDisplayConfig.isKidMode();
+                CycleButton<Boolean> showName = onOff(Component.translatable(key),
+                        !kid && PublicNameSwitch.storedShown(), on -> PublicNameSwitch.setFromOptions(on, this::rebuildIfShown));
+                showName.active = !kid;
+                yield Setting.of(showName, kid ? key + ".kid_tip" : key + ".tip");
+            }
+            // The Credits Edit dialog, reached from here: Credits works out which line is the
+            // player's, so it opens there and raises the dialog on that line by itself.
+            case CREDITED_NAME -> {
+                boolean online = games.brennan.dungeontrain.client.chat.RelayChatClient.canConnect();
+                Button change = Button.builder(Component.translatable(key + ".button"),
+                                b -> openChild(games.brennan.dungeontrain.client.credits.CreditsScreen.openingOwnEdit(this),
+                                        () -> {}))
+                        .bounds(0, 0, CONTROL_W, ROW_H).build();
+                change.active = online;
+                yield Setting.of(change, online ? key + ".tip" : "gui.dungeontrain.credits.rename.no_consent");
             }
 
             // Offered only where it is a live concern (Chinese-language clients), so the row is absent
@@ -844,6 +1110,28 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // "Dungeon Train X is out" when a real release lands mid-session.
             case UPDATE_NOTICE_CHAT -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isUpdateNoticeChatEnabled(),
                     ClientDisplayConfig::setUpdateNoticeChat), key + ".tip");
+
+            // Community-event countdown lines. The server sends them, so a flip re-syncs it.
+            case EVENT_REMINDERS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isEventReminders(), on -> {
+                    ClientDisplayConfig.setEventReminders(on);
+                    ContentModeSyncClient.syncNow();
+                }), key + ".tip");
+
+            // "Playing Dungeon Train" on the player's Discord profile, through the local Discord app.
+            case DISCORD_STATUS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isDiscordRichPresence(), on -> {
+                    ClientDisplayConfig.setDiscordRichPresence(on);
+                    DiscordRichPresence.setEnabled(on);
+                }), key + ".tip");
+
+            // Set / Change opens the paste screen; the hint says whether one is set, never the link.
+            case TRIBUTE_WEBHOOK -> {
+                boolean set = TributeWebhookClientConfig.isSet();
+                Button edit = Button.builder(Component.translatable(key + (set ? ".change" : ".set")),
+                        b -> openChild(new TributeWebhookScreen(this), TributeWebhookSyncClient::syncNow))
+                        .bounds(0, 0, CONTROL_W, ROW_H).build();
+                yield new Setting(edit, Component.translatable(key + ".tip"),
+                        Component.translatable(key + (set ? ".hint_set" : ".hint")));
+            }
 
             // "Minecraft only has N GB of memory" — title-screen card + chat line, once a session each.
             case LOW_MEMORY_NOTICE_CHAT -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isLowMemoryNoticeChatEnabled(),
@@ -872,11 +1160,37 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                                     (btn, mode) -> DungeonTrainCommonConfig.setCatchUpBurstMode(mode)),
                     key + ".tip");
 
+            // The 3D Engine Star's arrangement: this client's view only, applied the next frame it draws.
+            case STAR_LAYOUT -> Setting.of(
+                    CycleButton.<String>builder(id -> Component.translatable(key + "." + id))
+                            .withValues(ClientDisplayConfig.STAR_LAYOUT_IDS)
+                            .withInitialValue(ClientDisplayConfig.getStarLayout())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, id) -> ClientDisplayConfig.setStarLayout(id)),
+                    key + ".tip");
+
+            // Smaller saves: one global value like CATCH_UP_BURST; the next chunk saved reads it.
+            case DROP_UNTOUCHED_WORLD_GEN -> Setting.of(onOff(Component.translatable(key),
+                    DungeonTrainCommonConfig.isDropUntouchedWorldGen(), DungeonTrainCommonConfig::setDropUntouchedWorldGen),
+                    key + ".tip");
+
             // The binding itself lives in vanilla Controls (Dungeon Train category); this only decides
             // whether it does anything, so a player who wants the key back for something else can free
             // it without hunting through the keybind list.
             case CINEMATIC_HOTKEY -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isCinematicHotkeyEnabled(),
                     ClientDisplayConfig::setCinematicHotkeyEnabled), key + ".tip");
+
+            // Opt-in: while on, DeathRecorder keeps the last seconds in memory and saves each death cinematic.
+            // Turning it on without ffmpeg starts the same setup as the Stream tab's button (it says so in chat).
+            case DEATH_RECORDING -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isDeathRecordingEnabled(),
+                    on -> {
+                        ClientDisplayConfig.setDeathRecordingEnabled(on);
+                        if (on && games.brennan.dungeontrain.client.live.FfmpegSupport.state()
+                                != games.brennan.dungeontrain.client.live.FfmpegSupport.State.READY) {
+                            games.brennan.dungeontrain.client.live.FfmpegHint.startInstall();
+                        }
+                    }), key + ".tip");
 
             // The top-left developer read-out. Listed on dev builds only; takes effect next frame.
             case DEV_HUD -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isDevHudEnabled(),
@@ -884,10 +1198,10 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
 
             // Scribble's book-screen buttons. Applied when the book is next opened —
             // ScribbleBookButtonsToggle reads these in ScreenEvent.Init.Post.
-            case BOOK_FILE_BUTTONS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isScribbleFileButtonsVisible(),
-                    ClientDisplayConfig::setScribbleFileButtonsVisible), key + ".tip");
-            case BOOK_INSERT_PAGE_BUTTON -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isScribbleInsertPageButtonVisible(),
-                    ClientDisplayConfig::setScribbleInsertPageButtonVisible), key + ".tip");
+            case BOOK_FILE_BUTTONS -> modToggle(key, isModLoaded(SCRIBBLE_ID), SCRIBBLE_NAME,
+                    ClientDisplayConfig.isScribbleFileButtonsVisible(), ClientDisplayConfig::setScribbleFileButtonsVisible);
+            case BOOK_INSERT_PAGE_BUTTON -> modToggle(key, isModLoaded(SCRIBBLE_ID), SCRIBBLE_NAME,
+                    ClientDisplayConfig.isScribbleInsertPageButtonVisible(), ClientDisplayConfig::setScribbleInsertPageButtonVisible);
 
             // Supporter perk. Shown to everyone so the thank-you is visible, but only a supporter can
             // switch it on; the relay's answer rebuilds the screen when it lands.
@@ -929,6 +1243,17 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             // OFF, then six tiers of the edge streaks (3 = the default look).
             case WIND_EFFECTS -> Setting.of(slider(games.brennan.dungeontrain.client.wind.WindEffectsOption.valueOnly()),
                     key + ".tip");
+
+            // What the main menu shows behind its buttons (MenuClientConfig): the change shows the next
+            // time the menu draws.
+            case MENU_BACKDROP -> new Setting(
+                    CycleButton.<MenuClientConfig.Backdrop>builder(DungeonTrainClientOptionsScreen::menuBackdropLabel)
+                            .withValues(MenuClientConfig.Backdrop.values())
+                            .withInitialValue(MenuClientConfig.backdrop())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, backdrop) -> MenuClientConfig.setBackdrop(backdrop)),
+                    Component.translatable(key + ".tip"));
 
             // The standing answer to the start-of-world prompt shown when the player has Train Editor
             // edits or an imported dtpack. This is the "can be changed in options" half of that
@@ -1044,6 +1369,16 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                 ClientDisplayConfig.setCreativeModBlockTabs(on);
                 CreativeTabRefresh.rebuild();
             }), key + ".tip");
+            // Just Enough Items, hidden unless turned on (JeiGate). Applied on the spot; greyed out without JEI.
+            case JEI -> {
+                CycleButton<Boolean> jei = onOff(Component.translatable(key), ClientDisplayConfig.isJeiEnabled(),
+                        games.brennan.dungeontrain.compat.jei.JeiGate::setEnabled);
+                if (games.brennan.dungeontrain.compat.jei.JeiGate.isJeiInstalled()) yield Setting.of(jei, key + ".tip");
+                jei.active = false;
+                yield Setting.of(jei, key + ".missing");
+            }
+            // TrashSlot's slot, flipped in TrashSlot's own save state; its state is read back live.
+            // Other mods' keys DT ships unbound: ON binds the mod's own defaults, OFF clears them.
             case CREATIVE_MOD_BLOCKS_IN_SEARCH -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isCreativeModBlocksInSearch(), on -> {
                 ClientDisplayConfig.setCreativeModBlocksInSearch(on);
                 CreativeTabRefresh.rebuild();
@@ -1051,9 +1386,61 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
 
             // Expanded by addRow() into several rows; there is no single control for them.
             case PERFORMANCE_TIPS -> throw new IllegalStateException("PERFORMANCE_TIPS is expanded, not built");
+            // TrashSlot's bin slot (off by default), and links to TrashSlot's and Weapon Master's keys in Controls.
+            case TRASH_SLOT -> modToggle(key, games.brennan.dungeontrain.compat.TrashSlotToggle.isAvailable(), "TrashSlot",
+                    games.brennan.dungeontrain.compat.TrashSlotToggle.isShown(),
+                    games.brennan.dungeontrain.compat.TrashSlotToggle::setShown);
+            case TRASH_SLOT_KEYS -> keysLink(key, ModKeysLink.Target.TRASH_SLOT, "TrashSlot");
+            case WEAPON_MASTER_KEY -> keysLink(key, ModKeysLink.Target.WEAPON_MASTER, "YDM's Weapon Master");
+            case MOD_SETTINGS -> throw new IllegalStateException("MOD_SETTINGS is expanded, not built");
             case DISCORD_ACCOUNT -> throw new IllegalStateException("DISCORD_ACCOUNT is expanded, not built");
+            case STREAM_SECTION_BROADCAST, STREAM_SECTION_SOUND, STREAM_SECTION_MIC, STREAM_SECTION_PICTURE, STREAM_SECTION_CHAT,
+                 STREAM_SECTION_WATCHING, ACCOUNT_SECTION_OWN_DISCORD -> throw new IllegalStateException(row + " is a heading, not built");
             case TWITCH_ACCOUNT -> throw new IllegalStateException("TWITCH_ACCOUNT is expanded, not built");
         };
+    }
+
+    private static final String SCRIBBLE_ID = "scribble";
+    private static final String SCRIBBLE_NAME = "Scribble";
+
+    private static boolean isModLoaded(String modId) {
+        net.neoforged.fml.ModList list = net.neoforged.fml.ModList.get();
+        return list != null && list.isLoaded(modId);
+    }
+
+    /** Opens Controls at another mod's keys ({@link ModKeysLink}); greyed with a "Needs …" tooltip without the mod. */
+    private Setting keysLink(String key, ModKeysLink.Target target, String modName) {
+        Button link = Button.builder(Component.translatable("gui.dungeontrain.options.open_controls"),
+                b -> ModKeysLink.open(this, target)).bounds(0, 0, CONTROL_W, ROW_H).build();
+        if (ModKeysLink.isInstalled(target)) return Setting.of(link, key + ".tip");
+        link.active = false;
+        return new Setting(link, Component.translatable("gui.dungeontrain.options.needs_mod", modName));
+    }
+
+    /**
+     * An on/off row for a setting that belongs to another mod (Options &gt; Mods): its {@code .tip} when the
+     * mod is installed, otherwise greyed out with a "Needs &lt;mod&gt;" tooltip.
+     */
+    private static Setting modToggle(String key, boolean installed, String modName, boolean value, Consumer<Boolean> set) {
+        CycleButton<Boolean> toggle = onOff(Component.translatable(key), installed && value, set);
+        if (installed) return Setting.of(toggle, key + ".tip");
+        toggle.active = false;
+        return new Setting(toggle, Component.translatable("gui.dungeontrain.options.needs_mod", modName));
+    }
+
+    /**
+     * The Mods tab's last block: a caption, then one line per installed mod with its own settings screen
+     * ({@link ModSettingsButtons}), each with a button that opens it over this screen.
+     */
+    private void addModSettings(SettingsRowList list) {
+        List<ModSettingsButtons.Entry> mods = ModSettingsButtons.available();
+        list.addWidget(caption(Component.translatable(mods.isEmpty()
+                ? "gui.dungeontrain.options.mod_settings.none"
+                : "gui.dungeontrain.options.mod_settings").withStyle(ChatFormatting.BOLD)));
+        for (ModSettingsButtons.Entry mod : mods) {
+            list.addWidget(PerformanceTipRow.link(this.font, ROW_W, ROW_H, Component.literal(mod.name()),
+                    Component.translatable("gui.dungeontrain.options.mod_settings.open"), () -> mod.open(this)));
+        }
     }
 
     /** An {@code ON} / {@code OFF} control showing only its state; {@code name} is what narration calls it. */
@@ -1161,6 +1548,16 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
 
     /** A pinned-feed size index as a percentage of its normal width: "150%". */
     /** One of the two pinned-feed size rows: {@code streaming} picks which size it sets. */
+    /** A click on the Stream preview flipped {@code part}'s setting: show the new value on its row. */
+    private void syncPreviewRow(games.brennan.dungeontrain.client.live.StreamPreviewRegions.Part part) {
+        switch (part) {
+            case GUI -> { if (this.streamGuiButton != null) this.streamGuiButton.setValue(LiveFeedClientConfig.streamGui()); }
+            case CHAT -> { if (this.streamChatButton != null) this.streamChatButton.setValue(LiveFeedClientConfig.streamChat()); }
+            case NAME_TAG -> { if (this.streamNameTagButton != null) this.streamNameTagButton.setValue(LiveFeedClientConfig.streamNameTag()); }
+            case HEAD_VIEWER -> { if (this.headViewerStreamingButton != null) this.headViewerStreamingButton.setValue(LiveFeedClientConfig.headViewerSize(true)); }
+        }
+    }
+
     private static Setting headViewerSize(String key, boolean streaming) {
         return Setting.of(
                 CycleButton.<Integer>builder(DungeonTrainClientOptionsScreen::headViewerSizeLabel)
@@ -1199,6 +1596,18 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     private static Component liveChatTranslationLabel(LiveFeedClientConfig.LiveChatTranslation mode) {
         return Component.translatable("gui.dungeontrain.options.live_chat_translation." + mode.name().toLowerCase(java.util.Locale.ROOT));
     }
+
+    /** "" is the system default; a device name can be long, so it is cut to the button, measured with the font. */
+    private static Component micDeviceLabel(String device) {
+        if (device.isEmpty()) return Component.translatable("gui.dungeontrain.options.mic_device.default");
+        Font font = Minecraft.getInstance().font;
+        return Component.literal(LabelCut.fit(device, font::width, MIC_DEVICE_LABEL_W));
+    }
+
+    /** A value button's text inset on each side (vanilla's 2 px plus the bevel), so a cut label clears the edges. */
+    private static final int MIC_DEVICE_PAD = 4;
+    /** The pixels a mic device name may take on its {@link #CONTROL_W} button. */
+    static final int MIC_DEVICE_LABEL_W = CONTROL_W - 2 * MIC_DEVICE_PAD;
 
     private static Component wornTvStreamsLabel(LiveFeedClientConfig.WornTvStreams v) {
         return Component.translatable("gui.dungeontrain.options.worn_tv_streams." + v.name().toLowerCase(java.util.Locale.ROOT));
@@ -1246,6 +1655,10 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     private static Component autoCollectLabel(AutoCollectMode mode) {
         return Component.translatable("gui.dungeontrain.options.backpack_auto_collect."
                 + mode.name().toLowerCase(Locale.ROOT));
+    }
+
+    private static Component menuBackdropLabel(MenuClientConfig.Backdrop backdrop) {
+        return Component.translatable("gui.dungeontrain.options.menu_backdrop." + backdrop.name().toLowerCase(Locale.ROOT));
     }
 
     private static Component customContentLabel(CustomContentPreference preference) {

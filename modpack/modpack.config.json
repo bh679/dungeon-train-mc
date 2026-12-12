@@ -7,16 +7,16 @@
   "dt_modrinth_project": "dungeon-train",
   "sable": {
     "project_id": 1312371,
-    "file_id": 8673825,
-    "version": "2.0.5+mc1.21.1",
+    "file_id": 9043865,
+    "version": "2.0.6+mc1.21.1",
     "modrinth_project": "sable",
-    "modrinth_version": "U678xqle",
+    "modrinth_version": "fg9dTRz9",
     "mod_ids": [
       "sable",
       "sablecompanion",
       "veil"
     ],
-    "sha1": "05f666e973d32baaaf405acb9bbed6615b909971",
+    "sha1": "cf46f7e8c1511f170abcdbee739944f0540549bf",
     "packages": [
       "dev.ryanhcode",
       "foundry.veil",
@@ -42,7 +42,8 @@
       "version": "0.53.0",
       "gradle_property": "adventureitemnames_min_version",
       "modrinth_project": "adventureitemnames",
-      "modrinth_version": "fQM248rr"
+      "modrinth_version": "fQM248rr",
+      "modrinth_pin": false
     },
     {
       "name": "Adventure Item Stats",
@@ -50,18 +51,19 @@
       "mod_ids": [
         "adventureitemstats"
       ],
-      "sha1": "3ddee34e3ecc92e81283d2caefafc193b38c0b03",
+      "sha1": "6fcf1c843496378c2a7e2a477e34b4308ae09491",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1554362,
-      "file_id": 8465206,
+      "file_id": 9786528,
       "required": true,
       "dependency_type": "required",
-      "version": "0.7.0",
+      "version": "0.9.0",
       "gradle_property": "adventureitemstats_min_version",
       "modrinth_project": "adventure-items-stats",
-      "modrinth_version": "kZyMXeU3"
+      "modrinth_version": "yUhOzbfR",
+      "modrinth_pin": false
     },
     {
       "name": "Interactive Player Mobs",
@@ -69,18 +71,19 @@
       "mod_ids": [
         "playermob"
       ],
-      "sha1": "9264be437cb791fee939e3291f7b6d61300e2925",
+      "sha1": "f630a34d5e654bff560e1db854235c3405650880",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1559379,
-      "file_id": 9415170,
+      "file_id": 10194991,
       "required": true,
       "dependency_type": "required",
-      "version": "0.119.0",
+      "version": "0.146.0",
       "gradle_property": "playermob_min_version",
       "modrinth_project": "interactive-player-mobs",
-      "modrinth_version": "Bo4sN5qX"
+      "modrinth_version": "u0lEVsZu",
+      "modrinth_pin": false
     },
     {
       "name": "Ender Chest Persistence",
@@ -99,7 +102,8 @@
       "version": "0.7.0",
       "gradle_property": "enderchestpersistence_min_version",
       "modrinth_project": "ender-chest-persistence",
-      "modrinth_version": "bgXudlac"
+      "modrinth_version": "bgXudlac",
+      "modrinth_pin": false
     },
     {
       "name": "Trade Everything",
@@ -107,18 +111,19 @@
       "mod_ids": [
         "tradeeverything"
       ],
-      "sha1": "0402c2085b46514ed01796764bd970f43663b4ee",
+      "sha1": "784692fd69f2168edaae481204996198583e8a05",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1622962,
-      "file_id": 9055709,
+      "file_id": 10008755,
       "required": true,
       "dependency_type": "required",
-      "version": "0.15.0",
+      "version": "0.18.0",
       "gradle_property": "tradeeverything_min_version",
       "modrinth_project": "trade-everything",
-      "modrinth_version": "L5c3IemY"
+      "modrinth_version": "A9LkeuuK",
+      "modrinth_pin": false
     },
     {
       "name": "Keep Trim",
@@ -144,15 +149,15 @@
       "mod_ids": [
         "ediblebackpacks"
       ],
-      "sha1": "06fef0d5ad5ef0d2ab3611269c00cb2cf597ac00",
+      "sha1": "a099a15e8cec6fd15187ed436dddf4c41643a925",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1662311,
-      "file_id": 9159119,
+      "file_id": 9763385,
       "required": true,
       "dependency_type": "required",
-      "version": "0.21.0",
+      "version": "0.26.0",
       "gradle_property": "ediblebackpacks_min_version",
       "curseforge_only": true
     },
@@ -427,18 +432,18 @@
       "mod_ids": [
         "vanillabackport"
       ],
-      "sha1": "eb30efe569cbd5186abf9e5d1e64d4a84895b346",
+      "sha1": "12871e5330f8b33df7740a975047fc9a584d0387",
       "packages": [
         "com.blackgear"
       ],
       "project_id": 417430,
-      "file_id": 8229724,
+      "file_id": 9318571,
       "required": true,
       "dependency_type": "required",
       "gradle_property": "vanillabackport_min_version",
-      "version": "1.1.7.10",
+      "version": "1.2.2",
       "modrinth_project": "vanillabackport",
-      "modrinth_version": "rUSWdBok"
+      "modrinth_version": "mGS7BxD4"
     },
     {
       "name": "Platform",
@@ -446,18 +451,18 @@
       "mod_ids": [
         "platform"
       ],
-      "sha1": "4132ad6809008698b7f489a878e5a33a3879bbfd",
+      "sha1": "38947983b65b08bffdcbbc347949a7bc5c6426e1",
       "packages": [
         "com.blackgear"
       ],
       "project_id": 997634,
-      "file_id": 8075942,
+      "file_id": 9318519,
       "required": true,
       "dependency_type": "required",
       "gradle_property": "platform_min_version",
-      "version": "1.3.3",
+      "version": "1.4.2",
       "modrinth_project": "platform",
-      "modrinth_version": "v7P0nBi2"
+      "modrinth_version": "rh4p4ixM"
     },
     {
       "name": "Deeper Darker",
@@ -477,6 +482,120 @@
       "version": "1.4.1",
       "modrinth_project": "deeperdarker",
       "modrinth_version": "TuD0Zvi3"
+    },
+    {
+      "name": "Luminous Monsters",
+      "slug": "luminous-monsters",
+      "mod_ids": [
+        "luminous_monsters"
+      ],
+      "sha1": "9ca7084ccee2ac875da37815fb10cd94359659ff",
+      "packages": [
+        "net.mcreator"
+      ],
+      "project_id": 1066090,
+      "file_id": 9388896,
+      "required": true,
+      "dependency_type": "required",
+      "gradle_property": "luminous_monsters_min_version",
+      "version": "1.3.1",
+      "modrinth_project": "luminous-monsters",
+      "modrinth_version": "eRQ6VuD1"
+    },
+    {
+      "name": "Async Locator Refined",
+      "slug": "async-locator-refined",
+      "mod_ids": [
+        "asynclocator"
+      ],
+      "sha1": "287ec5c76bf9f7f8493e789f70759ab993784f5e",
+      "packages": [
+        "brightspark.asynclocator"
+      ],
+      "project_id": 1331921,
+      "file_id": 8501111,
+      "required": true,
+      "dependency_type": "required",
+      "gradle_property": "asynclocator_min_version",
+      "version": "1.6.0",
+      "modrinth_project": "async-locator-refined",
+      "modrinth_version": "zHBIpxJZ"
+    },
+    {
+      "name": "Creeper Overhaul",
+      "slug": "creeper-overhaul",
+      "mod_ids": [
+        "creeperoverhaul"
+      ],
+      "sha1": "5a07cc032df790e7d110ad3dedb7a76253ffd565",
+      "packages": [
+        "tech.thatgravyboat"
+      ],
+      "project_id": 561625,
+      "file_id": 6051279,
+      "required": true,
+      "dependency_type": "required",
+      "gradle_property": "creeperoverhaul_min_version",
+      "version": "4.0.6",
+      "modrinth_project": "creeper-overhaul",
+      "modrinth_version": "HNrAYCLH"
+    },
+    {
+      "name": "GeckoLib",
+      "slug": "geckolib",
+      "mod_ids": [
+        "geckolib"
+      ],
+      "sha1": "5cfe835472a5c5457ae9ac192d9d7b317454d5ac",
+      "packages": [
+        "software.bernie"
+      ],
+      "project_id": 388172,
+      "file_id": 8893490,
+      "required": true,
+      "dependency_type": "required",
+      "gradle_property": "geckolib_min_version",
+      "version": "4.9.3",
+      "modrinth_project": "geckolib",
+      "modrinth_version": "Grwn5rUB"
+    },
+    {
+      "name": "Resourceful Lib",
+      "slug": "resourceful-lib",
+      "mod_ids": [
+        "resourcefullib"
+      ],
+      "sha1": "24389c8e48ff0e8594e4686b750c494c66a5f8df",
+      "packages": [
+        "com.teamresourceful"
+      ],
+      "project_id": 570073,
+      "file_id": 5973188,
+      "required": true,
+      "dependency_type": "required",
+      "gradle_property": "resourcefullib_min_version",
+      "version": "3.0.12",
+      "modrinth_project": "resourceful-lib",
+      "modrinth_version": "x99nCLTm"
+    },
+    {
+      "name": "Resourceful Config",
+      "slug": "resourceful-config",
+      "mod_ids": [
+        "resourcefulconfig"
+      ],
+      "sha1": "6bf2b6ea9c071c00a2abcdc552667fb6f7d21031",
+      "packages": [
+        "com.teamresourceful"
+      ],
+      "project_id": 714059,
+      "file_id": 6467772,
+      "required": true,
+      "dependency_type": "required",
+      "gradle_property": "resourcefulconfig_min_version",
+      "version": "3.0.11",
+      "modrinth_project": "resourceful-config",
+      "modrinth_version": "lSbyRD6v"
     },
     {
       "name": "Piglin Proliferation",
@@ -635,16 +754,34 @@
       "mod_ids": [
         "dtmodverify"
       ],
-      "sha1": "5d2d787433d1a428c69583d7a924a63916c06988",
+      "sha1": "f28a569b045aee383ceccec2321c5275863e3d26",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1738856,
-      "file_id": 9431856,
+      "file_id": 9434611,
       "required": true,
       "dependency_type": "required",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "gradle_property": "dtmodverify_min_version",
+      "curseforge_only": true
+    },
+    {
+      "name": "MC Java Safety Check",
+      "slug": "mc-java-safety-check",
+      "mod_ids": [
+        "mcjavasafetycheck"
+      ],
+      "sha1": "d7f35b017ca00c37d276271b77623db44e3d7ada",
+      "packages": [
+        "games.brennan"
+      ],
+      "project_id": 1817670,
+      "file_id": 9708501,
+      "required": true,
+      "dependency_type": "required",
+      "version": "0.1.0",
+      "gradle_property": "mcjavasafetycheck_min_version",
       "curseforge_only": true
     },
     {
@@ -653,15 +790,15 @@
       "mod_ids": [
         "discordpresence"
       ],
-      "sha1": "691f3279da9d78f6ee9a99b5f6aef16551381c60",
+      "sha1": "b720ea6b8ce8fd770c29624b289376b6dc3750cf",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1573749,
-      "file_id": 9255422,
+      "file_id": 10239396,
       "required": true,
       "dependency_type": "required",
-      "version": "0.70.0",
+      "version": "0.76.0",
       "gradle_property": "discordpresence_min_version",
       "curseforge_only": true
     },
@@ -689,16 +826,34 @@
       "mod_ids": [
         "lostcityterrainfit"
       ],
-      "sha1": "f555d8e35311f5fe9058ce7cb8cb6e53bc43f5d0",
+      "sha1": "04153a9ec513d4faf8e30c99c6fba2248ce64956",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1717775,
-      "file_id": 9009664,
+      "file_id": 9474603,
       "required": true,
       "dependency_type": "required",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "gradle_property": "lostcityterrainfit_min_version",
+      "curseforge_only": true
+    },
+    {
+      "name": "Dungeon Totems",
+      "slug": "dungeon-totems",
+      "mod_ids": [
+        "dungeontotems"
+      ],
+      "sha1": "ca270dc4e2533cba7a9d5b808a6ff385ac1312e4",
+      "packages": [
+        "games.brennan"
+      ],
+      "project_id": 1800270,
+      "file_id": 10053483,
+      "required": true,
+      "dependency_type": "required",
+      "version": "0.31.0",
+      "gradle_property": "dungeontotems_min_version",
       "curseforge_only": true
     },
     {
@@ -1398,6 +1553,23 @@
       "modrinth_version": "18SR4EJw"
     },
     {
+      "name": "Cubes Without Borders",
+      "slug": "cubes-without-borders",
+      "mod_ids": [
+        "cwb"
+      ],
+      "sha1": "79ac03f9a6928cfb3e4b20b43d4ae1203e73dd2a",
+      "packages": [
+        "dev.kirant"
+      ],
+      "project_id": 975120,
+      "file_id": 9309036,
+      "required": true,
+      "modrinth_only": true,
+      "modrinth_project": "cubes-without-borders",
+      "modrinth_version": "fmf8ZA2N"
+    },
+    {
       "name": "Particle Effects",
       "slug": "particle-effects",
       "mod_ids": [
@@ -1462,6 +1634,43 @@
       "modrinth_only": true,
       "modrinth_project": "sable-pathfinder",
       "modrinth_version": "U5bZr5zH"
+    },
+    {
+      "name": "Sable: Ragdolls",
+      "slug": "sable-ragdolls",
+      "mod_ids": [
+        "sable_player_ragdoll"
+      ],
+      "sha1": "bfb37d0d38b7a1fab249dd4c7b044f80c8aee802",
+      "packages": [
+        "dev.leo"
+      ],
+      "project_id": 1572492,
+      "file_id": 8295399,
+      "required": true,
+      "dependency_type": "required",
+      "version": "0.8.1",
+      "gradle_property": "sableragdolls_min_version",
+      "modrinth_project": "sable-ragdolls",
+      "modrinth_version": "7VQ9pGev"
+    },
+    {
+      "name": "Sable: Ragdoll - Patch",
+      "slug": "sableragdoll-patch",
+      "mod_ids": [
+        "sable_player_ragdoll_patch"
+      ],
+      "sha1": "a4e40cc644dcf5ffa39063993b65a51183f9663b",
+      "packages": [
+        "twtlinmiao.sableplayerragdollpatch"
+      ],
+      "required": true,
+      "dependency_type": "optional",
+      "version": "1.9.2",
+      "gradle_property": "sableragdollpatch_min_version",
+      "modrinth_only": true,
+      "modrinth_project": "sableragdoll-patch",
+      "modrinth_version": "xooVwSQi"
     },
     {
       "name": "Advanced Shulkerboxes",

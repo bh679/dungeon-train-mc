@@ -120,8 +120,32 @@ public final class EditorMenuPortalRows {
     }
 
     /**
-     * The Door Wall row, or null unless the walls are set to Endless Repetition — the one mode whose
-     * appended tiles carry a wall of their own.
+     * The Ground row, or null unless the walls are Endless Open — the one mode whose copies repeat
+     * a floor and nothing else, so the one where it matters which row that floor is.
+     */
+    public static CommandMenuEntry groundRowFor(String currentMode, String prefix) {
+        if (currentMode == null || EditorStatusPacket.NO_MODE.equals(currentMode)) return null;
+        if (!EditorPlotLabelsRenderer.hasGroundRow(currentMode)) return null;
+        return new CommandMenuEntry.Stay(
+            EditorPlotLabelsRenderer.groundLabel(currentMode),
+            prefix + " ground next");
+    }
+
+    /**
+     * The Everything Below checkbox, or null unless the ground is raised. Hidden rather than dimmed
+     * at the bottom row, which has nothing under it for the box to describe.
+     */
+    public static CommandMenuEntry groundBelowRowFor(String currentMode, String prefix) {
+        if (currentMode == null || EditorStatusPacket.NO_MODE.equals(currentMode)) return null;
+        if (!EditorPlotLabelsRenderer.hasGroundBelowRow(currentMode)) return null;
+        return new CommandMenuEntry.Stay(
+            EditorPlotLabelsRenderer.groundBelowLabel(currentMode),
+            prefix + " ground below");
+    }
+
+    /**
+     * The Door Wall row, or null unless the walls are set to Endless Repetition (whose appended tiles
+     * carry a wall of their own) or to Void / World Border (Filled or Open corridor mouths).
      *
      * <p>Sits directly under Copies, beside which it belongs: both describe what an appended tile is
      * made of. Off by default, so a room that has never been given the setting shows "Sealed" and
@@ -203,6 +227,17 @@ public final class EditorMenuPortalRows {
     }
 
     /**
+     * The Entrance row — Two-way, or One-way: once through the entrance hallway's portal the way
+     * back is closed and the exit is the way out. Shown for every portal room.
+     */
+    public static CommandMenuEntry entranceRowFor(String currentMode, String prefix) {
+        if (currentMode == null || EditorStatusPacket.NO_MODE.equals(currentMode)) return null;
+        return new CommandMenuEntry.Stay(
+            EditorPlotLabelsRenderer.entranceLabel(currentMode),
+            prefix + " entrance next");
+    }
+
+    /**
      * The Exits row, or null unless the walls repeat — only an endless room has anywhere to put an
      * extra way back to the train.
      *
@@ -237,6 +272,19 @@ public final class EditorMenuPortalRows {
             NumberTitle.of("exit_every"), command, settings.exits().every(),
             games.brennan.dungeontrain.portal.PortalRoomExits.MIN_EVERY,
             games.brennan.dungeontrain.portal.PortalRoomExits.MAX_EVERY, false);
+    }
+
+    /**
+     * The Door distance number row — how many blocks of plain stand between an Endless Open room and
+     * each corridor — or null under any mode whose walls are not open.
+     */
+    public static CommandMenuEntry doorDistanceRowFor(String currentMode, String prefix) {
+        if (currentMode == null || EditorStatusPacket.NO_MODE.equals(currentMode)) return null;
+        PortalRoomSettings settings = PortalRoomSettings.parse(currentMode);
+        if (!settings.doorDistanceApplies()) return null;
+        return CommandMenuEntry.Number.of(EditorPlotLabelsRenderer.doorDistanceLabel(currentMode),
+            NumberTitle.of("door_distance"), prefix + " doordistance", settings.doorDistance().value(),
+            0, games.brennan.dungeontrain.portal.PortalRoomDoorDistance.MAX, false);
     }
 
     /**
@@ -300,6 +348,16 @@ public final class EditorMenuPortalRows {
         return copiesRowFor(currentMode, STOOD_IN_PREFIX);
     }
 
+    /** {@link #groundRowFor(String, String)} for the room the author is standing in. */
+    public static CommandMenuEntry groundRowFor(String currentMode) {
+        return groundRowFor(currentMode, STOOD_IN_PREFIX);
+    }
+
+    /** {@link #groundBelowRowFor(String, String)} for the room the author is standing in. */
+    public static CommandMenuEntry groundBelowRowFor(String currentMode) {
+        return groundBelowRowFor(currentMode, STOOD_IN_PREFIX);
+    }
+
     /** {@link #doorWallRowFor(String, String)} for the room the author is standing in. */
     public static CommandMenuEntry doorWallRowFor(String currentMode) {
         return doorWallRowFor(currentMode, STOOD_IN_PREFIX);
@@ -323,6 +381,11 @@ public final class EditorMenuPortalRows {
     /** {@link #roomFogRowFor(String, String)} for the room the author is standing in. */
     public static CommandMenuEntry roomFogRowFor(String currentMode) {
         return roomFogRowFor(currentMode, STOOD_IN_PREFIX);
+    }
+
+    /** {@link #entranceRowFor(String, String)} for the room the author is standing in. */
+    public static CommandMenuEntry entranceRowFor(String currentMode) {
+        return entranceRowFor(currentMode, STOOD_IN_PREFIX);
     }
 
     /** {@link #exitsRowFor(String, String)} for the room the author is standing in. */

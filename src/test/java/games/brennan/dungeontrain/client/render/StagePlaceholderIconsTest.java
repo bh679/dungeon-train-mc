@@ -50,12 +50,12 @@ final class StagePlaceholderIconsTest {
         }
     }
 
-    /** Every {@code stage_*} blockstate — one per placeholder block. */
+    /** Every {@code stage_*} and {@code trackstage_*} blockstate — one per placeholder block. */
     private static List<String> placeholderNames() throws IOException {
         List<String> out = new ArrayList<>();
         try (Stream<Path> files = Files.list(ASSETS.resolve("blockstates"))) {
             files.map(p -> p.getFileName().toString())
-                .filter(f -> f.startsWith("stage_") && f.endsWith(".json"))
+                .filter(f -> (f.startsWith("stage_") || f.startsWith("trackstage_")) && f.endsWith(".json"))
                 .forEach(f -> out.add(f.substring(0, f.length() - ".json".length())));
         }
         return out;

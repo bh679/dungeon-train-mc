@@ -106,7 +106,7 @@ public record TrackTestLayout(int carriageLength, int halfPad, int carriageHeigh
     public int focusX(TrackTestPiece piece) {
         return switch (piece) {
             case TILE -> LEAD + trainLength() / 2;
-            case PILLAR_BOTTOM, PILLAR_MIDDLE, PILLAR_TOP, STAIRS -> stairsColumn();
+            case PILLAR_BOTTOM, PILLAR_MIDDLE, PILLAR_TOP, STAIRS, STAIRS_PLATFORM -> stairsColumn();
             case TUNNEL_PORTAL -> tunnelX();
             case TUNNEL_SECTION -> sectionsMidX();
             case STAIRS_ENTRANCE -> downStairsCentre();

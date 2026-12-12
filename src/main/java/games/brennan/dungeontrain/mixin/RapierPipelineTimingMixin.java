@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.mixin;
 
+import games.brennan.dungeontrain.perf.TickPhaseClock;
 import games.brennan.dungeontrain.ship.sable.PhysicsStepTimer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -20,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * {@code handleBlockChange}'s parameters include {@code SectionPos}/{@code LevelChunkSection}/
  * {@code BlockState}, all vanilla, so the handler compiles; it takes no arguments here because the
  * probe only counts. <b>Re-audit both targets on any {@code sable_version} bump</b> — both were
- * byte-identical 2.0.2→2.0.5.</p>
+ * byte-identical 2.0.2→2.0.6.</p>
  */
 @Mixin(targets = "dev.ryanhcode.sable.physics.impl.rapier.RapierPhysicsPipeline", remap = false)
 public abstract class RapierPipelineTimingMixin {
@@ -29,14 +30,21 @@ public abstract class RapierPipelineTimingMixin {
     @Unique
     private long dungeonTrain$stepStartNanos;
 
+    /** The tick phase the step interrupted, handed back at {@code RETURN} (see {@link TickPhaseClock}). */
+    @Unique
+    private TickPhaseClock.Phase dungeonTrain$outerPhase;
+
     @Inject(method = "physicsTick", at = @At("HEAD"))
     private void dungeonTrain$stepBegin(double dt, CallbackInfo ci) {
+        dungeonTrain$outerPhase = TickPhaseClock.push(TickPhaseClock.Phase.PHYS);
         dungeonTrain$stepStartNanos = System.nanoTime();
     }
 
     @Inject(method = "physicsTick", at = @At("RETURN"))
     private void dungeonTrain$stepEnd(double dt, CallbackInfo ci) {
         PhysicsStepTimer.addStepNanos(System.nanoTime() - dungeonTrain$stepStartNanos);
+        TickPhaseClock.pop(dungeonTrain$outerPhase);
+        dungeonTrain$outerPhase = null;
     }
 
     @Inject(method = "handleBlockChange", at = @At("HEAD"))

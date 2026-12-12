@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.compat;
 
+import games.brennan.dungeontrain.editor.RandomTotemTable;
+import games.brennan.dungeontrain.editor.VaultLoot;
 import games.brennan.tradeeverything.api.TradeEverythingApi;
 import io.github.mortuusars.exposure.world.item.StackedPhotographsItem;
 import net.minecraft.core.component.DataComponents;
@@ -64,6 +66,14 @@ public final class TradeEverythingBridge {
     private static final int HONEY_BLOCK_VALUE_SIXTEENTHS = 22;
 
     /**
+     * Nether Star — 32 emeralds. Uncraftable, so TE would price it by its UNCOMMON
+     * rarity (8 sixteenths, half an emerald) — a Wither kill traded like a scute. The
+     * beacon has no price of its own: TE derives it from its recipe, so it follows
+     * the star (5 glass + 3 obsidian + this = 529, about 33 emeralds).
+     */
+    static final int NETHER_STAR_VALUE_SIXTEENTHS = 512;
+
+    /**
      * Value that pays out exactly one emerald per multiple — the same 22 as the
      * honey block. {@code 22n × 0.75 = 16.5n} floors to n emeralds for every n < 32.
      */
@@ -92,6 +102,35 @@ public final class TradeEverythingBridge {
         "item_frame", 137, // 0.4 emerald: 5 → 2
         "map", 171,        // 0.5 emerald: 2 → 1
         "blue_ice", 103);  // 0.3 emerald: 7 → 2, the nearest row the tolerance allows
+
+    /**
+     * Vault keys, by full item id, in the emeralds a player RECEIVES for one after the villager
+     * tax (TE's 0.75 payout margin). Stored as the pre-tax value via {@link #payoutTo256ths}:
+     * trial key 7, ominous 18 (2 emerald blocks), green key 54 (6 emerald blocks), tribute key 15
+     * (a wandering trader sells it for 20).
+     */
+    static final Map<String, Integer> KEY_PAYOUT_EMERALDS = Map.of(
+        "minecraft:trial_key", 7,
+        "minecraft:ominous_trial_key", 18,
+        VaultLoot.GREEN_KEY, 54,
+        VaultLoot.TRIBUTE_KEY, 15);
+
+    /** What one active perk point sells for, in emeralds received after the villager tax. */
+    static final int EMERALDS_PER_PERK_POINT = 5;
+
+    /**
+     * The perk-point apples, by full item id, in the emeralds a player RECEIVES for one after the
+     * villager tax: {@link #EMERALDS_PER_PERK_POINT} per point the apple gives (cosmic apple 1,
+     * celestial bite 5, violet core 10 — see {@code registry/ModItems}). Stored pre-tax via
+     * {@link #payoutTo256ths}, like the keys.
+     */
+    static final Map<String, Integer> APPLE_PAYOUT_EMERALDS = Map.of(
+        "dungeontrain:cosmic_apple", EMERALDS_PER_PERK_POINT,
+        "dungeontrain:celestial_bite", 5 * EMERALDS_PER_PERK_POINT,
+        "dungeontrain:violet_core", 10 * EMERALDS_PER_PERK_POINT);
+
+    /** TE's default payout margin ({@code result_multiplier}): the villager tax. */
+    static final double PAYOUT_MARGIN = 0.75;
 
     /** Every effect potion trades for at least 1 emerald. */
     static final int POTION_BASE_EMERALDS = 1;
@@ -134,7 +173,12 @@ public final class TradeEverythingBridge {
     private TradeEverythingBridge() {}
 
     public static void install() {
-        // FIRST: the community-approved values bundled from the relay's item-values page
+        // FIRST: gear and enchanted books, priced from each stack's own stats and enchantments
+        // (GearValueProvider). Ahead of the approved table on purpose: a per-id value would price
+        // a level-200 rolled sword the same as a plain one.
+        TradeEverythingApi.registerValueProvider(GearValueProvider::value);
+
+        // Then the community-approved values bundled from the relay's item-values page
         // (TradeValueTable). TE takes the first non-empty provider answer, so an approved
         // value beats every hand-tuned constant below and TE's own defaults. Per item id —
         // a plain lookup, no stack inspection.
@@ -167,12 +211,22 @@ public final class TradeEverythingBridge {
         // floor every potion at 1 sixteenth — Strength II priced like a stick.
         TradeEverythingApi.registerValueProvider(TradeEverythingBridge::potionValue);
 
+        // Dungeon Totems: the rarer the totem in DT's loot, the more it's worth (dungeonTotemValue).
+        TradeEverythingApi.registerValueProvider(TradeEverythingBridge::dungeonTotemValue);
+
         TradeEverythingApi.setItemOverride256ths(
             ResourceLocation.withDefaultNamespace("bookshelf"), BOOKSHELF_VALUE_256THS);
         TradeEverythingApi.setItemOverride(
             ResourceLocation.withDefaultNamespace("honey_block"), HONEY_BLOCK_VALUE_SIXTEENTHS);
+        TradeEverythingApi.setItemOverride(
+            ResourceLocation.withDefaultNamespace("nether_star"), NETHER_STAR_VALUE_SIXTEENTHS);
         VILLAGER_STOCK_VALUES_256THS.forEach((path, value) ->
             TradeEverythingApi.setItemOverride256ths(ResourceLocation.withDefaultNamespace(path), value));
+
+        KEY_PAYOUT_EMERALDS.forEach((id, emeralds) ->
+            TradeEverythingApi.setItemOverride256ths(ResourceLocation.parse(id), payoutTo256ths(emeralds)));
+        APPLE_PAYOUT_EMERALDS.forEach((id, emeralds) ->
+            TradeEverythingApi.setItemOverride256ths(ResourceLocation.parse(id), payoutTo256ths(emeralds)));
 
         // Sibling-mod items, addressed by id so the sibling is never classloaded:
         // absent EdibleBackpacks simply means the override never matches.
@@ -200,10 +254,41 @@ public final class TradeEverythingBridge {
             && VILLAGER_STOCK_VALUES_256THS.containsKey(id.getPath())) {
             return true;
         }
+        if (RandomTotemTable.contains(id)) return true;
+        if (KEY_PAYOUT_EMERALDS.containsKey(id.toString())) return true;
+        if (APPLE_PAYOUT_EMERALDS.containsKey(id.toString())) return true;
         String s = id.toString();
-        return s.equals("minecraft:bookshelf") || s.equals("minecraft:honey_block")
+        return s.equals("minecraft:bookshelf") || s.equals("minecraft:honey_block") || s.equals("minecraft:nether_star")
             || s.equals("ediblebackpacks:edible_backpack") || s.equals("ediblebackpacks:golden_edible_backpack")
             || s.equals(DisabledModContent.INSTANT_CAMERA) || PHOTOGRAPH_IDS.contains(s);
+    }
+
+    /** The vanilla Totem of Undying's value, read once from TE (432 sixteenths at TE 0.17.0). */
+    private static volatile int vanillaTotemValue = -1;
+
+    /**
+     * A Dungeon Totem's value, from its weight in DT's {@code random_totem} table: the rarest (lowest
+     * weight) is worth a quarter of a vanilla Totem of Undying, heavier ones proportionally less.
+     */
+    private static OptionalInt dungeonTotemValue(ItemStack stack) {
+        if (stack.isEmpty()) return OptionalInt.empty();
+        int weight = RandomTotemTable.weightOf(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        if (weight <= 0) return OptionalInt.empty();
+        int vanilla = vanillaTotemValue;
+        if (vanilla < 0) {
+            vanilla = TradeEverythingApi.getValueSixteenths(new ItemStack(Items.TOTEM_OF_UNDYING));
+            vanillaTotemValue = vanilla;
+        }
+        return OptionalInt.of(totemValue(weight, RandomTotemTable.minWeight(), vanilla));
+    }
+
+    /**
+     * {@code ¼ × vanillaValue × minWeight / weight}, rounded, at least 1: never above a quarter of a
+     * vanilla totem, and a heavier (commoner) totem never worth more than a lighter one.
+     */
+    static int totemValue(int weight, int minWeight, int vanillaValue) {
+        if (weight <= 0 || minWeight <= 0 || vanillaValue <= 0) return 1;
+        return Math.max(1, (int) Math.round(vanillaValue / 4.0 * minWeight / weight));
     }
 
     /**
@@ -235,6 +320,19 @@ public final class TradeEverythingBridge {
      * villager's goods — see {@code TradePricerEmeraldPayoutMixin}. Its price is
      * set in emeralds, so goods would turn "1 emerald" into ~20 wheat.
      */
+    /**
+     * Trade Everything's value for {@code stack} in sixteenths of an emerald, or {@code -1} when it has
+     * none or TE fails. Read by the consignment trader's listing cut ({@code market/MarketValue}).
+     */
+    public static int valueSixteenths(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return -1;
+        try {
+            return TradeEverythingApi.getValueSixteenths(stack);
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
     public static boolean paysInEmeralds(ItemStack stack) {
         return potionValue(stack).isPresent();
     }
@@ -253,6 +351,15 @@ public final class TradeEverythingBridge {
 
     static int emeraldsToSixteenths(int emeralds) {
         return EMERALD_PAYOUT_SIXTEENTHS * emeralds;
+    }
+
+    /**
+     * The pre-tax value, in 256ths, that pays out exactly {@code emeralds} after
+     * {@link #PAYOUT_MARGIN}. Exact at any size, unlike {@link #emeraldsToSixteenths}'s
+     * 22-per-emerald, which overpays past 31 emeralds.
+     */
+    static int payoutTo256ths(int emeralds) {
+        return (int) Math.ceil(emeralds * 256 / PAYOUT_MARGIN);
     }
 
     /** {@link #emeraldsToSixteenths} in 256ths, for {@link #VILLAGER_STOCK_VALUES_256THS}. */

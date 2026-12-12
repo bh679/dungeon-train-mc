@@ -2,6 +2,9 @@ package games.brennan.dungeontrain.event;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perf.ServerLoadSampler;
+import games.brennan.dungeontrain.util.PauseEvidence;
+import games.brennan.dungeontrain.util.RollingDumpWindow;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -9,6 +12,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -68,17 +72,32 @@ import java.util.concurrent.atomic.AtomicReference;
  * <p>The first dump used to wait 5 s. What players report as "lag spikes" are mostly shorter than
  * that: a log of October 2026 (jumping off the train) held two real stalls of 2.6 s and 4.0 s with
  * the client at 100 fps, and the watchdog said nothing about either. So the first dump now comes at
- * {@link #STALL_LOG_MS} = 1.5 s, and the counter is sampled every 250 ms so a stall that short is
- * seen while it is still happening rather than on the tick after it.</p>
+ * {@link #STALL_LOG_MS}, and the counter is sampled every 250 ms so a stall that short is seen while
+ * it is still happening rather than on the tick after it.</p>
+ *
+ * <p>That was 1.5 s until November 2026, when three logs of one player held stalls of about 1.2 s that
+ * nothing could name: the client drew on at 60 fps and the watchdog said nothing. A stall under 1 s
+ * can end between two samples, so 750 ms reliably catches those from about 1 s up.</p>
  *
  * <p>Short stalls are far more common than long ones (0 to 21 tick-lag warnings in the 1.5-5 s
  * band per session across 36 player logs, pause resumes included), so a stall that has not yet
  * reached {@link #LONG_STALL_MS} is dumped at most once per {@link #SHORT_DUMP_COOLDOWN_MS}, and at
- * most {@link #MAX_SHORT_DUMPS} times per server run. The rate limit alone was not enough: a server
+ * most {@link #MAX_SHORT_DUMPS} times in any rolling hour. The rate limit alone was not enough: a server
  * stalling for two seconds every minute would still write ~600 KB in an hour, more than the 512 KB
  * log tail a bug report attaches, and push out the lines that matter. Ten dumps is ~100 KB and
- * plenty to name a recurring cause. A stall past {@link #LONG_STALL_MS} is always dumped, exactly as
+ * plenty to name a recurring cause. The cap counts the last hour, not the whole run: a world left
+ * open for twelve hours used to spend its ten early, and a Lag report of 24 Nov 2026 then carried
+ * 1.0 to 1.4 s stalls (autosaves, a carriage spawn) with no stack at all. A stall past {@link #LONG_STALL_MS} is always dumped, exactly as
  * before: the budget only ever drops short reports. See {@link #mayDump}.</p>
+ *
+ * <h2>Stall or pause</h2>
+ * <p>Every stall line carries {@code watchdogLateMs=} and {@code gcMs=} ({@link PauseEvidence}): how
+ * late this thread itself woke during the stall, and the collector's pause time over it. Lateness
+ * near the stall's length means the whole process stopped; near zero means only the server thread
+ * did. A wake {@link PauseEvidence#PAUSE_LOG_MS} late is written down by itself as "process paused",
+ * and a real stall the budget held back leaves one line when it ends, naming the frame it was in.
+ * A sweep of December 2026 could not make that call for 279 of 361 stalls, because it depended on
+ * the tail of {@code debug.log} reaching back far enough.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class ServerStallWatchdog {
@@ -86,13 +105,17 @@ public final class ServerStallWatchdog {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /** A tick stuck longer than this gets its first stack dump. */
-    static final long STALL_LOG_MS = 1_500;
+    static final long STALL_LOG_MS = 750;
     /** A stall this long is always dumped; shorter ones share {@link #SHORT_DUMP_COOLDOWN_MS}. */
     static final long LONG_STALL_MS = 5_000;
     /** At most one short-stall dump this often, so a laggy session cannot fill the log tail. */
     static final long SHORT_DUMP_COOLDOWN_MS = 60_000;
-    /** At most this many short-stall dumps per server run; long stalls are not counted or capped. */
+    /** At most this many short-stall dumps in any rolling hour ({@link RollingDumpWindow}); long stalls are not counted or capped. */
     static final int MAX_SHORT_DUMPS = 10;
+    /** At most this many "process paused" lines in any rolling hour. */
+    static final int MAX_PAUSE_LINES = 20;
+    /** At most this many one-line notes for stalls the dump budget held back, in any rolling hour. */
+    static final int MAX_SKIPPED_LINES = 60;
     /** {@code lastShortDumpAt} before the first short dump. */
     static final long NEVER = -1;
     /** Repeat dumps at most this often while the same stall persists. */
@@ -187,19 +210,40 @@ public final class ServerStallWatchdog {
         long lastProbeAt = 0;
         boolean reported = false;
         long lastShortDumpAt = NEVER;
-        int shortDumps = 0;
+        RollingDumpWindow shortDumps = new RollingDumpWindow(MAX_SHORT_DUMPS);
+        // Whether the whole process stopped or only the server thread: see PauseEvidence.
+        PauseEvidence evidence = new PauseEvidence(ServerLoadSampler::gcPauseMillisTotal);
+        RollingDumpWindow pauseLines = new RollingDumpWindow(MAX_PAUSE_LINES);
+        RollingDumpWindow skippedLines = new RollingDumpWindow(MAX_SKIPPED_LINES);
+        // A stall the dump budget held back: looked at once, and where it was if it was a real one.
+        boolean skipProbed = false;
+        String skippedAt = null;
         try {
             while (server.isRunning() && !Thread.currentThread().isInterrupted()) {
+                long sleepStart = System.nanoTime();
                 Thread.sleep(SAMPLE_INTERVAL_MS);
+                long late = evidence.onWake((System.nanoTime() - sleepStart) / 1_000_000L, SAMPLE_INTERVAL_MS);
                 int tick = server.getTickCount();
                 long now = System.currentTimeMillis();
+                if (late >= PauseEvidence.PAUSE_LOG_MS && pauseLines.countWithin(now) < MAX_PAUSE_LINES) {
+                    pauseLines.record(now);
+                    LOGGER.warn("[DT-StallWatchdog] process paused ~{} ms: the watchdog thread woke that late, so every thread stopped, not only the server's (gc {} ms in that time)",
+                        late, evidence.lastWakeGcMs());
+                }
                 if (tick != lastTick) {
                     long stalled = now - tickChangedAt;
                     if (reported) {
-                        LOGGER.warn("[DT-StallWatchdog] server thread recovered after ~{} ms stall (tick {} -> {})",
-                            stalled, lastTick, tick);
+                        LOGGER.warn("[DT-StallWatchdog] server thread recovered after ~{} ms stall (tick {} -> {}){}",
+                            stalled, lastTick, tick, evidence.suffix());
                         reported = false;
+                    } else if (skippedAt != null && skippedLines.countWithin(now) < MAX_SKIPPED_LINES) {
+                        skippedLines.record(now);
+                        LOGGER.warn("[DT-StallWatchdog] server thread stalled ~{} ms, no stack dump (dump budget spent); it was in {}{}",
+                            stalled, skippedAt, evidence.suffix());
                     }
+                    skipProbed = false;
+                    skippedAt = null;
+                    evidence.startEpisode();
                     lastProbeAt = 0;
                     lastTick = tick;
                     tickChangedAt = now;
@@ -209,7 +253,18 @@ public final class ServerStallWatchdog {
                 if (now - lastProbeAt < REDUMP_COOLDOWN_MS) continue;
                 // Checked before the probe is stamped, so a short stall held back by the budget is
                 // looked at again the moment it crosses LONG_STALL_MS rather than ten seconds on.
-                if (!mayDump(stalled, lastShortDumpAt, shortDumps, now)) continue;
+                if (!mayDump(stalled, lastShortDumpAt, shortDumps.countWithin(now), now)) {
+                    // Held back by the budget: one look per stall, so it still leaves a line when it ends.
+                    if (stalled >= STALL_LOG_MS && !skipProbed) {
+                        skipProbed = true;
+                        Thread held = server.getRunningThread();
+                        StackTraceElement[] heldStack = held == null ? null : held.getStackTrace();
+                        if (heldStack != null && !isIdleBetweenTicks(heldStack) && isInsideTick(heldStack)) {
+                            skippedAt = topFrame(heldStack);
+                        }
+                    }
+                    continue;
+                }
                 lastProbeAt = now;
 
                 Thread serverThread = server.getRunningThread();
@@ -220,13 +275,13 @@ public final class ServerStallWatchdog {
                 // Not doing tick work either (the paused integrated server's bookkeeping spin).
                 if (!isInsideTick(stack)) continue;
 
-                dumpServerThread(server, serverThread, stack, stalled);
+                dumpServerThread(server, serverThread, stack, stalled, evidence.suffix());
                 if (stalled < LONG_STALL_MS) {
                     lastShortDumpAt = now;
-                    shortDumps++;
-                    if (shortDumps == MAX_SHORT_DUMPS) {
-                        LOGGER.warn("[DT-StallWatchdog] {} short-stall dumps written; stalls under {} ms are no longer dumped this session",
-                            MAX_SHORT_DUMPS, LONG_STALL_MS);
+                    shortDumps.record(now);
+                    if (shortDumps.countWithin(now) == MAX_SHORT_DUMPS) {
+                        LOGGER.warn("[DT-StallWatchdog] {} short-stall dumps written in the last hour; stalls under {} ms are not dumped until {}",
+                            MAX_SHORT_DUMPS, LONG_STALL_MS, Instant.ofEpochMilli(shortDumps.reopensAt(now)));
                     }
                 }
                 reported = true;
@@ -239,7 +294,7 @@ public final class ServerStallWatchdog {
     /**
      * Whether a stall this long may be dumped now: never under {@link #STALL_LOG_MS}, always from
      * {@link #LONG_STALL_MS}, and in between only once per {@link #SHORT_DUMP_COOLDOWN_MS} and while
-     * fewer than {@link #MAX_SHORT_DUMPS} short dumps have been written ({@code lastShortDumpAt} is
+     * fewer than {@link #MAX_SHORT_DUMPS} short dumps were written in the last hour ({@code lastShortDumpAt} is
      * when the last one was written, or {@link #NEVER}). Package-private and pure, unit-tested.
      */
     static boolean mayDump(long stalledMs, long lastShortDumpAt, int shortDumps, long now) {
@@ -296,6 +351,21 @@ public final class ServerStallWatchdog {
     }
 
     /**
+     * The innermost frame that is not the JDK's, as {@code Class.method}: where a stall was, in the
+     * few words the no-dump line has room for. Package-private, Minecraft-free, unit-tested.
+     */
+    static String topFrame(StackTraceElement[] stack) {
+        if (stack == null || stack.length == 0) return "unknown";
+        for (StackTraceElement frame : stack) {
+            String cls = frame.getClassName();
+            if (cls.startsWith("java.") || cls.startsWith("jdk.") || cls.startsWith("sun.")) continue;
+            return cls.substring(cls.lastIndexOf('.') + 1) + "." + frame.getMethodName();
+        }
+        StackTraceElement top = stack[0];
+        return top.getClassName().substring(top.getClassName().lastIndexOf('.') + 1) + "." + top.getMethodName();
+    }
+
+    /**
      * Write down a stall, with the stack that was already taken to classify it.
      *
      * <p>Handed the thread and its stack rather than reading them again: the point of a dump is the
@@ -303,10 +373,11 @@ public final class ServerStallWatchdog {
      * different moment — and a second safepoint for the same report.</p>
      */
     private static void dumpServerThread(MinecraftServer server, Thread serverThread,
-                                         StackTraceElement[] stack, long stalledMs) {
+                                         StackTraceElement[] stack, long stalledMs, String evidence) {
         StringBuilder sb = new StringBuilder(2048);
         sb.append("[DT-StallWatchdog] server tick ").append(server.getTickCount())
-            .append(" stalled for ~").append(stalledMs).append(" ms — server thread state=")
+            .append(" stalled for ~").append(stalledMs).append(" ms").append(evidence)
+            .append(" — server thread state=")
             .append(serverThread.getState()).append(", stack:");
         for (StackTraceElement frame : stack) {
             sb.append("\n    at ").append(frame);

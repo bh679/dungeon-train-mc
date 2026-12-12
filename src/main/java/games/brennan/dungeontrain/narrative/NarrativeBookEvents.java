@@ -125,7 +125,7 @@ public final class NarrativeBookEvents {
         if (stack.isEmpty()) return;
         if (RandomBookTag.read(stack).isEmpty()) return;
         BookReadMarkerTag.markOpened(stack);
-        if (RunIntegrity.isCheated(player)) return; // global book-read stat frozen for cheated runs
+        if (RunIntegrity.isOffRecord(player)) return; // global book-read stat frozen for cheated runs
         long newTotal = GlobalPlayerStats.addRandomBooksRead(player.getUUID(), 1L);
         AchievementEvents.notifyRandomBooksRead(player, newTotal);
     }
@@ -148,7 +148,7 @@ public final class NarrativeBookEvents {
         if (stack.isEmpty()) return;
         if (!StartingBookTag.isStartingBook(stack)) return;
         BookReadMarkerTag.markOpened(stack);
-        if (RunIntegrity.isCheated(player)) return; // global book-read stat frozen for cheated runs
+        if (RunIntegrity.isOffRecord(player)) return; // global book-read stat frozen for cheated runs
         long newTotal = GlobalPlayerStats.addStartingBooksRead(player.getUUID(), 1L);
         AchievementEvents.notifyStartingBooksRead(player, newTotal);
     }
@@ -215,7 +215,7 @@ public final class NarrativeBookEvents {
         // read, so "read every story" accumulates across worlds instead of
         // resetting each new world. Frozen for cheated runs — per-world `data`
         // above still records, so lectern selection is unaffected.
-        if (!RunIntegrity.isCheated(player)) {
+        if (!RunIntegrity.isOffRecord(player)) {
             GlobalNarrativeProgress.markRead(id.storyBasename(), id.letterIndex());
             if (id.variantIndex() >= 0) {
                 GlobalNarrativeProgress.markVariantSeen(id.storyBasename(), id.letterIndex(), id.variantIndex());
@@ -251,7 +251,7 @@ public final class NarrativeBookEvents {
         String key = id.storyBasename() + "#" + id.letterIndex();
         PlayerRunState run = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
         if (run.recordNarrativeRead(key)) {
-            run.incrementBooksRead();
+            run.incrementBooksRead(games.brennan.dungeontrain.nap.NapGateData.step(player));
         }
     }
 
@@ -267,7 +267,7 @@ public final class NarrativeBookEvents {
         String key = "pnarr:" + pid.seriesId() + "#" + pid.letterIndex();
         PlayerRunState run = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
         if (run.recordNarrativeRead(key)) {
-            run.incrementBooksRead();
+            run.incrementBooksRead(games.brennan.dungeontrain.nap.NapGateData.step(player));
         }
     }
 
@@ -449,7 +449,7 @@ public final class NarrativeBookEvents {
                                            String basename, int variantIndex) {
         data.markRandomBookSeen(basename, variantIndex);
         data.markRandomBookVariantEverRead(basename, variantIndex); // monotonic — feeds shared-book loot chance
-        if (!RunIntegrity.isCheated(player)) {
+        if (!RunIntegrity.isOffRecord(player)) {
             GlobalRandomBookProgress.add(player.getUUID(), basename, variantIndex);
         }
     }
@@ -714,8 +714,13 @@ public final class NarrativeBookEvents {
             FallbackBookPool.refreshAsync(fallbackFamily,
                     WorldLanguage.hostUuidConsented(player.getServer()), kidSafeFetch);
         }
-        Optional<SharedBookPool.PoolBook> chosen = SharedBookSelector.select(
-            pool, fallbackFamily, fallback, ctx, seedFor(ow, uuid, stack));
+        long seed = seedFor(ow, uuid, stack);
+        // Favourite Author: a share of books come from the authors this player follows, while any are unread.
+        Optional<SharedBookPool.PoolBook> chosen =
+            games.brennan.dungeontrain.perks.effects.archivist.follow.FavouriteAuthorBooks.pick(player, ctx, seed);
+        // Book replies: sometimes the next reply in a chain this player has been reading.
+        if (chosen.isEmpty()) chosen = games.brennan.dungeontrain.narrative.reply.ReplyLoot.pick(uuid, ctx, seed);
+        if (chosen.isEmpty()) chosen = SharedBookSelector.select(pool, fallbackFamily, fallback, ctx, seed);
         // Defensive only. The selector relaxes its per-life dedup on exhaustion, so it yields a book
         // whenever the pool has one — the built-in placeholder therefore survives ONLY when the relay is
         // unreachable / has no approved books, never merely because this player has already seen everything.
@@ -750,6 +755,8 @@ public final class NarrativeBookEvents {
         PlayerBookPendingTag.clear(stack);    // resolved — no longer pending
         SharedBookFoundTag.stamp(stack);      // it's now a discovered player book
         SharedBookReadTag.stampId(stack, book.id());
+        games.brennan.dungeontrain.narrative.reply.ReplyBooks.stampIfReply(stack, book.id());
+        games.brennan.dungeontrain.narrative.reply.ReplyMail.noteObtained(player, book.id());
         // If this stack is being resolved while ALREADY in a hand slot (equipment-change path, or the
         // sweep catching a held book), no further equipment change will fire to stamp the shared-found
         // held marker — stamp it now so the burn-after-reading flow works on this very hold.
@@ -757,6 +764,9 @@ public final class NarrativeBookEvents {
             SharedBookFoundTag.markHeld(stack);
         }
         run.markServed(book.id(), run.travelledCarriageIndex()); // per-life dedup + far-behind escape
+        // Favourite Author: counted for this life's finds, and the writer offered to the Follow box.
+        games.brennan.dungeontrain.perks.effects.archivist.follow.FollowService.recordFound(
+            player, book.authorToken(), book.author());
         LOGGER.info("[DungeonTrain] PlayerBook: resolved pending placeholder to community book {} (for {})",
             book.id(), player.getName().getString());
     }

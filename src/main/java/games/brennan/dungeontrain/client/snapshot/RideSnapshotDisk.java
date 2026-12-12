@@ -72,6 +72,24 @@ public final class RideSnapshotDisk {
         }
     }
 
+    /**
+     * Copy a PNG carried from an earlier world (a nap, {@link NapRideSnapshots}) into the run
+     * directory under a fresh name; its path, or {@code null} on failure.
+     */
+    public static Path adopt(Path source) {
+        Path dir = runDir();
+        if (dir == null || source == null) return null;
+        try {
+            Files.createDirectories(dir);
+            Path target = dir.resolve("ride-" + SEQ.incrementAndGet() + ".png");
+            Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+            return target;
+        } catch (Exception e) {
+            LOGGER.warn("[DungeonTrain] Carried ride snapshot {} not adopted", source, e);
+            return null;
+        }
+    }
+
     /** Read a previously-written PNG back into a {@link NativeImage}, or {@code null} on failure. */
     public static NativeImage read(Path path) {
         if (path == null) return null;

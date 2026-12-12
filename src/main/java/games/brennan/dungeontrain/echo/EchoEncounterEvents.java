@@ -12,6 +12,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Wires gameplay signals into the remote-echo {@link RemoteEchoEncounters encounter journal}. Each
@@ -67,8 +68,15 @@ public final class EchoEncounterEvents {
         RemoteEchoEncounters.scan(level, now);
     }
 
+    /** Drops (or expires) flagged items held back from dead echoes — see {@link HackedDropClaims}. */
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        HackedDropClaims.tick(event.getServer());
+    }
+
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         RemoteEchoEncounters.clearAll();
+        HackedDropClaims.clearAll();
     }
 }

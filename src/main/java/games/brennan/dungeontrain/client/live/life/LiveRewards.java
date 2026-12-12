@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * The community rewards the server is running, as the relay's donation summary payload carries them
- * ({@code rewards[]}: id, activeUntil, by, queued[]). Read defensively: the block may not exist yet
+ * ({@code rewards[]}: id, activeUntil, by, queued[], free, devPaid). Read defensively: the block may not exist yet
  * (an older relay, or before the rewards shelf ships), and an absent or malformed block simply means
  * no reward is on. The Live Eye death pages read it to thank a buyer or pitch the next month.
  *
@@ -35,11 +35,23 @@ public record LiveRewards(List<Reward> rewards) {
     /** The dev preview's made-up state; while set, summary fetches do not replace what it shows. */
     @Nullable private static volatile LiveRewards preview;
 
-    /** One reward: on until {@code activeUntilMs} (0 = off), bought by {@code by}, later months queued. */
-    public record Reward(String id, long activeUntilMs, String by, List<String> queuedBy) {
+    /**
+     * One reward: on until {@code activeUntilMs} (0 = off), bought by {@code by}, later months queued.
+     * {@code free}: on through free credits rather than a gift, so {@code by} is thanked, not a buyer.
+     * {@code devPaid}: the dev pays for it outright ("ON · paid by {@code by}"), so there is nothing to give.
+     */
+    public record Reward(String id, long activeUntilMs, String by, List<String> queuedBy, boolean free, boolean devPaid) {
         public Reward {
             by = by == null ? "" : by;
             queuedBy = List.copyOf(queuedBy == null ? List.of() : queuedBy);
+        }
+
+        public Reward(String id, long activeUntilMs, String by, List<String> queuedBy, boolean free) {
+            this(id, activeUntilMs, by, queuedBy, free, false);
+        }
+
+        public Reward(String id, long activeUntilMs, String by, List<String> queuedBy) {
+            this(id, activeUntilMs, by, queuedBy, false, false);
         }
     }
 
@@ -65,11 +77,22 @@ public record LiveRewards(List<Reward> rewards) {
     /**
      * What one more gift of a reward costs right now, as the relay quotes it (summary
      * {@code rewardPrices}): {@code base} is the reward on its own, {@code aud} that raised by the
-     * rewards already on that cost it more to run ({@code raisedBy}, their ids). Whole AUD.
+     * rewards already on that cost it more to run ({@code raisedBy}, their ids), and {@code devAud}
+     * what of that gift is left for the dev after its worst-case running cost and the card fee
+     * ({@link #NO_DEV_SHARE} from a relay that does not say). Whole AUD.
      */
-    public record Quote(int aud, int base, List<String> raisedBy) {
+    public record Quote(int aud, int base, List<String> raisedBy, int devAud) {
         public Quote {
             raisedBy = List.copyOf(raisedBy == null ? List.of() : raisedBy);
+        }
+
+        public Quote(int aud, int base, List<String> raisedBy) {
+            this(aud, base, raisedBy, NO_DEV_SHARE);
+        }
+
+        /** Whether the relay said how much of this gift goes to the dev. */
+        public boolean hasDevShare() {
+            return devAud >= 0;
         }
 
         /** Whether other rewards being on push this one above its own base. */
@@ -77,6 +100,9 @@ public record LiveRewards(List<Reward> rewards) {
             return aud > base && !raisedBy.isEmpty();
         }
     }
+
+    /** {@link Quote#devAud()} when the relay sent no dev share. */
+    public static final int NO_DEV_SHARE = -1;
 
     private static volatile java.util.Map<String, Quote> quotes = java.util.Map.of();
 
@@ -122,7 +148,12 @@ public record LiveRewards(List<Reward> rewards) {
                 }
             }
         }
-        return new Quote(aud, base, by);
+        int dev = NO_DEV_SHARE;
+        if (q.has("devAud") && q.get("devAud").isJsonPrimitive() && q.get("devAud").getAsJsonPrimitive().isNumber()) {
+            int d = q.get("devAud").getAsInt();
+            if (d >= 0 && d <= aud) dev = d;
+        }
+        return new Quote(aud, base, by, dev);
     }
 
     private static volatile java.util.Set<String> openIds = java.util.Set.of();
@@ -230,7 +261,8 @@ public record LiveRewards(List<Reward> rewards) {
                     else if (q.isJsonObject()) queued.add(str(q.getAsJsonObject(), "by"));
                 }
             }
-            out.add(new Reward(id, timeOf(o.get("activeUntil")), str(o, "by"), queued));
+            out.add(new Reward(id, timeOf(o.get("activeUntil")), str(o, "by"), queued,
+                    "true".equals(str(o, "free")), "true".equals(str(o, "devPaid"))));
         }
         return new LiveRewards(out);
     }

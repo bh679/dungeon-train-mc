@@ -1,11 +1,18 @@
 package games.brennan.dungeontrain.event;
 
+import games.brennan.dungeontrain.train.AppenderPhases;
+
+import games.brennan.dungeontrain.ship.sable.DeadRiderAnchors;
+import games.brennan.dungeontrain.ship.sable.DeadRiderServerCarry;
 import games.brennan.dungeontrain.util.AsyncPerfLog;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.editor.VariantOverlayRenderer;
+import games.brennan.dungeontrain.perf.EntityTickSplit;
 import games.brennan.dungeontrain.perf.ServerLoadSampler;
+import games.brennan.dungeontrain.perf.TickPhaseClock;
+import games.brennan.dungeontrain.perf.TickPhaseClock.Phase;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import games.brennan.dungeontrain.worldgen.GenProfiler;
@@ -35,6 +42,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
@@ -94,6 +102,14 @@ public final class TrainTickEvents {
     private static final Logger LOGGER = LoggerFactory.getLogger(TrainTickEvents.class);
     /** Per-tick budget threshold above which a sub-task breakdown logs at DEBUG. */
     private static final long STUCK_TIMING_THRESHOLD_MS = 5;
+    /** An appender tick this slow also writes its phase split ({@code [stuck.appender]}), unthrottled. */
+    private static final long STUCK_APPENDER_THRESHOLD_MS = 50;
+    /**
+     * Its own throttle, apart from {@link #STUCK_TIMING_LOG}'s, so a slow tick of another subsystem can never
+     * swallow an appender line; one line a second at most, slowTicks= counting the rest, for a machine so
+     * loaded that every appender tick crosses the threshold.
+     */
+    private static final ThrottledLog STUCK_APPENDER_LOG = new ThrottledLog(1_000);
 
     /**
      * Diagnostic radius (blocks) for the {@code near=} field in the
@@ -111,6 +127,12 @@ public final class TrainTickEvents {
 
     /** Period (ticks) for the steady-state {@code [mspt]} sample line. 40t = 2s. */
     private static final int MSPT_LOG_PERIOD_TICKS = 40;
+    /** A window this slow on average also writes its full phase split ({@code [mspt.phases]}). */
+    private static final double PHASES_LOG_TICK_MS = 40.0;
+    /** So does a window holding one tick this long. */
+    private static final double PHASES_LOG_TICK_MAX_MS = 100.0;
+    /** Entity types named in {@code [mspt.phases] top=}. */
+    private static final int PHASES_TOP_TYPES = 3;
 
     /** Below this total drain time (it prints as 0.00 ms) an applied==0 {@code [ud-drain.win]} window is skipped. */
     private static final long UD_DRAIN_WIN_IDLE_NANOS = 5_000L;
@@ -295,6 +317,35 @@ public final class TrainTickEvents {
             String.format("%.3f", s.perChunkMs(GenProfiler.Bucket.LEGACY)));
     }
 
+    /** One decimal, for the per-tick phase fields. */
+    private static String ms1(double ms) {
+        return String.format(java.util.Locale.ROOT, "%.1f", ms);
+    }
+
+    /**
+     * The full phase split of a slow window, on its own line so ordinary windows stay short. Every
+     * value is mean ms per tick; they add up to {@code tickMs} with {@code otherDims} and {@code rest}.
+     * {@code entPlayers}/{@code entCarriage}/{@code entWorld} break {@code ent} down and are not
+     * added again; {@code top} is the costliest entity types. See scripts/perf/README.md.
+     */
+    private static void logPhases(ServerLevel level, TickPhaseClock.Window w, double tickMs,
+                                  double otherDimsMs, double restMs, String topTypes) {
+        StringBuilder sb = new StringBuilder(320);
+        sb.append("[mspt.phases] dim=").append(level.dimension().location())
+            .append(" tickMs=").append(ms1(tickMs));
+        for (Phase p : Phase.values()) {
+            sb.append(' ').append(p.label()).append('=').append(ms1(w.ms(p)));
+            if (p == Phase.ENTITIES) {
+                sb.append(" entPlayers=").append(ms1(w.entityMs(TickPhaseClock.EntityGroup.PLAYERS)))
+                    .append(" entCarriage=").append(ms1(w.entityMs(TickPhaseClock.EntityGroup.CARRIAGE)))
+                    .append(" entWorld=").append(ms1(w.entityMs(TickPhaseClock.EntityGroup.WORLD)));
+            }
+        }
+        sb.append(" otherDims=").append(ms1(otherDimsMs)).append(" rest=").append(ms1(restMs))
+            .append(" top=").append(topTypes.isEmpty() ? "none" : topTypes);
+        AsyncPerfLog.debug(PERF_LOGGER, "{}", sb.toString());
+    }
+
     @SubscribeEvent
     public static void onLevelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
@@ -308,18 +359,26 @@ public final class TrainTickEvents {
             logGenTiming(level);
         }
 
+        // A dead rider's server body rides on with its carriage, so the appender's keep-alive, the
+        // entity trackers and the chunk view below all measure from where the client shows them.
+        DeadRiderServerCarry.tick(level);
+
         long t0 = System.nanoTime();
+        long c0 = AppenderPhases.cpuNow();
 
         // Append-only carriage spawner — adds carriages ahead of (or behind)
         // the player as they move, never erases. Each new carriage is its
         // own Sable sub-level. See plans/wild-leaping-taco.md (Gate B.1).
         TrainCarriageAppender.onLevelTick(level);
         long tAfterAppender = System.nanoTime();
+        long cAfterAppender = AppenderPhases.cpuNow();
 
         VariantOverlayRenderer.onLevelTick(level);
         long tAfterOverlay = System.nanoTime();
 
         Map<UUID, List<Trains.Carriage>> trainsById = Trains.byTrainId(level);
+        // Where the carriages are, for next tick's entity-time split (entCarriage= vs entWorld=).
+        EntityTickSplit.setCarriageBoxes(level, ServerLoadSampler.carriageBoxes(trainsById), level.getGameTime());
         long tAfterFindTrains = System.nanoTime();
         if (trainsById.isEmpty()) {
             // No trains here — if we had lowered this level's physics substeps for a
@@ -350,7 +409,7 @@ public final class TrainTickEvents {
         // purpose: a carriage coming back into range is unfrozen by that pass first, and a frozen
         // carriage's pose is stale, which would make the ship→world restore land in the wrong place.
         // See ContentsDespawnController.
-        ContentsDespawnController.reconcile(level, trainsById, level.players());
+        ContentsDespawnController.reconcile(level, trainsById, DeadRiderAnchors.withDead(level));
 
         // Re-anchor static carriage-contents entities (End Crystals, paintings, item frames) that
         // Sable's move-driven carry never binds, so they ride the train instead of being left at
@@ -397,6 +456,16 @@ public final class TrainTickEvents {
             // reading. See ServerLoadSampler and scripts/perf/README.md.
             ServerLoadSampler.Window load = ServerLoadSampler.drain(level, trainsById, MSPT_LOG_PERIOD_TICKS);
             double avgTickMs = level.getServer().getAverageTickTimeNanos() / 1_000_000.0;
+            // Where the window's tick time went (TickPhaseClock). tickMs is the mean of the same 40
+            // ticks the phases cover, unlike avgTickMs (vanilla's 100-tick mean); restMs is what no
+            // phase saw, near zero unless a probe is missing. Drained every window, like the rest.
+            TickPhaseClock.Window phases = TickPhaseClock.drain(level);
+            String topTypes = EntityTickSplit.drainTop(level, PHASES_TOP_TYPES, phases.ticks(),
+                type -> type instanceof EntityType<?> t ? EntityType.getKey(t).getPath() : "?");
+            double tickMs = load.tickMeanMs();
+            double chunkMs = phases.levelMs(Phase.CHUNK_TICKETS) + phases.levelMs(Phase.CHUNK_TICK)
+                + phases.levelMs(Phase.CHUNK_UNLOAD);
+            double restMs = tickMs - phases.totalMs() - load.otherDimsMs();
             // secluded: carriages tracked only by players inside a dimensional carriage, which the
             // freeze counts as untracked (player log of 17 Oct 2026).
             // activeTracked/activeEntity/activeSettling, maxBodyLag and reanchors: why each
@@ -406,7 +475,8 @@ public final class TrainTickEvents {
             // (player logs of 28 Sep 2026: 45–205 ms at near=0). See PhysicsFreezeController.
             AsyncPerfLog.debug(PERF_LOGGER, "[mspt] dim={} avgTickMs={} carriages={} near={} trains={} physMs={} substeps={} blockChanges={} activeTracked={} activeEntity={} activeSettling={} frozen={} maxBodyLag={} reparks={} reanchors={} colliderRebuilds={} batchedBlockChanges={} blockChangeMs={}"
                     + " gcMs={} gcN={} heapUsedMb={} heapMaxMb={} chunkWaitMs={} chunkWaits={} chunksLoaded={} pendingChunkTasks={} entities={} onCarriages={} tickMaxMs={}"
-                    + " stepDeferred={} secluded={}",
+                    + " stepDeferred={} secluded={}"
+                    + " tickMs={} entMs={} beMs={} chunkMs={} evMs={} otherDimsMs={} restMs={}",
                 level.dimension().location(), String.format("%.2f", avgTickMs), carriages,
                 countNearCarriages(level, trainsById), trainsById.size(),
                 String.format("%.2f", physics.avgStepMs(MSPT_LOG_PERIOD_TICKS)),
@@ -421,19 +491,29 @@ public final class TrainTickEvents {
                 String.format("%.2f", load.chunkWaitMs()), load.chunkWaits(),
                 load.chunksLoaded(), load.pendingChunkTasks(), load.entities(), load.onCarriages(),
                 String.format("%.2f", load.tickMaxMs()),
-                physics.stepDeferredBlockChanges(), PhysicsFreezeController.lastSecluded());
+                physics.stepDeferredBlockChanges(), PhysicsFreezeController.lastSecluded(),
+                ms1(tickMs), ms1(phases.levelMs(Phase.ENTITIES)), ms1(phases.levelMs(Phase.BLOCK_ENTITIES)),
+                ms1(chunkMs), ms1(phases.levelMs(Phase.EV_PRE) + phases.levelMs(Phase.EV_POST)),
+                ms1(load.otherDimsMs()), ms1(restMs));
+            if (tickMs >= PHASES_LOG_TICK_MS || load.tickMaxMs() >= PHASES_LOG_TICK_MAX_MS) {
+                logPhases(level, phases, tickMs, load.otherDimsMs(), restMs, topTypes);
+            }
         }
 
         // Kill-ahead runs once per train, against the lead carriage's
         // runway. Other carriages of the train are inside the train's
         // AABB, which is what the kill-ahead filter spares.
+        int killVictims = 0;
         for (List<Trains.Carriage> train : trainsById.values()) {
-            killEntitiesAhead(level, train);
+            killVictims += killEntitiesAhead(level, train);
+        }
+        long tAfterKill = System.nanoTime();
+        for (List<Trains.Carriage> train : trainsById.values()) {
             // Mobs stuck in a carriage floor (head through the deck) go out beside the carriage;
             // kill-ahead no longer catches them since walked-off mobs were spared.
             WedgedMobEjector.eject(level, train);
         }
-        long tAfterKill = System.nanoTime();
+        long tAfterWedged = System.nanoTime();
 
         // One pass over each carriage's footprint doing both block-breaking and fluid displacement.
         //
@@ -462,7 +542,7 @@ public final class TrainTickEvents {
             blocksBroken += PlayerBlockBreakOff.checkPhysicsContacts(level, train, MAX_BLOCK_BREAKS_PER_TICK - blocksBroken);
         }
         long tAfterFluid = System.nanoTime();
-        recordSweepPerf(tAfterFluid - tAfterKill, blocksBroken);
+        recordSweepPerf(tAfterFluid - tAfterWedged, blocksBroken);
 
         // ShipyardShifter intentionally NOT invoked on the per-carriage
         // architecture: it would shift each carriage's pivot independently
@@ -500,6 +580,16 @@ public final class TrainTickEvents {
         long totalMs = (tAfterTunnels - t0) / 1_000_000;
         // Throttled: on a lagging machine every tick crosses the threshold, and a line per tick was
         // itself part of the cost. slowTicks= counts the slow ticks the window's one line stands for.
+        long appenderMs = (tAfterAppender - t0) / 1_000_000;
+        java.util.OptionalLong slowAppenderTicks = appenderMs >= STUCK_APPENDER_THRESHOLD_MS
+            ? STUCK_APPENDER_LOG.record() : java.util.OptionalLong.empty();
+        if (slowAppenderTicks.isPresent()) {
+            // cpu= is the server thread's own CPU over the appender: far below appender= means the machine
+            // was busy, not that the mod did that much work.
+            AsyncPerfLog.debug(PERF_LOGGER, "[stuck.appender] tick={} appender={}ms cpu={}ms {} slowTicks={}",
+                level.getGameTime(), appenderMs, (cAfterAppender - c0) / 1_000_000, AppenderPhases.summary(),
+                slowAppenderTicks.getAsLong());
+        }
         java.util.OptionalLong slowTicks = totalMs >= STUCK_TIMING_THRESHOLD_MS
             ? STUCK_TIMING_LOG.record() : java.util.OptionalLong.empty();
         if (slowTicks.isPresent()) {
@@ -507,17 +597,18 @@ public final class TrainTickEvents {
             for (List<Trains.Carriage> train : trainsById.values()) totalCarriages += train.size();
             int nearCarriages = countNearCarriages(level, trainsById);
             AsyncPerfLog.debug(PERF_LOGGER, 
-                "[stuck.timing] tick={} total={}ms appender={}ms overlay={}ms find={}ms kill={}ms sweep={}ms tracks={}ms mirror={}ms tunnels={}ms trains={} carriages={} near={} broke={} slowTicks={}",
+                "[stuck.timing] tick={} total={}ms appender={}ms overlay={}ms find={}ms kill={}ms wedged={}ms sweep={}ms tracks={}ms mirror={}ms tunnels={}ms trains={} carriages={} near={} killed={} broke={} slowTicks={}",
                 level.getGameTime(), totalMs,
                 (tAfterAppender - t0) / 1_000_000,
                 (tAfterOverlay - tAfterAppender) / 1_000_000,
                 (tAfterFindTrains - tAfterOverlay) / 1_000_000,
                 (tAfterKill - tAfterFindTrains) / 1_000_000,
-                (tAfterFluid - tAfterKill) / 1_000_000,
+                (tAfterWedged - tAfterKill) / 1_000_000,
+                (tAfterFluid - tAfterWedged) / 1_000_000,
                 (tAfterTracks - tAfterFluid) / 1_000_000,
                 (tAfterMirror - tAfterTracks) / 1_000_000,
                 (tAfterTunnels - tAfterMirror) / 1_000_000,
-                trainsById.size(), totalCarriages, nearCarriages, blocksBroken, slowTicks.getAsLong());
+                trainsById.size(), totalCarriages, nearCarriages, killVictims, blocksBroken, slowTicks.getAsLong());
         }
         tickCounter++;
     }
@@ -1126,21 +1217,21 @@ public final class TrainTickEvents {
      * extended by {@link #LOOKAHEAD_BLOCKS} along each axis whose velocity
      * component is non-zero.</p>
      */
-    private static void killEntitiesAhead(ServerLevel level, List<Trains.Carriage> train) {
-        if (train.isEmpty()) return;
+    private static int killEntitiesAhead(ServerLevel level, List<Trains.Carriage> train) {
+        if (train.isEmpty()) return 0;
         AABB aabb = CarriageFootprint.activeWorldAABB(train);
-        if (aabb.getXsize() <= 0 || aabb.getYsize() <= 0 || aabb.getZsize() <= 0) return;
+        if (aabb.getXsize() <= 0 || aabb.getYsize() <= 0 || aabb.getZsize() <= 0) return 0;
 
         // Velocity is shared across all carriages of a train (they advance
         // in lockstep) — read from any carriage, lead is convenient.
         Trains.Carriage lead = Trains.lead(train);
-        if (lead == null) return;
+        if (lead == null) return 0;
         Vector3dc velocity = lead.provider().getTargetVelocity();
 
         double signX = Math.signum(velocity.x());
         double signY = Math.signum(velocity.y());
         double signZ = Math.signum(velocity.z());
-        if (signX == 0 && signY == 0 && signZ == 0) return; // idle train
+        if (signX == 0 && signY == 0 && signZ == 0) return 0; // idle train
 
         double expX = signX * LOOKAHEAD_BLOCKS;
         double expY = signY * LOOKAHEAD_BLOCKS;
@@ -1176,6 +1267,9 @@ public final class TrainTickEvents {
                 && !(e instanceof ItemEntity
                     && train_aabb.inflate(ITEM_SPARE_INFLATE).contains(e.getX(), e.getY(), e.getZ()))
                 && !isCarriageContentsEntity(e)
+                // Spare items a player tossed, dropped on death, or earned from a kill: they
+                // stay on the track to be picked up. See PlayerDropMarker.
+                && !PlayerDropMarker.isPlayerDrop(e)
                 // Spare train passengers (e.g. PlayerMob): they fall off
                 // carriages by design and recover, so kill-ahead must not
                 // discard them on contact. See isTrainPassenger.
@@ -1184,6 +1278,7 @@ public final class TrainTickEvents {
         for (Entity e : victims) {
             e.discard();
         }
+        return victims.size();
     }
 
     /**

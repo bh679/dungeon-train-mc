@@ -152,7 +152,7 @@ public final class WindDebugHud {
         return out;
     }
 
-    /** The band's effect at the player: no wind under End or Nether skies or in the caves leaving the Nether. */
+    /** The band's effect at the player: no wind under End or Nether skies or in the caves leaving the Nether, less below the train. */
     private static String zoneLine() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return "Zone: -";
@@ -162,13 +162,14 @@ public final class WindDebugHud {
         double spheres = games.brennan.dungeontrain.wind.WindZones.spheresVoidAt(x);
         boolean cave = games.brennan.dungeontrain.wind.WindZones.isCave(mc.level, mc.player.blockPosition());
         double factor = games.brennan.dungeontrain.wind.WindZones.bandFactor(x)
-                * games.brennan.dungeontrain.wind.WindZones.deepDarkFactor(mc.level, mc.player.blockPosition());
+                * games.brennan.dungeontrain.wind.WindZones.positionFactor(mc.level, mc.player.blockPosition());
+        double depth = games.brennan.dungeontrain.wind.WindZones.depthFactor(mc.player.blockPosition().getY());
         boolean high = games.brennan.dungeontrain.wind.WindZones.isHighUpAt(x);
         boolean sky = games.brennan.dungeontrain.wind.WindZones.isSkyAt(x);
         return String.format(Locale.ROOT,
-                "Zone: End %.0f%%  Nether %.0f%%  spheres void %.0f%%  caves %s  high up %s  sky islands %s  -> wind x%.2f",
-                end * 100, nether * 100, spheres * 100, cave ? "yes" : "no", high ? "yes" : "no", sky ? "yes" : "no",
-                factor);
+                "Zone: End %.0f%%  Nether %.0f%%  spheres void %.0f%%  caves %s  below train %.0f%%  high up %s  sky islands %s  -> wind x%.2f",
+                end * 100, nether * 100, spheres * 100, cave ? "yes" : "no", depth * 100, high ? "yes" : "no",
+                sky ? "yes" : "no", factor);
     }
 
     private static String describe(TrainExposure.Result r) {

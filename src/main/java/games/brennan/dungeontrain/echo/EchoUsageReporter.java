@@ -56,9 +56,26 @@ public final class EchoUsageReporter {
             if (audience != null) {
                 body.addProperty("byUuid", audience.getUUID().toString().replace("-", ""));
                 body.addProperty("byPlayer", audience.getGameProfile().getName());
+                addHackedKeys(body, mob, id, audience.getUUID());
             }
         }
         post(id, body.toString());
+    }
+
+    /**
+     * Flagged items this echo carries: list their keys ({@code hackedKeys}) so the relay leases them to
+     * {@code audience}, and tag the mob as a relay echo of {@code recordId} so its death can claim the
+     * one release ({@link HackedEchoItems}). An echo carrying nothing flagged sends no field.
+     */
+    private static void addHackedKeys(JsonObject body, PlayerMobEntity mob, int recordId, java.util.UUID audience) {
+        java.util.List<String> keys = HackedEchoItems.keysCarried(mob, mob.getInventory().getItems());
+        HackedEchoItems.tagRelayEcho(mob, recordId, audience);
+        if (keys.isEmpty()) {
+            return;
+        }
+        com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
+        keys.forEach(arr::add);
+        body.add("hackedKeys", arr);
     }
 
     /**

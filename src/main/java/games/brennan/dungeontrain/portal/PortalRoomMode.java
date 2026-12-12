@@ -85,7 +85,46 @@ public enum PortalRoomMode {
      * stamped, and is what a player sees until the sample lands and if it never does, but what fills
      * the box is a 16-block cube of Overworld, Nether or End terrain, rolled per pair.</p>
      */
-    CHUNK_DIMENSION("chunk_dimension", "Chunk Dimension");
+    CHUNK_DIMENSION("chunk_dimension", "Chunk Dimension"),
+
+    /**
+     * {@link #VOID}'s swept clearance, edged by a copy of the vanilla world border on the room
+     * box's four sides — see {@code PortalRoomBorderRenderer}.
+     *
+     * <p>The border is drawn, not real. Vanilla's {@code WorldBorder} is one square per level,
+     * infinite in Y, refuses block placement past it and pushes entities back, and every twin shares
+     * one dimension. This one is walk-through, turns red while a player is outside it, and the
+     * clearance it stands in is what lets them build out there.</p>
+     */
+    WORLD_BORDER("world_border", "World Border"),
+
+    /**
+     * {@link #CHUNK_DIMENSION}'s terrain enclosed as {@link #VOID} is: no skin, the surroundings
+     * swept and fogged. Never authored — a chunk room takes it at plan time when the frame dressing
+     * it says Void ({@code ChunkFrameDimension}) — and skipped by {@link #next}.
+     */
+    CHUNK_VOID("chunk_void", "Chunk Dimension (Void)"),
+
+    /** {@link #CHUNK_VOID} with the drawn border of {@link #WORLD_BORDER}. Never authored either. */
+    CHUNK_WORLD_BORDER("chunk_world_border", "Chunk Dimension (World Border)"),
+
+    /**
+     * {@link #CHUNK_VOID}'s terrain, swept and fogged, standing on an open plain of its frame's
+     * ground block laid level with the chunk's bottom row — so it reads as a towering chunk in a
+     * field. Its corridors stand {@link PortalRoomDoorDistance} out along the plain, and its doors are
+     * on the plain rather than fitted to the sampled surface. Never authored: a chunk room takes it
+     * at plan time when its frame says Endless open ({@code ChunkFrameDimension}).
+     */
+    CHUNK_ENDLESS_OPEN("chunk_endless_open", "Chunk Dimension (Endless Open)"),
+
+    /**
+     * {@link #CHUNK_VOID}'s terrain, swept and fogged, with its corridors standing
+     * {@link PortalRoomDoorDistance} out in the void at the height the door fit gives them, and a
+     * one-wide bridge of the stage's planks from each corridor mouth to the chunk's doorway
+     * ({@link PortalPlankBridge}). Never authored: a chunk room takes it at plan time when its frame
+     * says Plank bridge ({@code ChunkFrameDimension}).
+     */
+    CHUNK_PLANK_BRIDGE("chunk_plank_bridge", "Chunk Dimension (Plank Bridge)");
 
     /** What a variant with no mode tag — or an unreadable one — behaves as. */
     public static final PortalRoomMode DEFAULT = BEDROCK;
@@ -145,18 +184,39 @@ public enum PortalRoomMode {
      * would inherit whichever of the two it did not mean. Both questions get asked by name now.</p>
      */
     public boolean fogs() {
-        return tiles() || this == VOID;
+        return tiles() || clearsSurroundings();
     }
 
     /**
      * True when the room is stamped into a swept clearance rather than into whatever it landed in —
-     * {@link #VOID} alone.
+     * {@link #VOID}, and {@link #WORLD_BORDER}, which is Void with a border drawn round it.
      *
      * <p>Deliberately not the complement of {@link #BEDROCK}'s skin: the tiling modes write
      * neither, because their boundary is the next copy of the room.</p>
      */
     public boolean clearsSurroundings() {
-        return this == VOID;
+        return this == VOID || this == WORLD_BORDER || this == CHUNK_VOID || this == CHUNK_WORLD_BORDER
+            || this == CHUNK_ENDLESS_OPEN || this == CHUNK_PLANK_BRIDGE;
+    }
+
+    /**
+     * True when the room may leave its corridor mouths unwalled ({@link PortalRoomDoorWall#OPEN}):
+     * {@link #VOID} and {@link #WORLD_BORDER}, the two authored rooms that stand in a swept void, and
+     * {@link #ENDLESS_OPEN}, an open plain with nothing beside the door for a wall to join. Under
+     * Endless Open the copies then lay their floor and ceiling through the mouth's plane
+     * ({@code PortalRoomTiler.stampMaskFor}). The chunk modes are left out: their mouth fill is the
+     * fluid guard that keeps sampled water in.
+     */
+    public boolean opensDoorWall() {
+        return this == VOID || this == WORLD_BORDER || this == ENDLESS_OPEN;
+    }
+
+    /**
+     * True when the client draws a world border on the room box's four sides —
+     * {@link #WORLD_BORDER} alone. What the server asks before sending a border region.
+     */
+    public boolean drawsBorder() {
+        return this == WORLD_BORDER || this == CHUNK_WORLD_BORDER;
     }
 
     /**
@@ -198,7 +258,8 @@ public enum PortalRoomMode {
      * once the template is down.
      */
     public boolean generatesTerrain() {
-        return this == CHUNK_DIMENSION;
+        return this == CHUNK_DIMENSION || this == CHUNK_VOID || this == CHUNK_WORLD_BORDER
+            || this == CHUNK_ENDLESS_OPEN || this == CHUNK_PLANK_BRIDGE;
     }
 
     /**
@@ -301,6 +362,44 @@ public enum PortalRoomMode {
     /** The mode after this one, wrapping — what the editor's cycle button steps through. */
     public PortalRoomMode next() {
         PortalRoomMode[] all = values();
-        return all[(ordinal() + 1) % all.length];
+        PortalRoomMode m = this;
+        do {
+            m = all[(m.ordinal() + 1) % all.length];
+        } while (!m.authored());
+        return m;
+    }
+
+    /**
+     * False for the modes a chunk room only ever takes from its frame at plan time — never offered
+     * by the editor's mode cycle.
+     */
+    public boolean authored() {
+        return this != CHUNK_VOID && this != CHUNK_WORLD_BORDER && this != CHUNK_ENDLESS_OPEN
+            && this != CHUNK_PLANK_BRIDGE;
+    }
+
+    /**
+     * True when the room's corridors may stand out in the open, a {@link PortalRoomDoorDistance} off
+     * its faces — the two modes whose walls are open: {@link #ENDLESS_OPEN}, and the chunk dimension
+     * a frame stands on an Endless open plain or reaches by a Plank bridge.
+     */
+    public boolean opensDoorDistance() {
+        return this == ENDLESS_OPEN || this == CHUNK_ENDLESS_OPEN || this == CHUNK_PLANK_BRIDGE;
+    }
+
+    /**
+     * True when the room stands on a plain of its frame's ground block, laid across the swept
+     * clearance level with the box's bottom row — {@link #CHUNK_ENDLESS_OPEN} alone.
+     */
+    public boolean laysGroundPlain() {
+        return this == CHUNK_ENDLESS_OPEN;
+    }
+
+    /**
+     * True when a one-wide bridge of the stage's planks runs from each corridor mouth across the
+     * door gap to the chunk's doorway — {@link #CHUNK_PLANK_BRIDGE} alone. See {@link PortalPlankBridge}.
+     */
+    public boolean laysPlankBridge() {
+        return this == CHUNK_PLANK_BRIDGE;
     }
 }

@@ -1,0 +1,17 @@
+{
+  "id": "engine-star-details-bar-hides-when-away",
+  "version": "0.2115.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Engine Star details bar follows your gaze",
+  "summary": "A star you click on the Engine Star keeps its details bar only while you're close to the constellation and facing it. Walk more than 4 blocks away or look off to the side and the bar hides; turn back and it returns. Up close it stays whichever way you look.",
+  "highlights": [],
+  "pr": 2987,
+  "date": "2026-11-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

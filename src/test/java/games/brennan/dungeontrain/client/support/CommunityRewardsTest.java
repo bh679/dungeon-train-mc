@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -85,7 +86,7 @@ class CommunityRewardsTest {
         // Shelf order, unknown ids left out.
         assertEquals(List.of(CommunityRewards.Reward.QUICKER_STREAMS, CommunityRewards.Reward.HD_STREAMS),
                 CommunityRewards.raisedBy(two));
-        assertEquals(100, CommunityRewards.Reward.TWO_STREAMS.costAud(), "Two Streams' solo base");
+        assertEquals(139, CommunityRewards.Reward.TWO_STREAMS.costAud(), "Two Streams' solo base");
     }
 
     @Test
@@ -93,7 +94,7 @@ class CommunityRewardsTest {
         assertEquals("reward_quicker_streams", CommunityRewards.Reward.QUICKER_STREAMS.analyticsTarget());
         assertEquals("reward_replays_kept", CommunityRewards.Reward.REPLAYS_KEPT.analyticsTarget());
         assertEquals(CommunityRewards.Reward.LIVE_TRANSLATION, CommunityRewards.Reward.byTarget("reward_live_translation"));
-        assertEquals(90, CommunityRewards.Reward.LIVE_TRANSLATION.costAud());
+        assertEquals(99, CommunityRewards.Reward.LIVE_TRANSLATION.costAud());
         assertEquals(1, CommunityRewards.Reward.LIVE_TRANSLATION.months());
         assertEquals(1, CommunityRewards.Reward.QUICKER_STREAMS.months());
         assertEquals(CommunityRewards.Reward.HD_STREAMS, CommunityRewards.Reward.byTarget("reward_hd_streams"));
@@ -129,5 +130,64 @@ class CommunityRewardsTest {
         LiveRewards state = new LiveRewards(List.of(on(LiveRewards.LIVE_TRANSLATION, 10 * DAY, "Moth", "Ash", "Wren")));
         assertEquals(NOW + 10 * DAY + 2 * CommunityRewards.MONTH_MS,
                 CommunityRewards.nextFreeMs(state, CommunityRewards.Reward.LIVE_TRANSLATION, NOW));
+    }
+
+    @Test
+    void freeCreditsAreOnButLeaveAGiftStartingNow() {
+        LiveRewards state = new LiveRewards(List.of(
+                new LiveRewards.Reward(LiveRewards.LIVE_TRANSLATION, NOW + 10 * DAY, "Brennan", List.of(), true),
+                on(LiveRewards.QUICKER_STREAMS, 10 * DAY, "Moth")));
+        assertTrue(CommunityRewards.active(state, CommunityRewards.Reward.LIVE_TRANSLATION, NOW));
+        assertTrue(CommunityRewards.onFreeCredits(state, CommunityRewards.Reward.LIVE_TRANSLATION, NOW));
+        assertFalse(CommunityRewards.giftRunning(state, CommunityRewards.Reward.LIVE_TRANSLATION, NOW));
+        assertFalse(CommunityRewards.onFreeCredits(state, CommunityRewards.Reward.QUICKER_STREAMS, NOW));
+        assertTrue(CommunityRewards.giftRunning(state, CommunityRewards.Reward.QUICKER_STREAMS, NOW));
+        assertFalse(CommunityRewards.giftRunning(state, CommunityRewards.Reward.HD_STREAMS, NOW));
+    }
+
+    @Test
+    void devShareOnlyWhenTheRelaySaysIt() {
+        assertTrue(CommunityRewards.devShareAud(null).isEmpty(), "no quote: no line");
+        assertTrue(CommunityRewards.devShareAud(new LiveRewards.Quote(94, 94, List.of())).isEmpty(), "older relay: no line");
+        assertEquals(0, CommunityRewards.devShareAud(new LiveRewards.Quote(94, 94, List.of(), 0)).getAsInt());
+        assertEquals(69, CommunityRewards.devShareAud(new LiveRewards.Quote(90, 90, List.of(), 69)).getAsInt());
+    }
+
+    private static LiveRewards.Reward devPaid(String id) {
+        return new LiveRewards.Reward(id, NOW + 7 * DAY, "Brennan", List.of(), false, true);
+    }
+
+    @Test
+    void aDevPaidRewardIsOnButTakesNoGift() {
+        LiveRewards state = new LiveRewards(List.of(devPaid(LiveRewards.VOICE_ON_STREAM)));
+        CommunityRewards.Reward voice = CommunityRewards.Reward.VOICE_ON_STREAM;
+        assertTrue(CommunityRewards.active(state, voice, NOW));
+        assertTrue(CommunityRewards.devPaid(state, voice, NOW));
+        assertFalse(CommunityRewards.giftRunning(state, voice, NOW), "no Give month running");
+        assertFalse(CommunityRewards.onFreeCredits(state, voice, NOW), "not the free-credits line");
+        assertFalse(CommunityRewards.devPaid(state, CommunityRewards.Reward.QUICKER_STREAMS, NOW));
+        // Once its term lapses it is just off, never dev-paid.
+        assertFalse(CommunityRewards.devPaid(state, voice, NOW + 8 * DAY));
+    }
+
+    @Test
+    void aDevPaidRewardIsNeverFeatured() {
+        LiveRewards quickerOn = new LiveRewards(List.of(
+                on(LiveRewards.QUICKER_STREAMS, 3 * DAY, "Kestrel"), devPaid(LiveRewards.VOICE_ON_STREAM)));
+        // Voice is next in Brennan's order, but there is nothing to give: Two Streams is featured.
+        assertEquals(CommunityRewards.Reward.TWO_STREAMS, CommunityRewards.featured(quickerOn, NOW));
+        assertEquals(CommunityRewards.Reward.TWO_STREAMS, CommunityRewards.featured(quickerOn, NOW, r -> false));
+        // Even when it is the only reward the open filter lets through (none left: the givable order).
+        assertEquals(CommunityRewards.Reward.TWO_STREAMS, CommunityRewards.featured(quickerOn, NOW,
+                r -> r == CommunityRewards.Reward.VOICE_ON_STREAM));
+        // All on: Voice's term ending soonest still does not make it the featured one.
+        LiveRewards allOn = new LiveRewards(List.of(
+                on(LiveRewards.QUICKER_STREAMS, 20 * DAY, "A"),
+                on(LiveRewards.TWO_STREAMS, 20 * DAY, "B"),
+                devPaid(LiveRewards.VOICE_ON_STREAM),
+                on(LiveRewards.HD_STREAMS, 15 * DAY, "C"),
+                on(LiveRewards.REPLAYS_KEPT, 10 * DAY, "D"),
+                on(LiveRewards.LIVE_TRANSLATION, 12 * DAY, "E")));
+        assertEquals(CommunityRewards.Reward.REPLAYS_KEPT, CommunityRewards.featured(allOn, NOW));
     }
 }

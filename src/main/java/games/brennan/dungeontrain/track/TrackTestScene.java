@@ -93,9 +93,10 @@ public final class TrackTestScene {
             return kind == piece.kind() ? testSeed : sceneSeed;
         }
 
-        /** A staircase and its entrance are one structure, so they roll together. */
+        /** A staircase, its entrance and its platform are one structure, so they roll together. */
         long stairsSeed() {
-            boolean tested = piece == TrackTestPiece.STAIRS || piece == TrackTestPiece.STAIRS_ENTRANCE;
+            boolean tested = piece == TrackTestPiece.STAIRS || piece == TrackTestPiece.STAIRS_ENTRANCE
+                || piece == TrackTestPiece.STAIRS_PLATFORM;
             return tested ? testSeed : sceneSeed;
         }
     }
@@ -181,8 +182,12 @@ public final class TrackTestScene {
             LOGGER.info("[DungeonTrain] track test: no stairs template '{}' — the column stands without one", name);
             return;
         }
-        TrackGenerator.stampStairsBesidePillarWorldgen(level, template.get(), TrackGenerator.stairsSidecar(name),
-            centreX, groundY, g, roll.stairsSeed(), /*flipped*/ false);
+        // A test shows the platform's mobs as authored, onboarding aside.
+        try (StairsPlatformMobs.Scope test = StairsPlatformMobs.testScene()) {
+            TrackGenerator.stampStairsBesidePillarWorldgen(level, level, template.get(),
+                TrackGenerator.stairsSidecar(name), roll.nameFor(TrackKind.ADJUNCT_STAIRS_PLATFORM, centreX),
+                centreX, groundY, g, roll.stairsSeed(), /*flipped*/ false);
+        }
     }
 
     /** Bed and rails the whole stretch long — under the tunnel too, which re-stamps its own. */
@@ -228,8 +233,11 @@ public final class TrackTestScene {
             LOGGER.info("[DungeonTrain] track test: no stairs template '{}' — the tunnel stands without a shaft", name);
             return;
         }
-        TrackGenerator.stampDownStairsWorldgen(level, level, template.get(), TrackGenerator.stairsSidecar(name),
-            roll.nameFor(TrackKind.ADJUNCT_STAIRS_ENTRANCE, centreX), centreX, /*flipped*/ true,
-            corner.getY() + TrackTestLayout.surfaceY(), g, roll.stairsSeed());
+        try (StairsPlatformMobs.Scope test = StairsPlatformMobs.testScene()) {
+            TrackGenerator.stampDownStairsWorldgen(level, level, template.get(), TrackGenerator.stairsSidecar(name),
+                roll.nameFor(TrackKind.ADJUNCT_STAIRS_ENTRANCE, centreX),
+                roll.nameFor(TrackKind.ADJUNCT_STAIRS_PLATFORM, centreX), centreX, /*flipped*/ true,
+                corner.getY() + TrackTestLayout.surfaceY(), g, roll.stairsSeed(), /*region*/ null);
+        }
     }
 }

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.editor;
 
+import games.brennan.dungeontrain.block.flag.FlagPlaceholders;
 import games.brennan.dungeontrain.worldgen.SilentBlockOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -84,9 +85,23 @@ public final class ContainerContentsPlacement {
                              @Nullable CompoundTag baseBeNbt, String plotKey,
                              BlockPos localPos, long worldSeed, int carriageIndex, int diffIndex,
                              @Nullable String variantLinkedLootPrefabId) {
+        if (games.brennan.dungeontrain.block.ForcedAir.writesAir(state)) {
+            // Forced Air in a live stamp is plain air, over whatever was there. No cascade, so the
+            // water around a carved pocket is not told to flow into it.
+            SilentBlockOps.setBlockSilentNoCascade(level, worldPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), null);
+            return;
+        }
+        FlagPlaceholders.Resolved flag = FlagPlaceholders.resolveInScope(state, level.registryAccess(), level.getSeed());
+        if (flag != null) {
+            state = flag.state();
+            baseBeNbt = flag.nbt();
+        }
+        state = TrappedChestRoll.matchPartner(level, worldPos, state);
         CompoundTag finalNbt = rollForPlacement(level, state, baseBeNbt, plotKey,
             localPos, worldSeed, carriageIndex, diffIndex, variantLinkedLootPrefabId, level);
-        SilentBlockOps.setBlockSilent(level, worldPos, VaultLoot.stateForNbt(state, finalNbt), finalNbt);
+        SilentBlockOps.setBlockSilent(level, worldPos, VaultLoot.stateForNbt(state, finalNbt),
+            TrappedChestRoll.nbtFor(state, finalNbt));
+        TrappedChestRoll.swapPartner(level, worldPos, state);
     }
 
     /**
@@ -119,11 +134,24 @@ public final class ContainerContentsPlacement {
                                      @Nullable CompoundTag baseBeNbt, String plotKey,
                                      BlockPos localPos, long worldSeed, int carriageIndex, int diffIndex,
                                      @Nullable String variantLinkedLootPrefabId) {
+        // Worldgen is always a live placement: Forced Air is air here, scope or not.
+        if (games.brennan.dungeontrain.block.ForcedAir.forStamp(state, true) != state) {
+            level.setBlock(worldPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            return;
+        }
         // WorldGenLevel is not a Level, so pass null for the optional roll
         // context (used only by the furnace-slot path for recipe lookups).
-        CompoundTag finalNbt = rollForPlacement(level, state, baseBeNbt, plotKey,
-            localPos, worldSeed, carriageIndex, diffIndex, variantLinkedLootPrefabId, null);
+        FlagPlaceholders.Resolved flag = FlagPlaceholders.resolveInScope(state, level.registryAccess(), level.getSeed());
+        if (flag != null) {
+            state = flag.state();
+            baseBeNbt = flag.nbt();
+        }
+        state = TrappedChestRoll.matchPartner(level, worldPos, state);
+        CompoundTag finalNbt = TrappedChestRoll.nbtFor(state, rollForPlacement(level, state, baseBeNbt, plotKey,
+            localPos, worldSeed, carriageIndex, diffIndex, variantLinkedLootPrefabId, null));
         level.setBlock(worldPos, VaultLoot.stateForNbt(state, finalNbt), Block.UPDATE_CLIENTS);
+        TrappedChestRoll.swapPartner(level, worldPos, state);
         if (finalNbt == null || !state.hasBlockEntity()) return;
         BlockEntity be = level.getBlockEntity(worldPos);
         if (be == null) return;
@@ -189,8 +217,8 @@ public final class ContainerContentsPlacement {
             return ContainerContentsRoller.stampArchaeologyLoot(state, baseBeNbt, localPos, worldSeed, carriageIndex);
         }
         // A vault with no loot of its own takes vanilla's trial reward, always: an empty vault
-        // would just refuse the key.
-        if (pool.isEmpty() && VaultLoot.isVault(state)) {
+        // would just refuse the key. So does a tribute vault in a world with no tribute to pay.
+        if ((pool.isEmpty() || !tributeAllowed(pool)) && VaultLoot.isVault(state)) {
             pool = VaultLoot.defaultPool(ContainerContentsPool.DEFAULT_VAULT_KEY);
         }
         if (pool.isEmpty()) {
@@ -200,5 +228,19 @@ public final class ContainerContentsPlacement {
         if (pool.isEmpty()) return baseBeNbt;
         return ContainerContentsRoller.roll(pool, state, localPos, worldSeed, carriageIndex,
             diffIndex, baseBeNbt, registryLevel.registryAccess(), rollLevel);
+    }
+
+    /**
+     * False for a tribute vault's pool while perks are off, or while no Tribute Chest under this world's key holds anything
+     * ({@link games.brennan.dungeontrain.tribute.TributeWorldFlag}): it is never placed, and the cell
+     * stamps as a plain trial vault. True for every other pool.
+     */
+    private static boolean tributeAllowed(ContainerContentsPool pool) {
+        if (!VaultLoot.isTributeKey(pool.vaultKey())) return true;
+        if (!games.brennan.dungeontrain.perks.PerksGate.isOn()) return false;
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return false;
+        String key = games.brennan.dungeontrain.portal.tribute.TributeRoomKeys.keyFor(server.overworld(), null);
+        return games.brennan.dungeontrain.tribute.TributeWorldFlag.isOn(key);
     }
 }

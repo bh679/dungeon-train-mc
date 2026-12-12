@@ -5,6 +5,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.editor.PortalRoomEditor;
 import games.brennan.dungeontrain.editor.PortalRoomTemplateStore;
+import games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch;
 import games.brennan.dungeontrain.event.PortalCarriageEvents;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.PortalTestSessionPacket;
@@ -158,7 +159,7 @@ public final class PortalTestCommand {
         }
         games.brennan.dungeontrain.portal.chunkframe.ChunkFrameMeta meta =
             games.brennan.dungeontrain.portal.chunkframe.ChunkFrameMetaStore.get(frame);
-        java.util.List<String> chunkRooms = games.brennan.dungeontrain.portal.chunkframe.ChunkFrame.chunkRooms();
+        java.util.List<String> chunkRooms = games.brennan.dungeontrain.portal.chunkframe.ChunkFrame.chunkRooms(frame);
         var group = games.brennan.dungeontrain.editor.TrackVariantGroupStore.get(
             games.brennan.dungeontrain.track.variant.TrackKind.PORTAL_ROOM, CHUNK_DIMENSIONS_GROUP)
             .orElse(games.brennan.dungeontrain.track.variant.TrackVariantGroup.EMPTY);
@@ -292,6 +293,9 @@ public final class PortalTestCommand {
                     .withStyle(ChatFormatting.YELLOW), false);
                 return 1;
             }
+            // Every test stamps pair 0, so without this only the first test of a server's life ever
+            // got its sample's mobs.
+            games.brennan.dungeontrain.portal.PortalChunkDimension.forgetOccupants(PortalTestSession.PAIR_KEY);
         }
 
         // Already inside one: stamping a second would leave the first standing and lose the way home
@@ -300,6 +304,10 @@ public final class PortalTestCommand {
         // in the room they have until the new one is ready.
         // The room's salt a frame-only reseed keeps, read before Back takes the session.
         int keptSalt = current != null ? current.structure().seedSalt() : PortalStructure.NO_SALT;
+        // The tribute room alternates its passages press by press: black death tubes first, then a
+        // normal pair corridor, then tubes again — and stands a random saved player's room each time.
+        boolean tributeTubes = PortalTestSession.tributeTubesFor(roomName, current);
+        boolean tributeRoom = games.brennan.dungeontrain.portal.tribute.TributeRooms.TEMPLATE.equals(roomName);
         if (current != null) {
             // Back drops a frame test's force — right for the Back button, wrong for this trip
             // straight back in, which is the same frame test re-rolled.
@@ -360,8 +368,13 @@ public final class PortalTestCommand {
         // The doorways onto the sampled ground, fetched above.
         PortalRoomSettings settings = authored;
         if (slice != null) {
-            settings = games.brennan.dungeontrain.portal.PortalChunkDoors.fit(authored, slice, dims,
-                PortalCarriageBuilder.layoutFor(dims, PortalCorridorKind.DEFAULT), roomSize);
+            // Enclosed as its frame says, then the doors fitted, exactly as in play.
+            settings = PortalCarriageBuilder.framedEnclosure(overworld, roomName, PortalTestSession.PAIR_KEY,
+                roomSize, authored);
+            if (!settings.mode().laysGroundPlain()) {
+                settings = games.brennan.dungeontrain.portal.PortalChunkDoors.fit(settings, slice, dims,
+                    PortalCarriageBuilder.layoutFor(dims, PortalCorridorKind.DEFAULT), roomSize);
+            }
         }
 
         // Both entry-door offsets, clamped exactly as roomOrigin will clamp them: the raw authored
@@ -385,13 +398,23 @@ public final class PortalTestCommand {
             games.brennan.dungeontrain.portal.PortalExitSites.seedFor(
                 overworld.getSeed(), PortalTestSession.PAIR_KEY, roomName, roomSalt),
             PortalRoomTiling.MAX_RADIUS);
-        PortalStructure structure = new PortalStructure(
+        // A home press that is not the tubes stands a random normal corridor, as a pair on the train would.
+        PortalCorridorKind corridorKind = tributeRoom && !tributeTubes
+            ? (overworld.random.nextBoolean() ? PortalCorridorKind.LONG : PortalCorridorKind.SHORT)
+            : PortalCorridorKind.DEFAULT;
+        PortalStructure planned = new PortalStructure(
             originFor(player, overworld, doorHeightOffset), roomName, roomSize, settings,
             // Starts at the base tile and grows from there: PortalTestTicker drives the real
             // PortalRoomTiler around the player, so an endless room repeats here exactly as it does
             // on the train, block variants and all.
             PortalRoomTiling.base(), games.brennan.dungeontrain.portal.PortalExitCopies.NONE,
-            exitTile, PortalCorridorKind.DEFAULT, roomSalt);
+            exitTile, corridorKind, roomSalt);
+        // The tribute room as some player saved it — any of them, drawn afresh each press — or the
+        // template when nobody has one yet. Both the tubes and the pair stamp lay the blob.
+        games.brennan.dungeontrain.portal.tribute.TributeRoomBlob tributeBlob = tributeRoom
+            ? games.brennan.dungeontrain.portal.tribute.TributeRoomPlacement.randomSavedRoom(overworld, player, dims, roomSize).orElse(null)
+            : null;
+        final PortalStructure structure = tributeBlob != null ? planned.withBlob(tributeBlob.toPortalRoomBlob()) : planned;
         // The frame's roll: re-rolled when asked for, kept when not, and on every other press
         // rolled with the room.
         if (reroll == null || reroll.frame()) {
@@ -410,7 +433,9 @@ public final class PortalTestCommand {
         PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
         BlockPos roomOrigin = structure.roomOrigin(dims, layout);
         BlockPos arrival = new BlockPos(
-            roomOrigin.getX() - 1,
+            // The corridor's mouth: one before the room's face, or before the plain an open room
+            // stands its doors out across.
+            roomOrigin.getX() - 1 - structure.doorGap(),
             // The CORRIDOR's floor, which is the room's own only while the door sits at it.
             roomOrigin.getY() + doorHeightOffset + 1,
             // roomOrigin already has the door offset baked into where it sits — the SAME offset has
@@ -425,31 +450,70 @@ public final class PortalTestCommand {
         // a run and would otherwise withhold every hostile in the build they are here to check.
         PortalTestSession.put(player.getUUID(), new PortalTestSession.Session(
             player.level().dimension(), player.position(), player.getYRot(), player.getXRot(),
-            previous, structure, roomName, arrival));
+            previous, structure, roomName, arrival, tributeTubes));
 
         // Test rig: no stage ⇒ placeholders resolve through the default palette. Via the shared
         // lookup (the session is registered above, so it reads as a test stamp) so the tiler's
         // copies resolve through the same palette as this base room.
         games.brennan.dungeontrain.train.StagePlacementScope.run(
             PortalCarriageBuilder.stageIdFor(overworld, PortalTestSession.PAIR_KEY, dims),
-            () -> PortalCarriageBuilder.stampPairStructure(overworld, structure, dims, PortalTestSession.PAIR_KEY));
+            () -> {
+                if (tributeTubes && structure.blob() != null) {
+                    // The death visit's shape: the room, then the black tubes against its doors.
+                    PortalCarriageBuilder.stampRoomFromBlob(overworld, roomOrigin, roomSize, structure.blob(), PortalTestSession.PAIR_KEY);
+                    games.brennan.dungeontrain.portal.tribute.TributeRoomCorridors.stamp(overworld, roomOrigin, roomSize, dims);
+                } else {
+                    PortalCarriageBuilder.stampPairStructure(overworld, structure, dims, PortalTestSession.PAIR_KEY);
+                }
+                if (tributeRoom) {
+                    games.brennan.dungeontrain.portal.tribute.TributeRoomFloor.lay(overworld, roomOrigin, roomSize);
+                    games.brennan.dungeontrain.portal.tribute.TributeTvButton.place(overworld,
+                        net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(roomOrigin, roomOrigin.offset(roomSize.getX() - 1, roomSize.getY() - 1, roomSize.getZ() - 1)));
+                }
+                if (tributeBlob != null) {
+                    games.brennan.dungeontrain.portal.tribute.TributeRoomHeads.dress(
+                        overworld, roomOrigin, roomSize, tributeBlob.owner(), tributeBlob.ownerName());
+                    games.brennan.dungeontrain.compat.vista.TvBlocks.tuneTributeTvs(overworld,
+                        net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(roomOrigin, roomOrigin.offset(roomSize.getX() - 1, roomSize.getY() - 1, roomSize.getZ() - 1)));
+                }
+            });
+        // The author is about to be stood in it.
+        // Around where they will stand, as a crossing does; a room of several chunks finishes behind them.
+        games.brennan.dungeontrain.portal.PortalChunkDimension.finishAround(overworld, dims, PortalTestSession.PAIR_KEY,
+            structure, arrival.getX(), arrival.getZ());
 
         if (previous != GameType.CREATIVE) player.setGameMode(GameType.CREATIVE);
 
-        player.teleportTo(overworld, arrival.getX() + 0.5, arrival.getY(), arrival.getZ() + 0.5,
-            FACE_EAST, 0.0f);
+        // The tribute room is arrived at as a death visit arrives: on the red carpet, facing its TV.
+        // Any other room — or a tribute room with no TV left — stands the author in the entry doorway.
+        games.brennan.dungeontrain.portal.tribute.TributeRoomCamera.Pose carpet = tributeRoom
+            ? games.brennan.dungeontrain.portal.tribute.TributeRoomVisitService.arrivalPose(overworld,
+                net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(roomOrigin,
+                    roomOrigin.offset(roomSize.getX() - 1, roomSize.getY() - 1, roomSize.getZ() - 1)))
+            : null;
+        if (carpet != null) {
+            player.teleportTo(overworld, carpet.x(), carpet.y(), carpet.z(), carpet.yaw(), carpet.pitch());
+        } else {
+            player.teleportTo(overworld, arrival.getX() + 0.5, arrival.getY(), arrival.getZ() + 0.5,
+                FACE_EAST, 0.0f);
+        }
         DungeonTrainNet.sendTo(player, PortalTestSessionPacket.active(player,
-            games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch.shownName(roomName)));
+            WorkbenchTestScratch.shownName(roomName)));
         // The room's own light. In play PortalCarriageEvents sends this to whoever stands inside a
         // live pair's room, on the same box; a test session is not a pair, so nothing there sees
         // it, and a room set to Daylight tested dark — which is precisely what the test is for.
         sendSky(player, dims, layout, structure);
+        // The tribute TV replays its owner's last death, as it does on the train.
+        if (tributeBlob != null) {
+            games.brennan.dungeontrain.portal.tribute.TributeRoomPlacement.sendReport(overworld, player, roomOrigin, roomSize, tributeBlob);
+            games.brennan.dungeontrain.portal.tribute.TributeRoomPlacement.showBanner(player, tributeBlob);
+        }
 
         LOGGER.info("[DungeonTrain] portal test: stamped '{}' ({}x{}x{}) at {} for {} — arrival {}, salt={}",
             roomName, roomSize.getX(), roomSize.getY(), roomSize.getZ(), structure.origin(),
             player.getName().getString(), arrival, structure.seedSalt());
 
-        source.sendSuccess(() -> Component.translatable("chat.dungeontrain.portal.you_re_doorway_corridor", games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch.shownName(roomName)).withStyle(ChatFormatting.AQUA), false);
+        source.sendSuccess(() -> Component.translatable("chat.dungeontrain.portal.you_re_doorway_corridor", WorkbenchTestScratch.shownName(roomName)).withStyle(ChatFormatting.AQUA), false);
         return 1;
     }
 
@@ -592,16 +656,8 @@ public final class PortalTestCommand {
         return 1;
     }
 
-    /** Remove every entity but a player from a test window — nothing else lives in the test band. */
     private static int discardMobs(ServerLevel level, BoundingBox box) {
-        int removed = 0;
-        for (net.minecraft.world.entity.Entity entity : level.getEntities(
-                (net.minecraft.world.entity.Entity) null, net.minecraft.world.phys.AABB.of(box),
-                entity -> !(entity instanceof net.minecraft.world.entity.player.Player))) {
-            entity.discard();
-            removed++;
-        }
-        return removed;
+        return games.brennan.dungeontrain.portal.PortalTestSweep.discardMobs(level, box);
     }
 
     /** The same lift the live path sends — {@code PortalCarriageEvents.sendSkyFor} — for this one player. */
@@ -673,8 +729,12 @@ public final class PortalTestCommand {
         // that box would leave every copy the ticker grew standing under the world. The structure
         // knows its own tiled bounds; union them with the footprint and clear the lot. Blunt is
         // right here: the test band holds nothing else to protect.
-        BoundingBox window = windowBox(overworld, session.structure(), dims);
+        BoundingBox window = session.tributeTubes()
+            ? games.brennan.dungeontrain.portal.tribute.TributeRoomCorridors.windowFor(overworld, session.structure(), dims)
+            : windowBox(overworld, session.structure(), dims);
         int cleared = PortalClear.clearBox(overworld, window, PortalCorridorMask.NONE);
+        // An Endless open chunk's plain runs out past the window, to the fog.
+        games.brennan.dungeontrain.portal.PortalGroundPlain.erase(overworld, session.structure(), dims);
         // And the room's mobs. A live room's are carried to its next site, so the clear leaves them;
         // a test room has no next site, and the next test is stamped on this same spot — so a chunk
         // dimension's villagers used to turn up in the Nether room tested after it.
@@ -684,25 +744,14 @@ public final class PortalTestCommand {
                 + "mob(s) of '{}'",
             player.getName().getString(), fmt(session.pos()), cleared, removed, session.roomName());
 
-        source.sendSuccess(() -> Component.translatable("chat.dungeontrain.portal.back_plot_test_has", games.brennan.dungeontrain.editor.workbench.WorkbenchTestScratch.shownName(session.roomName())).withStyle(ChatFormatting.GRAY), false);
+        source.sendSuccess(() -> Component.translatable("chat.dungeontrain.portal.back_plot_test_has", WorkbenchTestScratch.shownName(session.roomName())).withStyle(ChatFormatting.GRAY), false);
         return 1;
     }
 
-    /**
-     * The footprint and every copy the tiler grew around it, as one box. Public for
-     * {@code editor.TestCopyMobs}, which asks whether a spawn lands inside a test copy.
-     */
+    /** The footprint and every copy the tiler grew around it, as one box — see {@link games.brennan.dungeontrain.portal.PortalTestSweep}. */
     public static BoundingBox windowBox(ServerLevel level, PortalStructure structure,
                                          CarriageDims dims) {
-        BoundingBox footprint = PortalCarriageBuilder.footprintOf(level, structure, dims);
-        PortalCarriageLayout layout = PortalCarriageBuilder.layoutFor(dims, structure.kind());
-        return new BoundingBox(
-            Math.min(footprint.minX(), structure.tiledMinX(dims, layout) - 1),
-            footprint.minY(),
-            Math.min(footprint.minZ(), structure.tiledMinZ(dims, layout) - 1),
-            Math.max(footprint.maxX(), structure.tiledMaxX(dims, layout) + 1),
-            Math.max(footprint.maxY(), structure.origin().getY() + structure.roomSize().getY() + 1),
-            Math.max(footprint.maxZ(), structure.tiledMaxZ(dims, layout) + 1));
+        return games.brennan.dungeontrain.portal.PortalTestSweep.windowBox(level, structure, dims);
     }
 
     /**

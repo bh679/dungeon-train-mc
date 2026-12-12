@@ -42,6 +42,9 @@ import java.util.List;
  * ({@link PlayerFreePlayIntegrity}): one player in Free Play puts everyone on the world in Free Play,
  * for good, since items move between players.</p>
  *
+ * <p>{@link ProfileIntegrity} is per player and comes from the disk: one of the player's own
+ * cross-world progress files was changed outside the game. It holds until that file is reset.</p>
+ *
  * <p>{@link OperatorIntegrity} (someone online has cheats) is session-wide too,
  * but it is the one source that also stamps the player: each operator's own run
  * is marked permanently, so {@code /op} → cheat → {@code /deop} can't launder
@@ -106,8 +109,30 @@ public final class RunIntegrity {
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
+            || ServerCommandIntegrity.isWorldFreePlay()
+            || WorldSettingsIntegrity.isWorldFreePlay()
             || PlayerFreePlayIntegrity.isWorldFreePlay()
+            || ProfileIntegrity.isPlayerFreePlay(player)
             || isPermanentlyCheated(player);
+    }
+
+    /**
+     * Is this run kept off the live record? True in Free Play ({@link #isCheated}) and in Test mode
+     * (a perks test world, {@link games.brennan.dungeontrain.perks.PerksGate#isTestWorld}).
+     *
+     * <p>Test mode is live play plus perks: none of Free Play's behaviour (commands, prompts, the
+     * Free Play badge or chest), but like Free Play nothing it does may reach the live record. So
+     * every gate that keeps a run's results away from the relay, Discord, leaderboards, shared pools
+     * or the player's lifetime stats asks this; every gate that is Free Play behaviour asks
+     * {@link #isCheated}. The two combine: cheating inside a test world is both.</p>
+     */
+    public static boolean isOffRecord(ServerPlayer player) {
+        return isOffRecordWorld() || isCheated(player);
+    }
+
+    /** The world-only half of {@link #isOffRecord}, for callers with no player (relay queue, config gates). */
+    public static boolean isOffRecordWorld() {
+        return games.brennan.dungeontrain.perks.PerksGate.isTestWorld();
     }
 
     /**
@@ -152,7 +177,10 @@ public final class RunIntegrity {
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
+            || ServerCommandIntegrity.isWorldFreePlay()
+            || WorldSettingsIntegrity.isWorldFreePlay()
             || PlayerFreePlayIntegrity.isWorldFreePlay()
+            || ProfileIntegrity.isPlayerFreePlay(player)
             || isPermanentlyCheated(player);
     }
 
@@ -176,6 +204,8 @@ public final class RunIntegrity {
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
+            || ServerCommandIntegrity.isWorldFreePlay()
+            || WorldSettingsIntegrity.isWorldFreePlay()
             || PlayerFreePlayIntegrity.isWorldFreePlay();
     }
 
@@ -198,6 +228,8 @@ public final class RunIntegrity {
         applyFreePlayEffect(player);
         LOGGER.info("[DungeonTrain] Run is now Free Play for {} — {}",
             player.getName().getString(), cause.getString());
+        // Free Play opens /dungeontrain perks in tab completion, for everyone the world now covers.
+        games.brennan.dungeontrain.command.PerksCommandVisibility.refreshAll(player.getServer());
         if (wasVisible) {
             // Already visibly in Free Play this session (the AIS, DT-config or custom-content
             // notice on join) — record the permanent taint quietly, no second chat line /
@@ -217,6 +249,25 @@ public final class RunIntegrity {
     public static void spreadToWorld(ServerPlayer player) {
         if (!isPermanentlyCheated(player) || PlayerFreePlayIntegrity.isWorldFreePlay()) return;
         PlayerFreePlayIntegrity.markWorld(player, recordedCause(player), isVisiblySessionFreePlay());
+    }
+
+    /**
+     * A world-level Free Play source just tripped (a server-side command, an easier world setting):
+     * bring everyone online into line — the badge, the Ender Chest, and one chat line naming why.
+     *
+     * <p>Players already permanently Free Play are only re-badged: they were told when their own run
+     * went. When the session was already visibly Free Play before this tripped
+     * ({@code wasVisible}) nobody is told again — the badge did not change.</p>
+     */
+    static void announceWorldFreePlay(net.minecraft.server.MinecraftServer server, Component cause,
+                                      boolean wasVisible) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            applyFreePlayEffect(player);
+            games.brennan.dungeontrain.compat.EnderChestLockBridge.engage(player);
+            if (wasVisible || isPermanentlyCheated(player)) continue;
+            sendFreePlayNotice(player, cause);
+        }
+        games.brennan.dungeontrain.command.PerksCommandVisibility.refreshAll(server);
     }
 
     /**
@@ -277,6 +328,22 @@ public final class RunIntegrity {
     }
 
 
+    /** Apply the permanent {@code Test} marker effect (Test mode), as {@link #applyFreePlayEffect} does Free Play's. */
+    public static void applyTestModeEffect(ServerPlayer player) {
+        player.addEffect(new MobEffectInstance(
+            ModMobEffects.TEST_MODE, -1, 0,
+            /* ambient */ true, /* visible particles */ false, /* showIcon */ true));
+    }
+
+    /** The {@code Test} badge on exactly while the world is a perks test world. */
+    public static void reconcileTestModeEffect(ServerPlayer player) {
+        if (isOffRecordWorld()) {
+            applyTestModeEffect(player);
+        } else {
+            player.removeEffect(ModMobEffects.TEST_MODE);
+        }
+    }
+
     /**
      * Why is this run Free Play right now — every currently-active reason, in the order the login
      * notices announce them ({@code CheatDetectionEvents.onLogin}): changed AIS data, changed DT
@@ -320,10 +387,19 @@ public final class RunIntegrity {
         if (KeepInventoryIntegrity.isWorldFreePlay()) {
             causes.add(sessionCause("keep_inventory", List.of()));
         }
+        if (ServerCommandIntegrity.isWorldFreePlay()) {
+            causes.add(new FreePlayCause(ServerCommandIntegrity.cause(), null));
+        }
+        if (WorldSettingsIntegrity.isWorldFreePlay()) {
+            causes.add(new FreePlayCause(WorldSettingsIntegrity.cause(), null));
+        }
         if (PlayerFreePlayIntegrity.isWorldFreePlay() && !PlayerFreePlayIntegrity.isSource(player)) {
             // Somebody else on this world went Free Play. Named, like the operator cause, because
             // a badge that arrived through another player's action reads as arbitrary otherwise.
             causes.add(new FreePlayCause(PlayerFreePlayIntegrity.cause(), null));
+        }
+        if (ProfileIntegrity.isPlayerFreePlay(player)) {
+            causes.add(new FreePlayCause(ProfileIntegrity.cause(), null));
         }
         if (isPermanentlyCheated(player)) {
             causes.add(new FreePlayCause(recordedCause(player), null));

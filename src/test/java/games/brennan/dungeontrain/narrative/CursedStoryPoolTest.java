@@ -148,4 +148,19 @@ final class CursedStoryPoolTest {
     void oldestFirstWhenFresh() {
         assertEquals(1, CursedStoryPool.firstUntold(THREE, Set.of(), Set.of()).orElseThrow().id());
     }
+
+    @Test
+    @DisplayName("the mailbox's list is every story neither read nor handed out this life, oldest first")
+    void allUntoldListsEveryWaitingStory() {
+        assertEquals(List.of(1, 3), CursedStoryPool.allUntold(THREE, Set.of("2"), Set.of()).stream()
+            .map(Story::id).toList());
+        assertTrue(CursedStoryPool.allUntold(THREE, Set.of("1"), Set.of(2, 3)).isEmpty());
+    }
+
+    @Test
+    @DisplayName("dev test stories sit above the real id range")
+    void devStubIds() {
+        assertTrue(CursedStoryPool.isDevStub(CursedStoryPool.DEV_STUB_ID_BASE));
+        assertTrue(!CursedStoryPool.isDevStub(12345));
+    }
 }

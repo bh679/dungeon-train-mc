@@ -132,7 +132,7 @@ public final class EditorScreenActions {
     }
 
     /**
-     * Save · Rename · Move · Remove | Undo · Redo · Offset | Open files | (contents: Reroll carriage) | Reset ·
+     * Save · Rename · Move · Remove | Undo · Redo · Offset · Flip | Open files | (contents: Reroll carriage) | Reset ·
      * Clear | Submit, in that order.
      *
      * <p>{@code relayId} is the selected template's row on the relay, which the pane it is drawn in
@@ -168,6 +168,8 @@ public final class EditorScreenActions {
             EditorHistoryState.redoLabel(), EditorScreenLang.REDO_NOTHING));
         // Sliding the build is an edit like the two before it; the arrow only opens the row of directions.
         out.add(OffsetControls.toggleIcon(ctx.hasSelection()));
+        // Mirroring is the other whole-plot edit; its button opens the axis row in the same slot.
+        out.add(FlipControls.toggleIcon(ctx.hasSelection()));
 
         out.add(openFilesIcon(ctx));
 
@@ -575,6 +577,7 @@ public final class EditorScreenActions {
                                                      Supplier<String> roomMode) {
         List<CommandMenuEntry> out = new ArrayList<>();
         if (!ctx.hasSelection()) return out;
+        addIfPresent(out, datesEntry(ctx));
         if (ctx.category() == PlotCategory.PORTALS) {
             for (CommandMenuEntry row : portalRows.get()) {
                 if (!isRoomSizeRow(row)) out.add(row);
@@ -590,6 +593,27 @@ public final class EditorScreenActions {
     }
 
     /**
+     * "Dates: Christmas" (or "Dates: Any time"), opening the Dates picker: the same picker as the
+     * sheet's Dates line, on the settings page where the other per-template switches live. Null for
+     * a template with no spawn gate.
+     */
+    static CommandMenuEntry datesEntry(Ctx ctx) {
+        EditorTypeMenusPacket.Variant v = ctx.variant();
+        if (v.phaseMask() == EditorTypeMenusPacket.Variant.NO_GATE) return null;
+        VariantKey key = ctx.selection();
+        return games.brennan.dungeontrain.client.menu.DatePeriodPickerScreen.forTemplate(
+                key.category(), key.modelId(), key.modelName(), v.displayName(), v.periods())
+            .map(picker -> {
+                String value = v.periods().isEmpty()
+                    ? EditorScreenLang.text(EditorScreenLang.SHEET_DATES_ANY)
+                    : games.brennan.dungeontrain.client.menu.DatePeriodPickerScreen.periodNames(v.periods());
+                return (CommandMenuEntry) new CommandMenuEntry.DrillIn(
+                    EditorScreenLang.text(EditorScreenLang.SHEET_DATES) + ": " + value, picker, !v.periods().isEmpty());
+            })
+            .orElse(null);
+    }
+
+    /**
      * The room rows for the selection, or none when it is not a room the screen can describe.
      *
      * <p>Two sources, and which one is a matter of freshness rather than of reach. Standing in the
@@ -601,12 +625,37 @@ public final class EditorScreenActions {
      * stood-in requirement it always had.</p>
      */
     public static List<CommandMenuEntry> roomRows(Ctx ctx) {
+        if (ctx.hasSelection() && ctx.category() == PlotCategory.TRACKS) return stairsPlatformRows(ctx);
         if (!ctx.hasSelection() || ctx.category() != PlotCategory.PORTALS) return List.of();
         if (ctx.standingInSelection()) return EditorMenuScreen.portalRows();
         EditorRosterIndex.Extras x = ctx.extras();
         if (!x.hasRoom()) return List.of();
         return EditorMenuScreen.portalRows(x.roomMode(), x.roomLength(), x.roomWidth(), x.roomHeight(),
             games.brennan.dungeontrain.client.menu.EditorMenuPortalRows.prefixFor(ctx.selection().modelName()));
+    }
+
+    /**
+     * Length / width / height for a selected stairs platform — the one Tracks template whose box the
+     * author chooses — from its roster entry, sent to {@code tracks platform variant <name>}.
+     */
+    private static List<CommandMenuEntry> stairsPlatformRows(Ctx ctx) {
+        if (!games.brennan.dungeontrain.client.menu.EditorPlotLabelsRenderer.STAIRS_PLATFORM_MODEL_ID
+                .equals(ctx.selection().modelId())) {
+            return List.of();
+        }
+        EditorRosterIndex.Extras x = ctx.extras();
+        if (x.roomLength() == games.brennan.dungeontrain.net.EditorStatusPacket.NO_SIZE) return List.of();
+        String prefix = games.brennan.dungeontrain.client.menu.plot.EditorPlotTeleport.STAIRS_PLATFORM_COMMAND
+            + " variant " + ctx.selection().modelName();
+        List<CommandMenuEntry> out = new java.util.ArrayList<>();
+        java.util.function.Consumer<CommandMenuEntry> add = e -> { if (e != null) out.add(e); };
+        add.accept(games.brennan.dungeontrain.client.menu.EditorMenuPortalRows.sizeRowFor("length",
+            games.brennan.dungeontrain.client.menu.MenuLang.t("editor.length"), x.roomLength(), prefix));
+        add.accept(games.brennan.dungeontrain.client.menu.EditorMenuPortalRows.sizeRowFor("width",
+            games.brennan.dungeontrain.client.menu.MenuLang.t("editor.width"), x.roomWidth(), prefix));
+        add.accept(games.brennan.dungeontrain.client.menu.EditorMenuPortalRows.sizeRowFor("height",
+            games.brennan.dungeontrain.client.menu.MenuLang.t("editor.height"), x.roomHeight(), prefix));
+        return out;
     }
 
     /** The selection's settings tag, from the same source {@link #roomRows} reads. */

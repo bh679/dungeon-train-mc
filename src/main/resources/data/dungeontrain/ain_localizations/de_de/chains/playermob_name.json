@@ -39,6 +39,22 @@
         {
           "ref": "adventureitemnames:colors",
           "weight": 20.0
+        },
+        {
+          "ref": "adventureitemnames:mc_streamers",
+          "weight": 50.0
+        },
+        {
+          "ref": "adventureitemnames:discord_people",
+          "weight": 100.0
+        },
+        {
+          "ref": "adventureitemnames:name_plus_ending",
+          "weight": 100.0
+        },
+        {
+          "ref": "adventureitemnames:formula_name",
+          "weight": 100.0
         }
       ]
     },
@@ -47,20 +63,91 @@
       "connection": " ",
       "newline": false,
       "label": "Nachname",
-      "refs": []
+      "refs": [
+        {
+          "ref": "adventureitemnames:formula_name",
+          "weight": 10.0
+        },
+        {
+          "ref": "adventureitemnames:names",
+          "weight": 20.0
+        },
+        {
+          "ref": "adventureitemnames:name_plus_ending",
+          "weight": 21.0
+        }
+      ]
     },
     {
       "chance": 0.2,
       "connection": " ",
       "newline": false,
       "label": "Fan",
-      "refs": []
+      "skip_if": [
+        0,
+        2,
+        5
+      ],
+      "chance_if": [
+        {
+          "when": [
+            {
+              "segment": 1,
+              "refs": [
+                "adventureitemnames:discord_people",
+                "dungeontrain:backers"
+              ]
+            }
+          ],
+          "chance": 0.5
+        }
+      ],
+      "refs": [
+        {
+          "ref": "adventureitemnames:fan_suffix",
+          "weight": 4.0
+        }
+      ]
     },
     {
       "chance": 0.3,
       "connection": "",
       "newline": false,
       "label": "Suffix",
+      "skip_if": [
+        0,
+        2,
+        5
+      ],
+      "chance_if": [
+        {
+          "when": [
+            {
+              "segment": 1,
+              "refs": [
+                "adventureitemnames:discord_people",
+                "dungeontrain:backers"
+              ]
+            },
+            {
+              "segment": 3
+            }
+          ],
+          "chance": 0.04
+        },
+        {
+          "when": [
+            {
+              "segment": 1,
+              "refs": [
+                "adventureitemnames:discord_people",
+                "dungeontrain:backers"
+              ]
+            }
+          ],
+          "chance": 0.8
+        }
+      ],
       "refs": [
         {
           "ref": "adventureitemnames:playernamesuffix",

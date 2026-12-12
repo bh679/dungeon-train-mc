@@ -89,20 +89,41 @@ public final class EnderChestLockBridge {
      * stash stays where it is.</p>
      */
     public static void install() {
-        EnderChestStore.registerSlotProvider((player, defaultKey) -> {
-            if (RunIntegrity.isCheated(player)) {
-                return FREE_PLAY_SLOT;
-            }
-            if (!DungeonTrainConfig.getDifficultyIsolatedStash()) {
-                return null; // defer to the plain game-mode key
-            }
-            String suffix = DifficultyPartition.suffixFor(player.level().getDifficulty());
-            return suffix.isEmpty() ? null : defaultKey + suffix;
-        });
+        EnderChestStore.registerSlotProvider(EnderChestLockBridge::overrideSlotKey);
         active = true;
         LOGGER.info("[DungeonTrain] Ender Chest slots installed — Free Play uses '{}'; "
                 + "difficulty-isolated stash: {}.",
             FREE_PLAY_SLOT, DungeonTrainConfig.getDifficultyIsolatedStash());
+    }
+
+    /**
+     * The ECP slot key {@code player}'s live Ender Chest stands for right now: ECP's own game-mode key
+     * with DT's override applied. ECP 0.7.0 keeps its resolved key private, so this repeats its fold;
+     * DT's provider is the only one registered. Used to label backups and to guard an Ender Chest
+     * restore (player-backups on the relay).
+     */
+    public static String effectiveSlotKey(ServerPlayer player) {
+        String mode = player.gameMode.getGameModeForPlayer().getSerializedName();
+        if (!active) return mode;
+        String override = overrideSlotKey(player, mode);
+        return override != null ? override : mode;
+    }
+
+    /** DT's slot-key override, or null to keep {@code defaultKey}. See {@link #install()}. */
+    private static String overrideSlotKey(ServerPlayer player, String defaultKey) {
+        if (RunIntegrity.isCheated(player)) {
+            return FREE_PLAY_SLOT;
+        }
+        if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
+            // Test mode is its own profile, like a difficulty — whatever the isolation config, so
+            // a test world can never read or write a live chest (ECP takes any slot string).
+            return defaultKey + DifficultyPartition.suffixFor(games.brennan.dungeontrain.perks.PerksGate.TEST_PROFILE);
+        }
+        if (!DungeonTrainConfig.getDifficultyIsolatedStash()) {
+            return null; // defer to the plain game-mode key
+        }
+        String suffix = DifficultyPartition.suffixFor(player.level().getDifficulty());
+        return suffix.isEmpty() ? null : defaultKey + suffix;
     }
 
     /**
@@ -196,9 +217,13 @@ public final class EnderChestLockBridge {
         if (!active) {
             return Optional.empty();
         }
+        boolean cheated = RunIntegrity.isCheated(player);
+        if (!cheated && games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
+            return EnderChestLabel.testModeTitle(baseTitle);
+        }
         return EnderChestLabel.titleFor(
             baseTitle,
-            RunIntegrity.isCheated(player),
+            cheated,
             player.gameMode.getGameModeForPlayer(),
             player.level().getDifficulty(),
             DungeonTrainConfig.getDifficultyIsolatedStash());

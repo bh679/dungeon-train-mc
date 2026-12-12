@@ -40,6 +40,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -176,6 +177,7 @@ public final class VariantOverlayRenderer {
      * Same {@code null}-means-empty convention as {@link #LAST_DOOR_GHOSTS_KEY}.
      */
     private static final Map<UUID, String> LAST_TUNNEL_ENVELOPE_KEY = new HashMap<>();
+    private static final Map<UUID, String> LAST_SHELL_FADE_KEY = new HashMap<>();
 
     /**
      * Per-player dedup key for the variant-cell mob ghosts — the plot key plus every ghosted cell and
@@ -210,6 +212,7 @@ public final class VariantOverlayRenderer {
         LAST_STRAYS_KEY.clear();
         LAST_DOOR_GHOSTS_KEY.clear();
         LAST_TUNNEL_ENVELOPE_KEY.clear();
+        LAST_SHELL_FADE_KEY.clear();
         LAST_MOB_GHOSTS_KEY.clear();
         EditorPlotSky.clearAll();
         EditorMirrorPlotSync.clearAll();
@@ -335,6 +338,7 @@ public final class VariantOverlayRenderer {
             pushStraysSnapshot(player);
             pushDoorGhostsSnapshot(player, dims);
             pushTunnelEnvelopeSnapshot(player, dims);
+            pushShellFadeSnapshot(player, level);
             pushMobGhostsSnapshot(player, level, dims);
             // Light a portal room's plot with the room's own Sky — the lighting it will ship with,
             // rather than the dark box it was authored in until now.
@@ -457,16 +461,23 @@ public final class VariantOverlayRenderer {
                 String frame = chunk.get();
                 boolean chunkDevmode = EditorDevMode.isEnabled();
                 boolean[] chunkMirror = mirrorAxesAt(player, dims);
+                // The frame's weight and spawn gate, so the menu's Weight / Min Lv / Max Lv / Phases /
+                // Stage rows show and edit them as they do every other template's.
+                games.brennan.dungeontrain.portal.chunkframe.ChunkFrameMeta chunkMeta =
+                    games.brennan.dungeontrain.portal.chunkframe.ChunkFrameMetaStore.get(frame);
+                games.brennan.dungeontrain.template.TemplateGate chunkGate = chunkMeta.gate();
+                String chunkStage = chunkMeta.stageId() == null ? "" : chunkMeta.stageId();
                 String chunkKey = "CHUNK_FRAMES|" + frame + "|" + chunkDevmode
-                    + "|" + chunkMirror[0] + chunkMirror[1] + chunkMirror[2] + chunkMirror[3];
+                    + "|" + chunkMirror[0] + chunkMirror[1] + chunkMirror[2] + chunkMirror[3]
+                    + "|" + chunkMeta.weight() + "|" + chunkGate + "|" + chunkStage;
                 if (chunkKey.equals(prev)) return;
                 LAST_STATUS.put(uuid, chunkKey);
                 DungeonTrainNet.sendTo(player, new EditorStatusPacket(
                     PlotCategory.CHUNK_FRAMES.id(), frame, ChunkFrameEditor.MODEL_ID, frame,
-                    chunkDevmode, EditorStatusPacket.NO_WEIGHT,
-                    0, EditorStatusPacket.MAX_LEVEL_ALL, EditorStatusPacket.ALL_PHASES_MASK,
+                    chunkDevmode, chunkMeta.weight(),
+                    chunkGate.minLevel(), chunkGate.maxLevel(), TrainPhase.toMask(chunkGate.phases()),
                     false, chunkMirror[0], chunkMirror[1], chunkMirror[2], chunkMirror[3],
-                    Collections.emptySet(), ""));
+                    Collections.emptySet(), chunkStage));
                 return;
             }
         }
@@ -792,7 +803,8 @@ public final class VariantOverlayRenderer {
             if (located.isPresent()) {
                 Template model = located.get().model();
                 currentId = model.id();
-                currentName = modelNameFor(model);
+                // A frame's variantName is its kind tag, but its label is keyed by the frame name.
+                currentName = model instanceof Template.ChunkFrame frame ? frame.name() : modelNameFor(model);
             }
         }
 
@@ -823,6 +835,7 @@ public final class VariantOverlayRenderer {
                 // the icon it had.
                 .append('/').append(l.copiesFloorBlock())
                 .append('/').append(l.copiesRoofBlock())
+                .append('/').append(l.note())
                 .append(l.inPlot() ? "*" : "").append(';');
         }
         String snapshotKey = keyBuf.toString();
@@ -843,7 +856,7 @@ public final class VariantOverlayRenderer {
                 l.category(), l.modelId(), l.modelName(),
                 l.inPlot(), l.isUser(), l.isImported(),
                 l.roomLength(), l.roomWidth(), l.roomHeight(), l.roomMode(),
-                l.copiesFloorBlock(), l.copiesRoofBlock(), l.copiesFloorHeight()));
+                l.copiesFloorBlock(), l.copiesRoofBlock(), l.copiesFloorHeight(), l.note()));
         }
         EditorPlotLabels.Label first = labels.get(0);
         LOGGER.info("[DungeonTrain] EditorPlotLabels: send {} entries (category {}, first '{}' weight={} @ {}) to {}",
@@ -968,7 +981,8 @@ public final class VariantOverlayRenderer {
         keyBuf.append(v.name()).append('~').append(v.displayName()).append('=').append(v.weight())
             .append('@').append(v.minLevel()).append('-').append(v.maxLevel())
             .append('p').append(v.phaseMask())
-            .append('s').append(String.join("|", v.stageIds())).append(',');
+            .append('s').append(String.join("|", v.stageIds()))
+            .append('d').append(String.join("|", v.periods())).append(',');
     }
 
     private static void clearTypeMenusIfStale(ServerPlayer player) {
@@ -1032,19 +1046,34 @@ public final class VariantOverlayRenderer {
         String stageId = EditorStageSelection.effective();
         if (stageId == null) return;
         UUID uuid = player.getUUID();
-        String key = "g" + StageBlockIndex.generation() + ":" + stageId;
-        if (key.equals(LAST_STAGE_ICON_KEY.get(uuid))) return;
-        LAST_STAGE_ICON_KEY.put(uuid, key);
         games.brennan.dungeontrain.template.StagePalette pal =
             games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.paletteFor(stageId);
+        games.brennan.dungeontrain.template.StagePalette trackPal =
+            games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.paletteFor(
+                games.brennan.dungeontrain.template.TrackStage.DEFAULT);
+        // Palette edits land in stages.json without moving the index generation, so the key
+        // carries both palettes too.
+        String key = "g" + StageBlockIndex.generation() + ":" + stageId + ":" + pal.hashCode()
+            + ":" + trackPal.hashCode();
+        if (key.equals(LAST_STAGE_ICON_KEY.get(uuid))) return;
+        LAST_STAGE_ICON_KEY.put(uuid, key);
         java.util.List<games.brennan.dungeontrain.net.StageIconPalettePacket.Entry> entries = new java.util.ArrayList<>();
-        for (games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.Placeholder p
-                : games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.placeholders()) {
-            entries.add(new games.brennan.dungeontrain.net.StageIconPalettePacket.Entry(p.name(),
-                games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.effectiveTarget(p, pal),
-                games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.isRepeat(p, pal)));
-        }
+        addIconEntries(entries, games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.placeholders(), pal);
+        // Track Stage names never collide with Stage ones, so one feed carries both sets.
+        addIconEntries(entries, games.brennan.dungeontrain.block.stage.TrackStagePlaceholderBlocks.placeholders(),
+            trackPal);
         DungeonTrainNet.sendTo(player, new games.brennan.dungeontrain.net.StageIconPalettePacket(stageId, entries));
+    }
+
+    private static void addIconEntries(
+            java.util.List<games.brennan.dungeontrain.net.StageIconPalettePacket.Entry> into,
+            java.util.List<games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.Placeholder> set,
+            games.brennan.dungeontrain.template.StagePalette pal) {
+        for (games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.Placeholder p : set) {
+            into.add(new games.brennan.dungeontrain.net.StageIconPalettePacket.Entry(p.name(),
+                games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.effectiveTarget(p, pal),
+                games.brennan.dungeontrain.block.stage.PlaceholderBlockSet.isRepeat(p, pal)));
+        }
     }
 
     /**
@@ -1197,6 +1226,36 @@ public final class VariantOverlayRenderer {
             new games.brennan.dungeontrain.net.EditorTunnelEnvelopePacket(boxes));
     }
 
+    /**
+     * Push the shell boxes of the Workbench's staged contents builds while the Workbench is resident,
+     * so the client draws the shells' stage placeholders faint. Keyed on the boxes like the tunnel
+     * envelope: a steady Workbench sends nothing, and leaving it clears.
+     */
+    private static void pushShellFadeSnapshot(ServerPlayer player, ServerLevel level) {
+        if (!EditorStampedCategoryState.isActive(EditorCategory.WORKBENCH)) {
+            clearShellFadeIfStale(player);
+            return;
+        }
+        List<net.minecraft.world.level.levelgen.structure.BoundingBox> boxes =
+            WorkbenchEditor.shellBoxes(level.getServer().overworld());
+        if (boxes.isEmpty()) {
+            clearShellFadeIfStale(player);
+            return;
+        }
+        String key = EditorTunnelEnvelopes.key(boxes);
+        UUID uuid = player.getUUID();
+        if (key.equals(LAST_SHELL_FADE_KEY.get(uuid))) return;
+        LAST_SHELL_FADE_KEY.put(uuid, key);
+        DungeonTrainNet.sendTo(player, new games.brennan.dungeontrain.net.WorkbenchShellFadePacket(boxes));
+    }
+
+    /** Send the empty shell-fade packet if the player previously had a non-empty snapshot. */
+    private static void clearShellFadeIfStale(ServerPlayer player) {
+        if (LAST_SHELL_FADE_KEY.remove(player.getUUID()) != null) {
+            DungeonTrainNet.sendTo(player, games.brennan.dungeontrain.net.WorkbenchShellFadePacket.empty());
+        }
+    }
+
     /** Send the empty tunnel-envelope packet if the player previously had a non-empty snapshot. */
     private static void clearTunnelEnvelopeIfStale(ServerPlayer player) {
         if (LAST_TUNNEL_ENVELOPE_KEY.remove(player.getUUID()) != null) {
@@ -1248,9 +1307,11 @@ public final class VariantOverlayRenderer {
             VariantState shown = states.get(
                 VariantEditorPreviewTicker.pickEntryIndex(plot.key(), local, states.size(), previewTick));
             if (!shown.isMob() || shown.entityId() == null) continue;
+            CompoundTag ghostNbt = slimeGhostNbt(shown, previewTick);
             ghosts.add(new games.brennan.dungeontrain.net.EditorMobGhostsPacket.Ghost(
-                plot.origin().offset(local), shown.entityId().toString(), shown.blockEntityNbt()));
+                plot.origin().offset(local), shown.entityId().toString(), ghostNbt));
             key.append('|').append(local.asLong()).append('=').append(shown.entityId());
+            if (ghostNbt != null) key.append(ghostNbt);
         }
         if (ghosts.isEmpty()) {
             clearMobGhostsIfStale(player);
@@ -1263,6 +1324,29 @@ public final class VariantOverlayRenderer {
     }
 
     /** Send the empty mob-ghost packet if the player previously had a non-empty snapshot. */
+    /**
+     * The ghost NBT for {@code shown}: its egg NBT, plus — on a slime, magma cube or End slime row —
+     * the {@link VariantSlime} size and End slime type it would spawn as, stepping through the lit
+     * ones (all of them when none is lit) on the preview's beat. An egg that bakes its own
+     * {@code Size} / {@code Variant} keeps it, as the spawn does.
+     */
+    static @org.jetbrains.annotations.Nullable CompoundTag slimeGhostNbt(VariantState shown, long previewTick) {
+        CompoundTag nbt = shown.blockEntityNbt();
+        if (!VariantSlime.isSlime(shown.entityId())) return nbt;
+        CompoundTag out = nbt == null ? new CompoundTag() : nbt.copy();
+        VariantSlime slime = shown.slime();
+        if (!out.contains("Size")) {
+            List<Integer> sizes = slime.sizes();
+            // Slime NBT stores size - 1.
+            out.putInt("Size", sizes.get((int) Math.floorMod(previewTick, (long) sizes.size())) - 1);
+        }
+        if (VariantSlime.isEndSlime(shown.entityId()) && !out.contains("Variant")) {
+            List<Integer> types = slime.types();
+            out.putInt("Variant", types.get((int) Math.floorMod(previewTick, (long) types.size())));
+        }
+        return out;
+    }
+
     private static void clearMobGhostsIfStale(ServerPlayer player) {
         if (LAST_MOB_GHOSTS_KEY.remove(player.getUUID()) != null) {
             DungeonTrainNet.sendTo(player,
@@ -1530,7 +1614,8 @@ public final class VariantOverlayRenderer {
 
         BlockPos perPlotAnchor = null;
         for (EditorPlotLabels.Label l : EditorPlotLabels.forCategory(EditorCategory.PORTALS, dims)) {
-            if (active.equals(l.modelName())) {
+            // The PORTALS labels include the chunk frames too; a frame may share a room's name.
+            if (kind.id().equals(l.modelId()) && active.equals(l.modelName())) {
                 perPlotAnchor = l.worldPos();
                 break;
             }

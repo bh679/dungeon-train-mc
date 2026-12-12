@@ -14,7 +14,8 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Lays the Stage Blocks tab out in family rows ({@link StageBlocksTabLayout}) by padding the
+ * Lays the Stage Blocks tab out in family rows ({@link StageBlocksTabLayout}), and the Dungeon Train
+ * tab in group rows ({@code registry.DungeonTrainTabLayout}), by padding the
  * screen's item list with empty stacks. A tab's own contents cannot hold blanks — it rejects empty
  * and repeated stacks — but the list the grid reads from can, and an empty stack there is an
  * ordinary empty slot: no tooltip, nothing to pick up.
@@ -37,7 +38,15 @@ public abstract class CreativeStageBlocksLayoutMixin {
         method = {"selectTab", "refreshCurrentTabContents"},
         at = @At(value = "INVOKE", target = "Lnet/minecraft/core/NonNullList;addAll(Ljava/util/Collection;)Z"))
     private Collection<ItemStack> dungeontrain$padStageBlockRows(Collection<ItemStack> items) {
-        if (selectedTab != ModCreativeTabs.STAGE_BLOCKS.get()) return items;
-        return StageBlocksTabLayout.padded(List.copyOf(items), ItemStack.EMPTY);
+        if (selectedTab == ModCreativeTabs.STAGE_BLOCKS.get()) {
+            return StageBlocksTabLayout.padded(List.copyOf(items), ItemStack.EMPTY);
+        }
+        if (selectedTab == ModCreativeTabs.NARRATIVE.get()) {
+            return games.brennan.dungeontrain.registry.DungeonTrainTabLayout.padded(List.copyOf(items), ItemStack.EMPTY);
+        }
+        if (selectedTab == ModCreativeTabs.TRACK_STAGE_BLOCKS.get()) {
+            return StageBlocksTabLayout.trackPadded(List.copyOf(items), ItemStack.EMPTY);
+        }
+        return items;
     }
 }

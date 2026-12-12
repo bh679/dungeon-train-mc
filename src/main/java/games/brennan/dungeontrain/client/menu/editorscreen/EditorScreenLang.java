@@ -17,6 +17,15 @@ public final class EditorScreenLang {
     public static final String TAB_GROUPS = PREFIX + "tab.groups";
     public static final String TAB_SETTINGS = PREFIX + "tab.settings";
     public static final String TAB_EXIT = PREFIX + "tab.exit";
+    public static final String TAB_QUICK = PREFIX + "tab.quick";
+    public static final String QUICK_MIRROR = PREFIX + "quick.mirror";
+    public static final String QUICK_MENUS = PREFIX + "quick.menus";
+    public static final String QUICK_FRAME = PREFIX + "quick.frame";
+    public static final String QUICK_ON = PREFIX + "quick.on";
+    public static final String QUICK_OFF = PREFIX + "quick.off";
+    public static final String QUICK_MIRROR_TIP = PREFIX + "quick.mirror.tip";
+    public static final String QUICK_MENUS_TIP = PREFIX + "quick.menus.tip";
+    public static final String QUICK_FRAME_TIP = PREFIX + "quick.frame.tip";
 
     /** The category strip under the Templates tab's filter row — these were the tabs once. */
     public static final String TAB_ALL = PREFIX + "tab.all";
@@ -90,11 +99,14 @@ public final class EditorScreenLang {
     public static final String STAGES_PALETTE_STONE = PREFIX + "stages.palette.stone";
     public static final String STAGES_PALETTE_COLOURS = PREFIX + "stages.palette.colours";
     public static final String STAGES_PALETTE_TITLE = PREFIX + "stages.palette.title";
+    /** Heads the Track palette and Track stone pages (Tracks only). */
+    public static final String STAGES_PALETTE_TRACK_TITLE = PREFIX + "stages.palette.track_title";
     public static final String STAGES_PALETTE_OVERRIDE = PREFIX + "stages.palette.override";
     public static final String STAGES_PALETTE_DERIVED = PREFIX + "stages.palette.derived";
     public static final String STAGES_PALETTE_CELL_TIP = PREFIX + "stages.palette.cell_tip";
     public static final String STAGES_PALETTE_FAMILY_TIP = PREFIX + "stages.palette.family_tip";
     public static final String STAGES_ICON_REBAKE = PREFIX + "stages.icon.rebake";
+    public static final String STAGES_ICON_REBAKE_TRACK = PREFIX + "stages.icon.rebake_track";
     /** The list's view toggle: what pressing it switches to. */
     public static final String STAGES_VIEW_GRID = PREFIX + "stages.view.grid";
     public static final String STAGES_VIEW_LIST = PREFIX + "stages.view.list";
@@ -150,6 +162,7 @@ public final class EditorScreenLang {
     public static final String CREATOR_PARENT_NEW = PREFIX + "creator.parent_new";
     /** The Whole-pool destination in the "Load under" picker, and the top-level row a carriage gets. */
     public static final String CREATOR_PARENT_WHOLE_ROOM = PREFIX + "creator.parent_whole_room";
+    public static final String CREATOR_PARENT_WHOLE_HALF = PREFIX + "creator.parent_whole_half";
     public static final String CREATOR_PARENT_TOP_LEVEL = PREFIX + "creator.parent_top_level";
     public static final String CREATOR_SUBMIT = "gui.dungeontrain.builder.profile.submit_for_review";
     public static final String CREATOR_WITHDRAW = "gui.dungeontrain.builder.profile.withdraw_submission";
@@ -195,6 +208,8 @@ public final class EditorScreenLang {
     public static final String SHEET_SHELL_WINS_ON = PREFIX + "sheet.shell_wins.on";
     public static final String SHEET_SHELL_WINS_TIP = PREFIX + "sheet.shell_wins.tip";
     public static final String SHEET_BLOCKS = PREFIX + "sheet.blocks";
+    /** A relay build's block count and stored size on one line — see {@link EditorCreatorPane#lines}. */
+    public static final String SHEET_BLOCKS_DATA = PREFIX + "sheet.blocks_data";
     public static final String SHEET_ENTITIES = PREFIX + "sheet.entities";
     public static final String SHEET_CONTAINERS = PREFIX + "sheet.containers";
     public static final String SHEET_LIGHTS = PREFIX + "sheet.lights";
@@ -223,7 +238,21 @@ public final class EditorScreenLang {
     public static final String SHEET_LEVELS_ALL = PREFIX + "sheet.levels_all";
     public static final String SHEET_STAGE = PREFIX + "sheet.stage";
     public static final String SHEET_STAGE_TOOLTIP = PREFIX + "sheet.stage_tooltip";
+    public static final String SHEET_DATES = PREFIX + "sheet.dates";
+    public static final String SHEET_DATES_ANY = PREFIX + "sheet.dates_any";
+    public static final String SHEET_DATES_TOOLTIP = PREFIX + "sheet.dates_tooltip";
     public static final String SHEET_TRAIN_SIZE = PREFIX + "sheet.train_size";
+    /** A dimensional sub-variant's visit rules: its step, seen again, and the weight after the Xth visit. */
+    public static final String SHEET_ORDER = PREFIX + "sheet.order";
+    public static final String SHEET_ORDER_ANY = PREFIX + "sheet.order_any";
+    public static final String SHEET_ORDER_STEP = PREFIX + "sheet.order_step";
+    public static final String SHEET_ORDER_TIP = PREFIX + "sheet.order_tip";
+    public static final String SHEET_SEEN_AGAIN = PREFIX + "sheet.seen_again";
+    public static final String SHEET_SEEN_AGAIN_TIP = PREFIX + "sheet.seen_again_tip";
+    public static final String SHEET_AFTER_VISITS = PREFIX + "sheet.after_visits";
+    public static final String SHEET_AFTER_VISITS_OFF = PREFIX + "sheet.after_visits_off";
+    public static final String SHEET_AFTER_VISITS_TIP = PREFIX + "sheet.after_visits_tip";
+    public static final String SHEET_LATER_WEIGHT = PREFIX + "sheet.later_weight";
     public static final String GO_HERE = PREFIX + "go_here";
     /** The header's note while a save goes up to the relay, and how it ended — see EditorUploadStatus. */
     public static final String UPLOADING = PREFIX + "upload.uploading";
@@ -240,6 +269,9 @@ public final class EditorScreenLang {
     public static final String SOURCE_MINE = PREFIX + "source.mine";
     public static final String SOURCE_COMMUNITY = PREFIX + "source.community";
     public static final String SHEET_PENDING = PREFIX + "sheet.pending";
+    /** A relay build too big to preview: "Oversized", and its block count under it. */
+    public static final String SHEET_OVERSIZED = PREFIX + "sheet.oversized";
+    public static final String SHEET_OVERSIZED_BLOCKS = PREFIX + "sheet.oversized_blocks";
 
     public static final String ICON_SAVE = PREFIX + "icon.save";
     public static final String ICON_RENAME = PREFIX + "icon.rename";
@@ -295,6 +327,7 @@ public final class EditorScreenLang {
     public static final String COMMIT_REPLACE_ON = PREFIX + "commit.replace_on";
     public static final String COMMIT_REPLACE_OFF = PREFIX + "commit.replace_off";
     public static final String COMMIT_GO = PREFIX + "commit.go";
+    public static final String COMMIT_SEND = PREFIX + "commit.send";
     /** The submit icon wears My Builds' own two words, so one decision reads the same in both. */
     public static final String ICON_SUBMIT = "gui.dungeontrain.builder.profile.submit_for_review";
     public static final String ICON_WITHDRAW = "gui.dungeontrain.builder.profile.withdraw_submission";
@@ -325,6 +358,13 @@ public final class EditorScreenLang {
     public static final String OFFSET_TIP = PREFIX + "offset.tip";
     public static final String OFFSET_DISTANCE = PREFIX + "offset.distance";
     public static final String OFFSET_DISTANCE_TIP = PREFIX + "offset.distance.tip";
+    // The toolbar's Flip button and the axis row it opens — see FlipControls.
+    public static final String ICON_FLIP = PREFIX + "icon.flip";
+    public static final String ICON_FLIP_TIP = PREFIX + "icon.flip.tip";
+    public static final String FLIP_X = PREFIX + "flip.x";
+    public static final String FLIP_Y = PREFIX + "flip.y";
+    public static final String FLIP_Z = PREFIX + "flip.z";
+    public static final String FLIP_TIP = PREFIX + "flip.tip";
     // The test toolbar and the test settings rows — see TestModeControls.
     public static final String TEST_RELOAD = PREFIX + "test.reload";
     public static final String TEST_RELOAD_TIP = PREFIX + "test.reload.tip";

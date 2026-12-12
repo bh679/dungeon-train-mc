@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "dungeontrain:block/trackstage_wood_slab"
+    },
+    "type=double": {
+      "model": "dungeontrain:block/trackstage_planks"
+    },
+    "type=top": {
+      "model": "dungeontrain:block/trackstage_wood_slab_top"
+    }
+  }
+}

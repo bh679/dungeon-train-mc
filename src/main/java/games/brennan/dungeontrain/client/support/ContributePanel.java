@@ -78,9 +78,11 @@ public final class ContributePanel {
 
     private static final int COLOUR_WHITE = 0xFFFFFFFF;
     private static final int COLOUR_YOU = 0xFF8FE08A;
-    private static final int COLOUR_ON = 0xFF8FE08A;
+    static final int COLOUR_ON = 0xFF8FE08A;
     private static final int COLOUR_REWARDS_TITLE = 0xB99BF0;
     private static final int COLOUR_GIVE_NOTE = 0xFFF0B35A;
+    /** "$9 goes to the dev" under "For everyone". */
+    private static final int COLOUR_DEV_SHARE = 0xFF9A9A9A;
     private static final int COLOUR_RAISED = 0xFFA0A0A0;
     private static final int COLOUR_CARD = 0x306D4B9C;
     private static final int COLOUR_CARD_EDGE = 0xFF4A3F66;
@@ -127,6 +129,8 @@ public final class ContributePanel {
     private int cardIconX, cardIconY;
     /** The middle tier's bounds, outlined green like the website's featured tier; w 0 = none. */
     private int featX, featY, featW, featH;
+    /** Where the "on behalf of" status line goes (right edge, top); y -1 = not shown. */
+    private int recipientX, recipientY = -1;
 
     public ContributePanel(Screen host, String surface, Style style, Runnable relayout) {
         this.host = host;
@@ -160,6 +164,18 @@ public final class ContributePanel {
         }
         int lh = font.lineHeight;
         int top = y;
+
+        // "Gifting for Steve" (or "Enter a Minecraft name") while the face picker is on Someone else:
+        // right-aligned on the first group label's line, so the column keeps its height. Only a label
+        // too long to share its line pushes the status onto a row of its own.
+        if (commit) recipientY = -1;
+        if (DonationRecipient.isOther()) {
+            Component first = Component.translatable(PaymentLinks.tiersAvailable()
+                    ? "gui.dungeontrain.contribute.group.dev" : "gui.dungeontrain.contribute.group.everyone");
+            boolean ownRow = font.width(first) + GAP * 2 + RecipientPicker.statusWidth(font) > w;
+            if (commit) { recipientX = x + w; recipientY = y; }
+            if (ownRow) y += lh + GAP;
+        }
 
         // The thank-you this player already has waiting, in boosts: "30 Book Boosts waiting".
         int boosts = BookCredits.boostsLeftOrEstimate();
@@ -235,7 +251,7 @@ public final class ContributePanel {
 
     /**
      * The featured community reward: group label, name, its one line, an "ON until" line when it is
-     * on, and a purple Give button with "For everyone" under it on the right.
+     * on, and a purple Give button with "For everyone" and "$9 goes to the dev" under it on the right.
      */
     private int rewardCard(Font font, int x, int y, int w, boolean commit, Consumer<AbstractWidget> add) {
         // "COMMUNITY REWARDS" in bold purple, then " · A GIFT TO EVERYONE" in the label grey.
@@ -250,13 +266,19 @@ public final class ContributePanel {
         CommunityRewards.Reward reward = pick >= 0 ? order.get(pick) : CommunityRewards.featured(state, now);
         int lh = font.lineHeight;
 
+        // A dev-paid reward (reached with the arrows; never featured) has nothing to give: no button
+        // column, the text takes the card's width.
+        boolean devPaid = CommunityRewards.devPaid(state, reward, now);
         Component noteText = Component.translatable("gui.dungeontrain.contribute.keeps_on");
-        int sideW = Math.min(w / 3, Math.max(GIVE_W, font.width(noteText) + 2));
+        // "$9 goes to the dev", grey, under "For everyone" when the relay says it; the column widens to fit it.
+        Component toDev = devPaid ? null : CommunityRewards.devShareLine(reward);
+        int noteW = Math.max(font.width(noteText), toDev != null ? font.width(toDev) : 0);
+        int sideW = devPaid ? 0 : Math.min(w / 3, Math.max(GIVE_W, noteW + 2));
         // The reward's icon sits left of its name and line; the text starts after it.
         int iconLeft = x + CARD_PAD;
         int textX = iconLeft + ICON + ICON_GAP;
-        int textW = w - sideW - CARD_PAD * 3 - ICON - ICON_GAP;
-        int sideH = GIVE_H + 2 + lh;
+        int textW = w - sideW - CARD_PAD * (devPaid ? 2 : 3) - ICON - ICON_GAP;
+        int sideH = devPaid ? 0 : GIVE_H + 2 + lh + (toDev != null ? lh + 1 : 0);
         CardLines lines = cardLines(font, reward, state, now, textX, y + CARD_PAD, textW);
         int h = Math.max(lines.bottom() + CARD_PAD * 2 - 1, sideH + CARD_PAD * 2);
 
@@ -271,13 +293,23 @@ public final class ContributePanel {
             cardH = h;
             int gx = x + w - sideW - CARD_PAD;
             int gy = y + (h - sideH) / 2;
-            giveOnCard = giveButton(reward, CommunityRewards.active(state, reward, now), state, now,
-                    gx, gy, sideW, GIVE_H, this, true);
-            add.accept(giveOnCard);
-            // "For everyone", under the button even while it reads Soon: it says what the reward is.
-            for (FormattedCharSequence note : font.split(noteText, sideW)) {
-                cardTexts.add(new Text(note, gx + sideW / 2, gy + GIVE_H + 2, COLOUR_GIVE_NOTE, true));
-                break; // one line; a language whose note does not fit is cut, never spills out of the card
+            if (devPaid) {
+                giveOnCard = null;
+            } else {
+                giveOnCard = giveButton(reward, CommunityRewards.giftRunning(state, reward, now), state, now,
+                        gx, gy, sideW, GIVE_H, this, true);
+                add.accept(giveOnCard);
+                // "For everyone", under the button even while it reads Soon: it says what the reward is.
+                for (FormattedCharSequence note : font.split(noteText, sideW)) {
+                    cardTexts.add(new Text(note, gx + sideW / 2, gy + GIVE_H + 2, COLOUR_GIVE_NOTE, true));
+                    break; // one line; a language whose note does not fit is cut, never spills out of the card
+                }
+                if (toDev != null) {
+                    for (FormattedCharSequence l : font.split(toDev, sideW)) {
+                        cardTexts.add(new Text(l, gx + sideW / 2, gy + GIVE_H + 2 + lh + 1, COLOUR_DEV_SHARE, true));
+                        break; // one line, like the note above
+                    }
+                }
             }
             arrowCurrent = order.indexOf(reward);
             // Plain arrows just outside the card's left and right edges, centred on it.
@@ -303,15 +335,17 @@ public final class ContributePanel {
             ty += lh + 1;
         }
         if (CommunityRewards.active(state, reward, now)) {
-            Component status = onStatus(state.find(reward.id()).activeUntilMs(), now,
-                    CommunityRewards.keptOnBy(state, reward, now));
+            LiveRewards.Reward live = state.find(reward.id());
+            Component status = live.devPaid() ? paidBy(live)
+                    : live.free() ? freeThanks(live)
+                    : onStatus(live.activeUntilMs(), now, CommunityRewards.keptOnBy(state, reward, now));
             for (FormattedCharSequence l : font.split(status, textW)) {
                 out.add(new Text(l, textX, ty, COLOUR_ON, false));
                 ty += lh + 1;
             }
         }
         // Other rewards being on cost this one more to run, so the relay asked more: say which.
-        Component raised = CommunityRewards.raisedLine(reward);
+        Component raised = CommunityRewards.devPaid(state, reward, now) ? null : CommunityRewards.raisedLine(reward);
         if (raised != null) {
             for (FormattedCharSequence l : font.split(raised, textW)) {
                 out.add(new Text(l, textX, ty, COLOUR_RAISED, false));
@@ -323,8 +357,8 @@ public final class ContributePanel {
 
 
     /**
-     * A reward's purple Give button. Off: "Give $94" on the Contribute card ({@code shortForm}) or
-     * "Give this month" on the shelf. On: "Give <month>", the month a gift would land in. Greyed
+     * A reward's purple Give button: "Give $94", and when a gift would queue "Give $94 · Dec", the
+     * month it would land in (on the Contribute card, {@code shortForm}, only when that fits). Greyed
      * "Soon" while the relay takes no reward gifts yet.
      */
     static Button giveButton(CommunityRewards.Reward reward, boolean on, LiveRewards state, long now,
@@ -334,14 +368,16 @@ public final class ContributePanel {
         if (!open) {
             label = Component.translatable("gui.dungeontrain.rewards.give.soon");
         } else if (shortForm) {
-            // The Contribute card: "Give $94", or "Give Nov" when a gift would queue.
+            // The Contribute card: "Give $94", or "Give $100 · Dec" when a gift would queue, so the
+            // amount always shows; just the amount when the month does not fit the button.
+            Component amount = CommunityRewards.amountShort(reward);
+            label = Component.translatable("gui.dungeontrain.rewards.give.amount", amount);
             if (on) {
                 String month = CommunityRewards.nextFreeMonth(state, reward, now, ZoneId.systemDefault())
                         .getMonth().getDisplayName(TextStyle.SHORT, javaLocale());
-                label = Component.translatable("gui.dungeontrain.rewards.give.month", month);
-            } else {
-                label = Component.translatable("gui.dungeontrain.rewards.give.amount",
-                        CommunityRewards.amountShort(reward));
+                Component withMonth = Component.translatable("gui.dungeontrain.rewards.give.amount",
+                        amount.copy().append(" · " + month));
+                if (net.minecraft.client.Minecraft.getInstance().font.width(withMonth) <= w - 8) label = withMonth;
             }
         } else {
             // The rewards page carries the amount only here: "Give $94", or "Give $94 · Dec" when it would queue.
@@ -401,6 +437,7 @@ public final class ContributePanel {
 
     public void render(GuiGraphics g, Font font, int mouseX, int mouseY) {
         render(g, font);
+        if (recipientY >= 0) RecipientPicker.drawStatus(g, font, recipientX, recipientY);
         if (cardW > 0) {
             boolean overLeft = overArrow(font, mouseX, mouseY, true);
             boolean overRight = overArrow(font, mouseX, mouseY, false);
@@ -489,6 +526,12 @@ public final class ContributePanel {
     /** Payment confirm for money targets, vanilla's for the rest; returns to the host either way. */
     void openLink(String url, String target) {
         if (url == null) return;
+        // Someone else is chosen but no valid name is typed: open the picker on its name box instead.
+        if (DonationRecipient.blocked() && !UiAnalytics.TARGET_PATREON.equals(target)
+                && !UiAnalytics.TARGET_AFFILIATE.equals(target)) {
+            RecipientPicker.openActive();
+            return;
+        }
         if (target != null) UiAnalytics.click(surface, target);
         if (PaymentConfirmScreen.tryOpen(host, surface, target, url)) return;
         Minecraft.getInstance().setScreen(new ConfirmLinkScreen(yes -> {
@@ -508,6 +551,16 @@ public final class ContributePanel {
             return Component.translatable(reward.lineKey(), d.normal(), d.quick());
         }
         return Component.translatable(reward.lineKey());
+    }
+
+    /** The green "ON · paid by Brennan" line of a reward the dev pays for outright. */
+    static Component paidBy(LiveRewards.Reward live) {
+        return Component.translatable(CommunityRewards.PAID_BY, live.by());
+    }
+
+    /** The green line of a reward on through free credits, thanking who keeps it free. */
+    static Component freeThanks(LiveRewards.Reward live) {
+        return Component.translatable("gui.dungeontrain.rewards.status.free_thanks", live.by());
     }
 
     /**

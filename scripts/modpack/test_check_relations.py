@@ -164,13 +164,17 @@ def _hard_dep(**overrides):
         "required": True,
         "dependency_type": "required",
         "modrinth_project": "moonlight",
+        "modrinth_version": "BnjVBHVl",
         **overrides,
     }
 
 
+SABLE_PIN = {"modrinth_project": "sable", "modrinth_version": "U678xqle"}
+
+
 def test_hard_dep_declared_on_modrinth_passes():
     proc = run(
-        {"optional_mods": [_hard_dep()]},
+        {"sable": SABLE_PIN, "optional_mods": [_hard_dep()]},
         release_yml_both(["selene(required)"], ["sable(required)", "moonlight(required)"]),
     )
     assert proc.returncode == 0, proc.stderr
@@ -210,6 +214,37 @@ def test_modrinth_block_comment_lines_tolerated():
             ["selene(required)"],
             ["moonlight(required)", "# keep-trim is ABSENT by design:", "# jarJar'd on Modrinth."],
         ),
+    )
+    assert proc.returncode == 0, proc.stderr
+
+
+def test_required_modrinth_dep_without_pin_fails():
+    """Nov 2026: unpinned deps let mod-page installs pull Sable 2.0.6 / Vista 5.6.12."""
+    proc = run(
+        {"sable": SABLE_PIN, "optional_mods": [_hard_dep(modrinth_version=None)]},
+        release_yml_both(["selene(required)"], ["sable(required)", "moonlight(required)"]),
+    )
+    assert proc.returncode != 0
+    assert "moonlight" in proc.stderr and "modrinth_version" in proc.stderr
+
+
+def test_required_modrinth_dep_with_no_config_entry_fails():
+    proc = run(
+        {"optional_mods": [_hard_dep()]},
+        release_yml_both(["selene(required)"], ["sable(required)", "moonlight(required)"]),
+    )
+    assert proc.returncode != 0
+    assert "sable: required in release.yml Modrinth dependencies but has no" in proc.stderr
+
+
+def test_own_sibling_marked_no_pin_passes():
+    sibling = _hard_dep(name="Adventure Item Names", slug="adventure-item-names",
+                        modrinth_project="adventureitemnames", modrinth_pin=False,
+                        modrinth_version=None)
+    proc = run(
+        {"sable": SABLE_PIN, "optional_mods": [_hard_dep(), sibling]},
+        release_yml_both(["selene(required)", "adventure-item-names(required)"],
+                         ["sable(required)", "moonlight(required)", "adventureitemnames(required)"]),
     )
     assert proc.returncode == 0, proc.stderr
 

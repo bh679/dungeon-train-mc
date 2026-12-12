@@ -186,12 +186,17 @@ public final class RideSnapshotDirector {
                 || screen instanceof ChatScreen;
 
         // Opportunistic disk offload: when a menu is open AND the game has headroom (high FPS/TPS),
-        // drain in-memory photos to disk — one per tick so each PNG encode is a single small hitch
-        // the player won't notice behind the menu. Frees VRAM/RAM during the run; the death screen
-        // reloads from disk. Independent of the aboard gate: opening a menu anywhere drains the backlog.
-        if (ClientDisplayConfig.isRideSnapshotDiskOffloadEnabled() && fallbackMenuOpen
-                && !RideSnapshotGallery.isFrozen() && performanceHighEnoughToFlush(mc)) {
-            RideSnapshotGallery.flushSomeToDisk(1);
+        // drain in-memory photos to disk, one write at a time. The PNG encode runs on a worker (it took
+        // over a second on the render thread on some machines); this tick only copies the pixels.
+        // Frees VRAM/RAM during the run; the death screen reloads from disk. Independent of the aboard gate: opening a menu anywhere drains the backlog.
+        // A photo whose write has landed releases its texture only here, behind one of these menus,
+        // as the old inline flush did: never under a screen that draws photos (the gallery, the death
+        // pages), which would then have to reload that photo from disk mid-frame.
+        if (fallbackMenuOpen && !RideSnapshotGallery.isFrozen()) {
+            RideSnapshotGallery.completeWrites();
+            if (ClientDisplayConfig.isRideSnapshotDiskOffloadEnabled() && performanceHighEnoughToFlush(mc)) {
+                RideSnapshotGallery.flushSomeToDisk(1);
+            }
         }
 
         // Server-cued shot (a drifting carriage changed, a Train Dimension entered). Taken BEFORE

@@ -24,6 +24,10 @@ import java.util.List;
  *       viewers see the HUD and chat — with a preview of what they would see.</li>
  *   <li>{@link #EDITOR} — the three display-scale channels the in-world editor menus and HUD
  *       render at, plus where each of the four editor menus (X/V/C/Z) draws itself.</li>
+ *   <li>{@link #MODS} — Dungeon Train's switches for other mods: JEI, TrashSlot and its keys, the Weapon
+ *       Master key, the biome mods' creative tabs,
+ *       other mods' advancements, Scribble's book buttons, then a button to each bundled mod's own
+ *       settings screen.</li>
  *   <li>{@link #PERFORMANCE} — the low-memory notice, the Live Feed switches that cost frame rate
  *       (watching, broadcasting, broadcast size — the Stream tab's own rows), then the lag tips the
  *       death screen's bug-report card offers, checked against this player's setup, each with a button to where the setting lives.</li>
@@ -44,6 +48,7 @@ public enum ClientOptionsTab {
     TRAIN("train"),
     STREAM("stream"),
     EDITOR("editor"),
+    MODS("mods"),
     PERFORMANCE("performance");
 
     private final String key;
@@ -72,6 +77,24 @@ public enum ClientOptionsTab {
         return active;
     }
 
+    /** The tab named {@code name}, or null: a chat link's segment ({@code LiveOptionsCommand}). */
+    @org.jetbrains.annotations.Nullable
+    public static ClientOptionsTab tabNamed(String name) {
+        for (ClientOptionsTab tab : values()) {
+            if (tab.name().equals(name)) return tab;
+        }
+        return null;
+    }
+
+    /** The row named {@code name}, or null: a chat link's segment ({@code LiveOptionsCommand}). */
+    @org.jetbrains.annotations.Nullable
+    public static Row rowNamed(String name) {
+        for (Row row : Row.values()) {
+            if (row.name().equals(name)) return row;
+        }
+        return null;
+    }
+
     public static void select(ClientOptionsTab tab) {
         if (tab != null) active = tab;
     }
@@ -88,6 +111,11 @@ public enum ClientOptionsTab {
         CONTENT_MODE("gui.dungeontrain.options.content_mode"),
         /** Chat with the developer, both ways — the consent card's Developer chat switch (Adult only). */
         DEV_CHAT("gui.dungeontrain.options.dev_chat"),
+        /** Your photos and deaths on Discord and the socials — the consent card's Public posts switch. */
+        PUBLIC_POSTS("gui.dungeontrain.options.public_posts"),
+        SHOW_NAME("gui.dungeontrain.options.show_name"),
+        /** Opens Credits with the Edit dialog up on the player's own line (CreditsScreen#openingOwnEdit). */
+        CREDITED_NAME("gui.dungeontrain.options.credited_name"),
         /** Chinese-language clients only — absent, not merely inert, everywhere else. */
         POLITICAL_FILTER("gui.dungeontrain.political_filter.option"),
         BOOK_AUTHOR_CHAT("gui.dungeontrain.options.book_author_chat"),
@@ -95,13 +123,18 @@ public enum ClientOptionsTab {
         PROTECT_OWN_PETS("gui.dungeontrain.options.protect_own_pets"),
         /** "Dungeon Train X is out" chat line when a release lands mid-session. */
         UPDATE_NOTICE_CHAT("gui.dungeontrain.options.update_notice_chat"),
+        /** Chat countdown before community events — see {@code EventCountdownTicker}. Synced to the server. */
+        EVENT_REMINDERS("gui.dungeontrain.options.event_reminders"),
         /** Once-a-session "give Minecraft more memory" boot card + chat line — see {@code LowMemoryNotice}. */
         LOW_MEMORY_NOTICE_CHAT("gui.dungeontrain.options.low_memory_notice_chat"),
         /** Minecraft's and other mods' tabs on the advancements screen — hidden by default, see {@code AdvancementTabGate}. */
         OTHER_ADVANCEMENT_TABS("gui.dungeontrain.options.other_advancement_tabs"),
         /** The earned card for advancements outside Dungeon Train's tabs — hidden by default, see {@code AdvancementTabGate}. */
         OTHER_ADVANCEMENT_CARDS("gui.dungeontrain.options.other_advancement_cards"),
+        /** What the main menu shows behind its buttons: the logo over live stream / photos, photos only, or as it was. */
+        MENU_BACKDROP("gui.dungeontrain.options.menu_backdrop"),
         CINEMATIC_HOTKEY("gui.dungeontrain.options.cinematic_hotkey"),
+        DEATH_RECORDING("gui.dungeontrain.options.death_recording"),
         /** The top-left developer read-out — dev builds only, see {@code VersionHudOverlay}. */
         DEV_HUD("gui.dungeontrain.options.dev_hud"),
         /** Whether Edible Backpacks draws its open/close button on the inventory screen. */
@@ -133,6 +166,19 @@ public enum ClientOptionsTab {
          * title opt-ins once linked ({@code TwitchAccountState}). Hidden in Kid mode.
          */
         TWITCH_ACCOUNT(null),
+        /**
+         * Show "Playing Dungeon Train" and where you are on your Discord profile, through the Discord app on
+         * this computer — see {@code client.discord.DiscordRichPresence}. Off by default; hidden in Kid mode
+         * by the screen at draw time.
+         */
+        DISCORD_STATUS("gui.dungeontrain.options.discord_status"),
+        /** The "Your own Discord server" heading over {@link #TRIBUTE_WEBHOOK}. Hidden in Kid mode. */
+        ACCOUNT_SECTION_OWN_DISCORD("gui.dungeontrain.options.section.own_discord"),
+        /**
+         * The player's own Discord webhook: every photo they pay Tribute to also posts there. Opens
+         * {@code TributeWebhookScreen}; the row never shows the link itself. Hidden in Kid mode.
+         */
+        TRIBUTE_WEBHOOK("gui.dungeontrain.options.tribute_webhook"),
 
         // --- Backups (widgets built by Dungeon Backup's BackupOptionsWidgets) ---
         /** Where restore points of builds and progress are written. */
@@ -160,16 +206,41 @@ public enum ClientOptionsTab {
          * player can see — the row is absent rather than a control that lies about what it did.
          */
         CATCH_UP_BURST("gui.dungeontrain.options.catch_up_burst"),
+        /**
+         * Smaller saves: terrain no player changed is left off the disk ({@code UntouchedChunkSaves}). A
+         * common-config value like {@link #CATCH_UP_BURST}, so absent on a multiplayer client for the same
+         * reason. Off by default.
+         */
+        DROP_UNTOUCHED_WORLD_GEN("gui.dungeontrain.options.drop_untouched_world_gen"),
+        /**
+         * How the 3D Engine Star's stars are arranged ({@code client/enginestar/EngineStarLayouts}): this
+         * player's view only. Shown only in a world where perks are on, so it never hints at them elsewhere.
+         */
+        STAR_LAYOUT("gui.dungeontrain.options.star_layout"),
 
         // --- Stream (the screen adds the viewer preview under these rows) ---
         /** Broadcast when the live headpiece goes on — the consent card's Livestreaming switch. */
         LIVESTREAM("gui.dungeontrain.options.livestream"),
+        /** Download FFmpeg, which the Live Eye streams with and TVs play with; inactive once it is there. */
+        FFMPEG("gui.dungeontrain.options.ffmpeg"),
         /** Whether viewers see the HUD and open menus. Everyone. */
         STREAM_GUI("gui.dungeontrain.options.stream_gui"),
         /** Whether viewers see chat. Locked off in Kid mode. */
         STREAM_CHAT("gui.dungeontrain.options.stream_chat"),
         /** Whether the stream carries the game's sound. Off by default. */
         STREAM_AUDIO("gui.dungeontrain.options.stream_audio"),
+        /** Whether the mic may join streams (it still starts each stream off). */
+        MIC_SUPPORT("gui.dungeontrain.options.mic_support"),
+        /** The "your mic is off" line at stream start ({@code LiveMicHint}). */
+        MIC_HINT("gui.dungeontrain.options.mic_hint"),
+        /** Which capture device the mic uses. */
+        MIC_DEVICE("gui.dungeontrain.options.mic_device"),
+        /** How loud live streams play from TVs; also on Music &amp; Sounds. */
+        STREAM_VOLUME("gui.dungeontrain.options.stream_volume"),
+        /** Game sound versus voice in the stream's mix, one slider (0 = game only, 100 = mic only); also on Music &amp; Sounds. */
+        MIC_MIX("gui.dungeontrain.options.mic_mix"),
+        /** Always on (while switched on) or push to talk. */
+        MIC_MODE("gui.dungeontrain.options.mic_mode"),
         /** Which name viewers see above the hotbar. Locked to none in Kid mode. */
         STREAM_NAME_TAG("gui.dungeontrain.options.stream_name_tag"),
         /** Pop-ups drawn back over the stream's name tag. Also on Performance, as a per-frame cost. */
@@ -192,16 +263,31 @@ public enum ClientOptionsTab {
         WORN_TV_STREAMS("gui.dungeontrain.options.worn_tv_streams"),
         /** What the streamer's own box shows while someone else is live too: theirs, the other, both or none. */
         STREAMER_BOX_STREAMS("gui.dungeontrain.options.streamer_box_streams"),
+        /** Whether TVs play a stream's sound at all. On by default. */
+        TV_STREAM_SOUND("gui.dungeontrain.options.tv_stream_sound"),
+        /** Whether the TVs placed on the train play sound (a worn or held TV always may). On by default; inert while TV stream sound is off. */
+        TV_SOUND_ON_TRAIN("gui.dungeontrain.options.tv_sound_on_train"),
+        /** The streamers this viewer muted on TVs, each with an Unmute button (its own page). */
+        MUTED_STREAMERS("gui.dungeontrain.options.muted_streamers"),
         /** The broadcast's picture size; the preview shows it. */
         STREAM_SIZE("gui.dungeontrain.options.stream_size"),
         /** Slower, smaller encoding: less upload for frame rate. Off by default; also on Performance. */
         STREAM_SAVE_BANDWIDTH("gui.dungeontrain.options.stream_save_bandwidth"),
+        /** Whether the tab shows its viewer preview; off also stops the preview's frame copies. On by default. */
+        STREAM_PREVIEW("gui.dungeontrain.options.stream_preview"),
         /** The live feed pinned top-right on the HUD while you watch. */
         HEAD_VIEWER_SIZE("gui.dungeontrain.options.head_viewer_size"),
         /** Who is live, in a line under each pane of that pinned feed. On by default. */
         HEAD_VIEWER_NAMES("gui.dungeontrain.options.head_viewer_names"),
         /** The same pinned feed while you stream; the preview outlines it. */
         HEAD_VIEWER_SIZE_STREAMING("gui.dungeontrain.options.head_viewer_size_streaming"),
+        // The Stream tab's section titles (HEADINGS): a caption only, no hint or control.
+        STREAM_SECTION_BROADCAST("gui.dungeontrain.options.section.broadcast"),
+        STREAM_SECTION_SOUND("gui.dungeontrain.options.section.stream_sound"),
+        STREAM_SECTION_MIC("gui.dungeontrain.options.section.microphone"),
+        STREAM_SECTION_PICTURE("gui.dungeontrain.options.section.picture"),
+        STREAM_SECTION_CHAT("gui.dungeontrain.options.section.live_chat"),
+        STREAM_SECTION_WATCHING("gui.dungeontrain.options.section.watching"),
 
         // --- Editor ---
         SCALE_ALL("gui.dungeontrain.editor_settings.all_displays"),
@@ -215,6 +301,18 @@ public enum ClientOptionsTab {
         CREATIVE_MOD_BLOCK_TABS("gui.dungeontrain.editor_settings.mod_block_tabs"),
         /** Whether those tabs' contents are listed in the creative search. Off by default. */
         CREATIVE_MOD_BLOCKS_IN_SEARCH("gui.dungeontrain.editor_settings.mod_blocks_in_search"),
+
+        // --- Mods ---
+        /** Whether Just Enough Items is shown. Off by default; greyed out without JEI installed. */
+        JEI("gui.dungeontrain.options.jei"),
+        /** TrashSlot's slot on the inventory screens. Off (hidden) by default; see {@code compat.TrashSlotToggle}. */
+        TRASH_SLOT("gui.dungeontrain.options.trash_slot"),
+        /** Opens Controls at TrashSlot's four keys, which DT ships unassigned; see {@link ModKeysLink}. */
+        TRASH_SLOT_KEYS("gui.dungeontrain.options.trash_slot_keys"),
+        /** Opens Controls at YDM's Weapon Master settings key, which DT ships unassigned; see {@link ModKeysLink}. */
+        WEAPON_MASTER_KEY("gui.dungeontrain.options.weapon_master_key"),
+        /** Stands for the "Mod settings" list: one button per installed mod with a settings screen ({@link ModSettingsButtons}). */
+        MOD_SETTINGS(null),
 
         // --- Performance ---
         /**
@@ -255,13 +353,15 @@ public enum ClientOptionsTab {
      * LEADER is named — the rest of the group pairs among themselves as usual.</p>
      */
     private static final java.util.Set<Row> GROUP_LEADERS =
-            java.util.EnumSet.of(Row.AI_POLICY);
+            java.util.EnumSet.of(Row.AI_POLICY, Row.CREATIVE_MOD_BLOCK_TABS, Row.BOOK_FILE_BUTTONS);
 
     /**
      * Rows that are captions rather than settings: no widget to operate, and always a line to
      * themselves.
      */
-    private static final java.util.Set<Row> HEADINGS = java.util.EnumSet.noneOf(Row.class);
+    private static final java.util.Set<Row> HEADINGS = java.util.EnumSet.of(Row.STREAM_SECTION_BROADCAST,
+            Row.STREAM_SECTION_SOUND, Row.STREAM_SECTION_MIC, Row.STREAM_SECTION_PICTURE, Row.STREAM_SECTION_CHAT, Row.STREAM_SECTION_WATCHING,
+            Row.ACCOUNT_SECTION_OWN_DISCORD);
 
     /** Whether {@code row} is a caption rather than a setting. */
     public static boolean isHeading(Row row) {
@@ -273,6 +373,33 @@ public enum ClientOptionsTab {
         return GROUP_LEADERS.contains(row);
     }
 
+    /**
+     * {@code rows} with {@link Row#FFMPEG} moved to the very top, above the first heading: the Stream
+     * tab while this client has no FFmpeg, so the button that fixes it is the first thing seen.
+     */
+    public static List<Row> ffmpegFirst(List<Row> rows) {
+        if (!rows.contains(Row.FFMPEG)) return rows;
+        List<Row> out = new ArrayList<>(rows.size());
+        out.add(Row.FFMPEG);
+        for (Row row : rows) {
+            if (row != Row.FFMPEG) out.add(row);
+        }
+        return out;
+    }
+
+    /** The smallest share of the Stream tab a pinned preview keeps, and its floor in GUI pixels. */
+    static final float PINNED_PREVIEW_SHARE = 0.4f;
+    static final int PINNED_PREVIEW_MIN = 60;
+
+    /**
+     * The Stream list's height with the preview pinned below it: its rows' height when they fit and still
+     * leave the preview its share of {@code tabH}, else what the preview leaves (the rows then scroll).
+     */
+    public static int pinnedListHeight(int tabH, int rowsH) {
+        int previewMin = Math.max(Math.round(tabH * PINNED_PREVIEW_SHARE), PINNED_PREVIEW_MIN);
+        return Math.max(0, Math.min(rowsH, tabH - previewMin));
+    }
+
     /** As a release build sees them: no dev-only rows. */
     public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
                                     boolean trainSettingsWritable) {
@@ -281,6 +408,19 @@ public enum ClientOptionsTab {
 
     public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
                                     boolean trainSettingsWritable, boolean devBuild) {
+        return rowsFor(tab, chineseLocale, hasTranslateTarget, trainSettingsWritable, devBuild, false);
+    }
+
+    /** {@code perksOn}: this world has perks on, which brings the Train tab's Star layout row. */
+    public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
+                                    boolean trainSettingsWritable, boolean devBuild, boolean perksOn) {
+        return rowsFor(tab, chineseLocale, hasTranslateTarget, trainSettingsWritable, devBuild, perksOn, false);
+    }
+
+    /** {@code creative}: the player is in Creative, which brings the Mods tab's creative-inventory rows. */
+    public static List<Row> rowsFor(ClientOptionsTab tab, boolean chineseLocale, boolean hasTranslateTarget,
+                                    boolean trainSettingsWritable, boolean devBuild, boolean perksOn,
+                                    boolean creative) {
         List<Row> rows = new ArrayList<>();
         switch (tab) {
             case GENERAL -> {
@@ -293,11 +433,15 @@ public enum ClientOptionsTab {
                 // The consent card's Developer chat switch, next to the content mode it defaults
                 // from. Its Livestreaming switch lives on the Stream tab.
                 rows.add(Row.DEV_CHAT);
+                rows.add(Row.PUBLIC_POSTS);
                 rows.add(Row.BOOK_AUTHOR_CHAT);
                 rows.add(Row.UPDATE_NOTICE_CHAT);
-                rows.add(Row.OTHER_ADVANCEMENT_TABS);
-                rows.add(Row.OTHER_ADVANCEMENT_CARDS);
+                rows.add(Row.EVENT_REMINDERS);
                 rows.add(Row.PROTECT_OWN_PETS);
+                rows.add(Row.MENU_BACKDROP);
+                // Beside the other cinematic switch: saving the death cinematic as a video (opt-in).
+                // Before it, so the dev-only Dev HUD keeps following the cinematic hotkey.
+                rows.add(Row.DEATH_RECORDING);
                 rows.add(Row.CINEMATIC_HOTKEY);
                 // Release builds never draw the dev HUD, so the row is absent there, not inert.
                 if (devBuild) {
@@ -305,8 +449,6 @@ public enum ClientOptionsTab {
                 }
                 rows.add(Row.BACKPACK_BUTTON);
                 rows.add(Row.BACKPACK_AUTO_COLLECT);
-                rows.add(Row.BOOK_FILE_BUTTONS);
-                rows.add(Row.BOOK_INSERT_PAGE_BUTTON);
                 rows.add(Row.BOOK_COPY_BUTTON);
                 // The two rows that open a page rather than change a setting, led by the
                 // unconditional one so they pair on a line of their own — put TRANSLATE in the
@@ -320,8 +462,15 @@ public enum ClientOptionsTab {
                 rows.add(Row.BOOK_LANGUAGES);
             }
             case ACCOUNT -> {
+                // First, and outside the Discord block: it is about the player's own name, linked or
+                // not, and must not wait on the Discord status check.
+                rows.add(Row.SHOW_NAME);
+                rows.add(Row.CREDITED_NAME);
                 rows.add(Row.DISCORD_ACCOUNT);
+                rows.add(Row.DISCORD_STATUS);
                 rows.add(Row.TWITCH_ACCOUNT);
+                rows.add(Row.ACCOUNT_SECTION_OWN_DISCORD);
+                rows.add(Row.TRIBUTE_WEBHOOK);
             }
             case BACKUPS -> {
                 // Its own tab: the block outgrew a heading on General once it had four rows and
@@ -350,28 +499,54 @@ public enum ClientOptionsTab {
                 if (trainSettingsWritable) {
                     rows.add(Row.CATCH_UP_BURST);
                 }
+                // Also conditional (perks-on worlds only), so also last, after the other one.
+                if (perksOn) {
+                    rows.add(Row.STAR_LAYOUT);
+                }
             }
             case STREAM -> {
+                // Titled sections: what goes out, the mic, the picture, the chat around it, then watching others.
+                rows.add(Row.STREAM_SECTION_BROADCAST);
                 rows.add(Row.LIVESTREAM);
                 rows.add(Row.STREAM_GUI);
                 rows.add(Row.STREAM_CHAT);
-                rows.add(Row.STREAM_AUDIO);
                 rows.add(Row.STREAM_NAME_TAG);
                 rows.add(Row.STREAM_POPUPS_OVER_TAG);
+                // Last in the section, right above the sound rows.
+                rows.add(Row.STREAM_AUDIO);
+                // The two sound sliders, the same pair as on vanilla's Music & Sounds screen.
+                rows.add(Row.STREAM_SECTION_SOUND);
+                rows.add(Row.STREAM_VOLUME);
+                rows.add(Row.MIC_MIX);
+                rows.add(Row.STREAM_SECTION_MIC);
+                rows.add(Row.MIC_SUPPORT);
+                rows.add(Row.MIC_DEVICE);
+                rows.add(Row.MIC_MODE);
+                rows.add(Row.MIC_HINT);
+                rows.add(Row.STREAM_SECTION_PICTURE);
+                rows.add(Row.STREAM_SIZE);
+                rows.add(Row.STREAM_SAVE_BANDWIDTH);
+                rows.add(Row.STREAM_PREVIEW);
+                rows.add(Row.STREAM_SECTION_CHAT);
                 rows.add(Row.LIVE_CHAT);
                 rows.add(Row.LIVE_CHAT_TRANSLATION);
                 rows.add(Row.LIVE_MOMENT_ADVANCEMENTS);
                 rows.add(Row.LIVE_MOMENT_PHOTOS);
                 rows.add(Row.LIVE_MOMENT_BOOKS);
                 rows.add(Row.TWITCH_HINT);
+                rows.add(Row.STREAM_SECTION_WATCHING);
                 rows.add(Row.LIVE_FEED_VIEWING);
                 rows.add(Row.WORN_TV_STREAMS);
                 rows.add(Row.STREAMER_BOX_STREAMS);
-                rows.add(Row.STREAM_SIZE);
-                rows.add(Row.STREAM_SAVE_BANDWIDTH);
+                // TV stream sound and its placed-TV sub-switch: a pair, so the rows after keep their pairing.
+                rows.add(Row.TV_STREAM_SOUND);
+                rows.add(Row.TV_SOUND_ON_TRAIN);
+                rows.add(Row.MUTED_STREAMERS);
                 rows.add(Row.HEAD_VIEWER_SIZE);
                 rows.add(Row.HEAD_VIEWER_NAMES);
                 rows.add(Row.HEAD_VIEWER_SIZE_STREAMING);
+                // Out of the way once installed; ffmpegFirst lifts it to the top while it is missing.
+                rows.add(Row.FFMPEG);
             }
             case EDITOR -> {
                 rows.add(Row.SCALE_ALL);
@@ -381,10 +556,27 @@ public enum ClientOptionsTab {
                 rows.add(Row.MENU_SPACE_TEMPLATE_BLOCKS);
                 rows.add(Row.MENU_SPACE_CONTAINER_CONTENTS);
                 rows.add(Row.MENU_SPACE_BLOCK_VARIANT);
-                // The creative inventory is the editor's palette, so its two filters sit with the
-                // editor's other preferences. Adjacent, and last, so they pair with each other.
-                rows.add(Row.CREATIVE_MOD_BLOCK_TABS);
-                rows.add(Row.CREATIVE_MOD_BLOCKS_IN_SEARCH);
+            }
+            case MODS -> {
+                // Every switch Dungeon Train has for another mod, grouped by mod. The creative-tab and
+                // Scribble groups are GROUP_LEADERS, so each starts a fresh line.
+                rows.add(Row.JEI);
+                rows.add(Row.TRASH_SLOT);
+                rows.add(Row.TRASH_SLOT_KEYS);
+                rows.add(Row.WEAPON_MASTER_KEY);
+                // The biome mods' creative tabs (also in the editor's X menu): only in Creative,
+                // the one mode with a creative inventory to change.
+                if (creative) {
+                    rows.add(Row.CREATIVE_MOD_BLOCK_TABS);
+                    rows.add(Row.CREATIVE_MOD_BLOCKS_IN_SEARCH);
+                }
+                rows.add(Row.OTHER_ADVANCEMENT_TABS);
+                rows.add(Row.OTHER_ADVANCEMENT_CARDS);
+                // Scribble's three book-screen extras.
+                rows.add(Row.BOOK_FILE_BUTTONS);
+                rows.add(Row.BOOK_INSERT_PAGE_BUTTON);
+                // Last: expands into one button per installed mod with its own settings screen.
+                rows.add(Row.MOD_SETTINGS);
             }
             case PERFORMANCE -> {
                 // The one performance NOTICE sits above the tips: it is about this machine's setup,
@@ -399,6 +591,11 @@ public enum ClientOptionsTab {
                 rows.add(Row.STREAM_SIZE);
                 rows.add(Row.STREAM_SAVE_BANDWIDTH);
                 rows.add(Row.STREAM_POPUPS_OVER_TAG);
+                // Conditional (absent on a multiplayer client), so it comes after every paired row:
+                // only the tips, which are not paired, follow it.
+                if (trainSettingsWritable) {
+                    rows.add(Row.DROP_UNTOUCHED_WORLD_GEN);
+                }
                 rows.add(Row.PERFORMANCE_TIPS);
             }
         }

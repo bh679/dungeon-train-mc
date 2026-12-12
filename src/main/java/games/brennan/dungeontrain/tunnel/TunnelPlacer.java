@@ -8,6 +8,7 @@ import games.brennan.dungeontrain.editor.TunnelTemplateStore;
 import games.brennan.dungeontrain.ship.ShipFilterProcessor;
 import games.brennan.dungeontrain.ship.Shipyards;
 import games.brennan.dungeontrain.template.GateContext;
+import games.brennan.dungeontrain.track.TrackStageResolution;
 import games.brennan.dungeontrain.template.TemplateGroup;
 import games.brennan.dungeontrain.template.TemplateDecor;
 import games.brennan.dungeontrain.template.TemplateKind;
@@ -120,8 +121,12 @@ public final class TunnelPlacer {
         Optional<StructureTemplate> stored = TunnelTemplateStore.getFor(level, TunnelVariant.SECTION, name);
         CarriageStampGuard.run(() -> {
             if (stored.isPresent()) {
-                stampTemplate(level, origin, stored.get(), false);
-                applyTunnelSidecar(level, origin, false, TrackKind.TUNNEL_SECTION, name, worldSeed, tileIndex, grow);
+                // Editor plots (grow=false) keep their Track Stage blocks so a save keeps them; the
+                // test scene (grow=true) shows them as the stage at that spot would.
+                games.brennan.dungeontrain.template.TrackStage stageId = grow ? stageAt(level, tileIndex) : null;
+                stampTemplate(level, origin, stored.get(), false, grow, stageId);
+                applyTunnelSidecar(level, origin, false, TrackKind.TUNNEL_SECTION, name, worldSeed, tileIndex, grow,
+                    stageId);
                 return;
             }
             TunnelGeometry tg = LegacyTunnelPaint.geometryForPlot(origin);
@@ -151,8 +156,10 @@ public final class TunnelPlacer {
         CarriageStampGuard.run(() -> {
             if (stored.isPresent()) {
                 BlockPos stampOrigin = mirrorX ? origin.offset(LENGTH - 1, 0, 0) : origin;
-                stampTemplate(level, stampOrigin, stored.get(), mirrorX);
-                applyTunnelSidecar(level, origin, mirrorX, TrackKind.TUNNEL_PORTAL, name, worldSeed, tileIndex, grow);
+                games.brennan.dungeontrain.template.TrackStage stageId = grow ? stageAt(level, tileIndex) : null;
+                stampTemplate(level, stampOrigin, stored.get(), mirrorX, grow, stageId);
+                applyTunnelSidecar(level, origin, mirrorX, TrackKind.TUNNEL_PORTAL, name, worldSeed, tileIndex, grow,
+                    stageId);
                 return;
             }
             TunnelGeometry tg = LegacyTunnelPaint.geometryForPlot(origin);
@@ -221,45 +228,45 @@ public final class TunnelPlacer {
             String name = TrackVariantRegistry.pickName(kind, worldSeed, tileIndex, baseCtx, group);
             Optional<StructureTemplate> stored = TunnelTemplateStore.getFor(serverLevel, variant, name);
             if (stored.isEmpty()) return false;
+            games.brennan.dungeontrain.template.TrackStage stageId = TrackStageResolution.stageAt(baseCtx);
             eraseInteriorAirspaceWorldgen(level, origin);
-            stampTemplateWorldgen(level, stampOrigin, stored.get(), mirrorX);
-            applyTunnelSidecarWorldgen(level, origin, mirrorX, kind, name, worldSeed, tileIndex, diffIndex);
+            stampTemplateWorldgen(level, stampOrigin, stored.get(), mirrorX, null, stageId);
+            applyTunnelSidecarWorldgen(level, origin, mirrorX, kind, name, worldSeed, tileIndex, diffIndex,
+                null, 0L, stageId);
             return true;
         }
 
         // Inside the crossfade: Overworld base, then a per-block-masked Nether overlay.
         TrainPhase basePhase = NetherFade.basePhaseAt(overworld, origin.getX());
-        String owName = TrackVariantRegistry.pickName(kind, worldSeed, tileIndex,
-            new GateContext(baseCtx.level(), basePhase), fadeBaseGroup(basePhase));
+        GateContext owCtx = new GateContext(baseCtx.level(), basePhase);
+        String owName = TrackVariantRegistry.pickName(kind, worldSeed, tileIndex, owCtx, fadeBaseGroup(basePhase));
         Optional<StructureTemplate> owTemplate = TunnelTemplateStore.getFor(serverLevel, variant, owName);
         if (owTemplate.isEmpty()) return false;
+        games.brennan.dungeontrain.template.TrackStage owStage = TrackStageResolution.stageAt(owCtx);
         eraseInteriorAirspaceWorldgen(level, origin);
-        stampTemplateWorldgen(level, stampOrigin, owTemplate.get(), mirrorX);
-        applyTunnelSidecarWorldgen(level, origin, mirrorX, kind, owName, worldSeed, tileIndex, diffIndex);
+        stampTemplateWorldgen(level, stampOrigin, owTemplate.get(), mirrorX, null, owStage);
+        applyTunnelSidecarWorldgen(level, origin, mirrorX, kind, owName, worldSeed, tileIndex, diffIndex,
+            null, 0L, owStage);
 
         long genSeed = DungeonTrainWorldData.get(overworld).getGenerationSeed();
         TrainPhase fadePhase = NetherFade.fadePhaseAt(overworld, origin.getX());
-        String netherName = TrackVariantRegistry.pickName(kind, worldSeed, tileIndex,
-            new GateContext(baseCtx.level(), fadePhase),
+        GateContext ntCtx = new GateContext(baseCtx.level(), fadePhase);
+        String netherName = TrackVariantRegistry.pickName(kind, worldSeed, tileIndex, ntCtx,
             fadePhase == TrainPhase.DEEPER_DARK ? FADE_DEEPER_DARK_GROUP : FADE_NETHER_GROUP);
         Optional<StructureTemplate> netherTemplate = TunnelTemplateStore.getFor(serverLevel, variant, netherName);
         if (netherTemplate.isPresent()) {
+            games.brennan.dungeontrain.template.TrackStage ntStage = TrackStageResolution.stageAt(ntCtx);
             stampTemplateWorldgen(level, stampOrigin, netherTemplate.get(), mirrorX,
-                new NetherFadeMaskProcessor(overworld, genSeed));
+                new NetherFadeMaskProcessor(overworld, genSeed), ntStage);
             applyTunnelSidecarWorldgen(level, origin, mirrorX, kind, netherName, worldSeed, tileIndex, diffIndex,
-                overworld, genSeed);
+                overworld, genSeed, ntStage);
         }
         return true;
     }
 
 
-    private static void stampTemplateWorldgen(WorldGenLevel level, BlockPos origin,
-                                              StructureTemplate template, boolean mirrorX) {
-        stampTemplateWorldgen(level, origin, template, mirrorX, null);
-    }
-
     /**
-     * As {@link #stampTemplateWorldgen(WorldGenLevel, BlockPos, StructureTemplate, boolean)} but with
+     * Worldgen stamp of a tunnel template, its Track Stage blocks resolved for {@code stageId}, with
      * an optional extra {@link StructureProcessor} — used to overlay the Nether-dark variant through
      * a {@link NetherFadeMaskProcessor} so only the fade-selected cells of the second stamp land,
      * leaving the Overworld stamp beneath everywhere else. Re-anchoring the footprint is idempotent,
@@ -267,7 +274,8 @@ public final class TunnelPlacer {
      */
     private static void stampTemplateWorldgen(WorldGenLevel level, BlockPos origin,
                                               StructureTemplate template, boolean mirrorX,
-                                              @Nullable StructureProcessor extraProcessor) {
+                                              @Nullable StructureProcessor extraProcessor,
+                                              @Nullable games.brennan.dungeontrain.template.TrackStage stageId) {
         StructurePlaceSettings settings = new StructurePlaceSettings()
             .setIgnoreEntities(true)
             // Honour the template's dry (waterlogged=false) state — never inherit terrain
@@ -279,6 +287,7 @@ public final class TunnelPlacer {
             .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
         // No ShipFilterProcessor — no ships at chunkgen.
         if (extraProcessor != null) settings.addProcessor(extraProcessor);
+        settings.addProcessor(TrackStageResolution.processor(stageId));
         if (mirrorX) settings.setMirror(Mirror.FRONT_BACK);
         // Position-pure random: only consumed for container LootTableSeeds (see StampRandom) —
         // the shared level random made twin same-seed runs roll different chest loot.
@@ -394,16 +403,8 @@ public final class TunnelPlacer {
      * which rolls any linked loot pool and stamps the block-entity NBT onto the
      * freshly-placed BE (so worldgen tunnel chests populate, matching runtime).
      */
-    private static void applyTunnelSidecarWorldgen(
-        WorldGenLevel level, BlockPos origin, boolean mirrorX,
-        TrackKind kind, String name, long worldSeed, int tileIndex, int diffIndex
-    ) {
-        applyTunnelSidecarWorldgen(level, origin, mirrorX, kind, name, worldSeed, tileIndex,
-            diffIndex, null, 0L);
-    }
-
     /**
-     * As the unmasked overload, but when {@code fadeOverworld != null} each sidecar cell is written
+     * Worldgen sidecar pass, Track Stage blocks resolved for {@code stageId}. When {@code fadeOverworld != null} each sidecar cell is written
      * only where {@link NetherFade#selectsNether} is true — the masked Nether-variant overlay, so a
      * Nether sidecar block lands exactly where the Nether base block did (and the Overworld sidecar
      * survives elsewhere). Keeps the base stamp and the sidecar overlay in lock-step per cell.
@@ -411,7 +412,7 @@ public final class TunnelPlacer {
     private static void applyTunnelSidecarWorldgen(
         WorldGenLevel level, BlockPos origin, boolean mirrorX,
         TrackKind kind, String name, long worldSeed, int tileIndex, int diffIndex,
-        @Nullable ServerLevel fadeOverworld, long genSeed
+        @Nullable ServerLevel fadeOverworld, long genSeed, @Nullable games.brennan.dungeontrain.template.TrackStage stageId
     ) {
         VariantDoc sidecar = TrackVariantBlocks.loadFor(
             kind, name, new Vec3i(LENGTH, HEIGHT, WIDTH));
@@ -419,6 +420,7 @@ public final class TunnelPlacer {
         GrowthPass.Target growTarget = GrowthPass.worldgen(level);
         java.util.function.Predicate<BlockPos> within = GrowthPass.inside(origin, LENGTH, HEIGHT, WIDTH);
         try (GrowthPass.Scope grown = GrowthPass.open();
+             games.brennan.dungeontrain.editor.ConnectPass.Scope connects = games.brennan.dungeontrain.editor.ConnectPass.open();
              games.brennan.dungeontrain.editor.VariantConditions.Scope conds = games.brennan.dungeontrain.editor.VariantConditions.open(games.brennan.dungeontrain.editor.VariantConditions.stamped(level,
                  local -> new BlockPos(mirrorX ? origin.getX() + LENGTH - 1 - local.getX() : origin.getX() + local.getX(),
                      origin.getY() + local.getY(), origin.getZ() + local.getZ()),
@@ -457,11 +459,12 @@ public final class TunnelPlacer {
                     // Roll loot + stamp BE NBT through the WorldGenLevel so tunnel
                     // chests generated at chunkgen populate (and signs/banners keep
                     // their authored NBT), matching the runtime sidecar path.
-                    BlockState placedState = mirroredPair(w.state(), mirrorX);
+                    BlockState placedState = TrackStageResolution.resolve(mirroredPair(w.state(), mirrorX), stageId);
                     games.brennan.dungeontrain.editor.ContainerContentsPlacement.placeWorldgen(
                         level, wWorld, placedState, w.entry().blockEntityNbt(),
                         "tunnel:" + kind.id() + ":" + name, w.localPos(), worldSeed, tileIndex,
                         diffIndex, w.entry().linkedLootPrefabId());
+                    games.brennan.dungeontrain.editor.ConnectPass.note(level, wWorld, w.entry(), placedState);
                     GrowthPass.note(growTarget, wWorld, w.entry(), placedState, w.localPos(), worldSeed, tileIndex, within);
                 }
             }
@@ -480,8 +483,15 @@ public final class TunnelPlacer {
         anchorAboveFootprint(level, origin);
     }
 
+    /** The track stage Track Stage blocks resolve in at tunnel tile {@code tileIndex} (world X). */
+    @Nullable
+    private static games.brennan.dungeontrain.template.TrackStage stageAt(ServerLevel level, int tileIndex) {
+        return TrackStageResolution.stageAt(GateContext.atWorldX(level, tileIndex));
+    }
+
     private static void stampTemplate(ServerLevel level, BlockPos origin,
-                                      StructureTemplate template, boolean mirrorX) {
+                                      StructureTemplate template, boolean mirrorX,
+                                      boolean resolveStage, @Nullable games.brennan.dungeontrain.template.TrackStage stageId) {
         StructurePlaceSettings settings = new StructurePlaceSettings()
             .setIgnoreEntities(true)
             // Skip positions owned by a managed ship so a tunnel stamp that
@@ -492,6 +502,7 @@ public final class TunnelPlacer {
             // blocks (mirrors the worldgen path; see stampTemplateWorldgen).
             .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
         if (mirrorX) settings.setMirror(Mirror.FRONT_BACK);
+        if (resolveStage) settings.addProcessor(TrackStageResolution.processor(stageId));
         template.placeInWorld(level, origin, origin, settings, level.getRandom(), CarriageStampGuard.STAMP_FLAGS);
         TemplateDecor.replace(level, origin, template, settings, null);
         anchorAboveFootprint(level, origin);
@@ -512,7 +523,7 @@ public final class TunnelPlacer {
      */
     private static void applyTunnelSidecar(
         ServerLevel level, BlockPos origin, boolean mirrorX,
-        TrackKind kind, String name, long worldSeed, int tileIndex, boolean grow
+        TrackKind kind, String name, long worldSeed, int tileIndex, boolean grow, @Nullable games.brennan.dungeontrain.template.TrackStage stageId
     ) {
         VariantDoc sidecar = TrackVariantBlocks.loadFor(
             kind, name, new Vec3i(LENGTH, HEIGHT, WIDTH));
@@ -521,6 +532,7 @@ public final class TunnelPlacer {
         java.util.function.Predicate<BlockPos> within = GrowthPass.inside(origin, LENGTH, HEIGHT, WIDTH)
             .and(pos -> !Shipyards.of(level).isInShip(pos));
         try (GrowthPass.Scope grown = GrowthPass.open();
+             games.brennan.dungeontrain.editor.ConnectPass.Scope connects = games.brennan.dungeontrain.editor.ConnectPass.open();
              games.brennan.dungeontrain.editor.VariantConditions.Scope conds = games.brennan.dungeontrain.editor.VariantConditions.open(games.brennan.dungeontrain.editor.VariantConditions.stamped(level,
                  local -> new BlockPos(mirrorX ? origin.getX() + LENGTH - 1 - local.getX() : origin.getX() + local.getX(),
                      origin.getY() + local.getY(), origin.getZ() + local.getZ()),
@@ -559,11 +571,13 @@ public final class TunnelPlacer {
                     // chest rolls its pool into the BE NBT (mirrors CarriagePartPlacer).
                     // Non-container blocks fall through to a plain silent set.
                     BlockState placedState = mirroredPair(w.state(), mirrorX);
+                    if (grow) placedState = TrackStageResolution.resolve(placedState, stageId);
                     games.brennan.dungeontrain.editor.ContainerContentsPlacement.place(
                         level, wWorld, placedState, w.entry().blockEntityNbt(),
                         "tunnel:" + kind.id() + ":" + name, w.localPos(), worldSeed, tileIndex,
                         diffIndex, w.entry().linkedLootPrefabId());
                     if (grow) {
+                        games.brennan.dungeontrain.editor.ConnectPass.note(level, wWorld, w.entry(), placedState);
                         GrowthPass.note(level, wWorld, w.entry(), placedState, w.localPos(), worldSeed, tileIndex, within);
                     }
                 }

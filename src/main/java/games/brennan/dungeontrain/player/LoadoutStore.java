@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.player;
 
+import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -16,7 +17,12 @@ import org.slf4j.Logger;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -79,6 +85,8 @@ public final class LoadoutStore {
             return;
         }
         UUID uuid = player.getUUID();
+        // The locker outlives this world: its photos keep their pictures outside it.
+        CarriedPhotos.keepInventory(player);
         CompoundTag saved = capture(player);
         CompoundTag root = CACHE.compute(uuid, (k, existing) -> {
             CompoundTag r = existing != null ? existing : loadFromDisk(k);
@@ -92,6 +100,7 @@ public final class LoadoutStore {
 
         if (root.contains(toPartition, Tag.TAG_COMPOUND)) {
             apply(player, root.getCompound(toPartition));
+            CarriedPhotos.lend(player);
         } else {
             clear(player);
         }
@@ -166,6 +175,15 @@ public final class LoadoutStore {
         }
     }
 
+    /**
+     * A new run that starts with nothing: the carried inventory and XP are dropped, not banked, and
+     * no locker is loaded. Used where perks are on, where a new run never inherits gear.
+     */
+    public static void startEmpty(ServerPlayer player) {
+        clear(player);
+        LOGGER.info("[DungeonTrain] new run starts empty for {}", player.getName().getString());
+    }
+
     /** Empty the player's inventory + XP — entering a difficulty they have never played. */
     private static void clear(ServerPlayer player) {
         player.getInventory().clearContent();
@@ -178,6 +196,26 @@ public final class LoadoutStore {
         player.experienceLevel = level;
         player.experienceProgress = progress;
         player.totalExperience = total;
+    }
+
+    /**
+     * Every locker file on disk, read as stored (both the current folder and the pre-move one). For
+     * looking up what lockers still hold; throws when one can't be read, so a caller never takes a
+     * partial list for the whole.
+     */
+    public static List<CompoundTag> allLockers() throws IOException {
+        List<CompoundTag> out = new ArrayList<>();
+        Set<Path> seen = new HashSet<>();
+        for (Path dir : PlayerDataPaths.locateDir(PlayerDataPaths.LOADOUTS, DIR + "/" + SUBDIR).all()) {
+            if (dir == null || !Files.isDirectory(dir)) continue;
+            try (Stream<Path> files = Files.list(dir)) {
+                for (Path f : (Iterable<Path>) files::iterator) {
+                    if (!f.getFileName().toString().endsWith(".dat") || !seen.add(f.toAbsolutePath().normalize())) continue;
+                    out.add(NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()));
+                }
+            }
+        }
+        return out;
     }
 
     private static CompoundTag loadFromDisk(UUID uuid) {

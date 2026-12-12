@@ -1,6 +1,9 @@
 package games.brennan.dungeontrain.train;
 
 import games.brennan.dungeontrain.editor.VariantDoc;
+import games.brennan.dungeontrain.provenance.BakedGear;
+import games.brennan.dungeontrain.provenance.ItemProvenance;
+import games.brennan.dungeontrain.provenance.ProvenanceScope;
 import games.brennan.dungeontrain.editor.GrowthPass;
 import games.brennan.dungeontrain.editor.ConnectPass;
 import com.mojang.logging.LogUtils;
@@ -48,6 +51,8 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -230,6 +235,13 @@ public final class CarriageContentsPlacer {
     }
 
     /**
+     * How far outside its interior a contents template's variant conditions may look: the one-block
+     * ring that is the carriage's own floor, walls and ceiling. The shell is stamped first, so an edge
+     * cell's touching condition reads the carriage it sits in rather than air.
+     */
+    static final int CARRIAGE_RING = 1;
+
+    /**
      * Stamp the interior contents for {@code contents} at the given carriage
      * {@code carriageOrigin} (shell's min corner). Only places blocks inside
      * the interior volume — the shell's floor/walls/ceiling placed by
@@ -278,7 +290,7 @@ public final class CarriageContentsPlacer {
             Flip flip = carriageFlip(contents, seed, carriageIndex);
             placeAtInternal(level, carriageOrigin, contents, dims, seed, carriageIndex, /*placeBlocks*/ true, /*spawnEntities*/ true, mask);
             applyVariantBlocks(level, interiorOrigin(carriageOrigin), interiorSizeFor(contents, dims),
-                contents, seed, carriageIndex, mask, flip);
+                contents, seed, carriageIndex, mask, flip, CARRIAGE_RING);
             applyContentPools(level, interiorOrigin(carriageOrigin), interiorSizeFor(contents, dims),
                 contents, seed, carriageIndex, mask, flip);
             applyHeadSkins(level, interiorOrigin(carriageOrigin), interiorSizeFor(contents, dims),
@@ -354,8 +366,17 @@ public final class CarriageContentsPlacer {
      * tagged with this pIdx are still tagged so the diagnostics subscriber
      * can see them, but the value signals "not a train entity, ignore
      * placement-tracker correlation logic."
+     *
+     * <p><b>It must never be an index a real carriage can have.</b> It used to be {@code -1}, which
+     * is the carriage directly behind spawn on every starting train, so that one real carriage was
+     * handled as an editor plot: its contents and parts rolled with no Diff-Level gate (an
+     * {@code evoker2} room, gated to Level 30, at Level 0), its eggs skipped the difficulty filter
+     * and its baked hostiles skipped the onboarding stages. {@link Integer#MIN_VALUE} is far outside
+     * {@link games.brennan.dungeontrain.difficulty.DifficultyProgression}'s plausible range, so it can
+     * only be compared against, never used as a position: callers that want "tier 0, nowhere in
+     * particular" pass {@code 0}.</p>
      */
-    public static final int EDITOR_SENTINEL_PIDX = -1;
+    public static final int EDITOR_SENTINEL_PIDX = Integer.MIN_VALUE;
 
     /** How many carriage groups ahead {@link #applyHeadSkins} warms the death-skin pool for. */
     private static final int PREFETCH_GROUPS_AHEAD = 1;
@@ -390,7 +411,7 @@ public final class CarriageContentsPlacer {
             Flip flip = carriageFlip(contents, seed, carriageIndex);
             placeAtInternal(level, carriageOrigin, contents, dims, seed, carriageIndex, /*placeBlocks*/ true, /*spawnEntities*/ false, mask);
             applyVariantBlocks(level, interiorOrigin(carriageOrigin), interiorSizeFor(contents, dims),
-                contents, seed, carriageIndex, mask, flip);
+                contents, seed, carriageIndex, mask, flip, CARRIAGE_RING);
             applyContentPools(level, interiorOrigin(carriageOrigin), interiorSizeFor(contents, dims),
                 contents, seed, carriageIndex, mask, flip);
             applyHeadSkins(level, interiorOrigin(carriageOrigin), interiorSizeFor(contents, dims),
@@ -436,7 +457,7 @@ public final class CarriageContentsPlacer {
         CarriageStampGuard.run(() -> {
             stampTemplateBlocks(level, anchor, stored.get(), safeMask, flip);
             clearBakedNarrativeLecternBooks(level, anchor, box);
-            applyVariantBlocks(level, anchor, box, contents, seed, carriageIndex, safeMask, flip);
+            applyVariantBlocks(level, anchor, box, contents, seed, carriageIndex, safeMask, flip, /*ring*/ 0);
             applyContentPools(level, anchor, box, contents, seed, carriageIndex, safeMask, flip);
             games.brennan.dungeontrain.compat.photo.RandomFramePhotos.resolveIn(level, anchor, box, seed, carriageIndex,
                 safeMask, flip);
@@ -499,6 +520,7 @@ public final class CarriageContentsPlacer {
                 // book in the lectern's block-entity; strip any such book so every
                 // narrative lectern starts virgin and the per-world picker runs.
                 clearBakedNarrativeLecternBooks(level, origin, size);
+                BakedGear.markStorage(level, origin, size, ProvenanceScope.current());
             }
             if (spawnEntities) {
                 spawnEntitiesFromTemplate(level, origin, template, carriagePIdx, contents, size, seed, flip);
@@ -583,7 +605,9 @@ public final class CarriageContentsPlacer {
      *       trades and its persistence logic re-applies cleanly.</li>
      *   <li>The {@link games.brennan.dungeontrain.event.VillagerTrainSpawnEvents#REROLLED_TAG}
      *       marker — removed from {@code Tags} so the reroll handler actually fires
-     *       (a captured template freezes this tag in, which would suppress the reroll).</li>
+     *       (a captured template freezes this tag in, which would suppress the reroll), and
+     *       the {@code NewJobMendingBlock#BLOCKED_TAG} marker, so a captured villager that took its
+     *       job in play doesn't spawn unable to sell Mending.</li>
      *   <li>The Pigman Villagers roll ({@code PigmanVillager} / {@code PigmanRolled}) — cleared
      *       via {@link games.brennan.dungeontrain.compat.PigmanVillagersBridge#freshRoll} so each
      *       spawn rolls its own pigman chance instead of copying the captured villager's.</li>
@@ -606,6 +630,8 @@ public final class CarriageContentsPlacer {
         if (entityNbt.contains("Tags", Tag.TAG_LIST)) {
             ListTag tags = entityNbt.getList("Tags", Tag.TAG_STRING);
             tags.removeIf(t -> games.brennan.dungeontrain.event.VillagerTrainSpawnEvents.REROLLED_TAG
+                .equals(t.getAsString())
+                || games.brennan.dungeontrain.difficulty.NewJobMendingBlock.BLOCKED_TAG
                 .equals(t.getAsString()));
             if (tags.isEmpty()) {
                 entityNbt.remove("Tags");
@@ -626,12 +652,14 @@ public final class CarriageContentsPlacer {
      * <p>Takes the interior {@code origin} and {@code size} outright rather than re-deriving them
      * from a carriage, because the portal-room path anchors the same template somewhere that is not
      * {@code carriageOrigin.offset(1,1,1)} — see {@code placeBlocksAt}. {@code mask} is the volume
-     * this pass must not write into, {@link PortalCorridorMask#NONE} for a carriage.</p>
+     * this pass must not write into, {@link PortalCorridorMask#NONE} for a carriage. {@code ring} is how
+     * far past the box a touching condition may read the world: {@link #CARRIAGE_RING} for a carriage,
+     * 0 in a portal room, whose surroundings are not a shell stamped first.</p>
      */
     private static void applyVariantBlocks(ServerLevel level, BlockPos origin, Vec3i size,
                                             CarriageContents contents,
                                             long seed, int carriageIndex,
-                                            PortalCorridorMask mask, Flip flip) {
+                                            PortalCorridorMask mask, Flip flip, int ring) {
         if (size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0) return;
         VariantDoc sidecar = CarriageContentsVariantBlocks.loadFor(contents, size);
         if (sidecar.isEmpty()) return;
@@ -649,7 +677,7 @@ public final class CarriageContentsPlacer {
         try (ConnectPass.Scope ignored = ConnectPass.open();
              GrowthPass.Scope grown = GrowthPass.open();
              VariantConditions.Scope conds = VariantConditions.open(
-                 VariantConditions.stamped(level, p -> origin.offset(ContentsFlip.mapLocal(p, size, flip)), size),
+                 VariantConditions.stamped(level, p -> origin.offset(ContentsFlip.mapLocal(p, size, flip)), size, ring),
                  filterByDifficulty ? states -> CarriageContentsVariantBlocks.inBand(states, diffTier)
                      : java.util.function.UnaryOperator.identity())) {
             for (var entry : sidecar.entries()) {
@@ -679,7 +707,8 @@ public final class CarriageContentsPlacer {
                         entry.localPos(), seed, carriageIndex,
                         v -> games.brennan.dungeontrain.editor.RotationApplier.apply(
                             StagePlacementScope.resolve(v.state()), v,
-                            entry.localPos(), seed, carriageIndex, lockId))) {
+                            entry.localPos(), seed, carriageIndex, lockId,
+                            sidecar.rotationLockIdAt(entry.localPos())))) {
                     BlockPos wWorld = origin.offset(ContentsFlip.mapLocal(w.localPos(), size, flip));
                     if (!wWorld.equals(world) && mask.covers(wWorld)) continue;
                     if (w.isAir()) {
@@ -700,7 +729,9 @@ public final class CarriageContentsPlacer {
                         level, wWorld, rotated, w.entry().blockEntityNbt(),
                         games.brennan.dungeontrain.editor.BlockVariantPlot.contentsKey(contents.id()), w.localPos(), seed, carriageIndex,
                         lootId);
-                    ConnectPass.note(level, wWorld, w.entry().connect(), rotated);
+                    ConnectPass.note(level, wWorld, w.entry(), rotated);
+                    games.brennan.dungeontrain.editor.RotationApplier.stampObeliskGems(level, wWorld, rotated,
+                        w.entry(), entry.localPos(), seed, carriageIndex, lockId);
                     // A Y flip turns the carriage upside down, so an up-growing column grows down.
                     VariantState growthEntry = flip.y() && !w.entry().growth().isDefault()
                         ? w.entry().withGrowth(w.entry().growth().flipped()) : w.entry();
@@ -1024,6 +1055,8 @@ public final class CarriageContentsPlacer {
             // template otherwise — the duplicate-villager bug. Runs before the Tags
             // augmentation below so the carriage-contents tag is still added.
             stripBakedVillagerState(entityNbt);
+            // Same for a hostile mob AIN named while it stood in the editor.
+            games.brennan.dungeontrain.event.HostileTrainNameEvents.stripBakedHostileName(entityNbt);
             // Fresh UUID so spawning the same template at N carriages doesn't
             // collide on the UUID index (MC silently drops duplicate UUIDs).
             entityNbt.putUUID("UUID", UUID.randomUUID());
@@ -1093,6 +1126,8 @@ public final class CarriageContentsPlacer {
                 if (tryHandleOnboardingHostile(level, entity, new Vec3(worldX, worldY, worldZ), carriagePIdx,
                         CarriageTestSession.isTestStamp(carriagePIdx)) != OnboardingOutcome.AS_AUTHORED) continue;
                 entity.moveTo(worldX, worldY, worldZ, entity.getYRot(), entity.getXRot());
+                // Gear the template saved on a stand or in a frame comes in unmarked: mark it new.
+                ItemProvenance.markFreshGear(entity, ProvenanceScope.current());
                 // Diagnostic spawn-coords + tick on the persistent-data
                 // subtree (the standard cross-mod-safe location for custom
                 // per-entity state — survives save/load via NeoForge's
@@ -1496,13 +1531,18 @@ public final class CarriageContentsPlacer {
         int diffTier = DifficultyProgression.positionTier(carriagePIdx);
         int spawned = 0;
         try (VariantConditions.Scope conds = VariantConditions.open(
-                 VariantConditions.stamped(level, p -> origin.offset(ContentsFlip.mapLocal(p, size, flip)), size),
+                 VariantConditions.stamped(level, p -> origin.offset(ContentsFlip.mapLocal(p, size, flip)), size,
+                     CARRIAGE_RING),
                  states -> CarriageContentsVariantBlocks.inBand(states, diffTier))) {
             for (var entry : sidecar.entries()) {
                 VariantState picked = sidecar.resolve(entry.localPos(), seed, carriagePIdx, diffTier);
                 if (picked == null || !picked.isMob()) continue;
                 BlockPos world = origin.offset(ContentsFlip.mapLocal(entry.localPos(), size, flip));
-                if (spawnVariantMob(level, world, picked, carriagePIdx, seed)) spawned++;
+                Entity mob = spawnVariantMobEntity(level, world, picked, carriagePIdx, seed,
+                    CarriageTestSession.isTestStamp(carriagePIdx));
+                if (mob == null) continue;
+                BrokerSeating.rollIdentity(mob, seed, carriagePIdx, entry.localPos());
+                spawned++;
             }
         }
         if (spawned > 0) {
@@ -1565,6 +1605,22 @@ public final class CarriageContentsPlacer {
     }
 
     /**
+     * The NBT to create {@code picked}'s mob from: its own egg NBT, plus — for BetterEnd's End slime
+     * whose egg did not bake a {@code Variant} — one of the row's lit types (any of the four when none
+     * is lit). The variant path skips {@code finalizeSpawn}, where BetterEnd would pick the type, and
+     * the entity reads {@code Variant} back in {@code readAdditionalSaveData}, so no BetterEnd class
+     * is touched here.
+     */
+    private static CompoundTag withEndSlimeType(VariantState picked, ServerLevel level) {
+        CompoundTag mobNbt = picked.blockEntityNbt();
+        if (!games.brennan.dungeontrain.editor.VariantSlime.isEndSlime(picked.entityId())) return mobNbt;
+        if (mobNbt != null && mobNbt.contains("Variant")) return mobNbt;
+        CompoundTag out = mobNbt == null ? new CompoundTag() : mobNbt.copy();
+        out.putInt("Variant", picked.slime().rollType(level.getRandom()));
+        return out;
+    }
+
+    /**
      * {@link #spawnVariantMob(ServerLevel, BlockPos, VariantState, int, long, boolean)} returning what
      * it put in the level: the mob (its riders already added with it), the onboarding substitute, or
      * {@code null} when nothing was added. Public for {@code /dungeontrain debug spider-jockey}.
@@ -1582,7 +1638,9 @@ public final class CarriageContentsPlacer {
         EntityType<?> type = typeOpt.get();
         Entity entity;
         try {
-            CompoundTag mobNbt = picked.blockEntityNbt();
+            // An unpatterned tropical fish takes a common pattern from the seed (finalizeSpawn is skipped).
+            CompoundTag mobNbt = games.brennan.dungeontrain.editor.VariantFish.withPattern(
+                picked.entityId(), withEndSlimeType(picked, level), seed ^ worldPos.asLong());
             if (mobNbt != null) {
                 CompoundTag spawnNbt = games.brennan.dungeontrain.editor.FrozenMobs.thaw(mobNbt.copy());
                 spawnNbt.putString("id", picked.entityId().toString());
@@ -1636,7 +1694,8 @@ public final class CarriageContentsPlacer {
             CompoundTag mobNbt = picked.blockEntityNbt();
             boolean authoredSize = mobNbt != null && mobNbt.contains("Size");
             if (!authoredSize) {
-                int size = 1 + level.getRandom().nextInt(4); // 1, 2, 3, or 4
+                // One of the row's lit sizes (Z menu Size option); any of 1–4 when none is lit.
+                int size = picked.slime().rollSize(level.getRandom());
                 slime.setSize(size, true); // resizes bbox + resets health/damage
             }
         }
@@ -1665,6 +1724,12 @@ public final class CarriageContentsPlacer {
         // Passengers, untagged and despawnable. So stamp the whole riding tree with the contents
         // identity and add it in one go. Only the mob and its riders: a vehicle it mounted (a baby
         // zombie's chicken) is already in the level and may be a world chicken that isn't ours.
+        // Villager rows: the Z menu's J / R / N job mode. Set after finalizeSpawn (which picks the
+        // biome type) and before the villager joins, so VillagerTrainSpawnEvents sees the profession:
+        // a Random job skips the job-block claim and gets its level and trades; a nitwit gets none.
+        if (entity instanceof Villager villager) {
+            applyVillagerMode(villager, picked.villager(), level);
+        }
         long spawnTick = level.getGameTime();
         entity.getSelfAndPassengers().forEach(e -> stampContentsEntity(e, pos, spawnTick, carriagePIdx));
         reidentifyUnadded(entity);
@@ -1695,6 +1760,32 @@ public final class CarriageContentsPlacer {
             }
         }
         return entity;
+    }
+
+    /**
+     * Apply a villager variant row's job mode: Job leaves the villager to claim the nearest job
+     * block on join, Random gives it one of the vanilla job professions, Nitwit makes it a nitwit.
+     * The brain is rebuilt for the new profession so it stops seeking job blocks it can't keep.
+     */
+    static void applyVillagerMode(Villager villager,
+                                  games.brennan.dungeontrain.editor.VariantVillager.Mode mode,
+                                  ServerLevel level) {
+        VillagerProfession profession = switch (mode) {
+            case JOB -> null;
+            case NITWIT -> VillagerProfession.NITWIT;
+            case RANDOM -> {
+                List<VillagerProfession> pool =
+                    games.brennan.dungeontrain.event.VillagerJobSiteAssigner.jobProfessions();
+                yield pool.get(level.getRandom().nextInt(pool.size()));
+            }
+        };
+        if (profession == null) return;
+        villager.setVillagerData(villager.getVillagerData().setProfession(profession));
+        // The brain was built at construction for a jobless villager, so it still hunts every job
+        // block, and vanilla's AssignProfessionFromJobSite then overwrites the profession (a nitwit
+        // turned farmer, green particles). Rebuild it for the new profession, as vanilla does
+        // whenever a profession changes.
+        villager.refreshBrain(level);
     }
 
     /**
@@ -1743,7 +1834,8 @@ public final class CarriageContentsPlacer {
         discardDroppedItemsIn(level, interiorOrigin(carriageOrigin), size);
         StructureTemplate template = new StructureTemplate();
         template.fillFromWorld(level, interiorOrigin(carriageOrigin), size, true, Blocks.AIR);
-        return template;
+        // No flowing fluid in a saved template; AIR is ignored here, so no air cells are written.
+        return games.brennan.dungeontrain.template.TemplateDecor.withoutFlowingFluid(level, template, false);
     }
 
     /**

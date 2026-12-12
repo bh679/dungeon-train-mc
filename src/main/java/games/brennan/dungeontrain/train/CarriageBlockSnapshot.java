@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.ship.sable.SableManagedShip;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -20,12 +21,17 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
 import org.slf4j.Logger;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import games.brennan.dungeontrain.util.StrictBase64;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Captures and restores a carriage's blocks + block-entities as a portable NBT blob for the shared
@@ -101,7 +107,7 @@ public final class CarriageBlockSnapshot {
             for (int dy = 0; dy < dims.height(); dy++) {
                 for (int dz = 0; dz < dims.width(); dz++) {
                     BlockPos abs = origin.offset(dx, dy, dz);
-                    BlockState state = blockInPlot(plot, abs);
+                    BlockState state = uploadable(blockInPlot(plot, abs), () -> beInPlot(plot, abs));
                     if (state.isAir()) continue;
                     CompoundTag cell = new CompoundTag();
                     cell.put("p", new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
@@ -162,7 +168,7 @@ public final class CarriageBlockSnapshot {
             for (int dy = 0; dy < size.getY(); dy++) {
                 for (int dz = 0; dz < size.getZ(); dz++) {
                     BlockPos abs = origin.offset(dx, dy, dz);
-                    BlockState state = level.getBlockState(abs);
+                    BlockState state = uploadable(level.getBlockState(abs), () -> level.getBlockEntity(abs));
                     if (state.isAir()) continue;
                     CompoundTag cell = new CompoundTag();
                     cell.put("p", new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
@@ -195,6 +201,109 @@ public final class CarriageBlockSnapshot {
         return new Captured(root, text.toString());
     }
 
+    /**
+     * The volume {@code [origin, origin+size)} as it stood at {@link #readLevel}, not yet a tag. Holds
+     * nothing that is shared with the level, so {@link #toTag} may run on any thread, later, and still
+     * describes that one moment.
+     */
+    public static final class LevelReading {
+        private final BlockPos origin;
+        private final Vec3i size;
+        private final Map<Long, PalettedContainer<BlockState>> sections;
+        private final Map<Long, CompoundTag> blockEntities;
+        private final ListTag ents;
+
+        private LevelReading(BlockPos origin, Vec3i size, Map<Long, PalettedContainer<BlockState>> sections,
+                             Map<Long, CompoundTag> blockEntities, ListTag ents) {
+            this.origin = origin;
+            this.size = size;
+            this.sections = sections;
+            this.blockEntities = blockEntities;
+            this.ents = ents;
+        }
+
+        /** The same tag {@link #captureLevel} makes of the same blocks. Call it once: it hands over what it holds. */
+        public CompoundTag toTag() {
+            ListTag cells = new ListTag();
+            BlockPos.MutableBlockPos abs = new BlockPos.MutableBlockPos();
+            for (int dx = 0; dx < size.getX(); dx++) {
+                for (int dy = 0; dy < size.getY(); dy++) {
+                    for (int dz = 0; dz < size.getZ(); dz++) {
+                        abs.setWithOffset(origin, dx, dy, dz);
+                        PalettedContainer<BlockState> section = sections.get(SectionPos.asLong(abs));
+                        if (section == null) continue; // Nothing but air in it, or outside the world.
+                        BlockState state = uploadable(section.get(abs.getX() & 15, abs.getY() & 15, abs.getZ() & 15));
+                        if (state.isAir()) continue;
+                        CompoundTag cell = new CompoundTag();
+                        cell.put("p", new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
+                        cell.put("s", NbtUtils.writeBlockState(state));
+                        CompoundTag beTag = blockEntities.get(abs.asLong());
+                        if (beTag != null) cell.put("b", beTag);
+                        cells.add(cell);
+                    }
+                }
+            }
+            CompoundTag root = new CompoundTag();
+            root.putInt("v", FORMAT_VERSION);
+            root.putInt("l", size.getX());
+            root.putInt("h", size.getY());
+            root.putInt("w", size.getZ());
+            root.put("cells", cells);
+            root.put("ents", ents);
+            return root;
+        }
+    }
+
+    /**
+     * {@link #captureLevel} split in two, for a capture the server thread cannot wait for: this takes
+     * what only the server thread may touch (block palettes, block entities, entities) in one go, and
+     * {@link LevelReading#toTag} does the slow part from it anywhere. Copying a palette is an array copy
+     * however many blocks it holds, which is what makes this cheap. Every chunk of the box must be loaded.
+     * No moderation text: this is for a world's own memory of itself, not for upload.
+     */
+    public static LevelReading readLevel(ServerLevel level, BlockPos origin, Vec3i size,
+                                         HolderLookup.Provider registries, int maxEntities) {
+        Map<Long, PalettedContainer<BlockState>> sections = new HashMap<>();
+        Map<Long, CompoundTag> blockEntities = new HashMap<>();
+        int maxX = origin.getX() + size.getX() - 1;
+        int maxY = origin.getY() + size.getY() - 1;
+        int maxZ = origin.getZ() + size.getZ() - 1;
+        for (int cx = origin.getX() >> 4; cx <= maxX >> 4; cx++) {
+            for (int cz = origin.getZ() >> 4; cz <= maxZ >> 4; cz++) {
+                LevelChunk chunk = level.getChunk(cx, cz);
+                for (int sy = origin.getY() >> 4; sy <= maxY >> 4; sy++) {
+                    int index = chunk.getSectionIndexFromSectionY(sy);
+                    if (index < 0 || index >= chunk.getSectionsCount()) continue;
+                    LevelChunkSection section = chunk.getSection(index);
+                    if (!section.hasOnlyAir()) sections.put(SectionPos.asLong(cx, sy, cz), section.getStates().copy());
+                }
+                // By the chunk's own list rather than by testing every cell, which is what would make
+                // the cost grow with the room's volume again. Includes the ones not yet promoted.
+                for (BlockPos pos : chunk.getBlockEntitiesPos()) {
+                    if (pos.getX() < origin.getX() || pos.getX() > maxX
+                            || pos.getY() < origin.getY() || pos.getY() > maxY
+                            || pos.getZ() < origin.getZ() || pos.getZ() > maxZ) continue;
+                    BlockState here = chunk.getBlockState(pos);
+                    BlockState kept = uploadable(here, () -> chunk.getBlockEntity(pos));
+                    if (kept != here) { // a mailbox: the copy holds the block it stands in place of
+                        PalettedContainer<BlockState> copy = sections.get(SectionPos.asLong(pos));
+                        if (copy != null) copy.getAndSetUnchecked(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, kept);
+                    }
+                    if (!kept.hasBlockEntity()) continue;
+                    BlockEntity be = level.getBlockEntity(pos);
+                    if (be == null) continue;
+                    CompoundTag beTag = be.saveWithFullMetadata(registries);
+                    beTag.remove("x");
+                    beTag.remove("y");
+                    beTag.remove("z");
+                    blockEntities.put(pos.asLong(), beTag);
+                }
+            }
+        }
+        return new LevelReading(origin.immutable(), size, sections, blockEntities,
+            CarriageEntitySnapshot.captureLevel(level, origin, size, maxEntities).ents());
+    }
+
     // ---- delta capture (only the changed cells — the per-change upload path) ----
 
     /**
@@ -219,7 +328,7 @@ public final class CarriageBlockSnapshot {
             int dz = abs.getZ() - origin.getZ();
             if (dx < 0 || dy < 0 || dz < 0
                     || dx >= dims.length() || dy >= dims.height() || dz >= dims.width()) continue; // outside footprint
-            BlockState state = blockInPlot(plot, abs);
+            BlockState state = uploadable(blockInPlot(plot, abs), () -> beInPlot(plot, abs));
             if (state.isAir()) {
                 del.add(new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
                 continue;
@@ -276,7 +385,7 @@ public final class CarriageBlockSnapshot {
             if (dx < 0 || dy < 0 || dz < 0
                     || dx >= size.getX() || dy >= size.getY() || dz >= size.getZ()) continue; // outside the box
             BlockPos abs = origin.offset(dx, dy, dz);
-            BlockState state = level.getBlockState(abs);
+            BlockState state = uploadable(level.getBlockState(abs), () -> level.getBlockEntity(abs));
             if (state.isAir()) {
                 del.add(new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
                 continue;
@@ -406,6 +515,11 @@ public final class CarriageBlockSnapshot {
                 // leasing train is the first place that knows which stage they land in.
                 BlockState state = StagePlacementScope.resolve(
                         NbtUtils.readBlockState(blocks, cell.getCompound("s")));
+                // Dungeon Train flags in an uploaded build roll into banners for the leasing train.
+                games.brennan.dungeontrain.block.flag.FlagPlaceholders.Resolved flag =
+                        games.brennan.dungeontrain.block.flag.FlagPlaceholders.resolveInScope(
+                                state, registries, level.getSeed());
+                if (flag != null) state = flag.state();
                 if (state.isAir()) {
                     // An unresolvable state decodes to air — placing it would silently punch a hole.
                     LOGGER.warn("[DungeonTrain] shared-carriage cell at {} decoded to AIR from {} — skipping.",
@@ -414,7 +528,13 @@ public final class CarriageBlockSnapshot {
                 }
                 wanted++;
                 level.setBlock(abs, state, PLACE_FLAGS);
-                if (cell.contains("b", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                if (flag != null) {
+                    BlockEntity be = level.getBlockEntity(abs);
+                    if (be != null) {
+                        be.loadWithComponents(flag.nbt(), registries);
+                        be.setChanged();
+                    }
+                } else if (cell.contains("b", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
                     BlockEntity be = level.getBlockEntity(abs);
                     if (be != null) {
                         be.loadCustomOnly(cell.getCompound("b"), registries);
@@ -443,15 +563,159 @@ public final class CarriageBlockSnapshot {
 
     // ---- encode / decode (gzip + base64 for the relay wire) ----
 
+    /** Cosmic apples never go up: what the blob carries is {@code tag} without them (tag itself is untouched). */
     public static String encode(CompoundTag tag) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        NbtIo.writeCompressed(tag, baos);
+        NbtIo.writeCompressed(games.brennan.dungeontrain.item.CosmicAppleNbtStrip.withoutApples(tag), baos);
         return Base64.getEncoder().encodeToString(baos.toByteArray());
     }
 
+    /**
+     * The tag a relay blob encodes. The blob may come from another player, so it is decoded with
+     * {@link StrictBase64}, never the JDK decoder (CVE-2026-114938).
+     *
+     * <p>Bounded by {@link RelayBlobLimits}: a blob over {@link RelayBlobLimits#MAX_ENCODED_CHARS} is
+     * refused before it is Base64-decoded, and the NBT is read through an accounter capped at
+     * {@link RelayBlobLimits#MAX_ACCOUNTED_BYTES}, so a gzip bomb stops at the cap rather than at the heap.</p>
+     *
+     * @throws RelayBlobTooLargeException when the blob is over either limit
+     * @throws IOException                when {@code base64} is not canonical Base64 or not compressed NBT
+     */
     public static CompoundTag decode(String base64) throws IOException {
-        byte[] raw = Base64.getDecoder().decode(base64);
-        return NbtIo.readCompressed(new ByteArrayInputStream(raw), NbtAccounter.unlimitedHeap());
+        return read(base64, NbtAccounter.create(RelayBlobLimits.MAX_ACCOUNTED_BYTES));
+    }
+
+    /**
+     * {@link #decode(String)}, charged to one build's {@code budget}: the base and every delta of a
+     * build draw on it together, so a long delta log cannot multiply the per-blob cap.
+     *
+     * @throws RelayBlobTooLargeException with {@link RelayBlobTooLargeException#wholeBuild()} true when
+     *                                    the budget is spent, false when only this blob is over
+     */
+    public static CompoundTag decode(String base64, RelayBlobLimits.FoldBudget budget) throws IOException {
+        long cap = budget.capForNext();
+        if (cap <= 0) throw new RelayBlobTooLargeException("fold budget spent", true);
+        NbtAccounter accounter = NbtAccounter.create(cap);
+        try {
+            CompoundTag tag = read(base64, accounter);
+            budget.charge(accounter.getUsage());
+            return tag;
+        } catch (RelayBlobTooLargeException e) {
+            // What a refused read got through still cost the time, so it counts: a log of oversize
+            // deltas spends the budget and ends the fold rather than costing a full cap each.
+            budget.charge(accounter.getUsage());
+            // Over a cap that was the budget's remainder, not the per-blob cap: the build is spent.
+            // (An over-long string is refused before any accounting, so it stays a per-blob refusal.)
+            if (!e.wholeBuild() && cap < RelayBlobLimits.MAX_ACCOUNTED_BYTES && accounter.getUsage() > 0) {
+                throw new RelayBlobTooLargeException("fold budget spent: " + e.getMessage(), true);
+            }
+            throw e;
+        }
+    }
+
+    /**
+     * Whether other worlds will decode {@code base64}: false only when it is over {@link RelayBlobLimits}.
+     * A blob unreadable for any other reason is not this check's call, so it answers true.
+     */
+    public static boolean withinRelayLimits(String base64) {
+        try {
+            decode(base64);
+            return true;
+        } catch (RelayBlobTooLargeException e) {
+            return false;
+        } catch (IOException e) {
+            return true;
+        }
+    }
+
+    private static CompoundTag read(String base64, NbtAccounter accounter) throws IOException {
+        if (base64 == null) throw new IOException("shared-carriage blob is missing");
+        if (base64.length() > RelayBlobLimits.MAX_ENCODED_CHARS) {
+            throw new RelayBlobTooLargeException("shared-carriage blob is " + base64.length()
+                    + " chars, over the " + RelayBlobLimits.MAX_ENCODED_CHARS + " cap", false);
+        }
+        byte[] raw;
+        try {
+            raw = StrictBase64.decode(base64);
+        } catch (IllegalArgumentException e) {
+            throw new IOException("shared-carriage blob is not canonical base64: " + e.getMessage(), e);
+        }
+        try {
+            // Nor do they come down: a blob uploaded before encode stripped them, or by an older jar, loses them here.
+            return games.brennan.dungeontrain.item.CosmicAppleNbtStrip.withoutApples(
+                NbtIo.readCompressed(new ByteArrayInputStream(raw), accounter));
+        } catch (net.minecraft.nbt.NbtAccounterException e) {
+            throw new RelayBlobTooLargeException("shared-carriage blob decodes past its budget: " + e.getMessage(), false);
+        } catch (RuntimeException e) {
+            // Corrupt NBT surfaces as a runtime ReportedNbtException; callers expect an IOException.
+            throw new IOException("shared-carriage blob is not readable NBT: " + e, e);
+        }
+    }
+
+    // ---- live block-entity reads ----
+
+    /**
+     * Every block entity standing in a carriage's footprint, read live from its plot without capturing
+     * anything — for a scan that wants one fact from each (the photos a build holds) on every upload,
+     * deltas included. Walks the footprint's chunks rather than its cells.
+     */
+    public static java.util.List<BlockEntity> blockEntities(SableManagedShip ship, BlockPos origin, CarriageDims dims) {
+        LevelPlot plot = plotOf(ship);
+        Vec3i size = new Vec3i(dims.length(), dims.height(), dims.width());
+        return blockEntitiesIn(origin, size, pos -> chunkAt(plot, pos));
+    }
+
+    /** {@link #blockEntities} for a build standing in the level itself (a dimensional carriage's room). */
+    public static java.util.List<BlockEntity> blockEntitiesLevel(ServerLevel level, BlockPos origin, Vec3i size) {
+        return blockEntitiesIn(origin, size, pos -> level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4));
+    }
+
+    private static java.util.List<BlockEntity> blockEntitiesIn(BlockPos origin, Vec3i size,
+                                                               java.util.function.Function<BlockPos, LevelChunk> chunkOf) {
+        BlockPos max = origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1);
+        java.util.List<BlockEntity> out = new java.util.ArrayList<>();
+        for (int cx = origin.getX() >> 4; cx <= max.getX() >> 4; cx++) {
+            for (int cz = origin.getZ() >> 4; cz <= max.getZ() >> 4; cz++) {
+                LevelChunk chunk = chunkOf.apply(new BlockPos(cx << 4, origin.getY(), cz << 4));
+                if (chunk == null) continue;
+                for (BlockEntity be : chunk.getBlockEntities().values()) {
+                    BlockPos p = be.getBlockPos();
+                    if (p.getX() >= origin.getX() && p.getX() <= max.getX()
+                            && p.getY() >= origin.getY() && p.getY() <= max.getY()
+                            && p.getZ() >= origin.getZ() && p.getZ() <= max.getZ()) {
+                        out.add(be);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * What a captured cell holds for the relay: the cell's block, except a block that only stands there for
+     * a moment for one player (the Engine Star a cosmic apple puts down), which reads as air so it never
+     * reaches another world.
+     */
+    static BlockState uploadable(BlockState state) {
+        return isPlayerOnly(state) ? Blocks.AIR.defaultBlockState() : state;
+    }
+
+    /**
+     * {@link #uploadable(BlockState)}, except a mailbox reads as the carriage block it stands in place of
+     * (kept in its block entity), so a carriage captured while one is in it never uploads a hole.
+     */
+    static BlockState uploadable(BlockState state, java.util.function.Supplier<BlockEntity> entity) {
+        if (state.getBlock() instanceof games.brennan.dungeontrain.block.mail.MailboxBlock) {
+            return entity.get() instanceof games.brennan.dungeontrain.block.mail.MailboxBlockEntity box
+                ? uploadable(box.replaced()) : Blocks.AIR.defaultBlockState();
+        }
+        return uploadable(state);
+    }
+
+    /** A block put down for one player, for a moment: never part of a build. */
+    public static boolean isPlayerOnly(BlockState state) {
+        return state.getBlock() instanceof games.brennan.dungeontrain.block.EngineStarBlock
+            || state.getBlock() instanceof games.brennan.dungeontrain.block.mail.MailboxBlock;
     }
 
     // ---- plot-chunk read helpers (mirrors CarriageDeck.blockInPlot) ----

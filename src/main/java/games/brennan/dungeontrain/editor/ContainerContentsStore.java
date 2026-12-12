@@ -94,6 +94,13 @@ public final class ContainerContentsStore {
     /** Session cache keyed by plot key. */
     private static final Map<String, ContainerContentsStore> CACHE = new HashMap<>();
 
+    static {
+        // Dropped by TemplateStores.clearCaches() with every other store cache. Without it a package
+        // switch, import, backup restore or a world with the other custom-content choice kept the
+        // previous content's loot pools, and the template warm-up then skipped them as cached.
+        StoreRegistry.register("ContainerContentsStore", ContainerContentsStore::clearCache);
+    }
+
     /**
      * Plot keys whose document lives somewhere other than the config dir, keyed to that file.
      *
@@ -104,6 +111,12 @@ public final class ContainerContentsStore {
      * {@link #invalidate} — keeps working untouched.</p>
      */
     private static final Map<String, Path> PATH_OVERRIDES = new HashMap<>();
+
+    /**
+     * Bumped under the lock by every write, invalidation and clear; {@link #prewarm} puts only if it
+     * has not moved while the document was read outside the lock.
+     */
+    private static long generation;
 
     private final String plotKey;
     private final Map<BlockPos, ContainerContentsPool> pools;
@@ -138,6 +151,7 @@ public final class ContainerContentsStore {
      * {@link #save} — an unnamed draft has no bundled resource to keep in lockstep with.</p>
      */
     public static synchronized void setPathOverride(String plotKey, @Nullable Path file) {
+        generation++;
         if (plotKey == null) return;
         Path previous = file == null ? PATH_OVERRIDES.remove(plotKey) : PATH_OVERRIDES.put(plotKey, file);
         if (!Objects.equals(previous, file)) CACHE.remove(plotKey);
@@ -146,13 +160,39 @@ public final class ContainerContentsStore {
     public static synchronized ContainerContentsStore loadFor(String plotKey) {
         ContainerContentsStore cached = CACHE.get(plotKey);
         if (cached != null) return cached;
-        ContainerContentsStore loaded = loadFromDisk(plotKey);
+        ContainerContentsStore loaded = loadFromDisk(plotKey, PATH_OVERRIDES.get(plotKey));
         CACHE.put(plotKey, loaded);
         return loaded;
     }
 
+    /**
+     * Load {@code plotKey}'s store into the cache from a background thread, without holding the lock
+     * while it is read and parsed. Puts only while the key is absent and no write, invalidation or
+     * clear happened in between; otherwise {@link #loadFor} does its own load later.
+     *
+     * @return whether a store was put in the cache
+     */
+    public static boolean prewarm(String plotKey) {
+        if (plotKey == null) return false;
+        long seen;
+        Path override;
+        synchronized (ContainerContentsStore.class) {
+            if (CACHE.containsKey(plotKey)) return false;
+            seen = generation;
+            override = PATH_OVERRIDES.get(plotKey);
+        }
+        // A throw propagates (nothing is cached), so the warm-up counts it as a failure.
+        ContainerContentsStore loaded = loadFromDisk(plotKey, override);
+        synchronized (ContainerContentsStore.class) {
+            if (generation != seen || CACHE.containsKey(plotKey)) return false;
+            CACHE.put(plotKey, loaded);
+            return true;
+        }
+    }
+
     /** Drop session cache (test / world-unload hook). */
     public static synchronized void clearCache() {
+        generation++;
         CACHE.clear();
     }
 
@@ -163,6 +203,7 @@ public final class ContainerContentsStore {
      * re-stamp sees the last-saved state.
      */
     public static synchronized void invalidate(String plotKey) {
+        generation++;
         if (plotKey != null) CACHE.remove(plotKey);
     }
 
@@ -201,7 +242,7 @@ public final class ContainerContentsStore {
         // Drop only when truly default (no entries AND default fill range) so
         // a player who sets Fill before adding any items doesn't lose the
         // setting between clicks.
-        if (pool == null || (pool.isEmpty() && pool.isDefaultRange() && pool.isDefaultVaultKey())) {
+        if (pool == null || (pool.isEmpty() && pool.isDefaultRange() && pool.isDefaultVaultKey() && pool.best() == null)) {
             pools.remove(localPos);
             links.remove(localPos);
         } else {
@@ -422,6 +463,7 @@ public final class ContainerContentsStore {
      * @throws IOException if the source tree isn't writable or the copy fails.
      */
     public static synchronized boolean promoteFor(String plotKey) throws IOException {
+        generation++;
         Path src = configPathFor(plotKey);
         if (!Files.isRegularFile(src)) return false;
         if (!sourceTreeAvailable()) {
@@ -441,6 +483,7 @@ public final class ContainerContentsStore {
      * @return {@code true} if there was a file to move.
      */
     public static synchronized boolean rename(String fromKey, String toKey) throws IOException {
+        generation++;
         Path from = configPathFor(fromKey);
         if (!Files.isRegularFile(from)) return false;
         Path to = configPathFor(toKey);
@@ -459,6 +502,7 @@ public final class ContainerContentsStore {
      * @return {@code true} if a file was removed.
      */
     public static synchronized boolean deleteConfig(String plotKey) throws IOException {
+        generation++;
         Path file = configPathFor(plotKey);
         boolean existed = Files.deleteIfExists(file);
         CACHE.remove(plotKey);
@@ -474,6 +518,7 @@ public final class ContainerContentsStore {
      *         no writable source tree.
      */
     public static synchronized boolean deleteFromSource(String plotKey) throws IOException {
+        generation++;
         if (!sourceTreeAvailable()) return false;
         Path file = sourcePathFor(plotKey);
         boolean existed = SourceTreeFiles.deleteWithClasspathTwin(file);
@@ -572,11 +617,17 @@ public final class ContainerContentsStore {
                     .append(" \"durChance\": ").append(ce.durabilityChance()).append(",")
                     .append(" \"randEnch\": ").append(ce.randomEnchantment()).append(",")
                     .append(" \"enchChance\": ").append(ce.enchantmentChance());
+                if (ce.hasMinCount()) {
+                    sb.append(", \"minCount\": ").append(ce.minCount());
+                }
                 if (ce.slotOverride() != ContainerContentsEntry.SLOT_AUTO) {
                     sb.append(", \"slot\": ").append(ce.slotOverride());
                 }
                 if (ce.potionId() != null) {
                     sb.append(", \"potion\": \"").append(ce.potionId()).append("\"");
+                }
+                if (ce.includeLuck()) {
+                    sb.append(", \"luck\": true");
                 }
                 if (!ce.scaleWithDistance()) {
                     sb.append(", \"scale\": false");
@@ -587,10 +638,15 @@ public final class ContainerContentsStore {
                 if (ce.book() != null) {
                     sb.append(", \"book\": ").append(ContainerContentsBooks.toJsonText(ce.book()));
                 }
+                BookEnchantsCodec.appendJson(sb, ce.enchants());
+                if (ce.hasContents()) {
+                    sb.append(", \"contents\": \"").append(ce.contents()).append("\"");
+                }
                 sb.append(" }");
                 firstEntry = false;
             }
             sb.append("\n      ]");
+            LootPrefabStore.appendBest(sb, pool.best(), "      ");
             sb.append("\n    }");
             first = false;
         }
@@ -610,8 +666,7 @@ public final class ContainerContentsStore {
         return sb.toString();
     }
 
-    private static ContainerContentsStore loadFromDisk(String plotKey) {
-        Path override = PATH_OVERRIDES.get(plotKey);
+    private static ContainerContentsStore loadFromDisk(String plotKey, @Nullable Path override) {
         if (override != null) {
             // No bundled-resource fallback: an overridden key is a draft that belongs to one world,
             // and there is no shipped document it could sensibly fall back to.
@@ -672,6 +727,7 @@ public final class ContainerContentsStore {
                     int fillMin = 0;
                     int fillMax = ContainerContentsPool.FILL_ALL;
                     String vaultKey = ContainerContentsPool.DEFAULT_VAULT_KEY;
+                    ContainerContentsPool best = null;
                     if (value.isJsonArray()) {
                         // Legacy form (no fill fields).
                         arr = value.getAsJsonArray();
@@ -687,6 +743,7 @@ public final class ContainerContentsStore {
                         if (po.has("fillMin")) fillMin = po.get("fillMin").getAsInt();
                         if (po.has("fillMax")) fillMax = po.get("fillMax").getAsInt();
                         if (po.has("vaultKey")) vaultKey = po.get("vaultKey").getAsString();
+                        best = LootPrefabStore.parseBest(po);
                         if (!po.has("entries") || !po.get("entries").isJsonArray()) continue;
                         arr = po.getAsJsonArray("entries");
                     } else {
@@ -700,6 +757,9 @@ public final class ContainerContentsStore {
                         ResourceLocation id = ResourceLocation.tryParse(eo.get("id").getAsString());
                         if (id == null) continue;
                         int count = eo.has("count") ? eo.get("count").getAsInt() : 1;
+                        int minCount = eo.has("minCount") && eo.get("minCount").isJsonPrimitive()
+                            ? eo.get("minCount").getAsInt()
+                            : ContainerContentsEntry.DEFAULT_MIN_COUNT;
                         int weight = eo.has("weight") ? eo.get("weight").getAsInt() : 1;
                         boolean randDur = eo.has("randDur")
                             ? eo.get("randDur").getAsBoolean()
@@ -725,12 +785,18 @@ public final class ContainerContentsStore {
                         PotionForm form = eo.has("form") && eo.get("form").isJsonPrimitive()
                             ? PotionForm.parse(eo.get("form").getAsString())
                             : ContainerContentsEntry.DEFAULT_POTION_FORM;
+                        boolean luck = eo.has("luck") && eo.get("luck").isJsonPrimitive()
+                            ? eo.get("luck").getAsBoolean()
+                            : ContainerContentsEntry.DEFAULT_INCLUDE_LUCK;
                         StoredBook book = ContainerContentsBooks.fromJson(eo.get("book"));
-                        entries.add(new ContainerContentsEntry(id, count, weight,
-                            randDur, durChance, randEnch, enchChance, slotOverride, potionId, scale, form, book));
+                        entries.add(new ContainerContentsEntry(id, count, minCount, weight,
+                            randDur, durChance, randEnch, enchChance, slotOverride, potionId, scale, form, book,
+                            BookEnchantsCodec.fromJson(eo), luck,
+                            eo.has("contents") && eo.get("contents").isJsonPrimitive()
+                                ? eo.get("contents").getAsString() : null));
                     }
-                    if (!entries.isEmpty()) {
-                        out.put(pos.immutable(), new ContainerContentsPool(entries, fillMin, fillMax, vaultKey));
+                    if (!entries.isEmpty() || (best != null && !best.isEmpty())) {
+                        out.put(pos.immutable(), new ContainerContentsPool(entries, fillMin, fillMax, vaultKey, best));
                     }
                 }
             }
@@ -753,8 +819,10 @@ public final class ContainerContentsStore {
             for (BlockPos linked : linksOut.keySet()) {
                 out.remove(linked);
             }
-            LOGGER.info("[DungeonTrain] Loaded container contents store {} ({} cells, {} links) from {}",
-                plotKey, out.size(), linksOut.size(), origin);
+            if (!TemplatePrewarm.isQuietThread()) {
+                LOGGER.info("[DungeonTrain] Loaded container contents store {} ({} cells, {} links) from {}",
+                    plotKey, out.size(), linksOut.size(), origin);
+            }
             return new ContainerContentsStore(plotKey, out, linksOut);
         } catch (Exception e) {
             LOGGER.error("[DungeonTrain] Failed to parse container contents store {}: {}", origin, e.toString());
