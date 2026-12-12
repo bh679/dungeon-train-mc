@@ -146,7 +146,8 @@
     3207,
     3209,
     3210,
-    3213
+    3213,
+    3248
   ],
   "entries": [
     "alchemist-perks",
@@ -291,6 +292,7 @@
     "tribute-key-only-when-needed",
     "dungeon-chest-in-ender-rooms",
     "enchant-max-full-ring",
-    "engine-star-steadier-frames"
+    "engine-star-steadier-frames",
+    "dungeon-chest-tribute-key-slot"
   ]
 }
