@@ -1,0 +1,22 @@
+{
+  "id": "advancement-chat-tidy",
+  "version": "0.2350.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "advancements",
+    "ui"
+  ],
+  "title": "Tidier advancement chat",
+  "summary": "Earning an advancement now shows just one chat line. Extra lines about what it unlocked are folded into that line instead.",
+  "highlights": [
+    "A grey [+N] shows how many advancements an earn revealed; hover it to see their names",
+    "A new tab shows as [+Tab]: hover for its name, click to open it",
+    "The reminder about which key opens advancements is gone"
+  ],
+  "pr": 3265,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
