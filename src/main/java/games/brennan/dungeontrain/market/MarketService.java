@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /**
  * The consignment trader market, as the trader and his screens use it. Every consignment trader is a
@@ -700,12 +701,44 @@ public final class MarketService {
     }
 
     private static CompletableFuture<MarketResult> read(ServerPlayer player, MarketClient c, String sub, JsonObject body) {
-        return c.read(sub, body, player.getUUID()).thenApplyAsync(MarketService::toResult, player.getServer());
+        return withFreshProof(player, body, b -> c.read(sub, b, player.getUUID()));
     }
 
     private static CompletableFuture<MarketResult> mutate(ServerPlayer player, MarketClient c, String sub, JsonObject body) {
         body.addProperty("idem", UUID.randomUUID().toString().replace("-", ""));
-        return c.mutate(sub, body, player.getUUID()).thenApplyAsync(MarketService::toResult, player.getServer());
+        return withFreshProof(player, body, b -> c.mutate(sub, b, player.getUUID()));
+    }
+
+    /**
+     * Send {@code body}; if the relay no longer accepts the sign-in proof it carried (it forgot it, as on a
+     * restart; {@link MarketClient} has already dropped it from the cache), prove again and send the same
+     * call once more. The relay checks the account before it acts, so the refused call never ran; a mutation
+     * keeps its idempotency key all the same. One call only, never a chain: a chain may hold a step that
+     * already went through.
+     */
+    private static CompletableFuture<MarketResult> withFreshProof(ServerPlayer player, JsonObject body,
+            Function<JsonObject, CompletableFuture<MarketClient.Reply>> send) {
+        MinecraftServer server = player.getServer();
+        return send.apply(body).thenComposeAsync(r -> {
+            if (!r.notProven()) return CompletableFuture.completedFuture(r);
+            // Resolved on the server thread, as MarketAccount.resolve requires.
+            return MarketAccount.resolve(player, baseUrl()).thenCompose(acc -> {
+                JsonObject retry = retryBody(body, acc.map(MarketAccount.Account::serverId).orElse(null));
+                return retry == null ? CompletableFuture.completedFuture(r) : send.apply(retry);
+            });
+        }, server).thenApplyAsync(MarketService::toResult, server);
+    }
+
+    /**
+     * The body to send again after {@code refused} came back not proven: a copy carrying {@code freshServerId},
+     * or null when there is no fresh proof to send (none could be had, or it is the one just refused).
+     */
+    static JsonObject retryBody(JsonObject refused, @Nullable String freshServerId) {
+        if (freshServerId == null || !refused.has("serverId")) return null;
+        if (freshServerId.equals(refused.get("serverId").getAsString())) return null;
+        JsonObject b = refused.deepCopy();
+        b.addProperty("serverId", freshServerId);
+        return b;
     }
 
     private static MarketResult toResult(MarketClient.Reply r) {

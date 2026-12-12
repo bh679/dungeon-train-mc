@@ -3037,6 +3037,8 @@
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan sudah meninjau laporan hack-mu: kamu boleh menyimpannya. Sekarang ditandai Di-hack, Terverifikasi.",
   "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan sudah meninjau laporan hack-mu: kamu boleh menyimpannya. Tanda Di-hack, Terverifikasi muncul saat kamu membuka tempatnya atau mengambilnya.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan sudah meninjau laporan hack-mu. Terima kasih sudah melapor.",
+  "chat.dungeontrain.hack_report.reply": "Brennan membalas:",
+  "chat.dungeontrain.hack_report.reply_only": "Brennan membalas laporan hack-mu:",
   "screen.dungeontrain.hack_report_picker.title": "Laporkan item hack: pilih item-nya",
   "screen.dungeontrain.hack_report_picker.report": "Laporkan",
   "screen.dungeontrain.hack_report_picker.report.tip": "Kirim item yang dipilih ke Brennan. Semua isi wadah yang dipilih juga diperiksa.",

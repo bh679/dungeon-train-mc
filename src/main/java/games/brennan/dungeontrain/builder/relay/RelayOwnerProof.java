@@ -52,6 +52,28 @@ public final class RelayOwnerProof {
     }
 
     /**
+     * The relay refused {@code serverId} for {@code uuid} (it no longer remembers it: a restart, or its
+     * window ran out first): drop the cached proof so the next call proves again. A proof that has
+     * already replaced it stays, so a refusal that was in flight with the old one can't throw it away.
+     */
+    public static void forgetRefused(String baseUrl, UUID uuid, String serverId) {
+        if (baseUrl == null || uuid == null || serverId == null) return;
+        CACHE.computeIfPresent(baseUrl + "|" + uuid,
+            (k, c) -> serverId.equals(c.proof().serverId()) ? null : c);
+    }
+
+    /** Test seam: cache {@code proof} as if just obtained. */
+    static void cacheForTest(String baseUrl, UUID uuid, SharedCarriageClient.OwnerProof proof) {
+        CACHE.put(baseUrl + "|" + uuid, new Cached(proof, System.currentTimeMillis() + CACHE_MS));
+    }
+
+    /** Test seam: the cached proof, or null. */
+    static SharedCarriageClient.OwnerProof cachedForTest(String baseUrl, UUID uuid) {
+        Cached c = CACHE.get(baseUrl + "|" + uuid);
+        return c == null ? null : c.proof();
+    }
+
+    /**
      * Whether this process can prove {@code player}'s identity at all — the part worth pinning in a
      * test, split from the call that needs a live client.
      */

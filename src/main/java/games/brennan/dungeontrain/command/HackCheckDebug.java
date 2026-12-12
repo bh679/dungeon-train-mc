@@ -22,6 +22,9 @@ import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -33,6 +36,7 @@ import org.slf4j.Logger;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -44,7 +48,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * from RCON or chat on dev builds. It checks the rule on the 2026 god-gear set and honest perk gear,
  * drives a real anvil to show the perk allowance carries (and a hacked book is not laundered), checks
  * the enchanting table and anvil hooks are woven in, and runs the sweep's check with a throwaway flag
- * sink to see the detection event fire. Every line is logged at INFO with PASS / FAIL.
+ * sink to see the detection event fire, inside a shulker box, a bundle in a box and the ender chest too. Every line is logged at INFO with PASS / FAIL.
  */
 final class HackCheckDebug {
 
@@ -80,6 +84,7 @@ final class HackCheckDebug {
         failures += expect(source, "enchanting table hook woven", woven(EnchantmentMenu.class) ? "yes" : "no", "yes");
 
         failures += sweepCheck(source, fake, godChestplate(level));
+        failures += deepChecks(source, fake, level);
         send(source, "[DungeonTrain] hack-check done: failures=" + failures,
             failures == 0 ? ChatFormatting.AQUA : ChatFormatting.RED);
         return failures;
@@ -108,6 +113,76 @@ final class HackCheckDebug {
         HackSweep.check(sink, holder, stack);
         int fired = EVENTS.get() - before;
         return expect(source, "sweep: events for one item checked twice", String.valueOf(fired), "1");
+    }
+
+    private static final String TEST_MARK = "dungeontrain_hack_check_test";
+
+    /** A throwaway sink that marks the item's own data, so the mark survives the copies a box walk makes. */
+    private static final HackSweep.FlagSink DATA_SINK = new HackSweep.FlagSink() {
+        @Override
+        public boolean isHacked(ItemStack s) {
+            CustomData d = s.get(DataComponents.CUSTOM_DATA);
+            return d != null && d.copyTag().getBoolean(TEST_MARK);
+        }
+
+        @Override
+        public Optional<String> markHacked(ItemStack s, String reason) {
+            CustomData.update(DataComponents.CUSTOM_DATA, s, t -> t.putBoolean(TEST_MARK, true));
+            return Optional.of("0123456789abcdef0123456789abcdef");
+        }
+    };
+
+    /** The sweep reaches inside containers: a shulker box, a bundle in a box, a box in the ender chest. */
+    private static int deepChecks(CommandSourceStack source, ServerPlayer holder, ServerLevel level) {
+        int failures = 0;
+        ItemStack box = shulker(new ItemStack(Items.DIRT, 64), godChestplate(level));
+        int before = EVENTS.get();
+        HackSweep.checkDeep(DATA_SINK, holder, box);
+        HackSweep.checkDeep(DATA_SINK, holder, box);
+        failures += expect(source, "sweep: hacked item inside a shulker box flagged in the box",
+            flags(boxItems(box)), "clean,hacked");
+        failures += expect(source, "sweep: events for a boxed item swept twice", String.valueOf(EVENTS.get() - before), "1");
+
+        ItemStack bundle = new ItemStack(Items.BUNDLE);
+        bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(sword(level, Enchantments.SHARPNESS, 15))));
+        ItemStack outer = shulker(bundle);
+        HackSweep.checkDeep(DATA_SINK, holder, outer);
+        ItemStack inner = boxItems(outer).get(0).get(DataComponents.BUNDLE_CONTENTS).itemsCopy().iterator().next();
+        failures += expect(source, "sweep: hacked item in a bundle in a shulker box", flags(List.of(inner)), "hacked");
+
+        var echest = holder.getEnderChestInventory();
+        ItemStack saved = echest.getItem(0);
+        try {
+            echest.setItem(0, shulker(sword(level, Enchantments.SHARPNESS, 15)));
+            HackSweep.checkDeep(DATA_SINK, holder, echest.getItem(0));
+            failures += expect(source, "sweep: hacked item in a shulker box in the ender chest",
+                flags(boxItems(echest.getItem(0))), "hacked");
+        } finally {
+            echest.setItem(0, saved);
+        }
+
+        ItemStack clean = shulker(new ItemStack(Items.DIAMOND_SWORD));
+        ItemContainerContents was = clean.get(DataComponents.CONTAINER);
+        HackSweep.checkDeep(DATA_SINK, holder, clean);
+        failures += expect(source, "sweep: clean shulker box left as it was",
+            was == clean.get(DataComponents.CONTAINER) ? "untouched" : "rewritten", "untouched");
+        return failures;
+    }
+
+    private static ItemStack shulker(ItemStack... items) {
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(items)));
+        return box;
+    }
+
+    private static List<ItemStack> boxItems(ItemStack box) {
+        List<ItemStack> out = new java.util.ArrayList<>();
+        box.get(DataComponents.CONTAINER).nonEmptyItemsCopy().forEach(out::add);
+        return out;
+    }
+
+    private static String flags(List<ItemStack> items) {
+        return String.join(",", items.stream().map(i -> DATA_SINK.isHacked(i) ? "hacked" : "clean").toList());
     }
 
     private static String hacked(ItemStack stack) {

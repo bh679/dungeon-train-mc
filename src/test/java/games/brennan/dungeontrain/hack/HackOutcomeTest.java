@@ -38,4 +38,18 @@ class HackOutcomeTest {
         assertFalse(HackOutcome.isReply(""));
         assertFalse(HackOutcome.isReply(null));
     }
+
+    @Test
+    void readsTheReplyMessageAndTheReplyDecision() {
+        List<HackOutcome> out = HackOutcome.parse("{\"outcomes\":["
+            + "{\"id\":5,\"incidentId\":9,\"decision\":\"reply\",\"fingerprint\":\"\",\"message\":\"Thanks!\"},"
+            + "{\"id\":6,\"incidentId\":9,\"decision\":\"dismiss\",\"message\":null},"
+            + "{\"id\":7,\"incidentId\":9,\"decision\":\"keep\"}]}");
+        assertEquals(3, out.size());
+        assertTrue(out.get(0).isReplyOnly());
+        assertEquals("Thanks!", out.get(0).message());
+        assertFalse(out.get(1).isReplyOnly());
+        assertEquals("", out.get(1).message());
+        assertEquals("", out.get(2).message());
+    }
 }

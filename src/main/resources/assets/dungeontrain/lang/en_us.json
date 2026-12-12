@@ -3654,6 +3654,8 @@
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan reviewed your hack report: you can keep it. It's now marked Hacked, Verified.",
   "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan reviewed your hack report: you can keep it. It will show Hacked, Verified once you next open where it is or pick it up.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan reviewed your hack report. Thanks for reporting it.",
+  "chat.dungeontrain.hack_report.reply": "Brennan replied:",
+  "chat.dungeontrain.hack_report.reply_only": "Brennan replied to your hack report:",
   "screen.dungeontrain.hack_report_picker.title": "Report hacked items: pick them",
   "screen.dungeontrain.hack_report_picker.report": "Report",
   "screen.dungeontrain.hack_report_picker.report.tip": "Send the picked items to Brennan. Everything inside a picked container gets checked too.",

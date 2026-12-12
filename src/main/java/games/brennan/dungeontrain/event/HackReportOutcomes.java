@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.hack.HackKeepMarks;
 import games.brennan.dungeontrain.hack.HackOutcome;
 import games.brennan.dungeontrain.hack.HackPolicyLink;
+import games.brennan.dungeontrain.hack.HackReplyLine;
 import games.brennan.dungeontrain.hack.HackReports;
 import games.brennan.dungeontrain.net.relay.RelayOutbox;
 import net.minecraft.ChatFormatting;
@@ -34,7 +35,8 @@ import java.util.UUID;
  * {@link #POLL_TICKS} while online, asks the relay's {@code /hacks/outcomes} for undelivered ones, says each in
  * chat once, and acks it. A "keep" decision marks the reported item wherever the
  * player can reach it (inventory, ender chest, open menu), now or when it turns up later ({@link HackKeepMarks}),
- * so its hacked label turns green "Hacked, Verified".
+ * so its hacked label turns green "Hacked, Verified". An outcome may carry Brennan's written reply
+ * ({@link HackReplyLine}), shown under its verdict line; a reply-only one shows the reply alone.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class HackReportOutcomes {
@@ -91,7 +93,9 @@ public final class HackReportOutcomes {
         UUID uuid = player.getUUID();
         try {
             String url = DungeonTrain.relayBaseUrl() + OUTCOMES_PATH + "?uuid="
-                + URLEncoder.encode(uuid.toString().replace("-", ""), StandardCharsets.UTF_8);
+                + URLEncoder.encode(uuid.toString().replace("-", ""), StandardCharsets.UTF_8)
+                // This mod shows reply-only outcomes; the relay holds them back from mods that can't.
+                + "&replies=1";
             HttpRequest req = HttpRequest.newBuilder(URI.create(url))
                 .timeout(Duration.ofSeconds(10))
                 .header("Accept", "application/json")
@@ -124,11 +128,14 @@ public final class HackReportOutcomes {
         JsonArray ids = new JsonArray();
         for (HackOutcome o : outcomes) {
             int marked = o.keep() ? markVerified(player, o) : 0;
-            String key = !o.keep() ? "chat.dungeontrain.hack_report.outcome_reviewed"
-                : marked > 0 ? "chat.dungeontrain.hack_report.outcome_keep"
-                : "chat.dungeontrain.hack_report.outcome_keep_later";
-            player.sendSystemMessage(Component.translatable(key).withStyle(o.keep() ? ChatFormatting.GREEN : ChatFormatting.GRAY)
-                .append(" ").append(HackPolicyLink.link()));
+            if (!o.isReplyOnly()) {
+                String key = !o.keep() ? "chat.dungeontrain.hack_report.outcome_reviewed"
+                    : marked > 0 ? "chat.dungeontrain.hack_report.outcome_keep"
+                    : "chat.dungeontrain.hack_report.outcome_keep_later";
+                player.sendSystemMessage(Component.translatable(key).withStyle(o.keep() ? ChatFormatting.GREEN : ChatFormatting.GRAY)
+                    .append(" ").append(HackPolicyLink.link()));
+            }
+            HackReplyLine.of(o).ifPresent(player::sendSystemMessage);
             LOGGER.info("[DungeonTrain] Hack report outcome {} ({}) for {}; {} item(s) marked verified",
                 o.id(), o.decision(), player.getGameProfile().getName(), marked);
             ids.add(o.id());
