@@ -1,0 +1,16 @@
+{
+  "id": "live-feed-holds-connection",
+  "version": "0.2351.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "community"
+  ],
+  "title": "Live feed holds its connection",
+  "summary": "Short internet hiccups no longer make the Live feed drop a call to the stream.",
+  "highlights": [],
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
