@@ -94,8 +94,8 @@ class PerkBlockingPathTest {
         assertTrue(PerkBlockingPath.forActive(TREE, "totem", NONE, of("haste")).isEmpty(),
             "a dashed line touching a Coming soon star carries nothing, so there is no way through");
         PerkBlockingPath through = PerkBlockingPath.forActive(TREE, "totem", NONE, of("speed"));
-        assertEquals(List.of("totem", "haste", "speed"), through.path(), "a Coming soon star counts as open");
-        assertEquals(List.of("haste"), through.blockers());
+        assertFalse(through.path().contains("speed"), "a Coming soon tier 1 star is routed round, never through");
+        assertEquals(List.of("totem", "haste", "armour", "health", "root"), through.path());
     }
 
     @Test
