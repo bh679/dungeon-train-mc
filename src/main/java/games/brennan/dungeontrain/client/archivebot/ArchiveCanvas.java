@@ -113,6 +113,22 @@ final class ArchiveCanvas {
         }
     }
 
+    /** How far row {@code dy} (from the top or bottom edge) is pulled in by a corner of radius {@code r}. */
+    static int cornerInset(int dy, int r) {
+        if (r <= 0 || dy >= r) return 0;
+        double d = r - dy - 0.5;
+        return (int) Math.round(r - Math.sqrt(Math.max(0, (double) r * r - d * d)));
+    }
+
+    /** A filled rectangle with rounded corners of radius {@code r}, drawn row by row. */
+    void roundedFill(int x, int y, int w, int h, int r, int colour) {
+        int rr = Math.min(r, Math.min(w, h) / 2);
+        for (int row = 0; row < h; row++) {
+            int in = cornerInset(Math.min(row, h - 1 - row), rr);
+            g.fill(x + in, y + row, x + w - in, y + row + 1, colour);
+        }
+    }
+
     void fill(int x, int y, int w, int h, int colour) {
         g.fill(x, y, x + w, y + h, colour);
     }

@@ -38,6 +38,7 @@ public final class ArchiveBotScreen extends Screen {
     private String answeredSortKey = "";
     private int boardPage;
     private List<ArchiveCanvas.Hit> hits = List.of();
+    private ArchiveFrame.Glass glass;
 
     ArchiveBotScreen(int entityId) {
         super(Component.translatable(K + "title"));
@@ -98,7 +99,7 @@ public final class ArchiveBotScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         g.fill(0, 0, width, height, 0xFF15161A);
         ArchiveCanvas c = new ArchiveCanvas(g, font, mouseX, mouseY);
-        ArchiveFrame.Glass glass = ArchiveFrame.paint(c, width, height,
+        glass = ArchiveFrame.paint(c, width, height,
             ArchiveCanvas.upper(botType()), botName(), ArchiveCanvas.tr(K + "online"));
         int pad = 6;
         int x = glass.x() + pad;
@@ -181,6 +182,10 @@ public final class ArchiveBotScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (glass != null && !glass.inBezel(mouseX, mouseY)) {
+            onClose();
+            return true;
+        }
         if (button == 0) {
             for (int i = hits.size() - 1; i >= 0; i--) {
                 if (hits.get(i).contains(mouseX, mouseY)) {

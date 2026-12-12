@@ -30,4 +30,15 @@ class ArchiveNavBarTest {
         assertEquals("4:05", ArchiveFormat.duration(245));
         assertEquals("18,044", ArchiveFormat.value(new ArchiveState.Stat("distance", 18044, ArchiveState.Unit.BLOCKS)));
     }
+
+    @Test
+    void cornersCurveInAndStraightenOut() {
+        int r = ArchiveFrame.GLASS_RADIUS;
+        assertTrue(ArchiveCanvas.cornerInset(0, r) > ArchiveCanvas.cornerInset(r / 2, r));
+        assertEquals(0, ArchiveCanvas.cornerInset(r, r));
+        assertEquals(0, ArchiveCanvas.cornerInset(5, 0));
+        for (int dy = 1; dy < r; dy++) {
+            assertTrue(ArchiveCanvas.cornerInset(dy, r) <= ArchiveCanvas.cornerInset(dy - 1, r));
+        }
+    }
 }
