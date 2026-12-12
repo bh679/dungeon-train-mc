@@ -1636,8 +1636,9 @@ public final class CarriageContentsPlacer {
         // PlayerMobs wait until a player has reached Diff-Level 1 once. Editor previews (sentinel
         // pIdx) and test carriages still spawn them as authored.
         if (!asAuthored && carriagePIdx != EDITOR_SENTINEL_PIDX
-                && games.brennan.dungeontrain.compat.PlayerMobUnlock.PLAYER_MOB_ENTITY_ID.equals(picked.entityId().toString())
-                && !games.brennan.dungeontrain.compat.PlayerMobUnlock.isUnlocked(level.getServer())) {
+                && "playermob:player_mob".equals(picked.entityId().toString())
+                && !games.brennan.dungeontrain.difficulty.ProgressionUnlocks.isUnlocked(level.getServer(),
+                    games.brennan.dungeontrain.difficulty.ProgressionUnlocks.Unlock.PLAYER_MOBS)) {
             return null;
         }
         Optional<EntityType<?>> typeOpt = EntityType.byString(picked.entityId().toString());

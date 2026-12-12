@@ -89,6 +89,10 @@ public final class TrainAssembler {
             logLeaseOutcome(carriagePIdx, "LEASING_OFF", null);
             return null;
         }
+        if (!games.brennan.dungeontrain.event.SharedCarriageGate.canDriftNow()) {
+            logLeaseOutcome(carriagePIdx, "DRIFT_LOCKED", null);
+            return null;
+        }
         // No part of a portal can be served from the pool. The variant rolled for this slot is an
         // ordinary one even here — the portal substitution happens later, inside CarriagePlacer.placeAt
         // — so without this check a buffered lease is stamped verbatim over the slot and the corridor
@@ -1104,6 +1108,7 @@ public final class TrainAssembler {
             // before registering so it is not mistaken for somebody's edit.
             boolean registeredShared = false;
             if (games.brennan.dungeontrain.event.SharedCarriageGate.canDiscover()
+                    && games.brennan.dungeontrain.event.SharedCarriageGate.canDriftNow()
                     && !PortalCarriageSelection.isPortalPart(level, carriagePIdx)
                     && stageBySlot[slot] != null && !stageBySlot[slot].isEmpty()
                     && (SharedCarriageFlags.isSharedVariant(variant.id())

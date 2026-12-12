@@ -676,7 +676,7 @@ public final class BoardingProgressEvents {
             LAST_BROADCAST.put(player.getUUID(), travelled);
             DungeonTrainNet.sendTo(player, packetFor(travelled));
             int tier = DifficultyProgression.tierForTravelled(travelled);
-            games.brennan.dungeontrain.compat.PlayerMobUnlock.markIfReached(player, tier);
+            games.brennan.dungeontrain.difficulty.ProgressionUnlocks.markIfReached(player, tier);
             Integer lastNotifiedTier = LAST_NOTIFIED_TIER.get(player.getUUID());
             if (lastNotifiedTier != null && tier > lastNotifiedTier) {
                 LAST_NOTIFIED_TIER.put(player.getUUID(), tier);

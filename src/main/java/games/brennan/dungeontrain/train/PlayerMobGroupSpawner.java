@@ -107,7 +107,8 @@ public final class PlayerMobGroupSpawner {
 
         // None until a player online has reached Diff-Level 1 at least once (in any run). Before the
         // roll, so a locked group never consumes a draw.
-        if (!games.brennan.dungeontrain.compat.PlayerMobUnlock.isUnlocked(level.getServer())) return;
+        if (!games.brennan.dungeontrain.difficulty.ProgressionUnlocks.isUnlocked(level.getServer(),
+                games.brennan.dungeontrain.difficulty.ProgressionUnlocks.Unlock.PLAYER_MOBS)) return;
 
         int oneIn = DungeonTrainWorldData.get(level.getServer().overworld()).getEffectivePlayerMobSpawnOneIn();
         if (oneIn <= 0) return;                       // disabled

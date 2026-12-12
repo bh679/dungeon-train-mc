@@ -44,7 +44,7 @@ public final class SharedGroupDrift {
 
     /** As above with the Drift Chance perk rank ({@code perks/tier1/DriftChance}) raising the group chance. */
     public static boolean drifts(int anchorPIdx, int groupSize, long seed, String stageId, int driftRank) {
-        if (!SharedCarriageGate.canDiscover()) return false;
+        if (!SharedCarriageGate.canDiscover() || !SharedCarriageGate.canDriftNow()) return false;
         if (stageId == null || stageId.isEmpty()) return false;
         long groupIndex = Math.floorDiv((long) anchorPIdx, Math.max(1, groupSize));
         return SharedCarriageRolls.groupDrifts(seed, groupIndex,
