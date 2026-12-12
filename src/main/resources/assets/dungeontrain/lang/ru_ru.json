@@ -7180,6 +7180,7 @@
   "gui.dungeontrain.broker.error.too_many_offers": "У вас слишком много ожидающих предложений.",
   "gui.dungeontrain.broker.error.listing_full": "Этот лот больше не принимает предложений.",
   "gui.dungeontrain.broker.error.inventory_full": "Сначала освободите место в инвентаре.",
+  "chat.dungeontrain.broker.left_with_trader": "Инвентарь и рюкзак заполнены, поэтому остальное осталось у торговца. Освободите место и заберите это у любого торговца (Разъездной торговец).",
   "gui.dungeontrain.broker.error.world_closed": "Рынок не открывается в старой копии мира.",
   "gui.dungeontrain.broker.error.pending": "Рынок медлит. Ваши предметы в сохранности, попытка повторится.",
   "gui.dungeontrain.broker.error.no_terms": "Сначала запросите что-нибудь или напишите заметку.",

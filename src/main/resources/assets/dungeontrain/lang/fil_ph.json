@@ -7032,6 +7032,7 @@
   "gui.dungeontrain.broker.error.too_many_offers": "Masyadong marami ang naghihintay mong alok.",
   "gui.dungeontrain.broker.error.listing_full": "Hindi na makakatanggap ng alok ang listing na iyon.",
   "gui.dungeontrain.broker.error.inventory_full": "Magbakante muna sa inventory mo.",
+  "chat.dungeontrain.broker.left_with_trader": "Puno na ang inventory at backpack mo, kaya naiwan ang iba sa Sumasakay na Mangangalakal. Magbakante at kunin ito sa kahit anong Sumasakay na Mangangalakal.",
   "gui.dungeontrain.broker.error.world_closed": "Hindi nagbubukas ang market sa lumang kopya ng isang world.",
   "gui.dungeontrain.broker.error.pending": "Mabagal ang market. Ligtas ang mga item mo at susubukan ulit.",
   "gui.dungeontrain.broker.error.no_terms": "Humingi muna ng kahit ano o magsulat ng tala.",

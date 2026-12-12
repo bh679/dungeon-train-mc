@@ -7177,6 +7177,7 @@
   "gui.dungeontrain.broker.error.too_many_offers": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "000907571f69dcd1"},
   "gui.dungeontrain.broker.error.listing_full": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "b0a0aaf1ec22bb25"},
   "gui.dungeontrain.broker.error.inventory_full": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "f6db4e0848a2e160"},
+  "chat.dungeontrain.broker.left_with_trader": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8d7a2522f601385f"},
   "gui.dungeontrain.broker.error.world_closed": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "26ad77ff8290455e"},
   "gui.dungeontrain.broker.error.pending": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "925771fb6521a7ec"},
   "gui.dungeontrain.broker.error.no_terms": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "c785e45748cbc7b8"},
