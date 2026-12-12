@@ -3035,6 +3035,7 @@
   "chat.dungeontrain.hack_report.expired": "這個檢舉提示已過期。請改用 /reporthack。",
   "chat.dungeontrain.hack_report.declined": "好的。你隨時可以用 /reporthack 檢舉。",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan 已審核你的作弊檢舉：你可以保留它。它現在標記為「作弊，已核實」。",
+  "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan 已審核你的作弊檢舉：你可以保留它。等你打開它所在的地方或把它拿起來時，它會顯示「作弊，已核實」。",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan 已審核你的作弊檢舉。感謝你的檢舉。",
   "screen.dungeontrain.hack_report_picker.title": "檢舉作弊物品：選擇它們",
   "screen.dungeontrain.hack_report_picker.report": "檢舉",

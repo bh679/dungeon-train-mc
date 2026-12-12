@@ -3035,6 +3035,7 @@
   "chat.dungeontrain.hack_report.expired": "Pertanyaan laporan ini sudah kedaluwarsa. Gunakan /reporthack saja.",
   "chat.dungeontrain.hack_report.declined": "Oke. Kamu bisa melaporkannya kapan saja dengan /reporthack.",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan sudah meninjau laporan hack-mu: kamu boleh menyimpannya. Sekarang ditandai Di-hack, Terverifikasi.",
+  "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan sudah meninjau laporan hack-mu: kamu boleh menyimpannya. Tanda Di-hack, Terverifikasi muncul saat kamu membuka tempatnya atau mengambilnya.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan sudah meninjau laporan hack-mu. Terima kasih sudah melapor.",
   "screen.dungeontrain.hack_report_picker.title": "Laporkan item hack: pilih item-nya",
   "screen.dungeontrain.hack_report_picker.report": "Laporkan",

@@ -3086,6 +3086,7 @@
   "chat.dungeontrain.hack_report.expired": "Cette demande de signalement a expiré. Utilise plutôt /reporthack.",
   "chat.dungeontrain.hack_report.declined": "D'accord. Tu peux le signaler à tout moment avec /reporthack.",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan a examiné ton signalement : tu peux le garder. Il est maintenant marqué Hacké, Vérifié.",
+  "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan a examiné ton signalement : tu peux le garder. Il sera marqué Hacké, Vérifié dès que tu ouvriras l'endroit où il se trouve ou que tu le ramasseras.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan a examiné ton signalement de hack. Merci de l'avoir signalé.",
   "screen.dungeontrain.hack_report_picker.title": "Signaler des objets hackés : choisis-les",
   "screen.dungeontrain.hack_report_picker.report": "Signaler",

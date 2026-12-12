@@ -3137,6 +3137,7 @@
   "chat.dungeontrain.hack_report.expired": "To pytanie o zgłoszenie wygasło. Użyj /reporthack.",
   "chat.dungeontrain.hack_report.declined": "Dobrze. Możesz to zgłosić w każdej chwili przez /reporthack.",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan sprawdził twoje zgłoszenie hacka: możesz go zatrzymać. Jest teraz oznaczony jako Zhakowany, Zweryfikowany.",
+  "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan sprawdził twoje zgłoszenie hacka: możesz go zatrzymać. Oznaczenie Zhakowany, Zweryfikowany pojawi się, gdy otworzysz miejsce, gdzie leży, albo go podniesiesz.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan sprawdził twoje zgłoszenie hacka. Dzięki za zgłoszenie.",
   "screen.dungeontrain.hack_report_picker.title": "Zgłoś zhakowane przedmioty: wybierz je",
   "screen.dungeontrain.hack_report_picker.report": "Zgłoś",

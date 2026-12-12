@@ -3652,6 +3652,7 @@
   "chat.dungeontrain.hack_report.expired": "That report prompt has expired. Use /reporthack instead.",
   "chat.dungeontrain.hack_report.declined": "Okay. You can report it any time with /reporthack.",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan reviewed your hack report: you can keep it. It's now marked Hacked, Verified.",
+  "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan reviewed your hack report: you can keep it. It will show Hacked, Verified once you next open where it is or pick it up.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan reviewed your hack report. Thanks for reporting it.",
   "screen.dungeontrain.hack_report_picker.title": "Report hacked items: pick them",
   "screen.dungeontrain.hack_report_picker.report": "Report",
