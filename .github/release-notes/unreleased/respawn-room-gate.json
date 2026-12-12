@@ -1,0 +1,17 @@
+{
+  "id": "respawn-room-gate",
+  "version": "0.2314.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train"
+  ],
+  "title": "Respawn room fix",
+  "summary": "A respawn room no longer turns up in parts of the world where its respawn spot can't be used.",
+  "highlights": [],
+  "pr": 3216,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
