@@ -19,7 +19,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -125,6 +124,20 @@ class LiveFeedClientDeadSocketTest {
     }
 
     @Test
+    void theLastTryWaitsOutABlip() throws Exception {
+        relay = new FakeRelay(false, Act.HANG_UP, Act.HANG_UP, Act.OK);
+        connection = new RelayConnection("Live-test", () -> HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(5)).build(),
+            clock::get, new long[] {0, 300});
+        long t0 = System.nanoTime();
+        Result r = post("http://127.0.0.1:" + relay.port(), "/live/presign");
+        long waitedMs = (System.nanoTime() - t0) / 1_000_000L;
+        assertTrue(r.ok(), "answered on the third connection");
+        assertEquals(3, relay.connections());
+        assertTrue(waitedMs >= 300, "the last try waited the blip delay, waited " + waitedMs + " ms");
+    }
+
+    @Test
     void aRelayAnswerIsNeverResent() throws Exception {
         Result r = post(start(false, Act.FAIL_500), "/live/presign");
         assertEquals(500, r.status());
@@ -159,7 +172,6 @@ class LiveFeedClientDeadSocketTest {
         private final Act[] acts;
         private final AtomicInteger connections = new AtomicInteger();
         private final AtomicInteger requests = new AtomicInteger();
-        private final List<String> lines = new CopyOnWriteArrayList<>();
 
         FakeRelay(boolean keepAlive, Act... acts) throws IOException {
             this.keepAlive = keepAlive;
@@ -204,7 +216,6 @@ class LiveFeedClientDeadSocketTest {
                     String requestLine = readRequest(in);
                     if (requestLine == null) return; // the client closed the connection
                     requests.incrementAndGet();
-                    lines.add(requestLine);
                     if (act == Act.HANG_UP) return; // closed with no reply: the dead keep-alive socket
                     String json = act == Act.OK ? "{\"ok\":true}" : "{\"error\":\"boom\"}";
                     String status = act == Act.OK ? "200 OK" : "500 Internal Server Error";

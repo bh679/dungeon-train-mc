@@ -1733,9 +1733,7 @@ public final class LiveFeedClient {
 
     /** GET {@code path} on the streamer's relay. */
     static CompletableFuture<Result> get(String path) {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(base() + path))
-            .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
-        return send(RELAY, req, true);
+        return getUrl(RELAY, base() + path);
     }
 
     private static CompletableFuture<Result> post(String base, String path, JsonObject body) {
