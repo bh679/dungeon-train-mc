@@ -150,6 +150,7 @@
     3248,
     3246,
     3252,
+    3247,
     3254
   ],
   "entries": [
@@ -299,6 +300,7 @@
     "dungeon-chest-tribute-key-slot",
     "perk-path-coming-soon-shortcut",
     "apples-tidied-when-unneeded",
+    "perks-button-blue-pause-menu",
     "coming-soon-tier-one-counts-for-nothing"
   ]
 }
