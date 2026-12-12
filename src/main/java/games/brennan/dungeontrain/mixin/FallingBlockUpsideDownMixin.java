@@ -3,9 +3,12 @@ package games.brennan.dungeontrain.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import games.brennan.dungeontrain.event.UpsideDownFallUpCredit;
 import games.brennan.dungeontrain.worldgen.UpsideDownGravity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -44,5 +47,15 @@ public class FallingBlockUpsideDownMixin {
             return false;
         }
         return original.call(support);
+    }
+
+    /** A reversed block just started to rise: credit the player who placed it ({@code what_goes_up}). */
+    @WrapOperation(method = "tick",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/item/FallingBlockEntity;fall(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/entity/item/FallingBlockEntity;"))
+    private FallingBlockEntity dungeontrain$creditFallUp(Level level, BlockPos pos, BlockState state,
+            Operation<FallingBlockEntity> original, @Local(argsOnly = true) ServerLevel serverLevel) {
+        FallingBlockEntity entity = original.call(level, pos, state);
+        if (UpsideDownGravity.isReversedBlock(serverLevel, pos)) UpsideDownFallUpCredit.onFellUp(serverLevel, pos);
+        return entity;
     }
 }
