@@ -129,14 +129,7 @@ public final class InventoryRestore {
      * nonce is what makes a claim one-time; the world is recorded so the operator can see where it went.
      */
     static String worldId(MinecraftServer server) {
-        long seed = server.getWorldData().worldGenOptions().seed();
-        String level = server.getWorldData().getLevelName();
-        return worldId(seed, level);
-    }
-
-    static String worldId(long seed, String levelName) {
-        long h = seed * 31 + (levelName == null ? 0 : levelName.hashCode());
-        return String.format("%016x", h);
+        return games.brennan.dungeontrain.util.WorldIds.of(server);
     }
 
     /** The claimed restore, applied: marker first, then the items, run and chest, then the ack. Server thread. */
