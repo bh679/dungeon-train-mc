@@ -39,6 +39,11 @@ public record HackReportPacket(String category, String comment, String source, L
 
     public HackReportPacket {
         slots = slots == null ? List.of() : List.copyOf(slots);
+        // A survey note runs to 5000 characters; the report keeps HackReports.MAX_COMMENT and the encoder
+        // throws past MAX_COMMENT * 4, so clip here rather than drop the player's connection on send.
+        if (comment != null && comment.length() > HackReports.MAX_COMMENT) {
+            comment = comment.substring(0, HackReports.MAX_COMMENT);
+        }
     }
 
     /** A report about one slot (or {@link #HELD} / {@link #NONE}). */
