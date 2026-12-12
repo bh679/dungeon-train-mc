@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.difficulty.BoardingProgressData;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.player.PlayerRunState;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
+import games.brennan.dungeontrain.world.WorldDataFixtures;
 import games.brennan.dungeontrain.worldgen.WorldGenCycle;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
@@ -222,6 +223,35 @@ class CrashNapBuilderTest {
         CrashNapBuilder.Built b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
         assertTrue(b.nap().cheated());
         assertEquals("freeplay-hard", b.slot());
+    }
+
+    @Test
+    void aWorldFlaggedFreePlayGoesToTheFreePlaySlot(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        DungeonTrainWorldData flagged = WorldDataFixtures.fresh();
+        flagged.markKeepInventoryUsed();
+        saved(dir, DungeonTrainWorldData.NAME, flagged.save(new CompoundTag(), null));
+        CrashNapBuilder.Built b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
+        assertTrue(b.nap().cheated(), "the woken run must carry the old world's Free Play");
+        assertEquals("freeplay-hard", b.slot());
+    }
+
+    @Test
+    void anUnreadableWorldFileIsRefused(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        Path d = dir.resolve("data");
+        Files.createDirectories(d);
+        Files.write(d.resolve(DungeonTrainWorldData.NAME + ".dat"), new byte[] {1, 2, 3, 4});
+        assertInstanceOf(CrashNapBuilder.Refused.class, build(dir));
+    }
+
+    @Test
+    void aMissingWorldFileStillWakesLive(@TempDir Path dir) throws Exception {
+        crashedRun(dir);
+        Files.deleteIfExists(dir.resolve("data").resolve(DungeonTrainWorldData.NAME + ".dat"));
+        CrashNapBuilder.Built b = assertInstanceOf(CrashNapBuilder.Built.class, build(dir));
+        assertFalse(b.nap().cheated());
+        assertEquals("survival-hard", b.slot());
     }
 
     @Test
