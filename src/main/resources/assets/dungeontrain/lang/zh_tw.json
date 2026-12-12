@@ -7046,6 +7046,7 @@
   "gui.dungeontrain.broker.error.too_many_offers": "你等待中的出價太多了。",
   "gui.dungeontrain.broker.error.listing_full": "這件上架品無法再接受出價。",
   "gui.dungeontrain.broker.error.inventory_full": "請先在物品欄騰出空間。",
+  "chat.dungeontrain.broker.left_with_trader": "你的物品欄和背包已滿，剩餘物品留在乘車商人處。騰出空間後，可在任一乘車商人處領取。",
   "gui.dungeontrain.broker.error.world_closed": "市場不會在世界的舊副本中開放。",
   "gui.dungeontrain.broker.error.pending": "市場回應較慢。你的物品很安全，稍後會重試。",
   "gui.dungeontrain.broker.error.no_terms": "請先索取東西或寫一則備註。",

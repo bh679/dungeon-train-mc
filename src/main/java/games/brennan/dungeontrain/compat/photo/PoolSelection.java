@@ -255,4 +255,27 @@ final class PoolSelection {
         }
         return 0;
     }
+
+    // ---- frames ---------------------------------------------------------------
+
+    /**
+     * Which of the pool's photos a frame hangs next: the one hung longest ago, a never-hung photo
+     * first, ties picked by {@code seed}. Frames show pool photos without spending them, so this keeps
+     * neighbouring frames on different photos until the pool has gone round. {@code ids} are the
+     * pool's photo ids in pool order, {@code hungAt} when each was last hung. -1 for an empty pool.
+     */
+    static int leastRecentlyHung(List<Integer> ids, Map<Integer, Long> hungAt, long seed) {
+        if (ids.isEmpty()) return -1;
+        long oldest = Long.MAX_VALUE;
+        List<Integer> ties = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) {
+            long at = hungAt.getOrDefault(ids.get(i), Long.MIN_VALUE);
+            if (at < oldest) {
+                oldest = at;
+                ties.clear();
+            }
+            if (at == oldest) ties.add(i);
+        }
+        return ties.get((int) Math.floorMod(seed, (long) ties.size()));
+    }
 }

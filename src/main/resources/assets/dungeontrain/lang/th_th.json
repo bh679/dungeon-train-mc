@@ -7032,6 +7032,7 @@
   "gui.dungeontrain.broker.error.too_many_offers": "คุณมีข้อเสนอที่รออยู่มากเกินไป",
   "gui.dungeontrain.broker.error.listing_full": "ของที่ลงขายนั้นรับข้อเสนอเพิ่มไม่ได้แล้ว",
   "gui.dungeontrain.broker.error.inventory_full": "เคลียร์ที่ในช่องเก็บของก่อน",
+  "chat.dungeontrain.broker.left_with_trader": "ช่องเก็บของและเป้ของคุณเต็ม ของที่เหลือจึงอยู่กับพ่อค้าบนรถไฟ เคลียร์ที่แล้วไปรับได้จากพ่อค้าบนรถไฟคนไหนก็ได้",
   "gui.dungeontrain.broker.error.world_closed": "ตลาดไม่เปิดในสำเนาเก่าของโลก",
   "gui.dungeontrain.broker.error.pending": "ตลาดช้าอยู่ ไอเทมของคุณปลอดภัยและจะลองใหม่",
   "gui.dungeontrain.broker.error.no_terms": "ขอของบางอย่างหรือเขียนโน้ตก่อน",
