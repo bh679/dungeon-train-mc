@@ -34,7 +34,7 @@ class CommandAllowlistDebugTreeTest {
      * belongs in the allowlist instead.
      */
     private static final Set<String> SERVER_DT_DEBUG_TAINTING = Set.of(
-        "archive-bots interact", "archive-bots spawn", "band-earlyout off", "band-earlyout on", "biome-memo off", "biome-memo on", "brokers lineup",
+        "apples seed", "archive-bots interact", "archive-bots spawn", "band-earlyout off", "band-earlyout on", "biome-memo off", "biome-memo on", "brokers lineup",
         "brokers pack close", "brokers pack open", "carriage-id back", "carriage-id rebuild #",
         "carriage-id verify", "chatlogs all off", "chatlogs all on", "chatlogs collision off",
         "chatlogs collision on", "chatlogs stall off", "chatlogs stall on", "chatlogs train-spawn off",
@@ -45,7 +45,7 @@ class CommandAllowlistDebugTreeTest {
         "contentsdespawn off", "contentsdespawn on", "date #", "date clear", "disk-memo off",
         "disk-memo on", "disk-memo verify", "dupe-guard off", "dupe-guard on", "hack-check", "hacked mark",
         "hacked registry", "live-moderation force off", "live-moderation force on",
-        "live-moderation strike", "lod-lite auto", "lod-lite force", "lod-lite off", "lost-city-memo off",
+        "live-moderation strike", "live-eye-boost stream start", "live-eye-boost stream stop", "lod-lite auto", "lod-lite force", "lod-lite off", "lost-city-memo off",
         "lost-city-memo on", "lost-city-templates legacy", "lost-city-templates reach",
         "lost-city-templates reset", "lucky-gear #", "lucky-gear # #", "lucky-gear # # #", "mailbox clear",
         "mailbox goto", "mailbox goto #", "mailbox mail add #", "mailbox mail clear", "mailbox mail note",

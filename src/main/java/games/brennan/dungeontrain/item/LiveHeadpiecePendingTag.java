@@ -49,6 +49,27 @@ public final class LiveHeadpiecePendingTag {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(NBT_PENDING));
     }
 
+    /**
+     * A pending Live Eye baked while the Live Eye boost was on ({@code event/LiveEyeBoost}). Seen after the
+     * boost has ended, it is a "boosted spare" and usually becomes a TV.
+     */
+    public static final String NBT_BOOSTED = "dt_live_eye_boosted";
+
+    /** Flag a pending Live Eye as baked while boosted. No-op on empty/null stacks. */
+    public static void markBoosted(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return;
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean(NBT_BOOSTED, true));
+    }
+
+    /** True when {@code stack} was baked while boosted. Safe on any stack. */
+    public static boolean isBoosted(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        CustomData cd = stack.get(DataComponents.CUSTOM_DATA);
+        if (cd == null || cd.isEmpty()) return false;
+        CompoundTag tag = cd.copyTag();
+        return tag.contains(NBT_BOOSTED, Tag.TAG_BYTE) && tag.getBoolean(NBT_BOOSTED);
+    }
+
     /** Flag a freshly resolved loot Live Eye as not yet taken by anyone. */
     public static void markUnclaimed(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return;

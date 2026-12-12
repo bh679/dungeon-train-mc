@@ -550,6 +550,7 @@ public final class DungeonTrainNet {
         // Effects stuck at 00:00 on the client: the server re-sends or removes each. See client/StuckEffectWatcher.
         registrar.playToServer(EffectStatusQueryPacket.TYPE, EffectStatusQueryPacket.STREAM_CODEC, EffectStatusQueryPacket::handle);
         registrar.playToClient(HackPromptPacket.TYPE, HackPromptPacket.STREAM_CODEC, HackPromptPacket::handle);
+        registrar.playToClient(HackReportOpenPacket.TYPE, HackReportOpenPacket.STREAM_CODEC, HackReportOpenPacket::handle);
         registrar.playToServer(HackReportPacket.TYPE, HackReportPacket.STREAM_CODEC, HackReportPacket::handle);
     }
 

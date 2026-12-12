@@ -94,6 +94,10 @@ public final class PauseMenuLayoutHandler {
     private static final Component FRESH_RUN_LABEL = Component.translatable("gui.dungeontrain.crash_recovery.fresh_run");
 
     private static final Component PERKS_LABEL = Component.translatable("gui.dungeontrain.perks.title");
+    /** Perks is tinted blue so it stands out from the grey mod rows (same blue as other blue buttons). */
+    private static final float PERKS_TINT_R = 0.45F;
+    private static final float PERKS_TINT_G = 0.60F;
+    private static final float PERKS_TINT_B = 1.25F;
     private static final Component MODS_KEY = Component.translatable("fml.menu.mods");
     private static final Component SHADERS_LABEL = Component.translatable("gui.dungeontrain.shaders.button");
 
@@ -275,7 +279,8 @@ public final class PauseMenuLayoutHandler {
     /** The perks constellation ({@link games.brennan.dungeontrain.client.perks.PerksScreen}), a full-slot row. */
     private static void addPerksRow(ScreenEvent.Init.Post event, int slotX, int slotY, int slotW, int slotH) {
         event.addListener(new DarkTintedButton(slotX, slotY, slotW, slotH, PERKS_LABEL,
-                b -> games.brennan.dungeontrain.client.perks.PerksScreen.open(false)));
+                b -> games.brennan.dungeontrain.client.perks.PerksScreen.open(false),
+                PERKS_TINT_R, PERKS_TINT_G, PERKS_TINT_B));
     }
 
     /** Shift-revealed pair, splitting the slot: Exit to Title (grey) | Quit Game (dark grey). */

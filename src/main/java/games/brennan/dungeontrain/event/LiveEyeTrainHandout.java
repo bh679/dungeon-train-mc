@@ -71,6 +71,7 @@ public final class LiveEyeTrainHandout {
             level, carriages, player, LiveEyeTrainHandout::isEyeFlatbed, LiveEyeLootResolver.unclaimedEye());
         if (dropped == null) return;
         LiveEyeLootResolver.markSeen(player);
+        LiveEyeBoost.disarm("handout");
         OWED.remove(uuid);
         LOGGER.info("[DungeonTrain] Live Eye dropped for {} on flatbed before group {} at {}",
             player.getGameProfile().getName(), dropped.flatbed(), dropped.pos());

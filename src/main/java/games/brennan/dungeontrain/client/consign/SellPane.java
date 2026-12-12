@@ -43,7 +43,8 @@ final class SellPane {
     @Nullable private String selectedId;
     /** The offer on the listing on show that is open in detail, or null for the list of offers. */
     @Nullable private String selectedOfferId;
-    private int offerScroll;
+    /** Which page of the listing's offers is on show, from 0; {@link #OFFER_ROWS} offers a page. */
+    private int offerPage;
 
     SellPane(ConsignmentScreen screen) {
         this.screen = screen;
@@ -116,7 +117,7 @@ final class SellPane {
         screen.buy.clear();
         closeOffer();
         selectedId = id;
-        offerScroll = 0;
+        offerPage = 0;
         screen.setPane(ConsignmentPane.SELL_LISTING);
     }
 
@@ -137,17 +138,32 @@ final class SellPane {
         if (offers.isEmpty()) {
             g.drawString(font, Component.translatable(KEY + "offers.none_yet"), x, y + 18, ConsignUi.TEXT_DIM, false);
         }
-        offerScroll = Math.max(0, Math.min(offerScroll, offers.size() - OFFER_ROWS));
-        for (int i = 0; i < OFFER_ROWS && offerScroll + i < offers.size(); i++) {
-            drawOffer(g, font, v, offers.get(offerScroll + i), x, y + 13 + i * OFFER_ROW_H);
+        offerPage = OfferPages.clamp(offerPage, offers.size(), OFFER_ROWS);
+        int first = offerPage * OFFER_ROWS;
+        for (int i = 0; i < OFFER_ROWS && first + i < offers.size(); i++) {
+            drawOffer(g, font, v, offers.get(first + i), x, y + 13 + i * OFFER_ROW_H);
         }
-        if (offers.size() > OFFER_ROWS) {
-            g.drawString(font, (offerScroll + 1) + "-" + Math.min(offers.size(), offerScroll + OFFER_ROWS) + "/" + offers.size(),
-                x + ConsignmentLayout.PANE_W - 40, y + 2, ConsignUi.TEXT_DIM, false);
-        }
+        if (offers.size() > OFFER_ROWS) drawPager(g, font, offers.size(), x);
         screen.ui.button(g, font, x, screen.top() + ConsignmentLayout.BUTTON_Y, Component.translatable(KEY + "take_back"),
             true, mx, my, () -> screen.send(ConsignmentAction.CANCEL, l.id()),
             List.of(Component.translatable(KEY + "take_back.tooltip")));
+    }
+
+    /** ◀ page/pages ▶ on the right of the Take it back row; an arrow greys out at its end. */
+    private void drawPager(GuiGraphics g, Font font, int total, int x) {
+        int pages = OfferPages.count(total, OFFER_ROWS);
+        String label = (offerPage + 1) + "/" + pages;
+        int labelW = font.width(label);
+        int by = screen.top() + ConsignmentLayout.BUTTON_Y;
+        int next = x + ConsignmentLayout.PANE_W - 2 - 13;
+        int prev = next - 4 - labelW - 4 - 13;
+        screen.ui.iconButton(g, font, prev, by, "◀", ConsignUi.ICON_FACE, offerPage > 0, () -> turnPage(-1, total));
+        g.drawString(font, label, prev + 13 + 4, by + 3, ConsignUi.TEXT, false);
+        screen.ui.iconButton(g, font, next, by, "▶", ConsignUi.ICON_FACE, offerPage < pages - 1, () -> turnPage(1, total));
+    }
+
+    private void turnPage(int by, int total) {
+        offerPage = OfferPages.clamp(offerPage + by, total, OFFER_ROWS);
     }
 
     private void drawOffer(GuiGraphics g, Font font, ConsignmentView v, ConsignmentView.Offer o, int x, int y) {
@@ -457,7 +473,7 @@ final class SellPane {
 
     /**
      * Scrolling over an ask slot changes its count; over the price, the price (one emerald on the
-     * emerald slot, one block on the block slot; shift x8, ctrl x64); over the offers, scrolls them.
+     * emerald slot, one block on the block slot; shift x8, ctrl x64); over the offers, turns their pages.
      */
     boolean mouseScrolled(double mx, double my, double dy) {
         int i = ghostAt(mx, my);
@@ -483,7 +499,8 @@ final class SellPane {
             int x = screen.left() + ConsignmentLayout.PANE_X;
             int y = screen.top() + ConsignmentLayout.PANE_Y + 13;
             if (mx >= x && mx < x + ConsignmentLayout.PANE_W && my >= y && my < y + OFFER_ROWS * OFFER_ROW_H) {
-                offerScroll = Math.max(0, offerScroll - (int) Math.signum(dy));
+                // Turns a page; drawListing clamps it to the offers there are.
+                offerPage = Math.max(0, offerPage - (int) Math.signum(dy));
                 return true;
             }
         }

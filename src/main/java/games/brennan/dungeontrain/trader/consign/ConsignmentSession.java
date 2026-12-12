@@ -14,6 +14,7 @@ import games.brennan.dungeontrain.net.ConsignmentStatePacket;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.trader.broker.BrokerBrowse;
 import games.brennan.dungeontrain.trader.broker.BrokerEntity;
+import games.brennan.dungeontrain.trader.broker.BrokerPreload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -24,7 +25,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Function;
 
 /**
  * One open broker window on the server: the seller's visit, and the market state the window shows.
@@ -104,6 +104,17 @@ final class ConsignmentSession {
         this.player = player;
         this.browseSeed = broker.browseSeed();
         this.traderId = broker.getUUID();
+        // The trader read these as soon as they spawned near this player: show them at once, then read
+        // again on the usual schedule, which marks anything sold meanwhile.
+        BrokerPreload.Trades pre = BrokerPreload.take(broker, player);
+        if (pre != null) {
+            lastBox = pre.box();
+            openIds = pre.openIds();
+            lastPicks = List.copyOf(DistinctTrades.of(pre.rows(), null, BrokerBrowse.LIMIT));
+            status = "ok";
+            requote();
+            push();
+        }
     }
 
     ServerPlayer player() {
@@ -131,9 +142,10 @@ final class ConsignmentSession {
             visitPending = true;
             return;
         }
-        inFlight = true;
+        // The first market read runs alongside the visit open rather than waiting for it.
         openVisit().whenComplete((r, err) -> {
-            inFlight = false;
+            // A read that already answered says more about the market than a failed visit does.
+            if (!status.equals("loading")) return;
             if (err != null || r == null) {
                 status = "unreachable";
             } else if (!r.ok()) {
@@ -187,7 +199,8 @@ final class ConsignmentSession {
     void tick() {
         if (closed) return;
         long now = now();
-        if (pushPending && now != lastPushAt) {
+        // Not before the window is the player's open menu: a tick while it opens would drop the push.
+        if (pushPending && now != lastPushAt && player.containerMenu == menu) {
             pushPending = false;
             lastPushAt = now;
             send();
@@ -199,9 +212,25 @@ final class ConsignmentSession {
         else if (offerSelDirty) refreshOfferSelected();
     }
 
+    /**
+     * Send what is pending now rather than at the next tick: the window was just opened, and its open
+     * packet has gone, so trades read before it opened reach the screen with it, on its first frame.
+     */
+    void sendNow() {
+        if (!pushPending || closed) return;
+        pushPending = false;
+        lastPushAt = now();
+        send();
+    }
+
     void close() {
         if (closed) return;
         closed = true;
+        if (status.equals("ok")) {
+            // Opening this trader again shows what this window last showed, at once.
+            List<JsonObject> open = lastPicks.stream().filter(l -> !ConsignmentView.bool(l, "sold")).toList();
+            BrokerPreload.keep(traderId, player, new BrokerPreload.Trades(lastBox, open, openIds));
+        }
         if (!acted) return;
         // The box last read is current unless a read after the last trade is still due or on its way.
         if (dirty || inFlight) readBoxForCue();
@@ -426,15 +455,7 @@ final class ConsignmentSession {
                 lastBox = box.data();
                 return joinNewOffers(lastBox).thenApply(x -> box);
             })
-            .thenCompose(box -> {
-                if (!box.ok()) return CompletableFuture.completedFuture(box);
-                // The relay picks this broker's rows itself; an older relay without that answers with
-                // every open id, and the picks are made here.
-                return MarketService.picks(player, browseSeed, PICK_READ).thenCompose(picked -> picked.ok() && picked.data().has("ids")
-                    ? readPicks(picked.data(), true)
-                    : MarketService.openListingIds(player).thenCompose(ids ->
-                        ids.ok() && ids.data().has("ids") ? readPicks(ids.data(), false) : done(ids)));
-            })
+            .thenCompose(box -> box.ok() ? readPicks() : done(box))
             .thenCompose(picks -> picks.ok() ? readSelected() : done(picks))
             .whenComplete((r, err) -> {
                 inFlight = false;
@@ -454,37 +475,18 @@ final class ConsignmentSession {
             });
     }
 
-    /** Listings read per refresh: the relay's batch limit (market.js PAGE_SIZE). */
-    private static final int PICK_READ = 20;
-
     /**
-     * @param idsData  {@code {ids:[…]}}: the broker's picks as the relay chose them ({@code picked}), else
-     *                 every open listing id, picked from here
+     * The trader's rows ({@link TradeReads#read}), leaving out the player's own listings and the ones they
+     * have an offer on (shown above as their offer); a withdrawn offer's listing comes back as soon as the
+     * offer is gone.
      */
-    private CompletableFuture<MarketResult> readPicks(JsonObject idsData, boolean picked) {
-        List<String> ids = new ArrayList<>();
-        for (JsonElement e : ConsignmentView.arr(idsData, "ids")) ids.add(e.getAsString());
-        // Only the full open set says a listing has closed; the relay's picks don't.
-        openIds = picked ? null : new HashSet<>(ids);
-        // Your own listings, and ones you have an offer on (shown above as your offer), aren't picks;
-        // a withdrawn offer's listing comes back as soon as the offer is gone.
-        Set<String> mine = myListingIds();
+    private CompletableFuture<MarketResult> readPicks() {
         Set<String> offered = myOfferListingIds();
-        mine.addAll(offered);
-        // Read more than are shown, so the list still fills after identical trades collapse to one row.
-        List<String> picks = picked
-            ? ids.stream().filter(id -> !mine.contains(id)).toList()
-            : BrokerBrowse.pick(ids, Function.identity(), mine::contains, browseSeed, PICK_READ);
-        if (picks.isEmpty()) {
-            mergePicks(List.of(), offered);
-            return done(MarketResult.success(null));
-        }
-        return MarketService.listingsByIds(player, picks).thenApply(r -> {
-            if (!r.ok()) return r;
-            List<JsonObject> rows = new ArrayList<>();
-            for (JsonElement e : ConsignmentView.arr(r.data(), "listings")) if (e.isJsonObject()) rows.add(e.getAsJsonObject());
-            mergePicks(DistinctTrades.of(rows, selectedBuyId, BrokerBrowse.LIMIT), offered);
-            return r;
+        return TradeReads.read(player, browseSeed, TradeReads.mineAndOffered(lastBox)).thenApply(read -> {
+            if (read.openIds() != null || read.result().ok()) openIds = read.openIds();
+            if (!read.result().ok()) return read.result();
+            mergePicks(DistinctTrades.of(read.rows(), selectedBuyId, BrokerBrowse.LIMIT), offered);
+            return read.result();
         });
     }
 

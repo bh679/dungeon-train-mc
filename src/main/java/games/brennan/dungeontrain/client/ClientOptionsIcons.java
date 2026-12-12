@@ -89,6 +89,7 @@ final class ClientOptionsIcons {
             case CATCH_UP_BURST -> Icon.item(Items.MINECART);
             case DROP_UNTOUCHED_WORLD_GEN -> Icon.item(Items.GRASS_BLOCK);
             case STAR_LAYOUT -> Icon.item(Items.NETHER_STAR);
+            case PERK_EFFECTS -> Icon.item(ModItems.COSMIC_APPLE.get());
 
             case LIVESTREAM -> Icon.item(ModItems.LIVE_HEADPIECE.get());
             case FFMPEG -> Icon.item(Items.HOPPER);

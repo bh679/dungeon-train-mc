@@ -12,13 +12,14 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
  * A reported container gets every item inside it checked: a shulker box, a bundle or a modded container with an
- * item handler (backpacks), nested ones included, down to {@link NestedItems#MAX_DEPTH}. The hack sweep only
- * looks at inventory slots, so gear packed in a box is never flagged until someone reports the box.
+ * item handler (backpacks), nested ones included, down to {@link NestedItems#MAX_DEPTH}. The once-a-second hack
+ * sweeps walk the same way ({@link #checkDeep}), so gear packed in a box is flagged like loose gear.
  *
  * <p>Components are immutable: the walk checks copies and, when one is newly flagged, writes the container's
  * component back with the copies. An item handler that can't be written keeps its items as they were; the
@@ -66,6 +67,34 @@ public final class HackContainerCheck {
             return changed;
         }, handlerOf);
         return found;
+    }
+
+    /**
+     * Run {@code check} (which may flag in place) on {@code stack} and on every item inside it, nested ones
+     * included, writing changed copies back. True when {@code flagged} changed for any of them. Used by the
+     * once-a-second sweeps, so gear packed in a shulker box, bundle or backpack is flagged like loose gear.
+     */
+    public static boolean checkDeep(ItemStack stack, Predicate<ItemStack> flagged, Consumer<ItemStack> check) {
+        return checkDeep(stack, flagged, check, HackContainerCheck::itemHandler);
+    }
+
+    /** {@link #checkDeep(ItemStack, Predicate, Consumer)} with the item-handler lookup given (tests). */
+    public static boolean checkDeep(ItemStack stack, Predicate<ItemStack> flagged, Consumer<ItemStack> check,
+                                    Function<ItemStack, IItemHandler> handlerOf) {
+        if (stack == null || stack.isEmpty()) return false;
+        Visitor one = s -> {
+            boolean before = flagged.test(s);
+            check.accept(s);
+            return flagged.test(s) != before;
+        };
+        boolean changed = one.visit(stack);
+        boolean[] inside = {false};
+        forEachInside(stack, inner -> {
+            boolean c = one.visit(inner);
+            inside[0] |= c;
+            return c;
+        }, handlerOf);
+        return changed || inside[0];
     }
 
     /** Visit every item inside {@code stack}, nested ones included; changed copies are written back. */

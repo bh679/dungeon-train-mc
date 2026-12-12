@@ -431,6 +431,7 @@ public final class ContainerContentsRoller {
                                              HolderLookup.Provider registries,
                                              @Nullable Level level) {
         pool = games.brennan.dungeontrain.tribute.TributeLootGate.forThisWorld(pool);
+        pool = games.brennan.dungeontrain.event.LiveEyeBoost.forCarriage(pool, carriageIndex);
         if (pool == null || pool.isEmpty()) return baseNbt;
         if (!state.hasBlockEntity()) return baseNbt;
         int totalWeight = pool.totalWeight();
@@ -549,6 +550,7 @@ public final class ContainerContentsRoller {
                                               int diffIndex, boolean splitOverflow,
                                               HolderLookup.Provider registries) {
         pool = games.brennan.dungeontrain.tribute.TributeLootGate.forThisWorld(pool);
+        pool = games.brennan.dungeontrain.event.LiveEyeBoost.forCarriage(pool, carriageIndex);
         if (pool == null || pool.isEmpty()) return List.of();
         if (slotCount <= 0) return List.of();
         int totalWeight = pool.totalWeight();
@@ -1278,6 +1280,10 @@ public final class ContainerContentsRoller {
         if (item == ModItems.RANDOM_LIVE_HEADPIECE.get()) {
             ItemStack headpiece = new ItemStack(ModItems.LIVE_HEADPIECE.get());
             LiveHeadpiecePendingTag.markPending(headpiece);
+            // Baked while the Live Eye boost was on: a spare if it is seen after the boost ends.
+            if (games.brennan.dungeontrain.event.LiveEyeBoost.boostedFor(carriageIndex)) {
+                LiveHeadpiecePendingTag.markBoosted(headpiece);
+            }
             return headpiece;
         }
 

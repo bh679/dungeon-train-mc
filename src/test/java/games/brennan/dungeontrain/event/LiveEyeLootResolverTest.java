@@ -66,4 +66,14 @@ final class LiveEyeLootResolverTest {
         assertEquals(1, LiveEyeLootResolver.extrasOver(2));
         assertEquals(4, LiveEyeLootResolver.extrasOver(5));
     }
+
+    @Test
+    @DisplayName("a boosted spare (baked during the boost, seen after it ended) usually becomes a TV")
+    void boostedSpareIsRare() {
+        assertEquals(Outcome.LIVE_EYE, LiveEyeLootResolver.decide(true, false, false, false, false, true, 0.05f));
+        assertEquals(Outcome.TV, LiveEyeLootResolver.decide(true, false, false, false, false, true, 0.5f));
+        assertEquals(Outcome.LIVE_EYE, LiveEyeLootResolver.decide(true, false, false, false, false, false, 0.5f));
+        assertEquals(Outcome.TV, LiveEyeLootResolver.decide(true, true, false, false, false, true, LOW),
+            "one at a time still applies");
+    }
 }

@@ -71,11 +71,11 @@ class AppleNeedTest {
     }
 
     @Test
-    @DisplayName("an unbuilt (Coming soon) perk takes no ranks but lets a path through")
+    @DisplayName("an unbuilt (Coming soon) perk takes no ranks; a tier 1 one lets no path through")
     void unbuilt() {
         Predicate<String> healthUnbuilt = id -> !"health".equals(id);
         PerkState s = PerkState.of(Map.of("health", 2, "armour", 2), Map.of());
-        assertEquals(2, AppleNeed.openRanks(s, TREE, healthUnbuilt));
+        assertEquals(0, AppleNeed.openRanks(s, TREE, healthUnbuilt), "Coming soon tier 1 Health opens nothing behind it");
         assertEquals(0, AppleNeed.openRanks(s, TREE, id -> !Set.of("health", "armour").contains(id)));
     }
 
