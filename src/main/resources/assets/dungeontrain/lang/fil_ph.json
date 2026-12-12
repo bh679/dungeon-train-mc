@@ -3037,6 +3037,8 @@
   "chat.dungeontrain.hack_report.outcome_keep": "Nasuri ni Brennan ang hack report mo: puwede mo itong itago. Naka-marka na ito bilang Na-hack, Napatunayan.",
   "chat.dungeontrain.hack_report.outcome_keep_later": "Nasuri ni Brennan ang hack report mo: puwede mo itong itago. Lalabas itong Na-hack, Napatunayan kapag binuksan mo kung nasaan ito o pinulot mo ito.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Nasuri ni Brennan ang hack report mo. Salamat sa pag-report.",
+  "chat.dungeontrain.hack_report.reply": "Sumagot si Brennan:",
+  "chat.dungeontrain.hack_report.reply_only": "Sumagot si Brennan sa hack report mo:",
   "screen.dungeontrain.hack_report_picker.title": "I-report ang mga hacked item: piliin sila",
   "screen.dungeontrain.hack_report_picker.report": "I-report",
   "screen.dungeontrain.hack_report_picker.report.tip": "Ipadala kay Brennan ang mga napiling item. Susuriin din ang lahat ng nasa loob ng napiling container.",

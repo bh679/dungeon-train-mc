@@ -3088,6 +3088,8 @@
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan hat deine Hack-Meldung geprüft: Du darfst ihn behalten. Er ist jetzt als Gehackt, Bestätigt markiert.",
   "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan hat deine Hack-Meldung geprüft: Du darfst ihn behalten. Er wird als Gehackt, Bestätigt angezeigt, sobald du öffnest, wo er liegt, oder ihn aufhebst.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan hat deine Hack-Meldung geprüft. Danke fürs Melden.",
+  "chat.dungeontrain.hack_report.reply": "Brennan hat geantwortet:",
+  "chat.dungeontrain.hack_report.reply_only": "Brennan hat auf deine Hack-Meldung geantwortet:",
   "screen.dungeontrain.hack_report_picker.title": "Gehackte Gegenstände melden: wähle sie aus",
   "screen.dungeontrain.hack_report_picker.report": "Melden",
   "screen.dungeontrain.hack_report_picker.report.tip": "Schickt die gewählten Gegenstände an Brennan. Alles in einem gewählten Behälter wird auch geprüft.",

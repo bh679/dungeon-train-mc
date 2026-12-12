@@ -3710,6 +3710,8 @@
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan a verificat raportul tău de hack: îl poți păstra. Acum e marcat Hackuit, Verificat.",
   "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan a verificat raportul tău de hack: îl poți păstra. Va apărea ca Hackuit, Verificat când deschizi locul unde e sau îl iei.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan a verificat raportul tău de hack. Mulțumim că l-ai raportat.",
+  "chat.dungeontrain.hack_report.reply": "Brennan a răspuns:",
+  "chat.dungeontrain.hack_report.reply_only": "Brennan a răspuns la raportul tău de hack:",
   "screen.dungeontrain.hack_report_picker.title": "Raportează obiecte hackuite: alege-le",
   "screen.dungeontrain.hack_report_picker.report": "Raportează",
   "screen.dungeontrain.hack_report_picker.report.tip": "Trimite obiectele alese lui Brennan. Tot ce e într-un container ales e verificat și el.",
