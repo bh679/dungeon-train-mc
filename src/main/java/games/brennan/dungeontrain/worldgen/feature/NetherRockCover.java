@@ -15,7 +15,7 @@ import java.util.function.IntPredicate;
  * top/bottom rows — would read as stone from inside. {@link NetherTransitionFeature} repaints only that
  * one-block face; the mountain behind it (and its tunnel) stays stone.</p>
  */
-final class NetherRockCover {
+public final class NetherRockCover {
 
     /**
      * Crossfade columns within this many blocks (edge-waved X) of the real-Nether core are checked for a
@@ -24,7 +24,38 @@ final class NetherRockCover {
      */
     static final int WALL_DEPTH = 16;
 
+    /**
+     * Edge-waved X distance from the real-Nether core within which no overworld water is left: the aquifer keeps
+     * lush caves dry, the crossfade drain takes lush pools too, and overworld features may not place water.
+     * Wider than {@link #WALL_DEPTH} so a pool left further back can't flow out through an opening in the core
+     * wall (water spreads 7 blocks on the flat).
+     */
+    public static final int CORE_DRY_MARGIN = 32;
+
     private NetherRockCover() {}
+
+    /**
+     * True when the core begins within {@code margin} blocks of edge-waved {@code wx} on either side (or
+     * {@code wx} is core itself). Pure — {@code isCore} is the cycle's core test. Probes every
+     * {@link #WALL_DEPTH} blocks across the span and both ends: a core is one contiguous span at least that
+     * wide (the same assumption {@link #isCoreWall} makes), so no core inside the margin slips between probes.
+     */
+    public static boolean isNearCore(IntPredicate isCore, int wx, int margin) {
+        if (isCore.test(wx - margin) || isCore.test(wx + margin)) return true;
+        for (int d = -margin + WALL_DEPTH; d < margin; d += WALL_DEPTH) {
+            if (isCore.test(wx + d)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * What the core-facing wall repaints: overworld rock, and water — a lush pool or aquifer cell left against
+     * the core would otherwise pour down the netherrack wall. Lava and every other state are left alone.
+     */
+    static boolean isCoverable(BlockState s) {
+        if (isOverworldRock(s)) return true;
+        return s.getFluidState().getType().isSame(net.minecraft.world.level.material.Fluids.WATER);
+    }
 
     /**
      * Overworld rock the band repaints: base stone (stone, deepslate, granite, diorite, andesite, tuff),
