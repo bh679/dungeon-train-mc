@@ -1,23 +1,96 @@
 package games.brennan.dungeontrain.archivebot;
 
+import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.net.CloseArchivePacket;
+import games.brennan.dungeontrain.net.OpenArchivePacket;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.slf4j.Logger;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * The Archive Bot: a small robot that walks its carriage cataloguing bookshelves, lecterns, chests and
  * dropped items, and is the in-world door to the shared book archive. Never hostile, never despawns,
- * and only appears where an editor placed one.
+ * and only appears where an editor placed one (spawn egg).
+ *
+ * <h2>What a player can do</h2>
+ * <ul>
+ *   <li>Right-click empty-handed: it stops, faces them and opens its archive screen
+ *       ({@link OpenArchivePacket}). It goes back to its rounds when they close the screen, walk more
+ *       than {@link #READER_RANGE} blocks off, log out, or either of them dies.</li>
+ *   <li>Right-click with a book: see {@link ArchiveBotBooks}. Accepted books are kept in its own
+ *       inventory and dropped, marked as already filed, when it dies.</li>
+ *   <li>Hit it: it runs from the attacker for a while, error face on.</li>
+ * </ul>
+ *
+ * <p>Its synced {@link ArchiveBotState} drives the renderer's face and animations.</p>
  */
 public class ArchiveBotEntity extends PathfinderMob {
 
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     private static final EntityDataAccessor<Byte> DATA_STATE =
         SynchedEntityData.defineId(ArchiveBotEntity.class, EntityDataSerializers.BYTE);
+
+    /** Saved inventory key; also stripped from editor-baked copies ({@link #stripBakedState}). */
+    static final String BOOKS_TAG = "ArchiveBotBooks";
+    /** Books it holds before the oldest is pushed out. */
+    static final int MAX_BOOKS = 27;
+    /** Blocks a reader may stand off before the bot lets them go. */
+    static final double READER_RANGE = 6.0;
+    /** How long it runs from an attacker. */
+    static final int FLEE_TICKS = 10 * 20;
+    /** How long the receiving and error faces hold after a hand-over. */
+    static final int RECEIVE_TICKS = 40;
+    static final int ERROR_TICKS = 40;
+    /** One hand-over per player per this many ticks. */
+    static final long HANDOVER_GAP_TICKS = 40;
+
+    private final ArchiveBotMemory memory = new ArchiveBotMemory();
+    private final List<ItemStack> books = new ArrayList<>();
+    private final Map<UUID, Long> lastHandover = new HashMap<>();
+
+    private boolean scanning;
+    private int receiveTicks;
+    private int errorTicks;
+    private int fleeTicks;
+    @Nullable
+    private UUID fleeFrom;
+    @Nullable
+    private UUID reader;
 
     public ArchiveBotEntity(EntityType<? extends ArchiveBotEntity> type, Level level) {
         super(type, level);
@@ -36,18 +109,264 @@ public class ArchiveBotEntity extends PathfinderMob {
         builder.define(DATA_STATE, ArchiveBotState.IDLE.id());
     }
 
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new ArchiveBotGoals.Flee(this));
+        goalSelector.addGoal(2, new ArchiveBotGoals.StayWithReader(this));
+        goalSelector.addGoal(3, new ArchiveBotGoals.Scan(this));
+        goalSelector.addGoal(4, new ArchiveBotGoals.Wander(this));
+        goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6.0f));
+        goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+    }
+
+    // ---- state ----------------------------------------------------------------------------------
+
     /** What the bot is doing now, on either side. */
     public ArchiveBotState state() {
         return ArchiveBotState.byId(entityData.get(DATA_STATE));
     }
 
-    /** Server: set the synced state. */
-    public void setState(ArchiveBotState state) {
+    private void setState(ArchiveBotState state) {
         if (state() != state) entityData.set(DATA_STATE, state.id());
+    }
+
+    /** The state the timers and goals add up to, highest priority first. */
+    private ArchiveBotState computeState() {
+        if (errorTicks > 0 || fleeTicks > 0) return ArchiveBotState.ERROR;
+        if (receiveTicks > 0) return ArchiveBotState.RECEIVING;
+        if (reader != null) return ArchiveBotState.INTERACT;
+        if (scanning) return ArchiveBotState.SCANNING;
+        if (!getNavigation().isDone()) return ArchiveBotState.WALKING;
+        return ArchiveBotState.IDLE;
+    }
+
+    ArchiveBotMemory memory() {
+        return memory;
+    }
+
+    void setScanning(boolean scanning) {
+        this.scanning = scanning;
+    }
+
+    boolean isFleeing() {
+        return fleeTicks > 0;
+    }
+
+    /** Busy with a player or running: the scan and wander goals stand aside. */
+    boolean isBusy() {
+        return fleeTicks > 0 || reader != null || receiveTicks > 0;
+    }
+
+    @Nullable
+    LivingEntity fleeFrom() {
+        if (fleeFrom == null || !(level() instanceof ServerLevel level)) return null;
+        return level.getEntity(fleeFrom) instanceof LivingEntity living && living.isAlive() ? living : null;
+    }
+
+    @Nullable
+    Player reader() {
+        if (reader == null || !(level() instanceof ServerLevel level)) return null;
+        return level.getServer().getPlayerList().getPlayer(reader);
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        memory.tick(level().getGameTime());
+        if (receiveTicks > 0) receiveTicks--;
+        if (errorTicks > 0) errorTicks--;
+        if (fleeTicks > 0 && (--fleeTicks == 0)) fleeFrom = null;
+        checkReader();
+        setState(computeState());
+    }
+
+    // ---- the reader -----------------------------------------------------------------------------
+
+    /** Let the reader go when they logged out, died, changed level or walked off. */
+    private void checkReader() {
+        if (reader == null) return;
+        Player player = reader();
+        if (player == null) {
+            reader = null;
+            return;
+        }
+        if (!player.isAlive() || player.level() != level()
+                || player.distanceToSqr(this) > READER_RANGE * READER_RANGE) {
+            releaseReader(true);
+        }
+    }
+
+    /** Stop serving the reader; {@code tellClient} closes their screen. */
+    private void releaseReader(boolean tellClient) {
+        Player player = reader();
+        reader = null;
+        if (tellClient && player instanceof ServerPlayer sp) {
+            PacketDistributor.sendToPlayer(sp, new CloseArchivePacket(getId()));
+        }
+    }
+
+    /** The reader closed the screen ({@code ArchiveClosedPacket}). Ignored from anyone else. */
+    public void readerClosed(ServerPlayer player) {
+        if (player.getUUID().equals(reader)) reader = null;
+    }
+
+    // ---- interaction ----------------------------------------------------------------------------
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || fleeTicks > 0) return InteractionResult.PASS;
+        ItemStack held = player.getItemInHand(hand);
+        if (held.isEmpty()) {
+            if (!level().isClientSide && player instanceof ServerPlayer sp) openFor(sp);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        boolean bookish = held.is(Items.WRITABLE_BOOK) || held.is(Items.WRITTEN_BOOK);
+        if (!bookish) return InteractionResult.PASS;
+        if (!level().isClientSide && player instanceof ServerPlayer sp) handOver(sp, held);
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    private void openFor(ServerPlayer player) {
+        if (reader != null && !player.getUUID().equals(reader)) releaseReader(true);
+        reader = player.getUUID();
+        getNavigation().stop();
+        PacketDistributor.sendToPlayer(player, new OpenArchivePacket(getId()));
+    }
+
+    private void handOver(ServerPlayer player, ItemStack held) {
+        long now = level().getGameTime();
+        Long last = lastHandover.get(player.getUUID());
+        if (last != null && now - last < HANDOVER_GAP_TICKS) return;
+        lastHandover.put(player.getUUID(), now);
+        getLookControl().setLookAt(player, 30f, 30f);
+
+        ArchiveBotBooks.Decision decision = ArchiveBotBooks.decide(ArchiveBotHandover.read(player, held));
+        switch (decision) {
+            case REFUSE_UNSIGNED, REFUSE_CANNOT_SHARE -> refuse();
+            case UPLOAD_AND_KEEP -> {
+                ArchiveBotHandover.upload(player, held);
+                keep(player, held, true);
+            }
+            case KEEP -> keep(player, held, false);
+            case OPEN_ARCHIVE -> openFor(player);
+        }
+    }
+
+    private void refuse() {
+        errorTicks = ERROR_TICKS;
+        playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 0.8f, 0.6f);
+    }
+
+    private void keep(ServerPlayer player, ItemStack held, boolean uploaded) {
+        receiveTicks = RECEIVE_TICKS;
+        onBookAccepted(player, held, uploaded);
+        ItemStack book = held.split(1);
+        books.add(book);
+        while (books.size() > MAX_BOOKS) books.remove(0);
+        playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8f, 1.4f);
+        LOGGER.debug("[DungeonTrain] ArchiveBot: {} handed a book (uploaded={}), now holds {}",
+            player.getName().getString(), uploaded, books.size());
+    }
+
+    /**
+     * A book was accepted from {@code player} and is about to be taken. {@code book} is still the
+     * stack in their hand. Seam for the archive UI, which classifies the book and records unlocks.
+     */
+    protected void onBookAccepted(ServerPlayer player, ItemStack book, boolean uploadedAsOwn) {
+        // Filled in by the archive UI (ArchiveBotBookEvents.onBookReceived).
+    }
+
+    // ---- damage and death -----------------------------------------------------------------------
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !level().isClientSide) {
+            fleeTicks = FLEE_TICKS;
+            Entity attacker = source.getEntity();
+            fleeFrom = attacker instanceof LivingEntity ? attacker.getUUID() : null;
+            scanning = false;
+            if (reader != null) releaseReader(true);
+        }
+        return hurt;
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+        if (books.isEmpty()) {
+            spawnAtLocation(new ItemStack(Items.BOOK));
+            return;
+        }
+        for (ItemStack book : books) {
+            ItemStack drop = book.copy();
+            games.brennan.dungeontrain.narrative.ArchivedBookTag.stamp(drop);
+            spawnAtLocation(drop);
+        }
+        books.clear();
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!level().isClientSide && reader != null) releaseReader(true);
+        super.remove(reason);
     }
 
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
         return false;
+    }
+
+    // ---- naming ---------------------------------------------------------------------------------
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (!level().isClientSide && !hasCustomName()) {
+            UUID id = getUUID();
+            setCustomName(rollName(RandomSource.create(id.getMostSignificantBits() ^ id.getLeastSignificantBits())));
+            setCustomNameVisible(false);
+        }
+    }
+
+    /** This bot's own name, rolled once from its UUID. */
+    private static Component rollName(RandomSource random) {
+        // TODO(archive-bot-names): swap for ArchiveBotNames.roll(random) once that branch lands.
+        return Component.literal("Archie");
+    }
+
+    // ---- saving ---------------------------------------------------------------------------------
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (books.isEmpty()) return;
+        HolderLookup.Provider registries = registryAccess();
+        ListTag list = new ListTag();
+        for (ItemStack book : books) list.add(book.save(registries));
+        tag.put(BOOKS_TAG, list);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        books.clear();
+        HolderLookup.Provider registries = registryAccess();
+        ListTag list = tag.getList(BOOKS_TAG, Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size() && books.size() < MAX_BOOKS; i++) {
+            ItemStack.parse(registries, list.getCompound(i)).ifPresent(books::add);
+        }
+    }
+
+    /**
+     * Clear what an editor-baked copy must not inherit: the placed bot's name (each copy rolls its
+     * own) and the books it was holding. Called by the carriage contents placer on every
+     * {@code dungeontrain:archive_bot} it spawns from a template.
+     */
+    public static void stripBakedState(CompoundTag entityNbt) {
+        entityNbt.remove("CustomName");
+        entityNbt.remove("CustomNameVisible");
+        entityNbt.remove(BOOKS_TAG);
     }
 }
