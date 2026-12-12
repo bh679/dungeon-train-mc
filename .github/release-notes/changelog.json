@@ -45240,6 +45240,73 @@
       "released_in": "v0.2351.0",
       "released_at": "2026-12-12T20:29:02Z",
       "pr": 3224
+    },
+    {
+      "id": "endless-open-restore-floor",
+      "version": "0.2351.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Room floor fix",
+      "summary": "Walking back through rooms you had already explored no longer leaves gaps in the floor.",
+      "highlights": [],
+      "pr": 3266,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2353.0",
+      "released_at": "2026-12-12T20:45:39Z"
+    },
+    {
+      "id": "live-feed-holds-connection",
+      "version": "0.2351.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community"
+      ],
+      "title": "Live feed holds its connection",
+      "summary": "Short internet hiccups no longer make the Live feed drop a call to the stream.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2353.0",
+      "released_at": "2026-12-12T20:45:39Z"
+    },
+    {
+      "id": "nether-water-wall",
+      "version": "0.2351.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "world"
+      ],
+      "title": "Nether fix",
+      "summary": "A small fix in the Nether.",
+      "highlights": [],
+      "pr": 3267,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2353.0",
+      "released_at": "2026-12-12T20:45:39Z"
+    },
+    {
+      "id": "riding-traders-later-in-journey",
+      "version": "0.2346.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Riding Traders arrive later",
+      "summary": "Riding Traders now wait until you have travelled far enough down the line before they start boarding. Once they have, they stay for good, on every life after.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2353.0",
+      "released_at": "2026-12-12T20:45:39Z"
     }
   ]
 }
