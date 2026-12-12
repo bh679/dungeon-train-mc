@@ -37,5 +37,7 @@ public final class ConsignmentSetup {
                 },
                 Component.literal(name)),
             buf -> ConsignmentMenu.writeExtra(buf, name, ConsignmentPane.BUY_VIEW));
+        // Trades the trader read before the window opened go out right behind the open packet.
+        if (player.containerMenu instanceof ConsignmentMenu menu && menu.session() != null) menu.session().sendNow();
     }
 }

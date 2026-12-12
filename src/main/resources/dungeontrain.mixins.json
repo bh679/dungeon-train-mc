@@ -290,6 +290,7 @@
     "client.SurveyScreenExpandingCommentMixin",
     "client.EditBoxAccessor",
     "client.SurveyScreenBugOptionLabelMixin",
+    "client.SurveyScreenHackReportButtonMixin",
     "client.audio.ChannelMirrorMixin",
     "client.audio.SoundBufferMirrorMixin",
     "client.audio.ListenerMirrorMixin",

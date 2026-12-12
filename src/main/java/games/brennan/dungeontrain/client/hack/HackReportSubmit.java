@@ -20,16 +20,18 @@ public final class HackReportSubmit {
 
     /**
      * DP survey screen submit ({@code /reporthack}, {@code /bug}). "Hacked item" on the {@code /reporthack} form
-     * opens the item picker ({@link HackReportPickerScreen}) instead of sending at once.
+     * opens the item picker ({@link HackReportPickerScreen}) instead of sending at once. A "Hack Report" answer
+     * on {@code /bug} sends nothing here: it opens the hack form ({@link HackReportForm}), which reports.
      */
     public static void onSurveySubmit(SurveyQuestionPayload.Entry e, int score, String comment) {
         long now = System.currentTimeMillis();
         if (opensPicker(e, score)) {
             int slot = HackReportHandoff.takeSlot(now);
             HackReportPickerScreen.open(PICKER_CATEGORY, comment == null ? "" : comment,
-                slot >= 0 ? "prompt" : "command", slot);
+                slot >= 0 ? "prompt" : HackReportHandoff.takeSource("command", now), slot);
             return;
         }
+        if (HackReportForm.isHackPick(e, score)) return;
         HackReportPacket p = packetFor(e, score, comment, "bug", now);
         if (p != null) DungeonTrainNet.sendToServer(p);
     }
@@ -43,9 +45,13 @@ public final class HackReportSubmit {
             && PICKER_CATEGORY.equals(ReportHackCommand.category(score - e.scaleMin()));
     }
 
-    /** The death screen's own submit of the bug question. */
-    public static void onDeathScreenSubmit(SurveyQuestionPayload.Entry e, int score, String comment) {
+    /**
+     * The death screen's own submit of the bug question. Where it can open the hack form ({@code opensForm}),
+     * a "Hack Report" answer sends nothing here (the form reports); on the tribute TV it reports at once.
+     */
+    public static void onDeathScreenSubmit(SurveyQuestionPayload.Entry e, int score, String comment, boolean opensForm) {
         if (e == null || !BugLogReporter.BUG_REPORT_ID.equals(e.id())) return;
+        if (opensForm && HackReportForm.isHackPick(e, score)) return;
         HackReportPacket p = packetFor(e, score, comment, "death", System.currentTimeMillis());
         if (p != null) DungeonTrainNet.sendToServer(p);
     }
@@ -57,8 +63,9 @@ public final class HackReportSubmit {
         if (ReportHackCommand.HACK_REPORT_ID.equals(e.id())) {
             int slot = HackReportHandoff.takeSlot(now);
             int idx = score - e.scaleMin();
+            String source = HackReportHandoff.takeSource("command", now);
             return new HackReportPacket(ReportHackCommand.category(idx), text,
-                slot >= 0 ? "prompt" : "command", slot >= 0 ? slot : HackReportPacket.HELD);
+                slot >= 0 ? "prompt" : source, slot >= 0 ? slot : HackReportPacket.HELD);
         }
         if (BugLogReporter.BUG_REPORT_ID.equals(e.id()) && isHackAnswer(e, score)) {
             return new HackReportPacket("other", text, bugSource, HackReportPacket.HELD);

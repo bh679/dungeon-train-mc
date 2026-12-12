@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Dungeon Chest screen's container: the chest's twelve fixed slots ({@link DungeonChestSlots}) and its
+ * The Dungeon Chest screen's container: the chest's thirteen fixed slots ({@link DungeonChestSlots}) and its
  * emerald count ({@link DungeonChestEmeralds}) over the player inventory. The emerald slot's clicks
  * are sent as vanilla menu-button clicks.
  *
@@ -35,7 +35,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     public static final int EMERALD_TAKE_ONE = 3, EMERALD_TAKE_STACK = 4, EMERALD_TAKE_ALL = 5, EMERALD_DEPOSIT = 6;
 
     /** Layout on the screen texture. */
-    public static final int ROW_X = 8, ROW_Y = 18, KEY_X = 8, KEY_Y = 40, EMERALD_X = 70, EMERALD_Y = 40;
+    public static final int ROW_X = 8, ROW_Y = 18, KEY_X = 8, KEY_Y = 40, EMERALD_X = 88, EMERALD_Y = 40;
     public static final int INVENTORY_Y = 72, HOTBAR_Y = 130, IMAGE_HEIGHT = 155;
 
     /** The emerald count travels as three 16-bit data slots: vanilla sends each as a short. */
@@ -60,7 +60,8 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         ResourceLocation.withDefaultNamespace("item/empty_slot_hoe"),
         emptyIcon("empty_slot_trial_key"),
         emptyIcon("empty_slot_ominous_trial_key"),
-        emptyIcon("empty_slot_dungeon_trial_key"));
+        emptyIcon("empty_slot_dungeon_trial_key"),
+        emptyIcon("empty_slot_tribute_key"));
 
     /** The emerald slot's outline when nothing is banked, drawn by the screen. */
     public static final ResourceLocation EMPTY_EMERALD_ICON = emptyIcon("empty_slot_emerald");

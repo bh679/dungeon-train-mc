@@ -65,6 +65,41 @@ class HackReportSubmitTest {
     }
 
     @Test
+    void bugFormNoteCarriesOnceAndExpires() {
+        HackReportHandoff.armNote("it duped my sword", "death", 1000L);
+        assertEquals("it duped my sword", HackReportHandoff.takeNote(1500L));
+        assertEquals("", HackReportHandoff.takeNote(1600L));
+        HackReportHandoff.armNote("late", "bug", 0L);
+        assertEquals("", HackReportHandoff.takeNote(HackReportHandoff.OPEN_WINDOW_MS + 1));
+        assertEquals("", HackReportHandoff.takeNote(0L));
+    }
+
+    @Test
+    void formOpenedFromTheBugFormReportsWithItsSource() {
+        HackReportHandoff.armNote("", "death", 1000L);
+        HackReportHandoff.takeNote(1100L);
+        assertEquals("death", HackReportSubmit.packetFor(ReportHackCommand.entry(), 1, "", "bug", 5000L).source());
+        // one-shot: a later /reporthack is a command report again
+        assertEquals("command", HackReportSubmit.packetFor(ReportHackCommand.entry(), 1, "", "bug", 6000L).source());
+    }
+
+    @Test
+    void hackFormOnlyMeansTheSingleHackQuestion() {
+        assertTrue(HackReportForm.isHackFormOnly(List.of(ReportHackCommand.entry())));
+        assertFalse(HackReportForm.isHackFormOnly(List.of(BUG)));
+        assertFalse(HackReportForm.isHackFormOnly(List.of(ReportHackCommand.entry(), BUG)));
+    }
+
+    @Test
+    void hackPickIsOnlyTheBugQuestionsHackOption() {
+        assertTrue(HackReportForm.isHackPick(BUG, 2));
+        assertFalse(HackReportForm.isHackPick(BUG, 1));
+        assertFalse(HackReportForm.isHackPick(BUG, -1));
+        assertFalse(HackReportForm.isHackPick(ReportHackCommand.entry(), 2));
+        assertFalse(HackReportForm.isHackPick(null, 2));
+    }
+
+    @Test
     void categoryOutOfRangeIsOther() {
         assertEquals("other", ReportHackCommand.category(-1));
         assertEquals("other", ReportHackCommand.category(9));

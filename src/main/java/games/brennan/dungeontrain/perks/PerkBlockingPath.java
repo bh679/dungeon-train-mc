@@ -58,7 +58,7 @@ public record PerkBlockingPath(List<String> path, List<String> blockers) {
                 String other = l.other(cur);
                 if (!tree.has(other) || cameFrom.containsKey(other)) continue;
                 // the path runs from other to cur, so other is where the line is crossed from
-                if (!tree.steps(l, other, hold, dashesCount)) continue;
+                if (!tree.steps(l, other, hold, passThrough, dashesCount)) continue;
                 cameFrom.put(other, cur);
                 if (open.contains(other)) return build(other, cameFrom, hold, passThrough);
                 queue.add(other);

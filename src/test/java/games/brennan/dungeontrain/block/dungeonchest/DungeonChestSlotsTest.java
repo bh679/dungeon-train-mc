@@ -28,7 +28,7 @@ class DungeonChestSlotsTest {
 
     @Test
     void layoutIsArmourWeaponsToolsThenKeys() {
-        assertEquals(12, DungeonChestSlots.SIZE);
+        assertEquals(13, DungeonChestSlots.SIZE);
         assertEquals(DungeonChestSlots.Kind.HELMET, DungeonChestSlots.kind(0));
         assertEquals(DungeonChestSlots.Kind.BOOTS, DungeonChestSlots.kind(3));
         assertEquals(DungeonChestSlots.Kind.WEAPON, DungeonChestSlots.kind(4));
@@ -37,6 +37,8 @@ class DungeonChestSlotsTest {
         assertEquals(DungeonChestSlots.Kind.TRIAL_KEY, DungeonChestSlots.kind(9));
         assertEquals(DungeonChestSlots.Kind.OMINOUS_KEY, DungeonChestSlots.kind(10));
         assertEquals(DungeonChestSlots.Kind.DUNGEON_KEY, DungeonChestSlots.kind(11));
+        assertEquals(DungeonChestSlots.Kind.TRIBUTE_KEY, DungeonChestSlots.kind(12));
+        assertTrue(DungeonChestSlots.isKeySlot(12));
     }
 
     @Test
@@ -83,6 +85,9 @@ class DungeonChestSlotsTest {
         assertFalse(takes(DungeonChestSlots.Kind.OMINOUS_KEY, Items.TRIAL_KEY));
         assertEquals("dungeontrain:dungeon_trial_key", DungeonChestSlots.KEY_IDS.get(2));
         assertFalse(takes(DungeonChestSlots.Kind.DUNGEON_KEY, Items.TRIAL_KEY));
+        assertEquals("dungeontrain:tribute_key", DungeonChestSlots.KEY_IDS.get(3));
+        assertFalse(takes(DungeonChestSlots.Kind.TRIBUTE_KEY, Items.TRIAL_KEY));
+        assertFalse(takes(DungeonChestSlots.Kind.TRIBUTE_KEY, Items.OMINOUS_TRIAL_KEY));
         assertFalse(takes(DungeonChestSlots.Kind.TRIAL_KEY, Items.TRIPWIRE_HOOK));
         assertFalse(takes(DungeonChestSlots.Kind.TRIAL_KEY, Items.EMERALD));
     }

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.player;
 
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSlots;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
@@ -37,7 +38,7 @@ class DungeonChestStoreTest {
 
     private static DungeonChestStore.Chest chest() {
         List<ItemStack> out = new ArrayList<>();
-        for (int i = 0; i < 12; i++) out.add(ItemStack.EMPTY);
+        for (int i = 0; i < DungeonChestSlots.SIZE; i++) out.add(ItemStack.EMPTY);
         out.set(0, new ItemStack(Items.DIAMOND_HELMET));
         out.set(4, new ItemStack(Items.IRON_SWORD));
         out.set(9, new ItemStack(Items.TRIAL_KEY, 5));
@@ -51,7 +52,7 @@ class DungeonChestStoreTest {
     private static void assertChest(DungeonChestStore.Chest kept) {
         assertEquals(EMERALDS, kept.emeralds());
         List<ItemStack> got = kept.items();
-        assertEquals(12, got.size());
+        assertEquals(DungeonChestSlots.SIZE, got.size());
         assertTrue(got.get(0).is(Items.DIAMOND_HELMET));
         assertTrue(got.get(4).is(Items.IRON_SWORD));
         assertEquals(5, got.get(9).getCount());
@@ -98,6 +99,19 @@ class DungeonChestStoreTest {
         assertEquals("normal", DungeonChestStore.profileKey("hard", false, false));
         assertEquals("hard", DungeonChestStore.profileKey("hard", true, false));
         assertEquals("normal_freeplay", DungeonChestStore.profileKey("easy", false, true));
+    }
+
+    @Test
+    void aChestSavedBeforeTheTributeSlotLoadsWithItEmpty() {
+        // A chest from when there were twelve slots: its key slots keep their numbers, the Tribute slot is new.
+        List<ItemStack> old = new ArrayList<>(chest().items().subList(0, 12));
+        old.set(11, new ItemStack(Items.TRIAL_KEY));
+        var tag = DungeonChestStore.chestTag(new DungeonChestStore.Chest(old, EMERALDS), registries);
+        DungeonChestStore.Chest loaded = DungeonChestStore.chestFrom(tag, registries);
+        assertEquals(13, loaded.items().size());
+        assertEquals(5, loaded.items().get(9).getCount());
+        assertTrue(loaded.items().get(11).is(Items.TRIAL_KEY));
+        assertTrue(loaded.items().get(12).isEmpty());
     }
 
     @Test

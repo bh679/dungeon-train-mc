@@ -196,6 +196,57 @@ class PerkTreeTest {
     }
 
     @Test
+    @DisplayName("with only built perks holding points (Coming soon stars empty), every built perk can still take more")
+    void bundledTreeStrandsNothingBehindComingSoon() {
+        PerkTree t = PerkTreeLoader.get();
+        PerkRegistry.bootstrap();
+        Predicate<String> built = PerkRegistry::isBuilt;
+        for (PerkTree.Perk p : t.perks()) {
+            if (p.isRoot() || !built.test(p.id())) continue;
+            assertTrue(t.reachableNow(p.id(), built), p.id() + " has no solid path");
+            assertTrue(t.activeReachable(p.id(), built), p.id() + " has no path");
+        }
+    }
+
+    @Test
+    @DisplayName("with nothing held, active points reach only the Engine's own stars (no Coming soon shortcut to Luck)")
+    void bundledActiveStartsAtTheEngine() {
+        PerkTree t = PerkTreeLoader.get();
+        PerkRegistry.bootstrap();
+        Set<String> engineStars = new java.util.TreeSet<>();
+        for (PerkTree.Link l : t.linksOf(PerkTree.ROOT)) engineStars.add(l.other(PerkTree.ROOT));
+        Set<String> open = new java.util.TreeSet<>();
+        for (PerkTree.Perk p : t.perks()) {
+            if (!p.isRoot() && PerkRegistry.isBuilt(p.id()) && t.activeReachable(p.id(), id -> false)) open.add(p.id());
+        }
+        assertTrue(engineStars.containsAll(open), "opened off the Engine: " + open);
+        assertFalse(open.contains("luck"));
+        assertFalse(open.contains("drift-gift-repaid"));
+    }
+
+    @Test
+    @DisplayName("Luck takes active points only once Chest Sense and Bigger Backpacks hold some")
+    void luckNeedsItsPathHeld() {
+        PerkTree t = PerkTreeLoader.get();
+        PerkRegistry.bootstrap();
+        assertFalse(t.activeReachable("luck", Set.of("chest-sense")::contains));
+        assertFalse(t.activeReachable("luck", Set.of("bigger-backpacks")::contains));
+        assertTrue(t.activeReachable("luck", Set.of("bigger-backpacks", "chest-sense")::contains));
+    }
+
+    @Test
+    @DisplayName("a dashed line touching a Coming soon star carries no active point")
+    void dashedLineSkipsComingSoon() {
+        PerkTree t = tree(); // root ── speed ── haste ┄ armour ── health ── root
+        Predicate<String> armourUnbuilt = "armour"::equals;
+        // haste is reached from speed over a solid line; armour (Coming soon) does not open it over the dash
+        assertFalse(t.pathOpen("haste", Set.<String>of()::contains, armourUnbuilt, true));
+        assertTrue(t.pathOpen("haste", Set.of("speed")::contains, armourUnbuilt, true));
+        // a Coming soon star still passes points along solid lines
+        assertTrue(t.pathOpen("health", Set.<String>of()::contains, armourUnbuilt, true));
+    }
+
+    @Test
     @DisplayName("a perk removed from the tree (Gift Live Eye) is gone, and a saved unlock of it costs nothing")
     void removedPerkIsHarmless() {
         PerkTree t = PerkTreeLoader.get();
