@@ -682,7 +682,7 @@
   "chat.dungeontrain.vault_first": "Anda penumpang pertama yang pernah memperoleh %s daripada peti kebal.",
   "lore.dungeontrain.vault_find.serial": "Penemuan peti kebal #%s",
   "lore.dungeontrain.vault_find.pulled_by": "Diperoleh oleh %s, %s",
-  "chat.dungeontrain.advancement_revealed": "Didedahkan: %s",
+  "chat.dungeontrain.advancement_revealed_header": "Didedahkan",
   "chat.dungeontrain.advancement_revealed_more": "+%s lagi",
   "chat.dungeontrain.advancement_tab_unlocked": "Tab kemajuan baharu dibuka: %1$s! Tekan %2$s untuk menerokainya",
   "chat.dungeontrain.familiar_book.1": "Sebuah buku yang tidak asing. Terasa seperti %1$s pernah memegangnya, dan %2$s membacanya hingga ke akhir.",

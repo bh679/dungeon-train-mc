@@ -682,7 +682,7 @@
   "chat.dungeontrain.vault_first": "Ikaw ang kauna-unahang pasahero na nakakuha ng %s mula sa isang kaha-de-yero.",
   "lore.dungeontrain.vault_find.serial": "Natagpuan sa kaha-de-yero #%s",
   "lore.dungeontrain.vault_find.pulled_by": "Nakuha ni %s, %s",
-  "chat.dungeontrain.advancement_revealed": "Nabunyag: %s",
+  "chat.dungeontrain.advancement_revealed_header": "Nabunyag",
   "chat.dungeontrain.advancement_revealed_more": "+%s pa",
   "chat.dungeontrain.advancement_tab_unlocked": "Bagong tab ng advancement ang nabuksan: %1$s! Pindutin ang %2$s para tuklasin ito",
   "chat.dungeontrain.familiar_book.1": "Isang pamilyar na aklat. Pakiramdam ay %1$s humawak dito, at %2$s binasa ito hanggang mismong wakas.",

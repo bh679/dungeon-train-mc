@@ -815,7 +815,7 @@
   "chat.dungeontrain.vault_first": "Ești primul pasager din istorie care a scos %s dintr-un seif.",
   "lore.dungeontrain.vault_find.serial": "Descoperire din seif nr. %s",
   "lore.dungeontrain.vault_find.pulled_by": "Scos de %s, %s",
-  "chat.dungeontrain.advancement_revealed": "Dezvăluit: %s",
+  "chat.dungeontrain.advancement_revealed_header": "Dezvăluit",
   "chat.dungeontrain.advancement_revealed_more": "+încă %s",
   "chat.dungeontrain.advancement_tab_unlocked": "Filă nouă de progrese deblocată: %1$s! Apasă %2$s pentru a o explora",
   "chat.dungeontrain.familiar_book.1": "O carte cunoscută. Parcă %1$s ținut-o. Cititori care au terminat-o: %2$s.",

@@ -737,7 +737,7 @@
   "chat.dungeontrain.vault_first": "Вы первый пассажир в истории, кому из хранилища выпал предмет «%s».",
   "lore.dungeontrain.vault_find.serial": "Находка из хранилища № %s",
   "lore.dungeontrain.vault_find.pulled_by": "Достал(а) %s, %s",
-  "chat.dungeontrain.advancement_revealed": "Открыто: %s",
+  "chat.dungeontrain.advancement_revealed_header": "Открыто",
   "chat.dungeontrain.advancement_revealed_more": "ещё +%s",
   "chat.dungeontrain.advancement_tab_unlocked": "Открыта новая вкладка достижений: %1$s! Нажмите %2$s, чтобы изучить её",
   "chat.dungeontrain.familiar_book.1": "Знакомая книга. Кажется, её держали %1$s, а %2$s дочитали до конца.",

@@ -682,7 +682,7 @@
   "chat.dungeontrain.vault_first": "Bạn là hành khách đầu tiên từng lấy được %s từ một hòm báu vật.",
   "lore.dungeontrain.vault_find.serial": "Vật phẩm hòm báu vật #%s",
   "lore.dungeontrain.vault_find.pulled_by": "Được lấy bởi %s, %s",
-  "chat.dungeontrain.advancement_revealed": "Đã hé lộ: %s",
+  "chat.dungeontrain.advancement_revealed_header": "Đã hé lộ",
   "chat.dungeontrain.advancement_revealed_more": "+%s nữa",
   "chat.dungeontrain.advancement_tab_unlocked": "Đã mở khóa thẻ tiến trình mới: %1$s! Nhấn %2$s để khám phá",
   "chat.dungeontrain.familiar_book.1": "Một cuốn sách quen thuộc. Cứ như %1$s đã cầm nó, và %2$s đọc nó tới tận cùng.",

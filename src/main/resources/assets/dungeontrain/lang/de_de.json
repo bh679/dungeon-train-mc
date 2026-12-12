@@ -707,7 +707,7 @@
   "chat.dungeontrain.vault_first": "Du bist der erste Fahrgast überhaupt, der %s aus einem Tresor geholt hat.",
   "lore.dungeontrain.vault_find.serial": "Tresorfund Nr. %s",
   "lore.dungeontrain.vault_find.pulled_by": "Geholt von %s, %s",
-  "chat.dungeontrain.advancement_revealed": "Enthüllt: %s",
+  "chat.dungeontrain.advancement_revealed_header": "Enthüllt",
   "chat.dungeontrain.advancement_revealed_more": "+%s weitere",
   "chat.dungeontrain.advancement_tab_unlocked": "Neuer Fortschritts-Tab freigeschaltet: %1$s! Drücke %2$s, um ihn zu erkunden",
   "chat.dungeontrain.familiar_book.1": "Ein vertrautes Buch. %1$s es gehalten, und %2$s es bis zum Ende gelesen.",

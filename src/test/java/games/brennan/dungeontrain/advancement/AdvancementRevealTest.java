@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.advancement;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("AdvancementReveal")
@@ -32,31 +35,71 @@ class AdvancementRevealTest {
     }
 
     @Test
-    @DisplayName("nothing revealed means no line")
-    void emptyMeansNoMessage() {
-        assertTrue(AdvancementReveal.message(List.of()).isEmpty());
+    @DisplayName("nothing revealed means no suffix")
+    void emptyMeansNoSuffix() {
+        assertTrue(AdvancementReveal.suffix(List.of()).isEmpty());
     }
 
     @Test
-    @DisplayName("lists names after the reveal key")
-    void listsNames() {
-        Component line = AdvancementReveal.message(List.of(Component.literal("A"), Component.literal("B"))).orElseThrow();
-        TranslatableContents contents = (TranslatableContents) line.getContents();
-        assertEquals(AdvancementReveal.KEY_LINE, contents.getKey());
-        assertEquals("A, B", ((Component) contents.getArgs()[0]).getString());
+    @DisplayName("suffix is [+N] with the titles in its tooltip")
+    void suffixCountsAndHovers() {
+        Component suffix = AdvancementReveal.suffix(List.of(Component.literal("A"), Component.literal("B"))).orElseThrow();
+        assertEquals(" [+2]", suffix.getString());
+        HoverEvent hover = suffix.getStyle().getHoverEvent();
+        assertNotNull(hover);
+        Component tooltip = hover.getValue(HoverEvent.Action.SHOW_TEXT);
+        assertEquals(AdvancementReveal.KEY_HEADER, ((TranslatableContents) tooltip.getContents()).getKey());
+        assertTrue(tooltip.getString().endsWith("\nA\nB"), tooltip.getString());
     }
 
     @Test
-    @DisplayName("past the cap, the rest collapse into a +N more count")
+    @DisplayName("past the cap, the tooltip's rest collapse into a +N more count")
     void capsNames() {
         List<Component> names = new ArrayList<>();
         for (int i = 0; i < AdvancementReveal.MAX_NAMED + 3; i++) names.add(Component.literal("n" + i));
-        Component list = (Component) ((TranslatableContents) AdvancementReveal.message(names).orElseThrow()
-            .getContents()).getArgs()[0];
-        Component more = list.getSiblings().get(list.getSiblings().size() - 1);
+        Component tooltip = AdvancementReveal.tooltip(names);
+        Component more = tooltip.getSiblings().get(tooltip.getSiblings().size() - 1);
         TranslatableContents moreContents = (TranslatableContents) more.getContents();
         assertEquals(AdvancementReveal.KEY_MORE, moreContents.getKey());
         assertEquals(3, moreContents.getArgs()[0]);
-        assertTrue(list.getString().startsWith("n0, n1"));
+        assertEquals(2 * (AdvancementReveal.MAX_NAMED + 1), tooltip.getSiblings().size()); // "\n"+title each, then "\n"+more
+    }
+
+    @Test
+    @DisplayName("withSuffix copies the line and leaves the original alone")
+    void withSuffixCopies() {
+        Component line = Component.literal("line");
+        Component out = AdvancementReveal.withSuffix(line, Component.literal(" [+1]"));
+        assertEquals("line [+1]", out.getString());
+        assertEquals("line", line.getString());
+    }
+
+    private static Component vanillaLine(String key, String player, String advancement) {
+        return Component.translatable(key, Component.literal(player), Component.literal(advancement));
+    }
+
+    @Test
+    @DisplayName("matches only the player's own vanilla line for an earned advancement")
+    void matchesOwnLine() {
+        Set<String> earned = Set.of("[Mind the Gap]");
+        assertTrue(AdvancementReveal.isOwnAdvancementLine(
+            vanillaLine("chat.type.advancement.task", "Brennan", "[Mind the Gap]"), "Brennan", earned));
+        assertTrue(AdvancementReveal.isOwnAdvancementLine(
+            vanillaLine("chat.type.advancement.challenge", "Brennan", "[Mind the Gap]"), "Brennan", earned));
+        assertFalse(AdvancementReveal.isOwnAdvancementLine(
+            vanillaLine("chat.type.advancement.task", "Alex", "[Mind the Gap]"), "Brennan", earned));
+        assertFalse(AdvancementReveal.isOwnAdvancementLine(
+            vanillaLine("chat.type.advancement.task", "Brennan", "[Other]"), "Brennan", earned));
+        assertFalse(AdvancementReveal.isOwnAdvancementLine(
+            vanillaLine("chat.type.text", "Brennan", "[Mind the Gap]"), "Brennan", earned));
+        assertFalse(AdvancementReveal.isOwnAdvancementLine(Component.literal("hi"), "Brennan", earned));
+    }
+
+    @Test
+    @DisplayName("finds the vanilla line inside a chat-mod wrapper")
+    void matchesWrappedLine() {
+        Component wrapped = Component.literal("[12:00] ")
+            .append(vanillaLine("chat.type.advancement.goal", "Brennan", "[Mind the Gap]"));
+        assertTrue(AdvancementReveal.isOwnAdvancementLine(wrapped, "Brennan", Set.of("[Mind the Gap]")));
     }
 }

@@ -707,7 +707,7 @@
   "chat.dungeontrain.vault_first": "És o primeiro passageiro de sempre a tirar %s de um cofre.",
   "lore.dungeontrain.vault_find.serial": "Achado de cofre n.º %s",
   "lore.dungeontrain.vault_find.pulled_by": "Obtido por %s, %s",
-  "chat.dungeontrain.advancement_revealed": "Revelado: %s",
+  "chat.dungeontrain.advancement_revealed_header": "Revelado",
   "chat.dungeontrain.advancement_revealed_more": "+%s mais",
   "chat.dungeontrain.advancement_tab_unlocked": "Novo separador de progressos desbloqueado: %1$s! Prime %2$s para o explorar",
   "chat.dungeontrain.familiar_book.1": "Um livro familiar. Parece ter passado pelas mãos de %1$s. Leram-no até ao fim: %2$s.",

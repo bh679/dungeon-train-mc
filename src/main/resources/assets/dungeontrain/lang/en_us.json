@@ -790,7 +790,7 @@
   "chat.dungeontrain.vault_first": "You're the first passenger ever to pull %s from a vault.",
   "lore.dungeontrain.vault_find.serial": "Vault find #%s",
   "lore.dungeontrain.vault_find.pulled_by": "Pulled by %s, %s",
-  "chat.dungeontrain.advancement_revealed": "Revealed: %s",
+  "chat.dungeontrain.advancement_revealed_header": "Revealed",
   "chat.dungeontrain.advancement_revealed_more": "+%s more",
   "chat.dungeontrain.advancement_tab_unlocked": "New advancement tab unlocked: %1$s! Press %2$s to explore it",
   "chat.dungeontrain.familiar_book.1": "A familiar book. It feels like %1$s held it, and %2$s read it to the very end.",

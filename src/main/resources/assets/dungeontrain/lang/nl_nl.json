@@ -707,7 +707,7 @@
   "chat.dungeontrain.vault_first": "Je bent de allereerste passagier die %s uit een kluis heeft gehaald.",
   "lore.dungeontrain.vault_find.serial": "Kluisvondst #%s",
   "lore.dungeontrain.vault_find.pulled_by": "Gehaald door %s, %s",
-  "chat.dungeontrain.advancement_revealed": "Onthuld: %s",
+  "chat.dungeontrain.advancement_revealed_header": "Onthuld",
   "chat.dungeontrain.advancement_revealed_more": "+%s meer",
   "chat.dungeontrain.advancement_tab_unlocked": "Nieuw vooruitgangstabblad ontgrendeld: %1$s! Druk op %2$s om het te verkennen",
   "chat.dungeontrain.familiar_book.1": "Een vertrouwd boek. %1$s het vastgehouden, en het is door %2$s helemaal uitgelezen.",

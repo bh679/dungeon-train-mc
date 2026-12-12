@@ -732,7 +732,7 @@
   "chat.dungeontrain.vault_first": "Jesteś pierwszym pasażerem w historii, który wyciągnął %s ze skarbca.",
   "lore.dungeontrain.vault_find.serial": "Znalezisko ze skarbca nr %s",
   "lore.dungeontrain.vault_find.pulled_by": "Wyciągnięte przez: %s, %s",
-  "chat.dungeontrain.advancement_revealed": "Odkryto: %s",
+  "chat.dungeontrain.advancement_revealed_header": "Odkryto",
   "chat.dungeontrain.advancement_revealed_more": "+%s więcej",
   "chat.dungeontrain.advancement_tab_unlocked": "Odblokowano nową kartę postępów: %1$s! Naciśnij %2$s, aby ją odkryć",
   "chat.dungeontrain.familiar_book.1": "Znajoma książka. Czujesz, że %1$s, a do samego końca doczytało ją: %2$s.",

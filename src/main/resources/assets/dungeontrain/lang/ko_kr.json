@@ -682,7 +682,7 @@
   "chat.dungeontrain.vault_first": "당신은 금고에서 %s을(를) 꺼낸 사상 최초의 승객입니다.",
   "lore.dungeontrain.vault_find.serial": "금고 발견 #%s",
   "lore.dungeontrain.vault_find.pulled_by": "%s 획득, %s",
-  "chat.dungeontrain.advancement_revealed": "공개됨: %s",
+  "chat.dungeontrain.advancement_revealed_header": "공개됨",
   "chat.dungeontrain.advancement_revealed_more": "외 %s개",
   "chat.dungeontrain.advancement_tab_unlocked": "새로운 발전 과제 탭 해금: %1$s! %2$s 키를 눌러 살펴보세요",
   "chat.dungeontrain.familiar_book.1": "낯익은 책이다. %1$s 이 책을 손에 쥐었고, %2$s 끝까지 읽어 내려간 듯하다.",

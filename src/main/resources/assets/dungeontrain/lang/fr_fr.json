@@ -707,7 +707,7 @@
   "chat.dungeontrain.vault_first": "Tu es le tout premier passager à tirer %s d'un coffre-fort.",
   "lore.dungeontrain.vault_find.serial": "Trouvaille de coffre-fort n° %s",
   "lore.dungeontrain.vault_find.pulled_by": "Obtenu par %s, le %s",
-  "chat.dungeontrain.advancement_revealed": "Révélé : %s",
+  "chat.dungeontrain.advancement_revealed_header": "Révélé",
   "chat.dungeontrain.advancement_revealed_more": "+%s autres",
   "chat.dungeontrain.advancement_tab_unlocked": "Nouvel onglet de progrès débloqué : %1$s ! Appuie sur %2$s pour l'explorer",
   "chat.dungeontrain.familiar_book.1": "Un livre familier. On dirait que %1$s tenu ce livre, et %2$s sont allés jusqu'au bout.",

@@ -682,7 +682,7 @@
   "chat.dungeontrain.vault_first": "あなたは宝物庫から%sを手に入れた史上初の乗客です。",
   "lore.dungeontrain.vault_find.serial": "宝物庫の発見 #%s",
   "lore.dungeontrain.vault_find.pulled_by": "%sが入手、%s",
-  "chat.dungeontrain.advancement_revealed": "解放: %s",
+  "chat.dungeontrain.advancement_revealed_header": "解放",
   "chat.dungeontrain.advancement_revealed_more": "他%s件",
   "chat.dungeontrain.advancement_tab_unlocked": "新しい進捗タブが解放されました: %1$s！%2$s を押して確認しよう",
   "chat.dungeontrain.familiar_book.1": "見覚えのある本。%1$sこれを手にし、%2$s最後まで読み通したようだ。",

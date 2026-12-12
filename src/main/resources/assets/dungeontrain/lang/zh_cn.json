@@ -682,7 +682,7 @@
   "chat.dungeontrain.vault_first": "你是史上第一位从宝库中取出%s的乘客。",
   "lore.dungeontrain.vault_find.serial": "宝库发现 #%s",
   "lore.dungeontrain.vault_find.pulled_by": "由%s取得，%s",
-  "chat.dungeontrain.advancement_revealed": "已揭示：%s",
+  "chat.dungeontrain.advancement_revealed_header": "已揭示",
   "chat.dungeontrain.advancement_revealed_more": "另有 %s 项",
   "chat.dungeontrain.advancement_tab_unlocked": "新的进度标签页已解锁：%1$s！按 %2$s 前去探索",
   "chat.dungeontrain.familiar_book.1": "这是一本似曾相识的书。似乎已有%1$s将它拿起，其中%2$s读到了最后。",

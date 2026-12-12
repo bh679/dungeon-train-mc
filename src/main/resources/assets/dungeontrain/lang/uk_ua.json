@@ -815,7 +815,7 @@
   "chat.dungeontrain.vault_first": "Ти перший пасажир за всю історію, кому зі сховища випав предмет «%s».",
   "lore.dungeontrain.vault_find.serial": "Знахідка зі сховища № %s",
   "lore.dungeontrain.vault_find.pulled_by": "Дістав(ла) %s, %s",
-  "chat.dungeontrain.advancement_revealed": "Відкрито: %s",
+  "chat.dungeontrain.advancement_revealed_header": "Відкрито",
   "chat.dungeontrain.advancement_revealed_more": "ще +%s",
   "chat.dungeontrain.advancement_tab_unlocked": "Відкрито нову вкладку досягнень: %1$s! Натисни %2$s, щоб дослідити її",
   "chat.dungeontrain.familiar_book.1": "Знайома книга. Схоже що її тримали %1$s, і ще %2$s дочитали її до кінця.",

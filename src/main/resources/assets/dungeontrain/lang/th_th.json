@@ -682,7 +682,7 @@
   "chat.dungeontrain.vault_first": "คุณคือผู้โดยสารคนแรกที่ได้ %s จากกรงนิรภัย",
   "lore.dungeontrain.vault_find.serial": "ของจากกรงนิรภัย #%s",
   "lore.dungeontrain.vault_find.pulled_by": "ได้มาโดย %s, %s",
-  "chat.dungeontrain.advancement_revealed": "เปิดเผยแล้ว: %s",
+  "chat.dungeontrain.advancement_revealed_header": "เปิดเผยแล้ว",
   "chat.dungeontrain.advancement_revealed_more": "+อีก %s",
   "chat.dungeontrain.advancement_tab_unlocked": "ปลดล็อกแท็บความก้าวหน้าใหม่: %1$s! กด %2$s เพื่อสำรวจ",
   "chat.dungeontrain.familiar_book.1": "หนังสือที่คุ้นเคย รู้สึกเหมือนมี %1$s เคยถือมันไว้ และถูกอ่านจนจบเล่ม %2$s",
