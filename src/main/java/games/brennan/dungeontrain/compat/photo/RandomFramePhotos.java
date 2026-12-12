@@ -62,6 +62,8 @@ public final class RandomFramePhotos {
         if (size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0) return;
         boolean test = CarriageTestSession.isTestStamp(carriageIndex);
         List<String> seen = new ArrayList<>();
+        int placeholders = 0;
+        int pending = 0;
         for (int x = 0; x < size.getX(); x++) {
             for (int y = 0; y < size.getY(); y++) {
                 for (int z = 0; z < size.getZ(); z++) {
@@ -72,6 +74,7 @@ public final class RandomFramePhotos {
                     if (test) seen.add(localPos.toShortString() + " " + frame.getBlockState()
                         .getValue(games.brennan.dungeontrain.block.PhotographFrameBlock.FACING) + " s" + frame.size());
                     if (!frame.hasRandomPlaceholder()) continue;
+                    placeholders++;
                     // mapLocal is its own inverse: the authored cell, so the pick follows the frame.
                     BlockPos authored = ContentsFlip.mapLocal(localPos, size, flip);
                     long cellSeed = seedFor(seed, carriageIndex, authored);
@@ -80,11 +83,16 @@ public final class RandomFramePhotos {
                     if (found.isEmpty() && test) found = TestFramePhoto.create(level.registryAccess());
                     if (found.isEmpty()) {
                         frame.markPendingRandomPhoto();
+                        pending++;
                     } else {
                         frame.setPhoto(found);
                     }
                 }
             }
+        }
+        if (placeholders > 0 && !test) {
+            LOGGER.debug("[DungeonTrain] carriage frames pIdx={}: {} placeholders, {} photos, {} pending",
+                carriageIndex, placeholders, placeholders - pending, pending);
         }
         if (test) {
             LOGGER.debug("[DungeonTrain] test frames: flip={} masters(local, facing, size)={}",
