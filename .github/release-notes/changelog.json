@@ -45035,6 +45035,21 @@
       "released": true,
       "released_in": "v0.2342.0",
       "released_at": "2026-12-12T16:14:29Z"
+    },
+    {
+      "id": "something-secret-3253",
+      "version": "0.2343.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Two ways to look",
+      "summary": "Something you can't see yet can now be shown two different ways.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2344.0",
+      "released_at": "2026-12-12T16:17:56Z"
     }
   ]
 }
