@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.hack.HackContainerCheck;
 import games.brennan.dungeontrain.hack.HackOutcome;
 import games.brennan.dungeontrain.hack.HackPolicyLink;
 import games.brennan.dungeontrain.hack.HackReports;
@@ -120,7 +121,10 @@ public final class HackReportOutcomes {
         RelayOutbox.get().enqueue(ACK_PATH, ack.toString());
     }
 
-    /** Mark every stack in the inventory and ender chest whose fingerprint matches. Returns how many. */
+    /**
+     * Mark every stack in the inventory and ender chest whose fingerprint matches, inside shulker boxes, bundles
+     * and backpacks too (a reported box's contents were reported one by one). Returns how many.
+     */
     static int markVerified(ServerPlayer player, HackOutcome o) {
         if (o.fingerprint().isEmpty()) return 0;
         return mark(player.getInventory(), o) + mark(player.getEnderChestInventory(), o);
@@ -130,13 +134,26 @@ public final class HackReportOutcomes {
         int n = 0;
         for (int i = 0; i < container.getContainerSize(); i++) {
             ItemStack stack = container.getItem(i);
-            if (stack.isEmpty() || HackVerified.isVerified(stack)) continue;
-            if (o.fingerprint().equals(HackReports.incidentKey(stack))) {
-                HackVerified.mark(stack, o.incidentId());
-                container.setChanged();
-                n++;
-            }
+            if (stack.isEmpty()) continue;
+            int before = n;
+            if (markIfMatch(stack, o)) n++;
+            int[] inside = {0};
+            HackContainerCheck.forEachInside(stack, inner -> {
+                if (!markIfMatch(inner, o)) return false;
+                inside[0]++;
+                return true;
+            });
+            n += inside[0];
+            if (n != before) container.setChanged();
         }
         return n;
+    }
+
+    /** Marks {@code stack} verified when it is the outcome's item and not yet marked. */
+    static boolean markIfMatch(ItemStack stack, HackOutcome o) {
+        if (stack.isEmpty() || HackVerified.isVerified(stack)) return false;
+        if (!o.fingerprint().equals(HackReports.incidentKey(stack))) return false;
+        HackVerified.mark(stack, o.incidentId());
+        return true;
     }
 }

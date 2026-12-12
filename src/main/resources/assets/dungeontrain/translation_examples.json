@@ -1,4 +1,17 @@
 {
+  "chat.dungeontrain.hack_report.sent_many": {
+    "1": { "label": "how many items the report carried", "examples": ["3", "12"] }
+  },
+  "chat.dungeontrain.hack_report.sent_inside": {
+    "1": { "label": "how many of those were found inside a shulker box, bundle or backpack", "examples": ["2", "9"] }
+  },
+  "screen.dungeontrain.hack_report_picker.summary": {
+    "1": { "label": "how many inventory slots are ticked", "examples": ["1", "4"] }
+  },
+  "screen.dungeontrain.hack_report_picker.summary_inside": {
+    "1": { "label": "how many inventory slots are ticked", "examples": ["2", "5"] },
+    "2": { "label": "how many items are packed inside the ticked containers", "examples": ["27", "8"] }
+  },
   "chat.dungeontrain.hack_report.prompt": {
     "1": { "label": "the item's name in square brackets, hoverable", "examples": ["[Netherite Sword]", "[Diamond Chestplate]"] }
   },

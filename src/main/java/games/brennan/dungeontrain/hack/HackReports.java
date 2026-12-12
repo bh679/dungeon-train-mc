@@ -65,8 +65,8 @@ public final class HackReports {
 
     private HackReports() {}
 
-    /** Most player reports the outbox holds; detection records and other telemetry keep the rest of it. */
-    static final int MAX_QUEUED_REPORTS = 50;
+    /** Most player reports the outbox holds (two full batches); detection records and other telemetry keep the rest. */
+    static final int MAX_QUEUED_REPORTS = 128;
     /** Per player: reports a minute and an hour. Across all players: reports a minute. */
     static final ReportLimiter LIMITER = new ReportLimiter(3, 10, 120);
 
@@ -77,33 +77,145 @@ public final class HackReports {
      * prompts the server chose to show bound it. Never throws.
      */
     public static boolean report(ServerPlayer player, String category, String comment, String source, ItemStack stack) {
+        return reportMany(player, category, comment, source, List.of(stack == null ? ItemStack.EMPTY : stack)).taken();
+    }
+
+    /** Most item reports one batch sends; the rest of a bigger pick is dropped. */
+    public static final int MAX_BATCH = 64;
+
+    /**
+     * What a report did: whether it was taken, how many items it reported, and how many of those were found
+     * hacked inside a picked container.
+     */
+    public record Outcome(boolean taken, int items, int inside) {
+        static final Outcome REFUSED = new Outcome(false, 0, 0);
+    }
+
+    /**
+     * A player's report of several items at once (the picker). Each picked container has every item inside it
+     * checked ({@link HackContainerCheck}); a hacked one is flagged where it lies. Every flagged item, picked or
+     * found inside, goes to the relay as its own report (an incident is one item), all with the same comment and
+     * a shared {@code batch} id. Picked items that nothing flagged go as one report without an item, naming them,
+     * so a report is never silently empty. One batch counts once against the {@link #LIMITER limits}. Never throws.
+     */
+    public static Outcome reportMany(ServerPlayer player, String category, String comment, String source,
+                                     List<ItemStack> picked) {
         try {
-            if (player == null) return false;
+            if (player == null) return Outcome.REFUSED;
             String src = SOURCES.contains(source) ? source : "command";
-            ItemStack carried = attached(stack, src, s -> wasPrompted(player, incidentKey(s)));
-            if (!exempt(player, carried) && !LIMITER.tryAcquire(player.getUUID(), System.currentTimeMillis())) {
-                return false;
+            List<ItemStack> stacks = new ArrayList<>();
+            if (picked != null) for (ItemStack s : picked) if (s != null && !s.isEmpty()) stacks.add(s);
+            boolean exempt = false;
+            reporting = true;
+            for (ItemStack stack : stacks) {
+                games.brennan.dungeontrain.provenance.HackSweep.flagNow(player, stack);
+                exempt |= exempt(player, attached(stack, src, s -> wasPrompted(player, incidentKey(s))));
             }
+            long now = System.currentTimeMillis();
+            reporting = false;
+            if (!exempt && !LIMITER.tryAcquire(player.getUUID(), now)) return Outcome.REFUSED;
+            Batch batch = collect(player, src, stacks);
             String cat = CATEGORIES.contains(category) ? category : "other";
-            JsonObject body = base(player);
-            body.addProperty("category", cat);
-            body.addProperty("comment", clip(comment, MAX_COMMENT));
-            body.addProperty("source", src);
-            JsonObject item = itemJson(carried, player.registryAccess());
-            if (item != null) body.add("item", item);
+            String note = clip(comment, MAX_COMMENT);
+            boolean summary = batch.items().isEmpty() || !batch.unflagged().isEmpty();
+            int size = batch.items().size() + (summary ? 1 : 0);
+            String batchId = size > 1 ? UUID.randomUUID().toString().replace("-", "").substring(0, 16) : null;
             RelayOutbox outbox = RelayOutbox.get();
             outbox.capPath(REPORT_PATH, MAX_QUEUED_REPORTS);
-            outbox.enqueue(REPORT_PATH, body.toString(), player.getUUID());
-            if (markReportedInGrace(carried, player.getGameProfile().getName(), System.currentTimeMillis())) {
-                player.getInventory().setChanged();
+            // The relay drops a second report from one player with the same ts as a duplicate: one ms apart each.
+            long ts = now;
+            for (ItemStack carried : batch.items()) {
+                outbox.enqueue(REPORT_PATH, body(player, ts++, cat, note, src, carried, batchId, size).toString(),
+                    player.getUUID());
             }
-            LOGGER.info("[DungeonTrain] Hack report by {} ({}, {}){}", player.getGameProfile().getName(), cat, src,
-                item == null ? "" : " for " + item.get("id").getAsString());
-            return true;
+            if (summary) {
+                String text = batch.unflagged().isEmpty() || !"item".equals(cat) ? note : withPicked(note, batch.unflagged());
+                outbox.enqueue(REPORT_PATH, body(player, ts, cat, text, src, ItemStack.EMPTY, batchId, size).toString(),
+                    player.getUUID());
+            }
+            player.getInventory().setChanged();
+            LOGGER.info("[DungeonTrain] Hack report by {} ({}, {}): {} item(s), {} found inside containers, {} not flagged",
+                player.getGameProfile().getName(), cat, src, batch.items().size(), batch.inside(), batch.unflagged().size());
+            return new Outcome(true, batch.items().size(), batch.inside());
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Hack report could not be queued: {}", t.toString());
-            return false;
+            return Outcome.REFUSED;
+        } finally {
+            reporting = false;
         }
+    }
+
+    /**
+     * True while a report checks what it carries: a hacked item it turns up is reported by the report itself,
+     * so the detection's own relay record and chat prompt are skipped ({@link #onDetected}). Server thread.
+     */
+    private static boolean reporting;
+
+    /** The items a batch reports, how many came from inside containers, and the picked items nothing flagged. */
+    record Batch(List<ItemStack> items, int inside, List<String> unflagged) {}
+
+    /**
+     * Check what each picked stack holds and gather the items to report: each flagged item once (by
+     * {@link #incidentKey}), at most {@link #MAX_BATCH}. An item reported within the grace hour gets its
+     * "reported by" mark, inside containers too.
+     */
+    private static Batch collect(ServerPlayer player, String src, List<ItemStack> picked) {
+        List<ItemStack> items = new ArrayList<>();
+        List<String> unflagged = new ArrayList<>();
+        Set<String> keys = new java.util.HashSet<>();
+        String name = player.getGameProfile().getName();
+        int inside = 0;
+        reporting = true;
+        for (ItemStack stack : picked) {
+            List<ItemStack> found = HackContainerCheck.checkInside(stack,
+                s -> {
+                    games.brennan.dungeontrain.provenance.HackSweep.flagNow(player, s);
+                    return true;
+                },
+                games.brennan.dungeontrain.provenance.HackedItem::isHacked,
+                // The clock is read now: an item the walk just flagged carries a newer "at" than the report.
+                s -> markReportedInGrace(s, name, System.currentTimeMillis()));
+            ItemStack carried = attached(stack, src, s -> wasPrompted(player, incidentKey(s)));
+            if (!carried.isEmpty()) {
+                if (items.size() < MAX_BATCH && keys.add(incidentKey(carried))) {
+                    items.add(carried);
+                    markReportedInGrace(carried, name, System.currentTimeMillis());
+                }
+            } else if (found.isEmpty()) {
+                unflagged.add(BuiltInRegistries.ITEM.getKey(stack.getItem()) + (stack.getCount() > 1 ? " x" + stack.getCount() : ""));
+            }
+            for (ItemStack f : found) {
+                if (items.size() >= MAX_BATCH) break;
+                if (!keys.add(incidentKey(f))) continue;
+                items.add(f);
+                inside++;
+            }
+        }
+        reporting = false;
+        return new Batch(items, inside, unflagged);
+    }
+
+    /** The comment with the picked items nothing flagged named after it, within {@link #MAX_COMMENT}. Pure. */
+    static String withPicked(String note, List<String> unflagged) {
+        String list = "[Picked, not flagged: " + String.join(", ", unflagged) + "]";
+        String text = note == null || note.isBlank() ? list : note + " " + list;
+        return clip(text, MAX_COMMENT);
+    }
+
+    private static JsonObject body(ServerPlayer player, long ts, String cat, String comment, String src, ItemStack carried,
+                                   @Nullable String batchId, int batchSize) {
+        JsonObject body = base(player);
+        body.addProperty("ts", ts);
+        body.addProperty("category", cat);
+        body.addProperty("comment", comment);
+        body.addProperty("source", src);
+        JsonObject item = itemJson(carried, player.registryAccess());
+        if (item != null) body.add("item", item);
+        if (batchId != null) {
+            body.addProperty("batch", batchId);
+            body.addProperty("batchSize", batchSize);
+        }
+        return body;
     }
 
     /**
@@ -134,7 +246,7 @@ public final class HackReports {
      * detection only calls this for fair-play holders. {@code absurd} asks the relay to @mention Brennan.
      */
     public static void onDetected(ServerPlayer player, ItemStack stack, String detail, boolean absurd) {
-        if (player == null || stack == null || stack.isEmpty()) return;
+        if (player == null || stack == null || stack.isEmpty() || reporting) return;
         try {
             if (networkAllowed(player)) {
                 JsonObject body = base(player);
