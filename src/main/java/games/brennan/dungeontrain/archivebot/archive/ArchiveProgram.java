@@ -9,14 +9,15 @@ import java.util.Optional;
  * {@link #id} is the stable key saved locally and on the relay: never rename one.
  */
 public enum ArchiveProgram {
-    MY_STATS("my_stats", true),
-    LIFE_STATS("life_stats", true),
-    LEADERBOARDS("leaderboards", true),
-    MY_BOOKS("my_books", false),
-    MY_READS("my_reads", false),
-    WIKI("wiki", false),
-    ARCHIVE("archive", false),
-    BOARD("board", false);
+    MY_STATS("my_stats", true, true),
+    LIFE_STATS("life_stats", true, true),
+    LEADERBOARDS("leaderboards", true, true),
+    MY_BOOKS("my_books", false, true),
+    MY_READS("my_reads", false, true),
+    // Held back for now: never listed and never unlocked until shown again.
+    WIKI("wiki", false, false),
+    ARCHIVE("archive", false, false),
+    BOARD("board", false, false);
 
     /** Sorted books needed for {@link #ARCHIVE} and {@link #BOARD}. */
     public static final int ARCHIVE_SORTS = 5;
@@ -24,10 +25,22 @@ public enum ArchiveProgram {
 
     private final String id;
     private final boolean built;
+    private final boolean shown;
 
-    ArchiveProgram(String id, boolean built) {
+    ArchiveProgram(String id, boolean built, boolean shown) {
         this.id = id;
         this.built = built;
+        this.shown = shown;
+    }
+
+    /** False for a program held back: it is left out of the menu and never unlocks. */
+    public boolean shown() {
+        return shown;
+    }
+
+    /** The programs on the menu, in menu order. */
+    public static List<ArchiveProgram> menu() {
+        return java.util.Arrays.stream(values()).filter(ArchiveProgram::shown).toList();
     }
 
     public String id() {

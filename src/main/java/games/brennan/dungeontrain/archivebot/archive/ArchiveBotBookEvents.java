@@ -54,13 +54,22 @@ public final class ArchiveBotBookEvents {
             Optional<ArchiveProgram> unlocked = ArchiveLadder.unlockFor(kindOf(player, book, uploadedAsOwn).qualifies(),
                 record.programs());
             unlocked.ifPresent(p -> unlock(id, p));
-            Pending pending = new Pending(keyOf(book), titleOf(book));
-            PENDING_SORT.put(id, pending);
+            Pending pending = null;
+            if (SORTING) {
+                pending = new Pending(keyOf(book), titleOf(book));
+                PENDING_SORT.put(id, pending);
+            }
             send(player, bot, unlocked.map(ArchiveProgram::id).orElse(""), pending);
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Archive: hand-over bookkeeping failed: {}", e.toString());
         }
     }
+
+    /**
+     * Whether a hand-over asks "what is this book for?". Off for now: the prompt, its answers and the
+     * Archive/Board unlocks it feeds wait until book sorting returns.
+     */
+    static final boolean SORTING = false;
 
     /**
      * The player answered the sort prompt for {@code bookKey}; {@code purposeId} "" means skip.

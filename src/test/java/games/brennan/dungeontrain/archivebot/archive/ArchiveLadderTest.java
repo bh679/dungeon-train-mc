@@ -64,4 +64,12 @@ class ArchiveLadderTest {
         for (ArchiveProgram p : ArchiveProgram.values()) assertEquals(Optional.of(p), ArchiveProgram.byId(p.id()));
         assertEquals(Optional.empty(), ArchiveProgram.byId("nope"));
     }
+
+    @Test
+    void heldBackProgramsAreOffTheMenuAndNeverUnlock() {
+        org.junit.jupiter.api.Assertions.assertFalse(ArchiveProgram.menu().contains(ArchiveProgram.WIKI));
+        java.util.Set<ArchiveProgram> all = java.util.EnumSet.allOf(ArchiveProgram.class);
+        java.util.Set<ArchiveProgram> upToReads = java.util.EnumSet.range(ArchiveProgram.MY_STATS, ArchiveProgram.MY_READS);
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Optional.empty(), ArchiveLadder.unlockFor(all, upToReads));
+    }
 }

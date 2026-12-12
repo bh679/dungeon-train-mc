@@ -27,7 +27,7 @@ class ArchiveLayoutTest {
     void menuFoldsToARail() {
         assertEquals(ArchiveSideMenu.RAIL, ArchiveSideMenu.width(false, 238));
         assertTrue(ArchiveSideMenu.width(true, 238) > ArchiveSideMenu.RAIL);
-        assertTrue(ArchiveSideMenu.rowHeight(130) * 10 <= 130);
+        assertTrue(ArchiveSideMenu.rowHeight(130) * (games.brennan.dungeontrain.archivebot.archive.ArchiveProgram.menu().size() + 2) <= 130);
     }
 
     @Test

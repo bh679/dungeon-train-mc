@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * The menu down the left of the screen: HOME and the eight programs, one per row, under a button
+ * The menu down the left of the screen: HOME and the programs on the menu, one per row, under a button
  * that folds it into a thin rail (and opens it again) so the page gets the whole screen.
  */
 final class ArchiveSideMenu {
@@ -26,7 +26,7 @@ final class ArchiveSideMenu {
 
     /** Height of one row so HOME, the programs and the toggle fit {@code h}. */
     static int rowHeight(int h) {
-        return Math.max(8, h / (ArchiveProgram.values().length + 2));
+        return Math.max(8, h / (ArchiveProgram.menu().size() + 2));
     }
 
     /**
@@ -50,7 +50,7 @@ final class ArchiveSideMenu {
 
         int ry = y + rh + 2;
         row(c, x, ry, w, rh, s, ArchiveCanvas.tr("gui.dungeontrain.archive.home"), onHome, ArchiveCanvas.AMBER, home);
-        for (ArchiveProgram p : ArchiveProgram.values()) {
+        for (ArchiveProgram p : ArchiveProgram.menu()) {
             ry += rh;
             ArchiveLadder.State state = ArchiveLadder.state(p, unlocked);
             int colour = switch (state) {

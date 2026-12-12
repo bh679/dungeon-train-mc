@@ -44,13 +44,13 @@ final class ArchiveViews {
 
     static void home(ArchiveCanvas c, int x, int y, int w, int h, Set<ArchiveProgram> unlocked,
                      Consumer<ArchiveProgram> pick) {
-        ArchiveProgram[] all = ArchiveProgram.values();
+        List<ArchiveProgram> all = ArchiveProgram.menu();
         int cols = columns(w, 56, 4);
-        int rows = (all.length + cols - 1) / cols;
+        int rows = (all.size() + cols - 1) / cols;
         int cw = (w - GAP * (cols - 1)) / cols;
         int ch = (h - GAP * (rows - 1)) / rows;
-        for (int i = 0; i < all.length; i++) {
-            ArchiveProgram p = all[i];
+        for (int i = 0; i < all.size(); i++) {
+            ArchiveProgram p = all.get(i);
             card(c, x + (i % cols) * (cw + GAP), y + (i / cols) * (ch + GAP), cw, ch, p,
                 ArchiveLadder.state(p, unlocked), () -> pick.accept(p));
         }

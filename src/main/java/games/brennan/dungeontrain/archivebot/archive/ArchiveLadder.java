@@ -28,10 +28,10 @@ public final class ArchiveLadder {
 
     /**
      * The program a hand-over unlocks: the first READY program in menu order that {@code qualifies}
-     * contains. At most one per hand-over, so each tier is earned one step at a time.
+     * contains (programs held back never unlock). At most one per hand-over, so each tier is earned one step at a time.
      */
     public static Optional<ArchiveProgram> unlockFor(Set<ArchiveProgram> qualifies, Set<ArchiveProgram> unlocked) {
-        for (ArchiveProgram p : ArchiveProgram.values()) {
+        for (ArchiveProgram p : ArchiveProgram.menu()) {
             if (qualifies.contains(p) && state(p, unlocked) == State.READY) return Optional.of(p);
         }
         return Optional.empty();
