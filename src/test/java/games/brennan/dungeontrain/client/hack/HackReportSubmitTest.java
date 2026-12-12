@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.hack;
 import games.brennan.discordpresence.network.SurveyQuestionPayload;
 import games.brennan.dungeontrain.client.BugLogReporter;
 import games.brennan.dungeontrain.command.ReportHackCommand;
+import games.brennan.dungeontrain.net.HackReportPacket;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,14 +17,25 @@ class HackReportSubmitTest {
         List.of("Train Vanished", "Lag", "Hack Report", "Other", "No"));
 
     @Test
-    void onlyTheBugQuestionsHackAnswerOpensTheForm() {
-        assertTrue(HackReportSubmit.opensForm(BUG, 2));
-        assertFalse(HackReportSubmit.opensForm(BUG, 1));
-        assertFalse(HackReportSubmit.opensForm(BUG, 3));
-        assertFalse(HackReportSubmit.opensForm(BUG, 4));
-        assertFalse(HackReportSubmit.opensForm(null, 2));
-        SurveyQuestionPayload.Entry other = new SurveyQuestionPayload.Entry("dungeontrain:nps", "?", 0, 4, true, BUG.options());
-        assertFalse(HackReportSubmit.opensForm(other, 2));
+    void onlyTheTvReportsAHackAnswerAtOnce() {
+        assertNull(HackReportSubmit.packetFor(BUG, 2, "duped", true));
+        HackReportPacket p = HackReportSubmit.packetFor(BUG, 2, "duped", false);
+        assertNotNull(p);
+        assertEquals("other", p.category());
+        assertEquals("duped", p.comment());
+        assertEquals("death", p.source());
+        assertNull(HackReportSubmit.packetFor(BUG, 1, "lag", false));
+        assertNull(HackReportSubmit.packetFor(null, 2, "", false));
+    }
+
+    @Test
+    void hackPickIsOnlyTheBugQuestionsHackOption() {
+        assertTrue(HackReportForm.isHackPick(BUG, 2));
+        assertFalse(HackReportForm.isHackPick(BUG, 1));
+        assertFalse(HackReportForm.isHackPick(BUG, -1));
+        assertFalse(HackReportForm.isHackPick(
+            new SurveyQuestionPayload.Entry("dungeontrain:nps", "?", 0, 4, true, BUG.options()), 2));
+        assertFalse(HackReportForm.isHackPick(null, 2));
     }
 
     @Test

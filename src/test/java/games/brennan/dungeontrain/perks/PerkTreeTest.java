@@ -89,7 +89,7 @@ class PerkTreeTest {
         assertFalse(t.pathOpen("armour", Set.of("armour", "haste")::contains, NONE, false),
             "a held neighbour cut off from the Engine opens nothing");
         assertFalse(t.pathOpen("armour", Set.of("speed", "haste")::contains, NONE, false), "dashes never carry an unlock");
-        assertTrue(t.pathOpen("armour", NONE, Set.of("health")::contains, false), "Coming soon counts as holding points");
+        assertFalse(t.pathOpen("armour", NONE, Set.of("health")::contains, false), "a Coming soon tier 1 star counts for nothing");
         assertFalse(t.pathOpen("root", NONE, NONE, false));
         assertFalse(t.pathOpen("nope", NONE, NONE, false));
     }
@@ -101,19 +101,20 @@ class PerkTreeTest {
         assertTrue(t.pathOpen("armour", Set.of("speed", "haste")::contains, NONE, true), "speed, haste, then a dash");
         assertTrue(t.pathOpen("totem", Set.of("speed", "haste")::contains, NONE, true), "a one-way dash counts too");
         assertFalse(t.pathOpen("totem", Set.of("haste")::contains, NONE, true), "haste is cut off without speed");
-        assertTrue(t.pathOpen("totem", Set.of("haste")::contains, Set.of("speed")::contains, true), "through Coming soon");
+        assertFalse(t.pathOpen("totem", Set.of("haste")::contains, Set.of("speed")::contains, true), "not through Coming soon tier 1");
         assertFalse(t.pathOpen("armour", NONE, NONE, true));
         assertTrue(t.pathOpen("speed", NONE, NONE, true));
     }
 
     @Test
-    @DisplayName("Drift Gift Repaid is reachable through locked Drift Chance once Builder is revealed")
+    @DisplayName("Drift Gift Repaid is not reachable through locked Drift Chance, even once Builder is revealed")
     void bundledLockedBuilderEntry() {
         PerkTree t = PerkTreeLoader.get();
         assertFalse(PerkRegistry.isBuilt("drift-chance"), "Drift Chance is locked");
         assertFalse(t.reachable("drift-gift-repaid", Set.of()::contains));
         assertFalse(t.reachableNow("drift-gift-repaid", Set.of()::contains), "Builder is hidden until revealed");
-        assertTrue(t.reachableNow("drift-gift-repaid", Set.of("speed")::contains));
+        assertFalse(t.reachableNow("drift-gift-repaid", Set.of("speed")::contains), "Drift Chance is Coming soon tier 1: no stand-in");
+        assertTrue(t.reachableNow("drift-gift-repaid", Set.of("see-trade-values")::contains));
     }
 
     private static final String GATED = """
@@ -193,6 +194,88 @@ class PerkTreeTest {
             assertTrue(t.reachableNow(p.id(), all), p.id() + " has no solid path");
             assertTrue(t.activeReachable(p.id(), all), p.id() + " has no path");
         }
+    }
+
+    @Test
+    @DisplayName("with only built perks holding points (Coming soon stars empty), every built perk can still take more")
+    void bundledTreeStrandsNothingBehindComingSoon() {
+        PerkTree t = PerkTreeLoader.get();
+        PerkRegistry.bootstrap();
+        Predicate<String> built = PerkRegistry::isBuilt;
+        for (PerkTree.Perk p : t.perks()) {
+            if (p.isRoot() || !built.test(p.id())) continue;
+            assertTrue(t.reachableNow(p.id(), built), p.id() + " has no solid path");
+            assertTrue(t.activeReachable(p.id(), built), p.id() + " has no path");
+        }
+    }
+
+    @Test
+    @DisplayName("with nothing held, active points reach only the Engine's own stars (no Coming soon shortcut to Luck)")
+    void bundledActiveStartsAtTheEngine() {
+        PerkTree t = PerkTreeLoader.get();
+        PerkRegistry.bootstrap();
+        Set<String> engineStars = new java.util.TreeSet<>();
+        for (PerkTree.Link l : t.linksOf(PerkTree.ROOT)) engineStars.add(l.other(PerkTree.ROOT));
+        Set<String> open = new java.util.TreeSet<>();
+        for (PerkTree.Perk p : t.perks()) {
+            if (!p.isRoot() && PerkRegistry.isBuilt(p.id()) && t.activeReachable(p.id(), id -> false)) open.add(p.id());
+        }
+        assertTrue(engineStars.containsAll(open), "opened off the Engine: " + open);
+        assertFalse(open.contains("luck"));
+        assertFalse(open.contains("drift-gift-repaid"));
+    }
+
+    @Test
+    @DisplayName("Luck takes active points only once Chest Sense and Bigger Backpacks hold some")
+    void luckNeedsItsPathHeld() {
+        PerkTree t = PerkTreeLoader.get();
+        PerkRegistry.bootstrap();
+        assertFalse(t.activeReachable("luck", Set.of("chest-sense")::contains));
+        assertFalse(t.activeReachable("luck", Set.of("bigger-backpacks")::contains));
+        assertTrue(t.activeReachable("luck", Set.of("bigger-backpacks", "chest-sense")::contains));
+    }
+
+    @Test
+    @DisplayName("a dashed line touching a Coming soon star carries no active point")
+    void dashedLineSkipsComingSoon() {
+        PerkTree t = tree(); // root ── speed ── haste ┄ armour ── health ── root
+        Predicate<String> armourUnbuilt = "armour"::equals;
+        // haste is reached from speed over a solid line; armour (Coming soon) does not open it over the dash
+        assertFalse(t.pathOpen("haste", Set.<String>of()::contains, armourUnbuilt, true));
+        assertTrue(t.pathOpen("haste", Set.of("speed")::contains, armourUnbuilt, true));
+        // a Coming soon star still passes points along solid lines
+        assertTrue(t.pathOpen("health", Set.<String>of()::contains, armourUnbuilt, true));
+    }
+
+    @Test
+    @DisplayName("a Coming soon tier 1 star never stands in for held points")
+    void comingSoonTierOneNeverCounts() {
+        PerkTree t = tree(); // root ── speed(t1) ── haste(t2); root ── health(t1) ── armour(t2)
+        Predicate<String> none = Set.<String>of()::contains;
+        assertFalse(t.pathOpen("haste", none, "speed"::equals, false), "unbuilt tier 1 Speed opens nothing");
+        assertFalse(t.pathOpen("haste", none, "speed"::equals, true));
+        assertTrue(t.pathOpen("haste", Set.of("speed")::contains, "speed"::equals, false), "held, it counts like any star");
+        assertTrue(t.reachableNow("armour", Set.of("health")::contains));
+        assertTrue(PerkBlockingPath.forUnlock(t, "haste", none, "speed"::equals).path().isEmpty(),
+            "the hint never runs through a Coming soon tier 1 star");
+    }
+
+    @Test
+    @DisplayName("bundled tree: Drift Chance (Coming soon, tier 1) opens nothing; Drift Gift Repaid needs a real neighbour; tier 2 Persuade Enemy still passes points")
+    void bundledDriftChanceCountsForNothing() {
+        PerkTree t = PerkTreeLoader.get();
+        PerkRegistry.bootstrap();
+        Predicate<String> none = Set.<String>of()::contains;
+        assertFalse(PerkRegistry.isBuilt("drift-chance"));
+        assertEquals(1, t.perk("drift-chance").orElseThrow().tier());
+        assertFalse(t.reachableNow("drift-gift-repaid", none));
+        assertFalse(t.activeReachable("drift-gift-repaid", none));
+        assertTrue(t.reachableNow("drift-gift-repaid", Set.of("see-trade-values")::contains));
+        assertTrue(t.activeReachable("drift-gift-repaid", Set.of("bigger-backpacks")::contains));
+        // Persuade Enemy is Coming soon too, but tier 2: it still carries points along its solid lines
+        assertTrue(t.activeReachable("restock-villager", Set.of("see-trade-values")::contains));
+        PerkBlockingPath hint = PerkBlockingPath.forUnlock(t, "drift-gift-repaid", none, id -> !PerkRegistry.isBuilt(id));
+        assertFalse(hint.path().contains("drift-chance"), "hint routes round Drift Chance: " + hint.path());
     }
 
     @Test

@@ -2,14 +2,13 @@ package games.brennan.dungeontrain.client.hack;
 
 import games.brennan.discordpresence.network.SurveyQuestionPayload;
 import games.brennan.dungeontrain.client.BugLogReporter;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
+import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.net.HackReportPacket;
 
 /**
- * A "Hack" answer to the bug question ({@code /bug} or the death screen) opens the hack report form
- * ({@link HackReportFlowScreen}) with the bug note filled in, so the report says what kind of hack, how a hacked
- * item was found, and what happened, like every other report. The bug path still ships its logs as before
- * ({@link BugLogReporter}); this only adds the report.
+ * A "Hack" answer to the bug question is also a hack report. On {@code /bug} and the death screen it opens the
+ * hack report form ({@link HackReportForm}), which reports; only the tribute TV, which can't open it, reports
+ * the bug note at once here. The bug path still ships its logs as before ({@link BugLogReporter}).
  */
 public final class HackReportSubmit {
 
@@ -18,21 +17,19 @@ public final class HackReportSubmit {
 
     private HackReportSubmit() {}
 
-    /** DP survey screen submit ({@code /bug}): a "Hack" answer opens the report form over the game. */
-    public static void onSurveySubmit(SurveyQuestionPayload.Entry e, int score, String comment) {
-        if (opensForm(e, score)) HackReportFlowScreen.open(null, "", comment, "bug", HackReportFlow.NO_SLOT);
+    /**
+     * The death screen's own submit of the bug question. Where it can open the hack form ({@code opensForm}),
+     * a "Hack Report" answer sends nothing here (the form reports); on the tribute TV it reports at once.
+     */
+    public static void onDeathScreenSubmit(SurveyQuestionPayload.Entry e, int score, String comment, boolean opensForm) {
+        HackReportPacket p = packetFor(e, score, comment, opensForm);
+        if (p != null) DungeonTrainNet.sendToServer(p);
     }
 
-    /** The death screen's own submit of the bug question: the form opens over it and returns to it. */
-    public static void onDeathScreenSubmit(SurveyQuestionPayload.Entry e, int score, String comment) {
-        if (!opensForm(e, score)) return;
-        Screen death = Minecraft.getInstance().screen;
-        HackReportFlowScreen.open(death, "", comment, "death", HackReportFlow.NO_SLOT);
-    }
-
-    /** Whether this submit is a "Hack" answer to the bug question. */
-    static boolean opensForm(SurveyQuestionPayload.Entry e, int score) {
-        return e != null && BugLogReporter.BUG_REPORT_ID.equals(e.id()) && isHackAnswer(e, score);
+    /** The packet a death-screen submit sends at once, or null (not a hack answer, or the form reports). */
+    static HackReportPacket packetFor(SurveyQuestionPayload.Entry e, int score, String comment, boolean opensForm) {
+        if (opensForm || !HackReportForm.isHackPick(e, score)) return null;
+        return new HackReportPacket("other", comment == null ? "" : comment, "", "", "death", HackReportPacket.HELD);
     }
 
     /** Whether {@code score} picks the bug question's "Hack" option. */

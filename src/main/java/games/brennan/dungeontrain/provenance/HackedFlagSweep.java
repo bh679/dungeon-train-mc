@@ -3,11 +3,12 @@ package games.brennan.dungeontrain.provenance;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.hack.HackContainerCheck;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.Container;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -18,8 +19,9 @@ import org.slf4j.Logger;
 
 /**
  * Keeps held items in line with the relay's hacked-item registry ({@link HackedItem#recognise}): once a
- * second over every fair-play player's inventory and cursor, and over a container's slots when it is
- * opened. Fetches the registry at server start and every ten minutes. No-throw.
+ * second over every fair-play player's inventory, cursor and ender chest, and over a container's slots
+ * when it is opened; inside shulker boxes, bundles and backpacks too. Fetches the registry at server
+ * start and every ten minutes. No-throw.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class HackedFlagSweep {
@@ -44,9 +46,9 @@ public final class HackedFlagSweep {
         try {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (!fairPlay(player)) continue;
-                Inventory inventory = player.getInventory();
-                for (int i = 0; i < inventory.getContainerSize(); i++) HackedItem.recognise(inventory.getItem(i));
-                HackedItem.recognise(player.containerMenu.getCarried());
+                recogniseAll(player.getInventory());
+                recogniseAll(player.getEnderChestInventory());
+                recogniseDeep(player.containerMenu.getCarried());
             }
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] hacked flag sweep failed: {}", t.toString());
@@ -58,17 +60,29 @@ public final class HackedFlagSweep {
     public static void onContainerOpen(PlayerContainerEvent.Open event) {
         try {
             if (!(event.getEntity() instanceof ServerPlayer player) || !fairPlay(player)) return;
-            AbstractContainerMenu menu = event.getContainer();
-            for (Slot slot : menu.slots) {
+            for (Slot slot : event.getContainer().slots) {
                 if (slot.container == player.getInventory()) continue;
-                boolean before = HackedItem.flag(slot.getItem()).isPresent();
-                HackedItem.recognise(slot.getItem());
                 // The stack was edited in place: mark the container dirty so it saves and syncs.
-                if (before != HackedItem.flag(slot.getItem()).isPresent()) slot.setChanged();
+                if (recogniseDeep(slot.getItem())) slot.setChanged();
             }
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] hacked flag container check failed: {}", t.toString());
         }
+    }
+
+    /** Every stack in {@code container}, deep; marks it changed when a flag came or went. */
+    private static void recogniseAll(Container container) {
+        boolean changed = false;
+        for (int i = 0; i < container.getContainerSize(); i++) changed |= recogniseDeep(container.getItem(i));
+        if (changed) container.setChanged();
+    }
+
+    /**
+     * {@link HackedItem#recognise} {@code stack} and every item inside it (shulker boxes, bundles, backpacks,
+     * nested ones included; changed copies are written back). True when a flag came or went.
+     */
+    static boolean recogniseDeep(ItemStack stack) {
+        return HackContainerCheck.checkDeep(stack, s -> HackedItem.flag(s).isPresent(), HackedItem::recognise);
     }
 
     private static boolean fairPlay(ServerPlayer player) {

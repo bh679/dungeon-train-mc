@@ -194,4 +194,41 @@ class PoolSelectionTest {
         assertEquals("", rows.get(1).author());
         assertEquals(SharedPhotos.VIEWS_MAX, rows.get(1).viewsLeft());
     }
+
+    @Test
+    @DisplayName("frames hang a never-hung photo before one already hung")
+    void leastRecentlyHungPrefersNeverHung() {
+        java.util.Map<Integer, Long> hung = java.util.Map.of(1, 5L, 3, 7L);
+        assertEquals(1, PoolSelection.leastRecentlyHung(List.of(1, 2, 3), hung, 0L));
+        assertEquals(1, PoolSelection.leastRecentlyHung(List.of(1, 2, 3), hung, 99L));
+    }
+
+    @Test
+    @DisplayName("with every photo hung, frames take the one hung longest ago")
+    void leastRecentlyHungTakesOldest() {
+        java.util.Map<Integer, Long> hung = java.util.Map.of(1, 9L, 2, 4L, 3, 6L);
+        assertEquals(1, PoolSelection.leastRecentlyHung(List.of(1, 2, 3), hung, 12345L));
+    }
+
+    @Test
+    @DisplayName("ties are broken by the seed, and an empty pool has no pick")
+    void leastRecentlyHungTiesAndEmpty() {
+        assertEquals(0, PoolSelection.leastRecentlyHung(List.of(4, 5, 6), java.util.Map.of(), 0L));
+        assertEquals(2, PoolSelection.leastRecentlyHung(List.of(4, 5, 6), java.util.Map.of(), 5L));
+        assertEquals(1, PoolSelection.leastRecentlyHung(List.of(4, 5, 6), java.util.Map.of(), -2L));
+        assertEquals(-1, PoolSelection.leastRecentlyHung(List.of(), java.util.Map.of(), 0L));
+    }
+
+    @Test
+    @DisplayName("hanging round a pool shows every photo once before any repeats")
+    void leastRecentlyHungCyclesThePool() {
+        List<Integer> ids = List.of(10, 11, 12, 13);
+        java.util.Map<Integer, Long> hung = new java.util.HashMap<>();
+        java.util.Set<Integer> shown = new java.util.HashSet<>();
+        for (long t = 1; t <= ids.size(); t++) {
+            int id = ids.get(PoolSelection.leastRecentlyHung(ids, hung, t * 7919L));
+            assertTrue(shown.add(id), "repeated " + id + " before the pool went round");
+            hung.put(id, t);
+        }
+    }
 }

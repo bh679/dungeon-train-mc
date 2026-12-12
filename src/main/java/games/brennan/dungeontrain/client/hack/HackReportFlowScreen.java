@@ -61,12 +61,17 @@ public final class HackReportFlowScreen extends Screen {
      */
     public static void open(Screen parent, String category, String comment, String source, int slot) {
         Minecraft mc = Minecraft.getInstance();
-        HackReportFlow flow = HackReportFlow.start(category, comment, source, slot);
-        boolean ask = category == null || category.isEmpty();
+        Screen form = screen(parent, category, comment, source, slot);
         mc.tell(() -> {
             if (mc.player == null) return;
-            mc.setScreen(new HackReportFlowScreen(parent, flow, ask));
+            mc.setScreen(form);
         });
+    }
+
+    /** The form itself, as {@link #open} would show it, for a caller that sets its own screen. */
+    public static Screen screen(Screen parent, String category, String comment, String source, int slot) {
+        HackReportFlow flow = HackReportFlow.start(category, comment, source, slot);
+        return new HackReportFlowScreen(parent, flow, category == null || category.isEmpty());
     }
 
     private int promptTop() {

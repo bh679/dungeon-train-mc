@@ -154,4 +154,52 @@ class HackContainerCheckTest {
         ItemStack apple = boxItems(box).get(1).get(DataComponents.BUNDLE_CONTENTS).itemsCopy().iterator().next();
         assertTrue(apple.get(DataComponents.CUSTOM_DATA).copyTag().getBoolean("seen"));
     }
+
+    private static final java.util.function.Consumer<ItemStack> FLAG_IT = CHECK::test;
+
+    @Test
+    @DisplayName("checkDeep flags a hacked item inside a shulker box and writes it back into the box")
+    void deepFlagsInsideShulker() {
+        ItemStack box = shulker(new ItemStack(Items.DIRT, 64), hacked());
+        assertTrue(HackContainerCheck.checkDeep(box, FLAGGED, FLAG_IT, s -> null));
+        List<ItemStack> stored = boxItems(box);
+        assertFalse(FLAGGED.test(stored.get(0)));
+        assertTrue(FLAGGED.test(stored.get(1)));
+        assertFalse(FLAGGED.test(box), "the box itself is clean");
+    }
+
+    @Test
+    @DisplayName("checkDeep reaches a bundle inside a shulker box")
+    void deepNested() {
+        ItemStack bundle = new ItemStack(Items.BUNDLE);
+        bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(hacked())));
+        ItemStack box = shulker(bundle);
+        assertTrue(HackContainerCheck.checkDeep(box, FLAGGED, FLAG_IT, s -> null));
+        ItemStack inner = boxItems(box).get(0).get(DataComponents.BUNDLE_CONTENTS).itemsCopy().iterator().next();
+        assertTrue(FLAGGED.test(inner));
+    }
+
+    @Test
+    @DisplayName("checkDeep flags a loose hacked item, and reports nothing new the second time")
+    void deepLooseAndIdempotent() {
+        ItemStack sword = hacked();
+        assertTrue(HackContainerCheck.checkDeep(sword, FLAGGED, FLAG_IT, s -> null));
+        assertTrue(FLAGGED.test(sword));
+        assertFalse(HackContainerCheck.checkDeep(sword, FLAGGED, FLAG_IT, s -> null));
+        ItemStack box = shulker(hacked());
+        HackContainerCheck.checkDeep(box, FLAGGED, FLAG_IT, s -> null);
+        ItemContainerContents after = box.get(DataComponents.CONTAINER);
+        assertFalse(HackContainerCheck.checkDeep(box, FLAGGED, FLAG_IT, s -> null));
+        assertSame(after, box.get(DataComponents.CONTAINER), "no rewrite when nothing changed");
+    }
+
+    @Test
+    @DisplayName("checkDeep leaves a clean box's component untouched")
+    void deepCleanBoxUntouched() {
+        ItemStack box = shulker(new ItemStack(Items.DIAMOND_SWORD));
+        ItemContainerContents before = box.get(DataComponents.CONTAINER);
+        assertFalse(HackContainerCheck.checkDeep(box, FLAGGED, FLAG_IT, s -> null));
+        assertSame(before, box.get(DataComponents.CONTAINER));
+        assertFalse(HackContainerCheck.checkDeep(ItemStack.EMPTY, FLAGGED, FLAG_IT, s -> null));
+    }
 }

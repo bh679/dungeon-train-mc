@@ -78,6 +78,28 @@ class EchoEncounterFormatTest {
     }
 
     @Test
+    @DisplayName("a kill with a weapon names the weapon instead of the hand, escaped for Discord")
+    void killWeaponNamed() {
+        EchoEncounter enc = encounter("Zantek2", 867, EchoEvent.SPAWNED, EchoEvent.PLAYER_STRUCK_ECHO);
+        enc.killWeapon = "Netherite Sword";
+        String story = EchoEncounterFormat.story("AshSeven", enc, EndReason.ECHO_SLAIN_BY_YOU);
+        assertTrue(story.endsWith("And there, by AshSeven's Netherite Sword, the echo of Zantek2 fell once more."), story);
+
+        enc.killWeapon = "*Edge*_";
+        story = EchoEncounterFormat.story("AshSeven", enc, EndReason.ECHO_SLAIN_BY_YOU);
+        assertTrue(story.contains("by AshSeven's \\*Edge\\*\\_, the echo"), story);
+    }
+
+    @Test
+    @DisplayName("the kill weapon only colours the player's own kill")
+    void killWeaponOnlyOnOwnKill() {
+        EchoEncounter enc = encounter("Steve", 3, EchoEvent.SPAWNED);
+        enc.killWeapon = "Bow";
+        String story = EchoEncounterFormat.story("Brennan", enc, EndReason.ECHO_SLAIN);
+        assertFalse(story.contains("Bow"), story);
+    }
+
+    @Test
     @DisplayName("a carriage depth below zero is omitted from the opener")
     void unknownCarriageOmitted() {
         EchoEncounter enc = encounter("Alex", -1, EchoEvent.SPAWNED, EchoEvent.MET);

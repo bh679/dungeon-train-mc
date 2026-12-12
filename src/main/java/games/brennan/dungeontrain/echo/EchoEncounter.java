@@ -42,6 +42,8 @@ final class EchoEncounter {
     final Set<String> mentionedItemNames;
     /** Descriptors of items the echo acquired mid-encounter that bettered its gear, in order. */
     final List<String> acquiredItems = new ArrayList<>();
+    /** Display name of what the primary player killed the echo with; {@code null} = bare hand / no kill. */
+    String killWeapon = null;
     /** The primary player's first chat near the echo, when contents are shown; {@code null} = note-only. */
     String chatLine = null;
 

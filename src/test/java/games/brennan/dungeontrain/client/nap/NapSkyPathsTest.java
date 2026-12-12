@@ -46,7 +46,14 @@ class NapSkyPathsTest {
         Set<Object> seen = new HashSet<>();
         for (long life = 0; life < 20; life++) seen.add(NapSkyPaths.pastLife(sky, PLAYER, life).edges());
         assertTrue(seen.size() > 15, "twenty lives should mostly differ, got " + seen.size());
-        assertNotEquals(NapSkyPaths.pastLife(sky, PLAYER, 3), NapSkyPaths.pastLife(sky, UUID.randomUUID(), 3));
+        // Fixed players, not random ones: a random UUID matched PLAYER's path by chance now and then.
+        NapSkyPaths.Path mine = NapSkyPaths.pastLife(sky, PLAYER, 3);
+        int differ = 0;
+        for (int i = 0; i < 20; i++) {
+            UUID other = UUID.nameUUIDFromBytes(("player-" + i).getBytes(StandardCharsets.UTF_8));
+            if (!NapSkyPaths.pastLife(sky, other, 3).equals(mine)) differ++;
+        }
+        assertTrue(differ > 15, "twenty other players should mostly differ, got " + differ);
     }
 
     @Test
