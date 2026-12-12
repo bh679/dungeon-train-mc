@@ -340,8 +340,7 @@ public class ArchiveBotEntity extends PathfinderMob {
 
     /** This bot's own name, rolled once from its UUID. */
     private static Component rollName(RandomSource random) {
-        // TODO(archive-bot-names): swap for ArchiveBotNames.roll(random) once that branch lands.
-        return Component.literal("Archie");
+        return ArchiveBotNames.roll(random);
     }
 
     // ---- saving ---------------------------------------------------------------------------------
