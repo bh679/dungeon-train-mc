@@ -1,6 +1,19 @@
 {
   "schemaVersion": 3,
   "pools": {
+    "4,0,3": {
+      "fillMax": 6,
+      "entries": [
+        { "id": "minecraft:writable_book", "count": 1, "weight": 100, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "minecraft:book", "count": 1, "weight": 5, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "dungeontrain:random_book", "count": 1, "weight": 50, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "dungeontrain:random_playerbook", "count": 1, "weight": 500, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "dungeontrain:stats_book", "count": 1, "weight": 25, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "dungeontrain:random_playerphoto", "count": 1, "weight": 50, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "exposure_polaroid:instant_camera", "count": 1, "weight": 4, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "dungeontrain:random_playerphotoalbum", "count": 1, "weight": 5, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 }
+      ]
+    }
   },
   "links": {
     "3,0,2": "pot"

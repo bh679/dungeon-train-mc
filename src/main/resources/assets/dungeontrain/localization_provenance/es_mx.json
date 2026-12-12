@@ -9,7 +9,9 @@
   },
   "source_changed": {
     "dungeontrain": [
-      "chat.dungeontrain.hack_report.send.tip"
+      "chat.dungeontrain.hack_report.send.tip",
+      "gui.dungeontrain.archive.reads.points",
+      "gui.dungeontrain.archive.reads.request"
     ],
     "adventureitemnames": [],
     "playermob": [],
