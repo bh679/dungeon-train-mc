@@ -3046,6 +3046,8 @@
   "screen.dungeontrain.hack_report_picker.summary": "%s ang napili",
   "screen.dungeontrain.hack_report_picker.summary_inside": "%s ang napili, dagdag ang %s item sa loob ng mga container, susuriin lahat",
   "screen.dungeontrain.hack_report_picker.none": "Pumili muna ng kahit isang item.",
+  "gui.dungeontrain.hack_report.open_form": "I-report ang hack",
+  "gui.dungeontrain.hack_report.note_hint": "Ipaliwanag kung paano mo ito nakuha?",
   "chat.dungeontrain.dev_message.prefix": "[Developer] ",
   "chat.dungeontrain.discord_react.notice": "Nag-react si %1$s ng %2$s sa \"%3$s\"",
   "chat.dungeontrain.presence.online_now": "Online si Brennan sa Discord ngayon!",

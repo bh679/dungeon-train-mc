@@ -3148,6 +3148,8 @@
   "screen.dungeontrain.hack_report_picker.summary": "Wybrano: %s",
   "screen.dungeontrain.hack_report_picker.summary_inside": "Wybrano: %s, oraz %s przedmiotów w pojemnikach, wszystkie zostaną sprawdzone",
   "screen.dungeontrain.hack_report_picker.none": "Najpierw wybierz co najmniej jeden przedmiot.",
+  "gui.dungeontrain.hack_report.open_form": "Zgłoś hacka",
+  "gui.dungeontrain.hack_report.note_hint": "Wyjaśnij, jak to zdobyłeś?",
   "chat.dungeontrain.dev_message.prefix": "[Deweloper] ",
   "chat.dungeontrain.discord_react.notice": "%1$s zareagował(a) %2$s na „%3$s”",
   "chat.dungeontrain.presence.online_now": "Brennan jest teraz online na Discordzie!",

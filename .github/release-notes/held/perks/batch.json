@@ -147,6 +147,7 @@
     3209,
     3210,
     3213,
+    3248,
     3246
   ],
   "entries": [
@@ -293,6 +294,7 @@
     "dungeon-chest-in-ender-rooms",
     "enchant-max-full-ring",
     "engine-star-steadier-frames",
+    "dungeon-chest-tribute-key-slot",
     "perk-path-coming-soon-shortcut"
   ]
 }
