@@ -7,13 +7,11 @@ import games.brennan.dungeontrain.hack.HackContainerCheck;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
@@ -22,7 +20,7 @@ import java.util.Optional;
 /**
  * Finds hacked items ({@link HackRule}) the moment they are in a fair-play player's possession: once a
  * second over every online player's inventory, cursor and ender chest, beside {@link ProvenanceSweep}, and
- * over a container's slots when it is opened; inside shulker boxes, bundles and backpacks too. A find is
+ * inside the shulker boxes, bundles and backpacks there. A find is
  * flagged through the installed {@link FlagSink} and announced with a {@link HackedItemDetectedEvent}.
  *
  * <p>Players in Free Play, creative or a perk Test world are never checked
@@ -77,23 +75,6 @@ public final class HackSweep {
         }
     }
 
-    /** A chest, shulker or other container: its items, and what they hold, are checked as soon as it opens. */
-    @SubscribeEvent
-    public static void onContainerOpen(PlayerContainerEvent.Open event) {
-        FlagSink flags = sink;
-        if (flags == null || !(event.getEntity() instanceof ServerPlayer player)
-                || player instanceof FakePlayer || RunIntegrity.isOffRecord(player)) return;
-        try {
-            for (Slot slot : event.getContainer().slots) {
-                if (slot.container == player.getInventory()) continue;
-                // The stack is edited in place: mark the container dirty so it saves and syncs.
-                if (checkDeep(flags, player, slot.getItem())) slot.setChanged();
-            }
-        } catch (Throwable t) {
-            LOGGER.warn("[DungeonTrain] hacked item container check failed: {}", t.toString());
-        }
-    }
-
     /** Every stack in {@code container}, deep; marks it changed when a flag was added. */
     private static void checkAll(FlagSink flags, ServerPlayer holder, Container container) {
         boolean changed = false;
@@ -110,15 +91,15 @@ public final class HackSweep {
     }
 
     /**
-     * Check one stack that just came into {@code holder}'s hands from outside (a market lot), now rather
-     * than at the next sweep, and reaching stacks the sweep doesn't look into (inside a shulker box). Same
-     * rules as the sweep: nothing for off-record players; no-throw.
+     * Check one stack that just came into {@code holder}'s hands from outside (a market lot, a reported
+     * container's contents), now rather than at the next sweep. The stack only: its callers walk inside
+     * themselves. Same rules as the sweep: nothing for off-record players; no-throw.
      */
     public static void flagNow(ServerPlayer holder, ItemStack stack) {
         FlagSink flags = sink;
         if (flags == null || holder instanceof FakePlayer || RunIntegrity.isOffRecord(holder)) return;
         try {
-            checkDeep(flags, holder, stack);
+            check(flags, holder, stack);
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] hacked item check failed: {}", t.toString());
         }
