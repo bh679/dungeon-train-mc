@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.compat.DisposableCamera;
 import games.brennan.dungeontrain.provenance.HackCheck;
 import games.brennan.dungeontrain.provenance.HackRule;
 import games.brennan.dungeontrain.provenance.HackSweep;
@@ -13,9 +14,11 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AnvilMenu;
@@ -48,7 +51,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * from RCON or chat on dev builds. It checks the rule on the 2026 god-gear set and honest perk gear,
  * drives a real anvil to show the perk allowance carries (and a hacked book is not laundered), checks
  * the enchanting table and anvil hooks are woven in, and runs the sweep's check with a throwaway flag
- * sink to see the detection event fire, inside a shulker box, a bundle in a box and the ender chest too. Every line is logged at INFO with PASS / FAIL.
+ * sink to see the detection event fire, inside a shulker box, a bundle in a box and the ender chest too, and checks
+ * items DT has taken out of the game are hacked while kept ones, the library rooms' instant slides and the
+ * disposable camera are not. Every line is logged at INFO with PASS / FAIL.
  */
 final class HackCheckDebug {
 
@@ -83,6 +88,8 @@ final class HackCheckDebug {
         failures += expect(source, "anvil hook woven", woven(AnvilMenu.class) ? "yes" : "no", "yes");
         failures += expect(source, "enchanting table hook woven", woven(EnchantmentMenu.class) ? "yes" : "no", "yes");
 
+        failures += disabledItems(source, level);
+
         failures += sweepCheck(source, fake, godChestplate(level));
         failures += deepChecks(source, fake, level);
         send(source, "[DungeonTrain] hack-check done: failures=" + failures,
@@ -113,6 +120,39 @@ final class HackCheckDebug {
         HackSweep.check(sink, holder, stack);
         int fired = EVENTS.get() - before;
         return expect(source, "sweep: events for one item checked twice", String.valueOf(fired), "1");
+    }
+
+    /** Items DT has taken out of the game are hacked; kept ones, DT-placed slides and the disposable camera aren't. */
+    private static int disabledItems(CommandSourceStack source, ServerLevel level) {
+        int failures = 0;
+        failures += expect(source, "Buckler", judged("piglinproliferation:buckler"), "hacked");
+        failures += expect(source, "BetterEnd Aeternium sword", judged("betterend:aeternium_sword"), "hacked");
+        failures += expect(source, "BetterEnd Thallasium ingot", judged("betterend:thallasium_ingot"), "hacked");
+        failures += expect(source, "BetterNether Cincinnasite ingot (kept)", judged("betternether:cincinnasite_ingot"), "clean");
+        failures += expect(source, "Deeper Darker Warden helmet", judged("deeperdarker:warden_helmet"), "hacked");
+        failures += expect(source, "plain instant camera", judged("exposure_polaroid:instant_camera"), "hacked");
+        failures += expect(source, "BetterNether nether ruby (kept)", judged("betternether:nether_ruby"), "clean");
+        failures += expect(source, "instant slide (library rooms)", judged("exposure_polaroid:instant_color_slide"), "clean");
+        failures += expect(source, "disposable camera", hacked(DisposableCamera.create()), "clean");
+        failures += expect(source, "Sharpness 5 Aeternium sword", swordOf(level, "betterend:aeternium_sword"), "hacked");
+        return failures;
+    }
+
+    /** The verdict on one {@code id}, or "missing" when no such item is installed. */
+    private static String judged(String id) {
+        ItemStack stack = item(id);
+        return stack.isEmpty() ? "missing" : hacked(stack);
+    }
+
+    private static ItemStack item(String id) {
+        return BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(id)).map(ItemStack::new).orElse(ItemStack.EMPTY);
+    }
+
+    private static String swordOf(ServerLevel level, String id) {
+        ItemStack stack = item(id);
+        if (stack.isEmpty()) return "missing";
+        stack.enchant(enchant(level, Enchantments.SHARPNESS), 5);
+        return hacked(stack);
     }
 
     private static final String TEST_MARK = "dungeontrain_hack_check_test";
