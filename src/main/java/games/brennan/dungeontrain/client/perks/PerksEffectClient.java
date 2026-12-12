@@ -21,6 +21,11 @@ import net.neoforged.neoforge.client.event.GatherEffectScreenTooltipsEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
+import com.google.common.collect.Ordering;
+import net.neoforged.neoforge.client.ClientHooks;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -40,6 +45,9 @@ public final class PerksEffectClient {
     private static final int TEXT_X = 28;
     private static final int TEXT_Y = 12;
     private static final int WHITE = 0xFFFFFF;
+    /** Vanilla's wide effect row: 120 wide, 32 tall; narrower space falls back to the compact list. */
+    private static final int WIDE_MIN = 120;
+    private static final int ROW_HEIGHT = 32;
 
     private static ItemStack apple;
 
@@ -83,6 +91,41 @@ public final class PerksEffectClient {
         List<Component> tooltip = event.getTooltip();
         // The name alone: drop vanilla's "Infinite" line
         if (tooltip.size() > 1) tooltip.subList(1, tooltip.size()).clear();
+        addPerkLines(tooltip);
+    }
+
+    /**
+     * Vanilla only gives effect tooltips in the compact (icon-only) list. In the wide list, which is what
+     * a normal window shows, hovering the Perks row shows the same tooltip.
+     */
+    @SubscribeEvent
+    public static void onScreenRender(ScreenEvent.Render.Post event) {
+        if (!(event.getScreen() instanceof EffectRenderingInventoryScreen<?> screen)) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        int left = screen.getGuiLeft() + screen.getXSize() + 2;
+        if (screen.width - left < WIDE_MIN) return; // compact: vanilla's own tooltip
+        List<MobEffectInstance> shown = Ordering.natural().sortedCopy(
+            mc.player.getActiveEffects().stream().filter(ClientHooks::shouldRenderEffect).toList());
+        int row = rowAt(shown, event.getMouseX() - left, event.getMouseY() - screen.getGuiTop());
+        if (row < 0 || !shown.get(row).getEffect().is(ModMobEffects.PERKS.getId())) return;
+        List<Component> tooltip = new ArrayList<>();
+        tooltip.add(shown.get(row).getEffect().value().getDisplayName());
+        addPerkLines(tooltip);
+        event.getGuiGraphics().renderComponentTooltip(mc.font, tooltip, event.getMouseX(), event.getMouseY());
+    }
+
+    /** The wide-list row under a point relative to the list's top left, as vanilla lays it out; -1 for none. */
+    static int rowAt(List<?> shown, int x, int y) {
+        if (shown.isEmpty() || x < 0 || x >= WIDE_MIN || y < 0) return -1;
+        int step = shown.size() > 5 ? 132 / (shown.size() - 1) : 33;
+        for (int i = shown.size() - 1; i >= 0; i--) {
+            if (y >= i * step && y < i * step + ROW_HEIGHT) return i;
+        }
+        return -1;
+    }
+
+    private static void addPerkLines(List<Component> tooltip) {
         PerksEffectLines.Listing listing = PerksEffectLines.of(PerkTreeLoader.get(),
             Perks.state(Minecraft.getInstance().player), PerksEffectLines.MAX_LINES);
         for (PerksEffectLines.Line line : listing.lines()) {
