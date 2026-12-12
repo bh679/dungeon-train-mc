@@ -52,9 +52,9 @@ public final class FirstAppleEvents {
     public static void onServerTick(ServerTickEvent.Post event) {
         if (!PerksGate.isOn()) return;
         if (event.getServer().getTickCount() % CHECK_EVERY_TICKS != 0) return;
+        AppleCleanup.tick(event.getServer()); // first: restored apples count before backfill and the timed apple
         FirstAppleBoost.backfillIfArmed(event.getServer());
         games.brennan.dungeontrain.perks.TimedPotApple.tick(event.getServer());
         FirstAppleBoost.tick(event.getServer());
-        if (event.getServer().getTickCount() % AppleCleanup.SWEEP_TICKS == 0) AppleCleanup.tick(event.getServer());
     }
 }

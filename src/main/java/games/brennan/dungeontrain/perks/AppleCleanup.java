@@ -15,13 +15,19 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -31,8 +37,8 @@ import java.util.UUID;
  * life, a new unlock, a player joining) the hidden ones go back where they were. Nothing changes while an online
  * player is dead: their next life will want what they spilled. Shared carriages are left alone (an edit there
  * reads as the author's), and so are containers the first-apple boost has marked (it manages its own).
- * Swept every {@link #SWEEP_TICKS} over the loaded groups; a container is also brought up to date as it is
- * opened or broken, so one that loads later never shows a stale state.
+ * Checked once a second over the loaded groups ({@link #tick}); a container is also brought up to date as it
+ * is opened or broken.
  */
 public final class AppleCleanup {
 
@@ -42,14 +48,18 @@ public final class AppleCleanup {
     static final String NBT_KEY = "dt_apple_hidden";
     private static final String TAG_SLOT = "Slot";
     private static final String TAG_ITEM = "Item";
-    /** Ticks between sweeps. */
+    /** Ticks between sweeps while apples are hidden (new groups and dropped apples are caught this often). */
     public static final int SWEEP_TICKS = 100;
 
     /**
-     * False once a restore sweep found nothing hidden in the loaded groups, so the common case (apples
-     * needed) skips the scan. A hide sets it again; it starts true because hidden apples outlive a restart.
+     * True while some loaded container may still hold hidden apples: a hide sets it, a restore sweep that
+     * leaves nothing hidden clears it. Starts true, as hidden apples outlive a restart.
      */
-    private static volatile boolean maybeHidden = true;
+    private static boolean maybeHidden = true;
+    /** The mode the last check saw: a change sweeps at once, ahead of the boost and the timed pot apple. */
+    private static Mode lastMode = Mode.IDLE;
+    /** The loaded groups the last restore sweep covered: a group loading in (or a world switch) sweeps again. */
+    private static Set<String> lastGroups = Set.of();
 
     private AppleCleanup() {}
 
@@ -90,10 +100,38 @@ public final class AppleCleanup {
         return mode(perksOn, players.size(), anyDead, needed);
     }
 
-    /** Every {@link #SWEEP_TICKS}: hide or restore the apples in every loaded train group. */
+    /**
+     * Once a second, before the first-apple boost and the timed pot apple look at the train: sweep at once when
+     * the mode flips; while hiding, every {@link #SWEEP_TICKS}; while restoring, whenever something may still
+     * be hidden or a group has loaded since the last sweep.
+     */
     public static void tick(MinecraftServer server) {
         Mode mode = mode(server);
-        if (mode == Mode.IDLE || (mode == Mode.RESTORE && !maybeHidden)) return;
+        boolean flip = mode != lastMode;
+        lastMode = mode;
+        if (mode == Mode.IDLE) return;
+        if (mode == Mode.HIDE) {
+            if (flip || server.getTickCount() % SWEEP_TICKS == 0) sweep(server, mode);
+            return;
+        }
+        Set<String> groups = loadedGroups(server);
+        if (flip || maybeHidden || !groups.equals(lastGroups)) {
+            lastGroups = groups;
+            sweep(server, mode);
+        }
+    }
+
+    private static Set<String> loadedGroups(MinecraftServer server) {
+        Set<String> out = new HashSet<>();
+        for (ServerLevel level : server.getAllLevels()) {
+            for (Trains.Carriage group : Trains.allCarriages(level)) {
+                out.add(group.ship().subLevelId() + "@" + group.provider().getPIdx());
+            }
+        }
+        return out;
+    }
+
+    private static void sweep(MinecraftServer server, Mode mode) {
         int changed = 0;
         int dropped = 0;
         boolean stillHidden = false;
@@ -110,7 +148,7 @@ public final class AppleCleanup {
             }
         }
         if (mode == Mode.HIDE && changed > 0) maybeHidden = true;
-        if (mode == Mode.RESTORE && !stillHidden) maybeHidden = false;
+        if (mode == Mode.RESTORE) maybeHidden = stillHidden;
         if (changed > 0 || dropped > 0) {
             LOGGER.info("[DT-AppleCleanup] {}: {} containers, {} dropped apples discarded",
                 mode == Mode.HIDE ? "nobody needs apples, hid them in" : "apples needed again, restored", changed, dropped);
@@ -119,15 +157,16 @@ public final class AppleCleanup {
 
     /** The container at {@code pos} is being opened or broken: bring it up to date first. */
     public static void sync(ServerLevel level, BlockPos pos) {
-        BlockEntity be = level.getBlockEntity(pos);
-        if (!(be instanceof Container)) return;
+        List<BlockEntity> halves = FirstAppleBoost.halvesAt(level, pos); // a double chest is two containers
+        if (halves.isEmpty()) return;
         Mode mode = mode(level.getServer());
         if (mode == Mode.IDLE) return;
-        if (mode == Mode.RESTORE) {
-            if (hasHidden(be)) apply(be, mode); // only ever marked on the train's own carriages
-            return;
+        if (mode == Mode.HIDE && !onTrainUnshared(level, pos)) return;
+        for (BlockEntity be : halves) {
+            // a marker is only ever written on the train's own carriages, so restoring needs no train check
+            if (mode == Mode.RESTORE && !hasHidden(be)) continue;
+            if (apply(be, mode) && mode == Mode.HIDE) maybeHidden = true;
         }
-        if (onTrainUnshared(level, pos) && apply(be, mode)) maybeHidden = true;
     }
 
     /** True when {@code pos} is inside a train group's carriages and not in a shared carriage. */
@@ -142,8 +181,10 @@ public final class AppleCleanup {
     /** The chests, barrels, shulker boxes and pots in {@code box}. */
     private static List<BlockEntity> containersOf(ServerLevel level, BoundingBox box) {
         List<BlockEntity> out = new ArrayList<>();
-        for (Container c : CosmicAppleDrops.containersIn(level, box)) out.add((BlockEntity) c);
-        out.addAll(CosmicAppleDrops.potsIn(level, box));
+        for (BlockEntity be : CosmicAppleDrops.blockEntitiesIn(level, box)) {
+            if (be instanceof ChestBlockEntity || be instanceof BarrelBlockEntity
+                    || be instanceof ShulkerBoxBlockEntity || be instanceof DecoratedPotBlockEntity) out.add(be);
+        }
         return out;
     }
 
@@ -223,5 +264,68 @@ public final class AppleCleanup {
             n++;
         }
         return n;
+    }
+
+    // ---- dev aid (command.AppleCleanupDebug) ----
+
+    /** What the loaded train holds: apples in containers, apples hidden, apples lying aboard, and the mode now. */
+    public record Report(int visible, int hidden, int dropped, int doubleChestHalves, int pots, String mode) {}
+
+    /** Count the loaded train's apples (unshared carriages, as the sweep sees them). */
+    public static Report report(MinecraftServer server) {
+        int visible = 0, hidden = 0, dropped = 0, halves = 0, pots = 0;
+        for (ServerLevel level : server.getAllLevels()) {
+            for (Trains.Carriage group : Trains.allCarriages(level)) {
+                UUID subLevel = group.ship().subLevelId();
+                for (BlockEntity be : containersOf(level, TimedPotApple.groupBox(group))) {
+                    BlockPos p = be.getBlockPos();
+                    if (SharedCarriageRegistry.resolve(subLevel, p.getX(), p.getY(), p.getZ()) != null) continue;
+                    int here = 0;
+                    Container c = (Container) be;
+                    for (int s = 0; s < c.getContainerSize(); s++) {
+                        if (CosmicAppleItem.isCosmicApple(c.getItem(s))) here += c.getItem(s).getCount();
+                    }
+                    int gone = be.getPersistentData().getList(NBT_KEY, Tag.TAG_COMPOUND).size();
+                    visible += here;
+                    hidden += gone;
+                    if (here + gone == 0) continue;
+                    if (FirstAppleBoost.halvesAt(level, p).size() == 2) halves++;
+                    if (be instanceof DecoratedPotBlockEntity) pots++;
+                }
+                var b = group.ship().worldAABB();
+                AABB box = new AABB(b.minX() - 1, b.minY() - 1, b.minZ() - 1, b.maxX() + 1, b.maxY() + 2, b.maxZ() + 1);
+                dropped += level.getEntitiesOfClass(ItemEntity.class, box,
+                    e -> e.isAlive() && CosmicAppleItem.isCosmicApple(e.getItem())).size();
+            }
+        }
+        Report r = new Report(visible, hidden, dropped, halves, pots, mode(server).name());
+        LOGGER.info("[DT-AppleCleanup] report {}", r);
+        return r;
+    }
+
+    /**
+     * Put one Cosmic Apple in the first free slot of every unshared chest, barrel and shulker box of the loaded
+     * train, and in every empty pot; containers the first-apple boost marked are skipped. Returns how many.
+     */
+    public static int seed(MinecraftServer server) {
+        int placed = 0;
+        for (ServerLevel level : server.getAllLevels()) {
+            for (Trains.Carriage group : Trains.allCarriages(level)) {
+                UUID subLevel = group.ship().subLevelId();
+                for (BlockEntity be : containersOf(level, TimedPotApple.groupBox(group))) {
+                    BlockPos p = be.getBlockPos();
+                    if (SharedCarriageRegistry.resolve(subLevel, p.getX(), p.getY(), p.getZ()) != null) continue;
+                    if (FirstAppleBoost.marker(be) != null) continue;
+                    Container c = (Container) be;
+                    int slot = restoreSlot(-1, emptySlots(c));
+                    if (slot < 0) continue;
+                    c.setItem(slot, new ItemStack(games.brennan.dungeontrain.registry.ModItems.COSMIC_APPLE.get()));
+                    c.setChanged();
+                    placed++;
+                }
+            }
+        }
+        LOGGER.info("[DT-AppleCleanup] seeded {} apples", placed);
+        return placed;
     }
 }
