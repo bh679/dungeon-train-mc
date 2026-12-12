@@ -1,11 +1,14 @@
 package games.brennan.dungeontrain.archivebot;
 
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+
+import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
@@ -15,6 +18,8 @@ import java.util.EnumSet;
  * ({@link ArchiveBotFrame}) and re-pathed every second, so the bot keeps up with a moving carriage.
  */
 final class ArchiveBotGoals {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     /** Ticks between re-paths toward a moving point. */
     static final int REPATH_TICKS = 20;
@@ -120,7 +125,11 @@ final class ArchiveBotGoals {
         }
     }
 
-    /** Walk to a bookshelf, lectern, chest, barrel or dropped item and scan it, then move on. */
+    /**
+     * Walk to a bookshelf, lectern, chest, barrel or dropped item it can see and scan it, then move on.
+     * Sight is re-checked on the way and while scanning ({@link ArchiveBotScan#canSee}); a target that
+     * stays hidden is dropped and remembered like a finished one.
+     */
     static final class Scan extends Goal {
         /** Ticks spent scanning one target. */
         static final int SCAN_TICKS = 70;
@@ -135,6 +144,10 @@ final class ArchiveBotGoals {
         /** At the chosen free cell (squared, horizontal): scan from here whatever the reach says. */
         private static final double ARRIVED_SQR = 0.6 * 0.6;
         private static final double SPEED = 1.0;
+        /** Ticks between line-of-sight checks while walking to the target and scanning it. */
+        static final int SIGHT_CHECK_TICKS = 5;
+        /** Checks in a row the target may be hidden before the bot gives up on it (a post passing by). */
+        static final int HIDDEN_CHECKS_ALLOWED = 2;
 
         private final ArchiveBotEntity bot;
         @Nullable
@@ -143,6 +156,8 @@ final class ArchiveBotGoals {
         private int walked;
         private int scanned;
         private int repath;
+        private int sightCheck;
+        private int hiddenChecks;
 
         Scan(ArchiveBotEntity bot) {
             this.bot = bot;
@@ -155,6 +170,10 @@ final class ArchiveBotGoals {
             nextLook = MIN_GAP + bot.getRandom().nextInt(GAP_SPREAD);
             if (!(bot.level() instanceof ServerLevel level)) return false;
             target = ArchiveBotScan.pick(bot, level, ArchiveBotFrame.of(bot), bot.memory()::recent);
+            if (target != null) {
+                LOGGER.debug("[DungeonTrain] ArchiveBot sight: bot {} picked {} face={} item={}", bot.getId(),
+                    target.block(), target.face(), target.item() == null ? null : target.item().getId());
+            }
             return target != null;
         }
 
@@ -166,7 +185,7 @@ final class ArchiveBotGoals {
         @Override
         public boolean canContinueToUse() {
             return target != null && !bot.isBusy() && target.point() != null
-                && walked < WALK_LIMIT && scanned < SCAN_TICKS;
+                && walked < WALK_LIMIT && scanned < SCAN_TICKS && hiddenChecks < HIDDEN_CHECKS_ALLOWED;
         }
 
         @Override
@@ -174,12 +193,26 @@ final class ArchiveBotGoals {
             walked = 0;
             scanned = 0;
             repath = 0;
+            sightCheck = SIGHT_CHECK_TICKS;
+            hiddenChecks = 0;
         }
 
         @Override
         public void tick() {
             Vec3 point = target.point();
             if (point == null) return;
+            if (--sightCheck <= 0 && bot.level() instanceof ServerLevel level) {
+                sightCheck = SIGHT_CHECK_TICKS;
+                // Out of sight (a wall between, or round the back of a chiselled shelf): only a few
+                // checks in a row, then canContinueToUse lets it go.
+                hiddenChecks = ArchiveBotScan.canSee(bot, level, target) ? 0 : hiddenChecks + 1;
+                if (hiddenChecks >= HIDDEN_CHECKS_ALLOWED) {
+                    LOGGER.debug("[DungeonTrain] ArchiveBot sight: bot {} dropped {} (out of sight)", bot.getId(),
+                        target.block());
+                    bot.setScanning(false);
+                    return;
+                }
+            }
             bot.getLookControl().setLookAt(point.x, point.y, point.z);
             double dx = point.x - bot.getX();
             double dz = point.z - bot.getZ();

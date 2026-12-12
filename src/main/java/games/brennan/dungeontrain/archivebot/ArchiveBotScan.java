@@ -12,7 +12,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -29,6 +31,8 @@ final class ArchiveBotScan {
     static final int REACH = 8;
     /** Vertical reach of a search, in blocks each way. */
     static final int REACH_Y = 3;
+    /** Height above a dropped item's feet that the bot looks at. */
+    static final double ITEM_LIFT = 0.25;
     /** How much likelier a book target is picked than anything else. */
     private static final int BOOK_WEIGHT = 3;
 
@@ -61,14 +65,18 @@ final class ArchiveBotScan {
      * for every tick, so it follows a moving carriage.
      */
     record Target(ArchiveBotFrame frame, @Nullable BlockPos block, @Nullable BlockPos stand,
-                  @Nullable ItemEntity item) {
+                  @Nullable Direction face, @Nullable ItemEntity item) {
 
-        /** The world point to look at, or {@code null} once the target is gone. */
+        /**
+         * The world point to look at: the centre of the block face the bot sees from its stand, or
+         * the item. {@code null} once the target is gone.
+         */
         @Nullable
         Vec3 point() {
-            if (item != null) return item.isAlive() ? item.position().add(0, 0.25, 0) : null;
+            if (item != null) return item.isAlive() ? item.position().add(0, ITEM_LIFT, 0) : null;
             if (block == null || !frame.valid()) return null;
-            return frame.toWorld(block.getX() + 0.5, block.getY() + 0.5, block.getZ() + 0.5);
+            Vec3 at = face == null ? Vec3.atCenterOf(block) : ArchiveBotSight.faceCentre(block, face);
+            return frame.toWorld(at.x, at.y, at.z);
         }
 
         /** The world point to walk to: the free cell beside the block, or the item itself. */
@@ -90,6 +98,10 @@ final class ArchiveBotScan {
                        java.util.function.LongPredicate recent) {
         List<Target> candidates = new ArrayList<>();
         List<Integer> weights = new ArrayList<>();
+        Vec3 eye = frame.toFrame(bot.getEyePosition());
+        if (eye == null) return null;
+        double eyeHeight = bot.getEyeHeight();
+        ArchiveBotSight.Blocker blocker = blocker(level);
         BlockPos centre = frame.blockAt(bot.getX(), bot.getY(), bot.getZ());
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int dx = -REACH; dx <= REACH; dx++) {
@@ -98,20 +110,23 @@ final class ArchiveBotScan {
                 if (!ArchiveBotFrame.loaded(level, at)) continue;
                 for (int dy = -REACH_Y; dy <= REACH_Y; dy++) {
                     at.setY(centre.getY() + dy);
-                    Kind kind = Kind.of(level.getBlockState(at));
+                    BlockState state = level.getBlockState(at);
+                    Kind kind = Kind.of(state);
                     if (kind == null || recent.test(at.asLong())) continue;
                     BlockPos block = at.immutable();
-                    BlockPos stand = standBeside(level, block, centre);
+                    // Only what it can see from where it stands now: no books through walls.
+                    if (seenFace(eye, block, state, blocker) == null) continue;
+                    Stand stand = standBeside(level, block, state, centre, eyeHeight, blocker);
                     if (stand == null) continue;
-                    candidates.add(new Target(frame, block, stand, null));
+                    candidates.add(new Target(frame, block, stand.feet(), stand.face(), null));
                     weights.add(kind.bookish ? BOOK_WEIGHT : 1);
                 }
             }
         }
         for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class,
                 bot.getBoundingBox().inflate(REACH, REACH_Y, REACH))) {
-            Target t = new Target(frame, null, null, item);
-            if (recent.test(t.key())) continue;
+            Target t = new Target(frame, null, null, null, item);
+            if (recent.test(t.key()) || !seesItem(frame, eye, item, blocker)) continue;
             candidates.add(t);
             weights.add(isBook(item.getItem()) ? BOOK_WEIGHT : 1);
         }
@@ -161,29 +176,86 @@ final class ArchiveBotScan {
         return best;
     }
 
+    /** A free cell to scan a block from, and the face of the block seen from there. */
+    record Stand(BlockPos feet, Direction face) {}
+
     /**
      * The free cell nearest {@code near} from which {@code block} can be scanned: within two blocks
-     * across and from its own level down to three below it. Null when no cell is free.
+     * across and from its own level down to three below it, and with the block's face in sight from
+     * the bot's eye there ({@link #seenFace}). Null when there is no such cell.
      */
     @Nullable
-    static BlockPos standBeside(ServerLevel level, BlockPos block, BlockPos near) {
-        BlockPos best = null;
+    static Stand standBeside(ServerLevel level, BlockPos block, BlockState state, BlockPos near,
+                             double eyeHeight, ArchiveBotSight.Blocker blocker) {
+        Stand best = null;
         double bestDist = Double.MAX_VALUE;
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 if (dx == 0 && dz == 0 || dx * dx + dz * dz > 4) continue;
                 for (int dy = 0; dy >= -3; dy--) {
                     BlockPos feet = block.offset(dx, dy, dz);
-                    if (!standable(level, feet)) continue;
                     double d = feet.distSqr(near);
-                    if (d < bestDist) {
-                        bestDist = d;
-                        best = feet;
-                    }
+                    if (d >= bestDist || !standable(level, feet)) continue;
+                    Vec3 eye = new Vec3(feet.getX() + 0.5, feet.getY() + eyeHeight, feet.getZ() + 0.5);
+                    Direction face = seenFace(eye, block, state, blocker);
+                    if (face == null) continue;
+                    bestDist = d;
+                    best = new Stand(feet, face);
                 }
             }
         }
         return best;
+    }
+
+    /**
+     * The face of {@code block} that a bot's {@code eye} (frame coordinates) sees, or null when it sees
+     * none. A chiselled bookshelf is only seen from in front, on its books side.
+     */
+    @Nullable
+    static Direction seenFace(Vec3 eye, BlockPos block, BlockState state, ArchiveBotSight.Blocker blocker) {
+        List<Direction> faces;
+        if (state.getBlock() == Blocks.CHISELED_BOOKSHELF && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+            Direction front = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+            if (!ArchiveBotSight.inFront(block, front, eye)) return null;
+            faces = List.of(front);
+        } else {
+            faces = ArchiveBotSight.facesToward(block, eye);
+        }
+        return ArchiveBotSight.seenFace(eye, block, faces, blocker);
+    }
+
+    /** Whether the bot's {@code eye} (frame coordinates) has a clear line to a dropped item. */
+    static boolean seesItem(ArchiveBotFrame frame, Vec3 eye, ItemEntity item, ArchiveBotSight.Blocker blocker) {
+        if (!item.isAlive()) return false;
+        Vec3 at = frame.toFrame(item.position().add(0, ITEM_LIFT, 0));
+        return at != null && ArchiveBotSight.clear(eye, at, null, blocker);
+    }
+
+    /**
+     * Whether the bot can still see {@code target} from where its eye is now. Checked while it walks
+     * there and while it scans; false once the target or its carriage is gone.
+     */
+    static boolean canSee(ArchiveBotEntity bot, ServerLevel level, Target target) {
+        if (!target.frame().valid()) return false;
+        Vec3 eye = target.frame().toFrame(bot.getEyePosition());
+        if (eye == null) return false;
+        ArchiveBotSight.Blocker blocker = blocker(level);
+        if (target.item() != null) return seesItem(target.frame(), eye, target.item(), blocker);
+        BlockPos block = target.block();
+        if (block == null || !ArchiveBotFrame.loaded(level, block)) return false;
+        return seenFace(eye, block, level.getBlockState(block), blocker) != null;
+    }
+
+    /**
+     * What stops a bot's line of sight: anything with a collision shape the ray crosses. A cell in an
+     * unloaded chunk blocks (and is never loaded).
+     */
+    static ArchiveBotSight.Blocker blocker(ServerLevel level) {
+        return (cell, from, to) -> {
+            if (!ArchiveBotFrame.loaded(level, cell)) return true;
+            VoxelShape shape = level.getBlockState(cell).getCollisionShape(level, cell);
+            return !shape.isEmpty() && shape.clip(from, to, cell) != null;
+        };
     }
 
     /** A loaded cell with a sturdy floor and two free blocks of headroom (the bot is one tall; margin). */
