@@ -181,6 +181,9 @@ public final class SharedPhotos {
     private static final List<Integer> spent = new ArrayList<>();
     /** Found photos a player has already been greeted for, by relay id. Server thread only. */
     private static final Map<UUID, Set<Integer>> greeted = new HashMap<>();
+    /** When each pool photo was last hung in a frame, as a {@link #hangCount} stamp. Server thread only. */
+    private static final Map<Integer, Long> hungAt = new HashMap<>();
+    private static long hangCount;
     private static final AtomicBoolean fetchInFlight = new AtomicBoolean();
     private static int ticksUntilRefresh = FIRST_REFRESH_DELAY_TICKS;
     /** Approved photos the relay holds, from the last pool answer; -1 until one arrives. */
@@ -757,6 +760,8 @@ public final class SharedPhotos {
         relayTotal = -1;
         greeted.clear();
         synchronized (spent) { spent.clear(); }
+        hungAt.clear();
+        hangCount = 0;
         ticksUntilRefresh = FIRST_REFRESH_DELAY_TICKS;
         FollowedPhotos.clear();
     }
@@ -960,6 +965,48 @@ public final class SharedPhotos {
         }
         ItemStack stack = stackFor(photo, DungeonTrain.relayBaseUrl(), true);
         if (spend && !stack.isEmpty()) {
+            markSpent(photo.id());
+            if (near != null) FollowService.recordFound(near, photo.authorToken(), photo.author());
+        }
+        return stack;
+    }
+
+    /**
+     * A found photo for a {@code random_playerphoto} frame resolved near {@code near} (null: nobody
+     * near), or {@link ItemStack#EMPTY} when the pool is empty.
+     *
+     * <p>Unlike {@link #rollFound(long, ServerPlayer)} the pool's photo is <b>not</b> spent: a frame is
+     * stamped ahead of the train whether or not anyone looks at it, and the relay hands a game only a
+     * few photos per window, so spending one per frame emptied the pool within minutes and left every
+     * later frame blank. The photo is spent when a player opens it ({@link #recordView}). Frames take
+     * the photo hung longest ago ({@link PoolSelection#leastRecentlyHung}), so neighbours differ.</p>
+     *
+     * <p>Spent as before: a Favourite Author pick (its own source) and an owed tributed photo, which
+     * the relay returns once and would otherwise hang in every frame.</p>
+     */
+    public static ItemStack hangFound(long seed, ServerPlayer near) {
+        if (!SharedBookGate.canDiscover()) return ItemStack.EMPTY;
+        PoolPhoto followed = near == null ? null : followedPick(seed, near);
+        if (followed != null) return spendFor(followed, near);
+        List<PoolPhoto> photos = pool;
+        if (photos.isEmpty()) return ItemStack.EMPTY;
+        Optional<PoolPhoto> owed = photos.stream().filter(p -> !p.tributedBy().isBlank()).findFirst();
+        if (owed.isPresent()) return spendFor(owed.get(), near);
+        List<Integer> ids = photos.stream().map(PoolPhoto::id).toList();
+        hungAt.keySet().retainAll(new HashSet<>(ids));
+        PoolPhoto photo = photos.get(PoolSelection.leastRecentlyHung(ids, hungAt, seed));
+        ItemStack stack = stackFor(photo, DungeonTrain.relayBaseUrl(), true);
+        if (!stack.isEmpty()) {
+            hungAt.put(photo.id(), ++hangCount);
+            if (near != null) FollowService.recordFound(near, photo.authorToken(), photo.author());
+        }
+        return stack;
+    }
+
+    /** {@code photo} as a found photograph, spent from the pool and counted as {@code near}'s find. */
+    private static ItemStack spendFor(PoolPhoto photo, ServerPlayer near) {
+        ItemStack stack = stackFor(photo, DungeonTrain.relayBaseUrl(), true);
+        if (!stack.isEmpty()) {
             markSpent(photo.id());
             if (near != null) FollowService.recordFound(near, photo.authorToken(), photo.author());
         }

@@ -53,7 +53,7 @@ final class EchoEncounterFormat {
             out.append("\n\n").append(String.join(" ", action));
         }
 
-        out.append("\n\n").append(closer(playerName, source, reason));
+        out.append("\n\n").append(closer(playerName, source, enc, reason));
         return out.toString();
     }
 
@@ -142,13 +142,19 @@ final class EchoEncounterFormat {
         };
     }
 
-    private static String closer(String playerName, String source, EndReason reason) {
+    private static String closer(String playerName, String source, EchoEncounter enc, EndReason reason) {
         return switch (reason) {
-            case ECHO_SLAIN_BY_YOU -> "And there, by " + playerName + "'s hand, the echo of " + source + " fell once more.";
+            case ECHO_SLAIN_BY_YOU -> "And there, by " + playerName + "'s " + killedWith(enc)
+                    + ", the echo of " + source + " fell once more.";
             case ECHO_SLAIN -> "The echo of " + source + " fell.";
             case YOU_SLAIN_BY_ECHO -> "The echo of " + source + " struck " + playerName + " down.";
             case YOU_DIED -> playerName + " fell, and the echo of " + source + " wandered on.";
             case LEFT_BEHIND -> "The train rolled on, and the echo of " + source + " was left behind.";
         };
+    }
+
+    /** The weapon that finished the echo ("Netherite Sword"), or "hand" for a bare-handed or weaponless kill. */
+    private static String killedWith(EchoEncounter enc) {
+        return enc.killWeapon != null ? DiscordMarkdown.escape(enc.killWeapon) : "hand";
     }
 }
