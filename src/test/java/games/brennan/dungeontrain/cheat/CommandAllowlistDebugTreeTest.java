@@ -34,7 +34,7 @@ class CommandAllowlistDebugTreeTest {
      * belongs in the allowlist instead.
      */
     private static final Set<String> SERVER_DT_DEBUG_TAINTING = Set.of(
-        "band-earlyout off", "band-earlyout on", "biome-memo off", "biome-memo on", "brokers lineup",
+        "apples seed", "band-earlyout off", "band-earlyout on", "biome-memo off", "biome-memo on", "brokers lineup",
         "brokers pack close", "brokers pack open", "carriage-id back", "carriage-id rebuild #",
         "carriage-id verify", "chatlogs all off", "chatlogs all on", "chatlogs collision off",
         "chatlogs collision on", "chatlogs stall off", "chatlogs stall on", "chatlogs train-spawn off",
