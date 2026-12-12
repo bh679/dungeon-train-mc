@@ -1,0 +1,21 @@
+{
+  "id": "map-trade-search-lag",
+  "version": "0.2316.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "performance",
+    "compatibility"
+  ],
+  "title": "Fewer lag spikes from map trades",
+  "summary": "Some map trades could leave the game stuttering for many minutes while it searched for a place to mark. That search now gives up after a few seconds, and the map shows as sold out instead.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 3219,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
