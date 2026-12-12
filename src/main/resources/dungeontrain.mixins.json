@@ -6,6 +6,7 @@
   "refmap": "dungeontrain.refmap.json",
   "plugin": "games.brennan.dungeontrain.mixin.CoreMixinPlugin",
   "mixins": [
+    "LivingEntityDeadHealthGuardMixin",
     "ChunkGeneratorSearchBudgetMixin",
     "HopperTributeRoomMixin",
     "SurveyManagerHackAnswerMixin",
@@ -289,6 +290,7 @@
     "client.SurveyScreenExpandingCommentMixin",
     "client.EditBoxAccessor",
     "client.SurveyScreenBugOptionLabelMixin",
+    "client.SurveyScreenHackReportButtonMixin",
     "client.audio.ChannelMirrorMixin",
     "client.audio.SoundBufferMirrorMixin",
     "client.audio.ListenerMirrorMixin",

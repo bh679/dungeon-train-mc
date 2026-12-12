@@ -1,12 +1,12 @@
 {
-  "id": "fair-play-fix-dec-12c",
-  "version": "0.2320.0",
+  "id": "fair-play-fix-1212",
+  "version": "0.2335.0",
   "type": "fix",
   "tags": [
     "fix"
   ],
   "title": "Fair play fix",
-  "summary": "Hack report replies now reach the item you reported, wherever you keep it.",
+  "summary": "A small fair play improvement.",
   "highlights": [],
   "date": "2026-12-12",
   "released": false,

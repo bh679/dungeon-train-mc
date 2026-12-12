@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.VaultBlock;
+import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -38,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class VaultLootTest {
 
     private static final ResourceLocation DIAMOND = ResourceLocation.withDefaultNamespace("diamond");
+    private static final ResourceLocation EMERALD = ResourceLocation.withDefaultNamespace("emerald");
     private static final BlockPos CELL = new BlockPos(3, 0, 2);
     private static final long SEED = 12345L;
 
@@ -433,5 +435,78 @@ final class VaultLootTest {
         assertEquals(2000, VaultLoot.greenDiff(0));
         assertEquals(2150, VaultLoot.greenDiff(150));
         assertEquals(-2150, VaultLoot.greenDiff(-150));
+    }
+
+    @Test
+    @DisplayName("the shown item's entries weigh ten times as much; every other entry, the range, key and Best tier are kept")
+    void shownItemWeightTimesTen() {
+        ContainerContentsEntry diamond = new ContainerContentsEntry(DIAMOND, 2, 3).withEnchantmentChance(77);
+        ContainerContentsEntry diamondAgain = new ContainerContentsEntry(DIAMOND, 5, 4);
+        ContainerContentsEntry emerald = new ContainerContentsEntry(EMERALD, 1, 5);
+        ContainerContentsPool best = new ContainerContentsPool(List.of(new ContainerContentsEntry(DIAMOND, 1, 2)), 1, 1);
+        ContainerContentsPool pool = new ContainerContentsPool(
+            List.of(diamond, emerald, diamondAgain), 1, 3, VaultLoot.GREEN_KEY, best);
+
+        ContainerContentsPool boosted = VaultLoot.withShownItemBoosted(pool, new ItemStack(Items.DIAMOND));
+
+        assertEquals(List.of(diamond.withWeight(30), emerald, diamondAgain.withWeight(40)), boosted.entries());
+        assertEquals(1, boosted.fillMin());
+        assertEquals(3, boosted.fillMax());
+        assertEquals(VaultLoot.GREEN_KEY, boosted.vaultKey());
+        assertEquals(best, boosted.best(), "the Best tier is not boosted");
+        assertEquals(List.of(diamond, emerald, diamondAgain), pool.entries(), "the stored pool is not touched");
+    }
+
+    @Test
+    @DisplayName("nothing on show, or an item the pool lacks, changes no weight")
+    void noShownItemNoBoost() {
+        ContainerContentsPool pool = new ContainerContentsPool(
+            List.of(new ContainerContentsEntry(DIAMOND, 1, 1), ContainerContentsEntry.air(2)));
+        assertSame(pool, VaultLoot.withShownItemBoosted(pool, ItemStack.EMPTY));
+        assertEquals(pool.entries(), VaultLoot.withShownItemBoosted(pool, new ItemStack(Items.EMERALD)).entries());
+    }
+
+    @Test
+    @DisplayName("of two equal items, the one on show lands ten times in eleven")
+    void shownItemWinsTenInEleven() {
+        ContainerContentsPool pool = new ContainerContentsPool(List.of(
+            new ContainerContentsEntry(DIAMOND, 1, 1), new ContainerContentsEntry(EMERALD, 1, 1)));
+        ContainerContentsPool boosted = VaultLoot.withShownItemBoosted(pool, new ItemStack(Items.EMERALD));
+
+        int rolls = 30_000;
+        int emeralds = 0;
+        for (int seed = 0; seed < rolls; seed++) {
+            ContainerContentsEntry picked = ContainerContentsRoller.pickFiltered(boosted, e -> true, CELL, seed, 0, 0);
+            if (picked.itemId().equals(EMERALD)) emeralds++;
+        }
+        assertEquals(10.0 / 11.0, emeralds / (double) rolls, 0.02);
+    }
+
+    /** Share of 3000 players whose one-item reward from a real vault showing {@code shown} is an emerald. */
+    private static double emeraldShare(ItemStack shown) {
+        ContainerContentsPool pool = new ContainerContentsPool(List.of(
+            new ContainerContentsEntry(DIAMOND, 1, 1), new ContainerContentsEntry(EMERALD, 1, 1)),
+            1, 1, ContainerContentsPool.DEFAULT_VAULT_KEY);
+        CompoundTag placed = VaultLoot.writeVault(pool, CELL, SEED, 0, 0, null, registries);
+        VaultBlockEntity vault = new VaultBlockEntity(BlockPos.ZERO, Blocks.VAULT.defaultBlockState());
+        vault.getPersistentData().put(VaultLoot.TAG_VAULT,
+            placed.getCompound("NeoForgeData").getCompound(VaultLoot.TAG_VAULT));
+        vault.getSharedData().setDisplayItem(shown);
+
+        int players = 3000;
+        int emeralds = 0;
+        for (int i = 0; i < players; i++) {
+            List<ItemStack> reward = VaultLoot.rollForPlayer(vault, new UUID(i * 31L, i), registries).orElseThrow();
+            if (reward.get(0).is(Items.EMERALD)) emeralds++;
+        }
+        return emeralds / (double) players;
+    }
+
+    @Test
+    @DisplayName("a real vault's reward leans hard to the item it is showing, and is even with nothing on show")
+    void rollReadsTheVaultsShownItem() {
+        assertEquals(0.5, emeraldShare(ItemStack.EMPTY), 0.05);
+        assertEquals(10.0 / 11.0, emeraldShare(new ItemStack(Items.EMERALD)), 0.03);
+        assertEquals(1.0 / 11.0, emeraldShare(new ItemStack(Items.DIAMOND)), 0.03);
     }
 }

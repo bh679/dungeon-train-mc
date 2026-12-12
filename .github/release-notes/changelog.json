@@ -44599,6 +44599,270 @@
       "released": true,
       "released_in": "v0.2319.0",
       "released_at": "2026-12-12T08:47:17Z"
+    },
+    {
+      "id": "fair-play-fix-dec-12c",
+      "version": "0.2320.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "Hack report replies now reach the item you reported, wherever you keep it.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2321.0",
+      "released_at": "2026-12-12T11:13:21Z"
+    },
+    {
+      "id": "hidden-advancement-dec-12",
+      "version": "0.2320.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "A new hidden advancement",
+      "summary": "There is one more secret advancement to find.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2321.0",
+      "released_at": "2026-12-12T11:13:21Z"
+    },
+    {
+      "id": "live-eye-boost-nobody-live",
+      "version": "0.2322.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Live Eyes easier to find when nobody is live",
+      "summary": "When nobody is streaming on the Live Feed, Live Eyes turn up in chests far more often, until someone finds one. After that they are as rare as before. The boost comes back whenever a stream ends.",
+      "highlights": [],
+      "pr": 3232,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2323.0",
+      "released_at": "2026-12-12T12:00:51Z"
+    },
+    {
+      "id": "market-more-riding-traders",
+      "version": "0.2322.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "mobs",
+        "balance"
+      ],
+      "title": "Busier markets",
+      "summary": "Riding Traders turn up more often in Market carriages.",
+      "highlights": [],
+      "pr": 3231,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2323.0",
+      "released_at": "2026-12-12T12:00:51Z"
+    },
+    {
+      "id": "undead-room-enemies2",
+      "version": "0.2323.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train",
+        "mobs"
+      ],
+      "title": "New undead room",
+      "summary": "A new carriage room full of the undead, and it gets more crowded the further you ride.",
+      "highlights": [],
+      "pr": 3234,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2323.0",
+      "released_at": "2026-12-12T12:11:01Z"
+    },
+    {
+      "id": "mob-fix-1212",
+      "version": "0.2324.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Mob fix",
+      "summary": "Defeated mobs stay down.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2327.0",
+      "released_at": "2026-12-12T12:55:18Z"
+    },
+    {
+      "id": "riding-trader-backpack-overflow",
+      "version": "0.2326.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "loot"
+      ],
+      "title": "Riding Trader deliveries fill your backpack",
+      "summary": "When your inventory is full, items from a Riding Trader deal now go into your free backpack slots. If there is no room anywhere, they wait with the Riding Trader and a chat message tells you.",
+      "highlights": [
+        "Trades, withdrawn offers and cancelled listings use empty backpack slots when your inventory is full",
+        "A chat message explains when items stay with the Riding Trader"
+      ],
+      "pr": 3236,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2327.0",
+      "released_at": "2026-12-12T12:55:18Z"
+    },
+    {
+      "id": "trader-offer-pages",
+      "version": "0.2322.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Page through offers at the Riding Trader",
+      "summary": "When one of your listings has more offers than fit, the Riding Trader now shows them a page at a time with arrow buttons, so none get missed.",
+      "highlights": [
+        "Arrow buttons and a page count beside Take it back",
+        "The mouse wheel turns pages too"
+      ],
+      "pr": 3233,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2327.0",
+      "released_at": "2026-12-12T12:55:18Z"
+    },
+    {
+      "id": "vault-tweak",
+      "version": "0.2323.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot"
+      ],
+      "title": "Vault tweak",
+      "summary": "Vault tweak.",
+      "highlights": [],
+      "pr": 2474,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2327.0",
+      "released_at": "2026-12-12T12:55:18Z"
+    },
+    {
+      "id": "nether-ores-and-statues",
+      "version": "0.2328.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "world",
+        "loot"
+      ],
+      "title": "New ores in the Nether",
+      "summary": "New ores now turn up in parts of the Nether, along with a set of building blocks to craft from them. The statues in Nether cities can now be taken home.",
+      "highlights": [
+        "New ores to mine in parts of the Nether",
+        "A family of building blocks, lanterns and an anvil crafted from them",
+        "Nether city statues can be broken, taken home and used"
+      ],
+      "pr": 3237,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2329.0",
+      "released_at": "2026-12-12T13:12:44Z"
+    },
+    {
+      "id": "photo-frames-stay-filled",
+      "version": "0.2328.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community"
+      ],
+      "title": "Photo frame fix",
+      "summary": "Photo frames on the train no longer go empty after a while of riding.",
+      "highlights": [],
+      "pr": 3238,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2329.0",
+      "released_at": "2026-12-12T13:12:44Z"
+    },
+    {
+      "id": "echo-report-kill-weapon",
+      "version": "0.2328.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "mobs"
+      ],
+      "title": "Echo stories name your weapon",
+      "summary": "When you finish off an echo, its encounter story on Discord now names the weapon you used instead of just your hand.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2332.0",
+      "released_at": "2026-12-12T14:03:03Z"
+    },
+    {
+      "id": "fair-play-fix-dec12",
+      "version": "0.2330.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2332.0",
+      "released_at": "2026-12-12T14:03:03Z"
+    },
+    {
+      "id": "report-replies",
+      "version": "0.2328.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Report replies",
+      "summary": "Brennan can now write back about a hack report you sent. His reply shows in your chat the next time you play.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2332.0",
+      "released_at": "2026-12-12T14:03:03Z"
+    },
+    {
+      "id": "riding-trader-trades-ready",
+      "version": "0.2331.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "loot",
+        "ui"
+      ],
+      "title": "Riding Traders are ready to trade",
+      "summary": "Riding Traders now have their trades ready when you open them, instead of showing an empty list for a few seconds.",
+      "highlights": [],
+      "pr": 3243,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2332.0",
+      "released_at": "2026-12-12T14:03:03Z"
     }
   ]
 }
