@@ -33,7 +33,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "243";
+    public static final String PROTOCOL_VERSION = "244";
 
     private DungeonTrainNet() {}
 
@@ -51,6 +51,9 @@ public final class DungeonTrainNet {
         registrar.playToServer(ConsignmentActionPacket.TYPE, ConsignmentActionPacket.STREAM_CODEC, ConsignmentActionPacket::handle);
         registrar.playToClient(VariantHoverPacket.TYPE, VariantHoverPacket.STREAM_CODEC, VariantHoverPacket::handle);
         registrar.playToClient(CarriageIndexPacket.TYPE, CarriageIndexPacket.STREAM_CODEC, CarriageIndexPacket::handle);
+        registrar.playToClient(OpenArchivePacket.TYPE, OpenArchivePacket.STREAM_CODEC, OpenArchivePacket::handle);
+        registrar.playToClient(CloseArchivePacket.TYPE, CloseArchivePacket.STREAM_CODEC, CloseArchivePacket::handle);
+        registrar.playToServer(ArchiveClosedPacket.TYPE, ArchiveClosedPacket.STREAM_CODEC, ArchiveClosedPacket::handle);
         registrar.playToClient(DeathScenePacket.TYPE, DeathScenePacket.STREAM_CODEC, DeathScenePacket::handle);
 
         // Dev-HUD read-out: is time on the train banking, and if not, which idle rule stopped it.
