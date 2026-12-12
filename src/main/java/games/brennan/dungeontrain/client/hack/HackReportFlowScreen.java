@@ -114,9 +114,6 @@ public final class HackReportFlowScreen extends Screen {
                 Component.translatable("screen.dungeontrain.hack_report.comment"));
             commentBox.setMaxLength(HackReports.MAX_COMMENT);
             commentBox.setValue(flow.comment());
-            commentBox.setHint(Component.translatable(flow.isItem()
-                    ? "screen.dungeontrain.hack_report.comment.hint" : "screen.dungeontrain.hack_report.comment.hint_other")
-                .withColor(REQUIRED_COLOR));
             commentBox.setResponder(text -> {
                 flow = flow.withComment(text);
                 refreshNext();
@@ -224,6 +221,18 @@ public final class HackReportFlowScreen extends Screen {
         int idx = tokens.indexOf(picked);
         if (idx >= 0 && idx < options.length) outline(g, options[idx]);
         if (step == HackReportFlow.Step.WHEN && options.length > 0) drawNote(g, options[options.length - 1]);
+        if (commentBox != null && commentBox.getValue().isEmpty()) drawRequiredHint(g, commentBox);
+    }
+
+    /**
+     * "How did you get it? (required)" in red inside the empty box. Drawn here rather than as the box's hint,
+     * which vanilla hides while the box has focus, and the box opens focused.
+     */
+    private void drawRequiredHint(GuiGraphics g, EditBox box) {
+        Component hint = Component.translatable(flow.isItem()
+            ? "screen.dungeontrain.hack_report.comment.hint" : "screen.dungeontrain.hack_report.comment.hint_other");
+        int y = box.getY() + (box.getHeight() - this.font.lineHeight) / 2 + 1;
+        g.drawString(this.font, hint, box.getX() + 4 + this.font.width("_") + 2, y, REQUIRED_COLOR);
     }
 
     /** "All drifting carriage (echo) interactions are recorded, so we will verify this." under the options. */
