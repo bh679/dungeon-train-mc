@@ -1,0 +1,113 @@
+package games.brennan.dungeontrain.archivebot.archive;
+
+import net.minecraft.network.FriendlyByteBuf;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+
+/**
+ * Everything the archive screen shows, sent server to client when it opens or changes. Immutable.
+ *
+ * @param unlocks      unlocked program ids
+ * @param sortedCount  books this player has sorted
+ * @param life         this life's numbers (Life stats)
+ * @param lifetime     every life's numbers (My stats)
+ * @param boards       leaderboards with their top rows and this player's place
+ * @param justUnlocked a program unlocked by the action that sent this, or "" (shows the unlock screen)
+ * @param sortKey      a book waiting to be sorted, or "" (shows the sort prompt)
+ * @param sortTitle    that book's title, for the prompt
+ */
+public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> life, List<Stat> lifetime,
+                           List<Board> boards, String justUnlocked, String sortKey, String sortTitle) {
+
+    private static final int MAX_LIST = 64;
+    private static final int MAX_STRING = 256;
+
+    /** How a number reads: a count, a duration in seconds, or blocks. */
+    public enum Unit { COUNT, SECONDS, BLOCKS }
+
+    public record Stat(String id, long value, Unit unit) {}
+
+    public record Row(String name, String score) {}
+
+    public record Board(String headerKey, String scopeKey, List<Row> top, int yourRank, String yourScore) {}
+
+    public ArchiveState {
+        unlocks = List.copyOf(unlocks);
+        life = List.copyOf(life);
+        lifetime = List.copyOf(lifetime);
+        boards = List.copyOf(boards);
+    }
+
+    public Set<ArchiveProgram> programs() {
+        Set<ArchiveProgram> out = EnumSet.noneOf(ArchiveProgram.class);
+        for (String id : unlocks) ArchiveProgram.byId(id).ifPresent(out::add);
+        return out;
+    }
+
+    public void write(FriendlyByteBuf buf) {
+        writeList(buf, unlocks, (b, s) -> b.writeUtf(s, MAX_STRING));
+        buf.writeVarInt(sortedCount);
+        writeList(buf, life, ArchiveState::writeStat);
+        writeList(buf, lifetime, ArchiveState::writeStat);
+        writeList(buf, boards, ArchiveState::writeBoard);
+        buf.writeUtf(justUnlocked, MAX_STRING);
+        buf.writeUtf(sortKey, MAX_STRING);
+        buf.writeUtf(sortTitle, MAX_STRING);
+    }
+
+    public static ArchiveState read(FriendlyByteBuf buf) {
+        List<String> unlocks = readList(buf, b -> b.readUtf(MAX_STRING));
+        int sorted = buf.readVarInt();
+        List<Stat> life = readList(buf, ArchiveState::readStat);
+        List<Stat> lifetime = readList(buf, ArchiveState::readStat);
+        List<Board> boards = readList(buf, ArchiveState::readBoard);
+        return new ArchiveState(unlocks, sorted, life, lifetime, boards,
+            buf.readUtf(MAX_STRING), buf.readUtf(MAX_STRING), buf.readUtf(MAX_STRING));
+    }
+
+    private static void writeStat(FriendlyByteBuf buf, Stat s) {
+        buf.writeUtf(s.id(), MAX_STRING);
+        buf.writeVarLong(s.value());
+        buf.writeEnum(s.unit());
+    }
+
+    private static Stat readStat(FriendlyByteBuf buf) {
+        return new Stat(buf.readUtf(MAX_STRING), buf.readVarLong(), buf.readEnum(Unit.class));
+    }
+
+    private static void writeBoard(FriendlyByteBuf buf, Board b) {
+        buf.writeUtf(b.headerKey(), MAX_STRING);
+        buf.writeUtf(b.scopeKey(), MAX_STRING);
+        writeList(buf, b.top(), (x, r) -> {
+            x.writeUtf(r.name(), MAX_STRING);
+            x.writeUtf(r.score(), MAX_STRING);
+        });
+        buf.writeVarInt(b.yourRank());
+        buf.writeUtf(b.yourScore(), MAX_STRING);
+    }
+
+    private static Board readBoard(FriendlyByteBuf buf) {
+        String header = buf.readUtf(MAX_STRING);
+        String scope = buf.readUtf(MAX_STRING);
+        List<Row> top = readList(buf, x -> new Row(x.readUtf(MAX_STRING), x.readUtf(MAX_STRING)));
+        return new Board(header, scope, top, buf.readVarInt(), buf.readUtf(MAX_STRING));
+    }
+
+    private static <T> void writeList(FriendlyByteBuf buf, List<T> list, java.util.function.BiConsumer<FriendlyByteBuf, T> w) {
+        int n = Math.min(list.size(), MAX_LIST);
+        buf.writeVarInt(n);
+        for (int i = 0; i < n; i++) w.accept(buf, list.get(i));
+    }
+
+    private static <T> List<T> readList(FriendlyByteBuf buf, Function<FriendlyByteBuf, T> r) {
+        int n = buf.readVarInt();
+        if (n < 0 || n > MAX_LIST) throw new IllegalArgumentException("archive list too long: " + n);
+        List<T> out = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) out.add(r.apply(buf));
+        return out;
+    }
+}

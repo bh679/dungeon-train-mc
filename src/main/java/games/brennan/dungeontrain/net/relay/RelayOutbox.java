@@ -483,10 +483,13 @@ public final class RelayOutbox {
 
     /** Paths whose 404 means "relay not updated yet": held until it is (or {@link #MAX_AGE_MS}), not dropped. */
     static final String HELD_ON_404_PREFIX = "/hacks/";
+    /** The archive's unlock and sort records: kept until the relay that stores them is deployed. */
+    static final String HELD_ON_404_ARCHIVE = "/archive/";
 
-    /** {@link #isRetryable(int)}, plus a 404 on a {@link #HELD_ON_404_PREFIX} path. */
+    /** {@link #isRetryable(int)}, plus a 404 on a path held until the relay knows it. */
     static boolean isRetryable(String path, int status) {
-        return isRetryable(status) || (status == 404 && path != null && path.startsWith(HELD_ON_404_PREFIX));
+        return isRetryable(status) || (status == 404 && path != null
+            && (path.startsWith(HELD_ON_404_PREFIX) || path.startsWith(HELD_ON_404_ARCHIVE)));
     }
 
     /** A negative (network) result, request-timeout, rate-limit, or any 5xx is worth retrying later. */

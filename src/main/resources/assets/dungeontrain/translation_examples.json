@@ -20275,5 +20275,15 @@
   },
   "chat.dungeontrain.editor.stairs_platform_unknown": {
     "1": { "label": "the template's name", "examples": ["default", "wide_deck"] }
+  },
+  "gui.dungeontrain.archive.program.archive.how": {
+    "1": { "label": "how many books need sorting", "examples": ["5"] }
+  },
+  "gui.dungeontrain.archive.program.board.how": {
+    "1": { "label": "how many books need sorting", "examples": ["50"] }
+  },
+  "gui.dungeontrain.archive.boards.you": {
+    "1": { "label": "your rank on this leaderboard", "examples": ["4", "27"] },
+    "2": { "label": "your score, already formatted (a time, a count or a distance)", "examples": ["2:08:23", "18044m"] }
   }
 }
