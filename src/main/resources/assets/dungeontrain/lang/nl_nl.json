@@ -709,7 +709,7 @@
   "lore.dungeontrain.vault_find.pulled_by": "Gehaald door %s, %s",
   "chat.dungeontrain.advancement_revealed_header": "Onthuld",
   "chat.dungeontrain.advancement_revealed_more": "+%s meer",
-  "chat.dungeontrain.advancement_tab_unlocked": "Nieuw vooruitgangstabblad ontgrendeld: %1$s! Druk op %2$s om het te verkennen",
+  "chat.dungeontrain.advancement_new_tab_unlocked": "Nieuw tabblad ontgrendeld",
   "chat.dungeontrain.familiar_book.1": "Een vertrouwd boek. %1$s het vastgehouden, en het is door %2$s helemaal uitgelezen.",
   "chat.dungeontrain.familiar_book.2": "Dit boek kent je hand. Zo'n %1$s het vastgehouden; het is door %2$s tot de laatste pagina uitgelezen.",
   "chat.dungeontrain.familiar_book.3": "Een vertrouwd gewicht. Ongeveer %1$s het vastgehouden, en één lezer bleef er %2$s aaneen bij.",

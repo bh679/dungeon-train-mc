@@ -25,7 +25,7 @@ import java.util.function.Predicate;
  * {@code AdvancementVisibilityEvaluatorMixin}); the client reads the newly visible set off the update
  * packet, for the tabs the player has switched on, and re-draws the "has made the advancement" line
  * already in chat — see {@code games.brennan.dungeontrain.client.AdvancementRevealClient}. A whole tab
- * appearing gets the louder {@link #tabUnlocked} line instead.</p>
+ * appearing adds {@link #tabSuffix}, {@code [New Tab Unlocked]}, naming the tabs in its tooltip.</p>
  */
 public final class AdvancementReveal {
 
@@ -39,7 +39,7 @@ public final class AdvancementReveal {
     // trip PluralRules' per-locale key validation.
     static final String KEY_HEADER = "chat.dungeontrain.advancement_revealed_header";
     static final String KEY_MORE = "chat.dungeontrain.advancement_revealed_more";
-    static final String KEY_TAB = "chat.dungeontrain.advancement_tab_unlocked";
+    static final String KEY_TAB = "chat.dungeontrain.advancement_new_tab_unlocked";
 
     private AdvancementReveal() {}
 
@@ -78,9 +78,11 @@ public final class AdvancementReveal {
         return text;
     }
 
-    /** A copy of {@code line} with {@code suffix} on the end; {@code line} itself is left as it was. */
-    public static Component withSuffix(Component line, Component suffix) {
-        return line.copy().append(suffix);
+    /** A copy of {@code line} with {@code suffixes} on the end, in order; {@code line} itself is left as it was. */
+    public static Component withSuffix(Component line, List<Component> suffixes) {
+        MutableComponent out = line.copy();
+        for (Component suffix : suffixes) out.append(suffix);
+        return out;
     }
 
     /**
@@ -108,8 +110,16 @@ public final class AdvancementReveal {
         return arg instanceof Component c ? c.getString() : String.valueOf(arg);
     }
 
-    /** "New advancement tab unlocked: [Tab]! Press L to explore it", in bold aqua. */
-    public static Component tabUnlocked(Component tabName, Component key) {
-        return Component.translatable(KEY_TAB, tabName, key).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD);
+    /** Grey {@code " [New Tab Unlocked]"} with the new {@code tabs} in its tooltip; empty when no tab appeared. */
+    public static Optional<Component> tabSuffix(List<Component> tabs) {
+        if (tabs.isEmpty()) return Optional.empty();
+        MutableComponent names = Component.empty();
+        for (int i = 0; i < tabs.size(); i++) {
+            if (i > 0) names.append("\n");
+            names.append(tabs.get(i).copy().withStyle(ChatFormatting.WHITE));
+        }
+        Style style = Style.EMPTY.withColor(ChatFormatting.GRAY)
+            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, names));
+        return Optional.of(Component.literal(" [").append(Component.translatable(KEY_TAB)).append("]").withStyle(style));
     }
 }

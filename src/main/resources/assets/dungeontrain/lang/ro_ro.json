@@ -817,7 +817,7 @@
   "lore.dungeontrain.vault_find.pulled_by": "Scos de %s, %s",
   "chat.dungeontrain.advancement_revealed_header": "Dezvăluit",
   "chat.dungeontrain.advancement_revealed_more": "+încă %s",
-  "chat.dungeontrain.advancement_tab_unlocked": "Filă nouă de progrese deblocată: %1$s! Apasă %2$s pentru a o explora",
+  "chat.dungeontrain.advancement_new_tab_unlocked": "Filă nouă deblocată",
   "chat.dungeontrain.familiar_book.1": "O carte cunoscută. Parcă %1$s ținut-o. Cititori care au terminat-o: %2$s.",
   "chat.dungeontrain.familiar_book.2": "Cartea asta îți știe mâna: vreo %1$s ținut-o. Cititori ajunși la ultima pagină: %2$s.",
   "chat.dungeontrain.familiar_book.3": "O greutate cunoscută. Cam %1$s ținut-o, iar un cititor a rămas cu ea %2$s la rând.",

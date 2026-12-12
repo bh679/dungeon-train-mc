@@ -69,9 +69,29 @@ class AdvancementRevealTest {
     @DisplayName("withSuffix copies the line and leaves the original alone")
     void withSuffixCopies() {
         Component line = Component.literal("line");
-        Component out = AdvancementReveal.withSuffix(line, Component.literal(" [+1]"));
-        assertEquals("line [+1]", out.getString());
+        Component out = AdvancementReveal.withSuffix(line,
+            List.of(Component.literal(" [+1]"), Component.literal(" [New Tab Unlocked]")));
+        assertEquals("line [+1] [New Tab Unlocked]", out.getString());
         assertEquals("line", line.getString());
+    }
+
+    @Test
+    @DisplayName("no new tab means no tab suffix")
+    void noTabNoSuffix() {
+        assertTrue(AdvancementReveal.tabSuffix(List.of()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("tab suffix reads [New Tab Unlocked] and names the tabs in its tooltip")
+    void tabSuffixNamesTabs() {
+        Component suffix = AdvancementReveal.tabSuffix(List.of(Component.literal("Dungeon Train"), Component.literal("Lost Souls")))
+            .orElseThrow();
+        assertEquals(AdvancementReveal.KEY_TAB,
+            ((TranslatableContents) suffix.getSiblings().get(0).getContents()).getKey());
+        assertTrue(suffix.getString().startsWith(" [") && suffix.getString().endsWith("]"), suffix.getString());
+        HoverEvent hover = suffix.getStyle().getHoverEvent();
+        assertNotNull(hover);
+        assertEquals("Dungeon Train\nLost Souls", hover.getValue(HoverEvent.Action.SHOW_TEXT).getString());
     }
 
     private static Component vanillaLine(String key, String player, String advancement) {

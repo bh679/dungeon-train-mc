@@ -684,7 +684,7 @@
   "lore.dungeontrain.vault_find.pulled_by": "Được lấy bởi %s, %s",
   "chat.dungeontrain.advancement_revealed_header": "Đã hé lộ",
   "chat.dungeontrain.advancement_revealed_more": "+%s nữa",
-  "chat.dungeontrain.advancement_tab_unlocked": "Đã mở khóa thẻ tiến trình mới: %1$s! Nhấn %2$s để khám phá",
+  "chat.dungeontrain.advancement_new_tab_unlocked": "Đã mở khóa thẻ mới",
   "chat.dungeontrain.familiar_book.1": "Một cuốn sách quen thuộc. Cứ như %1$s đã cầm nó, và %2$s đọc nó tới tận cùng.",
   "chat.dungeontrain.familiar_book.2": "Cuốn sách này biết bàn tay bạn — chừng %1$s đã cầm nó; %2$s đọc trọn tới trang cuối.",
   "chat.dungeontrain.familiar_book.3": "Một sức nặng quen thuộc. Khoảng %1$s đã cầm nó, và một người đọc ở lại với nó suốt %2$s liền.",

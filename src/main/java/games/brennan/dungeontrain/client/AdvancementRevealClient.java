@@ -1,10 +1,8 @@
 package games.brennan.dungeontrain.client;
 
-import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.AdvancementReveal;
 import games.brennan.dungeontrain.client.chat.ChatLineEditor;
 import games.brennan.dungeontrain.mixin.client.ChatComponentAccessor;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.GuiMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientAdvancements;
@@ -16,10 +14,6 @@ import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundUpdateAdvancementsPacket;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -29,9 +23,9 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * After an earn, tells the player in chat what it opened up: the vanilla "has made the advancement" line
- * gets a grey {@code [+N]} at once, N being the advancements now visible on tabs they already had (names
- * in its tooltip), and {@link #DELAY_TICKS} later an aqua line for each advancement tab that just appeared.
+ * After an earn, tells the player in chat what it opened up, on the vanilla "has made the advancement"
+ * line itself: a grey {@code [+N]}, N being the advancements now visible on tabs they already had, and a
+ * {@code [New Tab Unlocked]} when whole tabs appeared, each naming them in its tooltip.
  *
  * <p>Only tabs the advancements screen would show count — {@link AdvancementTabGate}, so by default
  * Dungeon Train's tabs and not Minecraft's or other mods' (Options → Dungeon Train). That setting is
@@ -44,17 +38,7 @@ import java.util.Set;
  * <p>Fed by {@code ClientAdvancementsRevealMixin} after each update packet is applied. An update counts
  * as an earn when it carries a completed advancement; the login/reset packet never does.</p>
  */
-@EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class AdvancementRevealClient {
-
-    /** Three seconds after the earn. */
-    static final int DELAY_TICKS = 60;
-
-    private record Pending(int dueTick, List<Component> tabs) {}
-
-    /** Client thread only (packet handling and client tick both run there). */
-    private static final List<Pending> PENDING = new ArrayList<>();
-    private static int ticks;
 
     private AdvancementRevealClient() {}
 
@@ -81,16 +65,18 @@ public final class AdvancementRevealClient {
         List<Component> titles = new ArrayList<>(revealed.size());
         for (AdvancementHolder holder : revealed) holder.value().display().map(DisplayInfo::getTitle).ifPresent(titles::add);
 
-        AdvancementReveal.suffix(titles).ifPresent(suffix -> appendToEarnLine(advancements, progress, suffix));
-        if (!tabs.isEmpty()) PENDING.add(new Pending(ticks + DELAY_TICKS, List.copyOf(tabs)));
+        List<Component> suffixes = new ArrayList<>(2);
+        AdvancementReveal.suffix(titles).ifPresent(suffixes::add);
+        AdvancementReveal.tabSuffix(tabs).ifPresent(suffixes::add);
+        if (!suffixes.isEmpty()) appendToEarnLine(advancements, progress, suffixes);
     }
 
     /** How far back in chat history to look for the earn's vanilla line. */
     private static final int SEARCH_LINES = 20;
 
-    /** Puts {@code suffix} on the newest vanilla "you have made the advancement" line for this update's earns. */
+    /** Puts {@code suffixes} on the newest vanilla "you have made the advancement" line for this update's earns. */
     private static void appendToEarnLine(ClientAdvancements advancements, Map<ResourceLocation, AdvancementProgress> progress,
-                                         Component suffix) {
+                                         List<Component> suffixes) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null) return;
@@ -107,31 +93,9 @@ public final class AdvancementRevealClient {
         for (int i = 0; i < limit; i++) { // newest first
             Component line = history.get(i).content();
             if (AdvancementReveal.isOwnAdvancementLine(line, playerName, earned)) {
-                ChatLineEditor.replace(line, AdvancementReveal.withSuffix(line, suffix));
+                ChatLineEditor.replace(line, AdvancementReveal.withSuffix(line, suffixes));
                 return;
             }
         }
-    }
-
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
-        ticks++;
-        if (PENDING.isEmpty()) return;
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) {
-            PENDING.clear();
-            return;
-        }
-        while (!PENDING.isEmpty() && PENDING.get(0).dueTick() <= ticks) {
-            Pending due = PENDING.remove(0);
-            due.tabs().forEach(tab -> announceTab(player, tab));
-        }
-    }
-
-    /** The aqua chat line pointing at the L key. */
-    private static void announceTab(LocalPlayer player, Component tab) {
-        Component name = tab.copy().withStyle(ChatFormatting.WHITE);
-        Component key = Minecraft.getInstance().options.keyAdvancements.getTranslatedKeyMessage();
-        player.displayClientMessage(AdvancementReveal.tabUnlocked(name, key), false);
     }
 }
