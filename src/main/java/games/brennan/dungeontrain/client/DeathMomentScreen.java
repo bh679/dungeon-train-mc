@@ -6,11 +6,14 @@ import games.brennan.dungeontrain.client.snapshot.DeathPhotoUploads;
 import games.brennan.dungeontrain.client.snapshot.RideSnapshot;
 import games.brennan.dungeontrain.client.snapshot.RideSnapshotGallery;
 import net.minecraft.Util;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+
+import java.lang.ref.WeakReference;
 
 /**
  * The beat between dying and the death recap: the live world keeps drawing, the train still
@@ -18,7 +21,12 @@ import net.minecraft.util.Mth;
  * (riding the carriage, then watching it leave), each cut fading through black, then a tilt up to
  * the sky that fades into the perks menu on its own (Space skips there sooner, but never in the
  * first {@link #MIN_SKIP_TICKS} ticks, and never on the player's first-ever death:
- * {@link SeenOnceMarker#deathCutscene}). Left and Right step through the shots.
+ * {@link SeenOnceMarker#deathCutscene}). In creative, Left and Right step through the shots; in any
+ * other mode they do nothing, so the scene can be skipped but never wound back.
+ *
+ * <p>It plays once per death. Vanilla re-opens a {@code DeathScreen} whenever a screen closes to
+ * nothing while the player is dead; {@link DeathScreenLayoutHandler} routes that repeat to
+ * {@link #resume()}, which skips straight to what follows the scene instead of starting it again.</p>
  *
  * <p>It also keeps the frame of death smooth. {@link NarrativeDeathScreen} needs this run's
  * ride photos decoded and uploaded to the GPU, and opening it straight away did that work on the
@@ -36,6 +44,12 @@ public final class DeathMomentScreen extends Screen {
     private static final int FADE_TICKS = 10;
     /** No skipping for the first 3 seconds of every death cinematic. */
     private static final int MIN_SKIP_TICKS = 60;
+    /**
+     * A resumed screen waits this long before moving on. On a server, Respawn closes the screen while
+     * the player is still dead, which re-opens this one; the respawn's loading screen takes over
+     * within a tick or two, so nothing should be opened (or sent) in that gap.
+     */
+    private static final int RESUME_DELAY_TICKS = 10;
     /** Vanilla DeathScreen's wash, top and bottom (ARGB), at half strength so the train reads through it. POV only. */
     private static final int WASH_TOP = 0x30500000;
     private static final int WASH_BOTTOM = 0x50803030;
@@ -53,6 +67,11 @@ public final class DeathMomentScreen extends Screen {
     /** Below about 4/255 alpha Minecraft's font renders text fully opaque. */
     private static final float MIN_TEXT_ALPHA = 0.02f;
 
+    /** The player whose death this scene has already played for; a respawn or new world makes a new one. */
+    private static WeakReference<LocalPlayer> playedFor = new WeakReference<>(null);
+
+    /** A repeat for a death whose scene already played: no camera, straight on to what follows. */
+    private final boolean resumed;
     private RideSnapshot[] prewarm = new RideSnapshot[0];
     private boolean started;
     private boolean handedOver;
@@ -60,9 +79,26 @@ public final class DeathMomentScreen extends Screen {
     private boolean skipLocked;
     private int ticks;
     private int uploadCursor;
+    /** The camera has run once for this death; it is never started again. */
+    private boolean cameraStarted;
 
     public DeathMomentScreen() {
+        this(false);
+    }
+
+    private DeathMomentScreen(boolean resumed) {
         super(Component.translatable("deathScreen.title"));
+        this.resumed = resumed;
+    }
+
+    /** The screen for a {@code DeathScreen} re-opened on a death whose scene has already played. */
+    public static DeathMomentScreen resume() {
+        return new DeathMomentScreen(true);
+    }
+
+    /** Whether {@code player}'s current death has already had its scene. */
+    public static boolean playedFor(LocalPlayer player) {
+        return player != null && playedFor.get() == player;
     }
 
     @Override
@@ -70,6 +106,16 @@ public final class DeathMomentScreen extends Screen {
         // init() re-runs on a window resize; the prewarm is started once per death.
         if (started) return;
         started = true;
+        if (resumed) {
+            // Photos only: the recap still wants them on the GPU before it opens.
+            RideSnapshotGallery.freeze();
+            prewarm = NarrativeDeathScreen.provisionalBackgrounds();
+            for (RideSnapshot s : prewarm) {
+                if (s != null) s.preloadAsync(Util.backgroundExecutor());
+            }
+            return;
+        }
+        if (minecraft != null) playedFor = new WeakReference<>(minecraft.player);
         // Record Deaths (opt-in): keep the seconds before this death and the cinematic that follows.
         games.brennan.dungeontrain.client.live.deathrec.DeathRecorder.markDeath();
         skipLocked = SeenOnceMarker.deathCutscene().isFirstEver();
@@ -88,9 +134,15 @@ public final class DeathMomentScreen extends Screen {
     public void tick() {
         ticks++;
         uploadOneReadyTexture();
+        if (resumed) {
+            if (ticks >= RESUME_DELAY_TICKS && photosReady()) handOver();
+            return;
+        }
         // The camera starts a tick or two in, once the client knows the player is dead and the
         // body is pinned to its carriage (see DeathCameraCycle.ensureStarted).
-        if (minecraft != null) DeathCameraCycle.ensureStarted(minecraft.player);
+        // Once only: a camera that stops early is not started over (Space is back instead).
+        if (!cameraStarted && minecraft != null) DeathCameraCycle.ensureStarted(minecraft.player);
+        if (DeathCameraCycle.isActive()) cameraStarted = true;
         DeathCameraCycle.tick();
         // The camera has looked up to the sky and faded to the menu's blue: open it.
         if (DeathCameraCycle.skyDone() && photosReady()) handOver();
@@ -100,7 +152,7 @@ public final class DeathMomentScreen extends Screen {
     public void removed() {
         DeathCameraCycle.stop();
         // Every way out (hand-over, skip, disconnect, quit) ends the recording here.
-        games.brennan.dungeontrain.client.live.deathrec.DeathRecorder.finish();
+        if (!resumed) games.brennan.dungeontrain.client.live.deathrec.DeathRecorder.finish();
         super.removed();
     }
 
@@ -152,22 +204,27 @@ public final class DeathMomentScreen extends Screen {
         return skipLocked && DeathCameraCycle.isActive();
     }
 
+    /** Stepping through the shots is a creative-mode thing; read live, so a mode change counts at once. */
+    private boolean mayChangeView() {
+        return minecraft != null && minecraft.gameMode != null && minecraft.gameMode.getPlayerMode().isCreative();
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (RefocusClickGuard.swallow()) return true;
-        if (maySkip()) handOver();
+        if (!resumed && maySkip()) handOver();
         return true;
     }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         // Arrows only: players still holding WASD from the moment they died mustn't cut the scene.
-        if (keyCode == InputConstants.KEY_LEFT) {
-            DeathCameraCycle.previous();
-            return true;
-        }
-        if (keyCode == InputConstants.KEY_RIGHT) {
-            DeathCameraCycle.next();
+        // Creative only: anywhere else the scene plays forward, never back over itself.
+        if (resumed) return true;
+        if (keyCode == InputConstants.KEY_LEFT || keyCode == InputConstants.KEY_RIGHT) {
+            if (!mayChangeView()) return true;
+            if (keyCode == InputConstants.KEY_LEFT) DeathCameraCycle.previous();
+            else DeathCameraCycle.next();
             return true;
         }
         boolean continueKey = keyCode == InputConstants.KEY_SPACE || keyCode == InputConstants.KEY_RETURN;
@@ -180,6 +237,8 @@ public final class DeathMomentScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        // A resumed screen is a pass-through: the world, nothing on it, until it moves on.
+        if (resumed) return;
         // The red wash belongs to the player's own view shot only. The scene no longer opens on that
         // shot (it goes straight to the body), so there is no wash while the camera waits to start
         // either. Every cut fades through black and back.
@@ -208,7 +267,7 @@ public final class DeathMomentScreen extends Screen {
     /**
      * Bottom-centre prompt, in the intro cinematic's style, faded in after the wash. The "continue"
      * line only appears once Space can actually skip: after {@link #MIN_SKIP_TICKS}, and never on
-     * the first-ever death.
+     * the first-ever death. The change-view line shows in creative only, where the arrows work.
      */
     private void renderPrompt(GuiGraphics g, float partialTick) {
         float t = Mth.clamp((ticks + partialTick - PROMPT_DELAY_TICKS) / PROMPT_FADE_TICKS, 0.0f, 1.0f);
@@ -217,17 +276,22 @@ public final class DeathMomentScreen extends Screen {
                 : Mth.clamp((ticks + partialTick - MIN_SKIP_TICKS) / PROMPT_FADE_TICKS, 0.0f, 1.0f);
         // Font draws a near-zero alpha as fully opaque, so the line waits for a visible alpha.
         boolean showContinue = c >= MIN_TEXT_ALPHA;
+        boolean showChangeView = mayChangeView();
+        if (!showContinue && !showChangeView) return;
         Font font = minecraft.font;
         int lineHeight = HudText.scaledLineHeight(font);
         int w1 = showContinue ? HudText.scaledWidth(font, CONTINUE) : 0;
-        int w2 = HudText.scaledWidth(font, CHANGE_VIEW);
+        int w2 = showChangeView ? HudText.scaledWidth(font, CHANGE_VIEW) : 0;
         int width = Math.max(w1, w2);
         int x = (this.width - width) / 2;
-        int y = this.height - BOTTOM_MARGIN - lineHeight;
-        int top = showContinue ? y : y + lineHeight;
-        g.fill(x - PAD, top - PAD, x + width + PAD, y + 2 * lineHeight + PAD, scaleAlpha(BACKDROP_COLOR, t));
-        if (showContinue) HudText.drawScaled(g, font, CONTINUE, x + (width - w1) / 2, y, scaleAlpha(TEXT_COLOR, c), true);
-        HudText.drawScaled(g, font, CHANGE_VIEW, x + (width - w2) / 2, y + lineHeight, scaleAlpha(HINT_COLOR, t), true);
+        // The lines sit on the same baseline as before: the change-view line at the bottom,
+        // "continue" above it; without the change-view line, "continue" takes the bottom slot.
+        int bottom = this.height - BOTTOM_MARGIN + lineHeight;
+        int lines = (showContinue ? 1 : 0) + (showChangeView ? 1 : 0);
+        int top = bottom - lines * lineHeight;
+        g.fill(x - PAD, top - PAD, x + width + PAD, bottom + PAD, scaleAlpha(BACKDROP_COLOR, t));
+        if (showContinue) HudText.drawScaled(g, font, CONTINUE, x + (width - w1) / 2, top, scaleAlpha(TEXT_COLOR, c), true);
+        if (showChangeView) HudText.drawScaled(g, font, CHANGE_VIEW, x + (width - w2) / 2, bottom - lineHeight, scaleAlpha(HINT_COLOR, t), true);
     }
 
     /** The world shows through untouched: no menu blur or dim. */
