@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.market;
 
+import games.brennan.dungeontrain.compat.BackpackRoom;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
@@ -8,21 +9,27 @@ public final class MarketGive {
 
     private MarketGive() {}
 
-    /** Put {@code stack} in the inventory, dropping what doesn't fit at the player's feet. */
+    /**
+     * Put {@code stack} in the inventory, then what doesn't fit in the unlocked backpack slots, dropping
+     * only what still doesn't fit at the player's feet.
+     */
     public static void give(ServerPlayer player, ItemStack stack) {
         if (stack.isEmpty()) return;
-        if (!player.getInventory().add(stack) && !stack.isEmpty()) {
-            player.drop(stack, false);
-        }
+        if (player.getInventory().add(stack) || stack.isEmpty()) return;
+        ItemStack left = BackpackRoom.insert(player, stack);
+        if (!left.isEmpty()) player.drop(left, false);
     }
 
-    /** Empty main-inventory slots: how many lots can be delivered without dropping any. */
+    /**
+     * Empty main-inventory slots plus empty unlocked backpack slots: how many lots can be delivered
+     * without dropping any.
+     */
     public static int freeSlots(ServerPlayer player) {
         int free = 0;
         for (ItemStack s : player.getInventory().items) {
             if (s.isEmpty()) free++;
         }
-        return free;
+        return free + BackpackRoom.freeSlots(player);
     }
 
     /** Emeralds the player carries in the main inventory. */

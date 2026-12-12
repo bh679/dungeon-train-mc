@@ -53,7 +53,9 @@ public final class MarketDelivery {
         // Never claim more lots than there is room to remember tokens for: a forgotten token could let a
         // lot come back.
         if (data.deliveryRoom() == 0) return CompletableFuture.completedFuture(MarketResult.failure("pending"));
-        int room = Math.min(Math.min(MAX_PER_CLAIM, data.deliveryRoom()), MarketGive.freeSlots(player));
+        int slots = MarketGive.freeSlots(player);
+        int cap = Math.min(MAX_PER_CLAIM, data.deliveryRoom());
+        int room = Math.min(cap, slots);
         if (room == 0) return CompletableFuture.completedFuture(MarketResult.failure("inventory_full"));
         List<String> held = data.deliveredFor(acc.key());
         CompletableFuture<List<String>> lots = onlyLots.isEmpty()
@@ -63,6 +65,7 @@ public final class MarketDelivery {
         // nothing claimable would otherwise complete there.
         return lots.thenComposeAsync(ids -> {
             List<String> take = ids.subList(0, Math.min(room, ids.size()));
+            int left = leftForLackOfRoom(ids.size(), cap, slots);
             if (take.isEmpty()) return CompletableFuture.completedFuture(MarketResult.success(count(0)));
             JsonObject body = acc.body();
             body.addProperty("idem", UUID.randomUUID().toString().replace("-", ""));
@@ -73,8 +76,32 @@ public final class MarketDelivery {
             held.forEach(h::add);
             body.add("held", h);
             return client.mutate("/market/claim", body, id)
-                .thenApplyAsync(reply -> give(server, client, id, acc, reply), server);
+                .thenApplyAsync(reply -> withLeft(give(server, client, id, acc, reply), left), server);
         }, server);
+    }
+
+    /**
+     * How many of {@code requested} lots stay in the Collect box because the inventory and backpack have no
+     * empty slot for them: 0 when the claim's other limit ({@code cap}: per claim, tokens to remember) was
+     * the tighter one, since those lots aren't held back for lack of room. Pure.
+     */
+    static int leftForLackOfRoom(int requested, int cap, int freeSlots) {
+        if (freeSlots >= cap) return 0;
+        return Math.max(0, requested - freeSlots);
+    }
+
+    /** Lots that stayed with the trader for lack of room, from a {@link #collect} result (all of them on {@code inventory_full}). */
+    public static int leftForLackOfRoom(MarketResult r, int requested) {
+        if (r == null) return 0;
+        if (!r.ok()) return "inventory_full".equals(r.error()) ? requested : 0;
+        return r.data().has("left") ? r.data().get("left").getAsInt() : 0;
+    }
+
+    private static MarketResult withLeft(MarketResult r, int left) {
+        if (!r.ok() || left == 0) return r;
+        JsonObject data = r.data().deepCopy();
+        data.addProperty("left", left);
+        return MarketResult.success(data);
     }
 
     static List<String> boxLotIds(MarketClient.Reply reply) {

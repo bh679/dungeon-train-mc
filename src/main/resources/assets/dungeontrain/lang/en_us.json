@@ -7103,6 +7103,7 @@
   "gui.dungeontrain.broker.error.too_many_offers": "You have too many offers waiting.",
   "gui.dungeontrain.broker.error.listing_full": "That listing can't take any more offers.",
   "gui.dungeontrain.broker.error.inventory_full": "Make room in your inventory first.",
+  "chat.dungeontrain.broker.left_with_trader": "Your inventory and backpack are full, so the rest stays with the Riding Trader. Make room and collect it from any Riding Trader.",
   "gui.dungeontrain.broker.error.world_closed": "The market doesn't open in an older copy of a world.",
   "gui.dungeontrain.broker.error.pending": "The market is slow. Your items are safe and it will try again.",
   "gui.dungeontrain.broker.error.no_terms": "Ask for something or write a note first.",
