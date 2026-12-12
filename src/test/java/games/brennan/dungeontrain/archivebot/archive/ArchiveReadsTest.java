@@ -73,22 +73,40 @@ class ArchiveReadsTest {
     }
 
     @Test
-    void printPointsComeFromBooksGivenAndNeverGoBelowZero() {
-        ArchiveRecord r = ArchiveRecord.EMPTY;
-        for (int i = 0; i < 9; i++) r = r.withBookGiven();
+    void meetingARequestEarnsAPrintAndRollsTheNext() {
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(7);
+        ArchiveRecord r = ArchiveRecord.EMPTY.withRequestReady(random);
+        assertTrue(r.request().valid());
+        assertSame(r, r.withRequestReady(random), "a request in hand is kept");
+        int amount = r.request().amount();
+        r = r.withHandedIn(amount - 1, random);
         assertEquals(0, r.printPoints());
-        assertEquals(1, r.booksToNextPoint());
-        assertSame(r, r.withPrint(), "no point, no print");
-        r = r.withBookGiven();
+        assertEquals(1, r.request().remaining(), "part of a request is kept");
+        assertSame(r, r.withPrint(), "no print earned, nothing to spend");
+        r = r.withHandedIn(1, random);
         assertEquals(1, r.printPoints());
+        assertEquals(0, r.request().have(), "a fresh request");
         r = r.withPrint();
         assertEquals(0, r.printPoints());
-        assertEquals(1, r.printed());
         ArchiveRecord stored = ArchiveStore.decode(ArchiveStore.encode(r));
-        assertEquals(10, stored.given());
+        assertEquals(r.request(), stored.request());
+        assertEquals(1, stored.earned());
         assertEquals(1, stored.printed());
         ArchiveRecord relay = new ArchiveRecord(Set.of(), Map.of());
-        assertEquals(r.given(), relay.union(r).given(), "a union keeps the larger counts");
+        assertEquals(r.earned(), relay.union(r).earned(), "a union keeps the larger counts");
+        assertEquals(r.request(), relay.union(r).request());
+    }
+
+    @Test
+    void requestsStayInTheirRanges() {
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(1);
+        for (int i = 0; i < 500; i++) {
+            ArchivePrintRequest q = ArchivePrintRequest.roll(random);
+            assertTrue(q.valid(), q.toString());
+        }
+        assertFalse(new ArchivePrintRequest("minecraft:paper", 200, 0).valid());
+        assertFalse(new ArchivePrintRequest("minecraft:dirt", 40, 0).valid());
+        assertEquals(5, new ArchivePrintRequest("minecraft:ink_sac", 5, 9).have(), "never more than asked");
     }
 
     @Test

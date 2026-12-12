@@ -20289,8 +20289,9 @@
   "gui.dungeontrain.archive.reads.points": {
     "1": { "label": "how many books the player can print", "examples": ["0", "3"] }
   },
-  "gui.dungeontrain.archive.reads.next_point": {
-    "1": { "label": "how many more books to give before they can print another", "examples": ["1", "7"] }
+  "gui.dungeontrain.archive.reads.request": {
+    "1": { "label": "how many more of the item the bot still wants", "examples": ["28", "3"] },
+    "2": { "label": "the item's name, already translated (Paper, Ink Sac, Leather, Book, Written Book, Book and Quill, Glow Ink Sac)", "examples": ["Paper", "Ink Sac"] }
   },
   "gui.dungeontrain.archive.reads.page": {
     "1": { "label": "the page of the list shown", "examples": ["1", "2"] },

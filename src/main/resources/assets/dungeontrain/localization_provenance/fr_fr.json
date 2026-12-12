@@ -9,8 +9,7 @@
   },
   "source_changed": {
     "dungeontrain": [
-      "gui.dungeontrain.archive.reads.points",
-      "gui.dungeontrain.archive.reads.next_point"
+      "gui.dungeontrain.archive.reads.points"
     ],
     "adventureitemnames": [],
     "playermob": [],

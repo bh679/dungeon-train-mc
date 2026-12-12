@@ -7127,7 +7127,7 @@
   "gui.dungeontrain.archive.boards.you_none": "あなたはまだこのボードにいません",
   "gui.dungeontrain.archive.reads.points": "印刷: %s回",
   "gui.dungeontrain.archive.reads.print": "印刷",
-  "gui.dungeontrain.archive.reads.next_point": "あと%s冊渡すともう1回印刷できます",
+  "gui.dungeontrain.archive.reads.request": "印刷1回には%2$sを%1$s個持ってきて",
   "gui.dungeontrain.archive.reads.page": "%s / %s ページ",
   "gui.dungeontrain.archive.reads.empty": "読んだ本がここに並びます。",
   "gui.dungeontrain.archive.reads.by": "著: %s",

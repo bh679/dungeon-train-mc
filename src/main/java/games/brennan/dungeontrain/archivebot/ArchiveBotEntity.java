@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.archivebot;
 
 import games.brennan.dungeontrain.archivebot.archive.ArchiveBotBookEvents;
+import games.brennan.dungeontrain.archivebot.archive.ArchivePrintRequest;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.net.CloseArchivePacket;
@@ -333,6 +334,22 @@ public class ArchiveBotEntity extends PathfinderMob {
             giver = player.getUUID();
             faceTicks = FACE_TICKS;
         }
+        // Paper, ink, leather, plain books and Book and Quills pay towards a print. Only what the player's
+        // request asks for is taken; signed books always go the archive way and count there.
+        if (!held.is(Items.WRITTEN_BOOK) && ArchivePrintRequest.isRequestable(held)) {
+            if (level().isClientSide) return InteractionResult.SUCCESS;
+            if (player instanceof ServerPlayer sp) {
+                if (ArchiveBotBookEvents.wantsForPrint(sp, held)) {
+                    takeForPrint(sp, held);
+                    return InteractionResult.CONSUME;
+                }
+                if (!held.is(Items.WRITABLE_BOOK)) {
+                    refuse();
+                    openFor(sp);
+                    return InteractionResult.CONSUME;
+                }
+            }
+        }
         boolean bookish = held.is(Items.WRITABLE_BOOK) || held.is(Items.WRITTEN_BOOK);
         if (!bookish) return InteractionResult.PASS;
         if (!level().isClientSide && player instanceof ServerPlayer sp) handOver(sp, held);
@@ -362,6 +379,19 @@ public class ArchiveBotEntity extends PathfinderMob {
             }
             case KEEP -> keep(player, held, false);
             case OPEN_ARCHIVE -> openFor(player);
+        }
+    }
+
+    private void takeForPrint(ServerPlayer player, ItemStack held) {
+        long now = level().getGameTime();
+        Long last = lastHandover.get(player.getUUID());
+        if (last != null && now - last < HANDOVER_GAP_TICKS) return;
+        lastHandover.put(player.getUUID(), now);
+        getLookControl().setLookAt(player, 30f, 30f);
+        openFor(player);
+        if (ArchiveBotBookEvents.onRequestItems(player, this, held) > 0) {
+            receiveTicks = RECEIVE_TICKS;
+            playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8f, 1.4f);
         }
     }
 

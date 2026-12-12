@@ -54,7 +54,11 @@ public final class ArchiveBotBookEvents {
             Optional<ArchiveProgram> unlocked = ArchiveLadder.unlockFor(kindOf(player, book, uploadedAsOwn).qualifies(),
                 record.programs());
             unlocked.ifPresent(p -> unlock(id, p));
-            ArchiveStore.save(id, ArchiveStore.read(id).withBookGiven());
+            ArchiveRecord now = ArchiveStore.read(id).withRequestReady(player.getRandom());
+            if (book.is(net.minecraft.world.item.Items.WRITTEN_BOOK) && now.request().wants(book)) {
+                now = now.withHandedIn(1, player.getRandom());
+            }
+            ArchiveStore.save(id, now);
             Pending pending = null;
             if (SORTING) {
                 pending = new Pending(keyOf(book), titleOf(book));
@@ -125,6 +129,31 @@ public final class ArchiveBotBookEvents {
     }
 
     /**
+     * Whether {@code held} is what this player's print request asks for (signed books excepted: they go
+     * through the archive and count in {@link #onBookReceived}).
+     */
+    public static boolean wantsForPrint(ServerPlayer player, ItemStack held) {
+        if (held.is(net.minecraft.world.item.Items.WRITTEN_BOOK)) return false;
+        return ArchiveStore.read(player.getUUID()).withRequestReady(player.getRandom()).request().wants(held);
+    }
+
+    /**
+     * The player handed {@code held} towards their print request. Takes up to what is still needed from
+     * the stack and returns how many were taken (0 when it isn't what is asked for).
+     */
+    public static int onRequestItems(ServerPlayer player, ArchiveBotEntity bot, ItemStack held) {
+        UUID id = player.getUUID();
+        ArchiveRecord record = ArchiveStore.read(id).withRequestReady(player.getRandom());
+        if (held.is(net.minecraft.world.item.Items.WRITTEN_BOOK) || !record.request().wants(held)) return 0;
+        int take = Math.min(held.getCount(), record.request().remaining());
+        if (take <= 0) return 0;
+        held.shrink(take);
+        ArchiveStore.save(id, record.withHandedIn(take, player.getRandom()));
+        send(player, bot, "", PENDING_SORT.get(id));
+        return take;
+    }
+
+    /**
      * The player asked to print {@code key} from My Reads: needs a print point and a book that can be
      * built again. The printed copy goes to their inventory (dropped if full).
      */
@@ -142,7 +171,9 @@ public final class ArchiveBotBookEvents {
     }
 
     private static void send(ServerPlayer player, ArchiveBotEntity bot, String justUnlocked, Pending pending) {
-        ArchiveRecord record = ArchiveStore.read(player.getUUID());
+        ArchiveRecord stored = ArchiveStore.read(player.getUUID());
+        ArchiveRecord record = stored.withRequestReady(player.getRandom());
+        if (record != stored) ArchiveStore.save(player.getUUID(), record);
         ArchiveState state = ArchiveStateBuilder.build(player, record, justUnlocked,
             pending == null ? "" : pending.key(), pending == null ? "" : pending.title());
         PacketDistributor.sendToPlayer(player, new ArchiveStatePacket(bot.getId(), state));

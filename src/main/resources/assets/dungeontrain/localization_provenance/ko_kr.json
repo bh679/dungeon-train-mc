@@ -7130,7 +7130,7 @@
       "gui.dungeontrain.archive.boards.you_none",
       "gui.dungeontrain.archive.reads.points",
       "gui.dungeontrain.archive.reads.print",
-      "gui.dungeontrain.archive.reads.next_point",
+      "gui.dungeontrain.archive.reads.request",
       "gui.dungeontrain.archive.reads.page",
       "gui.dungeontrain.archive.reads.empty",
       "gui.dungeontrain.archive.reads.by",
@@ -7142,8 +7142,7 @@
   },
   "source_changed": {
     "dungeontrain": [
-      "gui.dungeontrain.archive.reads.points",
-      "gui.dungeontrain.archive.reads.next_point"
+      "gui.dungeontrain.archive.reads.points"
     ],
     "adventureitemnames": [],
     "playermob": [],

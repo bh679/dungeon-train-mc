@@ -20,12 +20,12 @@ import java.util.function.Function;
  * @param sortKey      a book waiting to be sorted, or "" (shows the sort prompt)
  * @param sortTitle    that book's title, for the prompt
  * @param printPoints  print points to spend (My Reads)
- * @param toNextPoint  books still to give before the next print point
+ * @param request      what the bots ask for the next print, with how many are handed in
  * @param reads        books this player has read, newest first (at most {@link #MAX_READS})
  */
 public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> life, List<Stat> lifetime,
                            List<Board> boards, String justUnlocked, String sortKey, String sortTitle,
-                           int printPoints, int toNextPoint, List<Read> reads) {
+                           int printPoints, ArchivePrintRequest request, List<Read> reads) {
 
     /** Most My Reads rows sent to the screen. */
     public static final int MAX_READS = 200;
@@ -69,7 +69,9 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
         buf.writeUtf(sortKey, MAX_STRING);
         buf.writeUtf(sortTitle, MAX_STRING);
         buf.writeVarInt(printPoints);
-        buf.writeVarInt(toNextPoint);
+        buf.writeUtf(request.item(), MAX_STRING);
+        buf.writeVarInt(request.amount());
+        buf.writeVarInt(request.have());
         buf.writeVarInt(reads.size());
         for (Read r : reads) {
             buf.writeUtf(r.key(), MAX_STRING);
@@ -90,7 +92,7 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
         String sortKey = buf.readUtf(MAX_STRING);
         String sortTitle = buf.readUtf(MAX_STRING);
         int points = buf.readVarInt();
-        int toNext = buf.readVarInt();
+        ArchivePrintRequest request = new ArchivePrintRequest(buf.readUtf(MAX_STRING), buf.readVarInt(), buf.readVarInt());
         int n = buf.readVarInt();
         if (n < 0 || n > MAX_READS) throw new IllegalArgumentException("archive reads too long: " + n);
         List<Read> reads = new ArrayList<>(n);
@@ -99,7 +101,7 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
                 buf.readVarInt() - 1, buf.readBoolean()));
         }
         return new ArchiveState(unlocks, sorted, life, lifetime, boards, justUnlocked, sortKey, sortTitle,
-            points, toNext, reads);
+            points, request, reads);
     }
 
     private static void writeStat(FriendlyByteBuf buf, Stat s) {

@@ -284,6 +284,7 @@ final class ArchiveViews {
         List<ArchiveState.Read> reads = state.reads();
         if (reads.isEmpty()) {
             c.wrapped(ArchiveCanvas.tr(K + "reads.empty"), x + 4, y + h / 2 - 8, 0.85f, w - 8, 3, ArchiveCanvas.MID);
+            c.fitted(requestLine(state.request()), x, y + h - 8, 0.6f, w, ArchiveCanvas.MID);
             return;
         }
         int per = readsPerPage(h);
@@ -295,9 +296,23 @@ final class ArchiveViews {
             if (idx >= reads.size()) break;
             readRow(c, x, top + i * 22, w, 20, reads.get(idx), state.printPoints(), print);
         }
-        String foot = state.printPoints() > 0 ? "" : ArchiveCanvas.tr(K + "reads.next_point", state.toNextPoint());
-        if (pages > 1) foot = (foot.isEmpty() ? "" : foot + "  ") + ArchiveCanvas.tr(K + "reads.page", p + 1, pages);
-        c.fitted(foot, x, y + h - 8, 0.6f, w, ArchiveCanvas.DIM);
+        int left = w;
+        if (pages > 1) {
+            String pageText = ArchiveCanvas.tr(K + "reads.page", p + 1, pages);
+            int pw = c.width(pageText, 0.6f);
+            c.text(pageText, x + w - pw, y + h - 8, 0.6f, ArchiveCanvas.DIM);
+            left = w - pw - 8;
+        }
+        c.fitted(requestLine(state.request()), x, y + h - 8, 0.6f, left, ArchiveCanvas.MID);
+    }
+
+    /** "Bring 28 Paper for a print": what the bots want next, less what is already handed in. */
+    static String requestLine(games.brennan.dungeontrain.archivebot.archive.ArchivePrintRequest request) {
+        if (!request.valid()) return "";
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(request.item());
+        if (id == null) return "";
+        String item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id).getDescription().getString();
+        return ArchiveCanvas.tr(K + "reads.request", request.remaining(), item);
     }
 
     /** A 5x3 pixel up-arrow (the vote mark), its left edge at {@code x}. */
