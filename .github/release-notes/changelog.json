@@ -44398,6 +44398,39 @@
       "released": true,
       "released_in": "v0.2308.0",
       "released_at": "2026-12-11T10:46:01Z"
+    },
+    {
+      "id": "new-maze-and-zombie-rooms",
+      "version": "0.2310.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train"
+      ],
+      "title": "New maze and zombie rooms",
+      "summary": "A new walled maze room and a new zombie room join the train.",
+      "highlights": [],
+      "pr": 3212,
+      "date": "2026-12-11",
+      "released": true,
+      "released_in": "v0.2311.0",
+      "released_at": "2026-12-11T14:53:19Z"
+    },
+    {
+      "id": "something-secret-3210",
+      "version": "0.2309.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A page turns",
+      "summary": "Somewhere, a page turns over.",
+      "highlights": [],
+      "pr": 3210,
+      "date": "2026-12-11",
+      "released": true,
+      "released_in": "v0.2311.0",
+      "released_at": "2026-12-11T14:53:19Z"
     }
   ]
 }

@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.item;
 
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -44,9 +43,18 @@ public final class CosmicAppleNbtStrip {
         return copy;
     }
 
+    /**
+     * The ids of every {@link CosmicAppleItem} tier ({@code registry.ModItems}). Matched by id, not by a
+     * registry lookup, so the strip also runs where Minecraft never started: the release's
+     * {@code bundledFingerprints} tool hashes shipped templates through {@code CarriageBlockSnapshot#encode}.
+     * {@code CosmicAppleNbtStripTest} fails if a tier is registered without being listed here.
+     */
+    static final Set<String> APPLE_IDS = Set.of(
+        "dungeontrain:cosmic_apple", "dungeontrain:celestial_bite", "dungeontrain:violet_core");
+
     private static boolean isAppleId(String id) {
         ResourceLocation key = ResourceLocation.tryParse(id);
-        return key != null && BuiltInRegistries.ITEM.get(key) instanceof CosmicAppleItem;
+        return key != null && APPLE_IDS.contains(key.toString());
     }
 
     private static boolean isApple(Tag tag, Predicate<String> isApple) {

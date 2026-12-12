@@ -33,6 +33,12 @@ jobs:
 
       - run: ./gradlew build --no-daemon
 
+      # The release fingerprints every shipped template for the relay with this task, in a step that
+      # may fail without failing the release. It ran broken for 8 releases (Dec 2026) because only the
+      # release ever ran it, so the PR that breaks it fails here instead.
+      - name: Fingerprint shipped templates
+        run: ./gradlew bundledFingerprints --no-daemon
+
       - name: Upload jar
         if: success()
         uses: actions/upload-artifact@v4
