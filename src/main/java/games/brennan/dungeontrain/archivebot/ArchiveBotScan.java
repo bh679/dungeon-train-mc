@@ -213,10 +213,14 @@ final class ArchiveBotScan {
      */
     @Nullable
     static Direction seenFace(Vec3 eye, BlockPos block, BlockState state, ArchiveBotSight.Blocker blocker) {
-        List<Direction> faces = state.getBlock() == Blocks.CHISELED_BOOKSHELF
-            && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
-            ? List.of(state.getValue(BlockStateProperties.HORIZONTAL_FACING))
-            : ArchiveBotSight.facesToward(block, eye);
+        List<Direction> faces;
+        if (state.getBlock() == Blocks.CHISELED_BOOKSHELF && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+            Direction front = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+            if (!ArchiveBotSight.inFront(block, front, eye)) return null;
+            faces = List.of(front);
+        } else {
+            faces = ArchiveBotSight.facesToward(block, eye);
+        }
         return ArchiveBotSight.seenFace(eye, block, faces, blocker);
     }
 

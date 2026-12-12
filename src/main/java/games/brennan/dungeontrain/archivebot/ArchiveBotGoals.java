@@ -1,11 +1,14 @@
 package games.brennan.dungeontrain.archivebot;
 
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+
+import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
@@ -15,6 +18,8 @@ import java.util.EnumSet;
  * ({@link ArchiveBotFrame}) and re-pathed every second, so the bot keeps up with a moving carriage.
  */
 final class ArchiveBotGoals {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     /** Ticks between re-paths toward a moving point. */
     static final int REPATH_TICKS = 20;
@@ -165,6 +170,10 @@ final class ArchiveBotGoals {
             nextLook = MIN_GAP + bot.getRandom().nextInt(GAP_SPREAD);
             if (!(bot.level() instanceof ServerLevel level)) return false;
             target = ArchiveBotScan.pick(bot, level, ArchiveBotFrame.of(bot), bot.memory()::recent);
+            if (target != null) {
+                LOGGER.debug("[DungeonTrain] ArchiveBot sight: bot {} picked {} face={} item={}", bot.getId(),
+                    target.block(), target.face(), target.item() == null ? null : target.item().getId());
+            }
             return target != null;
         }
 
@@ -198,6 +207,8 @@ final class ArchiveBotGoals {
                 // checks in a row, then canContinueToUse lets it go.
                 hiddenChecks = ArchiveBotScan.canSee(bot, level, target) ? 0 : hiddenChecks + 1;
                 if (hiddenChecks >= HIDDEN_CHECKS_ALLOWED) {
+                    LOGGER.debug("[DungeonTrain] ArchiveBot sight: bot {} dropped {} (out of sight)", bot.getId(),
+                        target.block());
                     bot.setScanning(false);
                     return;
                 }
