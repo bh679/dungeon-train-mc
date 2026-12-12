@@ -3663,6 +3663,8 @@
   "screen.dungeontrain.hack_report_picker.summary": "%s picked",
   "screen.dungeontrain.hack_report_picker.summary_inside": "%s picked, plus %s items inside containers, all checked",
   "screen.dungeontrain.hack_report_picker.none": "Pick at least one item first.",
+  "gui.dungeontrain.hack_report.open_form": "Report Hack",
+  "gui.dungeontrain.hack_report.note_hint": "Explain how you got it?",
   "chat.dungeontrain.dev_message.prefix": "[Developer] ",
   "chat.dungeontrain.discord_react.notice": "%1$s reacted %2$s to “%3$s”",
   "chat.dungeontrain.presence.online_now": "Brennan is online on Discord right now!",
