@@ -199,7 +199,8 @@ final class ConsignmentSession {
     void tick() {
         if (closed) return;
         long now = now();
-        if (pushPending && now != lastPushAt) {
+        // Not before the window is the player's open menu: a tick while it opens would drop the push.
+        if (pushPending && now != lastPushAt && player.containerMenu == menu) {
             pushPending = false;
             lastPushAt = now;
             send();
@@ -209,6 +210,17 @@ final class ConsignmentSession {
         if (dirty) refresh();
         else if (selectDirty) refreshSelected();
         else if (offerSelDirty) refreshOfferSelected();
+    }
+
+    /**
+     * Send what is pending now rather than at the next tick: the window was just opened, and its open
+     * packet has gone, so trades read before it opened reach the screen with it, on its first frame.
+     */
+    void sendNow() {
+        if (!pushPending || closed) return;
+        pushPending = false;
+        lastPushAt = now();
+        send();
     }
 
     void close() {
