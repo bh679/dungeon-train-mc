@@ -6509,7 +6509,8 @@
       "gui.dungeontrain.custom_content.card.default.tag",
       "gui.dungeontrain.custom_content.toggle.off",
       "gui.dungeontrain.options.book_author_chat.tip",
-      "gui.dungeontrain.archive.reads.points"
+      "gui.dungeontrain.archive.reads.points",
+      "gui.dungeontrain.archive.reads.request"
     ],
     "adventureitemnames": [],
     "playermob": [],

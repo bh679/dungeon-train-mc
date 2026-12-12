@@ -7145,7 +7145,8 @@
     "dungeontrain": [
       "gui.dungeontrain.support.button",
       "gui.dungeontrain.support.financial.desc",
-      "gui.dungeontrain.archive.reads.points"
+      "gui.dungeontrain.archive.reads.points",
+      "gui.dungeontrain.archive.reads.request"
     ],
     "adventureitemnames": [],
     "playermob": [],

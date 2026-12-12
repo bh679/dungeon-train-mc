@@ -7143,7 +7143,8 @@
   "source_changed": {
     "dungeontrain": [
       "advancements.dungeontrain.dungeon_train.the_enchiridion.description",
-      "gui.dungeontrain.archive.reads.points"
+      "gui.dungeontrain.archive.reads.points",
+      "gui.dungeontrain.archive.reads.request"
     ],
     "adventureitemnames": [],
     "playermob": [],

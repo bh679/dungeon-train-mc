@@ -7127,7 +7127,7 @@
   "gui.dungeontrain.archive.boards.you_none": "Wala ka pa sa board na ito",
   "gui.dungeontrain.archive.reads.points": "Mga print: %s",
   "gui.dungeontrain.archive.reads.print": "I-print",
-  "gui.dungeontrain.archive.reads.request": "Magdala ng %s × %s para sa isang print",
+  "gui.dungeontrain.archive.reads.request": "Magdala ng %1$s × %2$s para sa isang print",
   "gui.dungeontrain.archive.reads.page": "Pahina %s ng %s",
   "gui.dungeontrain.archive.reads.empty": "Dito ililista ang mga aklat na nabasa mo.",
   "gui.dungeontrain.archive.reads.by": "ni %s",
