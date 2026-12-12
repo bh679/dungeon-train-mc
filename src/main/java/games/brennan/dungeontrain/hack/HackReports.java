@@ -93,7 +93,7 @@ public final class HackReports {
             if (item != null) body.add("item", item);
             RelayOutbox outbox = RelayOutbox.get();
             outbox.capPath(REPORT_PATH, MAX_QUEUED_REPORTS);
-            outbox.enqueue(REPORT_PATH, body.toString());
+            outbox.enqueue(REPORT_PATH, body.toString(), player.getUUID());
             if (markReportedInGrace(carried, player.getGameProfile().getName(), System.currentTimeMillis())) {
                 player.getInventory().setChanged();
             }

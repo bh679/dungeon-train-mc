@@ -33,7 +33,7 @@ public final class PhotoReports {
         try {
             String uuid = player.getUUID().toString().replace("-", "");
             RelayOutbox.get().enqueue(SharedPhotos.REPORT_PATH,
-                buildPayload(uuid, photoId, reason, UUID.randomUUID().toString()).toString());
+                buildPayload(uuid, photoId, reason, UUID.randomUUID().toString()).toString(), player.getUUID());
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Photo report for {} could not be queued: {}", photoId, t.toString());
         }
