@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.VaultBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
@@ -42,6 +43,11 @@ import java.util.UUID;
  * one player gets the same reward from the same vault every time. Vanilla keeps doing the rest:
  * checking and taking the key, and remembering who has been rewarded.</p>
  *
+ * <p><b>The item on show counts.</b> Whatever the vault is showing when the key goes in has its
+ * weight multiplied by {@link #SHOWN_ITEM_WEIGHT_MULTIPLIER} in that player's Basic rolls
+ * ({@link #withShownItemBoosted}). The Best tier is left as it is: the item on show comes from the
+ * Basic entries ({@link #displayItem}).</p>
+ *
  * <p>A vault with no authored pool takes the bundled {@link #DEFAULT_PREFAB} (or
  * {@link #OMINOUS_PREFAB}), hand-copied from vanilla's trial-chamber reward tables, every time.
  * {@link #GREEN_PREFAB} starts as a copy of the ominous one.
@@ -51,6 +57,9 @@ public final class VaultLoot {
 
     /** Most items one player gets from one unlock: the pool's fill range is clamped to this. */
     public static final int VAULT_SLOTS = 9;
+
+    /** How much heavier the item on show when the key goes in weighs in that player's Basic rolls. */
+    static final int SHOWN_ITEM_WEIGHT_MULTIPLIER = 10;
 
     public static final String OMINOUS_KEY = "minecraft:ominous_trial_key";
     public static final String GREEN_KEY = "dungeontrain:dungeon_trial_key";
@@ -282,12 +291,33 @@ public final class VaultLoot {
         int carriage = vault.getInt(TAG_CARRIAGE);
         int stored = vault.getInt(TAG_DIFF);
         int diff = isGreenKey(pool.vaultKey()) ? greenDiff(stored) : stored;
-        List<ItemStack> rolled = rollTiers(pool, localPos, seed, carriage, diff, pass, registries);
+        ContainerContentsPool boosted = withShownItemBoosted(pool, shownItem(be));
+        List<ItemStack> rolled = rollTiers(boosted, localPos, seed, carriage, diff, pass, registries);
         if (vault.contains(TAG_TRAIN_CARRIAGE)) {
             OptionalInt pIdx = OptionalInt.of(vault.getInt(TAG_TRAIN_CARRIAGE));
             for (ItemStack stack : rolled) ItemProvenance.markFresh(stack, pIdx);
         }
         return Optional.of(rolled);
+    }
+
+    /** What {@code be} is showing right now. Vanilla rolls the reward before unlocking, so this is still it. */
+    private static ItemStack shownItem(BlockEntity be) {
+        return be instanceof VaultBlockEntity vault ? vault.getSharedData().getDisplayItem() : ItemStack.EMPTY;
+    }
+
+    /**
+     * {@code pool} with every Basic entry of {@code shown}'s item {@link #SHOWN_ITEM_WEIGHT_MULTIPLIER}
+     * times as heavy. By item, not entry: the player sees "a diamond", whichever entry showed it. The
+     * fill range, key and Best tier are kept. Nothing on show leaves the pool as it is.
+     */
+    static ContainerContentsPool withShownItemBoosted(ContainerContentsPool pool, ItemStack shown) {
+        if (shown.isEmpty()) return pool;
+        List<ContainerContentsEntry> entries = pool.entries().stream()
+            .map(e -> ContainerContentsRoller.resolveItem(e.itemId()) == shown.getItem()
+                ? e.withWeight(e.weight() * SHOWN_ITEM_WEIGHT_MULTIPLIER)
+                : e)
+            .toList();
+        return new ContainerContentsPool(entries, pool.fillMin(), pool.fillMax(), pool.vaultKey(), pool.best());
     }
 
     /**

@@ -17,6 +17,8 @@ public final class HackReportReply {
     /** Added when some were found hacked inside a container: "%s of them inside". */
     public static final String SENT_INSIDE_KEY = "chat.dungeontrain.hack_report.sent_inside";
     public static final String BUSY_KEY = "chat.dungeontrain.hack_report.busy";
+    /** A report with no comment (an older or modified client): say how you got it. */
+    public static final String NEED_COMMENT_KEY = "chat.dungeontrain.hack_report.need_comment";
     /** At most one "try again" line a player per this long, so a flood of reports is not a flood of replies. */
     static final long BUSY_EVERY_MS = 60_000L;
 
@@ -46,6 +48,12 @@ public final class HackReportReply {
     public static void sendBusy(ServerPlayer player) {
         if (player == null || !busyDue(player.getUUID(), System.currentTimeMillis())) return;
         player.sendSystemMessage(Component.translatable(BUSY_KEY).withStyle(ChatFormatting.GRAY));
+    }
+
+    /** A report came without the comment every report needs: tell the player, nothing was sent. */
+    public static void sendNeedComment(ServerPlayer player) {
+        if (player == null) return;
+        player.sendSystemMessage(Component.translatable(NEED_COMMENT_KEY).withStyle(ChatFormatting.RED));
     }
 
     /** True (and remembered) when {@code player} may be sent the busy line at {@code nowMs}. */

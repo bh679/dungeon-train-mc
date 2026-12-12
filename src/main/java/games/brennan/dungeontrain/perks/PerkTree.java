@@ -21,7 +21,8 @@ import java.util.function.Predicate;
  * a <b>solid</b> (requirement) path from the Engine through unlocked perks ({@link #reachableNow}); an
  * active point goes in along a path of solid or dashed lines through perks holding active points this
  * life ({@link #activeReachable}). Perks not built yet ("Coming soon") count as holding points on
- * both. Lines count either way round.</p>
+ * both, but only along solid lines: a dashed line touching a Coming soon star carries nothing, so a run
+ * of unbuilt stars never opens a perk that has no held path of its own. Lines count either way round.</p>
  *
  * <p>A class whose tier 1 perk hangs off the Engine by a <b>dashed</b> line only ({@link #gatedT1}) is
  * hidden until it is revealed ({@link #classRevealed}): until a tier 1 perk joined to that one by a line
@@ -262,9 +263,10 @@ public final class PerkTree {
     public boolean pathOpen(String id, Predicate<String> hold, Predicate<String> passThrough, boolean dashesCount) {
         Perk p = byId.get(id);
         if (p == null || p.isRoot()) return false;
+        passThrough = standIns(passThrough);
         for (String open : openSet(hold, passThrough, dashesCount)) {
             for (Link l : linksOf(open)) {
-                if (l.other(open).equals(id) && steps(l, open, hold, dashesCount)) return true;
+                if (l.other(open).equals(id) && steps(l, open, hold, passThrough, dashesCount)) return true;
             }
         }
         return false;
@@ -275,6 +277,7 @@ public final class PerkTree {
      * {@code hold} points or are {@code passThrough}. A perk joined by a carrying line to one of these is open.
      */
     Set<String> openSet(Predicate<String> hold, Predicate<String> passThrough, boolean dashesCount) {
+        passThrough = standIns(passThrough);
         Set<String> carried = new HashSet<>();
         Deque<String> queue = new ArrayDeque<>();
         carried.add(ROOT);
@@ -282,7 +285,7 @@ public final class PerkTree {
         while (!queue.isEmpty()) {
             String cur = queue.poll();
             for (Link l : linksOf(cur)) {
-                if (!steps(l, cur, hold, dashesCount)) continue;
+                if (!steps(l, cur, hold, passThrough, dashesCount)) continue;
                 String other = l.other(cur);
                 if (!byId.containsKey(other) || carried.contains(other)) continue;
                 if (hold.test(other) || passThrough.test(other)) {
@@ -294,18 +297,39 @@ public final class PerkTree {
         return carried;
     }
 
-    /** Whether a path may cross {@code l} from {@code from}: a carrying line, or the Engine's open gate. */
-    boolean steps(Link l, String from, Predicate<String> hold, boolean dashesCount) {
-        return carries(l, dashesCount) || (ROOT.equals(from) && openGate(l, hold));
+    /**
+     * Whether a path may cross {@code l} from {@code from}: a solid line, the Engine's open gate, or (when
+     * {@code dashesCount}) a dashed line with no Coming soon star at either end. A Coming soon star stands
+     * in for held points on solid lines only; otherwise Engine ┄ Drift Chance ── Bonus Blocks ┄ Luck, all
+     * unbuilt in between, opened Luck with nothing held.
+     */
+    boolean steps(Link l, String from, Predicate<String> hold, Predicate<String> passThrough, boolean dashesCount) {
+        if (l.kind() == LinkKind.REQ || (ROOT.equals(from) && openGate(l, hold))) return true;
+        if (!dashesCount || l.kind() != LinkKind.CROSS) return false;
+        return !comingSoon(from, hold, passThrough) && !comingSoon(l.other(from), hold, passThrough);
+    }
+
+    /** A star standing in for held points only because it is not built yet (the Engine never is). */
+    private static boolean comingSoon(String id, Predicate<String> hold, Predicate<String> passThrough) {
+        return !ROOT.equals(id) && passThrough.test(id) && !hold.test(id);
+    }
+
+    /**
+     * The Coming soon stars that may stand in for held points: every {@code passThrough} star but a tier 1
+     * one. A tier 1 perk opens its class, so while it is Coming soon nothing behind it opens through it
+     * (Drift Chance, 2026-12-12). Safe to apply twice.
+     */
+    Predicate<String> standIns(Predicate<String> passThrough) {
+        return id -> {
+            if (!passThrough.test(id)) return false;
+            Perk p = byId.get(id);
+            return p == null || p.isRoot() || p.tier() != 1;
+        };
     }
 
     /** Whether {@code id} is a perk of this tree (the Engine included). */
     boolean has(String id) {
         return byId.containsKey(id);
-    }
-
-    private static boolean carries(Link l, boolean dashesCount) {
-        return l.kind() == LinkKind.REQ || (dashesCount && l.kind() == LinkKind.CROSS);
     }
 
     /** Ids joined to the Engine by some chain of links, the Engine included. */

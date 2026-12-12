@@ -44,6 +44,8 @@ final class ConsignUi {
     static final int TEXT_RED = 0xFF8A1F1F;
     static final int TEXT_GREEN = 0xFF2F6B12;
     static final int TEXT_BOOK = 0xFF3A2A1A;
+    static final int ICON_FACE = 0xFF6F6F6F;
+    static final int ICON_INACTIVE = 0xFF9A9A9A;
 
     private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
     private static final ResourceLocation BUTTON_DISABLED = ResourceLocation.withDefaultNamespace("widget/button_disabled");
@@ -173,6 +175,14 @@ final class ConsignUi {
         g.fill(x + 1, y + 1, x + 12, y + 12, face);
         g.drawCenteredString(font, glyph, x + 7, y + 3, 0xFFFFFFFF);
         hot(x, y, 13, 13, onClick, List.of(tooltip));
+    }
+
+    /** A small square icon button with no tooltip; greyed out and inert while not {@code active}. */
+    void iconButton(GuiGraphics g, Font font, int x, int y, String glyph, int face, boolean active, Runnable onClick) {
+        g.fill(x, y, x + 13, y + 13, OUTLINE);
+        g.fill(x + 1, y + 1, x + 12, y + 12, active ? face : ICON_INACTIVE);
+        g.drawCenteredString(font, glyph, x + 7, y + 3, active ? 0xFFFFFFFF : 0xFFC6C6C6);
+        hot(x, y, 13, 13, active ? onClick : null, List.of());
     }
 
     // ---- the trade list (vanilla's villager screen) --------------------------------------------

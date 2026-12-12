@@ -250,6 +250,8 @@ public final class DebugCommand {
             .then(WindDebug.build())
             // /dungeontrain debug perk set|unlock|clear|list: dev builds only (perks/Perks).
             .then(PerkDebug.build())
+            // /dungeontrain debug apples [report|seed]: dev builds only, the leftover-apple cleanup (perks/AppleCleanup).
+            .then(AppleCleanupDebug.build())
             // /dungeontrain debug carriage-id [rebuild <id>|verify|back] — the id of the carriage you're in,
             // that carriage's group stood up again from an id, and a cell-by-cell check against the train.
             .then(CarriageIdDebug.build())
@@ -444,6 +446,8 @@ public final class DebugCommand {
             // /dungeontrain debug vault-roll <trial|ominous|green> [times] — rolls a vault type's default
             // reward as that many players and logs every item ([DT-vault-roll]); chat gets the tally.
             .then(VaultRollDebug.node())
+            // /dungeontrain debug live-eye-boost status | sample <prefab> [rolls] | stream start|stop (LiveEyeBoostDebug).
+            .then(LiveEyeBoostDebug.node())
             // /dungeontrain debug hacked <mark|info|registry>: the hacked-item flag (provenance.HackedItem).
             .then(HackedDebug.node())
             // /dungeontrain debug lucky-gear <level> [count] [entity] — runs the carriage difficulty pass on

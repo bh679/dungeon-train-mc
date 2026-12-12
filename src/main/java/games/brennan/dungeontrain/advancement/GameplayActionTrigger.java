@@ -57,6 +57,8 @@ import java.util.Optional;
  *   <li>{@code market_listed} / {@code market_made_offer} — listed an item, left an offer at a Riding
  *       Trader; {@code market_accepted_offer} / {@code market_offer_accepted} — collected the payment from
  *       an offer the player accepted / the item their accepted offer won ({@code market/MarketAdvancements})</li>
+ *   <li>{@code what_goes_up} — placed a gravity block that then fell up in the upside-down band
+ *       ({@code UpsideDownFallUpCredit})</li>
  * </ul>
  *
  * <p>Dark Room tab ({@code enchiridion/}), the Live Feed and Vista TVs:

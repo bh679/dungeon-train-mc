@@ -63,6 +63,11 @@ public final class MarketClient {
             return status != 200 && status != 400 && status != 409 && status != 413;
         }
 
+        /** The relay no longer accepts the sign-in proof this call carried; a fresh one would be. */
+        public boolean notProven() {
+            return status == 403 && "not_proven".equals(error());
+        }
+
         public String error() {
             if (json != null && json.has("error")) return json.get("error").getAsString();
             return status == 0 ? "unreachable" : "http_" + status;
@@ -160,7 +165,9 @@ public final class MarketClient {
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
                 .build();
             HttpResponse<String> res = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
-            return new Reply(res.statusCode(), parse(res.body()));
+            Reply r = new Reply(res.statusCode(), parse(res.body()));
+            if (r.notProven()) forgetRefusedProof(body);
+            return r;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return new Reply(0, null);
@@ -168,6 +175,26 @@ public final class MarketClient {
             LOGGER.debug("[DungeonTrain] Market {} failed: {}", sub, e.toString());
             return new Reply(0, null);
         }
+    }
+
+    /**
+     * The relay refused the proof {@code body} carried (it forgot it: a restart, or its window ran out):
+     * drop it from the cache, so every market path, the trader window, escrow retries, deliveries and the
+     * heartbeat alike, proves again on its next try instead of resending a dead proof for minutes.
+     */
+    private void forgetRefusedProof(JsonObject body) {
+        UUID uuid = uuidOf(body.has("uuid") ? body.get("uuid").getAsString() : null);
+        String serverId = body.has("serverId") ? body.get("serverId").getAsString() : null;
+        if (uuid == null || serverId == null) return;
+        LOGGER.info("[DungeonTrain] Market: the relay no longer accepts this sign-in proof; proving again");
+        games.brennan.dungeontrain.builder.relay.RelayOwnerProof.forgetRefused(baseUrl.get(), uuid, serverId);
+    }
+
+    /** A uuid as the market bodies carry it (32 hex, no dashes), or null. */
+    static UUID uuidOf(String uuid32) {
+        if (uuid32 == null || !uuid32.matches("[0-9a-fA-F]{32}")) return null;
+        return new UUID(Long.parseUnsignedLong(uuid32.substring(0, 16), 16),
+            Long.parseUnsignedLong(uuid32.substring(16), 16));
     }
 
     static JsonObject parse(String body) {

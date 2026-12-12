@@ -1,0 +1,20 @@
+{
+  "id": "perk-path-coming-soon-shortcut",
+  "version": "0.2335.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "balance"
+  ],
+  "title": "Perks need a real path back to the Engine",
+  "summary": "Luck and Drift Gift Repaid could take active points with nothing held on the way to them, through a chain of Coming soon stars. A Coming soon star now only stands in for held points along solid lines, so Luck needs points in Chest Sense and Bigger Backpacks first. The perk card points to the stars that still need points.",
+  "highlights": [
+    "Luck needs Chest Sense and Bigger Backpacks to hold points first",
+    "Coming soon stars no longer open perks across dashed lines"
+  ],
+  "pr": 3246,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

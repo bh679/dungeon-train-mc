@@ -364,6 +364,10 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.ConfigValue<String> STAR_LAYOUT;
     /** The Engine Star layouts a player can pick (client/enginestar/EngineStarLayoutChoice ids); the first is the default. */
     public static final List<String> STAR_LAYOUT_IDS = List.of("bands", "petals", "even", "dome", "steps", "wave");
+    /** Perks show as one effect each rather than the single Perks effect — see {@link #isPerkEffectsEach()}. */
+    public static final ModConfigSpec.BooleanValue PERK_EFFECTS_EACH;
+    /** One Perks effect unless the player picks one per perk. */
+    public static final boolean DEFAULT_PERK_EFFECTS_EACH = false;
 
     /**
      * Where each of the editor's three author-facing menus draws — see {@link EditorMenuSpace}.
@@ -530,6 +534,7 @@ public final class ClientDisplayConfig {
         HIDE_OTHER_ADVANCEMENT_TABS = pair.getLeft().hideOtherAdvancementTabs;
         HIDE_OTHER_ADVANCEMENT_CARDS = pair.getLeft().hideOtherAdvancementCards;
         STAR_LAYOUT = pair.getLeft().starLayout;
+        PERK_EFFECTS_EACH = pair.getLeft().perkEffectsEach;
         COMMAND_MENU_SPACE = pair.getLeft().commandMenuSpace;
         TEMPLATE_BLOCKS_MENU_SPACE = pair.getLeft().templateBlocksMenuSpace;
         CONTAINER_CONTENTS_MENU_SPACE = pair.getLeft().containerContentsMenuSpace;
@@ -1077,6 +1082,11 @@ public final class ClientDisplayConfig {
                          "changes your own view; the perks are the same. Set in Options > Dungeon Train > Train",
                          "(shown where perks are on). " + String.join(" | ", STAR_LAYOUT_IDS) + ". Default bands.")
                 .define("starLayout", STAR_LAYOUT_IDS.get(0), v -> v instanceof String str && STAR_LAYOUT_IDS.contains(str));
+        ModConfigSpec.BooleanValue perkEffectsEach = b
+                .comment("Show each perk as its own effect (its item icon, name and rank) instead of the one Perks",
+                         "effect. Only changes your own view. Set in Options > Dungeon Train > Train (shown where",
+                         "perks are on). Default false.")
+                .define("perkEffectsEach", DEFAULT_PERK_EFFECTS_EACH);
         b.pop();
 
         b.push("run");
@@ -1114,7 +1124,7 @@ public final class ClientDisplayConfig {
                 customContentLastAnswer,
                 configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, updateNoticeChat, eventReminders,
                 lowMemoryNoticeChat, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
-                starLayout,
+                starLayout, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
                 blockVariantMenuSpace,
                 editorScreenTheme, placeholderCollision,
@@ -1689,6 +1699,16 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return STAR_LAYOUT_IDS.get(0);
         String id = STAR_LAYOUT.get();
         return STAR_LAYOUT_IDS.contains(id) ? id : STAR_LAYOUT_IDS.get(0);
+    }
+
+    /** Does each perk show as its own effect? Off (one Perks effect) until the config loads. */
+    public static boolean isPerkEffectsEach() {
+        return isLoaded() ? PERK_EFFECTS_EACH.get() : DEFAULT_PERK_EFFECTS_EACH;
+    }
+
+    /** Persist the perk-effects choice. Idempotent — skips the TOML write when unchanged. */
+    public static void setPerkEffectsEach(boolean each) {
+        setCreativeFlag(PERK_EFFECTS_EACH, each);
     }
 
     public static void setStarLayout(String id) {
@@ -2660,6 +2680,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue hideOtherAdvancementTabs,
             ModConfigSpec.BooleanValue hideOtherAdvancementCards,
             ModConfigSpec.ConfigValue<String> starLayout,
+            ModConfigSpec.BooleanValue perkEffectsEach,
             ModConfigSpec.EnumValue<EditorMenuSpace> commandMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> templateBlocksMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> containerContentsMenuSpace,

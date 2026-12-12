@@ -217,6 +217,11 @@ public enum ClientOptionsTab {
          * player's view only. Shown only in a world where perks are on, so it never hints at them elsewhere.
          */
         STAR_LAYOUT("gui.dungeontrain.options.star_layout"),
+        /**
+         * One Perks effect or one effect per perk ({@code client/perks/PerksEffectClient}): this player's
+         * view only. Shown only in a world where perks are on, just before Star layout.
+         */
+        PERK_EFFECTS("gui.dungeontrain.options.perk_effects"),
 
         // --- Stream (the screen adds the viewer preview under these rows) ---
         /** Broadcast when the live headpiece goes on — the consent card's Livestreaming switch. */
@@ -501,6 +506,7 @@ public enum ClientOptionsTab {
                 }
                 // Also conditional (perks-on worlds only), so also last, after the other one.
                 if (perksOn) {
+                    rows.add(Row.PERK_EFFECTS);
                     rows.add(Row.STAR_LAYOUT);
                 }
             }

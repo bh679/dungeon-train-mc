@@ -57,7 +57,8 @@ public final class EchoEncounterEvents {
         if (!(event.getEntity().level() instanceof ServerLevel level)) return;
         // A knock into the void or lava still credits whoever struck (see KillCredit).
         RemoteEchoEncounters.onEntityDeath(level, event.getEntity(),
-                KillCredit.resolveKiller(event.getEntity(), event.getSource()).orElse(null));
+                KillCredit.resolveKiller(event.getEntity(), event.getSource()).orElse(null),
+                event.getSource().getWeaponItem());
     }
 
     @SubscribeEvent

@@ -121,7 +121,7 @@ public final class LiveHeadpieceLootGate {
                 inv.setItem(i, claimed);
             }
             if (!LiveHeadpiecePendingTag.isPending(stack)) continue;
-            inv.setItem(i, LiveEyeLootResolver.resolve(player));
+            inv.setItem(i, LiveEyeLootResolver.resolve(player, stack));
         }
         ItemStackHandler backpack = LiveEyeLootResolver.backpack(player);
         for (int i = 0; i < backpack.getSlots(); i++) {
@@ -132,7 +132,7 @@ public final class LiveHeadpieceLootGate {
                 backpack.setStackInSlot(i, claimed);
             }
             if (!LiveHeadpiecePendingTag.isPending(stack)) continue;
-            backpack.setStackInSlot(i, LiveEyeLootResolver.resolve(player));
+            backpack.setStackInSlot(i, LiveEyeLootResolver.resolve(player, stack));
         }
         enforceOne(player);
     }

@@ -23,8 +23,8 @@ import java.util.Set;
 
 /**
  * "Report hacked items: pick them": the player's inventory as a grid of slots; click to tick any number, then
- * [Report] sends them in one {@link HackReportPacket}. Opened after the {@code /reporthack} form is submitted
- * with "Hacked item" ({@link HackReportSubmit}); the slot the chat prompt was about, or else the held item,
+ * [Report] sends them in one {@link HackReportPacket}. Opened at the end of a "Hacked item" report
+ * ({@link HackReportFlowScreen}); the slot the chat prompt was about, or else the held item,
  * starts ticked. A ticked shulker, bundle or backpack has everything inside it checked by the server.
  *
  * <p>Only slot numbers leave the client: the server reads the stacks itself.</p>
@@ -59,24 +59,32 @@ public final class HackReportPickerScreen extends Screen {
     private static final int HOVER = 0x80FFFFFF;
     private static final int TICK = 0xFFFF55;
 
+    private final Screen parent;
     private final String category;
     private final String comment;
+    private final String found;
+    private final String when;
     private final String source;
     private final Set<Integer> picked = new LinkedHashSet<>();
     private boolean warnEmpty;
     private int left;
     private int top;
 
-    public HackReportPickerScreen(String category, String comment, String source, int preTicked) {
+    public HackReportPickerScreen(Screen parent, String category, String comment, String found, String when,
+                                  String source, int preTicked) {
         super(Component.translatable("screen.dungeontrain.hack_report_picker.title"));
+        this.parent = parent;
         this.category = category;
         this.comment = comment == null ? "" : comment;
+        this.found = found == null ? "" : found;
+        this.when = when == null ? "" : when;
         this.source = source;
         if (preTicked >= 0) picked.add(preTicked);
     }
 
-    /** Open the picker on the next frame (the form that submitted closes itself first). */
-    public static void open(String category, String comment, String source, int preTicked) {
+    /** Open the picker on the next frame; {@code parent} is shown again after. */
+    public static void open(Screen parent, String category, String comment, String found, String when, String source,
+                            int preTicked) {
         Minecraft mc = Minecraft.getInstance();
         mc.tell(() -> {
             if (mc.player == null) return;
@@ -85,7 +93,7 @@ public final class HackReportPickerScreen extends Screen {
                 int held = mc.player.getInventory().selected;
                 if (!mc.player.getInventory().getItem(held).isEmpty()) start = held;
             }
-            mc.setScreen(new HackReportPickerScreen(category, comment, source, start));
+            mc.setScreen(new HackReportPickerScreen(parent, category, comment, found, when, source, start));
         });
     }
 
@@ -264,8 +272,14 @@ public final class HackReportPickerScreen extends Screen {
             warnEmpty = true;
             return;
         }
-        DungeonTrainNet.sendToServer(new HackReportPacket(category, comment, source, new ArrayList<>(picked)));
+        DungeonTrainNet.sendToServer(new HackReportPacket(category, comment, found, when, source,
+            new ArrayList<>(picked)));
         onClose();
+    }
+
+    @Override
+    public void onClose() {
+        if (minecraft != null) minecraft.setScreen(parent);
     }
 
     @Override

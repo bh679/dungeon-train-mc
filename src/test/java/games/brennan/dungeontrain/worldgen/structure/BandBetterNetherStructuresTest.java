@@ -51,10 +51,11 @@ class BandBetterNetherStructuresTest {
     }
 
     @Test
-    @DisplayName("BetterNether's ore blocks are disabled in structures; its decor blocks and vanilla ores are not")
+    @DisplayName("BetterNether's ore blocks, decor blocks and vanilla ores are kept in structures")
     void disabledOreBlocks() {
-        assertTrue(DisabledModContent.isDisabledOreBlock(ResourceLocation.parse("betternether:cincinnasite_ore")));
-        assertTrue(DisabledModContent.isDisabledOreBlock(ResourceLocation.parse("betternether:nether_ruby_ore")));
+        assertFalse(DisabledModContent.isDisabledOreBlock(ResourceLocation.parse("betternether:cincinnasite_ore")));
+        assertFalse(DisabledModContent.isDisabledOreBlock(ResourceLocation.parse("betternether:nether_ruby_ore")));
+        assertTrue(DisabledModContent.isDisabledOreBlock(ResourceLocation.parse("betterend:thallasium_ore")));
         assertFalse(DisabledModContent.isDisabledOreBlock(ResourceLocation.parse("betternether:cincinnasite_forged")));
         assertFalse(DisabledModContent.isDisabledOreBlock(ResourceLocation.parse("minecraft:nether_gold_ore")));
         assertFalse(DisabledModContent.isDisabledOreBlock(null));

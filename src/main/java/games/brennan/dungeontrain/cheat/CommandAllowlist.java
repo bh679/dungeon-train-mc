@@ -175,7 +175,7 @@ public final class CommandAllowlist {
         "disk-memo status", "lod-lite status", "traingen status", "dupe-guard status",
         "chunk-saves", "nether-passes", "room-visits", "wind", "wind export", "trade-values dump",
         "mixin-guards", "mix-pick", "sphere-gravity", "comet", "transition-flatbeds", "overworld-laps",
-        "event-countdown", "sampler-pool", "mailbox status", "perk list", "carriage-id", "archive-bots status", "hacked info",
+        "event-countdown", "sampler-pool", "mailbox status", "perk list", "apples", "apples report", "carriage-id", "archive-bots status", "hacked info",
         "nap-gate # show", "market status", "market quote", "market box", "market browse",
         "market browse #", "market listing #", "lost-city-templates", "lost-city-templates status",
         "lost-city-templates at #", "cycle-layout", "cycle-layout #", "band-advancements",
@@ -183,6 +183,8 @@ public final class CommandAllowlist {
         "portal-sites probe-end #", "author-rooms", "author-rooms #", "author-rooms # #",
         "vault-roll enchants", "vault-roll trial", "vault-roll trial #", "vault-roll ominous",
         "vault-roll ominous #", "vault-roll green", "vault-roll green #",
+        // Rolls loot off-world on far carriage indices and reports the Live Eye share.
+        "live-eye-boost status", "live-eye-boost sample #", "live-eye-boost sample # #",
         // Switches that only change what goes to the server log (or set a flag to its own value).
         "ticktimers status", "ticktimers on", "ticktimers off", "gen-timing on", "gen-timing off",
         "loot-rolls on", "loot-rolls off", "seamgap-trace on", "seamgap-trace off",

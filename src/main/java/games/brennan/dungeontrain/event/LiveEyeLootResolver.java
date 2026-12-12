@@ -26,8 +26,11 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  *   <li>after seeing a Live Eye in a container, none for {@link #COOLDOWN_TICKS} (15 min);</li>
  *   <li>while anyone is broadcasting on the Live Feed only {@link #LIVE_KEEP_CHANCE} of slots stay a
  *       Live Eye ({@link ServerLiveStatus#isAnyoneLive}) — unless the Two Streams reward has its second
- *       channel free, which counts as nobody live ({@link ServerLiveStatus#isLiveForEyes}).</li>
+ *       channel free, which counts as nobody live ({@link ServerLiveStatus#isLiveForEyes});</li>
+ *   <li>a slot baked while the Live Eye boost was on, seen after it ended, stays a Live Eye only
+ *       {@link LiveEyeBoost#SPARE_KEEP_CHANCE} of the time ({@link LiveEyeBoost}).</li>
  * </ul>
+ * The first real Live Eye granted here ends the boost.
  * A granted eye stays {@link LiveHeadpiecePendingTag#isUnclaimed unclaimed} until a player takes it, and
  * is checked again on every sighting: anyone already holding a Live Eye sees it become a TV. A player
  * carries at most one ({@link #extrasOver}; enforced by {@link LiveHeadpieceLootGate}).
@@ -55,8 +58,19 @@ public final class LiveEyeLootResolver {
     /** As above; a player banned from the Live Eye by the text-filter ladder ({@code LiveModeration}) always finds a TV. */
     public static Outcome decide(boolean mayLoot, boolean holdsLiveEye, boolean onCooldown,
                                  boolean anyoneLive, boolean banned, float roll) {
+        return decide(mayLoot, holdsLiveEye, onCooldown, anyoneLive, banned, false, roll);
+    }
+
+    /**
+     * As above; {@code boostedSpare}: the slot was baked while the Live Eye boost was on and the boost has
+     * since ended, so it stays a Live Eye only under {@link LiveEyeBoost#SPARE_KEEP_CHANCE}. Both chances
+     * read the one roll, so a spare seen while someone is live keeps the lower of the two.
+     */
+    public static Outcome decide(boolean mayLoot, boolean holdsLiveEye, boolean onCooldown,
+                                 boolean anyoneLive, boolean banned, boolean boostedSpare, float roll) {
         if (banned) return Outcome.TV;
         if (!mayLoot || holdsLiveEye || onCooldown) return Outcome.TV;
+        if (boostedSpare && !LiveEyeBoost.keepBoostedSpare(roll)) return Outcome.TV;
         if (anyoneLive && roll >= LIVE_KEEP_CHANCE) return Outcome.TV;
         return Outcome.LIVE_EYE;
     }
@@ -71,14 +85,22 @@ public final class LiveEyeLootResolver {
      * a second pending slot seen in the same pass becomes a TV.
      */
     public static ItemStack resolve(ServerPlayer player) {
+        return resolve(player, ItemStack.EMPTY);
+    }
+
+    /** As {@link #resolve(ServerPlayer)} for the pending stack {@code pending} (read for its boosted stamp). */
+    public static ItemStack resolve(ServerPlayer player, ItemStack pending) {
+        boolean boostedSpare = LiveHeadpiecePendingTag.isBoosted(pending) && !LiveEyeBoost.isArmed();
         Outcome outcome = decide(
             ContentModeMirror.mayLootLiveHeadpiece(player),
             holdsLiveEye(player),
             onCooldown(player),
             ServerLiveStatus.isLiveForEyes(player.server),
             LiveModeration.isBanned(player.getUUID()),
+            boostedSpare,
             player.getRandom().nextFloat());
         if (outcome == Outcome.LIVE_EYE) {
+            LiveEyeBoost.disarm("loot");
             markSeen(player);
             ItemStack eye = new ItemStack(ModItems.LIVE_HEADPIECE.get());
             LiveHeadpiecePendingTag.markUnclaimed(eye);
@@ -120,8 +142,9 @@ public final class LiveEyeLootResolver {
         }
         if (countRealLiveEyes(container) > 0) markSeen(player);
         for (int i = 0; i < container.getContainerSize(); i++) {
-            if (!LiveHeadpiecePendingTag.isPending(container.getItem(i))) continue;
-            container.setItem(i, resolve(player));
+            ItemStack pending = container.getItem(i);
+            if (!LiveHeadpiecePendingTag.isPending(pending)) continue;
+            container.setItem(i, resolve(player, pending));
             changed = true;
         }
         return changed;

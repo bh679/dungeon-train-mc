@@ -2,7 +2,7 @@
 """Builds the Dungeon Chest screen texture from vanilla 1.21.1's chest screen (generic_54.png).
 
 Layout (matches DungeonChestMenu): the title band and one row of nine slots, then a band holding the
-three key slots and the emerald slot (Swap is drawn by the game to their right), then vanilla's player
+four key slots and the emerald slot (Swap is drawn by the game to their right), then vanilla's player
 inventory.
 
     python3 -I scripts/dungeon-chest/build-gui.py <client-extra.jar> <out.png>
@@ -17,7 +17,7 @@ TOP = 17          # title band in generic_54
 ROW = 18          # one slot row
 BAND = 23         # the key and emerald slots' band: 35..58
 KEY_FRAME_Y = 4   # slot frames inside the band (items at 40 = 35 + 4 + 1)
-FRAME_XS = (7, 25, 43, 69)  # three key slots, then the emerald slot (items at x + 1)
+FRAME_XS = (7, 25, 43, 61, 87)  # four key slots, then the emerald slot (items at x + 1)
 INVENTORY = 97    # vanilla's inventory section, the bottom of generic_54
 WIDTH = 176
 

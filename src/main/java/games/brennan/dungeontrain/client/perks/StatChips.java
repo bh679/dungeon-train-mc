@@ -187,6 +187,16 @@ final class StatChips {
         return x + Math.round(cx * scale);
     }
 
+    /** How wide {@link #render} draws {@code stats} at {@code points} with no preview, unscaled; 0 for none. */
+    static int width(Font font, List<PerkStats.Stat> stats, int points, int pad, int gap) {
+        List<List<Piece>> now = new ArrayList<>();
+        for (PerkStats.Stat s : stats) {
+            PerkStats.Value v = s.valueAt(points);
+            if (v != null) now.add(chip(s, points, v));
+        }
+        return now.isEmpty() ? 0 : rowWidth(font, now, now, false, pad, gap);
+    }
+
     /** Smallest the chip row shrinks to before chips may overrun. */
     private static final float MIN_SCALE = 0.6F;
     /** Smallest the row shrinks to while still showing the hovered point's previews. */
