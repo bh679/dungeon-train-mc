@@ -109,9 +109,9 @@
     "6,1,6": [{"state": "minecraft:tall_grass[half=lower]", "weight": 5}, {"state": "minecraft:short_grass", "weight": 25}, "minecraft:red_tulip", "minecraft:orange_tulip", "minecraft:white_tulip", "minecraft:pink_tulip", "minecraft:oxeye_daisy", "minecraft:blue_orchid", {"state": "minecraft:firefly_bush", "weight": 10}, {"state": "dungeontrain:variant_placeholder", "weight": 200}],
     "4,1,7": [{"state": "minecraft:tall_grass[half=lower]", "weight": 5}, {"state": "minecraft:short_grass", "weight": 25}, "minecraft:red_tulip", "minecraft:orange_tulip", "minecraft:white_tulip", "minecraft:pink_tulip", "minecraft:oxeye_daisy", "minecraft:blue_orchid", {"state": "minecraft:firefly_bush", "weight": 10}, {"state": "dungeontrain:variant_placeholder", "weight": 200}],
     "4,1,4": [{"state": "minecraft:tall_grass[half=lower]", "weight": 5}, {"state": "minecraft:short_grass", "weight": 25}, "minecraft:red_tulip", "minecraft:orange_tulip", "minecraft:white_tulip", "minecraft:pink_tulip", "minecraft:oxeye_daisy", "minecraft:blue_orchid", {"state": "minecraft:firefly_bush", "weight": 10}, {"state": "dungeontrain:variant_placeholder", "weight": 200}],
-    "7,1,2": [{"state": "dungeontrain:variant_placeholder", "weight": 50}, {"entity": "dungeontrain:archive_bot"}],
-    "4,1,6": [{"state": "dungeontrain:variant_placeholder", "weight": 50}, {"entity": "dungeontrain:archive_bot"}],
-    "1,1,6": [{"state": "dungeontrain:variant_placeholder", "weight": 50}, {"entity": "dungeontrain:archive_bot"}],
-    "2,1,0": [{"state": "dungeontrain:variant_placeholder", "weight": 50}, {"entity": "dungeontrain:archive_bot"}]
+    "7,1,2": { "scope": "copies", "states": [{"state": "dungeontrain:variant_placeholder", "weight": 50}, {"entity": "dungeontrain:archive_bot"}] },
+    "4,1,6": { "scope": "copies", "states": [{"state": "dungeontrain:variant_placeholder", "weight": 40}, {"entity": "dungeontrain:archive_bot"}] },
+    "1,1,6": { "scope": "copies", "states": [{"state": "dungeontrain:variant_placeholder", "weight": 40}, {"entity": "dungeontrain:archive_bot"}] },
+    "2,1,0": { "scope": "copies", "states": [{"state": "dungeontrain:variant_placeholder", "weight": 40}, {"entity": "dungeontrain:archive_bot"}] }
   }
 }
