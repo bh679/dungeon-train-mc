@@ -149,7 +149,8 @@
     3213,
     3248,
     3246,
-    3252
+    3252,
+    3253
   ],
   "entries": [
     "alchemist-perks",
@@ -297,6 +298,7 @@
     "engine-star-steadier-frames",
     "dungeon-chest-tribute-key-slot",
     "perk-path-coming-soon-shortcut",
-    "apples-tidied-when-unneeded"
+    "apples-tidied-when-unneeded",
+    "perks-show-as-effects"
   ]
 }
