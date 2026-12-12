@@ -15,7 +15,7 @@ import java.util.function.IntPredicate;
  * top/bottom rows — would read as stone from inside. {@link NetherTransitionFeature} repaints only that
  * one-block face; the mountain behind it (and its tunnel) stays stone.</p>
  */
-final class NetherRockCover {
+public final class NetherRockCover {
 
     /**
      * Crossfade columns within this many blocks (edge-waved X) of the real-Nether core are checked for a
@@ -25,6 +25,15 @@ final class NetherRockCover {
     static final int WALL_DEPTH = 16;
 
     private NetherRockCover() {}
+
+    /**
+     * What the core-facing wall repaints: overworld rock, and water — a lush pool or aquifer cell left against
+     * the core would otherwise pour down the netherrack wall. Lava and every other state are left alone.
+     */
+    static boolean isCoverable(BlockState s) {
+        if (isOverworldRock(s)) return true;
+        return s.getFluidState().getType().isSame(net.minecraft.world.level.material.Fluids.WATER);
+    }
 
     /**
      * Overworld rock the band repaints: base stone (stone, deepslate, granite, diorite, andesite, tuff),
