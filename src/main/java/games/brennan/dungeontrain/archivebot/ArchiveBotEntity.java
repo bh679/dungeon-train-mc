@@ -31,6 +31,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
 
@@ -84,6 +85,10 @@ public class ArchiveBotEntity extends PathfinderMob {
     private final Map<UUID, Long> lastHandover = new HashMap<>();
 
     private boolean scanning;
+    /** Ticks left of straight steering toward a point (no path, as on a moving carriage). */
+    private int steerTicks;
+    /** Ticks until {@link #walkTo} next asks the navigator for a path. */
+    private int pathCooldown;
     private int receiveTicks;
     private int errorTicks;
     private int fleeTicks;
@@ -145,8 +150,37 @@ public class ArchiveBotEntity extends PathfinderMob {
         if (receiveTicks > 0) return ArchiveBotState.RECEIVING;
         if (reader != null) return ArchiveBotState.INTERACT;
         if (scanning) return ArchiveBotState.SCANNING;
-        if (!getNavigation().isDone()) return ArchiveBotState.WALKING;
+        if (!getNavigation().isDone() || steerTicks > 0) return ArchiveBotState.WALKING;
         return ArchiveBotState.IDLE;
+    }
+
+    /**
+     * Head for the world point {@code goal}; call every tick while walking. Asks the navigator for a
+     * path once a second; when there is none (a moving carriage, where the world under the deck is
+     * air) it steers straight at the point instead, which inside one carriage is a short, clear walk.
+     */
+    void walkTo(Vec3 goal, double speed) {
+        if (pathCooldown <= 0) {
+            pathCooldown = ArchiveBotGoals.REPATH_TICKS;
+            if (getNavigation().moveTo(goal.x, goal.y, goal.z, speed)) {
+                steerTicks = 0;
+                return;
+            }
+            getNavigation().stop();
+            steerTicks = ArchiveBotGoals.REPATH_TICKS;
+        }
+        if (steerTicks > 0) {
+            steerTicks = Math.max(steerTicks, 2);
+            getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, speed);
+        }
+    }
+
+    /** Stop walking, path or steering. */
+    void stopWalking() {
+        getNavigation().stop();
+        steerTicks = 0;
+        pathCooldown = 0;
+        getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0);
     }
 
     ArchiveBotMemory memory() {
@@ -183,6 +217,8 @@ public class ArchiveBotEntity extends PathfinderMob {
         super.customServerAiStep();
         memory.tick(level().getGameTime());
         if (receiveTicks > 0) receiveTicks--;
+        if (steerTicks > 0) steerTicks--;
+        if (pathCooldown > 0) pathCooldown--;
         if (errorTicks > 0) errorTicks--;
         if (fleeTicks > 0 && (--fleeTicks == 0)) fleeFrom = null;
         checkReader();

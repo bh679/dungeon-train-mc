@@ -168,7 +168,7 @@ final class ArchiveBotScan {
         double bestDist = Double.MAX_VALUE;
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
-                if (dx == 0 && dz == 0) continue;
+                if (dx == 0 && dz == 0 || dx * dx + dz * dz > 4) continue;
                 for (int dy = 0; dy >= -3; dy--) {
                     BlockPos feet = block.offset(dx, dy, dz);
                     if (!standable(level, feet)) continue;
