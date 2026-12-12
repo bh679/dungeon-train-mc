@@ -66,6 +66,7 @@ public final class ProgressionUnlocks {
     /** True when an online player has unlocked {@code unlock}, or is at its Diff-Level or above now. */
     public static boolean isUnlocked(MinecraftServer server, Unlock unlock) {
         if (server == null) return true;
+        if (server.getPlayerList().getPlayerCount() == 0) return ownerUnlocked(server, unlock);
         Set<UUID> unlocked = UNLOCKED.get(unlock);
         boolean anyMarked = false;
         int maxTier = 0;
@@ -77,6 +78,17 @@ public final class ProgressionUnlocks {
             maxTier = Math.max(maxTier, currentTier(player));
         }
         return isUnlocked(anyMarked, maxTier, unlock);
+    }
+
+    /**
+     * Nobody online yet: the first train of a new singleplayer world is built before its owner logs in,
+     * so ask the owner's saved unlock directly. Rare (world creation only), so the disk read is fine. A
+     * dedicated server with nobody on stays locked until someone joins.
+     */
+    private static boolean ownerUnlocked(MinecraftServer server, Unlock unlock) {
+        com.mojang.authlib.GameProfile owner = server.getSingleplayerProfile();
+        if (owner == null || owner.getId() == null) return false;
+        return OneOffRewardMarkers.live().isGiven(owner.getId(), unlock.markerKey);
     }
 
     /** Pure rule, for tests. */
