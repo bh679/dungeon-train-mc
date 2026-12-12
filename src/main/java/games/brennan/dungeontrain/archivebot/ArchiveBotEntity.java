@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.archivebot;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.net.CloseArchivePacket;
 import games.brennan.dungeontrain.net.OpenArchivePacket;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -14,6 +15,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -77,6 +79,13 @@ public class ArchiveBotEntity extends PathfinderMob {
     /** How long the receiving and error faces hold after a hand-over. */
     static final int RECEIVE_TICKS = 40;
     static final int ERROR_TICKS = 40;
+    /** Ticks the bot stands facing a player who offered it an item. */
+    static final int FACE_TICKS = 60;
+    /** Degrees a tick the body turns toward a player it faces. */
+    static final float TURN_DEGREES = 25f;
+    /** How far ahead (blocks) the edge check looks, and the distance under which it no longer looks. */
+    private static final double STEP_LOOKAHEAD = 0.7;
+    private static final double STEP_CHECK_MIN_SQR = 0.2 * 0.2;
     /** One hand-over per player per this many ticks. */
     static final long HANDOVER_GAP_TICKS = 40;
 
@@ -92,6 +101,10 @@ public class ArchiveBotEntity extends PathfinderMob {
     private int receiveTicks;
     private int errorTicks;
     private int fleeTicks;
+    /** Who just offered the bot something, and how long it keeps facing them. */
+    @Nullable
+    private UUID giver;
+    private int faceTicks;
     @Nullable
     private UUID fleeFrom;
     @Nullable
@@ -160,6 +173,10 @@ public class ArchiveBotEntity extends PathfinderMob {
      * air) it steers straight at the point instead, which inside one carriage is a short, clear walk.
      */
     void walkTo(Vec3 goal, double speed) {
+        if (!safeStepToward(goal)) {
+            stopWalking();
+            return;
+        }
         if (pathCooldown <= 0) {
             pathCooldown = ArchiveBotGoals.REPATH_TICKS;
             if (getNavigation().moveTo(goal.x, goal.y, goal.z, speed)) {
@@ -173,6 +190,30 @@ public class ArchiveBotEntity extends PathfinderMob {
             steerTicks = Math.max(steerTicks, 2);
             getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, speed);
         }
+    }
+
+    /**
+     * On a carriage, is there floor of this carriage one step toward {@code goal}? Checked every tick
+     * while walking, so the bot never walks off the train, out of an open end, or across onto the next
+     * carriage: the cell ahead is read in this carriage's own frame, where anything past its edge is
+     * air. A step up or down one block is fine. Off the train vanilla's own ledge rules apply.
+     */
+    private boolean safeStepToward(Vec3 goal) {
+        if (!(level() instanceof ServerLevel level)) return true;
+        ArchiveBotFrame frame = ArchiveBotFrame.of(this);
+        if (!frame.onCarriage()) return true;
+        Vec3 flat = new Vec3(goal.x - getX(), 0, goal.z - getZ());
+        if (flat.lengthSqr() < STEP_CHECK_MIN_SQR) return true;
+        Vec3 ahead = position().add(flat.normalize().scale(STEP_LOOKAHEAD));
+        BlockPos cell = frame.blockAt(ahead.x, getY() + 0.01, ahead.z);
+        // Anything solid in the cell (a step, carpet, slab), under it, or one further down counts as
+        // floor; only a column of air means the edge.
+        for (int dy = 1; dy >= -2; dy--) {
+            BlockPos at = cell.offset(0, dy, 0);
+            if (!ArchiveBotFrame.loaded(level, at)) return false;
+            if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return true;
+        }
+        return false;
     }
 
     /** Stop walking, path or steering. */
@@ -197,7 +238,27 @@ public class ArchiveBotEntity extends PathfinderMob {
 
     /** Busy with a player or running: the scan and wander goals stand aside. */
     boolean isBusy() {
-        return fleeTicks > 0 || reader != null || receiveTicks > 0;
+        return fleeTicks > 0 || reader != null || receiveTicks > 0 || faceTicks > 0;
+    }
+
+    /** The player to stand still for and face: the reader, else whoever just offered an item. */
+    @Nullable
+    Player faceTarget() {
+        Player r = reader();
+        if (r != null) return r;
+        if (giver == null || faceTicks <= 0 || !(level() instanceof ServerLevel level)) return null;
+        return level.getServer().getPlayerList().getPlayer(giver);
+    }
+
+    /** Turn the whole body toward {@code target}, a step a tick, so the bot faces them, not just its head. */
+    void turnToward(Entity target) {
+        double dx = target.getX() - getX();
+        double dz = target.getZ() - getZ();
+        if (dx * dx + dz * dz < 1.0E-4) return;
+        float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
+        float next = Mth.approachDegrees(yBodyRot, yaw, TURN_DEGREES);
+        setYBodyRot(next);
+        setYRot(next);
     }
 
     @Nullable
@@ -220,6 +281,7 @@ public class ArchiveBotEntity extends PathfinderMob {
         if (steerTicks > 0) steerTicks--;
         if (pathCooldown > 0) pathCooldown--;
         if (errorTicks > 0) errorTicks--;
+        if (faceTicks > 0 && (--faceTicks == 0)) giver = null;
         if (fleeTicks > 0 && (--fleeTicks == 0)) fleeFrom = null;
         checkReader();
         setState(computeState());
@@ -264,6 +326,10 @@ public class ArchiveBotEntity extends PathfinderMob {
         if (held.isEmpty()) {
             if (!level().isClientSide && player instanceof ServerPlayer sp) openFor(sp);
             return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if (!level().isClientSide) {
+            giver = player.getUUID();
+            faceTicks = FACE_TICKS;
         }
         boolean bookish = held.is(Items.WRITABLE_BOOK) || held.is(Items.WRITTEN_BOOK);
         if (!bookish) return InteractionResult.PASS;
