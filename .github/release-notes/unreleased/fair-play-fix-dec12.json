@@ -1,12 +1,12 @@
 {
-  "id": "mob-fix-1212",
-  "version": "0.2324.0",
+  "id": "fair-play-fix-dec12",
+  "version": "0.2330.0",
   "type": "fix",
   "tags": [
     "fix"
   ],
-  "title": "Mob fix",
-  "summary": "Defeated mobs stay down.",
+  "title": "Fair play fix",
+  "summary": "A small fair play improvement.",
   "highlights": [],
   "date": "2026-12-12",
   "released": false,

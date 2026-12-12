@@ -541,7 +541,7 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
                     PlacedFeature pf = holder.value();
                     if (!placedThisStep.add(pf)) continue;
                     int seedIndex = featureIndex++;          // consumed even when LOD-lite skips: seeds stay identical
-                    // BetterNether's ores are off in DT. The decoration veto that keeps them out everywhere else
+                    // Disabled mods' ores (BetterEnd's, BoP's) are off in DT; BetterNether's are kept. The decoration veto that keeps them out everywhere else
                     // reads the feature's registry id, which remapForCore's copy no longer has, so it's asked
                     // here. After the seed index, so every other feature keeps its seed.
                     if (DisabledModContent.isDisabledOreFeature(holder.unwrapKey().map(ResourceKey::location).orElse(null))) {
