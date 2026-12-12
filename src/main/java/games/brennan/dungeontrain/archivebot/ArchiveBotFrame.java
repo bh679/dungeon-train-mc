@@ -69,6 +69,17 @@ final class ArchiveBotFrame {
         return sub == null ? null : CarriageFrame.worldPointOf(x, y, z, sub.logicalPose()::transformPosition);
     }
 
+    /**
+     * The frame point at the world point {@code world}, or {@code null} once the carriage has gone.
+     * Off the train the two are the same.
+     */
+    @Nullable
+    Vec3 toFrame(Vec3 world) {
+        if (carriage == null) return world;
+        SubLevel sub = live();
+        return sub == null ? null : sub.logicalPose().transformPositionInverse(world);
+    }
+
     /** True when the chunk holding the frame block is loaded; never loads one. */
     static boolean loaded(ServerLevel level, BlockPos pos) {
         return OnPosFallback.chunkLoadedFor(pos, key -> level.getChunkSource().getChunkNow(
