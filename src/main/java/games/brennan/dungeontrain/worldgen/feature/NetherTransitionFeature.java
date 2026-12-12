@@ -727,7 +727,8 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
         // Drain any worldgen water in the column. Scan from the motion-blocking surface (the top of any
         // water) down to the build floor; only water cells are cleared, so solid terrain is untouched.
         // Lush caves inside the mountain keep their pools and lakes, away from the track (a pool over the
-        // track tunnel would be left floating above the rails).
+        // track tunnel would be left floating above the rails). Their water can't flow into the core
+        // (FlowingFluidNetherCoreMixin), and a cell facing the core is sealed by coverCoreFacingFace.
         boolean keepLushWater = !NetherBandFloodednessDensityFunction.inTrackDryCorridor(worldZ);
         int waterTop = Math.min(worldTop, chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, dx, dz));
         for (int y = waterTop; y >= minY; y--) {
@@ -911,7 +912,7 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
 
     /**
      * The one-block face of the mountain that looks into the real-Nether core. The core carves its caverns
-     * right up to the crossfade, leaving a cliff of overworld rock; repaint the rock cells that sit beside
+     * right up to the crossfade, leaving a cliff of overworld rock; repaint the rock (and water) cells that sit beside
      * a core cell (open or solid), so from inside the Nether the wall reads netherrack while the mountain
      * behind it — and its tunnel — stay stone. Whether a neighbouring core cell is open comes from
      * the same {@link NetherCoreGeometry} density {@link NetherCoreStamp} stamps with, so it is exact even
@@ -946,7 +947,7 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
         ColumnWriter w = new ColumnWriter(chunk);
         boolean changed = false;
         for (int y = coreGeom.minCoreY(); y <= coreGeom.maxCoreY(); y++) {
-            if (!NetherRockCover.isOverworldRock(w.state(dx, y, dz))) continue;
+            if (!NetherRockCover.isCoverable(w.state(dx, y, dz))) continue;
             if (facesCore(coreSides, y)) {
                 w.set(dx, y, dz, NETHERRACK);
                 changed = true;
@@ -994,7 +995,7 @@ public class NetherTransitionFeature extends Feature<NoneFeatureConfiguration> {
         BlockState sculkStone = OthersideCore.sculkStone();
         for (int y = lo; y <= hi; y++) {
             BlockState cur = w.state(dx, y, dz);
-            if (!NetherRockCover.isOverworldRock(cur)) continue;
+            if (!NetherRockCover.isCoverable(cur)) continue;
             BlockState target = face ? sculkStone : DEEPSLATE;
             if (cur.is(target.getBlock())) continue;
             w.set(dx, y, dz, target);

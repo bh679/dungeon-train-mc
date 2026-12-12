@@ -28,6 +28,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.slf4j.Logger;
 
 import java.util.WeakHashMap;
+import org.jetbrains.annotations.Nullable;
 import java.util.function.Predicate;
 
 /**
@@ -70,7 +71,20 @@ public final class DefaultAdvancementsTab {
     /** When the player last took or looked at a photo. */
     private static long lastPhotoMoment = Long.MIN_VALUE / 2;
 
+    /** A tab a chat click asked for ({@link #openOn}); wins over the defaults once, then clears. */
+    @Nullable
+    private static ResourceLocation requestedRoot;
+
     private DefaultAdvancementsTab() {}
+
+    /** Open the advancements screen on the tab rooted at {@code root} ({@code [+Tab]} in chat). */
+    public static void openOn(ResourceLocation root) {
+        Minecraft mc = Minecraft.getInstance();
+        var connection = mc.getConnection();
+        if (connection == null) return;
+        requestedRoot = root;
+        mc.setScreen(new AdvancementsScreen(connection.getAdvancements()));
+    }
 
     @SubscribeEvent
     public static void onScreenRenderPre(ScreenEvent.Render.Pre event) {
@@ -83,7 +97,10 @@ public final class DefaultAdvancementsTab {
         if (dungeonTrain == null) return; // Tabs not synced yet — try again next frame.
         AdvancementHolder darkroom = advancements.get(DARKROOM_ROOT_ID);
         AdvancementHolder enchiridion = advancements.get(ENCHIRIDION_ROOT_ID);
-        AdvancementHolder pick = darkroom != null && wantsDarkroom() ? darkroom
+        AdvancementHolder requested = requestedRoot == null ? null : advancements.get(requestedRoot);
+        requestedRoot = null;
+        AdvancementHolder pick = requested != null ? requested
+                : darkroom != null && wantsDarkroom() ? darkroom
                 : enchiridion != null && wantsEnchiridion() ? enchiridion
                 : dungeonTrain;
         advancements.setSelectedTab(pick, true);

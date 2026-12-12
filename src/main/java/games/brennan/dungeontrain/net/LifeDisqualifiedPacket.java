@@ -40,7 +40,7 @@ public record LifeDisqualifiedPacket(List<ResourceLocation> disqualified,
         return TYPE;
     }
 
-    /** Client-bound handler — only ever runs on the physical client (mirrors {@link AdvancementsHintPacket#handle}). */
+    /** Client-bound handler — only ever runs on the physical client. */
     public static void handle(LifeDisqualifiedPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> LifeDisqualificationClient.apply(packet.disqualified(), packet.newlyLost(), packet.streakReset()));
     }

@@ -44,4 +44,16 @@ final class NetherRockCoverTest {
         assertFalse(NetherRockCover.isOverworldRock(Blocks.NETHER_GOLD_ORE.defaultBlockState()));
         assertFalse(NetherRockCover.isOverworldRock(Blocks.STONE_BRICKS.defaultBlockState()));
     }
+
+    @Test
+    @DisplayName("isCoverable: overworld rock and water (still or flowing), never air, lava or Nether blocks")
+    void coverable() {
+        assertTrue(NetherRockCover.isCoverable(Blocks.GRAVEL.defaultBlockState()));
+        assertTrue(NetherRockCover.isCoverable(Blocks.WATER.defaultBlockState()));
+        assertTrue(NetherRockCover.isCoverable(Blocks.WATER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 3)));
+        assertFalse(NetherRockCover.isCoverable(Blocks.AIR.defaultBlockState()));
+        assertFalse(NetherRockCover.isCoverable(Blocks.LAVA.defaultBlockState()));
+        assertFalse(NetherRockCover.isCoverable(Blocks.NETHERRACK.defaultBlockState()));
+    }
 }
