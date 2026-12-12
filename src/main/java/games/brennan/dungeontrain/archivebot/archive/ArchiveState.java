@@ -31,7 +31,7 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
     public static final int MAX_READS = 200;
 
     private static final int MAX_LIST = 64;
-    private static final int MAX_STRING = 256;
+    public static final int MAX_STRING = 256;
 
     /** How a number reads: a count, a duration in seconds, or blocks. */
     public enum Unit { COUNT, SECONDS, BLOCKS }

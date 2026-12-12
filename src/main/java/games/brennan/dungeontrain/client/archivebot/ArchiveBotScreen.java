@@ -43,8 +43,6 @@ public final class ArchiveBotScreen extends Screen {
     private String otherText;
     private int boardPage;
     private int readsPage;
-    /** Books printed while this screen is open, to show "Printed!" on their rows. */
-    private final java.util.Set<String> printed = new java.util.HashSet<>();
     private int bodyHeight = 1;
     private int bodyWidth = 1;
     private List<ArchiveCanvas.Hit> hits = List.of();
@@ -114,9 +112,10 @@ public final class ArchiveBotScreen extends Screen {
         send(ArchivePurpose.OTHER.id(), words);
     }
 
+    /** Print {@code key} and close the screen, so the player sees the copy land in their hands. */
     private void print(String key) {
-        printed.add(key);
         PacketDistributor.sendToServer(new ArchivePrintPacket(entityId, key));
+        onClose();
     }
 
     private void send(String purposeId, String note) {
@@ -175,7 +174,7 @@ public final class ArchiveBotScreen extends Screen {
             case LIFE_STATS -> ArchiveViews.stats(c, x, y, w, h, state.life());
             case MY_STATS -> ArchiveViews.stats(c, x, y, w, h, state.lifetime());
             case LEADERBOARDS -> ArchiveViews.boards(c, x, y, w, h, state.boards(), boardPage);
-            case MY_READS -> ArchiveViews.reads(c, x, y, w, h, state, readsPage, printed, this::print);
+            case MY_READS -> ArchiveViews.reads(c, x, y, w, h, state, readsPage, this::print);
             default -> ArchiveViews.comingSoon(c, x, y, w, h, program);
         }
     }

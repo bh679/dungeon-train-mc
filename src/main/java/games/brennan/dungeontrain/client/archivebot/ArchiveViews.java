@@ -276,7 +276,7 @@ final class ArchiveViews {
     }
 
     static void reads(ArchiveCanvas c, int x, int y, int w, int h, ArchiveState state, int page,
-                      java.util.Set<String> printed, Consumer<String> print) {
+                      Consumer<String> print) {
         c.fitted(name(ArchiveProgram.MY_READS), x, y + 1, 1.2f, w / 2, ArchiveCanvas.AMBER);
         String points = ArchiveCanvas.tr(K + "reads.points", state.printPoints());
         float ps = c.fitScale(points, 0.7f, w / 2);
@@ -293,23 +293,25 @@ final class ArchiveViews {
         for (int i = 0; i < per; i++) {
             int idx = p * per + i;
             if (idx >= reads.size()) break;
-            readRow(c, x, top + i * 22, w, 20, reads.get(idx), state.printPoints(), printed.contains(reads.get(idx).key()), print);
+            readRow(c, x, top + i * 22, w, 20, reads.get(idx), state.printPoints(), print);
         }
         String foot = state.printPoints() > 0 ? "" : ArchiveCanvas.tr(K + "reads.next_point", state.toNextPoint());
         if (pages > 1) foot = (foot.isEmpty() ? "" : foot + "  ") + ArchiveCanvas.tr(K + "reads.page", p + 1, pages);
         c.fitted(foot, x, y + h - 8, 0.6f, w, ArchiveCanvas.DIM);
     }
 
+    /** A 5x3 pixel up-arrow (the vote mark), its left edge at {@code x}. */
+    private static void upArrow(ArchiveCanvas c, int x, int y) {
+        c.fill(x + 2, y, 1, 1, ArchiveCanvas.AMBER);
+        c.fill(x + 1, y + 1, 3, 1, ArchiveCanvas.AMBER);
+        c.fill(x, y + 2, 5, 1, ArchiveCanvas.AMBER);
+    }
+
     private static void readRow(ArchiveCanvas c, int x, int y, int w, int rh, ArchiveState.Read r, int points,
-                                boolean printed, Consumer<String> print) {
+                                Consumer<String> print) {
         c.box(x, y, w, rh, ArchiveCanvas.FAINT);
         int right = x + w - 3;
-        if (printed) {
-            String done = ArchiveCanvas.tr(K + "reads.printed");
-            right -= c.width(done, 0.7f);
-            c.text(done, right, y + 6, 0.7f, ArchiveCanvas.AMBER);
-            right -= 6;
-        } else if (r.printable()) {
+        if (r.printable()) {
             String label = ArchiveCanvas.tr(K + "reads.print");
             int bw = c.width(label, 0.7f) + 8;
             right -= bw;
@@ -326,9 +328,11 @@ final class ArchiveViews {
             right -= 6;
         }
         if (r.up() >= 0) {
-            String votes = "\u25B2 " + r.up();
+            String votes = Integer.toString(r.up());
             right -= c.width(votes, 0.7f);
             c.text(votes, right, y + 6, 0.7f, ArchiveCanvas.AMBER);
+            right -= 7;
+            upArrow(c, right, y + 7);
             right -= 6;
         }
         // Titles and authors are the books' own words: drawn as written, never upper-cased.

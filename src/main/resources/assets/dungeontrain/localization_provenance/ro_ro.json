@@ -8,7 +8,10 @@
     "discordpresence": "*"
   },
   "source_changed": {
-    "dungeontrain": [],
+    "dungeontrain": [
+      "gui.dungeontrain.archive.reads.points",
+      "gui.dungeontrain.archive.reads.next_point"
+    ],
     "adventureitemnames": [],
     "playermob": [],
     "discordpresence": []

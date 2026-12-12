@@ -7131,7 +7131,6 @@
       "gui.dungeontrain.archive.boards.you_none",
       "gui.dungeontrain.archive.reads.points",
       "gui.dungeontrain.archive.reads.print",
-      "gui.dungeontrain.archive.reads.printed",
       "gui.dungeontrain.archive.reads.next_point",
       "gui.dungeontrain.archive.reads.page",
       "gui.dungeontrain.archive.reads.empty",
@@ -7145,7 +7144,9 @@
   "source_changed": {
     "dungeontrain": [
       "gui.dungeontrain.support.button",
-      "gui.dungeontrain.support.financial.desc"
+      "gui.dungeontrain.support.financial.desc",
+      "gui.dungeontrain.archive.reads.points",
+      "gui.dungeontrain.archive.reads.next_point"
     ],
     "adventureitemnames": [],
     "playermob": [],

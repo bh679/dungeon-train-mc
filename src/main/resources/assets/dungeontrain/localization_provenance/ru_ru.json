@@ -6297,7 +6297,6 @@
       "gui.dungeontrain.archive.boards.you_none",
       "gui.dungeontrain.archive.reads.points",
       "gui.dungeontrain.archive.reads.print",
-      "gui.dungeontrain.archive.reads.printed",
       "gui.dungeontrain.archive.reads.next_point",
       "gui.dungeontrain.archive.reads.page",
       "gui.dungeontrain.archive.reads.empty",
@@ -6509,7 +6508,9 @@
       "gui.dungeontrain.custom_content.card.custom.tag",
       "gui.dungeontrain.custom_content.card.default.tag",
       "gui.dungeontrain.custom_content.toggle.off",
-      "gui.dungeontrain.options.book_author_chat.tip"
+      "gui.dungeontrain.options.book_author_chat.tip",
+      "gui.dungeontrain.archive.reads.points",
+      "gui.dungeontrain.archive.reads.next_point"
     ],
     "adventureitemnames": [],
     "playermob": [],

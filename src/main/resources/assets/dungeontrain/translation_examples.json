@@ -20287,10 +20287,10 @@
     "2": { "label": "your score, already formatted (a time, a count or a distance)", "examples": ["2:08:23", "18044m"] }
   },
   "gui.dungeontrain.archive.reads.points": {
-    "1": { "label": "print points the player can spend", "examples": ["0", "3"] }
+    "1": { "label": "how many books the player can print", "examples": ["0", "3"] }
   },
   "gui.dungeontrain.archive.reads.next_point": {
-    "1": { "label": "how many more books to give before the next print point", "examples": ["1", "7"] }
+    "1": { "label": "how many more books to give before they can print another", "examples": ["1", "7"] }
   },
   "gui.dungeontrain.archive.reads.page": {
     "1": { "label": "the page of the list shown", "examples": ["1", "2"] },

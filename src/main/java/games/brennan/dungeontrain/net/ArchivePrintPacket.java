@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  */
 public record ArchivePrintPacket(int entityId, String bookKey) implements CustomPacketPayload {
 
-    private static final int MAX = 128;
+    private static final int MAX = games.brennan.dungeontrain.archivebot.archive.ArchiveState.MAX_STRING;
 
     public static final Type<ArchivePrintPacket> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "archive_print"));
