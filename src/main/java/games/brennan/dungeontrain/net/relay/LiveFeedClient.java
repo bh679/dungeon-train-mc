@@ -45,10 +45,29 @@ public final class LiveFeedClient {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    private static final HttpClient RELAY = HttpClient.newBuilder()
-        .version(HttpClient.Version.HTTP_1_1) // the relay is bare Node; avoid h2c
-        .connectTimeout(Duration.ofSeconds(8))
-        .build();
+    /** The relay calls' shared client: refreshed when idle, dead sockets retried (see {@link RelayConnection}). */
+    private static final RelayConnection RELAY = new RelayConnection("Live", LiveFeedClient::newRelayClient);
+
+    /**
+     * The POST routes safe to send again when a first send may or may not have reached the relay: each
+     * answers a repeat as it did the first (dp-relay: presign re-signs, stop/died/mark set their time once,
+     * died keeps the open takeover window, join/closecall/chat-died repeat quietly, takeover routes hand
+     * back the same ticket or poll, gift/viewers reads, gift/withdraw finds nothing left). Every other POST
+     * is sent once, on a fresh connection: chat lines and moments would post twice, a claim would start a
+     * second session, and gift/report routes answer a repeat with 409/404 that callers read as failure.
+     */
+    static final java.util.Set<String> RESENDABLE_POSTS = java.util.Set.of(
+        "/live/presign", "/live/stop", "/live/died/mark", "/live/died",
+        "/live/chat/join", "/live/closecall", "/live/chat/died",
+        "/live/gift/viewers", "/live/gift/withdraw",
+        "/live/takeover/accept", "/live/takeover/request", "/live/takeover/cancel");
+
+    private static HttpClient newRelayClient() {
+        return HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1) // the relay is bare Node; avoid h2c
+            .connectTimeout(Duration.ofSeconds(8))
+            .build();
+    }
     private static final HttpClient STORAGE = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(10))
         .build();
@@ -940,7 +959,7 @@ public final class LiveFeedClient {
         String path = chatPath(since, room, lang, reads);
         HttpRequest req = HttpRequest.newBuilder(URI.create(base + path))
             .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
-        return send(RELAY, req);
+        return send(RELAY, req, true);
     }
 
     /**
@@ -950,7 +969,7 @@ public final class LiveFeedClient {
     public static CompletableFuture<Result> chatSources(String base) {
         HttpRequest req = HttpRequest.newBuilder(URI.create(base + "/live/chat/sources"))
             .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
-        return send(RELAY, req);
+        return send(RELAY, req, true);
     }
 
     /** The chat read path: {@code since} when known, {@code room} when one stream's room is named. Pure. */
@@ -1417,7 +1436,7 @@ public final class LiveFeedClient {
         if (!ticket.matches("[0-9a-f]{16,128}")) return CompletableFuture.completedFuture(false);
         HttpRequest req = HttpRequest.newBuilder(URI.create(base() + "/live/takeover/verify?ticket=" + ticket + "&uuid=" + uuid))
             .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
-        return send(RELAY, req).handle((r, t) -> r != null && r.ok()
+        return send(RELAY, req, true).handle((r, t) -> r != null && r.ok()
             && r.body().has("valid") && r.body().get("valid").getAsBoolean());
     }
 
@@ -1482,7 +1501,7 @@ public final class LiveFeedClient {
         String path = withRemovedOffer(statusPath(viewer, ranked, name, headTv, secondSlot));
         HttpRequest req = HttpRequest.newBuilder(URI.create(viewerBase(channel) + path))
             .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
-        return send(RELAY, req);
+        return send(RELAY, req, true);
     }
 
     /**
@@ -1716,22 +1735,38 @@ public final class LiveFeedClient {
     static CompletableFuture<Result> get(String path) {
         HttpRequest req = HttpRequest.newBuilder(URI.create(base() + path))
             .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
-        return send(RELAY, req);
+        return send(RELAY, req, true);
     }
 
     private static CompletableFuture<Result> post(String base, String path, JsonObject body) {
+        return post(RELAY, base, path, body);
+    }
+
+    /** POST {@code body} to {@code base + path} on {@code relay}; resent on a dead socket only if {@link #RESENDABLE_POSTS} names it. */
+    static CompletableFuture<Result> post(RelayConnection relay, String base, String path, JsonObject body) {
         HttpRequest req = HttpRequest.newBuilder(URI.create(base + path))
             .timeout(RELAY_TIMEOUT)
             .header("Content-Type", "application/json")
             .header("Accept", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
             .build();
-        return send(RELAY, req);
+        return send(relay, req, RESENDABLE_POSTS.contains(path));
     }
 
-    private static CompletableFuture<Result> send(HttpClient client, HttpRequest req) {
+    /** GET {@code url} on {@code relay}; a read, so resent on a dead socket. */
+    static CompletableFuture<Result> getUrl(RelayConnection relay, String url) {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+            .timeout(RELAY_TIMEOUT).header("Accept", "application/json").GET().build();
+        return send(relay, req, true);
+    }
+
+    /**
+     * Send {@code req} to the relay. {@code resendable}: safe to repeat, so the shared client is used and a
+     * dead socket is retried on a fresh one; otherwise it is sent once, on a fresh connection of its own.
+     */
+    private static CompletableFuture<Result> send(RelayConnection relay, HttpRequest req, boolean resendable) {
         try {
-            return client.sendAsync(req, HttpResponse.BodyHandlers.ofString())
+            return (resendable ? relay.sendAsync(req, true) : relay.sendOnceFresh(req))
                 .thenApply(resp -> new Result(resp.statusCode(), parse(resp.body()), null))
                 .exceptionally(t -> {
                     LOGGER.debug("[DungeonTrain] live relay call failed: {}", t.toString());
