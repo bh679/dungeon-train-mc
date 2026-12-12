@@ -1,0 +1,17 @@
+{
+  "id": "nether-ores-and-statues",
+  "version": "0.2324.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "world",
+    "loot"
+  ],
+  "title": "New ores in the Nether",
+  "summary": "New ores now turn up in parts of the Nether, along with a set of building blocks to craft from them. The statues in Nether cities can now be taken home.",
+  "highlights": [],
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
