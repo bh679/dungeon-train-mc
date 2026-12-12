@@ -7106,6 +7106,7 @@
   "gui.dungeontrain.broker.error.too_many_offers": "Je hebt te veel wachtende biedingen.",
   "gui.dungeontrain.broker.error.listing_full": "Die advertentie kan geen biedingen meer aannemen.",
   "gui.dungeontrain.broker.error.inventory_full": "Maak eerst ruimte in je inventaris.",
+  "chat.dungeontrain.broker.left_with_trader": "Je inventaris en rugzak zijn vol, dus de rest blijft bij de Meerijdende handelaar. Maak ruimte en haal het op bij een willekeurige Meerijdende handelaar.",
   "gui.dungeontrain.broker.error.world_closed": "De markt opent niet in een oudere kopie van een wereld.",
   "gui.dungeontrain.broker.error.pending": "De markt is traag. Je voorwerpen zijn veilig en het wordt opnieuw geprobeerd.",
   "gui.dungeontrain.broker.error.no_terms": "Vraag eerst iets of schrijf een notitie.",

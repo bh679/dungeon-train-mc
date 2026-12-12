@@ -47,6 +47,8 @@ public final class MarketService {
 
     /** Stacks per ask, payment and offer (the relay's limit). */
     public static final int MAX_STACKS = 8;
+    /** Chat line: items from a deal stayed with the Riding Trader because the inventory and backpack were full. */
+    public static final String LEFT_WITH_TRADER = "chat.dungeontrain.broker.left_with_trader";
 
     private static volatile MarketClient client;
     /**
@@ -366,7 +368,7 @@ public final class MarketService {
             String lotId = r.data().get("lotId").getAsString();
             ServerPlayer p = server.getPlayerList().getPlayer(player.getUUID());
             if (p == null) return CompletableFuture.completedFuture(r);
-            return collect(p, List.of(lotId)).thenApply(c -> r);
+            return collect(p, List.of(lotId)).thenApply(c -> tellLeft(server, player.getUUID(), c, 1, r));
         });
     }
 
@@ -421,8 +423,23 @@ public final class MarketService {
             r.data().getAsJsonArray("lotIds").forEach(e -> lotIds.add(e.getAsString()));
             ServerPlayer p = server.getPlayerList().getPlayer(player.getUUID());
             if (p == null || lotIds.isEmpty()) return CompletableFuture.completedFuture(r);
-            return collect(p, lotIds).thenApply(c -> r);
+            return collect(p, lotIds).thenApply(c -> tellLeft(server, player.getUUID(), c, lotIds.size(), r));
         });
+    }
+
+    /**
+     * After an on-the-spot collect: when some of the {@code requested} lots stayed in the Collect box because
+     * the inventory and backpack were full, say so in chat. Returns {@code r} unchanged. Server thread.
+     */
+    private static MarketResult tellLeft(MinecraftServer server, UUID playerId, MarketResult collected, int requested,
+                                         MarketResult r) {
+        if (MarketDelivery.leftForLackOfRoom(collected, requested) == 0) return r;
+        ServerPlayer p = server.getPlayerList().getPlayer(playerId);
+        if (p != null) {
+            p.sendSystemMessage(net.minecraft.network.chat.Component.translatable(LEFT_WITH_TRADER)
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+        return r;
     }
 
     public static CompletableFuture<MarketResult> reject(ServerPlayer player, String offerId) {

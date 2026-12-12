@@ -7032,6 +7032,7 @@
   "gui.dungeontrain.broker.error.too_many_offers": "Bạn có quá nhiều đề nghị đang chờ.",
   "gui.dungeontrain.broker.error.listing_full": "Món rao bán đó không nhận thêm đề nghị.",
   "gui.dungeontrain.broker.error.inventory_full": "Hãy dọn chỗ trong túi đồ trước.",
+  "chat.dungeontrain.broker.left_with_trader": "Túi đồ và ba lô của bạn đã đầy, nên phần còn lại được giữ ở Thương nhân trên tàu. Hãy dọn chỗ rồi nhận lại từ bất kỳ Thương nhân trên tàu nào.",
   "gui.dungeontrain.broker.error.world_closed": "Chợ không mở trong bản sao cũ của một thế giới.",
   "gui.dungeontrain.broker.error.pending": "Chợ đang chậm. Vật phẩm của bạn an toàn và sẽ được thử lại.",
   "gui.dungeontrain.broker.error.no_terms": "Hãy yêu cầu thứ gì đó hoặc viết ghi chú trước.",
