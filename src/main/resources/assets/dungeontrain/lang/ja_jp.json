@@ -3046,6 +3046,8 @@
   "screen.dungeontrain.hack_report_picker.summary": "%s個選択中",
   "screen.dungeontrain.hack_report_picker.summary_inside": "%s個選択中、さらにコンテナの中の%s個、すべて調べます",
   "screen.dungeontrain.hack_report_picker.none": "まずアイテムを1つ以上選んでください。",
+  "gui.dungeontrain.hack_report.open_form": "ハックを報告",
+  "gui.dungeontrain.hack_report.note_hint": "どうやって手に入れたか説明してください",
   "chat.dungeontrain.dev_message.prefix": "[開発者] ",
   "chat.dungeontrain.discord_react.notice": "%1$sが「%3$s」に%2$sでリアクションしました",
   "chat.dungeontrain.presence.online_now": "Brennanは今、Discordにオンラインです！",

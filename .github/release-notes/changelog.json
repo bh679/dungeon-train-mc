@@ -44797,6 +44797,72 @@
       "released": true,
       "released_in": "v0.2329.0",
       "released_at": "2026-12-12T13:12:44Z"
+    },
+    {
+      "id": "echo-report-kill-weapon",
+      "version": "0.2328.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "mobs"
+      ],
+      "title": "Echo stories name your weapon",
+      "summary": "When you finish off an echo, its encounter story on Discord now names the weapon you used instead of just your hand.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2332.0",
+      "released_at": "2026-12-12T14:03:03Z"
+    },
+    {
+      "id": "fair-play-fix-dec12",
+      "version": "0.2330.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2332.0",
+      "released_at": "2026-12-12T14:03:03Z"
+    },
+    {
+      "id": "report-replies",
+      "version": "0.2328.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Report replies",
+      "summary": "Brennan can now write back about a hack report you sent. His reply shows in your chat the next time you play.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2332.0",
+      "released_at": "2026-12-12T14:03:03Z"
+    },
+    {
+      "id": "riding-trader-trades-ready",
+      "version": "0.2331.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "loot",
+        "ui"
+      ],
+      "title": "Riding Traders are ready to trade",
+      "summary": "Riding Traders now have their trades ready when you open them, instead of showing an empty list for a few seconds.",
+      "highlights": [],
+      "pr": 3243,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2332.0",
+      "released_at": "2026-12-12T14:03:03Z"
     }
   ]
 }
