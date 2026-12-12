@@ -260,7 +260,7 @@ final class ClientOptionsTabTest {
 
         // 92 rows (section titles and the perks-only Perk effects and Star layout included), five (the Live Feed's frame-rate costs) listed on
         // Performance as well as Stream.
-        assertEquals(102, rows.size());
+        assertEquals(103, rows.size());
         assertEquals(EnumSet.allOf(ClientOptionsTab.Row.class), EnumSet.copyOf(rows),
                 "every Row constant must appear in some tab when all conditions hold");
     }
@@ -542,6 +542,8 @@ final class ClientOptionsTabTest {
         assertFalse(survival.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCKS_IN_SEARCH));
         assertTrue(creative.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCK_TABS));
         assertTrue(creative.contains(ClientOptionsTab.Row.CREATIVE_MOD_BLOCKS_IN_SEARCH));
-        assertEquals(survival.size() + 2, creative.size());
+        assertFalse(survival.contains(ClientOptionsTab.Row.BETTER_NETHER_TABS));
+        assertTrue(creative.contains(ClientOptionsTab.Row.BETTER_NETHER_TABS));
+        assertEquals(survival.size() + 3, creative.size());
     }
 }

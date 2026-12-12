@@ -60,10 +60,14 @@ public final class DisabledModContent {
     static final Set<String> KEPT_MOD_ENCHANTMENTS = Set.of(
         "deeperdarker:sculk_smite", "deeperdarker:catalysis", "deeperdarker:reverberation");
 
-    /** Mods whose own creative tabs are hidden by default: the ones above, plus VanillaBackport — its gear is
-     *  kept — and Exposure with its Polaroid add-on, whose one item players get is DT's own disposable camera, and Creeper Overhaul (its spawn eggs and tiny cactus). */
+    /** BetterNether's namespace: its tabs show by default, under a setting of their own ({@link #isBetterNetherTab}). */
+    private static final String BETTER_NETHER = "betternether";
+
+    /** Mods whose own creative tabs the mod-tab settings decide on: the ones above, plus VanillaBackport — its gear is
+     *  kept — and Exposure with its Polaroid add-on, whose one item players get is DT's own disposable camera, and Creeper
+     *  Overhaul (its spawn eggs and tiny cactus). BetterNether's show by default ({@link #isHiddenModCreativeTab}). */
     private static final Set<String> HIDDEN_TAB_NAMESPACES =
-        Set.of("betternether", "betterend", "biomesoplenty", "vanillabackport", "exposure", "exposure_polaroid",
+        Set.of(BETTER_NETHER, "betterend", "biomesoplenty", "vanillabackport", "exposure", "exposure_polaroid",
             "creeperoverhaul");
 
     /**
@@ -208,6 +212,19 @@ public final class DisabledModContent {
      *  the client's two creative settings say otherwise — see {@link DisabledModCreativeTabs}. */
     public static boolean isBiomeModCreativeTab(ResourceLocation tabId) {
         return tabId != null && HIDDEN_TAB_NAMESPACES.contains(tabId.getNamespace());
+    }
+
+    /** A BetterNether creative tab ({@code betternether:blocks_tab}, …), which has a setting of its own. */
+    public static boolean isBetterNetherTab(ResourceLocation tabId) {
+        return tabId != null && BETTER_NETHER.equals(tabId.getNamespace());
+    }
+
+    /**
+     * A biome mod's tab that the two mod-tab settings decide on: every {@link #isBiomeModCreativeTab} tab, less
+     * BetterNether's while {@code betterNetherShown}, which then shows and is searchable whatever those say.
+     */
+    public static boolean isHiddenModCreativeTab(ResourceLocation tabId, boolean betterNetherShown) {
+        return isBiomeModCreativeTab(tabId) && !(betterNetherShown && isBetterNetherTab(tabId));
     }
 
     /** An item of a mod that fills vanilla's tabs instead of its own ({@link #HIDDEN_ITEM_NAMESPACES}). */

@@ -1375,6 +1375,11 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
 
             // The biome mods' creative tabs and their search entries, both hidden by default. The
             // tabs are rebuilt on the spot so the change shows without a relog.
+            // BetterNether's tabs have a switch of their own and are on by default.
+            case BETTER_NETHER_TABS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isBetterNetherTabs(), on -> {
+                ClientDisplayConfig.setBetterNetherTabs(on);
+                CreativeTabRefresh.rebuild();
+            }), key + ".tip");
             case CREATIVE_MOD_BLOCK_TABS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isCreativeModBlockTabs(), on -> {
                 ClientDisplayConfig.setCreativeModBlockTabs(on);
                 CreativeTabRefresh.rebuild();
