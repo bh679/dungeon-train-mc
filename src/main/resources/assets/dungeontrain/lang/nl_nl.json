@@ -3097,6 +3097,8 @@
   "screen.dungeontrain.hack_report_picker.summary": "%s gekozen",
   "screen.dungeontrain.hack_report_picker.summary_inside": "%s gekozen, plus %s voorwerpen in containers, allemaal gecontroleerd",
   "screen.dungeontrain.hack_report_picker.none": "Kies eerst minstens één voorwerp.",
+  "gui.dungeontrain.hack_report.open_form": "Hack melden",
+  "gui.dungeontrain.hack_report.note_hint": "Leg uit hoe je het kreeg?",
   "chat.dungeontrain.dev_message.prefix": "[Ontwikkelaar] ",
   "chat.dungeontrain.discord_react.notice": "%1$s reageerde met %2$s op \"%3$s\"",
   "chat.dungeontrain.presence.online_now": "Brennan is nu online op Discord!",
