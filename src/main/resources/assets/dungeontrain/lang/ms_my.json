@@ -3037,6 +3037,8 @@
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan telah menyemak laporan hack anda: anda boleh menyimpannya. Ia kini ditanda Digodam, Disahkan.",
   "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan telah menyemak laporan hack anda: anda boleh menyimpannya. Ia akan ditanda Digodam, Disahkan apabila anda membuka tempatnya atau mengambilnya.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan telah menyemak laporan hack anda. Terima kasih kerana melaporkannya.",
+  "chat.dungeontrain.hack_report.reply": "Brennan membalas:",
+  "chat.dungeontrain.hack_report.reply_only": "Brennan membalas laporan hack anda:",
   "screen.dungeontrain.hack_report_picker.title": "Laporkan item hack: pilih item tersebut",
   "screen.dungeontrain.hack_report_picker.report": "Lapor",
   "screen.dungeontrain.hack_report_picker.report.tip": "Hantar item yang dipilih kepada Brennan. Semua isi bekas yang dipilih turut diperiksa.",

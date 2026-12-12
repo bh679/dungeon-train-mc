@@ -3088,6 +3088,8 @@
   "chat.dungeontrain.hack_report.outcome_keep": "O Brennan analisou a tua denúncia de hack: podes ficar com ele. Está agora marcado como Hackeado, Verificado.",
   "chat.dungeontrain.hack_report.outcome_keep_later": "O Brennan analisou a tua denúncia de hack: podes ficar com ele. Vai aparecer como Hackeado, Verificado quando abrires onde está ou o apanhares.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "O Brennan analisou a tua denúncia de hack. Obrigado por denunciares.",
+  "chat.dungeontrain.hack_report.reply": "O Brennan respondeu:",
+  "chat.dungeontrain.hack_report.reply_only": "O Brennan respondeu à tua denúncia de hack:",
   "screen.dungeontrain.hack_report_picker.title": "Denunciar itens hackeados: escolhe os itens",
   "screen.dungeontrain.hack_report_picker.report": "Denunciar",
   "screen.dungeontrain.hack_report_picker.report.tip": "Envia os itens escolhidos ao Brennan. Tudo o que estiver dentro de um contentor escolhido também é verificado.",

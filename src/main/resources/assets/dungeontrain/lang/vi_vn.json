@@ -3037,6 +3037,8 @@
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan đã xem báo cáo hack của bạn: bạn được giữ nó. Giờ nó được đánh dấu Bị hack, Đã xác minh.",
   "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan đã xem báo cáo hack của bạn: bạn được giữ nó. Nó sẽ hiện Bị hack, Đã xác minh khi bạn mở nơi nó đang nằm hoặc nhặt nó lên.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan đã xem báo cáo hack của bạn. Cảm ơn bạn đã báo cáo.",
+  "chat.dungeontrain.hack_report.reply": "Brennan đã trả lời:",
+  "chat.dungeontrain.hack_report.reply_only": "Brennan đã trả lời báo cáo hack của bạn:",
   "screen.dungeontrain.hack_report_picker.title": "Báo cáo vật phẩm hack: chọn chúng",
   "screen.dungeontrain.hack_report_picker.report": "Báo cáo",
   "screen.dungeontrain.hack_report_picker.report.tip": "Gửi các vật phẩm đã chọn tới Brennan. Mọi thứ trong hộp chứa đã chọn cũng được kiểm tra.",
