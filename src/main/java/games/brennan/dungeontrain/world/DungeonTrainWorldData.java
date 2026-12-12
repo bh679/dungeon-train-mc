@@ -1275,6 +1275,19 @@ public final class DungeonTrainWorldData extends SavedData {
         return customContentChoice;
     }
 
+    /**
+     * Does a saved {@code data} compound of this SavedData carry any of the world's permanent Free Play
+     * flags? Read from disk when the world itself isn't open (crash recovery), so the keys and their
+     * types stay here, next to {@link #save}. Two of the five are labels: set means non-empty.
+     */
+    public static boolean isFreePlayFlagged(CompoundTag data) {
+        return data.getBoolean(TAG_PORTAL_RATE_TUNED)
+            || data.getBoolean(TAG_KEEP_INVENTORY_USED)
+            || !data.getString(TAG_SERVER_COMMAND_FREE_PLAY).isEmpty()
+            || !data.getString(TAG_WORLD_SETTING_FREE_PLAY).isEmpty()
+            || data.getBoolean(TAG_PLAYER_FREE_PLAY);
+    }
+
     /** True once this world's portal rate has been retuned — see {@link #portalRateTuned}. */
     public boolean isPortalRateTuned() {
         return portalRateTuned;
