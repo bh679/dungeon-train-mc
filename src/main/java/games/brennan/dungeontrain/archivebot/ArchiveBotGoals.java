@@ -87,7 +87,7 @@ final class ArchiveBotGoals {
         }
     }
 
-    /** While a player has the bot's archive open: stand still and face them. */
+    /** While a player has the bot's archive open, or just offered it an item: stand still and face them. */
     static final class StayWithReader extends Goal {
         private final ArchiveBotEntity bot;
 
@@ -98,7 +98,7 @@ final class ArchiveBotGoals {
 
         @Override
         public boolean canUse() {
-            return bot.reader() != null;
+            return bot.faceTarget() != null;
         }
 
         @Override
@@ -113,8 +113,10 @@ final class ArchiveBotGoals {
 
         @Override
         public void tick() {
-            Player reader = bot.reader();
-            if (reader != null) bot.getLookControl().setLookAt(reader, 30f, 30f);
+            Player target = bot.faceTarget();
+            if (target == null) return;
+            bot.getLookControl().setLookAt(target, 30f, 30f);
+            bot.turnToward(target);
         }
     }
 
