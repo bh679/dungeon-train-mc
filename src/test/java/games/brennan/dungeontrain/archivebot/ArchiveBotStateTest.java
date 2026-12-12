@@ -15,6 +15,7 @@ class ArchiveBotStateTest {
         assertEquals(3, ArchiveBotState.RECEIVING.id());
         assertEquals(4, ArchiveBotState.INTERACT.id());
         assertEquals(5, ArchiveBotState.ERROR.id());
+        assertEquals(6, ArchiveBotState.THINKING.id());
     }
 
     @Test

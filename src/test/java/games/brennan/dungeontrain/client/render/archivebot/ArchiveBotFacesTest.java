@@ -60,6 +60,9 @@ class ArchiveBotFacesTest {
         assertEquals(Face.HAPPY, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_RECEIVING, 0, 1).face());
         assertEquals(Face.MENU, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_INTERACT, 0, 1).face());
         assertEquals(Face.ERROR, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_ERROR, 0, 1).face());
+        assertEquals(Face.THINK, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_THINKING, 0, 1).face());
+        // Thinking never dozes off, however long it lasts.
+        assertEquals(Face.THINK, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_THINKING, 2 * ArchiveBotFaces.SLEEP_AFTER_MS, 1).face());
         assertEquals(Face.IDLE1, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_IDLE, 0, 1).face());
         assertEquals(Face.IDLE1, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_WALKING, 0, 1).face());
     }

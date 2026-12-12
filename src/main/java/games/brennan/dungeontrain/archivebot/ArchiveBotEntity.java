@@ -82,6 +82,8 @@ public class ArchiveBotEntity extends PathfinderMob {
     /** How long the receiving and error faces hold after a hand-over. */
     static final int RECEIVE_TICKS = 40;
     static final int ERROR_TICKS = 40;
+    /** How long it thinks over a finished scan, unless it moves first (about two loops of the face). */
+    static final int THINK_TICKS = 60;
     /** Ticks the bot stands facing a player who offered it an item. */
     static final int FACE_TICKS = 60;
     /** Degrees a tick the body turns toward a player it faces. */
@@ -104,6 +106,8 @@ public class ArchiveBotEntity extends PathfinderMob {
     private int receiveTicks;
     private int errorTicks;
     private int fleeTicks;
+    /** Ticks left of thinking over the last scan; cleared the moment it moves or a player needs it. */
+    private int thinkTicks;
     /** Who just offered the bot something, and how long it keeps facing them. */
     @Nullable
     private UUID giver;
@@ -166,7 +170,8 @@ public class ArchiveBotEntity extends PathfinderMob {
         if (receiveTicks > 0) return ArchiveBotState.RECEIVING;
         if (reader != null) return ArchiveBotState.INTERACT;
         if (scanning) return ArchiveBotState.SCANNING;
-        if (!getNavigation().isDone() || steerTicks > 0) return ArchiveBotState.WALKING;
+        if (isWalking()) return ArchiveBotState.WALKING;
+        if (thinkTicks > 0) return ArchiveBotState.THINKING;
         return ArchiveBotState.IDLE;
     }
 
@@ -239,6 +244,19 @@ public class ArchiveBotEntity extends PathfinderMob {
         return fleeTicks > 0;
     }
 
+    /** Following a path or steering toward a point. */
+    private boolean isWalking() {
+        return !getNavigation().isDone() || steerTicks > 0;
+    }
+
+    /**
+     * Think over a scan it just finished. Never holds the bot still: walking, running or a player
+     * needing it ends the thinking at once ({@link #customServerAiStep}).
+     */
+    void startThinking() {
+        thinkTicks = THINK_TICKS;
+    }
+
     /** Busy with a player or running: the scan and wander goals stand aside. */
     boolean isBusy() {
         return fleeTicks > 0 || reader != null || receiveTicks > 0 || faceTicks > 0;
@@ -287,6 +305,10 @@ public class ArchiveBotEntity extends PathfinderMob {
         if (faceTicks > 0 && (--faceTicks == 0)) giver = null;
         if (fleeTicks > 0 && (--fleeTicks == 0)) fleeFrom = null;
         checkReader();
+        if (thinkTicks > 0) {
+            thinkTicks--;
+            if (isWalking() || scanning || isBusy() || errorTicks > 0) thinkTicks = 0;
+        }
         setState(computeState());
     }
 

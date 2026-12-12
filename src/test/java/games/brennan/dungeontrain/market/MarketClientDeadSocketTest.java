@@ -22,6 +22,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -40,6 +41,7 @@ class MarketClientDeadSocketTest {
 
     private FakeRelay relay;
     private MarketClient client;
+    private final AtomicLong clock = new AtomicLong(1_000_000);
 
     @AfterEach
     void tearDown() throws IOException {
@@ -48,9 +50,61 @@ class MarketClientDeadSocketTest {
     }
 
     private MarketClient start(Path dir, Act... acts) throws IOException {
-        relay = new FakeRelay(acts);
-        client = new MarketClient(() -> "http://127.0.0.1:" + relay.port(), MarketLedger.load(dir));
+        return start(dir, false, acts);
+    }
+
+    /** A client on a test clock, retrying at once (no blip wait). {@code keepAlive}: OK connections stay open. */
+    private MarketClient start(Path dir, boolean keepAlive, Act... acts) throws IOException {
+        relay = new FakeRelay(keepAlive, acts);
+        client = new MarketClient(() -> "http://127.0.0.1:" + relay.port(), MarketLedger.load(dir),
+            clock::get, new long[] {0, 0});
         return client;
+    }
+
+    @Test
+    void callsCloseTogetherShareOneConnection(@TempDir Path dir) throws Exception {
+        MarketClient c = start(dir, true, Act.OK);
+        assertTrue(c.read("/market/box", new JsonObject()).get(20, TimeUnit.SECONDS).ok());
+        clock.addAndGet(MarketClient.IDLE_REFRESH_MS - 1_000);
+        assertTrue(c.read("/market/box", new JsonObject()).get(20, TimeUnit.SECONDS).ok());
+        assertEquals(1, relay.connections(), "reused while the relay still holds it open");
+        assertEquals(2, relay.requests());
+    }
+
+    @Test
+    void aCallAfterAPauseOpensAFreshConnectionInsteadOfTheIdleOne(@TempDir Path dir) throws Exception {
+        MarketClient c = start(dir, true, Act.OK);
+        assertTrue(c.read("/market/box", new JsonObject()).get(20, TimeUnit.SECONDS).ok());
+        clock.addAndGet(5_000); // past the relay's keep-alive: its end of the socket is gone
+        assertTrue(c.read("/market/box", new JsonObject()).get(20, TimeUnit.SECONDS).ok());
+        assertEquals(2, relay.connections(), "the idle socket was never reused");
+        assertEquals(2, relay.requests(), "and nothing was sent twice");
+    }
+
+    @Test
+    void aBlipLongerThanOneRetryIsRiddenOut(@TempDir Path dir) throws Exception {
+        MarketClient.Reply r = start(dir, Act.HANG_UP, Act.HANG_UP, Act.OK).read("/market/box", new JsonObject())
+            .get(20, TimeUnit.SECONDS);
+        assertTrue(r.ok(), "answered on the third connection");
+        assertEquals(3, relay.connections());
+    }
+
+    @Test
+    void aRelayThatNeverAnswersGetsThreeTriesNoMore(@TempDir Path dir) throws Exception {
+        MarketClient.Reply r = start(dir, Act.HANG_UP).read("/market/box", new JsonObject()).get(20, TimeUnit.SECONDS);
+        assertEquals(0, r.status());
+        assertEquals(3, relay.connections());
+    }
+
+    @Test
+    void everyMutationTryTakesANewCounterAndKeepsTheKey(@TempDir Path dir) throws Exception {
+        JsonObject body = new JsonObject();
+        body.addProperty("idem", "k1");
+        assertTrue(start(dir, Act.HANG_UP, Act.HANG_UP, Act.OK).mutate("/market/list", body).get(20, TimeUnit.SECONDS).ok());
+        List<JsonObject> sent = relay.bodies();
+        assertEquals(3, sent.size());
+        assertEquals(3, sent.stream().map(b -> b.getAsJsonObject("world").get("counter").getAsLong()).distinct().count());
+        assertTrue(sent.stream().allMatch(b -> "k1".equals(b.get("idem").getAsString())));
     }
 
     @Test
@@ -99,20 +153,25 @@ class MarketClientDeadSocketTest {
         assertFalse(MarketClient.isDeadSocket(null));
     }
 
-    /** A one-request-per-connection HTTP/1.1 server on loopback. */
+    /**
+     * An HTTP/1.1 server on loopback. Each connection gets the next {@link Act} (the last repeats). With
+     * {@code keepAlive}, an OK connection stays open for more requests, as the relay's does.
+     */
     private static final class FakeRelay implements AutoCloseable {
         private final ServerSocket server;
+        private final boolean keepAlive;
         private final Act[] acts;
         private final AtomicInteger connections = new AtomicInteger();
+        private final AtomicInteger requests = new AtomicInteger();
         private final List<JsonObject> bodies = new CopyOnWriteArrayList<>();
-        private final Thread thread;
 
-        FakeRelay(Act... acts) throws IOException {
+        FakeRelay(boolean keepAlive, Act... acts) throws IOException {
+            this.keepAlive = keepAlive;
             this.acts = acts;
             this.server = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
-            this.thread = new Thread(this::serve, "fake-relay");
-            this.thread.setDaemon(true);
-            this.thread.start();
+            Thread t = new Thread(this::accept, "fake-relay");
+            t.setDaemon(true);
+            t.start();
         }
 
         int port() {
@@ -123,37 +182,59 @@ class MarketClientDeadSocketTest {
             return connections.get();
         }
 
+        int requests() {
+            return requests.get();
+        }
+
         List<JsonObject> bodies() {
             return bodies;
         }
 
-        private void serve() {
+        private void accept() {
             while (!server.isClosed()) {
-                try (Socket s = server.accept()) {
-                    int n = connections.getAndIncrement();
-                    Act act = acts[Math.min(n, acts.length - 1)];
-                    bodies.add(readBody(s));
-                    if (act == Act.HANG_UP) continue; // closed with no reply: the dead keep-alive socket
-                    String json = act == Act.OK ? "{\"ok\":true}" : "{\"error\":\"boom\"}";
-                    String status = act == Act.OK ? "200 OK" : "500 Internal Server Error";
-                    byte[] out = json.getBytes(StandardCharsets.UTF_8);
-                    OutputStream o = s.getOutputStream();
-                    o.write(("HTTP/1.1 " + status + "\r\nContent-Type: application/json\r\nContent-Length: " + out.length
-                        + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
-                    o.write(out);
-                    o.flush();
+                try {
+                    Socket s = server.accept();
+                    Act act = acts[Math.min(connections.getAndIncrement(), acts.length - 1)];
+                    Thread t = new Thread(() -> serve(s, act), "fake-relay-conn");
+                    t.setDaemon(true);
+                    t.start();
                 } catch (IOException e) {
-                    // closed by the test, or a client that went away
+                    // closed by the test
                 }
             }
         }
 
-        private static JsonObject readBody(Socket s) throws IOException {
-            BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
+        private void serve(Socket s, Act act) {
+            try (s) {
+                BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
+                OutputStream o = s.getOutputStream();
+                do {
+                    JsonObject body = readBody(in);
+                    if (body == null) return; // the client closed the connection
+                    requests.incrementAndGet();
+                    bodies.add(body);
+                    if (act == Act.HANG_UP) return; // closed with no reply: the dead keep-alive socket
+                    String json = act == Act.OK ? "{\"ok\":true}" : "{\"error\":\"boom\"}";
+                    String status = act == Act.OK ? "200 OK" : "500 Internal Server Error";
+                    byte[] out = json.getBytes(StandardCharsets.UTF_8);
+                    o.write(("HTTP/1.1 " + status + "\r\nContent-Type: application/json\r\nContent-Length: " + out.length
+                        + (keepAlive ? "" : "\r\nConnection: close") + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                    o.write(out);
+                    o.flush();
+                } while (keepAlive && act == Act.OK);
+            } catch (IOException e) {
+                // the client went away
+            }
+        }
+
+        /** The next request's JSON body, or null at the end of the stream. */
+        private static JsonObject readBody(BufferedReader in) throws IOException {
             int length = 0;
-            String line;
-            while ((line = in.readLine()) != null && !line.isEmpty()) {
+            String line = in.readLine();
+            if (line == null) return null;
+            while (line != null && !line.isEmpty()) {
                 if (line.toLowerCase().startsWith("content-length:")) length = Integer.parseInt(line.substring(15).trim());
+                line = in.readLine();
             }
             char[] buf = new char[length];
             int read = 0;
