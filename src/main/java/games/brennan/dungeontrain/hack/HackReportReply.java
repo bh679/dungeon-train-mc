@@ -12,6 +12,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class HackReportReply {
 
     public static final String SENT_KEY = "chat.dungeontrain.hack_report.sent";
+    /** A report of several items: "%s items". */
+    public static final String SENT_MANY_KEY = "chat.dungeontrain.hack_report.sent_many";
+    /** Added when some were found hacked inside a container: "%s of them inside". */
+    public static final String SENT_INSIDE_KEY = "chat.dungeontrain.hack_report.sent_inside";
     public static final String BUSY_KEY = "chat.dungeontrain.hack_report.busy";
     /** At most one "try again" line a player per this long, so a flood of reports is not a flood of replies. */
     static final long BUSY_EVERY_MS = 60_000L;
@@ -21,8 +25,18 @@ public final class HackReportReply {
     private HackReportReply() {}
 
     public static void send(ServerPlayer player) {
+        send(player, null);
+    }
+
+    /** The thanks line for {@code outcome}: counts when it carried more than one item or found any inside. */
+    public static void send(ServerPlayer player, HackReports.Outcome outcome) {
         if (player == null) return;
-        var line = Component.translatable(SENT_KEY).withStyle(ChatFormatting.GREEN);
+        boolean many = outcome != null && (outcome.items() > 1 || outcome.inside() > 0);
+        var line = (many ? Component.translatable(SENT_MANY_KEY, outcome.items())
+            : Component.translatable(SENT_KEY)).withStyle(ChatFormatting.GREEN);
+        if (many && outcome.inside() > 0) {
+            line.append(" ").append(Component.translatable(SENT_INSIDE_KEY, outcome.inside()));
+        }
         // The policy page goes up with the relay's hack reports; until the relay answers, no dead link.
         if (HackReports.relayLive()) line.append(" ").append(HackPolicyLink.link());
         player.sendSystemMessage(line);

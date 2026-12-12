@@ -18,10 +18,29 @@ public final class HackReportSubmit {
 
     private HackReportSubmit() {}
 
-    /** DP survey screen submit ({@code /reporthack}, {@code /bug}). */
+    /**
+     * DP survey screen submit ({@code /reporthack}, {@code /bug}). "Hacked item" on the {@code /reporthack} form
+     * opens the item picker ({@link HackReportPickerScreen}) instead of sending at once.
+     */
     public static void onSurveySubmit(SurveyQuestionPayload.Entry e, int score, String comment) {
-        HackReportPacket p = packetFor(e, score, comment, "bug", System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        if (opensPicker(e, score)) {
+            int slot = HackReportHandoff.takeSlot(now);
+            HackReportPickerScreen.open(PICKER_CATEGORY, comment == null ? "" : comment,
+                slot >= 0 ? "prompt" : "command", slot);
+            return;
+        }
+        HackReportPacket p = packetFor(e, score, comment, "bug", now);
         if (p != null) DungeonTrainNet.sendToServer(p);
+    }
+
+    /** The category whose submit opens the picker. */
+    static final String PICKER_CATEGORY = "item";
+
+    /** Whether {@code score} on the {@code /reporthack} form is "Hacked item". */
+    static boolean opensPicker(SurveyQuestionPayload.Entry e, int score) {
+        return e != null && ReportHackCommand.HACK_REPORT_ID.equals(e.id())
+            && PICKER_CATEGORY.equals(ReportHackCommand.category(score - e.scaleMin()));
     }
 
     /** The death screen's own submit of the bug question. */
