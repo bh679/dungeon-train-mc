@@ -1,0 +1,16 @@
+{
+  "id": "market-dead-connection-retry",
+  "version": "0.2346.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "community"
+  ],
+  "title": "Riding Trader answers more reliably",
+  "summary": "The Riding Trader no longer says the market isn't answering when you come back to it after a short pause.",
+  "highlights": [],
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

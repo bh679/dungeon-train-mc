@@ -1,0 +1,16 @@
+{
+  "id": "newcomer-stops-to-think",
+  "version": "0.2347.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "It will stop to think",
+  "summary": "Whoever is coming to the train will take a moment to mull over what it finds.",
+  "highlights": [],
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

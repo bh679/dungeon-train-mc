@@ -299,6 +299,9 @@
     "9,3,9": { "lockId": 14, "rotation": "free", "states": [{"state": "minecraft:polished_tuff_stairs[facing=east,half=top,shape=straight,waterlogged=false]", "rotation": {"mode": "lock", "dirs": ["west"]}, "half": "top"}, {"state": "dungeontrain:variant_placeholder", "weight": 10, "rotation": {"mode": "lock", "dirs": ["east"]}}] },
     "9,4,9": { "lockId": 14, "rotation": "free", "states": [{"state": "minecraft:polished_tuff_stairs[facing=east,half=top,shape=straight,waterlogged=false]", "rotation": {"mode": "lock", "dirs": ["west"]}, "half": "bottom"}, {"state": "dungeontrain:variant_placeholder", "weight": 10, "rotation": {"mode": "lock", "dirs": ["east"]}}] },
     "7,3,9": { "lockId": 15, "rotation": "free", "states": [{"state": "minecraft:polished_tuff_stairs[facing=east,half=top,shape=straight,waterlogged=false]", "rotation": {"mode": "lock", "dirs": ["east"]}, "half": "top"}, {"state": "dungeontrain:variant_placeholder", "weight": 10, "rotation": {"mode": "lock", "dirs": ["east"]}}] },
-    "7,4,9": { "lockId": 15, "rotation": "free", "states": [{"state": "minecraft:polished_tuff_stairs[facing=east,half=top,shape=straight,waterlogged=false]", "rotation": {"mode": "lock", "dirs": ["east"]}, "half": "bottom"}, {"state": "dungeontrain:variant_placeholder", "weight": 10, "rotation": {"mode": "lock", "dirs": ["east"]}}] }
+    "7,4,9": { "lockId": 15, "rotation": "free", "states": [{"state": "minecraft:polished_tuff_stairs[facing=east,half=top,shape=straight,waterlogged=false]", "rotation": {"mode": "lock", "dirs": ["east"]}, "half": "bottom"}, {"state": "dungeontrain:variant_placeholder", "weight": 10, "rotation": {"mode": "lock", "dirs": ["east"]}}] },
+    "2,1,8": [{"state": "dungeontrain:variant_placeholder", "weight": 15}, {"entity": "dungeontrain:archive_bot"}],
+    "8,1,15": [{"state": "dungeontrain:variant_placeholder", "weight": 15}, {"entity": "dungeontrain:archive_bot"}],
+    "14,1,11": [{"state": "dungeontrain:variant_placeholder", "weight": 15}, {"entity": "dungeontrain:archive_bot"}]
   }
 }

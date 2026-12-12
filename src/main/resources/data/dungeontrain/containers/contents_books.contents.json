@@ -330,6 +330,19 @@
         { "id": "minecraft:suspicious_stew", "count": 2, "weight": 8, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
         { "id": "minecraft:wheat", "count": 1, "weight": 15, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 }
       ]
+    },
+    "2,0,2": {
+      "fillMax": 6,
+      "entries": [
+        { "id": "minecraft:writable_book", "count": 1, "weight": 100, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "minecraft:book", "count": 1, "weight": 5, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "dungeontrain:random_book", "count": 1, "weight": 50, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "dungeontrain:random_playerbook", "count": 1, "weight": 500, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "dungeontrain:stats_book", "count": 1, "weight": 25, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "dungeontrain:random_playerphoto", "count": 1, "weight": 50, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "exposure_polaroid:instant_camera", "count": 1, "weight": 4, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 },
+        { "id": "dungeontrain:random_playerphotoalbum", "count": 1, "weight": 5, "randDur": true, "durChance": 100, "randEnch": true, "enchChance": 25 }
+      ]
     }
   },
   "links": {

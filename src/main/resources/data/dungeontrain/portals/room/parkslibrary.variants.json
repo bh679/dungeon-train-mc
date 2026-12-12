@@ -330,6 +330,9 @@
     "6,1,8": [{"entity": "minecraft:tropical_fish"}, "minecraft:water[level=0]"],
     "6,1,10": [{"entity": "minecraft:tropical_fish"}, "minecraft:water[level=0]"],
     "7,1,11": [{"entity": "minecraft:tropical_fish"}, "minecraft:water[level=0]"],
-    "10,1,10": [{"entity": "minecraft:tropical_fish"}, "minecraft:water[level=0]"]
+    "10,1,10": [{"entity": "minecraft:tropical_fish"}, "minecraft:water[level=0]"],
+    "2,1,10": [{"state": "dungeontrain:variant_placeholder", "weight": 5}, {"entity": "dungeontrain:archive_bot"}],
+    "11,1,2": [{"state": "dungeontrain:variant_placeholder", "weight": 5}, {"entity": "dungeontrain:archive_bot"}],
+    "12,1,15": [{"state": "dungeontrain:variant_placeholder", "weight": 10}, {"entity": "dungeontrain:archive_bot"}]
   }
 }
