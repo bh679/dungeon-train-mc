@@ -47,7 +47,6 @@ import games.brennan.dungeontrain.narrative.StartingBookFactory;
 import games.brennan.dungeontrain.narrative.StartingBookRegistry;
 import games.brennan.dungeontrain.narrative.StoryFile;
 import games.brennan.dungeontrain.narrative.StoryRegistry;
-import games.brennan.dungeontrain.net.AdvancementsHintPacket;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.RiddenBiomesPacket;
 import games.brennan.dungeontrain.player.PlayerRunState;
@@ -1341,22 +1340,16 @@ public final class AchievementEvents {
             LOGGER.info("[DungeonTrain] Wrote global achievement {} for {}",
                 id, player.getName().getString());
         }
-        // Nudge new players toward the advancements screen: on a genuine
-        // (non-replay) gameplay-advancement earn, ping the client to maybe show
-        // the keybind hint. Scoped to dungeontrain:* — this guard was previously
-        // implied by the early-return above, before persistence broadened to all
-        // namespaces; without it the hint + capstone re-check would now fire on
-        // every vanilla/mod advancement earn. editor/* is excluded — a
-        // creative-mode dev tab. The client
-        // decides whether to actually display it (gated on its local "opened
-        // advancements" flag) and renders it with the live keybind.
+        // A genuine (non-replay) Dungeon Train gameplay-advancement earn. Scoped to
+        // dungeontrain:* (persistence above covers every namespace; without this guard
+        // the capstone re-check would fire on every vanilla/mod earn). editor/* is
+        // excluded — a creative-mode dev tab.
         if (!AdvancementProfiles.isReplaying()
                 && id.getNamespace().equals(DungeonTrain.MOD_ID)
                 && !id.getPath().startsWith("editor/")) {
             // Death-screen "accolades": record this genuine, non-editor Dungeon Train
             // earn into the per-life run state; read into the death packet on death.
             player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).recordEarnedAdvancement(id);
-            DungeonTrainNet.sendTo(player, new AdvancementsHintPacket());
             // A grant derived from the whole profile (the burrito, a tab-complete) is only a record
             // when the profile it stands on was seen earned here: progress absorbed from a world's
             // own advancement file, or read from an unsealed profile, is replayed but not vouched

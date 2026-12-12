@@ -51,6 +51,7 @@ public final class DungeonTrainClient {
         // Chat buttons that run a client action instead of a command (chat.ChatClick): nothing to
         // type, nothing for the server to see.
         LiveTakeoverOffer.registerClicks();
+        AdvancementRevealClient.registerClicks();
         LiveTakeoverChat.registerClicks();
         LiveGiftClient.registerClicks();
         LiveChatFlip.registerClicks();
