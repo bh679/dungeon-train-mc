@@ -31,6 +31,7 @@ public final class ArchiveBotFaces {
     public static final int STATE_RECEIVING = 3;
     public static final int STATE_INTERACT = 4;
     public static final int STATE_ERROR = 5;
+    public static final int STATE_THINKING = 6;
 
     /** One atlas row each, in faces.json order. {@code loopFrom}: frames before it play once. */
     public enum Face {
@@ -123,6 +124,7 @@ public final class ArchiveBotFaces {
             case STATE_RECEIVING -> play(Face.HAPPY, msInState);
             case STATE_INTERACT -> play(Face.MENU, msInState);
             case STATE_ERROR -> play(Face.ERROR, msInState);
+            case STATE_THINKING -> play(Face.THINK, msInState);
             case STATE_IDLE -> msInState >= SLEEP_AFTER_MS
                     ? play(Face.SLEEP, msInState - SLEEP_AFTER_MS)
                     : idle(msInState, seed);
@@ -130,7 +132,7 @@ public final class ArchiveBotFaces {
         };
     }
 
-    /** The frame for a "thinking" pause (for example while the archive waits on the relay). */
+    /** The frame for a "thinking" pause (after a scan, or while the archive waits on the relay). */
     public static Frame thinking(long ms) {
         return play(Face.THINK, ms);
     }

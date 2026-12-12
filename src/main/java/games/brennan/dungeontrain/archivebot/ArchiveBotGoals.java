@@ -232,9 +232,12 @@ final class ArchiveBotGoals {
         @Override
         public void stop() {
             if (target != null) bot.memory().remember(target.key(), bot.level().getGameTime());
+            boolean finished = target != null && scanned >= SCAN_TICKS;
             target = null;
             bot.setScanning(false);
             bot.stopWalking();
+            // A whole scan read: think it over, until it next moves. A dropped scan has nothing to think about.
+            if (finished) bot.startThinking();
         }
     }
 
