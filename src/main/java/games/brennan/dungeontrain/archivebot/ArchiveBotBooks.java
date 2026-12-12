@@ -35,7 +35,7 @@ public final class ArchiveBotBooks {
      * @param ownAuthor     its author is the clicking player
      * @param editorProp    written in the editor as a prop
      * @param archived      already filed by a bot
-     * @param uploadExempt  a book that never uploads on signing either (a Death or Love Note)
+     * @param uploadExempt  a book that never uploads: a Death or Love Note, a copy, or a reply
      * @param canShare      the player may contribute right now (consent given, uploads not paused)
      */
     public record Held(boolean writable, boolean written, boolean playerWritten, boolean ownAuthor,

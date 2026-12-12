@@ -312,6 +312,11 @@ public final class DebugCommand {
                 .then(Commands.literal("pack")
                     .then(Commands.literal("open").executes(ctx -> BrokerDebug.pack(ctx.getSource(), true)))
                     .then(Commands.literal("close").executes(ctx -> BrokerDebug.pack(ctx.getSource(), false)))))
+            // /dungeontrain debug archive-bots spawn|status|interact: test Archive Bots without a GUI.
+            .then(Commands.literal("archive-bots")
+                .then(Commands.literal("spawn").executes(ctx -> ArchiveBotDebug.spawn(ctx.getSource())))
+                .then(Commands.literal("status").executes(ctx -> ArchiveBotDebug.status(ctx.getSource())))
+                .then(Commands.literal("interact").executes(ctx -> ArchiveBotDebug.interact(ctx.getSource()))))
             // /dungeontrain debug transition-flatbeds — each band transition's world X, timing and the
             // carriage(s) its flatbed claimed (or the lead rider's predicted carriage while pending).
             .then(Commands.literal("transition-flatbeds").executes(ctx -> TransitionFlatbedsDebug.report(ctx.getSource())))

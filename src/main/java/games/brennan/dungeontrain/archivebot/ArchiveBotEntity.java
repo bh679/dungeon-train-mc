@@ -128,7 +128,15 @@ public class ArchiveBotEntity extends PathfinderMob {
     }
 
     private void setState(ArchiveBotState state) {
-        if (state() != state) entityData.set(DATA_STATE, state.id());
+        ArchiveBotState was = state();
+        if (was == state) return;
+        entityData.set(DATA_STATE, state.id());
+        LOGGER.debug("[DungeonTrain] ArchiveBot {} {}: {} -> {}", getId(), getName().getString(), was, state);
+    }
+
+    /** How many handed-over books the bot holds (dropped when it dies). */
+    public int heldBookCount() {
+        return books.size();
     }
 
     /** The state the timers and goals add up to, highest priority first. */

@@ -9,6 +9,12 @@ import games.brennan.dungeontrain.narrative.DeathNoteTitleLocalization;
 import games.brennan.dungeontrain.narrative.EditorAuthoredBookTag;
 import games.brennan.dungeontrain.narrative.NoteKind;
 import games.brennan.dungeontrain.narrative.PlayerWrittenBookTag;
+import games.brennan.dungeontrain.moderation.LiveModerationScope;
+import games.brennan.dungeontrain.moderation.LiveWordList;
+import games.brennan.dungeontrain.moderation.PatternCensor;
+import games.brennan.dungeontrain.moderation.TextCensor;
+import games.brennan.dungeontrain.narrative.reply.ReplyTag;
+import games.brennan.dungeontrain.player.ServerLiveStatus;
 import games.brennan.dungeontrain.portal.PortalRoomAuthorLocks;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,6 +39,10 @@ final class ArchiveBotHandover {
         boolean ownAuthor = written && content.author().equals(player.getName().getString());
         boolean noteTitle = written && NoteKind.of(content.title().raw(),
             DeathNoteTitleLocalization.all(NoteKind.DEATH), DeathNoteTitleLocalization.all(NoteKind.LOVE)) != null;
+        // Never uploaded: a copy (the relay treats a repeat as a re-upload and pauses the writer), or a
+        // reply (it would arrive without the book it answers).
+        boolean copy = written && content.generation() != 0;
+        boolean reply = ReplyTag.readSource(held).isPresent() || ReplyTag.readDraft(held).isPresent();
         boolean canShare = SharedBookGate.canContribute(player) && !BookUploadSuspensions.isSuspended(player.getUUID());
         return new ArchiveBotBooks.Held(
             held.is(Items.WRITABLE_BOOK),
@@ -41,7 +51,7 @@ final class ArchiveBotHandover {
             ownAuthor,
             EditorAuthoredBookTag.isAuthored(held),
             ArchivedBookTag.isArchived(held),
-            noteTitle,
+            noteTitle || copy || reply,
             canShare);
     }
 
@@ -49,10 +59,26 @@ final class ArchiveBotHandover {
     static void upload(ServerPlayer player, ItemStack held) {
         WrittenBookContent content = held.get(DataComponents.WRITTEN_BOOK_CONTENT);
         if (content == null) return;
+        String title = content.title().raw();
         List<String> pages = content.pages().stream().map(page -> page.raw().getString()).toList();
-        SharedBookReporter.submit(player.getUUID(), content.author(), content.title().raw(), pages,
+        // While anyone is live, mask listed words the same way signing does (no strike: the book was
+        // written earlier, and signing already judged it).
+        if (LiveModerationScope.serverActive(ServerLiveStatus.isAnyoneLive(player.getServer()))) {
+            title = mask(title);
+            pages = pages.stream().map(ArchiveBotHandover::mask).toList();
+        }
+        SharedBookReporter.submit(player.getUUID(), content.author(), title, pages,
             WorldInfoReporter.clientLanguage(player), false);
         // Their own author page no longer counts everything they have written.
         PortalRoomAuthorLocks.forgetSelf(player);
+    }
+
+    private static String mask(String text) {
+        try {
+            TextCensor.Result words = TextCensor.censor(text, LiveWordList.effective(), LiveWordList.mild());
+            return PatternCensor.censor(words.text()).text();
+        } catch (Throwable t) {
+            return text;
+        }
     }
 }

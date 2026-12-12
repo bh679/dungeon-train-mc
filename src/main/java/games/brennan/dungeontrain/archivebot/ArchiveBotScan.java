@@ -60,14 +60,22 @@ final class ArchiveBotScan {
      * A thing the bot means to look at: a frame block, or a dropped item. Its world point is asked
      * for every tick, so it follows a moving carriage.
      */
-    record Target(ArchiveBotFrame frame, @Nullable BlockPos block, @Nullable ItemEntity item) {
+    record Target(ArchiveBotFrame frame, @Nullable BlockPos block, @Nullable BlockPos stand,
+                  @Nullable ItemEntity item) {
 
-        /** The world point to walk to and look at, or {@code null} once the target is gone. */
+        /** The world point to look at, or {@code null} once the target is gone. */
         @Nullable
         Vec3 point() {
             if (item != null) return item.isAlive() ? item.position().add(0, 0.25, 0) : null;
             if (block == null || !frame.valid()) return null;
             return frame.toWorld(block.getX() + 0.5, block.getY() + 0.5, block.getZ() + 0.5);
+        }
+
+        /** The world point to walk to: the free cell beside the block, or the item itself. */
+        @Nullable
+        Vec3 walkTo() {
+            if (item != null) return item.isAlive() ? item.position() : null;
+            return stand == null ? null : frame.toWorld(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5);
         }
 
         /** The memory key: frame block, or the item's entity id (negated, so the two never clash). */
@@ -92,14 +100,17 @@ final class ArchiveBotScan {
                     at.setY(centre.getY() + dy);
                     Kind kind = Kind.of(level.getBlockState(at));
                     if (kind == null || recent.test(at.asLong())) continue;
-                    candidates.add(new Target(frame, at.immutable(), null));
+                    BlockPos block = at.immutable();
+                    BlockPos stand = standBeside(level, block, centre);
+                    if (stand == null) continue;
+                    candidates.add(new Target(frame, block, stand, null));
                     weights.add(kind.bookish ? BOOK_WEIGHT : 1);
                 }
             }
         }
         for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class,
                 bot.getBoundingBox().inflate(REACH, REACH_Y, REACH))) {
-            Target t = new Target(frame, null, item);
+            Target t = new Target(frame, null, null, item);
             if (recent.test(t.key())) continue;
             candidates.add(t);
             weights.add(isBook(item.getItem()) ? BOOK_WEIGHT : 1);
@@ -108,24 +119,77 @@ final class ArchiveBotScan {
     }
 
     /**
-     * A random spot to wander to: a frame block with a sturdy floor and two free blocks above it,
-     * within {@code radius}. Null after a few misses (the bot just stands this round).
+     * A random spot to wander to: a free cell ({@link #standable}) within {@code radius} of the bot,
+     * in frame coordinates. Null after a few misses (the bot just stands this round).
      */
     @Nullable
-    static Vec3 wanderSpot(ArchiveBotEntity bot, ServerLevel level, ArchiveBotFrame frame, int radius) {
+    static BlockPos wanderSpot(ArchiveBotEntity bot, ServerLevel level, ArchiveBotFrame frame, int radius) {
         BlockPos centre = frame.blockAt(bot.getX(), bot.getY(), bot.getZ());
         RandomSource random = bot.getRandom();
         for (int attempt = 0; attempt < 10; attempt++) {
             BlockPos feet = centre.offset(random.nextInt(radius * 2 + 1) - radius,
                 random.nextInt(3) - 1, random.nextInt(radius * 2 + 1) - radius);
-            if (!ArchiveBotFrame.loaded(level, feet)) continue;
-            BlockPos below = feet.below();
-            if (!level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) continue;
-            if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()) continue;
-            if (!level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) continue;
-            return frame.toWorld(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+            if (standable(level, feet)) return feet;
         }
         return null;
+    }
+
+    /**
+     * A free cell to run to, as far from {@code away} (a world point) as a dozen tries find, in frame
+     * coordinates. Staying on free cells of the bot's own frame keeps it on its carriage.
+     */
+    @Nullable
+    static BlockPos fleeSpot(ArchiveBotEntity bot, ServerLevel level, ArchiveBotFrame frame, Vec3 away, int radius) {
+        BlockPos centre = frame.blockAt(bot.getX(), bot.getY(), bot.getZ());
+        BlockPos from = frame.blockAt(away.x, away.y, away.z);
+        RandomSource random = bot.getRandom();
+        BlockPos best = null;
+        double bestDist = -1;
+        for (int attempt = 0; attempt < 12; attempt++) {
+            BlockPos feet = centre.offset(random.nextInt(radius * 2 + 1) - radius,
+                random.nextInt(3) - 1, random.nextInt(radius * 2 + 1) - radius);
+            if (!standable(level, feet)) continue;
+            double d = feet.distSqr(from);
+            if (d > bestDist) {
+                bestDist = d;
+                best = feet;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * The free cell nearest {@code near} from which {@code block} can be scanned: within two blocks
+     * across and from its own level down to three below it. Null when no cell is free.
+     */
+    @Nullable
+    static BlockPos standBeside(ServerLevel level, BlockPos block, BlockPos near) {
+        BlockPos best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                for (int dy = 0; dy >= -3; dy--) {
+                    BlockPos feet = block.offset(dx, dy, dz);
+                    if (!standable(level, feet)) continue;
+                    double d = feet.distSqr(near);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        best = feet;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    /** A loaded cell with a sturdy floor and two free blocks of headroom (the bot is one tall; margin). */
+    static boolean standable(ServerLevel level, BlockPos feet) {
+        if (!ArchiveBotFrame.loaded(level, feet)) return false;
+        BlockPos below = feet.below();
+        if (!level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) return false;
+        if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()) return false;
+        return level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();
     }
 
     static boolean isBook(ItemStack stack) {

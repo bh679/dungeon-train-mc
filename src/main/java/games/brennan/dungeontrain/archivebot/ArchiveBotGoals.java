@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.archivebot;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -20,11 +21,18 @@ final class ArchiveBotGoals {
 
     private ArchiveBotGoals() {}
 
-    /** Run from whoever last hit the bot, error face on, for {@link ArchiveBotEntity#FLEE_TICKS}. */
+    /**
+     * Run from whoever last hit the bot, error face on, for {@link ArchiveBotEntity#FLEE_TICKS}. Runs
+     * to free cells of its own frame, so on a carriage it stays on the carriage.
+     */
     static final class Flee extends Goal {
         private static final double SPEED = 1.4;
-        private static final double DISTANCE = 6.0;
+        private static final int RADIUS = 6;
         private final ArchiveBotEntity bot;
+        @Nullable
+        private ArchiveBotFrame frame;
+        @Nullable
+        private BlockPos spot;
         private int repath;
 
         Flee(ArchiveBotEntity bot) {
@@ -38,28 +46,39 @@ final class ArchiveBotGoals {
         }
 
         @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
         public void start() {
             repath = 0;
+            spot = null;
         }
 
         @Override
         public void tick() {
             if (--repath > 0) return;
             repath = REPATH_TICKS;
+            if (!(bot.level() instanceof ServerLevel level)) return;
+            ArchiveBotFrame now = ArchiveBotFrame.of(bot);
             LivingEntity from = bot.fleeFrom();
-            Vec3 away = from != null ? bot.position().subtract(from.position()) : Vec3.ZERO;
-            if (away.horizontalDistanceSqr() < 1.0e-4) {
-                double angle = bot.getRandom().nextDouble() * Math.PI * 2;
-                away = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+            boolean arrived = spot != null && frame != null && frame.sameAs(now)
+                && frame.blockAt(bot.getX(), bot.getY(), bot.getZ()).distSqr(spot) <= 1.0;
+            if (spot == null || frame == null || !frame.sameAs(now) || arrived) {
+                frame = now;
+                Vec3 away = from != null ? from.position() : bot.position();
+                spot = ArchiveBotScan.fleeSpot(bot, level, frame, away, RADIUS);
             }
-            Vec3 dir = new Vec3(away.x, 0, away.z).normalize().scale(DISTANCE);
-            Vec3 goal = bot.position().add(dir);
-            bot.getNavigation().moveTo(goal.x, goal.y, goal.z, SPEED);
+            if (spot == null) return;
+            Vec3 goal = frame.toWorld(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+            if (goal != null) bot.getNavigation().moveTo(goal.x, goal.y, goal.z, SPEED);
         }
 
         @Override
         public void stop() {
             bot.getNavigation().stop();
+            spot = null;
         }
     }
 
@@ -75,6 +94,11 @@ final class ArchiveBotGoals {
         @Override
         public boolean canUse() {
             return bot.reader() != null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
         }
 
         @Override
@@ -98,8 +122,9 @@ final class ArchiveBotGoals {
         /** Ticks between looks for a new target. */
         private static final int MIN_GAP = 60;
         private static final int GAP_SPREAD = 60;
-        /** Close enough to scan (squared): a block's centre stands half a block off its face. */
-        private static final double SCAN_RANGE_SQR = 2.0 * 2.0;
+        /** Close enough to scan: horizontal reach to the target's centre, and height either way. */
+        private static final double SCAN_REACH_SQR = 2.5 * 2.5;
+        private static final double SCAN_REACH_Y = 3.5;
         private static final double SPEED = 1.0;
 
         private final ArchiveBotEntity bot;
@@ -125,6 +150,11 @@ final class ArchiveBotGoals {
         }
 
         @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
         public boolean canContinueToUse() {
             return target != null && !bot.isBusy() && target.point() != null
                 && walked < WALK_LIMIT && scanned < SCAN_TICKS;
@@ -142,7 +172,9 @@ final class ArchiveBotGoals {
             Vec3 point = target.point();
             if (point == null) return;
             bot.getLookControl().setLookAt(point.x, point.y, point.z);
-            if (bot.distanceToSqr(point) <= SCAN_RANGE_SQR) {
+            double dx = point.x - bot.getX();
+            double dz = point.z - bot.getZ();
+            if (dx * dx + dz * dz <= SCAN_REACH_SQR && Math.abs(point.y - bot.getEyeY()) <= SCAN_REACH_Y) {
                 if (scanned == 0) bot.getNavigation().stop();
                 scanned++;
                 bot.setScanning(true);
@@ -151,7 +183,8 @@ final class ArchiveBotGoals {
             walked++;
             if (--repath <= 0) {
                 repath = REPATH_TICKS;
-                bot.getNavigation().moveTo(point.x, point.y - 0.5, point.z, SPEED);
+                Vec3 walk = target.walkTo();
+                if (walk != null) bot.getNavigation().moveTo(walk.x, walk.y, walk.z, SPEED);
             }
         }
 
@@ -164,14 +197,19 @@ final class ArchiveBotGoals {
         }
     }
 
-    /** Stroll to a free spot in the bot's own frame now and then. */
+    /** Stroll to a free cell of the bot's own frame now and then, re-pathing as the carriage moves. */
     static final class Wander extends Goal {
         private static final int RADIUS = 6;
         private static final double SPEED = 0.8;
-        private static final int CHANCE = 80;
+        private static final int CHANCE = 120;
         private static final int LIMIT = 160;
         private final ArchiveBotEntity bot;
+        @Nullable
+        private ArchiveBotFrame frame;
+        @Nullable
+        private BlockPos spot;
         private int walked;
+        private int repath;
 
         Wander(ArchiveBotEntity bot) {
             this.bot = bot;
@@ -182,20 +220,40 @@ final class ArchiveBotGoals {
         public boolean canUse() {
             if (bot.isBusy() || bot.getRandom().nextInt(CHANCE) != 0) return false;
             if (!(bot.level() instanceof ServerLevel level)) return false;
-            Vec3 spot = ArchiveBotScan.wanderSpot(bot, level, ArchiveBotFrame.of(bot), RADIUS);
-            if (spot == null) return false;
+            frame = ArchiveBotFrame.of(bot);
+            spot = ArchiveBotScan.wanderSpot(bot, level, frame, RADIUS);
+            return spot != null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
             walked = 0;
-            return bot.getNavigation().moveTo(spot.x, spot.y, spot.z, SPEED);
+            repath = 0;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return !bot.isBusy() && !bot.getNavigation().isDone() && ++walked < LIMIT;
+            if (bot.isBusy() || spot == null || frame == null || !frame.valid() || ++walked >= LIMIT) return false;
+            return frame.blockAt(bot.getX(), bot.getY(), bot.getZ()).distSqr(spot) > 1.0;
+        }
+
+        @Override
+        public void tick() {
+            if (--repath > 0) return;
+            repath = REPATH_TICKS;
+            Vec3 goal = frame.toWorld(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+            if (goal != null) bot.getNavigation().moveTo(goal.x, goal.y, goal.z, SPEED);
         }
 
         @Override
         public void stop() {
             bot.getNavigation().stop();
+            spot = null;
         }
     }
 }
