@@ -1,0 +1,16 @@
+{
+  "id": "train-newcomer-look",
+  "version": "0.2320.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "Someone new is getting ready",
+  "summary": "Something is being prepared for the train. Keep an eye out.",
+  "highlights": [],
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
