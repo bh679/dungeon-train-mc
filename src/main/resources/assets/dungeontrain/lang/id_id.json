@@ -7032,6 +7032,7 @@
   "gui.dungeontrain.broker.error.too_many_offers": "Terlalu banyak tawaranmu yang menunggu.",
   "gui.dungeontrain.broker.error.listing_full": "Dagangan itu tidak bisa menerima tawaran lagi.",
   "gui.dungeontrain.broker.error.inventory_full": "Kosongkan ruang di inventarismu dulu.",
+  "chat.dungeontrain.broker.left_with_trader": "Inventaris dan ranselmu penuh, jadi sisanya tetap di Pedagang Penumpang. Kosongkan ruang dan ambil dari Pedagang Penumpang mana pun.",
   "gui.dungeontrain.broker.error.world_closed": "Pasar tidak buka di salinan dunia yang lebih lama.",
   "gui.dungeontrain.broker.error.pending": "Pasar sedang lambat. Barangmu aman dan akan dicoba lagi.",
   "gui.dungeontrain.broker.error.no_terms": "Minta sesuatu atau tulis catatan dulu.",

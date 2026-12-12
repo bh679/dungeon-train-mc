@@ -1,0 +1,21 @@
+{
+  "id": "riding-trader-backpack-overflow",
+  "version": "0.2326.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "loot"
+  ],
+  "title": "Riding Trader deliveries fill your backpack",
+  "summary": "When your inventory is full, items from a Riding Trader deal now go into your free backpack slots. If there is no room anywhere, they wait with the Riding Trader and a chat message tells you.",
+  "highlights": [
+    "Trades, withdrawn offers and cancelled listings use empty backpack slots when your inventory is full",
+    "A chat message explains when items stay with the Riding Trader"
+  ],
+  "pr": 3236,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
