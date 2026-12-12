@@ -20284,5 +20284,29 @@
   },
   "chat.dungeontrain.editor.stairs_platform_unknown": {
     "1": { "label": "the template's name", "examples": ["default", "wide_deck"] }
+  },
+  "gui.dungeontrain.archive.program.archive.how": {
+    "1": { "label": "how many books need sorting", "examples": ["5"] }
+  },
+  "gui.dungeontrain.archive.program.board.how": {
+    "1": { "label": "how many books need sorting", "examples": ["50"] }
+  },
+  "gui.dungeontrain.archive.boards.you": {
+    "1": { "label": "your rank on this leaderboard", "examples": ["4", "27"] },
+    "2": { "label": "your score, already formatted (a time, a count or a distance)", "examples": ["2:08:23", "18044m"] }
+  },
+  "gui.dungeontrain.archive.reads.points": {
+    "1": { "label": "how many books the player can print", "examples": ["0", "3"] }
+  },
+  "gui.dungeontrain.archive.reads.request": {
+    "1": { "label": "how many more of the item the bot still wants", "examples": ["28", "3"] },
+    "2": { "label": "the item's name, already translated (Paper, Ink Sac, Leather, Book, Written Book, Book and Quill, Glow Ink Sac)", "examples": ["Paper", "Ink Sac"] }
+  },
+  "gui.dungeontrain.archive.reads.page": {
+    "1": { "label": "the page of the list shown", "examples": ["1", "2"] },
+    "2": { "label": "how many pages the list has", "examples": ["3", "12"] }
+  },
+  "gui.dungeontrain.archive.reads.by": {
+    "1": { "label": "the book's author, a name as written", "examples": ["Tess Ironside", "A Passenger"] }
   }
 }

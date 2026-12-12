@@ -252,6 +252,7 @@ public final class NarrativeBookEvents {
         PlayerRunState run = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
         if (run.recordNarrativeRead(key)) {
             run.incrementBooksRead(games.brennan.dungeontrain.nap.NapGateData.step(player));
+            games.brennan.dungeontrain.archivebot.archive.ArchiveReadRecorder.onLetterRead(player, id);
         }
     }
 

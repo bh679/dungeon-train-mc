@@ -1,0 +1,17 @@
+{
+  "id": "newcomer-finds-its-place",
+  "version": "0.2346.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "It has found its place",
+  "summary": "Whoever was getting ready has moved in. Keep an eye on the bookshelves.",
+  "highlights": [],
+  "pr": 3259,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

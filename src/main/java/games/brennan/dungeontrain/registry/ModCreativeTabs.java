@@ -200,6 +200,8 @@ public final class ModCreativeTabs {
                     .addIfPresent(BuiltInRegistries.ITEM.get(EXPOSURE_PHOTOGRAPH_FRAME))
                     .addIfPresent(BuiltInRegistries.ITEM.get(EXPOSURE_GLASS_PHOTOGRAPH_FRAME))
                     .add(games.brennan.dungeontrain.compat.DisposableCamera.create());
+                // The train's own characters: the Riding Trader and the Archive Bot.
+                rows.row().add(ModItems.RIDING_TRADER_SPAWN_EGG.get()).add(ModItems.ARCHIVE_BOT_SPAWN_EGG.get());
                 if (perkItems) {
                     rows.row().add(vaultStack(VaultLoot.GREEN_PREFAB, "item.dungeontrain.dungeon_vault"))
                         .add(ModItems.DUNGEON_TRIAL_KEY.get()).add(ModBlocks.DUNGEON_CHEST_ITEM.get()).gap()

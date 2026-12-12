@@ -1,0 +1,18 @@
+{
+  "id": "newcomer-says-hello-first",
+  "version": "0.2320.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "ui"
+  ],
+  "title": "It says hello first",
+  "summary": "Whoever is coming to the train now greets you before getting down to business.",
+  "highlights": [],
+  "pr": 3257,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
