@@ -23,6 +23,8 @@ public final class HackReportForm {
 
     /** The action button's label while "Hack Report" is picked. */
     public static final String LABEL_KEY = "gui.dungeontrain.hack_report.open_form";
+    /** The hack form's note-box hint ("Explain how you got it?"), set by {@code SurveyScreenLagPreselectMixin}. */
+    public static final String NOTE_HINT_KEY = "gui.dungeontrain.hack_report.note_hint";
 
     private HackReportForm() {}
 

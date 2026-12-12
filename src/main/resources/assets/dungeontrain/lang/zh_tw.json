@@ -3045,6 +3045,7 @@
   "screen.dungeontrain.hack_report_picker.summary_inside": "已選 %s 個，另有容器內的 %s 件物品，全部都會檢查",
   "screen.dungeontrain.hack_report_picker.none": "請先至少選擇一件物品。",
   "gui.dungeontrain.hack_report.open_form": "檢舉作弊",
+  "gui.dungeontrain.hack_report.note_hint": "請說明你是怎麼得到的？",
   "chat.dungeontrain.dev_message.prefix": "[開發者] ",
   "chat.dungeontrain.discord_react.notice": "%1$s 對「%3$s」回應了 %2$s",
   "chat.dungeontrain.presence.online_now": "Brennan 此刻正在 Discord 上線！",

@@ -3718,6 +3718,7 @@
   "screen.dungeontrain.hack_report_picker.summary_inside": "%s alese, plus %s obiecte în containere, toate verificate",
   "screen.dungeontrain.hack_report_picker.none": "Alege mai întâi cel puțin un obiect.",
   "gui.dungeontrain.hack_report.open_form": "Raportează hack",
+  "gui.dungeontrain.hack_report.note_hint": "Explică cum l-ai obținut?",
   "chat.dungeontrain.dev_message.prefix": "[Dezvoltator] ",
   "chat.dungeontrain.discord_react.notice": "%1$s a reacționat cu %2$s la „%3$s”",
   "chat.dungeontrain.presence.online_now": "Brennan este online pe Discord chiar acum!",

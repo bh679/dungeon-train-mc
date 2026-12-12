@@ -3715,6 +3715,7 @@
   "screen.dungeontrain.hack_report_picker.summary_inside": "Обрано: %s, плюс предметів у контейнерах: %s, усе буде перевірено",
   "screen.dungeontrain.hack_report_picker.none": "Спершу обери хоча б один предмет.",
   "gui.dungeontrain.hack_report.open_form": "Повідомити про злам",
+  "gui.dungeontrain.hack_report.note_hint": "Поясни, як ти це отримав?",
   "chat.dungeontrain.dev_message.prefix": "[Розробник] ",
   "chat.dungeontrain.discord_react.notice": "%1$s відреагував(ла) %2$s на «%3$s»",
   "chat.dungeontrain.presence.online_now": "Бреннан зараз онлайн у Discord!",

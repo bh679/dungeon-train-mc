@@ -3096,6 +3096,7 @@
   "screen.dungeontrain.hack_report_picker.summary_inside": "%s scelti, più %s oggetti nei contenitori, tutti controllati",
   "screen.dungeontrain.hack_report_picker.none": "Scegli prima almeno un oggetto.",
   "gui.dungeontrain.hack_report.open_form": "Segnala hack",
+  "gui.dungeontrain.hack_report.note_hint": "Spiega come l'hai ottenuto?",
   "chat.dungeontrain.dev_message.prefix": "[Sviluppatore] ",
   "chat.dungeontrain.discord_react.notice": "%1$s ha reagito con %2$s a \"%3$s\"",
   "chat.dungeontrain.presence.online_now": "Brennan è online su Discord proprio ora!",

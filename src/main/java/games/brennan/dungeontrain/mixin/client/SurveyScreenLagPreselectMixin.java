@@ -45,6 +45,11 @@ public abstract class SurveyScreenLagPreselectMixin {
             if (games.brennan.dungeontrain.client.hack.HackReportHandoff.takePreselect(System.currentTimeMillis())) {
                 selectScore(q.scaleMin());
             }
+            // The note box asks how they got it, in place of DP's generic "add details" hint.
+            if (commentBox != null) {
+                commentBox.setHint(net.minecraft.network.chat.Component.translatable(
+                    games.brennan.dungeontrain.client.hack.HackReportForm.NOTE_HINT_KEY));
+            }
             // Opened by the bug form's "Report Hack": its note comes along (HackReportForm).
             String note = games.brennan.dungeontrain.client.hack.HackReportHandoff.takeNote(System.currentTimeMillis());
             if (!note.isEmpty() && commentBox != null && commentBox.getValue().isEmpty()) commentBox.setValue(note);
