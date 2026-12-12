@@ -91,11 +91,20 @@ class PerkBlockingPathTest {
     @Test
     @DisplayName("a Coming soon star is crossed but never flagged")
     void passThrough() {
-        PerkBlockingPath b = PerkBlockingPath.forActive(TREE, "totem", NONE, of("haste"));
-        assertEquals(List.of("totem", "haste", "speed", "root"), b.path());
-        assertEquals(List.of("speed"), b.blockers());
+        assertTrue(PerkBlockingPath.forActive(TREE, "totem", NONE, of("haste")).isEmpty(),
+            "a dashed line touching a Coming soon star carries nothing, so there is no way through");
         PerkBlockingPath through = PerkBlockingPath.forActive(TREE, "totem", NONE, of("speed"));
         assertEquals(List.of("totem", "haste", "speed"), through.path(), "a Coming soon star counts as open");
         assertEquals(List.of("haste"), through.blockers());
+    }
+
+    @Test
+    @DisplayName("the bundled tree's Luck hint names Chest Sense and Bigger Backpacks, not the unbuilt Builder stars")
+    void luckHint() {
+        PerkTree t = PerkTreeLoader.get();
+        PerkRegistry.bootstrap();
+        PerkBlockingPath b = PerkBlockingPath.forActive(t, "luck", NONE, id -> !PerkRegistry.isBuilt(id));
+        assertEquals(List.of("luck", "chest-sense", "bigger-backpacks", "root"), b.path());
+        assertEquals(List.of("chest-sense", "bigger-backpacks"), b.blockers());
     }
 }
