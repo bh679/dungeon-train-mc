@@ -58,9 +58,17 @@ final class ArchiveBotGoals {
 
         @Override
         public void tick() {
-            if (--repath > 0) return;
-            repath = REPATH_TICKS;
             if (!(bot.level() instanceof ServerLevel level)) return;
+            if (--repath <= 0) {
+                repath = REPATH_TICKS;
+                pickSpot(level);
+            }
+            if (spot == null || frame == null) return;
+            Vec3 goal = frame.toWorld(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+            if (goal != null) bot.walkTo(goal, SPEED);
+        }
+
+        private void pickSpot(ServerLevel level) {
             ArchiveBotFrame now = ArchiveBotFrame.of(bot);
             LivingEntity from = bot.fleeFrom();
             boolean arrived = spot != null && frame != null && frame.sameAs(now)
@@ -70,14 +78,11 @@ final class ArchiveBotGoals {
                 Vec3 away = from != null ? from.position() : bot.position();
                 spot = ArchiveBotScan.fleeSpot(bot, level, frame, away, RADIUS);
             }
-            if (spot == null) return;
-            Vec3 goal = frame.toWorld(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
-            if (goal != null) bot.getNavigation().moveTo(goal.x, goal.y, goal.z, SPEED);
         }
 
         @Override
         public void stop() {
-            bot.getNavigation().stop();
+            bot.stopWalking();
             spot = null;
         }
     }
@@ -103,7 +108,7 @@ final class ArchiveBotGoals {
 
         @Override
         public void start() {
-            bot.getNavigation().stop();
+            bot.stopWalking();
         }
 
         @Override
@@ -125,6 +130,8 @@ final class ArchiveBotGoals {
         /** Close enough to scan: horizontal reach to the target's centre, and height either way. */
         private static final double SCAN_REACH_SQR = 2.5 * 2.5;
         private static final double SCAN_REACH_Y = 3.5;
+        /** At the chosen free cell (squared, horizontal): scan from here whatever the reach says. */
+        private static final double ARRIVED_SQR = 0.6 * 0.6;
         private static final double SPEED = 1.0;
 
         private final ArchiveBotEntity bot;
@@ -174,18 +181,17 @@ final class ArchiveBotGoals {
             bot.getLookControl().setLookAt(point.x, point.y, point.z);
             double dx = point.x - bot.getX();
             double dz = point.z - bot.getZ();
-            if (dx * dx + dz * dz <= SCAN_REACH_SQR && Math.abs(point.y - bot.getEyeY()) <= SCAN_REACH_Y) {
-                if (scanned == 0) bot.getNavigation().stop();
+            Vec3 walk = target.walkTo();
+            boolean atStand = walk != null && bot.position().subtract(walk).horizontalDistanceSqr() < ARRIVED_SQR;
+            boolean inReach = dx * dx + dz * dz <= SCAN_REACH_SQR && Math.abs(point.y - bot.getEyeY()) <= SCAN_REACH_Y;
+            if (atStand || inReach) {
+                if (scanned == 0) bot.stopWalking();
                 scanned++;
                 bot.setScanning(true);
                 return;
             }
             walked++;
-            if (--repath <= 0) {
-                repath = REPATH_TICKS;
-                Vec3 walk = target.walkTo();
-                if (walk != null) bot.getNavigation().moveTo(walk.x, walk.y, walk.z, SPEED);
-            }
+            if (walk != null) bot.walkTo(walk, SPEED);
         }
 
         @Override
@@ -193,7 +199,7 @@ final class ArchiveBotGoals {
             if (target != null) bot.memory().remember(target.key(), bot.level().getGameTime());
             target = null;
             bot.setScanning(false);
-            bot.getNavigation().stop();
+            bot.stopWalking();
         }
     }
 
@@ -244,15 +250,13 @@ final class ArchiveBotGoals {
 
         @Override
         public void tick() {
-            if (--repath > 0) return;
-            repath = REPATH_TICKS;
             Vec3 goal = frame.toWorld(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
-            if (goal != null) bot.getNavigation().moveTo(goal.x, goal.y, goal.z, SPEED);
+            if (goal != null) bot.walkTo(goal, SPEED);
         }
 
         @Override
         public void stop() {
-            bot.getNavigation().stop();
+            bot.stopWalking();
             spot = null;
         }
     }

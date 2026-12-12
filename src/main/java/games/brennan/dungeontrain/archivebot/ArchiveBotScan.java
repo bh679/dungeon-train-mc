@@ -122,14 +122,17 @@ final class ArchiveBotScan {
      * A random spot to wander to: a free cell ({@link #standable}) within {@code radius} of the bot,
      * in frame coordinates. Null after a few misses (the bot just stands this round).
      */
+    private static final int WANDER_TRIES = 40;
+
     @Nullable
     static BlockPos wanderSpot(ArchiveBotEntity bot, ServerLevel level, ArchiveBotFrame frame, int radius) {
         BlockPos centre = frame.blockAt(bot.getX(), bot.getY(), bot.getZ());
         RandomSource random = bot.getRandom();
-        for (int attempt = 0; attempt < 10; attempt++) {
+        // A carriage is narrow, so most cells of the box are wall or outside: try plenty.
+        for (int attempt = 0; attempt < WANDER_TRIES; attempt++) {
             BlockPos feet = centre.offset(random.nextInt(radius * 2 + 1) - radius,
                 random.nextInt(3) - 1, random.nextInt(radius * 2 + 1) - radius);
-            if (standable(level, feet)) return feet;
+            if (!feet.equals(centre) && standable(level, feet)) return feet;
         }
         return null;
     }
@@ -168,7 +171,7 @@ final class ArchiveBotScan {
         double bestDist = Double.MAX_VALUE;
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
-                if (dx == 0 && dz == 0) continue;
+                if (dx == 0 && dz == 0 || dx * dx + dz * dz > 4) continue;
                 for (int dy = 0; dy >= -3; dy--) {
                     BlockPos feet = block.offset(dx, dy, dz);
                     if (!standable(level, feet)) continue;
