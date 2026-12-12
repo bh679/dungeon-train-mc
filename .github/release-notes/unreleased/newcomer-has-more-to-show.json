@@ -1,0 +1,18 @@
+{
+  "id": "newcomer-has-more-to-show",
+  "version": "0.2320.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "ui"
+  ],
+  "title": "It will have something to show you",
+  "summary": "Whoever is coming to the train will have more to share than first meets the eye.",
+  "highlights": [],
+  "pr": 3244,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
