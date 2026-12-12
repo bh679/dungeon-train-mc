@@ -439,6 +439,8 @@ public final class DebugCommand {
             // /dungeontrain debug vault-roll <trial|ominous|green> [times] — rolls a vault type's default
             // reward as that many players and logs every item ([DT-vault-roll]); chat gets the tally.
             .then(VaultRollDebug.node())
+            // /dungeontrain debug live-eye-boost status | sample <prefab> [rolls] | stream start|stop (LiveEyeBoostDebug).
+            .then(LiveEyeBoostDebug.node())
             // /dungeontrain debug hacked <mark|info|registry>: the hacked-item flag (provenance.HackedItem).
             .then(HackedDebug.node())
             // /dungeontrain debug lucky-gear <level> [count] [entity] — runs the carriage difficulty pass on
