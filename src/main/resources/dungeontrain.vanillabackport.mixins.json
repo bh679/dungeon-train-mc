@@ -10,7 +10,9 @@
     "vanillabackport.CreakingHeartBlockMixin",
     "vanillabackport.CreakingHeartSettingsMixin",
     "vanillabackport.CreakingHomeNodeEvaluatorMixin",
-    "vanillabackport.DtOverworldSulfurRuleMixin"
+    "vanillabackport.DtOverworldSulfurRuleMixin",
+    "vanillabackport.SpearChargeTrainFrameMixin",
+    "vanillabackport.SpearRayPlotHitMixin"
   ],
   "client": [],
   "server": [],
