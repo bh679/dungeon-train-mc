@@ -1,0 +1,21 @@
+{
+  "id": "trader-offer-pages",
+  "version": "0.2322.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "ui"
+  ],
+  "title": "Page through offers at the Riding Trader",
+  "summary": "When one of your listings has more offers than fit, the Riding Trader now shows them a page at a time with arrow buttons, so none get missed.",
+  "highlights": [
+    "Arrow buttons and a page count beside Take it back",
+    "The mouse wheel turns pages too"
+  ],
+  "pr": 3233,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -45,7 +45,7 @@ class CommandAllowlistDebugTreeTest {
         "contentsdespawn off", "contentsdespawn on", "date #", "date clear", "disk-memo off",
         "disk-memo on", "disk-memo verify", "dupe-guard off", "dupe-guard on", "hack-check", "hacked mark",
         "hacked registry", "live-moderation force off", "live-moderation force on",
-        "live-moderation strike", "lod-lite auto", "lod-lite force", "lod-lite off", "lost-city-memo off",
+        "live-moderation strike", "live-eye-boost stream start", "live-eye-boost stream stop", "lod-lite auto", "lod-lite force", "lod-lite off", "lost-city-memo off",
         "lost-city-memo on", "lost-city-templates legacy", "lost-city-templates reach",
         "lost-city-templates reset", "lucky-gear #", "lucky-gear # #", "lucky-gear # # #", "mailbox clear",
         "mailbox goto", "mailbox goto #", "mailbox mail add #", "mailbox mail clear", "mailbox mail note",

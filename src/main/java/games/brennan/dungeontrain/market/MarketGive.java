@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.market;
 
+import games.brennan.dungeontrain.compat.BackpackRoom;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /** Inventory helpers for the market. Server thread. */
@@ -8,21 +10,50 @@ public final class MarketGive {
 
     private MarketGive() {}
 
-    /** Put {@code stack} in the inventory, dropping what doesn't fit at the player's feet. */
+    /**
+     * Put {@code stack} in the inventory, then what doesn't fit in the unlocked backpack slots, dropping
+     * only what still doesn't fit at the player's feet.
+     */
     public static void give(ServerPlayer player, ItemStack stack) {
         if (stack.isEmpty()) return;
-        if (!player.getInventory().add(stack) && !stack.isEmpty()) {
-            player.drop(stack, false);
-        }
+        ItemStack left = intoInventory(player.getInventory(), stack);
+        if (!left.isEmpty()) left = BackpackRoom.insert(player, left);
+        if (!left.isEmpty()) player.drop(left, false);
     }
 
-    /** Empty main-inventory slots: how many lots can be delivered without dropping any. */
+    /**
+     * Put {@code stack} in the main inventory: topping up matching stacks, then empty slots. Returns what
+     * didn't fit. Not {@code Inventory.add}: in creative that deletes whatever doesn't fit and answers
+     * true, so nothing would reach the backpack. {@code stack} itself is left untouched.
+     */
+    private static ItemStack intoInventory(Inventory inventory, ItemStack stack) {
+        ItemStack left = stack.copy();
+        for (ItemStack in : inventory.items) {
+            if (left.isEmpty()) break;
+            if (in.isEmpty() || !ItemStack.isSameItemSameComponents(in, left)) continue;
+            int n = Math.min(inventory.getMaxStackSize(in) - in.getCount(), left.getCount());
+            if (n <= 0) continue;
+            in.grow(n);
+            left.shrink(n);
+        }
+        for (int slot = 0; slot < inventory.items.size() && !left.isEmpty(); slot++) {
+            if (!inventory.items.get(slot).isEmpty()) continue;
+            inventory.items.set(slot, left.split(inventory.getMaxStackSize(left)));
+        }
+        inventory.setChanged();
+        return left;
+    }
+
+    /**
+     * Empty main-inventory slots plus empty unlocked backpack slots: how many lots can be delivered
+     * without dropping any.
+     */
     public static int freeSlots(ServerPlayer player) {
         int free = 0;
         for (ItemStack s : player.getInventory().items) {
             if (s.isEmpty()) free++;
         }
-        return free;
+        return free + BackpackRoom.freeSlots(player);
     }
 
     /** Emeralds the player carries in the main inventory. */

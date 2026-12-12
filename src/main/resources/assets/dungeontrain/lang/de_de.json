@@ -7106,6 +7106,7 @@
   "gui.dungeontrain.broker.error.too_many_offers": "Du hast zu viele wartende Gebote.",
   "gui.dungeontrain.broker.error.listing_full": "Dieses Angebot nimmt keine weiteren Gebote an.",
   "gui.dungeontrain.broker.error.inventory_full": "Mach zuerst Platz in deinem Inventar.",
+  "chat.dungeontrain.broker.left_with_trader": "Dein Inventar und dein Rucksack sind voll, also bleibt der Rest beim Mitfahrenden Händler. Mach Platz und hol ihn bei einem beliebigen Mitfahrenden Händler ab.",
   "gui.dungeontrain.broker.error.world_closed": "In einer älteren Kopie einer Welt öffnet der Markt nicht.",
   "gui.dungeontrain.broker.error.pending": "Der Markt ist langsam. Deine Gegenstände sind sicher, es wird erneut versucht.",
   "gui.dungeontrain.broker.error.no_terms": "Verlange zuerst etwas oder schreib eine Notiz.",
