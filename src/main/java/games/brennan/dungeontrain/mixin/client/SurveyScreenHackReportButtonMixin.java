@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
@@ -23,8 +22,7 @@ import java.util.List;
  * itself is still recorded by DP as before; {@code HackReportSubmit} sends no report for it, the form does.
  *
  * <p>The form opens after DP's own {@code advance()}, over whatever is showing then: the game when {@code /bug}
- * closed, or this screen's next question, which the form returns to. Finishing the hack form leaves DP's
- * survey list alone ({@link HackReportForm#isHackFormOnly}): the death screen builds its pages from it.</p>
+ * closed, or this screen's next question, which the form returns to.</p>
  */
 @Mixin(SurveyScreen.class)
 public abstract class SurveyScreenHackReportButtonMixin {
@@ -75,16 +73,6 @@ public abstract class SurveyScreenHackReportButtonMixin {
         String note = dungeontrain$hackNote;
         dungeontrain$hackNote = null;
         if (note != null) HackReportForm.open(Minecraft.getInstance().screen, note, "bug");
-    }
-
-    @Redirect(method = "advance", at = @At(value = "INVOKE",
-        target = "Lgames/brennan/discordpresence/client/SurveyClientState;clear()V"))
-    private void dungeontrain$keepSurveyListAfterHackForm() {
-        if (HackReportForm.isHackFormOnly(questions)) {
-            games.brennan.dungeontrain.client.hack.HackReportHandoff.dropSource();
-        } else {
-            games.brennan.discordpresence.client.SurveyClientState.clear();
-        }
     }
 
     @Unique

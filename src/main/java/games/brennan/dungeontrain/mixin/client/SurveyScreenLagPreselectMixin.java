@@ -30,9 +30,6 @@ public abstract class SurveyScreenLagPreselectMixin {
     }
 
     @Shadow
-    private net.minecraft.client.gui.components.EditBox commentBox;
-
-    @Shadow
     private void selectScore(int value) {
         throw new AssertionError();
     }
@@ -40,21 +37,6 @@ public abstract class SurveyScreenLagPreselectMixin {
     @Inject(method = "init", at = @At("TAIL"))
     private void dungeontrain$preselectLag(CallbackInfo ci) {
         SurveyQuestionPayload.Entry q = current();
-        // The hack prompt's [Report with info] opens /reporthack on "Hacked item" (HackReportHandoff).
-        if (q != null && games.brennan.dungeontrain.command.ReportHackCommand.HACK_REPORT_ID.equals(q.id())) {
-            if (games.brennan.dungeontrain.client.hack.HackReportHandoff.takePreselect(System.currentTimeMillis())) {
-                selectScore(q.scaleMin());
-            }
-            // The note box asks how they got it, in place of DP's generic "add details" hint.
-            if (commentBox != null) {
-                commentBox.setHint(net.minecraft.network.chat.Component.translatable(
-                    games.brennan.dungeontrain.client.hack.HackReportForm.NOTE_HINT_KEY));
-            }
-            // Opened by the bug form's "Report Hack": its note comes along (HackReportForm).
-            String note = games.brennan.dungeontrain.client.hack.HackReportHandoff.takeNote(System.currentTimeMillis());
-            if (!note.isEmpty() && commentBox != null && commentBox.getValue().isEmpty()) commentBox.setValue(note);
-            return;
-        }
         if (q == null || !BugLogReporter.BUG_REPORT_ID.equals(q.id())) return;
         int lag = BugLogReporter.lagOptionIndex(q.options());
         if (lag < 0 || !LagReportFormHandoff.takePreselect(System.currentTimeMillis())) return;

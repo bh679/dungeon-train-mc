@@ -85,12 +85,6 @@ public final class DungeonTrainClient {
                 LOGGER.warn("[DungeonTrain] Bug-report log shipping failed: {}", ex.toString());
             }
             try {
-                games.brennan.dungeontrain.client.hack.HackReportSubmit.onSurveySubmit(entry, score,
-                        BugResponseChatNotifier.surveyComment(net.minecraft.client.Minecraft.getInstance()));
-            } catch (Exception ex) {
-                LOGGER.warn("[DungeonTrain] Hack report failed: {}", ex.toString());
-            }
-            try {
                 BugResponseChatNotifier.onSurveySubmit(entry, score);
             } catch (Exception ex) {
                 LOGGER.warn("[DungeonTrain] Bug-report chat response failed: {}", ex.toString());

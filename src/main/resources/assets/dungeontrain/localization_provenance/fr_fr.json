@@ -8,7 +8,9 @@
     "discordpresence": "*"
   },
   "source_changed": {
-    "dungeontrain": [],
+    "dungeontrain": [
+      "chat.dungeontrain.hack_report.send.tip"
+    ],
     "adventureitemnames": [],
     "playermob": [],
     "discordpresence": []

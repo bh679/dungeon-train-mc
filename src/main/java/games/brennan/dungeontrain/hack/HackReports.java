@@ -77,7 +77,7 @@ public final class HackReports {
      * prompts the server chose to show bound it. Never throws.
      */
     public static boolean report(ServerPlayer player, String category, String comment, String source, ItemStack stack) {
-        return reportMany(player, category, comment, source, List.of(stack == null ? ItemStack.EMPTY : stack)).taken();
+        return reportMany(player, category, comment, "", "", source, List.of(stack == null ? ItemStack.EMPTY : stack)).taken();
     }
 
     /** Most item reports one batch sends; the rest of a bigger pick is dropped. */
@@ -98,8 +98,8 @@ public final class HackReports {
      * a shared {@code batch} id. Picked items that nothing flagged go as one report without an item, naming them,
      * so a report is never silently empty. One batch counts once against the {@link #LIMITER limits}. Never throws.
      */
-    public static Outcome reportMany(ServerPlayer player, String category, String comment, String source,
-                                     List<ItemStack> picked) {
+    public static Outcome reportMany(ServerPlayer player, String category, String comment, String found, String when,
+                                     String source, List<ItemStack> picked) {
         try {
             if (player == null) return Outcome.REFUSED;
             String src = SOURCES.contains(source) ? source : "command";
@@ -117,6 +117,9 @@ public final class HackReports {
             Batch batch = collect(player, src, stacks);
             String cat = CATEGORIES.contains(category) ? category : "other";
             String note = clip(comment, MAX_COMMENT);
+            // How a hacked item was found: only on item reports, and only the answers the form offers.
+            String how = "item".equals(cat) ? HackFound.how(found) : "";
+            String at = HackFound.when(how, when);
             boolean summary = batch.items().isEmpty() || !batch.unflagged().isEmpty();
             int size = batch.items().size() + (summary ? 1 : 0);
             String batchId = size > 1 ? UUID.randomUUID().toString().replace("-", "").substring(0, 16) : null;
@@ -125,12 +128,12 @@ public final class HackReports {
             // The relay drops a second report from one player with the same ts as a duplicate: one ms apart each.
             long ts = now;
             for (ItemStack carried : batch.items()) {
-                outbox.enqueue(REPORT_PATH, body(player, ts++, cat, note, src, carried, batchId, size).toString(),
+                outbox.enqueue(REPORT_PATH, body(player, ts++, cat, note, how, at, src, carried, batchId, size).toString(),
                     player.getUUID());
             }
             if (summary) {
                 String text = batch.unflagged().isEmpty() || !"item".equals(cat) ? note : withPicked(note, batch.unflagged());
-                outbox.enqueue(REPORT_PATH, body(player, ts, cat, text, src, ItemStack.EMPTY, batchId, size).toString(),
+                outbox.enqueue(REPORT_PATH, body(player, ts, cat, text, how, at, src, ItemStack.EMPTY, batchId, size).toString(),
                     player.getUUID());
             }
             player.getInventory().setChanged();
@@ -202,12 +205,15 @@ public final class HackReports {
         return clip(text, MAX_COMMENT);
     }
 
-    private static JsonObject body(ServerPlayer player, long ts, String cat, String comment, String src, ItemStack carried,
+    private static JsonObject body(ServerPlayer player, long ts, String cat, String comment, String found, String when,
+                                   String src, ItemStack carried,
                                    @Nullable String batchId, int batchSize) {
         JsonObject body = base(player);
         body.addProperty("ts", ts);
         body.addProperty("category", cat);
         body.addProperty("comment", comment);
+        if (!found.isEmpty()) body.addProperty("found", found);
+        if (!when.isEmpty()) body.addProperty("when", when);
         body.addProperty("source", src);
         JsonObject item = itemJson(carried, player.registryAccess());
         if (item != null) body.add("item", item);
