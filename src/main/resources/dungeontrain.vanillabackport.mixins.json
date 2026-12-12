@@ -11,6 +11,7 @@
     "vanillabackport.CreakingHeartSettingsMixin",
     "vanillabackport.CreakingHomeNodeEvaluatorMixin",
     "vanillabackport.DtOverworldSulfurRuleMixin",
+    "vanillabackport.SpearChargeTrainFrameMixin",
     "vanillabackport.SpearRayPlotHitMixin"
   ],
   "client": [],
