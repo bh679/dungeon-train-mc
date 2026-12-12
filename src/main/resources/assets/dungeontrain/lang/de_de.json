@@ -3095,6 +3095,7 @@
   "screen.dungeontrain.hack_report_picker.summary": "%s gewählt",
   "screen.dungeontrain.hack_report_picker.summary_inside": "%s gewählt, dazu %s Gegenstände in Behältern, alle werden geprüft",
   "screen.dungeontrain.hack_report_picker.none": "Wähle zuerst mindestens einen Gegenstand.",
+  "gui.dungeontrain.hack_report.open_form": "Hack melden",
   "chat.dungeontrain.dev_message.prefix": "[Entwickler] ",
   "chat.dungeontrain.discord_react.notice": "%1$s hat mit %2$s auf „%3$s“ reagiert",
   "chat.dungeontrain.presence.online_now": "Brennan ist gerade jetzt auf Discord online!",

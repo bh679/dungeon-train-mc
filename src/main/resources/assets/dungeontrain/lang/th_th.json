@@ -3044,6 +3044,7 @@
   "screen.dungeontrain.hack_report_picker.summary": "เลือกแล้ว %s",
   "screen.dungeontrain.hack_report_picker.summary_inside": "เลือกแล้ว %s และไอเทมในกล่องเก็บของอีก %s ชิ้น ตรวจทั้งหมด",
   "screen.dungeontrain.hack_report_picker.none": "เลือกไอเทมอย่างน้อยหนึ่งชิ้นก่อน",
+  "gui.dungeontrain.hack_report.open_form": "รายงานการแฮ็ก",
   "chat.dungeontrain.dev_message.prefix": "[นักพัฒนา] ",
   "chat.dungeontrain.discord_react.notice": "%1$s แสดงความรู้สึก %2$s ต่อ \"%3$s\"",
   "chat.dungeontrain.presence.online_now": "Brennan กำลังออนไลน์บน Discord อยู่ตอนนี้!",

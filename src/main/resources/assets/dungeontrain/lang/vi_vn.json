@@ -3044,6 +3044,7 @@
   "screen.dungeontrain.hack_report_picker.summary": "Đã chọn %s",
   "screen.dungeontrain.hack_report_picker.summary_inside": "Đã chọn %s, thêm %s vật phẩm trong hộp chứa, tất cả đều được kiểm tra",
   "screen.dungeontrain.hack_report_picker.none": "Hãy chọn ít nhất một vật phẩm trước.",
+  "gui.dungeontrain.hack_report.open_form": "Báo cáo hack",
   "chat.dungeontrain.dev_message.prefix": "[Nhà phát triển] ",
   "chat.dungeontrain.discord_react.notice": "%1$s đã bày tỏ cảm xúc %2$s với \"%3$s\"",
   "chat.dungeontrain.presence.online_now": "Brennan đang trực tuyến trên Discord ngay bây giờ!",

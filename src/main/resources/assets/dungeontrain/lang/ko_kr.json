@@ -3044,6 +3044,7 @@
   "screen.dungeontrain.hack_report_picker.summary": "%s개 선택",
   "screen.dungeontrain.hack_report_picker.summary_inside": "%s개 선택, 보관함 안의 아이템 %s개 추가, 모두 검사",
   "screen.dungeontrain.hack_report_picker.none": "먼저 아이템을 하나 이상 고르세요.",
+  "gui.dungeontrain.hack_report.open_form": "핵 신고",
   "chat.dungeontrain.dev_message.prefix": "[개발자] ",
   "chat.dungeontrain.discord_react.notice": "%1$s님이 \"%3$s\"에 %2$s 반응을 남겼습니다",
   "chat.dungeontrain.presence.online_now": "Brennan이 지금 Discord에 접속해 있습니다!",

@@ -3151,6 +3151,7 @@
   "screen.dungeontrain.hack_report_picker.summary": "Выбрано: %s",
   "screen.dungeontrain.hack_report_picker.summary_inside": "Выбрано: %s, плюс предметов в контейнерах: %s, всё будет проверено",
   "screen.dungeontrain.hack_report_picker.none": "Сначала выбери хотя бы один предмет.",
+  "gui.dungeontrain.hack_report.open_form": "Сообщить о взломе",
   "chat.dungeontrain.dev_message.prefix": "[Разработчик] ",
   "chat.dungeontrain.discord_react.notice": "%1$s отреагировал(а) %2$s на «%3$s»",
   "chat.dungeontrain.presence.online_now": "Brennan сейчас онлайн в Discord!",

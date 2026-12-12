@@ -3044,6 +3044,7 @@
   "screen.dungeontrain.hack_report_picker.summary": "%s dipilih",
   "screen.dungeontrain.hack_report_picker.summary_inside": "%s dipilih, ditambah %s item di dalam bekas, semuanya diperiksa",
   "screen.dungeontrain.hack_report_picker.none": "Pilih sekurang-kurangnya satu item dahulu.",
+  "gui.dungeontrain.hack_report.open_form": "Lapor hack",
   "chat.dungeontrain.dev_message.prefix": "[Pembangun] ",
   "chat.dungeontrain.discord_react.notice": "%1$s bertindak balas %2$s pada \"%3$s\"",
   "chat.dungeontrain.presence.online_now": "Brennan sedang dalam talian di Discord sekarang!",
