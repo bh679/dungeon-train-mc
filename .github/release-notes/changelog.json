@@ -44684,6 +44684,80 @@
       "released": true,
       "released_in": "v0.2323.0",
       "released_at": "2026-12-12T12:11:01Z"
+    },
+    {
+      "id": "mob-fix-1212",
+      "version": "0.2324.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Mob fix",
+      "summary": "Defeated mobs stay down.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2327.0",
+      "released_at": "2026-12-12T12:55:18Z"
+    },
+    {
+      "id": "riding-trader-backpack-overflow",
+      "version": "0.2326.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "loot"
+      ],
+      "title": "Riding Trader deliveries fill your backpack",
+      "summary": "When your inventory is full, items from a Riding Trader deal now go into your free backpack slots. If there is no room anywhere, they wait with the Riding Trader and a chat message tells you.",
+      "highlights": [
+        "Trades, withdrawn offers and cancelled listings use empty backpack slots when your inventory is full",
+        "A chat message explains when items stay with the Riding Trader"
+      ],
+      "pr": 3236,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2327.0",
+      "released_at": "2026-12-12T12:55:18Z"
+    },
+    {
+      "id": "trader-offer-pages",
+      "version": "0.2322.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Page through offers at the Riding Trader",
+      "summary": "When one of your listings has more offers than fit, the Riding Trader now shows them a page at a time with arrow buttons, so none get missed.",
+      "highlights": [
+        "Arrow buttons and a page count beside Take it back",
+        "The mouse wheel turns pages too"
+      ],
+      "pr": 3233,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2327.0",
+      "released_at": "2026-12-12T12:55:18Z"
+    },
+    {
+      "id": "vault-tweak",
+      "version": "0.2323.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot"
+      ],
+      "title": "Vault tweak",
+      "summary": "Vault tweak.",
+      "highlights": [],
+      "pr": 2474,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2327.0",
+      "released_at": "2026-12-12T12:55:18Z"
     }
   ]
 }
