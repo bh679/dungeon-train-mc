@@ -1,5 +1,5 @@
 {
- "_comment": "Archivist face frames, 7x4 each. '#' lit pixel, '=' dim bar, '.' off. ms per frame. Source for build-textures.py (atlas row per face, in this order) and ArchivistFacesTest (timings must match ArchivistFaces).",
+ "_comment": "ArchiveBot face frames, 7x4 each. '#' lit pixel, '=' dim bar, '.' off. ms per frame. Source for build-textures.py (atlas row per face, in this order) and ArchiveBotFacesTest (timings must match ArchiveBotFaces).",
  "faces": [
   {
    "id": "idle1",

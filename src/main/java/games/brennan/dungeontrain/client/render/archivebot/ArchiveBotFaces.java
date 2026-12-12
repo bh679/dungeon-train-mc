@@ -1,14 +1,14 @@
-package games.brennan.dungeontrain.client.render.archivist;
+package games.brennan.dungeontrain.client.render.archivebot;
 
 /**
- * Which frame of which face the Archivist's screen shows, from its synced state and how long it has
+ * Which frame of which face the ArchiveBot's screen shows, from its synced state and how long it has
  * been in it. Pure logic (no Minecraft types) so it is unit tested.
  *
- * <p>The face atlas ({@code textures/entity/archivist/archivist_face.png}) holds one row of 7×4 frames
- * per {@link Face}, in this enum's order; {@code scripts/archivist/faces.json} is the source of both the
- * atlas and the timings below, and {@code ArchivistFacesTest} keeps them equal.</p>
+ * <p>The face atlas ({@code textures/entity/archive_bot/archive_bot_face.png}) holds one row of 7×4 frames
+ * per {@link Face}, in this enum's order; {@code scripts/archivebot/faces.json} is the source of both the
+ * atlas and the timings below, and {@code ArchiveBotFacesTest} keeps them equal.</p>
  */
-public final class ArchivistFaces {
+public final class ArchiveBotFaces {
 
     /** Width and height of one frame, in atlas texels. */
     public static final int FRAME_W = 7;
@@ -110,7 +110,7 @@ public final class ArchivistFaces {
         }
     }
 
-    private ArchivistFaces() {}
+    private ArchiveBotFaces() {}
 
     /**
      * The frame for a robot in {@code state} for {@code msInState} milliseconds.

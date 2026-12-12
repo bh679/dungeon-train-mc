@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Generate the Archivist's entity textures from the approved pixel design.
+"""Generate the ArchiveBot's entity textures from the approved pixel design.
 
-Writes, under src/main/resources/assets/dungeontrain/textures/entity/archivist/:
-  archivist.png       64x64 skin; box UVs match ArchivistModel#createBodyLayer
-  archivist_glow.png  64x64 full-bright overlay (lamp shade, chin LED), rest transparent
-  archivist_face.png  face atlas: one row of 7x4 frames per face, in faces.json order
+Writes, under src/main/resources/assets/dungeontrain/textures/entity/archive_bot/:
+  archive_bot.png       64x64 skin; box UVs match ArchiveBotModel#createBodyLayer
+  archive_bot_glow.png  64x64 full-bright overlay (lamp shade, chin LED), rest transparent
+  archive_bot_face.png  face atlas: one row of 7x4 frames per face, in faces.json order
 
-Usage: python3 scripts/archivist/build-textures.py [--check]
+Usage: python3 scripts/archivebot/build-textures.py [--check]
 --check fails (exit 1) if the committed PNGs differ from what this script would write.
 """
 import io
@@ -17,7 +17,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "src/main/resources/assets/dungeontrain/textures/entity/archivist"
+OUT = ROOT / "src/main/resources/assets/dungeontrain/textures/entity/archive_bot"
 FACES = Path(__file__).with_name("faces.json")
 
 FACE_W, FACE_H = 7, 4
@@ -56,7 +56,7 @@ class Box:
         }
 
 
-# Must match ArchivistModel#createBodyLayer (texOffs and integer box sizes).
+# Must match ArchiveBotModel#createBodyLayer (texOffs and integer box sizes).
 BOXES = {
     "head_core": Box(0, 0, 8, 7, 5),
     "head_main": Box(0, 12, 9, 6, 5),
@@ -196,9 +196,9 @@ def main():
     check = "--check" in sys.argv
     skin, glow = build_skin()
     outputs = {
-        "archivist.png": png_bytes(skin),
-        "archivist_glow.png": png_bytes(glow),
-        "archivist_face.png": png_bytes(build_faces()),
+        "archive_bot.png": png_bytes(skin),
+        "archive_bot_glow.png": png_bytes(glow),
+        "archive_bot_face.png": png_bytes(build_faces()),
     }
     stale = []
     OUT.mkdir(parents=True, exist_ok=True)
@@ -211,7 +211,7 @@ def main():
             path.write_bytes(data)
             print(f"wrote {path.relative_to(ROOT)}")
     if stale:
-        print("stale: " + ", ".join(stale) + " (run scripts/archivist/build-textures.py)")
+        print("stale: " + ", ".join(stale) + " (run scripts/archivebot/build-textures.py)")
         sys.exit(1)
 
 

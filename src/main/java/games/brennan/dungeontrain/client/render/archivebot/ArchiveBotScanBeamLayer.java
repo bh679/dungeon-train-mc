@@ -1,8 +1,8 @@
-package games.brennan.dungeontrain.client.render.archivist;
+package games.brennan.dungeontrain.client.render.archivebot;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import games.brennan.dungeontrain.archivist.ArchivistEntity;
+import games.brennan.dungeontrain.archivebot.ArchiveBotEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -13,7 +13,7 @@ import net.minecraft.util.Mth;
  * While scanning: a faint green fan of light from the glass to where the head looks, its far edge
  * sweeping down and back up in time with the face's scan bar.
  */
-final class ArchivistScanBeamLayer extends RenderLayer<ArchivistEntity, ArchivistModel> {
+final class ArchiveBotScanBeamLayer extends RenderLayer<ArchiveBotEntity, ArchiveBotModel> {
 
     private static final float PX = 1.0f / 16.0f;
     /** Beam reach, model px (one and a half blocks). */
@@ -22,19 +22,19 @@ final class ArchivistScanBeamLayer extends RenderLayer<ArchivistEntity, Archivis
     private static final float SWEEP = 10.0f;
     private static final int R = 0x7D, G = 0xFF, B = 0xA0;
 
-    ArchivistScanBeamLayer(RenderLayerParent<ArchivistEntity, ArchivistModel> parent) {
+    ArchiveBotScanBeamLayer(RenderLayerParent<ArchiveBotEntity, ArchiveBotModel> parent) {
         super(parent);
     }
 
     @Override
-    public void render(PoseStack poseStack, MultiBufferSource buffers, int light, ArchivistEntity robot,
+    public void render(PoseStack poseStack, MultiBufferSource buffers, int light, ArchiveBotEntity robot,
                        float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
                        float netHeadYaw, float headPitch) {
-        ArchivistClientState.Track track = ArchivistClientState.get(robot);
-        if (track.state() != ArchivistFaces.STATE_SCANNING || robot.isInvisible()) {
+        ArchiveBotClientState.Track track = ArchiveBotClientState.get(robot);
+        if (track.state() != ArchiveBotFaces.STATE_SCANNING || robot.isInvisible()) {
             return;
         }
-        long cycle = ArchivistFaces.Face.SCAN.totalMs();
+        long cycle = ArchiveBotFaces.Face.SCAN.totalMs();
         float phase = (track.msInState() % cycle) / (float) cycle; // 0..1, down then up
         float sweep = Mth.cos(phase * Mth.TWO_PI); // 1 top, -1 bottom
         float farY = -4.0f - sweep * SWEEP;
@@ -44,8 +44,8 @@ final class ArchivistScanBeamLayer extends RenderLayer<ArchivistEntity, Archivis
         getParentModel().head().translateAndRotate(poseStack);
         PoseStack.Pose pose = poseStack.last();
         VertexConsumer out = buffers.getBuffer(RenderType.lightning());
-        float nearZ = ArchivistModel.FACE_Z * PX;
-        float farZ = (ArchivistModel.FACE_Z - REACH) * PX;
+        float nearZ = ArchiveBotModel.FACE_Z * PX;
+        float farZ = (ArchiveBotModel.FACE_Z - REACH) * PX;
         float y = -4.0f * PX;
         float fy = farY * PX;
         float band = 0.6f * PX;

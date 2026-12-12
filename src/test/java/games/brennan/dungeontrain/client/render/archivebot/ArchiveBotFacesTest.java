@@ -1,11 +1,11 @@
-package games.brennan.dungeontrain.client.render.archivist;
+package games.brennan.dungeontrain.client.render.archivebot;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import games.brennan.dungeontrain.RepoPaths;
-import games.brennan.dungeontrain.client.render.archivist.ArchivistFaces.Face;
+import games.brennan.dungeontrain.client.render.archivebot.ArchiveBotFaces.Face;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
@@ -18,10 +18,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class ArchivistFacesTest {
+class ArchiveBotFacesTest {
 
     private static JsonArray faceSpec() throws IOException {
-        Path json = RepoPaths.root().resolve("scripts/archivist/faces.json");
+        Path json = RepoPaths.root().resolve("scripts/archivebot/faces.json");
         JsonObject root = JsonParser.parseString(Files.readString(json)).getAsJsonObject();
         return root.getAsJsonArray("faces");
     }
@@ -44,32 +44,32 @@ class ArchivistFacesTest {
     @Test
     void atlasFitsEveryFrame() throws IOException {
         Path png = RepoPaths.root().resolve(
-                "src/main/resources/assets/dungeontrain/textures/entity/archivist/archivist_face.png");
+                "src/main/resources/assets/dungeontrain/textures/entity/archive_bot/archive_bot_face.png");
         BufferedImage atlas = ImageIO.read(png.toFile());
-        assertEquals(ArchivistFaces.ATLAS_W, atlas.getWidth());
-        assertEquals(ArchivistFaces.ATLAS_H, atlas.getHeight());
+        assertEquals(ArchiveBotFaces.ATLAS_W, atlas.getWidth());
+        assertEquals(ArchiveBotFaces.ATLAS_H, atlas.getHeight());
         for (Face face : Face.values()) {
-            assertTrue(face.frameCount() * ArchivistFaces.FRAME_W <= ArchivistFaces.ATLAS_W, face + " fits across");
-            assertTrue((face.ordinal() + 1) * ArchivistFaces.FRAME_H <= ArchivistFaces.ATLAS_H, face + " fits down");
+            assertTrue(face.frameCount() * ArchiveBotFaces.FRAME_W <= ArchiveBotFaces.ATLAS_W, face + " fits across");
+            assertTrue((face.ordinal() + 1) * ArchiveBotFaces.FRAME_H <= ArchiveBotFaces.ATLAS_H, face + " fits down");
         }
     }
 
     @Test
     void statesPickTheirFace() {
-        assertEquals(Face.SCAN, ArchivistFaces.frameFor(ArchivistFaces.STATE_SCANNING, 0, 1).face());
-        assertEquals(Face.HAPPY, ArchivistFaces.frameFor(ArchivistFaces.STATE_RECEIVING, 0, 1).face());
-        assertEquals(Face.MENU, ArchivistFaces.frameFor(ArchivistFaces.STATE_INTERACT, 0, 1).face());
-        assertEquals(Face.ERROR, ArchivistFaces.frameFor(ArchivistFaces.STATE_ERROR, 0, 1).face());
-        assertEquals(Face.IDLE1, ArchivistFaces.frameFor(ArchivistFaces.STATE_IDLE, 0, 1).face());
-        assertEquals(Face.IDLE1, ArchivistFaces.frameFor(ArchivistFaces.STATE_WALKING, 0, 1).face());
+        assertEquals(Face.SCAN, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_SCANNING, 0, 1).face());
+        assertEquals(Face.HAPPY, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_RECEIVING, 0, 1).face());
+        assertEquals(Face.MENU, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_INTERACT, 0, 1).face());
+        assertEquals(Face.ERROR, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_ERROR, 0, 1).face());
+        assertEquals(Face.IDLE1, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_IDLE, 0, 1).face());
+        assertEquals(Face.IDLE1, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_WALKING, 0, 1).face());
     }
 
     @Test
     void sleepsOnlyAfterLongIdle() {
-        long justBefore = ArchivistFaces.SLEEP_AFTER_MS - 1;
-        assertFalse(ArchivistFaces.frameFor(ArchivistFaces.STATE_IDLE, justBefore, 7).face() == Face.SLEEP);
-        assertEquals(Face.SLEEP, ArchivistFaces.frameFor(ArchivistFaces.STATE_IDLE, ArchivistFaces.SLEEP_AFTER_MS, 7).face());
-        assertFalse(ArchivistFaces.frameFor(ArchivistFaces.STATE_WALKING, 10 * ArchivistFaces.SLEEP_AFTER_MS, 7).face()
+        long justBefore = ArchiveBotFaces.SLEEP_AFTER_MS - 1;
+        assertFalse(ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_IDLE, justBefore, 7).face() == Face.SLEEP);
+        assertEquals(Face.SLEEP, ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_IDLE, ArchiveBotFaces.SLEEP_AFTER_MS, 7).face());
+        assertFalse(ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_WALKING, 10 * ArchiveBotFaces.SLEEP_AFTER_MS, 7).face()
                 == Face.SLEEP, "walking never sleeps");
     }
 
@@ -78,10 +78,10 @@ class ArchivistFacesTest {
         int glances = 0;
         int loops = 0;
         for (int seed = 0; seed < 2000; seed++) {
-            assertFalse(ArchivistFaces.isIdle2Loop(seed, 0), "never glances on the first loop");
-            for (int loop = 1; loop < ArchivistFaces.IDLE_SCHEDULE_LOOPS; loop++) {
+            assertFalse(ArchiveBotFaces.isIdle2Loop(seed, 0), "never glances on the first loop");
+            for (int loop = 1; loop < ArchiveBotFaces.IDLE_SCHEDULE_LOOPS; loop++) {
                 loops++;
-                if (ArchivistFaces.isIdle2Loop(seed, loop)) {
+                if (ArchiveBotFaces.isIdle2Loop(seed, loop)) {
                     glances++;
                 }
             }

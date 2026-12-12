@@ -1,6 +1,6 @@
-package games.brennan.dungeontrain.client.render.archivist;
+package games.brennan.dungeontrain.client.render.archivebot;
 
-import games.brennan.dungeontrain.archivist.ArchivistEntity;
+import games.brennan.dungeontrain.archivebot.ArchiveBotEntity;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -11,14 +11,14 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 
 /**
- * The Archivist as Brennan approved it (design canvas "Librarian: Bubble + Fishbowl"): a beige
+ * The ArchiveBot as Brennan approved it (design canvas "Librarian: Bubble + Fishbowl"): a beige
  * all-in-one computer head with a domed glass front and a stepped, rounded back, a reading lamp on
  * top, a small wooden body with a book satchel, thin arms and stubby legs. 16 px tall.
  *
- * <p>Box UVs must match {@code scripts/archivist/build-textures.py}. Walk, idle and the scan head tilt
- * are procedural; taking a book is the keyframe {@link ArchivistAnimations#RECEIVE}.</p>
+ * <p>Box UVs must match {@code scripts/archivebot/build-textures.py}. Walk, idle and the scan head tilt
+ * are procedural; taking a book is the keyframe {@link ArchiveBotAnimations#RECEIVE}.</p>
  */
-public final class ArchivistModel extends HierarchicalModel<ArchivistEntity> {
+public final class ArchiveBotModel extends HierarchicalModel<ArchiveBotEntity> {
 
     /** Neck pivot height, model px from the top of the 24 px entity space. */
     static final float NECK_Y = 17.0f;
@@ -39,7 +39,7 @@ public final class ArchivistModel extends HierarchicalModel<ArchivistEntity> {
     private final ModelPart rightLeg;
     private final ModelPart leftLeg;
 
-    public ArchivistModel(ModelPart root) {
+    public ArchiveBotModel(ModelPart root) {
         this.root = root;
         this.head = root.getChild("head");
         this.body = root.getChild("body");
@@ -101,7 +101,7 @@ public final class ArchivistModel extends HierarchicalModel<ArchivistEntity> {
     }
 
     @Override
-    public void setupAnim(ArchivistEntity robot, float limbSwing, float limbSwingAmount, float ageInTicks,
+    public void setupAnim(ArchiveBotEntity robot, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
 
@@ -125,10 +125,10 @@ public final class ArchivistModel extends HierarchicalModel<ArchivistEntity> {
         rightArm.zRot = 0.05f + Mth.sin(ageInTicks * 0.07f) * 0.03f;
         leftArm.zRot = -0.05f - Mth.sin(ageInTicks * 0.07f) * 0.03f;
 
-        ArchivistClientState.Track track = ArchivistClientState.get(robot);
-        if (track.state() == ArchivistFaces.STATE_SCANNING) {
+        ArchiveBotClientState.Track track = ArchiveBotClientState.get(robot);
+        if (track.state() == ArchiveBotFaces.STATE_SCANNING) {
             head.zRot += 0.18f; // curious tilt toward what it reads
         }
-        animate(track.receive(), ArchivistAnimations.RECEIVE, ageInTicks);
+        animate(track.receive(), ArchiveBotAnimations.RECEIVE, ageInTicks);
     }
 }

@@ -1,12 +1,12 @@
-package games.brennan.dungeontrain.client.render.archivist;
+package games.brennan.dungeontrain.client.render.archivebot;
 
 import net.minecraft.client.animation.AnimationChannel;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.Keyframe;
 import net.minecraft.client.animation.KeyframeAnimations;
 
-/** Keyframe animations for the Archivist, in vanilla's format. */
-public final class ArchivistAnimations {
+/** Keyframe animations for the ArchiveBot, in vanilla's format. */
+public final class ArchiveBotAnimations {
 
     /** Length of the take-the-book animation, in seconds. */
     public static final float RECEIVE_SECONDS = 1.2f;
@@ -22,7 +22,7 @@ public final class ArchivistAnimations {
                     key(RECEIVE_SECONDS, 0, 0, 0)))
             .build();
 
-    private ArchivistAnimations() {}
+    private ArchiveBotAnimations() {}
 
     private static AnimationChannel arm(int side) {
         return new AnimationChannel(AnimationChannel.Targets.ROTATION,
