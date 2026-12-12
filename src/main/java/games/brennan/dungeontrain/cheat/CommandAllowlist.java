@@ -175,7 +175,7 @@ public final class CommandAllowlist {
         "disk-memo status", "lod-lite status", "traingen status", "dupe-guard status",
         "chunk-saves", "nether-passes", "room-visits", "wind", "wind export", "trade-values dump",
         "mixin-guards", "mix-pick", "sphere-gravity", "comet", "transition-flatbeds", "overworld-laps",
-        "event-countdown", "sampler-pool", "mailbox status", "perk list", "carriage-id", "hacked info",
+        "event-countdown", "sampler-pool", "mailbox status", "perk list", "apples", "apples report", "carriage-id", "hacked info",
         "nap-gate # show", "market status", "market quote", "market box", "market browse",
         "market browse #", "market listing #", "lost-city-templates", "lost-city-templates status",
         "lost-city-templates at #", "cycle-layout", "cycle-layout #", "band-advancements",
