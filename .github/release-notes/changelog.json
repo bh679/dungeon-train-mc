@@ -44666,6 +44666,24 @@
       "released": true,
       "released_in": "v0.2323.0",
       "released_at": "2026-12-12T12:00:51Z"
+    },
+    {
+      "id": "undead-room-enemies2",
+      "version": "0.2323.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train",
+        "mobs"
+      ],
+      "title": "New undead room",
+      "summary": "A new carriage room full of the undead, and it gets more crowded the further you ride.",
+      "highlights": [],
+      "pr": 3234,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2323.0",
+      "released_at": "2026-12-12T12:11:01Z"
     }
   ]
 }
