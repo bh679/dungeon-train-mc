@@ -23,7 +23,7 @@ public record OpenPerksMenuPacket(int activePoints) implements CustomPacketPaylo
         return TYPE;
     }
 
-    /** Client-bound; only runs on the physical client (mirrors {@link AdvancementsHintPacket#handle}). */
+    /** Client-bound; only runs on the physical client. */
     public static void handle(OpenPerksMenuPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> PerksMenuOpener.open(packet.activePoints()));
     }

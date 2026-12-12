@@ -180,7 +180,6 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue DEV_CONSENT_GRANTED;
     public static final ModConfigSpec.DoubleValue DEV_CONSENT_GRANT_SESSION;
     public static final ModConfigSpec.DoubleValue DEV_CONSENT_LAST_MSG_TO_DEV;
-    public static final ModConfigSpec.BooleanValue OPENED_ADVANCEMENTS_BEFORE;
     public static final ModConfigSpec.BooleanValue RIDE_SNAPSHOTS_ENABLED;
     public static final ModConfigSpec.IntValue RIDE_SNAPSHOT_INTERVAL_SECONDS;
     public static final ModConfigSpec.IntValue RIDE_SNAPSHOT_MAX_STORED;
@@ -453,7 +452,6 @@ public final class ClientDisplayConfig {
         DEV_CONSENT_GRANTED = pair.getLeft().devConsentGranted;
         DEV_CONSENT_GRANT_SESSION = pair.getLeft().devConsentGrantSession;
         DEV_CONSENT_LAST_MSG_TO_DEV = pair.getLeft().devConsentLastMsgToDev;
-        OPENED_ADVANCEMENTS_BEFORE = pair.getLeft().openedAdvancementsBefore;
         RIDE_SNAPSHOTS_ENABLED = pair.getLeft().rideSnapshotsEnabled;
         RIDE_SNAPSHOT_INTERVAL_SECONDS = pair.getLeft().rideSnapshotIntervalSeconds;
         RIDE_SNAPSHOT_MAX_STORED = pair.getLeft().rideSnapshotMaxStored;
@@ -590,12 +588,6 @@ public final class ClientDisplayConfig {
         ModConfigSpec.DoubleValue devConsentLastMsgToDev = b
                 .comment("Internal: wall-clock millis of the player's last message to the dev (in-game chat after consent, or a menu-chat send). Anchors the 20-minute consent window. Managed automatically.")
                 .defineInRange("lastMessageToDevMillis", 0.0, 0.0, Double.MAX_VALUE);
-        b.pop();
-
-        b.push("advancementsHint");
-        ModConfigSpec.BooleanValue openedAdvancementsBefore = b
-                .comment("Whether the player has ever opened the advancements screen on this install. While false, earning a Dungeon Train gameplay advancement shows a one-line chat hint reminding the player of the (rebindable) key that opens advancements. Flips to true the first time the advancements screen is closed, permanently silencing the hint. Reset this to false to see the hint again.")
-                .define("openedBefore", false);
         b.pop();
 
         b.push("rideSnapshots");
@@ -1102,7 +1094,7 @@ public final class ClientDisplayConfig {
         b.pop();
 
         return new Holder(allScale, worldspaceChannel, hudChannel, developerPopupShownBefore, developerPopupOptedOut, freePlayConfirmOptedOut,
-                ownBookBoostConfirmOptedOut, devConsentGranted, devConsentGrantSession, devConsentLastMsgToDev, openedAdvancementsBefore,
+                ownBookBoostConfirmOptedOut, devConsentGranted, devConsentGrantSession, devConsentLastMsgToDev,
                 rideSnapshotsEnabled, rideSnapshotIntervalSeconds, rideSnapshotMaxStored, rideSnapshotChatLog,
                 rideSnapshotMinFps, rideSnapshotMinTps,
                 rideSnapshotDiskOffload, rideSnapshotFlushMinFps, rideSnapshotFlushMinTps, rideSnapshotMaxOnDisk,
@@ -1368,22 +1360,6 @@ public final class ClientDisplayConfig {
         DEV_CONSENT_GRANTED.save();
     }
 
-    // ----- Advancements keybind hint state -----
-
-    /**
-     * Has the player ever opened the advancements screen on this install? While
-     * {@code false}, earning a Dungeon Train gameplay advancement surfaces a
-     * one-line chat hint pointing at the (rebindable) advancements keybind.
-     */
-    public static boolean isOpenedAdvancementsBefore() {
-        return isLoaded() && OPENED_ADVANCEMENTS_BEFORE.get();
-    }
-
-    /**
-     * Persist the "opened advancements" flag. Idempotent: skips the
-     * {@code .save()} (a TOML write) when the value is unchanged, because this
-     * is called on every advancements-screen close, not just the first.
-     */
     /** The player's most recent NPS ("recommend") answer (0-10), or -1 if never answered. */
     public static int getLastNpsScore() {
         return isLoaded() ? DEATH_SCREEN_LAST_NPS.get() : -1;
@@ -1494,16 +1470,9 @@ public final class ClientDisplayConfig {
         return true;
     }
 
-    public static void setOpenedAdvancementsBefore(boolean value) {
-        if (!isLoaded()) return;
-        if (OPENED_ADVANCEMENTS_BEFORE.get() == value) return;
-        OPENED_ADVANCEMENTS_BEFORE.set(value);
-        OPENED_ADVANCEMENTS_BEFORE.save();
-    }
-
     /**
      * Put every "you have seen this once already" client flag back to its first-run value: the
-     * advancements-keybind hint, the developer-popup and Free Play confirm opt-outs, and the last NPS
+     * developer-popup and Free Play confirm opt-outs, and the last NPS
      * answer. Used by the Video Tools profile reset, whose whole job is making the mod behave as if
      * this install had never been played.
      *
@@ -1516,8 +1485,7 @@ public final class ClientDisplayConfig {
      */
     public static boolean hasFirstRunFlagsSet() {
         if (!isLoaded()) return false;
-        return OPENED_ADVANCEMENTS_BEFORE.get()
-            || DEVELOPER_POPUP_OPTED_OUT.get()
+        return DEVELOPER_POPUP_OPTED_OUT.get()
             || FREE_PLAY_CONFIRM_OPTED_OUT.get()
             || DEATH_SCREEN_LAST_NPS.get() >= 0
             || !DEATH_FORM_ANSWERED_IDS.get().isEmpty()
@@ -1531,7 +1499,6 @@ public final class ClientDisplayConfig {
 
     public static void resetFirstRunFlags() {
         if (!isLoaded()) return;
-        OPENED_ADVANCEMENTS_BEFORE.set(false);
         DEVELOPER_POPUP_OPTED_OUT.set(false);
         FREE_PLAY_CONFIRM_OPTED_OUT.set(false);
         DEATH_SCREEN_LAST_NPS.set(-1);
@@ -1542,7 +1509,7 @@ public final class ClientDisplayConfig {
         MOTY_VOTED.set(false);
         MOTY_MOD_NOMINATED.set(false);
         MOTY_MOD_VOTED.set(false);
-        OPENED_ADVANCEMENTS_BEFORE.save();
+        DEVELOPER_POPUP_OPTED_OUT.save();
     }
 
     // ----- Ride snapshots (third-person photos used as death-screen backgrounds) -----
@@ -2602,7 +2569,6 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue devConsentGranted,
             ModConfigSpec.DoubleValue devConsentGrantSession,
             ModConfigSpec.DoubleValue devConsentLastMsgToDev,
-            ModConfigSpec.BooleanValue openedAdvancementsBefore,
             ModConfigSpec.BooleanValue rideSnapshotsEnabled,
             ModConfigSpec.IntValue rideSnapshotIntervalSeconds,
             ModConfigSpec.IntValue rideSnapshotMaxStored,
