@@ -1,0 +1,15 @@
+{
+  "id": "report-form-tweak",
+  "version": "0.2327.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Report form tweak",
+  "summary": "Reporting a hack from the bug form now takes you straight to the hack report form.",
+  "highlights": [],
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
