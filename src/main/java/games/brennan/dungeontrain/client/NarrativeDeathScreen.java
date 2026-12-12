@@ -2863,7 +2863,9 @@ public final class NarrativeDeathScreen extends Screen {
     /** Next Screen, centred, and what sits to its right (the bug shortcut or a "Sent" badge). */
     private void drawContinueRow(GuiGraphics g, Page page, int rowY) {
         Component cont = nap() && lastNapPage()
-                ? napLeaveLabel() : Component.translatable("gui.dungeontrain.death.continue");
+                ? napLeaveLabel()
+                : bugHackPicked() ? games.brennan.dungeontrain.client.hack.HackReportForm.label()
+                : Component.translatable("gui.dungeontrain.death.continue");
         int bw = 120, h = 18;
         int bx = this.width / 2 - bw / 2;
         continueRect = drawBevel(g, bx, rowY, bw, h, cont, BTN_BG, BTN_LIGHT, BTN_DARK, BTN_TEXT);
@@ -3071,6 +3073,12 @@ public final class NarrativeDeathScreen extends Screen {
             // Submit the answer if one was given; the survey is optional, so an
             // unanswered question must not block Continue.
             maybeSubmit(page.survey());
+            // "Report Hack": the hack-report form opens over this page and comes back to it; Next Screen then
+            // moves on as for any sent answer (HackReportForm).
+            if (bugPage && !alreadySent && opensHackForm()) {
+                openChild(games.brennan.dungeontrain.client.hack.HackReportForm.screen(this, comments.getOrDefault(BUG_REPORT_ID, ""), "death"));
+                return;
+            }
             // A bug was just reported: answer it on the page that follows. The shortcut / tour /
             // chip routing is left armed so it applies when Next Screen leaves that page instead.
             if (bugPage && !alreadySent && bugCard == null && bugReported()) {
@@ -3213,7 +3221,23 @@ public final class NarrativeDeathScreen extends Screen {
         // For a real-bug answer, collect + ship logs (shared with the /bug + /feedback path).
         BugLogReporter.maybeReport(e, score);
         // A "Hack" answer is also a hack report (hack policy: report early, keep what it gave you).
-        games.brennan.dungeontrain.client.hack.HackReportSubmit.onDeathScreenSubmit(e, score, comment);
+        games.brennan.dungeontrain.client.hack.HackReportSubmit.onDeathScreenSubmit(e, score, comment, !onTv());
+    }
+
+    /** Whether the bug page shows, unsent, with "Hack Report" picked: Next Screen then reads "Report Hack". */
+    private boolean bugHackPicked() {
+        if (pages.isEmpty() || onTv()) return false;
+        Page page = pages.get(currentPage);
+        SurveyQuestionPayload.Entry e = page.kind() == Kind.SURVEY ? page.survey() : null;
+        return e != null && BUG_REPORT_ID.equals(e.id()) && !submitted.contains(BUG_REPORT_ID)
+            && games.brennan.dungeontrain.client.hack.HackReportForm.isHackPick(e, scores.getOrDefault(BUG_REPORT_ID, -1));
+    }
+
+    /** Whether the bug answer just sent was "Hack Report" and this screen can open the hack form over itself. */
+    private boolean opensHackForm() {
+        SurveyQuestionPayload.Entry e = pages.get(currentPage).survey();
+        return !onTv() && submitted.contains(BUG_REPORT_ID)
+            && games.brennan.dungeontrain.client.hack.HackReportForm.isHackPick(e, scores.getOrDefault(BUG_REPORT_ID, -1));
     }
 
     /**
