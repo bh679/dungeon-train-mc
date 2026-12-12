@@ -44943,6 +44943,68 @@
       "released": true,
       "released_in": "v0.2337.0",
       "released_at": "2026-12-12T15:15:24Z"
+    },
+    {
+      "id": "fair-play-fix-1212",
+      "version": "0.2335.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2341.0",
+      "released_at": "2026-12-12T15:54:08Z"
+    },
+    {
+      "id": "moderation-tooling-context",
+      "version": "0.2320.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "internal"
+      ],
+      "title": "Moderation tooling",
+      "summary": "Small improvements to moderation tools.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2341.0",
+      "released_at": "2026-12-12T15:54:08Z"
+    },
+    {
+      "id": "something-secret-3246",
+      "version": "0.2335.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Something put in order",
+      "summary": "The developer straightened out a secret that is not ready to show yet.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2341.0",
+      "released_at": "2026-12-12T15:54:08Z"
+    },
+    {
+      "id": "something-secret-3252",
+      "version": "0.2338.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Nothing goes to waste",
+      "summary": "Something secret now clears up after itself when nobody needs it.",
+      "highlights": [],
+      "pr": 3252,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2341.0",
+      "released_at": "2026-12-12T15:54:08Z"
     }
   ]
 }
