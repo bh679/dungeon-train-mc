@@ -183,6 +183,8 @@ public final class CommandAllowlist {
         "portal-sites probe-end #", "author-rooms", "author-rooms #", "author-rooms # #",
         "vault-roll enchants", "vault-roll trial", "vault-roll trial #", "vault-roll ominous",
         "vault-roll ominous #", "vault-roll green", "vault-roll green #",
+        // Rolls loot off-world on far carriage indices and reports the Live Eye share.
+        "live-eye-boost status", "live-eye-boost sample #", "live-eye-boost sample # #",
         // Switches that only change what goes to the server log (or set a flag to its own value).
         "ticktimers status", "ticktimers on", "ticktimers off", "gen-timing on", "gen-timing off",
         "loot-rolls on", "loot-rolls off", "seamgap-trace on", "seamgap-trace off",
