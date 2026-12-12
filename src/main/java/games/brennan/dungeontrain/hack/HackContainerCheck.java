@@ -32,85 +32,102 @@ public final class HackContainerCheck {
     private HackContainerCheck() {}
 
     /**
-     * Check every item inside {@code stack} (not the stack itself) with {@code check}, which flags a hacked
-     * item in place. Returns the items inside that carry the flag afterwards ({@code flagged}), as stored.
+     * One item inside a container, handed over as a copy that is the visitor's to change. Returns whether it
+     * changed it; a changed copy is written back into its container.
      */
-    public static List<ItemStack> checkInside(ItemStack stack, Predicate<ItemStack> check, Predicate<ItemStack> flagged) {
-        return checkInside(stack, check, flagged, HackContainerCheck::itemHandler);
+    @FunctionalInterface
+    public interface Visitor {
+        boolean visit(ItemStack inner);
     }
 
-    /** {@link #checkInside(ItemStack, Predicate, Predicate)} with the item-handler lookup given (tests). */
+    /**
+     * Check every item inside {@code stack} (not the stack itself) with {@code check}, which flags a hacked
+     * item in place. Returns the items inside that carry the flag afterwards ({@code flagged}), as stored;
+     * {@code onFound} may change each before it is written back (true when it did).
+     */
     public static List<ItemStack> checkInside(ItemStack stack, Predicate<ItemStack> check, Predicate<ItemStack> flagged,
-                                              Function<ItemStack, IItemHandler> handlerOf) {
+                                              Predicate<ItemStack> onFound) {
+        return checkInside(stack, check, flagged, onFound, HackContainerCheck::itemHandler);
+    }
+
+    /** {@link #checkInside(ItemStack, Predicate, Predicate, Predicate)} with the item-handler lookup given (tests). */
+    public static List<ItemStack> checkInside(ItemStack stack, Predicate<ItemStack> check, Predicate<ItemStack> flagged,
+                                              Predicate<ItemStack> onFound, Function<ItemStack, IItemHandler> handlerOf) {
         List<ItemStack> found = new ArrayList<>();
-        if (stack == null || stack.isEmpty()) return found;
-        walk(stack, new Walk(check, flagged, handlerOf, found), 1);
+        forEachInside(stack, inner -> {
+            boolean before = flagged.test(inner);
+            if (!before) check.test(inner);
+            boolean after = flagged.test(inner);
+            boolean changed = after != before;
+            if (after && found.size() < MAX_FOUND) {
+                found.add(inner);
+                changed |= onFound.test(inner);
+            }
+            return changed;
+        }, handlerOf);
         return found;
     }
 
-    /** Whether {@code stack} holds anything to walk. Pure. */
-    public static boolean isContainer(ItemStack stack, Function<ItemStack, IItemHandler> handlerOf) {
-        if (stack == null || stack.isEmpty()) return false;
-        ItemContainerContents box = stack.get(DataComponents.CONTAINER);
-        BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
-        return (box != null && box.nonEmptyItems().iterator().hasNext())
-            || (bundle != null && !bundle.isEmpty()) || handlerOf.apply(stack) != null;
+    /** Visit every item inside {@code stack}, nested ones included; changed copies are written back. */
+    public static void forEachInside(ItemStack stack, Visitor visitor) {
+        forEachInside(stack, visitor, HackContainerCheck::itemHandler);
     }
 
-    private record Walk(Predicate<ItemStack> check, Predicate<ItemStack> flagged,
-                        Function<ItemStack, IItemHandler> handlerOf, List<ItemStack> found) {}
+    /** {@link #forEachInside(ItemStack, Visitor)} with the item-handler lookup given (tests). */
+    public static void forEachInside(ItemStack stack, Visitor visitor, Function<ItemStack, IItemHandler> handlerOf) {
+        if (stack == null || stack.isEmpty()) return;
+        walk(stack, visitor, handlerOf, 1);
+    }
 
     /** Walks what {@code stack} holds; true when it changed something inside (its components were rewritten). */
-    private static boolean walk(ItemStack stack, Walk w, int depth) {
+    private static boolean walk(ItemStack stack, Visitor v, Function<ItemStack, IItemHandler> handlerOf, int depth) {
         if (depth > NestedItems.MAX_DEPTH) return false;
-        boolean changed = walkBox(stack, w, depth);
-        changed |= walkBundle(stack, w, depth);
-        walkHandler(stack, w, depth);
-        return changed;
+        // A shulker box also offers an item handler over the same CONTAINER component: walk it once.
+        if (stack.has(DataComponents.CONTAINER) || stack.has(DataComponents.BUNDLE_CONTENTS)) {
+            return walkBox(stack, v, handlerOf, depth) | walkBundle(stack, v, handlerOf, depth);
+        }
+        walkHandler(stack, v, handlerOf, depth);
+        return false;
     }
 
-    private static boolean walkBox(ItemStack stack, Walk w, int depth) {
+    private static boolean walkBox(ItemStack stack, Visitor v, Function<ItemStack, IItemHandler> handlerOf, int depth) {
         ItemContainerContents box = stack.get(DataComponents.CONTAINER);
         if (box == null || !box.nonEmptyItems().iterator().hasNext()) return false;
         NonNullList<ItemStack> items = NonNullList.withSize(box.getSlots(), ItemStack.EMPTY);
         box.copyInto(items);
         boolean changed = false;
-        for (ItemStack inner : items) changed |= visit(inner, w, depth);
+        for (ItemStack inner : items) changed |= visit(inner, v, handlerOf, depth);
         if (changed) stack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
         return changed;
     }
 
-    private static boolean walkBundle(ItemStack stack, Walk w, int depth) {
+    private static boolean walkBundle(ItemStack stack, Visitor v, Function<ItemStack, IItemHandler> handlerOf, int depth) {
         BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
         if (bundle == null || bundle.isEmpty()) return false;
         List<ItemStack> items = new ArrayList<>();
         bundle.itemsCopy().forEach(items::add);
         boolean changed = false;
-        for (ItemStack inner : items) changed |= visit(inner, w, depth);
+        for (ItemStack inner : items) changed |= visit(inner, v, handlerOf, depth);
         if (changed) stack.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(items));
         return changed;
     }
 
-    private static void walkHandler(ItemStack stack, Walk w, int depth) {
-        IItemHandler handler = w.handlerOf().apply(stack);
+    private static void walkHandler(ItemStack stack, Visitor v, Function<ItemStack, IItemHandler> handlerOf, int depth) {
+        IItemHandler handler = handlerOf.apply(stack);
         if (handler == null) return;
         for (int slot = 0; slot < handler.getSlots(); slot++) {
             ItemStack inner = handler.getStackInSlot(slot).copy();
-            if (visit(inner, w, depth) && handler instanceof IItemHandlerModifiable writable) {
+            if (visit(inner, v, handlerOf, depth) && handler instanceof IItemHandlerModifiable writable) {
                 writable.setStackInSlot(slot, inner);
             }
         }
     }
 
-    /** Check one item inside (a copy, ours to change) and what it holds. True when it changed. */
-    private static boolean visit(ItemStack inner, Walk w, int depth) {
+    /** One item inside (a copy, ours to change) and what it holds. True when it changed. */
+    private static boolean visit(ItemStack inner, Visitor v, Function<ItemStack, IItemHandler> handlerOf, int depth) {
         if (inner.isEmpty()) return false;
-        boolean before = w.flagged().test(inner);
-        if (!before) w.check().test(inner);
-        boolean after = w.flagged().test(inner);
-        if (after && w.found().size() < MAX_FOUND) w.found().add(inner);
-        boolean changed = after != before;
-        return walk(inner, w, depth + 1) || changed;
+        boolean changed = v.visit(inner);
+        return walk(inner, v, handlerOf, depth + 1) || changed;
     }
 
     private static IItemHandler itemHandler(ItemStack stack) {

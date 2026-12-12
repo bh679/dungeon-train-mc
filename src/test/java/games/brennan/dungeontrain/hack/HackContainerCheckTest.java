@@ -64,7 +64,7 @@ class HackContainerCheckTest {
     @DisplayName("A hacked item inside a shulker box is flagged in the box and returned")
     void flagsInsideShulker() {
         ItemStack box = shulker(new ItemStack(Items.DIRT, 64), hacked());
-        List<ItemStack> found = HackContainerCheck.checkInside(box, CHECK, FLAGGED, s -> null);
+        List<ItemStack> found = HackContainerCheck.checkInside(box, CHECK, FLAGGED, s -> false, s -> null);
         assertEquals(1, found.size());
         assertTrue(FLAGGED.test(found.get(0)));
         List<ItemStack> stored = boxItems(box);
@@ -79,7 +79,7 @@ class HackContainerCheckTest {
         ItemStack bundle = new ItemStack(Items.BUNDLE);
         bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(hacked())));
         ItemStack box = shulker(bundle);
-        List<ItemStack> found = HackContainerCheck.checkInside(box, CHECK, FLAGGED, s -> null);
+        List<ItemStack> found = HackContainerCheck.checkInside(box, CHECK, FLAGGED, s -> false, s -> null);
         assertEquals(1, found.size());
         ItemStack storedBundle = boxItems(box).get(0);
         ItemStack inner = storedBundle.get(DataComponents.BUNDLE_CONTENTS).itemsCopy().iterator().next();
@@ -91,7 +91,7 @@ class HackContainerCheckTest {
     void cleanBoxUntouched() {
         ItemStack box = shulker(new ItemStack(Items.DIAMOND_SWORD), new ItemStack(Items.BREAD, 5));
         ItemContainerContents before = box.get(DataComponents.CONTAINER);
-        assertTrue(HackContainerCheck.checkInside(box, CHECK, FLAGGED, s -> null).isEmpty());
+        assertTrue(HackContainerCheck.checkInside(box, CHECK, FLAGGED, s -> false, s -> null).isEmpty());
         assertSame(before, box.get(DataComponents.CONTAINER));
     }
 
@@ -102,14 +102,56 @@ class HackContainerCheckTest {
         CHECK.test(flagged);
         ItemStack box = shulker(flagged);
         ItemContainerContents before = box.get(DataComponents.CONTAINER);
-        assertEquals(1, HackContainerCheck.checkInside(box, CHECK, FLAGGED, s -> null).size());
+        assertEquals(1, HackContainerCheck.checkInside(box, CHECK, FLAGGED, s -> false, s -> null).size());
         assertSame(before, box.get(DataComponents.CONTAINER));
     }
 
     @Test
     @DisplayName("Not a container, or empty: nothing")
     void notAContainer() {
-        assertTrue(HackContainerCheck.checkInside(hacked(), CHECK, FLAGGED, s -> null).isEmpty());
-        assertTrue(HackContainerCheck.checkInside(ItemStack.EMPTY, CHECK, FLAGGED, s -> null).isEmpty());
+        assertTrue(HackContainerCheck.checkInside(hacked(), CHECK, FLAGGED, s -> false, s -> null).isEmpty());
+        assertTrue(HackContainerCheck.checkInside(ItemStack.EMPTY, CHECK, FLAGGED, s -> false, s -> null).isEmpty());
+    }
+
+    @Test
+    @DisplayName("A shulker box that also offers an item handler (NeoForge does) is walked once")
+    void shulkerHandlerNotWalkedTwice() {
+        ItemStack box = shulker(hacked(), new ItemStack(Items.DIRT));
+        java.util.function.Function<ItemStack, net.neoforged.neoforge.items.IItemHandler> handlers = s ->
+            s.has(DataComponents.CONTAINER) ? new net.neoforged.neoforge.items.ComponentItemHandler(s, DataComponents.CONTAINER, 27) : null;
+        assertEquals(1, HackContainerCheck.checkInside(box, CHECK, FLAGGED, s -> false, handlers).size());
+    }
+
+    @Test
+    @DisplayName("What onFound writes on an already-flagged item is written back into the box")
+    void onFoundWritesBack() {
+        ItemStack flagged = hacked();
+        CHECK.test(flagged);
+        ItemStack box = shulker(flagged);
+        HackContainerCheck.checkInside(box, CHECK, FLAGGED, s -> {
+            CustomData.update(DataComponents.CUSTOM_DATA, s, t -> t.putString("rep", "Dev"));
+            return true;
+        }, s -> null);
+        assertEquals("Dev", boxItems(box).get(0).get(DataComponents.CUSTOM_DATA).copyTag().getString("rep"));
+    }
+
+    @Test
+    @DisplayName("forEachInside visits every item once, nested, and writes back changes")
+    void forEachInsideVisits() {
+        ItemStack bundle = new ItemStack(Items.BUNDLE);
+        bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(new ItemStack(Items.APPLE))));
+        ItemStack box = shulker(new ItemStack(Items.DIRT), bundle);
+        List<String> seen = new ArrayList<>();
+        HackContainerCheck.forEachInside(box, s -> {
+            seen.add(s.getItem().toString());
+            if (s.is(Items.APPLE)) {
+                CustomData.update(DataComponents.CUSTOM_DATA, s, t -> t.putBoolean("seen", true));
+                return true;
+            }
+            return false;
+        }, s -> null);
+        assertEquals(3, seen.size());
+        ItemStack apple = boxItems(box).get(1).get(DataComponents.BUNDLE_CONTENTS).itemsCopy().iterator().next();
+        assertTrue(apple.get(DataComponents.CUSTOM_DATA).copyTag().getBoolean("seen"));
     }
 }
