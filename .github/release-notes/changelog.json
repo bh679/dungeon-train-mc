@@ -44758,6 +44758,45 @@
       "released": true,
       "released_in": "v0.2327.0",
       "released_at": "2026-12-12T12:55:18Z"
+    },
+    {
+      "id": "nether-ores-and-statues",
+      "version": "0.2328.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "world",
+        "loot"
+      ],
+      "title": "New ores in the Nether",
+      "summary": "New ores now turn up in parts of the Nether, along with a set of building blocks to craft from them. The statues in Nether cities can now be taken home.",
+      "highlights": [
+        "New ores to mine in parts of the Nether",
+        "A family of building blocks, lanterns and an anvil crafted from them",
+        "Nether city statues can be broken, taken home and used"
+      ],
+      "pr": 3237,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2329.0",
+      "released_at": "2026-12-12T13:12:44Z"
+    },
+    {
+      "id": "photo-frames-stay-filled",
+      "version": "0.2328.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community"
+      ],
+      "title": "Photo frame fix",
+      "summary": "Photo frames on the train no longer go empty after a while of riding.",
+      "highlights": [],
+      "pr": 3238,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2329.0",
+      "released_at": "2026-12-12T13:12:44Z"
     }
   ]
 }
