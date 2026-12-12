@@ -45005,6 +45005,36 @@
       "released": true,
       "released_in": "v0.2341.0",
       "released_at": "2026-12-12T15:54:08Z"
+    },
+    {
+      "id": "something-secret-3247",
+      "version": "0.2335.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A brighter way in",
+      "summary": "Something new is waiting where you pause.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2342.0",
+      "released_at": "2026-12-12T16:14:29Z"
+    },
+    {
+      "id": "something-secret-3254",
+      "version": "0.2339.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A small secret, tidied",
+      "summary": "The developer kept one more secret closer to his chest for now.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2342.0",
+      "released_at": "2026-12-12T16:14:29Z"
     }
   ]
 }
