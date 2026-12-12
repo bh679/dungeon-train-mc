@@ -1121,6 +1121,8 @@
   "effect.dungeontrain.chest_sense_cooldown.description": "Cảm nhận rương sẽ tìm rương gần đó lần nữa khi hiệu ứng này kết thúc.",
   "effect.dungeontrain.chest_sense": "Cảm nhận rương",
   "effect.dungeontrain.chest_sense.description": "Các rương chưa mở gần đây đang phát sáng.",
+  "effect.dungeontrain.perks": "Đặc quyền",
+  "effect.dungeontrain.perks.more": "...và %s mục nữa",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Phẳng)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Địa Ngục)",

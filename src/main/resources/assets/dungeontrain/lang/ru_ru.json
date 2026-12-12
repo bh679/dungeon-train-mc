@@ -1204,6 +1204,8 @@
   "effect.dungeontrain.chest_sense_cooldown.description": "Когда это закончится, «Чутьё на сундуки» снова поищет сундуки поблизости.",
   "effect.dungeontrain.chest_sense": "Чутьё на сундуки",
   "effect.dungeontrain.chest_sense.description": "Неоткрытые сундуки поблизости светятся.",
+  "effect.dungeontrain.perks": "Перки",
+  "effect.dungeontrain.perks.more": "...и ещё %s",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Суперплоский)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Нижний мир)",

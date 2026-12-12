@@ -1160,6 +1160,8 @@
   "effect.dungeontrain.chest_sense_cooldown.description": "O Sentido de Baús vai procurar baús por perto de novo quando isto acabar.",
   "effect.dungeontrain.chest_sense": "Sentido de Baús",
   "effect.dungeontrain.chest_sense.description": "Os baús por abrir aqui perto estão a brilhar.",
+  "effect.dungeontrain.perks": "Vantagens",
+  "effect.dungeontrain.perks.more": "...e mais %s",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superplano)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

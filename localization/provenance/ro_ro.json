@@ -1386,6 +1386,8 @@
   "effect.dungeontrain.chest_sense_cooldown.description": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1ba71d044ca8d11b"},
   "effect.dungeontrain.chest_sense": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "592fc7a01109fc97"},
   "effect.dungeontrain.chest_sense.description": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "09bf185fdc2b0968"},
+  "effect.dungeontrain.perks": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "c339bf736e4a210b"},
+  "effect.dungeontrain.perks.more": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "321f56a89860c650"},
   "generator.dungeontrain.dungeon_train": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "e48b62180976725b"},
   "generator.dungeontrain.dungeon_train_flat": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "e535e326eecdd97b"},
   "generator.dungeontrain.dungeon_train_nether": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "0af5ce18dc8e4ab8"},

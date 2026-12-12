@@ -1121,6 +1121,8 @@
   "effect.dungeontrain.chest_sense_cooldown.description": "此效果结束后，箱子感知会再次寻找附近的箱子。",
   "effect.dungeontrain.chest_sense": "箱子感知",
   "effect.dungeontrain.chest_sense.description": "附近未打开的箱子正在发光。",
+  "effect.dungeontrain.perks": "特权",
+  "effect.dungeontrain.perks.more": "……以及另外 %s 项",
   "generator.dungeontrain.dungeon_train": "地牢列车",
   "generator.dungeontrain.dungeon_train_flat": "地牢列车（超平坦）",
   "generator.dungeontrain.dungeon_train_nether": "地牢列车（下界）",

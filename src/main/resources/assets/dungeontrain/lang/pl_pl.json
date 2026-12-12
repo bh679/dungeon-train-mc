@@ -1199,6 +1199,8 @@
   "effect.dungeontrain.chest_sense_cooldown.description": "Zmysł skrzyń znów poszuka pobliskich skrzyń, gdy to się skończy.",
   "effect.dungeontrain.chest_sense": "Zmysł skrzyń",
   "effect.dungeontrain.chest_sense.description": "Pobliskie nieotwarte skrzynie świecą.",
+  "effect.dungeontrain.perks": "Perki",
+  "effect.dungeontrain.perks.more": "...i jeszcze %s",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superpłaski)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

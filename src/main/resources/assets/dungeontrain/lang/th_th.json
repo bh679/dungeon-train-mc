@@ -1121,6 +1121,8 @@
   "effect.dungeontrain.chest_sense_cooldown.description": "เมื่อสิ่งนี้หมดลง สัมผัสหีบจะค้นหาหีบใกล้ๆ อีกครั้ง",
   "effect.dungeontrain.chest_sense": "สัมผัสหีบ",
   "effect.dungeontrain.chest_sense.description": "หีบที่ยังไม่ได้เปิดใกล้ๆ กำลังเรืองแสง",
+  "effect.dungeontrain.perks": "พลังพิเศษ",
+  "effect.dungeontrain.perks.more": "...และอีก %s รายการ",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (พื้นราบ)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (เนเธอร์)",

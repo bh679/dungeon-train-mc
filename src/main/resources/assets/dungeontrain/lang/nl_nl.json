@@ -1160,6 +1160,8 @@
   "effect.dungeontrain.chest_sense_cooldown.description": "Kistzintuig zoekt weer naar kisten in de buurt als dit afloopt.",
   "effect.dungeontrain.chest_sense": "Kistzintuig",
   "effect.dungeontrain.chest_sense.description": "Ongeopende kisten in de buurt gloeien op.",
+  "effect.dungeontrain.perks": "Perks",
+  "effect.dungeontrain.perks.more": "...en %s meer",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Supervlak)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

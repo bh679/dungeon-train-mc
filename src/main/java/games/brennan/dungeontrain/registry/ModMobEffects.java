@@ -67,6 +67,10 @@ public final class ModMobEffects {
     public static final DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.ChestSenseEffect> CHEST_SENSE =
         MOB_EFFECTS.register("chest_sense", games.brennan.dungeontrain.registry.effect.ChestSenseEffect::new);
 
+    /** "Perks": shown while the player holds any perk; its tooltip lists them ({@link games.brennan.dungeontrain.perks.PerksStatusEffect}). */
+    public static final DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.PerksEffect> PERKS =
+        MOB_EFFECTS.register("perks", games.brennan.dungeontrain.registry.effect.PerksEffect::new);
+
     private ModMobEffects() {}
 
     /** Call from the mod constructor to attach the {@link DeferredRegister} to the mod-event bus. */

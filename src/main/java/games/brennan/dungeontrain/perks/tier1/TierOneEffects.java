@@ -25,6 +25,7 @@ public final class TierOneEffects {
             SEE_TRADE_VALUES, BIGGER_BACKPACKS, CRAFT_LEVEL_STATS, DRIFT_CHANCE);
         PerkEffects.register(new AttributePerks());
         PerkEffects.register(new BookQuillStacking());
+        PerkEffects.register(games.brennan.dungeontrain.perks.PerksStatusEffect.HOOK);
 
         PerkStats.register(HEALTH, "health", r -> PerkStats.plus(AttributePerks.healthBonus(r), Unit.HEARTS));
         PerkStats.register(SPEED, "speed", r -> PerkStats.plus(AttributePerks.speedMultiplierBonus(r) * 100, Unit.PERCENT));

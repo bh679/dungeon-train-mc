@@ -1160,6 +1160,8 @@
   "effect.dungeontrain.chest_sense_cooldown.description": "Il Fiuto per i Bauli cercherà di nuovo i bauli vicini quando questo finisce.",
   "effect.dungeontrain.chest_sense": "Fiuto per i Bauli",
   "effect.dungeontrain.chest_sense.description": "I bauli non aperti qui vicino brillano.",
+  "effect.dungeontrain.perks": "Vantaggi",
+  "effect.dungeontrain.perks.more": "...e altri %s",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Superpiatto)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

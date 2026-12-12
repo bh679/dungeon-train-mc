@@ -1386,6 +1386,8 @@
   "effect.dungeontrain.chest_sense_cooldown.description": "Simțul Lăzilor caută din nou lăzi în apropiere când acest efect se termină.",
   "effect.dungeontrain.chest_sense": "Simțul Lăzilor",
   "effect.dungeontrain.chest_sense.description": "Lăzile nedeschise din apropiere strălucesc.",
+  "effect.dungeontrain.perks": "Avantaje",
+  "effect.dungeontrain.perks.more": "...și încă %s",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Plat)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",

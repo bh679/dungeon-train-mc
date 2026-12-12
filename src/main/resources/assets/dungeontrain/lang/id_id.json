@@ -1121,6 +1121,8 @@
   "effect.dungeontrain.chest_sense_cooldown.description": "Indra Peti mencari peti di dekatmu lagi saat ini berakhir.",
   "effect.dungeontrain.chest_sense": "Indra Peti",
   "effect.dungeontrain.chest_sense.description": "Peti yang belum dibuka di dekatmu bersinar.",
+  "effect.dungeontrain.perks": "Perk",
+  "effect.dungeontrain.perks.more": "...dan %s lainnya",
   "generator.dungeontrain.dungeon_train": "Dungeon Train",
   "generator.dungeontrain.dungeon_train_flat": "Dungeon Train (Datar)",
   "generator.dungeontrain.dungeon_train_nether": "Dungeon Train (Nether)",
