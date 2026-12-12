@@ -2,15 +2,8 @@
   "locale": "ru_ru",
   "name": "ИИ без проверки человеком",
   "human_reviewed": false,
-<<<<<<< HEAD
-  "total_keys": 7217,
-  "ai_authored": 6267,
-  "ai_unreviewed": 6234,
-  "counted_keys": 5136
-=======
-  "total_keys": 7214,
-  "ai_authored": 6265,
-  "ai_unreviewed": 6232,
-  "counted_keys": 5133
->>>>>>> origin/main
+  "total_keys": 7221,
+  "ai_authored": 6271,
+  "ai_unreviewed": 6238,
+  "counted_keys": 5140
 }
