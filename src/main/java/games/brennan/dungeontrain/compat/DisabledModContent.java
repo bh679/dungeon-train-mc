@@ -31,7 +31,10 @@ import java.util.regex.Pattern;
  * ({@link #isDisabledEnchantment}) — today BetterNether's Obsidian Breaker and Ruby Fire and BetterEnd's
  * Resonance and End Veil — kept out of the enchanting table and villager books by the {@code remove} lists in
  * {@code data/minecraft/tags/enchantment/}, and stripped from loot and creative here. And a handful of the mods'
- * blocks ({@link #DISABLED_BLOCKS}) — respawn statues, the ritual pedestal, the mods' anvils and the gear chain's smelter.
+ * blocks ({@link #DISABLED_BLOCKS}) — BetterEnd's respawn obelisk, ritual pedestal, anvils and the gear chain's smelter.
+ *
+ * <p>BetterNether's ores and its cincinnasite ingot are the exception ({@link #ORE_KEPT_NAMESPACES}): they generate and
+ * craft as the mod ships them, so cincinnasite and every block made from it are in the game. Its gear is still off.</p>
  *
  * <p>Single source of truth for five enforcement points: recipes ({@code RecipeManagerDisableMixin}),
  * loot ({@link StripDisabledItemsLootModifier}), ore placement ({@code ChunkGeneratorDecorationMixin})
@@ -75,6 +78,13 @@ public final class DisabledModContent {
      * ingredients by {@code compat.jei.DungeonTrainJeiPlugin}: BetterNether's Cincinnasite Forge.
      */
     public static final Set<String> JEI_EXTRA_ITEMS = Set.of("betternether:cincinnasite_forge");
+
+    /**
+     * Mods whose ores (placed features, ore blocks and their items) and metals ({@link #METAL}) are kept, though
+     * their gear stays off: BetterNether's cincinnasite, nether ruby, lapis and redstone ores, and the
+     * cincinnasite ingot its building blocks are crafted from.
+     */
+    static final Set<String> ORE_KEPT_NAMESPACES = Set.of("betternether");
 
     /** Ore blocks and ore placed features: {@code cincinnasite_ore}, {@code nether_ruby_large_ore}, … */
     private static final Pattern ORE = Pattern.compile("(?:^|.*_)ore$");
@@ -145,16 +155,14 @@ public final class DisabledModContent {
     static final Pattern SCULK_TRANSMITTER = Pattern.compile("^(\\w+_)?sculk_transmitter$");
 
     /**
-     * Blocks turned off outright: BetterNether's Respawner Statue and BetterEnd's Respawn Obelisk (both set a
-     * respawn point, around DT's own death rules), BetterEnd's Infusion Pedestal (ritual crafting), its
-     * Thallasium/Terminite/Aeternium Anvils and End Stone Smelter (the dead gear chain), and BetterNether's
-     * Cincinnasite Anvil (craftable from the cincinnasite its band structures are built of). Their items share the
+     * Blocks turned off outright: BetterEnd's Respawn Obelisk (it sets a respawn point, around DT's own death
+     * rules), its Infusion Pedestal (ritual crafting), and its Thallasium/Terminite/Aeternium Anvils and End Stone
+     * Smelter (the dead gear chain). BetterNether's Respawner Statue and Cincinnasite Anvil work as the mod ships
+     * them. Their items share the
      * block's id, so {@link #isDisabledItem} hides them; copies placed by the mods' own structures are kept
      * from working by {@link DisabledBlockUseGate}.
      */
     static final Set<String> DISABLED_BLOCKS = Set.of(
-        "betternether:pig_statue_respawner",
-        "betternether:cincinnasite_anvil",
         "betterend:respawn_obelisk",
         "betterend:infusion_pedestal",
         "betterend:aeternium_anvil",
@@ -186,10 +194,11 @@ public final class DisabledModContent {
     public static boolean isDisabledOreFeature(ResourceLocation placedFeature) {
         return placedFeature != null
             && NAMESPACES.contains(placedFeature.getNamespace())
+            && !ORE_KEPT_NAMESPACES.contains(placedFeature.getNamespace())
             && ORE.matcher(placedFeature.getPath()).matches();
     }
 
-    /** A disabled mod's ore block ({@code betternether:cincinnasite_ore}, …) — its ore features never place it. */
+    /** A disabled mod's ore block ({@code betterend:thallasium_ore}, …) — its ore features never place it. */
     public static boolean isDisabledOreBlock(ResourceLocation blockId) {
         return isDisabledOreFeature(blockId);
     }
@@ -309,10 +318,11 @@ public final class DisabledModContent {
         if (SMITHING_TEMPLATE.matcher(path).matches()) {
             return !KEPT_TEMPLATES.contains(id.toString());
         }
-        return gearClass
-            || ORE.matcher(path).matches()
-            || METAL.matcher(path).matches()
-            || TOOL_PART.matcher(path).matches();
+        if (gearClass || TOOL_PART.matcher(path).matches()) {
+            return true;
+        }
+        return !ORE_KEPT_NAMESPACES.contains(id.getNamespace())
+            && (ORE.matcher(path).matches() || METAL.matcher(path).matches());
     }
 
     /** Armour, melee weapons (swords, maces, tridents), ranged weapons, shields and every tiered tool. */

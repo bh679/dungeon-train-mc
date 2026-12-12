@@ -7032,6 +7032,7 @@
   "gui.dungeontrain.broker.error.too_many_offers": "返事待ちのオファーが多すぎます。",
   "gui.dungeontrain.broker.error.listing_full": "その出品はこれ以上オファーを受けられません。",
   "gui.dungeontrain.broker.error.inventory_full": "先にインベントリを空けてください。",
+  "chat.dungeontrain.broker.left_with_trader": "インベントリとバックパックがいっぱいなので、残りは乗車商人が預かっています。空きを作って、どの乗車商人からでも受け取れます。",
   "gui.dungeontrain.broker.error.world_closed": "ワールドの古いコピーでは市場は開きません。",
   "gui.dungeontrain.broker.error.pending": "市場の反応が遅れています。アイテムは無事で、また試します。",
   "gui.dungeontrain.broker.error.no_terms": "先に欲しい物を指定するか、メモを書いてください。",

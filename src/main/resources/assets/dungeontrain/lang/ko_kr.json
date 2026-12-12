@@ -7032,6 +7032,7 @@
   "gui.dungeontrain.broker.error.too_many_offers": "대기 중인 제안이 너무 많습니다.",
   "gui.dungeontrain.broker.error.listing_full": "그 판매품은 더 이상 제안을 받을 수 없습니다.",
   "gui.dungeontrain.broker.error.inventory_full": "먼저 인벤토리에 자리를 만드세요.",
+  "chat.dungeontrain.broker.left_with_trader": "인벤토리와 배낭이 가득 차서 나머지는 탑승 상인에게 남아 있습니다. 자리를 만든 뒤 아무 탑승 상인에게서나 받아 가세요.",
   "gui.dungeontrain.broker.error.world_closed": "세계의 예전 사본에서는 시장이 열리지 않습니다.",
   "gui.dungeontrain.broker.error.pending": "시장이 느립니다. 아이템은 안전하며 다시 시도합니다.",
   "gui.dungeontrain.broker.error.no_terms": "먼저 원하는 것을 요구하거나 메모를 쓰세요.",

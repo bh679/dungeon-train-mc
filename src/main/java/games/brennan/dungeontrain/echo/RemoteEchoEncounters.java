@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 
@@ -345,12 +346,16 @@ public final class RemoteEchoEncounters {
     /**
      * An entity died. If it is a journaled echo, end that journal; if it is a primary player, end all
      * of their open journals (crediting an echo kill when the echo dealt the blow).
+     *
+     * @param weapon the item the killing blow came from ({@code DamageSource#getWeaponItem}: the main hand
+     *               in melee, the bow behind an arrow), or {@code null}/empty for fists, void, lava and the like
      */
-    public static void onEntityDeath(ServerLevel level, Entity victim, Entity killer) {
+    public static void onEntityDeath(ServerLevel level, Entity victim, Entity killer, ItemStack weapon) {
         UUID victimId = victim.getUUID();
         EchoEncounter echoEnc = ACTIVE.get(victimId);
         if (echoEnc != null) {
             boolean byPrimary = killer instanceof ServerPlayer p && p.getUUID().equals(echoEnc.primaryPlayerId);
+            if (byPrimary) echoEnc.killWeapon = weaponName(weapon);
             endEcho(level, victimId, byPrimary ? EndReason.ECHO_SLAIN_BY_YOU : EndReason.ECHO_SLAIN);
         }
         // Echo died while still pending (kill happened before the scan could promote it).
@@ -370,6 +375,7 @@ public final class RemoteEchoEncounters {
                         pending.highlights());
                 enc.log(EchoEvent.SPAWNED);
                 boolean byPrimary = killer instanceof ServerPlayer p && p.getUUID().equals(player.getUUID());
+                if (byPrimary) enc.killWeapon = weaponName(weapon);
                 finishEncounter(level, enc, byPrimary ? EndReason.ECHO_SLAIN_BY_YOU : EndReason.ECHO_SLAIN);
             }
         }
@@ -411,6 +417,13 @@ public final class RemoteEchoEncounters {
     }
 
     // ---------------- internals ----------------
+
+    /** The killing weapon's display name (anvil names included), or {@code null} for a bare-handed blow. */
+    private static String weaponName(ItemStack weapon) {
+        if (weapon == null || weapon.isEmpty()) return null;
+        String name = weapon.getHoverName().getString().strip();
+        return name.isEmpty() ? null : name;
+    }
 
     /** Trim and cap a chat line for the story, appending an ellipsis when shortened. */
     private static String truncate(String text, int max) {

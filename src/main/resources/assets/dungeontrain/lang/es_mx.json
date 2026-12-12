@@ -7106,6 +7106,7 @@
   "gui.dungeontrain.broker.error.too_many_offers": "Tienes demasiadas ofertas esperando.",
   "gui.dungeontrain.broker.error.listing_full": "Ese anuncio no admite más ofertas.",
   "gui.dungeontrain.broker.error.inventory_full": "Haz espacio en tu inventario primero.",
+  "chat.dungeontrain.broker.left_with_trader": "Tu inventario y tu mochila están llenos, así que el resto se queda con el Vendedor de a bordo. Haz espacio y recógelo con cualquier Vendedor de a bordo.",
   "gui.dungeontrain.broker.error.world_closed": "El mercado no abre en una copia antigua de un mundo.",
   "gui.dungeontrain.broker.error.pending": "El mercado está lento. Tus objetos están a salvo y se volverá a intentar.",
   "gui.dungeontrain.broker.error.no_terms": "Pide algo o escribe una nota primero.",

@@ -7006,6 +7006,7 @@
       "gui.dungeontrain.broker.error.too_many_offers",
       "gui.dungeontrain.broker.error.listing_full",
       "gui.dungeontrain.broker.error.inventory_full",
+      "chat.dungeontrain.broker.left_with_trader",
       "gui.dungeontrain.broker.error.world_closed",
       "gui.dungeontrain.broker.error.pending",
       "gui.dungeontrain.broker.error.no_terms",
