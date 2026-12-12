@@ -274,8 +274,13 @@ public final class PortalRoomTiler {
         PortalCopyTiming.mark(PortalCopyTiming.Phase.READ);
         if (recalled.snapshot() != null) {
             long stampStarted = System.nanoTime();
+            // Not writeMask: under Single that swallows the whole tile, floor and roof included,
+            // because the fresh path lays the two planes afterwards. A remembered copy carries its
+            // own planes, as the player left them, so it is restored through the interior-only mask.
             PortalCarriageBuilder.stampTileFromBlob(level, origin, size, PortalRoomBlob.live(recalled.snapshot()),
-                clearMask, writeMask, liquidPlaneKeep(single, origin, size, ground), pairKey, tile);
+                clearMask, restoreWriteMaskFor(structure, clearMask, origin, size, ground),
+                liquidPlaneKeep(single, origin, size, ground), pairKey, tile);
+            relayFloorIfLost(level, structure, single, clearMask, origin, size, ground, tile, pairKey);
             PortalRoomMemory.markTileTouched(pairKey, tile);
             PortalCopyTiming.mark(PortalCopyTiming.Phase.PASSES);
             long facesStarted = System.nanoTime();
@@ -373,6 +378,62 @@ public final class PortalRoomTiler {
             origin.getX() + size.getX() - 1,
             origin.getY() + ground.bottom() - 1,
             origin.getZ() + size.getZ() - 1));
+    }
+
+    /**
+     * The write mask a <b>remembered</b> copy is restored through: {@link #writeMaskFor} as though
+     * the room did not repeat one block.
+     *
+     * <p>Under {@link PortalRoomCopies.Kind#SINGLE} the fresh-stamp mask covers the whole tile, since
+     * the two planes are written afterwards from the palette. The restore never wrote them, so a
+     * restored copy came back as an empty box the tiling counted as built: a ring of void round the
+     * centre room for a player walking back to it (xMenskx, v0.2345.0). The saved copy already holds
+     * its floor and roof, as the player left them; the interior stays masked, which is what keeps
+     * restored chests from being placed and broken.</p>
+     */
+    static PortalCorridorMask restoreWriteMaskFor(PortalStructure structure,
+                                                  PortalCorridorMask clearMask,
+                                                  BlockPos origin, Vec3i size,
+                                                  PortalRoomGround.Rows ground) {
+        return writeMaskFor(structure, clearMask, origin, size, /*singlePlanes*/ false, ground);
+    }
+
+    /**
+     * Lay a restored Single copy's planes again when its floor came back entirely empty.
+     *
+     * <p>Only a copy saved while the restore bug above stood can be like that: it was restored as an
+     * empty box, then saved as one the next time it fell out of the window. A floor with some blocks
+     * missing is a player's mining and is left as they left it.</p>
+     */
+    private static void relayFloorIfLost(ServerLevel level, PortalStructure structure,
+                                         PortalRoomCopiesVariant single, PortalCorridorMask clearMask,
+                                         BlockPos origin, Vec3i size, PortalRoomGround.Rows ground,
+                                         Tile tile, int pairKey) {
+        if (single.isEmpty() || single.isEmpty(PortalRoomCopiesVariant.Plane.FLOOR)) return;
+        if (!floorIsEmpty(level, single, clearMask, origin, size, ground)) return;
+        PortalRoomSinglePlanes.write(level, origin, size, single, clearMask, /*relight*/ true,
+            level.getSeed(), structure.variantIndexFor(tile, pairKey), ground);
+        LOGGER.debug("[DungeonTrain] Portal pair {} copy {},{} restored floorless — laid its floor again",
+            pairKey, tile.x(), tile.z());
+    }
+
+    /** True when every floor cell of the tile outside the corridors is air. */
+    private static boolean floorIsEmpty(ServerLevel level, PortalRoomCopiesVariant single,
+                                        PortalCorridorMask clearMask, BlockPos origin, Vec3i size,
+                                        PortalRoomGround.Rows ground) {
+        int floorY = origin.getY() + ground.bottom();
+        int floorTop = origin.getY() + PortalRoomSinglePlanes.floorTopRow(single, size, ground);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = origin.getX(); x < origin.getX() + size.getX(); x++) {
+            for (int z = origin.getZ(); z < origin.getZ() + size.getZ(); z++) {
+                for (int y = floorY; y <= floorTop; y++) {
+                    pos.set(x, y, z);
+                    if (clearMask.covers(pos)) continue;
+                    if (!level.getBlockState(pos).isAir()) return false;
+                }
+            }
+        }
+        return true;
     }
 
     /**
