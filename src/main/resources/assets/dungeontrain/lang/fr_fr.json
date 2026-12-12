@@ -3088,6 +3088,8 @@
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan a examiné ton signalement : tu peux le garder. Il est maintenant marqué Hacké, Vérifié.",
   "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan a examiné ton signalement : tu peux le garder. Il sera marqué Hacké, Vérifié dès que tu ouvriras l'endroit où il se trouve ou que tu le ramasseras.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan a examiné ton signalement de hack. Merci de l'avoir signalé.",
+  "chat.dungeontrain.hack_report.reply": "Brennan a répondu :",
+  "chat.dungeontrain.hack_report.reply_only": "Brennan a répondu à ton signalement de hack :",
   "screen.dungeontrain.hack_report_picker.title": "Signaler des objets hackés : choisis-les",
   "screen.dungeontrain.hack_report_picker.report": "Signaler",
   "screen.dungeontrain.hack_report_picker.report.tip": "Envoie les objets choisis à Brennan. Tout ce qui se trouve dans un conteneur choisi est aussi vérifié.",

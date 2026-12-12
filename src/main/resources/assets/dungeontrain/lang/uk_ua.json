@@ -3707,6 +3707,8 @@
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan перевірив твоє повідомлення про злам: предмет можна залишити. Тепер він позначений як «Зламаний, перевірений».",
   "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan перевірив твоє повідомлення про злам: предмет можна залишити. Позначка «Зламаний, перевірений» з'явиться, коли відкриєш місце, де він лежить, або візьмеш його.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan перевірив твоє повідомлення про злам. Дякуємо, що повідомив.",
+  "chat.dungeontrain.hack_report.reply": "Brennan відповів:",
+  "chat.dungeontrain.hack_report.reply_only": "Brennan відповів на твоє повідомлення про злам:",
   "screen.dungeontrain.hack_report_picker.title": "Повідомити про зламані предмети: обери їх",
   "screen.dungeontrain.hack_report_picker.report": "Повідомити",
   "screen.dungeontrain.hack_report_picker.report.tip": "Надсилає обрані предмети Brennan. Усе, що лежить в обраному контейнері, теж перевіряється.",

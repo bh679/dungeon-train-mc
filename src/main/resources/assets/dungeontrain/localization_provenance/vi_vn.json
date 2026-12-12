@@ -3011,6 +3011,8 @@
       "chat.dungeontrain.hack_report.outcome_keep",
       "chat.dungeontrain.hack_report.outcome_keep_later",
       "chat.dungeontrain.hack_report.outcome_reviewed",
+      "chat.dungeontrain.hack_report.reply",
+      "chat.dungeontrain.hack_report.reply_only",
       "screen.dungeontrain.hack_report_picker.title",
       "screen.dungeontrain.hack_report_picker.report",
       "screen.dungeontrain.hack_report_picker.report.tip",

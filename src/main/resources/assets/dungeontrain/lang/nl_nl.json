@@ -3088,6 +3088,8 @@
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan heeft je hackmelding bekeken: je mag het houden. Het staat nu gemarkeerd als Gehackt, Geverifieerd.",
   "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan heeft je hackmelding bekeken: je mag het houden. Het krijgt Gehackt, Geverifieerd zodra je opent waar het ligt of het oppakt.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan heeft je hackmelding bekeken. Bedankt voor het melden.",
+  "chat.dungeontrain.hack_report.reply": "Brennan antwoordde:",
+  "chat.dungeontrain.hack_report.reply_only": "Brennan antwoordde op je hackmelding:",
   "screen.dungeontrain.hack_report_picker.title": "Gehackte voorwerpen melden: kies ze",
   "screen.dungeontrain.hack_report_picker.report": "Melden",
   "screen.dungeontrain.hack_report_picker.report.tip": "Stuurt de gekozen voorwerpen naar Brennan. Alles in een gekozen container wordt ook gecontroleerd.",
