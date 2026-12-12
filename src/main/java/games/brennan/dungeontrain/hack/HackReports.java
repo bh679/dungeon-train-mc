@@ -114,7 +114,7 @@ public final class HackReports {
             long now = System.currentTimeMillis();
             reporting = false;
             if (!exempt && !LIMITER.tryAcquire(player.getUUID(), now)) return Outcome.REFUSED;
-            Batch batch = collect(player, src, stacks, now);
+            Batch batch = collect(player, src, stacks);
             String cat = CATEGORIES.contains(category) ? category : "other";
             String note = clip(comment, MAX_COMMENT);
             boolean summary = batch.items().isEmpty() || !batch.unflagged().isEmpty();
@@ -157,7 +157,7 @@ public final class HackReports {
      * {@link #incidentKey}), at most {@link #MAX_BATCH}. An item reported within the grace hour gets its
      * "reported by" mark, inside containers too.
      */
-    private static Batch collect(ServerPlayer player, String src, List<ItemStack> picked, long now) {
+    private static Batch collect(ServerPlayer player, String src, List<ItemStack> picked) {
         List<ItemStack> items = new ArrayList<>();
         List<String> unflagged = new ArrayList<>();
         Set<String> keys = new java.util.HashSet<>();
@@ -171,12 +171,13 @@ public final class HackReports {
                     return true;
                 },
                 games.brennan.dungeontrain.provenance.HackedItem::isHacked,
-                s -> markReportedInGrace(s, name, now));
+                // The clock is read now: an item the walk just flagged carries a newer "at" than the report.
+                s -> markReportedInGrace(s, name, System.currentTimeMillis()));
             ItemStack carried = attached(stack, src, s -> wasPrompted(player, incidentKey(s)));
             if (!carried.isEmpty()) {
                 if (items.size() < MAX_BATCH && keys.add(incidentKey(carried))) {
                     items.add(carried);
-                    markReportedInGrace(carried, name, now);
+                    markReportedInGrace(carried, name, System.currentTimeMillis());
                 }
             } else if (found.isEmpty()) {
                 unflagged.add(BuiltInRegistries.ITEM.getKey(stack.getItem()) + (stack.getCount() > 1 ? " x" + stack.getCount() : ""));
