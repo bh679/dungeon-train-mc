@@ -4,7 +4,7 @@
 Vanilla's empty-slot icons (empty_slot_sword, empty_armor_slot_helmet, ...) are a one-pixel outline of
 the item in flat grey (85, 85, 85), with a detail or two inside (the helmet's eye slit). These trace each
 item's own silhouette the same way and keep one telling detail inside: the trial key's eyes, the Dungeon
-Trial Key's window, so the three key slots read apart.
+Trial Key's window, the Tribute Key's band, so the four key slots read apart.
 
     python3 -I scripts/dungeon-chest/build-slot-icons.py <client-extra.jar> <out dir>
 
@@ -18,21 +18,22 @@ from pathlib import Path
 from PIL import Image
 
 GREY = (85, 85, 85, 255)
-DUNGEON_KEY = Path(__file__).resolve().parents[2] / "src/main/resources/assets/dungeontrain/textures/item/dungeon_trial_key.png"
+ITEM_TEXTURES = Path(__file__).resolve().parents[2] / "src/main/resources/assets/dungeontrain/textures/item"
 
 # name -> (source, details inside the outline as (x, y) pixels)
 ICONS = {
     "empty_slot_trial_key": ("minecraft:trial_key", [(6, 3), (9, 3)]),
     "empty_slot_ominous_trial_key": ("minecraft:ominous_trial_key", [(6, 4), (9, 4)]),
-    "empty_slot_dungeon_trial_key": ("dungeontrain", [(x, y) for x in range(6, 10) for y in (2, 3)]),
+    "empty_slot_dungeon_trial_key": ("dungeontrain:dungeon_trial_key", [(x, y) for x in range(6, 10) for y in (2, 3)]),
+    "empty_slot_tribute_key": ("dungeontrain:tribute_key", [(x, 3) for x in range(7, 10)]),
     "empty_slot_emerald": ("minecraft:emerald", []),
 }
 
 
 def source(jar, ref):
-    if ref == "dungeontrain":
-        return Image.open(DUNGEON_KEY).convert("RGBA")
-    name = ref.split(":")[1]
+    namespace, name = ref.split(":")
+    if namespace == "dungeontrain":
+        return Image.open(ITEM_TEXTURES / f"{name}.png").convert("RGBA")
     with jar.open(f"assets/minecraft/textures/item/{name}.png") as f:
         return Image.open(io.BytesIO(f.read())).convert("RGBA")
 
