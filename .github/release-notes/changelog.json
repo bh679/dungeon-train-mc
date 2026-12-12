@@ -44549,6 +44549,56 @@
       "released": true,
       "released_in": "v0.2316.0",
       "released_at": "2026-12-12T06:42:09Z"
+    },
+    {
+      "id": "death-scene-plays-once",
+      "version": "0.2317.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Death scene fix",
+      "summary": "The scene after you die now plays once and can't be wound back. Space still skips it, and changing the camera angle is now for creative mode.",
+      "highlights": [],
+      "pr": 3221,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2319.0",
+      "released_at": "2026-12-12T08:47:17Z"
+    },
+    {
+      "id": "live-eye-stage-tip-icons",
+      "version": "0.2317.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Live effect icons match the Live Eye",
+      "summary": "Each Live stage now shows the Live Eye with its tip lit in the stage's colour: blue for Live, amber for Live: Vote, red for Live: Open. Plain Live had no icon before.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2319.0",
+      "released_at": "2026-12-12T08:47:17Z"
+    },
+    {
+      "id": "longer-bug-reports",
+      "version": "0.2316.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Longer bug reports",
+      "summary": "Bug reports and feedback notes can now be up to 5000 characters, so there is room to describe what went wrong in full.",
+      "highlights": [],
+      "pr": 3220,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2319.0",
+      "released_at": "2026-12-12T08:47:17Z"
     }
   ]
 }
