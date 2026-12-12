@@ -45050,6 +45050,21 @@
       "released": true,
       "released_in": "v0.2344.0",
       "released_at": "2026-12-12T16:17:56Z"
+    },
+    {
+      "id": "report-form-update",
+      "version": "0.2344.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Hack report form",
+      "summary": "Reporting a hack now walks you through a few quick questions and always asks for a short note.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2345.0",
+      "released_at": "2026-12-12T16:44:31Z"
     }
   ]
 }
