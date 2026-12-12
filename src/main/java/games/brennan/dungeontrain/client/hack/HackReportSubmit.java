@@ -2,14 +2,14 @@ package games.brennan.dungeontrain.client.hack;
 
 import games.brennan.discordpresence.network.SurveyQuestionPayload;
 import games.brennan.dungeontrain.client.BugLogReporter;
-import games.brennan.dungeontrain.command.ReportHackCommand;
-import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.net.HackReportPacket;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 
 /**
- * Turns a submitted form into a hack report ({@link HackReportPacket}): the {@code /reporthack} form, or a
- * "Hack" answer to the bug question from {@code /bug} or the death screen. The bug path still ships its logs
- * as before ({@link BugLogReporter}); this only adds the report.
+ * A "Hack" answer to the bug question ({@code /bug} or the death screen) opens the hack report form
+ * ({@link HackReportFlowScreen}) with the bug note filled in, so the report says what kind of hack, how a hacked
+ * item was found, and what happened, like every other report. The bug path still ships its logs as before
+ * ({@link BugLogReporter}); this only adds the report.
  */
 public final class HackReportSubmit {
 
@@ -18,52 +18,21 @@ public final class HackReportSubmit {
 
     private HackReportSubmit() {}
 
-    /**
-     * DP survey screen submit ({@code /reporthack}, {@code /bug}). "Hacked item" on the {@code /reporthack} form
-     * opens the item picker ({@link HackReportPickerScreen}) instead of sending at once.
-     */
+    /** DP survey screen submit ({@code /bug}): a "Hack" answer opens the report form over the game. */
     public static void onSurveySubmit(SurveyQuestionPayload.Entry e, int score, String comment) {
-        long now = System.currentTimeMillis();
-        if (opensPicker(e, score)) {
-            int slot = HackReportHandoff.takeSlot(now);
-            HackReportPickerScreen.open(PICKER_CATEGORY, comment == null ? "" : comment,
-                slot >= 0 ? "prompt" : "command", slot);
-            return;
-        }
-        HackReportPacket p = packetFor(e, score, comment, "bug", now);
-        if (p != null) DungeonTrainNet.sendToServer(p);
+        if (opensForm(e, score)) HackReportFlowScreen.open(null, "", comment, "bug", HackReportFlow.NO_SLOT);
     }
 
-    /** The category whose submit opens the picker. */
-    static final String PICKER_CATEGORY = "item";
-
-    /** Whether {@code score} on the {@code /reporthack} form is "Hacked item". */
-    static boolean opensPicker(SurveyQuestionPayload.Entry e, int score) {
-        return e != null && ReportHackCommand.HACK_REPORT_ID.equals(e.id())
-            && PICKER_CATEGORY.equals(ReportHackCommand.category(score - e.scaleMin()));
-    }
-
-    /** The death screen's own submit of the bug question. */
+    /** The death screen's own submit of the bug question: the form opens over it and returns to it. */
     public static void onDeathScreenSubmit(SurveyQuestionPayload.Entry e, int score, String comment) {
-        if (e == null || !BugLogReporter.BUG_REPORT_ID.equals(e.id())) return;
-        HackReportPacket p = packetFor(e, score, comment, "death", System.currentTimeMillis());
-        if (p != null) DungeonTrainNet.sendToServer(p);
+        if (!opensForm(e, score)) return;
+        Screen death = Minecraft.getInstance().screen;
+        HackReportFlowScreen.open(death, "", comment, "death", HackReportFlow.NO_SLOT);
     }
 
-    /** The packet a submit means, or null when it is not a hack report. */
-    static HackReportPacket packetFor(SurveyQuestionPayload.Entry e, int score, String comment, String bugSource, long now) {
-        if (e == null) return null;
-        String text = comment == null ? "" : comment;
-        if (ReportHackCommand.HACK_REPORT_ID.equals(e.id())) {
-            int slot = HackReportHandoff.takeSlot(now);
-            int idx = score - e.scaleMin();
-            return new HackReportPacket(ReportHackCommand.category(idx), text,
-                slot >= 0 ? "prompt" : "command", slot >= 0 ? slot : HackReportPacket.HELD);
-        }
-        if (BugLogReporter.BUG_REPORT_ID.equals(e.id()) && isHackAnswer(e, score)) {
-            return new HackReportPacket("other", text, bugSource, HackReportPacket.HELD);
-        }
-        return null;
+    /** Whether this submit is a "Hack" answer to the bug question. */
+    static boolean opensForm(SurveyQuestionPayload.Entry e, int score) {
+        return e != null && BugLogReporter.BUG_REPORT_ID.equals(e.id()) && isHackAnswer(e, score);
     }
 
     /** Whether {@code score} picks the bug question's "Hack" option. */

@@ -4,11 +4,10 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import games.brennan.discordpresence.network.DPNetwork;
-import games.brennan.discordpresence.network.SurveyOpenPayload;
-import games.brennan.discordpresence.network.SurveyQuestionPayload;
 import games.brennan.dungeontrain.hack.HackReportReply;
 import games.brennan.dungeontrain.hack.HackReports;
+import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.net.HackReportOpenPacket;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,16 +15,13 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.List;
 
 /**
- * {@code /reporthack}: the {@code /bug} form, focused on hacks. {@code /reporthack <what happened>} skips the
- * form and files the text at once, with the held item. Opens DP's survey screen on one question,
- * {@link #HACK_REPORT_ID}; submitting it sends a hack report with the held item
- * ({@code client.hack.HackReportSubmit} → {@code net.HackReportPacket}).
+ * {@code /reporthack}: opens the hack report form ({@code client.hack.HackReportFlowScreen}, via
+ * {@link HackReportOpenPacket}): what kind of hack, how a hacked item was found, and a comment.
+ * {@code /reporthack <what happened>} skips the form and files the text at once, with the held item.
  *
- * <p>The question is NOT in the survey bank ({@code dp_surveys/}): it is sent straight to this player, so it
- * never joins {@code /feedback} or the death screen's pages. DP's server ignores the answer it gets back
- * (unknown id), and the report travels on DT's own packet instead. Everyone, any game mode; hidden from
- * autocomplete ({@code cheat.HiddenCommands}) and allowed by {@code cheat.CommandAllowlist}, so it never
- * taints. Option labels are translated under {@code discordpresence.survey.q.hack_report.*}.</p>
+ * <p>Everyone, any game mode; hidden from autocomplete ({@code cheat.HiddenCommands}) and allowed by
+ * {@code cheat.CommandAllowlist}, so it never taints. The kind-of-hack question keeps its old id and labels,
+ * translated under {@code discordpresence.survey.q.hack_report.*}.</p>
  */
 public final class ReportHackCommand {
 
@@ -46,11 +42,6 @@ public final class ReportHackCommand {
                 .executes(ctx -> runText(ctx, StringArgumentType.getString(ctx, "what")))));
     }
 
-    /** The question as DP's survey screen shows it. Pure. */
-    public static SurveyQuestionPayload.Entry entry() {
-        return new SurveyQuestionPayload.Entry(HACK_REPORT_ID, PROMPT, 0, OPTIONS.size() - 1, true, OPTIONS);
-    }
-
     /** The category for the chosen option index; "other" for anything out of range. Pure. */
     public static String category(int index) {
         return index >= 0 && index < CATEGORIES.size() ? CATEGORIES.get(index) : "other";
@@ -69,7 +60,7 @@ public final class ReportHackCommand {
 
     private static int run(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        DPNetwork.sendTo(player, new SurveyOpenPayload(List.of(entry())));
+        DungeonTrainNet.sendTo(player, new HackReportOpenPacket());
         return 1;
     }
 }

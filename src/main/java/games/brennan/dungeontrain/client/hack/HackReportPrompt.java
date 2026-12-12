@@ -6,8 +6,6 @@ import games.brennan.dungeontrain.chat.ChatClick;
 import games.brennan.dungeontrain.client.ChatClickActions;
 import games.brennan.dungeontrain.client.ChatClickTokens;
 import games.brennan.dungeontrain.hack.HackPolicyLink;
-import games.brennan.dungeontrain.net.DungeonTrainNet;
-import games.brennan.dungeontrain.net.HackReportPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.ClickEvent;
@@ -30,8 +28,8 @@ import java.util.List;
  * player. Modelled on {@code client.perf.LagReportPrompt}: {@link ChatClick} buttons carrying a
  * {@link ChatClickTokens} token, so there is no command to type and a copied line does nothing.
  *
- * <p>[Report] sends the report for that slot at once. [Report with info] opens {@code /reporthack} with
- * "Hacked item" picked ({@link HackReportHandoff}), so the player can add what happened.</p>
+ * <p>[Report] opens the report form on "Hacked item" for that slot ({@link HackReportFlowScreen}): how it was
+ * found and a comment are asked for every report.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class HackReportPrompt {
@@ -40,7 +38,6 @@ public final class HackReportPrompt {
 
     static final String CLICK_ACTION = "hack-report";
     static final String STEP_SEND = "send";
-    static final String STEP_INFO = "info";
     static final String STEP_DECLINE = "decline";
     private static final long TOKEN_TTL_MS = 30L * 60L * 1000L;
 
@@ -91,13 +88,8 @@ public final class HackReportPrompt {
         ChatClickTokens.clear(CLICK_ACTION);
         switch (step) {
             case STEP_SEND -> {
-                DungeonTrainNet.sendToServer(new HackReportPacket("item", "", "prompt", slot));
-                LOGGER.info("[DungeonTrain] Hack prompt: reported slot {}", slot);
-            }
-            case STEP_INFO -> {
-                HackReportHandoff.arm(slot, System.currentTimeMillis());
-                mc.setScreen(null);
-                if (mc.player != null) mc.player.connection.sendCommand("reporthack");
+                HackReportFlowScreen.open(null, HackReportFlow.ITEM, "", "prompt", slot);
+                LOGGER.info("[DungeonTrain] Hack prompt: opened the report form for slot {}", slot);
             }
             default -> note("chat.dungeontrain.hack_report.declined");
         }
@@ -112,7 +104,6 @@ public final class HackReportPrompt {
         pendingId = -1;
         pendingSlot = -1;
         ChatClickTokens.clear(CLICK_ACTION);
-        HackReportHandoff.clear();
     }
 
     static Component promptLine(int id, ItemStack stack) {
@@ -124,8 +115,6 @@ public final class HackReportPrompt {
             .withStyle(ChatFormatting.GRAY));
         line.append("\n");
         line.append(button("chat.dungeontrain.hack_report.send", ChatClick.event(CLICK_ACTION, STEP_SEND, idArg, token), ChatFormatting.GREEN));
-        line.append(" ");
-        line.append(button("chat.dungeontrain.hack_report.send_info", ChatClick.event(CLICK_ACTION, STEP_INFO, idArg, token), ChatFormatting.AQUA));
         line.append(" ");
         line.append(button("chat.dungeontrain.hack_report.decline", ChatClick.event(CLICK_ACTION, STEP_DECLINE, idArg, token), ChatFormatting.GRAY));
         line.append(" ").append(HackPolicyLink.link());
@@ -141,6 +130,6 @@ public final class HackReportPrompt {
 
     /** For tests: the steps a button may carry. */
     static List<String> steps() {
-        return List.of(STEP_SEND, STEP_INFO, STEP_DECLINE);
+        return List.of(STEP_SEND, STEP_DECLINE);
     }
 }
