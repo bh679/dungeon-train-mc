@@ -148,7 +148,8 @@
     3210,
     3213,
     3248,
-    3246
+    3246,
+    3247
   ],
   "entries": [
     "alchemist-perks",
@@ -295,6 +296,7 @@
     "enchant-max-full-ring",
     "engine-star-steadier-frames",
     "dungeon-chest-tribute-key-slot",
-    "perk-path-coming-soon-shortcut"
+    "perk-path-coming-soon-shortcut",
+    "perks-button-blue-pause-menu"
   ]
 }
