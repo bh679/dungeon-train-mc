@@ -263,6 +263,7 @@ public final class PerkTree {
     public boolean pathOpen(String id, Predicate<String> hold, Predicate<String> passThrough, boolean dashesCount) {
         Perk p = byId.get(id);
         if (p == null || p.isRoot()) return false;
+        passThrough = standIns(passThrough);
         for (String open : openSet(hold, passThrough, dashesCount)) {
             for (Link l : linksOf(open)) {
                 if (l.other(open).equals(id) && steps(l, open, hold, passThrough, dashesCount)) return true;
@@ -276,6 +277,7 @@ public final class PerkTree {
      * {@code hold} points or are {@code passThrough}. A perk joined by a carrying line to one of these is open.
      */
     Set<String> openSet(Predicate<String> hold, Predicate<String> passThrough, boolean dashesCount) {
+        passThrough = standIns(passThrough);
         Set<String> carried = new HashSet<>();
         Deque<String> queue = new ArrayDeque<>();
         carried.add(ROOT);
@@ -310,6 +312,19 @@ public final class PerkTree {
     /** A star standing in for held points only because it is not built yet (the Engine never is). */
     private static boolean comingSoon(String id, Predicate<String> hold, Predicate<String> passThrough) {
         return !ROOT.equals(id) && passThrough.test(id) && !hold.test(id);
+    }
+
+    /**
+     * The Coming soon stars that may stand in for held points: every {@code passThrough} star but a tier 1
+     * one. A tier 1 perk opens its class, so while it is Coming soon nothing behind it opens through it
+     * (Drift Chance, 2026-12-12). Safe to apply twice.
+     */
+    Predicate<String> standIns(Predicate<String> passThrough) {
+        return id -> {
+            if (!passThrough.test(id)) return false;
+            Perk p = byId.get(id);
+            return p == null || p.isRoot() || p.tier() != 1;
+        };
     }
 
     /** Whether {@code id} is a perk of this tree (the Engine included). */
