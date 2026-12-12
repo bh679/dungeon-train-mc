@@ -1,9 +1,10 @@
 {
   "id": "vault-tweak",
   "version": "0.2323.0",
-  "type": "fix",
+  "type": "feat",
   "tags": [
-    "fix"
+    "feature",
+    "loot"
   ],
   "title": "Vault tweak",
   "summary": "Vault tweak.",
