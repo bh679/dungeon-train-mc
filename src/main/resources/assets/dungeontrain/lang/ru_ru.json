@@ -3142,6 +3142,7 @@
   "chat.dungeontrain.hack_report.expired": "Этот запрос устарел. Используй /reporthack.",
   "chat.dungeontrain.hack_report.declined": "Хорошо. Сообщить можно в любой момент через /reporthack.",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennan проверил твоё сообщение о взломе: предмет можно оставить. Теперь он отмечен как «Взломан, проверен».",
+  "chat.dungeontrain.hack_report.outcome_keep_later": "Brennan проверил твоё сообщение о взломе: предмет можно оставить. Отметка «Взломан, проверен» появится, когда откроешь место, где он лежит, или возьмёшь его.",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennan проверил твоё сообщение о взломе. Спасибо, что сообщил.",
   "screen.dungeontrain.hack_report_picker.title": "Сообщить о взломанных предметах: выбери их",
   "screen.dungeontrain.hack_report_picker.report": "Сообщить",

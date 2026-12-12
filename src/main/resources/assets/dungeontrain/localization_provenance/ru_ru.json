@@ -2644,6 +2644,7 @@
       "chat.dungeontrain.hack_report.expired",
       "chat.dungeontrain.hack_report.declined",
       "chat.dungeontrain.hack_report.outcome_keep",
+      "chat.dungeontrain.hack_report.outcome_keep_later",
       "chat.dungeontrain.hack_report.outcome_reviewed",
       "screen.dungeontrain.hack_report_picker.title",
       "screen.dungeontrain.hack_report_picker.report",

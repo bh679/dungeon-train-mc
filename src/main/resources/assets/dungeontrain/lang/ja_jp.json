@@ -3035,6 +3035,7 @@
   "chat.dungeontrain.hack_report.expired": "この報告の確認は期限切れです。/reporthack を使ってください。",
   "chat.dungeontrain.hack_report.declined": "わかりました。/reporthack でいつでも報告できます。",
   "chat.dungeontrain.hack_report.outcome_keep": "Brennanがハックの報告を確認しました: そのまま持っていて大丈夫です。今は「ハック済み、確認済み」と表示されます。",
+  "chat.dungeontrain.hack_report.outcome_keep_later": "Brennanがハックの報告を確認しました: そのまま持っていて大丈夫です。置いてある場所を開くか、手に取ると「ハック済み、確認済み」と表示されます。",
   "chat.dungeontrain.hack_report.outcome_reviewed": "Brennanがハックの報告を確認しました。報告ありがとう。",
   "screen.dungeontrain.hack_report_picker.title": "ハックされたアイテムを報告：選んでください",
   "screen.dungeontrain.hack_report_picker.report": "報告する",
