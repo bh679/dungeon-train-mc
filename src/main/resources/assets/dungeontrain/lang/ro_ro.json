@@ -7272,5 +7272,12 @@
   "gui.dungeontrain.archive.stat.damage_taken": "daune primite",
   "gui.dungeontrain.archive.boards.none": "Încă fără punctaje",
   "gui.dungeontrain.archive.boards.you": "Tu: #%s, %s",
-  "gui.dungeontrain.archive.boards.you_none": "Nu ești încă pe acest clasament"
+  "gui.dungeontrain.archive.boards.you_none": "Nu ești încă pe acest clasament",
+  "gui.dungeontrain.archive.reads.points": "Tipăriri: %s",
+  "gui.dungeontrain.archive.reads.print": "Tipărește",
+  "gui.dungeontrain.archive.reads.request": "Adu %1$s × %2$s pentru o tipărire",
+  "gui.dungeontrain.archive.reads.page": "Pagina %s din %s",
+  "gui.dungeontrain.archive.reads.empty": "Cărțile pe care le citești vor apărea aici.",
+  "gui.dungeontrain.archive.reads.by": "de %s",
+  "gui.dungeontrain.archive.reads.untitled": "Carte a comunității"
 }

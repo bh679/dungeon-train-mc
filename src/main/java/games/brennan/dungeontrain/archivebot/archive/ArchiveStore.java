@@ -112,7 +112,21 @@ public final class ArchiveStore {
                 if (e.getValue().isJsonPrimitive()) notes.put(e.getKey(), ArchiveNote.clean(e.getValue().getAsString()));
             }
         }
-        return new ArchiveRecord(unlocks, sorts, notes);
+        ArchivePrintRequest request = ArchivePrintRequest.NONE;
+        if (o.has("request") && o.get("request").isJsonObject()) {
+            JsonObject r = o.getAsJsonObject("request");
+            String item = r.has("item") && r.get("item").isJsonPrimitive() ? r.get("item").getAsString() : "";
+            request = new ArchivePrintRequest(item, count(r, "amount"), count(r, "have"));
+        }
+        return new ArchiveRecord(unlocks, sorts, notes, request, count(o, "earned"), count(o, "printed"));
+    }
+
+    private static int count(JsonObject o, String key) {
+        try {
+            return o.has(key) && o.get(key).isJsonPrimitive() ? Math.max(0, o.get(key).getAsInt()) : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     static JsonObject encode(ArchiveRecord record) {
@@ -130,6 +144,15 @@ public final class ArchiveStore {
                 .forEach(e -> notes.addProperty(e.getKey(), e.getValue()));
             o.add("notes", notes);
         }
+        if (!record.request().item().isEmpty()) {
+            JsonObject r = new JsonObject();
+            r.addProperty("item", record.request().item());
+            r.addProperty("amount", record.request().amount());
+            r.addProperty("have", record.request().have());
+            o.add("request", r);
+        }
+        if (record.earned() > 0) o.addProperty("earned", record.earned());
+        if (record.printed() > 0) o.addProperty("printed", record.printed());
         return o;
     }
 

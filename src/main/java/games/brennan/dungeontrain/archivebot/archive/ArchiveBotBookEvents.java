@@ -54,6 +54,11 @@ public final class ArchiveBotBookEvents {
             Optional<ArchiveProgram> unlocked = ArchiveLadder.unlockFor(kindOf(player, book, uploadedAsOwn).qualifies(),
                 record.programs());
             unlocked.ifPresent(p -> unlock(id, p));
+            ArchiveRecord now = ArchiveStore.read(id).withRequestReady(player.getRandom());
+            if (book.is(net.minecraft.world.item.Items.WRITTEN_BOOK) && now.request().wants(book)) {
+                now = now.withHandedIn(1, player.getRandom());
+            }
+            ArchiveStore.save(id, now);
             Pending pending = null;
             if (SORTING) {
                 pending = new Pending(keyOf(book), titleOf(book));
@@ -94,13 +99,81 @@ public final class ArchiveBotBookEvents {
         send(player, bot, justUnlocked, null);
     }
 
-    /** Send the screen its current data, with {@code justUnlocked} (or "") to celebrate. */
+    /**
+     * Send the screen its current data, with {@code justUnlocked} (or "") to celebrate. Also backfills My
+     * Reads with community books this computer already read, and asks the relay for votes and missing
+     * titles; when they arrive the screen gets the data again.
+     */
     public static void sendState(ServerPlayer player, ArchiveBotEntity bot, String justUnlocked) {
         send(player, bot, justUnlocked, PENDING_SORT.get(player.getUUID()));
+        refreshReads(player, bot);
+    }
+
+    private static void refreshReads(ServerPlayer player, ArchiveBotEntity bot) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+        try {
+            ArchiveReadRecorder.backfillShared(player);
+        } catch (RuntimeException e) {
+            LOGGER.debug("[DungeonTrain] My Reads backfill failed: {}", e.toString());
+        }
+        UUID id = player.getUUID();
+        ArchiveBookLookup.refresh(id, ArchiveReadsStore.read(id).rows(), texts -> server.execute(() -> {
+            ArchiveReads reads = ArchiveReadsStore.read(id);
+            for (ArchiveBookLookup.Text t : texts) reads = reads.withText(t.key(), t.title(), t.author());
+            ArchiveReadsStore.save(id, reads);
+            if (!player.hasDisconnected() && bot.isAlive() && bot.isReader(player)) {
+                send(player, bot, "", PENDING_SORT.get(id));
+            }
+        }));
+    }
+
+    /**
+     * Whether {@code held} is what this player's print request asks for (signed books excepted: they go
+     * through the archive and count in {@link #onBookReceived}).
+     */
+    public static boolean wantsForPrint(ServerPlayer player, ItemStack held) {
+        if (held.is(net.minecraft.world.item.Items.WRITTEN_BOOK)) return false;
+        return ArchiveStore.read(player.getUUID()).withRequestReady(player.getRandom()).request().wants(held);
+    }
+
+    /**
+     * The player handed {@code held} towards their print request. Takes up to what is still needed from
+     * the stack and returns how many were taken (0 when it isn't what is asked for).
+     */
+    public static int onRequestItems(ServerPlayer player, ArchiveBotEntity bot, ItemStack held) {
+        UUID id = player.getUUID();
+        ArchiveRecord record = ArchiveStore.read(id).withRequestReady(player.getRandom());
+        if (held.is(net.minecraft.world.item.Items.WRITTEN_BOOK) || !record.request().wants(held)) return 0;
+        int take = Math.min(held.getCount(), record.request().remaining());
+        if (take <= 0) return 0;
+        held.shrink(take);
+        ArchiveStore.save(id, record.withHandedIn(take, player.getRandom()));
+        send(player, bot, "", PENDING_SORT.get(id));
+        return take;
+    }
+
+    /**
+     * The player asked to print {@code key} from My Reads: needs a print point and a book that can be
+     * built again. The printed copy goes to their inventory (dropped if full).
+     */
+    public static void onPrint(ServerPlayer player, ArchiveBotEntity bot, String key) {
+        UUID id = player.getUUID();
+        ArchiveRecord record = ArchiveStore.read(id);
+        if (!record.programs().contains(ArchiveProgram.MY_READS) || record.printPoints() <= 0) return;
+        ArchiveRead read = ArchiveReadsStore.read(id).find(key);
+        if (read == null || !read.printable()) return;
+        Optional<ItemStack> copy = ArchiveBookRebuild.print(read.rebuild());
+        if (copy.isEmpty()) return;
+        ArchiveStore.save(id, record.withPrint());
+        games.brennan.dungeontrain.market.MarketGive.give(player, copy.get());
+        send(player, bot, "", PENDING_SORT.get(id));
     }
 
     private static void send(ServerPlayer player, ArchiveBotEntity bot, String justUnlocked, Pending pending) {
-        ArchiveRecord record = ArchiveStore.read(player.getUUID());
+        ArchiveRecord stored = ArchiveStore.read(player.getUUID());
+        ArchiveRecord record = stored.withRequestReady(player.getRandom());
+        if (record != stored) ArchiveStore.save(player.getUUID(), record);
         ArchiveState state = ArchiveStateBuilder.build(player, record, justUnlocked,
             pending == null ? "" : pending.key(), pending == null ? "" : pending.title());
         PacketDistributor.sendToPlayer(player, new ArchiveStatePacket(bot.getId(), state));
@@ -172,5 +245,13 @@ public final class ArchiveBotBookEvents {
         UUID id = event.getEntity().getUUID();
         PENDING_SORT.remove(id);
         ArchiveStore.evict(id);
+        ArchiveReadsStore.evict(id);
+        ArchiveBookLookup.forget(id);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        ArchiveStore.flush();
+        ArchiveReadsStore.flush();
     }
 }

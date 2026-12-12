@@ -25,6 +25,10 @@ public final class ArchiveBookKey {
         return clip("random:" + slug(basename) + ":" + variant);
     }
 
+    public static String starting(String basename, int variant) {
+        return clip("start:" + slug(basename) + ":" + variant);
+    }
+
     public static String letter(String story, int letter) {
         return clip("letter:" + slug(story) + ":" + letter);
     }

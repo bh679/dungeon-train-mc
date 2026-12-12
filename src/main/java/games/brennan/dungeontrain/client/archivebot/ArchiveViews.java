@@ -268,6 +268,97 @@ final class ArchiveViews {
         }
     }
 
+    // ---- MY READS -------------------------------------------------------------------------------
+
+    /** Rows of My Reads that fit {@code h}, under the header and above the footer. */
+    static int readsPerPage(int h) {
+        return Math.max(1, (h - 26) / 22);
+    }
+
+    static void reads(ArchiveCanvas c, int x, int y, int w, int h, ArchiveState state, int page,
+                      Consumer<String> print) {
+        c.fitted(name(ArchiveProgram.MY_READS), x, y + 1, 1.2f, w / 2, ArchiveCanvas.AMBER);
+        String points = ArchiveCanvas.tr(K + "reads.points", state.printPoints());
+        float ps = c.fitScale(points, 0.7f, w / 2);
+        c.text(points, x + w - c.width(points, ps), y + 3, ps, ArchiveCanvas.MID);
+        List<ArchiveState.Read> reads = state.reads();
+        if (reads.isEmpty()) {
+            c.wrapped(ArchiveCanvas.tr(K + "reads.empty"), x + 4, y + h / 2 - 8, 0.85f, w - 8, 3, ArchiveCanvas.MID);
+            c.fitted(requestLine(state.request()), x, y + h - 8, 0.6f, w, ArchiveCanvas.MID);
+            return;
+        }
+        int per = readsPerPage(h);
+        int pages = (reads.size() + per - 1) / per;
+        int p = Math.floorMod(page, pages);
+        int top = y + 16;
+        for (int i = 0; i < per; i++) {
+            int idx = p * per + i;
+            if (idx >= reads.size()) break;
+            readRow(c, x, top + i * 22, w, 20, reads.get(idx), state.printPoints(), print);
+        }
+        int left = w;
+        if (pages > 1) {
+            String pageText = ArchiveCanvas.tr(K + "reads.page", p + 1, pages);
+            int pw = c.width(pageText, 0.6f);
+            c.text(pageText, x + w - pw, y + h - 8, 0.6f, ArchiveCanvas.DIM);
+            left = w - pw - 8;
+        }
+        c.fitted(requestLine(state.request()), x, y + h - 8, 0.6f, left, ArchiveCanvas.MID);
+    }
+
+    /** "Bring 28 Paper for a print": what the bots want next, less what is already handed in. */
+    static String requestLine(games.brennan.dungeontrain.archivebot.archive.ArchivePrintRequest request) {
+        if (!request.valid()) return "";
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(request.item());
+        if (id == null) return "";
+        String item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id).getDescription().getString();
+        return ArchiveCanvas.tr(K + "reads.request", request.remaining(), item);
+    }
+
+    /** A 5x3 pixel up-arrow (the vote mark), its left edge at {@code x}. */
+    private static void upArrow(ArchiveCanvas c, int x, int y) {
+        c.fill(x + 2, y, 1, 1, ArchiveCanvas.AMBER);
+        c.fill(x + 1, y + 1, 3, 1, ArchiveCanvas.AMBER);
+        c.fill(x, y + 2, 5, 1, ArchiveCanvas.AMBER);
+    }
+
+    private static void readRow(ArchiveCanvas c, int x, int y, int w, int rh, ArchiveState.Read r, int points,
+                                Consumer<String> print) {
+        c.box(x, y, w, rh, ArchiveCanvas.FAINT);
+        int right = x + w - 3;
+        if (r.printable()) {
+            String label = ArchiveCanvas.tr(K + "reads.print");
+            int bw = c.width(label, 0.7f) + 8;
+            right -= bw;
+            if (points > 0) {
+                boolean hot = c.hovered(right, y + 3, bw, rh - 6);
+                if (hot) c.fill(right, y + 3, bw, rh - 6, ArchiveCanvas.AMBER);
+                else c.box(right, y + 3, bw, rh - 6, ArchiveCanvas.AMBER);
+                c.text(label, right + 4, y + 6, 0.7f, hot ? ArchiveCanvas.CRT : ArchiveCanvas.AMBER);
+                c.click(right, y + 3, bw, rh - 6, () -> print.accept(r.key()));
+            } else {
+                c.box(right, y + 3, bw, rh - 6, ArchiveCanvas.SHADOW);
+                c.text(label, right + 4, y + 6, 0.7f, ArchiveCanvas.SHADOW);
+            }
+            right -= 6;
+        }
+        if (r.up() >= 0) {
+            String votes = Integer.toString(r.up());
+            right -= c.width(votes, 0.7f);
+            c.text(votes, right, y + 6, 0.7f, ArchiveCanvas.AMBER);
+            right -= 7;
+            upArrow(c, right, y + 7);
+            right -= 6;
+        }
+        // Titles and authors are the books' own words: drawn as written, never upper-cased.
+        String title = r.title().isEmpty() ? ArchiveCanvas.tr(K + "reads.untitled") : r.title();
+        c.fitted(title, x + 3, y + 2, 0.8f, right - x - 4, ArchiveCanvas.AMBER);
+        if (!r.author().isEmpty()) {
+            c.fitted(net.minecraft.network.chat.Component.translatable(K + "reads.by", r.author()).getString(),
+                x + 3, y + 11, 0.6f, right - x - 4, ArchiveCanvas.MID);
+        }
+    }
+
     // ---- COMING SOON ----------------------------------------------------------------------------
 
     static void comingSoon(ArchiveCanvas c, int x, int y, int w, int h, ArchiveProgram p) {

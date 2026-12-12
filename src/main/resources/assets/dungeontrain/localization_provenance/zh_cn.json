@@ -5605,7 +5605,14 @@
       "gui.dungeontrain.archive.stat.damage_taken",
       "gui.dungeontrain.archive.boards.none",
       "gui.dungeontrain.archive.boards.you",
-      "gui.dungeontrain.archive.boards.you_none"
+      "gui.dungeontrain.archive.boards.you_none",
+      "gui.dungeontrain.archive.reads.points",
+      "gui.dungeontrain.archive.reads.print",
+      "gui.dungeontrain.archive.reads.request",
+      "gui.dungeontrain.archive.reads.page",
+      "gui.dungeontrain.archive.reads.empty",
+      "gui.dungeontrain.archive.reads.by",
+      "gui.dungeontrain.archive.reads.untitled"
     ],
     "adventureitemnames": [
       "screen.adventureitemnames.spawn_chances.mob_hostile",
@@ -5751,7 +5758,9 @@
       "gui.dungeontrain.options.content_mode.tip",
       "gui.dungeontrain.options.editor_settings.tip",
       "gui.dungeontrain.custom_content.card.default.tag",
-      "gui.dungeontrain.custom_content.dev_ignore.tip"
+      "gui.dungeontrain.custom_content.dev_ignore.tip",
+      "gui.dungeontrain.archive.reads.points",
+      "gui.dungeontrain.archive.reads.request"
     ],
     "adventureitemnames": [],
     "playermob": [],
