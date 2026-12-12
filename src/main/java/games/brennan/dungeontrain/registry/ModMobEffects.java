@@ -71,6 +71,23 @@ public final class ModMobEffects {
     public static final DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.PerksEffect> PERKS =
         MOB_EFFECTS.register("perks", games.brennan.dungeontrain.registry.effect.PerksEffect::new);
 
+    /**
+     * One effect per perk ({@link games.brennan.dungeontrain.perks.PerkEffectIcons}), by perk id, shown
+     * instead of {@link #PERKS} when the player picks one effect per perk.
+     */
+    public static final java.util.Map<String, DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.SinglePerkEffect>> PERK_EFFECTS =
+        registerPerkEffects();
+
+    private static java.util.Map<String, DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.SinglePerkEffect>> registerPerkEffects() {
+        java.util.Map<String, DeferredHolder<MobEffect, games.brennan.dungeontrain.registry.effect.SinglePerkEffect>> out =
+            new java.util.TreeMap<>();
+        for (String perkId : new java.util.TreeSet<>(games.brennan.dungeontrain.perks.PerkEffectIcons.all().keySet())) {
+            out.put(perkId, MOB_EFFECTS.register(games.brennan.dungeontrain.perks.PerkEffectIcons.effectPath(perkId),
+                () -> new games.brennan.dungeontrain.registry.effect.SinglePerkEffect(perkId)));
+        }
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
     private ModMobEffects() {}
 
     /** Call from the mod constructor to attach the {@link DeferredRegister} to the mod-event bus. */

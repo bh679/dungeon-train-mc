@@ -27,6 +27,12 @@ import com.google.common.collect.Ordering;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
+import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.perks.PerkEffectIcons;
+import games.brennan.dungeontrain.registry.effect.SinglePerkEffect;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -92,19 +98,95 @@ public final class PerksEffectClient {
                 guiGraphics.renderItem(apple(), x + GUI_INSET, y + GUI_INSET);
                 return true;
             }
+
+            @Override
+            public boolean isVisibleInInventory(MobEffectInstance instance) {
+                return !ClientDisplayConfig.isPerkEffectsEach();
+            }
+
+            @Override
+            public boolean isVisibleInGui(MobEffectInstance instance) {
+                return !ClientDisplayConfig.isPerkEffectsEach();
+            }
         }, ModMobEffects.PERKS.get());
+        ModMobEffects.PERK_EFFECTS.forEach((perkId, holder) -> event.registerMobEffect(single(perkId), holder.get()));
     }
 
-    /** The Perks tooltip is {@link #onScreenRender}'s panel: vanilla's text tooltip is emptied. */
+    /** A perk's own effect: its existing item as the icon, "Name rank" in the row, shown when the player picks one per perk. */
+    private static IClientMobEffectExtensions single(String perkId) {
+        return new IClientMobEffectExtensions() {
+            @Override
+            public boolean renderInventoryIcon(MobEffectInstance instance, EffectRenderingInventoryScreen<?> screen,
+                                               GuiGraphics guiGraphics, int x, int y, int blitOffset) {
+                guiGraphics.renderItem(icon(perkId), x + INVENTORY_X, y + INVENTORY_Y);
+                return true;
+            }
+
+            @Override
+            public boolean renderInventoryText(MobEffectInstance instance, EffectRenderingInventoryScreen<?> screen,
+                                               GuiGraphics guiGraphics, int x, int y, int blitOffset) {
+                guiGraphics.drawString(Minecraft.getInstance().font, singleName(instance, perkId),
+                    x + TEXT_X, y + TEXT_Y, WHITE);
+                return true;
+            }
+
+            @Override
+            public boolean renderGuiIcon(MobEffectInstance instance, Gui gui, GuiGraphics guiGraphics,
+                                         int x, int y, float z, float alpha) {
+                guiGraphics.renderItem(icon(perkId), x + GUI_INSET, y + GUI_INSET);
+                return true;
+            }
+
+            @Override
+            public boolean isVisibleInInventory(MobEffectInstance instance) {
+                return ClientDisplayConfig.isPerkEffectsEach();
+            }
+
+            @Override
+            public boolean isVisibleInGui(MobEffectInstance instance) {
+                return ClientDisplayConfig.isPerkEffectsEach();
+            }
+        };
+    }
+
+    private static final java.util.Map<String, ItemStack> ICONS = new java.util.HashMap<>();
+
+    /** The existing item drawn for a perk's effect; the cosmic apple if its id is not a known item. */
+    private static ItemStack icon(String perkId) {
+        return ICONS.computeIfAbsent(perkId, id -> PerkEffectIcons.icon(id)
+            .map(ResourceLocation::tryParse)
+            .filter(rl -> rl != null && BuiltInRegistries.ITEM.containsKey(rl))
+            .map(rl -> new ItemStack(BuiltInRegistries.ITEM.get(rl)))
+            .orElseGet(PerksEffectClient::apple));
+    }
+
+    /** "Health 3": the perk's name and the rank the client knows (the effect's level if it doesn't). */
+    private static Component singleName(MobEffectInstance instance, String perkId) {
+        int rank = Perks.rank(Minecraft.getInstance().player, perkId);
+        if (rank <= 0) rank = instance.getAmplifier() + 1;
+        return Component.empty().append(instance.getEffect().value().getDisplayName()).append(" " + rank);
+    }
+
+    /** The perk a perks effect stands for, or null for the single Perks effect (and any other effect). */
+    private static String perkOf(MobEffectInstance instance) {
+        return instance.getEffect().value() instanceof SinglePerkEffect single ? single.perkId() : null;
+    }
+
+    private static boolean isPerksEffect(MobEffectInstance instance) {
+        return instance.getEffect().is(ModMobEffects.PERKS.getId()) || perkOf(instance) != null;
+    }
+
+    /** The perks effects' tooltip is {@link #onScreenRender}'s panel: vanilla's text tooltip is emptied. */
     @SubscribeEvent
     public static void onGatherEffectTooltips(GatherEffectScreenTooltipsEvent event) {
-        if (!event.getEffectInstance().getEffect().is(ModMobEffects.PERKS.getId())) return;
+        if (!isPerksEffect(event.getEffectInstance())) return;
         event.getTooltip().clear();
     }
 
     /**
      * Hovering the Perks row, in the wide list or the compact one, shows a panel of what the held perks
      * do: one row of the perks menu's stat chips ({@link StatChips}) per perk at its rank, no names.
+     * Hovering a single perk's effect shows that perk's chips alone.
      */
     @SubscribeEvent
     public static void onScreenRender(ScreenEvent.Render.Post event) {
@@ -118,9 +200,12 @@ public final class PerksEffectClient {
         List<MobEffectInstance> shown = Ordering.natural().sortedCopy(
             mc.player.getActiveEffects().stream().filter(ClientHooks::shouldRenderEffect).toList());
         int row = rowAt(shown, rowWidth, event.getMouseX() - left, event.getMouseY() - screen.getGuiTop());
-        if (row < 0 || !shown.get(row).getEffect().is(ModMobEffects.PERKS.getId())) return;
-        drawPanel(event.getGuiGraphics(), mc.font, screen.width, screen.height,
-            shown.get(row).getEffect().value().getDisplayName(), event.getMouseX(), event.getMouseY());
+        if (row < 0 || !isPerksEffect(shown.get(row))) return;
+        MobEffectInstance hovered = shown.get(row);
+        String perkId = perkOf(hovered);
+        Component title = perkId == null ? hovered.getEffect().value().getDisplayName() : singleName(hovered, perkId);
+        drawPanel(event.getGuiGraphics(), mc.font, screen.width, screen.height, title, perkId,
+            event.getMouseX(), event.getMouseY());
     }
 
     /** The effect-list row under a point relative to the list's top left, as vanilla lays it out; -1 for none. */
@@ -135,13 +220,17 @@ public final class PerksEffectClient {
 
     private record Effects(List<List<PerkStats.Stat>> stats, List<Integer> ranks, int more) {}
 
-    /** Each held perk with something to show, in {@link PerksEffectLines}' order, cut at its line cap. */
-    private static Effects effects() {
+    /**
+     * Each held perk with something to show, in {@link PerksEffectLines}' order, cut at its line cap;
+     * only {@code onlyPerk} when it is given.
+     */
+    private static Effects effects(String onlyPerk) {
         PerksEffectLines.Listing all = PerksEffectLines.of(PerkTreeLoader.get(),
             Perks.state(Minecraft.getInstance().player), Integer.MAX_VALUE);
         List<List<PerkStats.Stat>> stats = new ArrayList<>();
         List<Integer> ranks = new ArrayList<>();
         for (PerksEffectLines.Line line : all.lines()) {
+            if (onlyPerk != null && !onlyPerk.equals(line.perk().id())) continue;
             List<PerkStats.Stat> s = PerkStats.of(line.perk().id());
             if (StatChips.width(Minecraft.getInstance().font, s, line.rank(), CHIP_PAD, CHIP_GAP) == 0) continue;
             stats.add(s);
@@ -153,8 +242,8 @@ public final class PerksEffectClient {
     }
 
     private static void drawPanel(GuiGraphics g, Font font, int screenW, int screenH, Component title,
-                                  int mouseX, int mouseY) {
-        Effects fx = effects();
+                                  String onlyPerk, int mouseX, int mouseY) {
+        Effects fx = effects(onlyPerk);
         Component more = fx.more() > 0
             ? Component.translatable("effect.dungeontrain.perks.more", fx.more()) : null;
         int w = font.width(title);

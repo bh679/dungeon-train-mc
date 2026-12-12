@@ -1170,6 +1170,16 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                                     (btn, id) -> ClientDisplayConfig.setStarLayout(id)),
                     key + ".tip");
 
+            // One Perks effect or one per perk: this client's view only, shown from the next frame.
+            case PERK_EFFECTS -> Setting.of(
+                    CycleButton.<Boolean>builder(each -> Component.translatable(key + (each ? ".each" : ".one")))
+                            .withValues(false, true)
+                            .withInitialValue(ClientDisplayConfig.isPerkEffectsEach())
+                            .displayOnlyValue()
+                            .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
+                                    (btn, each) -> ClientDisplayConfig.setPerkEffectsEach(each)),
+                    key + ".tip");
+
             // Smaller saves: one global value like CATCH_UP_BURST; the next chunk saved reads it.
             case DROP_UNTOUCHED_WORLD_GEN -> Setting.of(onOff(Component.translatable(key),
                     DungeonTrainCommonConfig.isDropUntouchedWorldGen(), DungeonTrainCommonConfig::setDropUntouchedWorldGen),

@@ -41,13 +41,23 @@ class PerksStatusEffectTest {
     }
 
     @Test
-    @DisplayName("adds, keeps, replaces a timed copy, removes")
+    @DisplayName("adds, keeps, re-levels, replaces a timed copy, removes")
     void decide() {
-        assertEquals(PerksStatusEffect.Action.ADD, PerksStatusEffect.decide(false, false, true));
-        assertEquals(PerksStatusEffect.Action.NONE, PerksStatusEffect.decide(true, true, true));
-        assertEquals(PerksStatusEffect.Action.ADD, PerksStatusEffect.decide(true, false, true));
-        assertEquals(PerksStatusEffect.Action.REMOVE, PerksStatusEffect.decide(true, true, false));
-        assertEquals(PerksStatusEffect.Action.NONE, PerksStatusEffect.decide(false, false, false));
+        assertEquals(PerksStatusEffect.Action.ADD, PerksStatusEffect.decide(false, false, -1, 1));
+        assertEquals(PerksStatusEffect.Action.NONE, PerksStatusEffect.decide(true, true, 0, 1));
+        assertEquals(PerksStatusEffect.Action.NONE, PerksStatusEffect.decide(true, true, 2, 3));
+        assertEquals(PerksStatusEffect.Action.ADD, PerksStatusEffect.decide(true, true, 1, 3));
+        assertEquals(PerksStatusEffect.Action.ADD, PerksStatusEffect.decide(true, false, 0, 1));
+        assertEquals(PerksStatusEffect.Action.REMOVE, PerksStatusEffect.decide(true, true, 0, 0));
+        assertEquals(PerksStatusEffect.Action.NONE, PerksStatusEffect.decide(false, false, -1, 0));
+    }
+
+    @Test
+    @DisplayName("a rank shows as its level, capped where the level byte would wrap")
+    void amplifier() {
+        assertEquals(0, PerksStatusEffect.amplifier(1));
+        assertEquals(4, PerksStatusEffect.amplifier(5));
+        assertEquals(PerksStatusEffect.MAX_LEVEL - 1, PerksStatusEffect.amplifier(500));
     }
 
     @Test
