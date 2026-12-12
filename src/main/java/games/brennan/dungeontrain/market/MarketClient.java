@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.net.relay.RelayConnection;
 import org.slf4j.Logger;
 
 import java.net.URI;
@@ -56,9 +57,9 @@ public final class MarketClient {
     static final int PER_PLAYER = 8;
 
     /** Under the relay's 5 s keep-alive (Apache {@code KeepAliveTimeout 5}), with room for latency. */
-    static final long IDLE_REFRESH_MS = 4_000;
+    static final long IDLE_REFRESH_MS = RelayConnection.IDLE_REFRESH_MS;
     /** Wait before the last try on a dead connection: long enough for a short network blip to pass. */
-    static final long BLIP_RETRY_MS = 1_500;
+    static final long BLIP_RETRY_MS = RelayConnection.BLIP_RETRY_MS;
 
     private static HttpClient newClient() {
         return HttpClient.newBuilder()
@@ -105,14 +106,10 @@ public final class MarketClient {
     private final ExecutorService mutations;
     private final ExecutorService reads;
     private final PlayerCallCap perPlayer = new PlayerCallCap(PER_PLAYER);
-    private final LongSupplier clockMs;
     /** Delays before each retry on a dead connection: the first at once, the last after a blip. */
     private final long[] retryDelaysMs;
-
-    private final Object httpLock = new Object();
-    private HttpClient http = newClient();
-    private long lastActivityMs;
-    private int inFlight;
+    /** The shared client, replaced after {@link #IDLE_REFRESH_MS} idle. */
+    private final RelayConnection connection;
 
     public MarketClient(Supplier<String> baseUrl, MarketLedger ledger) {
         this(baseUrl, ledger, () -> System.nanoTime() / 1_000_000L, new long[] {0, BLIP_RETRY_MS});
@@ -122,9 +119,8 @@ public final class MarketClient {
     MarketClient(Supplier<String> baseUrl, MarketLedger ledger, LongSupplier clockMs, long[] retryDelaysMs) {
         this.baseUrl = baseUrl;
         this.ledger = ledger;
-        this.clockMs = clockMs;
         this.retryDelaysMs = retryDelaysMs.clone();
-        this.lastActivityMs = clockMs.getAsLong();
+        this.connection = new RelayConnection("Market", MarketClient::newClient, clockMs, retryDelaysMs);
         this.mutations = bounded("DungeonTrain-market", 1, MUTATION_QUEUE);
         this.reads = bounded("DungeonTrain-market-read", READ_THREADS, READ_QUEUE);
     }
@@ -184,9 +180,7 @@ public final class MarketClient {
     public void shutdown() {
         mutations.shutdown();
         reads.shutdown();
-        synchronized (httpLock) {
-            http.shutdown();
-        }
+        connection.shutdown();
     }
 
     /**
@@ -194,12 +188,12 @@ public final class MarketClient {
      * client after each of {@link #retryDelaysMs}. Timeouts and relay answers are final.
      */
     private Attempt withRetries(String sub, boolean mayRetry, Function<HttpClient, Attempt> attempt) {
-        HttpClient shared = acquire();
+        HttpClient shared = connection.acquire();
         Attempt a;
         try {
             a = attempt.apply(shared);
         } finally {
-            release();
+            connection.release();
         }
         for (int i = 0; mayRetry && i < retryDelaysMs.length && isDeadSocket(a.error()); i++) {
             if (retryDelaysMs[i] > 0 && !pause(retryDelaysMs[i])) return a;
@@ -217,35 +211,6 @@ public final class MarketClient {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
-        }
-    }
-
-    /**
-     * The shared client for one call. If nothing has run for {@link #IDLE_REFRESH_MS}, the relay may already
-     * have closed every pooled socket, so start a new client instead of reusing one that is dead. The old
-     * client is shut down gracefully, outside the lock; nothing is in flight on it.
-     */
-    private HttpClient acquire() {
-        HttpClient old = null;
-        HttpClient use;
-        synchronized (httpLock) {
-            long idle = clockMs.getAsLong() - lastActivityMs;
-            if (inFlight == 0 && idle >= IDLE_REFRESH_MS) {
-                old = http;
-                http = newClient();
-                LOGGER.debug("[DungeonTrain] Market connection idle {} ms, opening a fresh one", idle);
-            }
-            inFlight++;
-            use = http;
-        }
-        if (old != null) old.shutdown();
-        return use;
-    }
-
-    private void release() {
-        synchronized (httpLock) {
-            inFlight--;
-            lastActivityMs = clockMs.getAsLong();
         }
     }
 
@@ -267,8 +232,8 @@ public final class MarketClient {
     }
 
     /** Run {@code attempt} on a client of its own, so it cannot pick up another stale pooled socket. */
-    private static Attempt onFreshClient(Function<HttpClient, Attempt> attempt) {
-        HttpClient fresh = newClient();
+    private Attempt onFreshClient(Function<HttpClient, Attempt> attempt) {
+        HttpClient fresh = connection.fresh();
         try {
             return attempt.apply(fresh);
         } finally {
@@ -282,11 +247,7 @@ public final class MarketClient {
      * it, and a second 12 s wait would hold a market thread twice as long.
      */
     static boolean isDeadSocket(Throwable t) {
-        while ((t instanceof java.util.concurrent.CompletionException || t instanceof java.util.concurrent.ExecutionException)
-                && t.getCause() != null) {
-            t = t.getCause();
-        }
-        return t instanceof java.io.IOException && !(t instanceof java.net.http.HttpTimeoutException);
+        return RelayConnection.isDeadSocket(t);
     }
 
     private Attempt send(HttpClient client, String sub, JsonObject body) {
