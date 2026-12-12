@@ -305,7 +305,7 @@ public final class AppleCleanup {
 
     /**
      * Put one Cosmic Apple in the first free slot of every unshared chest, barrel and shulker box of the loaded
-     * train, and in every empty pot; containers the first-apple boost marked are skipped. Returns how many.
+     * train, and in every pot (in place of its loot); containers the first-apple boost marked are skipped. Returns how many.
      */
     public static int seed(MinecraftServer server) {
         int placed = 0;
@@ -317,7 +317,8 @@ public final class AppleCleanup {
                     if (SharedCarriageRegistry.resolve(subLevel, p.getX(), p.getY(), p.getZ()) != null) continue;
                     if (FirstAppleBoost.marker(be) != null) continue;
                     Container c = (Container) be;
-                    int slot = restoreSlot(-1, emptySlots(c));
+                    // a pot's loot makes way (dev aid only), so the pot path gets tested too
+                    int slot = be instanceof DecoratedPotBlockEntity ? 0 : restoreSlot(-1, emptySlots(c));
                     if (slot < 0) continue;
                     c.setItem(slot, new ItemStack(games.brennan.dungeontrain.registry.ModItems.COSMIC_APPLE.get()));
                     c.setChanged();
