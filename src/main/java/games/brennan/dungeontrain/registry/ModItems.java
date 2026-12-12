@@ -366,6 +366,12 @@ public final class ModItems {
         () -> new DeferredSpawnEggItem(ModEntities.BROKER, 0x2E2340, 0xD8C07A, new Item.Properties())
     );
 
+    /** The Archive Bot spawn egg: how editors place one (bots never spawn on their own). */
+    public static final DeferredItem<Item> ARCHIVE_BOT_SPAWN_EGG = ITEMS.register(
+        "archive_bot_spawn_egg",
+        () -> new DeferredSpawnEggItem(ModEntities.ARCHIVE_BOT, 0xD9CDB0, 0x3F6B4A, new Item.Properties())
+    );
+
     private static CompoundTag bucklerBruteNbt() {
         CompoundTag nbt = new CompoundTag();
         nbt.putString("id", "minecraft:piglin_brute");
@@ -413,6 +419,7 @@ public final class ModItems {
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(BUCKLER_PIGLIN_BRUTE_SPAWN_EGG.get());
             event.accept(RIDING_TRADER_SPAWN_EGG.get());
+            event.accept(ARCHIVE_BOT_SPAWN_EGG.get());
         }
     }
 }

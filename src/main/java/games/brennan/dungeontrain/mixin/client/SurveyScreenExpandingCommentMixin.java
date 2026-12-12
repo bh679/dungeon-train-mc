@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.mixin.client;
 
 import games.brennan.discordpresence.client.SurveyScreen;
 import games.brennan.discordpresence.network.SurveyQuestionPayload;
+import games.brennan.discordpresence.survey.SurveyLimits;
 import games.brennan.discordpresence.survey.SurveyKeys;
 import games.brennan.dungeontrain.client.widget.BugNoteScreen;
 import games.brennan.dungeontrain.client.widget.ExpandingEditBox;
@@ -42,9 +43,9 @@ public abstract class SurveyScreenExpandingCommentMixin {
     /** An expanded box spans the screen less this on each side. */
     @Unique
     private static final int DUNGEONTRAIN$SIDE_MARGIN = 20;
-    /** DP's comment length. */
+    /** DP's comment length (long notes reach Discord as an attached note.txt). */
     @Unique
-    private static final int DUNGEONTRAIN$MAX_LENGTH = 256;
+    private static final int DUNGEONTRAIN$MAX_LENGTH = SurveyLimits.MAX_COMMENT;
 
     @Shadow
     private EditBox commentBox;

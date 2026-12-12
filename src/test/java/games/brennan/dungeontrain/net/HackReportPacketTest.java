@@ -52,4 +52,15 @@ class HackReportPacketTest {
         HackReportPacket.STREAM_CODEC.encode(buf, new HackReportPacket("item", "", "command", many));
         assertEquals(HackReportPacket.MAX_SLOTS, HackReportPacket.STREAM_CODEC.decode(buf).slots().size());
     }
+
+    @Test
+    @DisplayName("a 5000-character survey note is clipped, never throws on send")
+    void longNoteIsClippedNotThrown() {
+        String note = "x".repeat(5000);
+        HackReportPacket p = new HackReportPacket("other", note, "bug", HackReportPacket.HELD);
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        assertDoesNotThrow(() -> HackReportPacket.STREAM_CODEC.encode(buf, p));
+        assertEquals(games.brennan.dungeontrain.hack.HackReports.MAX_COMMENT,
+            HackReportPacket.STREAM_CODEC.decode(buf).comment().length());
+    }
 }
