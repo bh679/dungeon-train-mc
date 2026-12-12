@@ -46,6 +46,11 @@ public record PerkBlockingPath(List<String> path, List<String> blockers) {
 
     static PerkBlockingPath of(PerkTree tree, String id, Predicate<String> hold, Predicate<String> passThrough,
                                boolean dashesCount) {
+        Predicate<String> comingSoon = passThrough;
+        passThrough = tree.standIns(passThrough);
+        Predicate<String> standIn = passThrough;
+        // a Coming soon star that is no stand-in (tier 1) can never take points, so no path runs through it
+        Predicate<String> dead = other -> !PerkTree.ROOT.equals(other) && comingSoon.test(other) && !standIn.test(other) && !hold.test(other);
         if (!tree.has(id) || PerkTree.ROOT.equals(id) || tree.pathOpen(id, hold, passThrough, dashesCount)) return NONE;
         Set<String> open = tree.openSet(hold, passThrough, dashesCount);
         Map<String, String> cameFrom = new HashMap<>();
@@ -56,7 +61,7 @@ public record PerkBlockingPath(List<String> path, List<String> blockers) {
             String cur = queue.poll();
             for (PerkTree.Link l : tree.linksOf(cur)) {
                 String other = l.other(cur);
-                if (!tree.has(other) || cameFrom.containsKey(other)) continue;
+                if (!tree.has(other) || cameFrom.containsKey(other) || dead.test(other)) continue;
                 // the path runs from other to cur, so other is where the line is crossed from
                 if (!tree.steps(l, other, hold, passThrough, dashesCount)) continue;
                 cameFrom.put(other, cur);
