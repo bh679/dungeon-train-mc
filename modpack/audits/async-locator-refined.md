@@ -78,6 +78,7 @@ Every async toggle is on: villager trades, chest maps, dolphins, Eye of Ender, `
 | Boot time | Dedicated server `Done (`: see the Gate 2 report for the runs. No measurable change expected: no registry entries, 14 small mixins |
 | World load | No world-gen hooks |
 | Runtime | Nothing per tick. At x=60000, five explorer-map searches ran in 0.5 to 6 s each on `asynclocator-N` threads while the server kept 20 TPS (`time query gametime` +100 ticks per 5 s). One "Can't keep up" of 2.1 s came as several maps finished together, when finishing maps runs vanilla's map preview render on the server thread. On the server thread the same search took 96.5 s |
+| Lock contention | `StructureCheckMixin` takes `StructureCheck`'s lock for each search candidate (`checkStart`) and for each chunk whose structure starts arrive (`onStructureLoad`, on the server thread). A search that finds nothing kept that lock busy for 29 minutes on v0.2311.0: an ocean-monument map at x≈7000, with the server thread `BLOCKED` 1 to 9 s at a time. DT gives every off-thread search a 10 s limit (`difficulty/StructureSearchBudget`, `mixin/ChunkGeneratorSearchBudgetMixin`). After that the search returns nothing and the map goes out of stock. ALR's own `withTimeout`/`cancel` can't stop the search: vanilla's loop never checks for interruption |
 
 ## Pack and release checks
 
