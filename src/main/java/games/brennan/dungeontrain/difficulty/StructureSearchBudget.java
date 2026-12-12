@@ -22,9 +22,10 @@ public final class StructureSearchBudget {
 
     /**
      * How long a background search may run, in ms. In 21 days of lag reports successful searches took 0.3-8.4 s,
-     * with one outlier of 33 s.
+     * with one outlier of 33 s. The JVM property {@code dungeontrain.structureSearchBudgetMs} overrides it (tests that
+     * need the give-up path without a search that really finds nothing).
      */
-    public static final long SEARCH_BUDGET_MS = 10_000L;
+    public static final long SEARCH_BUDGET_MS = Math.max(1L, Long.getLong("dungeontrain.structureSearchBudgetMs", 10_000L));
 
     /** No search running on this thread. */
     private static final long NONE = Long.MIN_VALUE;
