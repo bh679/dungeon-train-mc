@@ -15,6 +15,8 @@ import java.util.function.ToIntFunction;
  *       item, not whoever holds it, so a perk sword stays clean when it changes hands.</li>
  *   <li>{@link #ABSURD_LEVEL} or more on any enchant: hacked, and marked absurd (the developer is
  *       pinged), whatever an allowance says.</li>
+ *   <li>An item Dungeon Train has taken out of the game ({@code compat.DisabledModContent}): no recipe,
+ *       loot table, mob or creative tab hands one out in fair play, so holding one is a hack. Not absurd.</li>
  * </ul>
  *
  * <p>The max is the real vanilla max for a {@code minecraft:} enchant (a hardcoded table a datapack
@@ -31,7 +33,8 @@ public final class HackRule {
     /** Why an item is hacked; the code is internal and never shown to players. */
     public enum Reason {
         UNBREAKABLE("unbreakable"),
-        ENCHANT_OVER_MAX("enchant_over_max");
+        ENCHANT_OVER_MAX("enchant_over_max"),
+        DISABLED_ITEM("not_in_game");
 
         private final String code;
 
@@ -47,7 +50,7 @@ public final class HackRule {
     /**
      * A hacked verdict.
      *
-     * @param reason the first reason found (unbreakable wins)
+     * @param reason the first reason found: unbreakable, then an over-max enchant, then a disabled item
      * @param absurd unbreakable, or a level of {@link #ABSURD_LEVEL}+
      * @param detail a short internal summary for the operator, e.g. {@code minecraft:protection 120}
      */
@@ -55,14 +58,21 @@ public final class HackRule {
 
     private HackRule() {}
 
+    /** {@link #verdict(Map, boolean, boolean, Map, ToIntFunction)} for an item that is not disabled. */
+    public static Optional<Verdict> verdict(Map<String, Integer> levels, boolean unbreakable,
+                                            Map<String, Integer> allowance, ToIntFunction<String> maxOf) {
+        return verdict(levels, unbreakable, false, allowance, maxOf);
+    }
+
     /**
      * @param levels      every enchant on the item, worn and stored (a book's), id to level
      * @param unbreakable whether the item carries {@code minecraft:unbreakable}
+     * @param disabled    whether the item is one DT has taken out of the game
      * @param allowance   levels an Enchant Max perk granted, id to level ({@link PerkEnchantAllowance})
      * @param maxOf       the max level of an enchant id
      * @return the verdict when the item is hacked, empty when it is clean
      */
-    public static Optional<Verdict> verdict(Map<String, Integer> levels, boolean unbreakable,
+    public static Optional<Verdict> verdict(Map<String, Integer> levels, boolean unbreakable, boolean disabled,
                                             Map<String, Integer> allowance, ToIntFunction<String> maxOf) {
         StringBuilder detail = new StringBuilder();
         boolean absurd = unbreakable;
@@ -81,9 +91,13 @@ public final class HackRule {
             if (!detail.isEmpty()) detail.append("; ");
             detail.append(e.getKey()).append(' ').append(level);
         }
-        if (!unbreakable && !overMax) return Optional.empty();
-        return Optional.of(new Verdict(unbreakable ? Reason.UNBREAKABLE : Reason.ENCHANT_OVER_MAX,
-            absurd, detail.toString()));
+        if (disabled) {
+            if (!detail.isEmpty()) detail.append("; ");
+            detail.append("not in game");
+        }
+        if (!unbreakable && !overMax && !disabled) return Optional.empty();
+        Reason reason = unbreakable ? Reason.UNBREAKABLE : overMax ? Reason.ENCHANT_OVER_MAX : Reason.DISABLED_ITEM;
+        return Optional.of(new Verdict(reason, absurd, detail.toString()));
     }
 
     /** An allowance covers a level up to what it records, and never past the perk ceiling. */
