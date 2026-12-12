@@ -684,7 +684,7 @@
   "lore.dungeontrain.vault_find.pulled_by": "%sが入手、%s",
   "chat.dungeontrain.advancement_revealed_header": "解放",
   "chat.dungeontrain.advancement_revealed_more": "他%s件",
-  "chat.dungeontrain.advancement_new_tab_unlocked": "新しいタブ解放",
+  "chat.dungeontrain.advancement_new_tab": "+タブ",
   "chat.dungeontrain.familiar_book.1": "見覚えのある本。%1$sこれを手にし、%2$s最後まで読み通したようだ。",
   "chat.dungeontrain.familiar_book.2": "この本は君の手を覚えている——%1$sこれを手にし、%2$s最後のページまで読み通した。",
   "chat.dungeontrain.familiar_book.3": "見覚えのある手触り。およそ%1$sこれを手にし、ある読み手は%2$s続けて読みふけった。",

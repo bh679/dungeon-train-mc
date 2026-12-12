@@ -1,11 +1,14 @@
 package games.brennan.dungeontrain.advancement;
 
+import games.brennan.dungeontrain.chat.ChatClick;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -25,7 +28,7 @@ import java.util.function.Predicate;
  * {@code AdvancementVisibilityEvaluatorMixin}); the client reads the newly visible set off the update
  * packet, for the tabs the player has switched on, and re-draws the "has made the advancement" line
  * already in chat — see {@code games.brennan.dungeontrain.client.AdvancementRevealClient}. A whole tab
- * appearing adds {@link #tabSuffix}, {@code [New Tab Unlocked]}, naming the tabs in its tooltip.</p>
+ * appearing adds a clickable {@code [+Tab]} per tab ({@link #tabSuffixes}).</p>
  */
 public final class AdvancementReveal {
 
@@ -39,7 +42,7 @@ public final class AdvancementReveal {
     // trip PluralRules' per-locale key validation.
     static final String KEY_HEADER = "chat.dungeontrain.advancement_revealed_header";
     static final String KEY_MORE = "chat.dungeontrain.advancement_revealed_more";
-    static final String KEY_TAB = "chat.dungeontrain.advancement_new_tab_unlocked";
+    static final String KEY_TAB = "chat.dungeontrain.advancement_new_tab";
 
     private AdvancementReveal() {}
 
@@ -110,16 +113,40 @@ public final class AdvancementReveal {
         return arg instanceof Component c ? c.getString() : String.valueOf(arg);
     }
 
-    /** Grey {@code " [New Tab Unlocked]"} with the new {@code tabs} in its tooltip; empty when no tab appeared. */
-    public static Optional<Component> tabSuffix(List<Component> tabs) {
-        if (tabs.isEmpty()) return Optional.empty();
-        MutableComponent names = Component.empty();
-        for (int i = 0; i < tabs.size(); i++) {
-            if (i > 0) names.append("\n");
-            names.append(tabs.get(i).copy().withStyle(ChatFormatting.WHITE));
+    /** A tab that just appeared: its root advancement's id and the name its tab shows. */
+    public record TabRef(ResourceLocation rootId, Component name) {}
+
+    /** The chat click that opens the advancements screen on a tab: {@code adv-tab/<namespace>/<path...>}. */
+    public static final String OPEN_TAB_ACTION = "adv-tab";
+
+    /**
+     * One grey {@code " [+Tab]"} per new tab: hovering names the tab, clicking opens the advancements
+     * screen on it ({@link #OPEN_TAB_ACTION}). Empty when no tab appeared.
+     */
+    public static List<Component> tabSuffixes(List<TabRef> tabs) {
+        List<Component> out = new ArrayList<>(tabs.size());
+        for (TabRef tab : tabs) {
+            Style style = Style.EMPTY.withColor(ChatFormatting.GRAY)
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, tab.name().copy().withStyle(ChatFormatting.WHITE)))
+                .withClickEvent(ChatClick.event(openTabSegments(tab.rootId())));
+            out.add(Component.literal(" [").append(Component.translatable(KEY_TAB)).append("]").withStyle(style));
         }
-        Style style = Style.EMPTY.withColor(ChatFormatting.GRAY)
-            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, names));
-        return Optional.of(Component.literal(" [").append(Component.translatable(KEY_TAB)).append("]").withStyle(style));
+        return out;
+    }
+
+    /** {@code adv-tab}, the namespace, then the path split on '/' (a chat-click segment can't hold one). */
+    static String[] openTabSegments(ResourceLocation rootId) {
+        List<String> segments = new ArrayList<>();
+        segments.add(OPEN_TAB_ACTION);
+        segments.add(rootId.getNamespace());
+        segments.addAll(List.of(rootId.getPath().split("/")));
+        return segments.toArray(String[]::new);
+    }
+
+    /** The root id an {@link #OPEN_TAB_ACTION} click carries (its arguments, action stripped); null when malformed. */
+    @Nullable
+    public static ResourceLocation openTabRoot(List<String> args) {
+        if (args.size() < 2) return null;
+        return ResourceLocation.tryBuild(args.get(0), String.join("/", args.subList(1, args.size())));
     }
 }

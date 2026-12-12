@@ -709,7 +709,7 @@
   "lore.dungeontrain.vault_find.pulled_by": "Sacado por %s, %s",
   "chat.dungeontrain.advancement_revealed_header": "Revelado",
   "chat.dungeontrain.advancement_revealed_more": "+%s más",
-  "chat.dungeontrain.advancement_new_tab_unlocked": "Nueva pestaña desbloqueada",
+  "chat.dungeontrain.advancement_new_tab": "+Pestaña",
   "chat.dungeontrain.familiar_book.1": "Un libro familiar. Parece que %1$s, y %2$s lo leyeron hasta el final.",
   "chat.dungeontrain.familiar_book.2": "Este libro reconoce tu mano: %1$s; %2$s lo llevaron hasta la última página.",
   "chat.dungeontrain.familiar_book.3": "Un peso familiar. %1$s, y un lector se quedó con él %2$s seguidos.",

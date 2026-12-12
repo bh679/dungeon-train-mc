@@ -709,7 +709,7 @@
   "lore.dungeontrain.vault_find.pulled_by": "Obtido por %s, %s",
   "chat.dungeontrain.advancement_revealed_header": "Revelado",
   "chat.dungeontrain.advancement_revealed_more": "+%s a mais",
-  "chat.dungeontrain.advancement_new_tab_unlocked": "Nova aba desbloqueada",
+  "chat.dungeontrain.advancement_new_tab": "+Aba",
   "chat.dungeontrain.familiar_book.1": "Um livro familiar. Parece que passou pelas mãos de %1$s, e foi lido até o fim por %2$s.",
   "chat.dungeontrain.familiar_book.2": "Este livro conhece sua mão: passou por cerca de %1$s, e a última página foi alcançada por %2$s.",
   "chat.dungeontrain.familiar_book.3": "Um peso familiar. Passou pelas mãos de cerca de %1$s, e um leitor ficou com ele por %2$s sem parar.",

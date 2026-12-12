@@ -24,8 +24,8 @@ import java.util.Set;
 
 /**
  * After an earn, tells the player in chat what it opened up, on the vanilla "has made the advancement"
- * line itself: a grey {@code [+N]}, N being the advancements now visible on tabs they already had, and a
- * {@code [New Tab Unlocked]} when whole tabs appeared, each naming them in its tooltip.
+ * line itself: a grey {@code [+N]}, N being the advancements now visible on tabs they already had (names
+ * in its tooltip), and a {@code [+Tab]} per tab that appeared, naming it on hover and opening it on click.
  *
  * <p>Only tabs the advancements screen would show count — {@link AdvancementTabGate}, so by default
  * Dungeon Train's tabs and not Minecraft's or other mods' (Options → Dungeon Train). That setting is
@@ -42,19 +42,28 @@ public final class AdvancementRevealClient {
 
     private AdvancementRevealClient() {}
 
+    /** Wire {@code [+Tab]}'s click ({@code DungeonTrainClient.clientSetup}). */
+    public static void registerClicks() {
+        ChatClickActions.register(AdvancementReveal.OPEN_TAB_ACTION, args -> {
+            ResourceLocation root = AdvancementReveal.openTabRoot(args);
+            if (root != null) DefaultAdvancementsTab.openOn(root);
+        });
+    }
+
     /** Called after {@code advancements} has applied {@code packet}. */
     public static void onUpdate(ClientAdvancements advancements, ClientboundUpdateAdvancementsPacket packet) {
         if (packet.shouldReset() || packet.getAdded().isEmpty()) return;
         Map<ResourceLocation, AdvancementProgress> progress = packet.getProgress();
         if (progress.values().stream().noneMatch(AdvancementProgress::isDone)) return;
 
-        List<Component> tabs = new ArrayList<>();
+        List<AdvancementReveal.TabRef> tabs = new ArrayList<>();
         List<AdvancementHolder> onShownTabs = new ArrayList<>();
         for (AdvancementHolder holder : packet.getAdded()) {
             AdvancementNode node = advancements.getTree().get(holder.id());
             if (node == null || AdvancementTabGate.shouldHideTab(node.root().holder().id())) continue;
             if (node.parent() == null) {
-                holder.value().display().ifPresent(d -> tabs.add(AdvancementTabTitles.titleFor(holder.id(), d.getTitle())));
+                holder.value().display().ifPresent(d -> tabs.add(
+                    new AdvancementReveal.TabRef(holder.id(), AdvancementTabTitles.titleFor(holder.id(), d.getTitle()))));
             } else {
                 onShownTabs.add(holder);
             }
@@ -65,9 +74,9 @@ public final class AdvancementRevealClient {
         List<Component> titles = new ArrayList<>(revealed.size());
         for (AdvancementHolder holder : revealed) holder.value().display().map(DisplayInfo::getTitle).ifPresent(titles::add);
 
-        List<Component> suffixes = new ArrayList<>(2);
+        List<Component> suffixes = new ArrayList<>(1 + tabs.size());
         AdvancementReveal.suffix(titles).ifPresent(suffixes::add);
-        AdvancementReveal.tabSuffix(tabs).ifPresent(suffixes::add);
+        suffixes.addAll(AdvancementReveal.tabSuffixes(tabs));
         if (!suffixes.isEmpty()) appendToEarnLine(advancements, progress, suffixes);
     }
 

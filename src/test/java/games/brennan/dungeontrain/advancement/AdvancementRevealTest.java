@@ -1,8 +1,11 @@
 package games.brennan.dungeontrain.advancement;
 
+import games.brennan.dungeontrain.chat.ChatClick;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -15,6 +18,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("AdvancementReveal")
@@ -70,28 +74,41 @@ class AdvancementRevealTest {
     void withSuffixCopies() {
         Component line = Component.literal("line");
         Component out = AdvancementReveal.withSuffix(line,
-            List.of(Component.literal(" [+1]"), Component.literal(" [New Tab Unlocked]")));
-        assertEquals("line [+1] [New Tab Unlocked]", out.getString());
+            List.of(Component.literal(" [+1]"), Component.literal(" [+Tab]"), Component.literal(" [+Tab]")));
+        assertEquals("line [+1] [+Tab] [+Tab]", out.getString());
         assertEquals("line", line.getString());
     }
 
     @Test
     @DisplayName("no new tab means no tab suffix")
     void noTabNoSuffix() {
-        assertTrue(AdvancementReveal.tabSuffix(List.of()).isEmpty());
+        assertTrue(AdvancementReveal.tabSuffixes(List.of()).isEmpty());
     }
 
     @Test
-    @DisplayName("tab suffix reads [New Tab Unlocked] and names the tabs in its tooltip")
-    void tabSuffixNamesTabs() {
-        Component suffix = AdvancementReveal.tabSuffix(List.of(Component.literal("Dungeon Train"), Component.literal("Lost Souls")))
-            .orElseThrow();
-        assertEquals(AdvancementReveal.KEY_TAB,
-            ((TranslatableContents) suffix.getSiblings().get(0).getContents()).getKey());
-        assertTrue(suffix.getString().startsWith(" [") && suffix.getString().endsWith("]"), suffix.getString());
-        HoverEvent hover = suffix.getStyle().getHoverEvent();
-        assertNotNull(hover);
-        assertEquals("Dungeon Train\nLost Souls", hover.getValue(HoverEvent.Action.SHOW_TEXT).getString());
+    @DisplayName("one [+Tab] per new tab: hover names it, click opens it")
+    void tabSuffixPerTab() {
+        ResourceLocation dt = ResourceLocation.fromNamespaceAndPath("dungeontrain", "dungeon_train/root");
+        ResourceLocation souls = ResourceLocation.fromNamespaceAndPath("dungeontrain", "lost_souls/root");
+        List<Component> suffixes = AdvancementReveal.tabSuffixes(List.of(
+            new AdvancementReveal.TabRef(dt, Component.literal("Dungeon Train")),
+            new AdvancementReveal.TabRef(souls, Component.literal("Lost Souls"))));
+        assertEquals(2, suffixes.size());
+        Component first = suffixes.get(0);
+        assertEquals(AdvancementReveal.KEY_TAB, ((TranslatableContents) first.getSiblings().get(0).getContents()).getKey());
+        assertEquals("Dungeon Train", first.getStyle().getHoverEvent().getValue(HoverEvent.Action.SHOW_TEXT).getString());
+        ClickEvent click = suffixes.get(1).getStyle().getClickEvent();
+        assertNotNull(click);
+        List<String> parts = ChatClick.parse(click.getValue());
+        assertEquals(AdvancementReveal.OPEN_TAB_ACTION, parts.get(0));
+        assertEquals(souls, AdvancementReveal.openTabRoot(parts.subList(1, parts.size())));
+    }
+
+    @Test
+    @DisplayName("a malformed open-tab click carries no root")
+    void openTabRootMalformed() {
+        assertNull(AdvancementReveal.openTabRoot(List.of()));
+        assertNull(AdvancementReveal.openTabRoot(List.of("dungeontrain")));
     }
 
     private static Component vanillaLine(String key, String player, String advancement) {

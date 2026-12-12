@@ -734,7 +734,7 @@
   "lore.dungeontrain.vault_find.pulled_by": "Wyciągnięte przez: %s, %s",
   "chat.dungeontrain.advancement_revealed_header": "Odkryto",
   "chat.dungeontrain.advancement_revealed_more": "+%s więcej",
-  "chat.dungeontrain.advancement_new_tab_unlocked": "Odblokowano nową kartę",
+  "chat.dungeontrain.advancement_new_tab": "+Karta",
   "chat.dungeontrain.familiar_book.1": "Znajoma książka. Czujesz, że %1$s, a do samego końca doczytało ją: %2$s.",
   "chat.dungeontrain.familiar_book.2": "Ta książka zna twoją dłoń. Mniej więcej %1$s; do ostatniej strony dotrwało: %2$s.",
   "chat.dungeontrain.familiar_book.3": "Znajomy ciężar. Około %1$s, a jeden czytelnik został z nią przez %2$s bez przerwy.",
