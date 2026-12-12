@@ -766,7 +766,7 @@ public final class NarrativeDeathScreen extends Screen {
             // Grows into a text box once the answer no longer fits on one line.
             commentBox = new games.brennan.dungeontrain.client.widget.ExpandingEditBox(this.font, 0, 0, 100, 16,
                     Component.translatable("gui.dungeontrain.death.narr.comment"));
-            commentBox.setMaxLength(256);
+            commentBox.setMaxLength(games.brennan.discordpresence.survey.SurveyLimits.MAX_COMMENT);
             String qid = p.survey().id();
             commentBox.setValue(comments.getOrDefault(qid, ""));
             // Editing an already-sent answer clears its "Sent" badge so the new text
@@ -3308,7 +3308,8 @@ public final class NarrativeDeathScreen extends Screen {
         if (commentBox == null) return;
         String qid = e.id();
         Component question = Component.translatableWithFallback(SurveyKeys.promptKey(qid), e.prompt());
-        openChild(new games.brennan.dungeontrain.client.widget.BugNoteScreen(this, question, commentBox.getValue(), 256,
+        openChild(new games.brennan.dungeontrain.client.widget.BugNoteScreen(this, question, commentBox.getValue(),
+                games.brennan.discordpresence.survey.SurveyLimits.MAX_COMMENT,
             text -> {
                 if (commentBox != null && !text.equals(commentBox.getValue())) commentBox.setValue(text);
             }));

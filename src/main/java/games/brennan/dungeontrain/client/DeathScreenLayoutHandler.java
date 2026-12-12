@@ -118,6 +118,12 @@ public final class DeathScreenLayoutHandler {
         // to narrate. This one guard covers everything downstream of the swap: the narrative
         // pages, the survey, mod recommendations, the support card, and reboard.
         if (BuilderWorldCheck.isBuilderWorld()) return;
+        // Vanilla re-opens the death screen whenever a screen closes to nothing while the player is
+        // dead. This death's scene has played: carry on to what follows it, never start it again.
+        if (DeathMomentScreen.playedFor(Minecraft.getInstance().player)) {
+            event.setNewScreen(DeathMomentScreen.resume());
+            return;
+        }
         // The run is over. Forget the crash-recovery record now rather than at logout, so a crash
         // while sitting on this screen doesn't offer to reload a world the player is dead in.
         CrashRunTracker.runEnded();

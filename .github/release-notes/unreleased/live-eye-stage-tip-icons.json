@@ -1,0 +1,16 @@
+{
+  "id": "live-eye-stage-tip-icons",
+  "version": "0.2317.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Live effect icons match the Live Eye",
+  "summary": "Each Live stage now shows the Live Eye with its tip lit in the stage's colour: blue for Live, amber for Live: Vote, red for Live: Open. Plain Live had no icon before.",
+  "highlights": [],
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

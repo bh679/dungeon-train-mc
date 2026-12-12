@@ -1,0 +1,17 @@
+{
+  "id": "longer-bug-reports",
+  "version": "0.2316.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Longer bug reports",
+  "summary": "Bug reports and feedback notes can now be up to 5000 characters, so there is room to describe what went wrong in full.",
+  "highlights": [],
+  "pr": 3220,
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
