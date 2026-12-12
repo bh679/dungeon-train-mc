@@ -82,7 +82,10 @@ public final class ClientDisplayConfig {
      */
     public static final boolean DEFAULT_EDITOR_PLOT_LIGHTING = true;
 
-    /** The biome mods' own creative tabs are hidden unless asked for. See {@link #isCreativeModBlockTabs()}. */
+    /** BetterNether's creative tabs are shown, and searchable, unless turned off. See {@link #isBetterNetherTabs()}. */
+    public static final boolean DEFAULT_BETTER_NETHER_TABS = true;
+
+    /** The other bundled mods' creative tabs are hidden unless asked for. See {@link #isCreativeModBlockTabs()}. */
     public static final boolean DEFAULT_CREATIVE_MOD_BLOCK_TABS = false;
 
     /** Those tabs' contents are left out of creative search unless asked for. See {@link #isCreativeModBlocksInSearch()}. */
@@ -277,6 +280,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue CREATIVE_MOD_BLOCK_TABS;
     /** Whether those tabs' contents are searchable. See {@link #isCreativeModBlocksInSearch()}. */
     public static final ModConfigSpec.BooleanValue CREATIVE_MOD_BLOCKS_IN_SEARCH;
+    /** Whether BetterNether's creative tabs are drawn and searchable. See {@link #isBetterNetherTabs()}. */
+    public static final ModConfigSpec.BooleanValue BETTER_NETHER_TABS;
     /** Whether Just Enough Items is shown. See {@link #isJeiEnabled()}. */
     public static final ModConfigSpec.BooleanValue JEI_ENABLED;
     /**
@@ -499,6 +504,7 @@ public final class ClientDisplayConfig {
         CREATIVE_SHIFT_CLICK_TO_HOTBAR = pair.getLeft().creativeShiftClickToHotbar;
         CREATIVE_MOD_BLOCK_TABS = pair.getLeft().creativeModBlockTabs;
         CREATIVE_MOD_BLOCKS_IN_SEARCH = pair.getLeft().creativeModBlocksInSearch;
+        BETTER_NETHER_TABS = pair.getLeft().betterNetherTabs;
         JEI_ENABLED = pair.getLeft().jeiEnabled;
         SHARED_BOOKS_READ = pair.getLeft().sharedBooksRead;
         SHARED_BOOKS_LANGUAGES = pair.getLeft().sharedBooksLanguages;
@@ -768,14 +774,18 @@ public final class ClientDisplayConfig {
                          "Turn this off for pure vanilla creative-menu behaviour.")
                 .define("shiftClickToHotbar", true);
         ModConfigSpec.BooleanValue creativeModBlockTabs = b
-                .comment("Show the creative tabs the bundled mods add — BetterNether, BetterEnd, Biomes O' Plenty,",
-                         "VanillaBackport and Exposure. Off by default, which keeps the creative menu on the vanilla and Dungeon",
-                         "Train tabs. Set in-game from Options > Dungeon Train > Mods.")
+                .comment("Show the creative tabs the other bundled mods add — BetterEnd, Biomes O' Plenty, VanillaBackport,",
+                         "Exposure and Creeper Overhaul. Off by default. BetterNether's tabs have their own setting,",
+                         "betterNetherTabs. Set in-game from Options > Dungeon Train > Mods.")
                 .define("modBlockTabs", DEFAULT_CREATIVE_MOD_BLOCK_TABS);
         ModConfigSpec.BooleanValue creativeModBlocksInSearch = b
                 .comment("List the contents of those biome-mod tabs in the creative search tab. Off by default.",
                          "Independent of modBlockTabs. Set in-game from Options > Dungeon Train > Mods.")
                 .define("modBlocksInSearch", DEFAULT_CREATIVE_MOD_BLOCKS_IN_SEARCH);
+        ModConfigSpec.BooleanValue betterNetherTabs = b
+                .comment("Show BetterNether's creative tabs and list their contents in the creative search. On by default.",
+                         "Independent of modBlockTabs and modBlocksInSearch. Set in-game from Options > Dungeon Train > Mods.")
+                .define("betterNetherTabs", DEFAULT_BETTER_NETHER_TABS);
         b.pop();
 
         b.push("mods");
@@ -1113,7 +1123,7 @@ public final class ClientDisplayConfig {
                 sunkAtticHideDistantHorizons,
                 voidBandsDistantHorizonsMargin,
                 framerateThrottleEnabled, framerateThrottleFps, afkPauseEnabled, trainEngineVolume, windVolume, windScreenEffects, skyboxPunchEnabled, skyboxBlocksOn, portalCrossingFade, portalRoomSurfaceCoordinates, portalTwinSealCulling, shaderCrossingLift, shaderCrossfade, scribbleColorPickerVisible, scribbleFileButtonsVisible, scribbleInsertPageButtonVisible, betterXSuppressStartupScreens, cinematicHotkeyEnabled, deathRecordingEnabled, creativeShiftClickToHotbar,
-                creativeModBlockTabs, creativeModBlocksInSearch, jeiEnabled, deleteWorldOnReboard,
+                creativeModBlockTabs, creativeModBlocksInSearch, betterNetherTabs, jeiEnabled, deleteWorldOnReboard,
                 builderTilesPerRow,
                 menuRenderDistance,
                 editorPlotLighting,
@@ -2119,6 +2129,19 @@ public final class ClientDisplayConfig {
         setCreativeFlag(CREATIVE_MOD_BLOCK_TABS, on);
     }
 
+    /**
+     * Are BetterNether's creative tabs drawn, and their contents listed in the creative search? Defaults to
+     * {@link #DEFAULT_BETTER_NETHER_TABS}, pre-load included. Independent of the two settings above.
+     */
+    public static boolean isBetterNetherTabs() {
+        return isLoaded() ? BETTER_NETHER_TABS.get() : DEFAULT_BETTER_NETHER_TABS;
+    }
+
+    /** Persist the BetterNether-tabs preference. Idempotent — skips the TOML write when unchanged. */
+    public static void setBetterNetherTabs(boolean on) {
+        setCreativeFlag(BETTER_NETHER_TABS, on);
+    }
+
     /** Persist the mod-blocks-in-search preference. Idempotent — skips the TOML write when unchanged. */
     public static void setCreativeModBlocksInSearch(boolean on) {
         setCreativeFlag(CREATIVE_MOD_BLOCKS_IN_SEARCH, on);
@@ -2644,6 +2667,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue creativeShiftClickToHotbar,
             ModConfigSpec.BooleanValue creativeModBlockTabs,
             ModConfigSpec.BooleanValue creativeModBlocksInSearch,
+            ModConfigSpec.BooleanValue betterNetherTabs,
             ModConfigSpec.BooleanValue jeiEnabled,
             ModConfigSpec.BooleanValue deleteWorldOnReboard,
             ModConfigSpec.IntValue builderTilesPerRow,

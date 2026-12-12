@@ -33,7 +33,9 @@ public final class DungeonTrainJeiPlugin implements IModPlugin {
     @Override
     public void registerExtraIngredients(IExtraIngredientRegistration registration) {
         // Either creative setting on already lets the hidden tabs' contents reach JEI; adding them again would list them twice.
-        if (ClientDisplayConfig.isCreativeModBlockTabs() || ClientDisplayConfig.isCreativeModBlocksInSearch()) {
+        // The extras are BetterNether's (the Cincinnasite Forge); its own tabs setting brings them back the same way.
+        if (ClientDisplayConfig.isCreativeModBlockTabs() || ClientDisplayConfig.isCreativeModBlocksInSearch()
+            || ClientDisplayConfig.isBetterNetherTabs()) {
             return;
         }
         List<ItemStack> extras = new ArrayList<>();

@@ -459,8 +459,9 @@ public final class EditorMenuScreen implements MenuScreen {
         // switched it off from a portal plot must be able to switch it back on from anywhere.
         out.add(plotLightingRow());
 
-        // Mod Block Tabs / Mod Blocks in Search — the biome mods' creative tabs and their search
-        // entries, both off by default so the creative menu stays on vanilla's and DT's own tabs.
+        // BetterNether Tabs — on by default, its tabs and their search entries. Mod Block Tabs / Mod
+        // Blocks in Search — the other biome mods' creative tabs and their search entries, both off by default.
+        out.add(betterNetherTabsRow());
         out.add(modBlockTabsRow());
         out.add(modBlocksInSearchRow());
 
@@ -636,6 +637,16 @@ public final class EditorMenuScreen implements MenuScreen {
             MenuLang.t("editor.mod_block_tabs", MenuLang.t(on ? "common.on_caps" : "common.off_caps")),
             () -> {
                 ClientDisplayConfig.setCreativeModBlockTabs(!ClientDisplayConfig.isCreativeModBlockTabs());
+                games.brennan.dungeontrain.client.CreativeTabRefresh.rebuild();
+            });
+    }
+
+    private static CommandMenuEntry betterNetherTabsRow() {
+        boolean on = ClientDisplayConfig.isBetterNetherTabs();
+        return new CommandMenuEntry.ClientAction(
+            MenuLang.t("editor.better_nether_tabs", MenuLang.t(on ? "common.on_caps" : "common.off_caps")),
+            () -> {
+                ClientDisplayConfig.setBetterNetherTabs(!ClientDisplayConfig.isBetterNetherTabs());
                 games.brennan.dungeontrain.client.CreativeTabRefresh.rebuild();
             });
     }

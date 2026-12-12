@@ -302,7 +302,9 @@ public enum ClientOptionsTab {
         MENU_SPACE_TEMPLATE_BLOCKS("gui.dungeontrain.editor_settings.template_blocks_menu"),
         MENU_SPACE_CONTAINER_CONTENTS("gui.dungeontrain.editor_settings.container_contents_menu"),
         MENU_SPACE_BLOCK_VARIANT("gui.dungeontrain.editor_settings.block_variant_menu"),
-        /** Whether the biome mods' own creative tabs are drawn. Off by default. */
+        /** Whether BetterNether's creative tabs are drawn and searchable. On by default. */
+        BETTER_NETHER_TABS("gui.dungeontrain.editor_settings.better_nether_tabs"),
+        /** Whether the other biome mods' own creative tabs are drawn. Off by default. */
         CREATIVE_MOD_BLOCK_TABS("gui.dungeontrain.editor_settings.mod_block_tabs"),
         /** Whether those tabs' contents are listed in the creative search. Off by default. */
         CREATIVE_MOD_BLOCKS_IN_SEARCH("gui.dungeontrain.editor_settings.mod_blocks_in_search"),
@@ -358,7 +360,7 @@ public enum ClientOptionsTab {
      * LEADER is named — the rest of the group pairs among themselves as usual.</p>
      */
     private static final java.util.Set<Row> GROUP_LEADERS =
-            java.util.EnumSet.of(Row.AI_POLICY, Row.CREATIVE_MOD_BLOCK_TABS, Row.BOOK_FILE_BUTTONS);
+            java.util.EnumSet.of(Row.AI_POLICY, Row.BETTER_NETHER_TABS, Row.BOOK_FILE_BUTTONS);
 
     /**
      * Rows that are captions rather than settings: no widget to operate, and always a line to
@@ -573,6 +575,7 @@ public enum ClientOptionsTab {
                 // The biome mods' creative tabs (also in the editor's X menu): only in Creative,
                 // the one mode with a creative inventory to change.
                 if (creative) {
+                    rows.add(Row.BETTER_NETHER_TABS);
                     rows.add(Row.CREATIVE_MOD_BLOCK_TABS);
                     rows.add(Row.CREATIVE_MOD_BLOCKS_IN_SEARCH);
                 }

@@ -207,10 +207,28 @@ final class DisabledModContentTest {
     }
 
     @Test
-    @DisplayName("those tabs and their search entries ship hidden")
-    void creativeSettingsDefaultOff() {
+    @DisplayName("the other mods' tabs and their search entries ship hidden; BetterNether's ship shown")
+    void creativeSettingsDefaults() {
         assertFalse(games.brennan.dungeontrain.config.ClientDisplayConfig.DEFAULT_CREATIVE_MOD_BLOCK_TABS);
         assertFalse(games.brennan.dungeontrain.config.ClientDisplayConfig.DEFAULT_CREATIVE_MOD_BLOCKS_IN_SEARCH);
+        assertTrue(games.brennan.dungeontrain.config.ClientDisplayConfig.DEFAULT_BETTER_NETHER_TABS);
+    }
+
+    @Test
+    @DisplayName("BetterNether's tabs leave the mod-tab settings' hands while their own setting is on")
+    void betterNetherTabsOwnSetting() {
+        for (String tab : List.of("betternether:blocks_tab", "betternether:items_tab", "betternether:nature_tab")) {
+            assertTrue(DisabledModContent.isBetterNetherTab(id(tab)), tab);
+            assertFalse(DisabledModContent.isHiddenModCreativeTab(id(tab), true), tab);
+            assertTrue(DisabledModContent.isHiddenModCreativeTab(id(tab), false), tab);
+        }
+        for (String tab : List.of("betterend:blocks_tab", "biomesoplenty:main", "exposure:exposure")) {
+            assertFalse(DisabledModContent.isBetterNetherTab(id(tab)), tab);
+            assertTrue(DisabledModContent.isHiddenModCreativeTab(id(tab), true), tab);
+        }
+        assertFalse(DisabledModContent.isHiddenModCreativeTab(id("minecraft:building_blocks"), false));
+        assertFalse(DisabledModContent.isBetterNetherTab(null));
+        assertFalse(DisabledModContent.isHiddenModCreativeTab(null, true));
     }
 
     /** Every non-vanilla enchantment in the jars DT builds against (BetterNether + BetterEnd). */
