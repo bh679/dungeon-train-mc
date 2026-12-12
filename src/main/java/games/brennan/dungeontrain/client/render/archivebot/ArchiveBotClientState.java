@@ -66,6 +66,7 @@ public final class ArchiveBotClientState {
             case RECEIVING -> ArchiveBotFaces.STATE_RECEIVING;
             case INTERACT -> ArchiveBotFaces.STATE_INTERACT;
             case ERROR -> ArchiveBotFaces.STATE_ERROR;
+            case THINKING -> ArchiveBotFaces.STATE_THINKING;
         };
     }
 }
