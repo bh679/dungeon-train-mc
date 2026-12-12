@@ -211,6 +211,8 @@ public final class HackReports {
         body.addProperty("source", src);
         JsonObject item = itemJson(carried, player.registryAccess());
         if (item != null) body.add("item", item);
+        JsonObject context = HackContext.context(player);
+        if (context != null) body.add("context", context);
         if (batchId != null) {
             body.addProperty("batch", batchId);
             body.addProperty("batchSize", batchSize);
@@ -252,6 +254,8 @@ public final class HackReports {
                 JsonObject body = base(player);
                 body.addProperty("detail", clip(detail, 200));
                 body.addProperty("absurd", absurd);
+                JsonObject context = HackContext.context(player);
+                if (context != null) body.add("context", context);
                 JsonObject item = itemJson(stack, player.registryAccess());
                 if (item != null) {
                     body.add("item", item);
@@ -462,6 +466,8 @@ public final class HackReports {
         item.addProperty("fingerprint", incidentKey(stack));
         long flaggedAt = flaggedAt(stack);
         if (flaggedAt > 0) item.addProperty("flaggedAt", flaggedAt);
+        JsonObject origin = HackContext.origin(stack);
+        if (origin != null) item.add("origin", origin);
         try {
             String snbt = stack.save(registries).toString();
             if (snbt.length() <= MAX_SNBT) item.addProperty("snbt", snbt);

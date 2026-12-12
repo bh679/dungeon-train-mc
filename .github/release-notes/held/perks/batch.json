@@ -149,6 +149,7 @@
     3213,
     3248,
     3246,
+    3252,
     3254
   ],
   "entries": [
@@ -297,6 +298,7 @@
     "engine-star-steadier-frames",
     "dungeon-chest-tribute-key-slot",
     "perk-path-coming-soon-shortcut",
+    "apples-tidied-when-unneeded",
     "coming-soon-tier-one-counts-for-nothing"
   ]
 }

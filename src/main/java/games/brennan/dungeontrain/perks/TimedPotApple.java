@@ -143,7 +143,7 @@ public final class TimedPotApple {
     }
 
     /** The group's carriages in plot space: the plot starts at the back pad, the carriages half a pad in. */
-    private static BoundingBox groupBox(Trains.Carriage group) {
+    static BoundingBox groupBox(Trains.Carriage group) {
         int size = Math.max(1, group.provider().getGroupSize());
         CarriageDims dims = group.provider().dims();
         BlockPos start = group.provider().getShipyardOrigin().offset(size > 1 ? CarriagePlacer.halfPadLen(dims) : 0, 0, 0);
