@@ -105,6 +105,10 @@ public final class PlayerMobGroupSpawner {
         // its corridors.
         if (PortalCarriageSelection.isPortalGroup(level, provider.getPIdx())) return;
 
+        // None until a player online has reached Diff-Level 1 at least once (in any run). Before the
+        // roll, so a locked group never consumes a draw.
+        if (!games.brennan.dungeontrain.compat.PlayerMobUnlock.isUnlocked(level.getServer())) return;
+
         int oneIn = DungeonTrainWorldData.get(level.getServer().overworld()).getEffectivePlayerMobSpawnOneIn();
         if (oneIn <= 0) return;                       // disabled
         if (pending == null || pending.length == 0) return;
