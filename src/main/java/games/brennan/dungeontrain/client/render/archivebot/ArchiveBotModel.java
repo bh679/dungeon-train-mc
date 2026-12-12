@@ -30,6 +30,8 @@ public final class ArchiveBotModel extends HierarchicalModel<ArchiveBotEntity> {
     static final float FACE_Z = -5.02f;
 
     private static final float WALK_SPEED = 1.6662f;
+    /** Milliseconds the thinking pose takes to settle in. */
+    private static final float THINK_EASE_MS = 300f;
 
     private final ModelPart root;
     private final ModelPart head;
@@ -128,6 +130,14 @@ public final class ArchiveBotModel extends HierarchicalModel<ArchiveBotEntity> {
         ArchiveBotClientState.Track track = ArchiveBotClientState.get(robot);
         if (track.state() == ArchiveBotFaces.STATE_SCANNING) {
             head.zRot += 0.18f; // curious tilt toward what it reads
+        } else if (track.state() == ArchiveBotFaces.STATE_THINKING) {
+            // Pondering: head back and to one side, right hand up at the chin. Eased in over a third of a second.
+            float in = Math.min(1.0f, track.msInState() / THINK_EASE_MS);
+            head.xRot -= 0.22f * in;
+            head.zRot -= 0.14f * in;
+            rightArm.xRot = -1.9f * in;
+            rightArm.yRot = 0.35f * in;
+            rightArm.zRot = 0.05f - 0.25f * in;
         }
         animate(track.receive(), ArchiveBotAnimations.RECEIVE, ageInTicks);
     }

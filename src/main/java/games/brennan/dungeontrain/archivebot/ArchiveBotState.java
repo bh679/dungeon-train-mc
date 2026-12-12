@@ -10,7 +10,9 @@ public enum ArchiveBotState {
     SCANNING(2),
     RECEIVING(3),
     INTERACT(4),
-    ERROR(5);
+    ERROR(5),
+    /** Mulling over what it just scanned; only while it stands still. */
+    THINKING(6);
 
     private static final ArchiveBotState[] BY_ID = values();
 
