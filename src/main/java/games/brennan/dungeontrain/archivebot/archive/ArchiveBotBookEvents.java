@@ -62,19 +62,24 @@ public final class ArchiveBotBookEvents {
         }
     }
 
-    /** The player answered the sort prompt for {@code bookKey}; {@code purposeId} "" means skip. */
-    public static void onSorted(ServerPlayer player, ArchiveBotEntity bot, String bookKey, String purposeId) {
+    /**
+     * The player answered the sort prompt for {@code bookKey}; {@code purposeId} "" means skip.
+     * "other" needs typed words ({@code note}); with none left after cleaning it counts as a skip.
+     */
+    public static void onSorted(ServerPlayer player, ArchiveBotEntity bot, String bookKey, String purposeId, String note) {
         UUID id = player.getUUID();
         Pending pending = PENDING_SORT.get(id);
         if (pending == null || !pending.key().equals(bookKey)) return;
         PENDING_SORT.remove(id);
-        Optional<ArchivePurpose> purpose = ArchivePurpose.byId(purposeId);
+        String words = ArchiveNote.clean(note);
+        Optional<ArchivePurpose> purpose = ArchivePurpose.byId(purposeId)
+            .filter(p -> p != ArchivePurpose.OTHER || !words.isEmpty());
         String justUnlocked = "";
         if (purpose.isPresent() && ArchiveBookKey.isValid(bookKey)) {
             ArchiveRecord before = ArchiveStore.read(id);
             boolean isNew = !before.sorts().containsKey(bookKey);
-            ArchiveRecord after = ArchiveStore.save(id, before.withSort(bookKey, purpose.get()));
-            ArchiveRelayClient.postSort(id, bookKey, purpose.get());
+            ArchiveRecord after = ArchiveStore.save(id, before.withSort(bookKey, purpose.get(), words));
+            ArchiveRelayClient.postSort(id, bookKey, purpose.get(), words);
             if (isNew) justUnlocked = unlockBySorting(id, after).map(ArchiveProgram::id).orElse("");
         }
         send(player, bot, justUnlocked, null);

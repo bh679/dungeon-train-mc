@@ -12,10 +12,11 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Client → server: the player answered "what is this book for?" on the Archive Bot {@code entityId}.
- * {@code purpose} is a purpose id, or "" for "not sure, skip". Only the book the server is waiting on
+ * {@code purpose} is a purpose id, or "" for "not sure, skip"; {@code note} is the player's own words
+ * for "other" (cleaned again on the server). Only the book the server is waiting on
  * counts, so a client can't sort books it never handed over.
  */
-public record ArchiveSortPacket(int entityId, String bookKey, String purpose) implements CustomPacketPayload {
+public record ArchiveSortPacket(int entityId, String bookKey, String purpose, String note) implements CustomPacketPayload {
 
     private static final int MAX = 128;
 
@@ -27,8 +28,9 @@ public record ArchiveSortPacket(int entityId, String bookKey, String purpose) im
             buf.writeVarInt(p.entityId);
             buf.writeUtf(p.bookKey, MAX);
             buf.writeUtf(p.purpose, MAX);
+            buf.writeUtf(p.note, MAX);
         },
-        buf -> new ArchiveSortPacket(buf.readVarInt(), buf.readUtf(MAX), buf.readUtf(MAX)));
+        buf -> new ArchiveSortPacket(buf.readVarInt(), buf.readUtf(MAX), buf.readUtf(MAX), buf.readUtf(MAX)));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -39,7 +41,7 @@ public record ArchiveSortPacket(int entityId, String bookKey, String purpose) im
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
             if (player.level().getEntity(packet.entityId) instanceof ArchiveBotEntity bot && bot.isReader(player)) {
-                ArchiveBotBookEvents.onSorted(player, bot, packet.bookKey, packet.purpose);
+                ArchiveBotBookEvents.onSorted(player, bot, packet.bookKey, packet.purpose, packet.note);
             }
         });
     }

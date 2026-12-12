@@ -27,7 +27,7 @@ import java.util.function.Consumer;
  * <pre>
  * GET  &lt;relayBase&gt;/archive/me?uuid=&lt;no dashes&gt;   200 {"unlocks":[ids], "sorted":[bookKeys]}
  * POST &lt;relayBase&gt;/archive/unlock {"uuid","program","nonce"}        (through {@link RelayOutbox})
- * POST &lt;relayBase&gt;/archive/sort   {"uuid","bookKey","purpose","nonce"}
+ * POST &lt;relayBase&gt;/archive/sort   {"uuid","bookKey","purpose","note"?,"nonce"}
  * </pre>
  *
  * <p>Fire-and-forget: own HTTP/1.1 client, every failure swallowed and logged at debug. A relay without
@@ -83,18 +83,20 @@ public final class ArchiveRelayClient {
         }
     }
 
-    public static void postSort(UUID player, String bookKey, ArchivePurpose purpose) {
+    public static void postSort(UUID player, String bookKey, ArchivePurpose purpose, String note) {
         try {
-            RelayOutbox.get().enqueue(SORT_PATH, sortBody(player, bookKey, purpose), player);
+            RelayOutbox.get().enqueue(SORT_PATH, sortBody(player, bookKey, purpose, note), player);
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] archive sort not queued: {}", t.toString());
         }
     }
 
-    static String sortBody(UUID player, String bookKey, ArchivePurpose purpose) {
+    static String sortBody(UUID player, String bookKey, ArchivePurpose purpose, String note) {
         JsonObject o = base(player);
         o.addProperty("bookKey", bookKey);
         o.addProperty("purpose", purpose.id());
+        String words = purpose == ArchivePurpose.OTHER ? ArchiveNote.clean(note) : "";
+        if (!words.isEmpty()) o.addProperty("note", words);
         return o.toString();
     }
 

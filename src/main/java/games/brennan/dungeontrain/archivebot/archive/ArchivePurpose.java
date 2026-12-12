@@ -13,7 +13,9 @@ public enum ArchivePurpose {
     STORYTELLING("storytelling"),
     CARRIAGE_INFO("carriage_info"),
     DEVELOPER("developer"),
-    MENTIONS_TAS("mentions_tas");
+    MENTIONS_TAS("mentions_tas"),
+    /** The player typed their own answer; the words travel beside it ({@link ArchiveNote}). */
+    OTHER("other");
 
     private final String id;
 

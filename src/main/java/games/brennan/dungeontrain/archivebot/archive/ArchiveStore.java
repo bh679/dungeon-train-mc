@@ -106,7 +106,13 @@ public final class ArchiveStore {
                 }
             }
         }
-        return new ArchiveRecord(unlocks, sorts);
+        Map<String, String> notes = new HashMap<>();
+        if (o.has("notes") && o.get("notes").isJsonObject()) {
+            for (var e : o.getAsJsonObject("notes").entrySet()) {
+                if (e.getValue().isJsonPrimitive()) notes.put(e.getKey(), ArchiveNote.clean(e.getValue().getAsString()));
+            }
+        }
+        return new ArchiveRecord(unlocks, sorts, notes);
     }
 
     static JsonObject encode(ArchiveRecord record) {
@@ -118,6 +124,12 @@ public final class ArchiveStore {
         record.sorts().entrySet().stream().sorted(Map.Entry.comparingByKey())
             .forEach(e -> sorts.addProperty(e.getKey(), e.getValue()));
         o.add("sorts", sorts);
+        if (!record.notes().isEmpty()) {
+            JsonObject notes = new JsonObject();
+            record.notes().entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .forEach(e -> notes.addProperty(e.getKey(), e.getValue()));
+            o.add("notes", notes);
+        }
         return o;
     }
 

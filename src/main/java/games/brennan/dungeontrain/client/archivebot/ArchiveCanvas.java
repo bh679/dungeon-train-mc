@@ -74,10 +74,23 @@ final class ArchiveCanvas {
         text(s, cx - width(s, scale) / 2, y, scale, colour);
     }
 
-    /** Draw {@code s} shrunk until it fits {@code maxW}. Returns the scale used. */
-    float fitted(String s, int x, int y, float scale, int maxW, int colour) {
+    /** Draw {@code s} centred on {@code cx}, shrunk until it fits {@code maxW}. Returns the scale used. */
+    float centredFit(String s, int cx, int y, float scale, int maxW, int colour) {
+        float use = fitScale(s, scale, maxW);
+        text(s, cx - width(s, use) / 2, y, use, colour);
+        return use;
+    }
+
+    /** The largest scale up to {@code scale} at which {@code s} fits {@code maxW}. */
+    float fitScale(String s, float scale, int maxW) {
         float use = scale;
         while (use > 0.5f && width(s, use) > maxW) use -= 0.05f;
+        return use;
+    }
+
+    /** Draw {@code s} shrunk until it fits {@code maxW}. Returns the scale used. */
+    float fitted(String s, int x, int y, float scale, int maxW, int colour) {
+        float use = fitScale(s, scale, maxW);
         text(s, x, y, use, colour);
         return use;
     }

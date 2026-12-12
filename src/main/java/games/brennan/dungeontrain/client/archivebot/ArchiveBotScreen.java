@@ -1,7 +1,9 @@
 package games.brennan.dungeontrain.client.archivebot;
 
 import games.brennan.dungeontrain.archivebot.archive.ArchiveLadder;
+import games.brennan.dungeontrain.archivebot.archive.ArchiveNote;
 import games.brennan.dungeontrain.archivebot.archive.ArchiveProgram;
+import games.brennan.dungeontrain.archivebot.archive.ArchivePurpose;
 import games.brennan.dungeontrain.archivebot.archive.ArchiveState;
 import games.brennan.dungeontrain.net.ArchiveClosedPacket;
 import games.brennan.dungeontrain.net.ArchiveSortPacket;
@@ -12,8 +14,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -36,7 +38,10 @@ public final class ArchiveBotScreen extends Screen {
     private ArchiveProgram program;
     private ArchiveProgram celebrating;
     private String answeredSortKey = "";
+    /** Typing an "Other" answer on the sort page: null when not, else the words so far. */
+    private String otherText;
     private int boardPage;
+    private int bodyWidth = 1;
     private List<ArchiveCanvas.Hit> hits = List.of();
     private ArchiveFrame.Glass glass;
 
@@ -90,55 +95,48 @@ public final class ArchiveBotScreen extends Screen {
     }
 
     private void answerSort(String purposeId) {
+        if (ArchivePurpose.OTHER.id().equals(purposeId)) {
+            otherText = "";
+            return;
+        }
+        send(purposeId, "");
+    }
+
+    private void submitOther() {
+        String words = ArchiveNote.clean(otherText);
+        if (words.isEmpty()) return;
+        send(ArchivePurpose.OTHER.id(), words);
+    }
+
+    private void send(String purposeId, String note) {
         answeredSortKey = state.sortKey();
-        PacketDistributor.sendToServer(new ArchiveSortPacket(entityId, state.sortKey(), purposeId));
+        otherText = null;
+        PacketDistributor.sendToServer(new ArchiveSortPacket(entityId, state.sortKey(), purposeId, note));
         home();
     }
 
+    /** Whether the side menu is open; kept while the game runs, so it reopens the way it was left. */
+    private static boolean menuOpen = true;
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        g.fill(0, 0, width, height, 0xFF15161A);
         ArchiveCanvas c = new ArchiveCanvas(g, font, mouseX, mouseY);
-        glass = ArchiveFrame.paint(c, width, height,
-            ArchiveCanvas.upper(botType()), botName(), ArchiveCanvas.tr(K + "online"));
-        int pad = 6;
+        glass = ArchiveFrame.paint(c, width, height, botName());
+        int pad = Math.max(4, glass.w() / 60);
         int x = glass.x() + pad;
+        int y = glass.y() + pad;
         int w = glass.w() - pad * 2;
-        int barH = navBar(c, x, glass.y() + pad, w);
-        int top = glass.y() + pad + barH + 6;
-        int h = glass.y() + glass.h() - pad - top;
-        body(c, x, top, w, h);
+        int h = glass.h() - pad * 2;
+        ArchiveProgram current = page == Page.PROGRAM || page == Page.DENIED ? program : null;
+        // The sort and unlock pages are one-off steps: they get the whole screen.
+        boolean step = page == Page.SORT || page == Page.UNLOCKED;
+        int menuW = step ? 0 : ArchiveSideMenu.paint(c, x, y, h, glass.w(), menuOpen, page == Page.HOME, current, unlocked(),
+            () -> menuOpen = !menuOpen, this::home, this::pick) + ArchiveSideMenu.GAP;
+        if (page != Page.SORT) otherText = null;
+        bodyWidth = w - menuW;
+        body(c, x + menuW, y, bodyWidth, h);
         ArchiveFrame.scanlines(c, glass);
         hits = List.copyOf(c.hits);
-    }
-
-    private int navBar(ArchiveCanvas c, int x, int y, int w) {
-        List<String> labels = new ArrayList<>();
-        labels.add(ArchiveCanvas.tr(K + "home"));
-        for (ArchiveProgram p : ArchiveProgram.values()) labels.add(ArchiveViews.name(p));
-        List<Integer> widths = labels.stream().map(font::width).toList();
-        float s = ArchiveNavBar.scale(widths, w);
-        int h = Math.round(font.lineHeight * s) + 4;
-        int tx = x;
-        Set<ArchiveProgram> open = unlocked();
-        for (int i = 0; i < labels.size(); i++) {
-            ArchiveProgram p = i == 0 ? null : ArchiveProgram.values()[i - 1];
-            int tw = Math.round(widths.get(i) * s) + ArchiveNavBar.PAD * 2;
-            boolean here = p == null ? page == Page.HOME : p == program && (page == Page.PROGRAM || page == Page.DENIED);
-            boolean isOpen = p == null || open.contains(p);
-            if (here && isOpen) {
-                c.fill(tx, y, tw, h, ArchiveCanvas.AMBER);
-            } else if (here || (isOpen && c.hovered(tx, y, tw, h))) {
-                c.box(tx, y, tw, h, isOpen ? ArchiveCanvas.AMBER : ArchiveCanvas.DIM);
-            } else if (isOpen) {
-                c.box(tx, y, tw, h, ArchiveCanvas.AMBER);
-            }
-            int colour = here && isOpen ? ArchiveCanvas.CRT : isOpen || here ? ArchiveCanvas.AMBER : ArchiveCanvas.DIM;
-            c.text(labels.get(i), tx + ArchiveNavBar.PAD, y + 2, s, colour);
-            c.click(tx, y, tw, h, p == null ? this::home : () -> pick(p));
-            tx += tw + ArchiveNavBar.GAP;
-        }
-        return h;
     }
 
     private void body(ArchiveCanvas c, int x, int y, int w, int h) {
@@ -151,7 +149,11 @@ public final class ArchiveBotScreen extends Screen {
             case DENIED -> ArchiveViews.denied(c, x, y, w, h, program, unlocked(), this::pick, this::home);
             case UNLOCKED -> ArchiveViews.unlocked(c, x, y, w, h, celebrating,
                 () -> { ArchiveProgram p = celebrating; celebrating = null; pick(p); }, this::afterUnlock);
-            case SORT -> ArchiveViews.sort(c, x, y, w, h, state.sortTitle(), this::answerSort);
+            case SORT -> {
+                if (otherText == null) ArchiveViews.sort(c, x, y, w, h, state.sortTitle(), this::answerSort);
+                else ArchiveViews.other(c, x, y, w, h, state.sortTitle(), otherText, caretOn(),
+                    this::submitOther, () -> otherText = null);
+            }
             case PROGRAM -> programPage(c, x, y, w, h);
         }
     }
@@ -167,12 +169,7 @@ public final class ArchiveBotScreen extends Screen {
 
     private String botName() {
         Entity bot = bot();
-        return bot == null ? ArchiveCanvas.upper(botType()) : bot.getDisplayName().getString();
-    }
-
-    private String botType() {
-        Entity bot = bot();
-        return bot == null ? Component.translatable(K + "title").getString() : bot.getType().getDescription().getString();
+        return bot == null ? Component.translatable(K + "title").getString() : bot.getDisplayName().getString();
     }
 
     private Entity bot() {
@@ -182,7 +179,7 @@ public final class ArchiveBotScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (glass != null && !glass.inBezel(mouseX, mouseY)) {
+        if (glass != null && !glass.inHead(mouseX, mouseY)) {
             onClose();
             return true;
         }
@@ -197,10 +194,41 @@ public final class ArchiveBotScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    private static boolean caretOn() {
+        return (System.currentTimeMillis() / 500) % 2 == 0;
+    }
+
+    @Override
+    public boolean charTyped(char ch, int modifiers) {
+        if (otherText != null && page == Page.SORT) {
+            String next = otherText + ch;
+            if (next.length() <= ArchiveNote.MAX && !ArchiveNote.clean(next + "x").isEmpty()) otherText = next;
+            return true;
+        }
+        return super.charTyped(ch, modifiers);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        if (otherText != null && page == Page.SORT) {
+            switch (key) {
+                case GLFW.GLFW_KEY_ESCAPE -> otherText = null;
+                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> submitOther();
+                case GLFW.GLFW_KEY_BACKSPACE -> {
+                    if (!otherText.isEmpty()) otherText = otherText.substring(0, otherText.offsetByCodePoints(otherText.length(), -1));
+                }
+                default -> { }
+            }
+            return true;
+        }
+        return super.keyPressed(key, scan, modifiers);
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (page == Page.PROGRAM && program == ArchiveProgram.LEADERBOARDS && state != null) {
-            int pages = Math.max(1, (state.boards().size() + 5) / 6);
+            int per = ArchiveViews.boardsPerPage(bodyWidth);
+            int pages = Math.max(1, (state.boards().size() + per - 1) / per);
             boardPage = Math.floorMod(boardPage + (scrollY < 0 ? 1 : -1), pages);
             return true;
         }
