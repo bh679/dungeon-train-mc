@@ -1,0 +1,15 @@
+{
+  "id": "mod-check-recheck",
+  "version": "0.2362.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Mod check fix",
+  "summary": "Approved mods that were wrongly flagged can now be cleared without restarting the game.",
+  "highlights": [],
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

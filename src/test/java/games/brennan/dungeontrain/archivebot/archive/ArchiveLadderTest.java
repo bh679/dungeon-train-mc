@@ -69,7 +69,18 @@ class ArchiveLadderTest {
     void heldBackProgramsAreOffTheMenuAndNeverUnlock() {
         org.junit.jupiter.api.Assertions.assertFalse(ArchiveProgram.menu().contains(ArchiveProgram.WIKI));
         java.util.Set<ArchiveProgram> all = java.util.EnumSet.allOf(ArchiveProgram.class);
-        java.util.Set<ArchiveProgram> upToReads = java.util.EnumSet.range(ArchiveProgram.MY_STATS, ArchiveProgram.MY_READS);
+        java.util.Set<ArchiveProgram> upToReads = java.util.EnumSet.range(ArchiveProgram.LIFE_STATS, ArchiveProgram.MY_READS);
         org.junit.jupiter.api.Assertions.assertEquals(java.util.Optional.empty(), ArchiveLadder.unlockFor(all, upToReads));
+    }
+
+    @Test
+    void menuIsInUnlockOrder() {
+        java.util.List<ArchiveProgram> menu = ArchiveProgram.menu();
+        assertEquals(ArchiveProgram.LIFE_STATS, menu.get(0));
+        for (ArchiveProgram p : menu) {
+            for (ArchiveProgram pre : p.prerequisites()) {
+                org.junit.jupiter.api.Assertions.assertTrue(menu.indexOf(pre) < menu.indexOf(p), pre + " before " + p);
+            }
+        }
     }
 }
