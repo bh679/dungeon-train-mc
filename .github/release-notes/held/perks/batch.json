@@ -155,6 +155,7 @@
     3253,
     3291,
     3299,
+    3304,
     3305
   ],
   "entries": [
@@ -309,6 +310,7 @@
     "perks-show-as-effects",
     "perks-always-in-the-sky",
     "perks-effect-only-when-it-has-something",
+    "eating-speed-replaces-cooking-time",
     "bonus-blocks-perk"
   ]
 }

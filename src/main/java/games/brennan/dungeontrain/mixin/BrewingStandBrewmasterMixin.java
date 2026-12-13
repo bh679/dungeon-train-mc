@@ -20,7 +20,7 @@ import java.util.UUID;
 /**
  * Brewmaster at a placed brewing stand: the stand brews with the rank of the player who last opened it
  * ({@code BaseContainerBlockEntityCookingOwnerMixin} records them through {@link CrafterCookingOwner}; in
- * memory only, as Cooking Time's furnaces). {@code doBrew} is wrapped: its three bottles are copied at
+ * memory only). {@code doBrew} is wrapped: its three bottles are copied at
  * the start, and every bottle the brew changed is rolled for extra levels at the end.
  */
 @Mixin(BrewingStandBlockEntity.class)

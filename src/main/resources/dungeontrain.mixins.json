@@ -260,12 +260,10 @@
     "EnchantmentMenuCrafterMixin",
     "AnvilMenuCrafterMixin",
     "EnchantmentHelperCrafterMixin",
-    "AbstractFurnaceCookingTimeMixin",
     "BaseContainerBlockEntityCookingOwnerMixin",
     "BrewingStandBrewmasterMixin",
     "PotionContentsMergeMixin",
     "ItemStackPotionStackingMixin",
-    "CampfireCookingTimeMixin",
     "LivingEntityEnchantOwnerMixin",
     "ItemStackEnchantOwnerMixin",
     "BlockDropsEnchantOwnerMixin"
