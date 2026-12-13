@@ -4,7 +4,7 @@ An Adventure Time inspired, lore-rich roguelite RPG dungeon crawler on a train. 
 
 [![Endless train: moving between dimensions. Shown over a photo of the train in the Nether.](https://bh679.github.io/dungeon-train-cards/dimensions.png)](https://dungeon.training/)
 
-Ride the train between dimensions in search of its secrets.
+Ride the procedurally generating train infinitely between dimensions in search of its secrets.
 
 [![Moving between worlds: taking your play to other players. Shown over a photo of players inside a carriage.](https://bh679.github.io/dungeon-train-cards/worlds.png)](https://dungeon.training/#stats)
 
