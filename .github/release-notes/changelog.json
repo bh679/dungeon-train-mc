@@ -45784,6 +45784,23 @@
       "released": true,
       "released_in": "v0.2375.0",
       "released_at": "2026-12-13T13:44:47Z"
+    },
+    {
+      "id": "room-mob-difficulty-min",
+      "version": "0.2377.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs",
+        "balance"
+      ],
+      "title": "Mob spawn fix",
+      "summary": "Some tougher mobs no longer turn up before you have travelled far enough to meet them.",
+      "highlights": [],
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2377.0",
+      "released_at": "2026-12-13T13:55:57Z"
     }
   ]
 }
