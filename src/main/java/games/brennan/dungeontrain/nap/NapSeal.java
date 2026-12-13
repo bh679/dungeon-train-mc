@@ -64,6 +64,20 @@ final class NapSeal {
         return root;
     }
 
+    /**
+     * The nap tag in {@code root} without checking its seal; null when a v2 body doesn't read. Only for a
+     * nap whose bytes another authority vouches for (a relay-signed restore, {@link NapRestore}): a file
+     * sealed on another install can never match this one's key.
+     */
+    static CompoundTag bodyIgnoringSeal(CompoundTag root) {
+        if (!isSealedFormat(root)) return root;
+        try {
+            return fromBytes(root.getByteArray(TAG_BODY));
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
     /** Is {@code root} a sealed (v2) file? */
     static boolean isSealedFormat(CompoundTag root) {
         return root.contains(TAG_FORMAT);

@@ -6682,6 +6682,22 @@
       ]
     }
   },
+  "gui.dungeontrain.nap_restored.when": {
+    "1": {
+      "label": "the day the nap was taken",
+      "examples": [
+        "3 Dec",
+        "21 Nov"
+      ]
+    },
+    "2": {
+      "label": "the carriage number the player napped on",
+      "examples": [
+        "412",
+        "37"
+      ]
+    }
+  },
   "gui.dungeontrain.crash_recovery.world": {
     "1": {
       "label": "the crashed world's name",
