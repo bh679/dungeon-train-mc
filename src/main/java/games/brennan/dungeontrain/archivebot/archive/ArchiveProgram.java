@@ -57,8 +57,9 @@ public enum ArchiveProgram {
     public List<ArchiveProgram> prerequisites() {
         return switch (this) {
             case LIFE_STATS -> List.of();
-            case MY_STATS, LEADERBOARDS -> List.of(LIFE_STATS);
-            case MY_BOOKS -> List.of(LEADERBOARDS, MY_STATS);
+            case MY_STATS -> List.of(LIFE_STATS);
+            case LEADERBOARDS -> List.of(MY_STATS);
+            case MY_BOOKS -> List.of(LEADERBOARDS);
             case MY_READS -> List.of(MY_BOOKS);
             case WIKI -> List.of(MY_READS);
             case ARCHIVE -> List.of(WIKI);
