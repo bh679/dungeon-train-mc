@@ -2,8 +2,6 @@
 
 An Adventure Time inspired, lore-rich roguelite RPG dungeon crawler on a train. Explore an infinitely generating moving train, filled with friends, enemies, monsters, and the echoes of other players. Ride the train between dimensions in search of its secrets.
 
-[![Downloads: Dungeon Train has been downloaded over 250,000 times on CurseForge and Modrinth, with over 90,000 hours played and a player score out of 10. Updated daily.](https://bh679.github.io/dungeon-train-cards/downloads.png)](https://dungeon.training/update/)
-
 [![Your books, builds and characters travel to other players' singleplayer worlds.](https://bh679.github.io/dungeon-train-cards/worlds.png)](https://dungeon.training/#stats)
 
 [![Echoes: animation of an echo, a copy of a past player that roams the train, turning to show its traits and the items it carries, then another. Over 200,000 echoes and counting. Updated daily.](https://bh679.github.io/dungeon-train-cards/echoes.gif)](https://dungeon.training/#stats)
