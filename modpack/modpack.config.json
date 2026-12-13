@@ -754,15 +754,15 @@
       "mod_ids": [
         "dtmodverify"
       ],
-      "sha1": "f28a569b045aee383ceccec2321c5275863e3d26",
+      "sha1": "959e34a94f0d6e4db1f00c9e6521c4821c3375ef",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1738856,
-      "file_id": 9434611,
+      "file_id": 10268812,
       "required": true,
       "dependency_type": "required",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "gradle_property": "dtmodverify_min_version",
       "curseforge_only": true
     },
