@@ -1640,6 +1640,14 @@ public final class CarriageContentsPlacer {
                                                VariantState picked, int carriagePIdx, long seed,
                                                boolean asAuthored) {
         if (picked == null || !picked.isMob()) return null;
+        // PlayerMobs wait until a player has reached Diff-Level 1 once. Editor previews (sentinel
+        // pIdx) and test carriages still spawn them as authored.
+        if (!asAuthored && carriagePIdx != EDITOR_SENTINEL_PIDX
+                && "playermob:player_mob".equals(picked.entityId().toString())
+                && !games.brennan.dungeontrain.difficulty.ProgressionUnlocks.isUnlocked(level.getServer(),
+                    games.brennan.dungeontrain.difficulty.ProgressionUnlocks.Unlock.PLAYER_MOBS)) {
+            return null;
+        }
         Optional<EntityType<?>> typeOpt = EntityType.byString(picked.entityId().toString());
         if (typeOpt.isEmpty()) {
             LOGGER.warn("[DungeonTrain] Mob-variant: unknown entity id '{}' at {} pIdx={} — skipping.",

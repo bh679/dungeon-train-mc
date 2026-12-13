@@ -113,6 +113,10 @@ public final class PortalRoomDriftPlanner {
             return false;
         }
         if (PortalTestSession.isTestStamp(pairKey)) return false;
+        if (!SharedCarriageGate.canDriftNow()) {
+            LOGGER.info("[DungeonTrain] drifting room pair={} → DRIFT_LOCKED (no player has reached Diff-Level 2 yet)", pairKey);
+            return false;
+        }
         // Drift Chance perk (Builder): the best rank on the level raises the room chance.
         double chance = games.brennan.dungeontrain.perks.tier1.DriftChance.boostedFor(level,
             DungeonTrainConfig.getSharedRoomChance());

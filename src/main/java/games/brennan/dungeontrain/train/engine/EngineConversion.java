@@ -65,6 +65,7 @@ public final class EngineConversion {
      * position is not in a carriage that could drift.
      */
     public static SharedCarriageRegistry.Instance convert(ServerLevel level, BlockPos pos, int coal) {
+        if (!games.brennan.dungeontrain.event.SharedCarriageGate.canDriftNow()) return null;
         var sub = CarriagePlotResolver.subLevelAt(level, new ChunkPos(pos));
         if (sub == null) return null;
         UUID subLevelId = sub.getUniqueId();

@@ -56,6 +56,17 @@ public final class SharedCarriageGate {
      * <p>ANDed with the master switch rather than read alone, so a world that opted out of the feature
      * entirely can never be brought back in by the leasing switch.</p>
      */
+    /**
+     * Whether a carriage, Group carriage or dimensional room may BECOME drifting right now — leased from
+     * the pool or registered fresh, or converted by a Drifting Engine Block. Off until a player online has
+     * first reached Diff-Level 2 (in any run, {@link games.brennan.dungeontrain.difficulty.ProgressionUnlocks}).
+     * Builds already drifting are not affected: this is asked only where one is made.
+     */
+    public static boolean canDriftNow() {
+        return games.brennan.dungeontrain.difficulty.ProgressionUnlocks.isUnlocked(
+            games.brennan.dungeontrain.difficulty.ProgressionUnlocks.Unlock.DRIFTING);
+    }
+
     public static boolean canLease() {
         return DungeonTrainConfig.isSharedCarriagesEnabled()
                 && DungeonTrainConfig.isSharedCarriageLeasingEnabled();
