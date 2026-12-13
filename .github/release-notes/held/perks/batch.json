@@ -152,7 +152,8 @@
     3252,
     3247,
     3254,
-    3253
+    3253,
+    3291
   ],
   "entries": [
     "alchemist-perks",
@@ -303,6 +304,7 @@
     "apples-tidied-when-unneeded",
     "perks-button-blue-pause-menu",
     "coming-soon-tier-one-counts-for-nothing",
-    "perks-show-as-effects"
+    "perks-show-as-effects",
+    "perks-always-in-the-sky"
   ]
 }
