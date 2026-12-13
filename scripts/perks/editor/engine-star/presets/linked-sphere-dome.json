@@ -284,9 +284,9 @@
    "at3d": null
   },
   "drift-chance": {
-   "x": 315.7,
-   "y": 420.4,
-   "lift": -5.2,
+   "x": 238.7,
+   "y": 453.5,
+   "lift": -37.6,
    "at3d": null
   },
   "own-carriage-return": {
@@ -308,9 +308,9 @@
    "at3d": null
   },
   "bonus-blocks": {
-   "x": 238.7,
-   "y": 453.5,
-   "lift": -37.6,
+   "x": 315.7,
+   "y": 420.4,
+   "lift": -5.2,
    "at3d": null
   },
   "drift-gift-repaid": {

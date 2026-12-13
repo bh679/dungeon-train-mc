@@ -107,13 +107,14 @@ class PerkTreeTest {
     }
 
     @Test
-    @DisplayName("Drift Gift Repaid is not reachable through locked Drift Chance, even once Builder is revealed")
+    @DisplayName("Drift Gift Repaid hangs off Bonus Blocks: not reachable until Builder is revealed")
     void bundledLockedBuilderEntry() {
         PerkTree t = PerkTreeLoader.get();
         assertFalse(PerkRegistry.isBuilt("drift-chance"), "Drift Chance is locked");
+        assertTrue(t.linksOf("drift-gift-repaid").stream().anyMatch(l -> l.touches("bonus-blocks")), "it hangs off Bonus Blocks");
         assertFalse(t.reachable("drift-gift-repaid", Set.of()::contains));
         assertFalse(t.reachableNow("drift-gift-repaid", Set.of()::contains), "Builder is hidden until revealed");
-        assertFalse(t.reachableNow("drift-gift-repaid", Set.of("speed")::contains), "Drift Chance is Coming soon tier 1: no stand-in");
+        assertFalse(t.reachableNow("drift-gift-repaid", Set.of("speed")::contains), "Builder stays hidden behind Speed alone");
         assertTrue(t.reachableNow("drift-gift-repaid", Set.of("see-trade-values")::contains));
     }
 
@@ -177,7 +178,7 @@ class PerkTreeTest {
         PerkTree t = PerkTreeLoader.get();
         Set<String> gated = new java.util.TreeSet<>();
         for (PerkTree.Perk p : t.perks()) if (t.gatedT1(p)) gated.add(p.id());
-        assertEquals(Set.of("craft-level-stats", "drift-chance", "throwables", "stack-potions"), gated);
+        assertEquals(Set.of("craft-level-stats", "bonus-blocks", "throwables", "stack-potions"), gated);
         assertFalse(t.reachableNow("craft-level-stats", Set.<String>of()::contains));
         assertTrue(t.reachableNow("craft-level-stats", Set.of("health")::contains), "Tank reveals Crafter");
         assertTrue(t.reachableNow("stack-potions", Set.of("friendliness")::contains), "Lover reveals Alchemist");
@@ -261,13 +262,15 @@ class PerkTreeTest {
     }
 
     @Test
-    @DisplayName("bundled tree: Drift Chance (Coming soon, tier 1) opens nothing; Drift Gift Repaid needs a real neighbour; tier 2 Persuade Enemy still passes points")
+    @DisplayName("bundled tree: Bonus Blocks is Builder's tier 1 and Drift Chance (Coming soon) its tier 2; Drift Gift Repaid needs a real neighbour; tier 2 Persuade Enemy still passes points")
     void bundledDriftChanceCountsForNothing() {
         PerkTree t = PerkTreeLoader.get();
         PerkRegistry.bootstrap();
         Predicate<String> none = Set.<String>of()::contains;
         assertFalse(PerkRegistry.isBuilt("drift-chance"));
-        assertEquals(1, t.perk("drift-chance").orElseThrow().tier());
+        assertEquals(2, t.perk("drift-chance").orElseThrow().tier());
+        assertTrue(PerkRegistry.isBuilt("bonus-blocks"));
+        assertEquals(1, t.perk("bonus-blocks").orElseThrow().tier());
         assertFalse(t.reachableNow("drift-gift-repaid", none));
         assertFalse(t.activeReachable("drift-gift-repaid", none));
         assertTrue(t.reachableNow("drift-gift-repaid", Set.of("see-trade-values")::contains));

@@ -20,14 +20,14 @@ final class PerkRegistryTest {
         PerkRegistry.bootstrap();
         Set<String> ids = PerkRegistry.ids();
         for (String id : new String[] {"health", "speed", "damage", "stackable-book-quill", "friendliness",
-                "see-trade-values", "bigger-backpacks", "craft-level-stats", "drift-chance"}) {
+                "see-trade-values", "bigger-backpacks", "craft-level-stats", "bonus-blocks"}) {
             assertTrue(ids.contains(id), id);
             PerkDef def = PerkRegistry.get(id).orElseThrow();
             assertEquals(1, def.tier());
             assertEquals(PerkDef.DEFAULT_MAX_RANK, def.maxRank());
         }
         assertEquals(PerkClass.TANK, PerkRegistry.get("health").orElseThrow().perkClass());
-        assertEquals(PerkClass.BUILDER, PerkRegistry.get("drift-chance").orElseThrow().perkClass());
+        assertEquals(PerkClass.BUILDER, PerkRegistry.get("bonus-blocks").orElseThrow().perkClass());
     }
 
     @Test
