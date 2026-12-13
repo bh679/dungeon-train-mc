@@ -60,7 +60,7 @@ public final class ArchiveBotBookEvents {
             ArchiveRecord record = ArchiveStore.read(id);
             Optional<ArchiveProgram> unlocked = ArchiveLadder.unlockFor(kindOf(player, book, uploadedAsOwn).qualifies(),
                 record.programs());
-            unlocked.ifPresent(p -> unlock(id, p));
+            unlocked.ifPresent(p -> unlock(player, p));
             ArchiveRecord now = ArchiveStore.read(id).withRequestReady(player.getRandom());
             if (book.is(net.minecraft.world.item.Items.WRITTEN_BOOK) && now.request().wants(book)) {
                 now = now.withHandedIn(1, player.getRandom());
@@ -105,7 +105,7 @@ public final class ArchiveBotBookEvents {
             boolean isNew = !before.sorts().containsKey(bookKey);
             ArchiveRecord after = ArchiveStore.save(id, before.withSort(bookKey, purpose.get(), words));
             ArchiveRelayClient.postSort(id, bookKey, purpose.get(), words);
-            if (isNew) justUnlocked = unlockBySorting(id, after).map(ArchiveProgram::id).orElse("");
+            if (isNew) justUnlocked = unlockBySorting(player, after).map(ArchiveProgram::id).orElse("");
         }
         send(player, bot, justUnlocked, null);
     }
@@ -113,9 +113,11 @@ public final class ArchiveBotBookEvents {
     /**
      * Send the screen its current data, with {@code justUnlocked} (or "") to celebrate. Also backfills My
      * Reads with community books this computer already read, and asks the relay for votes and missing
-     * titles; when they arrive the screen gets the data again.
+     * titles; when they arrive the screen gets the data again. Grants the advancement of every unlocked
+     * program, so unlocks from before those advancements existed catch up on the next open.
      */
     public static void sendState(ServerPlayer player, ArchiveBotEntity bot, String justUnlocked) {
+        ArchiveAdvancements.grant(player, ArchiveStore.read(player.getUUID()).programs());
         send(player, bot, CELEBRATIONS.take(player.getUUID(), justUnlocked), PENDING_SORT.get(player.getUUID()));
         refreshReads(player, bot);
     }
@@ -190,16 +192,18 @@ public final class ArchiveBotBookEvents {
         PacketDistributor.sendToPlayer(player, new ArchiveStatePacket(bot.getId(), state));
     }
 
-    private static void unlock(UUID id, ArchiveProgram program) {
+    private static void unlock(ServerPlayer player, ArchiveProgram program) {
+        UUID id = player.getUUID();
         ArchiveStore.save(id, ArchiveStore.read(id).withUnlock(program));
         ArchiveRelayClient.postUnlock(id, program);
+        ArchiveAdvancements.grant(player, java.util.List.of(program));
     }
 
     /** Archive and Board unlock by sorting, once the program before them is unlocked. */
-    private static Optional<ArchiveProgram> unlockBySorting(UUID id, ArchiveRecord record) {
+    private static Optional<ArchiveProgram> unlockBySorting(ServerPlayer player, ArchiveRecord record) {
         Optional<ArchiveProgram> next = ArchiveLadder.unlockFor(
             ArchiveLadder.qualifiedBySorting(record.sortedCount()), record.programs());
-        next.ifPresent(p -> unlock(id, p));
+        next.ifPresent(p -> unlock(player, p));
         return next;
     }
 
