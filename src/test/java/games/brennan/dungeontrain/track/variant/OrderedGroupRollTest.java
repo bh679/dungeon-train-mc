@@ -192,12 +192,13 @@ final class OrderedGroupRollTest {
     void shippedCmraOrder() throws java.io.IOException {
         List<TrackVariantGroup.Member> members = shippedCmra();
         assertEquals(Set.of("cmra_lobby"), shippedPool(members, Map.of()));
-        assertEquals(Set.of("cmra_hallway_basic", "cmra_hallway_alcove_breakroom", "cmra_hallway_alcove_01"),
+        assertEquals(Set.of("cmra_hallway_basic", "cmra_hallway_alcove_breakroom", "cmra_hallway_alcove_01",
+                "cmra_hallway_left"),
             shippedPool(members, Map.of("cmra_lobby", 1)));
         assertEquals(Set.of("cmra_hallway_basic_warped"),
             shippedPool(members, Map.of("cmra_lobby", 1, "cmra_hallway_alcove_01", 1)));
         assertEquals(Set.of("cmra_lobby", "cmra_hallway_basic", "cmra_hallway_alcove_breakroom",
-                "cmra_hallway_alcove_01", "cmra_hallway_basic_warped"),
+                "cmra_hallway_alcove_01", "cmra_hallway_left", "cmra_hallway_basic_warped"),
             shippedPool(members, Map.of("cmra_lobby", 1, "cmra_hallway_alcove_01", 1, "cmra_hallway_basic_warped", 1)));
     }
 
