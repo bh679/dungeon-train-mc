@@ -1,0 +1,18 @@
+{
+  "id": "gentler-first-run",
+  "version": "0.2354.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "train",
+    "mobs",
+    "balance"
+  ],
+  "title": "A gentler first run",
+  "summary": "New players won't meet echoes until they first reach difficulty level 1, or drifting carriages until level 2. Once you've reached them, both can turn up from the start of every future life.",
+  "highlights": [],
+  "date": "2026-12-12",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
