@@ -1,0 +1,17 @@
+{
+  "id": "market-account-confirm-message",
+  "version": "0.2381.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Clearer trader message",
+  "summary": "When the trader can't confirm your account for a moment, it now says so instead of saying the market isn't answering.",
+  "highlights": [],
+  "pr": 3303,
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
