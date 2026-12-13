@@ -45599,6 +45599,142 @@
       "released": true,
       "released_in": "v0.2364.0",
       "released_at": "2026-12-13T09:11:44Z"
+    },
+    {
+      "id": "cmra-hallway-left",
+      "version": "0.2364.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train",
+        "balance"
+      ],
+      "title": "More to explore",
+      "summary": "A hidden corner of the train has grown a new hallway, and you are a little more likely to stumble into it.",
+      "highlights": [],
+      "pr": 3284,
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2369.0",
+      "released_at": "2026-12-13T11:47:28Z"
+    },
+    {
+      "id": "report-readability",
+      "version": "0.2369.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Report fix",
+      "summary": "Reports sent from the game read more clearly.",
+      "highlights": [],
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2369.0",
+      "released_at": "2026-12-13T11:47:28Z"
+    },
+    {
+      "id": "restore-lost-naps",
+      "version": "0.2368.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Lost naps can come back",
+      "summary": "If a nap goes missing, support can now put it back for you. Next time you open the game, Reboard picks up where you left off.",
+      "highlights": [],
+      "pr": 3289,
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2369.0",
+      "released_at": "2026-12-13T11:47:28Z"
+    },
+    {
+      "id": "version-numbers-parallel-merges",
+      "version": "0.2367.0",
+      "type": "ci",
+      "tags": [
+        "internal"
+      ],
+      "title": "Update numbers no longer repeat",
+      "summary": "Updates merged close together each get their own number again, so release notes stop listing the same version twice.",
+      "highlights": [],
+      "pr": 3288,
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2369.0",
+      "released_at": "2026-12-13T11:47:28Z"
+    },
+    {
+      "id": "archive-bot-friendlier",
+      "version": "0.2371.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs",
+        "ui"
+      ],
+      "title": "Friendlier Archive Bots",
+      "summary": "Archive Bots now turn to face you before opening their screen, and handing one a book no longer opens it: they take it with a heart, and a book heals them 2 hearts. Their programs unlock one after another, and locked ones are easier to tell apart.",
+      "highlights": [
+        "Archive Bots turn to face you before their screen opens",
+        "Giving a book shows a heart and heals 2 hearts",
+        "Programs unlock in one line; locked ones are fainter"
+      ],
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2373.0",
+      "released_at": "2026-12-13T13:20:47Z"
+    },
+    {
+      "id": "archive-hint-faulthurst-note",
+      "version": "0.2373.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "translations",
+        "ui"
+      ],
+      "title": "Clearer Archive Bot hint",
+      "summary": "The Archive Bot now tells you which book unlocks My Stats by the name you'll see on it.",
+      "highlights": [],
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2373.0",
+      "released_at": "2026-12-13T13:20:47Z"
+    },
+    {
+      "id": "platform-chests-loot",
+      "version": "0.2372.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "world",
+        "loot"
+      ],
+      "title": "Platform chests have loot",
+      "summary": "Chests on the platforms where stairs meet the track were always empty. Now they hold loot.",
+      "highlights": [],
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2373.0",
+      "released_at": "2026-12-13T13:20:47Z"
+    },
+    {
+      "id": "something-secret-3291",
+      "version": "0.2370.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A settled view",
+      "summary": "Something overhead stays put now.",
+      "highlights": [],
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2373.0",
+      "released_at": "2026-12-13T13:20:47Z"
     }
   ]
 }

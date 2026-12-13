@@ -40,10 +40,16 @@ final class ArchiveIntro {
 
     /** The face frame to show at {@code ms}: the idle face with one blink, then the MENU face. */
     static ArchiveBotFaces.Frame frame(long ms) {
+        return frame(ms, false);
+    }
+
+    /** As {@link #frame(long)}; after a gift ({@code gift}) the heart stands in for the MENU face's loading lines. */
+    static ArchiveBotFaces.Frame frame(long ms, boolean gift) {
         if (ms < FACE_MS) {
             boolean blink = ms >= BLINK_FROM_MS && ms < BLINK_TO_MS;
             return new ArchiveBotFaces.Frame(ArchiveBotFaces.Face.IDLE1, blink ? 1 : 0);
         }
+        if (gift) return new ArchiveBotFaces.Frame(ArchiveBotFaces.Face.HAPPY, ArchiveBotFaces.HEART_FRAME);
         long into = Math.min(ms, OUT_FROM_MS - 1) - FACE_MS;
         return new ArchiveBotFaces.Frame(ArchiveBotFaces.Face.MENU, ArchiveBotFaces.Face.MENU.frameAt(into));
     }
@@ -81,7 +87,7 @@ final class ArchiveIntro {
     }
 
     /** Draw the opening over the screen at {@code ms}; nothing once it is done. */
-    static void paint(ArchiveCanvas c, ArchiveFrame.Glass glass, int seed, long ms) {
+    static void paint(ArchiveCanvas c, ArchiveFrame.Glass glass, int seed, long ms, boolean gift) {
         Phase phase = phase(ms);
         if (phase == Phase.DONE) return;
         if (phase == Phase.DISSOLVE_IN) {
@@ -94,7 +100,7 @@ final class ArchiveIntro {
             return;
         }
         black(c, glass);
-        ArchiveBotFaces.Frame frame = frame(ms);
+        ArchiveBotFaces.Frame frame = frame(ms, gift);
         if (phase != Phase.DISSOLVE_OUT) {
             face(c, glass, frame);
             return;

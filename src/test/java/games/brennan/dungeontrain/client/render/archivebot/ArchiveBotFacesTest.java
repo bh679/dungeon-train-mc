@@ -113,4 +113,14 @@ class ArchiveBotFacesTest {
         assertEquals(scan.frameAt(5), scan.frameAt(5 + scan.totalMs() * 3));
         assertEquals(scan.frameCount() - 1, scan.frameAt(scan.totalMs() - 1));
     }
+
+    @Test
+    void receivingShowsTheHeartTheWholeTime() {
+        for (long ms : new long[] {0, 300, 1200, 1999, 5000}) {
+            ArchiveBotFaces.Frame f = ArchiveBotFaces.frameFor(ArchiveBotFaces.STATE_RECEIVING, ms, 1);
+            assertEquals(Face.HAPPY, f.face());
+            assertEquals(ArchiveBotFaces.HEART_FRAME, f.frame());
+        }
+        assertEquals(Face.HAPPY.frameCount() - 1, ArchiveBotFaces.HEART_FRAME);
+    }
 }
