@@ -62,7 +62,7 @@ final class ArchiveViews {
         int colour = switch (state) {
             case OPEN -> ArchiveCanvas.AMBER;
             case READY -> ArchiveCanvas.MID;
-            case LOCKED -> ArchiveCanvas.DIM;
+            case LOCKED -> ArchiveCanvas.SHADOW;
         };
         if (hot) c.fill(x, y, w, h, state == ArchiveLadder.State.OPEN ? 0x33FFB000 : 0x22A07212);
         switch (state) {

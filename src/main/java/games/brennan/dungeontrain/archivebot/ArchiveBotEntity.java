@@ -91,6 +91,8 @@ public class ArchiveBotEntity extends PathfinderMob {
     static final int THINK_TICKS = 60;
     /** Ticks the bot stands facing a player who offered it an item. */
     static final int FACE_TICKS = 60;
+    /** Health a handed-over book restores: 2 hearts. */
+    static final float BOOK_HEAL = 4f;
     /** Longest wait for the bot to turn before the archive opens anyway. */
     static final int OPEN_TURN_TICKS = 15;
     /** Degrees a tick the body turns toward a player it faces. */
@@ -469,6 +471,7 @@ public class ArchiveBotEntity extends PathfinderMob {
     private void keep(ServerPlayer player, ItemStack held, boolean uploaded) {
         receiveTicks = RECEIVE_TICKS;
         giftedSinceOpen.add(player.getUUID());
+        heal(BOOK_HEAL);
         onBookAccepted(player, held, uploaded);
         ItemStack book = held.split(1);
         books.add(book);
