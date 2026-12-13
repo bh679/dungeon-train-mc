@@ -21,6 +21,8 @@ final class ArchiveCanvas {
     static final int DIM = 0xFFA07212;
     static final int SHADOW = 0xFF6B4A00;
     static final int FAINT = 0xFF2A1C05;
+    /** A locked program on the home screen: readable, but well back from everything else. */
+    static final int LOCKED = 0xFF4A3304;
     static final int CRT = 0xFF140D03;
 
     /** A clickable rectangle and what it does. */

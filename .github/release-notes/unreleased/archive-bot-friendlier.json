@@ -1,0 +1,21 @@
+{
+  "id": "archive-bot-friendlier",
+  "version": "0.2371.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "mobs",
+    "ui"
+  ],
+  "title": "Friendlier Archive Bots",
+  "summary": "Archive Bots now turn to face you before opening their screen, and handing one a book no longer opens it: they take it with a heart, and a book heals them 2 hearts. Their programs unlock one after another, and locked ones are easier to tell apart.",
+  "highlights": [
+    "Archive Bots turn to face you before their screen opens",
+    "Giving a book shows a heart and heals 2 hearts",
+    "Programs unlock in one line; locked ones are fainter"
+  ],
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

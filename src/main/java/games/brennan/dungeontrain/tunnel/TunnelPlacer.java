@@ -388,7 +388,7 @@ public final class TunnelPlacer {
      * length exactly as {@link games.brennan.dungeontrain.template.GateContext#atWorldX}
      * does.</p>
      */
-    private static int diffIndexForTile(ServerLevel serverLevel, int tileIndex) {
+    public static int diffIndexForTile(ServerLevel serverLevel, int tileIndex) {
         int carriageLength = DungeonTrainWorldData.get(
             serverLevel.getServer().overworld()).dims().length();
         return Math.floorDiv(tileIndex, Math.max(1, carriageLength));

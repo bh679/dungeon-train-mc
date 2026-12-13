@@ -56,7 +56,7 @@ final class ArchiveSideMenu {
             int colour = switch (state) {
                 case OPEN -> ArchiveCanvas.AMBER;
                 case READY -> ArchiveCanvas.MID;
-                case LOCKED -> ArchiveCanvas.DIM;
+                case LOCKED -> ArchiveCanvas.SHADOW;
             };
             row(c, x, ry, w, rh, s, ArchiveViews.name(p), p == current, colour, () -> pick.accept(p));
         }

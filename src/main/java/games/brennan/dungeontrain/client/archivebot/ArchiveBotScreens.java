@@ -12,9 +12,9 @@ public final class ArchiveBotScreens {
      * Open the archive on the bot {@code entityId}, unless it is already open on that bot.
      * {@code intro}: start with the robot's face (the player opened it themselves).
      */
-    public static void open(int entityId, boolean intro) {
+    public static void open(int entityId, boolean intro, boolean gift) {
         if (current(entityId) != null) return;
-        Minecraft.getInstance().setScreen(new ArchiveBotScreen(entityId, intro));
+        Minecraft.getInstance().setScreen(new ArchiveBotScreen(entityId, intro, gift));
     }
 
     /** Close the archive if it is open on the bot {@code entityId}. */
