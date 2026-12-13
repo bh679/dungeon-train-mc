@@ -2,8 +2,8 @@
   "locale": "de_de",
   "name": "KI ohne menschliche Überprüfung",
   "human_reviewed": false,
-  "total_keys": 7256,
-  "ai_authored": 7256,
-  "ai_unreviewed": 7256,
-  "counted_keys": 5176
+  "total_keys": 7260,
+  "ai_authored": 7260,
+  "ai_unreviewed": 7260,
+  "counted_keys": 5180
 }

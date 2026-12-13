@@ -239,9 +239,9 @@
    "at3d": null
   },
   "drift-chance": {
-   "x": 297.9,
-   "y": 424.7,
-   "lift": -55.5,
+   "x": 201.5,
+   "y": 454.8,
+   "lift": -34.1,
    "at3d": null
   },
   "own-carriage-return": {
@@ -251,9 +251,9 @@
    "at3d": null
   },
   "bonus-blocks": {
-   "x": 201.5,
-   "y": 454.8,
-   "lift": -62.6,
+   "x": 297.9,
+   "y": 424.7,
+   "lift": -70,
    "at3d": null
   },
   "drift-reach": {

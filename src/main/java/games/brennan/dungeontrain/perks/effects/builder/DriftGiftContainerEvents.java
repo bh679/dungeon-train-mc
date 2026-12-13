@@ -53,6 +53,7 @@ public final class DriftGiftContainerEvents {
         BlockPos pos = event.getPos();
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof BaseContainerBlockEntity menuBe)) return;
+        if (BonusBlocksChest.isBonusChest(be)) return; // put there for this train's players: a plain chest
         SharedCarriageRegistry.Instance inst = SharedCarriageLookup.byBlockPos(level, pos);
         if (inst == null || inst.isCulled()) return;
         // Your own build is not somewhere you leave gifts (the generosity and gift hooks agree).

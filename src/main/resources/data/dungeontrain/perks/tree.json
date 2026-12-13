@@ -598,14 +598,14 @@
    "cls": "cbuilder",
    "name": "Drift Chance",
    "desc": "More drifting carriages roll into your train each band",
-   "x": 297.9,
-   "y": 424.7,
+   "x": 201.5,
+   "y": 454.8,
    "at3d": [
-    37.1,
-    0.0,
-    76.5
+    -1.8,
+    54.6,
+    162.5
    ],
-   "tier": 1
+   "tier": 2
   },
   {
    "id": "own-carriage-return",
@@ -626,14 +626,14 @@
    "cls": "cbuilder",
    "name": "Bonus Blocks",
    "desc": "A chest of building blocks in every drifting carriage you find. (once per carriage per life)",
-   "x": 201.5,
-   "y": 454.8,
+   "x": 297.9,
+   "y": 424.7,
    "at3d": [
-    -1.8,
-    54.6,
-    162.5
+    37.1,
+    0.0,
+    76.5
    ],
-   "tier": 2
+   "tier": 1
   },
   {
    "id": "drift-reach",
@@ -1092,14 +1092,14 @@
    "oneWay": true
   },
   {
-   "a": "drift-chance",
+   "a": "bonus-blocks",
    "b": "own-carriage-return",
    "kind": "req",
    "oneWay": false
   },
   {
-   "a": "drift-chance",
-   "b": "bonus-blocks",
+   "a": "bonus-blocks",
+   "b": "drift-chance",
    "kind": "req",
    "oneWay": false
   },
@@ -1116,19 +1116,19 @@
    "oneWay": false
   },
   {
-   "a": "bonus-blocks",
+   "a": "drift-chance",
    "b": "drift-reach",
    "kind": "req",
    "oneWay": false
   },
   {
-   "a": "bonus-blocks",
+   "a": "drift-chance",
    "b": "bigger-backpacks",
    "kind": "cross",
    "oneWay": false
   },
   {
-   "a": "drift-chance",
+   "a": "bonus-blocks",
    "b": "bigger-backpacks",
    "kind": "cross",
    "oneWay": false
@@ -1159,7 +1159,7 @@
   },
   {
    "a": "drift-gift-repaid",
-   "b": "drift-chance",
+   "b": "bonus-blocks",
    "kind": "req",
    "oneWay": false
   },
@@ -1170,7 +1170,7 @@
    "oneWay": true
   },
   {
-   "a": "drift-chance",
+   "a": "bonus-blocks",
    "b": "root",
    "kind": "cross",
    "oneWay": true
@@ -1302,7 +1302,7 @@
    "oneWay": false
   },
   {
-   "a": "bonus-blocks",
+   "a": "drift-chance",
    "b": "luck",
    "kind": "cross",
    "oneWay": false
@@ -1411,7 +1411,7 @@
   },
   {
    "a": "speed",
-   "b": "drift-chance",
+   "b": "bonus-blocks",
    "kind": "cross",
    "oneWay": false
   },
