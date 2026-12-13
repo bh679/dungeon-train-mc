@@ -6,10 +6,10 @@ import org.slf4j.Logger;
 
 /**
  * Shows the perks when a cosmic apple is eaten, the way the player picked ({@link PerkDisplayMode}),
- * and counts ended lives so {@link PerkDisplayMode#AUTO} can take turns between 3D and sky.
+ * and counts ended lives ({@link PerkDisplayMode#AUTO} is the sky every life; the count is only kept).
  *
  * <p>Both are kept in the player's perk file ({@link PerkProfileStore}), which outlives DT's
- * world-per-death, so the choice and the turn carry from world to world. A nap continues the life it
+ * world-per-death, so the choice carries from world to world. A nap continues the life it
  * saves, so only a death counts. Server thread only.</p>
  */
 public final class PerkDisplay {
@@ -73,11 +73,10 @@ public final class PerkDisplay {
         LOGGER.info("[DungeonTrain] perk display for {} set to {}", player.getScoreboardName(), mode.id());
     }
 
-    /** A life ended: the next one takes the other turn. Counted only while perks are on. */
+    /** A life ended: counted in the perk file. Counted only while perks are on. */
     static void onLifeEnded(ServerPlayer player) {
         if (!PerksGate.isOn()) return;
         int lives = PerkProfileStore.countLifeEnded(player.getUUID());
-        PerkBalances.sync(player); // the next life takes the other view
         LOGGER.debug("[DungeonTrain] perk display: {} has ended {} li(fe/ves)", player.getScoreboardName(), lives);
     }
 }
