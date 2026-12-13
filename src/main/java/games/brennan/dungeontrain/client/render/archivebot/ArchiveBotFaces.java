@@ -121,7 +121,7 @@ public final class ArchiveBotFaces {
     public static Frame frameFor(int state, long msInState, int seed) {
         return switch (state) {
             case STATE_SCANNING -> play(Face.SCAN, msInState);
-            case STATE_RECEIVING -> play(Face.HAPPY, msInState);
+            case STATE_RECEIVING -> heart();
             case STATE_INTERACT -> play(Face.MENU, msInState);
             case STATE_ERROR -> play(Face.ERROR, msInState);
             case STATE_THINKING -> play(Face.THINK, msInState);
@@ -130,6 +130,14 @@ public final class ArchiveBotFaces {
                     : idle(msInState, seed);
             default -> idle(msInState, seed);
         };
+    }
+
+    /** The HAPPY row's last frame: the heart a robot shows the whole time it takes a gift. */
+    public static final int HEART_FRAME = 4;
+
+    /** The heart, held while the robot takes what it was given. */
+    static Frame heart() {
+        return new Frame(Face.HAPPY, HEART_FRAME);
     }
 
     /** The frame for a "thinking" pause (after a scan, or while the archive waits on the relay). */

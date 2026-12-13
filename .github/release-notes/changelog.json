@@ -45599,6 +45599,72 @@
       "released": true,
       "released_in": "v0.2364.0",
       "released_at": "2026-12-13T09:11:44Z"
+    },
+    {
+      "id": "cmra-hallway-left",
+      "version": "0.2364.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train",
+        "balance"
+      ],
+      "title": "More to explore",
+      "summary": "A hidden corner of the train has grown a new hallway, and you are a little more likely to stumble into it.",
+      "highlights": [],
+      "pr": 3284,
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2369.0",
+      "released_at": "2026-12-13T11:47:28Z"
+    },
+    {
+      "id": "report-readability",
+      "version": "0.2369.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Report fix",
+      "summary": "Reports sent from the game read more clearly.",
+      "highlights": [],
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2369.0",
+      "released_at": "2026-12-13T11:47:28Z"
+    },
+    {
+      "id": "restore-lost-naps",
+      "version": "0.2368.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Lost naps can come back",
+      "summary": "If a nap goes missing, support can now put it back for you. Next time you open the game, Reboard picks up where you left off.",
+      "highlights": [],
+      "pr": 3289,
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2369.0",
+      "released_at": "2026-12-13T11:47:28Z"
+    },
+    {
+      "id": "version-numbers-parallel-merges",
+      "version": "0.2367.0",
+      "type": "ci",
+      "tags": [
+        "internal"
+      ],
+      "title": "Update numbers no longer repeat",
+      "summary": "Updates merged close together each get their own number again, so release notes stop listing the same version twice.",
+      "highlights": [],
+      "pr": 3288,
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2369.0",
+      "released_at": "2026-12-13T11:47:28Z"
     }
   ]
 }
