@@ -1,6 +1,7 @@
 {
   "homepage": "https://github.com/bh679/dungeon-train-mc",
   "1.21.1": {
+    "0.2364.0": "**New Feature \u00d72 \u00b7 Mobs \u00d72 \u00b7 Bug Fix \u00d71 \u00b7 Menus & UI \u00d71 \u00b7 Balance \u00d71**\n\n### 0.2364.0\n\n**Archive Bots in hats**\n\nNow and then an Archive Bot turns up wearing a hat, and keeps it for good. Keep an eye out for all eight.\n\n### 0.2363.0\n\n**Archive Bot screen fix**\n\nThe Archive Bot's menu no longer blacks out the world around its screen: the library shows dimmed behind it, like behind your inventory.\n\n### 0.2362.0\n\n**Phantoms that hunt you**\n\nPhantoms called by a Totem of Insomnia now follow the train and circle overhead while you're inside a carriage. You'll hear them up there. Step out onto a roof or a platform and they swoop.",
     "0.2363.0": "**Bug Fix \u00d72 \u00b7 Menus & UI \u00d71**\n\n### 0.2363.0\n\n**Archive Bot menu in unlock order**\n\nThe Archive Bot's programs are now listed in the order you unlock them, with Life Stats first.\n\n### 0.2362.0\n\n**Mod check fix**\n\nApproved mods that were wrongly flagged can now be cleared without restarting the game.",
     "0.2362.0": "**New Feature \u00d71 \u00b7 Community \u00d71 \u00b7 Behind the Scenes \u00d71**\n\n### 0.2362.0\n\n**Bug report ids**\n\nEach bug report now gets a short id, so the developer can find your report and logs quickly.",
     "0.2361.0": "# Archive Bot\n\n![Archive Bot](https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/archive-bot.gif)\n\nExplore deep into the infinite library dimensions and you will find a new inhabitant, cataloguing the archives.\n\nLooking to find out more about the books, your run stats, or the train? Maybe they can help you.\n\nIf you do something for them.\n\n**Bug Fix \u00d74 \u00b7 New Feature \u00d72 \u00b7 Community \u00d71 \u00b7 Loot \u00d71 \u00b7 Books \u00d71 \u00b7 Menus & UI \u00d71 \u00b7 Behind the Scenes \u00d71**\n\n### 0.2358.0\n\n**Library fix**\n\nPlayer heads in libraries now show the right face from the start.\n\n### 0.2357.0\n\n**Effects stay behind your backpack**\n\nStatus effects that don't fit beside your backpack now tuck behind its slots instead of covering them.\n\n**Fair play fix**\n\nA small fair play improvement.\n\n**Naps kept online**\n\nWith internet features on, a copy of each nap is now kept online, so a nap that goes missing can be looked into.\n\n**Small model fix**\n\nA small visual flicker on a model is gone.\n\n**Numbered trial vault tridents**\n\nA trident pulled from a trial vault now carries its find number, so you can see how many came before yours.",
@@ -24,11 +25,10 @@
     "0.2315.0": "**New Feature \u00d71**\n\n### 0.2315.0\n\n**Fair play update**\n\nReporting hacked items is easier now.",
     "0.2314.0": "**Bug Fix \u00d72 \u00b7 Train \u00d71**\n\n### 0.2314.0\n\n**Fair play update**\n\nA small fair play improvement.\n\n**Respawn room fix**\n\nA respawn room no longer turns up in parts of the world where its respawn spot can't be used.",
     "0.2313.0": "**Performance \u00d72 \u00b7 Bug Fix \u00d71 \u00b7 Multiplayer \u00d71**\n\n### 0.2312.0\n\n**Smoother trading on servers**\n\nTrading at the market on a multiplayer server no longer makes the server stutter. Each trade is still saved safely before it goes through.\n\n### 0.2310.0\n\n**A lighter step**\n\nSomething out past the carriages is a little lighter on its feet.\n\n**Stability fix**\n\nSmall reliability improvement behind the scenes.",
-    "0.2311.0": "**New Content \u00d71 \u00b7 Bug Fix \u00d71 \u00b7 Train \u00d71**\n\n### 0.2310.0\n\n**New maze and zombie rooms**\n\nA new walled maze room and a new zombie room join the train.\n\n### 0.2309.0\n\n**A page turns**\n\nSomewhere, a page turns over.",
-    "0.2308.0": "**New Feature \u00d71**\n\n### 0.2308.0\n\n**Behind a familiar door**\n\nOne of the rooms has learned to keep a secret."
+    "0.2311.0": "**New Content \u00d71 \u00b7 Bug Fix \u00d71 \u00b7 Train \u00d71**\n\n### 0.2310.0\n\n**New maze and zombie rooms**\n\nA new walled maze room and a new zombie room join the train.\n\n### 0.2309.0\n\n**A page turns**\n\nSomewhere, a page turns over."
   },
   "promos": {
-    "1.21.1-latest": "0.2363.0",
-    "1.21.1-recommended": "0.2363.0"
+    "1.21.1-latest": "0.2364.0",
+    "1.21.1-recommended": "0.2364.0"
   }
 }
