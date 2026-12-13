@@ -7,7 +7,7 @@
     "ui"
   ],
   "title": "Archive Bot screen fix",
-  "summary": "The Archive Bot's menu no longer blacks out the world around its screen, so you can see the library behind it.",
+  "summary": "The Archive Bot's menu no longer blacks out the world around its screen: the library shows dimmed behind it, like behind your inventory.",
   "highlights": [],
   "date": "2026-12-13",
   "released": false,

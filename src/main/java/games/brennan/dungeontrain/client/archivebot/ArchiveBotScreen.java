@@ -142,6 +142,7 @@ public final class ArchiveBotScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderBackground(g, mouseX, mouseY, partialTick);
         ArchiveCanvas c = new ArchiveCanvas(g, font, mouseX, mouseY);
         glass = ArchiveFrame.paint(c, width, height, botName());
         int pad = Math.max(4, glass.w() / 60);
@@ -286,9 +287,10 @@ public final class ArchiveBotScreen extends Screen {
         return false;
     }
 
+    /** The world dimmed behind the head, as behind the inventory (no blur). */
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        // The frame paints the whole window; no blur or dirt behind it.
+        renderTransparentBackground(g);
     }
 
     @Override
