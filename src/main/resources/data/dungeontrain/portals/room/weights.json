@@ -168,6 +168,10 @@
       "name": "PouncingHen"
     }
   },
+  "cmra_hallway_left": {
+    "weight": 0,
+    "mode": "bedrock/exact/off/off/off/none/sealed/-6"
+  },
   "cmra_lobby": {
     "weight": 1,
     "name": "lobby",
