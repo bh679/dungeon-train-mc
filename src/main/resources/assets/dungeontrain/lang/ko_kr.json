@@ -7121,7 +7121,7 @@
   "gui.dungeontrain.archive.purpose.other": "기타",
   "gui.dungeontrain.archive.program.my_stats": "내 통계",
   "gui.dungeontrain.archive.program.my_stats.desc": "모든 생애의 합계.",
-  "gui.dungeontrain.archive.program.my_stats.how": "기록 로봇에게 통계 책을 준다",
+  "gui.dungeontrain.archive.program.my_stats.how": "기록 로봇에게 \"A Note From Faulthurst\" 책을 준다",
   "gui.dungeontrain.archive.program.life_stats": "생애 통계",
   "gui.dungeontrain.archive.program.life_stats.desc": "이번 생애: 객차, 거리, 탑승 시간, 읽은 책.",
   "gui.dungeontrain.archive.program.life_stats.how": "기록 로봇에게 아무 책이나 준다",
