@@ -3,9 +3,11 @@ package games.brennan.dungeontrain.nap;
 import com.mojang.logging.LogUtils;
 import games.brennan.discordpresence.survey.SurveyManager;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.backup.NapBackupUpload;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
+import games.brennan.dungeontrain.event.NetworkConsentMirror;
 import games.brennan.dungeontrain.event.RunStatsEvents;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
@@ -124,7 +126,10 @@ public final class NapService {
         }
         NapSnapshot nap = capture(player, levelId, offer.bedPos());
         try {
-            NapStore.local().save(player.getUUID(), NapSlot.keyFor(nap.cheated(), player.serverLevel().getDifficulty(), games.brennan.dungeontrain.perks.PerksGate.isTestWorld()), nap);
+            String slot = NapSlot.keyFor(nap.cheated(), player.serverLevel().getDifficulty(), games.brennan.dungeontrain.perks.PerksGate.isTestWorld());
+            NapStore.local().save(player.getUUID(), slot, nap, NapBackupUpload.onSaved(
+                NetworkConsentMirror.isGranted(player), player.getUUID(), player.getGameProfile().getName(), slot, nap,
+                NapBackupUpload.TRIGGER_NAP));
         } catch (Exception e) {
             LOGGER.warn("[DungeonTrain] Nap for {} could not be saved", player.getName().getString(), e);
             refuse(player, "save failed");
