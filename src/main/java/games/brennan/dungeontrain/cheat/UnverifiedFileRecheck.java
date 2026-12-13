@@ -27,6 +27,11 @@ import java.util.function.Function;
  * {@link UnapprovedModIntegrity#rejudge} clears Free Play if the fresh hash is approved. A second
  * round follows five minutes later if something is still unverified. Suspect files are never
  * re-read, and a re-read never approves anything: the fresh hash meets the same approved list.</p>
+ *
+ * <p><b>One runner, three triggers.</b> The Unsupported Mods screen checks as soon as it opens and on
+ * its Check again button; the session schedule above checks in game. All go through
+ * {@link #checkNow}, which keeps a single check in flight (a second call joins it), and server start
+ * waits for it ({@link #awaitIdle}), so no world starts on a half-finished check.</p>
  */
 public final class UnverifiedFileRecheck {
 
@@ -36,7 +41,7 @@ public final class UnverifiedFileRecheck {
     static final long FIRST_DELAY_MS = 60_000;
     /** Delay before the second re-read, from the end of the first. */
     static final long SECOND_DELAY_MS = 300_000;
-    /** Re-read rounds per session (the engine allows two per launch). */
+    /** Automatic in-game re-read rounds per session (the screen and its button come on top). */
     static final int MAX_ROUNDS = 2;
     /** Most bytes one round reads; the smallest candidates first. */
     static final long MAX_ROUND_BYTES = 1L << 30;
@@ -44,6 +49,8 @@ public final class UnverifiedFileRecheck {
     /** Bumped at every server stop: a re-check scheduled for an earlier session does nothing. */
     private static final AtomicInteger SESSION = new AtomicInteger();
     private static volatile int rounds;
+    /** The check running now, or null. Joined by any caller who asks while it runs. */
+    private static volatile CompletableFuture<List<ModFileFingerprint>> inFlight;
 
     private UnverifiedFileRecheck() {}
 
@@ -67,21 +74,58 @@ public final class UnverifiedFileRecheck {
             names.size(), delayMs / 1000, String.join(", ", names));
         CompletableFuture.delayedExecutor(delayMs, TimeUnit.MILLISECONDS).execute(() -> {
             if (SESSION.get() != session) return;
-            List<String> now = candidates();
-            if (now.isEmpty()) return;
-            DtModVerifyBridge.rehash(now).thenAccept(files -> {
-                if (files.isEmpty() || SESSION.get() != session) return;
-                server.execute(() -> afterRehash(server, session, files));
-            });
+            checkNow().thenAccept(files -> server.execute(() -> {
+                if (SESSION.get() == session && rounds < MAX_ROUNDS) schedule(server, SECOND_DELAY_MS, session);
+            }));
         });
     }
 
-    /** On the server thread: judge the fresh fingerprints, tell the relay, plan the next round. */
-    private static void afterRehash(MinecraftServer server, int session, List<ModFileFingerprint> files) {
-        if (SESSION.get() != session) return;
-        UnapprovedModIntegrity.rejudge();
-        ApprovedModListFetcher.reverify(files);
-        if (rounds < MAX_ROUNDS) schedule(server, SECOND_DELAY_MS, session);
+    /**
+     * Read the current candidates again now (or join the check already running). On completion the
+     * session is re-judged and the relay told; completes with the fresh fingerprint list, or empty when
+     * there was nothing to read or no engine. Never completes exceptionally. Any thread.
+     */
+    public static synchronized CompletableFuture<List<ModFileFingerprint>> checkNow() {
+        CompletableFuture<List<ModFileFingerprint>> running = inFlight;
+        if (running != null && !running.isDone()) return running;
+        List<String> names = candidates();
+        if (names.isEmpty()) return CompletableFuture.completedFuture(List.of());
+        LOGGER.info("[DungeonTrain] Checking {} unverified mod file(s) again: {}", names.size(), String.join(", ", names));
+        CompletableFuture<List<ModFileFingerprint>> f = DtModVerifyBridge.rehash(names)
+            .handle((files, err) -> files == null ? List.<ModFileFingerprint>of() : files)
+            .thenApply(files -> {
+                if (!files.isEmpty()) {
+                    UnapprovedModIntegrity.rejudge();
+                    ApprovedModListFetcher.reverify(files);
+                }
+                return files;
+            });
+        inFlight = f;
+        return f;
+    }
+
+    /** Is a check running right now? */
+    public static boolean isChecking() {
+        CompletableFuture<List<ModFileFingerprint>> f = inFlight;
+        return f != null && !f.isDone();
+    }
+
+    /** Wait up to {@code maxMs} for a running check to finish. Never throws. */
+    public static void awaitIdle(long maxMs) {
+        CompletableFuture<List<ModFileFingerprint>> f = inFlight;
+        if (f == null || f.isDone()) return;
+        try {
+            f.get(maxMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            LOGGER.warn("[DungeonTrain] Mod file re-check still running after {} ms; judging without it", maxMs);
+        }
+    }
+
+    /** Would {@code fileName} be read again by a check right now? (The screen starts one only if so.) */
+    public static boolean isCandidate(String fileName) {
+        return fileName != null && candidates().contains(fileName);
     }
 
     /** The file names worth reading again right now; empty while hashes are not enforced or not known. */

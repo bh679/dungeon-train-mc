@@ -88,6 +88,8 @@ public final class UnapprovedModIntegrity {
      * here, and a few seconds is cheap next to a session judged a launch late.
      */
     static final long FETCH_WAIT_MS = 8000;
+    /** How long server start waits for a running re-check of flagged files before judging without it. */
+    static final long RECHECK_WAIT_MS = 15_000;
     private static volatile boolean serverRunning;
 
     /** The verdict tiers of the file check — anything but {@link #VERIFIED} costs the run (see {@link #tierOf}). */
@@ -150,6 +152,9 @@ public final class UnapprovedModIntegrity {
         // Never a session late: give the relay's answer a moment to land before judging, so a mod
         // updated this launch is judged against what the relay knows now, not last launch's cache.
         ApprovedModListFetcher.awaitSettled(FETCH_WAIT_MS);
+        // A re-check of flagged files (Unsupported Mods screen, or the last session's schedule) may
+        // still be running: no world starts on a half-finished check.
+        UnverifiedFileRecheck.awaitIdle(RECHECK_WAIT_MS);
         unverified = scanFiles();
         if (unverified.contains(PENDING)) {
             // A late scan is judged when it lands, relay answer or not — on the server thread.
