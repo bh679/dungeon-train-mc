@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 
 /**
  * Sends a copy of each nap to the relay's {@code POST /backup/nap} (dp-relay {@code nap-backups.js}), so a
- * lost nap file is not a lost life.
+ * lost nap file still leaves a copy someone can look at.
  *
  * <pre>
  * { "v": 1, "uuid", "name", "slot", "napId", "savedAt", "modVersion", "cheated",
@@ -19,8 +19,10 @@ import java.util.function.Consumer;
  * </pre>
  *
  * <p>The blob is exactly the sealed file {@code NapStore} wrote and nothing else: never the install key
- * or the applied list. The relay offers it to admins as a download only. A copy put back by hand wakes
- * as Free Play, or not at all once that nap has woken, so the backup can't wake a life twice.</p>
+ * or the applied list. The relay offers it to admins as a download only. It is a record, not a restore:
+ * a copy put back by hand does not wake, because the nap list only wakes the nap it registered
+ * ({@code NapStoreTest#copiedFileIntoFreshInstallIsRefused}). Bringing one back would need a flow that
+ * re-registers it, which does not exist yet; that is also why it can't wake a life twice.</p>
  *
  * <p>Only with internet consent, decided by the caller ({@link #onSaved} with {@code consented} false
  * sends nothing). The upload goes through {@link PlayerBackupSpool#naps()}: written to disk first, sent

@@ -118,7 +118,12 @@ public final class PlayerBackupSpool {
         this.sender = sender;
         this.outgoing = outgoing;
         this.label = label;
-        String thread = "DungeonTrain-" + label.replace(" ", "");
+        // "Player backup" -> DungeonTrain-PlayerBackup-Store, as before the nap spool existed.
+        StringBuilder name = new StringBuilder("DungeonTrain-");
+        for (String w : label.split(" ")) {
+            if (!w.isEmpty()) name.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        }
+        String thread = name.toString();
         this.storeWorker = daemon(thread + "-Store");
         this.sendWorker = daemon(thread + "-Send");
     }
