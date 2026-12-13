@@ -207,4 +207,13 @@ class HackReportsTest {
         String long_ = "x".repeat(HackReports.MAX_COMMENT);
         assertEquals(HackReports.MAX_COMMENT, HackReports.withPicked(long_, java.util.List.of("a")).length());
     }
+
+    @Test
+    @DisplayName("A report names a language-system item in English and keeps a custom name as written")
+    void itemNameEnglishOrAsWritten() {
+        assertEquals("Netherite Sword", HackReports.itemJson(new ItemStack(Items.NETHERITE_SWORD), null).get("name").getAsString());
+        ItemStack named = new ItemStack(Items.NETHERITE_SWORD);
+        named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("独角兽，哀悼之刃"));
+        assertEquals("独角兽，哀悼之刃", HackReports.itemJson(named, null).get("name").getAsString());
+    }
 }

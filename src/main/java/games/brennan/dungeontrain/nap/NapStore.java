@@ -348,6 +348,11 @@ public final class NapStore {
         return out;
     }
 
+    /** Whether {@code napId} already woke on this install (the nap list's woken set). */
+    boolean hasWoken(UUID napId) throws IOException {
+        return applied.read().woken().contains(napId);
+    }
+
     /** Whether a nap file sits in {@code slot}, woken or not. */
     public boolean hasFile(UUID player, String slot) {
         return Files.isRegularFile(fileFor(player, slot));

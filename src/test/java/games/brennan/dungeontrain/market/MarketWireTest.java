@@ -238,6 +238,10 @@ class MarketWireTest {
             assertEquals("Libro", new ItemStack(Items.BOOK).getHoverName().getString(), "the fake language is live");
             assertEquals("Book", MarketWire.display(new ItemStack(Items.BOOK), 0, registries).get("name").getAsString());
             assertEquals("Book", EnglishNames.of("item.minecraft.book").orElseThrow(), "en_us table loads");
+            assertEquals("Book", MarketWire.englishName(new ItemStack(Items.BOOK)), "hack reports read the same name");
+            ItemStack named = new ItemStack(Items.BOOK);
+            named.set(DataComponents.CUSTOM_NAME, Component.literal("我的书"));
+            assertEquals("我的书", MarketWire.englishName(named), "a player's own name is kept as written");
         } finally {
             Language.inject(before);
             EnglishNames.gameLanguageIsEnglish = english;
