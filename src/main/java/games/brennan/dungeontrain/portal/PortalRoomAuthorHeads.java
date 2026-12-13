@@ -12,6 +12,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -62,6 +63,9 @@ public final class PortalRoomAuthorHeads {
                     if (skull.getOwnerProfile() != null) continue; // authored face wins
                     skull.setOwner(profile.get());
                     skull.setChanged();
+                    // The room was dressed after players could already see it: send them the face,
+                    // or they keep the default head until the block is broken or the chunk reloads.
+                    level.sendBlockUpdated(cursor.immutable(), state, state, Block.UPDATE_ALL);
                     dressed++;
                 }
             }

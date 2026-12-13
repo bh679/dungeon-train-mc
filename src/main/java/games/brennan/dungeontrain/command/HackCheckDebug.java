@@ -122,12 +122,15 @@ final class HackCheckDebug {
         return expect(source, "sweep: events for one item checked twice", String.valueOf(fired), "1");
     }
 
-    /** Items DT has taken out of the game are hacked; kept ones, DT-placed slides and the disposable camera aren't. */
+    /** Items DT has taken out of the game are hacked; kept ones, BetterNether's, DT-placed slides and obelisks and the disposable camera aren't. */
     private static int disabledItems(CommandSourceStack source, ServerLevel level) {
         int failures = 0;
         failures += expect(source, "Buckler", judged("piglinproliferation:buckler"), "hacked");
         failures += expect(source, "BetterEnd Aeternium sword", judged("betterend:aeternium_sword"), "hacked");
         failures += expect(source, "BetterEnd Thallasium ingot", judged("betterend:thallasium_ingot"), "hacked");
+        failures += expect(source, "BetterEnd Aeternium helmet", judged("betterend:aeternium_helmet"), "hacked");
+        failures += expect(source, "BetterNether Cincinnasite sword (never flagged)", judged("betternether:cincinnasite_sword"), "clean");
+        failures += expect(source, "Respawn Obelisk (obelisk rooms)", judged("betterend:respawn_obelisk"), "clean");
         failures += expect(source, "BetterNether Cincinnasite ingot (kept)", judged("betternether:cincinnasite_ingot"), "clean");
         failures += expect(source, "Deeper Darker Warden helmet", judged("deeperdarker:warden_helmet"), "hacked");
         failures += expect(source, "plain instant camera", judged("exposure_polaroid:instant_camera"), "hacked");
