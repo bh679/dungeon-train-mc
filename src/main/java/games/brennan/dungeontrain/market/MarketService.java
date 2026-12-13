@@ -694,9 +694,11 @@ public final class MarketService {
         MarketClient c = client;
         MinecraftServer server = player.getServer();
         if (!isOpenFor(player) || server == null) return CompletableFuture.completedFuture(MarketResult.failure("unavailable"));
-        String missing = MarketAccount.missingAccountError(MarketAccount.mustProve(player));
+        boolean mustProve = MarketAccount.mustProve(player);
         return MarketAccount.resolve(player, baseUrl()).thenComposeAsync((Optional<MarketAccount.Account> acc) ->
-            acc.isEmpty() ? CompletableFuture.completedFuture(MarketResult.failure(missing)) : fn.apply(c, acc.get()),
+            // Judged after the attempt, so it sees the join outcome the attempt just recorded.
+            acc.isEmpty() ? CompletableFuture.completedFuture(MarketResult.failure(MarketAccount.missingAccountError(mustProve)))
+                : fn.apply(c, acc.get()),
             server);
     }
 
@@ -743,6 +745,16 @@ public final class MarketService {
 
     private static MarketResult toResult(MarketClient.Reply r) {
         if (r.ok()) return MarketResult.success(r.json());
-        return MarketResult.failure(r.retryable() ? "unreachable" : r.error());
+        return MarketResult.failure(failureCode(r));
+    }
+
+    /**
+     * The code a failed reply shows as. A proof the relay refused, with no fresh one to send instead, is
+     * "couldn't confirm your account", not an unreachable market: checked before {@code retryable()},
+     * which a 403 also is.
+     */
+    static String failureCode(MarketClient.Reply r) {
+        if (r.notProven()) return "not_proven";
+        return r.retryable() ? "unreachable" : r.error();
     }
 }

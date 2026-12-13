@@ -92,11 +92,20 @@ public final class MarketAccount {
 
     /**
      * The refusal for a {@link #resolve} that came back empty. Only a player who must prove can get
-     * none, and {@link #mustProve} already confirmed their client is signed in as them, so an empty
-     * answer means the relay (or Mojang) did not answer in time: "try again", never "sign in".
+     * none, and {@link #mustProve} already confirmed their client is signed in as them, so it is never
+     * "sign in": either the account couldn't be confirmed ({@code accountUnconfirmed}: Mojang refused or
+     * failed the join, or {@code OwnerProofCooldown} is holding attempts back) or the relay didn't answer
+     * the challenge, which is a real outage.
      */
+    static String missingAccountError(boolean mustProve, boolean accountUnconfirmed) {
+        if (!mustProve) return "not_signed_in";
+        return accountUnconfirmed ? "not_proven" : "unreachable";
+    }
+
+    /** {@link #missingAccountError(boolean, boolean)} with this client's own proof state. */
     static String missingAccountError(boolean mustProve) {
-        return mustProve ? "unreachable" : "not_signed_in";
+        return missingAccountError(mustProve,
+            games.brennan.dungeontrain.net.relay.OwnerProofCooldown.shared().accountUnconfirmed());
     }
 
     /**

@@ -7140,6 +7140,7 @@
   "gui.dungeontrain.broker.error.unavailable": "The trader can't reach the market right now.",
   "gui.dungeontrain.broker.error.unreachable": "The market isn't answering. Try again soon.",
   "gui.dungeontrain.broker.error.not_signed_in": "Trading here needs a signed-in Minecraft account.",
+  "gui.dungeontrain.broker.error.not_proven": "The trader couldn't confirm your account right now. Try again shortly.",
   "gui.dungeontrain.broker.error.need_emeralds": "You need more emeralds for the trader's cut.",
   "gui.dungeontrain.broker.error.too_many_listings": "You already have as many listings as a trader will hold.",
   "gui.dungeontrain.broker.error.fee_changed": "The cut changed. Check it and list again.",
