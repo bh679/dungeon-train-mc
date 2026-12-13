@@ -8,7 +8,6 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.market.MarketKeys;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.MarketKeyPacket;
-import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.neoforged.api.distmarker.Dist;
@@ -110,8 +109,8 @@ public final class MarketKeyClient {
     /** Prove to the relay that this client is {@code uuid}, and get the account secret; "" on any failure. */
     static CompletableFuture<String> fetch(UUID uuid, String name, String baseUrl) {
         String uuid32 = uuid.toString().replace("-", "");
-        return SharedCarriageClient.ownerProofChallenge(uuid.toString(), baseUrl).thenApplyAsync(serverId -> {
-            if (serverId == null || serverId.isEmpty() || !OwnerProofJoin.join(uuid, serverId)) return "";
+        return OwnerProofJoin.prove(uuid, baseUrl).thenApplyAsync(serverId -> {
+            if (serverId == null || serverId.isEmpty()) return "";
             JsonObject body = new JsonObject();
             body.addProperty("uuid", uuid32);
             body.addProperty("name", name);
