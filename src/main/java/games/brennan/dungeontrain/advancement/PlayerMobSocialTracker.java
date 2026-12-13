@@ -1,8 +1,12 @@
 package games.brennan.dungeontrain.advancement;
 
+import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.compat.EchoIdentity;
+import games.brennan.dungeontrain.train.TrainCarriageAppender;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import org.slf4j.Logger;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -28,7 +32,8 @@ import java.util.UUID;
  * <p>Outcomes:</p>
  * <ul>
  *   <li>You give a mob an item and it has given you nothing back →
- *       <em>Simon's Desperation</em> (unrequited giving).</li>
+ *       <em>Simon's Desperation</em> (unrequited giving), but only when that mob is
+ *       in the player's carriage (room) or the one next to it ({@link GiftRoomRange}).</li>
  *   <li>Both halves exist for the same pair (either order) →
  *       <em>Come On, Grab Your Friends</em> (mutual exchange).</li>
  * </ul>
@@ -40,6 +45,8 @@ import java.util.UUID;
  * on the server thread; {@code synchronized} is a cheap guard.</p>
  */
 public final class PlayerMobSocialTracker {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     /** playerUuid → mob UUIDs the player has GIVEN an item to. */
     private static final Map<UUID, Set<UUID>> GAVE_TO = new HashMap<>();
@@ -68,15 +75,38 @@ public final class PlayerMobSocialTracker {
      * {@code player} gave a PlayerMob an item (it picked up the player's
      * drop). If the mob has already gifted the player, the exchange is mutual
      * → <em>Come On, Grab Your Friends</em>. Otherwise the gift is unanswered
-     * → <em>Simon's Desperation</em>.
+     * → <em>Simon's Desperation</em>, if the mob is in the player's room or the
+     * next one ({@link #takerWithinOneRoom}).
      */
     public static synchronized void recordPlayerGift(ServerPlayer player, UUID mobUuid) {
         UUID playerUuid = player.getUUID();
         GAVE_TO.computeIfAbsent(playerUuid, k -> new HashSet<>()).add(mobUuid);
         if (RECEIVED_FROM.getOrDefault(playerUuid, Set.of()).contains(mobUuid)) {
             awardBefriend(player, mobUuid);
-        } else {
+        } else if (takerWithinOneRoom(player, mobUuid)) {
             ModAdvancementTriggers.GAVE_PLAYERMOB_UNREQUITED.get().trigger(player);
+        }
+    }
+
+    /**
+     * True when the PlayerMob {@code mobUuid} stands in the player's carriage or the one next to it,
+     * both read from live positions (a mob's spawn tag goes stale once it walks between carriages).
+     * Fails closed: an unloaded mob, either side off the train, or any error means no.
+     */
+    private static boolean takerWithinOneRoom(ServerPlayer player, UUID mobUuid) {
+        try {
+            ServerLevel level = player.serverLevel();
+            Entity mob = level.getEntity(mobUuid);
+            if (mob == null) return false;
+            Integer playerIdx = TrainCarriageAppender.carriageIndexAt(level, player.position());
+            Integer mobIdx = TrainCarriageAppender.carriageIndexAt(level, mob.position());
+            boolean near = GiftRoomRange.withinOneRoom(playerIdx, mobIdx);
+            LOGGER.debug("[DungeonTrain] Unrequited gift by {}: player room {}, mob room {} -> {}",
+                player.getGameProfile().getName(), playerIdx, mobIdx, near ? "counts" : "too far");
+            return near;
+        } catch (Throwable t) {
+            LOGGER.warn("[DungeonTrain] Unrequited gift room check failed; not granting", t);
+            return false;
         }
     }
 

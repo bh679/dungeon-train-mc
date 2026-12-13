@@ -6037,8 +6037,23 @@ public final class TrainCarriageAppender {
     public static Integer carriageIndexAt(ServerLevel level, ServerPlayer player, CarriageDims dims) {
         Trains.Carriage group = groupAt(level, player);
         if (group == null) return null;
+        return clampedIndexIn(group, player.position(), dims);
+    }
+
+    /**
+     * The absolute index of the carriage at world position {@code at} (any entity's live position),
+     * read in the frame of the group within 8 blocks of it, with that group's own dims; clamped to the
+     * group like {@link #carriageIndexAt(ServerLevel, ServerPlayer, CarriageDims)}. {@code null} off the train.
+     */
+    public static Integer carriageIndexAt(ServerLevel level, Vec3 at) {
+        NearestGroup nearest = nearestGroup(Trains.allCarriages(level), at.x, at.y, at.z);
+        if (nearest == null || nearest.distSq() > IN_GROUP_RADIUS_SQ) return null;
+        return clampedIndexIn(nearest.carriage(), at, nearest.carriage().provider().dims());
+    }
+
+    private static int clampedIndexIn(Trains.Carriage group, Vec3 at, CarriageDims dims) {
         int groupSize = Math.max(1, group.provider().getGroupSize());
-        int pIdx = pIdxWithinGroup(group, player, dims, groupSize);
+        int pIdx = pIdxAt(group, at, dims, groupSize);
         int anchor = group.provider().getPIdx();
         return Math.max(anchor, Math.min(anchor + groupSize - 1, pIdx));
     }
