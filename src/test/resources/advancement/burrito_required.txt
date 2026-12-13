@@ -4,6 +4,11 @@ dungeontrain:dungeon_train/a_successful_business_relationship
 dungeontrain:dungeon_train/all_at_once
 dungeontrain:dungeon_train/all_others
 dungeontrain:dungeon_train/apple_a_day
+dungeontrain:dungeon_train/archive_leaderboards
+dungeontrain:dungeon_train/archive_life_stats
+dungeontrain:dungeon_train/archive_my_books
+dungeontrain:dungeon_train/archive_my_reads
+dungeontrain:dungeon_train/archive_my_stats
 dungeontrain:dungeon_train/assassination_attempt
 dungeontrain:dungeon_train/ate_edible_backpack
 dungeontrain:dungeon_train/back_from_the_brink

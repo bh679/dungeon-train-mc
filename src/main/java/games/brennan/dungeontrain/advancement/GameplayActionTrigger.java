@@ -37,6 +37,8 @@ import java.util.Optional;
  *   <li>{@code entered_portal_room} — stood in a portal room's body, past its corridor, for 5s</li>
  *   <li>{@code distant_portal_exit} — left a portal room by a corridor far from the way in</li>
  *   <li>{@code ate_edible_backpack} — ate an edible backpack (either size)</li>
+ *   <li>{@code archive_unlock_<program>} — unlocked that Archive Bot program, or opened a bot with it
+ *       already unlocked ({@code archivebot/archive/ArchiveAdvancements})</li>
  *   <li>{@code crafted_upgraded_backpack} — crafted the 3×3 compressed backpack</li>
  *   <li>{@code maxed_backpack_slots} — unlocked every backpack slot the config allows</li>
  *   <li>{@code no_container_100_carts} / {@code no_container_1000_carts} — carriages

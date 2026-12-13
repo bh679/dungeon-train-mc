@@ -215,7 +215,12 @@
     "dungeontrain:dungeon_train/void_starting_book": true,
     "dungeontrain:dungeon_train/come_along_with_me": true,
     "dungeontrain:dungeon_train/replied_shared_book": true,
-    "dungeontrain:dungeon_train/what_goes_up": true
+    "dungeontrain:dungeon_train/what_goes_up": true,
+    "dungeontrain:dungeon_train/archive_life_stats": true,
+    "dungeontrain:dungeon_train/archive_my_stats": true,
+    "dungeontrain:dungeon_train/archive_leaderboards": true,
+    "dungeontrain:dungeon_train/archive_my_books": true,
+    "dungeontrain:dungeon_train/archive_my_reads": true
   },
   "visibility": {
     "dungeontrain:enchiridion/cave_painting": "always",

@@ -48,7 +48,13 @@ public final class EnchiridionAdvancements {
             "dungeon_train/void_starting_book",
             "dungeon_train/the_same_but_different",
             "dungeon_train/welcome_back", // switched off for now (welcome_back.json.disabled); kept so a rename re-enables it
-            "dungeon_train/the_far_start");
+            "dungeon_train/the_far_start",
+            // one per Archive Bot program, in unlock order (archivebot/archive/ArchiveAdvancements)
+            "dungeon_train/archive_life_stats",
+            "dungeon_train/archive_my_stats",
+            "dungeon_train/archive_leaderboards",
+            "dungeon_train/archive_my_books",
+            "dungeon_train/archive_my_reads");
 
     /** {@code gameplay_action} ids fired by the camera hooks. */
     public static final String TOOK_PHOTO = "took_photo";

@@ -45784,6 +45784,71 @@
       "released": true,
       "released_in": "v0.2375.0",
       "released_at": "2026-12-13T13:44:47Z"
+    },
+    {
+      "id": "room-mob-difficulty-min",
+      "version": "0.2377.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs",
+        "balance"
+      ],
+      "title": "Mob spawn fix",
+      "summary": "Some tougher mobs no longer turn up before you have travelled far enough to meet them.",
+      "highlights": [],
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2377.0",
+      "released_at": "2026-12-13T13:55:57Z"
+    },
+    {
+      "id": "archive-bot-unlock-advancements",
+      "version": "0.2379.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "Archive Bot advancements",
+      "summary": "Every screen you unlock on an Archive Bot now earns its own advancement in The Enchiridion, five in all, and they count towards the Everything Burrito. Already unlocked some? Open any Archive Bot and they're yours.",
+      "highlights": [],
+      "pr": 3301,
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2379.0",
+      "released_at": "2026-12-13T14:18:34Z"
+    },
+    {
+      "id": "something-secret-3299",
+      "version": "0.2378.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Something polished in the dark",
+      "summary": "Behind a closed carriage door, the developer buffed away a speck nobody was meant to see yet.",
+      "highlights": [],
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2379.0",
+      "released_at": "2026-12-13T14:18:34Z"
+    },
+    {
+      "id": "market-session-fix",
+      "version": "0.2380.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Market fix",
+      "summary": "The market keeps working through long play sessions.",
+      "highlights": [],
+      "pr": 3300,
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2380.0",
+      "released_at": "2026-12-13T14:29:10Z"
     }
   ]
 }

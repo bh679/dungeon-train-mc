@@ -138,4 +138,32 @@ class OwnerProofCooldownTest {
             new com.mojang.authlib.exceptions.AuthenticationException("TooManyRequestsException")));
         assertEquals(Outcome.FAILED, OwnerProofCooldown.classify(new java.io.IOException("timeout")));
     }
+
+    @Test
+    void aRelayThatNeverAnswersIsNotTheAccountsFault() throws Exception {
+        assertFalse(cooldown.accountUnconfirmed(), "nothing recorded yet");
+        String got = cooldown.prove(() -> CompletableFuture.completedFuture(""), id -> Outcome.JOINED)
+            .get(5, TimeUnit.SECONDS);
+        assertEquals("", got);
+        assertFalse(cooldown.accountUnconfirmed(), "no challenge: the relay's fault, still unreachable");
+    }
+
+    @Test
+    void aRefusedJoinLeavesTheAccountUnconfirmedUntilAJoinWorks() throws Exception {
+        prove(Outcome.REFUSED);
+        assertTrue(cooldown.accountUnconfirmed());
+        now.addAndGet(OwnerProofCooldown.REFUSED_WAITS_MS[0] + 1);
+        assertFalse(cooldown.blocked());
+        assertTrue(cooldown.accountUnconfirmed(), "a dead token stays dead after the brake lifts");
+        prove(Outcome.JOINED);
+        assertFalse(cooldown.accountUnconfirmed());
+    }
+
+    @Test
+    void aFailedJoinCountsOnlyWhileTheBrakeIsOn() throws Exception {
+        prove(Outcome.FAILED);
+        assertTrue(cooldown.accountUnconfirmed());
+        now.addAndGet(OwnerProofCooldown.FAILED_FIRST_MS + 1);
+        assertFalse(cooldown.accountUnconfirmed(), "a passing Mojang blip is forgotten with the brake");
+    }
 }
