@@ -1,6 +1,6 @@
 [![Dungeon Train, a Minecraft mod: an indie game, using Minecraft as a game engine. Shown over a photo taken on the train.](https://bh679.github.io/dungeon-train-cards/hero.png)](https://dungeon.training/)
 
-An Adventure Time inspired, lore-rich roguelite RPG dungeon crawler on a train. Explore an infinitely generating moving train, filled with friends, enemies, monsters, and the echoes of other players.
+An Adventure Time inspired, lore-rich roguelite RPG dungeon crawler on a train. Explore an infinitely generating moving train, filled with friends, enemies, monsters, and the echoes of other players. Ride the train between dimensions in search of its secrets.
 
 [![Downloads: Dungeon Train has been downloaded over 250,000 times on CurseForge and Modrinth, with over 90,000 hours played and a player score out of 10. Updated daily.](https://bh679.github.io/dungeon-train-cards/downloads.png)](https://dungeon.training/update/)
 
