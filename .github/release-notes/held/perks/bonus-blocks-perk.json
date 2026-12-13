@@ -1,0 +1,20 @@
+{
+  "id": "bonus-blocks-perk",
+  "version": "0.2381.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Bonus Blocks: a chest of building blocks in drifting carriages",
+  "summary": "Bonus Blocks is now Builder's first perk. Find another player's drifting carriage and a chest named Bonus Blocks waits by its entrance, filled with stacks of the blocks that carriage is built from, once per carriage each life. More points mean more kinds of block and bigger stacks. Everyone with the perk shares the one chest.",
+  "highlights": [
+    "Each point adds one more kind of block",
+    "Stacks grow at 5, 10 and 15 points",
+    "Drift Chance moves up to Builder's second tier"
+  ],
+  "pr": 3305,
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
