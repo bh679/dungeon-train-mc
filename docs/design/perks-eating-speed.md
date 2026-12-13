@@ -18,8 +18,8 @@ the class and Eating Effect: **Eating Speed replaces Cooking Time** (2026-12-14)
 ### Eating Speed (tier 2) — CONFIRMED 2026-12-14
 
 **How it works**
-- Eating and drinking take less time: food (stews and backpack apples included), potions, milk and
-  honey bottles. The cooking speed-up is gone.
+- Eating and drinking take less time: food (stews, edible backpacks and cosmic apples included), potions,
+  milk and honey bottles. The cooking speed-up is gone.
 - Same curve as Cooking Time (`CrafterPerks.cookShare`): 80% of the time at 1 point, each point after keeps
   88% of the last (80, 70, 62, 55, 48 ... 25% at 10). No floor on the share; the use time is whole
   ticks, at least 1.

@@ -12,15 +12,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class EatingSpeedTest {
 
     @Test
-    @DisplayName("eating and drinking are sped up; other uses and cosmic apples are not")
+    @DisplayName("eating and drinking are sped up; other uses are not")
     void speedsUp() {
-        assertTrue(EatingSpeed.speedsUp(UseAnim.EAT, false));
-        assertTrue(EatingSpeed.speedsUp(UseAnim.DRINK, false));
+        assertTrue(EatingSpeed.speedsUp(UseAnim.EAT));
+        assertTrue(EatingSpeed.speedsUp(UseAnim.DRINK));
         for (UseAnim other : UseAnim.values()) {
             if (other == UseAnim.EAT || other == UseAnim.DRINK) continue;
-            assertFalse(EatingSpeed.speedsUp(other, false), other.name());
+            assertFalse(EatingSpeed.speedsUp(other), other.name());
         }
-        assertFalse(EatingSpeed.speedsUp(UseAnim.EAT, true), "cosmic apples keep their own time");
     }
 
     @Test
