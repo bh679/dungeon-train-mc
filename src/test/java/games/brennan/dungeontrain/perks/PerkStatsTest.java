@@ -64,8 +64,8 @@ class PerkStatsTest {
     void chipsMatchEffects() {
         assertEquals(1.0, at("vote-weight", "vote_weight", 0), 1e-9);
         assertEquals(3.0, at("vote-weight", "vote_weight", 2), 1e-9);
-        assertEquals(100.0, at("cooking-time", "cook_time", 0), 1e-9);
-        assertEquals(80.0, at("cooking-time", "cook_time", 1), 1e-9);
+        assertEquals(100.0, at("cooking-time", "eat_time", 0), 1e-9);
+        assertEquals(80.0, at("cooking-time", "eat_time", 1), 1e-9);
         assertEquals(1.0, at("pet-health", "pet_health", 1), 1e-9);
         assertEquals(1.0, at("restock-villager", "restocks", 1), 1e-9);
         assertEquals(1.0, at("good-gifter", "gift_strength", 0), 1e-9);

@@ -11,9 +11,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Cooking Time ownership: the player who opens a furnace-family menu becomes the block's cook
- * ({@code AbstractFurnaceCookingTimeMixin}). The three-arg {@code createMenu} is the one place every
- * open passes through, on the container base class since the furnace's own override is abstract.
+ * Block ownership for {@link CrafterCookingOwner}: the player who opens the menu of a block that
+ * implements it (the brewing stand, {@code BrewingStandBrewmasterMixin}) becomes its owner. The three-arg
+ * {@code createMenu} is the one place every open passes through, on the container base class.
  */
 @Mixin(BaseContainerBlockEntity.class)
 public abstract class BaseContainerBlockEntityCookingOwnerMixin {
