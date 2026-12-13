@@ -63,4 +63,19 @@ final class VaultRarityTest {
         assertEquals(VaultRarity.Kind.TRIBUTE,
             VaultRarity.kindOf(trial.setValue(games.brennan.dungeontrain.block.VaultTribute.TRIBUTE, true)));
     }
+
+    @Test
+    @DisplayName("a plain trial vault numbers its tridents, and only those")
+    void trialVaultTridentsNumbered() {
+        assertTrue(VaultRarity.isNumbered(VaultRarity.Kind.TRIAL, id("minecraft:trident")));
+        assertFalse(VaultRarity.isNumbered(VaultRarity.Kind.TRIAL, id("minecraft:mace")));
+        assertFalse(VaultRarity.isNumbered(VaultRarity.Kind.TRIAL, id("minecraft:heavy_core")));
+        assertFalse(VaultRarity.isNumbered(VaultRarity.Kind.TRIAL, id("minecraft:fox_spawn_egg")));
+        assertFalse(VaultRarity.isNumbered(VaultRarity.Kind.TRIBUTE, id("minecraft:trident")));
+        for (VaultRarity.Kind kind : new VaultRarity.Kind[] {VaultRarity.Kind.OMINOUS, VaultRarity.Kind.GREEN}) {
+            assertTrue(VaultRarity.isNumbered(kind, id("minecraft:trident")));
+            assertTrue(VaultRarity.isNumbered(kind, id("minecraft:mace")));
+            assertTrue(VaultRarity.isNumbered(kind, id("minecraft:fox_spawn_egg")));
+        }
+    }
 }
