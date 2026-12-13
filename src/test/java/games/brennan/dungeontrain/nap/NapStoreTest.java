@@ -163,4 +163,35 @@ final class NapStoreTest {
         assertEquals(Set.of(id), v2.ids());
         assertEquals(77L, v2.trustSince());
     }
+
+    @Test
+    @DisplayName("save hands the backup exactly the file it wrote; a failing backup never fails the save")
+    void saveHandsOverTheFile(@TempDir Path root) throws Exception {
+        NapStore store = new NapStore(root);
+        UUID player = UUID.randomUUID();
+        NapSnapshot n = nap("World 1700000000009");
+        byte[][] got = new byte[1][];
+        store.save(player, "survival-hard", n, bytes -> got[0] = bytes);
+        assertTrue(java.util.Arrays.equals(Files.readAllBytes(store.fileFor(player, "survival-hard")), got[0]));
+
+        NapSnapshot m = nap("World 1700000000010");
+        store.save(player, "survival-normal", m, bytes -> { throw new IllegalStateException("relay down"); });
+        assertTrue(store.hasFile(player, "survival-normal"));
+    }
+
+    @Test
+    @DisplayName("a backed-up nap file dropped into a fresh install does not wake: the relay copy is a record, not a restore")
+    void copiedFileIntoFreshInstallIsRefused(@TempDir Path oldRoot, @TempDir Path newRoot, @TempDir Path newKey) throws Exception {
+        UUID player = UUID.randomUUID();
+        NapStore old = new NapStore(oldRoot);
+        byte[][] file = new byte[1][];
+        old.save(player, "survival-hard", nap("World 1700000000011"), bytes -> file[0] = bytes);
+
+        games.brennan.dungeontrain.data.InstallKey.useDirectoryForTests(newKey);
+        NapStore fresh = new NapStore(newRoot);
+        Files.createDirectories(fresh.fileFor(player, "survival-hard").getParent());
+        Files.write(fresh.fileFor(player, "survival-hard"), file[0]);
+        assertFalse(fresh.loadChecked(player, "survival-hard").isPresent());
+        assertTrue(fresh.hasFile(player, "survival-hard"), "kept, not deleted");
+    }
 }

@@ -45341,6 +45341,40 @@
       "released": true,
       "released_in": "v0.2354.0",
       "released_at": "2026-12-13T04:19:41Z"
+    },
+    {
+      "id": "effects-dodge-backpack-recipe-book",
+      "version": "0.2354.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Effects no longer cover your backpack",
+      "summary": "With the recipe book open, your status effects now move out of the way of your backpack slots instead of drawing over them.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2356.0",
+      "released_at": "2026-12-13T04:51:18Z"
+    },
+    {
+      "id": "gentler-first-run",
+      "version": "0.2354.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "train",
+        "mobs",
+        "balance"
+      ],
+      "title": "A gentler first run",
+      "summary": "New players won't meet echoes until they first reach difficulty level 1, or drifting carriages until level 2. Once you've reached them, both can turn up from the start of every future life.",
+      "highlights": [],
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2356.0",
+      "released_at": "2026-12-13T04:51:18Z"
     }
   ]
 }

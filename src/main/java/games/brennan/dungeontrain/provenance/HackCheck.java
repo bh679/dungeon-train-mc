@@ -46,23 +46,36 @@ public final class HackCheck {
     /**
      * Disabled items DT itself still hands out, so holding one proves nothing: Polaroid's instant slides, which
      * sit loaded with photos on the bookshelves of bundled portal library rooms ({@code largerlibrary},
-     * {@code tas_readingnook}, …).
+     * {@code tas_readingnook}, …), and BetterEnd's Respawn Obelisk, which the obelisk rooms place as the End's
+     * nap spot and a player can break and pick up.
      */
     static final Set<String> PLACED_BY_DT = Set.of(
         "exposure_polaroid:instant_color_slide",
         "exposure_polaroid:instant_black_and_white_slide",
         "exposure_polaroid:high_sensitivity_instant_color_slide",
-        "exposure_polaroid:high_sensitivity_instant_black_and_white_slide");
+        "exposure_polaroid:high_sensitivity_instant_black_and_white_slide",
+        "betterend:respawn_obelisk");
 
     /**
-     * An item DT has taken out of the game ({@link DisabledModContent#isDisabledItem(ItemStack)}), with two
-     * exceptions: {@link #PLACED_BY_DT}, and books (a book is disabled by the mod enchants it stores, judged by
+     * Mods none of whose items prove cheating, even the ones DT still keeps out of recipes and loot: BetterNether,
+     * which is back in the game (its blocks, ores and creative tabs), so its gear can turn up legitimately.
+     */
+    static final Set<String> NEVER_FLAGGED_NAMESPACES = Set.of("betternether");
+
+    /**
+     * An item DT has taken out of the game ({@link DisabledModContent#isDisabledItem(ItemStack)}), with these
+     * exceptions: {@link #exempt} ones, and books (a book is disabled by the mod enchants it stores, judged by
      * namespace, so an approved third-party mod's enchant would count).
      */
     public static boolean notInGame(ItemStack stack) {
         if (stack.isEmpty() || stack.is(Items.ENCHANTED_BOOK)) return false;
-        if (PLACED_BY_DT.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString())) return false;
+        if (exempt(BuiltInRegistries.ITEM.getKey(stack.getItem()))) return false;
         return DisabledModContent.isDisabledItem(stack);
+    }
+
+    /** Whether item {@code id} never counts as out of the game: {@link #PLACED_BY_DT} or {@link #NEVER_FLAGGED_NAMESPACES}. */
+    static boolean exempt(ResourceLocation id) {
+        return id != null && (PLACED_BY_DT.contains(id.toString()) || NEVER_FLAGGED_NAMESPACES.contains(id.getNamespace()));
     }
 
     /** The verdict for {@code stack}; empty when it is clean. */

@@ -9,7 +9,8 @@ import java.util.Set;
 
 /**
  * Which vault rewards are rare finds ({@code VaultFinds}): the relay numbers every one per item id, the
- * first ever is told so in chat, and those from an ominous or green vault carry their number.
+ * first ever is told so in chat, and those from an ominous or green vault carry their number, as do
+ * tridents from a plain trial vault ({@link #isNumbered}).
  *
  * <p>A hand-picked list rather than a weight threshold: netherite and the Vista mirror are rare by
  * weight too, and were left out on purpose (Brennan, 2026-11-07).</p>
@@ -18,6 +19,8 @@ public final class VaultRarity {
 
     static final Set<String> RARE_IDS = Set.of("minecraft:mace", "minecraft:heavy_core", "minecraft:trident");
     static final String SPAWN_EGG_SUFFIX = "_spawn_egg";
+    /** Finds a plain trial vault numbers too; its other finds only count (Brennan, 2026-12-13). */
+    static final Set<String> TRIAL_NUMBERED_IDS = Set.of("minecraft:trident");
 
     /** The vault's type, as the relay names it. */
     public enum Kind {
@@ -33,7 +36,7 @@ public final class VaultRarity {
             return wire;
         }
 
-        /** Ominous and green finds show their number; a plain trial vault's only count. */
+        /** Ominous and green finds show their number; a plain trial vault's only count ({@link #isNumbered}). */
         public boolean numbered() {
             return this != TRIAL && this != TRIBUTE;
         }
@@ -43,6 +46,11 @@ public final class VaultRarity {
 
     public static boolean isRare(ResourceLocation itemId) {
         return RARE_IDS.contains(itemId.toString()) || itemId.getPath().endsWith(SPAWN_EGG_SUFFIX);
+    }
+
+    /** Whether a rare find of {@code itemId} from a {@code kind} vault carries its number. */
+    public static boolean isNumbered(Kind kind, ResourceLocation itemId) {
+        return kind.numbered() || (kind == Kind.TRIAL && TRIAL_NUMBERED_IDS.contains(itemId.toString()));
     }
 
     /** Green wins: a green vault never sets ominous, but a hand-edited state might set both. */
