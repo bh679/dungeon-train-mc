@@ -19284,6 +19284,22 @@
       ]
     }
   },
+  "gui.dungeontrain.perks.stat.stack_size_range": {
+    "1": {
+      "label": "the smallest stack, a number of items",
+      "examples": [
+        "2",
+        "16"
+      ]
+    },
+    "2": {
+      "label": "the largest stack, a number of items",
+      "examples": [
+        "8",
+        "64"
+      ]
+    }
+  },
   "gui.dungeontrain.perks.stat.next_at": {
     "1": {
       "label": "a number of perk points",
