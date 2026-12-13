@@ -35,6 +35,7 @@ public final class ArchiveBotModel extends HierarchicalModel<ArchiveBotEntity> {
 
     private final ModelPart root;
     private final ModelPart head;
+    private final ModelPart lamp;
     private final ModelPart body;
     private final ModelPart rightArm;
     private final ModelPart leftArm;
@@ -44,6 +45,7 @@ public final class ArchiveBotModel extends HierarchicalModel<ArchiveBotEntity> {
     public ArchiveBotModel(ModelPart root) {
         this.root = root;
         this.head = root.getChild("head");
+        this.lamp = head.getChild("lamp");
         this.body = root.getChild("body");
         this.rightArm = root.getChild("right_arm");
         this.leftArm = root.getChild("left_arm");
@@ -57,18 +59,21 @@ public final class ArchiveBotModel extends HierarchicalModel<ArchiveBotEntity> {
 
         // Head: two overlapping shells give the cut front corners; the core is inset a hair so the
         // shared faces don't z-fight. Crown swell on top, three shrinking steps round off the back.
-        parts.addOrReplaceChild("head", CubeListBuilder.create()
+        PartDefinition head = parts.addOrReplaceChild("head", CubeListBuilder.create()
                         .texOffs(0, 0).addBox(-4.0f, -7.0f, -3.98f, 8, 7, 4.96f)
                         .texOffs(0, 12).addBox(-4.5f, -6.5f, -4.0f, 9, 6, 5)
                         .texOffs(30, 0).addBox(-3.5f, -6.0f, -5.0f, 7, 4, 1)
                         .texOffs(30, 6).addBox(-3.5f, -8.0f, -2.5f, 7, 1, 3)
                         .texOffs(30, 12).addBox(-4.0f, -6.5f, 1.0f, 8, 6, 1)
                         .texOffs(48, 0).addBox(-3.5f, -5.5f, 2.0f, 7, 4, 1)
-                        .texOffs(48, 6).addBox(-2.5f, -4.5f, 3.0f, 5, 2, 1)
-                        // Lamp post, inset a hair so its foot doesn't share the crown's side face.
+                        .texOffs(48, 6).addBox(-2.5f, -4.5f, 3.0f, 5, 2, 1),
+                PartPose.offset(0.0f, NECK_Y, 0.0f));
+        // Lamp post (inset a hair so its foot doesn't share the crown's side face) and shade: their own
+        // part so a full-head hat can hide them.
+        head.addOrReplaceChild("lamp", CubeListBuilder.create()
                         .texOffs(52, 24).addBox(2.48f, -9.0f, -1.0f, 1, 2, 1)
                         .texOffs(52, 28).addBox(0.5f, -9.5f, -3.0f, 3, 1, 2),
-                PartPose.offset(0.0f, NECK_Y, 0.0f));
+                PartPose.ZERO);
 
         PartDefinition body = parts.addOrReplaceChild("body", CubeListBuilder.create()
                         .texOffs(0, 24).addBox(-3.0f, 0.0f, -2.0f, 6, 4, 4),
@@ -108,6 +113,7 @@ public final class ArchiveBotModel extends HierarchicalModel<ArchiveBotEntity> {
                           float netHeadYaw, float headPitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
 
+        lamp.visible = !robot.hat().coversLamp();
         head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
         head.xRot = headPitch * Mth.DEG_TO_RAD;
 

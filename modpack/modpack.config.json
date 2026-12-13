@@ -754,15 +754,15 @@
       "mod_ids": [
         "dtmodverify"
       ],
-      "sha1": "f28a569b045aee383ceccec2321c5275863e3d26",
+      "sha1": "959e34a94f0d6e4db1f00c9e6521c4821c3375ef",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1738856,
-      "file_id": 9434611,
+      "file_id": 10268812,
       "required": true,
       "dependency_type": "required",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "gradle_property": "dtmodverify_min_version",
       "curseforge_only": true
     },
@@ -844,15 +844,15 @@
       "mod_ids": [
         "dungeontotems"
       ],
-      "sha1": "ca270dc4e2533cba7a9d5b808a6ff385ac1312e4",
+      "sha1": "4360239d31db880aad8022f05326f54170e5ef21",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1800270,
-      "file_id": 10053483,
+      "file_id": 10268804,
       "required": true,
       "dependency_type": "required",
-      "version": "0.31.0",
+      "version": "0.32.0",
       "gradle_property": "dungeontotems_min_version",
       "curseforge_only": true
     },
