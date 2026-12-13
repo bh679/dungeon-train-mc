@@ -21,7 +21,7 @@ public final class CrafterRank {
     }
 
     public static int enchantCost(Entity e) { return of(e, CrafterPerks.ENCHANT_COST); }
-    public static int cookingTime(Entity e) { return of(e, CrafterPerks.COOKING_TIME); }
+    public static int eatingSpeed(Entity e) { return of(e, CrafterPerks.EATING_SPEED); }
     public static int reenchant(Entity e) { return of(e, CrafterPerks.RE_ENCHANT); }
     public static int enchantMax(Entity e) { return of(e, CrafterPerks.ENCHANT_MAX); }
     public static int enchantBonus(Entity e) { return of(e, CrafterPerks.ENCHANT_BONUS); }

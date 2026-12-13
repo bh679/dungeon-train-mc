@@ -154,7 +154,8 @@
     3254,
     3253,
     3291,
-    3299
+    3299,
+    3304
   ],
   "entries": [
     "alchemist-perks",
@@ -307,6 +308,7 @@
     "coming-soon-tier-one-counts-for-nothing",
     "perks-show-as-effects",
     "perks-always-in-the-sky",
-    "perks-effect-only-when-it-has-something"
+    "perks-effect-only-when-it-has-something",
+    "eating-speed-replaces-cooking-time"
   ]
 }
