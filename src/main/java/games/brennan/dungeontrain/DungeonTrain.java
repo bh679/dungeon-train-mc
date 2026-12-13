@@ -703,10 +703,12 @@ public class DungeonTrain {
             // The per-answer form DP actually calls: the same version, led by a dot for how current
             // that build is, then who is answering — their language, how modded the game is, how
             // many games they have played — and how many times they have now answered this question.
+            // A bug answer that uploads logs ends with its report id (SurveyAnswerReportId).
             // Server thread, behind DP's network-consent gate.
             @Override public String surveyEmbedFooter(UUID playerId, String clientLanguage, int timesAnswered) {
                 LatestReleaseCache.refreshIfStale();
-                return SurveyTag.forPlayer(playerId, clientLanguage, timesAnswered);
+                return games.brennan.dungeontrain.discord.SurveyAnswerReportId.appendTo(
+                        SurveyTag.forPlayer(playerId, clientLanguage, timesAnswered));
             }
         });
 
