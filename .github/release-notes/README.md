@@ -39,8 +39,12 @@ Never hand-edit either place; use the scripts below.
 ```
 Gate 3 merge (agent, on the feature branch)
    └─ scripts/release-notes/append-entry.py
-        writes unreleased/<id>.json (released:false, version = post-merge mod_version)
+        writes unreleased/<id>.json (released:false, version = provisional post-merge mod_version)
         → one new file in the PR diff, reviewed at the gate, squash-merged atomically
+
+version-bump.yml (CI, after the squash lands on main)
+   └─ scripts/ci/version-bump.sh bumps main, then restamp-merged.py sets `version` on the entries
+      that merge added to the number main really got (a raced push re-syncs and retries, so parallel merges never share one)
 
 Release (agent → CLAUDE.md "Releasing")
    ├─ scripts/release-notes/render-unreleased.py   → Markdown of every released:false entry
@@ -96,7 +100,7 @@ object, with `id` matching the file name.
 | Field | Required | Notes |
 |---|---|---|
 | `id` | yes | Unique slug `^[a-z0-9][a-z0-9_-]*$`. Duplicate ids are refused. |
-| `version` | yes | `X.Y.Z` the merge ships as (computed = same rule as `version-bump.yml`). Descriptive only. |
+| `version` | yes | `X.Y.Z` the merge ships as. `append-entry.py` guesses it on the branch; `version-bump.yml` restamps it with the bump the merge actually got (`restamp-merged.py`). Descriptive only. |
 | `type` | yes | One of `feat, fix, content, perf, refactor, chore, docs, ci, test`. |
 | `tags` | yes | Player-facing classification the in-game Versions page filters by, chosen by the agent from context (see [Tags](#tags)). The type-derived tag is always present (chore/ci/refactor/docs/test derive `internal`), so it is never empty. |
 | `title` | yes | Short headline. |
