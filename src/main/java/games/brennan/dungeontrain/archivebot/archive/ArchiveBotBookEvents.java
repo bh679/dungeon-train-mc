@@ -44,10 +44,17 @@ public final class ArchiveBotBookEvents {
 
     private static final Map<UUID, Pending> PENDING_SORT = new ConcurrentHashMap<>();
 
+    /** Unlocks earned while the screen was closed, shown on the next open. */
+    private static final ArchiveCelebrations CELEBRATIONS = new ArchiveCelebrations();
+
     private ArchiveBotBookEvents() {}
 
-    /** Called by the bot after it accepts {@code book} and before it takes it from the hand. No-throw. */
-    public static void onBookReceived(ServerPlayer player, ArchiveBotEntity bot, ItemStack book, boolean uploadedAsOwn) {
+    /**
+     * Called by the bot after it accepts {@code book} and before it takes it from the hand. No-throw.
+     * Returns true when the book unlocked a program. The screen stays closed: an unlock is shown the
+     * next time the player opens it.
+     */
+    public static boolean onBookReceived(ServerPlayer player, ArchiveBotEntity bot, ItemStack book, boolean uploadedAsOwn) {
         try {
             UUID id = player.getUUID();
             ArchiveRecord record = ArchiveStore.read(id);
@@ -64,9 +71,13 @@ public final class ArchiveBotBookEvents {
                 pending = new Pending(keyOf(book), titleOf(book));
                 PENDING_SORT.put(id, pending);
             }
-            send(player, bot, unlocked.map(ArchiveProgram::id).orElse(""), pending);
+            String unlockedId = unlocked.map(ArchiveProgram::id).orElse("");
+            if (bot.isReader(player)) send(player, bot, unlockedId, pending);
+            else CELEBRATIONS.remember(id, unlockedId);
+            return unlocked.isPresent();
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Archive: hand-over bookkeeping failed: {}", e.toString());
+            return false;
         }
     }
 
@@ -105,7 +116,7 @@ public final class ArchiveBotBookEvents {
      * titles; when they arrive the screen gets the data again.
      */
     public static void sendState(ServerPlayer player, ArchiveBotEntity bot, String justUnlocked) {
-        send(player, bot, justUnlocked, PENDING_SORT.get(player.getUUID()));
+        send(player, bot, CELEBRATIONS.take(player.getUUID(), justUnlocked), PENDING_SORT.get(player.getUUID()));
         refreshReads(player, bot);
     }
 
@@ -149,7 +160,7 @@ public final class ArchiveBotBookEvents {
         if (take <= 0) return 0;
         held.shrink(take);
         ArchiveStore.save(id, record.withHandedIn(take, player.getRandom()));
-        send(player, bot, "", PENDING_SORT.get(id));
+        if (bot.isReader(player)) send(player, bot, "", PENDING_SORT.get(id));
         return take;
     }
 

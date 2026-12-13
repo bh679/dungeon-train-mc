@@ -64,4 +64,13 @@ class ArchiveIntroTest {
         int half = count(start + ArchiveIntro.DISSOLVE_MS / 2, cell);
         assertTrue(half > all / 4 && half < all * 3 / 4, "about half at the middle: " + half);
     }
+
+    @Test
+    void afterAGiftTheHeartReplacesTheLoadingLines() {
+        ArchiveBotFaces.Frame heart = new ArchiveBotFaces.Frame(ArchiveBotFaces.Face.HAPPY, ArchiveBotFaces.HEART_FRAME);
+        assertEquals(ArchiveBotFaces.Face.IDLE1, ArchiveIntro.frame(100, true).face());
+        assertEquals(heart, ArchiveIntro.frame(ArchiveIntro.FACE_MS, true));
+        assertEquals(heart, ArchiveIntro.frame(ArchiveIntro.OUT_FROM_MS - 1, true));
+        assertEquals(ArchiveBotFaces.Face.MENU, ArchiveIntro.frame(ArchiveIntro.FACE_MS, false).face());
+    }
 }
