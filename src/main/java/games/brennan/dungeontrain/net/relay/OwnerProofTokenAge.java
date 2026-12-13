@@ -3,9 +3,9 @@ package games.brennan.dungeontrain.net.relay;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import games.brennan.dungeontrain.util.StrictBase64;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.Locale;
 
 /**
@@ -39,12 +39,19 @@ public final class OwnerProofTokenAge {
         String[] parts = token.split("\\.");
         if (parts.length != 3 || parts[1].isEmpty()) return null;
         try {
-            byte[] raw = Base64.getUrlDecoder().decode(parts[1]);
+            byte[] raw = StrictBase64.decode(standardBase64(parts[1]));
             JsonElement e = JsonParser.parseString(new String(raw, StandardCharsets.UTF_8));
             return e.isJsonObject() ? e.getAsJsonObject() : null;
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** A JWT segment is unpadded URL-safe Base64; StrictBase64 takes only the padded standard form. */
+    static String standardBase64(String urlSafe) {
+        StringBuilder sb = new StringBuilder(urlSafe.replace('-', '+').replace('_', '/'));
+        while (sb.length() % 4 != 0) sb.append('=');
+        return sb.toString();
     }
 
     private static long seconds(JsonObject o, String key) {
