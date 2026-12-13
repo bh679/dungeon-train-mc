@@ -5,6 +5,7 @@ package games.brennan.dungeontrain.client.archivebot;
  * (an 8 by 7 core over a 9 by 6 shell) and a 7 by 4 screen one pixel in from the top and sides, a
  * name plate, the book slot and a power light on the 2-pixel chin. Kept at those proportions whatever
  * the window's shape; the case is drawn in chunky pixels, the screen inside at full resolution.
+ * Nothing is painted around the head: the screen's background (the dimmed world) shows there.
  */
 final class ArchiveFrame {
 
@@ -18,7 +19,6 @@ final class ArchiveFrame {
     static final int PLATE_INK = 0xFF3A352A;
     static final int GLINT = 0xFFFFF2CC;
     static final int LED = 0xFF5BD35B;
-    static final int BACKDROP = 0xFF15161A;
     private static final int SCANLINE = 0x38000000;
 
     /** Head front in model pixels. */
@@ -47,7 +47,6 @@ final class ArchiveFrame {
     }
 
     static Glass paint(ArchiveCanvas c, int width, int height, String name) {
-        c.fill(0, 0, width, height, BACKDROP);
         int u = unit(width, height);
         int px = chunk(u);
         int hw = u * HEAD_W;
