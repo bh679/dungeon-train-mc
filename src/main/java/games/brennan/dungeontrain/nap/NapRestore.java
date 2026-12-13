@@ -74,9 +74,26 @@ public final class NapRestore {
         } catch (IOException e) {
             return Outcome.refused(Refusal.BAD_FILE);
         }
-        if (store.hasFile(player, target)) return Outcome.refused(Refusal.SLOT_TAKEN);
+        if (store.hasFile(player, target) && !holdsSameUnwakeableNap(store, player, target, nap.napId())) {
+            return Outcome.refused(Refusal.SLOT_TAKEN);
+        }
         if (!nap.levelId().isEmpty() && worldExists.test(nap.levelId())) return Outcome.refused(Refusal.RUN_IN_PROGRESS);
         return new Outcome(new Prepared(player, target, nap), null);
+    }
+
+    /**
+     * Whether the slot's file is this very nap, but one that can't wake here: copied in from another
+     * computer, or its seal no longer checks out. That is the lost nap the restore is for, so the restore
+     * may replace it. A nap that can still wake, or any other nap, keeps the slot.
+     */
+    static boolean holdsSameUnwakeableNap(NapStore store, UUID player, String slot, UUID napId) {
+        if (store.loadChecked(player, slot).isPresent()) return false;
+        try {
+            NapSnapshot there = read(java.nio.file.Files.readAllBytes(store.fileFor(player, slot)));
+            return there != null && there.napId().equals(napId);
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     /** Writes a prepared nap as its slot's waiting nap, sealed under this install's key. */

@@ -121,6 +121,46 @@ final class NapRestoreTest {
     }
 
     @Test
+    @DisplayName("the same nap copied in from the old computer, which can't wake here, is replaced and then wakes")
+    void replacesItsOwnUnwakeableCopy(@TempDir Path oldRoot, @TempDir Path oldKey, @TempDir Path root, @TempDir Path key) throws Exception {
+        UUID player = UUID.randomUUID();
+        NapSnapshot nap = ranked("World 1700000000105");
+        byte[] file = backedUp(oldRoot, oldKey, player, SLOT, nap);
+
+        InstallKey.useDirectoryForTests(key);
+        NapStore store = new NapStore(root);
+        Files.createDirectories(store.fileFor(player, SLOT).getParent());
+        Files.write(store.fileFor(player, SLOT), file);
+        assertFalse(store.loadChecked(player, SLOT).isPresent(), "the copy can't wake here");
+
+        NapRestore.Outcome out = NapRestore.prepare(store, player, SLOT, nap.napId(), false, file,
+            NapRestore.sha256(file), NO_WORLDS);
+        assertNull(out.refusal());
+        NapRestore.apply(store, out.prepared());
+        Optional<NapStore.Loaded> woke = store.loadChecked(player, SLOT);
+        assertTrue(woke.isPresent());
+        assertEquals(nap.napId(), woke.get().nap().napId());
+    }
+
+    @Test
+    @DisplayName("a different nap that can't wake still keeps its slot")
+    void otherUnwakeableNapKeepsSlot(@TempDir Path oldRoot, @TempDir Path oldKey, @TempDir Path root, @TempDir Path key) throws Exception {
+        UUID player = UUID.randomUUID();
+        NapSnapshot nap = ranked("World 1700000000106");
+        byte[] file = backedUp(oldRoot, oldKey, player, SLOT, nap);
+        byte[] other = backedUp(oldRoot, oldKey, player, SLOT, ranked("World 1700000000107"));
+
+        InstallKey.useDirectoryForTests(key);
+        NapStore store = new NapStore(root);
+        Files.createDirectories(store.fileFor(player, SLOT).getParent());
+        Files.write(store.fileFor(player, SLOT), other);
+        NapRestore.Outcome out = NapRestore.prepare(store, player, SLOT, nap.napId(), false, file,
+            NapRestore.sha256(file), NO_WORLDS);
+        assertEquals(NapRestore.Refusal.SLOT_TAKEN, out.refusal());
+        assertArrayEquals(other, Files.readAllBytes(store.fileFor(player, SLOT)));
+    }
+
+    @Test
     @DisplayName("refused while the world the nap was taken in is still on disk")
     void refusesWhenItsWorldStillExists(@TempDir Path oldRoot, @TempDir Path oldKey, @TempDir Path root, @TempDir Path key) throws Exception {
         UUID player = UUID.randomUUID();
