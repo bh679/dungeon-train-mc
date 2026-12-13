@@ -123,6 +123,10 @@ public final class MarketKeyClient {
                     .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
                     .build();
                 HttpResponse<String> res = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+                if (res.statusCode() == 403) {
+                    // The relay refused this proof (a pass whose chain ended, or a rotated key): prove afresh next time.
+                    games.brennan.dungeontrain.net.relay.OwnerProofPass.shared().refused(baseUrl, uuid, serverId);
+                }
                 if (res.statusCode() != 200) return "";
                 JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
                 return o.has("secret") ? o.get("secret").getAsString() : "";

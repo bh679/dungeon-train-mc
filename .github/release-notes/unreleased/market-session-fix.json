@@ -1,0 +1,16 @@
+{
+  "id": "market-session-fix",
+  "version": "0.2376.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Market fix",
+  "summary": "The market keeps working through long play sessions.",
+  "highlights": [],
+  "pr": 3300,
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

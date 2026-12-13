@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.builder.relay;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.net.relay.OwnerProofCooldown;
+import games.brennan.dungeontrain.net.relay.OwnerProofPass;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -60,6 +61,7 @@ public final class RelayOwnerProof {
      */
     public static void forgetRefused(String baseUrl, UUID uuid, String serverId) {
         if (baseUrl == null || uuid == null || serverId == null) return;
+        OwnerProofPass.shared().refused(baseUrl, uuid, serverId);
         CACHE.computeIfPresent(baseUrl + "|" + uuid,
             (k, c) -> serverId.equals(c.proof().serverId()) ? null : c);
     }
@@ -102,7 +104,10 @@ public final class RelayOwnerProof {
             return CompletableFuture.completedFuture(hit.proof());
         }
         // Held back after a failed join (OwnerProofCooldown): no relay challenge, no Mojang call.
-        if (OwnerProofCooldown.shared().blocked()) return CompletableFuture.completedFuture(null);
+        // A held proof pass needs neither (OwnerProofPass).
+        if (OwnerProofCooldown.shared().blocked() && !OwnerProofPass.shared().has(baseUrl, uuid)) {
+            return CompletableFuture.completedFuture(null);
+        }
         return shared(key, () -> games.brennan.dungeontrain.client.OwnerProofJoin.prove(uuid, baseUrl)
                 .thenApply(serverId -> {
                     if (serverId == null || serverId.isEmpty()) return null;
