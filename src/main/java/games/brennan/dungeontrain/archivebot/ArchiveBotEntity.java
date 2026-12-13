@@ -127,6 +127,8 @@ public class ArchiveBotEntity extends PathfinderMob {
     @Nullable
     private UUID pendingOpen;
     private int pendingOpenTicks;
+    /** Players who handed this bot something since they last opened it: their next opening shows a heart. */
+    private final java.util.Set<UUID> giftedSinceOpen = new java.util.HashSet<>();
     /** Whether this bot's hat has been rolled or loaded; a bot rolls once in its life. */
     private boolean hatRolled;
 
@@ -424,7 +426,7 @@ public class ArchiveBotEntity extends PathfinderMob {
         if (reader != null && !player.getUUID().equals(reader)) releaseReader(true);
         reader = player.getUUID();
         getNavigation().stop();
-        PacketDistributor.sendToPlayer(player, new OpenArchivePacket(getId(), intro));
+        PacketDistributor.sendToPlayer(player, new OpenArchivePacket(getId(), intro, giftedSinceOpen.remove(player.getUUID())));
     }
 
     private void handOver(ServerPlayer player, ItemStack held) {
@@ -454,6 +456,7 @@ public class ArchiveBotEntity extends PathfinderMob {
         getLookControl().setLookAt(player, 30f, 30f);
         if (ArchiveBotBookEvents.onRequestItems(player, this, held) > 0) {
             receiveTicks = RECEIVE_TICKS;
+            giftedSinceOpen.add(player.getUUID());
             playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8f, 1.4f);
         }
     }
@@ -465,6 +468,7 @@ public class ArchiveBotEntity extends PathfinderMob {
 
     private void keep(ServerPlayer player, ItemStack held, boolean uploaded) {
         receiveTicks = RECEIVE_TICKS;
+        giftedSinceOpen.add(player.getUUID());
         onBookAccepted(player, held, uploaded);
         ItemStack book = held.split(1);
         books.add(book);
