@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.hack;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.market.MarketWire;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.HackPromptPacket;
 import games.brennan.dungeontrain.net.relay.RelayOutbox;
@@ -468,7 +469,8 @@ public final class HackReports {
         if (stack == null || stack.isEmpty()) return null;
         JsonObject item = new JsonObject();
         item.addProperty("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-        item.addProperty("name", clip(stack.getHoverName().getString(), 100));
+        // English when the game's language system named it (the relay translates a custom name instead).
+        item.addProperty("name", clip(MarketWire.englishName(stack), 100));
         item.addProperty("fingerprint", incidentKey(stack));
         long flaggedAt = flaggedAt(stack);
         if (flaggedAt > 0) item.addProperty("flaggedAt", flaggedAt);
