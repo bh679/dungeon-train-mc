@@ -7121,7 +7121,7 @@
   "gui.dungeontrain.archive.purpose.other": "その他",
   "gui.dungeontrain.archive.program.my_stats": "自分の統計",
   "gui.dungeontrain.archive.program.my_stats.desc": "全ライフの合計。",
-  "gui.dungeontrain.archive.program.my_stats.how": "アーカイブボットに統計の本を渡す",
+  "gui.dungeontrain.archive.program.my_stats.how": "アーカイブボットに本「A Note From Faulthurst」を渡す",
   "gui.dungeontrain.archive.program.life_stats": "ライフ統計",
   "gui.dungeontrain.archive.program.life_stats.desc": "このライフの車両、距離、乗車時間、読んだ本。",
   "gui.dungeontrain.archive.program.life_stats.how": "アーカイブボットに本を渡す",
