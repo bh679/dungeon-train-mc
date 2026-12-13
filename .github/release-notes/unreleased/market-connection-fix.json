@@ -1,0 +1,15 @@
+{
+  "id": "market-connection-fix",
+  "version": "0.2372.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Market fix",
+  "summary": "The market copes better when it can't reach the trading post.",
+  "highlights": [],
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
