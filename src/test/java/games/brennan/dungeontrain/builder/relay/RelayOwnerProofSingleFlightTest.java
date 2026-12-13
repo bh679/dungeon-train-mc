@@ -71,5 +71,8 @@ class RelayOwnerProofSingleFlightTest {
             .get(5, TimeUnit.SECONDS));
         assertNull(RelayOwnerProof.shared(key, () -> { throw new IllegalStateException("y"); })
             .get(5, TimeUnit.SECONDS));
+        assertNull(RelayOwnerProof.shared(key, () -> { throw new NoClassDefFoundError("z"); })
+            .get(5, TimeUnit.SECONDS));
+        assertNull(RelayOwnerProof.shared(key, () -> null).get(5, TimeUnit.SECONDS));
     }
 }

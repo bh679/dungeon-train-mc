@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.client;
 
-import com.mojang.authlib.exceptions.InvalidCredentialsException;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.net.relay.OwnerProofCooldown;
 import games.brennan.dungeontrain.net.relay.OwnerProofCooldown.Outcome;
@@ -71,13 +70,15 @@ public final class OwnerProofJoin {
             if (user.getType() != User.Type.MSA) return Outcome.SKIPPED;   // offline/legacy: nothing Mojang can vouch for
             if (!user.getProfileId().equals(expected)) return Outcome.SKIPPED;
             mc.getMinecraftSessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
-        } catch (InvalidCredentialsException e) {
-            LOGGER.info("[DungeonTrain] Relay owner proof: Mojang refused the session join — {} ({})",
-                e.toString(), tokenAge());
-            return Outcome.REFUSED;
         } catch (Throwable t) {
-            LOGGER.info("[DungeonTrain] Relay owner proof: session join failed — {}", t.toString());
-            return Outcome.FAILED;
+            Outcome outcome = OwnerProofCooldown.classify(t);
+            if (outcome == Outcome.REFUSED) {
+                LOGGER.info("[DungeonTrain] Relay owner proof: Mojang refused the session join — {} ({})",
+                    t.toString(), tokenAge());
+            } else {
+                LOGGER.info("[DungeonTrain] Relay owner proof: session join failed — {}", t.toString());
+            }
+            return outcome;
         }
         if (BASELINE_LOGGED.compareAndSet(false, true)) {
             LOGGER.info("[DungeonTrain] Relay owner proof: first session join OK ({})", tokenAge());

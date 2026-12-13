@@ -97,6 +97,15 @@ public final class OwnerProofCooldown {
         }
     }
 
+    /**
+     * What a {@code joinServer} exception means. authlib turns Mojang's 403 ForbiddenOperationException
+     * (a token it no longer accepts) and 401 into {@code InvalidCredentialsException}; a 429 or anything
+     * else arrives as some other exception, which is not a verdict on the token.
+     */
+    public static Outcome classify(Throwable t) {
+        return t instanceof com.mojang.authlib.exceptions.InvalidCredentialsException ? Outcome.REFUSED : Outcome.FAILED;
+    }
+
     private void arm(long waitMs, String why) {
         blockedUntil = clock.getAsLong() + waitMs;
         LOGGER.info("[DungeonTrain] Relay owner proof: {}; holding further attempts for {}s", why, waitMs / 1000L);

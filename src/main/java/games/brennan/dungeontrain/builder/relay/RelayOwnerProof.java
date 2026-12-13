@@ -130,9 +130,10 @@ public final class RelayOwnerProof {
         CompletableFuture<SharedCarriageClient.OwnerProof> fetch;
         try {
             fetch = start.get();
-        } catch (RuntimeException e) {
-            fetch = CompletableFuture.completedFuture(null);
+        } catch (Throwable t) {   // even an Error: an unfinished slot would hang every later caller
+            fetch = null;
         }
+        if (fetch == null) fetch = CompletableFuture.completedFuture(null);
         fetch.whenComplete((p, t) -> {
             PENDING.remove(key, slot);
             slot.complete(t == null ? p : null);

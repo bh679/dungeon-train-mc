@@ -127,4 +127,15 @@ class OwnerProofCooldownTest {
         assertTrue(f.isDone());
         assertEquals("", f.join());
     }
+
+    @Test
+    void onlyACredentialRefusalCountsAsRefused() {
+        assertEquals(Outcome.REFUSED, OwnerProofCooldown.classify(
+            new com.mojang.authlib.exceptions.InvalidCredentialsException("ForbiddenOperationException")));
+        assertEquals(Outcome.FAILED, OwnerProofCooldown.classify(
+            new com.mojang.authlib.exceptions.AuthenticationUnavailableException("Status: 503")));
+        assertEquals(Outcome.FAILED, OwnerProofCooldown.classify(
+            new com.mojang.authlib.exceptions.AuthenticationException("TooManyRequestsException")));
+        assertEquals(Outcome.FAILED, OwnerProofCooldown.classify(new java.io.IOException("timeout")));
+    }
 }
