@@ -1,0 +1,17 @@
+{
+  "id": "trial-vault-trident-numbers",
+  "version": "0.2357.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Numbered trial vault tridents",
+  "summary": "A trident pulled from a trial vault now carries its find number, so you can see how many came before yours.",
+  "highlights": [],
+  "pr": 3276,
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
