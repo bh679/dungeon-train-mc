@@ -2315,6 +2315,12 @@ public final class PortalCarriageBuilder {
         // what a cell's VariantCopyScope is asked about, and the one thing about this stamp the
         // scope can distinguish.
         boolean baseTile = PortalRoomTiling.Tile.BASE.equals(tile);
+        // The room's difficulty, read from pairKey (the entry corridor's real carriage index), the
+        // same frame its loot and PortalRoomMobs use. Mob entries whose authored band excludes it
+        // are dropped before the roll, as an ordinary carriage's are; rolling untiered let a room's
+        // late-game eggs (an elder guardian set to min 50) spawn from the very first level.
+        // Position + config only, so twin and exit copies still roll identically.
+        final int diffTier = games.brennan.dungeontrain.difficulty.DifficultyProgression.positionTier(pairKey);
         java.util.function.Predicate<BlockPos> within = games.brennan.dungeontrain.editor.GrowthPass
             .inside(roomOrigin, size.getX(), size.getY(), size.getZ()).and(pos -> !mask.covers(pos));
         // Connect styles (fence / wall / pane Auto or Lock) resolve when this scope closes, once the
@@ -2341,8 +2347,17 @@ public final class PortalCarriageBuilder {
                 // javadoc), so "untouched" put a random entry — often a stage block — in every
                 // copy. The roll is skipped, so the cell draws nothing from the seed here.
                 VariantState picked = sidecar.copyScopeAt(local).pickFor(baseTile,
-                    () -> sidecar.resolve(local, worldSeed, cellIndex));
-                if (picked == null) continue;
+                    () -> sidecar.resolve(local, worldSeed, cellIndex, diffTier));
+                if (picked == null) {
+                    // Every candidate was a mob out of band at this difficulty: the cell stays empty
+                    // rather than keeping the template block (an editor-preview pick, often the egg's
+                    // placeholder). Same as StairsPlatformStamp: a cell that is empty untiered too
+                    // is left alone, as before.
+                    if (sidecar.resolve(local, worldSeed, cellIndex) != null) {
+                        SilentBlockOps.setBlockSilentNoCascade(level, world, Blocks.AIR.defaultBlockState(), null);
+                    }
+                    continue;
+                }
                 // Every write below goes through the entry's authored facing / half / toggle, as the
                 // carriage stamp does — writing the captured state alone ignored the menu's T/B pick.
                 final int lockId = sidecar.lockIdAt(local);

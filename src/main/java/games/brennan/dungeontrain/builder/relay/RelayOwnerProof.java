@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.builder.relay;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.net.relay.OwnerProofCooldown;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,6 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 /**
  * Prove to the relay that a player really is the Minecraft account behind their uuid, so it will
@@ -99,12 +101,11 @@ public final class RelayOwnerProof {
         if (hit != null && hit.expiresAt() > System.currentTimeMillis()) {
             return CompletableFuture.completedFuture(hit.proof());
         }
-        CompletableFuture<SharedCarriageClient.OwnerProof> pending = PENDING.get(key);
-        if (pending != null) return pending;
-        CompletableFuture<SharedCarriageClient.OwnerProof> fetch = SharedCarriageClient.ownerProofChallenge(uuid.toString(), baseUrl)
-                .thenApplyAsync(serverId -> {
+        // Held back after a failed join (OwnerProofCooldown): no relay challenge, no Mojang call.
+        if (OwnerProofCooldown.shared().blocked()) return CompletableFuture.completedFuture(null);
+        return shared(key, () -> games.brennan.dungeontrain.client.OwnerProofJoin.prove(uuid, baseUrl)
+                .thenApply(serverId -> {
                     if (serverId == null || serverId.isEmpty()) return null;
-                    if (!games.brennan.dungeontrain.client.OwnerProofJoin.join(uuid, serverId)) return null;
                     SharedCarriageClient.OwnerProof proof = new SharedCarriageClient.OwnerProof(name, serverId);
                     CACHE.put(key, new Cached(proof, System.currentTimeMillis() + CACHE_MS));
                     return proof;
@@ -112,9 +113,31 @@ public final class RelayOwnerProof {
                 .exceptionally(t -> {
                     LOGGER.info("[DungeonTrain] Relay owner proof: none for {} — {}", name, t.toString());
                     return null;
-                });
-        PENDING.put(key, fetch);
-        fetch.whenComplete((p, t) -> PENDING.remove(key, fetch));
-        return fetch;
+                }));
+    }
+
+    /**
+     * Single-flight per key: callers arriving while a proof for {@code key} is in flight share it, and
+     * only the first starts {@code start}. The slot is claimed before anything runs, so two callers can
+     * never both start one (the old get-then-put could), and a fetch that completes at once can't
+     * remove its slot from inside the map update.
+     */
+    static CompletableFuture<SharedCarriageClient.OwnerProof> shared(
+            String key, Supplier<CompletableFuture<SharedCarriageClient.OwnerProof>> start) {
+        CompletableFuture<SharedCarriageClient.OwnerProof> slot = new CompletableFuture<>();
+        CompletableFuture<SharedCarriageClient.OwnerProof> existing = PENDING.putIfAbsent(key, slot);
+        if (existing != null) return existing;
+        CompletableFuture<SharedCarriageClient.OwnerProof> fetch;
+        try {
+            fetch = start.get();
+        } catch (Throwable t) {   // even an Error: an unfinished slot would hang every later caller
+            fetch = null;
+        }
+        if (fetch == null) fetch = CompletableFuture.completedFuture(null);
+        fetch.whenComplete((p, t) -> {
+            PENDING.remove(key, slot);
+            slot.complete(t == null ? p : null);
+        });
+        return slot;
     }
 }

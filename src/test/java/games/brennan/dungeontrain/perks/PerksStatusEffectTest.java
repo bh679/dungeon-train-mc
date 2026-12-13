@@ -31,13 +31,34 @@ class PerksStatusEffectTest {
 
     private static final PerkTree TREE = PerkTreeLoader.parse(new StringReader(FIXTURE));
 
+    /** Health has a stat from rank 1; Speed's stat only shows from rank 3; the rest have none. */
+    private static List<PerkStats.Stat> stats(String perkId) {
+        return switch (perkId) {
+            case "health" -> List.of(new PerkStats.Stat("hp", n -> n > 0 ? PerkStats.num(n, PerkStats.Unit.PLAIN) : null));
+            case "speed" -> List.of(new PerkStats.Stat("spd", n -> n >= 3 ? PerkStats.num(n, PerkStats.Unit.PLAIN) : null));
+            case "root" -> List.of(new PerkStats.Stat("r", n -> PerkStats.num(1, PerkStats.Unit.PLAIN)));
+            default -> List.of();
+        };
+    }
+
+    private static boolean shows(PerkState state) {
+        return PerksStatusEffect.showsAny(TREE, state, PerksStatusEffectTest::stats);
+    }
+
     @Test
-    @DisplayName("shown only while a perk is held at rank 1+, unlocked")
-    void holdsAny() {
-        assertFalse(PerksStatusEffect.holdsAny(PerkState.EMPTY));
-        assertFalse(PerksStatusEffect.holdsAny(PerkState.of(Map.of("health", 3), Map.of())));
-        assertFalse(PerksStatusEffect.holdsAny(PerkState.of(Map.of(), Map.of("health", 2))));
-        assertTrue(PerksStatusEffect.holdsAny(PerkState.of(Map.of("health", 3), Map.of("health", 1))));
+    @DisplayName("shown only while a held perk has something to show")
+    void showsAny() {
+        assertFalse(shows(PerkState.EMPTY));
+        assertFalse(shows(PerkState.of(Map.of("health", 3), Map.of())));
+        assertFalse(shows(PerkState.of(Map.of(), Map.of("health", 2))));
+        assertTrue(shows(PerkState.of(Map.of("health", 3), Map.of("health", 1))));
+        // held, but nothing in its panel
+        assertFalse(shows(PerkState.of(Map.of("armour", 2), Map.of("armour", 2))));
+        assertFalse(shows(PerkState.of(Map.of("speed", 2), Map.of("speed", 2))));
+        assertTrue(shows(PerkState.of(Map.of("speed", 3), Map.of("speed", 3))));
+        // not in the tree, or the root
+        assertFalse(shows(PerkState.of(Map.of("gone", 2), Map.of("gone", 2))));
+        assertFalse(shows(PerkState.of(Map.of("root", 1), Map.of("root", 1))));
     }
 
     @Test
