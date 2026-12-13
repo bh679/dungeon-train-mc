@@ -1126,6 +1126,23 @@ public final class SharedCarriageClient {
     }
 
     /**
+     * Swap a proven serverId, or a held pass, for a proof pass ({@code POST /carriages/owner-proof/pass},
+     * see {@link OwnerProofPass}). Never completes exceptionally; never logs the pass.
+     */
+    public static CompletableFuture<OwnerProofPass.Answer> ownerProofPass(String uuid, String name,
+                                                                          String serverIdOrPass, String baseUrl) {
+        JsonObject body = new JsonObject();
+        body.addProperty("uuid", uuid == null ? "" : uuid);
+        body.addProperty("name", name == null ? "" : name);
+        body.addProperty("serverId", serverIdOrPass == null ? "" : serverIdOrPass);
+        return post(baseUrl, "/carriages/owner-proof/pass", body).thenApply(resp -> {
+            if (resp == null) return OwnerProofPass.answerOf(0, "");
+            JsonObject o = okJson(resp);
+            return OwnerProofPass.answerOf(resp.statusCode(), o == null ? "" : str(o, "pass"));
+        }).exceptionally(t -> OwnerProofPass.Answer.of(OwnerProofPass.Status.FAILED));
+    }
+
+    /**
      * Pull one build down in full, blocks and all.
      *
      * <p>The blocks are served on {@code ownerUuid} alone — previews and downloads of other creators'

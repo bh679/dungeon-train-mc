@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.net.relay.OwnerProofCooldown;
 import games.brennan.dungeontrain.net.relay.OwnerProofCooldown.Outcome;
 import games.brennan.dungeontrain.net.relay.OwnerProofId;
+import games.brennan.dungeontrain.net.relay.OwnerProofPass;
 import games.brennan.dungeontrain.net.relay.OwnerProofTokenAge;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import net.minecraft.client.Minecraft;
@@ -40,15 +41,30 @@ public final class OwnerProofJoin {
     private OwnerProofJoin() {}
 
     /**
-     * Ask the relay at {@code baseUrl} for a challenge and join it as {@code uuid}. Completes with the
-     * serverId the relay will now accept, or "" when there is none (held back by the cooldown, an
+     * Proof for {@code uuid} on the relay at {@code baseUrl}: this session's proof pass when one is held
+     * ({@link OwnerProofPass}: no Mojang call), else a relay challenge joined as {@code uuid} and swapped for
+     * a pass. Completes with the value the relay will now accept as {@code serverId}, or "" when there is none (held back by the cooldown, an
      * offline account, the relay or Mojang saying no). Never completes exceptionally.
      */
     public static CompletableFuture<String> prove(UUID uuid, String baseUrl) {
         if (uuid == null) return CompletableFuture.completedFuture("");
-        return OwnerProofCooldown.shared().prove(
+        String name = signedInName(uuid);
+        if (name == null) return CompletableFuture.completedFuture("");
+        return OwnerProofPass.shared().obtain(uuid, name, baseUrl, () -> OwnerProofCooldown.shared().prove(
             () -> SharedCarriageClient.ownerProofChallenge(uuid.toString(), baseUrl),
-            serverId -> attempt(uuid, serverId));
+            serverId -> attempt(uuid, serverId)));
+    }
+
+    /** The signed-in account's name when it is {@code uuid}'s, else null (nothing this client can prove). */
+    private static String signedInName(UUID uuid) {
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            User user = mc == null ? null : mc.getUser();
+            if (user == null || !uuid.equals(user.getProfileId())) return null;
+            return user.getName();
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     /**
