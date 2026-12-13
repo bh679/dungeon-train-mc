@@ -140,7 +140,8 @@ public final class UnsupportedModsScreen extends Screen {
                 : FreePlayText.withExplanation("gui.dungeontrain.unsupported_mods.body"),
             inner - ICON - ICON_GAP);
         int bodyH = Math.max(ICON, bodyLines.size() * (this.font.lineHeight + 1));
-        hintLines = this.font.split(Component.translatable(disableFailed
+        // Once a re-check verified everything there is nothing to quit for: no hint.
+        hintLines = clear ? List.of() : this.font.split(Component.translatable(disableFailed
             ? "gui.dungeontrain.unsupported_mods.disable_failed"
             : "gui.dungeontrain.unsupported_mods.live_hint"), inner);
         int hintH = hintLines.size() * (this.font.lineHeight + 1);
@@ -161,6 +162,9 @@ public final class UnsupportedModsScreen extends Screen {
             for (int c = 0; c < COLUMNS; c++) {
                 int index = (scroll + i) * COLUMNS + c;
                 if (index >= mods.size()) break;
+                // A file a re-check verified needs no suggestion.
+                if (rowState(mods.get(index), checkedFiles, checking,
+                        UnapprovedModIntegrity.unverifiedFileOf(mods.get(index).modId()) != null) == RowState.VERIFIED) continue;
                 int buttonX = cellX(c) + cellW() - ICON_BUTTON - 2;
                 int rowY = listY + i * ROW_H + (ROW_H - ICON_BUTTON) / 2;
                 addRenderableWidget(suggestButton(mods.get(index), buttonX, rowY));
@@ -181,7 +185,10 @@ public final class UnsupportedModsScreen extends Screen {
             Button check = addRenderableWidget(new DarkTintedButton(panelX + PAD, buttonY - GAP - BUTTON_H, inner,
                 BUTTON_H, Component.translatable(checking
                     ? "gui.dungeontrain.unsupported_mods.checking"
-                    : "gui.dungeontrain.unsupported_mods.check_again"), b -> startCheck(), 0.45F, 0.60F, 1.25F));
+                    : "gui.dungeontrain.unsupported_mods.check_again"), b -> {
+                        startCheck();
+                        rebuildWidgets();
+                    }, 0.45F, 0.60F, 1.25F));
             check.active = !checking && !clear;
         }
         // Continue is red: carrying on means playing this launch in Free Play. Green once a re-check
@@ -208,7 +215,8 @@ public final class UnsupportedModsScreen extends Screen {
     }
 
     /**
-     * Read the listed unverified files again (or join the check already running). Only rows whose
+     * Read the listed unverified files again (or join the check already running). Callers rebuild the
+     * widgets themselves ({@code init} is already building them). Only rows whose
      * file the runner would re-read take part; a plain unapproved id is not a reading problem.
      */
     private void startCheck() {
@@ -220,7 +228,6 @@ public final class UnsupportedModsScreen extends Screen {
         checkedFiles = Set.copyOf(files);
         checkStartedAt = System.currentTimeMillis();
         UnverifiedFileRecheck.checkNow();
-        if (this.minecraft != null) rebuildWidgets();
     }
 
     /** Is a re-check running, within the screen's patience ({@link #CHECK_CAP_MS})? */
@@ -374,9 +381,12 @@ public final class UnsupportedModsScreen extends Screen {
         int y = listY + visibleRows * ROW_H + GAP;
         int bodyH = bodyLines.size() * (this.font.lineHeight + 1);
         int iconY = y + Math.max(0, (bodyH - ICON) / 2);
-        g.blitSprite(EFFECT_BACKGROUND, textX, iconY, ICON, ICON);
-        g.blit(textX + EFFECT_INSET, iconY + EFFECT_INSET, 0, EFFECT_SPRITE, EFFECT_SPRITE,
-            this.minecraft.getMobEffectTextures().get(ModMobEffects.FREE_PLAY));
+        if (!allClear()) {
+            // The Free Play effect; gone once a re-check verified everything (this launch isn't Free Play).
+            g.blitSprite(EFFECT_BACKGROUND, textX, iconY, ICON, ICON);
+            g.blit(textX + EFFECT_INSET, iconY + EFFECT_INSET, 0, EFFECT_SPRITE, EFFECT_SPRITE,
+                this.minecraft.getMobEffectTextures().get(ModMobEffects.FREE_PLAY));
+        }
         int bodyX = textX + ICON + ICON_GAP;
         for (FormattedCharSequence line : bodyLines) {
             g.drawString(this.font, line, bodyX, y, BODY_COLOUR, false);
