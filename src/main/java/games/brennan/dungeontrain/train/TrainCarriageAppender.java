@@ -6037,8 +6037,26 @@ public final class TrainCarriageAppender {
     public static Integer carriageIndexAt(ServerLevel level, ServerPlayer player, CarriageDims dims) {
         Trains.Carriage group = groupAt(level, player);
         if (group == null) return null;
+        return clampedIndexIn(group, player.position(), dims);
+    }
+
+    /**
+     * The carriage(s) world position {@code at} (any entity's live position) belongs to, read in the
+     * frame of the group within 8 blocks of it, with that group's own dims; on a group's end flatbeds
+     * that is the carriage either side of the seam (see {@link CarriageSpan}). {@code null} off the train.
+     */
+    public static CarriageSpan carriageSpanAt(ServerLevel level, Vec3 at) {
+        NearestGroup nearest = nearestGroup(Trains.allCarriages(level), at.x, at.y, at.z);
+        if (nearest == null || nearest.distSq() > IN_GROUP_RADIUS_SQ) return null;
+        Trains.Carriage group = nearest.carriage();
         int groupSize = Math.max(1, group.provider().getGroupSize());
-        int pIdx = pIdxWithinGroup(group, player, dims, groupSize);
+        int rawPIdx = pIdxAt(group, at, group.provider().dims(), groupSize);
+        return CarriageSpan.of(rawPIdx, group.provider().getPIdx(), groupSize);
+    }
+
+    private static int clampedIndexIn(Trains.Carriage group, Vec3 at, CarriageDims dims) {
+        int groupSize = Math.max(1, group.provider().getGroupSize());
+        int pIdx = pIdxAt(group, at, dims, groupSize);
         int anchor = group.provider().getPIdx();
         return Math.max(anchor, Math.min(anchor + groupSize - 1, pIdx));
     }
