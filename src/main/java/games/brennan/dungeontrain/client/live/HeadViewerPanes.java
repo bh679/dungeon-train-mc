@@ -40,6 +40,8 @@ public final class HeadViewerPanes {
     /** The memory a click asked the server to write, until it shows up on the TV; -1 when none is waiting. */
     private static volatile int pendingMemory = -1;
     private static volatile long pendingAtMs;
+    /** The "TV on your head shows" setting last seen by {@link #wearing}; null before any. */
+    private static volatile games.brennan.dungeontrain.config.LiveFeedClientConfig.WornTvStreams lastOption;
 
     private HeadViewerPanes() {}
 
@@ -62,8 +64,10 @@ public final class HeadViewerPanes {
     /**
      * What is on the head now: a Vista TV ({@code isTv}) remembering {@code memory} (0 none, 1, 2), or a
      * Live Eye. When that differs from what was last seen (a different TV put on), the choice follows
-     * it, so a TV comes back on the stream it was set to and an unset one on the settings default. A
-     * click waiting for its echo is held meanwhile; the echo confirms it.
+     * it, so a TV comes back on the stream it was set to and an unset one on the settings default. When
+     * the setting itself changes while the same item stays on, the choice follows it straight away, unless
+     * the TV remembers a stream of its own. A click waiting for its echo is held meanwhile; the echo
+     * confirms it.
      */
     public static void wearing(boolean isTv, int memory,
                                games.brennan.dungeontrain.config.LiveFeedClientConfig.WornTvStreams option, long nowMs) {
@@ -72,12 +76,15 @@ public final class HeadViewerPanes {
             if (seen == pendingMemory) {
                 wornMemory = seen; // the server wrote the click onto the TV
                 pendingMemory = -1;
+                lastOption = option;
                 return;
             }
             if (nowMs - pendingAtMs < PENDING_MS) return; // not echoed yet: keep the clicked choice
             pendingMemory = -1; // no echo (a Live Eye, or a creative screen undid it): the click stays
         }
-        if (seen == wornMemory) return;
+        boolean optionChanged = lastOption != null && lastOption != option;
+        lastOption = option;
+        if (seen == wornMemory && !optionChanged) return;
         wornMemory = seen;
         choice = choiceFor(isTv ? memory : 0, option);
     }
@@ -91,6 +98,7 @@ public final class HeadViewerPanes {
         choice = Choice.BOTH;
         wornMemory = -1;
         pendingMemory = -1;
+        lastOption = null;
     }
 
     /**

@@ -7384,6 +7384,15 @@
       ]
     }
   },
+  "gui.dungeontrain.editor_menu.editor.better_nether_tabs": {
+    "1": {
+      "label": "ON or OFF, already translated",
+      "examples": [
+        "ON",
+        "OFF"
+      ]
+    }
+  },
   "gui.dungeontrain.editor_menu.editor.mod_block_tabs": {
     "1": {
       "label": "ON or OFF, already translated",

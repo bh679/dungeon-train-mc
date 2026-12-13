@@ -133,7 +133,7 @@ final class ClientOptionsIcons {
             case MENU_SPACE_TEMPLATE_BLOCKS -> Icon.item(Items.BOOKSHELF);
             case MENU_SPACE_CONTAINER_CONTENTS -> Icon.item(Items.ENDER_CHEST);
             case MENU_SPACE_BLOCK_VARIANT -> Icon.item(Items.CRAFTING_TABLE);
-            case CREATIVE_MOD_BLOCK_TABS -> FILTER;
+            case BETTER_NETHER_TABS, CREATIVE_MOD_BLOCK_TABS -> FILTER;
             case CREATIVE_MOD_BLOCKS_IN_SEARCH -> SEARCH;
             // JEI is a recipe book.
             case TRASH_SLOT -> Icon.item(Items.CAULDRON);

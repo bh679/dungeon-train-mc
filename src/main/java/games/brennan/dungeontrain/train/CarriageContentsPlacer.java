@@ -1125,6 +1125,13 @@ public final class CarriageContentsPlacer {
                     continue;
                 }
                 Entity entity = created.get();
+                // No Riding Trader until a player has reached the End.
+                if (games.brennan.dungeontrain.trader.broker.RidingTraderUnlock.withholds(level, entity,
+                        carriagePIdx == EDITOR_SENTINEL_PIDX || CarriageTestSession.isTestStamp(carriagePIdx))) {
+                    LOGGER.info("[DungeonTrain] Contents: Riding Trader withheld (End not reached) pIdx={}",
+                        carriagePIdx);
+                    continue;
+                }
                 // Gentle onboarding: suppress a (rare) baked hostile in the no-hostiles stage, or
                 // replace it with a small slime/magma cube in the slimes stage; else spawn authored.
                 if (tryHandleOnboardingHostile(level, entity, new Vec3(worldX, worldY, worldZ), carriagePIdx,
@@ -1674,6 +1681,13 @@ public final class CarriageContentsPlacer {
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Mob-variant: spawn threw for {} at {} pIdx={}: {}",
                 picked.entityId(), worldPos, carriagePIdx, t.toString());
+            return null;
+        }
+        // No Riding Trader until a player has reached the End.
+        if (games.brennan.dungeontrain.trader.broker.RidingTraderUnlock.withholds(level, entity,
+                asAuthored || carriagePIdx == EDITOR_SENTINEL_PIDX)) {
+            LOGGER.info("[DungeonTrain] Mob-variant: Riding Trader withheld (End not reached) at {} pIdx={}",
+                worldPos, carriagePIdx);
             return null;
         }
         // Gentle onboarding: in the no-hostiles stage suppress an authored hostile entirely; in the
