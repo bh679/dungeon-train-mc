@@ -1,0 +1,17 @@
+{
+  "id": "nap-copies-kept-online",
+  "version": "0.2357.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "internal"
+  ],
+  "title": "Naps kept online",
+  "summary": "With internet features on, a copy of each nap is now kept online, so a nap that goes missing can be looked into.",
+  "highlights": [],
+  "pr": 3274,
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
