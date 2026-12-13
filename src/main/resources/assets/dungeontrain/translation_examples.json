@@ -49,13 +49,7 @@
   "commands.dungeontrain.perks.display.set": {
     "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
   },
-  "commands.dungeontrain.perks.display.set_auto": {
-    "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
-  },
   "commands.dungeontrain.perks.display.current": {
-    "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
-  },
-  "commands.dungeontrain.perks.display.current_auto": {
     "1": { "label": "how perks show (a translated name)", "examples": ["the 2D menu", "the 3D Engine Star", "the night sky"] }
   },
   "gui.dungeontrain.editor_menu.dates.title": {

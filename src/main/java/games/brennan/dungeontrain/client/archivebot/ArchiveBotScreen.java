@@ -49,13 +49,16 @@ public final class ArchiveBotScreen extends Screen {
     private ArchiveFrame.Glass glass;
     /** Whether to open with the face ({@link ArchiveIntro}); false once it is done or skipped. */
     private boolean intro;
+    /** The player just gave this bot something: the opening shows a heart, not the loading lines. */
+    private final boolean gift;
     /** When the opening started, set on the first frame drawn; -1 before. */
     private long introStart = -1;
 
-    ArchiveBotScreen(int entityId, boolean intro) {
+    ArchiveBotScreen(int entityId, boolean intro, boolean gift) {
         super(Component.translatable(K + "title"));
         this.entityId = entityId;
         this.intro = intro;
+        this.gift = gift;
     }
 
     /** Milliseconds into the opening, starting the clock on the first call. */
@@ -163,7 +166,7 @@ public final class ArchiveBotScreen extends Screen {
             long ms = introMs();
             if (ArchiveIntro.phase(ms) == ArchiveIntro.Phase.DONE) intro = false;
             else {
-                ArchiveIntro.paint(c, glass, entityId, ms);
+                ArchiveIntro.paint(c, glass, entityId, ms, gift);
                 c.hits.clear();
             }
         }

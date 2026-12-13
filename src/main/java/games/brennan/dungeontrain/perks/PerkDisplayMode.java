@@ -6,8 +6,8 @@ import java.util.Optional;
 /**
  * How a cosmic apple shows the perks: the 2D menu ({@code client/perks/PerksScreen}), the 3D Engine Star
  * ({@link EngineStarPlacement}) or the sky constellation over the Cosmic Carpet
- * ({@link ConstellationWindowPlacement}). {@link #AUTO}, the default, takes turns between 3D and sky,
- * one life each. Chosen with {@code /perks <id>} ({@code command/PerkDisplayCommand}).
+ * ({@link ConstellationWindowPlacement}). {@link #AUTO}, the default, is the sky, every life.
+ * Chosen with {@code /perks <id>} ({@code command/PerkDisplayCommand}).
  */
 public enum PerkDisplayMode {
     AUTO("auto"),
@@ -37,11 +37,11 @@ public enum PerkDisplayMode {
     }
 
     /**
-     * The view an apple uses: {@code setting} when the player picked one, else 3D for an even count of
-     * ended lives (the first life is 3D) and sky for an odd one. Never {@link #AUTO}.
+     * The view an apple uses: {@code setting} when the player picked one, else the sky, whatever life
+     * it is ({@code livesEnded} no longer changes it). Never {@link #AUTO}.
      */
     public static PerkDisplayMode resolve(PerkDisplayMode setting, int livesEnded) {
         if (setting != null && setting != AUTO) return setting;
-        return Math.floorMod(livesEnded, 2) == 0 ? THREE_D : SKY;
+        return SKY;
     }
 }

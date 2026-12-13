@@ -12,18 +12,14 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** How a cosmic apple shows the perks: 3D and sky by turns, a life each, unless the player picked one. */
+/** How a cosmic apple shows the perks: the sky every life, unless the player picked another view. */
 class PerkDisplayModeTest {
 
     @Test
-    @DisplayName("auto takes turns: first life 3D, then sky, then 3D again")
-    void autoAlternates() {
-        PerkDisplayMode[] expected = {
-            PerkDisplayMode.THREE_D, PerkDisplayMode.SKY, PerkDisplayMode.THREE_D,
-            PerkDisplayMode.SKY, PerkDisplayMode.THREE_D, PerkDisplayMode.SKY
-        };
-        for (int lives = 0; lives < expected.length; lives++) {
-            assertEquals(expected[lives], PerkDisplayMode.resolve(PerkDisplayMode.AUTO, lives), "lives " + lives);
+    @DisplayName("auto stays on the sky every life, never switching to 3D")
+    void autoIsAlwaysSky() {
+        for (int lives = 0; lives < 6; lives++) {
+            assertEquals(PerkDisplayMode.SKY, PerkDisplayMode.resolve(PerkDisplayMode.AUTO, lives), "lives " + lives);
         }
     }
 
@@ -38,9 +34,9 @@ class PerkDisplayModeTest {
     }
 
     @Test
-    @DisplayName("no setting reads as auto; a bad count never breaks the turn")
+    @DisplayName("no setting reads as auto (the sky); a bad count changes nothing")
     void missingOrOddInput() {
-        assertEquals(PerkDisplayMode.THREE_D, PerkDisplayMode.resolve(null, 0));
+        assertEquals(PerkDisplayMode.SKY, PerkDisplayMode.resolve(null, 0));
         assertEquals(PerkDisplayMode.SKY, PerkDisplayMode.resolve(null, 1));
         assertEquals(PerkDisplayMode.SKY, PerkDisplayMode.resolve(PerkDisplayMode.AUTO, -1));
         assertEquals(PerkDisplayMode.SKY, PerkDisplayMode.resolve(PerkDisplayMode.AUTO, Integer.MAX_VALUE));
@@ -78,14 +74,13 @@ class PerkDisplayModeTest {
     }
 
     @Test
-    @DisplayName("each ended life counts once, so auto flips between 3D and sky")
-    void livesFlipTheTurn() {
+    @DisplayName("each ended life counts once, and auto stays on the sky through them")
+    void livesCountButSkyStays() {
         CompoundTag root = new CompoundTag();
         for (int i = 0; i < 4; i++) {
             PerkProfileStore.Display d = PerkProfileStore.displayIn(root);
             assertEquals(i, d.lives());
-            assertEquals(i % 2 == 0 ? PerkDisplayMode.THREE_D : PerkDisplayMode.SKY,
-                PerkDisplayMode.resolve(d.mode(), d.lives()));
+            assertEquals(PerkDisplayMode.SKY, PerkDisplayMode.resolve(d.mode(), d.lives()));
             root = PerkProfileStore.withLifeEnded(root);
         }
     }

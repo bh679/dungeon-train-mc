@@ -28,19 +28,21 @@ class ArchiveLadderTest {
     }
 
     @Test
-    void statAndTallyBooksUnlockTheirProgramsInEitherOrder() {
+    void leaderboardsNeedMyStatsFirst() {
         Set<ArchiveProgram> life = EnumSet.of(LIFE_STATS);
         ArchiveBookKind tally = new ArchiveBookKind(false, true, false, false, false);
-        assertEquals(Optional.of(LEADERBOARDS), ArchiveLadder.unlockFor(tally.qualifies(), life));
+        assertEquals(Optional.empty(), ArchiveLadder.unlockFor(tally.qualifies(), life));
+        assertEquals(List.of(MY_STATS), ArchiveLadder.missing(LEADERBOARDS, life));
         ArchiveBookKind stat = new ArchiveBookKind(true, false, false, false, false);
         assertEquals(Optional.of(MY_STATS), ArchiveLadder.unlockFor(stat.qualifies(), life));
+        assertEquals(Optional.of(LEADERBOARDS), ArchiveLadder.unlockFor(tally.qualifies(), EnumSet.of(LIFE_STATS, MY_STATS)));
     }
 
     @Test
-    void myBooksNeedsBothSecondTierPrograms() {
-        assertEquals(List.of(MY_STATS), ArchiveLadder.missing(MY_BOOKS, EnumSet.of(LIFE_STATS, LEADERBOARDS)));
+    void myBooksNeedsOnlyLeaderboards() {
+        assertEquals(List.of(LEADERBOARDS), ArchiveLadder.missing(MY_BOOKS, EnumSet.of(LIFE_STATS, MY_STATS)));
         ArchiveBookKind own = new ArchiveBookKind(false, false, true, true, false);
-        assertEquals(Optional.empty(), ArchiveLadder.unlockFor(own.qualifies(), EnumSet.of(LIFE_STATS, LEADERBOARDS)));
+        assertEquals(Optional.empty(), ArchiveLadder.unlockFor(own.qualifies(), EnumSet.of(LIFE_STATS, MY_STATS)));
         assertEquals(Optional.of(MY_BOOKS),
             ArchiveLadder.unlockFor(own.qualifies(), EnumSet.of(LIFE_STATS, LEADERBOARDS, MY_STATS)));
     }
