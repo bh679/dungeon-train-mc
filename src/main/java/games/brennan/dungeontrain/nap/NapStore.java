@@ -79,12 +79,26 @@ public final class NapStore {
      * crash never leaves half a nap. A list that can't be written fails the save.
      */
     public void save(UUID player, String slot, NapSnapshot nap) throws IOException {
+        save(player, slot, nap, bytes -> { });
+    }
+
+    /**
+     * As {@link #save(UUID, String, NapSnapshot)}, then hands {@code onSaved} the file exactly as written
+     * (the relay backup, {@code backup.NapBackupUpload}). A file that can't be read back, or a callback that
+     * throws, never fails the save: the nap is already safe on disk.
+     */
+    public void save(UUID player, String slot, NapSnapshot nap, java.util.function.Consumer<byte[]> onSaved) throws IOException {
         fileFor(player, slot);
         boolean adopted = adoptUnsealed();
         applied.register(key(player, slot), nap.napId());
         // Only once every older waiting nap is sealed: from the marker on, an unsealed file wakes as Free Play.
         if (adopted) startSealing();
         writeFile(player, slot, nap);
+        try {
+            onSaved.accept(Files.readAllBytes(fileFor(player, slot)));
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Nap {} saved, but its backup couldn't be started: {}", nap.napId(), e.toString());
+        }
     }
 
     private void writeFile(UUID player, String slot, NapSnapshot nap) throws IOException {
