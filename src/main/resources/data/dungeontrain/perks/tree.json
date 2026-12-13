@@ -346,8 +346,8 @@
    "cls": "c6",
    "name": "Re-enchant",
    "desc": "Enchanted items can go back on the table and keep what they have: 1 re-enchant per item, +1 every 5 ranks.",
-   "x": 408.0,
-   "y": 647.4,
+   "x": 398.4,
+   "y": 674.9,
    "at3d": [
     157.5,
     -12.6,
@@ -374,8 +374,8 @@
    "cls": "c6",
    "name": "Enchant Bonus",
    "desc": "Worn and held gear acts higher on enchantments it has: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, across more enchantment groups.",
-   "x": 480.1,
-   "y": 677.5,
+   "x": 469.2,
+   "y": 664.6,
    "at3d": [
     123.9,
     -78.5,
@@ -402,8 +402,8 @@
    "cls": "c7",
    "name": "Armour",
    "desc": "+2 armour per rank.",
-   "x": 479.1,
-   "y": 599.5,
+   "x": 501.4,
+   "y": 596.2,
    "at3d": [
     -86.6,
     -77.3,
@@ -430,8 +430,8 @@
    "cls": "c7",
    "name": "Stack Stew",
    "desc": "Identical stews and soups stack to 1 + 2 per rank (3, 5 ... 21 at rank 10), up to 99.",
-   "x": 522.4,
-   "y": 545.6,
+   "x": 526.8,
+   "y": 529.9,
    "at3d": [
     -11.0,
     -124.1,
@@ -708,10 +708,10 @@
   {
    "id": "cooking-time",
    "cls": "c6",
-   "name": "Cooking Time",
-   "desc": "Furnaces, smokers, blast furnaces and campfires you use cook in 80% of the time at rank 1, 25% at rank 10.",
-   "x": 420.9,
-   "y": 588.1,
+   "name": "Eating Speed",
+   "desc": "Eating and drinking (food, potions, milk) take 80% of the time at rank 1, 25% at rank 10.",
+   "x": 440.3,
+   "y": 609.6,
    "at3d": [
     121.1,
     -0.1,
@@ -1470,12 +1470,6 @@
    "oneWay": false
   },
   {
-   "a": "cooking-time",
-   "b": "haste",
-   "kind": "cross",
-   "oneWay": false
-  },
-  {
    "a": "armour",
    "b": "craft-level-stats",
    "kind": "cross",
@@ -1526,6 +1520,18 @@
   {
    "a": "live-eye-armour",
    "b": "armour",
+   "kind": "cross",
+   "oneWay": false
+  },
+  {
+   "a": "cooking-time",
+   "b": "sprint-hunger",
+   "kind": "cross",
+   "oneWay": false
+  },
+  {
+   "a": "healing",
+   "b": "cooking-time",
    "kind": "cross",
    "oneWay": false
   }
