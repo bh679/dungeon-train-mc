@@ -241,7 +241,7 @@
   "drift-chance": {
    "x": 201.5,
    "y": 454.8,
-   "lift": -150.8,
+   "lift": -122.2,
    "at3d": null
   },
   "own-carriage-return": {
@@ -253,7 +253,7 @@
   "bonus-blocks": {
    "x": 297.9,
    "y": 424.7,
-   "lift": -59.7,
+   "lift": -74.3,
    "at3d": null
   },
   "drift-reach": {
