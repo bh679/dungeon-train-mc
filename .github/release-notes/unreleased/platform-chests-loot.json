@@ -1,0 +1,17 @@
+{
+  "id": "platform-chests-loot",
+  "version": "0.2370.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "world",
+    "loot"
+  ],
+  "title": "Platform chests have loot",
+  "summary": "Chests on the platforms where stairs meet the track were always empty. Now they hold loot.",
+  "highlights": [],
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
