@@ -137,6 +137,8 @@ public final class SharedCarriageAdvancementEvents {
         BlockPos pos = event.getPos();
         SharedCarriageRegistry.Instance inst = SharedCarriageLookup.byBlockPos(level, pos);
         if (inst == null || inst.isCulled()) return;
+        // A Bonus Blocks chest never travels with the build, so what goes in or out of it is not a gift.
+        if (games.brennan.dungeontrain.perks.effects.builder.BonusBlocksChest.isBonusChest(level.getBlockEntity(pos))) return;
         StorageContents.Snapshot before = StorageContents.read(level, pos);
         if (before == null) return;
         OPEN_CONTAINER.put(player.getUUID(), new OpenContainer(level.dimension(), pos.immutable(),

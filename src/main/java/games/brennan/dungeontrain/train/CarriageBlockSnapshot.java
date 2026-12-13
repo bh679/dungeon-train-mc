@@ -234,10 +234,11 @@ public final class CarriageBlockSnapshot {
                         if (section == null) continue; // Nothing but air in it, or outside the world.
                         BlockState state = uploadable(section.get(abs.getX() & 15, abs.getY() & 15, abs.getZ() & 15));
                         if (state.isAir()) continue;
+                        CompoundTag beTag = blockEntities.get(abs.asLong());
+                        if (games.brennan.dungeontrain.perks.effects.builder.BonusBlocksChest.isBonusChestTag(beTag)) continue;
                         CompoundTag cell = new CompoundTag();
                         cell.put("p", new net.minecraft.nbt.IntArrayTag(new int[]{dx, dy, dz}));
                         cell.put("s", NbtUtils.writeBlockState(state));
-                        CompoundTag beTag = blockEntities.get(abs.asLong());
                         if (beTag != null) cell.put("b", beTag);
                         cells.add(cell);
                     }
@@ -705,6 +706,10 @@ public final class CarriageBlockSnapshot {
      * (kept in its block entity), so a carriage captured while one is in it never uploads a hole.
      */
     static BlockState uploadable(BlockState state, java.util.function.Supplier<BlockEntity> entity) {
+        if (state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
+                && games.brennan.dungeontrain.perks.effects.builder.BonusBlocksChest.isBonusChest(entity.get())) {
+            return Blocks.AIR.defaultBlockState(); // a Bonus Blocks chest is the players', never the build's
+        }
         if (state.getBlock() instanceof games.brennan.dungeontrain.block.mail.MailboxBlock) {
             return entity.get() instanceof games.brennan.dungeontrain.block.mail.MailboxBlockEntity box
                 ? uploadable(box.replaced()) : Blocks.AIR.defaultBlockState();

@@ -167,6 +167,18 @@ public final class ModDataAttachments {
                 .build()
         );
 
+    /**
+     * Per-life list of the drifting carriages (relay ids) that have already given this player their
+     * Bonus Blocks share ({@code perks/effects/builder/BonusBlocksEvents}). Saved so a relog does not
+     * hand them out again; not {@code copyOnDeath}, so a new life starts empty.
+     */
+    public static final Supplier<AttachmentType<List<String>>> BONUS_BLOCKS_LIFE =
+        TYPES.register("bonus_blocks_life",
+            () -> AttachmentType.<List<String>>builder(() -> List.of())
+                .serialize(Codec.STRING.listOf(), list -> !list.isEmpty())
+                .build()
+        );
+
     /** Active perk points from cosmic apples. Per life: not {@code copyOnDeath}, cleared on respawn. */
     public static final Supplier<AttachmentType<Integer>> PERK_ACTIVE_POINTS =
         TYPES.register("perk_active_points",

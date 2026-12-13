@@ -115,6 +115,8 @@ public abstract class SableBlockChangeGuardMixin {
 
         UUID subLevelId = serverSub.getUniqueId();
         if (!SharedCarriageRegistry.hasSubLevel(subLevelId)) return;
+        // A Bonus Blocks chest going down or being broken is for the players here, not the build.
+        if (games.brennan.dungeontrain.perks.effects.builder.BonusBlocksContext.skipsUpload(subLevelId, x, y, z)) return;
         SharedCarriageRegistry.Instance inst = SharedCarriageRegistry.resolve(subLevelId, x, y, z);
         if (inst == null || inst.isCulled()) return;
         // Not every block change is a BUILD change — flipping a transient property (a plate powering, a

@@ -385,6 +385,13 @@ The Lover's Aura turned on enemies, with a range **per debuff**.
 
 ### Bonus Blocks (tier 2) — CONFIRMED 2026-10-29
 
+**BUILT 2026-12-14** (`perks/effects/builder/BonusBlocks*`), with two changes from Brennan: one shared
+chest per carriage (not one per player), and each holder's share goes in only while that holder is at
+least a carriage away (not in it, not in the one beside it). Stack size doubles at 5, 10, 15 points as
+the table below says (the formula line under it is off by one). Also: blocks worth more than an
+emerald, disabled items and the Drifting Engine are never handed out, and the chest never uploads to
+the relay as part of the carriage's build.
+
 **Mechanics**
 - When another player's drifting (shared) carriage joins the train, a plain chest named
   "Bonus Blocks" is set down at the first free floor spot by that carriage's door.
