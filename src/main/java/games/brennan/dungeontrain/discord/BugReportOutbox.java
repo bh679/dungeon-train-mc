@@ -230,11 +230,13 @@ public final class BugReportOutbox {
      * Write a report to the outbox <i>before</i> its first upload, marked in flight, so leaving the world
      * (or quitting) while the upload is still timing out can't lose it. The caller posts it and hands
      * the result to {@link #finish}. {@code archiveDir} is the folder {@link BugReportLogStore#archive}
-     * wrote. Returns null when it can't be kept (then the report is simply posted once, as before).
+     * wrote. {@code reportId} ({@link BugReportId}) becomes the entry's id, so a resend posts the same
+     * id. Returns null when it can't be kept (then the report is simply posted once, as before).
      */
     @Nullable
-    public static synchronized Entry enqueueInFlight(ServerPlayer player, String optionLabel, String systemInfo,
-                                                     Path archiveDir, @Nullable Boolean devRequestFull) {
+    public static synchronized Entry enqueueInFlight(ServerPlayer player, String reportId, String optionLabel,
+                                                     String systemInfo, Path archiveDir,
+                                                     @Nullable Boolean devRequestFull) {
         ensureLoaded();
         String rel;
         try {
@@ -244,7 +246,7 @@ public final class BugReportOutbox {
             return null;
         }
         long now = System.currentTimeMillis();
-        Entry e = new Entry(UUID.randomUUID().toString(), player.getUUID(), player.getGameProfile().getName(),
+        Entry e = new Entry(reportId, player.getUUID(), player.getGameProfile().getName(),
                 optionLabel == null ? "Other" : optionLabel, systemInfo == null ? "" : systemInfo, rel,
                 now, 0, now, devRequestFull);
         entries = append(entries, e);
@@ -413,7 +415,8 @@ public final class BugReportOutbox {
         }
         CompletableFuture<Boolean> posted;
         try {
-            posted = BugReportSink.post(player, e.optionLabel(), e.systemInfo(), blobs,
+            posted = BugReportSink.post(player, BugReportId.isValid(e.id()) ? e.id() : null,
+                    e.optionLabel(), e.systemInfo(), blobs,
                     BugReportLogStore.displayPath(dir));
         } catch (Throwable t) {
             posted = CompletableFuture.completedFuture(false);
