@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.client.crash;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.discordpresence.config.DiscordPresenceClientConfig;
+import games.brennan.dungeontrain.backup.NapBackupUpload;
 import games.brennan.dungeontrain.client.RunWorldCleanup;
 import games.brennan.dungeontrain.data.CrashRunState;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
@@ -72,7 +74,8 @@ final class CrashNapRecovery {
         }
         NapSnapshot nap = built.nap();
         try {
-            store.save(owner, built.slot(), nap);
+            store.save(owner, built.slot(), nap, NapBackupUpload.onSaved(internetGranted(), owner,
+                mc.getUser().getName(), built.slot(), nap, NapBackupUpload.TRIGGER_CRASH_NAP));
         } catch (Exception e) {
             LOGGER.warn("[DungeonTrain] Crash recovery: nap for '{}' could not be saved; offering salvage.",
                 run.levelId(), e);
@@ -84,5 +87,15 @@ final class CrashNapRecovery {
             nap.carriage(), nap.worldDepth());
         RunWorldCleanup.sweepNappedAsync(mc);
         return true;
+    }
+
+    /** The player's internet consent, read on the client (no server runs at the title screen). Off if unreadable. */
+    private static boolean internetGranted() {
+        try {
+            return DiscordPresenceClientConfig.isGranted();
+        } catch (Throwable t) {
+            LOGGER.debug("[DungeonTrain] Crash recovery: consent unreadable, nap not backed up: {}", t.toString());
+            return false;
+        }
     }
 }

@@ -31,7 +31,7 @@ import java.util.UUID;
 /**
  * Rare vault finds ({@link VaultRarity}). When a DT vault rolls one for a player, the relay numbers it
  * per item ({@link VaultFindClient}): the first ever is told so in chat, and a find from an ominous or
- * green vault carries its number, shown under Shift with who pulled it ({@code ProvenanceTooltip}).
+ * green vault, or a trident from a plain one ({@link VaultRarity#isNumbered}), carries its number, shown under Shift with who pulled it ({@code ProvenanceTooltip}).
  *
  * <p>The reward is ejected before the relay can answer, so the stack is tagged with its claim id at
  * once and its puller written in ({@link ProvenanceSweep}); the number follows when it comes
@@ -81,8 +81,9 @@ public final class VaultFinds {
     private static void find(ServerPlayer player, VaultRarity.Kind kind, ResourceLocation id, ItemStack stack) {
         UUID claim = UUID.randomUUID();
         String name = player.getGameProfile().getName();
-        if (kind.numbered()) {
-            // A plain vault's find only counts: it never carries its number.
+        boolean numbered = VaultRarity.isNumbered(kind, id);
+        if (numbered) {
+            // A plain vault's find only counts, its tridents excepted.
             CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.put(TAG, claimTag(claim)));
         }
         if (!DungeonTrainConfig.isWorldInfoToRelay()) return;   // the relay is what counts; no relay, no number
@@ -92,11 +93,11 @@ public final class VaultFinds {
         UUID who = player.getUUID();
         Item item = stack.getItem();
         VaultFindClient.claim(claim, who, name, id.toString(), kind.wire(),
-            answer -> server.execute(() -> onAnswer(server, who, item, kind, claim, answer)));
+            answer -> server.execute(() -> onAnswer(server, who, item, numbered, claim, answer)));
     }
 
     /** Back on the server thread with the relay's answer. */
-    private static void onAnswer(MinecraftServer server, UUID who, Item item, VaultRarity.Kind kind, UUID claim,
+    private static void onAnswer(MinecraftServer server, UUID who, Item item, boolean numbered, UUID claim,
                                  VaultFindClient.Answer answer) {
         try {
             ServerPlayer player = server.getPlayerList().getPlayer(who);
@@ -106,7 +107,7 @@ public final class VaultFinds {
             }
             LOGGER.info("[DungeonTrain] vault find {} #{} for {}{}", BuiltInRegistries.ITEM.getKey(item),
                 answer.serial(), who, answer.first() ? " (first ever)" : "");
-            if (!kind.numbered()) return;
+            if (!numbered) return;
             VaultFindSerials.get(server).put(claim, answer.serial());
             VaultFindStamper.sweep(server);
         } catch (Throwable t) {

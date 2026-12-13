@@ -164,7 +164,8 @@ public final class DisabledModContent {
      * Smelter (the dead gear chain). BetterNether's Respawner Statue and Cincinnasite Anvil work as the mod ships
      * them. Their items share the
      * block's id, so {@link #isDisabledItem} hides them; copies placed by the mods' own structures are kept
-     * from working by {@link DisabledBlockUseGate}.
+     * from working by {@link DisabledBlockUseGate}. The obelisk is DT's End nap spot all the same (obelisk rooms
+     * place it), so holding one never counts as hacked ({@code provenance.HackCheck#PLACED_BY_DT}).
      */
     static final Set<String> DISABLED_BLOCKS = Set.of(
         "betterend:respawn_obelisk",

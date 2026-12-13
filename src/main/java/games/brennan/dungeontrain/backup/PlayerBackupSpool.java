@@ -46,6 +46,9 @@ import java.util.function.Supplier;
  *
  * <p>A 4xx other than 408/429 means the relay will never take this body; it is dropped so it can't
  * wedge the spool. Anything else (offline, 5xx, a relay without the route yet) keeps it.</p>
+ *
+ * <p>{@link #naps()} is a second spool on the same machinery for nap backups ({@link NapBackupUpload}):
+ * its own folder and route, keyed by napId, so one nap never replaces another.</p>
  */
 public final class PlayerBackupSpool {
 
@@ -54,6 +57,8 @@ public final class PlayerBackupSpool {
     static final String DIR = "backup-spool";
     static final String SUFFIX = ".json";
     static final String PATH = "/backup/player";
+    static final String NAP_DIR = "nap-backup-spool";
+    static final String NAP_PATH = "/backup/nap";
 
     /** Sends one body; returns the HTTP status, or -1 when it never got an answer. */
     interface Sender {
@@ -62,17 +67,28 @@ public final class PlayerBackupSpool {
 
     private static final PlayerBackupSpool INSTANCE = new PlayerBackupSpool(
         () -> PlayerDataPaths.dir(DIR), httpSender(() -> DungeonTrain.relayBaseUrl() + PATH),
-        body -> BackupProof.withProof(body, DungeonTrain.relayBaseUrl()));
+        body -> BackupProof.withProof(body, DungeonTrain.relayBaseUrl()), "Player backup");
+
+    private static final PlayerBackupSpool NAPS = new PlayerBackupSpool(
+        () -> PlayerDataPaths.dir(NAP_DIR), httpSender(() -> DungeonTrain.relayBaseUrl() + NAP_PATH),
+        body -> BackupProof.withProof(body, DungeonTrain.relayBaseUrl()), "Nap backup");
 
     public static PlayerBackupSpool get() {
         return INSTANCE;
     }
 
+    /** The nap backup spool: one waiting file per napId under {@code dungeontrain/nap-backup-spool/}. */
+    public static PlayerBackupSpool naps() {
+        return NAPS;
+    }
+
     private final Supplier<Path> dir;
     private final java.util.function.UnaryOperator<String> outgoing;
     private final Sender sender;
-    private final ExecutorService storeWorker = daemon("DungeonTrain-PlayerBackup-Store");
-    private final ExecutorService sendWorker = daemon("DungeonTrain-PlayerBackup-Send");
+    /** What one body is, for the log ("Player backup", "Nap backup"). */
+    private final String label;
+    private final ExecutorService storeWorker;
+    private final ExecutorService sendWorker;
     /** A drain is queued and not yet started (a store during a running drain queues one more). */
     private final AtomicBoolean drainQueued = new AtomicBoolean();
     /** Backups submitted and not yet stored (or skipped). */
@@ -94,9 +110,22 @@ public final class PlayerBackupSpool {
 
     /** {@code outgoing} decorates a stored body just before it is sent (the owner proof); the spool keeps the stored one. */
     PlayerBackupSpool(Supplier<Path> dir, Sender sender, java.util.function.UnaryOperator<String> outgoing) {
+        this(dir, sender, outgoing, "Player backup");
+    }
+
+    PlayerBackupSpool(Supplier<Path> dir, Sender sender, java.util.function.UnaryOperator<String> outgoing, String label) {
         this.dir = dir;
         this.sender = sender;
         this.outgoing = outgoing;
+        this.label = label;
+        // "Player backup" -> DungeonTrain-PlayerBackup-Store, as before the nap spool existed.
+        StringBuilder name = new StringBuilder("DungeonTrain-");
+        for (String w : label.split(" ")) {
+            if (!w.isEmpty()) name.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        }
+        String thread = name.toString();
+        this.storeWorker = daemon(thread + "-Store");
+        this.sendWorker = daemon(thread + "-Send");
     }
 
     /**
@@ -116,7 +145,7 @@ public final class PlayerBackupSpool {
             });
         } catch (RejectedExecutionException e) {
             storesWaiting.decrementAndGet();
-            LOGGER.warn("[DungeonTrain] Player backup for {} couldn't be queued: {}", uuid, e.toString());
+            LOGGER.warn("[DungeonTrain] {} for {} couldn't be queued: {}", label, uuid, e.toString());
         }
     }
 
@@ -125,7 +154,7 @@ public final class PlayerBackupSpool {
         try {
             b = body.get();
         } catch (RuntimeException e) {
-            LOGGER.warn("[DungeonTrain] Player backup for {} couldn't be built: {}", uuid, e.toString());
+            LOGGER.warn("[DungeonTrain] {} for {} couldn't be built: {}", label, uuid, e.toString());
             return;
         }
         if (b != null && store(uuid, b)) drain();
@@ -160,8 +189,8 @@ public final class PlayerBackupSpool {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        LOGGER.warn("[DungeonTrain] {} player backup(s) still not written to the spool after {} ms; going on without them",
-            storesWaiting.get(), timeout.toMillis());
+        LOGGER.warn("[DungeonTrain] {} {}(s) still not written to the spool after {} ms; going on without them",
+            storesWaiting.get(), label, timeout.toMillis());
         return false;
     }
 
@@ -177,7 +206,7 @@ public final class PlayerBackupSpool {
             }
             return true;
         } catch (IOException | RuntimeException e) {
-            LOGGER.warn("[DungeonTrain] Player backup for {} couldn't be written to the spool: {}", uuid, e.toString());
+            LOGGER.warn("[DungeonTrain] {} for {} couldn't be written to the spool: {}", label, uuid, e.toString());
             return false;
         }
     }
@@ -190,7 +219,7 @@ public final class PlayerBackupSpool {
         try (DirectoryStream<Path> files = Files.newDirectoryStream(d, "*" + SUFFIX)) {
             files.forEach(waiting::add);
         } catch (IOException e) {
-            LOGGER.debug("[DungeonTrain] Player backup spool unreadable: {}", e.toString());
+            LOGGER.debug("[DungeonTrain] {} spool unreadable: {}", label, e.toString());
             return 0;
         }
         int sent = 0;
@@ -205,13 +234,13 @@ public final class PlayerBackupSpool {
             if (status / 100 == 2) {
                 sent++;
                 deleteIfUnchanged(file, body);
-                LOGGER.info("[DungeonTrain] Player backup {} sent to the relay", file.getFileName());
+                LOGGER.info("[DungeonTrain] {} {} sent to the relay", label, file.getFileName());
             } else if (isPermanent(status)) {
                 deleteIfUnchanged(file, body);
-                LOGGER.warn("[DungeonTrain] Player backup {} refused by the relay (HTTP {}); dropped",
-                    file.getFileName(), status);
+                LOGGER.warn("[DungeonTrain] {} {} refused by the relay (HTTP {}); dropped",
+                    label, file.getFileName(), status);
             } else {
-                LOGGER.debug("[DungeonTrain] Player backup {} kept for later (HTTP {})", file.getFileName(), status);
+                LOGGER.debug("[DungeonTrain] {} {} kept for later (HTTP {})", label, file.getFileName(), status);
             }
         }
         return sent;
@@ -249,7 +278,7 @@ public final class PlayerBackupSpool {
                 Thread.currentThread().interrupt();
                 return -1;
             } catch (IOException | RuntimeException e) {
-                LOGGER.debug("[DungeonTrain] Player backup upload failed: {}", e.toString());
+                LOGGER.debug("[DungeonTrain] Backup upload to {} failed: {}", url.get(), e.toString());
                 return -1;
             }
         };
