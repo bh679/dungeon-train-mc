@@ -91,6 +91,8 @@ public class ArchiveBotEntity extends PathfinderMob {
     static final int THINK_TICKS = 60;
     /** Ticks the bot stands facing a player who offered it an item. */
     static final int FACE_TICKS = 60;
+    /** Longest wait for the bot to turn before the archive opens anyway. */
+    static final int OPEN_TURN_TICKS = 15;
     /** Degrees a tick the body turns toward a player it faces. */
     static final float TURN_DEGREES = 25f;
     /** How far ahead (blocks) the edge check looks, and the distance under which it no longer looks. */
@@ -121,6 +123,10 @@ public class ArchiveBotEntity extends PathfinderMob {
     private UUID fleeFrom;
     @Nullable
     private UUID reader;
+    /** The player who clicked to open the archive: it opens once the bot has turned to face them. */
+    @Nullable
+    private UUID pendingOpen;
+    private int pendingOpenTicks;
     /** Whether this bot's hat has been rolled or loaded; a bot rolls once in its life. */
     private boolean hatRolled;
 
@@ -284,7 +290,7 @@ public class ArchiveBotEntity extends PathfinderMob {
         double dx = target.getX() - getX();
         double dz = target.getZ() - getZ();
         if (dx * dx + dz * dz < 1.0E-4) return;
-        float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
+        float yaw = ArchiveBotFacing.yawTo(dx, dz);
         float next = Mth.approachDegrees(yBodyRot, yaw, TURN_DEGREES);
         setYBodyRot(next);
         setYRot(next);
@@ -313,6 +319,7 @@ public class ArchiveBotEntity extends PathfinderMob {
         if (faceTicks > 0 && (--faceTicks == 0)) giver = null;
         if (fleeTicks > 0 && (--fleeTicks == 0)) fleeFrom = null;
         checkReader();
+        tryOpenPending();
         if (thinkTicks > 0) {
             thinkTicks--;
             if (isWalking() || scanning || isBusy() || errorTicks > 0) thinkTicks = 0;
@@ -357,7 +364,7 @@ public class ArchiveBotEntity extends PathfinderMob {
         if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || fleeTicks > 0) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
         if (held.isEmpty()) {
-            if (!level().isClientSide && player instanceof ServerPlayer sp) openFor(sp, true);
+            if (!level().isClientSide && player instanceof ServerPlayer sp) requestOpen(sp);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (!level().isClientSide) {
@@ -375,7 +382,6 @@ public class ArchiveBotEntity extends PathfinderMob {
                 }
                 if (!held.is(Items.WRITABLE_BOOK)) {
                     refuse();
-                    openFor(sp, false);
                     return InteractionResult.CONSUME;
                 }
             }
@@ -384,6 +390,33 @@ public class ArchiveBotEntity extends PathfinderMob {
         if (!bookish) return InteractionResult.PASS;
         if (!level().isClientSide && player instanceof ServerPlayer sp) handOver(sp, held);
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Turn to face {@code player}, then open the archive for them ({@link #tryOpenPending}). */
+    private void requestOpen(ServerPlayer player) {
+        giver = player.getUUID();
+        faceTicks = FACE_TICKS;
+        pendingOpen = player.getUUID();
+        pendingOpenTicks = OPEN_TURN_TICKS;
+        getNavigation().stop();
+        tryOpenPending();
+    }
+
+    /** Open the archive for the player who clicked once the bot faces them, or the turn has taken too long. */
+    private void tryOpenPending() {
+        if (pendingOpen == null || !(level() instanceof ServerLevel level)) return;
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(pendingOpen);
+        if (player == null || !player.isAlive() || player.level() != level() || fleeTicks > 0
+                || player.distanceToSqr(this) > READER_RANGE * READER_RANGE) {
+            pendingOpen = null;
+            return;
+        }
+        boolean faced = ArchiveBotFacing.facing(yBodyRot, player.getX() - getX(), player.getZ() - getZ(),
+            ArchiveBotFacing.OPEN_TOLERANCE_DEGREES);
+        if (faced || --pendingOpenTicks <= 0) {
+            pendingOpen = null;
+            openFor(player, true);
+        }
     }
 
     /** Open the archive for {@code player}; {@code intro}: they opened it themselves, so it starts with the face. */
@@ -409,7 +442,7 @@ public class ArchiveBotEntity extends PathfinderMob {
                 keep(player, held, true);
             }
             case KEEP -> keep(player, held, false);
-            case OPEN_ARCHIVE -> openFor(player, true);
+            case OPEN_ARCHIVE -> requestOpen(player);
         }
     }
 
@@ -419,7 +452,6 @@ public class ArchiveBotEntity extends PathfinderMob {
         if (last != null && now - last < HANDOVER_GAP_TICKS) return;
         lastHandover.put(player.getUUID(), now);
         getLookControl().setLookAt(player, 30f, 30f);
-        openFor(player, false);
         if (ArchiveBotBookEvents.onRequestItems(player, this, held) > 0) {
             receiveTicks = RECEIVE_TICKS;
             playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8f, 1.4f);
@@ -447,10 +479,11 @@ public class ArchiveBotEntity extends PathfinderMob {
      * stack in their hand. Seam for the archive UI, which classifies the book and records unlocks.
      */
     protected void onBookAccepted(ServerPlayer player, ItemStack book, boolean uploadedAsOwn) {
-        // Hold still for the player and open the archive, then show what the book unlocked and ask what
-        // it is for. The stack is still whole here (it is split after this returns).
-        openFor(player, false);
-        ArchiveBotBookEvents.onBookReceived(player, this, book, uploadedAsOwn);
+        // The archive stays closed: what the book unlocked is shown the next time the player opens it, and
+        // a chime says something new is waiting. The stack is still whole here (it is split after this returns).
+        if (ArchiveBotBookEvents.onBookReceived(player, this, book, uploadedAsOwn)) {
+            playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.8f, 1.2f);
+        }
     }
 
     /** True when {@code player} is the one this bot is serving (the archive screen is open for them). */
@@ -465,6 +498,7 @@ public class ArchiveBotEntity extends PathfinderMob {
         boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide) {
             fleeTicks = FLEE_TICKS;
+            pendingOpen = null;
             Entity attacker = source.getEntity();
             fleeFrom = attacker instanceof LivingEntity ? attacker.getUUID() : null;
             scanning = false;
