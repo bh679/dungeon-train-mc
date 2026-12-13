@@ -64,6 +64,15 @@ public final class OwnerProofCooldown {
         return clock.getAsLong() < blockedUntil;
     }
 
+    /**
+     * Whether the last proof failure was this account's, not the relay's: Mojang refused the join and no
+     * join has worked since, or the brake is on. A relay that never answered the challenge records nothing,
+     * so it reads false here and the market still says it is unreachable.
+     */
+    public synchronized boolean accountUnconfirmed() {
+        return refusedStreak > 0 || blocked();
+    }
+
     /** How long proofs stay held back; 0 when they are not. */
     public synchronized long remainingMs() {
         return Math.max(0L, blockedUntil - clock.getAsLong());
