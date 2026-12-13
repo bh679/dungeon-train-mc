@@ -217,6 +217,7 @@
   "chat.dungeontrain.free_play.cause.unverified_mod": "Установлен файл мода, который не удалось проверить.",
   "chat.dungeontrain.free_play.unverified_mods": "Не проверено: %s",
   "chat.dungeontrain.free_play.unverified_mods_fix": "Переустановите мод с CurseForge или Modrinth либо удалите его, затем перезапустите игру, чтобы играть как обычно. Если это ваша собственная сборка, предложите её на экране «Неподдерживаемые моды» при запуске игры.",
+  "chat.dungeontrain.free_play.unverified_rechecked": "Файлы твоих модов проверены повторно, теперь все они подтверждены, так что ты играешь в обычном режиме.",
   "chat.dungeontrain.free_play.update_essential": "Ваш мод Essential устарел. Обновите его до последней версии (Essential обновляется сам при запуске игры), затем перезапустите игру. Только что вышедшее обновление Essential может распознаться лишь после ещё одного запуска.",
   "chat.dungeontrain.free_play.cause.operator": "Читы доступны для игроков.",
   "chat.dungeontrain.free_play.cause.perk_command": "Перки открыты командой.",

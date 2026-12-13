@@ -194,6 +194,7 @@
   "chat.dungeontrain.free_play.cause.unverified_mod": "Está instalado um ficheiro de mod que não foi possível verificar.",
   "chat.dungeontrain.free_play.unverified_mods": "Não verificado: %s",
   "chat.dungeontrain.free_play.unverified_mods_fix": "Reinstala o mod a partir do CurseForge ou do Modrinth, ou remove-o, e reinicia o jogo para jogares normalmente. Se for uma build tua, sugere-a no ecrã de Mods não suportados quando o jogo arrancar.",
+  "chat.dungeontrain.free_play.unverified_rechecked": "Os teus ficheiros de mods foram verificados novamente e agora estão todos confirmados, por isso estás a jogar normalmente.",
   "chat.dungeontrain.free_play.update_essential": "O teu mod Essential está desatualizado. Atualiza-o para a versão mais recente (o Essential atualiza-se sozinho quando inicias o jogo) e reinicia. Uma atualização do Essential acabada de sair pode precisar de mais um arranque para ser reconhecida.",
   "chat.dungeontrain.free_play.cause.operator": "Alguém que está a jogar aqui tem cheats disponíveis.",
   "chat.dungeontrain.free_play.cause.perk_command": "Foram desbloqueadas vantagens com um comando.",

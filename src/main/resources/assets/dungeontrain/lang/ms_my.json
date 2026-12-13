@@ -171,6 +171,7 @@
   "chat.dungeontrain.free_play.cause.unverified_mod": "Fail mod yang tidak dapat disahkan telah dipasang.",
   "chat.dungeontrain.free_play.unverified_mods": "Tidak disahkan: %s",
   "chat.dungeontrain.free_play.unverified_mods_fix": "Pasang semula mod daripada CurseForge atau Modrinth, atau buangnya, kemudian mulakan semula permainan untuk bermain seperti biasa. Jika ia binaan anda sendiri, cadangkannya daripada skrin Mod Tidak Disokong semasa permainan bermula.",
+  "chat.dungeontrain.free_play.unverified_rechecked": "Fail mod anda telah diperiksa semula dan kini semuanya disahkan, jadi anda bermain seperti biasa.",
   "chat.dungeontrain.free_play.update_essential": "Mod Essential anda sudah lapuk. Kemas kini kepada versi terbaharu (Essential mengemas kini dirinya sendiri apabila anda memulakan permainan), kemudian mulakan semula. Kemas kini Essential yang baru keluar mungkin memerlukan satu pelancaran lagi sebelum dikenali.",
   "chat.dungeontrain.free_play.cause.operator": "Cheat tersedia kepada seseorang yang bermain di sini.",
   "chat.dungeontrain.free_play.cause.perk_command": "Perk dibuka dengan arahan.",

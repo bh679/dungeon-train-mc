@@ -217,6 +217,7 @@
   "chat.dungeontrain.free_play.cause.unverified_mod": "Zainstalowany jest plik moda, którego nie udało się zweryfikować.",
   "chat.dungeontrain.free_play.unverified_mods": "Niezweryfikowane: %s",
   "chat.dungeontrain.free_play.unverified_mods_fix": "Zainstaluj moda ponownie z CurseForge lub Modrinth albo go usuń, a potem uruchom grę ponownie, by grać normalnie. Jeśli to twoja własna kompilacja, zaproponuj ją z ekranu Nieobsługiwane mody przy starcie gry.",
+  "chat.dungeontrain.free_play.unverified_rechecked": "Twoje pliki modów zostały sprawdzone ponownie i teraz wszystkie są zweryfikowane, więc grasz normalnie.",
   "chat.dungeontrain.free_play.update_essential": "Twój mod Essential jest nieaktualny. Zaktualizuj go do najnowszej wersji (Essential aktualizuje się sam przy uruchomieniu gry), a potem uruchom grę ponownie. Zupełnie nowa aktualizacja Essential może wymagać jednego dodatkowego uruchomienia, zanim zostanie rozpoznana.",
   "chat.dungeontrain.free_play.cause.operator": "Ktoś, kto tu gra, ma dostęp do cheatów.",
   "chat.dungeontrain.free_play.cause.perk_command": "Perki zostały odblokowane komendą.",

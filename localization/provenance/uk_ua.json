@@ -240,6 +240,7 @@
   "chat.dungeontrain.free_play.cause.unverified_mod": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "4246e5e762b8a9df"},
   "chat.dungeontrain.free_play.unverified_mods": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "d18611d791ad02bc"},
   "chat.dungeontrain.free_play.unverified_mods_fix": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8ebc38edad3b4c0b"},
+  "chat.dungeontrain.free_play.unverified_rechecked": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "029f44bd35945292"},
   "chat.dungeontrain.free_play.update_essential": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "49d3addfff6d5ac6"},
   "chat.dungeontrain.free_play.cause.operator": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "f27aa5aa9f54a8e9"},
   "chat.dungeontrain.free_play.cause.perk_command": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1b07a54874ee1218"},

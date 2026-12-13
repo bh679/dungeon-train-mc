@@ -171,6 +171,7 @@
   "chat.dungeontrain.free_play.cause.unverified_mod": "May naka-install na mod file na hindi ma-verify.",
   "chat.dungeontrain.free_play.unverified_mods": "Hindi na-verify: %s",
   "chat.dungeontrain.free_play.unverified_mods_fix": "I-install muli ang mod mula sa CurseForge o Modrinth, o alisin ito, pagkatapos ay i-restart ang laro para makapaglaro nang normal. Kung sarili mong build ito, imungkahi ito mula sa screen ng Unsupported Mods kapag nagsimula ang laro.",
+  "chat.dungeontrain.free_play.unverified_rechecked": "Muling sinuri ang mga mod file mo at verified na silang lahat, kaya normal na ang laro mo.",
   "chat.dungeontrain.free_play.update_essential": "Luma na ang Essential mod mo. I-update ito sa pinakabagong bersyon (kusang nag-a-update ang Essential kapag sinimulan mo ang laro), saka i-restart. Ang bagong-bagong update ng Essential ay maaaring kailanganin ng isa pang paglunsad bago makilala.",
   "chat.dungeontrain.free_play.cause.operator": "May naglalaro rito na may cheats.",
   "chat.dungeontrain.free_play.cause.perk_command": "Na-unlock ang mga perk gamit ang command.",

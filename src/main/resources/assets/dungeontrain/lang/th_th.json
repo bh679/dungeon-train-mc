@@ -171,6 +171,7 @@
   "chat.dungeontrain.free_play.cause.unverified_mod": "มีไฟล์ม็อดที่ไม่สามารถยืนยันได้ติดตั้งอยู่",
   "chat.dungeontrain.free_play.unverified_mods": "ยังไม่ได้ยืนยัน: %s",
   "chat.dungeontrain.free_play.unverified_mods_fix": "ติดตั้งม็อดใหม่จาก CurseForge หรือ Modrinth หรือลบออก แล้วเริ่มเกมใหม่เพื่อเล่นตามปกติ หากเป็นบิลด์ของคุณเอง ให้เสนอจากหน้าจอม็อดที่ไม่รองรับเมื่อเกมเริ่ม",
+  "chat.dungeontrain.free_play.unverified_rechecked": "ตรวจสอบไฟล์ม็อดของคุณอีกครั้งแล้ว และตอนนี้ยืนยันได้ทั้งหมด คุณจึงเล่นได้ตามปกติ",
   "chat.dungeontrain.free_play.update_essential": "ม็อด Essential ของคุณเป็นเวอร์ชันเก่า อัปเดตเป็นเวอร์ชันล่าสุด (Essential จะอัปเดตตัวเองเมื่อคุณเริ่มเกม) แล้วรีสตาร์ท การอัปเดต Essential ที่เพิ่งออกใหม่อาจต้องเปิดเกมอีกหนึ่งครั้งจึงจะถูกตรวจพบ",
   "chat.dungeontrain.free_play.cause.operator": "มีคนที่เล่นอยู่ที่นี่ใช้คำสั่งโกงได้",
   "chat.dungeontrain.free_play.cause.perk_command": "ปลดล็อกพลังพิเศษด้วยคำสั่งแล้ว",

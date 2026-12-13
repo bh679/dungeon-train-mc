@@ -171,6 +171,7 @@
   "chat.dungeontrain.free_play.cause.unverified_mod": "검증할 수 없는 모드 파일이 설치되어 있습니다.",
   "chat.dungeontrain.free_play.unverified_mods": "미검증: %s",
   "chat.dungeontrain.free_play.unverified_mods_fix": "CurseForge 또는 Modrinth에서 모드를 다시 설치하거나 제거한 뒤 게임을 재시작하면 정상적으로 플레이할 수 있습니다. 직접 빌드한 모드라면 게임 시작 시 지원되지 않는 모드 화면에서 제안해 주세요.",
+  "chat.dungeontrain.free_play.unverified_rechecked": "모드 파일을 다시 확인했고 이제 모두 검증되었습니다. 평소처럼 플레이할 수 있어요.",
   "chat.dungeontrain.free_play.update_essential": "Essential 모드가 오래된 버전입니다. 최신 버전으로 업데이트한 뒤 다시 시작하세요(Essential은 게임을 시작할 때 스스로 업데이트됩니다). 막 나온 Essential 업데이트는 인식되기까지 한 번 더 실행해야 할 수 있습니다.",
   "chat.dungeontrain.free_play.cause.operator": "여기서 플레이 중인 누군가가 치트를 쓸 수 있습니다.",
   "chat.dungeontrain.free_play.cause.perk_command": "명령어로 특성이 해금되었습니다.",

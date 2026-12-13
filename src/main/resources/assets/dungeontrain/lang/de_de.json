@@ -194,6 +194,7 @@
   "chat.dungeontrain.free_play.cause.unverified_mod": "Eine Mod-Datei, die nicht verifiziert werden konnte, ist installiert.",
   "chat.dungeontrain.free_play.unverified_mods": "Nicht verifiziert: %s",
   "chat.dungeontrain.free_play.unverified_mods_fix": "Installiere die Mod erneut von CurseForge oder Modrinth oder entferne sie und starte das Spiel neu, um normal zu spielen. Ist es dein eigener Build, schlage ihn beim Spielstart im Bildschirm „Nicht unterstützte Mods“ vor.",
+  "chat.dungeontrain.free_play.unverified_rechecked": "Deine Mod-Dateien wurden erneut geprüft und sind jetzt alle verifiziert, du spielst also ganz normal.",
   "chat.dungeontrain.free_play.update_essential": "Dein Essential-Mod ist veraltet. Aktualisiere ihn auf die neueste Version (Essential aktualisiert sich beim Spielstart selbst) und starte danach neu. Ein ganz neues Essential-Update kann einen zusätzlichen Start brauchen, bis es erkannt wird.",
   "chat.dungeontrain.free_play.cause.operator": "Jemand, der hier spielt, hat Zugriff auf Cheats.",
   "chat.dungeontrain.free_play.cause.perk_command": "Perks wurden per Befehl freigeschaltet.",

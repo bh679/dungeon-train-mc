@@ -1,0 +1,119 @@
+package games.brennan.dungeontrain.cheat;
+
+import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.compat.DtModVerifyBridge;
+import net.minecraft.server.MinecraftServer;
+import org.slf4j.Logger;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
+
+/**
+ * Reads unverified mod files again during the session, so a bad read no longer needs a restart.
+ *
+ * <p><b>Why.</b> Each jar is hashed once at launch. On a machine with flaky memory that one read can
+ * come back wrong (same size as the published file, different SHA-1), and the session ran as Free
+ * Play until the player restarted, though the file on disk was fine. Zantek2's BetterEnd, Dec 2026:
+ * 8 such reports on the relay, the bigger the jar the likelier.</p>
+ *
+ * <p><b>What.</b> A minute after the session is judged, every unverified file the engine rates
+ * {@link UnapprovedModIntegrity.Tier#PLAUSIBLE} (its code is the approved mod it claims, only the
+ * hash is unknown) is read again past the file cache ({@link DtModVerifyBridge#rehash}), then
+ * {@link UnapprovedModIntegrity#rejudge} clears Free Play if the fresh hash is approved. A second
+ * round follows five minutes later if something is still unverified. Suspect files are never
+ * re-read, and a re-read never approves anything: the fresh hash meets the same approved list.</p>
+ */
+public final class UnverifiedFileRecheck {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** Delay before the first re-read, from the end of the boot judgement. */
+    static final long FIRST_DELAY_MS = 60_000;
+    /** Delay before the second re-read, from the end of the first. */
+    static final long SECOND_DELAY_MS = 300_000;
+    /** Re-read rounds per session (the engine allows two per launch). */
+    static final int MAX_ROUNDS = 2;
+    /** Most bytes one round reads; the smallest candidates first. */
+    static final long MAX_ROUND_BYTES = 1L << 30;
+
+    /** Bumped at every server stop: a re-check scheduled for an earlier session does nothing. */
+    private static final AtomicInteger SESSION = new AtomicInteger();
+    private static volatile int rounds;
+
+    private UnverifiedFileRecheck() {}
+
+    /** The session's files have been judged: schedule the first re-read if any are worth one. */
+    public static void onSessionJudged(MinecraftServer server) {
+        if (server == null || rounds > 0) return;
+        schedule(server, FIRST_DELAY_MS, SESSION.get());
+    }
+
+    /** The server stopped: forget its schedule. */
+    public static void onServerStopped() {
+        SESSION.incrementAndGet();
+        rounds = 0;
+    }
+
+    private static void schedule(MinecraftServer server, long delayMs, int session) {
+        List<String> names = candidates();
+        if (names.isEmpty()) return;
+        rounds++;
+        LOGGER.info("[DungeonTrain] Reading {} unverified mod file(s) again in {} s: {}",
+            names.size(), delayMs / 1000, String.join(", ", names));
+        CompletableFuture.delayedExecutor(delayMs, TimeUnit.MILLISECONDS).execute(() -> {
+            if (SESSION.get() != session) return;
+            List<String> now = candidates();
+            if (now.isEmpty()) return;
+            DtModVerifyBridge.rehash(now).thenAccept(files -> {
+                if (files.isEmpty() || SESSION.get() != session) return;
+                server.execute(() -> afterRehash(server, session, files));
+            });
+        });
+    }
+
+    /** On the server thread: judge the fresh fingerprints, tell the relay, plan the next round. */
+    private static void afterRehash(MinecraftServer server, int session, List<ModFileFingerprint> files) {
+        if (SESSION.get() != session) return;
+        UnapprovedModIntegrity.rejudge();
+        ApprovedModListFetcher.reverify(files);
+        if (rounds < MAX_ROUNDS) schedule(server, SECOND_DELAY_MS, session);
+    }
+
+    /** The file names worth reading again right now; empty while hashes are not enforced or not known. */
+    static List<String> candidates() {
+        if (!ApprovedModList.enforceHashes() || !DtModVerifyBridge.isPresent() || !DtModVerifyBridge.isDone()) {
+            return List.of();
+        }
+        var approved = ApprovedModList.approvedHashes();
+        var packages = ApprovedModList.knownPackages();
+        return pick(DtModVerifyBridge.current(0), f -> UnapprovedModIntegrity.tierOf(f, approved, packages),
+            MAX_ROUND_BYTES);
+    }
+
+    /**
+     * Pure: the plausible files (code matches an approved mod, hash unknown), smallest first until
+     * {@code maxBytes}, as file names sorted. Verified, unknown and suspect files are left alone.
+     */
+    static List<String> pick(List<ModFileFingerprint> files, Function<ModFileFingerprint, UnapprovedModIntegrity.Tier> tier,
+                             long maxBytes) {
+        List<ModFileFingerprint> plausible = new ArrayList<>();
+        for (ModFileFingerprint f : files) {
+            if (tier.apply(f) == UnapprovedModIntegrity.Tier.PLAUSIBLE) plausible.add(f);
+        }
+        plausible.sort(Comparator.comparingLong(ModFileFingerprint::size).thenComparing(ModFileFingerprint::fileName));
+        List<String> out = new ArrayList<>();
+        long total = 0;
+        for (ModFileFingerprint f : plausible) {
+            if (total + f.size() > maxBytes) break;
+            total += f.size();
+            out.add(f.fileName());
+        }
+        out.sort(String::compareTo);
+        return List.copyOf(out);
+    }
+}
