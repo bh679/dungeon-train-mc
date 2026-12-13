@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.advancement;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.compat.EchoIdentity;
+import games.brennan.dungeontrain.train.CarriageSpan;
 import games.brennan.dungeontrain.train.TrainCarriageAppender;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -90,6 +91,7 @@ public final class PlayerMobSocialTracker {
 
     /**
      * True when the PlayerMob {@code mobUuid} stands in the player's carriage or the one next to it,
+     * flatbeds joining the carriage on each side,
      * both read from live positions (a mob's spawn tag goes stale once it walks between carriages).
      * Fails closed: an unloaded mob, either side off the train, or any error means no.
      */
@@ -98,11 +100,11 @@ public final class PlayerMobSocialTracker {
             ServerLevel level = player.serverLevel();
             Entity mob = level.getEntity(mobUuid);
             if (mob == null) return false;
-            Integer playerIdx = TrainCarriageAppender.carriageIndexAt(level, player.position());
-            Integer mobIdx = TrainCarriageAppender.carriageIndexAt(level, mob.position());
-            boolean near = GiftRoomRange.withinOneRoom(playerIdx, mobIdx);
+            CarriageSpan playerRoom = TrainCarriageAppender.carriageSpanAt(level, player.position());
+            CarriageSpan mobRoom = TrainCarriageAppender.carriageSpanAt(level, mob.position());
+            boolean near = GiftRoomRange.withinOneRoom(playerRoom, mobRoom);
             LOGGER.debug("[DungeonTrain] Unrequited gift by {}: player room {}, mob room {} -> {}",
-                player.getGameProfile().getName(), playerIdx, mobIdx, near ? "counts" : "too far");
+                player.getGameProfile().getName(), playerRoom, mobRoom, near ? "counts" : "too far");
             return near;
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] Unrequited gift room check failed; not granting", t);

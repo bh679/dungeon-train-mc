@@ -6041,14 +6041,17 @@ public final class TrainCarriageAppender {
     }
 
     /**
-     * The absolute index of the carriage at world position {@code at} (any entity's live position),
-     * read in the frame of the group within 8 blocks of it, with that group's own dims; clamped to the
-     * group like {@link #carriageIndexAt(ServerLevel, ServerPlayer, CarriageDims)}. {@code null} off the train.
+     * The carriage(s) world position {@code at} (any entity's live position) belongs to, read in the
+     * frame of the group within 8 blocks of it, with that group's own dims; on a group's end flatbeds
+     * that is the carriage either side of the seam (see {@link CarriageSpan}). {@code null} off the train.
      */
-    public static Integer carriageIndexAt(ServerLevel level, Vec3 at) {
+    public static CarriageSpan carriageSpanAt(ServerLevel level, Vec3 at) {
         NearestGroup nearest = nearestGroup(Trains.allCarriages(level), at.x, at.y, at.z);
         if (nearest == null || nearest.distSq() > IN_GROUP_RADIUS_SQ) return null;
-        return clampedIndexIn(nearest.carriage(), at, nearest.carriage().provider().dims());
+        Trains.Carriage group = nearest.carriage();
+        int groupSize = Math.max(1, group.provider().getGroupSize());
+        int rawPIdx = pIdxAt(group, at, group.provider().dims(), groupSize);
+        return CarriageSpan.of(rawPIdx, group.provider().getPIdx(), groupSize);
     }
 
     private static int clampedIndexIn(Trains.Carriage group, Vec3 at, CarriageDims dims) {

@@ -1,9 +1,13 @@
 package games.brennan.dungeontrain.advancement;
 
+import games.brennan.dungeontrain.train.CarriageSpan;
+
 /**
  * Room-range rule for <em>Simon's Desperation</em>: the PlayerMob that takes the
  * player's gift must be in the player's own carriage (room) or the one next to it.
- * Off the train there are no rooms, so a missing index never counts. Pure.
+ * The flatbeds between carriage groups join the carriage on each side (see
+ * {@link CarriageSpan}). Off the train there are no rooms, so a missing span never
+ * counts. Pure.
  */
 public final class GiftRoomRange {
 
@@ -12,9 +16,9 @@ public final class GiftRoomRange {
 
     private GiftRoomRange() {}
 
-    /** True when both carriage indices are known and at most {@link #MAX_ROOMS_APART} apart. */
-    public static boolean withinOneRoom(Integer playerIdx, Integer mobIdx) {
-        if (playerIdx == null || mobIdx == null) return false;
-        return Math.abs((long) playerIdx - mobIdx) <= MAX_ROOMS_APART;
+    /** True when both spans are known and at most {@link #MAX_ROOMS_APART} carriages apart. */
+    public static boolean withinOneRoom(CarriageSpan player, CarriageSpan mob) {
+        if (player == null || mob == null) return false;
+        return player.carriagesApart(mob) <= MAX_ROOMS_APART;
     }
 }
