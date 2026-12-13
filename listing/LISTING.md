@@ -8,11 +8,7 @@ An Adventure Time inspired, lore-rich roguelite RPG dungeon crawler on a train. 
 
 [![Echoes: animation of an echo, a copy of a past player that roams the train, turning to show its traits and the items it carries, then another. Over 200,000 echoes and counting. Updated daily.](https://bh679.github.io/dungeon-train-cards/echoes.gif)](https://dungeon.training/#stats)
 
-[![Books: players have written over 50,000 books on the train, read over 1.5 million times. Updated daily.](https://bh679.github.io/dungeon-train-cards/books.png)](https://dungeon.training/#stats)
-
-[![Carriages: players have built over 60,000 carriages, hidden among the endless train. Updated daily.](https://bh679.github.io/dungeon-train-cards/carriages.png)](https://dungeon.training/#stats)
-
-[![Photos: riders have taken over 10,000 photos mid-run, pinned up on lines like polaroids. Updated daily.](https://bh679.github.io/dungeon-train-cards/photos.png)](https://dungeon.training/tributes/)
+[![Made by players: over 50,000 books written and read over 1.5 million times, over 60,000 carriages built among the infinite train, and over 10,000 photos taken on the line. Updated daily.](https://bh679.github.io/dungeon-train-cards/players.png)](https://dungeon.training/#stats)
 
 [![Streams: a short clip from the newest player's stream of Dungeon Train, beside the total: over 2,000 streams broadcast from inside a run, with hours streamed and watched. Updated daily.](https://bh679.github.io/dungeon-train-cards/streams.gif)](https://dungeon.training/live/)
 
