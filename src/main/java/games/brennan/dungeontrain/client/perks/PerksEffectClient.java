@@ -244,6 +244,7 @@ public final class PerksEffectClient {
     private static void drawPanel(GuiGraphics g, Font font, int screenW, int screenH, Component title,
                                   String onlyPerk, int mouseX, int mouseY) {
         Effects fx = effects(onlyPerk);
+        if (fx.stats().isEmpty()) return;
         Component more = fx.more() > 0
             ? Component.translatable("effect.dungeontrain.perks.more", fx.more()) : null;
         int w = font.width(title);

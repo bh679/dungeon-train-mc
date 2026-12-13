@@ -10,11 +10,13 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
- * Keeps the {@link ModMobEffects#PERKS} effect on a player exactly while they hold a perk at rank 1 or
- * more (and are alive, not spectating), and each perk's own effect ({@link ModMobEffects#PERK_EFFECTS}) at
+ * Keeps the {@link ModMobEffects#PERKS} effect on a player exactly while they hold a perk whose hover
+ * panel has something to show (and are alive, not spectating), and each perk's own effect ({@link ModMobEffects#PERK_EFFECTS}) at
  * its rank. Both kinds are always kept; the client shows the kind its player picked. Checked once a second, like
  * {@link games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects}, and straight away when a rank
  * changes or the player is a fresh entity, so milk or {@code /effect clear} hides it for a second at most.
@@ -55,7 +57,7 @@ public final class PerksStatusEffect {
     public static void sync(ServerPlayer player) {
         boolean alive = player.isAlive() && !player.isSpectator();
         PerkState state = Perks.state(player);
-        apply(player, ModMobEffects.PERKS, alive && holdsAny(state) ? 1 : 0);
+        apply(player, ModMobEffects.PERKS, alive && showsAny(PerkTreeLoader.get(), state, PerkStats::of) ? 1 : 0);
         for (Map.Entry<String, ? extends Holder<MobEffect>> e : ModMobEffects.PERK_EFFECTS.entrySet()) {
             apply(player, e.getValue(), alive ? state.rank(e.getKey()) : 0);
         }
@@ -82,10 +84,15 @@ public final class PerksStatusEffect {
         return Math.min(Math.max(rank, 1), MAX_LEVEL) - 1;
     }
 
-    /** Whether any perk is at rank 1 or more. */
-    static boolean holdsAny(PerkState state) {
-        for (Map.Entry<String, Integer> e : state.active().entrySet()) {
-            if (e.getValue() > 0 && state.rank(e.getKey()) > 0) return true;
+    /**
+     * Whether the Perks effect's panel would list anything: a held perk in the tree, not the root, with a
+     * stat that has a value at its rank (what {@code PerksEffectClient} draws as a chip row).
+     */
+    static boolean showsAny(PerkTree tree, PerkState state, Function<String, List<PerkStats.Stat>> stats) {
+        for (PerksEffectLines.Line line : PerksEffectLines.of(tree, state, Integer.MAX_VALUE).lines()) {
+            for (PerkStats.Stat s : stats.apply(line.perk().id())) {
+                if (s.valueAt(line.rank()) != null) return true;
+            }
         }
         return false;
     }
