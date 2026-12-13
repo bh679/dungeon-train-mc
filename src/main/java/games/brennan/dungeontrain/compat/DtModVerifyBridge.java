@@ -123,6 +123,22 @@ public final class DtModVerifyBridge {
         f.whenComplete((r, err) -> then.run());
     }
 
+    /**
+     * Read the named files again, past the operating system's file cache, and answer the whole
+     * updated fingerprint list (engine 0.3.0). For files that failed the hash check: a copy gone bad
+     * in memory reads wrong once and right on a fresh read, which used to take a restart. Completes
+     * with an empty list without the engine, or with one too old for the seam — "nothing re-read".
+     */
+    public static CompletableFuture<List<ModFileFingerprint>> rehash(java.util.Collection<String> fileNames) {
+        if (!present) return CompletableFuture.completedFuture(List.of());
+        try {
+            return Api.rehash(fileNames);
+        } catch (LinkageError e) {
+            LOGGER.debug("[DungeonTrain] dtmodverify has no rehash seam ({}); a restart re-reads the files", e.toString());
+            return CompletableFuture.completedFuture(List.of());
+        }
+    }
+
     /** The fingerprints once the scan is done within {@code timeoutMs}; empty when not yet, or absent. */
     public static List<ModFileFingerprint> current(long timeoutMs) {
         if (!present) return List.of();
@@ -221,6 +237,29 @@ public final class DtModVerifyBridge {
 
         static boolean isDone() {
             return ModVerify.isDone();
+        }
+
+        /**
+         * Engine 0.3.0+ only. Looked up at runtime so DT builds against an older engine too; a missing
+         * seam surfaces as {@link NoSuchMethodError}, the bridge's usual {@link LinkageError} fallback.
+         */
+        @SuppressWarnings("unchecked")
+        static CompletableFuture<List<ModFileFingerprint>> rehash(java.util.Collection<String> fileNames) {
+            CompletableFuture<List<FileFingerprint>> call;
+            try {
+                call = (CompletableFuture<List<FileFingerprint>>) ModVerify.class
+                    .getMethod("rehash", java.util.Collection.class).invoke(null, fileNames);
+            } catch (NoSuchMethodException | IllegalAccessException e) {
+                throw new NoSuchMethodError("ModVerify.rehash: " + e);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                return CompletableFuture.failedFuture(e.getCause());
+            }
+            return call.handle((in, err) -> {
+                if (in == null) return List.<ModFileFingerprint>of();
+                List<ModFileFingerprint> out = new ArrayList<>(in.size());
+                for (FileFingerprint f : in) out.add(from(f));
+                return List.copyOf(out);
+            });
         }
 
         static ModFileFingerprint fileOf(String modId) {

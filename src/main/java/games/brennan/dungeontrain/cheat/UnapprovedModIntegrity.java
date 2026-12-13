@@ -88,6 +88,8 @@ public final class UnapprovedModIntegrity {
      * here, and a few seconds is cheap next to a session judged a launch late.
      */
     static final long FETCH_WAIT_MS = 8000;
+    /** How long server start waits for a running re-check of flagged files before judging without it. */
+    static final long RECHECK_WAIT_MS = 15_000;
     private static volatile boolean serverRunning;
 
     /** The verdict tiers of the file check — anything but {@link #VERIFIED} costs the run (see {@link #tierOf}). */
@@ -150,11 +152,16 @@ public final class UnapprovedModIntegrity {
         // Never a session late: give the relay's answer a moment to land before judging, so a mod
         // updated this launch is judged against what the relay knows now, not last launch's cache.
         ApprovedModListFetcher.awaitSettled(FETCH_WAIT_MS);
+        // A re-check of flagged files (Unsupported Mods screen, or the last session's schedule) may
+        // still be running: no world starts on a half-finished check.
+        UnverifiedFileRecheck.awaitIdle(RECHECK_WAIT_MS);
         unverified = scanFiles();
         if (unverified.contains(PENDING)) {
             // A late scan is judged when it lands, relay answer or not — on the server thread.
             var s = server;
-            DtModVerifyBridge.onScanDone(() -> { if (s != null) s.execute(UnapprovedModIntegrity::rejudge); });
+            DtModVerifyBridge.onScanDone(() -> {
+                if (s != null) s.execute(() -> { rejudge(); UnverifiedFileRecheck.onSessionJudged(s); });
+            });
         }
         if (!unverified.isEmpty()) {
             if (ApprovedModList.enforceHashes()) {
@@ -165,6 +172,9 @@ public final class UnapprovedModIntegrity {
                     + "enforcing — this session plays normally: {}", String.join(", ", unverified));
             }
         }
+        // A file that read wrong at boot (flaky memory) is read again in a minute rather than
+        // costing the player a restart — see UnverifiedFileRecheck.
+        if (!unverified.contains(PENDING)) UnverifiedFileRecheck.onSessionJudged(server);
         if (detected.isEmpty()) return;
         if (ApprovedModList.enforce()) {
             LOGGER.warn("[DungeonTrain] Unapproved mod(s) installed — this session runs in Free Play: {}",
@@ -180,6 +190,7 @@ public final class UnapprovedModIntegrity {
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
+        UnverifiedFileRecheck.onServerStopped();
         serverRunning = false;
         server = null;
         detected = List.of();
@@ -200,6 +211,25 @@ public final class UnapprovedModIntegrity {
             unverified = after;
             LOGGER.info("[DungeonTrain] Mod files re-judged with fresh relay knowledge: {} -> {}",
                 before.isEmpty() ? "clean" : before, after.isEmpty() ? "clean" : after);
+            var s = server;
+            if (s != null) s.execute(() -> updatePlayers(s, before, after));
+        }
+    }
+
+    /**
+     * On the server thread, after a re-judgement changed the file findings: bring every online
+     * player's Free Play badge in line (it used to stay until they logged in again), and when the
+     * files are now all verified and nothing else keeps the run in Free Play, say so once.
+     */
+    private static void updatePlayers(net.minecraft.server.MinecraftServer s, List<String> before, List<String> after) {
+        boolean cleared = !before.isEmpty() && after.isEmpty() && ApprovedModList.enforceHashes();
+        for (net.minecraft.server.level.ServerPlayer p : s.getPlayerList().getPlayers()) {
+            RunIntegrity.reconcileFreePlayEffect(p);
+            if (cleared && !RunIntegrity.isCheated(p)) {
+                p.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                        "chat.dungeontrain.free_play.unverified_rechecked")
+                    .withStyle(net.minecraft.ChatFormatting.GREEN));
+            }
         }
     }
 
