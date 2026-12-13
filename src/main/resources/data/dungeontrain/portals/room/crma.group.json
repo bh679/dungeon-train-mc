@@ -28,6 +28,11 @@
       "id": "cmra_hallway_alcove_01",
       "weight": 30,
       "order": 2
+    },
+    {
+      "id": "cmra_hallway_left",
+      "weight": 100,
+      "order": 2
     }
   ]
 }
