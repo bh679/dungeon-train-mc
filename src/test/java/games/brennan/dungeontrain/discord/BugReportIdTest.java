@@ -49,25 +49,30 @@ class BugReportIdTest {
 
     @Test
     void surveyAnswerAndItsLogsShareOneId() {
-        String survey = BugReportIdPairing.take(A, true, 1000, () -> "1AAAAAAA");
-        String logs = BugReportIdPairing.take(A, false, 4000, () -> "2BBBBBBB");
+        String survey = BugReportIdPairing.answer(A, 1000, () -> "1AAAAAAA");
+        String logs = BugReportIdPairing.logs(A, 4000, () -> "2BBBBBBB");
         assertEquals("1AAAAAAA", survey);
         assertEquals(survey, logs);
         assertNull(BugReportIdPairing.pending(A));
     }
 
     @Test
-    void logsFirstAlsoPair() {
-        String logs = BugReportIdPairing.take(A, false, 1000, () -> "1AAAAAAA");
-        assertEquals(logs, BugReportIdPairing.take(A, true, 2000, () -> "2BBBBBBB"));
+    void logsWithNoAnswerGetTheirOwnIdAndLeaveNothing() {
+        // e.g. the lag prompt's own upload: it must not hand its id to a bug answer a minute later.
+        assertEquals("1AAAAAAA", BugReportIdPairing.logs(A, 1000, () -> "1AAAAAAA"));
+        assertNull(BugReportIdPairing.pending(A));
+        assertEquals("2BBBBBBB", BugReportIdPairing.answer(A, 2000, () -> "2BBBBBBB"));
     }
 
     @Test
-    void secondAnswerOrLateLogsGetAFreshId() {
-        BugReportIdPairing.take(A, true, 1000, () -> "1AAAAAAA");
-        assertEquals("2BBBBBBB", BugReportIdPairing.take(A, true, 2000, () -> "2BBBBBBB"));
-        long late = 2000 + BugReportIdPairing.WINDOW_MS + 1;
-        assertEquals("3CCCCCCC", BugReportIdPairing.take(A, false, late, () -> "3CCCCCCC"));
+    void lateLogsAndNewerAnswersGetFreshIds() {
+        BugReportIdPairing.answer(A, 1000, () -> "1AAAAAAA");
+        BugReportIdPairing.answer(A, 2000, () -> "2BBBBBBB"); // replaces the unclaimed one
+        assertEquals("2BBBBBBB", BugReportIdPairing.logs(A, 3000, () -> "3CCCCCCC"));
+        BugReportIdPairing.answer(A, 4000, () -> "4DDDDDDD");
+        long late = 4000 + BugReportIdPairing.WINDOW_MS + 1;
+        assertEquals("5EEEEEEE", BugReportIdPairing.logs(A, late, () -> "5EEEEEEE"));
+        assertEquals("6FFFFFFF", BugReportIdPairing.logs(A, late + 1, () -> "6FFFFFFF"), "claimed once only");
     }
 
     @Test

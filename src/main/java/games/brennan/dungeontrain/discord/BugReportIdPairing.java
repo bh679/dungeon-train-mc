@@ -8,46 +8,47 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * Gives a bug-question survey answer and the logs it sends the same {@link BugReportId}. The two arrive
- * separately: Discord Presence records the answer, then the client collects its logs and sends them a few
- * seconds later ({@code BugLogReporter}). Whichever side comes first mints the id; the other takes it if
- * it arrives within {@link #WINDOW_MS} and its own side hasn't been used yet. Anything else (an expired
- * pairing, a second answer, logs with no answer) gets a fresh id.
+ * Gives a bug-question survey answer and the logs it sends the same {@link BugReportId}. Discord Presence
+ * records the answer first; the client then collects its logs and sends them a few seconds later
+ * ({@code BugLogReporter}). So the answer leaves its id waiting, and the next log upload from that player
+ * within {@link #WINDOW_MS} takes it. A log upload with no answer waiting (the lag prompt's own upload, a
+ * late one) gets a fresh id and leaves nothing behind, so it can never hand its id to a later answer.
  *
  * <p>Server thread only in practice; synchronized so tests and stray callers stay safe.</p>
  */
 public final class BugReportIdPairing {
 
-    /** How long one side waits for the other. Log collection takes seconds; this leaves plenty of room. */
-    static final long WINDOW_MS = 5 * 60 * 1000L;
+    /** How long an answer's id waits for its logs. Collection takes seconds; this leaves room for a slow disk. */
+    static final long WINDOW_MS = 2 * 60 * 1000L;
 
-    private record Pending(String id, long createdMs, boolean surveyTaken, boolean logsTaken) {}
+    private record Pending(String id, long createdMs) {}
 
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
 
     private BugReportIdPairing() {}
 
-    /** The id for a survey answer to the bug question that will send logs. */
+    /** The id for a survey answer to the bug question that will send logs; left waiting for them. */
     public static String forSurveyAnswer(UUID player) {
-        return take(player, true, System.currentTimeMillis(), BugReportId::generate);
+        return answer(player, System.currentTimeMillis(), BugReportId::generate);
     }
 
-    /** The id for a survey-path log upload. */
+    /** The id for a log upload: its answer's, if one is waiting, else a fresh one. */
     public static String forLogs(UUID player) {
-        return take(player, false, System.currentTimeMillis(), BugReportId::generate);
+        return logs(player, System.currentTimeMillis(), BugReportId::generate);
     }
 
-    static synchronized String take(UUID player, boolean survey, long now, Supplier<String> mint) {
-        Pending p = PENDING.get(player);
-        boolean usable = p != null && now - p.createdMs() <= WINDOW_MS && now >= p.createdMs()
-                && !(survey ? p.surveyTaken() : p.logsTaken());
-        if (usable) {
-            PENDING.remove(player); // both sides now have it
+    static synchronized String answer(UUID player, long now, Supplier<String> mint) {
+        String id = mint.get();
+        PENDING.put(player, new Pending(id, now)); // a newer answer replaces an unclaimed older one
+        return id;
+    }
+
+    static synchronized String logs(UUID player, long now, Supplier<String> mint) {
+        Pending p = PENDING.remove(player);
+        if (p != null && now >= p.createdMs() && now - p.createdMs() <= WINDOW_MS) {
             return p.id();
         }
-        String id = mint.get();
-        PENDING.put(player, new Pending(id, now, survey, !survey));
-        return id;
+        return mint.get();
     }
 
     /** Test hook. */
@@ -55,7 +56,7 @@ public final class BugReportIdPairing {
         PENDING.clear();
     }
 
-    /** Test hook: the id waiting for {@code player}'s other side, or null. */
+    /** Test hook: the id waiting for {@code player}'s logs, or null. */
     @Nullable
     static synchronized String pending(UUID player) {
         Pending p = PENDING.get(player);
