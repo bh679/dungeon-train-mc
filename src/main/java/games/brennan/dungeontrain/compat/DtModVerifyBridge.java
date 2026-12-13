@@ -239,8 +239,22 @@ public final class DtModVerifyBridge {
             return ModVerify.isDone();
         }
 
+        /**
+         * Engine 0.3.0+ only. Looked up at runtime so DT builds against an older engine too; a missing
+         * seam surfaces as {@link NoSuchMethodError}, the bridge's usual {@link LinkageError} fallback.
+         */
+        @SuppressWarnings("unchecked")
         static CompletableFuture<List<ModFileFingerprint>> rehash(java.util.Collection<String> fileNames) {
-            return ModVerify.rehash(fileNames).handle((in, err) -> {
+            CompletableFuture<List<FileFingerprint>> call;
+            try {
+                call = (CompletableFuture<List<FileFingerprint>>) ModVerify.class
+                    .getMethod("rehash", java.util.Collection.class).invoke(null, fileNames);
+            } catch (NoSuchMethodException | IllegalAccessException e) {
+                throw new NoSuchMethodError("ModVerify.rehash: " + e);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                return CompletableFuture.failedFuture(e.getCause());
+            }
+            return call.handle((in, err) -> {
                 if (in == null) return List.<ModFileFingerprint>of();
                 List<ModFileFingerprint> out = new ArrayList<>(in.size());
                 for (FileFingerprint f : in) out.add(from(f));
