@@ -8,17 +8,19 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
-/** Draws the ArchiveBot: its skin, the glowing lamp and LED, the animated face, the book it takes, its scan beam. */
+/** Draws the ArchiveBot: its skin, the glowing lamp and LED, the animated face, its hat, the book it takes, its scan beam. */
 public final class ArchiveBotRenderer extends MobRenderer<ArchiveBotEntity, ArchiveBotModel> {
 
     static final ResourceLocation TEXTURE = texture("archive_bot");
     static final ResourceLocation GLOW_TEXTURE = texture("archive_bot_glow");
     public static final ResourceLocation FACE_TEXTURE = texture("archive_bot_face");
+    static final ResourceLocation HAT_TEXTURE = texture("archive_bot_hats");
 
     public ArchiveBotRenderer(EntityRendererProvider.Context context) {
         super(context, new ArchiveBotModel(context.bakeLayer(ArchiveBotClient.LAYER)), 0.3f);
         addLayer(new ArchiveBotGlowLayer(this));
         addLayer(new ArchiveBotFaceLayer(this));
+        addLayer(new ArchiveBotHatLayer(this, context.getModelSet()));
         addLayer(new ArchiveBotBookLayer(this, context.getItemRenderer()));
         addLayer(new ArchiveBotScanBeamLayer(this));
     }

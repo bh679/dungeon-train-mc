@@ -70,6 +70,11 @@ public class ArchiveBotEntity extends PathfinderMob {
 
     private static final EntityDataAccessor<Byte> DATA_STATE =
         SynchedEntityData.defineId(ArchiveBotEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> DATA_HAT =
+        SynchedEntityData.defineId(ArchiveBotEntity.class, EntityDataSerializers.BYTE);
+
+    /** Saved hat id ({@link ArchiveBotHat#id()}, {@code none} included); stripped from editor-baked copies. */
+    static final String HAT_TAG = "ArchiveBotHat";
 
     /** Saved inventory key; also stripped from editor-baked copies ({@link #stripBakedState}). */
     static final String BOOKS_TAG = "ArchiveBotBooks";
@@ -116,6 +121,8 @@ public class ArchiveBotEntity extends PathfinderMob {
     private UUID fleeFrom;
     @Nullable
     private UUID reader;
+    /** Whether this bot's hat has been rolled or loaded; a bot rolls once in its life. */
+    private boolean hatRolled;
 
     public ArchiveBotEntity(EntityType<? extends ArchiveBotEntity> type, Level level) {
         super(type, level);
@@ -132,6 +139,7 @@ public class ArchiveBotEntity extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_STATE, ArchiveBotState.IDLE.id());
+        builder.define(DATA_HAT, ArchiveBotHat.NONE.byteId());
     }
 
     @Override
@@ -501,6 +509,19 @@ public class ArchiveBotEntity extends PathfinderMob {
             setCustomName(rollName(RandomSource.create(id.getMostSignificantBits() ^ id.getLeastSignificantBits())));
             setCustomNameVisible(false);
         }
+        if (!level().isClientSide && !hatRolled) {
+            setHat(ArchiveBotHat.rollFor(getUUID()));
+        }
+    }
+
+    /** The hat this bot wears, {@link ArchiveBotHat#NONE} for most. */
+    public ArchiveBotHat hat() {
+        return ArchiveBotHat.byByte(entityData.get(DATA_HAT));
+    }
+
+    private void setHat(ArchiveBotHat hat) {
+        entityData.set(DATA_HAT, hat.byteId());
+        hatRolled = true;
     }
 
     /** This bot's own name, rolled once from its UUID. */
@@ -513,6 +534,7 @@ public class ArchiveBotEntity extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (hatRolled) tag.putString(HAT_TAG, hat().id());
         if (books.isEmpty()) return;
         HolderLookup.Provider registries = registryAccess();
         ListTag list = new ListTag();
@@ -523,6 +545,7 @@ public class ArchiveBotEntity extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if (tag.contains(HAT_TAG, Tag.TAG_STRING)) setHat(ArchiveBotHat.byId(tag.getString(HAT_TAG)));
         books.clear();
         HolderLookup.Provider registries = registryAccess();
         ListTag list = tag.getList(BOOKS_TAG, Tag.TAG_COMPOUND);
@@ -533,12 +556,13 @@ public class ArchiveBotEntity extends PathfinderMob {
 
     /**
      * Clear what an editor-baked copy must not inherit: the placed bot's name (each copy rolls its
-     * own) and the books it was holding. Called by the carriage contents placer on every
+     * own), its hat (each copy rolls its own) and the books it was holding. Called by the carriage contents placer on every
      * {@code dungeontrain:archive_bot} it spawns from a template.
      */
     public static void stripBakedState(CompoundTag entityNbt) {
         entityNbt.remove("CustomName");
         entityNbt.remove("CustomNameVisible");
+        entityNbt.remove(HAT_TAG);
         entityNbt.remove(BOOKS_TAG);
     }
 }
