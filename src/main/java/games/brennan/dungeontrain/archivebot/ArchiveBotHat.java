@@ -3,13 +3,14 @@ package games.brennan.dungeontrain.archivebot;
 import net.minecraft.util.RandomSource;
 
 import java.util.Locale;
+import java.util.UUID;
 
 /**
  * The hat an Archive Bot wears, if any. Rolled once per bot ({@link #roll}), saved by id and synced as
  * one byte. The bytes and ids are a contract with saves and the renderer: append new hats, never renumber.
  *
  * <p>Full-head hats cover the head and hide the reading lamp; the rest perch beside it. Their shapes
- * live in {@code assets/dungeontrain/models/entity/archive_bot_hats.json}, keyed by {@link #id()}.</p>
+ * live in {@code assets/dungeontrain/archive_bot/hats.json}, keyed by {@link #id()}.</p>
  */
 public enum ArchiveBotHat {
     NONE(0, false),
@@ -24,6 +25,8 @@ public enum ArchiveBotHat {
 
     /** One bot in this many wears a hat; the hats share that chance evenly. */
     public static final int ONE_IN = 20;
+    /** Keeps a bot's hat roll independent of its name roll, which is seeded from the same UUID. */
+    private static final long SALT = 0x6A09E667F3BCC909L;
 
     private static final ArchiveBotHat[] BY_ID = values();
 
@@ -61,6 +64,11 @@ public enum ArchiveBotHat {
             if (hat.id().equals(id)) return hat;
         }
         return NONE;
+    }
+
+    /** The hat a bot with this UUID wears: the same every time it is asked. */
+    public static ArchiveBotHat rollFor(UUID id) {
+        return roll(RandomSource.create(id.getMostSignificantBits() ^ id.getLeastSignificantBits() ^ SALT));
     }
 
     /** One bot's hat: none, or (one time in {@link #ONE_IN}) any hat with equal chance. */

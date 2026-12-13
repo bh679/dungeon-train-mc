@@ -75,8 +75,6 @@ public class ArchiveBotEntity extends PathfinderMob {
 
     /** Saved hat id ({@link ArchiveBotHat#id()}, {@code none} included); stripped from editor-baked copies. */
     static final String HAT_TAG = "ArchiveBotHat";
-    /** Keeps the hat roll independent of the name roll, which uses the same UUID. */
-    private static final long HAT_SALT = 0x6A09E667F3BCC909L;
 
     /** Saved inventory key; also stripped from editor-baked copies ({@link #stripBakedState}). */
     static final String BOOKS_TAG = "ArchiveBotBooks";
@@ -512,8 +510,7 @@ public class ArchiveBotEntity extends PathfinderMob {
             setCustomNameVisible(false);
         }
         if (!level().isClientSide && !hatRolled) {
-            UUID id = getUUID();
-            setHat(ArchiveBotHat.roll(RandomSource.create(id.getMostSignificantBits() ^ id.getLeastSignificantBits() ^ HAT_SALT)));
+            setHat(ArchiveBotHat.rollFor(getUUID()));
         }
     }
 
