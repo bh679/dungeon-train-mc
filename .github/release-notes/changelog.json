@@ -45307,6 +45307,40 @@
       "released": true,
       "released_in": "v0.2353.0",
       "released_at": "2026-12-12T20:45:39Z"
+    },
+    {
+      "id": "creative-nether-tabs-default",
+      "version": "0.2354.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "More blocks in the creative menu",
+      "summary": "The creative menu now shows a set of extra Nether building blocks by default, and you can find them in search. You can turn them off under Options, Dungeon Train, Mods.",
+      "highlights": [],
+      "pr": 3270,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2354.0",
+      "released_at": "2026-12-13T04:19:41Z"
+    },
+    {
+      "id": "worn-tv-stream-setting-live",
+      "version": "0.2353.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "TV on your head follows your stream setting",
+      "summary": "With two players live, choosing which stream a worn TV shows now takes effect straight away, without taking the TV off.",
+      "highlights": [],
+      "pr": 3269,
+      "date": "2026-12-12",
+      "released": true,
+      "released_in": "v0.2354.0",
+      "released_at": "2026-12-13T04:19:41Z"
     }
   ]
 }
