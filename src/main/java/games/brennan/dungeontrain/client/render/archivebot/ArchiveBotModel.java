@@ -65,7 +65,8 @@ public final class ArchiveBotModel extends HierarchicalModel<ArchiveBotEntity> {
                         .texOffs(30, 12).addBox(-4.0f, -6.5f, 1.0f, 8, 6, 1)
                         .texOffs(48, 0).addBox(-3.5f, -5.5f, 2.0f, 7, 4, 1)
                         .texOffs(48, 6).addBox(-2.5f, -4.5f, 3.0f, 5, 2, 1)
-                        .texOffs(52, 24).addBox(2.5f, -9.0f, -1.0f, 1, 2, 1)
+                        // Lamp post, inset a hair so its foot doesn't share the crown's side face.
+                        .texOffs(52, 24).addBox(2.48f, -9.0f, -1.0f, 1, 2, 1)
                         .texOffs(52, 28).addBox(0.5f, -9.5f, -3.0f, 3, 1, 2),
                 PartPose.offset(0.0f, NECK_Y, 0.0f));
 
