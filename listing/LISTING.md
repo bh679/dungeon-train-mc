@@ -18,4 +18,4 @@ Your books, builds and characters travel to other players' singleplayer worlds.
 
 [![Updates: over 2,000 updates shipped to the train so far, with this week's and this month's releases and the latest notable update. Updated daily.](https://bh679.github.io/dungeon-train-cards/updates.png)](https://dungeon.training/update/)
 
-Free on CurseForge and Modrinth. [Website](https://dungeon.training/) · [Discord](https://discord.gg/jdKAwb6rbW) · [Donate](https://dungeon.training/support/)
+[Website](https://dungeon.training/) · [Discord](https://discord.gg/jdKAwb6rbW) · [Donate](https://dungeon.training/support/)
