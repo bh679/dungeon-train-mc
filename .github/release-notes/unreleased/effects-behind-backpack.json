@@ -1,0 +1,16 @@
+{
+  "id": "effects-behind-backpack",
+  "version": "0.2357.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Effects stay behind your backpack",
+  "summary": "Status effects that don't fit beside your backpack now tuck behind its slots instead of covering them.",
+  "highlights": [],
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
