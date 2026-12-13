@@ -1,0 +1,17 @@
+{
+  "id": "market-sign-in-retry-fix",
+  "version": "0.2372.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "community",
+    "loot"
+  ],
+  "title": "Market sign-in fix",
+  "summary": "When the market can't confirm your sign-in, the game no longer keeps retrying several times a second in the background.",
+  "highlights": [],
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
