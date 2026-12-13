@@ -138,6 +138,13 @@ launching a client for Brennan to see those cards. Jars launched outside Gradle:
 `-Ddungeontrain.bot=deny|grant` or env `DUNGEONTRAIN_BOT`. Dev builds only (any branch but main):
 release jars ignore it. No player-facing trace.
 
+### Player bug reports by id
+
+Every bug-question answer that uploads logs carries an 8-character id (e.g. `7K3QX9MD`): at the end of the
+survey footer (thread and public #surveys copy) and in a code block on the 🐛 logs post in the player's thread
+(`discord/BugReportId`, `BugReportIdPairing`). Given one, run `scripts/relay/bug-report.sh <id>`: it reads the
+relay's admin cap over SSH and puts the report JSON and gunzipped logs in `run/bug-reports/<id>/`.
+
 ### Community item trade values
 
 What each item trades for (Trade Everything, sixteenths of an emerald) is tuned by the community

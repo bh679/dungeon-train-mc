@@ -1,0 +1,17 @@
+{
+  "id": "bug-report-ids",
+  "version": "0.2362.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "internal"
+  ],
+  "title": "Bug report ids",
+  "summary": "Each bug report now gets a short id, so the developer can find your report and logs quickly.",
+  "highlights": [],
+  "date": "2026-12-13",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
