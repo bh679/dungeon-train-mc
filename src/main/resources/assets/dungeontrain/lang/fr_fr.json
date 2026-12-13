@@ -7195,7 +7195,7 @@
   "gui.dungeontrain.archive.purpose.other": "Autre",
   "gui.dungeontrain.archive.program.my_stats": "Mes stats",
   "gui.dungeontrain.archive.program.my_stats.desc": "Tes totaux sur toutes tes vies.",
-  "gui.dungeontrain.archive.program.my_stats.how": "donne un livre de statistiques à un robot archiviste",
+  "gui.dungeontrain.archive.program.my_stats.how": "donne le livre « A Note From Faulthurst » à un robot archiviste",
   "gui.dungeontrain.archive.program.life_stats": "Stats de vie",
   "gui.dungeontrain.archive.program.life_stats.desc": "Cette vie : wagons, distance, temps à bord, livres lus.",
   "gui.dungeontrain.archive.program.life_stats.how": "donne n'importe quel livre à un robot archiviste",
