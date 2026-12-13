@@ -43,8 +43,8 @@ Gate 3 merge (agent, on the feature branch)
         → one new file in the PR diff, reviewed at the gate, squash-merged atomically
 
 version-bump.yml (CI, after the squash lands on main)
-   └─ bumps main, then scripts/release-notes/restamp-merged.py sets `version` on the entries
-      that merge added to the number main really got (runs queue, so parallel merges never share one)
+   └─ scripts/ci/version-bump.sh bumps main, then restamp-merged.py sets `version` on the entries
+      that merge added to the number main really got (a raced push re-syncs and retries, so parallel merges never share one)
 
 Release (agent → CLAUDE.md "Releasing")
    ├─ scripts/release-notes/render-unreleased.py   → Markdown of every released:false entry

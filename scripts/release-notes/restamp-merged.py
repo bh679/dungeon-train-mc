@@ -30,7 +30,9 @@ UNRELEASED_GLOB = ".github/release-notes/unreleased/*.json"
 def added_entry_files(sha: str, cwd: str | None = None) -> list[str]:
     """Paths of unreleased entry files the commit `sha` added, relative to the repo root."""
     out = subprocess.run(
-        ["git", "diff", "--name-only", "--diff-filter=A", f"{sha}^", sha, "--", UNRELEASED_GLOB],
+        # --no-renames: a held launch MOVES entries from held/ into unreleased/; seen as a
+        # rename, the move would not count as an add.
+        ["git", "diff", "--no-renames", "--name-only", "--diff-filter=A", f"{sha}^", sha, "--", UNRELEASED_GLOB],
         cwd=cwd,
         check=True,
         stdout=subprocess.PIPE,

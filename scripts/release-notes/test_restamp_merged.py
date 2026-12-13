@@ -108,6 +108,21 @@ def test_merge_adding_no_entries_lists_none() -> None:
     assert restamp_merged.added_entry_files(_git(repo, "rev-parse", "HEAD"), cwd=repo) == []
 
 
+def test_held_launch_move_counts_as_added() -> None:
+    repo = tempfile.mkdtemp(prefix="restamp-test-")
+    _git(repo, "init", "-q")
+    held = ".github/release-notes/held/perks"
+    os.makedirs(os.path.join(repo, held))
+    with open(os.path.join(repo, held, "p.json"), "w") as f:
+        json.dump(_entry("p", "0.3.0"), f, indent=2)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "held")
+    os.makedirs(os.path.join(repo, UNRELEASED))
+    _git(repo, "mv", f"{held}/p.json", f"{UNRELEASED}/p.json")
+    _git(repo, "commit", "-qm", "launch")
+    assert restamp_merged.added_entry_files("HEAD", cwd=repo) == [f"{UNRELEASED}/p.json"]
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

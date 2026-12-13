@@ -19,11 +19,6 @@ on:
 permissions:
   contents: write
 
-# Runs queue instead of racing: two merges minutes apart each get their own bump, in order.
-concurrency:
-  group: version-bump
-  cancel-in-progress: false
-
 jobs:
   bump:
     runs-on: ubuntu-latest
@@ -128,17 +123,11 @@ jobs:
             echo "version=$CURRENT"
           } >> "$GITHUB_OUTPUT"
 
-      # Two merges a few minutes apart used to race here: the second run's push was rejected
-      # ("fetch first"), so that merge got NO bump and its changelog entry kept the number its
-      # branch guessed, one another entry already had (v0.2364.0's notes listed 0.2363.0 and
-      # 0.2362.0 twice). Now runs queue (concurrency above), every attempt starts from the newest
-      # main, and a rejected push (a release committing to main at the same moment) re-syncs and
-      # tries again. The runner's checkout is throwaway, so resetting it to origin/main is safe.
-      #
-      # Each attempt: bump from main's current mod_version, stamp the entries THIS merge added
-      # with the version it really got (restamp-merged.py), refresh the version-history index
-      # (the death screen's update count) and the generated translation counts (#2541), commit,
-      # push. A failed index or counts refresh never blocks the bump.
+      # Two merges a few minutes apart used to race here: the losing run's push was rejected, so
+      # that merge got no bump and its changelog entry kept a number another entry had. The
+      # script re-syncs to the newest main and retries a rejected push, and stamps the entries
+      # this merge added with the version it really got. No `concurrency:` group on purpose: a
+      # group keeps only one pending run, so a third quick merge would be cancelled, unbumped.
       - name: Bump, stamp the merge's changelog entries, commit and push
         if: steps.merge.outputs.deliberate != 'true'
         env:
@@ -146,49 +135,9 @@ jobs:
           BUMPS: ${{ steps.merge.outputs.bumps }}
           HELD: ${{ steps.merge.outputs.held }}
         run: |
-          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for attempt in 1 2 3 4 5; do
-            git fetch -q origin main
-            git reset -q --hard origin/main
-            CURRENT=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
-            MAJOR=$(echo "$CURRENT" | cut -d. -f1)
-            MINOR=$(echo "$CURRENT" | cut -d. -f2)
-            for i in $(seq 1 "$BUMPS"); do
-              NEW_VERSION="$MAJOR.$((MINOR + i)).0"
-              sed -i "s/^mod_version=.*/mod_version=$NEW_VERSION/" gradle.properties
-              if [ "$i" -eq "$BUMPS" ]; then
-                if STAMPED=$(python3 scripts/release-notes/restamp-merged.py --sha "$SHA" --version "$NEW_VERSION"); then
-                  for f in $STAMPED; do echo "Stamped $f as $NEW_VERSION"; git add "$f"; done
-                else
-                  echo "::warning::could not stamp this merge's changelog entries with $NEW_VERSION"
-                fi
-                python3 scripts/localization/stamp-provenance.py --refresh \
-                  || echo "::warning::translation counts refresh failed"
-                git add $GENERATED_L10N
-              fi
-              python3 scripts/version-history/collect.py \
-                || echo "::warning::version-history refresh failed at $NEW_VERSION"
-              git add gradle.properties docs/version-history/index.json
-              if [ "$HELD" -gt 0 ]; then
-                MSG="chore(version): bump to $NEW_VERSION (MINOR — held batch launch $i/$BUMPS) [skip ci]"
-              else
-                MSG="chore(version): bump to $NEW_VERSION (MINOR — Gate 3 merge) [skip ci]"
-              fi
-              # [skip ci] avoids triggering build.yml on a 1-line gradle.properties change; this
-              # workflow's own message-prefix guard means it doesn't miss a real merge.
-              git commit -q -m "$MSG"
-            done
-            if git push origin HEAD:main; then
-              echo "Bumped $CURRENT -> $NEW_VERSION (attempt $attempt)"
-              exit 0
-            fi
-            echo "::warning::push rejected (attempt $attempt): main moved, re-syncing"
-            sleep $((attempt * 5))
-          done
-          echo "::error::could not push the bump after 5 attempts"
-          exit 1
+          scripts/ci/version-bump.sh
 
       # The skipped-bump path below refreshes the counts too, so a merge that brought its own
       # version still leaves main's counts whole.
