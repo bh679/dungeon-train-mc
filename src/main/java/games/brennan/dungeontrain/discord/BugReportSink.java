@@ -52,6 +52,9 @@ public final class BugReportSink {
             return CompletableFuture.completedFuture(Outcome.FAILED);
         }
         String name = player.getGameProfile().getName();
+        // A survey answer's logs share the id its survey post already shows; a developer request gets its own.
+        String reportId = devRequestFull == null
+                ? BugReportIdPairing.forLogs(player.getUUID()) : BugReportId.generate();
 
         // 1) Archive the logs on the server (durable copy; also what a later resend reads back).
         Path dir = hasFiles ? BugReportLogStore.archive(player.getUUID(), name, files) : null;
@@ -61,13 +64,13 @@ public final class BugReportSink {
         // 2) Logs on disk + somewhere to post + internet allowed: write it to the outbox first, so a
         //    relay that is down (or a player who quits mid-upload) can't lose it.
         BugReportOutbox.Entry queued = dir != null && webhookConfigured() && networkAllowed(player.server)
-                ? BugReportOutbox.enqueueInFlight(player, optionLabel, systemInfo, dir, devRequestFull)
+                ? BugReportOutbox.enqueueInFlight(player, reportId, optionLabel, systemInfo, dir, devRequestFull)
                 : null;
 
         // 3) Post to the feedback feed with the files attached + a reference message.
-        CompletableFuture<Boolean> posted = post(player, optionLabel, systemInfo, files, pathNote);
-        LOGGER.info("[DungeonTrain] Bug report from {} ({}): {} file(s){} archived to {}",
-                name, optionLabel, hasFiles ? files.size() : 0,
+        CompletableFuture<Boolean> posted = post(player, reportId, optionLabel, systemInfo, files, pathNote);
+        LOGGER.info("[DungeonTrain] Bug report {} from {} ({}): {} file(s){} archived to {}",
+                reportId, name, optionLabel, hasFiles ? files.size() : 0,
                 hasSpec ? " + system info" : "", pathNote == null ? "(no archive)" : pathNote);
 
         MinecraftServer server = player.server;
@@ -79,11 +82,12 @@ public final class BugReportSink {
     }
 
     /**
-     * Post an already-archived report. The future completes {@code true} only once Discord confirmed the
+     * Post an already-archived report under {@code reportId} (null: an older outbox entry with no id,
+     * posted without one). The future completes {@code true} only once Discord confirmed the
      * files post, {@code false} when there was nothing to post or the upload failed. Never fails.
      */
-    static CompletableFuture<Boolean> post(ServerPlayer player, String optionLabel, String systemInfo,
-                                           List<LogBlob> files, @Nullable String pathNote) {
+    static CompletableFuture<Boolean> post(ServerPlayer player, @Nullable String reportId, String optionLabel,
+                                           String systemInfo, List<LogBlob> files, @Nullable String pathNote) {
         boolean hasFiles = files != null && !files.isEmpty();
         boolean hasSpec = systemInfo != null && !systemInfo.isBlank();
         List<DiscordService.NamedFile> attachments = new ArrayList<>(hasFiles ? files.size() : 0);
@@ -92,8 +96,7 @@ public final class BugReportSink {
                 attachments.add(new DiscordService.NamedFile(b.filename(), b.bytes()));
             }
         }
-        StringBuilder content = new StringBuilder("🐛 Bug report — **")
-                .append(DiscordMarkdown.escape(sanitizeInline(optionLabel))).append("**");
+        StringBuilder content = new StringBuilder(headline(reportId, optionLabel));
         if (hasFiles) {
             String filenames = files.stream().map(LogBlob::filename).map(DiscordMarkdown::escape).collect(Collectors.joining(", "));
             content.append("\nAttached logs: ").append(filenames)
@@ -108,6 +111,19 @@ public final class BugReportSink {
             LOGGER.warn("[DungeonTrain] bug-report post failed to start: {}", t.toString());
             return CompletableFuture.completedFuture(false);
         }
+    }
+
+    /**
+     * The post's first lines: the answer, then the report id alone in a code block so it copies in one
+     * go from the player's Discord thread. The relay reads the id back out of that block.
+     */
+    static String headline(@Nullable String reportId, String optionLabel) {
+        StringBuilder sb = new StringBuilder("🐛 Bug report — **")
+                .append(DiscordMarkdown.escape(sanitizeInline(optionLabel))).append("**");
+        if (BugReportId.isValid(reportId)) {
+            sb.append("\n```\n").append(reportId).append("\n```");
+        }
+        return sb.toString();
     }
 
     /**

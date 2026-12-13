@@ -4,13 +4,14 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The Archive Bot's eight programs, in menu order. Each unlocks once its prerequisites are unlocked
+ * The Archive Bot's eight programs, in menu order, which is also unlock order (every program's
+ * prerequisites come before it). Each unlocks once its prerequisites are unlocked
  * and the player hands a bot the right kind of book (or, for the last two, has sorted enough books).
  * {@link #id} is the stable key saved locally and on the relay: never rename one.
  */
 public enum ArchiveProgram {
-    MY_STATS("my_stats", true, true),
     LIFE_STATS("life_stats", true, true),
+    MY_STATS("my_stats", true, true),
     LEADERBOARDS("leaderboards", true, true),
     MY_BOOKS("my_books", false, true),
     MY_READS("my_reads", true, true),
