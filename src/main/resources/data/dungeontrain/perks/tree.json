@@ -1534,6 +1534,12 @@
    "b": "cooking-time",
    "kind": "cross",
    "oneWay": false
+  },
+  {
+   "a": "cooking-time",
+   "b": "stack-potions",
+   "kind": "cross",
+   "oneWay": false
   }
  ]
 }
