@@ -106,14 +106,12 @@ public final class TradeEverythingBridge {
     /**
      * Vault keys, by full item id, in the emeralds a player RECEIVES for one after the villager
      * tax (TE's 0.75 payout margin). Stored as the pre-tax value via {@link #payoutTo256ths}:
-     * trial key 7, ominous 18 (2 emerald blocks), green key 54 (6 emerald blocks), tribute key 15
-     * (a wandering trader sells it for 20).
+     * trial key 7, ominous 18 (2 emerald blocks), green key 54 (6 emerald blocks).
      */
     static final Map<String, Integer> KEY_PAYOUT_EMERALDS = Map.of(
         "minecraft:trial_key", 7,
         "minecraft:ominous_trial_key", 18,
-        VaultLoot.GREEN_KEY, 54,
-        VaultLoot.TRIBUTE_KEY, 15);
+        VaultLoot.GREEN_KEY, 54);
 
     /** What one active perk point sells for, in emeralds received after the villager tax. */
     static final int EMERALDS_PER_PERK_POINT = 5;

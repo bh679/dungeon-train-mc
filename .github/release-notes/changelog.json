@@ -45987,6 +45987,287 @@
       "released": true,
       "released_in": "v0.2389.0",
       "released_at": "2026-12-14T06:52:48Z"
+    },
+    {
+      "id": "discord-unlink-button",
+      "version": "0.2392.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Unlink your Discord",
+      "summary": "You can now unlink your Discord from Options, on the Account tab. The link screen's button now says Join Discord.",
+      "highlights": [
+        "Unlink button under your Discord name in Options > Account, with a confirm step",
+        "Join Discord instead of Open Discord on the link screen and in chat"
+      ],
+      "pr": 3313,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2392.0",
+      "released_at": "2026-12-14T07:43:51Z"
+    },
+    {
+      "id": "life-stats-signed-book-hint",
+      "version": "0.2390.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "translations",
+        "books",
+        "ui"
+      ],
+      "title": "Archive Bot hint fix",
+      "summary": "Life stats on an Archive Bot now says it unlocks with a signed book.",
+      "highlights": [],
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2392.0",
+      "released_at": "2026-12-14T07:43:51Z"
+    },
+    {
+      "id": "something-secret-3312",
+      "version": "0.2391.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A plainer glance",
+      "summary": "Something not yet shown now looks a little more familiar up close.",
+      "highlights": [],
+      "pr": 3312,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2392.0",
+      "released_at": "2026-12-14T07:43:51Z"
+    },
+    {
+      "id": "drifting-carriage-credit-tidy",
+      "version": "0.2393.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "train"
+      ],
+      "title": "Drifting carriage credit tidy",
+      "summary": "Some drifting carriages showed an extra builder line on top of their own credits. Now they only name the players who shaped them along the rails.",
+      "highlights": [],
+      "pr": 3314,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2393.0",
+      "released_at": "2026-12-14T07:59:54Z"
+    },
+    {
+      "id": "effect-card-text-overlap",
+      "version": "0.2395.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Effect list fix",
+      "summary": "With lots of effects active, the stacked effect cards in your inventory no longer show each other's text.",
+      "highlights": [],
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2397.0",
+      "released_at": "2026-12-14T08:46:55Z"
+    },
+    {
+      "id": "something-secret-3317",
+      "version": "0.2396.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Gathered up",
+      "summary": "Something secret now gathers itself up once there is enough of it.",
+      "highlights": [],
+      "pr": 3317,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2397.0",
+      "released_at": "2026-12-14T08:46:55Z"
+    },
+    {
+      "id": "something-secret-3320",
+      "version": "0.2397.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Something new behind the curtain",
+      "summary": "The developer slipped in something you can't see yet.",
+      "highlights": [],
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2397.0",
+      "released_at": "2026-12-14T08:46:55Z"
+    },
+    {
+      "id": "tamed-horses-stay-put",
+      "version": "0.2394.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Tamed horses stay where you leave them",
+      "summary": "Tamed horses, donkeys and mules no longer teleport to you when you walk away from their carriage. They wait on the carriage until you come back.",
+      "highlights": [],
+      "pr": 3315,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2397.0",
+      "released_at": "2026-12-14T08:46:55Z"
+    },
+    {
+      "id": "hide-two-advancements-until-earned",
+      "version": "0.2399.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "Advancement tweak",
+      "summary": "A couple of advancements now stay a secret until you earn them.",
+      "highlights": [],
+      "pr": 3322,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2400.0",
+      "released_at": "2026-12-14T09:28:04Z"
+    },
+    {
+      "id": "something-secret-3319",
+      "version": "0.2398.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Loose ends",
+      "summary": "Something loose drifts a little closer than before.",
+      "highlights": [],
+      "pr": 3319,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2400.0",
+      "released_at": "2026-12-14T09:28:04Z"
+    },
+    {
+      "id": "something-secret-3321",
+      "version": "0.2400.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Something quietly rearranged",
+      "summary": "The developer tidied away something secret, and handed back what it held.",
+      "highlights": [],
+      "pr": 3321,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2400.0",
+      "released_at": "2026-12-14T09:28:04Z"
+    },
+    {
+      "id": "something-secret-3324",
+      "version": "0.2402.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Kept in view",
+      "summary": "Something secret now keeps its number where you can see it.",
+      "highlights": [],
+      "pr": 3324,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2402.0",
+      "released_at": "2026-12-14T10:05:45Z"
+    },
+    {
+      "id": "something-secret-3325",
+      "version": "0.2401.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Before you go",
+      "summary": "Something secret now stops to ask how the ride went.",
+      "highlights": [],
+      "pr": 3325,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2402.0",
+      "released_at": "2026-12-14T10:05:45Z"
+    },
+    {
+      "id": "fair-play-report-form",
+      "version": "0.2404.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2406.0",
+      "released_at": "2026-12-14T10:27:41Z"
+    },
+    {
+      "id": "market-tweak-1214",
+      "version": "0.2406.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Market fix",
+      "summary": "A small fair play improvement to the market.",
+      "highlights": [],
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2406.0",
+      "released_at": "2026-12-14T10:27:41Z"
+    },
+    {
+      "id": "something-secret-3323",
+      "version": "0.2405.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Patience, stargazer",
+      "summary": "The developer left one more thing waiting for you to find.",
+      "highlights": [],
+      "pr": 3323,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2406.0",
+      "released_at": "2026-12-14T10:27:41Z"
+    },
+    {
+      "id": "spear-dungeon-chest-weapon-slot",
+      "version": "0.2403.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot"
+      ],
+      "title": "Spears fit the dungeon chest",
+      "summary": "Spears now go in the dungeon chest's weapon slots, alongside swords, axes and bows.",
+      "highlights": [],
+      "pr": 3328,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2406.0",
+      "released_at": "2026-12-14T10:27:41Z"
     }
   ]
 }

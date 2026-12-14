@@ -158,7 +158,15 @@
     3304,
     3305,
     3308,
-    3312
+    3312,
+    3317,
+    3320,
+    3319,
+    3321,
+    3325,
+    3324,
+    3323,
+    3318
   ],
   "entries": [
     "alchemist-perks",
@@ -315,6 +323,14 @@
     "eating-speed-replaces-cooking-time",
     "bonus-blocks-perk",
     "perk-bar-chips-clear-status-line",
-    "dungeon-chest-emerald-vanilla-hover"
+    "dungeon-chest-emerald-vanilla-hover",
+    "perk-effects-each-until-4",
+    "perks-test-world-live-eye",
+    "drift-chance-perk",
+    "trial-keys-open-tribute-vaults",
+    "tribute-room-exit-survey",
+    "advancement-points-beside-star",
+    "first-perk-point-waits",
+    "perks-journalist-live-eye-safe-removed"
   ]
 }

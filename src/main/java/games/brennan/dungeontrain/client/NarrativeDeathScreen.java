@@ -470,6 +470,9 @@ public final class NarrativeDeathScreen extends Screen {
 
     /** The napped world's save folder in nap mode ({@link #afterNap}); null on a death. */
     private String napLevelId = null;
+    /** The tribute room farewell's ways out ({@link #afterTribute}); null otherwise. */
+    private Runnable tributeLeaveTitle = null;
+    private Runnable tributeLeaveQuit = null;
     /** The space under a page's kicker, now that the train rides in the top bar ({@link #drawTopTrain}). */
     private static final int TRAIN_GAP = 10;
     private static final int TOP_TRAIN_MARGIN = 14, TOP_TRAIN_MIN_W = 80;
@@ -530,19 +533,46 @@ public final class NarrativeDeathScreen extends Screen {
         return screen;
     }
 
+    /**
+     * The tribute room farewell: the feedback questions and the Contribute page, shown when the
+     * player leaves the tribute room for the title screen, the way a nap's farewell is shown on
+     * Save and Quit. No "a life ongoing": that run is over. Its way out is {@code leaveTitle}, or
+     * {@code leaveQuit} with Shift held.
+     */
+    public static NarrativeDeathScreen afterTribute(Runnable leaveTitle, Runnable leaveQuit) {
+        NarrativeDeathScreen screen = new NarrativeDeathScreen(Component.translatable("gui.dungeontrain.nap.main_menu"));
+        screen.tributeLeaveTitle = leaveTitle;
+        screen.tributeLeaveQuit = leaveQuit;
+        return screen;
+    }
+
     /** True for the nap farewell rather than a death. */
     private boolean nap() {
         return napLevelId != null;
     }
 
+    /** True for the tribute room farewell ({@link #afterTribute}). */
+    private boolean tributeFarewell() {
+        return tributeLeaveTitle != null;
+    }
+
+    /** A leaving deck (nap or tribute room), not a death: questions, Contribute, then out. */
+    private boolean farewell() {
+        return nap() || tributeFarewell();
+    }
+
     /**
-     * Leave the napped run (world deleted); nap mode only. To the title screen, or with Shift held
+     * Leave a farewell: the napped run (world deleted), or the tribute room through its own way out. To the title screen, or with Shift held
      * out to the desktop: render and click both poll {@link Screen#hasShiftDown()}, so the action
      * matches the drawn "Main Menu" / "Quit Game" label ({@link #napLeaveLabel}).
      */
     private void leaveNap() {
         if (napLeaving) return;
         napLeaving = true;
+        if (tributeFarewell()) {
+            (Screen.hasShiftDown() ? tributeLeaveQuit : tributeLeaveTitle).run();
+            return;
+        }
         NapQuit.leaveNow(napLevelId, Screen.hasShiftDown());
     }
 
@@ -585,7 +615,7 @@ public final class NarrativeDeathScreen extends Screen {
     }
 
     private List<Page> buildPages() {
-        if (nap()) return buildNapPages();
+        if (farewell()) return buildNapPages();
         List<Page> list = new ArrayList<>();
         list.add(Page.of(Kind.FALL));
         // "The broadcast" and "the crowd" — straight after the fall, on a life that went out on the
@@ -643,10 +673,11 @@ public final class NarrativeDeathScreen extends Screen {
         }
     }
 
-    /** Nap mode's deck: "a life ongoing" first, then the feedback questions (with their answer pages), then Contribute. */
+    /** A farewell's deck (nap or tribute room): on a nap "a life ongoing" first, then the feedback questions (with their answer pages), then Contribute. */
     private List<Page> buildNapPages() {
         List<Page> list = new ArrayList<>();
-        list.add(Page.of(Kind.ONGOING));
+        // "A life ongoing" belongs to a nap; the tribute room's run is over.
+        if (nap()) list.add(Page.of(Kind.ONGOING));
         addSurveyPages(list);
         list.add(Page.of(Kind.DONATE));
         // Kept in step with what tick() compares, so it doesn't rebuild every tick.
@@ -736,7 +767,7 @@ public final class NarrativeDeathScreen extends Screen {
             echoPage = new EchoPage(liveChrome);
         }
         pages = buildPages();
-        donateInFlow = nap() || shouldShowDonate();
+        donateInFlow = farewell() || shouldShowDonate();
         // chipReturnPage is deliberately NOT reset here: init() re-runs on every page swap, so
         // clearing it would wipe the return index between a chip click and the page landing —
         // Next Screen then paged forward instead of going back where the chip was pressed. A new
@@ -747,7 +778,7 @@ public final class NarrativeDeathScreen extends Screen {
         if (currentPage >= pages.size()) currentPage = pages.size() - 1;
         if (currentPage < 0) currentPage = 0;
         assignBackgrounds();
-        if (!foreign && !nap()) {
+        if (!foreign && !farewell()) {
             // Death-report photos: a nap is not a death, and a replayed tribute report is not ours.
             maybeSendRidePhoto();
             maybeSendRideGallery();
@@ -874,7 +905,7 @@ public final class NarrativeDeathScreen extends Screen {
         if (SurveyClientState.questions().size() != lastSurveyCount
                 || photoSet().size() != lastPhotoCount
                 || hasPhotoStats(stats()) != lastPhotoStats
-                || (!nap() && hasEcho() != lastHasEcho)) {
+                || (!farewell() && hasEcho() != lastHasEcho)) {
             this.rebuildWidgets();
         }
     }
@@ -950,7 +981,7 @@ public final class NarrativeDeathScreen extends Screen {
                 : (fromShot != null ? fromShot : bgFor(currentPage));
         int backdropPage = photoNew && toShot != null ? toPage : (fromShot != null ? fromPage : currentPage);
         // A live streamer's death clip loops behind the opening page, under the same dip-to-black.
-        boolean clip = !foreign && !nap() && backdropPage == openingPage && openingPage >= 0
+        boolean clip = !foreign && !farewell() && backdropPage == openingPage && openingPage >= 0
             && DeathClipBackground.draw(g, this.width, this.height, ticksOpen, partialTick);
         if (clip || photo != null) {
             // A photo still decoding draws nothing: the solid overlay stands in for those frames.
@@ -982,7 +1013,7 @@ public final class NarrativeDeathScreen extends Screen {
 
         // Train engine: full on the first screen (as if aboard), fading evenly to
         // silence by the last screen — and rising again if the player steps back.
-        if (!nap()) {
+        if (!farewell()) {
             TrainEngineSound.deathScreenActive = true;
             TrainEngineSound.deathFade = pages.size() > 1
                     ? Math.max(0.0f, 1.0f - (float) currentPage / (pages.size() - 1))
@@ -1182,7 +1213,7 @@ public final class NarrativeDeathScreen extends Screen {
     /** Start timing a newly-shown page and fire its {@code open} funnel event (consent-gated). */
     private void openPageAnalytics(Page page) {
         // Naps stay out of the death funnel (and the relay accepts no nap surface).
-        openedPage = nap() ? null : pageAnalyticsId(page.kind());
+        openedPage = farewell() ? null : pageAnalyticsId(page.kind());
         openedQuestionId = page.kind() == Kind.SURVEY && page.survey() != null ? page.survey().id() : null;
         pageOpenedAtMs = Util.getMillis();
         ongoingSkipMs = 0L;
@@ -2611,7 +2642,7 @@ public final class NarrativeDeathScreen extends Screen {
     private void drawTopBar(GuiGraphics g, int mouseX, int mouseY) {
         g.drawString(this.font, Component.translatable("gui.dungeontrain.death.narr.brand"),
                 12, 10, fade(0xFF7A828C), false);
-        if (nap()) {
+        if (farewell()) {
             // One way out at any point: Main Menu, which leaves the napped run. Holding Shift turns
             // it into the death screen's darker "Quit Game" chip, which quits to the desktop.
             // On "a life ongoing" it waits, with Next Screen, for the page to finish showing itself.
@@ -2862,7 +2893,7 @@ public final class NarrativeDeathScreen extends Screen {
 
     /** Next Screen, centred, and what sits to its right (the bug shortcut or a "Sent" badge). */
     private void drawContinueRow(GuiGraphics g, Page page, int rowY) {
-        Component cont = nap() && lastNapPage()
+        Component cont = farewell() && lastNapPage()
                 ? napLeaveLabel()
                 : bugHackPicked() ? games.brennan.dungeontrain.client.hack.HackReportForm.label()
                 : Component.translatable("gui.dungeontrain.death.continue");
@@ -3130,8 +3161,8 @@ public final class NarrativeDeathScreen extends Screen {
             // can be a run of them, so this is a loop rather than a single skip.
             while (next < pages.size() && outOfFlow(pages.get(next))) next++;
             if (next < pages.size()) startTransition(next);
-            else if (nap()) leaveNap();
-        } else if (nap()) {
+            else if (farewell()) leaveNap();
+        } else if (farewell()) {
             leaveNap();
         }
     }
@@ -3215,7 +3246,7 @@ public final class NarrativeDeathScreen extends Screen {
         // Funnel: record the chosen rating for scale questions (the score drives the death-screen
         // survey-response distribution). Text-only questions have no meaningful score, so they're
         // left out — never the free-text comment either way.
-        if (!nap() && e.scaleMax() >= e.scaleMin()) {
+        if (!farewell() && e.scaleMax() >= e.scaleMin()) {
             UiAnalytics.surveyAnswer(UiAnalytics.SURFACE_DEATH_SCREEN, e.id(), score, e.scaleMax());
         }
         // For a real-bug answer, collect + ship logs (shared with the /bug + /feedback path).
@@ -3290,7 +3321,7 @@ public final class NarrativeDeathScreen extends Screen {
      */
     private void leaveOrQuit() {
         if (foreign) return;
-        if (nap()) {
+        if (farewell()) {
             leaveNap();
             return;
         }
@@ -3368,7 +3399,7 @@ public final class NarrativeDeathScreen extends Screen {
 
     /** Open the full-screen Contribute window (Revolut / Patreon options), returning here on close. */
     private void openDonateLink() {
-        if (!foreign && !nap()) UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_CONTRIBUTE);
+        if (!foreign && !farewell()) UiAnalytics.click(UiAnalytics.SURFACE_DEATH_SCREEN, UiAnalytics.TARGET_CONTRIBUTE);
         openChild(new DonationOptionsScreen(this));
     }
 
@@ -3861,7 +3892,7 @@ public final class NarrativeDeathScreen extends Screen {
         // ticking and the train engine keeps sounding behind the screen (which
         // we then fade out page by page). A nap is the exception: it is already
         // saved, so nothing may happen to the player behind the farewell.
-        return nap();
+        return farewell();
     }
 
     @Override

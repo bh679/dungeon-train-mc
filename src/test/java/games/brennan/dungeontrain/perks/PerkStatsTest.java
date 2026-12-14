@@ -51,15 +51,6 @@ class PerkStatsTest {
     }
 
     @Test
-    @DisplayName("Live Eye Safe Duration starts both windows at the relay's 10 minutes")
-    void liveEyeWindowsHaveBase() {
-        assertEquals(10.0, at("live-eye-safe-duration", "protected", 0), 1e-9);
-        assertEquals(10.0, at("live-eye-safe-duration", "community_vote", 0), 1e-9);
-        assertEquals(12.5, at("live-eye-safe-duration", "protected", 1), 1e-9);
-        assertEquals(12.5, at("live-eye-safe-duration", "community_vote", 1), 1e-9);
-    }
-
-    @Test
     @DisplayName("chips read the effect code's own numbers")
     void chipsMatchEffects() {
         assertEquals(1.0, at("vote-weight", "vote_weight", 0), 1e-9);
@@ -91,6 +82,8 @@ class PerkStatsTest {
         assertEquals(-19.0, at("wind-resistance", "wind_push", 2), 1e-9);
         assertEquals(35.0, at("drift-gift-repaid", "repaid", 1), 1e-9);
         assertEquals(40.0, at("drift-gift-repaid", "repaid", 2), 1e-9);
+        assertEquals(11.8, at("drift-chance", "drift_groups", 1), 1e-9);
+        assertEquals(13.564, at("drift-chance", "drift_groups", 2), 1e-9);
     }
 
     @Test

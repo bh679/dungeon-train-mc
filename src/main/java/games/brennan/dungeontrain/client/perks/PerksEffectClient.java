@@ -29,6 +29,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.perks.PerkEffectIcons;
+import games.brennan.dungeontrain.perks.PerkEffectsView;
 import games.brennan.dungeontrain.registry.effect.SinglePerkEffect;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -101,15 +102,30 @@ public final class PerksEffectClient {
 
             @Override
             public boolean isVisibleInInventory(MobEffectInstance instance) {
-                return !ClientDisplayConfig.isPerkEffectsEach();
+                return !showEach();
             }
 
             @Override
             public boolean isVisibleInGui(MobEffectInstance instance) {
-                return !ClientDisplayConfig.isPerkEffectsEach();
+                return !showEach();
             }
         }, ModMobEffects.PERKS.get());
         ModMobEffects.PERK_EFFECTS.forEach((perkId, holder) -> event.registerMobEffect(single(perkId), holder.get()));
+    }
+
+    /**
+     * Does each perk show as its own effect this frame? By the player's Perk effects choice: one, each,
+     * or each until they hold {@link PerkEffectsView#COLLAPSE_AT} perks (counted from their per-perk effects).
+     */
+    private static boolean showEach() {
+        String view = ClientDisplayConfig.getPerkEffects();
+        if (!PerkEffectsView.FEW.equals(view)) return PerkEffectsView.showEach(view, 0);
+        var player = Minecraft.getInstance().player;
+        int held = 0;
+        if (player != null) {
+            for (MobEffectInstance e : player.getActiveEffects()) if (perkOf(e) != null) held++;
+        }
+        return PerkEffectsView.showEach(view, held);
     }
 
     /** A perk's own effect: its existing item as the icon, "Name rank" in the row, shown when the player picks one per perk. */
@@ -139,12 +155,12 @@ public final class PerksEffectClient {
 
             @Override
             public boolean isVisibleInInventory(MobEffectInstance instance) {
-                return ClientDisplayConfig.isPerkEffectsEach();
+                return showEach();
             }
 
             @Override
             public boolean isVisibleInGui(MobEffectInstance instance) {
-                return ClientDisplayConfig.isPerkEffectsEach();
+                return showEach();
             }
         };
     }

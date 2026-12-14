@@ -95,26 +95,12 @@
    "tier": 3
   },
   {
-   "id": "live-eye-safe-duration",
-   "cls": "c0",
-   "name": "Live Eye Safe Duration",
-   "desc": "Your Live Eye can't be taken for longer: +5 min at rank 1, then +4, +3, +2, +1.5, smaller after (about +22 min at rank 10). Half goes to each 10 min vote window.",
-   "x": 379.6,
-   "y": 179.8,
-   "at3d": [
-    17.5,
-    209.5,
-    -213.8
-   ],
-   "tier": 2
-  },
-  {
    "id": "vote-weight",
    "cls": "c0",
    "name": "Vote Weight",
    "desc": "Your votes in Live Eye takeovers and book votes count 1 more per rank.",
-   "x": 426.5,
-   "y": 120.4,
+   "x": 425.5,
+   "y": 123.7,
    "at3d": [
     111.5,
     155.2,
@@ -127,8 +113,8 @@
    "cls": "c0",
    "name": "Live Armour",
    "desc": "While you wear the Live Eye or a TV, you get +1 armour for each point.",
-   "x": 381.7,
-   "y": 223.8,
+   "x": 407.0,
+   "y": 196.2,
    "tier": 2
   },
   {
@@ -597,7 +583,7 @@
    "id": "drift-chance",
    "cls": "cbuilder",
    "name": "Drift Chance",
-   "desc": "More drifting carriages roll into your train each band",
+   "desc": "More drifting carriages roll into your train.",
    "x": 201.5,
    "y": 454.8,
    "at3d": [
@@ -850,8 +836,8 @@
    "cls": "c0",
    "name": "Favourite Author",
    "desc": "Follow one more author per rank; their unread books and photos turn up more often (15% + 2% per followed author).",
-   "x": 431.3,
-   "y": 194.2,
+   "x": 337.9,
+   "y": 199.5,
    "at3d": [
     71.2,
     132.3,
@@ -872,20 +858,6 @@
     -43.3
    ],
    "tier": 3
-  },
-  {
-   "id": "extra-journal",
-   "cls": "c0",
-   "name": "Journalist",
-   "desc": "Journals take one more photo before burning",
-   "x": 328.9,
-   "y": 218.3,
-   "at3d": [
-    10.3,
-    136.9,
-    -102.6
-   ],
-   "tier": 2
   }
  ],
  "links": [
@@ -994,12 +966,6 @@
   {
    "a": "armour",
    "b": "totem",
-   "kind": "req",
-   "oneWay": false
-  },
-  {
-   "a": "live-eye-safe-duration",
-   "b": "extra-cam-shots",
    "kind": "req",
    "oneWay": false
   },
@@ -1199,12 +1165,6 @@
    "a": "bigger-backpacks",
    "b": "drift-gift-repaid",
    "kind": "cross",
-   "oneWay": false
-  },
-  {
-   "a": "live-eye-safe-duration",
-   "b": "vote-weight",
-   "kind": "req",
    "oneWay": false
   },
   {
@@ -1430,18 +1390,6 @@
    "oneWay": true
   },
   {
-   "a": "stackable-book-quill",
-   "b": "extra-journal",
-   "kind": "req",
-   "oneWay": true
-  },
-  {
-   "a": "extra-cam-shots",
-   "b": "extra-journal",
-   "kind": "req",
-   "oneWay": true
-  },
-  {
    "a": "root",
    "b": "stack-potions",
    "kind": "cross",
@@ -1508,12 +1456,6 @@
    "oneWay": true
   },
   {
-   "a": "live-eye-safe-duration",
-   "b": "live-eye-armour",
-   "kind": "req",
-   "oneWay": true
-  },
-  {
    "a": "live-eye-armour",
    "b": "armour",
    "kind": "cross",
@@ -1530,6 +1472,18 @@
    "b": "cooking-time",
    "kind": "cross",
    "oneWay": false
+  },
+  {
+   "a": "extra-cam-shots",
+   "b": "live-eye-armour",
+   "kind": "req",
+   "oneWay": true
+  },
+  {
+   "a": "vote-weight",
+   "b": "live-eye-armour",
+   "kind": "req",
+   "oneWay": true
   },
   {
    "a": "cook-time",

@@ -326,6 +326,7 @@ public final class MarketService {
             || (ask != null && ask.stream().anyMatch(s -> s != null && Untradable.holds(s)))) {
             return refused(player, List.of(stack), UNTRADABLE);
         }
+        if (HackedTradeCheck.holdsUnverifiedHack(stack)) return refused(player, List.of(stack), HackedTradeCheck.HACKED);
         if (!canTravel(player, List.of(stack))) return refused(player, List.of(stack), TOO_BIG);
         if (ask != null && !ask.isEmpty() && clean(ask) == null) return refused(player, List.of(stack), "bad_ask");
         ask = ask == null ? null : clean(ask);
@@ -359,6 +360,7 @@ public final class MarketService {
         if (payment == null) return refused(player, nonEmpty(handed), "bad_items");
         if (!isOpenFor(player)) return refused(player, payment, "unavailable");
         if (payment.stream().anyMatch(MarketService::refusedOnDelivery)) return refused(player, payment, UNTRADABLE);
+        if (payment.stream().anyMatch(HackedTradeCheck::holdsUnverifiedHack)) return refused(player, payment, HackedTradeCheck.HACKED);
         if (!canTravel(player, payment)) return refused(player, payment, TOO_BIG);
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);
@@ -378,6 +380,7 @@ public final class MarketService {
         if (items == null) return refused(player, nonEmpty(handed), "bad_items");
         if (!isOpenFor(player)) return refused(player, items, "unavailable");
         if (items.stream().anyMatch(MarketService::refusedOnDelivery)) return refused(player, items, UNTRADABLE);
+        if (items.stream().anyMatch(HackedTradeCheck::holdsUnverifiedHack)) return refused(player, items, HackedTradeCheck.HACKED);
         if (!canTravel(player, items)) return refused(player, items, TOO_BIG);
         JsonObject req = new JsonObject();
         req.addProperty("listingId", listingId);

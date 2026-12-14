@@ -430,7 +430,6 @@ public final class ContainerContentsRoller {
                                              @Nullable CompoundTag baseNbt,
                                              HolderLookup.Provider registries,
                                              @Nullable Level level) {
-        pool = games.brennan.dungeontrain.tribute.TributeLootGate.forThisWorld(pool);
         pool = games.brennan.dungeontrain.event.LiveEyeBoost.forCarriage(pool, carriageIndex);
         if (pool == null || pool.isEmpty()) return baseNbt;
         if (!state.hasBlockEntity()) return baseNbt;
@@ -549,7 +548,6 @@ public final class ContainerContentsRoller {
                                               BlockPos localPos, long worldSeed, int carriageIndex,
                                               int diffIndex, boolean splitOverflow,
                                               HolderLookup.Provider registries) {
-        pool = games.brennan.dungeontrain.tribute.TributeLootGate.forThisWorld(pool);
         pool = games.brennan.dungeontrain.event.LiveEyeBoost.forCarriage(pool, carriageIndex);
         if (pool == null || pool.isEmpty()) return List.of();
         if (slotCount <= 0) return List.of();
