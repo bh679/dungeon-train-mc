@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * Drift Chance (Builder): drifting (shared / community) builds turn up more often in the two places
  * where drift is still rare: whole-group carriages ({@code SharedGroupDrift}, 10% by default) and
- * dimensional rooms ({@code PortalRoomDriftPlanner}, one in fifteen). Single carriage slots are
+ * dimensional rooms ({@code PortalRoomDriftPlanner}, 20% by default). Single carriage slots are
  * left alone: by default 95% of them already lease a drifting build. Each rank closes
  * {@link #GAP_CLOSED_PER_RANK} of the gap between the configured chance and certainty
  * ({@link #boosted}), so the chance climbs slowly and never reaches 100%. The train is shared by

@@ -46042,6 +46042,88 @@
       "released": true,
       "released_in": "v0.2392.0",
       "released_at": "2026-12-14T07:43:51Z"
+    },
+    {
+      "id": "drifting-carriage-credit-tidy",
+      "version": "0.2393.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "train"
+      ],
+      "title": "Drifting carriage credit tidy",
+      "summary": "Some drifting carriages showed an extra builder line on top of their own credits. Now they only name the players who shaped them along the rails.",
+      "highlights": [],
+      "pr": 3314,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2393.0",
+      "released_at": "2026-12-14T07:59:54Z"
+    },
+    {
+      "id": "effect-card-text-overlap",
+      "version": "0.2395.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Effect list fix",
+      "summary": "With lots of effects active, the stacked effect cards in your inventory no longer show each other's text.",
+      "highlights": [],
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2397.0",
+      "released_at": "2026-12-14T08:46:55Z"
+    },
+    {
+      "id": "something-secret-3317",
+      "version": "0.2396.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Gathered up",
+      "summary": "Something secret now gathers itself up once there is enough of it.",
+      "highlights": [],
+      "pr": 3317,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2397.0",
+      "released_at": "2026-12-14T08:46:55Z"
+    },
+    {
+      "id": "something-secret-3320",
+      "version": "0.2397.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Something new behind the curtain",
+      "summary": "The developer slipped in something you can't see yet.",
+      "highlights": [],
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2397.0",
+      "released_at": "2026-12-14T08:46:55Z"
+    },
+    {
+      "id": "tamed-horses-stay-put",
+      "version": "0.2394.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Tamed horses stay where you leave them",
+      "summary": "Tamed horses, donkeys and mules no longer teleport to you when you walk away from their carriage. They wait on the carriage until you come back.",
+      "highlights": [],
+      "pr": 3315,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2397.0",
+      "released_at": "2026-12-14T08:46:55Z"
     }
   ]
 }
