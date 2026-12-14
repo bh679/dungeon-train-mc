@@ -101,17 +101,43 @@ class DungeonChestStoreTest {
         assertEquals("normal_freeplay", DungeonChestStore.profileKey("easy", false, true));
     }
 
+    /** A chest's tag as saved while it had the Tribute Key slot (12), holding {@code retired} there. */
+    private static net.minecraft.nbt.CompoundTag withRetiredSlot(DungeonChestStore.Chest kept, ItemStack retired) {
+        var tag = DungeonChestStore.chestTag(kept, registries);
+        var entry = (net.minecraft.nbt.CompoundTag) retired.save(registries, new net.minecraft.nbt.CompoundTag());
+        entry.putInt(DungeonChestStore.TAG_SLOT, DungeonChestStore.RETIRED_TRIBUTE_SLOT);
+        tag.getList(DungeonChestStore.TAG_ITEMS, net.minecraft.nbt.Tag.TAG_COMPOUND).add(entry);
+        return tag;
+    }
+
     @Test
-    void aChestSavedBeforeTheTributeSlotLoadsWithItEmpty() {
-        // A chest from when there were twelve slots: its key slots keep their numbers, the Tribute slot is new.
-        List<ItemStack> old = new ArrayList<>(chest().items().subList(0, 12));
-        old.set(11, new ItemStack(Items.TRIAL_KEY));
-        var tag = DungeonChestStore.chestTag(new DungeonChestStore.Chest(old, EMERALDS), registries);
-        DungeonChestStore.Chest loaded = DungeonChestStore.chestFrom(tag, registries);
-        assertEquals(13, loaded.items().size());
-        assertEquals(5, loaded.items().get(9).getCount());
-        assertTrue(loaded.items().get(11).is(Items.TRIAL_KEY));
-        assertTrue(loaded.items().get(12).isEmpty());
+    void theRetiredTributeSlotMovesIntoTheTrialKeySlot() {
+        DungeonChestStore.Chest loaded = DungeonChestStore.chestFrom(
+            withRetiredSlot(chest(), new ItemStack(Items.TRIAL_KEY, 3)), registries);
+        assertEquals(DungeonChestSlots.SIZE, loaded.items().size());
+        assertEquals(8, loaded.items().get(9).getCount());
+        assertTrue(loaded.spill().isEmpty());
+    }
+
+    @Test
+    void whatTheTrialKeySlotCannotTakeSpills() {
+        List<ItemStack> items = new ArrayList<>(chest().items());
+        items.set(9, new ItemStack(Items.TRIAL_KEY, 62));
+        DungeonChestStore.Chest loaded = DungeonChestStore.chestFrom(
+            withRetiredSlot(new DungeonChestStore.Chest(items, EMERALDS), new ItemStack(Items.TRIAL_KEY, 5)), registries);
+        assertEquals(64, loaded.items().get(9).getCount());
+        assertEquals(1, loaded.spill().size());
+        assertEquals(3, loaded.spill().get(0).getCount());
+    }
+
+    @Test
+    void theRetiredSlotFillsAnEmptyTrialKeySlot() {
+        List<ItemStack> items = new ArrayList<>(chest().items());
+        items.set(9, ItemStack.EMPTY);
+        DungeonChestStore.Chest loaded = DungeonChestStore.chestFrom(
+            withRetiredSlot(new DungeonChestStore.Chest(items, EMERALDS), new ItemStack(Items.TRIAL_KEY, 2)), registries);
+        assertEquals(2, loaded.items().get(9).getCount());
+        assertTrue(loaded.spill().isEmpty());
     }
 
     @Test

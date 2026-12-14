@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
@@ -18,16 +19,16 @@ import java.util.UUID;
 
 /**
  * A tribute vault's side of vanilla's unlock ({@code mixin.VaultServerMixin}): it opens with any hand, takes
- * only a Tribute Key, doubles its cap for one, and pays out of the opener's own Tribute Chest. Who counts
+ * only a Trial Key, doubles its cap for one, and pays out of the opener's own Tribute Chest. Who counts
  * as near it ({@code mixin.VaultSharedDataMixin}) is anyone it could pay with a key, so a player whose chest
  * holds only what needs the key still sees it lit and can bring one.
  */
 public final class TributeVaultOpen {
 
-    /** Whether the unlock running on this thread was made with a Tribute Key. */
+    /** Whether the unlock running on this thread was made with a Trial Key. */
     private static final ThreadLocal<Boolean> KEYED = ThreadLocal.withInitial(() -> false);
 
-    /** Action-bar line when a Tribute Key would reach nothing more than an empty hand does. */
+    /** Action-bar line when a Trial Key would reach nothing more than an empty hand does. */
     static final String MSG_KEY_NOT_NEEDED = "chat.dungeontrain.tribute_vault.key_not_needed";
     /** ... when the chest holds something too valuable even with the key: a deeper vault pays more. */
     static final String MSG_KEY_NOT_NEEDED_DEEPER = MSG_KEY_NOT_NEEDED + ".deeper";
@@ -40,9 +41,12 @@ public final class TributeVaultOpen {
         return VaultTribute.isTribute(state);
     }
 
-    /** {@code stack} is the vault's own key, as vanilla would judge it. */
-    public static boolean isKey(ItemStack stack, ItemStack configKey) {
-        return !stack.isEmpty() && ItemStack.isSameItemSameComponents(stack, configKey);
+    /**
+     * {@code stack} is a tribute vault's key: a Trial Key. Judged on the item rather than the vault's saved
+     * config, so vaults placed while it took the old Tribute Key take a Trial Key too.
+     */
+    public static boolean isKey(ItemStack stack) {
+        return stack.is(Items.TRIAL_KEY);
     }
 
     /** An unlock attempt starts: remember whether it is made with the key. */
