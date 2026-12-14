@@ -33,7 +33,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "250";
+    public static final String PROTOCOL_VERSION = "251"; // 251: the Dungeon Chest menu lost its Tribute Key slot (13 -> 12)
 
     private DungeonTrainNet() {}
 

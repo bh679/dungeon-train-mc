@@ -63,7 +63,7 @@ public abstract class VaultServerMixin {
     private static void dungeontrain$tributeBegin(ServerLevel level, BlockPos pos, BlockState state, VaultConfig config,
                                                   VaultServerData serverData, VaultSharedData sharedData,
                                                   Player player, ItemStack stack, CallbackInfo ci) {
-        TributeVaultOpen.begin(TributeVaultOpen.isTributeVault(state) && TributeVaultOpen.isKey(stack, config.keyItem()));
+        TributeVaultOpen.begin(TributeVaultOpen.isTributeVault(state) && TributeVaultOpen.isKey(stack));
     }
 
     @Inject(method = "tryInsertKey", at = @At("RETURN"))
@@ -87,7 +87,7 @@ public abstract class VaultServerMixin {
                                                      Operation<Void> original,
                                                      @Local(argsOnly = true) BlockState state,
                                                      @Local(argsOnly = true) VaultConfig config) {
-        if (TributeVaultOpen.isTributeVault(state) && !TributeVaultOpen.isKey(stack, config.keyItem())) return;
+        if (TributeVaultOpen.isTributeVault(state) && !TributeVaultOpen.isKey(stack)) return;
         original.call(stack, amount, entity);
     }
 

@@ -173,6 +173,20 @@ final class VaultLootTest {
     }
 
     @Test
+    @DisplayName("a tribute vault takes a Trial Key, and its stamped NBT still makes a tribute vault")
+    void tributeVaultNbtRoundTrip() {
+        assertSame(Items.TRIAL_KEY, VaultLoot.keyItem(VaultLoot.TRIBUTE_KEY));
+        CompoundTag placed = VaultLoot.writeVault(diamondPool(VaultLoot.TRIBUTE_KEY), CELL, SEED, 0, 0, null, registries);
+        assertEquals("minecraft:trial_key", placed.getCompound("config").getCompound("key_item").getString("id"));
+        BlockState stamped = VaultLoot.stateForNbt(Blocks.VAULT.defaultBlockState(), placed);
+        assertTrue(VaultTribute.isTribute(stamped));
+        // A plain trial vault takes the same key and stays plain.
+        CompoundTag trial = VaultLoot.writeVault(diamondPool(ContainerContentsPool.DEFAULT_VAULT_KEY), CELL, SEED, 0, 0,
+            null, registries);
+        assertFalse(VaultTribute.isTribute(VaultLoot.stateForNbt(Blocks.VAULT.defaultBlockState(), trial)));
+    }
+
+    @Test
     @DisplayName("vault NBT that DT never wrote keeps its block state")
     void foreignVaultNbtUntouched() {
         BlockState ominous = Blocks.VAULT.defaultBlockState().setValue(VaultBlock.OMINOUS, true);
@@ -259,7 +273,7 @@ final class VaultLootTest {
         ContainerContentsPool ominous = VaultLoot.defaultPool(VaultLoot.OMINOUS_KEY);
         assertEquals(2, ominous.fillMin());
         assertEquals(4, ominous.fillMax());
-        assertEquals(2347, ominous.totalWeight()); // 2345 less the Mirror (weight 1, 2026-11-12), less 63 from the camera/backpack cut (2026-11-22), plus 43 for the diamond spear (2026-11-25), less 18 in the 2026-12-03 tier pass (mace, trident, key, heavy core), plus 10 for the Zombification and Morphing potions (5 each, 2026-12-04), plus 25 for the tribute key (2026-12-09)
+        assertEquals(2322, ominous.totalWeight()); // 2345 less the Mirror (weight 1, 2026-11-12), less 63 from the camera/backpack cut (2026-11-22), plus 43 for the diamond spear (2026-11-25), less 18 in the 2026-12-03 tier pass (mace, trident, key, heavy core), plus 10 for the Zombification and Morphing potions (5 each, 2026-12-04), plus 25 for the tribute key (2026-12-09), less those 25 when it was removed (2026-12-14)
         assertEquals(0.0013, expectedPerUnlock(ominous, "heavy_core"), 0.0005);
 
         Set<ResourceLocation> removed = Set.of(
