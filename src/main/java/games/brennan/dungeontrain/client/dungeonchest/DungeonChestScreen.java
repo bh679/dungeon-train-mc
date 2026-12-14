@@ -1,40 +1,26 @@
 package games.brennan.dungeontrain.client.dungeonchest;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.block.dungeonchest.DungeonChestEmeralds;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu;
-import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Dungeon Chest screen: the chest's row of nine fixed slots (armour, two weapons, three tools), then a
  * slot per key and the emerald slot, then the player inventory.
  *
- * <p>The emerald slot is drawn here, not a vanilla slot, because it holds a count with no limit. Its clicks
- * go to the server as menu-button clicks ({@link DungeonChestMenu#clickMenuButton}): holding emeralds banks
- * them; otherwise a click takes one onto the cursor, a shift-click a stack into the inventory, and a
- * shift-double-click as many stacks as fit.</p>
+ * <p>The emerald slot is a normal slot whose stack has no limit; only its count is drawn short (1.2k).</p>
  */
 public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu> {
 
     private static final ResourceLocation TEXTURE =
         ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "textures/gui/container/dungeon_chest.png");
-
-    private static final ItemStack EMERALD = new ItemStack(Items.EMERALD);
-    private static final int HIGHLIGHT_COLOUR = 0x80FFFFFF;
-    /** Two shift-clicks on the emerald slot this close together (ms) make a shift-double-click. */
-    private static final long DOUBLE_CLICK_MS = 250;
-
-    private long lastEmeraldShiftClick;
 
     public DungeonChestScreen(DungeonChestMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -42,60 +28,20 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         inventoryLabelY = imageHeight - 94;
     }
 
-    private void press(int buttonId) {
-        if (minecraft != null && minecraft.gameMode != null) {
-            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, buttonId);
-        }
-    }
-
+    /** The emerald slot's count in short form, since its stack can hold far more than a stack. */
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (overEmeralds(mouseX, mouseY) && (button == 0 || button == 1)) {
-            press(emeraldClick());
-            return true;
+    protected void renderSlotContents(GuiGraphics graphics, ItemStack stack, Slot slot, @Nullable String countString) {
+        String count = countString;
+        if (count == null && DungeonChestMenu.isEmeraldSlot(slot) && stack.getCount() > 1) {
+            count = shortCount(stack.getCount());
         }
-        return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    /** Which emerald click this is: bank what's held, or take one, a stack, or all that fit. */
-    private int emeraldClick() {
-        if (DungeonChestEmeralds.banks(menu.getCarried())) return DungeonChestMenu.EMERALD_DEPOSIT;
-        if (!Screen.hasShiftDown()) return DungeonChestMenu.EMERALD_TAKE_ONE;
-        long now = Util.getMillis();
-        boolean twice = now - lastEmeraldShiftClick < DOUBLE_CLICK_MS;
-        lastEmeraldShiftClick = twice ? 0 : now;
-        return twice ? DungeonChestMenu.EMERALD_TAKE_ALL : DungeonChestMenu.EMERALD_TAKE_STACK;
-    }
-
-    private boolean overEmeralds(double mouseX, double mouseY) {
-        double x = mouseX - leftPos - DungeonChestMenu.EMERALD_X, y = mouseY - topPos - DungeonChestMenu.EMERALD_Y;
-        return x >= -1 && x < 17 && y >= -1 && y < 17;
+        super.renderSlotContents(graphics, stack, slot, count);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        renderEmeralds(graphics, mouseX, mouseY);
         renderTooltip(graphics, mouseX, mouseY);
-    }
-
-    /** The emerald slot: an emerald with the banked count, or its outline when there are none. */
-    private void renderEmeralds(GuiGraphics graphics, int mouseX, int mouseY) {
-        int x = leftPos + DungeonChestMenu.EMERALD_X, y = topPos + DungeonChestMenu.EMERALD_Y;
-        long count = menu.emeralds();
-        if (count <= 0) {
-            graphics.blit(x, y, 0, 16, 16, minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                .apply(DungeonChestMenu.EMPTY_EMERALD_ICON));
-        } else {
-            graphics.renderFakeItem(EMERALD, x, y);
-            if (count > 1) graphics.renderItemDecorations(font, EMERALD, x, y, shortCount(count));
-        }
-        if (overEmeralds(mouseX, mouseY)) {
-            graphics.fillGradient(RenderType.guiOverlay(), x, y, x + 16, y + 16, HIGHLIGHT_COLOUR, HIGHLIGHT_COLOUR, 0);
-            if (menu.getCarried().isEmpty()) {
-                graphics.renderTooltip(font, EMERALD, mouseX, mouseY);
-            }
-        }
     }
 
     /** The count as it fits on a slot: 999, then 1.2k, 12k, 1.2M. */

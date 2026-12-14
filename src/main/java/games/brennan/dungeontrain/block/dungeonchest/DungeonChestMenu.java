@@ -10,29 +10,28 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * The Dungeon Chest screen's container: the chest's thirteen fixed slots ({@link DungeonChestSlots}) and its
- * emerald count ({@link DungeonChestEmeralds}) over the player inventory. The emerald slot's clicks
- * are sent as vanilla menu-button clicks.
+ * emerald count ({@link DungeonChestEmeralds}) over the player inventory. The emerald count is a slot like
+ * any other ({@link EmeraldSlot}), whose stack is the whole bank: it takes any number of emeralds, and a
+ * take of more than a stack comes out as diamond blocks.
  *
  * <p>Server side the slots hold the player's own chest, read from {@link DungeonChestStore} when it opens
  * and staged back into it when it closes (also on logout and death, which close it) and after each click.
  * The store writes the staged chest to disk with the player's own save, so the two never disagree.</p>
  */
 public class DungeonChestMenu extends AbstractContainerMenu {
-
-    /** Button ids, sent by the screen through {@code handleInventoryButtonClick}. */
-    /** The emerald slot's clicks: one onto the cursor, a stack or all that fit into the inventory, bank the cursor. */
-    public static final int EMERALD_TAKE_ONE = 3, EMERALD_TAKE_STACK = 4, EMERALD_TAKE_ALL = 5, EMERALD_DEPOSIT = 6;
 
     /** Layout on the screen texture. */
     public static final int ROW_X = 8, ROW_Y = 18, KEY_X = 8, KEY_Y = 40, EMERALD_X = 88, EMERALD_Y = 40;
@@ -43,6 +42,10 @@ public class DungeonChestMenu extends AbstractContainerMenu {
 
     private static final int CHEST_SLOTS = DungeonChestSlots.SIZE;
     private static final int PLAYER_SLOTS = 36;
+    /** The emerald slot comes after the player's, so the other slots keep their numbers. */
+    public static final int EMERALD_SLOT = CHEST_SLOTS + PLAYER_SLOTS;
+    /** The most the emerald slot's stack shows; past it the count is still banked, just not all in one stack. */
+    private static final int SHOWN_CAP = 1_000_000_000;
 
     /**
      * The empty-slot outlines, all in the block atlas: vanilla's armour and smithing-table ones, then the
@@ -62,7 +65,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         emptyIcon("empty_slot_ominous_trial_key"),
         emptyIcon("empty_slot_dungeon_trial_key"));
 
-    /** The emerald slot's outline when nothing is banked, drawn by the screen. */
+    /** The emerald slot's outline when nothing is banked. */
     public static final ResourceLocation EMPTY_EMERALD_ICON = emptyIcon("empty_slot_emerald");
 
     private static ResourceLocation emptyIcon(String name) {
@@ -125,6 +128,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
             }
         }
         for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, HOTBAR_Y));
+        addSlot(new EmeraldSlot(this));
         addDataSlots(emeraldData);
     }
 
@@ -145,6 +149,27 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         return count;
     }
 
+    /** Sets the bank: the server's own count, or on the client its copy until the server's next sync. */
+    private void setEmeralds(long count) {
+        long value = Math.max(0, count);
+        if (profile != null) {
+            emeralds = value;
+            return;
+        }
+        for (int i = 0; i < COUNT_PARTS; i++) emeraldData.set(i, (int) ((value >>> (16 * i)) & 0xFFFF));
+    }
+
+    /** The bank as one stack of emeralds, as far as a stack can count. */
+    private ItemStack shownEmeralds() {
+        long count = emeralds();
+        return count <= 0 ? ItemStack.EMPTY : new ItemStack(Items.EMERALD, (int) Math.min(count, SHOWN_CAP));
+    }
+
+    /** Whether {@code slot} is the emerald slot. */
+    public static boolean isEmeraldSlot(Slot slot) {
+        return slot instanceof EmeraldSlot;
+    }
+
     /** Whether this menu was opened at {@code chest}: its opener count. */
     boolean isFor(DungeonChestBlockEntity chest) {
         return blockEntity == chest;
@@ -156,14 +181,17 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         if (!slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
         ItemStack before = stack.copy();
+        if (index == EMERALD_SLOT) {
+            quickMoveEmeralds();
+            // Always empty: one stack per shift-click, or vanilla's quick-move loop would empty the bank.
+            return ItemStack.EMPTY;
+        }
         if (index < CHEST_SLOTS) {
             if (!moveItemStackTo(stack, CHEST_SLOTS, CHEST_SLOTS + PLAYER_SLOTS, true)) return ItemStack.EMPTY;
         } else if (DungeonChestEmeralds.banks(stack)) {
-            // Shift-clicked emeralds go to the bank, whole. The client waits for the server's count.
-            if (profile == null) return ItemStack.EMPTY;
-            emeralds += stack.getCount();
+            // Shift-clicked emeralds go to the bank, whole.
+            setEmeralds(emeralds() + stack.getCount());
             slot.setByPlayer(ItemStack.EMPTY);
-            if (player instanceof ServerPlayer serverPlayer) save(serverPlayer);
             return ItemStack.EMPTY;
         } else if (!moveIntoChest(stack)) {
             return ItemStack.EMPTY;
@@ -184,33 +212,54 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         return moved;
     }
 
-    @Override
-    public boolean clickMenuButton(Player player, int id) {
-        if (!(player instanceof ServerPlayer serverPlayer) || profile == null) return false;
-        boolean done = emeraldClick(player, id);
-        if (!done) return false;
-        save(serverPlayer);
-        broadcastChanges();
-        return true;
+    /** Shift-click on the emerald slot: up to a stack of emeralds into the inventory, as far as there is room. */
+    private void quickMoveEmeralds() {
+        long bank = emeralds();
+        if (bank <= 0) return;
+        ItemStack moving = new ItemStack(Items.EMERALD, (int) Math.min(DungeonChestEmeralds.STACK, bank));
+        int before = moving.getCount();
+        moveItemStackTo(moving, CHEST_SLOTS, CHEST_SLOTS + PLAYER_SLOTS, true);
+        setEmeralds(bank - (before - moving.getCount()));
     }
 
-    /** The emerald slot's clicks: banks the cursor, or takes emeralds out onto it or into the inventory. */
-    private boolean emeraldClick(Player player, int id) {
-        Inventory inventory = player.getInventory();
-        List<ItemStack> main = new ArrayList<>(PLAYER_SLOTS);
-        for (int i = 0; i < PLAYER_SLOTS; i++) main.add(inventory.getItem(i));
-        DungeonChestEmeralds.Result result = switch (id) {
-            case EMERALD_DEPOSIT -> DungeonChestEmeralds.deposit(emeralds, getCarried(), main);
-            case EMERALD_TAKE_ONE -> DungeonChestEmeralds.takeOne(emeralds, getCarried(), main);
-            case EMERALD_TAKE_STACK -> DungeonChestEmeralds.takeStacks(emeralds, 1, getCarried(), main);
-            case EMERALD_TAKE_ALL -> DungeonChestEmeralds.takeAll(emeralds, getCarried(), main);
-            default -> null;
-        };
-        if (result == null || result.bank() == emeralds) return false;
-        emeralds = result.bank();
-        setCarried(result.carried());
-        for (int i = 0; i < PLAYER_SLOTS; i++) inventory.setItem(i, result.main().get(i));
-        return true;
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        if (slotId == EMERALD_SLOT && clickType == ClickType.SWAP) {
+            swapEmeralds(player.getInventory(), button);
+        } else {
+            super.clicked(slotId, button, clickType, player);
+        }
+        if (player instanceof ServerPlayer serverPlayer && profile != null && emeralds != lastSavedEmeralds) {
+            save(serverPlayer);
+        }
+    }
+
+    /**
+     * A number key over the emerald slot: emeralds in that hotbar slot are banked; an empty hotbar slot gets
+     * a take of the whole bank, as a click would. (Vanilla's swap would hand over the bank's stack as it is.)
+     */
+    private void swapEmeralds(Inventory inventory, int button) {
+        if (!(button >= 0 && button < 9 || button == Inventory.SLOT_OFFHAND)) return;
+        ItemStack held = inventory.getItem(button);
+        if (DungeonChestEmeralds.banks(held)) {
+            setEmeralds(emeralds() + held.getCount());
+            inventory.setItem(button, ItemStack.EMPTY);
+        } else if (held.isEmpty()) {
+            DungeonChestEmeralds.Taken taken =
+                DungeonChestEmeralds.take(emeralds(), (int) Math.min(emeralds(), SHOWN_CAP));
+            setEmeralds(taken.bank());
+            inventory.setItem(button, taken.out());
+        }
+    }
+
+    @Override
+    public boolean canDragTo(Slot slot) {
+        return !isEmeraldSlot(slot) && super.canDragTo(slot);
+    }
+
+    @Override
+    public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
+        return !isEmeraldSlot(slot) && super.canTakeItemForPickAll(stack, slot);
     }
 
     @Override
@@ -250,6 +299,58 @@ public class DungeonChestMenu extends AbstractContainerMenu {
             if (!ItemStack.matches(a.get(i), b.get(i))) return false;
         }
         return true;
+    }
+
+    /**
+     * The emerald slot: its stack is the whole bank, it takes any number of emeralds, and a take goes through
+     * {@link DungeonChestEmeralds#take}, so more than a stack comes out as diamond blocks.
+     */
+    private static final class EmeraldSlot extends Slot {
+        private final DungeonChestMenu menu;
+
+        EmeraldSlot(DungeonChestMenu menu) {
+            super(new SimpleContainer(1), 0, EMERALD_X, EMERALD_Y);
+            this.menu = menu;
+        }
+
+        @Override
+        public ItemStack getItem() {
+            return menu.shownEmeralds();
+        }
+
+        @Override
+        public void set(ItemStack stack) {
+            if (!stack.isEmpty() && !stack.is(Items.EMERALD)) return;
+            // The change in what the stack shows, so a bank bigger than the stack can show keeps the rest.
+            menu.setEmeralds(menu.emeralds() + stack.getCount() - menu.shownEmeralds().getCount());
+        }
+
+        @Override
+        public ItemStack remove(int amount) {
+            DungeonChestEmeralds.Taken taken = DungeonChestEmeralds.take(menu.emeralds(), amount);
+            menu.setEmeralds(taken.bank());
+            return taken.out();
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return DungeonChestEmeralds.banks(stack);
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return SHOWN_CAP;
+        }
+
+        @Override
+        public int getMaxStackSize(ItemStack stack) {
+            return SHOWN_CAP;
+        }
+
+        @Override
+        public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+            return Pair.of(InventoryMenu.BLOCK_ATLAS, EMPTY_EMERALD_ICON);
+        }
     }
 
     /** A chest slot: takes only what {@link DungeonChestSlots} lets it, and shows its outline when empty. */
