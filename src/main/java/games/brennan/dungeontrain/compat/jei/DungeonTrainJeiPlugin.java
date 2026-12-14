@@ -61,7 +61,6 @@ public final class DungeonTrainJeiPlugin implements IModPlugin {
             new ItemStack(games.brennan.dungeontrain.registry.ModItems.CELESTIAL_BITE.get()),
             new ItemStack(games.brennan.dungeontrain.registry.ModItems.VIOLET_CORE.get()),
             new ItemStack(games.brennan.dungeontrain.registry.ModItems.TRIBUTE_CASSETTE.get()),
-            new ItemStack(games.brennan.dungeontrain.registry.ModItems.TRIBUTE_KEY.get()),
             new ItemStack(games.brennan.dungeontrain.registry.ModBlocks.TRIBUTE_CHEST_ITEM.get()));
         runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, perkItems);
     }

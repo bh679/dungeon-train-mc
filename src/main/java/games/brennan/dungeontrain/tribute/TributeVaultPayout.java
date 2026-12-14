@@ -10,7 +10,7 @@ import java.util.Random;
  * count and the value of one item, so the rule is unit-tested without a Minecraft bootstrap.
  *
  * <p>The cap is {@value #BASE_EMERALDS} emeralds plus one per {@value #CARRIAGES_PER_EMERALD}
- * carriages from spawn, doubled with a Tribute Key (Brennan, 2026-12-09).</p>
+ * carriages from spawn, doubled with a Trial Key (Brennan, 2026-12-09; the Tribute Key it replaced was removed 2026-12-14).</p>
  */
 public final class TributeVaultPayout {
 
@@ -18,7 +18,7 @@ public final class TributeVaultPayout {
     static final int BASE_EMERALDS = 25;
     /** One more emerald of cap for every this many carriages from spawn. */
     static final int CARRIAGES_PER_EMERALD = 5;
-    /** A Tribute Key multiplies the cap by this. */
+    /** A Trial Key multiplies the cap by this. */
     static final int KEY_MULTIPLIER = 2;
     /** Trade values are counted in sixteenths of an emerald. */
     static final int SIXTEENTHS_PER_EMERALD = 16;
@@ -50,7 +50,7 @@ public final class TributeVaultPayout {
         return false;
     }
 
-    /** What a Tribute Key would do at a vault: only {@link #UNLOCKS} lets it be used. */
+    /** What a Trial Key would do at a tribute vault: only {@link #UNLOCKS} lets it be used. */
     public enum KeyVerdict {
         /** An item is worth more than the plain cap but no more than the keyed one. */
         UNLOCKS,
@@ -63,7 +63,7 @@ public final class TributeVaultPayout {
     }
 
     /**
-     * Whether a Tribute Key would reach something the vault can't pay without it: one item worth more than
+     * Whether a Trial Key would reach something the vault can't pay without it: one item worth more than
      * {@code capWithout} but no more than {@code capWith}. A key is refused otherwise (Brennan, 2026-12-10),
      * and the verdict says why.
      */
