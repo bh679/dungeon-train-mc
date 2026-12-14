@@ -2787,8 +2787,6 @@
       "block.dungeontrain.drifting_engine_block",
       "block.dungeontrain.dungeon_chest",
       "container.dungeontrain.dungeon_chest",
-      "gui.dungeontrain.dungeon_chest.emeralds",
-      "gui.dungeontrain.dungeon_chest.emeralds.hint",
       "block.dungeontrain.engine_star",
       "block.dungeontrain.mailbox",
       "chat.dungeontrain.mailbox.arrived",
