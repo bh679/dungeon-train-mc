@@ -2,8 +2,8 @@
   "locale": "th_th",
   "name": "AI ที่ไม่มีการตรวจสอบโดยมนุษย์",
   "human_reviewed": false,
-  "total_keys": 7200,
-  "ai_authored": 7200,
-  "ai_unreviewed": 7200,
-  "counted_keys": 5125
+  "total_keys": 7199,
+  "ai_authored": 7199,
+  "ai_unreviewed": 7199,
+  "counted_keys": 5124
 }

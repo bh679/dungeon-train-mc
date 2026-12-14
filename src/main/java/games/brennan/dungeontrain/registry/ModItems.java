@@ -330,15 +330,6 @@ public final class ModItems {
         () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON))
     );
 
-    /**
-     * The key to a tribute vault ({@code block.VaultTribute}): the vault opens without one, and pays twice
-     * as much with it ({@code tribute.TributeVaultPayout}). {@code editor.VaultLoot#TRIBUTE_KEY} names it.
-     */
-    public static final DeferredItem<Item> TRIBUTE_KEY = ITEMS.register(
-        "tribute_key",
-        () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON))
-    );
-
     public static final DeferredItem<Item> KNOCKBACK_SLIME = ITEMS.register(
         "knockback_slime",
         () -> new KnockbackSlimeItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON))
@@ -398,6 +389,9 @@ public final class ModItems {
 
     /** Call from the mod constructor to attach the {@link DeferredRegister} to the mod-event bus. */
     public static void register(IEventBus modBus) {
+        // The Tribute Key is gone: a Trial Key does its job at a tribute vault. Saved copies load as Trial Keys.
+        ITEMS.addAlias(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "tribute_key"),
+            net.minecraft.resources.ResourceLocation.withDefaultNamespace("trial_key"));
         ITEMS.register(modBus);
     }
 

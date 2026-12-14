@@ -63,7 +63,12 @@ public final class VaultLoot {
 
     public static final String OMINOUS_KEY = "minecraft:ominous_trial_key";
     public static final String GREEN_KEY = "dungeontrain:dungeon_trial_key";
-    /** The tribute vault's key ({@code block.VaultTribute}). It opens without one; the key doubles its cap. */
+    /**
+     * The tribute vault's type ({@code block.VaultTribute}), written as a pool's vault key. No item has this
+     * id any more (saved Tribute Keys load as Trial Keys): the vault's real key is a Trial Key
+     * ({@link #keyItem}), which doubles its cap. The id stays as the marker, so saved pools and templates keep
+     * their tribute vaults.
+     */
     public static final String TRIBUTE_KEY = "dungeontrain:tribute_key";
 
     /** Keys the menu's Key row cycles through, in order. Append to offer another. */
@@ -210,8 +215,7 @@ public final class VaultLoot {
     public static BlockState stateForNbt(BlockState state, @Nullable CompoundTag nbt) {
         if (!isVault(state) || nbt == null) return state;
         if (!nbt.getCompound(NBT_NEOFORGE_DATA).contains(TAG_VAULT, Tag.TAG_COMPOUND)) return state;
-        String key = nbt.getCompound(NBT_CONFIG).getCompound(NBT_KEY_ITEM).getString("id");
-        return typed(state, key);
+        return typed(state, keyOfNbt(nbt));
     }
 
     /**
@@ -225,6 +229,17 @@ public final class VaultLoot {
         if (be == null) return;
         BlockState typed = stateForNbt(state, be.saveWithFullMetadata(level.registryAccess()));
         if (typed != state) level.setBlock(worldPos, typed, Block.UPDATE_CLIENTS);
+    }
+
+    /**
+     * The vault key {@link #writeVault} gave {@code nbt}: its stored pool's, which tells a tribute vault from a
+     * trial vault (both take a Trial Key), else the config's key item for NBT whose pool does not parse.
+     */
+    static String keyOfNbt(CompoundTag nbt) {
+        CompoundTag vault = nbt.getCompound(NBT_NEOFORGE_DATA).getCompound(TAG_VAULT);
+        ContainerContentsPool pool = poolOf(vault);
+        if (pool != null) return pool.vaultKey();
+        return nbt.getCompound(NBT_CONFIG).getCompound(NBT_KEY_ITEM).getString("id");
     }
 
     /**
@@ -260,6 +275,7 @@ public final class VaultLoot {
 
     /** The key item for {@code key}; an id that names no item falls back to the trial key. */
     static Item keyItem(String key) {
+        if (isTributeKey(key)) return Items.TRIAL_KEY;
         ResourceLocation id = ResourceLocation.tryParse(key);
         Item item = id == null ? Items.AIR : BuiltInRegistries.ITEM.get(id);
         return item == Items.AIR ? Items.TRIAL_KEY : item;
