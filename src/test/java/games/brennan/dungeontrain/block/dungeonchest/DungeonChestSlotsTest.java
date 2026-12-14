@@ -96,4 +96,9 @@ class DungeonChestSlotsTest {
             assertTrue(DungeonChestSlots.accepts(i, ItemStack.EMPTY));
         }
     }
+
+    @Test
+    void spearsAreWeaponsByTheVanillaSpearsTag() {
+        assertEquals("minecraft:spears", DungeonChestSlots.SPEARS.location().toString());
+    }
 }

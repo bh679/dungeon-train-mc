@@ -1,0 +1,17 @@
+{
+  "id": "spear-dungeon-chest-weapon-slot",
+  "version": "0.2403.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot"
+  ],
+  "title": "Spears fit the dungeon chest",
+  "summary": "Spears now go in the dungeon chest's weapon slots, alongside swords, axes and bows.",
+  "highlights": [],
+  "pr": 3328,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

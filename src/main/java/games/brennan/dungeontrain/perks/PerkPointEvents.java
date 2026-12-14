@@ -78,8 +78,8 @@ public final class PerkPointEvents {
         int after = recompute(player);
         player.setData(ModDataAttachments.PERK_UNLOCK_EARNED.get(), after);
         PerkBalances.sync(player);
-        // No chat line when the total grows: unlock points can only be spent after death, so play
-        // keeps them out of sight until then (the death screen's perks menu shows the balance).
+        // No chat line when the total grows: unlock points can only be spent after death. The
+        // advancements screen's perks star shows the balance (AdvancementPerksButton).
     }
 
     /** Sum of {@link UnlockPointLedger#weight} over every advancement this player has done. */
