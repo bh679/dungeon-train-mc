@@ -1,0 +1,16 @@
+{
+  "id": "animal-forms-left-alone",
+  "version": "0.2389.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "Animal forms stay out of fights",
+  "summary": "When you turn into an animal, monsters lose interest in you, unless they'd hunt that animal anyway. Hit one and it still hits back.",
+  "highlights": [],
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
