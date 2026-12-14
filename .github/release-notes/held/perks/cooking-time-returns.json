@@ -1,0 +1,17 @@
+{
+  "id": "cooking-time-returns",
+  "version": "0.2413.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Cooking Time is back",
+  "summary": "Cooking Time returns as its own Crafter star, beside Eating Speed. Furnaces, smokers, blast furnaces and campfires you use cook faster: one point takes 80% of the time, and each point after shaves a little more, down to a quarter of the time at 10 points. Opening a furnace speeds up what it is already cooking. It opens from Eating Speed or Craft Level Stats.",
+  "highlights": [],
+  "pr": 3334,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

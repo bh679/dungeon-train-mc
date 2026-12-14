@@ -169,6 +169,7 @@
     3318,
     3329,
     3326,
+    3334,
     3335
   ],
   "entries": [
@@ -337,6 +338,7 @@
     "perks-journalist-live-eye-safe-removed",
     "perks-menu-refusal-sound",
     "perk-sky-hides-blocks-with-shaders",
+    "cooking-time-returns",
     "perks-hint-says-unlock"
   ]
 }
