@@ -3724,6 +3724,7 @@
   "screen.dungeontrain.hack_report.found.command": "Команда",
   "screen.dungeontrain.hack_report.found.carriage": "Мандрівний вагон",
   "screen.dungeontrain.hack_report.found.echo": "Ехо",
+  "screen.dungeontrain.hack_report.found.other": "Інше",
   "screen.dungeontrain.hack_report.when": "Коли?",
   "screen.dungeontrain.hack_report.when.just_now": "Щойно",
   "screen.dungeontrain.hack_report.when.session": "Раніше в цій сесії",

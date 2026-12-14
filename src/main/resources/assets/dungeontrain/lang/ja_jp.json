@@ -3051,6 +3051,7 @@
   "screen.dungeontrain.hack_report.found.command": "コマンド",
   "screen.dungeontrain.hack_report.found.carriage": "漂流客車",
   "screen.dungeontrain.hack_report.found.echo": "エコー",
+  "screen.dungeontrain.hack_report.found.other": "その他",
   "screen.dungeontrain.hack_report.when": "いつ?",
   "screen.dungeontrain.hack_report.when.just_now": "たった今",
   "screen.dungeontrain.hack_report.when.session": "このセッションの前のほう",

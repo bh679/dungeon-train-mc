@@ -3051,6 +3051,7 @@
   "screen.dungeontrain.hack_report.found.command": "Command",
   "screen.dungeontrain.hack_report.found.carriage": "Bagon na naaanod",
   "screen.dungeontrain.hack_report.found.echo": "Alingawngaw",
+  "screen.dungeontrain.hack_report.found.other": "Iba pa",
   "screen.dungeontrain.hack_report.when": "Kailan?",
   "screen.dungeontrain.hack_report.when.just_now": "Ngayon lang",
   "screen.dungeontrain.hack_report.when.session": "Kanina sa session na ito",

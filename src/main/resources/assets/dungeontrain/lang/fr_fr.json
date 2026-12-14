@@ -3102,6 +3102,7 @@
   "screen.dungeontrain.hack_report.found.command": "Commande",
   "screen.dungeontrain.hack_report.found.carriage": "Wagon à la dérive",
   "screen.dungeontrain.hack_report.found.echo": "Écho",
+  "screen.dungeontrain.hack_report.found.other": "Autre",
   "screen.dungeontrain.hack_report.when": "Quand ?",
   "screen.dungeontrain.hack_report.when.just_now": "À l'instant",
   "screen.dungeontrain.hack_report.when.session": "Plus tôt dans cette session",

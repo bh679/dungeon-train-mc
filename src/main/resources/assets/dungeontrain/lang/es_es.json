@@ -3102,6 +3102,7 @@
   "screen.dungeontrain.hack_report.found.command": "Comando",
   "screen.dungeontrain.hack_report.found.carriage": "Vagón a la deriva",
   "screen.dungeontrain.hack_report.found.echo": "Eco",
+  "screen.dungeontrain.hack_report.found.other": "Otro",
   "screen.dungeontrain.hack_report.when": "¿Cuándo?",
   "screen.dungeontrain.hack_report.when.just_now": "Ahora mismo",
   "screen.dungeontrain.hack_report.when.session": "Antes en esta sesión",

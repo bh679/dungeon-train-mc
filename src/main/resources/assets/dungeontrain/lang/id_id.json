@@ -3051,6 +3051,7 @@
   "screen.dungeontrain.hack_report.found.command": "Perintah",
   "screen.dungeontrain.hack_report.found.carriage": "Gerbong hanyut",
   "screen.dungeontrain.hack_report.found.echo": "Gema",
+  "screen.dungeontrain.hack_report.found.other": "Lainnya",
   "screen.dungeontrain.hack_report.when": "Kapan?",
   "screen.dungeontrain.hack_report.when.just_now": "Baru saja",
   "screen.dungeontrain.hack_report.when.session": "Tadi di sesi ini",

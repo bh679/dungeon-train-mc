@@ -3051,6 +3051,7 @@
   "screen.dungeontrain.hack_report.found.command": "คำสั่ง",
   "screen.dungeontrain.hack_report.found.carriage": "ตู้โดยสารล่องลอย",
   "screen.dungeontrain.hack_report.found.echo": "เสียงสะท้อน",
+  "screen.dungeontrain.hack_report.found.other": "อื่นๆ",
   "screen.dungeontrain.hack_report.when": "เมื่อไหร่?",
   "screen.dungeontrain.hack_report.when.just_now": "เมื่อกี้",
   "screen.dungeontrain.hack_report.when.session": "ก่อนหน้านี้ในเซสชันนี้",

@@ -3671,6 +3671,7 @@
   "screen.dungeontrain.hack_report.found.command": "Command",
   "screen.dungeontrain.hack_report.found.carriage": "Drifting Carriage",
   "screen.dungeontrain.hack_report.found.echo": "Echo",
+  "screen.dungeontrain.hack_report.found.other": "Other",
   "screen.dungeontrain.hack_report.when": "When?",
   "screen.dungeontrain.hack_report.when.just_now": "Just now",
   "screen.dungeontrain.hack_report.when.session": "Earlier this session",
