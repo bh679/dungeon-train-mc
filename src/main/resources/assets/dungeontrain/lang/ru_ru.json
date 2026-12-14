@@ -7033,6 +7033,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "от %s до %s",
   "block.dungeontrain.bonus_blocks_chest": "Бонусные блоки",
   "gui.dungeontrain.perks.stat.tame_chance": "Шанс приручения",
+  "gui.dungeontrain.perks.stat.drift_groups": "Дрейфующие группы",
   "gui.dungeontrain.perks.stat.warmth": "Симпатия",
   "gui.dungeontrain.perks.stat.shows_up_to": "Показывает предметы до",
   "gui.dungeontrain.perks.stat.extra_slots": "Доп. ячейки",

@@ -6963,6 +6963,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "da %s a %s",
   "block.dungeontrain.bonus_blocks_chest": "Blocchi Bonus",
   "gui.dungeontrain.perks.stat.tame_chance": "Prob. di addomesticare",
+  "gui.dungeontrain.perks.stat.drift_groups": "Gruppi alla deriva",
   "gui.dungeontrain.perks.stat.warmth": "Affetto",
   "gui.dungeontrain.perks.stat.shows_up_to": "Mostra oggetti fino a",
   "gui.dungeontrain.perks.stat.extra_slots": "Slot extra",

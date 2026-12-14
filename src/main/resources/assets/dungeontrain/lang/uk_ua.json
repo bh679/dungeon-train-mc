@@ -7030,6 +7030,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "від %s до %s",
   "block.dungeontrain.bonus_blocks_chest": "Бонусні блоки",
   "gui.dungeontrain.perks.stat.tame_chance": "Шанс приручення",
+  "gui.dungeontrain.perks.stat.drift_groups": "Мандрівні групи",
   "gui.dungeontrain.perks.stat.warmth": "Прихильність",
   "gui.dungeontrain.perks.stat.shows_up_to": "Показує предмети до",
   "gui.dungeontrain.perks.stat.extra_slots": "Дод. комірки",

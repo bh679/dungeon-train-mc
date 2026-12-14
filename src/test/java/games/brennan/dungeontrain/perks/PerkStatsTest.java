@@ -82,6 +82,8 @@ class PerkStatsTest {
         assertEquals(-19.0, at("wind-resistance", "wind_push", 2), 1e-9);
         assertEquals(35.0, at("drift-gift-repaid", "repaid", 1), 1e-9);
         assertEquals(40.0, at("drift-gift-repaid", "repaid", 2), 1e-9);
+        assertEquals(11.8, at("drift-chance", "drift_groups", 1), 1e-9);
+        assertEquals(13.564, at("drift-chance", "drift_groups", 2), 1e-9);
     }
 
     @Test

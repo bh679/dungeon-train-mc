@@ -5386,6 +5386,7 @@
       "gui.dungeontrain.perks.stat.stack_size_range",
       "block.dungeontrain.bonus_blocks_chest",
       "gui.dungeontrain.perks.stat.tame_chance",
+      "gui.dungeontrain.perks.stat.drift_groups",
       "gui.dungeontrain.perks.stat.warmth",
       "gui.dungeontrain.perks.stat.shows_up_to",
       "gui.dungeontrain.perks.stat.extra_slots",

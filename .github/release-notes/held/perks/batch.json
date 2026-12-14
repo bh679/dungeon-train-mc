@@ -161,6 +161,7 @@
     3312,
     3317,
     3320,
+    3319,
     3318
   ],
   "entries": [
@@ -321,6 +322,7 @@
     "dungeon-chest-emerald-vanilla-hover",
     "perk-effects-each-until-4",
     "perks-test-world-live-eye",
+    "drift-chance-perk",
     "perks-journalist-live-eye-safe-removed"
   ]
 }

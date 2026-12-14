@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.perks.tier1;
 
+import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.perks.BuiltPerks;
 import games.brennan.dungeontrain.perks.PerkEffects;
 import games.brennan.dungeontrain.perks.PerkStats;
@@ -11,7 +12,7 @@ import static games.brennan.dungeontrain.perks.TierOnePerks.*;
  * Declares the tier-1 perks: marks them built, registers their stats, and wires the two handlers
  * that must re-apply on rank change. The event-driven perks ({@link BiggerBackpacks},
  * {@link CraftLevelStats}, {@link DriftChance}, {@link Friendliness}, the client tooltip) subscribe
- * on their own and only query rank. Drift Chance stays Coming soon through {@code BuiltPerks.LOCKED}.
+ * on their own and only query rank.
  */
 public final class TierOneEffects {
 
@@ -39,6 +40,9 @@ public final class TierOneEffects {
         PerkStats.register(BIGGER_BACKPACKS, "extra_slots",
             r -> PerkStats.plus(BiggerBackpacks.extraExpectation(r) * 100, Unit.PERCENT));
         PerkStats.register(CRAFT_LEVEL_STATS, "best_roll", r -> PerkStats.num(CraftLevelStats.ceiling(r) * 100, Unit.PERCENT));
+        // Drift Chance shows the Group carriage chance only, never rooms (Brennan, 2026-10-27).
+        PerkStats.register(DRIFT_CHANCE, "drift_groups", r -> PerkStats.num(
+            DriftChance.boosted(DungeonTrainConfig.getSharedGroupChance(), r) * 100, Unit.PERCENT));
         PerkStats.register(CRAFT_LEVEL_STATS, "average", r -> PerkStats.num(CraftLevelStats.averageShare(r) * 100, Unit.PERCENT));
     }
 }
