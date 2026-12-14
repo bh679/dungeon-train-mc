@@ -99,6 +99,15 @@
    "cls": "c0",
    "name": "Vote Weight",
    "desc": "Your votes in Live Eye takeovers and book votes count 1 more per rank.",
+   "x": 407.0,
+   "y": 196.2,
+   "tier": 2
+  },
+  {
+   "id": "live-eye-armour",
+   "cls": "c0",
+   "name": "Live Armour",
+   "desc": "While you wear the Live Eye, you get +5 armour for each point; with a TV, +3.",
    "x": 425.5,
    "y": 123.7,
    "at3d": [
@@ -107,15 +116,6 @@
     -160.1
    ],
    "tier": 3
-  },
-  {
-   "id": "live-eye-armour",
-   "cls": "c0",
-   "name": "Live Armour",
-   "desc": "While you wear the Live Eye or a TV, you get +1 armour for each point.",
-   "x": 407.0,
-   "y": 196.2,
-   "tier": 2
   },
   {
    "id": "chest-sense",
@@ -191,7 +191,7 @@
    "id": "spare-enemies",
    "cls": "c3",
    "name": "Spare Enemies",
-   "desc": "Hostiles you leave under 20% health (35% at rank 2, 45% at rank 8) flee and pay the XP a kill would have, no loot. Not bosses or PlayerMobs.",
+   "desc": "Hostiles you leave under 20% health (35% at rank 2, 45% at rank 8) flee and pay the XP a kill would have. 25% chance per rank they drop something they carry; past 100%, a chance of a second. Not bosses or PlayerMobs.",
    "x": 489.6,
    "y": 158.3,
    "at3d": [
@@ -541,7 +541,7 @@
    "id": "crits",
    "cls": "c9",
    "name": "Crits",
-   "desc": "1% chance per rank that a hit becomes a crit without jumping; past 100%, harder crits.",
+   "desc": "4% chance per rank that a hit becomes a crit without jumping; past 100%, harder crits.",
    "x": 588.6,
    "y": 487.2,
    "at3d": [
@@ -569,7 +569,7 @@
    "id": "vampirism",
    "cls": "c9",
    "name": "Vampirism",
-   "desc": "20% chance per rank that a kill heals half a heart (always at rank 5, a full heart at rank 10).",
+   "desc": "15% chance per rank that a kill heals half a heart (always at rank 7, a full heart at rank 14).",
    "x": 647.4,
    "y": 517.0,
    "at3d": [
@@ -666,8 +666,8 @@
   {
    "id": "reduced-reduction",
    "cls": "c4",
-   "name": "Reduced Reduction",
-   "desc": "Items sold in the Trade Anything slot lose value slower: 85% of the drop at rank 1, 50% at 5, 33% at 10, never under 25%.",
+   "name": "Village Hero",
+   "desc": "One trade per rank at each villager is cheaper: 10% off at rank 1, 15% at 2, 17.5% at 3, 19.5% at 4, 21% at 5, then 1% more per rank, up to 50%.",
    "x": 235.1,
    "y": 293.9,
    "at3d": [
@@ -737,7 +737,7 @@
    "id": "throwables",
    "cls": "cwarlock",
    "name": "Throwables",
-   "desc": "Snowballs, eggs and wind charges hurt; slimeballs, magma cream and fire charges can be thrown. Snowballs freeze, slimeballs slow, magma cream burns, fire charges explode, eggs can turn mobs into chickens. Half a heart at rank 1, 2 hearts at rank 10.",
+   "desc": "Snowballs, eggs and wind charges hurt; slimeballs, magma cream and fire charges can be thrown. Snowballs freeze, slimeballs slow, magma cream burns, fire charges explode, eggs can turn mobs into chickens. 2 hearts at rank 1, 8 hearts at rank 10.",
    "x": 504.9,
    "y": 405.1,
    "at3d": [
@@ -821,7 +821,7 @@
    "id": "convert-mob",
    "cls": "cwarlock",
    "name": "Convert Mob",
-   "desc": "Sneak and use an empty hand on a hostile mob: it fights for you for 15 s (47 s at rank 10). One at a time; 2 min cooldown, 10% shorter per rank.",
+   "desc": "Sneak and use an empty hand on a hostile mob: it fights for you for 15 s (47 s at rank 10) with +20% max health per rank. One at a time; 2 min cooldown, 10% shorter per rank. Not bosses, Wardens or PlayerMobs.",
    "x": 653.4,
    "y": 288.4,
    "at3d": [
@@ -1355,7 +1355,7 @@
   },
   {
    "a": "fav-author",
-   "b": "vote-weight",
+   "b": "live-eye-armour",
    "kind": "req",
    "oneWay": true
   },
@@ -1451,7 +1451,7 @@
   },
   {
    "a": "stackable-book-quill",
-   "b": "live-eye-armour",
+   "b": "vote-weight",
    "kind": "req",
    "oneWay": true
   },
@@ -1475,13 +1475,13 @@
   },
   {
    "a": "extra-cam-shots",
-   "b": "live-eye-armour",
+   "b": "vote-weight",
    "kind": "req",
    "oneWay": true
   },
   {
-   "a": "vote-weight",
-   "b": "live-eye-armour",
+   "a": "live-eye-armour",
+   "b": "vote-weight",
    "kind": "req",
    "oneWay": true
   },

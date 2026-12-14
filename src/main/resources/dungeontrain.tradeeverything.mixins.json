@@ -5,8 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "refmap": "dungeontrain.refmap.json",
   "mixins": [
-    "tradeeverything.TradePricerEmeraldPayoutMixin",
-    "tradeeverything.VillagerDemandsReducedReductionMixin"
+    "tradeeverything.TradePricerEmeraldPayoutMixin"
   ],
   "client": [],
   "server": [],

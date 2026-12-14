@@ -170,7 +170,8 @@
     3329,
     3326,
     3334,
-    3335
+    3335,
+    3337
   ],
   "entries": [
     "alchemist-perks",
@@ -339,6 +340,7 @@
     "perks-menu-refusal-sound",
     "perk-sky-hides-blocks-with-shaders",
     "cooking-time-returns",
-    "perks-hint-says-unlock"
+    "perks-hint-says-unlock",
+    "perk-balance-pass"
   ]
 }

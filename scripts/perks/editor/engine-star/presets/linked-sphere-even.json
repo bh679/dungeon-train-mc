@@ -22,10 +22,10 @@
    "lift": 8.8,
    "at3d": null
   },
-  "live-eye-armour": {
-   "x": 332.2,
-   "y": 252.7,
-   "lift": 16.6,
+  "vote-weight": {
+   "x": 330.2,
+   "y": 248.4,
+   "lift": 48.7,
    "at3d": null
   },
   "extra-cam-shots": {
@@ -40,10 +40,10 @@
    "lift": 44.4,
    "at3d": null
   },
-  "vote-weight": {
-   "x": 240,
-   "y": 212.7,
-   "lift": 71.9,
+  "live-eye-armour": {
+   "x": 244.6,
+   "y": 218,
+   "lift": 24.6,
    "at3d": null
   },
   "friendliness": {

@@ -66,6 +66,7 @@
     "WanderingTraderStockMixin",
     "TrainVillagerNoRestockMixin",
     "VillagerNewJobNoMendingMixin",
+    "VillagerVillageHeroMixin",
     "MerchantNoStructureSearchMixin",
     "LightningBoltVisualOnlyMixin",
     "RegenerationSoftCapMixin",

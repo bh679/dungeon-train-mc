@@ -22,11 +22,11 @@ class WarlockPerksTest {
     }
 
     @Test
-    void throwDamageStepsHalfAHeartOnTriangularPoints() {
-        // hit points: ½♥ = 1
-        int[] expect = {1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5};
+    void throwDamageStepsTwoHeartsOnTriangularPoints() {
+        // hit points: 2♥ = 4
+        int[] expect = {4, 4, 8, 8, 8, 12, 12, 12, 12, 16, 16, 16, 16, 16, 20};
         for (int r = 1; r <= expect.length; r++) assertEquals(expect[r - 1], WarlockPerks.throwDamage(r), "rank " + r);
-        assertEquals(6, WarlockPerks.throwDamage(21));
+        assertEquals(24, WarlockPerks.throwDamage(21));
     }
 
     @Test
@@ -212,5 +212,29 @@ class WarlockPerksTest {
         assertTrue(WarlockPerks.tooWeakToCast(1, 3f));
         assertTrue(!WarlockPerks.tooWeakToCast(1, 9f));
         assertTrue(!WarlockPerks.tooWeakToCast(193, 0.5f)); // a 50% chance never refuses
+    }
+
+    @Test
+    void convertedMobGainsAFifthOfItsHealthAPoint() {
+        assertEquals(0.0, WarlockPerks.convertHealthBonus(0));
+        assertEquals(0.2, WarlockPerks.convertHealthBonus(1), 1e-9);
+        assertEquals(1.0, WarlockPerks.convertHealthBonus(5), 1e-9);
+        assertEquals(2.0, WarlockPerks.convertHealthBonus(10), 1e-9);
+    }
+
+    @Test
+    void aClassHoldingABossEventCountsAsABossBarMob() {
+        assertTrue(BossBarMobs.scan(WithBar.class));
+        assertTrue(!BossBarMobs.scan(WithoutBar.class));
+    }
+
+    @SuppressWarnings("unused")
+    private static final class WithBar {
+        private net.minecraft.server.level.ServerBossEvent bar;
+    }
+
+    @SuppressWarnings("unused")
+    private static final class WithoutBar {
+        private int health;
     }
 }

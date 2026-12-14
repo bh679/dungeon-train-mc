@@ -41,6 +41,7 @@ public final class LoverPerkIds {
         PerkStats.register(SHARE_HEARTS, "cost", r -> PerkStats.num(ShareHeartsMath.cost(r), Unit.HEARTS));
         PerkStats.register(SHARE_HEARTS, "gift", LoverPerkIds::giftValue);
         PerkStats.register(SPARE_ENEMIES, "flees_below", r -> PerkStats.num(SpareEnemiesMath.fleePercent(r), Unit.PERCENT));
+        PerkStats.register(SPARE_ENEMIES, "drop_chance", r -> PerkStats.num(SpareEnemiesMath.dropChancePercent(r), Unit.PERCENT));
         PerkStats.register(SAVE_ALLY, "range", r -> PerkStats.num(SaveAllyMath.range(r), Unit.BLOCKS));
         PerkStats.register(SAVE_ALLY, "every", r -> PerkStats.num(SaveAllyMath.everyMinutes(r), Unit.MINUTES));
     }

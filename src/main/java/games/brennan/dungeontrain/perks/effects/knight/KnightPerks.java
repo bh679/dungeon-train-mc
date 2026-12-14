@@ -17,7 +17,7 @@ import net.minecraft.util.RandomSource;
  */
 public final class KnightPerks {
 
-    /** Tier 2: rank% chance a melee hit crits; past 100, rank-100 % chance of a harder crit. */
+    /** Tier 2: 4% per rank chance a melee hit crits; past 100%, the overflow is the chance of a harder crit. */
     public static final String CRITS = "crits";
     /** Tier 3: kills grant Strength; 3 s, each rank adding half the time the last did, one level stronger (time back to 3 s) every 10 ranks. */
     public static final String KILL_BUFF = "kill-buff";
@@ -28,12 +28,12 @@ public final class KnightPerks {
     public static final float VANILLA_CRIT_MULTIPLIER = 1.5f;
     /** Each crit step past the first adds this much to the multiplier (1.5x, 2x, 2.5x ...). */
     static final float CRIT_MULTIPLIER_PER_STEP = 0.5f;
-    static final int CRIT_PERCENT_PER_RANK = 1;
+    static final int CRIT_PERCENT_PER_RANK = 4;
 
     static final int STRENGTH_BASE_TICKS = 60;
     static final int RANKS_PER_STRENGTH_LEVEL = 10;
 
-    static final int VAMPIRISM_PERCENT_PER_RANK = 20;
+    static final int VAMPIRISM_PERCENT_PER_RANK = 15;
     static final float HALF_HEART = 1.0f;
 
     private KnightPerks() {}
@@ -55,7 +55,7 @@ public final class KnightPerks {
         return PerkOverflow.rollSteps(percent, random);
     }
 
-    /** Crit percentage at {@code rank}: 1% per rank, uncapped. */
+    /** Crit percentage at {@code rank}: 4% per rank, uncapped. */
     public static int critPercent(int rank) {
         return Math.max(0, rank) * CRIT_PERCENT_PER_RANK;
     }
@@ -99,7 +99,7 @@ public final class KnightPerks {
         return newAmplifier == currentAmplifier && newTicks > remainingTicks;
     }
 
-    /** Vampirism percentage at {@code rank}: 20% per rank, uncapped (every full 100% is a sure half heart, the rest the chance of one more). */
+    /** Vampirism percentage at {@code rank}: 15% per rank, uncapped (every full 100% is a sure half heart, the rest the chance of one more). */
     public static int vampirismPercent(int rank) {
         if (rank <= 0) return 0;
         return rank * VAMPIRISM_PERCENT_PER_RANK;

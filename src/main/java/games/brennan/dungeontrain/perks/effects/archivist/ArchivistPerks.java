@@ -16,11 +16,11 @@ public final class ArchivistPerks {
 
     /** Tier 2: follow players to find more of their books and photos ({@code follow/FavouriteAuthor}). */
     public static final String FAV_AUTHOR = "fav-author";
-    /** Tier 3: takeover and book votes count for more ({@link VoteWeight}). */
+    /** Tier 2: takeover and book votes count for more ({@link VoteWeight}). */
     public static final String VOTE_WEIGHT = "vote-weight";
     /** Tier 3: disposable cameras take extra shots ({@link ExtraCamShots}). */
     public static final String EXTRA_CAM_SHOTS = "extra-cam-shots";
-    /** Tier 2: armour while wearing the Live Eye ({@link LiveEyeArmour}). */
+    /** Tier 3: armour while wearing the Live Eye ({@link LiveEyeArmour}). */
     public static final String LIVE_EYE_ARMOUR = "live-eye-armour";
 
     private ArchivistPerks() {}
@@ -30,7 +30,8 @@ public final class ArchivistPerks {
         BuiltPerks.markBuilt(VOTE_WEIGHT, EXTRA_CAM_SHOTS, FAV_AUTHOR, LIVE_EYE_ARMOUR);
         PerkEffects.register(new LiveEyeArmour());
         PerkStats.register(LIVE_EYE_ARMOUR, "armour",
-            r -> PerkStats.plus(LiveEyeArmour.armourAtRank(r), Unit.ARMOUR));
+            r -> new PerkStats.Or(PerkStats.plus(LiveEyeArmour.bonus(r, LiveEyeArmour.Head.EYE), Unit.ARMOUR),
+                PerkStats.plus(LiveEyeArmour.bonus(r, LiveEyeArmour.Head.TV), Unit.ARMOUR)));
         // Favourite Author: r follow slots, and the share at the follows r makes active. The share reads the
         // client's follow count (the card is client-only); the +2% per author is never written on the card.
         PerkStats.register(FAV_AUTHOR, "authors", r -> PerkStats.num(r, Unit.PLAIN));

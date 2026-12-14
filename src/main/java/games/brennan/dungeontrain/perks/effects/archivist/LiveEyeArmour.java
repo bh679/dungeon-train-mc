@@ -16,26 +16,30 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 
 /**
- * Live Armour: +1 armour per rank while a real (resolved) Live Eye or any Vista TV (on or off) is worn on
- * the head. A permanent
+ * Live Armour: +{@value #EYE_ARMOUR_PER_RANK} armour per rank while a real (resolved) Live Eye is worn on the
+ * head, +{@value #TV_ARMOUR_PER_RANK} while any Vista TV (on or off) is. A permanent
  * {@code ARMOR} modifier of its own id, so it stacks with Tank Armour; set when the rank changes, when the
  * player entity is fresh (login, respawn, dimension change) and whenever the head slot changes.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class LiveEyeArmour implements PerkEffect {
 
-    /** Armour each rank adds while the eye is worn. Balancing knob. */
-    static final double ARMOUR_PER_RANK = 1.0;
+    /** Armour each rank adds while a Live Eye is worn. Balancing knob. */
+    static final double EYE_ARMOUR_PER_RANK = 5.0;
+    /** Armour each rank adds while a TV is worn. Balancing knob. */
+    static final double TV_ARMOUR_PER_RANK = 3.0;
 
-    /** Armour for {@code rank} points: {@link #ARMOUR_PER_RANK} each while wearing the eye, else 0. */
-    public static double bonus(int rank, boolean wearingEye) {
-        if (!wearingEye || rank <= 0) return 0.0;
-        return ARMOUR_PER_RANK * rank;
-    }
+    /** What is on the head, as far as this perk cares. */
+    public enum Head { NONE, TV, EYE }
 
-    /** The per-rank figure the perk card shows. */
-    public static double armourAtRank(int rank) {
-        return bonus(rank, true);
+    /** Armour for {@code rank} points with {@code head} worn; 0 without points or a qualifying hat. */
+    public static double bonus(int rank, Head head) {
+        if (rank <= 0) return 0.0;
+        return switch (head) {
+            case EYE -> EYE_ARMOUR_PER_RANK * rank;
+            case TV -> TV_ARMOUR_PER_RANK * rank;
+            case NONE -> 0.0;
+        };
     }
 
     @Override
@@ -59,13 +63,14 @@ public final class LiveEyeArmour implements PerkEffect {
     }
 
     private static void apply(ServerPlayer player, int rank) {
-        boolean wearing = countsAsWorn(player.getItemBySlot(EquipmentSlot.HEAD));
         PerkAttributeModifiers.apply(player, Attributes.ARMOR, ArchivistPerks.LIVE_EYE_ARMOUR,
-            bonus(rank, wearing), AttributeModifier.Operation.ADD_VALUE);
+            bonus(rank, headOf(player.getItemBySlot(EquipmentSlot.HEAD))), AttributeModifier.Operation.ADD_VALUE);
     }
 
-    /** A head item that turns the perk on: a real Live Eye, or a Vista TV worn as a hat. */
-    static boolean countsAsWorn(ItemStack head) {
-        return LiveEyeHoldings.isRealEye(head) || TvItems.isTv(head);
+    /** Which head item turns the perk on: a real Live Eye, a Vista TV worn as a hat, or neither. */
+    static Head headOf(ItemStack head) {
+        if (LiveEyeHoldings.isRealEye(head)) return Head.EYE;
+        if (TvItems.isTv(head)) return Head.TV;
+        return Head.NONE;
     }
 }
