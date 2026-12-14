@@ -168,7 +168,8 @@
     3323,
     3318,
     3329,
-    3326
+    3326,
+    3334
   ],
   "entries": [
     "alchemist-perks",
@@ -335,6 +336,7 @@
     "first-perk-point-waits",
     "perks-journalist-live-eye-safe-removed",
     "perks-menu-refusal-sound",
-    "perk-sky-hides-blocks-with-shaders"
+    "perk-sky-hides-blocks-with-shaders",
+    "cooking-time-returns"
   ]
 }
