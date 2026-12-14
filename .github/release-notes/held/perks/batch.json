@@ -162,7 +162,9 @@
     3317,
     3320,
     3319,
-    3321
+    3321,
+    3325,
+    3324
   ],
   "entries": [
     "alchemist-perks",
@@ -323,6 +325,8 @@
     "perk-effects-each-until-4",
     "perks-test-world-live-eye",
     "drift-chance-perk",
-    "trial-keys-open-tribute-vaults"
+    "trial-keys-open-tribute-vaults",
+    "tribute-room-exit-survey",
+    "advancement-points-beside-star"
   ]
 }

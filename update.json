@@ -1,6 +1,7 @@
 {
   "homepage": "https://github.com/bh679/dungeon-train-mc",
   "1.21.1": {
+    "0.2400.0": "**New Feature \u00d73 \u00b7 Advancements \u00d71**\n\n### 0.2400.0\n\n**Something quietly rearranged**\n\nThe developer tidied away something secret, and handed back what it held.\n\n### 0.2399.0\n\n**Advancement tweak**\n\nA couple of advancements now stay a secret until you earn them.\n\n### 0.2398.0\n\n**Loose ends**\n\nSomething loose drifts a little closer than before.",
     "0.2397.0": "**New Feature \u00d72 \u00b7 Bug Fix \u00d72 \u00b7 Mobs \u00d71 \u00b7 Menus & UI \u00d71**\n\n### 0.2397.0\n\n**Something new behind the curtain**\n\nThe developer slipped in something you can't see yet.\n\n### 0.2396.0\n\n**Gathered up**\n\nSomething secret now gathers itself up once there is enough of it.\n\n### 0.2395.0\n\n**Effect list fix**\n\nWith lots of effects active, the stacked effect cards in your inventory no longer show each other's text.\n\n### 0.2394.0\n\n**Tamed horses stay where you leave them**\n\nTamed horses, donkeys and mules no longer teleport to you when you walk away from their carriage. They wait on the carriage until you come back.",
     "0.2393.0": "**Bug Fix \u00d71 \u00b7 Community \u00d71 \u00b7 Train \u00d71**\n\n### 0.2393.0\n\n**Drifting carriage credit tidy**\n\nSome drifting carriages showed an extra builder line on top of their own credits. Now they only name the players who shaped them along the rails.",
     "0.2392.0": "**New Feature \u00d72 \u00b7 Menus & UI \u00d72 \u00b7 Bug Fix \u00d71 \u00b7 Community \u00d71 \u00b7 Translations \u00d71 \u00b7 Books \u00d71**\n\n### 0.2392.0\n\n**Unlink your Discord**\n\nYou can now unlink your Discord from Options, on the Account tab. The link screen's button now says Join Discord.\n\n- Unlink button under your Discord name in Options > Account, with a confirm step\n- Join Discord instead of Open Discord on the link screen and in chat\n\n### 0.2391.0\n\n**A plainer glance**\n\nSomething not yet shown now looks a little more familiar up close.\n\n### 0.2390.0\n\n**Archive Bot hint fix**\n\nLife stats on an Archive Bot now says it unlocks with a signed book.",
@@ -24,11 +25,10 @@
     "0.2345.0": "**New Feature \u00d71**\n\n### 0.2344.0\n\n**Hack report form**\n\nReporting a hack now walks you through a few quick questions and always asks for a short note.",
     "0.2344.0": "**New Feature \u00d72 \u00b7 Bug Fix \u00d71**\n\n### 0.2343.0\n\n**Two ways to look**\n\nSomething you can't see yet can now be shown two different ways.\n\n### 0.2339.0\n\n**A small secret, tidied**\n\nThe developer kept one more secret closer to his chest for now.\n\n### 0.2335.0\n\n**A brighter way in**\n\nSomething new is waiting where you pause.",
     "0.2342.0": "**New Feature \u00d71**\n\n### 0.2335.0\n\n**A brighter way in**\n\nSomething new is waiting where you pause.",
-    "0.2341.0": "**Bug Fix \u00d73 \u00b7 New Feature \u00d71 \u00b7 Behind the Scenes \u00d71**\n\n### 0.2338.0\n\n**Nothing goes to waste**\n\nSomething secret now clears up after itself when nobody needs it.\n\n### 0.2335.0\n\n**Fair play fix**\n\nA small fair play improvement.\n\n**Something put in order**\n\nThe developer straightened out a secret that is not ready to show yet.\n\n### 0.2320.0\n\n**Moderation tooling**\n\nSmall improvements to moderation tools.",
-    "0.2337.0": "**New Feature \u00d71 \u00b7 Bug Fix \u00d71 \u00b7 Mobs \u00d71 \u00b7 Behind the Scenes \u00d71**\n\n### 0.2335.0\n\n**Echo fix**\n\nEchoes now only come from what really happened.\n\n**Steadier test run**\n\nA test that could fail by chance now gives the same result every time.\n\n**Room for one more**\n\nThe developer made space for something you can't see yet."
+    "0.2341.0": "**Bug Fix \u00d73 \u00b7 New Feature \u00d71 \u00b7 Behind the Scenes \u00d71**\n\n### 0.2338.0\n\n**Nothing goes to waste**\n\nSomething secret now clears up after itself when nobody needs it.\n\n### 0.2335.0\n\n**Fair play fix**\n\nA small fair play improvement.\n\n**Something put in order**\n\nThe developer straightened out a secret that is not ready to show yet.\n\n### 0.2320.0\n\n**Moderation tooling**\n\nSmall improvements to moderation tools."
   },
   "promos": {
-    "1.21.1-latest": "0.2397.0",
-    "1.21.1-recommended": "0.2397.0"
+    "1.21.1-latest": "0.2400.0",
+    "1.21.1-recommended": "0.2400.0"
   }
 }
