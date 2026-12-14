@@ -7227,7 +7227,7 @@
   "gui.dungeontrain.archive.program.my_stats.how": "gib einem Archivbot das Buch „A Note From Faulthurst“",
   "gui.dungeontrain.archive.program.life_stats": "Lebensstatistik",
   "gui.dungeontrain.archive.program.life_stats.desc": "Dieses Leben: Wagen, Strecke, Zeit an Bord, gelesene Bücher.",
-  "gui.dungeontrain.archive.program.life_stats.how": "gib einem Archivbot ein beliebiges Buch",
+  "gui.dungeontrain.archive.program.life_stats.how": "gib einem Archivbot ein signiertes Buch",
   "gui.dungeontrain.archive.program.leaderboards": "Bestenlisten",
   "gui.dungeontrain.archive.program.leaderboards.desc": "Die Bestenlistenbücher, live.",
   "gui.dungeontrain.archive.program.leaderboards.how": "gib einem Archivbot ein Bestenlistenbuch",

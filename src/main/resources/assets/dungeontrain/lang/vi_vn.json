@@ -7153,7 +7153,7 @@
   "gui.dungeontrain.archive.program.my_stats.how": "đưa cho Robot lưu trữ cuốn sách \"A Note From Faulthurst\"",
   "gui.dungeontrain.archive.program.life_stats": "Thống kê mạng này",
   "gui.dungeontrain.archive.program.life_stats.desc": "Mạng này: toa, quãng đường, thời gian trên tàu, sách đã đọc.",
-  "gui.dungeontrain.archive.program.life_stats.how": "đưa cho Robot lưu trữ một cuốn sách bất kỳ",
+  "gui.dungeontrain.archive.program.life_stats.how": "đưa cho Robot lưu trữ một cuốn sách đã ký",
   "gui.dungeontrain.archive.program.leaderboards": "Bảng xếp hạng",
   "gui.dungeontrain.archive.program.leaderboards.desc": "Các cuốn sách kiểm đếm, trực tiếp.",
   "gui.dungeontrain.archive.program.leaderboards.how": "đưa cho Robot lưu trữ một cuốn sách kiểm đếm",

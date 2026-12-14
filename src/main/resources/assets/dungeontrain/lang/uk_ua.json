@@ -7298,7 +7298,7 @@
   "gui.dungeontrain.archive.program.my_stats.how": "віддайте роботу-архіваріусу книгу «A Note From Faulthurst»",
   "gui.dungeontrain.archive.program.life_stats": "Статистика життя",
   "gui.dungeontrain.archive.program.life_stats.desc": "Це життя: вагони, відстань, час на борту, прочитані книги.",
-  "gui.dungeontrain.archive.program.life_stats.how": "віддайте роботу-архіваріусу будь-яку книгу",
+  "gui.dungeontrain.archive.program.life_stats.how": "віддайте роботу-архіваріусу підписану книгу",
   "gui.dungeontrain.archive.program.leaderboards": "Рекорди",
   "gui.dungeontrain.archive.program.leaderboards.desc": "Книги рекордів, наживо.",
   "gui.dungeontrain.archive.program.leaderboards.how": "віддайте роботу-архіваріусу книгу рекордів",

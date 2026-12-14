@@ -7301,7 +7301,7 @@
   "gui.dungeontrain.archive.program.my_stats.how": "отдайте роботу-архивисту книгу «A Note From Faulthurst»",
   "gui.dungeontrain.archive.program.life_stats": "Статистика жизни",
   "gui.dungeontrain.archive.program.life_stats.desc": "Эта жизнь: вагоны, расстояние, время в пути, прочитанные книги.",
-  "gui.dungeontrain.archive.program.life_stats.how": "отдайте роботу-архивисту любую книгу",
+  "gui.dungeontrain.archive.program.life_stats.how": "отдайте роботу-архивисту подписанную книгу",
   "gui.dungeontrain.archive.program.leaderboards": "Рейтинги",
   "gui.dungeontrain.archive.program.leaderboards.desc": "Книги рейтингов, в реальном времени.",
   "gui.dungeontrain.archive.program.leaderboards.how": "отдайте роботу-архивисту книгу рейтинга",

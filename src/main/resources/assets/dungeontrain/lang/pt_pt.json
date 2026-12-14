@@ -7227,7 +7227,7 @@
   "gui.dungeontrain.archive.program.my_stats.how": "entrega o livro «A Note From Faulthurst» a um robô arquivista",
   "gui.dungeontrain.archive.program.life_stats": "Estatísticas da vida",
   "gui.dungeontrain.archive.program.life_stats.desc": "Esta vida: carruagens, distância, tempo a bordo, livros lidos.",
-  "gui.dungeontrain.archive.program.life_stats.how": "entrega qualquer livro a um robô arquivista",
+  "gui.dungeontrain.archive.program.life_stats.how": "entrega um livro assinado a um robô arquivista",
   "gui.dungeontrain.archive.program.leaderboards": "Classificações",
   "gui.dungeontrain.archive.program.leaderboards.desc": "Os livros de classificação, em direto.",
   "gui.dungeontrain.archive.program.leaderboards.how": "entrega um livro de classificação a um robô arquivista",
