@@ -24,9 +24,9 @@ import net.neoforged.neoforge.common.ItemAbilities;
 import java.util.List;
 
 /**
- * What each of the Dungeon Chest's thirteen slots holds, in screen order: helmet, chestplate, leggings,
+ * What each of the Dungeon Chest's twelve slots holds, in screen order: helmet, chestplate, leggings,
  * boots, two weapon slots, pickaxe, shovel, hoe, then one slot per key: trial, ominous trial, dungeon
- * trial, tribute. (The emeralds are not a slot: {@link DungeonChestEmeralds}.)
+ * trial. (The emeralds are not a slot: {@link DungeonChestEmeralds}.)
  *
  * <p>Pure rules over items, no world: the menu's slots and shift-click routing both ask the same
  * {@link #accepts}.</p>
@@ -34,13 +34,13 @@ import java.util.List;
 public final class DungeonChestSlots {
 
     /** The kinds of slot, one per screen position. */
-    public enum Kind { HELMET, CHESTPLATE, LEGGINGS, BOOTS, WEAPON, PICKAXE, SHOVEL, HOE, TRIAL_KEY, OMINOUS_KEY, DUNGEON_KEY, TRIBUTE_KEY }
+    public enum Kind { HELMET, CHESTPLATE, LEGGINGS, BOOTS, WEAPON, PICKAXE, SHOVEL, HOE, TRIAL_KEY, OMINOUS_KEY, DUNGEON_KEY }
 
     /** Every slot's kind, by index. */
     public static final List<Kind> LAYOUT = List.of(
         Kind.HELMET, Kind.CHESTPLATE, Kind.LEGGINGS, Kind.BOOTS,
         Kind.WEAPON, Kind.WEAPON, Kind.PICKAXE, Kind.SHOVEL, Kind.HOE,
-        Kind.TRIAL_KEY, Kind.OMINOUS_KEY, Kind.DUNGEON_KEY, Kind.TRIBUTE_KEY);
+        Kind.TRIAL_KEY, Kind.OMINOUS_KEY, Kind.DUNGEON_KEY);
 
     public static final int SIZE = LAYOUT.size();
     /** The armour slots are 0..3, helmet first. */
@@ -53,7 +53,7 @@ public final class DungeonChestSlots {
      * appended (a slot, a {@link Kind} and its id here), so saved chests keep their slot numbers.
      */
     public static final List<String> KEY_IDS = List.of(
-        ContainerContentsPool.DEFAULT_VAULT_KEY, VaultLoot.OMINOUS_KEY, VaultLoot.GREEN_KEY, VaultLoot.TRIBUTE_KEY);
+        ContainerContentsPool.DEFAULT_VAULT_KEY, VaultLoot.OMINOUS_KEY, VaultLoot.GREEN_KEY);
 
     private DungeonChestSlots() {}
 
@@ -82,7 +82,6 @@ public final class DungeonChestSlots {
             case TRIAL_KEY -> isKey(stack, 0);
             case OMINOUS_KEY -> isKey(stack, 1);
             case DUNGEON_KEY -> isKey(stack, 2);
-            case TRIBUTE_KEY -> isKey(stack, 3);
         };
     }
 
