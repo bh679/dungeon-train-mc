@@ -186,6 +186,18 @@ class PerkTreeTest {
     }
 
     @Test
+    @DisplayName("Cooking Time is built and opens from Eating Speed or Craft Level Stats along a solid line")
+    void bundledCookingTime() {
+        PerkTree t = PerkTreeLoader.get();
+        PerkRegistry.bootstrap();
+        assertTrue(PerkRegistry.isBuilt("cook-time"));
+        assertTrue(t.reachableNow("cook-time", id -> !id.equals("cook-time") && !id.equals("craft-level-stats")),
+            "Eating Speed's solid line opens it");
+        assertTrue(t.reachableNow("cook-time", Set.of("health", "craft-level-stats")::contains));
+        assertFalse(t.reachableNow("cook-time", Set.of("health")::contains), "a dashed line alone does not open it");
+    }
+
+    @Test
     @DisplayName("with every built perk holding points, every built perk in the bundled tree can take more")
     void bundledTreeHasNoUnfillablePerk() {
         PerkTree t = PerkTreeLoader.get();
