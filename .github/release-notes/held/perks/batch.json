@@ -160,6 +160,7 @@
     3308,
     3312,
     3317,
+    3320,
     3319
   ],
   "entries": [
@@ -319,6 +320,7 @@
     "perk-bar-chips-clear-status-line",
     "dungeon-chest-emerald-vanilla-hover",
     "perk-effects-each-until-4",
+    "perks-test-world-live-eye",
     "drift-chance-perk"
   ]
 }
