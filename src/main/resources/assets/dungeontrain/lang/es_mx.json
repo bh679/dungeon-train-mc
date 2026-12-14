@@ -2841,8 +2841,6 @@
   "block.dungeontrain.drifting_engine_block": "Bloque motor a la deriva",
   "block.dungeontrain.dungeon_chest": "Cofre de mazmorra",
   "container.dungeontrain.dungeon_chest": "Cofre de mazmorra",
-  "gui.dungeontrain.dungeon_chest.emeralds": "Esmeraldas: %s",
-  "gui.dungeontrain.dungeon_chest.emeralds.hint": "Haz clic para tomar una, Mayús+clic para una pila, Mayús+doble clic para llenar el inventario. Suelta esmeraldas aquí para guardarlas.",
   "block.dungeontrain.engine_star": "Estrella de la Locomotora",
   "block.dungeontrain.mailbox": "Buzón",
   "chat.dungeontrain.mailbox.arrived": "Te llegó algo más adelante.",

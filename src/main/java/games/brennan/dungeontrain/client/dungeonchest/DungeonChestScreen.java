@@ -15,9 +15,6 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import java.text.NumberFormat;
-import java.util.List;
-
 /**
  * The Dungeon Chest screen: the chest's row of nine fixed slots (armour, two weapons, three tools), then a
  * slot per key and the emerald slot, then the player inventory.
@@ -36,7 +33,6 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     private static final int HIGHLIGHT_COLOUR = 0x80FFFFFF;
     /** Two shift-clicks on the emerald slot this close together (ms) make a shift-double-click. */
     private static final long DOUBLE_CLICK_MS = 250;
-    private static final String KEY_PREFIX = "gui.dungeontrain.dungeon_chest.";
 
     private long lastEmeraldShiftClick;
 
@@ -97,10 +93,7 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
         if (overEmeralds(mouseX, mouseY)) {
             graphics.fillGradient(RenderType.guiOverlay(), x, y, x + 16, y + 16, HIGHLIGHT_COLOUR, HIGHLIGHT_COLOUR, 0);
             if (menu.getCarried().isEmpty()) {
-                graphics.renderComponentTooltip(font, List.of(
-                    Component.translatable(KEY_PREFIX + "emeralds", NumberFormat.getIntegerInstance().format(count)),
-                    Component.translatable(KEY_PREFIX + "emeralds.hint").withStyle(net.minecraft.ChatFormatting.GRAY)),
-                    mouseX, mouseY);
+                graphics.renderTooltip(font, EMERALD, mouseX, mouseY);
             }
         }
     }
