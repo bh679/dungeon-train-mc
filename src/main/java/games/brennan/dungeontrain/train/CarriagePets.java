@@ -86,9 +86,25 @@ public final class CarriagePets {
         return entity instanceof OwnableEntity pet ? pet.getOwnerUUID() : null;
     }
 
-    /** Ordered to sit. Owned mobs that cannot sit (tamed horses, llamas) never are. */
+    /**
+     * Stays where it was left, as a pet ordered to sit does. Owned mobs that cannot sit and never
+     * follow their owner (tamed horses, donkeys, mules, llamas, camels) always do: vanilla never
+     * teleports them, so neither does a carriage unloading under them.
+     */
     public static boolean isSitting(Entity entity) {
-        return entity instanceof TamableAnimal tamable && tamable.isOrderedToSit();
+        return staysPut(ownerOf(entity) != null, entity instanceof TamableAnimal,
+                entity instanceof TamableAnimal tamable && tamable.isOrderedToSit());
+    }
+
+    /** {@link #isSitting}'s rule on plain facts. */
+    static boolean staysPut(boolean owned, boolean followsWhenStanding, boolean orderedToSit) {
+        if (followsWhenStanding) return orderedToSit;
+        return owned;
+    }
+
+    /** An owned pet that follows its owner when not sitting (dogs, cats, parrots), not a horse. */
+    public static boolean followsOwner(Entity entity) {
+        return entity instanceof TamableAnimal && ownerOf(entity) != null;
     }
 
     /** An owned pet ordered to sit — it stays with its carriage. */
