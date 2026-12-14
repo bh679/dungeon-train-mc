@@ -46042,6 +46042,24 @@
       "released": true,
       "released_in": "v0.2392.0",
       "released_at": "2026-12-14T07:43:51Z"
+    },
+    {
+      "id": "drifting-carriage-credit-tidy",
+      "version": "0.2393.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "train"
+      ],
+      "title": "Drifting carriage credit tidy",
+      "summary": "Some drifting carriages showed an extra builder line on top of their own credits. Now they only name the players who shaped them along the rails.",
+      "highlights": [],
+      "pr": 3314,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2393.0",
+      "released_at": "2026-12-14T07:59:54Z"
     }
   ]
 }

@@ -1,0 +1,16 @@
+{
+  "id": "effect-card-text-overlap",
+  "version": "0.2395.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Effect list fix",
+  "summary": "With lots of effects active, the stacked effect cards in your inventory no longer show each other's text.",
+  "highlights": [],
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
