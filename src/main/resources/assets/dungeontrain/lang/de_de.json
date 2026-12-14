@@ -3102,6 +3102,7 @@
   "screen.dungeontrain.hack_report.found.command": "Befehl",
   "screen.dungeontrain.hack_report.found.carriage": "Treibwagen",
   "screen.dungeontrain.hack_report.found.echo": "Echo",
+  "screen.dungeontrain.hack_report.found.other": "Sonstiges",
   "screen.dungeontrain.hack_report.when": "Wann?",
   "screen.dungeontrain.hack_report.when.just_now": "Gerade eben",
   "screen.dungeontrain.hack_report.when.session": "Früher in dieser Sitzung",

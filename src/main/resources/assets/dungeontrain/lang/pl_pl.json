@@ -3153,6 +3153,7 @@
   "screen.dungeontrain.hack_report.found.command": "Komenda",
   "screen.dungeontrain.hack_report.found.carriage": "Dryfujący wagon",
   "screen.dungeontrain.hack_report.found.echo": "Echo",
+  "screen.dungeontrain.hack_report.found.other": "Inne",
   "screen.dungeontrain.hack_report.when": "Kiedy?",
   "screen.dungeontrain.hack_report.when.just_now": "Przed chwilą",
   "screen.dungeontrain.hack_report.when.session": "Wcześniej w tej sesji",

@@ -3102,6 +3102,7 @@
   "screen.dungeontrain.hack_report.found.command": "Commando",
   "screen.dungeontrain.hack_report.found.carriage": "Zwervende wagon",
   "screen.dungeontrain.hack_report.found.echo": "Echo",
+  "screen.dungeontrain.hack_report.found.other": "Anders",
   "screen.dungeontrain.hack_report.when": "Wanneer?",
   "screen.dungeontrain.hack_report.when.just_now": "Net",
   "screen.dungeontrain.hack_report.when.session": "Eerder deze sessie",

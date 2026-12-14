@@ -3158,6 +3158,7 @@
   "screen.dungeontrain.hack_report.found.command": "Команда",
   "screen.dungeontrain.hack_report.found.carriage": "Катящийся вагон",
   "screen.dungeontrain.hack_report.found.echo": "Эхо",
+  "screen.dungeontrain.hack_report.found.other": "Другое",
   "screen.dungeontrain.hack_report.when": "Когда?",
   "screen.dungeontrain.hack_report.when.just_now": "Только что",
   "screen.dungeontrain.hack_report.when.session": "Ранее в этой сессии",

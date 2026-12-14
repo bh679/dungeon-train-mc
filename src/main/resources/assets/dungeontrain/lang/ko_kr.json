@@ -3051,6 +3051,7 @@
   "screen.dungeontrain.hack_report.found.command": "명령어",
   "screen.dungeontrain.hack_report.found.carriage": "떠도는 객차",
   "screen.dungeontrain.hack_report.found.echo": "메아리",
+  "screen.dungeontrain.hack_report.found.other": "기타",
   "screen.dungeontrain.hack_report.when": "언제?",
   "screen.dungeontrain.hack_report.when.just_now": "방금",
   "screen.dungeontrain.hack_report.when.session": "이번 세션 중 아까",

@@ -3051,6 +3051,7 @@
   "screen.dungeontrain.hack_report.found.command": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "713166971d730f81"},
   "screen.dungeontrain.hack_report.found.carriage": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "262391d8212a9f61"},
   "screen.dungeontrain.hack_report.found.echo": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "8335e4c92c40556a"},
+  "screen.dungeontrain.hack_report.found.other": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "f97e9da0e3b879f0"},
   "screen.dungeontrain.hack_report.when": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "e5d2524902b78a2d"},
   "screen.dungeontrain.hack_report.when.just_now": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "66f53417d3b7797a"},
   "screen.dungeontrain.hack_report.when.session": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "19881cf1127a9b8c"},

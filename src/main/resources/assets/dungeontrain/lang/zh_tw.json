@@ -3051,6 +3051,7 @@
   "screen.dungeontrain.hack_report.found.command": "指令",
   "screen.dungeontrain.hack_report.found.carriage": "漂流車廂",
   "screen.dungeontrain.hack_report.found.echo": "回聲",
+  "screen.dungeontrain.hack_report.found.other": "其他",
   "screen.dungeontrain.hack_report.when": "什麼時候？",
   "screen.dungeontrain.hack_report.when.just_now": "剛剛",
   "screen.dungeontrain.hack_report.when.session": "本次遊戲稍早",

@@ -3051,6 +3051,7 @@
   "screen.dungeontrain.hack_report.found.command": "Arahan",
   "screen.dungeontrain.hack_report.found.carriage": "Gerabak hanyut",
   "screen.dungeontrain.hack_report.found.echo": "Gema",
+  "screen.dungeontrain.hack_report.found.other": "Lain-lain",
   "screen.dungeontrain.hack_report.when": "Bila?",
   "screen.dungeontrain.hack_report.when.just_now": "Baru sahaja",
   "screen.dungeontrain.hack_report.when.session": "Tadi dalam sesi ini",

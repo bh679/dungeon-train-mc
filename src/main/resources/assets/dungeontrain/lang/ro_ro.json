@@ -3727,6 +3727,7 @@
   "screen.dungeontrain.hack_report.found.command": "Comandă",
   "screen.dungeontrain.hack_report.found.carriage": "Vagon rătăcitor",
   "screen.dungeontrain.hack_report.found.echo": "Echo",
+  "screen.dungeontrain.hack_report.found.other": "Altceva",
   "screen.dungeontrain.hack_report.when": "Când?",
   "screen.dungeontrain.hack_report.when.just_now": "Chiar acum",
   "screen.dungeontrain.hack_report.when.session": "Mai devreme în această sesiune",

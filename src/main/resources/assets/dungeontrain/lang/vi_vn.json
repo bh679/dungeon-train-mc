@@ -3051,6 +3051,7 @@
   "screen.dungeontrain.hack_report.found.command": "Lệnh",
   "screen.dungeontrain.hack_report.found.carriage": "Toa tàu trôi dạt",
   "screen.dungeontrain.hack_report.found.echo": "Tàn dư",
+  "screen.dungeontrain.hack_report.found.other": "Khác",
   "screen.dungeontrain.hack_report.when": "Khi nào?",
   "screen.dungeontrain.hack_report.when.just_now": "Vừa xong",
   "screen.dungeontrain.hack_report.when.session": "Lúc trước trong phiên này",
