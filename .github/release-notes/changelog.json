@@ -46401,6 +46401,39 @@
       "released": true,
       "released_in": "v0.2414.0",
       "released_at": "2026-12-14T12:41:15Z"
+    },
+    {
+      "id": "album-photo-credits",
+      "version": "0.2415.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Photo albums credit the photographer",
+      "summary": "Put someone else's photo in your album and it is signed with their name underneath. The credit can't be changed, and anyone who finds your album sees the photo too.",
+      "highlights": [],
+      "pr": 3336,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2416.0",
+      "released_at": "2026-12-14T13:41:51Z"
+    },
+    {
+      "id": "something-secret-3337",
+      "version": "0.2416.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Weighed again",
+      "summary": "Something secret now tips the scales a new way.",
+      "highlights": [],
+      "pr": 3337,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2416.0",
+      "released_at": "2026-12-14T13:41:51Z"
     }
   ]
 }
