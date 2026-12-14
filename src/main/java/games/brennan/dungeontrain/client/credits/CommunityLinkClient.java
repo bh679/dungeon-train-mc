@@ -51,11 +51,12 @@ public final class CommunityLinkClient {
     static final String START_PATH = "/community/link/start";
     static final String STATUS_PATH = "/community/link/status";
     static final String PINGS_PATH = "/community/link/pings";
+    static final String UNLINK_PATH = "/community/link/unlink";
     /** An older relay (or one without the feature): 404/405/501 on the path. */
     private static final Set<Integer> ENDPOINT_MISSING = Set.of(404, 405, 501);
 
     /** Why a call did not do what was asked. {@code NONE} on success. */
-    public enum Error { NONE, NO_CONSENT, RATE_LIMITED, UNSUPPORTED, DISABLED, NOT_LINKED, FAILED }
+    public enum Error { NONE, NO_CONSENT, RATE_LIMITED, UNSUPPORTED, DISABLED, NOT_LINKED, FORBIDDEN, FAILED }
 
     /**
      * A minted code and how long it lives; {@code ok} false with an {@link Error} otherwise. {@code reportKey}: the
@@ -213,6 +214,32 @@ public final class CommunityLinkClient {
         }
     }
 
+    /**
+     * Forget this player's Discord link ({@code POST /community/link/unlink}). Sends the report keys this
+     * install holds ({@link ReportKeyStore}): a link made with one needs it back, so only the install that
+     * linked can unlink. Resolves off-thread with {@link Error#NONE} on success.
+     */
+    public static CompletableFuture<Error> unlink() {
+        String uuid = ownUuid();
+        if (uuid == null) return CompletableFuture.completedFuture(Error.NO_CONSENT);
+        try {
+            ReportKeyStore.Keys keys = ReportKeyStore.load(uuid);
+            HttpRequest req = HttpRequest.newBuilder(URI.create(RelayTarget.live() + UNLINK_PATH))
+                .timeout(REQUEST_TIMEOUT)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(buildUnlinkPayload(uuid, keys.current(), keys.pending()).toString()))
+                .build();
+            return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString())
+                .thenApply(resp -> parseUnlink(resp.statusCode(), resp.body()))
+                .exceptionally(t -> {
+                    LOGGER.debug("[DungeonTrain] Discord: unlink failed — {}", t.toString());
+                    return Error.FAILED;
+                });
+        } catch (Throwable t) {
+            return CompletableFuture.completedFuture(Error.FAILED);
+        }
+    }
+
     /** This player's undashed profile uuid, or {@code null} without a signed-in user or consent. */
     public static String ownUuid() {
         Minecraft mc = Minecraft.getInstance();
@@ -234,6 +261,29 @@ public final class CommunityLinkClient {
         body.addProperty("on", on);
         if (type != null) body.addProperty("type", type.wireId());
         return body;
+    }
+
+    /** The {@code /community/link/unlink} body: the uuid and whichever report keys are held (never logged). */
+    static JsonObject buildUnlinkPayload(String uuid, String current, String pending) {
+        JsonObject body = buildStartPayload(uuid);
+        com.google.gson.JsonArray keys = new com.google.gson.JsonArray();
+        if (current != null && !current.isEmpty()) keys.add(current);
+        if (pending != null && !pending.isEmpty() && !pending.equals(current)) keys.add(pending);
+        body.add("keys", keys);
+        return body;
+    }
+
+    /** 2xx is gone; 403 is a link this install has no key for; a 404 without the relay's own error is an older relay. */
+    static Error parseUnlink(int status, String body) {
+        if (status / 100 == 2) return Error.NONE;
+        if (status == 403) return Error.FORBIDDEN;
+        if (status == 404) {
+            JsonObject o = object(body);
+            return o != null && "not_linked".equals(str(o.get("error"))) ? Error.NOT_LINKED : Error.UNSUPPORTED;
+        }
+        if (status == 503) return Error.DISABLED;
+        if (ENDPOINT_MISSING.contains(status)) return Error.UNSUPPORTED;
+        return Error.FAILED;
     }
 
     /** 2xx with a code succeeds; 429 is the hourly budget; 503 is the feature switched off; a missing endpoint is an older relay. */
