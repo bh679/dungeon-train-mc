@@ -7038,6 +7038,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "od %s do %s",
   "block.dungeontrain.bonus_blocks_chest": "Bonusowe bloki",
   "gui.dungeontrain.perks.stat.tame_chance": "Szansa oswojenia",
+  "gui.dungeontrain.perks.stat.drift_groups": "Dryfujące grupy",
   "gui.dungeontrain.perks.stat.warmth": "Sympatia",
   "gui.dungeontrain.perks.stat.shows_up_to": "Pokazuje przedmioty do",
   "gui.dungeontrain.perks.stat.extra_slots": "Dodatkowe miejsca",

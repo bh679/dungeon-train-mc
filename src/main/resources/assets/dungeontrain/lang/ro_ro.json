@@ -7038,6 +7038,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "între %s și %s",
   "block.dungeontrain.bonus_blocks_chest": "Blocuri Bonus",
   "gui.dungeontrain.perks.stat.tame_chance": "Șansă de îmblânzire",
+  "gui.dungeontrain.perks.stat.drift_groups": "Grupuri în derivă",
   "gui.dungeontrain.perks.stat.warmth": "Afecțiune",
   "gui.dungeontrain.perks.stat.shows_up_to": "Arată obiecte până la",
   "gui.dungeontrain.perks.stat.extra_slots": "Sloturi extra",

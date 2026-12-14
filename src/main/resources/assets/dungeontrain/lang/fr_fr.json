@@ -6968,6 +6968,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "de %s à %s",
   "block.dungeontrain.bonus_blocks_chest": "Blocs bonus",
   "gui.dungeontrain.perks.stat.tame_chance": "Chance d'apprivoiser",
+  "gui.dungeontrain.perks.stat.drift_groups": "Groupes à la dérive",
   "gui.dungeontrain.perks.stat.warmth": "Affection",
   "gui.dungeontrain.perks.stat.shows_up_to": "Montre les objets jusqu'à",
   "gui.dungeontrain.perks.stat.extra_slots": "Cases en plus",
