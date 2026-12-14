@@ -18,6 +18,7 @@ import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.ContainerEntity;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.ArmorStandItem;
 import net.minecraft.world.item.HangingEntityItem;
 import net.minecraft.world.item.BucketItem;
@@ -268,16 +269,25 @@ public final class TributeRoomGuard {
         return inLiveTributeRoom && !bypassesInvulnerability;
     }
 
-    /** A frame, painting, stand or cart in a live room drops nothing, because nothing breaks it. */
+    /**
+     * A frame, painting, stand, minecart or boat in a live room drops nothing, because nothing breaks it.
+     * (Riding a plain cart or boat stays allowed; only storage ones count as {@link #decor}.)
+     */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onInvulnerabilityCheck(EntityInvulnerabilityCheckEvent event) {
         if (event.isInvulnerable() || TributeRoomRegistry.isEmpty()) return;
         Entity entity = event.getEntity();
-        if (!decor(entity) || !(entity.level() instanceof ServerLevel level)) return;
+        if (!(decor(entity) || entity instanceof VehicleEntity) || !(entity.level() instanceof ServerLevel level)) return;
         DamageSource source = event.getSource();
         if (sparedFromHarm(live(level, entity.blockPosition()), source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))) {
             event.setInvulnerable(true);
         }
+    }
+
+    /** Whether a frame or painting stays hung whatever its wall check says: it is in a live room. */
+    public static boolean keepsHanging(Entity entity) {
+        return !TributeRoomRegistry.isEmpty() && entity.level() instanceof ServerLevel level
+            && live(level, entity.blockPosition());
     }
 
     /** A mob in a live room takes nothing from it: no enderman lifting blocks, no zombie breaking doors. */
