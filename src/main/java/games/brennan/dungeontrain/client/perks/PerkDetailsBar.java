@@ -625,19 +625,24 @@ final class PerkDetailsBar {
         return FootRowLayout.place(x, right, width, full, Math.min(min, full), reasonW, CHIP_GAP);
     }
 
-    /** The "why not" line where {@code foot} puts it: full size beside the chips, or shrunk (then cut) above them. */
+    /**
+     * The "why not" line where {@code foot} puts it: beside the chips (full size, or shrunk to fit), or shrunk
+     * (then cut) on the row above them. Shrunk text keeps its baseline at the bottom of its row.
+     */
     private void renderReason(GuiGraphics g, FootRowLayout.Placement foot, int x, int right, int y, int a) {
         int colour = ((int) (a * 0.9) << 24) | (SkyPalette.MUTED & 0xFFFFFF);
-        if (!foot.reasonAbove()) {
+        float scale = foot.reasonScale();
+        if (scale >= 1F) {
             g.drawString(font, unlockReason, foot.reasonX(), y, colour, false);
             return;
         }
-        float scale = foot.reasonScale();
-        int room = (int) ((right - x) / scale);
         String text = unlockReason.getString();
-        if (font.width(text) > room) text = font.plainSubstrByWidth(text, room - font.width("…")) + "…";
+        if (foot.reasonAbove()) {
+            int room = (int) ((right - x) / scale);
+            if (font.width(text) > room) text = font.plainSubstrByWidth(text, room - font.width("…")) + "…";
+        }
         g.pose().pushPose();
-        g.pose().translate(x, y + font.lineHeight * (1F - scale), 0);
+        g.pose().translate(foot.reasonX(), y + font.lineHeight * (1F - scale), 0);
         g.pose().scale(scale, scale, 1F);
         g.drawString(font, text, 0, 0, colour, false);
         g.pose().popPose();

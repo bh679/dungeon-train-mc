@@ -40,6 +40,17 @@ class FootRowLayoutTest {
     }
 
     @Test
+    @DisplayName("a little short of room: both shrink and share the row")
+    void bothShrink() {
+        // de_de at 427 wide: chips at their floor, the line a little smaller, flush right
+        FootRowLayout.Placement p = FootRowLayout.place(X, 402, 427, 220, 132, 300, GAP);
+        assertFalse(p.reasonAbove());
+        assertTrue(p.reasonScale() < 1F && p.reasonScale() >= FootRowLayout.MIN_SHARED_SCALE);
+        assertEquals(X + 132 + GAP, p.reasonX());
+        assertEquals(p.reasonX() - GAP, p.chipRight());
+    }
+
+    @Test
     @DisplayName("no room to share the row: the line goes above, the chips keep the whole row")
     void above() {
         FootRowLayout.Placement p = FootRowLayout.place(X, 306, 320, 220, 132, 340, GAP);
@@ -64,7 +75,8 @@ class FootRowLayoutTest {
                         continue;
                     }
                     if (p.reasonX() < X) fail("line starts before the bar's content " + at);
-                    if (p.reasonX() + reasonW > right) fail("line runs past the right " + at);
+                    if (p.reasonX() + reasonW * p.reasonScale() > right + 0.01) fail("line runs past the right " + at);
+                    if (p.reasonScale() < FootRowLayout.MIN_SHARED_SCALE) fail("line too small beside the chips " + at);
                     if (chipW > 0 && p.chipRight() + GAP > p.reasonX()) fail("chips may reach the line " + at);
                     if (p.chipRight() - X < chipMinW) fail("chips squeezed below their floor " + at);
                 }
