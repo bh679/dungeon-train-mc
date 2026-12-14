@@ -2152,6 +2152,7 @@
       "screen.dungeontrain.hack_report.found.command",
       "screen.dungeontrain.hack_report.found.carriage",
       "screen.dungeontrain.hack_report.found.echo",
+      "screen.dungeontrain.hack_report.found.other",
       "screen.dungeontrain.hack_report.when",
       "screen.dungeontrain.hack_report.when.just_now",
       "screen.dungeontrain.hack_report.when.session",
