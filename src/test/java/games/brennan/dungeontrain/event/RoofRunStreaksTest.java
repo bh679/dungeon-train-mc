@@ -1,6 +1,6 @@
 package games.brennan.dungeontrain.event;
 
-import games.brennan.dungeontrain.event.RoofRunStreaks.Kind;
+import games.brennan.dungeontrain.event.RoofRunStreaks.Reading;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -12,94 +12,200 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Train layout used here: groups of {@link #GS} carriages, each group {@link #STRIDE} blocks long
+ * with a {@link #PAD}-block half-pad at each end. Group {@code g} (anchor {@code g * GS}) has its roof
+ * from {@code g * STRIDE + PAD} to {@code g * STRIDE + PAD + ROOF}.
+ */
 class RoofRunStreaksTest {
 
     private static final long P = 10;
-    private static final int GS = 4;
+    private static final int GS = 3;
+    private static final double PAD = 2;
+    private static final double ROOF = 27;
+    private static final double STRIDE = ROOF + 2 * PAD;
     private static final UUID RUNNER = UUID.randomUUID();
     private static final Object WORLD_A = new Object();
     private static final Object WORLD_B = new Object();
 
     private RoofRunStreaks streaks;
+    private long now;
 
     @BeforeEach
     void setUp() {
         streaks = new RoofRunStreaks(P);
+        now = 1000;
     }
 
-    private OptionalInt roof(Object level, int anchor, long now) {
-        return streaks.observe(RUNNER, level, Kind.ON_ROOF, anchor, GS, now);
+    private static double roofStart(int group) {
+        return group * STRIDE + PAD;
     }
 
-    private OptionalInt pad(Object level, long now) {
-        return streaks.observe(RUNNER, level, Kind.ON_TOP_OTHER, 0, 1, now);
+    /** On group {@code group}'s roof, {@code into} blocks past its back end. */
+    private OptionalInt roof(int group, double into) {
+        return roofIn(WORLD_A, group, into);
+    }
+
+    private OptionalInt roofIn(Object level, int group, double into) {
+        double start = roofStart(group);
+        Reading r = Reading.onRoof(start + into, GS, group * GS, start, start + ROOF);
+        return streaks.observe(RUNNER, level, r, tick());
+    }
+
+    /** On a pad deck (or airborne over the coupling) at train position {@code t}. */
+    private OptionalInt pad(double t) {
+        return padIn(WORLD_A, t);
+    }
+
+    private OptionalInt padIn(Object level, double t) {
+        return streaks.observe(RUNNER, level, Reading.onTopOther(t, GS), tick());
+    }
+
+    private OptionalInt inside() {
+        return streaks.observe(RUNNER, WORLD_A, Reading.BELOW_ROOF, tick());
+    }
+
+    private long tick() {
+        long t = now;
+        now += P;
+        return t;
+    }
+
+    /** Group 0's back pad, behind its roof. */
+    private static double backPad(int group) {
+        return group * STRIDE + 1;
+    }
+
+    /** Group's front pad, past its roof. */
+    private static double frontPad(int group) {
+        return group * STRIDE + PAD + ROOF + 1;
     }
 
     @Test
-    void oneRoofThenThePadEarnsOne() {
-        assertTrue(roof(WORLD_A, 100, 1000).isEmpty());
-        assertEquals(OptionalInt.of(1), pad(WORLD_A, 1010));
+    void steppingOntoARoofAndBackDownTheSameEndPaysNothing() {
+        assertTrue(pad(backPad(0)).isEmpty());
+        assertTrue(roof(0, 0.5).isEmpty());
+        assertTrue(roof(0, 2).isEmpty());
+        assertTrue(pad(backPad(0)).isEmpty());
     }
 
     @Test
-    void threeGroupsAlongTheRoofsEarnThree() {
-        roof(WORLD_A, 100, 1000);
-        roof(WORLD_A, 104, 1010);
-        pad(WORLD_A, 1020);
-        roof(WORLD_A, 108, 1030);
-        assertEquals(OptionalInt.of(3), roof(WORLD_A, 112, 1040));
+    void oneRoofThenThePadWithoutCrossingPaysNothing() {
+        // The old bug: any roof reading followed by a pad reading paid 1.
+        assertTrue(roof(0, 10).isEmpty());
+        assertTrue(pad(backPad(0)).isEmpty());
     }
 
     @Test
-    void droppingInsideEndsTheRun() {
-        roof(WORLD_A, 100, 1000);
-        streaks.observe(RUNNER, WORLD_A, Kind.BELOW_ROOF, 0, 1, 1010);
+    void crossingOneRoofBackPadToFrontPadPaysOne() {
+        pad(backPad(0));
+        roof(0, 3);
+        roof(0, 12);
+        roof(0, 24);
+        assertEquals(OptionalInt.of(1), pad(frontPad(0)));
+    }
+
+    @Test
+    void aRunFrontToBackPaysToo() {
+        pad(frontPad(0));
+        roof(0, 24);
+        roof(0, 3);
+        assertEquals(OptionalInt.of(1), pad(backPad(0)));
+    }
+
+    @Test
+    void aRunStartedOnTheRoofsBackEdgeDoesNotCountThatRoof() {
+        roof(0, 0);
+        roof(0, 14);
+        assertTrue(roof(0, ROOF).isEmpty(), "standing on the very end is not past it");
+        // The back end itself was never behind the run either.
+        assertTrue(pad(frontPad(0)).isEmpty());
+    }
+
+    @Test
+    void threeRoofsAlongTheTrainPayThree() {
+        pad(backPad(0));
+        roof(0, 10);
+        roof(0, 25);
+        assertEquals(OptionalInt.of(1), pad(frontPad(0)));
+        roof(1, 5);
+        roof(1, 25);
+        assertEquals(OptionalInt.of(2), pad(frontPad(1)));
+        roof(2, 5);
+        roof(2, 25);
+        assertEquals(OptionalInt.of(3), pad(frontPad(2)));
+    }
+
+    @Test
+    void walkingThePadsAloneNeverPays() {
+        for (int g = 0; g < 4; g++) {
+            assertTrue(pad(backPad(g)).isEmpty());
+            assertTrue(pad(frontPad(g)).isEmpty());
+        }
+    }
+
+    @Test
+    void droppingInsideMidRunRestarts() {
+        pad(backPad(0));
+        roof(0, 10);
+        inside();
         assertFalse(streaks.has(RUNNER));
-        assertTrue(pad(WORLD_A, 1020).isEmpty());
+        roof(0, 20);
+        assertTrue(pad(frontPad(0)).isEmpty(), "the back of the roof was before the drop");
     }
 
     @Test
     void aMissedScanRestartsTheRun() {
-        roof(WORLD_A, 100, 1000);
-        assertTrue(roof(WORLD_A, 104, 1020).isEmpty(), "gap of two periods starts fresh at 104");
-        assertEquals(OptionalInt.of(1), roof(WORLD_A, 108, 1030));
+        pad(backPad(0));
+        roof(0, 10);
+        now += P; // one scan with no reading
+        roof(0, 20);
+        assertTrue(pad(frontPad(0)).isEmpty());
     }
 
     @Test
-    void thePadNeverStartsARun() {
-        assertTrue(pad(WORLD_A, 1000).isEmpty());
-        assertTrue(pad(WORLD_A, 1010).isEmpty());
-        assertFalse(streaks.has(RUNNER));
+    void aDifferentGroupSizeRestartsTheRun() {
+        pad(backPad(0));
+        roof(0, 10);
+        streaks.observe(RUNNER, WORLD_A, Reading.onTopOther(frontPad(0), GS + 1), tick());
+        assertTrue(pad(frontPad(0) + 1).isEmpty());
     }
 
     /** A run left in the dying world does not carry into the next one. */
     @Test
-    void aRunFromTheLastWorldDoesNotPayOnTheNextWorldsPad() {
-        roof(WORLD_A, 100, 2000);
-        roof(WORLD_A, 112, 2010);
-        // New world, same JVM and UUID, its clock reaching the old lastScan + one period.
-        assertTrue(pad(WORLD_B, 2020).isEmpty());
-        assertTrue(roof(WORLD_B, 500, 2020).isEmpty());
+    void aRunFromTheLastWorldDoesNotPayInTheNextWorld() {
+        padIn(WORLD_A, backPad(0));
+        roofIn(WORLD_A, 0, 10);
+        assertTrue(padIn(WORLD_B, frontPad(0)).isEmpty());
     }
 
     @Test
     void serverStopClearsEveryRun() {
-        roof(WORLD_A, 100, 2000);
+        pad(backPad(0));
+        roof(0, 10);
         streaks.clearAll();
-        assertTrue(pad(WORLD_A, 2010).isEmpty());
+        assertTrue(pad(frontPad(0)).isEmpty());
     }
 
     @Test
     void deathOrRespawnClearsTheRun() {
-        roof(WORLD_A, 100, 2000);
-        roof(WORLD_A, 108, 2010);
+        pad(backPad(0));
+        roof(0, 10);
         streaks.clear(RUNNER);
-        assertTrue(pad(WORLD_A, 2020).isEmpty());
+        assertTrue(pad(frontPad(0)).isEmpty());
+    }
+
+    @Test
+    void offTheTrainEndsTheRun() {
+        pad(backPad(0));
+        roof(0, 10);
+        streaks.observe(RUNNER, WORLD_A, Reading.OFF, tick());
+        assertFalse(streaks.has(RUNNER));
     }
 
     @Test
     void playersWhoLeftAreDropped() {
-        roof(WORLD_A, 100, 2000);
+        pad(backPad(0));
         streaks.retainOnly(Set.of());
         assertFalse(streaks.has(RUNNER));
     }

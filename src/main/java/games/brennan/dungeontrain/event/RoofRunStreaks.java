@@ -11,20 +11,52 @@ import java.util.UUID;
  * Per-player roof-run streaks for {@link RoofRunEvents}, kept apart from the level scan so the rules
  * can be tested without a world.
  *
- * <p>A streak holds the lowest and highest group anchor reached in one uninterrupted run, the scan it
- * was last touched on, and the level it runs in. Continuity is "touched on the scan right before this
- * one, in the same level". The level is part of the test because game time is per world: a new world's
- * clock starts again from low numbers, so a streak left over from the previous world (same JVM, same
- * player UUID, after Board anew) could otherwise line up with it and pay out a run nobody made. Callers
- * also {@link #clear} on death, respawn, logout and dimension change, and {@link #clearAll} on server
- * stop; the level key is the second lock.</p>
+ * <h2>Distance, not anchors</h2>
+ * Every reading carries {@code t}, the player's position along the train (blocks, in one coordinate
+ * shared by every group of the train). A streak keeps the lowest and highest {@code t} the player was
+ * on top at, and the roofs ({@link Reading#roofStartT}..{@link Reading#roofEndT}) they were actually
+ * over. A roof counts as <em>crossed</em> once the streak has been on top both behind its back end and
+ * past its front end: the whole roof lies strictly inside {@code (minT, maxT)}. Climbing onto a roof
+ * end and stepping back down the same end crosses nothing, and pad decks alone never pay.
+ *
+ * <h2>Continuity</h2>
+ * "Touched on the scan right before this one, in the same level, with the same group size". The level
+ * is part of the test because game time is per world: a new world's clock starts again from low
+ * numbers, so a streak left over from the previous world (same JVM, same player UUID, after Board anew)
+ * could otherwise line up with it and pay out a run nobody made. Callers also {@link #clear} on death,
+ * respawn, logout and dimension change, and {@link #clearAll} on server stop; the level key is the
+ * second lock.
  *
  * <p>Server-thread only.</p>
  */
 final class RoofRunStreaks {
 
-    /** What one scan found the player doing. */
-    enum Kind { OFF, ON_TOP_OTHER, BELOW_ROOF, ON_ROOF }
+    /** What one scan found the player doing, lowest priority first (see {@link RoofRunEvents}). */
+    enum Kind { OFF, ON_TOP_OTHER, ON_ROOF, BELOW_ROOF }
+
+    /**
+     * One scan's reading. {@code t}, {@code groupSize} and the roof span are only read when the
+     * player is on top ({@link Kind#ON_ROOF} or {@link Kind#ON_TOP_OTHER}); the roof span only for
+     * {@link Kind#ON_ROOF}.
+     *
+     * @param anchor the anchor pIdx of the group whose roof this is
+     */
+    record Reading(Kind kind, double t, int groupSize, int anchor, double roofStartT, double roofEndT) {
+        static final Reading OFF = new Reading(Kind.OFF, 0, 1, 0, 0, 0);
+        static final Reading BELOW_ROOF = new Reading(Kind.BELOW_ROOF, 0, 1, 0, 0, 0);
+
+        static Reading onRoof(double t, int groupSize, int anchor, double roofStartT, double roofEndT) {
+            return new Reading(Kind.ON_ROOF, t, groupSize, anchor, roofStartT, roofEndT);
+        }
+
+        static Reading onTopOther(double t, int groupSize) {
+            return new Reading(Kind.ON_TOP_OTHER, t, groupSize, 0, 0, 0);
+        }
+
+        boolean onTop() {
+            return kind == Kind.ON_ROOF || kind == Kind.ON_TOP_OTHER;
+        }
+    }
 
     private final long scanPeriod;
     private final Map<UUID, Streak> streaks = new HashMap<>();
@@ -34,41 +66,26 @@ final class RoofRunStreaks {
     }
 
     /**
-     * Record one scan for {@code player} and return the group count to fire the trigger with, if any.
+     * Record one scan for {@code player} and return the number of roofs crossed so far in the current
+     * run, if at least one.
      *
-     * @param level     an identity for the level being scanned (its dimension key, with the server)
-     * @param anchor    the group anchor pIdx; only read for {@link Kind#ON_ROOF}
-     * @param groupSize carriages per group; only read for {@link Kind#ON_ROOF}
+     * @param level an identity for the level being scanned (its dimension key, with the server)
      */
-    OptionalInt observe(UUID player, Object level, Kind kind, int anchor, int groupSize, long now) {
-        Streak s = streaks.get(player);
-        boolean continuous = s != null && s.lastScan == now - scanPeriod && Objects.equals(s.level, level);
-        switch (kind) {
-            case ON_ROOF -> {
-                int gs = Math.max(1, groupSize);
-                Streak next = continuous
-                    ? new Streak(Math.min(s.min, anchor), Math.max(s.max, anchor), now, gs, level)
-                    : new Streak(anchor, anchor, now, gs, level);
-                streaks.put(player, next);
-                int groups = (next.max - next.min) / gs;
-                return groups > 0 ? OptionalInt.of(groups) : OptionalInt.empty();
-            }
-            case ON_TOP_OTHER -> {
-                // On a pad deck or airborne over the top: keeps a live streak going across the
-                // coupling, and counts the roof just crossed (+1), so one group roof then the pad
-                // earns threshold 1. Never starts a streak.
-                if (!continuous) {
-                    if (s != null) streaks.remove(player);
-                    return OptionalInt.empty();
-                }
-                streaks.put(player, new Streak(s.min, s.max, now, s.groupSize, level));
-                return OptionalInt.of((s.max - s.min) / s.groupSize + 1);
-            }
-            default -> {
-                streaks.remove(player);
-                return OptionalInt.empty();
-            }
+    OptionalInt observe(UUID player, Object level, Reading reading, long now) {
+        if (!reading.onTop()) {
+            streaks.remove(player);
+            return OptionalInt.empty();
         }
+        Streak s = streaks.get(player);
+        boolean continuous = s != null
+            && s.lastScan == now - scanPeriod
+            && Objects.equals(s.level, level)
+            && s.groupSize == reading.groupSize();
+        Streak base = continuous ? s : Streak.start(reading, level);
+        Streak next = base.extend(reading, now);
+        streaks.put(player, next);
+        int crossed = next.roofsCrossed();
+        return crossed > 0 ? OptionalInt.of(crossed) : OptionalInt.empty();
     }
 
     void clear(UUID player) {
@@ -88,5 +105,33 @@ final class RoofRunStreaks {
         return streaks.containsKey(player);
     }
 
-    private record Streak(int min, int max, long lastScan, int groupSize, Object level) {}
+    /** A roof the run has been over, by its span along the train. */
+    private record Roof(double startT, double endT) {}
+
+    private record Streak(double minT, double maxT, long lastScan, int groupSize, Object level,
+                          Map<Integer, Roof> roofs) {
+
+        static Streak start(Reading r, Object level) {
+            return new Streak(r.t(), r.t(), Long.MIN_VALUE, r.groupSize(), level, Map.of());
+        }
+
+        Streak extend(Reading r, long now) {
+            Map<Integer, Roof> nextRoofs = roofs;
+            if (r.kind() == Kind.ON_ROOF && !roofs.containsKey(r.anchor())) {
+                Map<Integer, Roof> copy = new HashMap<>(roofs);
+                copy.put(r.anchor(), new Roof(r.roofStartT(), r.roofEndT()));
+                nextRoofs = Map.copyOf(copy);
+            }
+            return new Streak(Math.min(minT, r.t()), Math.max(maxT, r.t()), now, groupSize, level,
+                nextRoofs);
+        }
+
+        int roofsCrossed() {
+            int n = 0;
+            for (Roof roof : roofs.values()) {
+                if (minT < roof.startT() && maxT > roof.endT()) n++;
+            }
+            return n;
+        }
+    }
 }

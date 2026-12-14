@@ -2,7 +2,7 @@ package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.advancement.ModAdvancementTriggers;
-import games.brennan.dungeontrain.event.RoofRunStreaks.Kind;
+import games.brennan.dungeontrain.event.RoofRunStreaks.Reading;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.train.CarriagePlacer;
 import games.brennan.dungeontrain.train.TrainTransformProvider;
@@ -50,9 +50,12 @@ import java.util.stream.Collectors;
  * a fixed model-space plane regardless of where the train is in the world.
  *
  * <h2>Progress</h2>
- * Per player we track the min and max group-anchor pIdx reached during the
- * current uninterrupted on-roof streak; {@code groups = (max − min) /
- * groupSize}. The streak is "continuous" only if it is touched on consecutive
+ * Per player we track how far along the train the current uninterrupted on-top
+ * streak has reached in each direction (one coordinate across all groups) and
+ * which roofs it was over; a roof counts once the streak has been on top both
+ * behind its back end and past its front end. Stepping onto a roof and back
+ * down the same end, or standing level with the roof beside the train, crosses
+ * nothing. The streak is "continuous" only if it is touched on consecutive
  * scans ({@link #SCAN_PERIOD_TICKS} apart) in the same level — any gap (dropping
  * inside, falling off, changing dimension, disconnecting, dying, a new world) restarts
  * it. The bookkeeping lives in {@link RoofRunStreaks}. Transient per-player
@@ -69,9 +72,9 @@ public final class RoofRunEvents {
     private static final int SCAN_PERIOD_TICKS = 10;
 
     /**
-     * Horizontal slack (blocks) on group footprints, to bridge coupling seams and
-     * include players on edge stairs or blocks placed immediately adjacent to the
-     * carriage sides. Also used for the cheap world-space pre-filter.
+     * Slack (blocks) along the train's length on group footprints, to bridge coupling
+     * seams. Also used for the cheap world-space pre-filter. Across the train the
+     * footprint is the carriage width plus {@link #SIDE_SLACK} only.
      */
     private static final double HORIZONTAL_PADDING = 2.0;
 
@@ -91,6 +94,13 @@ public final class RoofRunEvents {
      * on-roof.
      */
     private static final double ROOF_EPS = 0.6;
+
+    /**
+     * How far past the carriage's side faces (model-Z) the player's centre may be and still count as
+     * on top: a player's half-width, so someone on the very edge of the roof still counts but someone
+     * standing on a block beside the train does not.
+     */
+    private static final double SIDE_SLACK = 0.3;
 
     /** How far below the floor (model-Y) still counts as "aboard" vs fallen off. */
     private static final double FLOOR_TOLERANCE = 1.0;
@@ -125,9 +135,7 @@ public final class RoofRunEvents {
                 STREAKS.clear(id);
                 continue;
             }
-            RoofStatus status = classify(carriages, player);
-            OptionalInt groups = STREAKS.observe(id, level, status.kind(), status.anchorPIdx(),
-                status.groupSize(), now);
+            OptionalInt groups = STREAKS.observe(id, level, classify(carriages, player), now);
             if (groups.isPresent()) {
                 ModAdvancementTriggers.ROOF_RUN_GROUPS.get().trigger(player, groups.getAsInt());
             }
@@ -163,17 +171,16 @@ public final class RoofRunEvents {
     }
 
     /**
-     * Classify the player's position against every loaded group, returning the
-     * highest-priority status: {@code ON_ROOF > BELOW_ROOF > ON_TOP_OTHER >
-     * OFF}. BELOW_ROOF outranks ON_TOP_OTHER so a player genuinely inside a
-     * carriage near a seam resets even if a neighbour group's padded footprint
-     * also (loosely) contains them.
+     * Classify the player's position against every loaded group, returning the highest-priority
+     * reading: {@code BELOW_ROOF > ON_ROOF > ON_TOP_OTHER > OFF}. BELOW_ROOF wins outright so a
+     * player inside any carriage ends the run, even when a neighbouring group (sitting at another
+     * height while it settles) would read them as on top of it.
      */
-    private static RoofStatus classify(List<Trains.Carriage> carriages, ServerPlayer player) {
+    private static Reading classify(List<Trains.Carriage> carriages, ServerPlayer player) {
         double px = player.getX();
         double py = player.getY();
         double pz = player.getZ();
-        RoofStatus best = RoofStatus.OFF;
+        Reading best = Reading.OFF;
 
         for (Trains.Carriage c : carriages) {
             AABBdc bb = c.ship().worldAABB();
@@ -184,74 +191,68 @@ public final class RoofRunEvents {
             if (pz < bb.minZ() - HORIZONTAL_PADDING || pz > bb.maxZ() + HORIZONTAL_PADDING) continue;
             if (py < bb.minY() - FLOOR_TOLERANCE || py > bb.maxY() + JUMP_HEADROOM) continue;
 
-            TrainTransformProvider provider = c.provider();
-            CarriageDims dims = provider.dims();
-            int groupSize = provider.getGroupSize();
-            int length = dims.length();
-            int height = dims.height();
-            int width = dims.width();
-            boolean wrapWithPads = groupSize > 1;
-            int halfPadLen = wrapWithPads ? CarriagePlacer.halfPadLen(dims) : 0;
-
-            BlockPos so = provider.getShipyardOrigin();
-            double originX = so.getX();
-            double originY = so.getY();
-            double originZ = so.getZ();
-            double subLevelLength = wrapWithPads ? (groupSize * length + 2.0 * halfPadLen) : length;
-            double enclosedMinX = originX + halfPadLen;
-            double enclosedMaxX = enclosedMinX + groupSize * (double) length;
-            double roofTopY = originY + height;
-
-            // Precise model-space position (un-rotated shipyard frame).
-            Vector3d local = new Vector3d(px, py, pz);
-            c.ship().worldToShip(local);
-
-            boolean withinX = local.x >= originX - HORIZONTAL_PADDING
-                && local.x <= originX + subLevelLength + HORIZONTAL_PADDING;
-            boolean withinZ = local.z >= originZ - HORIZONTAL_PADDING
-                && local.z <= originZ + width + HORIZONTAL_PADDING;
-            if (!withinX || !withinZ) continue;
-
-            // Strict X range: used for the below-roof check so players approaching
-            // from the coupling pad floor don't inadvertently get BELOW_ROOF.
-            boolean overEnclosed = local.x >= enclosedMinX && local.x <= enclosedMaxX;
-            // Wider X range: used at roof height so players on edge stairs or
-            // blocks placed 1 block past the enclosed ends still count as ON_ROOF.
-            boolean overEnclosedOrEdge = local.x >= enclosedMinX - ENCLOSED_END_PADDING
-                && local.x <= enclosedMaxX + ENCLOSED_END_PADDING;
-
-            RoofStatus s;
-            if (local.y >= roofTopY - ROOF_EPS) {
-                // At or above roof height: on the glass roof (over enclosed) or
-                // airborne over a pad/coupling.
-                s = overEnclosedOrEdge
-                    ? RoofStatus.onRoof(provider.getPIdx(), groupSize)
-                    : RoofStatus.ON_TOP_OTHER;
-            } else if (local.y >= originY - FLOOR_TOLERANCE) {
-                // Down in the body: inside an enclosed carriage (below the roof)
-                // or standing on an open pad deck (still on top).
-                s = overEnclosed ? RoofStatus.BELOW_ROOF : RoofStatus.ON_TOP_OTHER;
-            } else {
-                s = RoofStatus.OFF;
-            }
-
-            if (s.rank() > best.rank()) best = s;
+            Reading r = classifyAgainst(c, px, py, pz);
+            if (r.kind().ordinal() > best.kind().ordinal()) best = r;
         }
         return best;
     }
 
-    /** Outcome of classifying a player against one (or all) groups. */
-    private record RoofStatus(Kind kind, int anchorPIdx, int groupSize) {
-        static final RoofStatus OFF = new RoofStatus(Kind.OFF, 0, 1);
-        static final RoofStatus ON_TOP_OTHER = new RoofStatus(Kind.ON_TOP_OTHER, 0, 1);
-        static final RoofStatus BELOW_ROOF = new RoofStatus(Kind.BELOW_ROOF, 0, 1);
+    /** The player's reading against one group, in that group's model space. */
+    private static Reading classifyAgainst(Trains.Carriage c, double px, double py, double pz) {
+        TrainTransformProvider provider = c.provider();
+        CarriageDims dims = provider.dims();
+        int groupSize = Math.max(1, provider.getGroupSize());
+        int length = dims.length();
+        int height = dims.height();
+        int width = dims.width();
+        boolean wrapWithPads = groupSize > 1;
+        int halfPadLen = wrapWithPads ? CarriagePlacer.halfPadLen(dims) : 0;
 
-        static RoofStatus onRoof(int anchorPIdx, int groupSize) {
-            return new RoofStatus(Kind.ON_ROOF, anchorPIdx, groupSize);
-        }
+        BlockPos so = provider.getShipyardOrigin();
+        double originX = so.getX();
+        double originY = so.getY();
+        double originZ = so.getZ();
+        double subLevelLength = wrapWithPads ? (groupSize * (double) length + 2.0 * halfPadLen) : length;
+        double enclosedMinX = originX + halfPadLen;
+        double enclosedMaxX = enclosedMinX + groupSize * (double) length;
+        double roofTopY = originY + height;
 
-        int rank() {
-            return kind.ordinal();
+        // Precise model-space position (un-rotated shipyard frame).
+        Vector3d local = new Vector3d(px, py, pz);
+        c.ship().worldToShip(local);
+
+        boolean withinX = local.x >= originX - HORIZONTAL_PADDING
+            && local.x <= originX + subLevelLength + HORIZONTAL_PADDING;
+        if (!withinX) return Reading.OFF;
+        // Over the train's own width only: a player standing on world blocks beside the train is
+        // never on top of it.
+        boolean withinWidth = local.z >= originZ - SIDE_SLACK && local.z <= originZ + width + SIDE_SLACK;
+        // Strict X range: used for the below-roof check so players approaching
+        // from the coupling pad floor don't inadvertently get BELOW_ROOF.
+        boolean overEnclosed = local.x >= enclosedMinX && local.x <= enclosedMaxX;
+        boolean bodyHeight = local.y >= originY - FLOOR_TOLERANCE && local.y < roofTopY - ROOF_EPS;
+        if (bodyHeight && overEnclosed && local.z >= originZ && local.z <= originZ + width) {
+            return Reading.BELOW_ROOF;
         }
+        if (!withinWidth) return Reading.OFF;
+
+        // Position along the whole train: every group of a world shares one stride and the groups
+        // are laid in +X by anchor pIdx, so this is continuous across couplings.
+        double groupStartT = Math.floorDiv(provider.getPIdx(), groupSize) * subLevelLength;
+        double t = groupStartT + (local.x - originX);
+
+        if (local.y >= roofTopY - ROOF_EPS) {
+            // At or above roof height: on the roof (over enclosed, edge stairs included) or
+            // airborne over a pad/coupling.
+            boolean overEnclosedOrEdge = local.x >= enclosedMinX - ENCLOSED_END_PADDING
+                && local.x <= enclosedMaxX + ENCLOSED_END_PADDING;
+            if (!overEnclosedOrEdge) return Reading.onTopOther(t, groupSize);
+            double roofStartT = groupStartT + halfPadLen;
+            double roofEndT = roofStartT + groupSize * (double) length;
+            return Reading.onRoof(t, groupSize, provider.getPIdx(), roofStartT, roofEndT);
+        }
+        // Down at deck height outside the enclosed span: standing on an open pad deck.
+        if (bodyHeight && !overEnclosed) return Reading.onTopOther(t, groupSize);
+        return Reading.OFF;
     }
 }
