@@ -164,7 +164,8 @@
     3319,
     3321,
     3325,
-    3324
+    3324,
+    3329
   ],
   "entries": [
     "alchemist-perks",
@@ -327,6 +328,7 @@
     "drift-chance-perk",
     "trial-keys-open-tribute-vaults",
     "tribute-room-exit-survey",
-    "advancement-points-beside-star"
+    "advancement-points-beside-star",
+    "perks-menu-refusal-sound"
   ]
 }
