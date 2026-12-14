@@ -353,8 +353,13 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             LiveFeedClientConfig.PreviewPlacement placement = id == ClientOptionsTab.STREAM
                     ? LiveFeedClientConfig.streamPreviewPlacement() : LiveFeedClientConfig.PreviewPlacement.OFF;
             // Off: no widget at all, so nothing asks StreamPreview for frames.
+            // Pinned below gets a × that moves it into the list, as the Preview row's Under list would.
+            Runnable onClose = placement != LiveFeedClientConfig.PreviewPlacement.PINNED_BELOW ? null : () -> {
+                LiveFeedClientConfig.setStreamPreviewPlacement(LiveFeedClientConfig.PreviewPlacement.UNDER_LIST);
+                rebuildKeepingScroll();
+            };
             this.preview = placement == LiveFeedClientConfig.PreviewPlacement.OFF ? null
-                    : new StreamPreviewWidget(DungeonTrainClientOptionsScreen.this::syncPreviewRow);
+                    : new StreamPreviewWidget(DungeonTrainClientOptionsScreen.this::syncPreviewRow, onClose);
             this.previewPinned = placement == LiveFeedClientConfig.PreviewPlacement.PINNED_BELOW;
             if (placement == LiveFeedClientConfig.PreviewPlacement.ABOVE_LIST) this.list.addTallWidget(this.preview, PREVIEW_LINES);
             for (ClientOptionsTab.Row row : rows) {

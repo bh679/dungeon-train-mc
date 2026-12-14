@@ -43,7 +43,9 @@ public final class ShaderCompat {
         /** A dimensional carriage's own sky and the lightmap lift toward it. */
         CARRIAGE_SKY_LIGHTING,
         /** The lightmap hold across a portal corridor — see {@code LightTexturePortalCrossingMixin}. */
-        CARRIAGE_TRANSITION
+        CARRIAGE_TRANSITION,
+        /** Blocks in front of a perk-sky star, covered with the sky patch — see {@code ConstellationSky#drawPatch}. */
+        CONSTELLATION_HIDDEN_BLOCKS
     }
 
     /**
@@ -146,6 +148,9 @@ public final class ShaderCompat {
             // the cube's depth). SkyboxHoleReopen now pushes the still-visible hole pixels back
             // to the far plane at AFTER_WEATHER, so the pack paints its own sky there.
             case SKYBOX_BLOCKS -> true;
+            // The cover is stencil + vanilla programs at AFTER_WEATHER, the path the sky patch itself
+            // takes under a pack; Iris shares the main target's depth-stencil texture with its gbuffers.
+            case CONSTELLATION_HIDDEN_BLOCKS -> true;
             // Left rendering exactly as it does today rather than pre-emptively disabled — an
             // effect a pack partly honours is worth more than a blank one.
             case BAND_SKYBOX, CARRIAGE_FOG, CARRIAGE_SKY_LIGHTING, CARRIAGE_TRANSITION -> true;
@@ -159,6 +164,7 @@ public final class ShaderCompat {
     public static String reason(Feature feature) {
         if (!active()) return "no pack";
         if (feature == Feature.SKYBOX_BLOCKS) return "on: punch + far-plane reopen (pack sky)";
+        if (feature == Feature.CONSTELLATION_HIDDEN_BLOCKS) return "on: stencil cover at AFTER_WEATHER";
         return "on: unmeasured";
     }
 
