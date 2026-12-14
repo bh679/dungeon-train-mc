@@ -514,8 +514,8 @@
    "cls": "c8",
    "name": "Haste",
    "desc": "+20% mining speed per rank.",
-   "x": 313.3,
-   "y": 566.0,
+   "x": 327.2,
+   "y": 557.5,
    "at3d": [
     121.3,
     -63.0,
@@ -710,8 +710,8 @@
    "cls": "c6",
    "name": "Eating Speed",
    "desc": "Eating and drinking (food, potions, milk) take 80% of the time at rank 1, 25% at rank 10.",
-   "x": 440.3,
-   "y": 609.6,
+   "x": 445.0,
+   "y": 625.5,
    "at3d": [
     121.1,
     -0.1,
@@ -724,8 +724,8 @@
    "cls": "c6",
    "name": "Cooking Time",
    "desc": "Furnaces, smokers, blast furnaces and campfires you use cook in 80% of the time at rank 1, 25% at rank 10.",
-   "x": 480.0,
-   "y": 570.0,
+   "x": 409.7,
+   "y": 568.6,
    "at3d": [
     126.0,
     -0.1,
@@ -1244,18 +1244,6 @@
    "oneWay": true
   },
   {
-   "a": "health",
-   "b": "cooking-time",
-   "kind": "cross",
-   "oneWay": true
-  },
-  {
-   "a": "cooking-time",
-   "b": "craft-level-stats",
-   "kind": "req",
-   "oneWay": true
-  },
-  {
    "a": "hunger",
    "b": "cooking-time",
    "kind": "req",
@@ -1508,12 +1496,6 @@
    "oneWay": false
   },
   {
-   "a": "speed",
-   "b": "cooking-time",
-   "kind": "cross",
-   "oneWay": false
-  },
-  {
    "a": "share-hearts",
    "b": "health",
    "kind": "cross",
@@ -1550,18 +1532,6 @@
    "oneWay": false
   },
   {
-   "a": "cooking-time",
-   "b": "stack-potions",
-   "kind": "cross",
-   "oneWay": false
-  },
-  {
-   "a": "hunger",
-   "b": "cook-time",
-   "kind": "req",
-   "oneWay": true
-  },
-  {
    "a": "cook-time",
    "b": "haste",
    "kind": "cross",
@@ -1580,10 +1550,10 @@
    "oneWay": true
   },
   {
-   "a": "speed",
-   "b": "cook-time",
-   "kind": "cross",
-   "oneWay": false
+   "a": "cook-time",
+   "b": "cooking-time",
+   "kind": "req",
+   "oneWay": true
   }
  ]
 }
