@@ -159,7 +159,8 @@
     3305,
     3308,
     3312,
-    3317
+    3317,
+    3320
   ],
   "entries": [
     "alchemist-perks",
@@ -317,6 +318,7 @@
     "bonus-blocks-perk",
     "perk-bar-chips-clear-status-line",
     "dungeon-chest-emerald-vanilla-hover",
-    "perk-effects-each-until-4"
+    "perk-effects-each-until-4",
+    "perks-test-world-live-eye"
   ]
 }
