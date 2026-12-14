@@ -276,6 +276,7 @@ public final class PerksScreen extends Screen {
 
     @Override
     public void onClose() {
+        if (lockedOpen()) return;
         Minecraft mc = Minecraft.getInstance();
         // Not before the menu is finished: a close while it still builds up, or while the points
         // drain, brings the rest of it up instead — the room comes after the perks, never during.
@@ -296,6 +297,11 @@ public final class PerksScreen extends Screen {
         PerksHud.onMenuClosed();
         if (death != null) mc.setScreen(death.next());
         else super.onClose();
+    }
+
+    /** A player's first cosmic apple point: the menu stays open until it goes into a perk ({@link FirstPerkLock}). */
+    private boolean lockedOpen() {
+        return fromApple && death == null && !skyOnly && spentAt == 0 && FirstPerkLock.holds();
     }
 
     /** The death menu takes no input while it is still building up. */
@@ -479,6 +485,7 @@ public final class PerksScreen extends Screen {
                     tree.perk(e.getKey()).ifPresent(p -> PerksHud.show(
                         Component.translatable("gui.dungeontrain.perks.hud_points", card.name(p), e.getValue()), colourOf(e.getKey())));
                     spentAt = ms;
+                    games.brennan.dungeontrain.client.SeenOnceMarker.firstPerkActivation().markSeen();
                 }
             }
         }
@@ -851,6 +858,7 @@ public final class PerksScreen extends Screen {
             }
             return;
         }
+        if (lockedOpen()) return;
         g.drawString(font, "x", width - 8 - font.width("x"), y, (SkyPalette.MUTED & 0xFFFFFF) | alpha, false);
     }
 
