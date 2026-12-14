@@ -46205,6 +46205,69 @@
       "released": true,
       "released_in": "v0.2402.0",
       "released_at": "2026-12-14T10:05:45Z"
+    },
+    {
+      "id": "fair-play-report-form",
+      "version": "0.2404.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2406.0",
+      "released_at": "2026-12-14T10:27:41Z"
+    },
+    {
+      "id": "market-tweak-1214",
+      "version": "0.2406.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Market fix",
+      "summary": "A small fair play improvement to the market.",
+      "highlights": [],
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2406.0",
+      "released_at": "2026-12-14T10:27:41Z"
+    },
+    {
+      "id": "something-secret-3323",
+      "version": "0.2405.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Patience, stargazer",
+      "summary": "The developer left one more thing waiting for you to find.",
+      "highlights": [],
+      "pr": 3323,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2406.0",
+      "released_at": "2026-12-14T10:27:41Z"
+    },
+    {
+      "id": "spear-dungeon-chest-weapon-slot",
+      "version": "0.2403.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot"
+      ],
+      "title": "Spears fit the dungeon chest",
+      "summary": "Spears now go in the dungeon chest's weapon slots, alongside swords, axes and bows.",
+      "highlights": [],
+      "pr": 3328,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2406.0",
+      "released_at": "2026-12-14T10:27:41Z"
     }
   ]
 }
