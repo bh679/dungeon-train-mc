@@ -67,11 +67,9 @@ public final class PerkEffectIcons {
         // Archivist
         m.put("stackable-book-quill", "minecraft:writable_book");
         m.put("extra-cam-shots", "dungeontrain:found_photograph");
-        m.put("live-eye-safe-duration", "minecraft:clock");
         m.put("vote-weight", "minecraft:bell");
         m.put("live-eye-armour", "dungeontrain:live_headpiece");
         m.put("fav-author", "minecraft:written_book");
-        m.put("extra-journal", "minecraft:book");
         // Builder
         m.put("drift-chance", "minecraft:minecart");
         m.put("own-carriage-return", "minecraft:compass");

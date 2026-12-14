@@ -700,7 +700,7 @@ public final class LiveFeedClient {
     /** A plain claim: no takeover choice or ticket yet. */
     public static CompletableFuture<Result> claim(UUID uuid, String name, String eyeId,
                                                   LiveClaimInfo info, @Nullable Life life) {
-        return claim(uuid, name, eyeId, info, life, false, null, null, 0L, 0L, false);
+        return claim(uuid, name, eyeId, info, life, false, null, null, false);
     }
 
     /**
@@ -708,24 +708,20 @@ public final class LiveFeedClient {
      * the claim reads with {@link LiveTakeoverClient#parseBlocked}); {@code takeover} is the player's
      * "Take over" past the holder's protected minutes, {@code ticket} an approved takeover vote's pass,
      * {@code takeoverTicket} a won dead streamer's takeover ({@link #acceptTakeover}). Either ticket carries
-     * the claim past the relay's tenure check, once. {@code takeoverExtraMs} / {@code holderVoteExtraMs}
-     * are the Live Eye Safe Duration perk's extra protected minutes, added by the relay to its two windows.
+     * the claim past the relay's tenure check, once.
      * {@code mic}: this client can stream a microphone (support on and a capture device listed); the
      * reply's {@code mic} says whether it may ({@link #parseMic}).
      */
     public static CompletableFuture<Result> claim(UUID uuid, String name, String eyeId,
                                                   LiveClaimInfo info, @Nullable Life life,
                                                   boolean takeover, @Nullable String ticket,
-                                                  @Nullable String takeoverTicket,
-                                                  long takeoverExtraMs, long holderVoteExtraMs, boolean mic) {
-        return post("/live/claim", claimBody(uuid, name, eyeId, info, life, takeover, ticket, takeoverTicket,
-            takeoverExtraMs, holderVoteExtraMs, mic));
+                                                  @Nullable String takeoverTicket, boolean mic) {
+        return post("/live/claim", claimBody(uuid, name, eyeId, info, life, takeover, ticket, takeoverTicket, mic));
     }
 
     /** The claim's request body. Package-private for tests. */
     static JsonObject claimBody(UUID uuid, String name, String eyeId, @Nullable LiveClaimInfo info, @Nullable Life life,
-                                boolean takeover, @Nullable String ticket, @Nullable String takeoverTicket,
-                                long takeoverExtraMs, long holderVoteExtraMs, boolean mic) {
+                                boolean takeover, @Nullable String ticket, @Nullable String takeoverTicket, boolean mic) {
         JsonObject body = new JsonObject();
         body.addProperty("uuid", uuid.toString());
         body.addProperty("name", name);
@@ -747,9 +743,6 @@ public final class LiveFeedClient {
             body.addProperty("versionDot", info.versionDot());
             body.addProperty("chat", info.chat());
         }
-        // Live Eye Safe Duration perk: extra protected time, half per window. An older relay ignores them.
-        if (takeoverExtraMs > 0) body.addProperty("takeoverExtraMs", takeoverExtraMs);
-        if (holderVoteExtraMs > 0) body.addProperty("holderVoteExtraMs", holderVoteExtraMs);
         body.addProperty("mic", mic);
         return body;
     }

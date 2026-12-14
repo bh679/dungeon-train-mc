@@ -6,13 +6,13 @@
  "notes": [
   "Trader lobe shrunk to 95% to fit the map",
   "Speedster lobe shrunk to 70% to fit the map",
-  "siblings spread 200%",
+  "siblings spread 175%",
   "steps 120% long"
  ],
  "problems": [],
  "gaps": {
-  "flat": 25.9,
-  "solid": 51.7
+  "flat": 25.6,
+  "solid": 48.7
  },
  "perks": {
   "stackable-book-quill": {
@@ -21,40 +21,28 @@
    "lift": 58,
    "at3d": null
   },
-  "extra-journal": {
-   "x": 489.7,
-   "y": 309.4,
-   "lift": 108.8,
+  "live-eye-armour": {
+   "x": 462.6,
+   "y": 294.1,
+   "lift": 107.4,
    "at3d": null
   },
   "extra-cam-shots": {
-   "x": 531.3,
-   "y": 267.5,
-   "lift": 156.1,
-   "at3d": null
-  },
-  "live-eye-armour": {
-   "x": 440,
-   "y": 284.7,
-   "lift": 108.5,
-   "at3d": null
-  },
-  "live-eye-safe-duration": {
-   "x": 460,
-   "y": 226.9,
-   "lift": 191,
+   "x": 491.9,
+   "y": 244.5,
+   "lift": 163,
    "at3d": null
   },
   "fav-author": {
-   "x": 385.3,
-   "y": 270.9,
-   "lift": 124.3,
+   "x": 416.8,
+   "y": 275.3,
+   "lift": 128.4,
    "at3d": null
   },
   "vote-weight": {
-   "x": 378.4,
-   "y": 209.6,
-   "lift": 187,
+   "x": 424.8,
+   "y": 216.1,
+   "lift": 193,
    "at3d": null
   },
   "friendliness": {
@@ -64,21 +52,21 @@
    "at3d": null
   },
   "good-gifter": {
-   "x": 518.7,
-   "y": 517.5,
-   "lift": -12.7,
+   "x": 523.7,
+   "y": 510.1,
+   "lift": -10.3,
    "at3d": null
   },
   "spare-enemies": {
-   "x": 574.7,
-   "y": 573.1,
-   "lift": -20.4,
+   "x": 582.1,
+   "y": 562.1,
+   "lift": -16.8,
    "at3d": null
   },
   "share-hearts": {
-   "x": 569.5,
-   "y": 418,
-   "lift": -17.2,
+   "x": 568.5,
+   "y": 422.7,
+   "lift": -16.5,
    "at3d": null
   },
   "pet-health": {
@@ -88,15 +76,15 @@
    "at3d": null
   },
   "aura": {
-   "x": 653.7,
-   "y": 371.2,
-   "lift": -34.4,
+   "x": 652.7,
+   "y": 384.9,
+   "lift": -30.7,
    "at3d": null
   },
   "save-ally": {
-   "x": 702.1,
-   "y": 365.7,
-   "lift": 5.3,
+   "x": 700.8,
+   "y": 382,
+   "lift": 9.7,
    "at3d": null
   },
   "see-trade-values": {
@@ -106,15 +94,15 @@
    "at3d": null
   },
   "reduced-reduction": {
-   "x": 275.1,
-   "y": 276.3,
-   "lift": 218.4,
+   "x": 269.9,
+   "y": 284.2,
+   "lift": 218.7,
    "at3d": null
   },
   "persuade-enemy": {
-   "x": 123.4,
-   "y": 370.6,
-   "lift": 349.1,
+   "x": 125,
+   "y": 362.9,
+   "lift": 348.8,
    "at3d": null
   },
   "reroll-trades": {
@@ -124,200 +112,200 @@
    "at3d": null
   },
   "restock-villager": {
-   "x": 102.2,
-   "y": 433.8,
+   "x": 103.5,
+   "y": 417.7,
    "lift": 375.8,
    "at3d": null
   },
   "bigger-backpacks": {
-   "x": 407.6,
-   "y": 295.1,
+   "x": 354.1,
+   "y": 305.4,
    "lift": -61.9,
    "at3d": null
   },
   "chest-sense": {
-   "x": 412.8,
-   "y": 222.5,
+   "x": 322.3,
+   "y": 239.9,
    "lift": -79.9,
    "at3d": null
   },
   "luck": {
-   "x": 464.7,
-   "y": 144.6,
+   "x": 322.7,
+   "y": 148.1,
    "lift": -122.8,
    "at3d": null
   },
   "looting": {
-   "x": 367.9,
-   "y": 92.3,
+   "x": 223.9,
+   "y": 145.7,
    "lift": -203.3,
    "at3d": null
   },
   "craft-level-stats": {
-   "x": 472.3,
-   "y": 449,
+   "x": 487.2,
+   "y": 406.3,
    "lift": 20.3,
    "at3d": null
   },
   "cooking-time": {
-   "x": 496.7,
-   "y": 534.5,
+   "x": 553.8,
+   "y": 461.4,
    "lift": 46.2,
    "at3d": null
   },
   "enchant-cost": {
-   "x": 546.1,
-   "y": 465.2,
+   "x": 559.5,
+   "y": 386.9,
    "lift": 17.6,
    "at3d": null
   },
   "re-enchant": {
-   "x": 606.5,
-   "y": 539.9,
+   "x": 648.7,
+   "y": 417.9,
    "lift": 88.6,
    "at3d": null
   },
   "enchant-bonus": {
-   "x": 654.4,
-   "y": 572.4,
+   "x": 706.5,
+   "y": 422.1,
    "lift": -9.4,
    "at3d": null
   },
   "enchant-max": {
-   "x": 629.7,
-   "y": 457.1,
+   "x": 630.2,
+   "y": 344.7,
    "lift": 41.2,
    "at3d": null
   },
   "health": {
-   "x": 433.5,
-   "y": 469.2,
+   "x": 450.3,
+   "y": 458.1,
    "lift": -15.6,
    "at3d": null
   },
   "hunger": {
-   "x": 431.5,
-   "y": 531.4,
-   "lift": -54.3,
+   "x": 467.5,
+   "y": 516.8,
+   "lift": -54.7,
    "at3d": null
   },
   "healing": {
-   "x": 445.9,
-   "y": 591.3,
-   "lift": -84.3,
+   "x": 498.2,
+   "y": 570,
+   "lift": -84.9,
    "at3d": null
   },
   "armour": {
-   "x": 487.1,
-   "y": 510.4,
-   "lift": -37.7,
+   "x": 510.2,
+   "y": 486.9,
+   "lift": -38.1,
    "at3d": null
   },
   "totem": {
-   "x": 521.7,
-   "y": 554.3,
-   "lift": -85.1,
+   "x": 554,
+   "y": 521.5,
+   "lift": -85.6,
    "at3d": null
   },
   "speed": {
-   "x": 282,
-   "y": 457.2,
+   "x": 300.9,
+   "y": 485.8,
    "lift": -161.6,
    "at3d": null
   },
   "haste": {
-   "x": 253.3,
-   "y": 403.8,
-   "lift": -167.8,
+   "x": 262.6,
+   "y": 448.4,
+   "lift": -168.3,
    "at3d": null
   },
   "wind-resistance": {
-   "x": 115.4,
-   "y": 407.3,
+   "x": 133.3,
+   "y": 494,
    "lift": -341.4,
    "at3d": null
   },
   "sprint-hunger": {
-   "x": 285.7,
-   "y": 490.1,
-   "lift": -172.7,
+   "x": 310,
+   "y": 514.1,
+   "lift": -172.8,
    "at3d": null
   },
   "sprint-speed": {
-   "x": 130.4,
-   "y": 530.8,
+   "x": 173.4,
+   "y": 596.1,
    "lift": -368.7,
    "at3d": null
   },
   "sprint-jump": {
-   "x": 200.4,
-   "y": 640.3,
-   "lift": -373.9,
+   "x": 255.9,
+   "y": 674.8,
+   "lift": -373.7,
    "at3d": null
   },
   "damage": {
-   "x": 495.4,
-   "y": 353.7,
+   "x": 480.2,
+   "y": 330.6,
    "lift": 30.8,
    "at3d": null
   },
   "debuff-aura": {
-   "x": 568.8,
-   "y": 359.5,
-   "lift": 23.3,
+   "x": 550,
+   "y": 313.3,
+   "lift": 22.7,
    "at3d": null
   },
   "kill-buff": {
-   "x": 710,
-   "y": 325.7,
-   "lift": 121,
+   "x": 675.5,
+   "y": 240.8,
+   "lift": 120,
    "at3d": null
   },
   "crits": {
-   "x": 556.9,
-   "y": 276.2,
-   "lift": 59.9,
+   "x": 523.5,
+   "y": 243.4,
+   "lift": 59.3,
    "at3d": null
   },
   "vampirism": {
-   "x": 580.2,
-   "y": 257.8,
-   "lift": -6.3,
+   "x": 541.9,
+   "y": 220.1,
+   "lift": -7,
    "at3d": null
   },
   "bonus-blocks": {
-   "x": 311.6,
-   "y": 442.9,
+   "x": 344.9,
+   "y": 481.3,
    "lift": -49.2,
    "at3d": null
   },
   "own-carriage-return": {
-   "x": 220.4,
-   "y": 418,
+   "x": 258.3,
+   "y": 511.7,
    "lift": -85.2,
    "at3d": null
   },
   "drift-reach": {
-   "x": 163.6,
-   "y": 382,
+   "x": 193.5,
+   "y": 516.4,
    "lift": -43,
    "at3d": null
   },
   "keep-carriage": {
-   "x": 161.6,
-   "y": 467.4,
+   "x": 231.2,
+   "y": 581.3,
    "lift": -83.8,
    "at3d": null
   },
   "drift-chance": {
-   "x": 261.9,
-   "y": 500.2,
+   "x": 327.1,
+   "y": 554.3,
    "lift": -61.9,
    "at3d": null
   },
   "drift-gift-repaid": {
-   "x": 297.2,
-   "y": 553.1,
+   "x": 375.4,
+   "y": 582.8,
    "lift": -93.4,
    "at3d": null
   },
@@ -340,26 +328,26 @@
    "at3d": null
   },
   "throwables": {
-   "x": 346.8,
-   "y": 290.3,
+   "x": 320.2,
+   "y": 307.8,
    "lift": 50.7,
    "at3d": null
   },
   "teleport-player": {
-   "x": 293.5,
-   "y": 180.4,
+   "x": 240.3,
+   "y": 215.4,
    "lift": 113.9,
    "at3d": null
   },
   "convert-mob": {
-   "x": 274.7,
-   "y": 141.7,
+   "x": 212.1,
+   "y": 182.9,
    "lift": 79.4,
    "at3d": null
   },
   "summon-lightning": {
-   "x": 242.7,
-   "y": 75.7,
+   "x": 164.1,
+   "y": 127.5,
    "lift": 80.5,
    "at3d": null
   }

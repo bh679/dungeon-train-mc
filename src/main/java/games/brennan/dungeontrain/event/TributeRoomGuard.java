@@ -8,6 +8,8 @@ import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -15,6 +17,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.ContainerEntity;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
+import net.minecraft.world.item.ArmorStandItem;
+import net.minecraft.world.item.HangingEntityItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,6 +29,8 @@ import net.minecraft.world.phys.HitResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
+import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -33,7 +41,8 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
  *
  * <ul>
  *   <li><b>On the live train</b> (a pair that rolled somebody's room, {@link TributeRoomRegistry}): look
- *       only. Nobody breaks, places, pours, takes from a chest or knocks a frame down — except that its
+ *       only. Nobody breaks, places, pours, takes from a chest or knocks a frame down (nor does an
+ *       arrow, blast, fire or mob) — except that its
  *       owner may place blocks into its empty space and take out again the ones they placed, never what
  *       was already there. What they build is saved to their room ({@link TributeRoomLiveEdits}).</li>
  *   <li><b>In a death visit</b> ({@link TributeRoomVisitSessions}): build freely, but the TV stays — it is
@@ -180,7 +189,10 @@ public final class TributeRoomGuard {
         }
     }
 
-    /** Opening a chest, barrel, furnace, hopper — any block that holds items — is taking from it. */
+    /**
+     * Opening a chest, barrel, furnace, hopper — any block that holds items — is taking from it. Hanging a
+     * frame or painting, or standing up an armour stand, adds decor the room never saves.
+     */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (quiet() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
@@ -188,7 +200,9 @@ public final class TributeRoomGuard {
         if (!lookOnly(level, player, pos)) return;
         BlockState state = level.getBlockState(pos);
         boolean container = state.hasBlockEntity() && level.getBlockEntity(pos) instanceof Container;
-        if (!container && !TvBlocks.isTelevision(state)) return;
+        boolean decorItem = event.getItemStack().getItem() instanceof HangingEntityItem
+            || event.getItemStack().getItem() instanceof ArmorStandItem;
+        if (!container && !decorItem && !TvBlocks.isTelevision(state)) return;
         event.setCanceled(true);
         refuse(player, pos, false);
     }
@@ -209,6 +223,15 @@ public final class TributeRoomGuard {
     /** Frames, paintings and stands are part of the room too. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (quiet() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!decor(event.getTarget()) || !lookOnly(level, player, event.getTarget().blockPosition())) return;
+        event.setCanceled(true);
+        refuse(player, event.getTarget().blockPosition(), false);
+    }
+
+    /** An armour stand's gear comes off through the aimed interaction, not the plain one. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onEntityInteractAt(PlayerInteractEvent.EntityInteractSpecific event) {
         if (quiet() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof ServerPlayer player)) return;
         if (!decor(event.getTarget()) || !lookOnly(level, player, event.getTarget().blockPosition())) return;
         event.setCanceled(true);
@@ -238,7 +261,44 @@ public final class TributeRoomGuard {
             TvBlocks.isTelevision(level.getBlockState(pos))));
     }
 
+    /**
+     * Whether a hit on a room's decor is turned away: anything in a live room, whatever threw it — an arrow,
+     * a blast, fire, a mob — except what gets past invulnerability anywhere (the void, {@code /kill}).
+     */
+    static boolean sparedFromHarm(boolean inLiveTributeRoom, boolean bypassesInvulnerability) {
+        return inLiveTributeRoom && !bypassesInvulnerability;
+    }
+
+    /**
+     * A frame, painting, stand, minecart or boat in a live room drops nothing, because nothing breaks it.
+     * (Riding a plain cart or boat stays allowed; only storage ones count as {@link #decor}.)
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onInvulnerabilityCheck(EntityInvulnerabilityCheckEvent event) {
+        if (event.isInvulnerable() || TributeRoomRegistry.isEmpty()) return;
+        Entity entity = event.getEntity();
+        if (!(decor(entity) || entity instanceof VehicleEntity) || !(entity.level() instanceof ServerLevel level)) return;
+        DamageSource source = event.getSource();
+        if (sparedFromHarm(live(level, entity.blockPosition()), source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))) {
+            event.setInvulnerable(true);
+        }
+    }
+
+    /** Whether a frame or painting stays hung whatever its wall check says: it is in a live room. */
+    public static boolean keepsHanging(Entity entity) {
+        return !TributeRoomRegistry.isEmpty() && entity.level() instanceof ServerLevel level
+            && live(level, entity.blockPosition());
+    }
+
+    /** A mob in a live room takes nothing from it: no enderman lifting blocks, no zombie breaking doors. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onMobGriefing(EntityMobGriefingEvent event) {
+        if (TributeRoomRegistry.isEmpty() || !(event.getEntity().level() instanceof ServerLevel level)) return;
+        if (live(level, event.getEntity().blockPosition())) event.setCanGrief(false);
+    }
+
+    /** What a room holds besides its blocks: frames, paintings, stands, and carts or boats with storage. */
     private static boolean decor(Entity entity) {
-        return entity instanceof HangingEntity || entity instanceof ArmorStand;
+        return entity instanceof HangingEntity || entity instanceof ArmorStand || entity instanceof ContainerEntity;
     }
 }
