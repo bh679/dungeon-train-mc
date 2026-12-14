@@ -166,9 +166,12 @@ public final class LiveFeedEvents {
         return !devBuild && freePlay;
     }
 
-    /** {@link #streamBlocked(boolean, boolean)} for {@code player} now; also the gift backstop ({@code LiveGiftServer}). */
+    /**
+     * {@link #streamBlocked(boolean, boolean)} for {@code player} now; also the gift backstop ({@code LiveGiftServer}).
+     * A perks test world may stream: its claim is marked off the record, so the relay keeps it off the boards.
+     */
     static boolean streamBlocked(ServerPlayer player) {
-        return streamBlocked(DungeonTrain.isDevBuild(), RunIntegrity.isCheated(player)) || RunIntegrity.isOffRecordWorld();
+        return streamBlocked(DungeonTrain.isDevBuild(), RunIntegrity.isCheated(player));
     }
 
     /** Once a second, end the stream of a streamer whose run has turned Free Play. */
