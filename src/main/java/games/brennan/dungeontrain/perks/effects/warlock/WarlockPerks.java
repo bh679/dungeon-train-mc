@@ -33,6 +33,8 @@ public final class WarlockPerks {
     static final double COOLDOWN_FALLOFF = 0.9;
     static final double CONVERT_SECONDS = 15.0;
     static final double CONVERT_COOLDOWN_SECONDS = 120.0;
+    /** Max health a converted mob gains per point, as a share of its base. */
+    static final double CONVERT_HEALTH_PER_RANK = 0.2;
     /** The thinnest a bolt is drawn, against a vanilla one. */
     static final double MIN_BOLT_THICKNESS = 0.25;
     /** How far Summon Lightning reaches, in blocks. */
@@ -72,6 +74,7 @@ public final class WarlockPerks {
         PerkStats.registerStepped(SUMMON_LIGHTNING, "cost_chance", r -> lightningCostPercent(r) >= 100.0 ? null
             : PerkStats.num(lightningCostPercent(r), Unit.PERCENT));
         PerkStats.register(CONVERT_MOB, "duration", r -> PerkStats.num(convertTicks(r) / 20.0, Unit.SECONDS));
+        PerkStats.register(CONVERT_MOB, "health", r -> PerkStats.plus(convertHealthBonus(r) * 100.0, Unit.PERCENT));
         PerkStats.register(CONVERT_MOB, "cooldown", r -> PerkStats.num(convertCooldownTicks(r) / 20.0, Unit.SECONDS));
     }
 
@@ -244,6 +247,11 @@ public final class WarlockPerks {
     public static int convertTicks(int rank) {
         if (rank <= 0) return 0;
         return (int) Math.round(oneDecimal(CONVERT_SECONDS * Math.sqrt(rank)) * 20.0);
+    }
+
+    /** Extra max health a converted mob gets, as a share of its base: +20% a point. */
+    public static double convertHealthBonus(int rank) {
+        return rank <= 0 ? 0.0 : CONVERT_HEALTH_PER_RANK * rank;
     }
 
     /** Cooldown after converting, in ticks: 120 s, 10% less a point, to one decimal, never under 0.1 s. */

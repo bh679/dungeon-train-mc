@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.perks.effects.warlock;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerkAttributeModifiers;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.core.particles.ParticleTypes;
@@ -14,6 +15,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -43,7 +46,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * turns back. One converted mob per player at a time; a new one releases the last. Then the perk rests
  * for {@link WarlockPerks#convertCooldownTicks}.
  *
- * <p>Bosses, raid captains, PlayerMobs (Echoes included) and tamed mobs can't be converted. The mob
+ * <p>While converted it has {@link WarlockPerks#convertHealthBonus} more max health, its health raised
+ * in step; turning back takes the bonus away again.</p>
+ *
+ * <p>Bosses, mobs with a boss bar ({@link BossBarMobs}), raid captains, PlayerMobs (Echoes included) and
+ * tamed mobs can't be converted. The mob
  * carries its conversion in its persistent data ({@link #TAG}: owner, end time), so it survives a save;
  * live conversions are also kept in {@link #ACTIVE} for the once-a-second retarget pass.</p>
  *
@@ -101,9 +108,10 @@ public final class ConvertMobEvents {
             && Perks.rank(player, WarlockPerks.CONVERT_MOB) > 0;
     }
 
-    /** Not a boss, a raid captain, a PlayerMob or someone's pet. */
+    /** Not a boss, a boss-bar mob, a raid captain, a PlayerMob or someone's pet. */
     static boolean convertible(Mob mob) {
         if (mob.getType().is(Tags.EntityTypes.BOSSES)) return false;
+        if (BossBarMobs.hasBossBar(mob)) return false;
         if (mob instanceof WitherBoss || mob instanceof EnderDragon || mob instanceof Warden || mob instanceof ElderGuardian) {
             return false;
         }
@@ -135,6 +143,7 @@ public final class ConvertMobEvents {
         ACTIVE.put(mob.getUUID(), (ServerLevel) mob.level());
         data.putUUID(LAST_KEY, mob.getUUID());
         data.putLong(COOLDOWN_KEY, now + WarlockPerks.convertCooldownTicks(rank));
+        setHealthBonus(mob, WarlockPerks.convertHealthBonus(rank));
         games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects.sync(player);
         mob.setTarget(null);
         mob.setLastHurtByMob(null);
@@ -152,9 +161,23 @@ public final class ConvertMobEvents {
     }
 
     private static void turnBack(Mob mob) {
+        setHealthBonus(mob, 0.0);
         mob.getPersistentData().remove(TAG);
         ACTIVE.remove(mob.getUUID());
         mob.setTarget(null);
+    }
+
+    /**
+     * Sets the converted mob's max-health bonus (a share of its base; 0 removes it), keeping the share
+     * of health it has: a half-health zombie stays at half. Saved with the mob, so it holds over a reload.
+     */
+    private static void setHealthBonus(Mob mob, double share) {
+        float before = mob.getMaxHealth();
+        float fraction = before > 0f ? mob.getHealth() / before : 1f;
+        PerkAttributeModifiers.apply(mob, Attributes.MAX_HEALTH, WarlockPerks.CONVERT_MOB, share,
+            AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        float after = mob.getMaxHealth();
+        if (after != before) mob.setHealth(Math.min(after, Math.max(Float.MIN_VALUE, fraction * after)));
     }
 
     /** True while {@code entity} fights for someone. */

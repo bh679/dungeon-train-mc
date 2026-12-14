@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.perks.effects.lover;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.PerkOverflow;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.core.particles.ParticleTypes;
@@ -11,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -18,6 +20,9 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -31,8 +36,10 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -40,7 +47,7 @@ import java.util.UUID;
  * Spare Enemies (Lover, tier 3): a hit of yours that leaves a hostile mob alive under the flee line
  * ({@link SpareEnemiesMath}) spares it. It pays the XP a kill would have, once, drops its target, runs
  * from you with Speed, and after {@link SpareEnemiesMath#FLEE_TICKS} (or once far away) vanishes. No
- * loot; it is not a kill. Bosses, PlayerMobs and Echoes are never spared.
+ * loot table; it is not a kill. It may drop items it holds or wears ({@link SpareEnemiesMath#dropChancePercent}). Bosses, PlayerMobs and Echoes are never spared.
  *
  * <p>The spared mark is on the mob's persistent data, so a mob saved and reloaded mid-flight vanishes
  * when it loads, and a spared mob killed while fleeing drops no XP a second time.</p>
@@ -65,7 +72,7 @@ public final class SpareEnemiesEffects {
         int rank = Perks.rank(player, LoverPerkIds.SPARE_ENEMIES);
         if (rank <= 0 || !canSpare(mob)) return;
         if (!SpareEnemiesMath.spares(mob.getHealth(), mob.getMaxHealth(), rank)) return;
-        spare(mob, player);
+        spare(mob, player, rank);
     }
 
     /** Hostile, not a boss, not a PlayerMob or Echo, not already spared. */
@@ -81,7 +88,7 @@ public final class SpareEnemiesEffects {
         return entity.getPersistentData().contains(SPARED_TAG);
     }
 
-    private static void spare(Mob mob, ServerPlayer player) {
+    private static void spare(Mob mob, ServerPlayer player, int rank) {
         ServerLevel level = (ServerLevel) mob.level();
         int xp = EventHooks.getExperienceDrop(mob, player, mob.getExperienceReward(level, player));
         if (xp > 0) ExperienceOrb.award(level, mob.position(), xp);
@@ -92,7 +99,31 @@ public final class SpareEnemiesEffects {
         mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, SpareEnemiesMath.FLEE_TICKS, 0));
         FLEEING.put(mob.getUUID(), new Flight(mob, player.getUUID(), level.getGameTime() + SpareEnemiesMath.FLEE_TICKS));
         run(mob, player.position());
-        LOGGER.debug("[DT-Perks] {} spared {} ({} xp)", player.getGameProfile().getName(), mob.getType(), xp);
+        int dropped = dropItems(mob, PerkOverflow.rollSteps(SpareEnemiesMath.dropChancePercent(rank), mob.getRandom()));
+        LOGGER.debug("[DT-Perks] {} spared {} ({} xp, {} item(s))", player.getGameProfile().getName(), mob.getType(), xp, dropped);
+    }
+
+    /**
+     * Drops up to {@code count} of the items the mob holds or wears, each picked at random from what is
+     * left; curse-of-vanishing gear stays put, as it would on a death. Returns how many dropped.
+     */
+    static int dropItems(Mob mob, int count) {
+        List<EquipmentSlot> held = new ArrayList<>();
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack stack = mob.getItemBySlot(slot);
+            if (!stack.isEmpty() && !EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) {
+                held.add(slot);
+            }
+        }
+        int dropped = 0;
+        while (dropped < count && !held.isEmpty()) {
+            EquipmentSlot slot = held.remove(mob.getRandom().nextInt(held.size()));
+            ItemStack stack = mob.getItemBySlot(slot);
+            mob.setItemSlot(slot, ItemStack.EMPTY);
+            mob.spawnAtLocation(stack);
+            dropped++;
+        }
+        return dropped;
     }
 
     @SubscribeEvent

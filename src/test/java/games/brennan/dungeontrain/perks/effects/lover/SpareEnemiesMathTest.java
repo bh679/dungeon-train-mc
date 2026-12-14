@@ -42,4 +42,13 @@ final class SpareEnemiesMathTest {
         assertFalse(SpareEnemiesMath.spares(0.0F, 20.0F, 5));
         assertFalse(SpareEnemiesMath.spares(1.0F, 20.0F, 0));
     }
+
+    @Test
+    void dropChanceIsAQuarterAPointUncapped() {
+        assertEquals(0, SpareEnemiesMath.dropChancePercent(0));
+        assertEquals(25, SpareEnemiesMath.dropChancePercent(1));
+        assertEquals(100, SpareEnemiesMath.dropChancePercent(4));
+        assertEquals(150, SpareEnemiesMath.dropChancePercent(6));
+        assertEquals(0, SpareEnemiesMath.dropChancePercent(-2));
+    }
 }

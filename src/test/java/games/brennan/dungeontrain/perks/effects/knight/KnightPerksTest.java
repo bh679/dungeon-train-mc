@@ -55,8 +55,8 @@ class KnightPerksTest {
         RandomSource random = RandomSource.create(42L);
         for (int i = 0; i < 1000; i++) {
             assertEquals(1f, KnightPerks.rollCritMultiplier(0, random));
-            assertEquals(1.5f, KnightPerks.rollCritMultiplier(100, random));
-            float m = KnightPerks.rollCritMultiplier(101, random);
+            assertEquals(1.5f, KnightPerks.rollCritMultiplier(25, random));
+            float m = KnightPerks.rollCritMultiplier(26, random);
             assertTrue(m == 1.5f || m == 2f);
         }
     }

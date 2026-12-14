@@ -213,4 +213,28 @@ class WarlockPerksTest {
         assertTrue(!WarlockPerks.tooWeakToCast(1, 9f));
         assertTrue(!WarlockPerks.tooWeakToCast(193, 0.5f)); // a 50% chance never refuses
     }
+
+    @Test
+    void convertedMobGainsAFifthOfItsHealthAPoint() {
+        assertEquals(0.0, WarlockPerks.convertHealthBonus(0));
+        assertEquals(0.2, WarlockPerks.convertHealthBonus(1), 1e-9);
+        assertEquals(1.0, WarlockPerks.convertHealthBonus(5), 1e-9);
+        assertEquals(2.0, WarlockPerks.convertHealthBonus(10), 1e-9);
+    }
+
+    @Test
+    void aClassHoldingABossEventCountsAsABossBarMob() {
+        assertTrue(BossBarMobs.scan(WithBar.class));
+        assertTrue(!BossBarMobs.scan(WithoutBar.class));
+    }
+
+    @SuppressWarnings("unused")
+    private static final class WithBar {
+        private net.minecraft.server.level.ServerBossEvent bar;
+    }
+
+    @SuppressWarnings("unused")
+    private static final class WithoutBar {
+        private int health;
+    }
 }
