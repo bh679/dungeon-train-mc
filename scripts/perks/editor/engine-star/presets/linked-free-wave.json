@@ -6,7 +6,7 @@
  "notes": [],
  "problems": [],
  "gaps": {
-  "flat": 31.1,
+  "flat": 39.2,
   "solid": 17.5
  },
  "perks": {
@@ -20,12 +20,6 @@
    "x": 330.9,
    "y": 121.8,
    "lift": 84.1,
-   "at3d": null
-  },
-  "live-eye-safe-duration": {
-   "x": 378,
-   "y": 192.9,
-   "lift": 66.5,
    "at3d": null
   },
   "vote-weight": {
@@ -350,12 +344,6 @@
    "x": 215.2,
    "y": 197.6,
    "lift": 341.6,
-   "at3d": null
-  },
-  "extra-journal": {
-   "x": 328.9,
-   "y": 218.3,
-   "lift": 79.3,
    "at3d": null
   }
  },

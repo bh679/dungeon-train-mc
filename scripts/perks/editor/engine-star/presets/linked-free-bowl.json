@@ -6,8 +6,8 @@
  "notes": [],
  "problems": [],
  "gaps": {
-  "flat": 31.1,
-  "solid": 26
+  "flat": 39.2,
+  "solid": 30.7
  },
  "perks": {
   "stackable-book-quill": {
@@ -20,12 +20,6 @@
    "x": 330.9,
    "y": 121.8,
    "lift": 116.6,
-   "at3d": null
-  },
-  "live-eye-safe-duration": {
-   "x": 378,
-   "y": 192.9,
-   "lift": 87.4,
    "at3d": null
   },
   "vote-weight": {
@@ -350,12 +344,6 @@
    "x": 215.2,
    "y": 197.6,
    "lift": 311.6,
-   "at3d": null
-  },
-  "extra-journal": {
-   "x": 328.9,
-   "y": 218.3,
-   "lift": 60.3,
    "at3d": null
   }
  },
