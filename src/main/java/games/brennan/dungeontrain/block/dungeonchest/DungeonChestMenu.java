@@ -226,12 +226,27 @@ public class DungeonChestMenu extends AbstractContainerMenu {
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
         if (slotId == EMERALD_SLOT && clickType == ClickType.SWAP) {
             swapEmeralds(player.getInventory(), button);
+        } else if (slotId == EMERALD_SLOT && clickType == ClickType.PICKUP && !getCarried().isEmpty()) {
+            depositCarried(button);
         } else {
             super.clicked(slotId, button, clickType, player);
         }
         if (player instanceof ServerPlayer serverPlayer && profile != null && emeralds != lastSavedEmeralds) {
             save(serverPlayer);
         }
+    }
+
+    /**
+     * Something held clicked onto the emerald slot: emeralds bank, all of them on a left click, one on a right
+     * click, however many are banked; anything else does nothing. (Vanilla would swap an emerald with other
+     * components, a renamed one, for the bank's whole stack.)
+     */
+    private void depositCarried(int button) {
+        ItemStack carried = getCarried();
+        if (!DungeonChestEmeralds.banks(carried) || (button != 0 && button != 1)) return;
+        int amount = button == 0 ? carried.getCount() : 1;
+        setEmeralds(emeralds() + amount);
+        setCarried(carried.copyWithCount(carried.getCount() - amount));
     }
 
     /**
