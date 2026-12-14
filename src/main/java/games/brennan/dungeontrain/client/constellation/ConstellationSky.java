@@ -266,8 +266,14 @@ public final class ConstellationSky {
         RenderSystem.setProjectionMatrix(projection, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
         try {
             // 0. The tear's mask of solid blocks, before the cloud pass below clears the cloud marks.
-            // Not under a pack: the tear's own FBO and custom shader get their writes latched off by Iris.
-            boolean tear = blocks && !shaders && edge.soft() && crackPlaying() && ConstellationTearMask.beginMask();
+            // Under a pack Iris latches writes off for the tear's own shader until its final pass is
+            // done, so the frame's depth is kept now and the whole tear drawn at AFTER_LEVEL instead.
+            boolean torn = blocks && edge.soft() && crackPlaying();
+            boolean tear = torn && !shaders && ConstellationTearMask.beginMask(false);
+            if (torn && shaders && ConstellationTearMask.captureDepth()) {
+                lateTear = new LateTear(new Matrix4f(view), new Matrix4f(projection), cam, partialTick,
+                    alpha * crackReveal());
+            }
             RenderSystem.enableDepthTest();
             RenderSystem.depthMask(false);
             GL11.glDepthRange(1.0, 1.0);
@@ -358,6 +364,43 @@ public final class ConstellationSky {
             GL11.glDepthRange(0.0, 1.0);
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.restoreProjectionMatrix();
+            modelView.popMatrix();
+            RenderSystem.applyModelViewMatrix();
+        }
+    }
+
+    /** What the weather stage kept for {@link #drawLateTear}, under a shader pack; null when nothing. */
+    private record LateTear(Matrix4f view, Matrix4f projection, net.minecraft.world.phys.Vec3 cam,
+                            float partialTick, float alpha) {}
+
+    private static LateTear lateTear;
+
+    /**
+     * Under a shader pack, after Iris' final pass ({@code AFTER_LEVEL}): the tear along the hidden
+     * blocks, against the depth {@link ConstellationTearMask#captureDepth} kept at the weather stage.
+     * Draws nothing on a frame the patch didn't ask for one.
+     */
+    static void drawLateTear() {
+        LateTear t = lateTear;
+        lateTear = null;
+        if (t == null) return;
+        org.joml.Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.identity();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.backupProjectionMatrix();
+        RenderSystem.setProjectionMatrix(t.projection(), com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
+        try {
+            if (ConstellationTearMask.beginMask(true)) {
+                drawBlockTear(t.view(), t.projection(), subLevels(), t.cam(), t.partialTick(), t.alpha());
+            }
+        } finally {
+            GL11.glDepthRange(0.0, 1.0);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.depthMask(true);
+            RenderSystem.colorMask(true, true, true, true);
             RenderSystem.enableCull();
             RenderSystem.restoreProjectionMatrix();
             modelView.popMatrix();
