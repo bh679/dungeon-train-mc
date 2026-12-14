@@ -4,6 +4,8 @@ import games.brennan.dungeontrain.editor.ContainerContentsPool;
 import games.brennan.dungeontrain.editor.VaultLoot;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.AxeItem;
@@ -112,7 +114,10 @@ public final class DungeonChestSlots {
         return equipable != null && equipable.getEquipmentSlot() == slot;
     }
 
-    /** Swords, axes, tridents, maces, bows, crossbows, arrows, shields and totems. */
+    /** Spears: VanillaBackport's (wooden to netherite) and any other mod's that joins the tag. */
+    static final TagKey<Item> SPEARS = ItemTags.create(ResourceLocation.withDefaultNamespace("spears"));
+
+    /** Swords, axes, spears, tridents, maces, bows, crossbows, arrows, shields and totems. */
     static boolean isWeapon(ItemStack stack) {
         Item item = stack.getItem();
         return item instanceof SwordItem
@@ -122,6 +127,7 @@ public final class DungeonChestSlots {
             || item instanceof ProjectileWeaponItem
             || item instanceof ArrowItem
             || item instanceof ShieldItem
+            || stack.is(SPEARS)
             || stack.canPerformAction(ItemAbilities.SWORD_SWEEP)
             || stack.canPerformAction(ItemAbilities.SHIELD_BLOCK)
             || isTotem(stack);
