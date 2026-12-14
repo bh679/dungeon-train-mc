@@ -88,6 +88,8 @@ public final class ConstellationSkyControls {
             useReleased = false; // held through the eat: not fresh again until let go
             return false;
         }
+        // a player's first point stays in front of them until it goes into a perk
+        if (games.brennan.dungeontrain.client.perks.FirstPerkLock.holds()) return false;
         if (!ConstellationClient.GAZE.click(false)) return false;
         if (event.isAttack()) attackReleased = false;
         else useReleased = false;

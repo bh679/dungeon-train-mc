@@ -299,15 +299,9 @@ public final class PerksScreen extends Screen {
         else super.onClose();
     }
 
-    /**
-     * A player's first cosmic apple point: the menu stays open until it goes into a perk. Only when a
-     * perk can take it (one unlocked, the point affordable); a player with nothing unlocked yet can
-     * close it as ever.
-     */
+    /** A player's first cosmic apple point: the menu stays open until it goes into a perk ({@link FirstPerkLock}). */
     private boolean lockedOpen() {
-        return fromApple && death == null && !skyOnly && spentAt == 0
-            && last != null && last.canAffordRank() && !last.unlocked().isEmpty()
-            && games.brennan.dungeontrain.client.SeenOnceMarker.firstPerkActivation().isFirstEver();
+        return fromApple && death == null && !skyOnly && spentAt == 0 && FirstPerkLock.holds();
     }
 
     /** The death menu takes no input while it is still building up. */
@@ -496,9 +490,6 @@ public final class PerksScreen extends Screen {
             }
         }
         if (skyOnly) followMenuChoice(now, ms);
-        if (firstSnapshot && death == null && !skyOnly && now.ranksBought() > 0) {
-            games.brennan.dungeontrain.client.SeenOnceMarker.firstPerkActivation().markSeen();
-        }
         firstSnapshot = false;
         last = now;
         return now;
