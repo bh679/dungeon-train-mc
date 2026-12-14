@@ -27,9 +27,9 @@ class HackReportFlowTest {
     }
 
     @Test
-    @DisplayName("Dupe and Command skip When")
+    @DisplayName("Dupe, Command and Other skip When")
     void dupeAndCommandSkipWhen() {
-        for (String how : new String[] {"dupe", "command"}) {
+        for (String how : new String[] {"dupe", "command", "other"}) {
             HackReportFlow f = fresh().withCategory("item").withFound(how);
             assertEquals(Step.COMMENT, f.next(Step.FOUND));
             assertEquals(Step.FOUND, f.prev(Step.COMMENT, true));
