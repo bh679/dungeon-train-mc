@@ -158,7 +158,7 @@ public final class ModCreativeTabs {
      *   <li>Vista's Television ({@link #VISTA_TELEVISION}) — shows the Live Feed by itself.</li>
      *   <li>Perk items, shown once {@link #perkItemsVisible} says so: the cosmic apple set, the
      *       Dungeon Vault ({@link VaultLoot#GREEN_PREFAB}, a vault carrying that loot prefab) and its
-     *       Dungeon Trial Key, the Dungeon Chest, the Tribute Vault ({@link VaultLoot#TRIBUTE_PREFAB}), Tribute Key and Tribute Chest.</li>
+     *       Dungeon Trial Key, the Dungeon Chest, the Tribute Vault ({@link VaultLoot#TRIBUTE_PREFAB}) and Tribute Chest.</li>
      * </ul>
      */
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> NARRATIVE = TABS.register(
@@ -206,7 +206,7 @@ public final class ModCreativeTabs {
                     rows.row().add(vaultStack(VaultLoot.GREEN_PREFAB, "item.dungeontrain.dungeon_vault"))
                         .add(ModItems.DUNGEON_TRIAL_KEY.get()).add(ModBlocks.DUNGEON_CHEST_ITEM.get()).gap()
                         .add(vaultStack(VaultLoot.TRIBUTE_PREFAB, "item.dungeontrain.tribute_vault"))
-                        .add(ModItems.TRIBUTE_KEY.get()).add(ModBlocks.TRIBUTE_CHEST_ITEM.get());
+                        .add(ModBlocks.TRIBUTE_CHEST_ITEM.get());
                 }
                 rows.finish();
             })

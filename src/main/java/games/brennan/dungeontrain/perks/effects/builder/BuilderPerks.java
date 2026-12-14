@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Declares the Builder's built perks. Drift Gift Repaid is live ({@link DriftGiftPayout},
- * {@link DriftGiftContainerEvents}), and so is Bonus Blocks ({@link BonusBlocksEvents}). Own Carriage Return and Drift Chance stay Coming soon through
+ * {@link DriftGiftContainerEvents}), and so is Bonus Blocks ({@link BonusBlocksEvents}). Own Carriage Return stays Coming soon through
  * {@code BuiltPerks.LOCKED}; Own Carriage Return's first build waits on its redesign (pick whether
  * drifting carriages favour your own builds or other players') and is not in this tree.
  */

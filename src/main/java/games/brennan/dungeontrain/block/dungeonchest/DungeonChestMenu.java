@@ -60,8 +60,7 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         ResourceLocation.withDefaultNamespace("item/empty_slot_hoe"),
         emptyIcon("empty_slot_trial_key"),
         emptyIcon("empty_slot_ominous_trial_key"),
-        emptyIcon("empty_slot_dungeon_trial_key"),
-        emptyIcon("empty_slot_tribute_key"));
+        emptyIcon("empty_slot_dungeon_trial_key"));
 
     /** The emerald slot's outline when nothing is banked, drawn by the screen. */
     public static final ResourceLocation EMPTY_EMERALD_ICON = emptyIcon("empty_slot_emerald");
@@ -92,7 +91,14 @@ public class DungeonChestMenu extends AbstractContainerMenu {
         SimpleContainer chest = new SimpleContainer(CHEST_SLOTS);
         DungeonChestStore.Chest kept = DungeonChestStore.DEFAULT.load(player.getUUID(), profile, player.registryAccess());
         for (int i = 0; i < CHEST_SLOTS; i++) chest.setItem(i, kept.items().get(i));
-        return new DungeonChestMenu(id, inventory, chest, kept.emeralds(), blockEntity, profile);
+        DungeonChestMenu menu = new DungeonChestMenu(id, inventory, chest, kept.emeralds(), blockEntity, profile);
+        if (!kept.spill().isEmpty() && player instanceof ServerPlayer sp) {
+            // What the retired Tribute Key slot held that the Trial Key slot couldn't take: to the player,
+            // and the chest saved without it.
+            for (ItemStack stack : kept.spill()) inventory.placeItemBackInInventory(stack.copy());
+            menu.save(sp);
+        }
+        return menu;
     }
 
     private DungeonChestMenu(int id, Inventory inventory, Container chest, long emeralds,

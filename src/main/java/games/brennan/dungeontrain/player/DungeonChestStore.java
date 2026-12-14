@@ -53,11 +53,26 @@ public final class DungeonChestStore {
     static final String TAG_SLOT = "Slot";
     static final String TAG_EMERALDS = "Emeralds";
 
-    /** One kept chest: its {@link DungeonChestSlots#SIZE} stacks and its emeralds, which have no limit. */
-    public record Chest(List<ItemStack> items, long emeralds) {
+    /**
+     * The slot the Tribute Key had (2026-12-09 to 12-14). Saved Tribute Keys load as Trial Keys (an item
+     * alias in {@code ModItems}), so what a chest kept there moves into the Trial Key slot on load.
+     */
+    static final int RETIRED_TRIBUTE_SLOT = 12;
+    static final int TRIAL_KEY_SLOT = DungeonChestSlots.FIRST_KEY_SLOT;
+
+    /**
+     * One kept chest: its {@link DungeonChestSlots#SIZE} stacks and its emeralds, which have no limit.
+     * {@code spill} is what a retired slot held that no slot could take: the menu hands it to the player.
+     */
+    public record Chest(List<ItemStack> items, long emeralds, List<ItemStack> spill) {
         public Chest {
             items = List.copyOf(items);
             emeralds = Math.max(0, emeralds);
+            spill = List.copyOf(spill);
+        }
+
+        public Chest(List<ItemStack> items, long emeralds) {
+            this(items, emeralds, List.of());
         }
 
         /** Nothing kept. */
@@ -148,22 +163,50 @@ public final class DungeonChestStore {
 
     /** The chest one tag holds. */
     static Chest chestFrom(CompoundTag chest, HolderLookup.Provider registries) {
-        return new Chest(itemsFrom(chest, registries), chest.getLong(TAG_EMERALDS));
+        List<ItemStack> spill = new ArrayList<>();
+        return new Chest(itemsFrom(chest, registries, spill), chest.getLong(TAG_EMERALDS), spill);
     }
 
     /** The stacks one chest's tag holds. */
-    static List<ItemStack> itemsFrom(CompoundTag chest, HolderLookup.Provider registries) {
+    static List<ItemStack> itemsFrom(CompoundTag chest, HolderLookup.Provider registries, List<ItemStack> spill) {
         List<ItemStack> out = new ArrayList<>(DungeonChestSlots.SIZE);
         for (int i = 0; i < DungeonChestSlots.SIZE; i++) out.add(ItemStack.EMPTY);
         ListTag items = chest.getList(TAG_ITEMS, Tag.TAG_COMPOUND);
         for (int i = 0; i < items.size(); i++) {
             CompoundTag entry = items.getCompound(i);
             int slot = entry.getInt(TAG_SLOT);
+            if (slot == RETIRED_TRIBUTE_SLOT) {
+                ItemStack stack = parse(registries, entry);
+                if (!stack.isEmpty()) spill.add(stack);
+                continue;
+            }
             if (slot < 0 || slot >= DungeonChestSlots.SIZE) continue;
             ItemStack stack = parse(registries, entry);
             if (!stack.isEmpty()) out.set(slot, stack);
         }
+        mergeRetired(out, spill);
         return out;
+    }
+
+    /**
+     * Moves what {@code spill} holds into the Trial Key slot: into an empty one, or onto the same item up to
+     * its stack size. What is left stays in {@code spill}.
+     */
+    static void mergeRetired(List<ItemStack> items, List<ItemStack> spill) {
+        for (int i = 0; i < spill.size(); i++) {
+            ItemStack moving = spill.get(i);
+            ItemStack held = items.get(TRIAL_KEY_SLOT);
+            if (held.isEmpty()) {
+                items.set(TRIAL_KEY_SLOT, moving);
+                spill.remove(i--);
+            } else if (ItemStack.isSameItemSameComponents(held, moving)) {
+                int moved = Math.min(moving.getCount(), held.getMaxStackSize() - held.getCount());
+                if (moved <= 0) continue;
+                items.set(TRIAL_KEY_SLOT, held.copyWithCount(held.getCount() + moved));
+                if (moved == moving.getCount()) spill.remove(i--);
+                else spill.set(i, moving.copyWithCount(moving.getCount() - moved));
+            }
+        }
     }
 
     /** A copy of {@code root} with {@code profile}'s chest replaced by {@code chest}. */

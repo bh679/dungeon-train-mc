@@ -597,7 +597,7 @@
    "id": "drift-chance",
    "cls": "cbuilder",
    "name": "Drift Chance",
-   "desc": "More drifting carriages roll into your train each band",
+   "desc": "More drifting carriages roll into your train.",
    "x": 201.5,
    "y": 454.8,
    "at3d": [
