@@ -46124,6 +46124,55 @@
       "released": true,
       "released_in": "v0.2397.0",
       "released_at": "2026-12-14T08:46:55Z"
+    },
+    {
+      "id": "hide-two-advancements-until-earned",
+      "version": "0.2399.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "advancements"
+      ],
+      "title": "Advancement tweak",
+      "summary": "A couple of advancements now stay a secret until you earn them.",
+      "highlights": [],
+      "pr": 3322,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2400.0",
+      "released_at": "2026-12-14T09:28:04Z"
+    },
+    {
+      "id": "something-secret-3319",
+      "version": "0.2398.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Loose ends",
+      "summary": "Something loose drifts a little closer than before.",
+      "highlights": [],
+      "pr": 3319,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2400.0",
+      "released_at": "2026-12-14T09:28:04Z"
+    },
+    {
+      "id": "something-secret-3321",
+      "version": "0.2400.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Something quietly rearranged",
+      "summary": "The developer tidied away something secret, and handed back what it held.",
+      "highlights": [],
+      "pr": 3321,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2400.0",
+      "released_at": "2026-12-14T09:28:04Z"
     }
   ]
 }
