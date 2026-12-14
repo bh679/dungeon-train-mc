@@ -163,6 +163,9 @@
     3320,
     3319,
     3321,
+    3325,
+    3324,
+    3323,
     3326
   ],
   "entries": [
@@ -325,6 +328,9 @@
     "perks-test-world-live-eye",
     "drift-chance-perk",
     "trial-keys-open-tribute-vaults",
+    "tribute-room-exit-survey",
+    "advancement-points-beside-star",
+    "first-perk-point-waits",
     "perk-sky-hides-blocks-with-shaders"
   ]
 }

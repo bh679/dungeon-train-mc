@@ -12,9 +12,11 @@ public final class HackFound {
 
     public static final String CARRIAGE = "carriage";
     public static final String ECHO = "echo";
+    /** None of the above: the comment that follows says how. */
+    public static final String OTHER = "other";
 
     /** "How did you find it?", in the order the screen shows them. */
-    public static final List<String> HOW = List.of("dupe", "command", CARRIAGE, ECHO);
+    public static final List<String> HOW = List.of("dupe", "command", CARRIAGE, ECHO, OTHER);
     /** "When?", in the order the screen shows them. */
     public static final List<String> WHEN = List.of("just_now", "session", "today", "before");
 

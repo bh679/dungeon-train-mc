@@ -52,4 +52,16 @@ class HackOutcomeTest {
         assertEquals("", out.get(1).message());
         assertEquals("", out.get(2).message());
     }
+
+    @Test
+    void readsDetectedOnlyWhenTrue() {
+        List<HackOutcome> out = HackOutcome.parse("{\"outcomes\":["
+            + "{\"id\":8,\"incidentId\":3,\"decision\":\"keep\",\"fingerprint\":\"ab\",\"detected\":true},"
+            + "{\"id\":9,\"incidentId\":3,\"decision\":\"keep\",\"fingerprint\":\"ab\",\"detected\":false},"
+            + "{\"id\":10,\"incidentId\":3,\"decision\":\"keep\",\"fingerprint\":\"ab\"}]}");
+        assertEquals(3, out.size());
+        assertTrue(out.get(0).detected());
+        assertFalse(out.get(1).detected());
+        assertFalse(out.get(2).detected());
+    }
 }
