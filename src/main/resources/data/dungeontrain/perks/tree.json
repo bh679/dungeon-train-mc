@@ -191,7 +191,7 @@
    "id": "spare-enemies",
    "cls": "c3",
    "name": "Spare Enemies",
-   "desc": "Hostiles you leave under 20% health (35% at rank 2, 45% at rank 8) flee and pay the XP a kill would have. 25% chance per rank they drop something they carry; past 100%, a chance of a second. Not bosses or PlayerMobs.",
+   "desc": "Hostiles you leave under 20% health (35% at rank 2, 45% at rank 8) flee and pay the XP a kill would have. 15% chance per rank they drop something they carry; past 100%, a chance of a second. Not bosses or PlayerMobs.",
    "x": 489.6,
    "y": 158.3,
    "at3d": [
@@ -821,7 +821,7 @@
    "id": "convert-mob",
    "cls": "cwarlock",
    "name": "Convert Mob",
-   "desc": "Sneak and use an empty hand on a hostile mob: it fights for you for 15 s (47 s at rank 10) with +20% max health per rank. One at a time; 2 min cooldown, 10% shorter per rank. Not bosses, Wardens or PlayerMobs.",
+   "desc": "Sneak and use an empty hand on a hostile mob: it fights for you for 15 s (47 s at rank 10) with +20% max health per rank. One at a time; 2 min cooldown, easing towards 20 s with each rank. Not bosses, Wardens or PlayerMobs.",
    "x": 653.4,
    "y": 288.4,
    "at3d": [

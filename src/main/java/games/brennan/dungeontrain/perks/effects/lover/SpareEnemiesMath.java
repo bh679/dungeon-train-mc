@@ -14,7 +14,7 @@ public final class SpareEnemiesMath {
     public static final double VANISH_DISTANCE = 24.0;
 
     /** Chance a spared mob drops one of its items, per point, in percent; past 100 it overflows into a second. */
-    static final int DROP_PERCENT_PER_RANK = 25;
+    static final int DROP_PERCENT_PER_RANK = 15;
 
     /** Where the log curve hands over to the steady climb. */
     static final int LOG_UNTIL = 64;
@@ -35,7 +35,7 @@ public final class SpareEnemiesMath {
         return fleeLine(rank) * 100.0;
     }
 
-    /** Item-drop chance in percent: 25 a point, uncapped (each full 100 is a sure item, the rest the chance of one more). */
+    /** Item-drop chance in percent: 15 a point, uncapped (each full 100 is a sure item, the rest the chance of one more). */
     public static int dropChancePercent(int rank) {
         return Math.max(0, rank) * DROP_PERCENT_PER_RANK;
     }
