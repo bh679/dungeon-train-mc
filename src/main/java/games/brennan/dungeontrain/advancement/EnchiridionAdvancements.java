@@ -54,7 +54,11 @@ public final class EnchiridionAdvancements {
             "dungeon_train/archive_my_stats",
             "dungeon_train/archive_leaderboards",
             "dungeon_train/archive_my_books",
-            "dungeon_train/archive_my_reads");
+            "dungeon_train/archive_my_reads",
+            // printing read books from My Reads, 1 / 5 / 20 (ArchiveAdvancements#grantPrints)
+            "dungeon_train/archive_printed",
+            "dungeon_train/archive_printed_5",
+            "dungeon_train/archive_printed_20");
 
     /** {@code gameplay_action} ids fired by the camera hooks. */
     public static final String TOOK_PHOTO = "took_photo";
