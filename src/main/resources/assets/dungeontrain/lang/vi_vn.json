@@ -6898,6 +6898,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "%s đến %s",
   "block.dungeontrain.bonus_blocks_chest": "Khối thưởng",
   "gui.dungeontrain.perks.stat.tame_chance": "Tỉ lệ thuần hóa",
+  "gui.dungeontrain.perks.stat.drift_groups": "Nhóm toa trôi dạt",
   "gui.dungeontrain.perks.stat.warmth": "Thân thiện",
   "gui.dungeontrain.perks.stat.shows_up_to": "Hiện vật phẩm đến",
   "gui.dungeontrain.perks.stat.extra_slots": "Ô thêm",
