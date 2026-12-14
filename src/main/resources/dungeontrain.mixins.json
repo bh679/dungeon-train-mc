@@ -270,6 +270,7 @@
   ],
   "client": [
     "client.LevelRendererEntityTargetAccessor",
+    "client.EffectCardOrderMixin",
     "client.MinecraftEmergencyCrashMixin",
     "client.ExposureClientInitOnceMixin",
     "client.ExposurePolaroidClientInitOnceMixin",
