@@ -145,10 +145,16 @@
    "lift": 60.4,
    "at3d": null
   },
+  "cook-time": {
+   "x": 353.2,
+   "y": 534.2,
+   "lift": 70.2,
+   "at3d": null
+  },
   "cooking-time": {
-   "x": 351.3,
-   "y": 539.5,
-   "lift": 102.7,
+   "x": 332.7,
+   "y": 610.1,
+   "lift": 135,
    "at3d": null
   },
   "enchant-cost": {

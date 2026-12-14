@@ -64,6 +64,7 @@ public final class PerkEffectIcons {
         m.put("enchant-max", "minecraft:enchanting_table");
         m.put("enchant-bonus", "minecraft:lapis_lazuli");
         m.put("cooking-time", "minecraft:bread");
+        m.put("cook-time", "minecraft:furnace");
         // Archivist
         m.put("stackable-book-quill", "minecraft:writable_book");
         m.put("extra-cam-shots", "dungeontrain:found_photograph");
