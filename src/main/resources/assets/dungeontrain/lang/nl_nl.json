@@ -7227,7 +7227,7 @@
   "gui.dungeontrain.archive.program.my_stats.how": "geef een Archiefbot het boek \"A Note From Faulthurst\"",
   "gui.dungeontrain.archive.program.life_stats": "Levensstats",
   "gui.dungeontrain.archive.program.life_stats.desc": "Dit leven: wagons, afstand, tijd aan boord, gelezen boeken.",
-  "gui.dungeontrain.archive.program.life_stats.how": "geef een Archiefbot een willekeurig boek",
+  "gui.dungeontrain.archive.program.life_stats.how": "geef een Archiefbot een ondertekend boek",
   "gui.dungeontrain.archive.program.leaderboards": "Ranglijsten",
   "gui.dungeontrain.archive.program.leaderboards.desc": "De ranglijstboeken, live.",
   "gui.dungeontrain.archive.program.leaderboards.how": "geef een Archiefbot een ranglijstboek",

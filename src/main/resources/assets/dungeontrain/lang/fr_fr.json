@@ -7227,7 +7227,7 @@
   "gui.dungeontrain.archive.program.my_stats.how": "donne le livre « A Note From Faulthurst » à un robot archiviste",
   "gui.dungeontrain.archive.program.life_stats": "Stats de vie",
   "gui.dungeontrain.archive.program.life_stats.desc": "Cette vie : wagons, distance, temps à bord, livres lus.",
-  "gui.dungeontrain.archive.program.life_stats.how": "donne n'importe quel livre à un robot archiviste",
+  "gui.dungeontrain.archive.program.life_stats.how": "donne un livre signé à un robot archiviste",
   "gui.dungeontrain.archive.program.leaderboards": "Classements",
   "gui.dungeontrain.archive.program.leaderboards.desc": "Les livres de classement, en direct.",
   "gui.dungeontrain.archive.program.leaderboards.how": "donne un livre de classement à un robot archiviste",

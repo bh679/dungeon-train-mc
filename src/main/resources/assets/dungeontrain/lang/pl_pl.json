@@ -7301,7 +7301,7 @@
   "gui.dungeontrain.archive.program.my_stats.how": "daj robotowi archiwiście księgę „A Note From Faulthurst”",
   "gui.dungeontrain.archive.program.life_stats": "Statystyki życia",
   "gui.dungeontrain.archive.program.life_stats.desc": "To życie: wagony, dystans, czas na pokładzie, przeczytane księgi.",
-  "gui.dungeontrain.archive.program.life_stats.how": "daj robotowi archiwiście dowolną księgę",
+  "gui.dungeontrain.archive.program.life_stats.how": "daj robotowi archiwiście podpisaną księgę",
   "gui.dungeontrain.archive.program.leaderboards": "Rankingi",
   "gui.dungeontrain.archive.program.leaderboards.desc": "Księgi rankingów, na żywo.",
   "gui.dungeontrain.archive.program.leaderboards.how": "daj robotowi archiwiście księgę rankingu",

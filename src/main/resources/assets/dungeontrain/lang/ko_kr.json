@@ -7153,7 +7153,7 @@
   "gui.dungeontrain.archive.program.my_stats.how": "기록 로봇에게 \"A Note From Faulthurst\" 책을 준다",
   "gui.dungeontrain.archive.program.life_stats": "생애 통계",
   "gui.dungeontrain.archive.program.life_stats.desc": "이번 생애: 객차, 거리, 탑승 시간, 읽은 책.",
-  "gui.dungeontrain.archive.program.life_stats.how": "기록 로봇에게 아무 책이나 준다",
+  "gui.dungeontrain.archive.program.life_stats.how": "기록 로봇에게 서명된 책을 준다",
   "gui.dungeontrain.archive.program.leaderboards": "리더보드",
   "gui.dungeontrain.archive.program.leaderboards.desc": "집계 책을 실시간으로.",
   "gui.dungeontrain.archive.program.leaderboards.how": "기록 로봇에게 집계 책을 준다",

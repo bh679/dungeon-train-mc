@@ -7167,7 +7167,7 @@
   "gui.dungeontrain.archive.program.my_stats.how": "給檔案機器人一本《A Note From Faulthurst》",
   "gui.dungeontrain.archive.program.life_stats": "本命統計",
   "gui.dungeontrain.archive.program.life_stats.desc": "本次生命:車廂、距離、乘車時間、已讀書籍。",
-  "gui.dungeontrain.archive.program.life_stats.how": "給檔案機器人任意一本書",
+  "gui.dungeontrain.archive.program.life_stats.how": "給檔案機器人一本已署名的書",
   "gui.dungeontrain.archive.program.leaderboards": "排行榜",
   "gui.dungeontrain.archive.program.leaderboards.desc": "計數之書,即時更新。",
   "gui.dungeontrain.archive.program.leaderboards.how": "給檔案機器人一本計數之書",

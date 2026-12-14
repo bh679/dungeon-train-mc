@@ -1,0 +1,18 @@
+{
+  "id": "life-stats-signed-book-hint",
+  "version": "0.2389.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "translations",
+    "books",
+    "ui"
+  ],
+  "title": "Archive Bot hint fix",
+  "summary": "Life stats on an Archive Bot now says it unlocks with a signed book.",
+  "highlights": [],
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

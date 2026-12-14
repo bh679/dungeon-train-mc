@@ -7301,7 +7301,7 @@
   "gui.dungeontrain.archive.program.my_stats.how": "dă unui robot arhivar cartea „A Note From Faulthurst”",
   "gui.dungeontrain.archive.program.life_stats": "Statisticile vieții",
   "gui.dungeontrain.archive.program.life_stats.desc": "Această viață: vagoane, distanță, timp la bord, cărți citite.",
-  "gui.dungeontrain.archive.program.life_stats.how": "dă unui robot arhivar orice carte",
+  "gui.dungeontrain.archive.program.life_stats.how": "dă unui robot arhivar o carte semnată",
   "gui.dungeontrain.archive.program.leaderboards": "Clasamente",
   "gui.dungeontrain.archive.program.leaderboards.desc": "Cărțile de clasament, în direct.",
   "gui.dungeontrain.archive.program.leaderboards.how": "dă unui robot arhivar o carte de clasament",

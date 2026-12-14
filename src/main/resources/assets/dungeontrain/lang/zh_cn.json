@@ -7167,7 +7167,7 @@
   "gui.dungeontrain.archive.program.my_stats.how": "给档案机器人一本《A Note From Faulthurst》",
   "gui.dungeontrain.archive.program.life_stats": "本命统计",
   "gui.dungeontrain.archive.program.life_stats.desc": "本次生命:车厢、距离、乘车时间、已读书籍。",
-  "gui.dungeontrain.archive.program.life_stats.how": "给档案机器人任意一本书",
+  "gui.dungeontrain.archive.program.life_stats.how": "给档案机器人一本已署名的书",
   "gui.dungeontrain.archive.program.leaderboards": "排行榜",
   "gui.dungeontrain.archive.program.leaderboards.desc": "计数之书,实时更新。",
   "gui.dungeontrain.archive.program.leaderboards.how": "给档案机器人一本计数之书",

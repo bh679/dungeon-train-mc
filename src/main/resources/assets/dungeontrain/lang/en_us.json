@@ -7224,7 +7224,7 @@
   "gui.dungeontrain.archive.program.my_stats.how": "give an Archive Bot \"A Note From Faulthurst\"",
   "gui.dungeontrain.archive.program.life_stats": "Life stats",
   "gui.dungeontrain.archive.program.life_stats.desc": "This life: carriages, distance, time aboard, books read.",
-  "gui.dungeontrain.archive.program.life_stats.how": "give an Archive Bot any book",
+  "gui.dungeontrain.archive.program.life_stats.how": "give an Archive Bot a signed book",
   "gui.dungeontrain.archive.program.leaderboards": "Leaderboards",
   "gui.dungeontrain.archive.program.leaderboards.desc": "The tally books, live.",
   "gui.dungeontrain.archive.program.leaderboards.how": "give an Archive Bot a tally book",
