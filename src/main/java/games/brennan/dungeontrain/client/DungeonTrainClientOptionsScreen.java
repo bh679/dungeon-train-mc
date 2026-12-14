@@ -1198,14 +1198,15 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
                                     (btn, id) -> ClientDisplayConfig.setStarLayout(id)),
                     key + ".tip");
 
-            // One Perks effect or one per perk: this client's view only, shown from the next frame.
+            // One Perks effect, one per perk, or one per perk until there are 4: this client's view only,
+            // shown from the next frame.
             case PERK_EFFECTS -> Setting.of(
-                    CycleButton.<Boolean>builder(each -> Component.translatable(key + (each ? ".each" : ".one")))
-                            .withValues(false, true)
-                            .withInitialValue(ClientDisplayConfig.isPerkEffectsEach())
+                    CycleButton.<String>builder(id -> Component.translatable(key + "." + id))
+                            .withValues(games.brennan.dungeontrain.perks.PerkEffectsView.IDS)
+                            .withInitialValue(ClientDisplayConfig.getPerkEffects())
                             .displayOnlyValue()
                             .create(0, 0, CONTROL_W, ROW_H, Component.translatable(key),
-                                    (btn, each) -> ClientDisplayConfig.setPerkEffectsEach(each)),
+                                    (btn, id) -> ClientDisplayConfig.setPerkEffects(id)),
                     key + ".tip");
 
             // Smaller saves: one global value like CATCH_UP_BURST; the next chunk saved reads it.

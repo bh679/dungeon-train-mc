@@ -88,7 +88,8 @@ public final class WedgedMobEjector {
     }
 
     private static void moveOut(ServerLevel level, Entity e, AABBdc c, Vector3dc velocity) {
-        UUID ownerId = CarriagePets.ownerOf(e);
+        // Only pets that follow their owner are sent to them; a tamed horse is pushed out beside it.
+        UUID ownerId = CarriagePets.followsOwner(e) ? CarriagePets.ownerOf(e) : null;
         ServerPlayer owner = ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
         if (WedgedUnderFloor.route(ownerId != null, owner != null) == WedgedUnderFloor.Route.TO_OWNER) {
             CarriagePets.sendHome(e, owner, "a carriage floor");

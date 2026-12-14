@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.config;
 
 import games.brennan.dungeontrain.narrative.ReadingLanguages;
+import games.brennan.dungeontrain.perks.PerkEffectsView;
 import games.brennan.dungeontrain.client.BookAuthorChatSyncClient;
 import games.brennan.dungeontrain.client.moty.ModOfTheYear;
 import games.brennan.dungeontrain.client.PetProtectionSyncClient;
@@ -368,7 +369,9 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.ConfigValue<String> STAR_LAYOUT;
     /** The Engine Star layouts a player can pick (client/enginestar/EngineStarLayoutChoice ids); the first is the default. */
     public static final List<String> STAR_LAYOUT_IDS = List.of("bands", "petals", "even", "dome", "steps", "wave");
-    /** Perks show as one effect each rather than the single Perks effect — see {@link #isPerkEffectsEach()}. */
+    /** How perks show among the effects, by {@link PerkEffectsView} id — see {@link #getPerkEffects()}. */
+    public static final ModConfigSpec.ConfigValue<String> PERK_EFFECTS;
+    /** The old on/off for one effect per perk, read only so a player who turned it on keeps it. */
     public static final ModConfigSpec.BooleanValue PERK_EFFECTS_EACH;
     /** One Perks effect unless the player picks one per perk. */
     public static final boolean DEFAULT_PERK_EFFECTS_EACH = false;
@@ -538,6 +541,7 @@ public final class ClientDisplayConfig {
         HIDE_OTHER_ADVANCEMENT_TABS = pair.getLeft().hideOtherAdvancementTabs;
         HIDE_OTHER_ADVANCEMENT_CARDS = pair.getLeft().hideOtherAdvancementCards;
         STAR_LAYOUT = pair.getLeft().starLayout;
+        PERK_EFFECTS = pair.getLeft().perkEffects;
         PERK_EFFECTS_EACH = pair.getLeft().perkEffectsEach;
         COMMAND_MENU_SPACE = pair.getLeft().commandMenuSpace;
         TEMPLATE_BLOCKS_MENU_SPACE = pair.getLeft().templateBlocksMenuSpace;
@@ -1084,10 +1088,17 @@ public final class ClientDisplayConfig {
                          "changes your own view; the perks are the same. Set in Options > Dungeon Train > Train",
                          "(shown where perks are on). " + String.join(" | ", STAR_LAYOUT_IDS) + ". Default bands.")
                 .define("starLayout", STAR_LAYOUT_IDS.get(0), v -> v instanceof String str && STAR_LAYOUT_IDS.contains(str));
+        ModConfigSpec.ConfigValue<String> perkEffects = b
+                .comment("How your perks show among your effects: one (the one Perks effect), each (one effect per",
+                         "perk, its item icon, name and rank) or few (one per perk until you have "
+                             + PerkEffectsView.COLLAPSE_AT + ", then the one",
+                         "Perks effect). Only changes your own view. Set in Options > Dungeon Train > Train (shown",
+                         "where perks are on). Default few.")
+                .define("perkEffects", PerkEffectsView.DEFAULT,
+                        v -> v instanceof String str && PerkEffectsView.IDS.contains(str));
         ModConfigSpec.BooleanValue perkEffectsEach = b
-                .comment("Show each perk as its own effect (its item icon, name and rank) instead of the one Perks",
-                         "effect. Only changes your own view. Set in Options > Dungeon Train > Train (shown where",
-                         "perks are on). Default false.")
+                .comment("Replaced by perkEffects. True here still means each while perkEffects is the default;",
+                         "changing perkEffects in game clears it.")
                 .define("perkEffectsEach", DEFAULT_PERK_EFFECTS_EACH);
         b.pop();
 
@@ -1126,7 +1137,7 @@ public final class ClientDisplayConfig {
                 customContentLastAnswer,
                 configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, updateNoticeChat, eventReminders,
                 lowMemoryNoticeChat, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
-                starLayout, perkEffectsEach,
+                starLayout, perkEffects, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
                 blockVariantMenuSpace,
                 editorScreenTheme, placeholderCollision,
@@ -1678,14 +1689,26 @@ public final class ClientDisplayConfig {
         return STAR_LAYOUT_IDS.contains(id) ? id : STAR_LAYOUT_IDS.get(0);
     }
 
-    /** Does each perk show as its own effect? Off (one Perks effect) until the config loads. */
-    public static boolean isPerkEffectsEach() {
-        return isLoaded() ? PERK_EFFECTS_EACH.get() : DEFAULT_PERK_EFFECTS_EACH;
+    /**
+     * How perks show among the effects (a {@link PerkEffectsView} id); the default until the config loads. A player
+     * who turned on the old per-perk switch and has not picked since still gets each.
+     */
+    public static String getPerkEffects() {
+        if (!isLoaded()) return PerkEffectsView.DEFAULT;
+        String id = PERK_EFFECTS.get();
+        if (!PerkEffectsView.IDS.contains(id)) id = PerkEffectsView.DEFAULT;
+        if (PerkEffectsView.DEFAULT.equals(id) && PERK_EFFECTS_EACH.get()) return PerkEffectsView.EACH;
+        return id;
     }
 
-    /** Persist the perk-effects choice. Idempotent — skips the TOML write when unchanged. */
-    public static void setPerkEffectsEach(boolean each) {
-        setCreativeFlag(PERK_EFFECTS_EACH, each);
+    /** Persist the perk-effects choice and retire the old switch. Skips the TOML write when unchanged. */
+    public static void setPerkEffects(String id) {
+        if (!isLoaded() || !PerkEffectsView.IDS.contains(id)) return;
+        if (!id.equals(PERK_EFFECTS.get())) {
+            PERK_EFFECTS.set(id);
+            PERK_EFFECTS.save();
+        }
+        setCreativeFlag(PERK_EFFECTS_EACH, false);
     }
 
     public static void setStarLayout(String id) {
@@ -2670,6 +2693,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue hideOtherAdvancementTabs,
             ModConfigSpec.BooleanValue hideOtherAdvancementCards,
             ModConfigSpec.ConfigValue<String> starLayout,
+            ModConfigSpec.ConfigValue<String> perkEffects,
             ModConfigSpec.BooleanValue perkEffectsEach,
             ModConfigSpec.EnumValue<EditorMenuSpace> commandMenuSpace,
             ModConfigSpec.EnumValue<EditorMenuSpace> templateBlocksMenuSpace,

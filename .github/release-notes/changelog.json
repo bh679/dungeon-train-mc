@@ -45987,6 +45987,79 @@
       "released": true,
       "released_in": "v0.2389.0",
       "released_at": "2026-12-14T06:52:48Z"
+    },
+    {
+      "id": "discord-unlink-button",
+      "version": "0.2392.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Unlink your Discord",
+      "summary": "You can now unlink your Discord from Options, on the Account tab. The link screen's button now says Join Discord.",
+      "highlights": [
+        "Unlink button under your Discord name in Options > Account, with a confirm step",
+        "Join Discord instead of Open Discord on the link screen and in chat"
+      ],
+      "pr": 3313,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2392.0",
+      "released_at": "2026-12-14T07:43:51Z"
+    },
+    {
+      "id": "life-stats-signed-book-hint",
+      "version": "0.2390.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "translations",
+        "books",
+        "ui"
+      ],
+      "title": "Archive Bot hint fix",
+      "summary": "Life stats on an Archive Bot now says it unlocks with a signed book.",
+      "highlights": [],
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2392.0",
+      "released_at": "2026-12-14T07:43:51Z"
+    },
+    {
+      "id": "something-secret-3312",
+      "version": "0.2391.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A plainer glance",
+      "summary": "Something not yet shown now looks a little more familiar up close.",
+      "highlights": [],
+      "pr": 3312,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2392.0",
+      "released_at": "2026-12-14T07:43:51Z"
+    },
+    {
+      "id": "drifting-carriage-credit-tidy",
+      "version": "0.2393.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "train"
+      ],
+      "title": "Drifting carriage credit tidy",
+      "summary": "Some drifting carriages showed an extra builder line on top of their own credits. Now they only name the players who shaped them along the rails.",
+      "highlights": [],
+      "pr": 3314,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2393.0",
+      "released_at": "2026-12-14T07:59:54Z"
     }
   ]
 }

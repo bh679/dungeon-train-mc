@@ -36,6 +36,18 @@ class CarriagePetsTest {
     }
 
     @Test
+    void tamedHorsesStayPutLikeASittingPet() {
+        assertTrue(CarriagePets.staysPut(true, false, false), "a tamed horse is never sent to its owner");
+        assertFalse(CarriagePets.staysPut(false, false, false), "a wild horse is not a pet");
+    }
+
+    @Test
+    void dogsStayOnlyWhenOrderedToSit() {
+        assertTrue(CarriagePets.staysPut(true, true, true));
+        assertFalse(CarriagePets.staysPut(true, true, false));
+    }
+
+    @Test
     void wildEntitiesAreUnaffected() {
         assertTrue(mayUpload(false, false));
         assertTrue(mayUpload(false, true));
