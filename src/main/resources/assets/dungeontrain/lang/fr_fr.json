@@ -7181,6 +7181,7 @@
   "gui.dungeontrain.broker.error.text_refused": "Votre message a offensé le marchand.",
   "gui.dungeontrain.broker.error.text_too_long": "Il y a trop de texte écrit dessus pour le marché.",
   "gui.dungeontrain.broker.error.too_big": "C'est trop pour un seul échange. Essaie d'en retirer une partie.",
+  "gui.dungeontrain.broker.error.hacked": "Les objets piratés ne peuvent pas être échangés sauf s'ils sont vérifiés.",
   "item.dungeontrain.riding_trader_spawn_egg": "Œuf d'apparition de marchand voyageur",
   "item.dungeontrain.archive_bot_spawn_egg": "Œuf d'apparition de robot archiviste",
   "gui.dungeontrain.broker.trade.overpay": "Surpayer",

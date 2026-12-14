@@ -7252,6 +7252,7 @@
   "gui.dungeontrain.broker.error.text_refused": "Крамаря образило ваше повідомлення.",
   "gui.dungeontrain.broker.error.text_too_long": "Для ринку на цьому забагато написів.",
   "gui.dungeontrain.broker.error.too_big": "Це забагато для одного обміну. Спробуй вийняти частину.",
+  "gui.dungeontrain.broker.error.hacked": "Зламані предмети не можна обмінювати, доки злам не підтверджено.",
   "item.dungeontrain.riding_trader_spawn_egg": "Яйце призову попутного торговця",
   "item.dungeontrain.archive_bot_spawn_egg": "Яйце призову робота-архіваріуса",
   "gui.dungeontrain.broker.trade.overpay": "Переплатити",

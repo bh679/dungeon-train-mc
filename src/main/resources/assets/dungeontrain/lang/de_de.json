@@ -7181,6 +7181,7 @@
   "gui.dungeontrain.broker.error.text_refused": "Der Händler war von deiner Nachricht beleidigt.",
   "gui.dungeontrain.broker.error.text_too_long": "Darauf steht zu viel Schrift für den Markt.",
   "gui.dungeontrain.broker.error.too_big": "Das ist zu viel für einen Handel. Nimm etwas davon heraus.",
+  "gui.dungeontrain.broker.error.hacked": "Gehackte Gegenstände können nur gehandelt werden, wenn sie bestätigt sind.",
   "item.dungeontrain.riding_trader_spawn_egg": "Spawn-Ei für Mitfahrenden Händler",
   "item.dungeontrain.archive_bot_spawn_egg": "Spawn-Ei für Archivbot",
   "gui.dungeontrain.broker.trade.overpay": "Überzahlen",
