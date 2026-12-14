@@ -1,0 +1,17 @@
+{
+  "id": "convert-cooldown-curve-spare-drops",
+  "version": "0.2417.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "balance"
+  ],
+  "title": "Convert Mob and Spare Enemies tuning",
+  "summary": "Convert Mob's cooldown still starts at 2 minutes, but now eases towards 20 seconds as you add points instead of dropping to almost nothing: about 59 seconds at 10 points, 28 at 25, never quite 20. Spared enemies drop something they carry 15% of the time per point.",
+  "highlights": [],
+  "pr": 3338,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -33,6 +33,8 @@ public final class WarlockPerks {
     static final double COOLDOWN_FALLOFF = 0.9;
     static final double CONVERT_SECONDS = 15.0;
     static final double CONVERT_COOLDOWN_SECONDS = 120.0;
+    /** Convert Mob's cooldown closes in on this with points but never reaches it. */
+    static final double CONVERT_COOLDOWN_MIN_SECONDS = 20.0;
     /** Max health a converted mob gains per point, as a share of its base. */
     static final double CONVERT_HEALTH_PER_RANK = 0.2;
     /** The thinnest a bolt is drawn, against a vanilla one. */
@@ -254,11 +256,15 @@ public final class WarlockPerks {
         return rank <= 0 ? 0.0 : CONVERT_HEALTH_PER_RANK * rank;
     }
 
-    /** Cooldown after converting, in ticks: 120 s, 10% less a point, to one decimal, never under 0.1 s. */
+    /**
+     * Cooldown after converting, in ticks: 120 s at 1 point, then the part above 20 s shrinks 10% a point,
+     * so it eases towards 20 s without reaching it (to one decimal, never shown under 20.1 s).
+     */
     public static int convertCooldownTicks(int rank) {
         if (rank <= 0) return 0;
-        double seconds = Math.max(0.1, oneDecimal(CONVERT_COOLDOWN_SECONDS * Math.pow(COOLDOWN_FALLOFF, rank - 1)));
-        return (int) Math.max(2, Math.round(seconds * 20.0));
+        double above = (CONVERT_COOLDOWN_SECONDS - CONVERT_COOLDOWN_MIN_SECONDS) * Math.pow(COOLDOWN_FALLOFF, rank - 1);
+        double seconds = Math.max(CONVERT_COOLDOWN_MIN_SECONDS + 0.1, oneDecimal(CONVERT_COOLDOWN_MIN_SECONDS + above));
+        return (int) Math.round(seconds * 20.0);
     }
 
     static double oneDecimal(double v) {

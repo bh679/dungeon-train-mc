@@ -177,10 +177,16 @@ class WarlockPerksTest {
         assertEquals(424, WarlockPerks.convertTicks(2));   // 21.2 s
         assertEquals(948, WarlockPerks.convertTicks(10));  // 47.4 s
         assertEquals(2400, WarlockPerks.convertCooldownTicks(1));  // 120 s
-        assertEquals(2160, WarlockPerks.convertCooldownTicks(2));  // 108 s
-        assertEquals(1944, WarlockPerks.convertCooldownTicks(3));  // 97.2 s
-        assertEquals(930, WarlockPerks.convertCooldownTicks(10));  // 46.5 s
-        assertTrue(WarlockPerks.convertCooldownTicks(10_000) >= 2);
+        assertEquals(2200, WarlockPerks.convertCooldownTicks(2));  // 110 s
+        assertEquals(2020, WarlockPerks.convertCooldownTicks(3));  // 101 s
+        assertEquals(1174, WarlockPerks.convertCooldownTicks(10)); // 58.7 s
+        assertEquals(560, WarlockPerks.convertCooldownTicks(25));  // 28 s
+        assertEquals(412, WarlockPerks.convertCooldownTicks(50));  // 20.6 s
+        assertEquals(402, WarlockPerks.convertCooldownTicks(10_000)); // 20.1 s: never 20
+        for (int r = 1; r < 300; r++) {
+            assertTrue(WarlockPerks.convertCooldownTicks(r + 1) <= WarlockPerks.convertCooldownTicks(r), "rank " + r);
+            assertTrue(WarlockPerks.convertCooldownTicks(r) > 400, "rank " + r);
+        }
         for (int r = 1; r < 300; r++) {
             assertTrue(WarlockPerks.convertTicks(r + 1) > WarlockPerks.convertTicks(r), "rank " + r);
         }
