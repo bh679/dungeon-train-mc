@@ -7,10 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class LiveEyeArmourTest {
 
     @Test
-    void onePerRankWhileWearingTheEye() {
-        assertEquals(1.0, LiveEyeArmour.bonus(1, true));
-        assertEquals(3.0, LiveEyeArmour.bonus(3, true));
-        assertEquals(10.0, LiveEyeArmour.armourAtRank(10));
+    void fivePerRankWhileWearingTheEye() {
+        assertEquals(5.0, LiveEyeArmour.bonus(1, true));
+        assertEquals(15.0, LiveEyeArmour.bonus(3, true));
+        assertEquals(50.0, LiveEyeArmour.armourAtRank(10));
     }
 
     @Test

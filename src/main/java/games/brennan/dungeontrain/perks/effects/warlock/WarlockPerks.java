@@ -84,9 +84,12 @@ public final class WarlockPerks {
         return k;
     }
 
-    /** Throw damage in hit points: ½♥ at 1 point, ½♥ more at 3, 6, 10, 15, 21 ... */
+    /** Hit points a throw does per triangular step: 2♥. */
+    static final float THROW_DAMAGE_PER_STEP = 4f;
+
+    /** Throw damage in hit points: 2♥ at 1 point, 2♥ more at 3, 6, 10, 15, 21 ... */
     public static float throwDamage(int rank) {
-        return rank <= 0 ? 0f : triangularSteps(rank);
+        return rank <= 0 ? 0f : THROW_DAMAGE_PER_STEP * triangularSteps(rank);
     }
 
     /** How long a throw's slow or frostbite lasts, in ticks: 2·√points seconds to one decimal. */

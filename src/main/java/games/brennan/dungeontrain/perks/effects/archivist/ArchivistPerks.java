@@ -16,11 +16,11 @@ public final class ArchivistPerks {
 
     /** Tier 2: follow players to find more of their books and photos ({@code follow/FavouriteAuthor}). */
     public static final String FAV_AUTHOR = "fav-author";
-    /** Tier 3: takeover and book votes count for more ({@link VoteWeight}). */
+    /** Tier 2: takeover and book votes count for more ({@link VoteWeight}). */
     public static final String VOTE_WEIGHT = "vote-weight";
     /** Tier 3: disposable cameras take extra shots ({@link ExtraCamShots}). */
     public static final String EXTRA_CAM_SHOTS = "extra-cam-shots";
-    /** Tier 2: armour while wearing the Live Eye ({@link LiveEyeArmour}). */
+    /** Tier 3: armour while wearing the Live Eye ({@link LiveEyeArmour}). */
     public static final String LIVE_EYE_ARMOUR = "live-eye-armour";
 
     private ArchivistPerks() {}

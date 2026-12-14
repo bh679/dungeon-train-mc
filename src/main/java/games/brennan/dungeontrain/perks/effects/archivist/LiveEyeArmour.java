@@ -16,7 +16,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 
 /**
- * Live Armour: +1 armour per rank while a real (resolved) Live Eye or any Vista TV (on or off) is worn on
+ * Live Armour: +5 armour per rank while a real (resolved) Live Eye or any Vista TV (on or off) is worn on
  * the head. A permanent
  * {@code ARMOR} modifier of its own id, so it stacks with Tank Armour; set when the rank changes, when the
  * player entity is fresh (login, respawn, dimension change) and whenever the head slot changes.
@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 public final class LiveEyeArmour implements PerkEffect {
 
     /** Armour each rank adds while the eye is worn. Balancing knob. */
-    static final double ARMOUR_PER_RANK = 1.0;
+    static final double ARMOUR_PER_RANK = 5.0;
 
     /** Armour for {@code rank} points: {@link #ARMOUR_PER_RANK} each while wearing the eye, else 0. */
     public static double bonus(int rank, boolean wearingEye) {

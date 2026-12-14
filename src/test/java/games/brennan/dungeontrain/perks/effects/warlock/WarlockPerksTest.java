@@ -22,11 +22,11 @@ class WarlockPerksTest {
     }
 
     @Test
-    void throwDamageStepsHalfAHeartOnTriangularPoints() {
-        // hit points: ½♥ = 1
-        int[] expect = {1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5};
+    void throwDamageStepsTwoHeartsOnTriangularPoints() {
+        // hit points: 2♥ = 4
+        int[] expect = {4, 4, 8, 8, 8, 12, 12, 12, 12, 16, 16, 16, 16, 16, 20};
         for (int r = 1; r <= expect.length; r++) assertEquals(expect[r - 1], WarlockPerks.throwDamage(r), "rank " + r);
-        assertEquals(6, WarlockPerks.throwDamage(21));
+        assertEquals(24, WarlockPerks.throwDamage(21));
     }
 
     @Test
