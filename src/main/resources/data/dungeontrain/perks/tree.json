@@ -720,6 +720,20 @@
    "tier": 2
   },
   {
+   "id": "cook-time",
+   "cls": "c6",
+   "name": "Cooking Time",
+   "desc": "Furnaces, smokers, blast furnaces and campfires you use cook in 80% of the time at rank 1, 25% at rank 10.",
+   "x": 480.0,
+   "y": 570.0,
+   "at3d": [
+    126.0,
+    -0.1,
+    -80.0
+   ],
+   "tier": 2
+  },
+  {
    "id": "aura",
    "cls": "c3",
    "name": "Aura",
@@ -1538,6 +1552,18 @@
   {
    "a": "cooking-time",
    "b": "stack-potions",
+   "kind": "cross",
+   "oneWay": false
+  },
+  {
+   "a": "hunger",
+   "b": "cook-time",
+   "kind": "req",
+   "oneWay": true
+  },
+  {
+   "a": "cook-time",
+   "b": "haste",
    "kind": "cross",
    "oneWay": false
   }
