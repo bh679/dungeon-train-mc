@@ -6899,6 +6899,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "%s hanggang %s",
   "block.dungeontrain.bonus_blocks_chest": "Bonus na Bloke",
   "gui.dungeontrain.perks.stat.tame_chance": "Tsansang mapaamo",
+  "gui.dungeontrain.perks.stat.drift_groups": "Naaanod na grupo",
   "gui.dungeontrain.perks.stat.warmth": "Init",
   "gui.dungeontrain.perks.stat.shows_up_to": "Nagpapakita ng item hanggang",
   "gui.dungeontrain.perks.stat.extra_slots": "Dagdag na slot",

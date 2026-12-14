@@ -6899,6 +6899,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "%s hingga %s",
   "block.dungeontrain.bonus_blocks_chest": "Blok Bonus",
   "gui.dungeontrain.perks.stat.tame_chance": "Peluang jinak",
+  "gui.dungeontrain.perks.stat.drift_groups": "Kumpulan hanyut",
   "gui.dungeontrain.perks.stat.warmth": "Kemesraan",
   "gui.dungeontrain.perks.stat.shows_up_to": "Papar item hingga",
   "gui.dungeontrain.perks.stat.extra_slots": "Slot tambahan",

@@ -6899,6 +6899,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "%s ถึง %s",
   "block.dungeontrain.bonus_blocks_chest": "บล็อกโบนัส",
   "gui.dungeontrain.perks.stat.tame_chance": "โอกาสเชื่อง",
+  "gui.dungeontrain.perks.stat.drift_groups": "กลุ่มตู้ล่องลอย",
   "gui.dungeontrain.perks.stat.warmth": "ความเป็นมิตร",
   "gui.dungeontrain.perks.stat.shows_up_to": "แสดงไอเทมมูลค่าถึง",
   "gui.dungeontrain.perks.stat.extra_slots": "ช่องเพิ่ม",

@@ -6899,6 +6899,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "%s～%s",
   "block.dungeontrain.bonus_blocks_chest": "ボーナスブロック",
   "gui.dungeontrain.perks.stat.tame_chance": "飼いならし確率",
+  "gui.dungeontrain.perks.stat.drift_groups": "漂流グループ",
   "gui.dungeontrain.perks.stat.warmth": "好感度",
   "gui.dungeontrain.perks.stat.shows_up_to": "表示する価値の上限",
   "gui.dungeontrain.perks.stat.extra_slots": "追加スロット",

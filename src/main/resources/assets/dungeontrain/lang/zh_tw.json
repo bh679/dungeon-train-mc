@@ -6913,6 +6913,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "%s到%s",
   "block.dungeontrain.bonus_blocks_chest": "額外方塊",
   "gui.dungeontrain.perks.stat.tame_chance": "馴服機率",
+  "gui.dungeontrain.perks.stat.drift_groups": "漂流車廂組",
   "gui.dungeontrain.perks.stat.warmth": "好感",
   "gui.dungeontrain.perks.stat.shows_up_to": "顯示物品價值至",
   "gui.dungeontrain.perks.stat.extra_slots": "額外欄位",
