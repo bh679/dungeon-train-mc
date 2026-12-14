@@ -1566,6 +1566,24 @@
    "b": "haste",
    "kind": "cross",
    "oneWay": false
+  },
+  {
+   "a": "health",
+   "b": "cook-time",
+   "kind": "cross",
+   "oneWay": true
+  },
+  {
+   "a": "cook-time",
+   "b": "craft-level-stats",
+   "kind": "req",
+   "oneWay": true
+  },
+  {
+   "a": "speed",
+   "b": "cook-time",
+   "kind": "cross",
+   "oneWay": false
   }
  ]
 }
