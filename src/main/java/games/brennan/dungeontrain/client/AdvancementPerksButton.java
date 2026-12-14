@@ -27,7 +27,7 @@ import java.util.WeakHashMap;
 /**
  * A nether star on the advancements screen, beside its Done button (or, on a screen without one, under
  * the window's bottom-right corner, {@link AdvancementWindowRow#row}), opening {@link PerksScreen}. The player's unspent Advancement
- * Points ({@link PerkClientBalances#unlockPoints}) sit on it like a stack count; hovering names both.
+ * Points ({@link PerkClientBalances#unlockPoints}) follow it, in play and after death; hovering names both.
  * Re-placed every frame, since Better Advancements only reports its window while drawing; hidden
  * until it has.
  */
@@ -43,10 +43,8 @@ public final class AdvancementPerksButton {
     private static final float STAR_SCALE = 0.75F;
     private static final int STAR = 12;
     private static final int INSET = 2;
-    /** How far the count reaches back over the star, as a stack's count does. */
-    private static final int OVERLAP = 4;
-    /** The count's top below the star's, low on it as a stack's count sits. */
-    private static final int COUNT_DROP = 5;
+    /** Space between the star and the count beside it. */
+    private static final int GAP = 2;
     private static final ItemStack ICON = new ItemStack(Items.NETHER_STAR);
 
     private static final Map<Screen, Button> BUTTONS = new WeakHashMap<>();
@@ -96,22 +94,20 @@ public final class AdvancementPerksButton {
         return null;
     }
 
-    /** The Perks page's dark button, holding the star with the points count over its corner like a stack's. */
+    /** The Perks page's dark button, holding the star with the points count beside it. */
     private static final class StarButton extends DarkTintedButton {
 
         StarButton() {
             super(0, 0, HEIGHT, HEIGHT, LABEL, b -> PerksScreen.open(false));
         }
 
-        /** The unlock points held, or empty while alive: they are spent after death, so play shows none. */
+        /** The unlock points held, shown in play and after death alike. */
         private static String count() {
-            net.minecraft.client.player.LocalPlayer player = net.minecraft.client.Minecraft.getInstance().player;
-            if (player != null && !player.isDeadOrDying()) return "";
             return Integer.toString(PerkClientBalances.unlockPoints());
         }
 
         static int width(Font font) {
-            return Math.max(HEIGHT, INSET + STAR - OVERLAP + font.width(count()) + INSET);
+            return INSET + STAR + GAP + font.width(count()) + INSET + 1;
         }
 
         @Override
@@ -123,13 +119,9 @@ public final class AdvancementPerksButton {
             g.pose().scale(STAR_SCALE, STAR_SCALE, 1F);
             g.renderItem(ICON, 0, 0);
             g.pose().popPose();
-            // Shown 0 included, unlike a real stack's count; above the item, as vanilla draws it.
-            String count = count();
-            if (count.isEmpty()) return;
-            g.pose().pushPose();
-            g.pose().translate(0, 0, 200);
-            g.drawString(font, count, getX() + getWidth() - INSET + 1 - font.width(count), y + COUNT_DROP, colour, true);
-            g.pose().popPose();
+            // Beside the star, not over it; 0 included.
+            int textY = getY() + (getHeight() - font.lineHeight) / 2 + 1;
+            g.drawString(font, count(), x + STAR + GAP, textY, colour, true);
         }
     }
 }
