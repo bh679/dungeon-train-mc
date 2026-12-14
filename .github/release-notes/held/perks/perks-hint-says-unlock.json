@@ -1,0 +1,17 @@
+{
+  "id": "perks-hint-says-unlock",
+  "version": "0.2413.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Perk bar hint says unlock",
+  "summary": "The hint under the perk bar on the death screen now tells you to click a perk to unlock it, not to keep it.",
+  "highlights": [],
+  "pr": 3335,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -46338,6 +46338,38 @@
       "released": true,
       "released_in": "v0.2410.0",
       "released_at": "2026-12-14T10:50:47Z"
+    },
+    {
+      "id": "something-secret-3326",
+      "version": "0.2412.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A clearer view, for some",
+      "summary": "Something secret now looks the way it should when shaders are on.",
+      "highlights": [],
+      "pr": 3326,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2412.0",
+      "released_at": "2026-12-14T11:27:25Z"
+    },
+    {
+      "id": "something-secret-3329",
+      "version": "0.2411.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Changed its tune",
+      "summary": "Something secret now answers with a different note.",
+      "highlights": [],
+      "pr": 3329,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2412.0",
+      "released_at": "2026-12-14T11:27:25Z"
     }
   ]
 }

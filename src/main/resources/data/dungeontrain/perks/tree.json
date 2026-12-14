@@ -332,8 +332,8 @@
    "cls": "c6",
    "name": "Re-enchant",
    "desc": "Enchanted items can go back on the table and keep what they have: 1 re-enchant per item, +1 every 5 ranks.",
-   "x": 398.4,
-   "y": 674.9,
+   "x": 387.6,
+   "y": 686.7,
    "at3d": [
     157.5,
     -12.6,
@@ -360,8 +360,8 @@
    "cls": "c6",
    "name": "Enchant Bonus",
    "desc": "Worn and held gear acts higher on enchantments it has: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, across more enchantment groups.",
-   "x": 469.2,
-   "y": 664.6,
+   "x": 470.6,
+   "y": 685.8,
    "at3d": [
     123.9,
     -78.5,
@@ -500,8 +500,8 @@
    "cls": "c8",
    "name": "Haste",
    "desc": "+20% mining speed per rank.",
-   "x": 313.3,
-   "y": 566.0,
+   "x": 327.2,
+   "y": 557.5,
    "at3d": [
     121.3,
     -63.0,
@@ -696,12 +696,26 @@
    "cls": "c6",
    "name": "Eating Speed",
    "desc": "Eating and drinking (food, potions, milk) take 80% of the time at rank 1, 25% at rank 10.",
-   "x": 440.3,
-   "y": 609.6,
+   "x": 446.0,
+   "y": 639.8,
    "at3d": [
     121.1,
     -0.1,
     -87.1
+   ],
+   "tier": 2
+  },
+  {
+   "id": "cook-time",
+   "cls": "c6",
+   "name": "Cooking Time",
+   "desc": "Furnaces, smokers, blast furnaces and campfires you use cook in 80% of the time at rank 1, 25% at rank 10.",
+   "x": 431.5,
+   "y": 576.1,
+   "at3d": [
+    126.0,
+    -0.1,
+    -80.0
    ],
    "tier": 2
   },
@@ -1190,18 +1204,6 @@
    "oneWay": true
   },
   {
-   "a": "health",
-   "b": "cooking-time",
-   "kind": "cross",
-   "oneWay": true
-  },
-  {
-   "a": "cooking-time",
-   "b": "craft-level-stats",
-   "kind": "req",
-   "oneWay": true
-  },
-  {
    "a": "hunger",
    "b": "cooking-time",
    "kind": "req",
@@ -1442,12 +1444,6 @@
    "oneWay": false
   },
   {
-   "a": "speed",
-   "b": "cooking-time",
-   "kind": "cross",
-   "oneWay": false
-  },
-  {
    "a": "share-hearts",
    "b": "health",
    "kind": "cross",
@@ -1478,12 +1474,6 @@
    "oneWay": false
   },
   {
-   "a": "cooking-time",
-   "b": "stack-potions",
-   "kind": "cross",
-   "oneWay": false
-  },
-  {
    "a": "extra-cam-shots",
    "b": "vote-weight",
    "kind": "req",
@@ -1492,6 +1482,30 @@
   {
    "a": "live-eye-armour",
    "b": "vote-weight",
+   "kind": "req",
+   "oneWay": true
+  },
+  {
+   "a": "cook-time",
+   "b": "haste",
+   "kind": "cross",
+   "oneWay": false
+  },
+  {
+   "a": "health",
+   "b": "cook-time",
+   "kind": "cross",
+   "oneWay": true
+  },
+  {
+   "a": "cook-time",
+   "b": "craft-level-stats",
+   "kind": "req",
+   "oneWay": true
+  },
+  {
+   "a": "cook-time",
+   "b": "cooking-time",
    "kind": "req",
    "oneWay": true
   }
