@@ -69,4 +69,11 @@ class TributeRoomGuardTest {
         assertFalse(TributeRoomGuard.ownLiveBuild(false, true, true, true), "not the owner");
         assertFalse(TributeRoomGuard.ownLiveBuild(false, false, false, true), "not the owner");
     }
+
+    @Test
+    void liveRoomDecorIsSparedFromEverythingButTheVoid() {
+        assertTrue(TributeRoomGuard.sparedFromHarm(true, false));
+        assertFalse(TributeRoomGuard.sparedFromHarm(true, true), "/kill and the void still get through");
+        assertFalse(TributeRoomGuard.sparedFromHarm(false, false), "outside a live room, decor breaks as usual");
+    }
 }

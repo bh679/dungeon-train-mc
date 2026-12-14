@@ -1,11 +1,11 @@
 {
-  "id": "fair-play-report-form",
-  "version": "0.2404.0",
-  "type": "feat",
+  "id": "fair-play-tweak-1214",
+  "version": "0.2407.0",
+  "type": "fix",
   "tags": [
-    "feature"
+    "fix"
   ],
-  "title": "Fair play update",
+  "title": "Fair play tweak",
   "summary": "A small fair play improvement.",
   "highlights": [],
   "date": "2026-12-14",

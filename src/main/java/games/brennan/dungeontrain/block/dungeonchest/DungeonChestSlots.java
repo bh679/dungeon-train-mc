@@ -28,7 +28,7 @@ import java.util.List;
 /**
  * What each of the Dungeon Chest's twelve slots holds, in screen order: helmet, chestplate, leggings,
  * boots, two weapon slots, pickaxe, shovel, hoe, then one slot per key: trial, ominous trial, dungeon
- * trial. (The emeralds are not a slot: {@link DungeonChestEmeralds}.)
+ * trial. (The emerald slot, after the player's, is {@link DungeonChestEmeralds}.)
  *
  * <p>Pure rules over items, no world: the menu's slots and shift-click routing both ask the same
  * {@link #accepts}.</p>

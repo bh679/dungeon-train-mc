@@ -99,7 +99,9 @@ public final class PerkProfiles {
                 state.unlocks().size(), player.getScoreboardName(), key);
         }
         Map<String, Integer> levels = known(loginUnlocks(hasSave, saved, state.unlocks(), freePlay));
-        Perks.replaceState(player, PerkState.of(levels, state.active()));
+        PerkRetired.Result retired = PerkRetired.retire(state.active());
+        Perks.replaceState(player, PerkState.of(levels, retired.kept()));
+        refundRetired(player, retired);
         if (freePlay) FREE_PLAY_LOADED.add(uuid); else FREE_PLAY_LOADED.remove(uuid);
     }
 
@@ -202,10 +204,20 @@ public final class PerkProfiles {
         PerkProfileStore.Parked outgoing = new PerkProfileStore.Parked(
             Perks.state(player).active(), PerkPoints.active(player));
         PerkProfileStore.Parked waiting = PerkProfileStore.swapParked(uuid, from, outgoing, to);
-        Perks.replaceState(player, PerkState.of(known(savedUnlocks(uuid, to, skipsSave(player))), waiting.active()));
+        PerkRetired.Result retired = PerkRetired.retire(waiting.active());
+        Perks.replaceState(player, PerkState.of(known(savedUnlocks(uuid, to, skipsSave(player))), retired.kept()));
         PerkPoints.setActive(player, waiting.points());
+        refundRetired(player, retired);
         PerkPointEvents.markDirtySilently(player);
         PerkBalances.sync(player);
+    }
+
+    /** Points spent on ranks of perks this build no longer has go back in the balance. */
+    private static void refundRetired(ServerPlayer player, PerkRetired.Result retired) {
+        if (!retired.changed()) return;
+        PerkPoints.addActive(player, retired.refund());
+        LOGGER.info("[DungeonTrain] perks: gave {} back {} point(s) spent on removed perks",
+            player.getScoreboardName(), retired.refund());
     }
 
     /** Only perks this build still has go live; the save keeps the rest. */

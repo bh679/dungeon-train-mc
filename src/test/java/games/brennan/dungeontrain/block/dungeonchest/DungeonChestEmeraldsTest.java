@@ -7,9 +7,6 @@ import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -22,83 +19,65 @@ class DungeonChestEmeraldsTest {
         Bootstrap.bootStrap();
     }
 
-    private static List<ItemStack> empty(int size) {
-        List<ItemStack> out = new ArrayList<>();
-        for (int i = 0; i < size; i++) out.add(ItemStack.EMPTY);
-        return out;
-    }
-
-    private static List<ItemStack> full(int size) {
-        List<ItemStack> out = new ArrayList<>();
-        for (int i = 0; i < size; i++) out.add(new ItemStack(Items.DIRT, 64));
-        return out;
-    }
-
-    /** Emeralds held, in the bank, on the cursor and in the inventory. */
-    private static long total(DungeonChestEmeralds.Result r) {
-        long n = r.bank() + (r.carried().is(Items.EMERALD) ? r.carried().getCount() : 0);
-        for (ItemStack s : r.main()) if (s.is(Items.EMERALD)) n += s.getCount();
-        return n;
+    /** The bank plus what came out, in emeralds. */
+    private static long worth(DungeonChestEmeralds.Taken t) {
+        long out = t.out().is(Items.DIAMOND_BLOCK)
+            ? (long) t.out().getCount() * DungeonChestEmeralds.EMERALDS_PER_BLOCK
+            : t.out().getCount();
+        return t.bank() + out;
     }
 
     @Test
-    void depositBanksTheWholeStackPastAnyStackSize() {
-        var r = DungeonChestEmeralds.deposit(Integer.MAX_VALUE, new ItemStack(Items.EMERALD, 64), empty(36));
-        assertEquals(Integer.MAX_VALUE + 64L, r.bank());
-        assertTrue(r.carried().isEmpty());
-    }
+    void aStackOrLessComesOutAsEmeralds() {
+        var one = DungeonChestEmeralds.take(1000, 1);
+        assertTrue(one.out().is(Items.EMERALD));
+        assertEquals(1, one.out().getCount());
+        assertEquals(999, one.bank());
 
-    @Test
-    void depositRefusesEverythingButEmeralds() {
-        var r = DungeonChestEmeralds.deposit(10, new ItemStack(Items.DIAMOND, 3), empty(36));
-        assertEquals(10, r.bank());
-        assertEquals(3, r.carried().getCount());
-        assertFalse(DungeonChestEmeralds.banks(new ItemStack(Items.EMERALD_BLOCK)));
-    }
-
-    @Test
-    void clickTakesOneOntoTheCursor() {
-        var r = DungeonChestEmeralds.takeOne(5, ItemStack.EMPTY, empty(36));
-        assertEquals(4, r.bank());
-        assertEquals(1, r.carried().getCount());
-        var again = DungeonChestEmeralds.takeOne(r.bank(), r.carried(), r.main());
-        assertEquals(3, again.bank());
-        assertEquals(2, again.carried().getCount());
-        var none = DungeonChestEmeralds.takeOne(0, ItemStack.EMPTY, empty(36));
-        assertTrue(none.carried().isEmpty());
-        var holdingOther = DungeonChestEmeralds.takeOne(5, new ItemStack(Items.DIRT), empty(36));
-        assertEquals(5, holdingOther.bank());
-    }
-
-    @Test
-    void shiftClickTakesOneStackAndShiftDoubleClickFillsTheInventory() {
-        var stack = DungeonChestEmeralds.takeStacks(1000, 1, ItemStack.EMPTY, empty(36));
+        var stack = DungeonChestEmeralds.take(1000, 64);
+        assertTrue(stack.out().is(Items.EMERALD));
+        assertEquals(64, stack.out().getCount());
         assertEquals(936, stack.bank());
-        assertEquals(64, stack.main().get(0).getCount());
-        assertEquals(1000, total(stack));
-
-        List<ItemStack> main = full(36);
-        main.set(5, ItemStack.EMPTY);
-        main.set(9, ItemStack.EMPTY);
-        var all = DungeonChestEmeralds.takeAll(1000, ItemStack.EMPTY, main);
-        assertEquals(1000 - 128, all.bank(), "two empty slots: two stacks, the rest stays banked");
-        assertEquals(1000, total(all));
     }
 
     @Test
-    void takingFromASmallBankTakesWhatThereIs() {
-        var r = DungeonChestEmeralds.takeAll(10, ItemStack.EMPTY, empty(36));
-        assertEquals(0, r.bank());
-        assertEquals(10, r.main().get(0).getCount());
+    void moreThanAStackComesOutAsDiamondBlocks() {
+        var half = DungeonChestEmeralds.take(200, 100);
+        assertTrue(half.out().is(Items.DIAMOND_BLOCK));
+        assertEquals(11, half.out().getCount(), "100 emeralds pay for 11 blocks");
+        assertEquals(200 - 99, half.bank(), "the odd emerald stays banked");
+        assertEquals(200, worth(half));
     }
 
     @Test
-    void movesNeverChangeTheirInputs() {
-        List<ItemStack> main = empty(36);
-        ItemStack cursor = new ItemStack(Items.EMERALD, 3);
-        DungeonChestEmeralds.takeAll(100, cursor, main);
-        DungeonChestEmeralds.deposit(100, cursor, main);
-        assertTrue(main.get(0).isEmpty());
-        assertEquals(3, cursor.getCount());
+    void diamondBlocksStopAtAStack() {
+        var all = DungeonChestEmeralds.take(30_000, 30_000);
+        assertTrue(all.out().is(Items.DIAMOND_BLOCK));
+        assertEquals(64, all.out().getCount());
+        assertEquals(30_000 - 64 * 9, all.bank());
+        assertEquals(30_000, worth(all));
+    }
+
+    @Test
+    void theBankHoldsMoreThanAnyInt() {
+        long huge = Integer.MAX_VALUE * 3L;
+        var t = DungeonChestEmeralds.take(huge, Integer.MAX_VALUE);
+        assertEquals(64, t.out().getCount());
+        assertEquals(huge, worth(t));
+    }
+
+    @Test
+    void takingFromASmallOrEmptyBankTakesWhatThereIs() {
+        var small = DungeonChestEmeralds.take(10, 64);
+        assertEquals(10, small.out().getCount());
+        assertEquals(0, small.bank());
+        assertTrue(DungeonChestEmeralds.take(0, 5).out().isEmpty());
+    }
+
+    @Test
+    void onlyPlainEmeraldsBank() {
+        assertTrue(DungeonChestEmeralds.banks(new ItemStack(Items.EMERALD, 64)));
+        assertFalse(DungeonChestEmeralds.banks(new ItemStack(Items.EMERALD_BLOCK)));
+        assertFalse(DungeonChestEmeralds.banks(new ItemStack(Items.DIAMOND)));
     }
 }

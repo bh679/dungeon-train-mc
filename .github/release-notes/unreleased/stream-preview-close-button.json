@@ -1,0 +1,17 @@
+{
+  "id": "stream-preview-close-button",
+  "version": "0.2410.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Close the pinned stream preview",
+  "summary": "The pinned stream preview in the Stream options now has a small close button. Click it to tuck the preview under the list of settings.",
+  "highlights": [],
+  "pr": 3333,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

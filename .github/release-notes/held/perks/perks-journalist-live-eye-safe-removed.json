@@ -1,0 +1,18 @@
+{
+  "id": "perks-journalist-live-eye-safe-removed",
+  "version": "0.2394.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Journalist and Live Eye Safe Duration removed",
+  "summary": "The Archivist loses two perks: Journalist and Live Eye Safe Duration. Any points you spent on them come back to you the next time you join. Live Armour now follows on from Vote Weight and Extra Cam Shots.",
+  "highlights": [
+    "Points spent on the removed perks are given back"
+  ],
+  "pr": 3318,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

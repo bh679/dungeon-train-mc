@@ -165,6 +165,7 @@
     "ChiseledBookShelfBlockUnsignedBookMixin",
     "ContainersSpillMixin",
     "HangingFrameDropMixin",
+    "TributeRoomDecorSurvivesMixin",
     "SpreadingSnowyDirtBlockUpsideDownMixin",
     "SnowLayerBlockUpsideDownMixin",
     "BushBlockUpsideDownMixin",
