@@ -120,6 +120,7 @@
     "AlbumMenuMixin",
     "AlbumItemOpenMixin",
     "AlbumSignC2SPMixin",
+    "AlbumSyncNoteC2SPMixin",
     "ExposureIdentifierUniqueIdMixin",
     "LivingEntityLastEquipmentAccessor",
     "EndIslandDensityFunctionMixin",
@@ -272,6 +273,8 @@
     "BlockDropsEnchantOwnerMixin"
   ],
   "client": [
+    "client.AlbumScreenCreditMixin",
+    "client.AlbumScreenPageAccessor",
     "client.LevelRendererEntityTargetAccessor",
     "client.EffectCardOrderMixin",
     "client.MinecraftEmergencyCrashMixin",
