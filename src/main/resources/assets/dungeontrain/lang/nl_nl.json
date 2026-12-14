@@ -6969,6 +6969,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "%s tot %s",
   "block.dungeontrain.bonus_blocks_chest": "Bonusblokken",
   "gui.dungeontrain.perks.stat.tame_chance": "Temkans",
+  "gui.dungeontrain.perks.stat.drift_groups": "Zwervende groepen",
   "gui.dungeontrain.perks.stat.warmth": "Warmte",
   "gui.dungeontrain.perks.stat.shows_up_to": "Toont voorwerpen tot",
   "gui.dungeontrain.perks.stat.extra_slots": "Extra vakken",

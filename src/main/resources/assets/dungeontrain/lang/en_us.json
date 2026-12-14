@@ -6943,6 +6943,7 @@
   "gui.dungeontrain.perks.stat.stack_size_range": "%s to %s",
   "block.dungeontrain.bonus_blocks_chest": "Bonus Blocks",
   "gui.dungeontrain.perks.stat.tame_chance": "Tame chance",
+  "gui.dungeontrain.perks.stat.drift_groups": "Drifting groups",
   "gui.dungeontrain.perks.stat.warmth": "Warmth",
   "gui.dungeontrain.perks.stat.shows_up_to": "Shows items up to",
   "gui.dungeontrain.perks.stat.extra_slots": "Extra slots",

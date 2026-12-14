@@ -110,7 +110,8 @@ class PerkTreeTest {
     @DisplayName("Drift Gift Repaid hangs off Bonus Blocks: not reachable until Builder is revealed")
     void bundledLockedBuilderEntry() {
         PerkTree t = PerkTreeLoader.get();
-        assertFalse(PerkRegistry.isBuilt("drift-chance"), "Drift Chance is locked");
+        assertTrue(PerkRegistry.isBuilt("drift-chance"), "Drift Chance is live");
+        assertFalse(PerkRegistry.isBuilt("own-carriage-return"), "Own Carriage Return is locked");
         assertTrue(t.linksOf("drift-gift-repaid").stream().anyMatch(l -> l.touches("bonus-blocks")), "it hangs off Bonus Blocks");
         assertFalse(t.reachable("drift-gift-repaid", Set.of()::contains));
         assertFalse(t.reachableNow("drift-gift-repaid", Set.of()::contains), "Builder is hidden until revealed");
@@ -262,12 +263,12 @@ class PerkTreeTest {
     }
 
     @Test
-    @DisplayName("bundled tree: Bonus Blocks is Builder's tier 1 and Drift Chance (Coming soon) its tier 2; Drift Gift Repaid needs a real neighbour; tier 2 Persuade Enemy still passes points")
-    void bundledDriftChanceCountsForNothing() {
+    @DisplayName("bundled tree: Bonus Blocks is Builder's tier 1 and Drift Chance (live) its tier 2; Drift Gift Repaid needs a real neighbour; tier 2 Persuade Enemy still passes points")
+    void bundledDriftChanceIsBuilderTierTwo() {
         PerkTree t = PerkTreeLoader.get();
         PerkRegistry.bootstrap();
         Predicate<String> none = Set.<String>of()::contains;
-        assertFalse(PerkRegistry.isBuilt("drift-chance"));
+        assertTrue(PerkRegistry.isBuilt("drift-chance"));
         assertEquals(2, t.perk("drift-chance").orElseThrow().tier());
         assertTrue(PerkRegistry.isBuilt("bonus-blocks"));
         assertEquals(1, t.perk("bonus-blocks").orElseThrow().tier());
@@ -277,8 +278,6 @@ class PerkTreeTest {
         assertTrue(t.activeReachable("drift-gift-repaid", Set.of("bigger-backpacks")::contains));
         // Persuade Enemy is Coming soon too, but tier 2: it still carries points along its solid lines
         assertTrue(t.activeReachable("restock-villager", Set.of("see-trade-values")::contains));
-        PerkBlockingPath hint = PerkBlockingPath.forUnlock(t, "drift-gift-repaid", none, id -> !PerkRegistry.isBuilt(id));
-        assertFalse(hint.path().contains("drift-chance"), "hint routes round Drift Chance: " + hint.path());
     }
 
     @Test
