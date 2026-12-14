@@ -496,11 +496,6 @@ final class PerkDetailsBar {
         boolean comingSoon = !PerkRegistry.isBuilt(p.id());
         int colour = comingSoon ? SkyPalette.MUTED : SkyPalette.classColour(tree, p);
         g.fill(0, top + 1, STRIPE, top + HEIGHT, (a << 24) | (colour & 0xFFFFFF));
-        if (unlockReason != null) {
-            // why the Unlock tab is greyed, centred under it at the foot of the bar
-            g.drawString(font, unlockReason, (width - font.width(unlockReason)) / 2, top + HEIGHT - font.lineHeight - 3,
-                ((int) (a * 0.9) << 24) | (SkyPalette.MUTED & 0xFFFFFF), false);
-        }
 
         // top row: the name, the points graph across the row, then the class and tier
         int x = PAD + STRIPE, y = top + 5;
@@ -534,9 +529,15 @@ final class PerkDetailsBar {
         List<PerkStats.Stat> stats = PerkStats.of(p.id());
         games.brennan.dungeontrain.perks.aura.AuraDef aura = comingSoon ? null : games.brennan.dungeontrain.perks.aura.Auras.of(p.id());
         int chipY = top + HEIGHT - 4 - CHIP_H;
-        int max = ((stats.isEmpty() && aura == null ? top + HEIGHT : chipY) - 1 - dy) / LINE;
+        // unlocking only (points are gone at death): what you've unlocked, filled; in play, the points in it now
+        int statPoints = unlockOnly ? snap.unlockLevel(p.id()) : snap.points(p.id());
+        List<net.minecraft.world.item.ItemStack> icons = StatChips.stacks(PerkStats.icons(p.id()));
+        boolean footFree = stats.isEmpty() && icons.isEmpty() && aura == null && unlockReason == null;
+        int max = ((footFree ? top + HEIGHT : chipY) - 1 - dy) / LINE;
+        // the chips and the "why not" line share the foot of the bar and never overlap (FootRowLayout)
+        FootRowLayout.Placement foot = footPlacement(p, snap, stats, icons, aura, statPoints, x, contentRight);
         boolean refused = refusalKey != null && p.id().equals(refusedFor) && net.minecraft.Util.getMillis() - refusedAt < REFUSAL_MS;
-        int room = refused ? max - 1 : max;
+        int room = refused || foot.reasonAbove() ? max - 1 : max;
         int shown = 0;
         for (FormattedCharSequence l : font.split(Component.literal(text.descText(p)), mw)) {
             if (shown >= room) break;
@@ -556,12 +557,11 @@ final class PerkDetailsBar {
             String why = font.plainSubstrByWidth(Component.translatable(refusalKey).getString(), mw);
             g.drawString(font, why, x, dy + (max - 1) * LINE, (a << 24) | 0xFFC9C9, false);
         }
-        // unlocking only (points are gone at death): what you've unlocked, filled; in play, the points in it now
-        int statPoints = unlockOnly ? snap.unlockLevel(p.id()) : snap.points(p.id());
-        // the chips stop short of the centred "why not" line at the foot of the bar, shrinking to fit
-        int chipRight = unlockReason == null ? contentRight
-            : Math.min(contentRight, (width - font.width(unlockReason)) / 2 - CHIP_GAP);
-        List<net.minecraft.world.item.ItemStack> icons = StatChips.stacks(PerkStats.icons(p.id()));
+        if (unlockReason != null && !(refused && foot.reasonAbove())) {
+            // why the tab is greyed: beside the chips at the foot, or on the row above them (a refusal takes that row)
+            renderReason(g, foot, x, contentRight, foot.reasonAbove() ? dy + (max - 1) * LINE : top + HEIGHT - font.lineHeight - 3, a);
+        }
+        int chipRight = foot.chipRight();
         int chipsEnd = stats.isEmpty() && icons.isEmpty() ? x
             : renderStats(g, stats, icons, statPoints, unlockPreview(p, snap), x, chipY, chipRight, a);
         followingHit = null;
@@ -594,11 +594,53 @@ final class PerkDetailsBar {
     private int renderStats(GuiGraphics g, List<PerkStats.Stat> stats, List<net.minecraft.world.item.ItemStack> icons,
                             int points, int unlockPreview, int x, int y, int right, int a) {
         int preview = previewPoints(unlockPreview);
-        // the icon chip opens to its whole list once the perk is kept, or while the mouse is on it
-        StatChips.Bounds was = StatChips.lastIconChip();
-        boolean expanded = locked || (was != null && was.contains(mouseX, mouseY));
-        return StatChips.render(g, font, stats, icons, expanded, net.minecraft.Util.getMillis(), points, preview,
+        return StatChips.render(g, font, stats, icons, iconsExpanded(), net.minecraft.Util.getMillis(), points, preview,
             x, y, right, CHIP_H, CHIP_PAD, CHIP_GAP, CHIP_BG, SkyPalette.FG, SkyPalette.GOLD, a);
+    }
+
+    /** The icon chip opens to its whole list once the perk is kept, or while the mouse is on it. */
+    private boolean iconsExpanded() {
+        StatChips.Bounds was = StatChips.lastIconChip();
+        return locked || (was != null && was.contains(mouseX, mouseY));
+    }
+
+    /** Where the foot row's chips end and the "why not" line goes, measured from what will be drawn. */
+    private FootRowLayout.Placement footPlacement(PerkTree.Perk p, PerkMenuSnapshot snap, List<PerkStats.Stat> stats,
+                                                  List<net.minecraft.world.item.ItemStack> icons,
+                                                  games.brennan.dungeontrain.perks.aura.AuraDef aura,
+                                                  int points, int x, int right) {
+        int reasonW = unlockReason == null ? 0 : font.width(unlockReason);
+        if (reasonW == 0) return FootRowLayout.place(x, right, width, 0, 0, 0, CHIP_GAP);
+        int preview = previewPoints(unlockPreview(p, snap));
+        long now = net.minecraft.Util.getMillis();
+        int full = 0, min = 0;
+        if (!stats.isEmpty() || !icons.isEmpty()) {
+            full = StatChips.fullWidth(font, stats, icons.size(), iconsExpanded(), now, points, preview, CHIP_PAD, CHIP_GAP);
+            min = StatChips.minWidth(font, stats, icons.size(), iconsExpanded(), now, points, CHIP_PAD, CHIP_GAP);
+        }
+        if (aura != null) {
+            full = Math.max(full, AuraChips.fullWidth(font, aura, points, preview, !unlockOnly, CHIP_PAD, CHIP_GAP));
+            min = Math.max(min, AuraChips.minWidth(font, aura, points, !unlockOnly, CHIP_PAD, CHIP_GAP));
+        }
+        return FootRowLayout.place(x, right, width, full, Math.min(min, full), reasonW, CHIP_GAP);
+    }
+
+    /** The "why not" line where {@code foot} puts it: full size beside the chips, or shrunk (then cut) above them. */
+    private void renderReason(GuiGraphics g, FootRowLayout.Placement foot, int x, int right, int y, int a) {
+        int colour = ((int) (a * 0.9) << 24) | (SkyPalette.MUTED & 0xFFFFFF);
+        if (!foot.reasonAbove()) {
+            g.drawString(font, unlockReason, foot.reasonX(), y, colour, false);
+            return;
+        }
+        float scale = foot.reasonScale();
+        int room = (int) ((right - x) / scale);
+        String text = unlockReason.getString();
+        if (font.width(text) > room) text = font.plainSubstrByWidth(text, room - font.width("…")) + "…";
+        g.pose().pushPose();
+        g.pose().translate(x, y + font.lineHeight * (1F - scale), 0);
+        g.pose().scale(scale, scale, 1F);
+        g.drawString(font, text, 0, 0, colour, false);
+        g.pose().popPose();
     }
 
     /** The points a hovered Unlock tab or graph block would give, or -1. */

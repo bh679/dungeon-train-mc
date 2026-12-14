@@ -119,6 +119,23 @@ final class AuraChips {
         return !AuraClientState.draws().of(def.perkId()).effects().isEmpty();
     }
 
+    /** How wide {@link #render} draws this aura's chips at full size; 0 for none. */
+    static int fullWidth(Font font, AuraDef def, int points, int preview, boolean thisLife, int pad, int gap) {
+        return rowWidth(font, chips(def, points, preview, thisLife), pad, gap);
+    }
+
+    /**
+     * The narrowest {@link #render} draws them: its first chip in the short form and a "+N" chip, at
+     * {@value #MIN_SCALE}. 0 for none.
+     */
+    static int minWidth(Font font, AuraDef def, int points, boolean thisLife, int pad, int gap) {
+        List<Chip> chips = chips(def, points, -1, thisLife);
+        if (chips.isEmpty()) return 0;
+        int w = chipWidth(font, compact(chips).get(0), pad);
+        if (chips.size() > 1) w += gap + pad * 2 + font.width("+" + (chips.size() - 1));
+        return (int) Math.ceil(w * MIN_SCALE);
+    }
+
     static Component hint(AuraDef def) {
         return Component.translatable(KEY + def.langGroup() + ".hint");
     }

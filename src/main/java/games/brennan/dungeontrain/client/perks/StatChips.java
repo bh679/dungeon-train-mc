@@ -113,37 +113,10 @@ final class StatChips {
                       long nowMs, int points, int preview,
                       int x, int y, int right, int chipH, int pad, int gap, int bg, int fg, int gold, int a) {
         int[] shown = iconsShown(icons.size(), expanded, nowMs);
-        int iconsW = shown.length == 0 ? 0 : pad * 2 + shown.length * (ICON + ICON_GAP) - ICON_GAP + gap;
-        List<List<Piece>> now = new ArrayList<>(), then = new ArrayList<>();
-        List<Boolean> onlyThen = new ArrayList<>();
-        boolean previewing = preview >= 0 && preview != points;
-        for (PerkStats.Stat s : stats) {
-            PerkStats.Value v = s.valueAt(points);
-            PerkStats.Value p = previewing ? s.valueAt(preview) : null;
-            if (v == null) {
-                // hidden at these points: a chip the hovered point would add shows whole, in gold
-                if (p == null) continue;
-                now.add(List.of());
-                then.add(chip(s, preview, p));
-                onlyThen.add(true);
-                continue;
-            }
-            now.add(chip(s, points, v));
-            List<Piece> t = new ArrayList<>();
-            // a stat the hovered point doesn't change (a Strength level within its band) shows no arrow,
-            // nor one the hovered point relabels or hides (another chip carries that change)
-            if (p != null && Arrays.equals(s.labelArgsAt(points), s.labelArgsAt(preview))) {
-                List<Piece> next = value(p);
-                if (!next.equals(value(v)) && !next.isEmpty()) {
-                    t.add(Piece.of(" → "));
-                    t.addAll(next);
-                } else if (s.stepped()) {
-                    t.addAll(nextStep(s, points));
-                }
-            }
-            then.add(t);
-            onlyThen.add(false);
-        }
+        int iconsW = iconsWidth(shown.length, pad, gap);
+        Row row = row(stats, points, preview);
+        List<List<Piece>> now = row.now(), then = row.then();
+        List<Boolean> onlyThen = row.onlyThen();
         int room = right - x - iconsW;
         // the preview is what hovering is for: shrink a little to keep it before giving it up
         boolean previews = rowWidth(font, now, then, true, pad, gap) * PREVIEW_MIN_SCALE <= room;
@@ -185,6 +158,68 @@ final class StatChips {
         g.pose().popPose();
         // where the row ends on screen, for anything drawn after it
         return x + Math.round(cx * scale);
+    }
+
+    /** The chips' texts at {@code points}, and what a hovered {@code preview} adds to each. */
+    private record Row(List<List<Piece>> now, List<List<Piece>> then, List<Boolean> onlyThen) {}
+
+    private static int iconsWidth(int shown, int pad, int gap) {
+        return shown == 0 ? 0 : pad * 2 + shown * (ICON + ICON_GAP) - ICON_GAP + gap;
+    }
+
+    private static Row row(List<PerkStats.Stat> stats, int points, int preview) {
+        List<List<Piece>> now = new ArrayList<>(), then = new ArrayList<>();
+        List<Boolean> onlyThen = new ArrayList<>();
+        boolean previewing = preview >= 0 && preview != points;
+        for (PerkStats.Stat s : stats) {
+            PerkStats.Value v = s.valueAt(points);
+            PerkStats.Value p = previewing ? s.valueAt(preview) : null;
+            if (v == null) {
+                // hidden at these points: a chip the hovered point would add shows whole, in gold
+                if (p == null) continue;
+                now.add(List.of());
+                then.add(chip(s, preview, p));
+                onlyThen.add(true);
+                continue;
+            }
+            now.add(chip(s, points, v));
+            List<Piece> t = new ArrayList<>();
+            // a stat the hovered point doesn't change (a Strength level within its band) shows no arrow,
+            // nor one the hovered point relabels or hides (another chip carries that change)
+            if (p != null && Arrays.equals(s.labelArgsAt(points), s.labelArgsAt(preview))) {
+                List<Piece> next = value(p);
+                if (!next.equals(value(v)) && !next.isEmpty()) {
+                    t.add(Piece.of(" → "));
+                    t.addAll(next);
+                } else if (s.stepped()) {
+                    t.addAll(nextStep(s, points));
+                }
+            }
+            then.add(t);
+            onlyThen.add(false);
+        }
+        return new Row(now, then, onlyThen);
+    }
+
+    /**
+     * How wide {@link #render} would draw this row at full size, previews and icon chip included: the
+     * room it needs to draw unshrunk. 0 when it draws nothing.
+     */
+    static int fullWidth(Font font, List<PerkStats.Stat> stats, int iconCount, boolean expanded, long nowMs,
+                         int points, int preview, int pad, int gap) {
+        Row r = row(stats, points, preview);
+        int iconsW = iconsWidth(iconsShown(iconCount, expanded, nowMs).length, pad, gap);
+        if (r.now().isEmpty()) return Math.max(0, iconsW - gap);
+        return iconsW + rowWidth(font, r.now(), r.then(), true, pad, gap);
+    }
+
+    /**
+     * The narrowest {@link #render} draws this row: previews dropped and shrunk to {@value #MIN_SCALE}.
+     * Below this it overruns its {@code right}.
+     */
+    static int minWidth(Font font, List<PerkStats.Stat> stats, int iconCount, boolean expanded, long nowMs,
+                        int points, int pad, int gap) {
+        return (int) Math.ceil(fullWidth(font, stats, iconCount, expanded, nowMs, points, -1, pad, gap) * MIN_SCALE);
     }
 
     /** How wide {@link #render} draws {@code stats} at {@code points} with no preview, unscaled; 0 for none. */
