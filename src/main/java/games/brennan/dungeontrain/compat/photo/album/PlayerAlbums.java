@@ -340,9 +340,10 @@ public final class PlayerAlbums {
         RelayOutbox.get().enqueue(SAVE_PATH, AlbumSavePayload.save(owner, index, name, rev, pages).toString());
     }
 
-    /** Whether others may see this picture in the owner's album: their own photo, or one already public. */
+    /** Whether others may see this picture in the owner's album: their own photo, one already public, or a credited one. */
     static boolean mayShare(ItemStack photograph, String ownerName) {
         if (AlbumPageImages.knownHash(photograph).isPresent()) return true;   // came from the relay already
+        if (PhotoCredit.credited(photograph).isPresent()) return true;      // credited to its photographer
         Frame frame = photograph.get(Exposure.DataComponents.PHOTOGRAPH_FRAME);
         if (frame == null || frame.isProjected()) return false;
         if (frame.extraData().getInt(SharedPhotos.SHARED_ID_KEY) > 0) return true;

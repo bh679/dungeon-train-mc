@@ -1545,6 +1545,16 @@
       ]
     }
   },
+  "album.dungeontrain.photo_by": {
+    "1": {
+      "label": "the player (or named mob) who took the photo",
+      "examples": [
+        "Steve",
+        "Alex",
+        "Notch"
+      ]
+    }
+  },
   "item.dungeontrain.player_album.name": {
     "1": {
       "label": "the player whose photo album it is",
