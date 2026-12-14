@@ -1,0 +1,22 @@
+{
+  "id": "dungeon-chest-emerald-slot",
+  "version": "0.2402.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "ui"
+  ],
+  "title": "Dungeon Chest emerald slot update",
+  "summary": "The emerald slot in the Dungeon Chest now works like any other slot, and still holds as many emeralds as you like.",
+  "highlights": [
+    "Click, right-click and shift-click it like a normal slot",
+    "Taking out more than a stack gives diamond blocks instead",
+    "Held items no longer hide behind the emeralds"
+  ],
+  "pr": 3332,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
