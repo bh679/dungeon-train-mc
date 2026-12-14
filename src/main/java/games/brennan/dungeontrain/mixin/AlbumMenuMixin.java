@@ -17,6 +17,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * DT albums ({@code compat.photo.album.PlayerAlbums}) on Exposure's album menu: a player's album
  * burns the moment a photograph lands on one of its pages, and no album can be signed — a player's
@@ -31,26 +34,38 @@ public abstract class AlbumMenuMixin {
     @Unique
     private Player dungeontrain$player;
 
-    /** Whether the page being changed held a credited photo before the change. Server thread. */
+    /**
+     * Pages holding a credited photo, kept from the moment the menu opens: when a photo is taken out,
+     * Exposure has already emptied the page's stack by the time it reports the change.
+     */
     @Unique
-    private boolean dungeontrain$hadCredit;
+    private final Set<Integer> dungeontrain$creditedPages = new HashSet<>();
 
     @Inject(method = "<init>(Lnet/minecraft/world/inventory/MenuType;ILnet/minecraft/world/entity/player/Inventory;I)V",
             at = @At("RETURN"), require = 0)
     private void dungeontrain$rememberPlayer(MenuType<?> type, int containerId, Inventory inventory, int slot, CallbackInfo ci) {
         dungeontrain$player = inventory.player;
-    }
-
-    @Inject(method = "onPhotographSlotChanged", at = @At("HEAD"), require = 0)
-    private void dungeontrain$rememberCredit(int pageIndex, ItemStack photograph, CallbackInfo ci) {
-        dungeontrain$hadCredit = dungeontrain$player instanceof ServerPlayer
-                && PhotoCredit.isLocked((AlbumMenu) (Object) this, pageIndex);
+        AlbumMenu menu = (AlbumMenu) (Object) this;
+        for (int i = 0; i < menu.getPages().size(); i++) {
+            if (PhotoCredit.isLocked(menu, i)) dungeontrain$creditedPages.add(i);
+        }
     }
 
     @Inject(method = "onPhotographSlotChanged", at = @At("TAIL"), require = 0)
     private void dungeontrain$burnOnPhotoPlaced(int pageIndex, ItemStack photograph, CallbackInfo ci) {
-        if (!(dungeontrain$player instanceof ServerPlayer player)) return;
-        PhotoCredit.onPageChanged(player, (AlbumMenu) (Object) this, pageIndex, dungeontrain$hadCredit);
+        AlbumMenu menu = (AlbumMenu) (Object) this;
+        if (!(dungeontrain$player instanceof ServerPlayer player)) {
+            // The client's menu keeps its own copy of the album: clear a removed credit there too, so
+            // the open screen matches what the server keeps.
+            if (photograph.isEmpty() && dungeontrain$creditedPages.remove(pageIndex)) {
+                menu.updatePage(pageIndex, p -> p.setNote(""));
+            }
+            return;
+        }
+        boolean credited = PhotoCredit.onPageChanged(player, (AlbumMenu) (Object) this, pageIndex,
+                dungeontrain$creditedPages.contains(pageIndex));
+        if (credited) dungeontrain$creditedPages.add(pageIndex);
+        else dungeontrain$creditedPages.remove(pageIndex);
         if (!photograph.isEmpty()) PlayerAlbums.onPhotoPlaced(player, albumSlot);
     }
 

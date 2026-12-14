@@ -70,25 +70,29 @@ public final class PhotoCredit {
     /**
      * A photograph just landed on (or left) page {@code pageIndex} of the player's own album.
      * Someone else's photo is tagged and captioned; the owner's own loses any tag; a credited photo
-     * taken out takes its caption with it.
+     * taken out ({@code hadCredit}: the menu remembers, because Exposure empties the page's stack
+     * before it says so) takes its caption with it. Returns whether the page is credited now.
      */
-    public static void onPageChanged(ServerPlayer player, AlbumMenu menu, int pageIndex, boolean hadCredit) {
-        if (!AlbumOwnership.isOwnedBy(player.getInventory().getItem(menu.getAlbumSlot()), player.getUUID())) return;
+    public static boolean onPageChanged(ServerPlayer player, AlbumMenu menu, int pageIndex, boolean hadCredit) {
+        if (!AlbumOwnership.isOwnedBy(player.getInventory().getItem(menu.getAlbumSlot()), player.getUUID())) return false;
         AlbumPage page = menu.getPage(pageIndex).orElse(AlbumPage.EMPTY);
         ItemStack photo = page.photograph();
         if (photo.isEmpty()) {
             if (hadCredit) menu.updatePage(pageIndex, p -> p.setNote(""));
-            return;
+            return false;
         }
         Optional<String> credit = creditFor(photo, player.getGameProfile().getName());
         if (credit.isPresent()) {
             String caption = AlbumCaptionText.photoBy(player.clientInformation().language(), credit.get());
             ItemStack tagged = tagged(photo, credit.get());
             menu.updatePage(pageIndex, p -> p.setPhotograph(tagged).setNote(caption));
-        } else if (credited(photo).isPresent()) {
+            return true;
+        }
+        if (credited(photo).isPresent()) {
             ItemStack plain = untagged(photo);
             menu.updatePage(pageIndex, p -> p.setPhotograph(plain));
         }
+        return false;
     }
 
     /** Whether page {@code pageIndex} of {@code menu} holds a credited photo, so its note is locked. */

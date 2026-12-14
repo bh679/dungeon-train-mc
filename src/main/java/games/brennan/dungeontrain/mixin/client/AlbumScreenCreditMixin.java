@@ -26,6 +26,10 @@ public abstract class AlbumScreenCreditMixin {
     /** {@code List<AlbumScreen.Page>}: the page class is protected, so it is read through {@link AlbumScreenPageAccessor}. */
     @Shadow @Final protected List<Object> pages;
 
+    /** Which sides were locked last tick: a side that changes is redrawn, since the note box caches its text. */
+    @Unique
+    private final java.util.Set<Side> dungeontrain$lockedSides = java.util.EnumSet.noneOf(Side.class);
+
     @Unique
     private boolean dungeontrain$isLocked(Side side) {
         AlbumMenu menu = ((AlbumScreen) (Object) this).getMenu();
@@ -41,10 +45,13 @@ public abstract class AlbumScreenCreditMixin {
     private void dungeontrain$lockCreditedNotes(CallbackInfo ci) {
         for (Object entry : pages) {
             AlbumScreenPageAccessor page = (AlbumScreenPageAccessor) entry;
-            boolean locked = dungeontrain$isLocked(page.dungeontrain$side());
+            Side side = page.dungeontrain$side();
+            boolean locked = dungeontrain$isLocked(side);
+            boolean changed = locked ? dungeontrain$lockedSides.add(side) : dungeontrain$lockedSides.remove(side);
             page.dungeontrain$noteWidget().ifLeft(box -> {
                 box.active = !locked;
                 if (locked && box.isFocused()) box.setFocused(false);
+                if (changed) box.refresh();
             });
         }
     }
