@@ -45866,6 +45866,54 @@
       "released": true,
       "released_in": "v0.2381.0",
       "released_at": "2026-12-13T20:12:10Z"
+    },
+    {
+      "id": "something-secret-3304",
+      "version": "0.2383.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Quicker than it looks",
+      "summary": "Something secret now takes up a little less of your time.",
+      "highlights": [],
+      "pr": 3304,
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2385.0",
+      "released_at": "2026-12-14T04:01:50Z"
+    },
+    {
+      "id": "something-secret-3305",
+      "version": "0.2385.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Packed away for later",
+      "summary": "The developer tucked something away where only a few will notice it.",
+      "highlights": [],
+      "pr": 3305,
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2385.0",
+      "released_at": "2026-12-14T04:01:50Z"
+    },
+    {
+      "id": "store-cards-round-2",
+      "version": "0.2382.0",
+      "type": "docs",
+      "tags": [
+        "internal"
+      ],
+      "title": "Store page refresh",
+      "summary": "The Modrinth and CurseForge pages get a short introduction, two new headers about riding between dimensions and taking your play to other players, everything players have made on one card, and the custom mods made for the pack.",
+      "highlights": [],
+      "pr": 3302,
+      "date": "2026-12-13",
+      "released": true,
+      "released_in": "v0.2385.0",
+      "released_at": "2026-12-14T04:01:50Z"
     }
   ]
 }
