@@ -89,7 +89,7 @@ public record PathDenial(PerkBlockingPath path, long at) {
     }
 
     private static void playNo() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VILLAGER_NO, 1.0F, 0.6F));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BIT.value(), 0.5F, 0.6F));
     }
 
     /** How strongly {@code id} flashes now, 0..1: {@link #FLASHES} blinks for a star the path still needs. */

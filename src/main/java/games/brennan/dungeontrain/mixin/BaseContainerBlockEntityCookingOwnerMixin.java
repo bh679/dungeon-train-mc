@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Block ownership for {@link CrafterCookingOwner}: the player who opens the menu of a block that
- * implements it (the brewing stand, {@code BrewingStandBrewmasterMixin}) becomes its owner. The three-arg
+ * implements it (the furnace family, {@code AbstractFurnaceCookingTimeMixin}, and the brewing stand,
+ * {@code BrewingStandBrewmasterMixin}) becomes its owner. The three-arg
  * {@code createMenu} is the one place every open passes through, on the container base class.
  */
 @Mixin(BaseContainerBlockEntity.class)

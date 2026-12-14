@@ -5,10 +5,10 @@ import net.minecraft.world.entity.player.Player;
 import java.util.UUID;
 
 /**
- * Duck interface the brewing stand mixin implements ({@code BrewingStandBrewmasterMixin}): the player
- * whose Brewmaster rank the stand brews with. Ownership is "whoever last opened the menu", kept in
- * memory only (a chunk reload forgets it until the next open). The name dates from Cooking Time, which
- * the furnaces used it for until Eating Speed replaced that perk.
+ * Duck interface for blocks that work with their user's rank: furnaces, smokers and blast furnaces
+ * cook with the owner's Cooking Time ({@code AbstractFurnaceCookingTimeMixin}), the brewing stand brews
+ * with their Brewmaster ({@code BrewingStandBrewmasterMixin}). Ownership is "whoever last opened the
+ * menu", kept in memory only (a chunk reload forgets it until the next open).
  */
 public interface CrafterCookingOwner {
 

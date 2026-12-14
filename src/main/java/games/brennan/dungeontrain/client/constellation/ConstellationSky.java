@@ -251,8 +251,11 @@ public final class ConstellationSky {
         boolean clouds = ConstellationClouds.markedThisFrame();
         java.util.Map<Float, java.util.List<ConstellationOcclusion.Hidden>> fading =
             fadeStepsOf(ConstellationBlockFade.levels());
+        boolean shaders = games.brennan.dungeontrain.client.ShaderCompat.active();
         boolean blocks = !fading.isEmpty() && games.brennan.dungeontrain.client.skybox.SkyboxStencil.isAvailable()
-            && !games.brennan.dungeontrain.client.ShaderCompat.active();
+            && games.brennan.dungeontrain.client.ShaderCompat.allows(
+                games.brennan.dungeontrain.client.ShaderCompat.Feature.CONSTELLATION_HIDDEN_BLOCKS)
+            && (!shaders || packFramebufferHasStencil());
         // By the last level stage the model-view stack may already hold the camera rotation, and other
         // passes may have left their own projection: draw in exactly the level's frame, once.
         org.joml.Matrix4fStack modelView = RenderSystem.getModelViewStack();
@@ -263,7 +266,14 @@ public final class ConstellationSky {
         RenderSystem.setProjectionMatrix(projection, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
         try {
             // 0. The tear's mask of solid blocks, before the cloud pass below clears the cloud marks.
-            boolean tear = blocks && edge.soft() && crackPlaying() && ConstellationTearMask.beginMask();
+            // Under a pack Iris latches writes off for the tear's own shader until its final pass is
+            // done, so the frame's depth is kept now and the whole tear drawn at AFTER_LEVEL instead.
+            boolean torn = blocks && edge.soft() && crackPlaying();
+            boolean tear = torn && !shaders && ConstellationTearMask.beginMask(false);
+            if (torn && shaders && ConstellationTearMask.captureDepth()) {
+                lateTear = new LateTear(new Matrix4f(view), new Matrix4f(projection), cam, partialTick,
+                    alpha * crackReveal());
+            }
             RenderSystem.enableDepthTest();
             RenderSystem.depthMask(false);
             GL11.glDepthRange(1.0, 1.0);
@@ -359,6 +369,65 @@ public final class ConstellationSky {
             modelView.popMatrix();
             RenderSystem.applyModelViewMatrix();
         }
+    }
+
+    /** What the weather stage kept for {@link #drawLateTear}, under a shader pack; null when nothing. */
+    private record LateTear(Matrix4f view, Matrix4f projection, net.minecraft.world.phys.Vec3 cam,
+                            float partialTick, float alpha) {}
+
+    private static LateTear lateTear;
+
+    /**
+     * Under a shader pack, after Iris' final pass ({@code AFTER_LEVEL}): the tear along the hidden
+     * blocks, against the depth {@link ConstellationTearMask#captureDepth} kept at the weather stage.
+     * Draws nothing on a frame the patch didn't ask for one.
+     */
+    static void drawLateTear() {
+        LateTear t = lateTear;
+        lateTear = null;
+        if (t == null) return;
+        org.joml.Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.identity();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.backupProjectionMatrix();
+        RenderSystem.setProjectionMatrix(t.projection(), com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
+        try {
+            if (ConstellationTearMask.beginMask(true)) {
+                drawBlockTear(t.view(), t.projection(), subLevels(), t.cam(), t.partialTick(), t.alpha());
+            }
+        } finally {
+            GL11.glDepthRange(0.0, 1.0);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.depthMask(true);
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.enableCull();
+            RenderSystem.restoreProjectionMatrix();
+            modelView.popMatrix();
+            RenderSystem.applyModelViewMatrix();
+        }
+    }
+
+    /** The pack whose level framebuffer {@link #packFramebufferHasStencil} last read, and its answer. */
+    private static String stencilPack;
+    private static boolean stencilPackHas;
+
+    /**
+     * Whether the framebuffer a shader pack renders the level into carries a stencil attachment.
+     * Iris normally shares the main target's depth-stencil texture with its gbuffers; read off the
+     * bound GL object once per pack rather than assumed, so a pack that doesn't keeps blocks shown.
+     */
+    private static boolean packFramebufferHasStencil() {
+        String pack = games.brennan.dungeontrain.client.ShaderCompat.packName();
+        if (!pack.equals(stencilPack)) {
+            String kind = games.brennan.dungeontrain.client.skybox.SkyboxStencil.boundFramebufferStencil();
+            stencilPack = pack;
+            stencilPackHas = !"none".equals(kind);
+            com.mojang.logging.LogUtils.getLogger().info(
+                "[DungeonTrain] Constellation hidden blocks under pack '{}': stencil {} -> {}",
+                pack, kind, stencilPackHas ? "on" : "off");
+        }
+        return stencilPackHas;
     }
 
     /** The levels {@link #fadeStepsOf} last grouped, and their groups: unchanged levels keep them. */

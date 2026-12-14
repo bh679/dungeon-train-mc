@@ -154,6 +154,10 @@ public final class ConstellationClient {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            ConstellationSky.drawLateTear(); // only ever asked for under a shader pack
+            return;
+        }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
         if (alpha <= 0f) return;
         Minecraft mc = Minecraft.getInstance();
