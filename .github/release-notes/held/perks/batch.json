@@ -156,7 +156,8 @@
     3291,
     3299,
     3304,
-    3305
+    3305,
+    3308
   ],
   "entries": [
     "alchemist-perks",
@@ -311,6 +312,7 @@
     "perks-always-in-the-sky",
     "perks-effect-only-when-it-has-something",
     "eating-speed-replaces-cooking-time",
-    "bonus-blocks-perk"
+    "bonus-blocks-perk",
+    "perk-bar-chips-clear-status-line"
   ]
 }
