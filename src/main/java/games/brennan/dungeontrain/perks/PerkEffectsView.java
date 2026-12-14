@@ -12,8 +12,10 @@ public final class PerkEffectsView {
     public static final String ONE = "one";
     public static final String EACH = "each";
     public static final String FEW = "few";
-    /** The choices, in the options button's cycle order; the first is the default. */
+    /** The choices, in the options button's cycle order. */
     public static final List<String> IDS = List.of(ONE, EACH, FEW);
+    /** What a player sees until they pick: one per perk until {@link #COLLAPSE_AT}. */
+    public static final String DEFAULT = FEW;
     /** In {@link #FEW}, this many perks or more collapse into the one Perks effect. */
     public static final int COLLAPSE_AT = 4;
 

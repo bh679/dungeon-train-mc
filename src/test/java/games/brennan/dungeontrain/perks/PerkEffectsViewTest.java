@@ -33,7 +33,8 @@ class PerkEffectsViewTest {
     }
 
     @Test
-    void defaultIsOne() {
-        assertEquals(PerkEffectsView.ONE, PerkEffectsView.IDS.get(0));
+    void defaultIsFew() {
+        assertEquals(PerkEffectsView.FEW, PerkEffectsView.DEFAULT);
+        assertTrue(PerkEffectsView.IDS.contains(PerkEffectsView.DEFAULT));
     }
 }

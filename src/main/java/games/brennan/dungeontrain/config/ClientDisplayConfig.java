@@ -1093,11 +1093,11 @@ public final class ClientDisplayConfig {
                          "perk, its item icon, name and rank) or few (one per perk until you have "
                              + PerkEffectsView.COLLAPSE_AT + ", then the one",
                          "Perks effect). Only changes your own view. Set in Options > Dungeon Train > Train (shown",
-                         "where perks are on). Default one.")
-                .define("perkEffects", PerkEffectsView.IDS.get(0),
+                         "where perks are on). Default few.")
+                .define("perkEffects", PerkEffectsView.DEFAULT,
                         v -> v instanceof String str && PerkEffectsView.IDS.contains(str));
         ModConfigSpec.BooleanValue perkEffectsEach = b
-                .comment("Replaced by perkEffects. True here still means each while perkEffects is one;",
+                .comment("Replaced by perkEffects. True here still means each while perkEffects is the default;",
                          "changing perkEffects in game clears it.")
                 .define("perkEffectsEach", DEFAULT_PERK_EFFECTS_EACH);
         b.pop();
@@ -1690,14 +1690,14 @@ public final class ClientDisplayConfig {
     }
 
     /**
-     * How perks show among the effects (a {@link PerkEffectsView} id); one until the config loads. A player
+     * How perks show among the effects (a {@link PerkEffectsView} id); the default until the config loads. A player
      * who turned on the old per-perk switch and has not picked since still gets each.
      */
     public static String getPerkEffects() {
-        if (!isLoaded()) return PerkEffectsView.IDS.get(0);
+        if (!isLoaded()) return PerkEffectsView.DEFAULT;
         String id = PERK_EFFECTS.get();
-        if (!PerkEffectsView.IDS.contains(id)) id = PerkEffectsView.IDS.get(0);
-        if (PerkEffectsView.ONE.equals(id) && PERK_EFFECTS_EACH.get()) return PerkEffectsView.EACH;
+        if (!PerkEffectsView.IDS.contains(id)) id = PerkEffectsView.DEFAULT;
+        if (PerkEffectsView.DEFAULT.equals(id) && PERK_EFFECTS_EACH.get()) return PerkEffectsView.EACH;
         return id;
     }
 
