@@ -45914,6 +45914,134 @@
       "released": true,
       "released_in": "v0.2385.0",
       "released_at": "2026-12-14T04:01:50Z"
+    },
+    {
+      "id": "animal-forms-left-alone",
+      "version": "0.2389.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Animal forms stay out of fights",
+      "summary": "When you turn into an animal, monsters lose interest in you, unless they'd hunt that animal anyway. Hit one and it still hits back.",
+      "highlights": [],
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2389.0",
+      "released_at": "2026-12-14T06:52:48Z"
+    },
+    {
+      "id": "clearer-totem-tooltips-milk-cures-morph",
+      "version": "0.2386.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui",
+        "balance"
+      ],
+      "title": "Totems tell you what they really do",
+      "summary": "Totem tooltips are now two short lines showing what your stack really does: its level, or how many max hearts a Totem of Heartbreak takes. And if a totem turns you into an animal, drinking milk turns you back.",
+      "highlights": [],
+      "pr": 3307,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2389.0",
+      "released_at": "2026-12-14T06:52:48Z"
+    },
+    {
+      "id": "reprint-read-books-advancements",
+      "version": "0.2388.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "books",
+        "advancements"
+      ],
+      "title": "Printing advancements",
+      "summary": "Three new advancements for printing books you have read on an Archive Bot.",
+      "highlights": [
+        "Second Edition: print a book you have read",
+        "Small Press: print 5",
+        "Back Catalogue: print 20",
+        "Books you printed before this update count"
+      ],
+      "pr": 3309,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2389.0",
+      "released_at": "2026-12-14T06:52:48Z"
+    },
+    {
+      "id": "something-secret-3308",
+      "version": "0.2387.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A tidier corner",
+      "summary": "Something not yet shown now keeps its words out of each other's way.",
+      "highlights": [],
+      "pr": 3308,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2389.0",
+      "released_at": "2026-12-14T06:52:48Z"
+    },
+    {
+      "id": "discord-unlink-button",
+      "version": "0.2392.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "ui"
+      ],
+      "title": "Unlink your Discord",
+      "summary": "You can now unlink your Discord from Options, on the Account tab. The link screen's button now says Join Discord.",
+      "highlights": [
+        "Unlink button under your Discord name in Options > Account, with a confirm step",
+        "Join Discord instead of Open Discord on the link screen and in chat"
+      ],
+      "pr": 3313,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2392.0",
+      "released_at": "2026-12-14T07:43:51Z"
+    },
+    {
+      "id": "life-stats-signed-book-hint",
+      "version": "0.2390.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "translations",
+        "books",
+        "ui"
+      ],
+      "title": "Archive Bot hint fix",
+      "summary": "Life stats on an Archive Bot now says it unlocks with a signed book.",
+      "highlights": [],
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2392.0",
+      "released_at": "2026-12-14T07:43:51Z"
+    },
+    {
+      "id": "something-secret-3312",
+      "version": "0.2391.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A plainer glance",
+      "summary": "Something not yet shown now looks a little more familiar up close.",
+      "highlights": [],
+      "pr": 3312,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2392.0",
+      "released_at": "2026-12-14T07:43:51Z"
     }
   ]
 }
