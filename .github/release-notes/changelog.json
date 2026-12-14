@@ -46370,6 +46370,37 @@
       "released": true,
       "released_in": "v0.2412.0",
       "released_at": "2026-12-14T11:27:25Z"
+    },
+    {
+      "id": "something-secret-3334",
+      "version": "0.2413.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Something secret warms up",
+      "summary": "Something secret now gets a few of your jobs done sooner.",
+      "highlights": [],
+      "pr": 3334,
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2414.0",
+      "released_at": "2026-12-14T12:41:15Z"
+    },
+    {
+      "id": "something-secret-3335",
+      "version": "0.2414.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A word, changed",
+      "summary": "The developer quietly turned one small word into another.",
+      "highlights": [],
+      "date": "2026-12-14",
+      "released": true,
+      "released_in": "v0.2414.0",
+      "released_at": "2026-12-14T12:41:15Z"
     }
   ]
 }
