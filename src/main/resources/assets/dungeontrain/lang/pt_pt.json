@@ -7182,6 +7182,7 @@
   "gui.dungeontrain.broker.error.text_refused": "O vendedor ofendeu-se com a tua mensagem.",
   "gui.dungeontrain.broker.error.text_too_long": "Há texto a mais escrito nisso para o mercado.",
   "gui.dungeontrain.broker.error.too_big": "É demasiado para uma só troca. Experimenta tirar uma parte.",
+  "gui.dungeontrain.broker.error.hacked": "Os itens pirateados não podem ser trocados a menos que estejam verificados.",
   "item.dungeontrain.riding_trader_spawn_egg": "Ovo gerador de vendedor de bordo",
   "item.dungeontrain.archive_bot_spawn_egg": "Ovo gerador de robô arquivista",
   "gui.dungeontrain.broker.trade.overpay": "Pagar a mais",

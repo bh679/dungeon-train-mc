@@ -7256,6 +7256,7 @@
   "gui.dungeontrain.broker.error.text_refused": "Twoja wiadomość obraziła handlarza.",
   "gui.dungeontrain.broker.error.text_too_long": "Jest na tym za dużo napisów jak na rynek.",
   "gui.dungeontrain.broker.error.too_big": "To za dużo na jedną wymianę. Spróbuj coś z tego wyjąć.",
+  "gui.dungeontrain.broker.error.hacked": "Zhakowanych przedmiotów nie można wymieniać, dopóki nie zostaną potwierdzone.",
   "item.dungeontrain.riding_trader_spawn_egg": "Jajo spawnujące podróżnego handlarza",
   "item.dungeontrain.archive_bot_spawn_egg": "Jajo spawnujące robota archiwistę",
   "gui.dungeontrain.broker.trade.overpay": "Przepłać",
