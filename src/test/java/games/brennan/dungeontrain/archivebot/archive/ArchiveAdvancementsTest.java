@@ -42,7 +42,8 @@ class ArchiveAdvancementsTest {
     void everyArchiveAdvancementIsAProgram() throws IOException {
         List<Path> files;
         try (Stream<Path> s = Files.list(DIR)) {
-            files = s.filter(f -> f.getFileName().toString().matches("archive_.*\\.json")).toList();
+            files = s.filter(f -> f.getFileName().toString().matches("archive_.*\\.json"))
+                .filter(f -> !f.getFileName().toString().startsWith("archive_printed")).toList();
         }
         assertEquals(ArchiveProgram.menu().size(), files.size());
         for (Path f : files) {
@@ -63,5 +64,39 @@ class ArchiveAdvancementsTest {
             assertEquals(parent, root.get("parent").getAsString(), p.id());
             parent = "dungeontrain:dungeon_train/archive_" + p.id();
         }
+    }
+
+    private static String printFile(int threshold) {
+        return threshold == 1 ? "archive_printed" : "archive_printed_" + threshold;
+    }
+
+    @Test
+    @DisplayName("Each print threshold has an advancement fired by its action id, chained after My Reads")
+    void printAdvancementsMatchThresholds() throws IOException {
+        String parent = "dungeontrain:dungeon_train/archive_my_reads";
+        for (int t : ArchiveAdvancements.PRINT_THRESHOLDS) {
+            Path json = DIR.resolve(printFile(t) + ".json");
+            assertTrue(Files.isRegularFile(json), "missing " + json);
+            assertEquals(ArchiveAdvancements.printActionId(t), actionIdOf(json));
+            JsonObject root = JsonParser.parseString(Files.readString(json)).getAsJsonObject();
+            assertEquals(parent, root.get("parent").getAsString(), json.toString());
+            parent = "dungeontrain:dungeon_train/" + printFile(t);
+        }
+        try (Stream<Path> s = Files.list(DIR)) {
+            assertEquals(ArchiveAdvancements.PRINT_THRESHOLDS.size(),
+                s.filter(f -> f.getFileName().toString().startsWith("archive_printed")).count());
+        }
+    }
+
+    @Test
+    @DisplayName("Prints reach each threshold at exactly its count")
+    void reachedThresholds() {
+        assertEquals(List.of(), ArchiveAdvancements.reachedThresholds(0));
+        assertEquals(List.of(1), ArchiveAdvancements.reachedThresholds(1));
+        assertEquals(List.of(1), ArchiveAdvancements.reachedThresholds(4));
+        assertEquals(List.of(1, 5), ArchiveAdvancements.reachedThresholds(5));
+        assertEquals(List.of(1, 5), ArchiveAdvancements.reachedThresholds(19));
+        assertEquals(List.of(1, 5, 20), ArchiveAdvancements.reachedThresholds(20));
+        assertEquals(List.of(1, 5, 20), ArchiveAdvancements.reachedThresholds(500));
     }
 }

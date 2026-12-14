@@ -1,0 +1,31 @@
+{
+  "parent": "dungeontrain:dungeon_train/archive_printed_5",
+  "display": {
+    "icon": {
+      "id": "minecraft:bookshelf"
+    },
+    "title": {
+      "translate": "advancements.dungeontrain.dungeon_train.archive_printed_20.title"
+    },
+    "description": {
+      "translate": "advancements.dungeontrain.dungeon_train.archive_printed_20.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "action": {
+      "trigger": "dungeontrain:gameplay_action",
+      "conditions": {
+        "actionId": "archive_printed_20"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "action"
+    ]
+  ]
+}

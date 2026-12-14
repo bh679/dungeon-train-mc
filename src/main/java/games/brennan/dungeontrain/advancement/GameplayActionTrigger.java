@@ -39,6 +39,9 @@ import java.util.Optional;
  *   <li>{@code ate_edible_backpack} — ate an edible backpack (either size)</li>
  *   <li>{@code archive_unlock_<program>} — unlocked that Archive Bot program, or opened a bot with it
  *       already unlocked ({@code archivebot/archive/ArchiveAdvancements})</li>
+ *   <li>{@code archive_printed_1} / {@code archive_printed_5} / {@code archive_printed_20} — printed that
+ *       many read books from My Reads; also fired on every bot open so older prints catch up
+ *       ({@code ArchiveAdvancements#grantPrints})</li>
  *   <li>{@code crafted_upgraded_backpack} — crafted the 3×3 compressed backpack</li>
  *   <li>{@code maxed_backpack_slots} — unlocked every backpack slot the config allows</li>
  *   <li>{@code no_container_100_carts} / {@code no_container_1000_carts} — carriages

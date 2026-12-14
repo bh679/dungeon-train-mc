@@ -117,7 +117,9 @@ public final class ArchiveBotBookEvents {
      * program, so unlocks from before those advancements existed catch up on the next open.
      */
     public static void sendState(ServerPlayer player, ArchiveBotEntity bot, String justUnlocked) {
-        ArchiveAdvancements.grant(player, ArchiveStore.read(player.getUUID()).programs());
+        ArchiveRecord stored = ArchiveStore.read(player.getUUID());
+        ArchiveAdvancements.grant(player, stored.programs());
+        ArchiveAdvancements.grantPrints(player, stored.printed());
         send(player, bot, CELEBRATIONS.take(player.getUUID(), justUnlocked), PENDING_SORT.get(player.getUUID()));
         refreshReads(player, bot);
     }
@@ -178,8 +180,10 @@ public final class ArchiveBotBookEvents {
         if (read == null || !read.printable()) return;
         Optional<ItemStack> copy = ArchiveBookRebuild.print(read.rebuild());
         if (copy.isEmpty()) return;
-        ArchiveStore.save(id, record.withPrint());
+        ArchiveRecord printed = record.withPrint();
+        ArchiveStore.save(id, printed);
         games.brennan.dungeontrain.market.MarketGive.give(player, copy.get());
+        ArchiveAdvancements.grantPrints(player, printed.printed());
         send(player, bot, "", PENDING_SORT.get(id));
     }
 
