@@ -167,7 +167,8 @@
     3324,
     3323,
     3318,
-    3329
+    3329,
+    3326
   ],
   "entries": [
     "alchemist-perks",
@@ -333,6 +334,7 @@
     "advancement-points-beside-star",
     "first-perk-point-waits",
     "perks-journalist-live-eye-safe-removed",
-    "perks-menu-refusal-sound"
+    "perks-menu-refusal-sound",
+    "perk-sky-hides-blocks-with-shaders"
   ]
 }

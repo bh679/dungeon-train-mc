@@ -55,6 +55,8 @@ public final class ConstellationTearMask {
 
     private static ShaderInstance shader;
     private static int framebuffer, colour, width, height;
+    /** Under a shader pack: the scene depth kept at the weather stage ({@link #captureDepth}). */
+    private static int depthCopy, depthWidth, depthHeight;
 
     private ConstellationTearMask() {}
 
@@ -97,12 +99,17 @@ public final class ConstellationTearMask {
      * ({@link #SKY_BITS}, when the clouds were marked this frame). Back
      * on the frame when it returns. Later {@link #resumeMask} adds the cut. False, with nothing
      * changed, when there is no shader or the mask can't be made.
+     *
+     * <p>{@code late}: under a shader pack, after Iris' final pass, the mask tests against the depth
+     * {@link #captureDepth} kept at the weather stage instead of the frame's own (Iris doesn't hand the
+     * scene depth back), with no stencil.</p>
      */
-    static boolean beginMask() {
+    static boolean beginMask(boolean late) {
         if (shader == null) return false;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         if (main.width <= 0 || main.height <= 0) return false;
-        if (!ensure(main)) return false;
+        if (late && (depthCopy == 0 || depthWidth != main.width || depthHeight != main.height)) return false;
+        if (!ensure(main, late)) return false;
         bindFramebuffer(framebuffer);
         RenderSystem.viewport(0, 0, width, height);
         RenderSystem.colorMask(true, true, true, true);
@@ -115,7 +122,7 @@ public final class ConstellationTearMask {
         // every block pixel: the depth there is nearer than the far plane
         GL11.glDepthRange(1.0, 1.0);
         RenderSystem.depthFunc(GL11.GL_GREATER);
-        if (main.isStencilEnabled() && ConstellationClouds.markedThisFrame()) {
+        if (!late && main.isStencilEnabled() && ConstellationClouds.markedThisFrame()) {
             GL11.glEnable(GL11.GL_STENCIL_TEST);
             RenderSystem.stencilMask(0x00);
             RenderSystem.stencilFunc(GL11.GL_EQUAL, 0, SKY_BITS);
@@ -184,15 +191,49 @@ public final class ConstellationTearMask {
         RenderSystem.enableDepthTest();
     }
 
+    /**
+     * Under a shader pack, at the weather stage with the pack's level framebuffer bound: copy its depth
+     * into a texture of this class's own, for {@link #beginMask beginMask(true)} after Iris' final pass
+     * (as {@code PostFogPass} does). False, with nothing kept, when there is no tear shader or no frame.
+     */
+    static boolean captureDepth() {
+        if (shader == null) return false;
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        if (main.width <= 0 || main.height <= 0) return false;
+        if (depthCopy == 0) depthCopy = GL11.glGenTextures();
+        RenderSystem.activeTexture(GL13_TEXTURE0);
+        RenderSystem.bindTexture(depthCopy);
+        if (main.width != depthWidth || main.height != depthHeight) {
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL30.GL_CLAMP_TO_EDGE);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL30.GL_CLAMP_TO_EDGE);
+            // a 32-bit float depth destination is legal from a combined depth-stencil source
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_DEPTH_COMPONENT32F, main.width, main.height, 0,
+                GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, (ByteBuffer) null);
+            depthWidth = main.width;
+            depthHeight = main.height;
+        }
+        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, main.width, main.height);
+        return true;
+    }
+
     /** Let the mask go: the patch has closed, or the world is left. */
     static void release() {
         if (framebuffer != 0) GL30.glDeleteFramebuffers(framebuffer);
         if (colour != 0) GL11.glDeleteTextures(colour);
+        if (depthCopy != 0) GL11.glDeleteTextures(depthCopy);
         framebuffer = colour = width = height = 0;
+        depthCopy = depthWidth = depthHeight = 0;
     }
 
-    /** The framebuffer, made or remade for {@code main}'s size and its current depth texture. */
-    private static boolean ensure(RenderTarget main) {
+    private static final int GL13_TEXTURE0 = 0x84C0;
+
+    /**
+     * The framebuffer, made or remade for {@code main}'s size, its depth re-attached: the frame's own,
+     * or when {@code late} the copy {@link #captureDepth} kept.
+     */
+    private static boolean ensure(RenderTarget main, boolean late) {
         if (framebuffer == 0) framebuffer = GL30.glGenFramebuffers();
         if (colour == 0) colour = GL11.glGenTextures();
         bindFramebuffer(framebuffer);
@@ -211,9 +252,15 @@ public final class ConstellationTearMask {
             width = main.width;
             height = main.height;
         }
-        // the frame's depth, re-attached every time: the main target remakes it on resize
-        int attach = main.isStencilEnabled() ? GL30.GL_DEPTH_STENCIL_ATTACHMENT : GL30.GL_DEPTH_ATTACHMENT;
-        GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, attach, GL11.GL_TEXTURE_2D, main.getDepthTextureId(), 0);
+        // the depth, re-attached every time: the main target remakes its own on resize, and one mask
+        // framebuffer serves both kinds of frame. Clear both slots first so the two never mix.
+        GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_STENCIL_ATTACHMENT, GL11.GL_TEXTURE_2D, 0, 0);
+        if (late) {
+            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, depthCopy, 0);
+        } else {
+            int attach = main.isStencilEnabled() ? GL30.GL_DEPTH_STENCIL_ATTACHMENT : GL30.GL_DEPTH_ATTACHMENT;
+            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, attach, GL11.GL_TEXTURE_2D, main.getDepthTextureId(), 0);
+        }
         int status = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER);
         if (status != GL30.GL_FRAMEBUFFER_COMPLETE) {
             LOGGER.warn("[DungeonTrain] hidden-block tear mask incomplete ({}); no torn edge", Integer.toHexString(status));
