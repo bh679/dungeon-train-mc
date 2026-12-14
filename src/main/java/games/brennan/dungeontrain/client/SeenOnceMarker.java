@@ -24,10 +24,12 @@ public final class SeenOnceMarker {
     static final String DEATH_CUTSCENE_FILE = "death-cutscene-seen.json";
     static final String DEATH_PERKS_STORY_FILE = "death-perks-story-seen.json";
     static final String PERKS_WORLD_FILE = "perks-world-seen.json";
+    static final String FIRST_PERK_ACTIVATION_FILE = "first-perk-activation.json";
 
     private static SeenOnceMarker deathCutscene;
     private static SeenOnceMarker deathPerksStory;
     private static SeenOnceMarker perksWorld;
+    private static SeenOnceMarker firstPerkActivation;
 
     private final Path file;
     private boolean seenThisSession;
@@ -55,6 +57,17 @@ public final class SeenOnceMarker {
     public static SeenOnceMarker perksWorld() {
         if (perksWorld == null) perksWorld = new SeenOnceMarker(PlayerDataPaths.root().resolve(PERKS_WORLD_FILE));
         return perksWorld;
+    }
+
+    /**
+     * Whether this player has ever put a point into a perk: until then a cosmic apple's menu stays
+     * open until they do ({@code client.perks.PerksScreen#lockedOpen}).
+     */
+    public static SeenOnceMarker firstPerkActivation() {
+        if (firstPerkActivation == null) {
+            firstPerkActivation = new SeenOnceMarker(PlayerDataPaths.root().resolve(FIRST_PERK_ACTIVATION_FILE));
+        }
+        return firstPerkActivation;
     }
 
     /** True until it has once played to its end. */
