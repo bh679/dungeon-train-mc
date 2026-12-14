@@ -1,0 +1,17 @@
+{
+  "id": "album-photo-credits",
+  "version": "0.2415.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Photo albums credit the photographer",
+  "summary": "Put someone else's photo in your album and it is signed with their name underneath. The credit can't be changed, and anyone who finds your album sees the photo too.",
+  "highlights": [],
+  "pr": 3336,
+  "date": "2026-12-14",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
