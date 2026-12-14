@@ -57,6 +57,7 @@ import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.components.CycleButton;
 import games.brennan.dungeontrain.config.MenuClientConfig;
 import net.minecraft.client.gui.components.Tooltip;
@@ -575,6 +576,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             addDonationPrefs(list); // works without a Discord link — it is keyed by the Minecraft account
             return;
         }
+        addDiscordUnlink(list); // right under the line naming the linked account
         if (DiscordAccountState.toggleFailed()) {
             list.addWidget(caption(Component.translatable("gui.dungeontrain.options.account.toggle_failed")));
         }
@@ -594,6 +596,32 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             list.addSetting(ClientOptionsIcons.PING, Component.translatable(pingKey(type)), hint, toggle, null);
         }
         addDonationPrefs(list);
+    }
+
+    /**
+     * The linked Discord block's first row, under the account line: Unlink, after a vanilla confirm. On success the tab redraws
+     * unlinked (the Link row again); a refusal stays on the tab as one line saying why.
+     */
+    private void addDiscordUnlink(SettingsRowList list) {
+        String key = "gui.dungeontrain.options.account.discord.unlink";
+        CommunityLinkClient.Error why = DiscordAccountState.unlinkError();
+        if (why != CommunityLinkClient.Error.NONE) {
+            String reason = switch (why) {
+                case FORBIDDEN -> key + ".forbidden";
+                case NO_CONSENT -> "gui.dungeontrain.credits.link.no_consent";
+                case UNSUPPORTED, DISABLED -> "gui.dungeontrain.credits.link.unsupported";
+                default -> "gui.dungeontrain.credits.link.failed";
+            };
+            list.addWidget(caption(Component.translatable(reason)));
+        }
+        Component hint = Component.translatable(key + ".hint");
+        Button unlink = Button.builder(Component.translatable(key), b ->
+                        this.minecraft.setScreen(new ConfirmScreen(yes -> {
+                            if (yes) DiscordAccountState.unlink(this::rebuildIfShown);
+                            this.minecraft.setScreen(this);
+                        }, Component.translatable(key + ".confirm"), Component.translatable(key + ".confirm.body"))))
+                .bounds(0, 0, CONTROL_W, ROW_H).build();
+        list.addSetting(ClientOptionsIcons.DISCORD_LINK, Component.translatable(key + ".title"), hint, unlink, hint);
     }
 
     /**

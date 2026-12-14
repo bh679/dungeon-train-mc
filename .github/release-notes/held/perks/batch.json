@@ -157,7 +157,8 @@
     3299,
     3304,
     3305,
-    3308
+    3308,
+    3312
   ],
   "entries": [
     "alchemist-perks",
@@ -313,6 +314,7 @@
     "perks-effect-only-when-it-has-something",
     "eating-speed-replaces-cooking-time",
     "bonus-blocks-perk",
-    "perk-bar-chips-clear-status-line"
+    "perk-bar-chips-clear-status-line",
+    "dungeon-chest-emerald-vanilla-hover"
   ]
 }
