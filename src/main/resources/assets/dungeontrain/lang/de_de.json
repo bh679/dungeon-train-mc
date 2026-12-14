@@ -2841,8 +2841,6 @@
   "block.dungeontrain.drifting_engine_block": "Treibwagen-Motorblock",
   "block.dungeontrain.dungeon_chest": "Verliestruhe",
   "container.dungeontrain.dungeon_chest": "Verliestruhe",
-  "gui.dungeontrain.dungeon_chest.emeralds": "Smaragde: %s",
-  "gui.dungeontrain.dungeon_chest.emeralds.hint": "Klicken: einen nehmen. Umschalt-Klick: einen Stapel. Umschalt-Doppelklick: Inventar füllen. Smaragde hier ablegen, um sie zu behalten.",
   "block.dungeontrain.engine_star": "Lokomotivstern",
   "block.dungeontrain.mailbox": "Briefkasten",
   "chat.dungeontrain.mailbox.arrived": "Weiter vorne ist etwas für dich angekommen.",
