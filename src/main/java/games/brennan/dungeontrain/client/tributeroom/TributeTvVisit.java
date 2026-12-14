@@ -606,7 +606,28 @@ public final class TributeTvVisit {
                 return;
             }
             // To the title screen through the feedback questions and Contribute, as Save and Quit does.
+            resendSurveyQuestions(mc);
             mc.setScreen(NarrativeDeathScreen.afterTribute(() -> leaveNow(false), () -> leaveNow(true)));
+        });
+    }
+
+    /**
+     * Ask the integrated server for the feedback questions again, the way a nap does before its
+     * farewell ({@code NapService#sendSurveyQuestions}): the death's set may have been cleared since.
+     * They land a tick later, and the farewell rebuilds its pages when they do.
+     */
+    private static void resendSurveyQuestions(Minecraft mc) {
+        net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return;
+        java.util.UUID id = mc.player.getUUID();
+        server.execute(() -> {
+            net.minecraft.server.level.ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null) return;
+            try {
+                games.brennan.discordpresence.survey.SurveyManager.get().onPlayerDeath(player);
+            } catch (RuntimeException e) {
+                LOGGER.warn("[DungeonTrain] tribute room: survey questions could not be sent", e);
+            }
         });
     }
 
