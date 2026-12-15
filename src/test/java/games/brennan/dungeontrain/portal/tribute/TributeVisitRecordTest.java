@@ -1,0 +1,249 @@
+package games.brennan.dungeontrain.portal.tribute;
+
+import net.minecraft.SharedConstants;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The tribute room visit's crash record: its room delta, its store, and what a restore works out from it. */
+class TributeVisitRecordTest {
+
+    private static final UUID PLAYER = UUID.fromString("00000000-0000-0000-0000-0000000000aa");
+    private static RegistryAccess registries;
+
+    @BeforeAll
+    static void boot() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+    }
+
+    // ---- helpers ----
+
+    private static CompoundTag cell(int x, int y, int z, String block) {
+        CompoundTag cell = new CompoundTag();
+        cell.put("p", new IntArrayTag(new int[]{x, y, z}));
+        cell.put("s", StringTag.valueOf(block));
+        return cell;
+    }
+
+    private static CompoundTag snapshot(CompoundTag... cells) {
+        CompoundTag snap = new CompoundTag();
+        snap.putInt("v", 2);
+        snap.putInt("l", 11);
+        snap.putInt("h", 7);
+        snap.putInt("w", 13);
+        ListTag list = new ListTag();
+        list.addAll(List.of(cells));
+        snap.put("cells", list);
+        snap.put("ents", new ListTag());
+        return snap;
+    }
+
+    private static Map<String, String> blocks(CompoundTag snap) {
+        Map<String, String> out = new HashMap<>();
+        for (Tag t : snap.getList("cells", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            out.put(java.util.Arrays.toString(c.getIntArray("p")), c.getString("s"));
+        }
+        return out;
+    }
+
+    private static ListTag chestOf(int slot, ItemStack stack) {
+        CompoundTag entry = new CompoundTag();
+        entry.putByte("Slot", (byte) slot);
+        ListTag out = new ListTag();
+        out.add(stack.save(registries, entry));
+        return out;
+    }
+
+    private static TributeVisitRecord record(String level, ListTag chest, ListTag before) {
+        TributeVisitRecord.Visit visit = new TributeVisitRecord.Visit("world", level, "minecraft:overworld", 1, 2, 3, 0);
+        return TributeVisitRecord.of(PLAYER, "hard", "survival|hard", visit, new CompoundTag(), new ListTag(),
+            chest, before, new ListTag(), new CompoundTag());
+    }
+
+    private static int count(List<ItemStack> stacks, net.minecraft.world.item.Item item) {
+        return stacks.stream().filter(s -> s.is(item)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    // ---- the room ----
+
+    @Test
+    void deltaHoldsOnlyWhatChangedAndFoldsBackToTheSameRoom() {
+        CompoundTag base = snapshot(cell(0, 0, 0, "stone"), cell(1, 0, 0, "chest empty"), cell(2, 0, 0, "dirt"));
+        CompoundTag now = snapshot(cell(0, 0, 0, "stone"), cell(1, 0, 0, "chest with diamonds"), cell(3, 0, 0, "gold"));
+        CompoundTag delta = TributeRoomDelta.between(base, now);
+        assertEquals(2, delta.getList("set", Tag.TAG_COMPOUND).size());
+        assertEquals(1, delta.getList("del", Tag.TAG_INT_ARRAY).size());
+        assertFalse(delta.contains("ents"), "unchanged entities are not stored");
+        assertEquals(blocks(now), blocks(TributeRoomDelta.apply(base, delta)));
+    }
+
+    @Test
+    void anUntouchedRoomIsAnEmptyDelta() {
+        CompoundTag base = snapshot(cell(0, 0, 0, "stone"));
+        CompoundTag delta = TributeRoomDelta.between(base, base.copy());
+        assertTrue(delta.getList("set", Tag.TAG_COMPOUND).isEmpty());
+        assertTrue(delta.getList("del", Tag.TAG_INT_ARRAY).isEmpty());
+    }
+
+    @Test
+    void aSavedRoomIsRestoredFromItsDelta() {
+        TributeRoomBlob base = new TributeRoomBlob("abc", "B", snapshot(cell(0, 0, 0, "stone")), 4, 10L, "hard");
+        TributeRoomBlob now = base.saved(snapshot(cell(0, 0, 0, "stone"), cell(1, 0, 0, "chest")), "B", 20L, "hard");
+        CompoundTag room = TributeVisitRoom.encode(base, now);
+        TributeRoomBlob back = TributeVisitRoom.restored(room, Optional.of(base), 30L).orElseThrow();
+        assertEquals(5, back.revision());
+        assertEquals(30L, back.savedAtMs());
+        assertEquals(blocks(now.snapshot()), blocks(back.snapshot()));
+    }
+
+    @Test
+    void aRoomSavedSinceIsLeftAlone() {
+        TributeRoomBlob base = new TributeRoomBlob("abc", "B", snapshot(cell(0, 0, 0, "stone")), 4, 10L, "hard");
+        TributeRoomBlob now = base.saved(snapshot(), "B", 20L, "hard");
+        assertTrue(TributeVisitRoom.restored(TributeVisitRoom.encode(base, now), Optional.of(now), 30L).isEmpty());
+    }
+
+    @Test
+    void aRoomNeverSavedBeforeIsKeptWhole() {
+        TributeRoomBlob base = TributeRoomBlob.initial("abc", "B", snapshot(cell(0, 0, 0, "stone")));
+        TributeRoomBlob now = base.saved(snapshot(cell(1, 0, 0, "chest")), "B", 20L, "hard");
+        CompoundTag room = TributeVisitRoom.encode(base, now);
+        TributeRoomBlob back = TributeVisitRoom.restored(room, Optional.empty(), 30L).orElseThrow();
+        assertEquals(1, back.revision());
+        assertEquals(blocks(now.snapshot()), blocks(back.snapshot()));
+        assertTrue(TributeVisitRoom.restored(room, Optional.of(back), 40L).isEmpty(), "a second restore does nothing");
+    }
+
+    @Test
+    void whenARoomWasCapturedIsNotAChange() {
+        TributeRoomBlob base = new TributeRoomBlob("abc", "B", snapshot(cell(0, 0, 0, "stone")), 4, 10L, "hard");
+        assertEquals(TributeVisitRoom.encode(base, base.saved(snapshot(), "B", 20L, "hard")),
+            TributeVisitRoom.encode(base, base.saved(snapshot(), "B", 99L, "hard")));
+    }
+
+    // ---- the record ----
+
+    @Test
+    void theSameStateIsNotWorthWritingAgain() {
+        ListTag chest = chestOf(0, new ItemStack(Items.DIAMOND, 11));
+        TributeVisitRecord first = record("World 1", chest, new ListTag());
+        assertTrue(record("World 1", chest, chest).sameState(first));
+        assertFalse(record("World 1", new ListTag(), chest).sameState(first));
+        assertFalse(first.sameState(null));
+    }
+
+    @Test
+    void onlyAChestThisVisitLeftMayBeWrittenOver() {
+        ListTag now = chestOf(0, new ItemStack(Items.DIAMOND, 11));
+        ListTag before = chestOf(0, new ItemStack(Items.DIAMOND, 12));
+        ListTag elsewhere = chestOf(0, new ItemStack(Items.EMERALD, 1));
+        ListTag target = chestOf(1, new ItemStack(Items.GOLD_INGOT, 7));
+        TributeVisitRecord record = record("World 1", now, before);
+        assertTrue(record.knowsChest(now));
+        assertTrue(record.knowsChest(before));
+        assertFalse(record.knowsChest(elsewhere));
+        assertFalse(record.knowsChest(target));
+        assertTrue(record.withTarget(target).knowsChest(target), "a restore cut short is finished");
+        assertTrue(record("World 1", new ListTag(), new ListTag()).knowsChest(new CompoundTag().getList("none", Tag.TAG_COMPOUND)));
+    }
+
+    // ---- the store ----
+
+    @Test
+    void storesReadsAndDeletes(@TempDir Path dir) {
+        TributeVisitRecordStore store = new TributeVisitRecordStore(dir);
+        TributeVisitRecord record = record("World 1", chestOf(0, new ItemStack(Items.DIAMOND, 11)), new ListTag());
+        assertFalse(store.hasAny(PLAYER));
+        assertTrue(store.write(record));
+        assertTrue(store.hasAny(PLAYER));
+        assertEquals(record, store.read(PLAYER, "hard").orElseThrow());
+        assertTrue(store.read(PLAYER, "easy").isEmpty(), "another difficulty waits for its own run");
+        assertEquals(Set.of("World 1"), store.crashedLevelIds());
+        store.delete(PLAYER, "hard");
+        assertFalse(store.hasAny(PLAYER));
+        assertTrue(store.crashedLevelIds().isEmpty());
+    }
+
+    @Test
+    void aRestoredRecordIsNeverReadAgainButStillNamesItsWorld(@TempDir Path dir, @TempDir Path saves) throws IOException {
+        TributeVisitRecordStore store = new TributeVisitRecordStore(dir);
+        TributeVisitRecord record = record("World 1", new ListTag(), new ListTag());
+        store.write(record);
+        Files.createDirectory(saves.resolve("World 1"));
+        assertTrue(store.markRestored(record));
+        assertTrue(store.read(PLAYER, "hard").isEmpty());
+        store.forgetGoneWorlds(saves);
+        assertEquals(Set.of("World 1"), store.crashedLevelIds());
+        Files.delete(saves.resolve("World 1"));
+        store.forgetGoneWorlds(saves);
+        assertTrue(store.crashedLevelIds().isEmpty());
+    }
+
+    @Test
+    void aBrokenFileIsMovedAsideNotDeleted(@TempDir Path dir) throws IOException {
+        TributeVisitRecordStore store = new TributeVisitRecordStore(dir);
+        Files.writeString(dir.resolve(PLAYER + ".hard.nbt"), "not a record");
+        assertTrue(store.read(PLAYER, "hard").isEmpty());
+        assertFalse(store.hasAny(PLAYER));
+        try (Stream<Path> files = Files.list(dir)) {
+            assertTrue(files.anyMatch(f -> f.toString().endsWith(".unused")));
+        }
+    }
+
+    // ---- what goes into the next run ----
+
+    @Test
+    void kitCopiesNeverReachTheNextRunEvenWorn() {
+        ItemStack wornPick = new ItemStack(Items.DIAMOND_PICKAXE);
+        wornPick.setDamageValue(40);
+        List<ItemStack> own = TributeVisitCarried.without(
+            List.of(wornPick, new ItemStack(Items.DIRT, 30), new ItemStack(Items.GOLD_INGOT, 7)),
+            List.of(new ItemStack(Items.DIAMOND_PICKAXE), new ItemStack(Items.DIRT, 20)));
+        assertEquals(0, count(own, Items.DIAMOND_PICKAXE));
+        assertEquals(10, count(own, Items.DIRT));
+        assertEquals(7, count(own, Items.GOLD_INGOT));
+    }
+
+    @Test
+    void carriedItemsFillTheChestThenOverflow() {
+        ListTag chest = chestOf(0, new ItemStack(Items.DIAMOND, 60));
+        TributeVisitChest.Filled filled = TributeVisitChest.add(chest, 2,
+            List.of(new ItemStack(Items.DIAMOND, 10), new ItemStack(Items.GOLD_INGOT, 7)), registries);
+        assertEquals(2, filled.chest().size());
+        assertEquals(64, filled.chest().getCompound(0).getInt("count"));
+        assertEquals(6, filled.chest().getCompound(1).getInt("count"));
+        assertEquals(7, count(filled.overflow(), Items.GOLD_INGOT));
+    }
+
+    @Test
+    void addingNothingLeavesTheChestTagIdentical() {
+        ListTag chest = chestOf(3, new ItemStack(Items.DIAMOND, 11));
+        assertEquals(chest, TributeVisitChest.add(chest, 27, List.of(), registries).chest());
+    }
+}

@@ -1,0 +1,50 @@
+package games.brennan.dungeontrain.portal.tribute;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+
+import java.util.Optional;
+
+/**
+ * The room half of a {@link TributeVisitRecord}: the room's own fields, the revision it builds on, and its
+ * blocks as a delta on that revision, or whole when there is no saved room to build on. Pure.
+ */
+final class TributeVisitRoom {
+
+    private static final String BASE = "base";
+    private static final String BLOB = "blob";
+    private static final String DELTA = "delta";
+
+    private TributeVisitRoom() {}
+
+    /** @param base the room as loaded for the visit; @param now what its next save would be */
+    static CompoundTag encode(TributeRoomBlob base, TributeRoomBlob now) {
+        CompoundTag blob = now.encode();
+        // When it was captured is not a change to the room.
+        blob.putLong(TributeRoomBlob.TAG_SAVED_AT, 0L);
+        CompoundTag out = new CompoundTag();
+        if (!base.isDefault()) {
+            out.put(DELTA, TributeRoomDelta.between(base.snapshot(), now.snapshot()));
+            blob.put(TributeRoomBlob.TAG_SNAPSHOT, new CompoundTag());
+        }
+        out.putInt(BASE, base.revision());
+        out.put(BLOB, blob);
+        return out;
+    }
+
+    /**
+     * The room to save, given the one {@code saved} now; empty when there is nothing to do: the room was
+     * saved after this record's base (the visit's own save landed), or the base it builds on is gone.
+     */
+    static Optional<TributeRoomBlob> restored(CompoundTag room, Optional<TributeRoomBlob> saved, long nowMs) {
+        int base = room.getInt(BASE);
+        if (saved.map(TributeRoomBlob::revision).orElse(0) != base) return Optional.empty();
+        CompoundTag blob = room.getCompound(BLOB).copy();
+        if (room.contains(DELTA, Tag.TAG_COMPOUND)) {
+            if (saved.isEmpty()) return Optional.empty();
+            blob.put(TributeRoomBlob.TAG_SNAPSHOT, TributeRoomDelta.apply(saved.get().snapshot(), room.getCompound(DELTA)));
+        }
+        blob.putLong(TributeRoomBlob.TAG_SAVED_AT, nowMs);
+        return Optional.ofNullable(TributeRoomBlob.decode(blob));
+    }
+}

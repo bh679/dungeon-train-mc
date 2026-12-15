@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.data.CrashRunState;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
 import games.brennan.dungeontrain.nap.NapStore;
+import games.brennan.dungeontrain.portal.tribute.TributeVisitRecordStore;
 import games.brennan.dungeontrain.world.RunWorldNames;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -27,6 +28,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
@@ -50,7 +52,8 @@ import java.util.stream.Stream;
  * exist): {@link #deleteWorldWithRetry} on the nap's save-and-quit, then again at <em>every</em>
  * title screen while a nap names it ({@link #sweepNappedAsync}), which also covers the game dying
  * between the nap being written and the delete. The nap itself lives outside the saves folder
- * ({@code NapStore}), so nothing it needs goes with the world.</p>
+ * ({@code NapStore}), so nothing it needs goes with the world. A world that crashed in the tribute room
+ * goes the same way, for the same reason ({@code TributeVisitRecordStore}).</p>
  *
  * <p>Every path is gated the same way: the {@code deleteOnReboard} toggle (the death screen's
  * trash chip) is on, and the folder carries an auto-generated {@code "<prefix><millis>"} name.
@@ -287,14 +290,26 @@ public final class RunWorldCleanup {
         }
     }
 
-    /** Delete, off the render thread, every save folder a pending nap names. */
+    /**
+     * Worlds whose contents live on elsewhere, so they must never be opened again: one a pending nap came
+     * from, and one that crashed in the tribute room (its items are put back in the next run).
+     */
+    private static Set<String> spentLevelIds(Path savesDir) {
+        TributeVisitRecordStore visits = TributeVisitRecordStore.DEFAULT;
+        visits.forgetGoneWorlds(savesDir);
+        Set<String> out = new HashSet<>(NapStore.local().pendingLevelIds());
+        out.addAll(visits.crashedLevelIds());
+        return Set.copyOf(out);
+    }
+
+    /** Delete, off the render thread, every save folder {@link #spentLevelIds} names. */
     public static void sweepNappedAsync(Minecraft mc) {
         if (!NAP_SWEEP_RUNNING.compareAndSet(false, true)) return;
         Path savesDir = mc.getLevelSource().getBaseDir();
         try {
             Util.ioPool().execute(() -> {
                 try {
-                    Set<String> napped = NapStore.local().pendingLevelIds();
+                    Set<String> napped = spentLevelIds(savesDir);
                     if (!napped.isEmpty()) sweep(mc, savesDir, false, napped);
                 } finally {
                     NAP_SWEEP_RUNNING.set(false);
@@ -321,7 +336,7 @@ public final class RunWorldCleanup {
         Path savesDir = mc.getLevelSource().getBaseDir();
         Util.ioPool().execute(() -> {
             // A world a nap came from goes whatever the toggle says: a nap and its world never both exist.
-            Set<String> napped = NapStore.local().pendingLevelIds();
+            Set<String> napped = spentLevelIds(savesDir);
             if (deadRuns || !napped.isEmpty()) sweep(mc, savesDir, deadRuns, napped);
         });
     }

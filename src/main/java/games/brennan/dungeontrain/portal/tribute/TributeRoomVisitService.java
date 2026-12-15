@@ -94,6 +94,8 @@ public final class TributeRoomVisitService {
     private static final Map<UUID, Prepared> PREPARED = new ConcurrentHashMap<>();
     /** Rooms still being stood up, a step a tick ({@link TributeRoomStandJob}). */
     private static final Map<UUID, TributeRoomStandJob> JOBS = new ConcurrentHashMap<>();
+    /** Players whose visit was cut short, waiting alive for their room to stand again ({@link #resume}). */
+    private static final Map<UUID, TributeVisitRecord> RESUMING = new ConcurrentHashMap<>();
     private static final List<Sweep> SWEEPS = java.util.Collections.synchronizedList(new ArrayList<>());
     /**
      * Bumped when the server stops. The statics outlive a singleplayer world, so a file read that lands
@@ -111,7 +113,7 @@ public final class TributeRoomVisitService {
         if (PREPARED.containsKey(dead.getUUID()) || JOBS.containsKey(dead.getUUID())) return true;
         // Died inside the room (their own lava, say): the old visit is saved and swept, and a fresh one stands.
         if (TributeRoomVisitSessions.isVisiting(dead.getUUID())) end(dead, false);
-        return startJob(server, dead) != null;
+        return startJob(server, dead, dead.level().dimension(), dead.position()) != null;
     }
 
     /** A room stood ahead, or still standing, that nobody came to: swept, its tickets let go. */
@@ -166,7 +168,7 @@ public final class TributeRoomVisitService {
      * room can stand in this world.
      */
     @Nullable
-    private static TributeRoomStandJob startJob(MinecraftServer server, ServerPlayer dead) {
+    private static TributeRoomStandJob startJob(MinecraftServer server, ServerPlayer dead, ResourceKey<Level> deathDim, Vec3 deathPos) {
         ServerLevel overworld = server.overworld();
         int slot = TributeRoomVisitSite.freeSlot(takenSlots());
         Site site = planSite(overworld, slot);
@@ -182,10 +184,10 @@ public final class TributeRoomVisitService {
         // The ticket first: the chunks load (or generate) on the worker threads while the file is read,
         // and the stamp waits for them rather than pulling them in itself.
         TributeRoomVisitTickets.holdRoom(overworld, window, id);
-        TributeRoomVisitTickets.holdDeathSpot(dead.serverLevel(), dead.position(), id);
+        TributeRoomVisitTickets.holdDeathSpot(server.getLevel(deathDim), deathPos, id);
         int myEpoch = epoch;
         TributeRoomStandJob job = new TributeRoomStandJob(id, dead.getName().getString(), myEpoch, slot, key,
-            dead.level().dimension(), dead.position(), geometry, layout, roomOrigin, roomSize, window, System.nanoTime());
+            deathDim, deathPos, geometry, layout, roomOrigin, roomSize, window, System.nanoTime());
         JOBS.put(id, job);
         TributeRoomStore.loadAsync(id, key).whenComplete((saved, error) -> server.execute(() -> {
             if (myEpoch != epoch || JOBS.get(id) != job) return;
@@ -224,6 +226,7 @@ public final class TributeRoomVisitService {
         if (JOBS.isEmpty() && SWEEPS.isEmpty() && PREPARED.isEmpty()) return;
         runDueSweeps(server);
         dropRevived(server);
+        holdResuming(server);
         for (TributeRoomStandJob job : List.copyOf(JOBS.values())) {
             if (JOBS.get(job.player) != job) continue;
             try {
@@ -245,14 +248,16 @@ public final class TributeRoomVisitService {
         ids.addAll(PREPARED.keySet());
         for (UUID id : ids) {
             ServerPlayer player = server.getPlayerList().getPlayer(id);
-            if (player == null || player.isDeadOrDying() || TributeRoomVisitSessions.isVisiting(id)) continue;
+            if (player == null || player.isDeadOrDying() || RESUMING.containsKey(id)
+                || TributeRoomVisitSessions.isVisiting(id)) continue;
             LOGGER.info("[DungeonTrain] tribute room: {} is alive again without visiting — letting their room go", player.getName().getString());
             discardPrepared(player);
         }
     }
 
     private static void step(MinecraftServer server, TributeRoomStandJob job) {
-        if (job.beginOverdue(System.currentTimeMillis())) {
+        // Someone going back to their visit has no recap to fall back to, only their items to lose: they wait.
+        if (job.beginOverdue(System.currentTimeMillis()) && !RESUMING.containsKey(job.player)) {
             fail(server, job, "not ready within " + TributeRoomStandJob.BEGIN_DEADLINE_MS + " ms of Next");
             return;
         }
@@ -365,7 +370,51 @@ public final class TributeRoomVisitService {
         }
         if (!job.beginRequested) return;
         ServerPlayer player = server.getPlayerList().getPlayer(job.player);
-        if (player != null) DungeonTrainNet.sendTo(player, TributeRoomVisitStatePacket.none());
+        if (player == null) return;
+        TributeVisitRecord resuming = RESUMING.remove(job.player);
+        if (resuming != null) endUnstood(player, resuming);
+        DungeonTrainNet.sendTo(player, TributeRoomVisitStatePacket.none());
+    }
+
+    /**
+     * Stand {@code player}'s room again and put them back in it: their visit in this world was cut short
+     * ({@link TributeVisitRestore}, which has already given them back what they carried). They are alive,
+     * and held where they joined until the room stands.
+     */
+    static void resume(ServerPlayer player, TributeVisitRecord record) {
+        MinecraftServer server = player.getServer();
+        TributeVisitRecord.Visit visit = record.visit();
+        net.minecraft.resources.ResourceLocation dim = net.minecraft.resources.ResourceLocation.tryParse(visit.deathDim());
+        ResourceKey<Level> deathDim = dim == null ? Level.OVERWORLD
+            : ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dim);
+        if (server.getLevel(deathDim) == null) deathDim = Level.OVERWORLD;
+        RESUMING.put(player.getUUID(), record);
+        TributeRoomStandJob job = startJob(server, player, deathDim, new Vec3(visit.x(), visit.y(), visit.z()));
+        if (job != null) {
+            job.requestBegin(System.currentTimeMillis());
+        } else {
+            RESUMING.remove(player.getUUID());
+            endUnstood(player, record);
+        }
+    }
+
+    /** No room can stand for a visit to go back to: it ends as Board anew would have ended it. */
+    private static void endUnstood(ServerPlayer player, TributeVisitRecord record) {
+        LOGGER.warn("[DungeonTrain] tribute room: {}'s room cannot stand again; their visit ends here", player.getName().getString());
+        takeBack(player, !record.kit().isEmpty());
+        TributeVisitRecordStore.DEFAULT.delete(record.player(), record.key());
+        placeOnTrain(player);
+    }
+
+    /** Nothing stands under someone waiting for their room: they neither fall nor are hurt by it. */
+    private static void holdResuming(MinecraftServer server) {
+        for (UUID id : RESUMING.keySet()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null || player.isDeadOrDying()) continue;
+            player.setDeltaMovement(Vec3.ZERO);
+            player.resetFallDistance();
+            player.teleportTo(player.xo, player.yo, player.zo);
+        }
     }
 
     private static void discardPreparedById(MinecraftServer server, UUID id, String who) {
@@ -414,7 +463,7 @@ public final class TributeRoomVisitService {
     public static BeginResult begin(ServerPlayer dead) {
         MinecraftServer server = dead.getServer();
         if (server == null || server.isHardcore()) return BeginResult.REFUSED;
-        if (!dead.isDeadOrDying()) {
+        if (!dead.isDeadOrDying() && !RESUMING.containsKey(dead.getUUID())) {
             LOGGER.info("[DungeonTrain] tribute room: {} asked for a visit while alive — ignored", dead.getName().getString());
             discardPrepared(dead);
             return BeginResult.REFUSED;
@@ -428,7 +477,7 @@ public final class TributeRoomVisitService {
         if (job == null) {
             // Nothing stood ahead (an older client, or the prepare failed): stand it now.
             if (TributeRoomVisitSessions.isVisiting(dead.getUUID())) end(dead, false);
-            job = startJob(server, dead);
+            job = startJob(server, dead, dead.level().dimension(), dead.position());
             if (job == null) return BeginResult.REFUSED;
         }
         job.requestBegin(System.currentTimeMillis());
@@ -447,17 +496,23 @@ public final class TributeRoomVisitService {
         // Perks on, a legit run: death took everything, so the room hands back nothing.
         boolean loseAll = games.brennan.dungeontrain.player.LoseAllOnDeath.applies(dead);
         List<TributeRoomDeathKit.Entry> kit = TributeRoomDeathKit.take(dead.getUUID(), keepInventory || loseAll);
-        GameType previous = dead.gameMode.getGameModeForPlayer();
-        UUID trainId = nearestTrain(dead.serverLevel(), dead.position());
+        // Back after a crash: they carry what they did then, so the kit is only noted, never handed out again.
+        TributeVisitRecord resumed = RESUMING.remove(dead.getUUID());
+        net.minecraft.nbt.ListTag kitTag = resumed != null ? resumed.kit()
+            : TributeVisitCarried.save(kit.stream().map(TributeRoomDeathKit.Entry::stack).toList(), dead.registryAccess());
+        GameType previous = resumed != null ? GameType.byId(resumed.visit().gameMode()) : dead.gameMode.getGameModeForPlayer();
+        ServerLevel deathLevel = server.getLevel(p.deathDim());
+        UUID trainId = nearestTrain(deathLevel != null ? deathLevel : overworld, p.deathPos());
         TributeRoomVisitSessions.put(dead.getUUID(), new TributeRoomVisitSessions.Session(p.slot(), p.deathDim(),
-            p.deathPos(), p.structure(), p.window(), p.room(), p.screen(), pose, p.blob(), trainId, !kit.isEmpty(),
+            p.deathPos(), p.structure(), p.window(), p.room(), p.screen(), pose, p.blob(), trainId, !kitTag.isEmpty(),
             previous, overworld.getGameTime()));
 
         // Alive again, in the room. The session is registered first so every respawn listener can see
         // this is a visit (RespawnDimensionEvents, StartingBookEvents) and the body's pins let go.
         DeathBodyRagdoll.release(dead);
         DeadRiderServerCarry.release(dead);
-        ServerPlayer fresh = server.getPlayerList().respawn(dead, false, Entity.RemovalReason.KILLED);
+        ServerPlayer fresh = dead.isDeadOrDying()
+            ? server.getPlayerList().respawn(dead, false, Entity.RemovalReason.KILLED) : dead;
         // Vanilla's respawn handler points the connection at the new player itself; done here or the
         // teleport below moves the dead body and every packet keeps landing on it.
         fresh.connection.player = fresh;
@@ -470,7 +525,7 @@ public final class TributeRoomVisitService {
         LOGGER.info("[DungeonTrain] tribute room: chunk tracking for {} — chunkPos={} lastSection={} view={}",
             fresh.getName().getString(), fresh.chunkPosition(), fresh.getLastSectionPos(), fresh.getChunkTrackingView());
         if (previous == GameType.ADVENTURE || previous == GameType.SPECTATOR) fresh.setGameMode(GameType.SURVIVAL);
-        giveKit(fresh, kit);
+        if (resumed == null) giveKit(fresh, kit);
 
         resendWindow(server, overworld, fresh, p.window());
         DungeonTrainNet.sendTo(fresh, TributeRoomVisitStatePacket.active(boxOf(p.screen()), p.facing(), p.tubes()));
@@ -480,6 +535,7 @@ public final class TributeRoomVisitService {
             fresh.getName().getString(), p.blob().revision(), p.structure().origin(), p.slot(),
             String.format("%.1f", pose.x()), String.format("%.1f", pose.y()), String.format("%.1f", pose.z()),
             kit.size(), trainId);
+        TributeVisitCheckpoints.entered(fresh, kitTag);
     }
 
     /**
@@ -550,15 +606,10 @@ public final class TributeRoomVisitService {
         CarriageDims dims = worldData.dims();
 
         long t0 = System.nanoTime();
-        java.util.concurrent.CompletableFuture<TributeRoomBlob> saving = captureAndSave(overworld, player, session);
+        java.util.concurrent.CompletableFuture<TributeRoomBlob> saving =
+            TributeVisitCheckpoints.finished(player, captureAndSave(overworld, player, session));
         long captureMs = TributeRoomStandJob.ms(System.nanoTime() - t0);
-        // Perks on, a legit run: nothing carried out of the room survives, XP included. Only what was put
-        // in the room's chests stays (captured above). Otherwise only the kit is taken back.
-        if (games.brennan.dungeontrain.player.LoseAllOnDeath.applies(player)) {
-            games.brennan.dungeontrain.player.LoseAllOnDeath.strip(player);
-        } else if (session.kitGiven()) {
-            player.getInventory().clearContent();
-        }
+        takeBack(player, session.kitGiven());
         // Tracking was paused in the room (LifeDisqualification#isPaused); the life on the train starts
         // with nothing the room did counted: the kit worn, blocks broken, chests opened.
         games.brennan.dungeontrain.event.AchievementEvents.resetLifeState(player);
@@ -570,14 +621,7 @@ public final class TributeRoomVisitService {
         DungeonTrainNet.sendTo(player, TributeRoomVisitStatePacket.none());
         DungeonTrainNet.sendTo(player, PortalRoomSkyPacket.none());
 
-        boolean placed = false;
-        if (placeOnTrain) {
-            placed = RespawnDimensionEvents.placeAfterTributeRoom(player);
-            if (placed) {
-                StartingBookEvents.strikeAfterTributeRoom(player);
-                BoardingProgressEvents.stampLifeOrigin(player);
-            }
-        }
+        boolean placed = placeOnTrain && placeOnTrain(player);
         // The room's ticket is let go by the sweep, after the clear, so its chunks are still in when it runs.
         queueSweep(server, player.getUUID(), session.slot(), session.window(), player.getName().getString());
         // The clear pass of the ambience: with the player outside the box it lifts the room's fog and sky.
@@ -589,11 +633,53 @@ public final class TributeRoomVisitService {
         return saving;
     }
 
+    /**
+     * Perks on, a legit run: nothing carried out of the room survives, XP included. Only what was put in the
+     * room's chests stays. Otherwise only the kit is taken back.
+     */
+    private static void takeBack(ServerPlayer player, boolean kitGiven) {
+        if (games.brennan.dungeontrain.player.LoseAllOnDeath.applies(player)) {
+            games.brennan.dungeontrain.player.LoseAllOnDeath.strip(player);
+        } else if (kitGiven) {
+            player.getInventory().clearContent();
+        }
+    }
+
+    private static boolean placeOnTrain(ServerPlayer player) {
+        if (!RespawnDimensionEvents.placeAfterTributeRoom(player)) return false;
+        StartingBookEvents.strikeAfterTributeRoom(player);
+        BoardingProgressEvents.stampLifeOrigin(player);
+        return true;
+    }
+
+    /**
+     * {@code player} is logging out. The owner of a singleplayer world is quitting it, which ends the visit.
+     * Anyone else may have quit or crashed, which look the same from here, so their visit waits for them:
+     * nothing is taken from them, nobody is put on the train, and their next login stands the room again.
+     */
+    public static void leave(ServerPlayer player) {
+        RESUMING.remove(player.getUUID());
+        MinecraftServer server = player.getServer();
+        TributeRoomVisitSessions.Session session = TributeRoomVisitSessions.get(player.getUUID());
+        if (server == null || session == null) return;
+        boolean owner = server.isSingleplayer() && server.isSingleplayerOwner(player.getGameProfile());
+        if (owner || !TributeVisitCheckpoints.write(player, "logout")) {
+            end(player, true);
+            return;
+        }
+        TributeRoomVisitSessions.take(player.getUUID());
+        TributeVisitCheckpoints.forget(player.getUUID());
+        TributeRoomVisitTickets.releaseDeathSpot(server.getLevel(session.deathDim()), session.deathPos(), player.getUUID());
+        queueSweep(server, player.getUUID(), session.slot(), session.window(), player.getName().getString());
+        LOGGER.info("[DungeonTrain] tribute room: {} logged out of their visit; it waits for them", player.getName().getString());
+    }
+
     /** Server stopping: nothing stood ahead, or still standing, survives it, and nothing late lands after. */
     public static void clearPrepared() {
         epoch++;
         PREPARED.clear();
         JOBS.clear();
+        RESUMING.clear();
         SWEEPS.clear();
     }
 
@@ -612,12 +698,19 @@ public final class TributeRoomVisitService {
      * Completes with the room saved, or null when nothing was. The TV must still be there.
      */
     static java.util.concurrent.CompletableFuture<TributeRoomBlob> captureAndSave(ServerLevel overworld, ServerPlayer player, TributeRoomVisitSessions.Session session) {
+        TributeRoomBlob saving = captureRoom(overworld, player, session).orElse(null);
+        if (saving == null) return java.util.concurrent.CompletableFuture.completedFuture(null);
+        return TributeRoomStore.saveAsync(saving).thenApply(ok -> ok ? saving : null);
+    }
+
+    /** The room as it stands, as its next save would hold it. Server thread. Empty when its TV is gone or the read fails. */
+    static java.util.Optional<TributeRoomBlob> captureRoom(ServerLevel overworld, ServerPlayer player, TributeRoomVisitSessions.Session session) {
         BoundingBox room = session.room();
         List<BlockPos> screen = new ArrayList<>();
         screenBlocks(overworld, room, screen);
         if (screen.isEmpty()) {
             LOGGER.warn("[DungeonTrain] tribute room: {}'s room has lost its TV — keeping the last save", player.getName().getString());
-            return java.util.concurrent.CompletableFuture.completedFuture(null);
+            return java.util.Optional.empty();
         }
         CompoundTag snapshot;
         // The TV is saved with an empty slot: whoever stands the room tunes it (TvBlocks.tuneTributeTvs),
@@ -639,7 +732,7 @@ public final class TributeRoomVisitService {
             });
             LOGGER.warn("[DungeonTrain] tribute room: could not capture {}'s room — keeping the last save: {}",
                 player.getName().getString(), t.toString());
-            return java.util.concurrent.CompletableFuture.completedFuture(null);
+            return java.util.Optional.empty();
         }
         held.forEach((pos, stack) -> {
             if (overworld.getBlockEntity(pos) instanceof net.mehvahdjukaar.vista.common.tv.TVBlockEntity tv) tv.setItem(0, stack);
@@ -649,8 +742,7 @@ public final class TributeRoomVisitService {
         // The death this visit followed rides with the room, so a tribute TV on the train can replay it.
         LastDeathReports.Report report = LastDeathReports.peek(player.getUUID());
         if (report != null) next = next.withReport(report.bytes(), report.deathMessage(), report.atMs());
-        TributeRoomBlob saving = next;
-        return TributeRoomStore.saveAsync(saving).thenApply(ok -> ok ? saving : null);
+        return java.util.Optional.of(next);
     }
 
     // ---- helpers ---------------------------------------------------------------

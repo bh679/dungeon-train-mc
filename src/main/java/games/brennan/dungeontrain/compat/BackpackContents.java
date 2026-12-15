@@ -2,6 +2,8 @@ package games.brennan.dungeontrain.compat;
 
 import games.brennan.ediblebackpacks.registry.ModAttachments;
 import games.brennan.ediblebackpacks.storage.BackpackData;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -35,5 +37,20 @@ public final class BackpackContents {
     public static void clear(Player player) {
         ItemStackHandler items = player.getData(ModAttachments.BACKPACK).items();
         for (int slot = 0; slot < items.getSlots(); slot++) items.setStackInSlot(slot, ItemStack.EMPTY);
+    }
+
+    /** Every backpack slot, locked ones included, as a tag for {@link #load}. */
+    public static CompoundTag save(Player player, HolderLookup.Provider registries) {
+        return player.getData(ModAttachments.BACKPACK).items().serializeNBT(registries);
+    }
+
+    /** Put {@link #save}'s slots back, replacing what is there. Unlocked slots are left as they are. */
+    public static void load(Player player, CompoundTag tag, HolderLookup.Provider registries) {
+        ItemStackHandler items = player.getData(ModAttachments.BACKPACK).items();
+        ItemStackHandler saved = new ItemStackHandler(items.getSlots());
+        saved.deserializeNBT(registries, tag);
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            items.setStackInSlot(slot, slot < saved.getSlots() ? saved.getStackInSlot(slot) : ItemStack.EMPTY);
+        }
     }
 }
