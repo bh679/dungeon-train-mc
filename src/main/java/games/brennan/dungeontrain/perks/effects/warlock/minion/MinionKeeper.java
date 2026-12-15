@@ -3,7 +3,6 @@ package games.brennan.dungeontrain.perks.effects.warlock.minion;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.Perks;
-import games.brennan.dungeontrain.perks.effects.warlock.ConvertFollowMath;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks;
 import games.brennan.dungeontrain.ship.sable.SableEntityCarry;
 import games.brennan.dungeontrain.train.CarriagePets;
@@ -146,8 +145,8 @@ public final class MinionKeeper {
     private static boolean tooFar(ServerPlayer owner, Mob mob) {
         if (mob.level() != owner.level()) return true;
         boolean fighting = mob.getTarget() != null;
-        return ConvertFollowMath.teleports(mob.distanceToSqr(owner), fighting)
-            || ConvertFollowMath.fellOffTrain(mob.getY(), owner.getY(), CarriagePets.ridingDeck(owner),
+        return MinionFollowMath.teleports(mob.distanceToSqr(owner), fighting)
+            || MinionFollowMath.fellOffTrain(mob.getY(), owner.getY(), CarriagePets.ridingDeck(owner),
                 SableEntityCarry.carrier(mob) != null, fighting);
     }
 

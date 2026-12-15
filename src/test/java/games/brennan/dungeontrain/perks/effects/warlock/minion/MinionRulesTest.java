@@ -80,4 +80,21 @@ class MinionRulesTest {
         assertTrue(MinionSummoning.isName("Dultball"));
         assertTrue(MinionSummoning.isName("Mr. Crumbs, the Brave"));
     }
+
+    @Test
+    void aMinionTeleportsFromTwelveBlocksButFinishesANearbyFight() {
+        assertFalse(MinionFollowMath.teleports(11.9 * 11.9, false));
+        assertTrue(MinionFollowMath.teleports(12.0 * 12.0, false));
+        assertFalse(MinionFollowMath.teleports(24.0 * 24.0, true));
+        assertTrue(MinionFollowMath.teleports(24.1 * 24.1, true));
+    }
+
+    @Test
+    void aMinionUnderTheDeckHasFallenOffTheTrain() {
+        assertTrue(MinionFollowMath.fellOffTrain(77.0, 79.0, true, false, false));
+        assertFalse(MinionFollowMath.fellOffTrain(78.5, 79.0, true, false, false), "stepping onto the deck");
+        assertFalse(MinionFollowMath.fellOffTrain(77.0, 79.0, true, true, false), "on a lower deck");
+        assertFalse(MinionFollowMath.fellOffTrain(77.0, 79.0, false, false, false), "its owner isn't on the train");
+        assertFalse(MinionFollowMath.fellOffTrain(77.0, 79.0, true, false, true), "fighting");
+    }
 }

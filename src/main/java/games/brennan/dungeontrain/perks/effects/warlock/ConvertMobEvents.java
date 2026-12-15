@@ -5,8 +5,6 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.PerkAttributeModifiers;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.warlock.minion.Minions;
-import games.brennan.dungeontrain.ship.sable.SableEntityCarry;
-import games.brennan.dungeontrain.train.CarriagePets;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -20,7 +18,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -57,9 +54,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * in step; turning back takes the bonus away again.</p>
  *
  * <p>It keeps to its player like a pet: with nothing to fight it walks after them
- * ({@link ConvertFollowGoal}), and out of range it teleports to them, dropping a fight it was drawn too
- * far into ({@link ConvertFollowMath}). As with a pet, not while it rides something or is leashed, nor
- * to a player who is dead, spectating or in another dimension.</p>
+ * ({@link ConvertFollowGoal}). It never teleports, so one left behind stays there. As with a pet, it
+ * doesn't follow while it rides something or is leashed, nor a player who is dead, spectating or in
+ * another dimension.</p>
  *
  * <p>Bosses, mobs with a boss bar ({@link BossBarMobs}), raid captains, PlayerMobs (Echoes included) and
  * tamed mobs can't be converted. The mob
@@ -80,7 +77,6 @@ public final class ConvertMobEvents {
     static final String KEY_IMMUNE = "gui.dungeontrain.warlock.convert.immune";
     static final String KEY_DONE = "gui.dungeontrain.warlock.convert.done";
     private static final int RETARGET_EVERY = 20;
-    private static final int TELEPORT_CHECK_EVERY = 10;
 
     /**
      * Converted mobs in memory, for the tick passes. The mob itself, not its level: a level can't look
@@ -225,43 +221,6 @@ public final class ConvertMobEvents {
         return player;
     }
 
-    /** Brings a converted mob that is out of range, or fell off its player's train, to its player. */
-    private static void teleportIfFar(Mob mob) {
-        ServerPlayer player = followed(mob);
-        if (player == null) return;
-        boolean fighting = isFighting(mob);
-        if (ConvertFollowMath.teleports(mob.distanceToSqr(player), fighting)
-                || ConvertFollowMath.fellOffTrain(mob.getY(), player.getY(), SableEntityCarry.carrier(player) != null,
-                    SableEntityCarry.carrier(mob) != null, fighting)) {
-            bring(mob, player);
-        }
-    }
-
-    /**
-     * Brings a converted mob to its player from wherever it is, as a pet stuck under a carriage floor is.
-     *
-     * @return false when it isn't converted, or can't be brought now
-     */
-    public static boolean bringBack(Entity entity) {
-        if (!(entity instanceof Mob mob) || !isConverted(mob)) return false;
-        ServerPlayer player = followed(mob);
-        return player != null && bring(mob, player);
-    }
-
-    private static boolean bring(Mob mob, ServerPlayer player) {
-        // a guardian on dry land only flops
-        if (mob.getNavigation() instanceof WaterBoundPathNavigation && !player.isInWater()) return false;
-        if (!CarriagePets.bringTo(mob, player)) return false;
-        mob.setTarget(null);
-        mob.setLastHurtByMob(null);
-        return true;
-    }
-
-    private static boolean isFighting(Mob mob) {
-        LivingEntity target = mob.getTarget();
-        return target != null && target.isAlive();
-    }
-
     /** True while {@code entity} fights for someone. */
     public static boolean isConverted(Entity entity) {
         return entity.getServer() != null && isConverted(entity, entity.getServer().overworld().getGameTime());
@@ -303,8 +262,7 @@ public final class ConvertMobEvents {
     public static void onServerTick(ServerTickEvent.Post event) {
         if (ACTIVE.isEmpty()) return;
         long now = event.getServer().overworld().getGameTime();
-        if (now % TELEPORT_CHECK_EVERY != 0) return;
-        boolean retargets = now % RETARGET_EVERY == 0;
+        if (now % RETARGET_EVERY != 0) return;
         for (Mob mob : List.copyOf(ACTIVE.values())) {
             if (!mob.isAlive()) {
                 // unloaded keeps its tag and rejoins on load; dead is done
@@ -315,27 +273,20 @@ public final class ConvertMobEvents {
                 turnBack(mob);
                 continue;
             }
-            teleportIfFar(mob);
-            if (!retargets) continue;
             retarget(mob, now);
             sparks(mob, 3);
         }
     }
 
-    /**
-     * Keeps a converted mob on the nearest hostile in range, never on a player or a fellow convert, nor
-     * on anything so far from its player that going after it would only bring it teleporting back.
-     */
+    /** Keeps a converted mob on the nearest hostile in range, never on a player or a fellow convert. */
     private static void retarget(Mob mob, long now) {
         LivingEntity current = mob.getTarget();
         if (current != null && current.isAlive() && !(current instanceof Player) && !isConverted(current, now)) return;
         double range = WarlockPerks.CONVERT_FIGHT_RANGE;
-        ServerPlayer player = followed(mob);
         LivingEntity best = null;
         double bestDist = Double.MAX_VALUE;
         for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range),
-                o -> o != mob && o.isAlive() && o instanceof Enemy && !isConverted(o, now) && !Minions.isMinion(o)
-                    && (player == null || ConvertFollowMath.mayFightAt(o.distanceToSqr(player))))) {
+                o -> o != mob && o.isAlive() && o instanceof Enemy && !isConverted(o, now) && !Minions.isMinion(o))) {
             double d = mob.distanceToSqr(other);
             if (d < bestDist && d <= range * range) {
                 bestDist = d;

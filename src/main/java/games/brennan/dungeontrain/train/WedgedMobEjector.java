@@ -3,7 +3,6 @@ package games.brennan.dungeontrain.train;
 import games.brennan.dungeontrain.event.NetherMobSpawner;
 import games.brennan.dungeontrain.event.PlayerDropMarker;
 import games.brennan.dungeontrain.util.DtLogging;
-import games.brennan.dungeontrain.perks.effects.warlock.ConvertMobEvents;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -77,8 +76,6 @@ public final class WedgedMobEjector {
             Vector3dc velocity = carriage.provider().getTargetVelocity();
             int roomLength = DungeonTrainWorldData.get(level.getServer().overworld()).dims().length();
             for (Entity e : wedged) {
-                // A Convert Mob convert follows its player, so it goes back to them like a pet.
-                if (ConvertMobEvents.bringBack(e)) continue;
                 // Owned pets keep their own routing (to the owner, or waiting): never crushed.
                 if (e instanceof LivingEntity living && CarriagePets.ownerOf(e) == null
                         && WedgedUnderFloor.fellOffTrain(e.tickCount) && nearPlayer(level, e, c, velocity, roomLength)) {

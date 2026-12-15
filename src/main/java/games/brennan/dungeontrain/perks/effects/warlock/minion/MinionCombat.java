@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.warlock.minion;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.perks.effects.warlock.ConvertFollowMath;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -68,7 +67,7 @@ public final class MinionCombat {
     }
 
     private static boolean fairGame(ServerPlayer owner, Mob minion, LivingEntity foe) {
-        if (!foe.isAlive() || foe.level() != minion.level() || !ConvertFollowMath.mayFightAt(foe.distanceToSqr(owner))) return false;
+        if (!foe.isAlive() || foe.level() != minion.level() || !MinionFollowMath.mayFightAt(foe.distanceToSqr(owner))) return false;
         if (Minions.sameSide(owner, foe)) return false;
         if (foe instanceof Player player) return !player.isCreative() && !player.isSpectator() && owner.canHarmPlayer(player);
         return foe instanceof Mob;

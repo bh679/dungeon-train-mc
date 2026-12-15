@@ -315,8 +315,7 @@ public final class CarriagePets {
     }
 
     /**
-     * Brings a mob that keeps to a player without being tamed (a Convert Mob convert, a summoned minion) to a safe spot
-     * beside them. Unlike {@link #sendHome} it is routine, so it isn't logged.
+     * Brings a mob that keeps to a player without being tamed (a summoned minion) to a safe spot beside them. Unlike {@link #sendHome} it is routine, so it isn't logged.
      *
      * @return false when the mob could not be moved, or the spot would put it in a wall
      */
