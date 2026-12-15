@@ -7,6 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class TributeChestAccessTest {
 
     @Test
+    void aLivingOwnerCanOnlyPutItemsIn() {
+        assertEquals(TributeChestMenu.Mode.DEPOSIT, TributeChestAccess.aliveMode());
+    }
+
+    @Test
     void deathVisitWithAKitNeverLetsItemsOut() {
         assertEquals(TributeChestMenu.Mode.DEPOSIT, TributeChestAccess.visitMode(true, true));
         assertEquals(TributeChestMenu.Mode.LOOK, TributeChestAccess.visitMode(true, false));
