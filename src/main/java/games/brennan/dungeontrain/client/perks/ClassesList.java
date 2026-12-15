@@ -33,6 +33,8 @@ final class ClassesList {
     /** The hide icon's column after the names. */
     static final int EYE_W = 7, EYE_H = 5;
     private static final int EYE_GAP = 5;
+    /** A tooltip flipped to the left ends 8 px short of the mouse; this leaves it 4 px clear of the heading. */
+    private static final int TOOLTIP_FLIP = 4;
     private static final int DOT_GAP = 5, DOT_PITCH = 6, PILL_PAD = 3;
     private static final double DARK_TEXT = 0.72, DARK_LOCKED = 0.4;
 
@@ -224,6 +226,14 @@ final class ClassesList {
 
     static Component hideTooltip() {
         return Component.translatable("gui.dungeontrain.perks.classes.hide");
+    }
+
+    /**
+     * Where to hang the heading's tooltip, as a mouse x: by the heading's left end, so the tooltip, which
+     * flips to the left at the screen's edge, sits beside the heading instead of over it.
+     */
+    int headingTooltipX() {
+        return nameRight() - (int) (font.width(heading().getString().toUpperCase(Locale.ROOT)) * HEAD_SCALE) + TOOLTIP_FLIP;
     }
 
     /** What a click on the heading will do. */

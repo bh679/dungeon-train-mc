@@ -757,7 +757,7 @@ public final class PerksScreen extends Screen {
         if (deathPage()) return;
         if (zoomHover >= 0) g.renderTooltip(font, zoomControl.tooltip(zoomHover), mouseX, mouseY);
         if (eyeHover != null || titleEyeHover) g.renderTooltip(font, ClassesList.hideTooltip(), mouseX, mouseY);
-        if (headingHover) g.renderTooltip(font, classesList.headingTooltip(off), mouseX, mouseY);
+        if (headingHover) g.renderTooltip(font, classesList.headingTooltip(off), classesList.headingTooltipX(), mouseY);
         PerkCounters.Kind counter = counters.at(mouseX, mouseY);
         if (counter != null) g.renderComponentTooltip(font, PerkCounters.tooltip(counter), mouseX, mouseY);
     }
