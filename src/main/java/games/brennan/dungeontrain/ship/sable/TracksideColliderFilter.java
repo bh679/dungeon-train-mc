@@ -32,7 +32,8 @@ import java.util.List;
  * Java-side entity-vs-carriage collision all still see them. Rails and bed are below the box and stay
  * in the scene. Carriage blocks live in plots millions of blocks away, outside the box.</p>
  *
- * <p>The one visible cost: another Sable body, such as a ragdoll, can sink into that strip.</p>
+ * <p>The one visible cost: another Sable body falls through that strip. A ragdoll left on the edge of a
+ * hillside beside the track drops to the bottom of the box instead of resting on top.</p>
  */
 public final class TracksideColliderFilter {
 
