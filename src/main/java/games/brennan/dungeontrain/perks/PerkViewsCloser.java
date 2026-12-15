@@ -21,8 +21,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class PerkViewsCloser {
 
-    /** 1.5 seconds. */
-    static final long DELAY_MS = 1500;
+    /** Half a second: just past the longest star burst (0.4 s). The sky waits the same ({@code ConstellationGaze}). */
+    static final long DELAY_MS = 500;
 
     /** Player → the time (ms, {@link Util#getMillis}) their views close at. */
     private static final Map<UUID, Long> CLOSING = new ConcurrentHashMap<>();
