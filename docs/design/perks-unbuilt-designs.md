@@ -223,6 +223,8 @@ made to ignore you.
 - A mob that is not after you is left to vanilla (piglins barter, wolves tame).
 - The BetterNether flying skull never picks a target, so it always counts as after you
   (`tags/entity_type/persuade_never_targets`).
+- The card's Gifts button swaps the details for a menu with a face per gift group; pointing at a face
+  shows the items it takes (`client/perks/PersuadeGiftsPane`, `MobFaces`). A new group needs a face there.
 - **Who likes what:** tag pairs `dungeontrain:persuade/<group>`, mobs under `tags/entity_type`, gifts
   under `tags/item`; the group list is `PersuadeGifts`. Brennan's: zombies any meat (raw, cooked,
   rotten), pillagers emeralds, Deep Dark mobs anything that makes noise.

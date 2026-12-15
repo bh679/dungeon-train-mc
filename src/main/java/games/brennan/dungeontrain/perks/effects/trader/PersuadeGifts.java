@@ -1,6 +1,9 @@
 package games.brennan.dungeontrain.perks.effects.trader;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -20,7 +23,7 @@ public final class PersuadeGifts {
 
     /** Tag folder, and the group names within it. */
     static final String FOLDER = "persuade/";
-    static final List<String> GROUP_NAMES = List.of(
+    public static final List<String> GROUP_NAMES = List.of(
         "zombies", "zombified_piglins", "crimson_walkers", "illagers", "deep_dark", "skeletons", "creepers",
         "spiders", "piglins", "hoglins", "ender", "slimes", "fire", "breezes", "guardians", "phantoms",
         "silverfish", "creakings", "nether_oddities", "wolves", "fish_eaters", "pandas", "bees", "llamas",
@@ -43,6 +46,13 @@ public final class PersuadeGifts {
 
     static boolean neverTargets(EntityType<?> type) {
         return type.is(NEVER_TARGETS);
+    }
+
+    /** Every item this kind of mob likes, for the gifts menu: all its groups' gifts, each once. */
+    public static List<Item> giftsFor(EntityType<?> type) {
+        return GROUPS.stream().filter(group -> type.is(group.mobs()))
+            .flatMap(group -> BuiltInRegistries.ITEM.getTag(group.gifts()).stream())
+            .flatMap(HolderSet::stream).map(Holder::value).distinct().toList();
     }
 
     /** Whether {@code stack} is something this kind of mob likes. */

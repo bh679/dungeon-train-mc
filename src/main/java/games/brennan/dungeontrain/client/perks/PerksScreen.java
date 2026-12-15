@@ -1125,6 +1125,7 @@ public final class PerksScreen extends Screen {
             if (space || keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) advanceDeath();
             return true;
         }
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE && bar.closeGifts()) return true;
         if (PerksHotkeyClient.key().matches(keyCode, scanCode) || keyCode == GLFW.GLFW_KEY_ESCAPE) {
             onClose();
             return true;

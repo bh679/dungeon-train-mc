@@ -214,13 +214,15 @@ final class PerkDetailsBar {
         perk = shown;
         locked = isLocked;
         classShown = shown == null ? hoveredClass : null;
+        // another perk kept, or none: the gifts menu is done with; a star only brushed past leaves it open
+        if (shown == null || isLocked && !PersuadeGiftsPane.shows(shown.id())) gifts.close();
         String key = shown == null ? "" : shown.id() + "|" + isLocked + "|" + snap.unlockLevel(shown.id()) + "|" + snap.points(shown.id())
             + "|" + snap.unlockPoints() + "|" + snap.activePoints() + "|" + screenW + "x" + screenH;
-        key += "|" + callKey(shown, snap);
+        key += "|" + callKey(shown, snap) + "|" + giftsShown();
         if (key.equals(builtFor)) return false;
         builtFor = key;
         callButton = callButton(shown, snap);
-        if (shown == null || shown.isRoot() || noUnlock) {
+        if (shown == null || shown.isRoot() || noUnlock || giftsShown()) {
             unlockButton = null;
             activateButton = null;
             unlockReason = null;
@@ -456,6 +458,17 @@ final class PerkDetailsBar {
 
     /** Favourite Author's "Following N (M active)" button, where it was last drawn; null when not shown. */
     private FollowingChip.Hit followingHit;
+    /** Persuade Enemy's gifts menu, in the details' place while open. */
+    private final PersuadeGiftsPane gifts = new PersuadeGiftsPane();
+
+    /** Leave the gifts menu for the details (Esc). Returns whether it was open. */
+    boolean closeGifts() {
+        return giftsShown() && gifts.close();
+    }
+
+    private boolean giftsShown() {
+        return gifts.isOpen() && perk != null && PersuadeGiftsPane.shows(perk.id());
+    }
 
     void render(GuiGraphics g, PerkMenuSnapshot snap, double fade) {
         int a = (int) (fade * 255);
@@ -497,6 +510,10 @@ final class PerkDetailsBar {
         int colour = comingSoon ? SkyPalette.MUTED : SkyPalette.classColour(tree, p);
         g.fill(0, top + 1, STRIPE, top + HEIGHT, (a << 24) | (colour & 0xFFFFFF));
 
+        if (giftsShown()) {
+            gifts.render(g, font, text.name(p), colour, PAD + STRIPE, width - PAD, top, CHIP_H, CHIP_PAD, a, mouseX, mouseY);
+            return;
+        }
         // top row: the name, the points graph across the row, then the class and tier
         int x = PAD + STRIPE, y = top + 5;
         int contentRight = width - PAD - (BUTTON_W + GAP) * buttonCount() - (callButton != null ? CALL_W + GAP : 0) - 6;
@@ -538,9 +555,10 @@ final class PerkDetailsBar {
         FootRowLayout.Placement foot = footPlacement(p, snap, stats, icons, aura, statPoints, x, contentRight);
         boolean refused = refusalKey != null && p.id().equals(refusedFor) && net.minecraft.Util.getMillis() - refusedAt < REFUSAL_MS;
         int room = refused || foot.reasonAbove() ? max - 1 : max;
-        int shown = 0;
+        int shown = 0, lastLineW = 0;
         for (FormattedCharSequence l : font.split(Component.literal(text.descText(p)), mw)) {
             if (shown >= room) break;
+            lastLineW = font.width(l);
             g.drawString(font, l, x, dy + shown++ * LINE, (a << 24) | (SkyPalette.FG & 0xFFFFFF), false);
         }
         if (!p.point().isEmpty()) {
@@ -571,6 +589,13 @@ final class PerkDetailsBar {
             int fy = lineFree ? dy + shown * LINE - 1 : chipY;
             followingHit = FollowingChip.render(g, font, lineFree ? x : chipsEnd, fy, lineFree ? contentRight : chipRight,
                 CHIP_H, CHIP_PAD, a, mouseX, mouseY);
+        }
+        gifts.hideButton();
+        if (PersuadeGiftsPane.shows(p.id()) && !comingSoon) {
+            // on the free line under the description when there is one, else where its last line ends
+            boolean lineFree = shown < room;
+            gifts.renderButton(g, font, lineFree ? x : x + lastLineW + CHIP_GAP, dy + (lineFree ? shown : shown - 1) * LINE - 1,
+                contentRight, CHIP_H, CHIP_PAD, a, mouseX, mouseY);
         }
         if (aura != null) {
             AuraChips.render(g, font, aura, statPoints, previewPoints(unlockPreview(p, snap)), x, chipY, chipRight,
@@ -665,7 +690,7 @@ final class PerkDetailsBar {
         mouseX = mx;
         mouseY = my;
         // lit only where a click acts: a block that takes a point, never one that would need unlocking
-        boolean acts = !unlockOnly && overGraph(mx, my) && graph.at(graphW, GRAPH_H, mx - graphX) != PointsGraph.Kind.LOCKED;
+        boolean acts = !unlockOnly && !giftsShown() && overGraph(mx, my) && graph.at(graphW, GRAPH_H, mx - graphX) != PointsGraph.Kind.LOCKED;
         graphHover = acts ? graph.indexAt(graphW, GRAPH_H, mx - graphX) : -1;
     }
 
@@ -679,6 +704,12 @@ final class PerkDetailsBar {
      * only). Unlocking is the Unlock tab's alone: a dark block does nothing. Returns true when it acted.
      */
     boolean click(double mx, double my) {
+        if (perk != null && PersuadeGiftsPane.shows(perk.id()) && gifts.click(mx, my)) {
+            net.minecraft.client.Minecraft.getInstance().getSoundManager().play(
+                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.3F));
+            return true;
+        }
+        if (giftsShown()) return false;
         if (perk != null && AuraChips.click(perk.id(), mx, my)) return true;
         if (followingHit != null && followingHit.contains(mx, my)) {
             FollowingChip.open();
