@@ -301,6 +301,21 @@ public final class CarriagePets {
         }
     }
 
+    /**
+     * Brings a mob that keeps to a player without being tamed (a Convert Mob convert) to a safe spot
+     * beside them. Unlike {@link #sendHome} it is routine, so it isn't logged.
+     *
+     * @return false when the mob could not be moved
+     */
+    public static boolean bringTo(Mob mob, ServerPlayer player) {
+        Vec3 at = landingNear(player);
+        SableEntityCarry.shed(mob);
+        mob.setDeltaMovement(Vec3.ZERO);
+        mob.resetFallDistance();
+        mob.getNavigation().stop();
+        return mob.teleportTo(player.serverLevel(), at.x, at.y, at.z, Set.of(), mob.getYRot(), mob.getXRot());
+    }
+
     private static void logSentHome(String type, ServerPlayer owner, String from) {
         LOGGER.info("[DungeonTrain] Pet {} sent to owner {} from {}", type, owner.getGameProfile().getName(), from);
     }
