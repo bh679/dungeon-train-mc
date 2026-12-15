@@ -46857,6 +46857,54 @@
       "released": true,
       "released_in": "v0.2442.0",
       "released_at": "2026-12-15T14:01:42Z"
+    },
+    {
+      "id": "something-secret-3365",
+      "version": "0.2443.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Odds and ends",
+      "summary": "Something secret has found a use for a few more odds and ends.",
+      "highlights": [],
+      "pr": 3365,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2445.0",
+      "released_at": "2026-12-15T15:48:29Z"
+    },
+    {
+      "id": "something-secret-3366",
+      "version": "0.2444.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "On its own two feet",
+      "summary": "Something secret now takes the long way round.",
+      "highlights": [],
+      "pr": 3366,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2445.0",
+      "released_at": "2026-12-15T15:48:29Z"
+    },
+    {
+      "id": "something-secret-3367",
+      "version": "0.2445.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A place for everything",
+      "summary": "Something secret now makes sure nothing has gone missing from its corner.",
+      "highlights": [],
+      "pr": 3367,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2445.0",
+      "released_at": "2026-12-15T15:48:29Z"
     }
   ]
 }

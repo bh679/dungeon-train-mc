@@ -36,6 +36,16 @@ final class ThrowablesPaneTest {
     }
 
     @Test
+    @DisplayName("the pearl shows 2 hearts a point, the swap's own limit")
+    void pearl() {
+        for (int points : new int[] {1, 3, 20}) {
+            PerkStats.Num shown = (PerkStats.Num) ThrowablesPane.pearlAmount(points);
+            assertEquals(4.0 * points, shown.value(), 1e-6);
+            assertEquals(PerkStats.Unit.HEARTS, shown.unit());
+        }
+    }
+
+    @Test
     @DisplayName("every kind of throw has its word")
     void words() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(Path.of(System.getProperty("dungeontrain.test.repoDir", "."))
@@ -43,6 +53,7 @@ final class ThrowablesPaneTest {
         for (ThrowKind kind : ThrowKind.values()) {
             assertTrue(lang.has("gui.dungeontrain.perks.throws." + kind.name().toLowerCase(Locale.ROOT)), kind.name());
         }
+        assertTrue(lang.has("gui.dungeontrain.perks.throws." + ThrowablesPane.PEARL));
     }
 
     @Test
@@ -59,7 +70,8 @@ final class ThrowablesPaneTest {
             .resolve("src/main/resources/assets/dungeontrain/lang/en_us.json"))).getAsJsonObject();
         for (ThrowKind kind : ThrowKind.values()) {
             for (int points : new int[]{1, 3, 10, 100}) {
-                var lines = ThrowablesPane.details(kind, points);
+                var lines = new java.util.ArrayList<>(ThrowablesPane.details(kind, points));
+                lines.addAll(ThrowablesPane.pearlDetails(points));
                 assertTrue(!lines.isEmpty(), kind.name());
                 for (var line : lines) {
                     String key = ((net.minecraft.network.chat.contents.TranslatableContents) line.getContents()).getKey();
