@@ -28,6 +28,8 @@ import java.util.function.Consumer;
 final class PerkDetailsBar {
 
     static final int HEIGHT = 54;
+    /** An aura's effect icons when the row above them is free; else they are as tall as the chips. */
+    private static final int AURA_ICON = 18;
     private static final int PAD = 8, LINE = 10, BUTTON_W = 34, BUTTON_H = 16, GAP = 4, STRIPE = 3;
     private static final int MIN_LEFT = 90, DOT_W = 8;
     private static final int SEG_H = 5, GRAPH_H = 7;
@@ -557,13 +559,18 @@ final class PerkDetailsBar {
         // a second screen's button takes the right end of the foot row
         int footRight = pane == null ? contentRight : contentRight - PerkPaneHost.buttonWidth(font, pane, CHIP_PAD) - CHIP_GAP;
         // the chips and the "why not" line share the foot of the bar and never overlap (FootRowLayout)
-        FootRowLayout.Placement foot = footPlacement(p, snap, stats, icons, aura, statPoints, x, footRight);
         boolean refused = refusalKey != null && p.id().equals(refusedFor) && net.minecraft.Util.getMillis() - refusedAt < REFUSAL_MS;
+        int auraIcon = AURA_ICON;
+        FootRowLayout.Placement foot = footPlacement(p, snap, stats, icons, aura, auraIcon, statPoints, x, footRight);
+        if (aura != null && (refused || foot.reasonAbove() || !p.point().isEmpty() || font.width(text.descText(p)) > mw)) {
+            // something needs the row above the effects: they keep to the foot row
+            auraIcon = CHIP_H;
+            foot = footPlacement(p, snap, stats, icons, aura, auraIcon, statPoints, x, footRight);
+        }
         int room = refused || foot.reasonAbove() ? max - 1 : max;
-        int shown = 0, lastLineW = 0;
+        int shown = 0;
         for (FormattedCharSequence l : font.split(Component.literal(text.descText(p)), mw)) {
             if (shown >= room) break;
-            lastLineW = font.width(l);
             g.drawString(font, l, x, dy + shown++ * LINE, (a << 24) | (SkyPalette.FG & 0xFFFFFF), false);
         }
         if (!p.point().isEmpty()) {
@@ -572,25 +579,17 @@ final class PerkDetailsBar {
                 g.drawString(font, l, x, dy + shown++ * LINE, (a << 24) | (SkyPalette.MUTED & 0xFFFFFF), false);
             }
         }
-        if (aura != null && !unlockOnly && AuraChips.hasDraws(aura)) {
-            String hint = AuraChips.hint(aura).getString();
-            int hintColour = (a << 24) | (SkyPalette.MUTED & 0xFFFFFF), after = x + lastLineW + CHIP_GAP * 2;
-            if (shown < room) {
-                g.drawString(font, font.plainSubstrByWidth(hint, mw), x, dy + shown++ * LINE, hintColour, false);
-            } else if (shown > 0 && after + font.width(hint) <= contentRight) {
-                // no row of its own: after the description, where that leaves room
-                g.drawString(font, hint, after, dy + (shown - 1) * LINE, hintColour, false);
-            }
-        }
         if (refused) {
             String why = font.plainSubstrByWidth(Component.translatable(refusalKey).getString(), mw);
             g.drawString(font, why, x, dy + (max - 1) * LINE, (a << 24) | 0xFFC9C9, false);
         }
-        if (unlockReason != null && !(refused && foot.reasonAbove())) {
+        // a hovered point's preview of an aura takes the line's place beside the effects
+        boolean auraPreview = aura != null && !foot.reasonAbove() && unlockPreview(p, snap) < 0 && previewPoints(-1) > statPoints;
+        if (unlockReason != null && !auraPreview && !(refused && foot.reasonAbove())) {
             // why the tab is greyed: beside the chips at the foot, or on the row above them (a refusal takes that row)
             renderReason(g, foot, x, footRight, foot.reasonAbove() ? dy + (max - 1) * LINE : top + HEIGHT - font.lineHeight - 3, a);
         }
-        int chipRight = foot.chipRight();
+        int chipRight = auraPreview ? footRight : foot.chipRight();
         int chipsEnd = stats.isEmpty() && icons.isEmpty() ? x
             : renderStats(g, stats, icons, statPoints, unlockPreview(p, snap), x, chipY, chipRight, a);
         followingHit = null;
@@ -603,8 +602,8 @@ final class PerkDetailsBar {
         }
         panes.renderButton(g, font, pane, contentRight, chipY, CHIP_H, CHIP_PAD, a, mouseX, mouseY);
         if (aura != null) {
-            AuraChips.render(g, font, aura, statPoints, previewPoints(unlockPreview(p, snap)), x, chipY, chipRight,
-                CHIP_H, CHIP_PAD, CHIP_GAP, CHIP_BG, SkyPalette.GOLD, a, !unlockOnly);
+            AuraChips.render(g, font, aura, statPoints, previewPoints(unlockPreview(p, snap)), x, chipY + CHIP_H, chipRight,
+                auraIcon, CHIP_H, CHIP_PAD, CHIP_GAP, SkyPalette.GOLD, a, !unlockOnly, mouseX, mouseY);
         }
     }
 
@@ -637,7 +636,7 @@ final class PerkDetailsBar {
     /** Where the foot row's chips end and the "why not" line goes, measured from what will be drawn. */
     private FootRowLayout.Placement footPlacement(PerkTree.Perk p, PerkMenuSnapshot snap, List<PerkStats.Stat> stats,
                                                   List<net.minecraft.world.item.ItemStack> icons,
-                                                  games.brennan.dungeontrain.perks.aura.AuraDef aura,
+                                                  games.brennan.dungeontrain.perks.aura.AuraDef aura, int auraIcon,
                                                   int points, int x, int right) {
         int reasonW = unlockReason == null ? 0 : font.width(unlockReason);
         if (reasonW == 0) return FootRowLayout.place(x, right, width, 0, 0, 0, CHIP_GAP);
@@ -649,10 +648,9 @@ final class PerkDetailsBar {
             min = StatChips.minWidth(font, stats, icons.size(), iconsExpanded(), now, points, CHIP_PAD, CHIP_GAP);
         }
         if (aura != null) {
-            full = Math.max(full, AuraChips.fullWidth(font, aura, points, preview, !unlockOnly, CHIP_PAD, CHIP_GAP));
-            // the chips are also its switches, so the line goes above them rather than squeeze them small
-            min = Math.max(Math.max(min, AuraChips.minWidth(font, aura, points, !unlockOnly, CHIP_PAD, CHIP_GAP)),
-                (int) (full * AuraChips.PREFER_SCALE));
+            // the effects are also their switches, so the line makes way rather than shrink them
+            full = Math.max(full, AuraChips.fullWidth(font, aura, points, !unlockOnly, auraIcon, CHIP_PAD, CHIP_GAP));
+            min = full;
         }
         return FootRowLayout.place(x, right, width, full, Math.min(min, full), reasonW, CHIP_GAP);
     }

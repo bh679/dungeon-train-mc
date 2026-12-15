@@ -142,7 +142,7 @@ final class PaneCells {
         void draw(int x, int y);
     }
 
-    private static void renderTip(GuiGraphics g, Font font, List<Component> lines, int x, int bottom, int right, int a) {
+    static void renderTip(GuiGraphics g, Font font, List<Component> lines, int x, int bottom, int right, int a) {
         if (lines.isEmpty()) return;
         var wrapped = lines.stream().flatMap(l -> font.split(l, TIP_W).stream()).toList();
         int w = wrapped.stream().mapToInt(font::width).max().orElse(0) + TIP_PAD * 2 + 2;

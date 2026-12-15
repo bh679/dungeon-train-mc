@@ -45,7 +45,7 @@ final class AuraPane implements PerkPane {
         effect(pool.get((int) (nowMs / CYCLE_MS % pool.size()))).draw(g, x, y, size, true, a);
     }
 
-    private static PaneCells.Icon effect(ResourceLocation id) {
+    static PaneCells.Icon effect(ResourceLocation id) {
         return (g, x, y, size, lit, a) -> BuiltInRegistries.MOB_EFFECT.getHolder(id).ifPresent(effect -> {
             float c = lit ? 1F : 0.3F;
             g.blit(x, y, 0, size, size, Minecraft.getInstance().getMobEffectTextures().get(effect), c, c, c, a / 255F);
