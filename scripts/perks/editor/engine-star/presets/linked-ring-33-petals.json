@@ -330,16 +330,16 @@
    "lift": 127,
    "at3d": null
   },
-  "teleport-player": {
-   "x": 669.9,
-   "y": 401.2,
-   "lift": 243.4,
+  "convert-mob": {
+   "x": 616.6,
+   "y": 401,
+   "lift": 177.3,
    "at3d": null
   },
-  "convert-mob": {
-   "x": 701.6,
-   "y": 388.2,
-   "lift": 260.4,
+  "summon-mob": {
+   "x": 674.2,
+   "y": 389.3,
+   "lift": 222.5,
    "at3d": null
   },
   "summon-lightning": {

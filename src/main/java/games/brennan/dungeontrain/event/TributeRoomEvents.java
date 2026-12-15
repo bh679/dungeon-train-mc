@@ -98,9 +98,10 @@ public final class TributeRoomEvents {
         if (player.getServer() != null) {
             games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits.flushOwner(player.getServer(), player.getUUID());
         }
+        // Before the death it followed is forgotten: that rides with the room.
+        TributeRoomVisitService.leave(player);
         TributeRoomDeathKit.forget(player.getUUID());
         games.brennan.dungeontrain.portal.tribute.LastDeathReports.forget(player.getUUID());
-        if (TributeRoomVisitSessions.isVisiting(player.getUUID())) TributeRoomVisitService.end(player, true);
         TributeRoomVisitService.discardPrepared(player);
     }
 

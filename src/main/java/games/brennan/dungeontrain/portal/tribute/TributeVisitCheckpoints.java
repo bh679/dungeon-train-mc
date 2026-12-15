@@ -1,0 +1,144 @@
+package games.brennan.dungeontrain.portal.tribute;
+
+import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.compat.EnderChestLockBridge;
+import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
+import games.brennan.dungeontrain.market.MarketSave;
+import games.brennan.dungeontrain.tribute.TributeChestStore;
+import games.brennan.dungeontrain.util.WorldIds;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import org.slf4j.Logger;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Writes a visitor's {@link TributeVisitRecord}: once as they arrive, then only when something in it has
+ * changed, as a menu closes and as the game saves the player.
+ *
+ * <p>The player save is the one that matters most: it is when the Ender Chest reaches disk, and the room
+ * does not. The record is written ahead of it (HIGH, EnderChestPersistence is at NORMAL), so the chest's
+ * file is never in a state no record knows. It also covers a server that crashes, which still saves its
+ * players but skips the event the room is saved on.</p>
+ */
+@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
+public final class TributeVisitCheckpoints {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** The last record written for each visitor, and the kit they were handed. Server thread only. */
+    private static final Map<UUID, TributeVisitRecord> LAST = new ConcurrentHashMap<>();
+    private static final Map<UUID, ListTag> KITS = new ConcurrentHashMap<>();
+
+    private TributeVisitCheckpoints() {}
+
+    /**
+     * {@code player} was just stood in the room with {@code kit} in hand. The player is saved with it, so a
+     * crash never finds them still dead, or back on the train they died on.
+     */
+    static void entered(ServerPlayer player, ListTag kit) {
+        KITS.put(player.getUUID(), kit.copy());
+        LAST.remove(player.getUUID());
+        TributeVisitChest.checkpoint(player);
+        if (write(player, "arrived")) MarketSave.now(player);
+    }
+
+    /** True when the record on disk is how things stand now. */
+    static boolean write(ServerPlayer player, String why) {
+        TributeRoomVisitSessions.Session session = TributeRoomVisitSessions.get(player.getUUID());
+        if (session == null || player.getServer() == null) return false;
+        long t0 = System.nanoTime();
+        try {
+            // First: it re-points photos in the chest and the inventory at pictures kept outside the world.
+            CarriedPhotos.keep(player);
+            TributeVisitRecord last = LAST.get(player.getUUID());
+            TributeVisitRecord next = capture(player, session, last);
+            if (next.sameState(last)) return true;
+            long t1 = System.nanoTime();
+            if (!TributeVisitRecordStore.DEFAULT.write(next)) return false;
+            LAST.put(player.getUUID(), next);
+            // Turned Free Play mid-visit: their chest was swapped with it, so the old record is of another life.
+            if (last != null && !last.key().equals(next.key())) TributeVisitRecordStore.DEFAULT.delete(player.getUUID(), last.key());
+            LOGGER.debug("[DungeonTrain] tribute visit: wrote {}'s record ({}) — captured in {} us, written in {} us",
+                player.getName().getString(), why, (t1 - t0) / 1000L, (System.nanoTime() - t1) / 1000L);
+            return true;
+        } catch (RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] tribute visit: could not record {}'s visit ({})", player.getName().getString(), why, e);
+            return false;
+        }
+    }
+
+    private static TributeVisitRecord capture(ServerPlayer player, TributeRoomVisitSessions.Session session,
+                                              TributeVisitRecord last) {
+        MinecraftServer server = player.getServer();
+        ServerLevel overworld = server.overworld();
+        String key = TributeRoomKeys.keyFor(overworld, player);
+        // With its TV gone the room is not saved (TributeRoomVisitService), so the last one recorded stands.
+        CompoundTag room = TributeRoomVisitService.captureRoom(overworld, player, session)
+            .map(now -> TributeVisitRoom.encode(session.blob(), now))
+            .orElseGet(() -> last != null ? last.room() : TributeVisitRoom.encode(session.blob(), session.blob().withKey(key)));
+        ListTag chest = TributeVisitChest.live(player);
+        TributeVisitRecord.Visit visit = new TributeVisitRecord.Visit(WorldIds.of(server), throwawayLevel(server, player),
+            session.deathDim().location().toString(), session.deathPos().x, session.deathPos().y, session.deathPos().z,
+            session.previousMode().getId());
+        return TributeVisitRecord.of(player.getUUID(), key, EnderChestLockBridge.effectiveSlotKey(player), visit,
+            TributeVisitCarried.capture(player), KITS.getOrDefault(player.getUUID(), new ListTag()), chest,
+            last != null ? last.chest() : chest, TributeChestStore.DEFAULT.items(player.getUUID(), key), room);
+    }
+
+    /** The save folder that ends with this run: a singleplayer owner's. Empty on a server, whose world goes on. */
+    private static String throwawayLevel(MinecraftServer server, ServerPlayer player) {
+        if (!server.isSingleplayer() || !server.isSingleplayerOwner(player.getGameProfile())) return "";
+        return server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName().toString();
+    }
+
+    /**
+     * The visit ended by the player's own doing: whatever they did with their items is how it stays. The
+     * record goes once the room's save is done with ({@code saving}); completes as that does.
+     */
+    static <T> CompletableFuture<T> finished(ServerPlayer player, CompletableFuture<T> saving) {
+        TributeVisitRecord last = LAST.get(player.getUUID());
+        forget(player.getUUID());
+        if (last == null) return saving;
+        return saving.whenComplete((saved, error) -> TributeVisitRecordStore.DEFAULT.delete(last.player(), last.key()));
+    }
+
+    /** Stop watching {@code player}; their record stays on disk. */
+    static void forget(UUID player) {
+        LAST.remove(player);
+        KITS.remove(player);
+    }
+
+    /** Ahead of EnderChestPersistence's own write. Nothing for anyone not on a visit. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onPlayerSave(PlayerEvent.SaveToFile event) {
+        if (event.getEntity() instanceof ServerPlayer player) write(player, "player save");
+    }
+
+    @SubscribeEvent
+    public static void onMenuClosed(PlayerContainerEvent.Close event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!TributeRoomVisitSessions.isVisiting(player.getUUID())) return;
+        if (write(player, "menu closed")) TributeVisitChest.checkpoint(player);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        LAST.clear();
+        KITS.clear();
+    }
+}

@@ -192,6 +192,9 @@ public final class TributeTvVisit {
         screenFacing = packet.facing();
         tubes = packet.tubes();
         if (phase == Phase.AWAITING_ROOM) LOGGER.info("[DungeonTrain] tribute room: TV at {}, tubes {}", screenBox, tubes);
+        // Not asked for from a death: the server stood us back in a visit that was cut short. There is no
+        // recap to show any more, but the tubes still lead out.
+        if (phase == Phase.IDLE) setPhase(Phase.WATCHING);
     }
 
     /** The server saved the room. Singleplayer owns the run's end from here; a server has placed us already. */

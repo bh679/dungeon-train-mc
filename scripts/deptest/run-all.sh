@@ -52,7 +52,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 "$HERE/run-case.sh" "W - missing Creeper Overhaul"                      dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp blc vb pf dd ppro exp expp vista lm gl rlib rcfg rag ragp al
 # Sable: Ragdolls is required with a `[x,)` floor (the body a player leaves where they died); its Patch
 # needs it, so both go. X is the only case without them.
-"$HERE/run-case.sh" "X - missing Sable: Ragdolls"                        dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp blc vb pf dd ppro exp expp vista lm gl rlib rcfg al
+"$HERE/run-case.sh" "X - missing Sable: Ragdolls"                        dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp blc vb pf dd ppro exp expp vista lm co gl rlib rcfg al
 # Async Locator Refined is required with a `[x,)` floor (structure searches off the server thread); Y is the only
 # case without it.
 "$HERE/run-case.sh" "Y - missing Async Locator Refined"                  dt sable ain ais pmob ecp te kt db sff fp moon bn bclib wover wunder be wwoo cristel bop tb glitch sd dmv jsc dbd pv lctf eb dp sp bt blc vb pf dd ppro exp expp vista lm co gl rlib rcfg rag ragp

@@ -63,10 +63,6 @@ final class PerkDetailsBar {
     /** Where the mouse was last, for the Unlock tab's stat preview. */
     private double mouseX = -1, mouseY = -1;
     private Button activateButton;
-    /** Teleport Player's Call a player button, or null. */
-    private Button callButton;
-    private static final int CALL_W = 78;
-    private static final String CALL_KEY = "gui.dungeontrain.warlock.call.";
     /** The death screen's menu: Unlock only, no Activate and no Active Points. */
     private boolean unlockOnly;
     private boolean noUnlock;
@@ -127,46 +123,10 @@ final class PerkDetailsBar {
 
     /** The buttons, rebuilt when the perk or its state changes; empty while nothing is shown. */
     List<Button> buttons() {
-        List<Button> out = new java.util.ArrayList<>(3);
+        List<Button> out = new java.util.ArrayList<>(2);
         if (unlockButton != null) out.add(unlockButton);
         if (activateButton != null) out.add(activateButton);
-        if (callButton != null) out.add(callButton);
         return out;
-    }
-
-    /**
-     * Teleport Player's Call a player button: shown with points in the perk, outside the death menu.
-     * Greyed, saying why, while there is no one to call or the perk is cooling down.
-     */
-    private Button callButton(PerkTree.Perk shown, PerkMenuSnapshot snap) {
-        if (!showsCall(shown, snap)) return null;
-        int bx = width - PAD - (BUTTON_W + GAP) * buttonCount() - CALL_W, by = top + (HEIGHT - BUTTON_H) / 2;
-        Button button = Button.builder(Component.translatable(CALL_KEY + "button"),
-            b -> games.brennan.dungeontrain.client.warlock.TeleportCallClient.open())
-            .bounds(bx, by, CALL_W, BUTTON_H).build();
-        int wait = games.brennan.dungeontrain.client.warlock.TeleportCallClient.cooldownSeconds();
-        boolean noOne = games.brennan.dungeontrain.client.warlock.TeleportCallClient.listed()
-            && games.brennan.dungeontrain.client.warlock.TeleportCallClient.entries().isEmpty();
-        if (noOne || wait > 0) {
-            button.active = false;
-            button.setTooltip(Tooltip.create(noOne ? Component.translatable(CALL_KEY + "no_one")
-                : Component.translatable("gui.dungeontrain.warlock.ready_in", Component.translatable("gui.dungeontrain.perks.stat.unit.seconds", wait))));
-        }
-        return button;
-    }
-
-    private boolean showsCall(PerkTree.Perk shown, PerkMenuSnapshot snap) {
-        return shown != null && !unlockOnly && !noUnlock
-            && games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.TELEPORT_PLAYER.equals(shown.id())
-            && PerkRegistry.isBuilt(shown.id()) && snap.points(shown.id()) > 0;
-    }
-
-    /** What the call button shows, so the bar rebuilds it when that changes; keeps its list fresh meanwhile. */
-    private String callKey(PerkTree.Perk shown, PerkMenuSnapshot snap) {
-        if (!showsCall(shown, snap)) return "";
-        games.brennan.dungeontrain.client.warlock.TeleportCallClient.keepFresh();
-        return games.brennan.dungeontrain.client.warlock.TeleportCallClient.version() + ":"
-            + games.brennan.dungeontrain.client.warlock.TeleportCallClient.cooldownSeconds();
     }
 
     /** How many buttons sit at the right of the bar: Activate, unless unlocking only (Unlock is the tab above). */
@@ -220,10 +180,9 @@ final class PerkDetailsBar {
         if (shown == null || isLocked) panes.keptPerk(shown == null ? null : shown.id());
         String key = shown == null ? "" : shown.id() + "|" + isLocked + "|" + snap.unlockLevel(shown.id()) + "|" + snap.points(shown.id())
             + "|" + snap.unlockPoints() + "|" + snap.activePoints() + "|" + screenW + "x" + screenH;
-        key += "|" + callKey(shown, snap) + "|" + paneShown();
+        key += "|" + paneShown();
         if (key.equals(builtFor)) return false;
         builtFor = key;
-        callButton = callButton(shown, snap);
         if (shown == null || shown.isRoot() || noUnlock || paneShown()) {
             unlockButton = null;
             activateButton = null;
@@ -522,7 +481,7 @@ final class PerkDetailsBar {
         }
         // top row: the name, the points graph across the row, then the class and tier
         int x = PAD + STRIPE, y = top + 5;
-        int contentRight = width - PAD - (BUTTON_W + GAP) * buttonCount() - (callButton != null ? CALL_W + GAP : 0) - 6;
+        int contentRight = width - PAD - (BUTTON_W + GAP) * buttonCount() - 6;
         String name = text.name(p);
         g.drawString(font, name, x, y, (a << 24) | (colour & 0xFFFFFF), true);
         String cls = tree.perkClass(p.cls()).map(PerkNames::cls).orElse("").toUpperCase(Locale.ROOT)

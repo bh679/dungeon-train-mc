@@ -217,6 +217,11 @@ public final class PlayerJoinEvents {
         return PENDING.containsKey(player);
     }
 
+    /** {@code player} has somewhere else to be (their tribute room): do not put them on the train. */
+    public static void cancelPlacement(UUID player) {
+        PENDING.remove(player);
+    }
+
     /**
      * Pre-computed placement from {@code TrainBootstrapEvents}. Read by
      * {@code PlayerFudgeSpawnMixin} to override vanilla's

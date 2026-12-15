@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.train;
 
 import com.mojang.logging.LogUtils;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import games.brennan.dungeontrain.perks.effects.warlock.minion.Minions;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.sable.SableEntityCarry;
 import games.brennan.dungeontrain.world.PendingPets;
@@ -78,12 +79,15 @@ public final class CarriagePets {
         return !owned || sitting;
     }
 
+    private static final double LANDING_NUDGE = 0.1;
+
     // ---- entity reads ----
 
-    /** The owner of a tamed entity, or null for anything wild or unownable. */
+    /** The owner of a tamed entity or a summoned minion, or null for anything wild or unownable. */
     @Nullable
     public static UUID ownerOf(Entity entity) {
-        return entity instanceof OwnableEntity pet ? pet.getOwnerUUID() : null;
+        if (entity instanceof OwnableEntity pet) return pet.getOwnerUUID();
+        return Minions.ownerOf(entity);
     }
 
     /**
@@ -92,7 +96,7 @@ public final class CarriagePets {
      * teleports them, so neither does a carriage unloading under them.
      */
     public static boolean isSitting(Entity entity) {
-        return staysPut(ownerOf(entity) != null, entity instanceof TamableAnimal,
+        return staysPut(ownerOf(entity) != null, entity instanceof TamableAnimal || Minions.isMinion(entity),
                 entity instanceof TamableAnimal tamable && tamable.isOrderedToSit());
     }
 
@@ -102,9 +106,9 @@ public final class CarriagePets {
         return owned;
     }
 
-    /** An owned pet that follows its owner when not sitting (dogs, cats, parrots), not a horse. */
+    /** An owned pet that follows its owner when not sitting (dogs, cats, parrots) or a minion, not a horse. */
     public static boolean followsOwner(Entity entity) {
-        return entity instanceof TamableAnimal && ownerOf(entity) != null;
+        return Minions.isMinion(entity) || entity instanceof TamableAnimal && ownerOf(entity) != null;
     }
 
     /** An owned pet ordered to sit — it stays with its carriage. */
@@ -274,8 +278,17 @@ public final class CarriagePets {
     }
 
     /** Standing on a carriage deck: their feet are on something a main-level block scan can't see. */
-    static boolean ridingDeck(ServerPlayer owner) {
+    public static boolean ridingDeck(ServerPlayer owner) {
         return !owner.isSpectator() && SableEntityCarry.carrier(owner) != null;
+    }
+
+    /**
+     * {@link #landingNear} nudged a hair to a random side, so several followers landing at once push each
+     * other apart. At exactly the same point they would stand inside one another.
+     */
+    public static Vec3 landingAmong(ServerPlayer owner) {
+        double angle = owner.getRandom().nextDouble() * Math.TAU;
+        return landingNear(owner).add(Math.cos(angle) * LANDING_NUDGE, 0.0, Math.sin(angle) * LANDING_NUDGE);
     }
 
     static void sendHome(Entity pet, ServerPlayer owner, String from) {
@@ -301,6 +314,31 @@ public final class CarriagePets {
         }
     }
 
+    /**
+     * Brings a mob that keeps to a player without being tamed (a summoned minion) to a safe spot beside them. Unlike {@link #sendHome} it is routine, so it isn't logged.
+     *
+     * @return false when the mob could not be moved, or the spot would put it in a wall
+     */
+    public static boolean bringTo(Mob mob, ServerPlayer player) {
+        Vec3 at = landingAmong(player);
+        // one already choking where it is loses nothing by coming; from another dimension the spot can't be tried
+        if (mob.level() == player.level() && !mob.isInWall() && chokesAt(mob, at)) return false;
+        SableEntityCarry.shed(mob);
+        mob.setDeltaMovement(Vec3.ZERO);
+        mob.resetFallDistance();
+        mob.getNavigation().stop();
+        return mob.teleportTo(player.serverLevel(), at.x, at.y, at.z, Set.of(), mob.getYRot(), mob.getXRot());
+    }
+
+    /** Whether {@code mob} would take in-wall damage at {@code at}. Carriage walls never deal it. */
+    private static boolean chokesAt(Mob mob, Vec3 at) {
+        Vec3 from = mob.position();
+        mob.setPos(at);
+        boolean chokes = mob.isInWall();
+        mob.setPos(from);
+        return chokes;
+    }
+
     private static void logSentHome(String type, ServerPlayer owner, String from) {
         LOGGER.info("[DungeonTrain] Pet {} sent to owner {} from {}", type, owner.getGameProfile().getName(), from);
     }
@@ -312,7 +350,7 @@ public final class CarriagePets {
      * Where a pet lands beside {@code owner}: at their feet when they stand on something, otherwise on
      * the first ground below them. A pet dropped at a flying owner's position falls to its death.
      */
-    static Vec3 landingNear(ServerPlayer owner) {
+    public static Vec3 landingNear(ServerPlayer owner) {
         if (owner.onGround() && !owner.isSpectator()) return owner.position();
         // A carriage deck is not a world block, so the scan below would fall straight through it to
         // the track bed. An owner riding one is standing on it: put the pet at their feet.

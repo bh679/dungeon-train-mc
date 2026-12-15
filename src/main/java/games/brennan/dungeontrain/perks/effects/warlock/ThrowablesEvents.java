@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.perks.effects.warlock;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.compat.DungeonTotemsMorphBridge;
 import games.brennan.dungeontrain.perks.Perks;
+import games.brennan.dungeontrain.perks.effects.warlock.minion.Minions;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.ThrowEffect;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.ThrowKind;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.ThrowOutcome;
@@ -182,7 +183,7 @@ public final class ThrowablesEvents {
 
     /** Gives the throw's potion effect to anything alive the thrower may harm, themself included. */
     private static void afflict(LivingEntity living, ServerPlayer thrower, Holder<MobEffect> effect, ThrowOutcome outcome) {
-        if (!living.isAlive()) return;
+        if (!living.isAlive() || Minions.isMinion(living) && Minions.sameSide(thrower, living)) return;
         if (living instanceof Player player) {
             if (player.isCreative() || player.isSpectator()) return;
             if (player != thrower && !thrower.canHarmPlayer(player)) return;

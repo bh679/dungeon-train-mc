@@ -11,6 +11,7 @@ import games.brennan.dungeontrain.compat.EchoIdentity;
 import games.brennan.dungeontrain.ship.CarriageDeck;
 import games.brennan.dungeontrain.train.Trains;
 import games.brennan.dungeontrain.portal.PortalTwinSpace;
+import games.brennan.dungeontrain.perks.effects.warlock.minion.Minions;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.util.Mth;
 import net.minecraft.core.component.DataComponents;
@@ -436,8 +437,9 @@ public final class PlayerMobAdvancementEvents {
 
     // ---------------- Helpers ----------------
 
+    /** A PlayerMob of its own; one a player summoned as a minion earns nothing. */
     static boolean isPlayerMob(Entity entity) {
-        return entity != null
+        return entity != null && !Minions.isMinion(entity)
             && PLAYERMOB_NAMESPACE.equals(EntityType.getKey(entity.getType()).getNamespace());
     }
 }
