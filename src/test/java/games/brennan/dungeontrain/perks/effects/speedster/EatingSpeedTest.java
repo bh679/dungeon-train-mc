@@ -1,4 +1,4 @@
-package games.brennan.dungeontrain.perks.effects.crafter;
+package games.brennan.dungeontrain.perks.effects.speedster;
 
 import net.minecraft.world.item.UseAnim;
 import org.junit.jupiter.api.DisplayName;
@@ -25,9 +25,9 @@ class EatingSpeedTest {
     @Test
     @DisplayName("a 32-tick eat takes 26, 20 and 8 ticks at 1, 3 and 10 points")
     void vanillaEat() {
-        assertEquals(32, CrafterPerks.eatTicks(32, 0));
-        assertEquals(26, CrafterPerks.eatTicks(32, 1));
-        assertEquals(20, CrafterPerks.eatTicks(32, 3));
-        assertEquals(8, CrafterPerks.eatTicks(32, 10));
+        assertEquals(32, SpeedsterPerks.eatTicks(32, 0));
+        assertEquals(26, SpeedsterPerks.eatTicks(32, 1));
+        assertEquals(20, SpeedsterPerks.eatTicks(32, 3));
+        assertEquals(8, SpeedsterPerks.eatTicks(32, 10));
     }
 }
