@@ -2925,9 +2925,15 @@ public final class NarrativeDeathScreen extends Screen {
         }
     }
 
-    /** Bare back-arrow (icon only), left of the button row; hidden on page 0. */
+    /** Whether the first page's back arrow leads somewhere: to the perks menu this recap followed. */
+    private boolean backToPerks() {
+        return currentPage == 0 && !foreign
+                && games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.canShowPerks(this);
+    }
+
+    /** Bare back-arrow (icon only), left of the button row; on page 0 only with a perks menu to go back to. */
     private void drawBackArrow(GuiGraphics g, Page page, int rowY, int mouseX, int mouseY) {
-        if (currentPage > 0) {
+        if (currentPage > 0 || backToPerks()) {
             int ax = this.width / 2 - (page.kind() == Kind.PLATFORM ? 110 : 60) - 22;
             boolean hover = mouseX >= ax - 4 && mouseX < ax + 14 && mouseY >= rowY && mouseY < rowY + 18;
             g.drawString(this.font, "←", ax, rowY + 5, fade(hover ? QUESTION : 0xFF8A909A), false);
@@ -3210,6 +3216,9 @@ public final class NarrativeDeathScreen extends Screen {
             // Same, stepping back.
             while (prev >= 0 && outOfFlow(pages.get(prev))) prev--;
             if (prev >= 0) startTransition(prev);
+        } else if (backToPerks()) {
+            // Next there starts this same recap over, from this page (TributeTvVisit.showRecap).
+            games.brennan.dungeontrain.client.tributeroom.TributeTvVisit.showPerks();
         }
     }
 
