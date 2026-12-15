@@ -135,7 +135,7 @@ public final class RunSummaryReporter {
      * the stat for the next life. {@code -1} when the stat cannot be read, so the field is simply absent
      * rather than wrong.
      */
-    static long lifeSec(ServerPlayer player) {
+    public static long lifeSec(ServerPlayer player) {
         try {
             int ticks = player.getStats().getValue(Stats.CUSTOM.get(Stats.TIME_SINCE_DEATH));
             return Math.max(0L, ticks / TICKS_PER_SECOND);
