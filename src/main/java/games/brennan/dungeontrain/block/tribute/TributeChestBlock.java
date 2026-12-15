@@ -27,7 +27,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.Optional;
 
 /**
- * The Tribute Chest: stands in its owner's tribute room ({@code tribute.TributeChestPlacement}) and opens
+ * The Tribute Chest: stands in its owner's tribute room ({@code tribute.TributeRoomChests}) and opens
  * their own chest, stored outside the world ({@code tribute.TributeChestStore}), so what is put in it
  * carries from one life to the next. It holds nothing itself and has no block entity: on someone else's
  * train it is only a chest they can't open. Can't be broken.
