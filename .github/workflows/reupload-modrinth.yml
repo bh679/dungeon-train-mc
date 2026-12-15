@@ -67,11 +67,21 @@ jobs:
             exit 1
           fi
 
+      # A dry run only warns, so it still shows everything else when the answer is no.
       - name: Check the version is missing from Modrinth
+        id: missing
         env:
+          DRY_RUN: ${{ inputs.dry_run }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
-        run: python3 scripts/release/modrinth-recovery.py check --tag "$RELEASE_TAG" --project "$MODRINTH_PROJECT_ID"
+        run: |
+          if python3 scripts/release/modrinth-recovery.py check --tag "$RELEASE_TAG" --project "$MODRINTH_PROJECT_ID"; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          elif [ "$DRY_RUN" = "true" ]; then
+            echo "::warning::A real run would stop here. Carrying on because this is a dry run."
+          else
+            exit 1
+          fi
 
       - name: Resolve the release jar
         id: jar
@@ -122,11 +132,16 @@ jobs:
           JAR: ${{ steps.jar.outputs.path }}
           PROJECT: ${{ vars.MODRINTH_PROJECT_ID }}
           TYPE: ${{ steps.release_type.outputs.type }}
+          MISSING: ${{ steps.missing.outputs.ok }}
         run: |
           echo "DRY RUN — would upload $JAR to Modrinth project $PROJECT as $RELEASE_TAG (version-type: $TYPE) with:"
           cat tagged/dependencies.txt
           echo "Then pin those dependencies and dispatch release-modpack-modrinth.yml at $RELEASE_TAG."
-          echo "Re-run with dry_run=false to publish."
+          if [ "$MISSING" = "true" ]; then
+            echo "Re-run with dry_run=false to publish."
+          else
+            echo "::warning::A real run would REFUSE: see the Modrinth check above."
+          fi
 
       - name: Publish to Modrinth
         id: mcpublish
