@@ -107,6 +107,23 @@ class PerkMenuRulesTest {
     }
 
     @Test
+    @DisplayName("the Classes heading shows every listed class if any is hidden, else hides them all")
+    void headingTogglesEveryClass() {
+        assertEquals(Set.of(), ClassVisibility.toggleAll(Set.of("tank"), ALL_OFF), "some hidden: show all");
+        assertEquals(Set.of(), ClassVisibility.toggleAll(ALL_OFF, ALL_OFF), "all hidden: show all");
+        assertEquals(ALL_OFF, ClassVisibility.toggleAll(Set.of(), ALL_OFF), "all shown: hide all");
+    }
+
+    @Test
+    @DisplayName("the Classes heading leaves a class not listed as it was, and does not count it as hidden")
+    void headingIgnoresUnlistedClasses() {
+        Set<String> listed = Set.of("tank", "speed");
+        assertFalse(ClassVisibility.anyOff(Set.of("lover"), listed));
+        assertEquals(ALL_OFF, ClassVisibility.toggleAll(Set.of("lover"), listed));
+        assertEquals(Set.of("lover"), ClassVisibility.toggleAll(ALL_OFF, listed));
+    }
+
+    @Test
     @DisplayName("previewing a hidden class draws all of it")
     void previewShowsAll() {
         ClassVisibility v = vis(ALL_OFF, "speed", Map.of(), Map.of(), 0);
