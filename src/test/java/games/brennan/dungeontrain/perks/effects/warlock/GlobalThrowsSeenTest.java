@@ -58,6 +58,14 @@ final class GlobalThrowsSeenTest {
     }
 
     @Test
+    @DisplayName("a perks test world keeps its own record")
+    void testWorldApart() {
+        java.util.UUID id = new java.util.UUID(0, 1);
+        assertEquals(id + "-throws.json", GlobalThrowsSeen.fileName(id, false));
+        assertEquals(id + "-throws.perktest.json", GlobalThrowsSeen.fileName(id, true));
+    }
+
+    @Test
     @DisplayName("the packet carries every combination")
     void packet() {
         for (Set<ThrowKind> seen : java.util.List.of(Set.<ThrowKind>of(), Set.of(ThrowKind.FIRE_CHARGE), Set.of(ThrowKind.values()))) {

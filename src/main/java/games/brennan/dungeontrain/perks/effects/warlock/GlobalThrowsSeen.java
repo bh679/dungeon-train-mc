@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
+import games.brennan.dungeontrain.perks.PerksGate;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.ThrowKind;
 import net.minecraft.Util;
 import org.slf4j.Logger;
@@ -27,12 +28,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * beside the items-held store it is modelled on ({@code trader/consign/GlobalItemsSeen}): grow-only, merged with
  * the file on every write, an unparseable file moved aside rather than lost, and never reset.
  *
+ * <p>A perks test world has a record of its own ({@code <uuid>-throws.perktest.json}), as it does for unlocks
+ * ({@code PerkProfiles}): throws made testing never reach the real one. Free Play throws count as real.</p>
+ *
  * <p>Files are only touched off the server thread.</p>
  */
 public final class GlobalThrowsSeen {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final String FILE_NAME_SUFFIX = "-throws.json";
     private static final String KEY = "throws";
 
     /** Each cached player's throws, as an immutable set replaced whole on every addition. */
@@ -42,8 +45,13 @@ public final class GlobalThrowsSeen {
 
     private GlobalThrowsSeen() {}
 
+    /** The record the loaded world uses. Ask on the server thread: the answer changes once the world closes. */
     private static Path file(UUID uuid) {
-        return PlayerDataPaths.dir(PlayerDataPaths.STATS).resolve(uuid + FILE_NAME_SUFFIX);
+        return PlayerDataPaths.dir(PlayerDataPaths.STATS).resolve(fileName(uuid, PerksGate.isTestWorld()));
+    }
+
+    static String fileName(UUID uuid, boolean testWorld) {
+        return uuid + "-throws" + (testWorld ? "." + PerksGate.TEST_PROFILE : "") + ".json";
     }
 
     /** Every kind {@code uuid} has thrown, as far as read so far. */
@@ -53,9 +61,10 @@ public final class GlobalThrowsSeen {
 
     /** Read {@code uuid}'s file in the background (login), then run {@code done} on the reading thread. */
     static void load(UUID uuid, Runnable done) {
+        Path path = file(uuid);
         Util.ioPool().execute(() -> {
             try {
-                Set<ThrowKind> onDisk = read(file(uuid));
+                Set<ThrowKind> onDisk = read(path);
                 CACHE.merge(uuid, onDisk, GlobalThrowsSeen::union);
             } catch (IOException | RuntimeException e) {
                 LOGGER.error("[DungeonTrain] GlobalThrowsSeen: couldn't read {}'s throws: {}", uuid, e.toString());
@@ -73,8 +82,9 @@ public final class GlobalThrowsSeen {
         boolean known = get(uuid).contains(kind);
         if (known && !UNSAVED.contains(uuid)) return false;
         Set<ThrowKind> grown = CACHE.merge(uuid, Set.of(kind), GlobalThrowsSeen::union);
+        Path path = file(uuid);
         Util.ioPool().execute(() -> {
-            if (save(file(uuid), grown)) UNSAVED.remove(uuid);
+            if (save(path, grown)) UNSAVED.remove(uuid);
             else UNSAVED.add(uuid);
         });
         return !known;
