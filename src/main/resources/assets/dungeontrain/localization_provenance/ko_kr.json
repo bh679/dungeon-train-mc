@@ -6844,6 +6844,7 @@
       "gui.dungeontrain.perks.classes",
       "gui.dungeontrain.perks.classes.hide",
       "gui.dungeontrain.perks.classes.hide_all",
+      "gui.dungeontrain.perks.classes.show_all",
       "gui.dungeontrain.perks.card.start",
       "gui.dungeontrain.perks.card.always_active",
       "gui.dungeontrain.perks.card.locked",
