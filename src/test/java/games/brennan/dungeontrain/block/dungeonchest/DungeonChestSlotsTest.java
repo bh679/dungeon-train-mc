@@ -11,8 +11,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -48,8 +48,10 @@ class DungeonChestSlotsTest {
 
     @Test
     void everySlotHasAHoverLabel() throws IOException {
-        JsonObject lang = JsonParser.parseString(Files.readString(
-            Path.of("src/main/resources/assets/dungeontrain/lang/en_us.json"))).getAsJsonObject();
+        JsonObject lang;
+        try (var in = DungeonChestSlotsTest.class.getResourceAsStream("/assets/dungeontrain/lang/en_us.json")) {
+            lang = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
         for (DungeonChestSlots.Kind kind : DungeonChestSlots.Kind.values()) {
             assertTrue(lang.has(DungeonChestSlots.labelKey(kind)), DungeonChestSlots.labelKey(kind));
         }
