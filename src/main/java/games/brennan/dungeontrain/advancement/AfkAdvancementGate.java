@@ -28,7 +28,7 @@ import java.util.stream.Stream;
  * while away are lost; threshold triggers (distance, train time, biomes visited, ...) fire again and
  * grant once the player is back.</p>
  *
- * <p>Four kinds of award always pass:</p>
+ * <p>Five kinds of award always pass:</p>
  * <ul>
  *   <li>Any advancement that is not Dungeon Train's own ({@link #isDungeonTrains}) — vanilla's
  *       adventuring_time, other mods' tabs. The AFK rule is about this mod's progression only.</li>
@@ -41,6 +41,8 @@ import java.util.stream.Stream;
  *       doing at that moment. Ones earned on a pause screen need no entry: the click that earns
  *       them marks the player present, and the client reports a screen closing before anything
  *       sent as it closes.</li>
+ *   <li>{@link DeadPlayerAdvancementGate#isEarnedOnVisit} — the few earned on the tribute room visit. The
+ *       room is off the train, so a long visit reads as no progress, and a screen open there as AFK.</li>
  * </ul>
  */
 public final class AfkAdvancementGate {
@@ -68,6 +70,7 @@ public final class AfkAdvancementGate {
         if (holder.value().display().isEmpty()) return false;
         if (!isDungeonTrains(holder.id())) return false;
         if (isExempt(holder.id())) return false;
+        if (DeadPlayerAdvancementGate.isEarnedOnVisit(player, holder.id())) return false;
         if (!PlayerActivityTracker.isAfk(player)) return false;
         LOGGER.debug("[DungeonTrain] Refused {} / {} for {}: AFK ({})", holder.id(), criterion,
             player.getName().getString(), PlayerActivityTracker.reason(player));
