@@ -1,12 +1,12 @@
 {
-  "id": "small-chest-fix",
-  "version": "0.2421.0",
+  "id": "echo-fix-2",
+  "version": "0.2433.0",
   "type": "fix",
   "tags": [
     "fix"
   ],
-  "title": "Chest fix",
-  "summary": "A small chest fix.",
+  "title": "Echo fix",
+  "summary": "A small echo fix.",
   "highlights": [],
   "date": "2026-12-15",
   "released": false,

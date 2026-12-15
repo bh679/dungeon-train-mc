@@ -174,7 +174,11 @@
     3337,
     3338,
     3341,
-    3342
+    3342,
+    3348,
+    3351,
+    3353,
+    3354
   ],
   "entries": [
     "alchemist-perks",
@@ -347,6 +351,11 @@
     "perk-balance-pass",
     "convert-cooldown-curve-spare-drops",
     "village-hero-discount-curve",
-    "perks-sky-closes-sooner"
+    "perks-sky-closes-sooner",
+    "tribute-ender-hopper-faster",
+    "tribute-vaults-pay-double",
+    "tribute-room-leave-asks-twice",
+    "persuade-enemy-perk",
+    "throwables-second-screen"
   ]
 }

@@ -275,7 +275,7 @@ class PerkTreeTest {
     }
 
     @Test
-    @DisplayName("bundled tree: Bonus Blocks is Builder's tier 1 and Drift Chance (live) its tier 2; Drift Gift Repaid needs a real neighbour; tier 2 Persuade Enemy still passes points")
+    @DisplayName("bundled tree: Bonus Blocks is Builder's tier 1 and Drift Chance (live) its tier 2; Drift Gift Repaid needs a real neighbour; Persuade Enemy is built, so it no longer passes points for free")
     void bundledDriftChanceIsBuilderTierTwo() {
         PerkTree t = PerkTreeLoader.get();
         PerkRegistry.bootstrap();
@@ -288,8 +288,11 @@ class PerkTreeTest {
         assertFalse(t.activeReachable("drift-gift-repaid", none));
         assertTrue(t.reachableNow("drift-gift-repaid", Set.of("see-trade-values")::contains));
         assertTrue(t.activeReachable("drift-gift-repaid", Set.of("bigger-backpacks")::contains));
-        // Persuade Enemy is Coming soon too, but tier 2: it still carries points along its solid lines
-        assertTrue(t.activeReachable("restock-villager", Set.of("see-trade-values")::contains));
+        // Persuade Enemy is built, so the way past it needs points in it (or in Village Hero)
+        assertTrue(PerkRegistry.isBuilt("persuade-enemy"));
+        assertFalse(t.activeReachable("restock-villager", Set.of("see-trade-values")::contains));
+        assertTrue(t.activeReachable("restock-villager", Set.of("see-trade-values", "persuade-enemy")::contains));
+        assertTrue(t.activeReachable("restock-villager", Set.of("see-trade-values", "reduced-reduction")::contains));
     }
 
     @Test

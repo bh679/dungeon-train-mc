@@ -1,0 +1,201 @@
+name: Re-upload to Modrinth
+
+# Recovery path for a Modrinth upload that failed during a release; the Modrinth sibling of
+# reupload-curseforge.yml. release.yml publishes with mc-publish `fail-mode: warn`, so on v0.2420.0
+# two Modrinth 500s left the release live everywhere except Modrinth, with its Modrinth modpack
+# skipped. release.yml now goes red on that and names this workflow.
+#
+#   gh workflow run reupload-modrinth.yml -f tag=v<version> -f dry_run=true    # first
+#   gh workflow run reupload-modrinth.yml -f tag=v<version>
+#
+# Publishes the EXISTING tag's main jar from its GitHub Release (never a rebuild, never the
+# `-curseforge` jar), to Modrinth only. Everything describing the release comes from the release:
+# notes from its body, channel from scripts/release/release-type.sh, dependencies and their pinned
+# versions from the tag's own files, so an older jar isn't paired with a Sable it wasn't tested with.
+# The scripts are the current ones. Refuses if Modrinth has the version, or a newer one
+# (scripts/release/modrinth-recovery.py).
+#
+# If the upload worked and a later step failed, don't re-run this (it will refuse): run
+# pin-modrinth-deps.yml or release-modpack-modrinth.yml with the version id from the log.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to re-upload (e.g. v0.2420.0). Must already have a GitHub Release with the jar attached."
+        required: true
+        type: string
+      dry_run:
+        description: "Check Modrinth, resolve the jar, notes and dependencies, and stop before uploading. Use this first."
+        required: false
+        type: boolean
+        default: false
+
+# Two runs for one tag could both pass the "not on Modrinth yet" check and upload twice.
+concurrency:
+  group: reupload-modrinth-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  reupload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write   # dispatch release-modpack-modrinth.yml
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      # Also rejects a malformed tag, so it runs before anything else uses the input.
+      - name: Compute release type from tag
+        id: release_type
+        run: |
+          set -euo pipefail
+          # No `--test` here: recover a test build by re-dispatching release.yml with test_release=true.
+          scripts/release/release-type.sh "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Check Modrinth publish prerequisites
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+        run: |
+          if [ -z "$MODRINTH_TOKEN" ] || [ -z "$MODRINTH_PROJECT_ID" ]; then
+            echo "::error::MODRINTH_TOKEN secret or MODRINTH_PROJECT_ID variable is missing."
+            exit 1
+          fi
+
+      # A dry run only warns, so it still shows everything else when the answer is no.
+      - name: Check the version is missing from Modrinth
+        id: missing
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+        run: |
+          if python3 scripts/release/modrinth-recovery.py check --tag "$RELEASE_TAG" --project "$MODRINTH_PROJECT_ID"; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          elif [ "$DRY_RUN" = "true" ]; then
+            echo "::warning::A real run would stop here. Carrying on because this is a dry run."
+          else
+            exit 1
+          fi
+
+      - name: Resolve the release jar
+        id: jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # The exact name release.yml gives the main jar, so no pattern can pick the -curseforge one.
+          NAME="dungeontrain-${RELEASE_TAG#v}.jar"
+          gh release download "$RELEASE_TAG" --pattern "$NAME" --dir reupload
+          JAR="reupload/$NAME"
+          [ -s "$JAR" ] || { echo "::error::No $NAME attached to release $RELEASE_TAG."; exit 1; }
+          echo "Found $JAR ($(stat -c%s "$JAR") bytes)"
+          echo "path=$JAR" >> "$GITHUB_OUTPUT"
+
+      - name: Read the dependencies and pins the release shipped with
+        id: tagged
+        run: |
+          set -euo pipefail
+          git fetch --quiet --depth 1 --no-tags origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+          mkdir -p tagged
+          git show "refs/tags/$RELEASE_TAG:.github/workflows/release.yml" > tagged/release.yml
+          git show "refs/tags/$RELEASE_TAG:modpack/modpack.config.json" > tagged/modpack.config.json
+          git show "refs/tags/$RELEASE_TAG:gradle.properties" > tagged/gradle.properties
+          python3 scripts/release/modrinth-recovery.py deps --release-yml tagged/release.yml > tagged/dependencies.txt
+          { echo "dependencies<<END_OF_DEPENDENCIES"; cat tagged/dependencies.txt; echo "END_OF_DEPENDENCIES"; } >> "$GITHUB_OUTPUT"
+
+      - name: Render the release notes for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # The GitHub Release body is the text release.yml gives Modrinth. The modpack's notes are
+          # that text under the same header release.yml writes ("Compose CurseForge + modpack changelogs").
+          gh release view "$RELEASE_TAG" --json body --jq .body > reupload-notes.md
+          if ! grep -q '[^[:space:]]' reupload-notes.md; then
+            echo "::warning::Release $RELEASE_TAG has no notes; falling back to a bare title."
+            printf 'Dungeon Train %s\n' "$RELEASE_TAG" > reupload-notes.md
+          fi
+          MC_VERSION=$(grep '^minecraft_version=' tagged/gradle.properties | cut -d= -f2)
+          HEADER="Dungeon Train modpack ${RELEASE_TAG} — bundles Dungeon Train ${RELEASE_TAG} + Sable for NeoForge ${MC_VERSION}."
+          { printf '%s\n\n---\n\n' "$HEADER"; cat reupload-notes.md; } > modpack-mr-notes.md
+          echo "::group::Modpack notes (header, then the mod's notes)"; cat modpack-mr-notes.md; echo "::endgroup::"
+
+      - name: Dry run summary
+        if: ${{ inputs.dry_run }}
+        env:
+          JAR: ${{ steps.jar.outputs.path }}
+          PROJECT: ${{ vars.MODRINTH_PROJECT_ID }}
+          TYPE: ${{ steps.release_type.outputs.type }}
+          MISSING: ${{ steps.missing.outputs.ok }}
+        run: |
+          echo "DRY RUN — would upload $JAR to Modrinth project $PROJECT as $RELEASE_TAG (version-type: $TYPE) with:"
+          cat tagged/dependencies.txt
+          echo "Then pin those dependencies and dispatch release-modpack-modrinth.yml at $RELEASE_TAG."
+          if [ "$MISSING" = "true" ]; then
+            echo "Re-run with dry_run=false to publish."
+          else
+            echo "::warning::A real run would REFUSE: see the Modrinth check above."
+          fi
+
+      - name: Publish to Modrinth
+        id: mcpublish
+        if: ${{ !inputs.dry_run }}
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: ${{ steps.jar.outputs.path }}
+          name: Dungeon Train ${{ inputs.tag }}
+          version: ${{ inputs.tag }}
+          version-type: ${{ steps.release_type.outputs.type }}
+          changelog-file: reupload-notes.md
+          loaders: neoforge
+          game-versions: 1.21.1
+          dependencies: ${{ steps.tagged.outputs.dependencies }}
+          java: 21
+          retry-attempts: 5
+          retry-delay: 30000
+          # Unlike release.yml this FAILS the job: knowing whether the upload worked is the point.
+          fail-mode: fail
+
+      - name: Check the upload produced a version
+        if: ${{ !inputs.dry_run }}
+        env:
+          DT_MODRINTH_VERSION: ${{ steps.mcpublish.outputs.modrinth-version }}
+        run: |
+          if [ -z "$DT_MODRINTH_VERSION" ]; then
+            echo "::error::Modrinth upload produced no version id."
+            exit 1
+          fi
+          echo "Uploaded $RELEASE_TAG as Modrinth version $DT_MODRINTH_VERSION."
+
+      # Same as release.yml: a failure only warns, because the version is already live.
+      - name: Pin Modrinth dependency versions
+        if: ${{ !inputs.dry_run }}
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          DT_MODRINTH_VERSION: ${{ steps.mcpublish.outputs.modrinth-version }}
+        run: |
+          if ! python3 scripts/modpack/pin-modrinth-deps.py --version-id "$DT_MODRINTH_VERSION" --config tagged/modpack.config.json; then
+            echo "::warning::Could not pin Modrinth dependency versions for $DT_MODRINTH_VERSION. Mod-page installs get the newest dependencies until pin-modrinth-deps.yml is run with version_id=$DT_MODRINTH_VERSION."
+          fi
+
+      # At the tag, not main: the pack's pins come from the checkout, and they must match this jar.
+      - name: Dispatch the Modrinth modpack
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DT_MODRINTH_VERSION: ${{ steps.mcpublish.outputs.modrinth-version }}
+        run: |
+          echo "Dispatching Modrinth modpack release for $RELEASE_TAG (DT Modrinth version $DT_MODRINTH_VERSION)…"
+          gh workflow run release-modpack-modrinth.yml --ref "$RELEASE_TAG" \
+            -f tag="$RELEASE_TAG" \
+            -f dt_modrinth_version="$DT_MODRINTH_VERSION" \
+            -f auto=false \
+            -f changelog="$(cat modpack-mr-notes.md)"

@@ -39,7 +39,11 @@ final class FollowingChip {
 
     /** Draws the button from {@code x}; null when there is no room before {@code right}. */
     static Hit render(GuiGraphics g, Font font, int x, int y, int right, int h, int pad, int a, double mx, double my) {
-        Component label = label();
+        return draw(g, font, label(), x, y, right, h, pad, a, mx, my);
+    }
+
+    /** A small button of the card's own, like this one; null when there is no room before {@code right}. */
+    static Hit draw(GuiGraphics g, Font font, Component label, int x, int y, int right, int h, int pad, int a, double mx, double my) {
         int w = font.width(label) + pad * 2;
         if (x + w > right) return null;
         Hit hit = new Hit(x, y, x + w, y + h);

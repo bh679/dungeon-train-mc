@@ -214,13 +214,14 @@ final class PerkDetailsBar {
         perk = shown;
         locked = isLocked;
         classShown = shown == null ? hoveredClass : null;
+        if (shown == null || isLocked) panes.keptPerk(shown == null ? null : shown.id());
         String key = shown == null ? "" : shown.id() + "|" + isLocked + "|" + snap.unlockLevel(shown.id()) + "|" + snap.points(shown.id())
             + "|" + snap.unlockPoints() + "|" + snap.activePoints() + "|" + screenW + "x" + screenH;
-        key += "|" + callKey(shown, snap);
+        key += "|" + callKey(shown, snap) + "|" + paneShown();
         if (key.equals(builtFor)) return false;
         builtFor = key;
         callButton = callButton(shown, snap);
-        if (shown == null || shown.isRoot() || noUnlock) {
+        if (shown == null || shown.isRoot() || noUnlock || paneShown()) {
             unlockButton = null;
             activateButton = null;
             unlockReason = null;
@@ -456,6 +457,19 @@ final class PerkDetailsBar {
 
     /** Favourite Author's "Following N (M active)" button, where it was last drawn; null when not shown. */
     private FollowingChip.Hit followingHit;
+    /** The perk's second screen, in the details' place while open. */
+    private final PerkPaneHost panes = new PerkPaneHost();
+
+    /** Leave a second screen for the details (Esc). Returns whether one was open. */
+    boolean closePane() {
+        boolean was = paneShown();
+        if (was) panes.close();
+        return was;
+    }
+
+    private boolean paneShown() {
+        return perk != null && panes.showing(perk.id());
+    }
 
     void render(GuiGraphics g, PerkMenuSnapshot snap, double fade) {
         int a = (int) (fade * 255);
@@ -497,6 +511,12 @@ final class PerkDetailsBar {
         int colour = comingSoon ? SkyPalette.MUTED : SkyPalette.classColour(tree, p);
         g.fill(0, top + 1, STRIPE, top + HEIGHT, (a << 24) | (colour & 0xFFFFFF));
 
+        PerkPane pane = comingSoon ? null : PerkPane.of(p.id());
+        if (pane != null && paneShown()) {
+            panes.render(g, font, pane, text.name(p), colour, PAD + STRIPE, width - PAD, top, CHIP_H, CHIP_PAD,
+                unlockOnly ? snap.unlockLevel(p.id()) : snap.points(p.id()), a, mouseX, mouseY);
+            return;
+        }
         // top row: the name, the points graph across the row, then the class and tier
         int x = PAD + STRIPE, y = top + 5;
         int contentRight = width - PAD - (BUTTON_W + GAP) * buttonCount() - (callButton != null ? CALL_W + GAP : 0) - 6;
@@ -534,8 +554,10 @@ final class PerkDetailsBar {
         List<net.minecraft.world.item.ItemStack> icons = StatChips.stacks(PerkStats.icons(p.id()));
         boolean footFree = stats.isEmpty() && icons.isEmpty() && aura == null && unlockReason == null;
         int max = ((footFree ? top + HEIGHT : chipY) - 1 - dy) / LINE;
+        // a second screen's button takes the right end of the foot row
+        int footRight = pane == null ? contentRight : contentRight - PerkPaneHost.buttonWidth(font, pane, CHIP_PAD) - CHIP_GAP;
         // the chips and the "why not" line share the foot of the bar and never overlap (FootRowLayout)
-        FootRowLayout.Placement foot = footPlacement(p, snap, stats, icons, aura, statPoints, x, contentRight);
+        FootRowLayout.Placement foot = footPlacement(p, snap, stats, icons, aura, statPoints, x, footRight);
         boolean refused = refusalKey != null && p.id().equals(refusedFor) && net.minecraft.Util.getMillis() - refusedAt < REFUSAL_MS;
         int room = refused || foot.reasonAbove() ? max - 1 : max;
         int shown = 0;
@@ -559,7 +581,7 @@ final class PerkDetailsBar {
         }
         if (unlockReason != null && !(refused && foot.reasonAbove())) {
             // why the tab is greyed: beside the chips at the foot, or on the row above them (a refusal takes that row)
-            renderReason(g, foot, x, contentRight, foot.reasonAbove() ? dy + (max - 1) * LINE : top + HEIGHT - font.lineHeight - 3, a);
+            renderReason(g, foot, x, footRight, foot.reasonAbove() ? dy + (max - 1) * LINE : top + HEIGHT - font.lineHeight - 3, a);
         }
         int chipRight = foot.chipRight();
         int chipsEnd = stats.isEmpty() && icons.isEmpty() ? x
@@ -572,6 +594,7 @@ final class PerkDetailsBar {
             followingHit = FollowingChip.render(g, font, lineFree ? x : chipsEnd, fy, lineFree ? contentRight : chipRight,
                 CHIP_H, CHIP_PAD, a, mouseX, mouseY);
         }
+        panes.renderButton(g, font, pane, contentRight, chipY, CHIP_H, CHIP_PAD, a, mouseX, mouseY);
         if (aura != null) {
             AuraChips.render(g, font, aura, statPoints, previewPoints(unlockPreview(p, snap)), x, chipY, chipRight,
                 CHIP_H, CHIP_PAD, CHIP_GAP, CHIP_BG, SkyPalette.GOLD, a, !unlockOnly);
@@ -665,7 +688,7 @@ final class PerkDetailsBar {
         mouseX = mx;
         mouseY = my;
         // lit only where a click acts: a block that takes a point, never one that would need unlocking
-        boolean acts = !unlockOnly && overGraph(mx, my) && graph.at(graphW, GRAPH_H, mx - graphX) != PointsGraph.Kind.LOCKED;
+        boolean acts = !unlockOnly && !paneShown() && overGraph(mx, my) && graph.at(graphW, GRAPH_H, mx - graphX) != PointsGraph.Kind.LOCKED;
         graphHover = acts ? graph.indexAt(graphW, GRAPH_H, mx - graphX) : -1;
     }
 
@@ -679,6 +702,12 @@ final class PerkDetailsBar {
      * only). Unlocking is the Unlock tab's alone: a dark block does nothing. Returns true when it acted.
      */
     boolean click(double mx, double my) {
+        if (perk != null && panes.click(perk.id(), mx, my)) {
+            net.minecraft.client.Minecraft.getInstance().getSoundManager().play(
+                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.3F));
+            return true;
+        }
+        if (paneShown()) return false;
         if (perk != null && AuraChips.click(perk.id(), mx, my)) return true;
         if (followingHit != null && followingHit.contains(mx, my)) {
             FollowingChip.open();

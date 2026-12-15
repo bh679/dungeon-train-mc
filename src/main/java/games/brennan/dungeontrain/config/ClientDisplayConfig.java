@@ -180,6 +180,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue DEVELOPER_POPUP_SHOWN_BEFORE;
     public static final ModConfigSpec.BooleanValue DEVELOPER_POPUP_OPTED_OUT;
     public static final ModConfigSpec.BooleanValue FREE_PLAY_CONFIRM_OPTED_OUT;
+    /** "Don't ask me this again" on {@code client/menu/TributeLeaveConfirmScreen}. */
+    public static final ModConfigSpec.BooleanValue TRIBUTE_LEAVE_CONFIRM_OPTED_OUT;
     public static final ModConfigSpec.BooleanValue OWN_BOOK_BOOST_CONFIRM_OPTED_OUT;
     public static final ModConfigSpec.BooleanValue DEV_CONSENT_GRANTED;
     public static final ModConfigSpec.DoubleValue DEV_CONSENT_GRANT_SESSION;
@@ -456,6 +458,7 @@ public final class ClientDisplayConfig {
         DEVELOPER_POPUP_SHOWN_BEFORE = pair.getLeft().developerPopupShownBefore;
         DEVELOPER_POPUP_OPTED_OUT = pair.getLeft().developerPopupOptedOut;
         FREE_PLAY_CONFIRM_OPTED_OUT = pair.getLeft().freePlayConfirmOptedOut;
+        TRIBUTE_LEAVE_CONFIRM_OPTED_OUT = pair.getLeft().tributeLeaveConfirmOptedOut;
         OWN_BOOK_BOOST_CONFIRM_OPTED_OUT = pair.getLeft().ownBookBoostConfirmOptedOut;
         DEV_CONSENT_GRANTED = pair.getLeft().devConsentGranted;
         DEV_CONSENT_GRANT_SESSION = pair.getLeft().devConsentGrantSession;
@@ -579,6 +582,12 @@ public final class ClientDisplayConfig {
         b.push("freePlayConfirm");
         ModConfigSpec.BooleanValue freePlayConfirmOptedOut = b
                 .comment("Whether the player has ticked \"Don't show this again\" on the Free Play confirmation. When true, switching to creative/spectator or running a cheat command starts Free Play immediately, with no confirm screen. Reset by editing this back to false.")
+                .define("optedOut", false);
+        b.pop();
+
+        b.push("tributeLeaveConfirm");
+        ModConfigSpec.BooleanValue tributeLeaveConfirmOptedOut = b
+                .comment("Whether the player has ticked \"Don't ask me this again\" on the second confirmation shown when leaving the tribute room with items to lose. When true, only the first one shows. Reset by editing this back to false.")
                 .define("optedOut", false);
         b.pop();
 
@@ -1115,6 +1124,7 @@ public final class ClientDisplayConfig {
         b.pop();
 
         return new Holder(allScale, worldspaceChannel, hudChannel, developerPopupShownBefore, developerPopupOptedOut, freePlayConfirmOptedOut,
+                tributeLeaveConfirmOptedOut,
                 ownBookBoostConfirmOptedOut, devConsentGranted, devConsentGrantSession, devConsentLastMsgToDev,
                 rideSnapshotsEnabled, rideSnapshotIntervalSeconds, rideSnapshotMaxStored, rideSnapshotChatLog,
                 rideSnapshotMinFps, rideSnapshotMinTps,
@@ -1254,6 +1264,19 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return;
         FREE_PLAY_CONFIRM_OPTED_OUT.set(value);
         FREE_PLAY_CONFIRM_OPTED_OUT.save();
+    }
+
+    // ----- Tribute room second confirmation opt-out (see client/menu/TributeLeaveConfirmScreen) -----
+
+    /** Has the player ticked "Don't ask me this again" on the tribute room's second confirmation? */
+    public static boolean isTributeLeaveConfirmOptedOut() {
+        return isLoaded() && TRIBUTE_LEAVE_CONFIRM_OPTED_OUT.get();
+    }
+
+    public static void setTributeLeaveConfirmOptedOut(boolean value) {
+        if (!isLoaded()) return;
+        TRIBUTE_LEAVE_CONFIRM_OPTED_OUT.set(value);
+        TRIBUTE_LEAVE_CONFIRM_OPTED_OUT.save();
     }
 
     // ----- Own-book boost confirmation opt-out (see client/BookBoostConfirm) -----
@@ -1493,7 +1516,7 @@ public final class ClientDisplayConfig {
 
     /**
      * Put every "you have seen this once already" client flag back to its first-run value: the
-     * developer-popup and Free Play confirm opt-outs, and the last NPS
+     * developer-popup, Free Play and tribute-room confirm opt-outs, and the last NPS
      * answer. Used by the Video Tools profile reset, whose whole job is making the mod behave as if
      * this install had never been played.
      *
@@ -1508,6 +1531,7 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return false;
         return DEVELOPER_POPUP_OPTED_OUT.get()
             || FREE_PLAY_CONFIRM_OPTED_OUT.get()
+            || TRIBUTE_LEAVE_CONFIRM_OPTED_OUT.get()
             || DEATH_SCREEN_LAST_NPS.get() >= 0
             || !DEATH_FORM_ANSWERED_IDS.get().isEmpty()
             || !DEATH_FORM_MUTED_IDS.get().isEmpty()
@@ -1522,6 +1546,7 @@ public final class ClientDisplayConfig {
         if (!isLoaded()) return;
         DEVELOPER_POPUP_OPTED_OUT.set(false);
         FREE_PLAY_CONFIRM_OPTED_OUT.set(false);
+        TRIBUTE_LEAVE_CONFIRM_OPTED_OUT.set(false);
         DEATH_SCREEN_LAST_NPS.set(-1);
         DEATH_FORM_ANSWERED_IDS.set(List.<String>of());
         DEATH_FORM_MUTED_IDS.set(List.<String>of());
@@ -2611,6 +2636,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue developerPopupShownBefore,
             ModConfigSpec.BooleanValue developerPopupOptedOut,
             ModConfigSpec.BooleanValue freePlayConfirmOptedOut,
+            ModConfigSpec.BooleanValue tributeLeaveConfirmOptedOut,
             ModConfigSpec.BooleanValue ownBookBoostConfirmOptedOut,
             ModConfigSpec.BooleanValue devConsentGranted,
             ModConfigSpec.DoubleValue devConsentGrantSession,
