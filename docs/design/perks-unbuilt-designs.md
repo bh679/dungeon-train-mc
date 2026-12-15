@@ -483,6 +483,9 @@ Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksT
   be thrown. Pearls trade places with weakened mobs, and everything flies further."
 - Chips: `Damage` (HEARTS, stepped: "→ 1♥ at 3 points") and `Duration` (SECONDS).
 - Chips, last two: `Pearl swap ≤` (HEARTS) and `Throw range` (PERCENT).
+- **Icons for words (2026-12-15):** the chips' labels are items (`PerkStats.registerStatIcon`); pointing at a
+  chip names it. All nine throws lead the row as small icons. Pointing at one, there or on the Throws screen,
+  opens its details (`ThrowablesPane#details`, `HoverBox`).
 
 **Build notes**
 - `ThrowablesEvents`: `ProjectileImpactEvent` adds the damage and effect. Slimeballs and fire

@@ -15,6 +15,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.function.Consumer;
 
@@ -599,6 +600,21 @@ final class PerkDetailsBar {
             AuraChips.render(g, font, aura, statPoints, previewPoints(unlockPreview(p, snap)), x, chipY, chipRight,
                 CHIP_H, CHIP_PAD, CHIP_GAP, CHIP_BG, SkyPalette.GOLD, a, !unlockOnly);
         }
+        if (!stats.isEmpty() || !icons.isEmpty()) renderHover(g, p, pane, statPoints, chipY - 2, a);
+    }
+
+    /** What the icon or stat chip under the mouse is: an icon's details, or the word a chip's icon stands for. */
+    private void renderHover(GuiGraphics g, PerkTree.Perk p, PerkPane pane, int points, int bottom, int a) {
+        int icon = pane != null && pane.detailsIcons() ? StatChips.iconAt(mouseX, mouseY) : -1;
+        if (icon >= 0) {
+            StatChips.Bounds at = StatChips.iconBounds(icon);
+            pane.iconDetails(g, font, icon, points, (at.x0() + at.x1()) / 2, bottom, width, a);
+            return;
+        }
+        Map.Entry<String, StatChips.Bounds> chip = StatChips.chipAt(mouseX, mouseY);
+        if (chip == null || PerkStats.statIcon(p.id(), chip.getKey()) == null) return;
+        HoverBox.draw(g, font, Component.translatable("gui.dungeontrain.perks.stat." + chip.getKey()), null, List.of(),
+            (chip.getValue().x0() + chip.getValue().x1()) / 2, bottom, width, a);
     }
 
     /**
@@ -617,14 +633,15 @@ final class PerkDetailsBar {
     private int renderStats(GuiGraphics g, List<PerkStats.Stat> stats, List<net.minecraft.world.item.ItemStack> icons,
                             int points, int unlockPreview, int x, int y, int right, int a) {
         int preview = previewPoints(unlockPreview);
-        return StatChips.render(g, font, stats, icons, iconsExpanded(), net.minecraft.Util.getMillis(), points, preview,
+        return StatChips.render(g, font, perk.id(), stats, icons, iconsExpanded(), net.minecraft.Util.getMillis(), points, preview,
             x, y, right, CHIP_H, CHIP_PAD, CHIP_GAP, CHIP_BG, SkyPalette.FG, SkyPalette.GOLD, a);
     }
 
     /** The icon chip opens to its whole list once the perk is kept, or while the mouse is on it. */
     private boolean iconsExpanded() {
         StatChips.Bounds was = StatChips.lastIconChip();
-        return locked || (was != null && was.contains(mouseX, mouseY));
+        PerkPane pane = perk == null ? null : PerkPane.of(perk.id());
+        return locked || (pane != null && pane.detailsIcons()) || (was != null && was.contains(mouseX, mouseY));
     }
 
     /** Where the foot row's chips end and the "why not" line goes, measured from what will be drawn. */
@@ -638,8 +655,8 @@ final class PerkDetailsBar {
         long now = net.minecraft.Util.getMillis();
         int full = 0, min = 0;
         if (!stats.isEmpty() || !icons.isEmpty()) {
-            full = StatChips.fullWidth(font, stats, icons.size(), iconsExpanded(), now, points, preview, CHIP_PAD, CHIP_GAP);
-            min = StatChips.minWidth(font, stats, icons.size(), iconsExpanded(), now, points, CHIP_PAD, CHIP_GAP);
+            full = StatChips.fullWidth(font, p.id(), stats, icons.size(), iconsExpanded(), now, points, preview, CHIP_PAD, CHIP_GAP);
+            min = StatChips.minWidth(font, p.id(), stats, icons.size(), iconsExpanded(), now, points, CHIP_PAD, CHIP_GAP);
         }
         if (aura != null) {
             full = Math.max(full, AuraChips.fullWidth(font, aura, points, preview, !unlockOnly, CHIP_PAD, CHIP_GAP));

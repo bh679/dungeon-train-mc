@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.perks.effects.warlock;
 import games.brennan.dungeontrain.perks.BuiltPerks;
 import games.brennan.dungeontrain.perks.PerkStats;
 import games.brennan.dungeontrain.perks.PerkStats.Unit;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The Warlock's perks: ids and the pure maths behind them (designed with Brennan, 2026-11-26; see
@@ -74,6 +75,15 @@ public final class WarlockPerks {
             r -> PerkStats.num(eggChancePercent(r, EGG_CHANCE_SHOWN_HEALTH), Unit.PERCENT));
         PerkStats.register(THROWABLES, "pearl_swap", r -> PerkStats.num(pearlSwapHealth(r), Unit.HEARTS));
         PerkStats.register(THROWABLES, "throw_range", r -> PerkStats.plus(throwRangeBonus(r) * 100.0, Unit.PERCENT));
+        // the order the Throws screen shows them in (client/perks/ThrowablesPane)
+        PerkStats.registerIcons(THROWABLES, item("snowball"), item("egg"), item("wind_charge"), item("slime_ball"),
+            item("clay_ball"), item("nether_brick"), item("fire_charge"), item("magma_cream"), item("wither_skeleton_skull"));
+        PerkStats.registerStatIcon(THROWABLES, "damage", item("iron_sword"));
+        PerkStats.registerStatIcon(THROWABLES, "duration", item("clock"));
+        PerkStats.registerStatIcon(THROWABLES, "blast", item("tnt"));
+        PerkStats.registerStatIcon(THROWABLES, "egg_chance", item("egg"));
+        PerkStats.registerStatIcon(THROWABLES, "pearl_swap", item("ender_pearl"));
+        PerkStats.registerStatIcon(THROWABLES, "throw_range", item("arrow"));
         PerkStats.register(TELEPORT_PLAYER, "cooldown", r -> PerkStats.num(teleportCooldownTicks(r) / 20.0, Unit.SECONDS));
         PerkStats.register(SUMMON_LIGHTNING, "damage", r -> PerkStats.num(lightningDamage(r), Unit.HEARTS));
         PerkStats.registerStepped(SUMMON_LIGHTNING, "cost", r -> PerkStats.num(lightningCost(r), Unit.HEARTS));
@@ -82,6 +92,10 @@ public final class WarlockPerks {
         PerkStats.register(CONVERT_MOB, "duration", r -> PerkStats.num(convertTicks(r) / 20.0, Unit.SECONDS));
         PerkStats.register(CONVERT_MOB, "health", r -> PerkStats.plus(convertHealthBonus(r) * 100.0, Unit.PERCENT));
         PerkStats.register(CONVERT_MOB, "cooldown", r -> PerkStats.num(convertCooldownTicks(r) / 20.0, Unit.SECONDS));
+    }
+
+    private static ResourceLocation item(String path) {
+        return ResourceLocation.withDefaultNamespace(path);
     }
 
     /** Vanilla's own damage for a player's wind charge, in hit points, on top of {@link #throwDamage}. */
@@ -152,7 +166,7 @@ public final class WarlockPerks {
     static final int SKULL_WITHER_TICKS = 200;
 
     /** How near, in blocks, something must be for a blinded mob to go after it. */
-    static final double BLIND_REACH = 3.0;
+    public static final double BLIND_REACH = 3.0;
 
     /** Whether a blinded mob can go after something {@code distanceSqr} (blocks, squared) from its body. */
     static boolean blindCanTarget(double distanceSqr) {
