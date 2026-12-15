@@ -19627,6 +19627,18 @@
       ]
     }
   },
+  "gui.dungeontrain.perks.pane.max": {
+    "1": { "label": "how many levels past the normal maximum", "examples": ["1", "3"] }
+  },
+  "gui.dungeontrain.perks.pane.level": {
+    "1": { "label": "how many extra levels, only ever 1", "examples": ["1"] }
+  },
+  "gui.dungeontrain.perks.pane.levels": {
+    "1": { "label": "how many extra levels, 2 or more", "examples": ["2", "4"] }
+  },
+  "gui.dungeontrain.perks.pane.at_points": {
+    "1": { "label": "the perk points this opens at", "examples": ["10", "30"] }
+  },
   "gui.dungeontrain.perks.stat.unit.blocks": {
     "1": {
       "label": "a number of blocks",

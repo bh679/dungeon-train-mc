@@ -189,7 +189,8 @@
     3366,
     3367,
     3368,
-    3371
+    3371,
+    3369
   ],
   "entries": [
     "alchemist-perks",
@@ -378,6 +379,7 @@
     "convert-mob-no-teleport",
     "tribute-room-always-both-chests",
     "throwables-screen-ender-pearl",
-    "eating-speed-replaces-sprint-hunger"
+    "eating-speed-replaces-sprint-hunger",
+    "perks-more-second-screens"
   ]
 }

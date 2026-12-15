@@ -21,92 +21,98 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * An aura perk's chips in the details bar: one per drawn effect, its name (and level from II) with its
- * range in small text, in the aura's colour; switched-off ones grey and struck through. A hovered point
- * previews in gold: an arrow on the one range it grows, or a last dashed chip saying what it does.
- * Clicking a chip asks the server to switch that effect off or on ({@link AuraTogglePacket}).
+ * An aura perk's effects on its card: an icon each with its level beside it (none on effects that never gain
+ * levels), oldest first; switched-off ones dark with a line through.
+ * Pointing at one opens a box with its name, level and range. A hovered point previews in gold: an arrow
+ * beside the one range it grows, or a last dashed chip saying what it does. Clicking an icon asks the server
+ * to switch that effect off or on ({@link AuraTogglePacket}).
  */
 @OnlyIn(Dist.CLIENT)
 final class AuraChips {
 
     private static final String KEY = "gui.dungeontrain.perks.aura.";
     private static final String STAT = "gui.dungeontrain.perks.stat.";
-    private static final int OFF = 0x7A7A86, SUB = 0x9AA0B8;
-    private static final float MIN_SCALE = 0.5F;
-    /** Shrinking below this first switches the chips to their short form. */
-    private static final float PREFER_SCALE = 0.85F;
+    private static final int OFF = 0xC9C9D4, UNKNOWN = 0x9AA0B8, TIP_GAP = 3, NEXT_GAP = 3;
+    private static final float MIN_SCALE = 0.4F;
 
-    /** Where each chip was last drawn, for clicks. */
-    private record Hit(float x0, float y0, float x1, float y1, ResourceLocation effect) {}
-
-    private record Chip(String name, String sub, String next, int colour, boolean off, ResourceLocation effect, boolean dashed,
-                        String shortSub) {
-        Chip(String name, String sub, String next, int colour, boolean off, ResourceLocation effect, boolean dashed) {
-            this(name, sub, next, colour, off, effect, dashed, "");
+    /** Where each icon was last drawn, for clicks. */
+    private record Hit(float x0, float y0, float x1, float y1, ResourceLocation effect) {
+        boolean contains(double mx, double my) {
+            return mx >= x0 && mx < x1 && my >= y0 && my < y1;
         }
     }
+
+    /** One effect ({@code effect} null before it is drawn; {@code level} empty when it has none), or the {@code dashed} words of a previewed point. */
+    private record Chip(ResourceLocation effect, String name, String level, String range, String next, boolean off, String dashed) {}
 
     private static final List<Hit> HITS = new ArrayList<>();
     private static String hitsFor;
 
     private AuraChips() {}
 
-    static void render(GuiGraphics g, Font font, AuraDef def, int points, int preview, int x, int y, int right,
-                       int chipH, int pad, int gap, int bg, int gold, int a, boolean thisLife) {
+    /** The row from {@code x}, its foot at {@code bottom}, each icon {@code size} square. */
+    static void render(GuiGraphics g, Font font, AuraDef def, int points, int preview, int x, int bottom, int right,
+                       int size, int chipH, int pad, int gap, int colour, int gold, int a, boolean thisLife, double mx, double my) {
         HITS.clear();
         hitsFor = def.perkId();
         List<Chip> chips = chips(def, points, preview, thisLife);
         if (chips.isEmpty()) return;
         int room = right - x;
-        // crowded: drop the "· N blocks" words to just the number, then shrink, then cut with a "+N" chip
-        if (rowWidth(font, chips, pad, gap) * PREFER_SCALE > room) chips = compact(chips);
-        // still too wide at the smallest size: the dashed preview goes before any owned effect does
-        if (rowWidth(font, chips, pad, gap) * MIN_SCALE > room && !chips.isEmpty() && chips.get(chips.size() - 1).dashed()) {
-            chips = new ArrayList<>(chips.subList(0, chips.size() - 1));
+        // the preview's words go before any effect is drawn smaller
+        if (rowWidth(font, chips, size, pad, gap) > room && chips.get(chips.size() - 1).dashed() != null) {
+            chips = chips.subList(0, chips.size() - 1);
         }
-        int width = rowWidth(font, chips, pad, gap);
+        int width = rowWidth(font, chips, size, pad, gap);
         float scale = width <= room ? 1F : Math.max(MIN_SCALE, room / (float) width);
-        int fit = fitting(font, chips, pad, gap, room / scale);
-        if (fit < chips.size()) {
-            int keep = Math.max(1, fit - 1);
-            int hidden = chips.size() - keep;
-            chips = new ArrayList<>(chips.subList(0, keep));
-            chips.add(new Chip("+" + hidden, "", "", SUB, false, null, false));
-        }
+        Chip pointed = null;
+        float px = 0;
         g.pose().pushPose();
-        g.pose().translate(x, y + chipH * (1F - scale), 0);
+        g.pose().translate(x, bottom - size * scale, 0);
         g.pose().scale(scale, scale, 1F);
-        int cx = 0;
-        int ty = (chipH - font.lineHeight) / 2 + 1;
+        int cx = 0, ty = size - (size + font.lineHeight) / 2 + 1;
         for (Chip c : chips) {
-            int w = chipWidth(font, c, pad);
-            int border = c.dashed() ? gold : c.off() ? OFF : c.colour();
-            g.fill(cx, 0, cx + w, chipH, ((int) (a * 0.9) << 24) | (bg & 0xFFFFFF));
-            outline(g, cx, w, chipH, (a << 24) | (border & 0xFFFFFF), c.dashed());
-            int tx = cx + pad;
-            int nameColour = c.dashed() ? gold : c.off() ? OFF : c.colour();
-            g.drawString(font, c.name(), tx, ty, (a << 24) | (nameColour & 0xFFFFFF), false);
-            int nameW = font.width(c.name());
-            if (c.off()) g.fill(tx, ty + 3, tx + nameW, ty + 4, (a << 24) | (OFF & 0xFFFFFF));
-            tx += nameW;
-            if (!c.sub().isEmpty()) {
-                g.drawString(font, c.sub(), tx, ty, (a << 24) | ((c.off() ? OFF : SUB) & 0xFFFFFF), false);
-                tx += font.width(c.sub());
-            }
-            if (!c.next().isEmpty()) g.drawString(font, c.next(), tx, ty, (a << 24) | (gold & 0xFFFFFF), false);
-            if (c.effect() != null) {
-                HITS.add(new Hit(x + cx * scale, y + chipH * (1F - scale), x + (cx + w) * scale, y + chipH, c.effect()));
+            int w = chipWidth(font, c, size, pad);
+            if (c.dashed() != null) {
+                g.pose().pushPose();
+                g.pose().translate(0, size - chipH, 0);
+                outline(g, cx, w, chipH, (a << 24) | (gold & 0xFFFFFF), true);
+                g.drawString(font, c.dashed(), cx + pad, (chipH - font.lineHeight) / 2 + 1, (a << 24) | (gold & 0xFFFFFF), false);
+                g.pose().popPose();
+            } else {
+                Hit hit = new Hit(x + cx * scale, bottom - size * scale, x + (cx + size) * scale, bottom, c.effect());
+                if (hit.contains(mx, my)) {
+                    pointed = c;
+                    px = hit.x0();
+                }
+                if (c.effect() != null) {
+                    HITS.add(hit);
+                    AuraPane.effect(c.effect()).draw(g, cx, 0, size, !c.off(), a);
+                    if (c.off()) g.fill(cx, size / 2, cx + size, size / 2 + 1, (a << 24) | OFF);
+                } else {
+                    g.renderOutline(cx, 0, size, size, (a << 24) | UNKNOWN);
+                    g.drawString(font, "?", cx + (size - font.width("?") + 1) / 2, ty, (a << 24) | UNKNOWN, false);
+                }
+                int lx = cx + size + 1;
+                if (!c.level().isEmpty()) {
+                    g.drawString(font, c.level(), lx, ty, (a << 24) | (c.off() ? UNKNOWN : colour & 0xFFFFFF), false);
+                    lx += font.width(c.level()) + NEXT_GAP;
+                }
+                if (!c.next().isEmpty()) g.drawString(font, c.next(), lx, ty, (a << 24) | (gold & 0xFFFFFF), false);
             }
             cx += w + gap;
         }
         g.pose().popPose();
+        if (pointed == null) return;
+        List<Component> tip = new ArrayList<>(List.of(Component.literal(pointed.name()), Component.literal(pointed.range())));
+        if (pointed.effect() != null) tip.add(Component.translatable(KEY + def.langGroup() + ".hint"));
+        PaneCells.renderTip(font, tip, Math.round(px), Math.round(bottom - size * scale) - TIP_GAP, right, a);
     }
 
-    /** A click on a drawn chip switches it; true when it hit one. */
+    /** A click on an effect's icon switches it; true when it hit one. */
     static boolean click(String perkId, double mx, double my) {
         if (!perkId.equals(hitsFor)) return false;
         for (Hit h : HITS) {
-            if (mx >= h.x0() && mx < h.x1() && my >= h.y0() && my < h.y1()) {
+            if (h.contains(mx, my)) {
                 DungeonTrainNet.sendToServer(new AuraTogglePacket(perkId, h.effect()));
                 return true;
             }
@@ -114,30 +120,9 @@ final class AuraChips {
         return false;
     }
 
-    /** True once the player holds a drawn effect of this aura, so the hint line has something to point at. */
-    static boolean hasDraws(AuraDef def) {
-        return !AuraClientState.draws().of(def.perkId()).effects().isEmpty();
-    }
-
-    /** How wide {@link #render} draws this aura's chips at full size; 0 for none. */
-    static int fullWidth(Font font, AuraDef def, int points, int preview, boolean thisLife, int pad, int gap) {
-        return rowWidth(font, chips(def, points, preview, thisLife), pad, gap);
-    }
-
-    /**
-     * The narrowest {@link #render} draws them: its first chip in the short form and a "+N" chip, at
-     * {@value #MIN_SCALE}. 0 for none.
-     */
-    static int minWidth(Font font, AuraDef def, int points, boolean thisLife, int pad, int gap) {
-        List<Chip> chips = chips(def, points, -1, thisLife);
-        if (chips.isEmpty()) return 0;
-        int w = chipWidth(font, compact(chips).get(0), pad);
-        if (chips.size() > 1) w += gap + pad * 2 + font.width("+" + (chips.size() - 1));
-        return (int) Math.ceil(w * MIN_SCALE);
-    }
-
-    static Component hint(AuraDef def) {
-        return Component.translatable(KEY + def.langGroup() + ".hint");
+    /** How wide {@link #render} draws this aura's effects at full size, without a preview's words; 0 for none. */
+    static int fullWidth(Font font, AuraDef def, int points, boolean thisLife, int size, int pad, int gap) {
+        return rowWidth(font, chips(def, points, -1, thisLife), size, pad, gap);
     }
 
     private static List<Chip> chips(AuraDef def, int points, int preview, boolean thisLife) {
@@ -151,13 +136,15 @@ final class AuraChips {
         List<Chip> out = new ArrayList<>();
         for (int i = 0; i < now.count(); i++) {
             ResourceLocation id = i < draws.effects().size() ? draws.effects().get(i) : null;
-            int level = id == null ? 1 : draws.level(i, now.levelUps());
-            String name = id == null ? Component.translatable(KEY + def.langGroup() + ".unknown").getString() : name(id, level, def);
-            String sub = " · " + Component.translatable(STAT + "unit.blocks", StatChips.number(now.range(i))).getString();
+            int at = id == null ? 1 : draws.level(i, now.levelUps());
+            String level = id == null || def.noLevels().contains(id) ? "" : Integer.toString(at);
+            String name = id == null ? Component.translatable(KEY + def.langGroup() + ".unknown").getString()
+                : name(id, at, def);
+            String range = Component.translatable(STAT + "unit.blocks", StatChips.number(now.range(i))).getString();
             String next = change.kind() == AuraPreview.Kind.ONE_RANGE && change.index() == i
-                ? " → " + StatChips.number(then.range(i)) : "";
-            out.add(new Chip(name, sub, next, def.chipColour(), id != null && off.contains(id), id, false,
-                StatChips.number(now.range(i))));
+                
+                ? "→ " + Component.translatable(STAT + "unit.blocks", StatChips.number(then.range(i))).getString() : "";
+            out.add(new Chip(id, name, level, range, next, id != null && off.contains(id), null));
         }
         String dashed = switch (change.kind()) {
             case NEW -> Component.translatable(KEY + def.langGroup() + ".new").getString();
@@ -167,7 +154,7 @@ final class AuraChips {
                 Component.translatable("enchantment.level." + nextLevel(def, draws, now, off))).getString();
             default -> null;
         };
-        if (dashed != null) out.add(new Chip("→ " + dashed, "", "", def.chipColour(), false, null, true));
+        if (dashed != null) out.add(new Chip(null, "", "", "", "", false, "→ " + dashed));
         return out;
     }
 
@@ -182,41 +169,25 @@ final class AuraChips {
         return lowest == Integer.MAX_VALUE ? 2 : lowest + 1;
     }
 
-    private static String name(ResourceLocation id, int level, AuraDef def) {
+    static String name(ResourceLocation id, int level, AuraDef def) {
         MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(id);
         String base = effect == null ? id.getPath() : Component.translatable(effect.getDescriptionId()).getString();
         if (level <= 1 || def.noLevels().contains(id)) return base;
         return base + " " + Component.translatable("enchantment.level." + level).getString();
     }
 
-    private static int rowWidth(Font font, List<Chip> chips, int pad, int gap) {
+    private static int rowWidth(Font font, List<Chip> chips, int size, int pad, int gap) {
         int w = 0;
-        for (Chip c : chips) w += chipWidth(font, c, pad) + gap;
+        for (Chip c : chips) w += chipWidth(font, c, size, pad) + gap;
         return Math.max(0, w - gap);
     }
 
-    /** How many chips from the start fit in {@code room} (unscaled units). */
-    private static int fitting(Font font, List<Chip> chips, int pad, int gap, float room) {
-        int w = 0;
-        for (int i = 0; i < chips.size(); i++) {
-            w += chipWidth(font, chips.get(i), pad) + (i > 0 ? gap : 0);
-            if (w > room) return Math.max(1, i);
-        }
-        return chips.size();
-    }
-
-    /** The short form: "Resistance 6" in place of "Resistance · 6 blocks". */
-    private static List<Chip> compact(List<Chip> chips) {
-        List<Chip> out = new ArrayList<>();
-        for (Chip c : chips) {
-            String sub = c.sub().isEmpty() ? "" : " " + c.shortSub();
-            out.add(new Chip(c.name(), sub, c.next(), c.colour(), c.off(), c.effect(), c.dashed(), c.shortSub()));
-        }
-        return out;
-    }
-
-    private static int chipWidth(Font font, Chip c, int pad) {
-        return pad * 2 + font.width(c.name()) + font.width(c.sub()) + font.width(c.next());
+    private static int chipWidth(Font font, Chip c, int size, int pad) {
+        if (c.dashed() != null) return pad * 2 + font.width(c.dashed());
+        int w = size;
+        if (!c.level().isEmpty()) w += 1 + font.width(c.level());
+        if (!c.next().isEmpty()) w += (c.level().isEmpty() ? 1 : 1 + NEXT_GAP) + font.width(c.next());
+        return w;
     }
 
     private static void outline(GuiGraphics g, int x, int w, int h, int colour, boolean dashed) {
