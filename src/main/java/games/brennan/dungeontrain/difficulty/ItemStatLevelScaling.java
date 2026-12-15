@@ -24,6 +24,9 @@ public final class ItemStatLevelScaling {
     /** Steeper per-tier bonus for axes — they scale faster than other gear. */
     static final double PER_LEVEL_AXE = 0.15;
 
+    /** How much of an item's vanilla max durability each tier adds to the highest max it can roll. */
+    static final double MAX_DURABILITY_PER_LEVEL = 0.02;
+
     private ItemStatLevelScaling() {}
 
     /** Per-tier bonus rate for an item, by whether it is an axe. Pure. */
@@ -34,6 +37,15 @@ public final class ItemStatLevelScaling {
     /** Flat primary-stat bonus at {@code difficultyTier}; {@code 0.0} at tier ≤ 0. Pure. */
     static double bonusFor(boolean isAxe, int difficultyTier) {
         return difficultyTier <= 0 ? 0.0 : perLevelRate(isAxe) * difficultyTier;
+    }
+
+    /**
+     * Highest max durability gear can roll at {@code difficultyTier}, as a multiple of vanilla — pass
+     * to {@code StatsModifier.applyMaxDurability(stack, rng, factor)}, which rolls uniformly between
+     * vanilla and it. Takes the same tier as {@link #primaryStatBonus}; {@code 1.0} at tier ≤ 0. Pure.
+     */
+    public static double maxDurabilityFactor(int difficultyTier) {
+        return 1.0 + MAX_DURABILITY_PER_LEVEL * Math.max(0, difficultyTier);
     }
 
     /**

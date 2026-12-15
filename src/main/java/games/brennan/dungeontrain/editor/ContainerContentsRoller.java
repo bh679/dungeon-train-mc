@@ -138,6 +138,8 @@ public final class ContainerContentsRoller {
     private static final long SALT_NAME        = 0x4E414D4544585742L;
     /** Salt for the AIS Gaussian stat roller (naturally-spawned items). */
     private static final long SALT_STATS       = 0x5354415453534447L;
+    /** Salt for the max-durability roll; its own stream, so every other roll stays as it was. */
+    private static final long SALT_MAX_DURABILITY = 0x4D4158445552414CL;
     /** Salt for the leather-dye chance roll (leather armor only). */
     private static final long SALT_DYE_CHANCE    = 0xDEADD13DC0DEC0DEL;
     /** Salt for picking which vanilla DyeColor to apply when the dye chance hits. */
@@ -1402,6 +1404,10 @@ public final class ContainerContentsRoller {
         int diffTier = DifficultyProgression.positionTier(diffIndex);
         StatsModifier.applyStats(stack, statsRng,
             ItemStatLevelScaling.primaryStatBonus(stack, diffTier));
+        // After the random-durability roll above: AIS keeps that wear's percentage of the new max.
+        StatsModifier.applyMaxDurability(stack,
+            RandomSource.create(mix(localPos, worldSeed, carriageIndex, slot, SALT_MAX_DURABILITY)),
+            ItemStatLevelScaling.maxDurabilityFactor(diffTier));
 
         RandomSource dyeChanceRng = RandomSource.create(
             mix(localPos, worldSeed, carriageIndex, slot, SALT_DYE_CHANCE));

@@ -196,8 +196,11 @@ public final class BakedItemStats {
         ItemStack stack = parsed.get();
         // Back to the item's own defaults, so applyStats scales from a sane base.
         stack.remove(DataComponents.ATTRIBUTE_MODIFIERS);
+        // Same for max durability, which the same bad tier would have inflated.
+        stack.remove(DataComponents.MAX_DAMAGE);
         RandomSource rng = RandomSource.create(seedFor(worldSeed, pos, itemTag));
         StatsModifier.applyStats(stack, rng, ItemStatLevelScaling.primaryStatBonus(stack, tier));
+        StatsModifier.applyMaxDurability(stack, rng, ItemStatLevelScaling.maxDurabilityFactor(tier));
         Tag saved = stack.save(registries);
         return saved instanceof CompoundTag compound ? compound : itemTag;
     }

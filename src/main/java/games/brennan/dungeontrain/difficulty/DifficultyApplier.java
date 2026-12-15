@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.difficulty;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.adventureitemnames.api.NameComposer;
+import games.brennan.adventureitemstats.api.StatsModifier;
 import games.brennan.dungeontrain.combat.MobDigGoal;
 import games.brennan.dungeontrain.debug.DebugFlags;
 import games.brennan.playermob.entity.PlayerMobEntity;
@@ -339,6 +340,14 @@ public final class DifficultyApplier {
                                     int tierIndex, boolean lucky) {
         if (bow.getComponentsPatch().get(DataComponents.ATTRIBUTE_MODIFIERS) != null) return;
         LuckyGear.applyStats(bow, rng, ItemStatLevelScaling.primaryStatBonus(bow, heldBowStatTier), tierIndex, lucky);
+        rollMaxDurability(bow, rng, heldBowStatTier, tierIndex, lucky);
+    }
+
+    /** Max durability at the tier the piece's stats scale by: chest loot's full tier for a lucky mob. */
+    private static void rollMaxDurability(ItemStack stack, RandomSource rng, int statTier,
+                                          int tierIndex, boolean lucky) {
+        StatsModifier.applyMaxDurability(stack, rng,
+            ItemStatLevelScaling.maxDurabilityFactor(lucky ? tierIndex : statTier));
     }
 
     private static float dropChance(boolean lucky) {
@@ -410,6 +419,7 @@ public final class DifficultyApplier {
         NameComposer.applyName(stack, rng);
         LuckyGear.applyStats(stack, rng,
             ItemStatLevelScaling.primaryStatBonus(stack, statScalingTier), tierIndex, lucky);
+        rollMaxDurability(stack, rng, statScalingTier, tierIndex, lucky);
         return stack;
     }
 
