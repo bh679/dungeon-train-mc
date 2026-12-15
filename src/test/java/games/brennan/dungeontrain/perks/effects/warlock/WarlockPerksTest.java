@@ -112,11 +112,11 @@ class WarlockPerksTest {
         int r = 10;
         var snow = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.SNOWBALL, r);
         assertEquals(WarlockPerks.ThrowEffect.FREEZE, snow.effect());
-        assertEquals(1, snow.slowness());
+        assertEquals(1, snow.level());
         assertEquals(WarlockPerks.throwEffectTicks(r), snow.ticks());
         var slime = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.SLIMEBALL, r);
         assertEquals(WarlockPerks.ThrowEffect.SLOW, slime.effect());
-        assertEquals(2, slime.slowness());
+        assertEquals(2, slime.level());
         var magma = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.MAGMA_CREAM, r);
         assertEquals(WarlockPerks.ThrowEffect.IGNITE, magma.effect());
         assertEquals(WarlockPerks.throwEffectTicks(r), magma.ticks());
@@ -127,9 +127,28 @@ class WarlockPerksTest {
         assertEquals(WarlockPerks.ThrowEffect.CHICKEN, egg.effect());
         assertEquals(WarlockPerks.throwEffectTicks(3), egg.ticks());
         assertEquals(WarlockPerks.ThrowEffect.PUSH, WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.WIND_CHARGE, r).effect());
+        var clay = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.CLAY_BALL, r);
+        assertEquals(WarlockPerks.ThrowEffect.FATIGUE, clay.effect());
+        assertEquals(2, clay.level());
+        assertEquals(WarlockPerks.throwEffectTicks(r), clay.ticks());
+        var brick = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.NETHER_BRICK, r);
+        assertEquals(WarlockPerks.ThrowEffect.BLIND, brick.effect());
+        assertEquals(WarlockPerks.throwEffectTicks(r), brick.ticks());
+        var skull = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.WITHER_SKULL, r);
+        assertEquals(WarlockPerks.ThrowEffect.WITHER_BLAST, skull.effect());
+        assertEquals(2, skull.level());
+        assertEquals(200, skull.ticks()); // 10 s at any points
+        assertEquals(fire.blastPower(), skull.blastPower());
         for (var kind : WarlockPerks.ThrowKind.values()) {
             assertEquals(WarlockPerks.throwDamage(r), WarlockPerks.throwOutcome(kind, r).damageHp(), kind.name());
         }
+    }
+
+    @Test
+    void blindedMobOnlyGoesAfterWhatIsWithinThreeBlocks() {
+        assertTrue(WarlockPerks.blindCanTarget(0));
+        assertTrue(WarlockPerks.blindCanTarget(3.0 * 3.0));
+        assertTrue(!WarlockPerks.blindCanTarget(3.1 * 3.1));
     }
 
     @Test
