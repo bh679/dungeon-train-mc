@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.block.dungeonchest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.Item;
@@ -8,6 +10,9 @@ import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -39,6 +44,18 @@ class DungeonChestSlotsTest {
         assertEquals(DungeonChestSlots.Kind.DUNGEON_KEY, DungeonChestSlots.kind(11));
         assertTrue(DungeonChestSlots.isKeySlot(11));
         assertFalse(DungeonChestSlots.isKeySlot(12));
+    }
+
+    @Test
+    void everySlotHasAHoverLabel() throws IOException {
+        JsonObject lang;
+        try (var in = DungeonChestSlotsTest.class.getResourceAsStream("/assets/dungeontrain/lang/en_us.json")) {
+            lang = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+        for (DungeonChestSlots.Kind kind : DungeonChestSlots.Kind.values()) {
+            assertTrue(lang.has(DungeonChestSlots.labelKey(kind)), DungeonChestSlots.labelKey(kind));
+        }
+        assertTrue(lang.has(DungeonChestSlots.EMERALD_LABEL_KEY));
     }
 
     @Test
