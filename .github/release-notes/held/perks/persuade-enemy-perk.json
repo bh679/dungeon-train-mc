@@ -1,0 +1,21 @@
+{
+  "id": "persuade-enemy-perk",
+  "version": "0.2431.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "Persuade Enemy: give an enemy something it likes",
+  "summary": "Trader gets a new second tier perk. Give an enemy something it likes and it leaves you alone for a while: meat for any zombie, emeralds for any pillager, noise blocks for the Deep Dark, and more to find out. More points make it last longer, and so does a mob with few hearts left. Hit it and the deal is off.",
+  "highlights": [
+    "Right click with the gift; one is used up each time",
+    "It only covers you, not the players beside you",
+    "The Gifts button on its card shows what each kind of enemy takes"
+  ],
+  "pr": 3354,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

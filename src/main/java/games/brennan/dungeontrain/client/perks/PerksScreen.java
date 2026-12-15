@@ -108,7 +108,7 @@ public final class PerksScreen extends Screen {
     private String lastStarClick;
     private long lastStarClickAt;
     private String eyeHover;
-    private boolean headEyeHover;
+    private boolean headingHover;
     /** The class titles drawn on the sky last frame, for hovering and clicking them. */
     private List<ClassTitlePainter.Title> titles = List.of();
     /** Every class title and perk name drawn last frame, as {@code {x0, y0, x1, y1}} in GUI units. */
@@ -319,6 +319,11 @@ public final class PerksScreen extends Screen {
     /** How far {@code s} has faded in this frame, with the open fade. */
     private double layer(MenuReveal.Stage s, double fade) {
         return reveal.alpha(s, frameAt) * fade;
+    }
+
+    /** The mouse is on the Classes heading, and the list is up (on the first death it waits for an unlock). */
+    private boolean onHeading(double mx, double my) {
+        return reveal.alpha(MenuReveal.Stage.CLASS_LIST, frameAt) > 0.03 && classesList.headingAt(mx, my);
     }
 
     /** The layer a perk's star, name and lines come in with: points this life, unlocked, or the rest. */
@@ -629,7 +634,7 @@ public final class PerksScreen extends Screen {
         int countersTop = counters.layout(width, skyH(), snap.unlockPoints(), snap.activePoints());
         String listHover = skyOnly ? null : classesList.classAt(mouseX, mouseY);
         eyeHover = skyOnly ? null : classesList.eyeAt(mouseX, mouseY, off);
-        headEyeHover = !skyOnly && classesList.headEyeAt(mouseX, mouseY, off);
+        headingHover = !skyOnly && onHeading(mouseX, mouseY);
         ClassTitlePainter.Title onTitle = titleAt(mouseX, mouseY);
         titleHover = onTitle == null ? null : onTitle.cls();
         titleEyeHover = onTitle != null && onTitle.eyeHits(mouseX, mouseY) && !off.contains(onTitle.cls());
@@ -647,7 +652,7 @@ public final class PerksScreen extends Screen {
         vis = (death == null ? rules.activating() : rules).showing(PathDenial.pathNow(now));
         drawn = tree.withPositions(layout.positions(tree, vis, now));
         boolean overChrome = !skyOnly && (card.contains(mouseX, mouseY) || bar.tabContains(mouseX, mouseY)
-            || classesList.rowHover(mouseX, mouseY) != null || headEyeHover);
+            || classesList.rowHover(mouseX, mouseY) != null || headingHover);
         hovered = overChrome || titleHover != null ? null : starAt(mouseX, mouseY);
         if (hovered != null && !PerkTree.ROOT.equals(hovered)) reveal.onHover(now); // a perk, not the Engine
         // a hovered class (in the list or its title) shows, else a hovered star, else the class clicked to stay
@@ -728,11 +733,10 @@ public final class PerksScreen extends Screen {
         String keptPerkClass = selected == null ? null : tree.perk(selected).map(PerkTree.Perk::cls).orElse(null);
         String hoverMarked = titleHover != null ? titleHover
             : hovered != null ? tree.perk(hovered).map(PerkTree.Perk::cls).orElse(null) : keptPerkClass;
-        int head = headEyeHover ? 2 : classesList.headingAt(mouseX, mouseY) ? 1 : 0;
         double listFade = layer(MenuReveal.Stage.CLASS_LIST, fade), pointsFade = layer(MenuReveal.Stage.POINTS, fade);
         if (listFade > 0.03) {
             classesList.render(g, snap, off, listHover, selectedClass, hoverMarked,
-                classesList.rowHover(mouseX, mouseY), selectedClass, eyeHover, head, listFade);
+                classesList.rowHover(mouseX, mouseY), selectedClass, eyeHover, headingHover, listFade);
         }
         if (pointsFade > 0.03) counters.render(g, snap.unlockPoints(), snap.activePoints(), now, pointsFade);
         g.flush(); // titles and names are batched: push them out so the card paints over them
@@ -753,7 +757,7 @@ public final class PerksScreen extends Screen {
         if (deathPage()) return;
         if (zoomHover >= 0) g.renderTooltip(font, zoomControl.tooltip(zoomHover), mouseX, mouseY);
         if (eyeHover != null || titleEyeHover) g.renderTooltip(font, ClassesList.hideTooltip(), mouseX, mouseY);
-        if (headEyeHover) g.renderTooltip(font, ClassesList.hideAllTooltip(), mouseX, mouseY);
+        if (headingHover) g.renderTooltip(font, classesList.headingTooltip(off), classesList.headingTooltipX(), mouseY);
         PerkCounters.Kind counter = counters.at(mouseX, mouseY);
         if (counter != null) g.renderComponentTooltip(font, PerkCounters.tooltip(counter), mouseX, mouseY);
     }
@@ -999,9 +1003,10 @@ public final class PerksScreen extends Screen {
             return true;
         }
         if (button != 0 || wasDrag || my < SkyView.HEADER) return true;
-        if (classesList.headEyeAt(mx, my, off)) {
-            setOff(Set.copyOf(classesList.ids()));
-            selectedClass = null;
+        // the heading: show every class, or hide them all once none is hidden
+        if (onHeading(mx, my)) {
+            setOff(ClassVisibility.toggleAll(off, classesList.ids()));
+            if (selectedClass != null && off.contains(selectedClass)) selectedClass = null;
             play(SoundEvents.UI_BUTTON_CLICK.value(), 0.3F, 1.0F);
             return true;
         }
@@ -1125,6 +1130,7 @@ public final class PerksScreen extends Screen {
             if (space || keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) advanceDeath();
             return true;
         }
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE && bar.closePane()) return true;
         if (PerksHotkeyClient.key().matches(keyCode, scanCode) || keyCode == GLFW.GLFW_KEY_ESCAPE) {
             onClose();
             return true;

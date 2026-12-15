@@ -177,7 +177,10 @@
     3342,
     3348,
     3351,
-    3353
+    3353,
+    3354,
+    3356,
+    3358
   ],
   "entries": [
     "alchemist-perks",
@@ -353,6 +356,10 @@
     "perks-sky-closes-sooner",
     "tribute-ender-hopper-faster",
     "tribute-vaults-pay-double",
-    "tribute-room-leave-asks-twice"
+    "tribute-room-leave-asks-twice",
+    "persuade-enemy-perk",
+    "throwables-second-screen",
+    "first-death-page-back-to-perks",
+    "perks-classes-heading-toggles-all"
   ]
 }
