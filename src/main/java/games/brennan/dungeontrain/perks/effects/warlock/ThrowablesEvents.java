@@ -161,7 +161,8 @@ public final class ThrowablesEvents {
         return ticksToFreeze + 2 * ticks;
     }
 
-    private static ThrowKind kindOf(Projectile projectile) {
+    /** Which throw {@code projectile} is, or null for anything else. */
+    static ThrowKind kindOf(Projectile projectile) {
         if (projectile instanceof Snowball snowball) {
             ItemStack item = snowball.getItem();
             if (item.is(Items.SLIME_BALL)) return ThrowKind.SLIMEBALL;
