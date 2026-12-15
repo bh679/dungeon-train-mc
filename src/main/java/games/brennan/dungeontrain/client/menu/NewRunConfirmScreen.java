@@ -23,8 +23,8 @@ import java.util.List;
  *   <li><b>right, red</b>: the new run starts empty, with what is carried and what is in the Ender Chest
  *       laid out below, most valuable first. Its button goes on.</li>
  * </ul>
- * Hovering the red button washes the screen red and sets the items alight. Opened only when there is
- * something to lose ({@link NewRunWarning}).
+ * The red button takes ten seconds to arm ({@link ConfirmCountdown}). Hovering it washes the screen red
+ * and sets the items alight. Opened only when there is something to lose ({@link NewRunWarning}).
  */
 @OnlyIn(Dist.CLIENT)
 public final class NewRunConfirmScreen extends Screen {
@@ -60,6 +60,8 @@ public final class NewRunConfirmScreen extends Screen {
     private final List<ItemStack> carried;
     private final List<ItemStack> enderChest;
     private final Runnable proceed;
+    /** Here, not on the button: a resize rebuilds the buttons and must not restart the wait. */
+    private final ConfirmCountdown countdown = new ConfirmCountdown(Util.getMillis());
     private final Runnable onBack;
     /** Leaving a finished run (Main Menu, Quit) rather than boarding the next one. */
     private final boolean leaving;
@@ -143,12 +145,11 @@ public final class NewRunConfirmScreen extends Screen {
                         Component.translatable("gui.dungeontrain.new_run_confirm.back"),
                         b -> this.onClose())
                 .bounds(keep.x() + AbandonCard.PAD, keep.buttonY(), w, AbandonCard.BUTTON_H).build());
-        board = this.addRenderableWidget(new ColorTintedButton(
+        board = this.addRenderableWidget(new ConfirmCountdownButton(
                 fatal.x() + AbandonCard.PAD, fatal.buttonY(), w, AbandonCard.BUTTON_H,
                 Component.translatable(leaving ? "gui.dungeontrain.new_run_confirm.yes_leave"
                         : "gui.dungeontrain.new_run_confirm.yes"),
-                1.0F, 0.30F, 0.30F,
-                b -> proceedNow()));
+                countdown, this::proceedNow));
     }
 
     @Override
