@@ -46683,6 +46683,37 @@
       "released": true,
       "released_in": "v0.2431.0",
       "released_at": "2026-12-15T10:51:22Z"
+    },
+    {
+      "id": "echo-fix-2",
+      "version": "0.2433.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Echo fix",
+      "summary": "A small echo fix.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2433.0",
+      "released_at": "2026-12-15T12:13:38Z"
+    },
+    {
+      "id": "something-secret-3354",
+      "version": "0.2432.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Choose your moment",
+      "summary": "Something secret would rather talk it over first.",
+      "highlights": [],
+      "pr": 3354,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2433.0",
+      "released_at": "2026-12-15T12:13:38Z"
     }
   ]
 }
