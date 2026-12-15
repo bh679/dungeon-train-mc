@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "selfWeight": 4,
+  "selfWeight": 3,
   "variants": [
     {
       "id": "enchant",
@@ -12,7 +12,7 @@
     },
     {
       "id": "smelt",
-      "weight": 6
+      "weight": 5
     },
     {
       "id": "upgrade",
@@ -20,7 +20,7 @@
     },
     {
       "id": "dressing",
-      "weight": 6
+      "weight": 5
     },
     {
       "id": "sleeping",
@@ -114,11 +114,11 @@
     },
     {
       "id": "craft5",
-      "weight": 1
+      "weight": 3
     },
     {
       "id": "splitcraft",
-      "weight": 1
+      "weight": 3
     }
   ]
 }
