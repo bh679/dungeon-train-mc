@@ -184,7 +184,8 @@ public final class NapService {
         keepCarriedPhotos(player);
         CompoundTag playerTag = player.saveWithoutId(new CompoundTag());
         // The train's X (the bed's, as the carriage stands now), not wherever the player happens to be.
-        double x = NapEligibility.trainWorldX(player.serverLevel(), bedPos, player.getX());
+        NapTrainSpot spot = NapTrainSpot.at(player.serverLevel(), bedPos);
+        double x = spot.xOr(player.getX());
         String band = "";
         try {
             band = BandLabel.bandAt(server.overworld(), Mth.floor(x));
@@ -222,7 +223,8 @@ public final class NapService {
             advancements, stats, narrative,
             runExtras, difficultyOffset).withPlace(placeAt(server, x))
             // The bed's carriage number, so the woken train numbers on from here instead of from 0.
-            .withPIdx(games.brennan.dungeontrain.train.TrainCarriageAppender.lastCarriageIndex(player.getUUID()));
+            .withPIdx(spot.carriageOr(
+                games.brennan.dungeontrain.train.TrainCarriageAppender.lastCarriageIndex(player.getUUID())));
     }
 
     /** The train's band place at {@code x} plus the world's reverse-slide state, or null with no layout. */
