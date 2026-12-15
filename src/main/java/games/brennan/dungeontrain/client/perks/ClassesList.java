@@ -21,8 +21,9 @@ import java.util.Set;
  *
  * <p>The selected class sits in a pill of its colour with dark text; the hovered one, and the class of
  * the perk kept in the bar, get a grey outline. A shown class, while hovered or selected, gets an eye with a
- * slash after its name that hides it; the heading gets one while hovered that hides them all. Every row
- * leaves room for it so the names never shift.
+ * slash after its name that hides it. A click on the heading shows every class if any is hidden, else hides
+ * them all; while hovered it gets the eye for whichever it will do (no slash: show). Every row leaves room
+ * for the eye so the names never shift.
  */
 @OnlyIn(Dist.CLIENT)
 final class ClassesList {
@@ -54,11 +55,6 @@ final class ClassesList {
     /** Drop the classes still hidden behind a neighbouring tier 1 ({@link PerkTree#classRevealed}). Call per frame. */
     void reveal(java.util.Map<String, Integer> unlocks) {
         order = all.stream().filter(c -> tree.classRevealed(c.id(), id -> unlocks.getOrDefault(id, 0) > 0)).toList();
-    }
-
-    /** Every listed class is hidden by the player. */
-    private boolean allOff(Set<String> off) {
-        return order.stream().allMatch(c -> off.contains(c.id()));
     }
 
     /** Lay out for this screen; returns the list's left edge (the card keeps clear of it). */
@@ -112,14 +108,9 @@ final class ClassesList {
         return rowAt(my);
     }
 
-    /** The mouse is on the heading row. */
+    /** The mouse is on the heading row (a click there shows or hides every class). */
     boolean headingAt(double mx, double my) {
-        return my >= top - 2 && my < top + HEAD - 2 && mx >= left - PILL_PAD - 1 && mx <= eyeX() + EYE_W + PILL_PAD;
-    }
-
-    /** The heading's hide-all icon is under the mouse (and some class is shown to hide). */
-    boolean headEyeAt(double mx, double my, Set<String> off) {
-        return headingAt(mx, my) && mx > nameRight() + 2 && !allOff(off);
+        return !order.isEmpty() && my >= top - 2 && my < top + HEAD - 2 && mx >= left - PILL_PAD - 1 && mx <= eyeX() + EYE_W + PILL_PAD;
     }
 
     /** Every class id in the list. */
@@ -143,19 +134,19 @@ final class ClassesList {
      * @param rowHover the class whose row is under the mouse: its icon shows, and a grey outline
      * @param selectedClass the class clicked to stay: its icon shows
      * @param eyeHover the class whose hide icon is under the mouse, drawn brighter
-     * @param head 0 the heading is not hovered, 1 hovered (its hide-all icon shows), 2 its icon hovered
+     * @param headHover the heading is under the mouse: it reads brighter and its icon shows
      */
     void render(GuiGraphics g, PerkMenuSnapshot snap, Set<String> off, String hovered, String marked, String hoverMarked,
-                String rowHover, String selectedClass, String eyeHover, int head, double fade) {
+                String rowHover, String selectedClass, String eyeHover, boolean headHover, double fade) {
         if (order.isEmpty()) return;
         int a = (int) (fade * 255);
         String title = heading().getString().toUpperCase(Locale.ROOT);
         g.pose().pushPose();
         g.pose().translate(nameRight() - font.width(title) * HEAD_SCALE, top, 0);
         g.pose().scale(HEAD_SCALE, HEAD_SCALE, 1F);
-        g.drawString(font, title, 0, 0, ((int) (a * 0.7) << 24) | (SkyPalette.MUTED & 0xFFFFFF), true);
+        g.drawString(font, title, 0, 0, ((int) (a * (headHover ? 1.0 : 0.7)) << 24) | ((headHover ? SkyPalette.FG : SkyPalette.MUTED) & 0xFFFFFF), true);
         g.pose().popPose();
-        if (head > 0 && !allOff(off)) renderEye(g, eyeX(), top + 1, head == 2, SkyPalette.MUTED, fade);
+        if (headHover) renderEye(g, eyeX(), top + 1, true, SkyPalette.MUTED, !ClassVisibility.anyOff(off, ids()), fade);
         int y = top + HEAD;
         for (PerkTree.PerkClass c : order) {
             renderRow(g, snap, c, y, !off.contains(c.id()), c.id().equals(hovered), c.id().equals(marked),
@@ -213,6 +204,11 @@ final class ClassesList {
 
     /** An eye with a slash through it: "hide". */
     static void renderEye(GuiGraphics g, int x, int y, boolean hot, int idle, double fade) {
+        renderEye(g, x, y, hot, idle, true, fade);
+    }
+
+    /** An eye: with a slash through it "hide", without "show". */
+    private static void renderEye(GuiGraphics g, int x, int y, boolean hot, int idle, boolean slash, double fade) {
         int c = SkyDraw.withAlpha(hot ? SkyPalette.FG : idle, (hot ? 1.0 : 0.8) * fade);
         g.fill(x + 2, y, x + 5, y + 1, c);
         g.fill(x + 1, y + 1, x + 2, y + 2, c);
@@ -223,14 +219,17 @@ final class ClassesList {
         g.fill(x + 1, y + 3, x + 2, y + 4, c);
         g.fill(x + 5, y + 3, x + 6, y + 4, c);
         g.fill(x + 2, y + 4, x + 5, y + 5, c);
-        SkyDraw.line(g, x - 0.5, y + EYE_H + 0.5, x + EYE_W + 0.5, y - 0.5, 1.0, c, c);
+        if (slash) SkyDraw.line(g, x - 0.5, y + EYE_H + 0.5, x + EYE_W + 0.5, y - 0.5, 1.0, c, c);
     }
 
     static Component hideTooltip() {
         return Component.translatable("gui.dungeontrain.perks.classes.hide");
     }
 
-    static Component hideAllTooltip() {
-        return Component.translatable("gui.dungeontrain.perks.classes.hide_all");
+    /** What a click on the heading will do. */
+    Component headingTooltip(Set<String> off) {
+        return ClassVisibility.anyOff(off, ids())
+            ? Component.translatable("gui.dungeontrain.perks.classes.show_all")
+            : Component.translatable("gui.dungeontrain.perks.classes.hide_all");
     }
 }
