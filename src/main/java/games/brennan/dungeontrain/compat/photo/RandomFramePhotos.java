@@ -31,8 +31,8 @@ import java.util.List;
  * author still sees which frames will take a photo.</p>
  *
  * <p>The pool is empty for the first moments of a server and whenever the relay is off. A frame
- * stamped then is left empty and marked pending, and {@link #tickPending} fills it once the pool has
- * a photo — the flag only ever comes from a stamp, so editor frames never resolve on their own.</p>
+ * stamped then is left empty and marked pending, and {@link #tickPending} fills it once there is
+ * a photo to hang — the flag only ever comes from a stamp, so editor frames never resolve on their own.</p>
  *
  * <p>The editor's Test the Carriage stamps through here too ({@link CarriageTestSession#isTestStamp}).
  * There it previews a pool photo without handing it out — a test re-stamps on every reroll — and
