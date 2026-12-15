@@ -201,13 +201,15 @@ class PerkTreeTest {
     }
 
     @Test
-    @DisplayName("Cooking Time is built and opens from Eating Speed or Craft Level Stats along a solid line")
+    @DisplayName("Cooking Time is built and opens from Healing or Craft Level Stats along a solid line, not from Eating Speed")
     void bundledCookingTime() {
         PerkTree t = PerkTreeLoader.get();
         PerkRegistry.bootstrap();
         assertTrue(PerkRegistry.isBuilt("cook-time"));
         assertTrue(t.reachableNow("cook-time", id -> !id.equals("cook-time") && !id.equals("craft-level-stats")),
-            "Eating Speed's solid line opens it");
+            "Healing's solid line opens it");
+        assertFalse(t.reachableNow("cook-time", id -> !Set.of("cook-time", "craft-level-stats", "healing").contains(id)),
+            "Eating Speed's line is dashed");
         assertTrue(t.reachableNow("cook-time", Set.of("health", "craft-level-stats")::contains));
         assertFalse(t.reachableNow("cook-time", Set.of("health")::contains), "a dashed line alone does not open it");
     }

@@ -12,7 +12,8 @@ the class and Eating Effect: **Eating Speed replaces Cooking Time** (2026-12-14)
 2026-12-15: **Eating Speed replaces Sprint Hunger.** It moves from Crafter to Sprint Hunger's star
 (Speedster `c8`, tier 2), with the same id and numbers. Sprint Hunger is removed and its points are
 refunded (`PerkRetired`). The Tree section below is the older Crafter placement; today's links are solid
-to Speed, Sprint Speed, Sprint Jump, Stack Stew and Cooking Time, and dashed to Healing. The code lives in
+to Speed, Sprint Speed and Sprint Jump, and dashed to Healing and Cooking Time. Cooking Time now opens from
+Healing or Craft Level Stats. The code lives in
 `perks/effects/speedster/` (`EatingSpeed`, `SpeedsterPerks.eatShare`).
 
 ## Tree (2026-12-14, superseded)
