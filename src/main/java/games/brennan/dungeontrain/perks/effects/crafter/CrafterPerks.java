@@ -19,13 +19,10 @@ import java.util.function.BiPredicate;
  * <p>Numbers (all flagged for balancing):
  * <ul>
  *   <li>Enchant Cost: 1 level less per rank, floor 1, table requirement and anvil price alike.</li>
- *   <li>Eating Speed: rank 1 eats and drinks in {@value #EAT_FIRST_RANK_SHARE} of the use time and each
- *       rank after keeps {@value #EAT_PER_RANK_KEEP} of the last (80, 70, 62, 55, 48 ... 25% at rank 10):
- *       no floor, it never stops shrinking and never reaches 0 ({@link EatingSpeed}).</li>
  *   <li>Cooking Time: rank 1 cooks in {@value #COOK_FIRST_RANK_SHARE} of the recipe time and each rank
  *       after keeps {@value #COOK_PER_RANK_KEEP} of the last (80, 70, 62, 55, 48 ... 25% at rank 10), on
  *       furnaces, smokers, blast furnaces ({@code AbstractFurnaceCookingTimeMixin}) and campfires
- *       ({@code CampfireCookingTimeMixin}). Its own knobs, so it can be balanced apart from Eating Speed.</li>
+ *       ({@code CampfireCookingTimeMixin}). Its own knobs, so it can be balanced apart from the Speedster's Eating Speed.</li>
  *   <li>Enchant Max and Enchant Bonus: {@link #groupBonus}. Level +L takes L points: its first point
  *       opens a 1/L share of the {@value #GROUPS} {@link EnchantGroups enchantment groups} at +L, each
  *       point after opens the next share, and its last opens them all (+1 at 1 point, +2 at 3, +3 at
@@ -37,21 +34,12 @@ import java.util.function.BiPredicate;
 public final class CrafterPerks {
 
     public static final String ENCHANT_COST = "enchant-cost";
-    /**
-     * Eating Speed. It keeps the id of Cooking Time, the perk it replaced on the same star, so points
-     * already spent there carry over.
-     */
-    public static final String EATING_SPEED = "cooking-time";
-    /** Cooking Time, back on its own star beside Eating Speed (the old id was taken by Eating Speed). */
+    /** Cooking Time. Its old id, {@code cooking-time}, belongs to the Speedster's Eating Speed. */
     public static final String COOK_TIME = "cook-time";
     public static final String RE_ENCHANT = "re-enchant";
     public static final String ENCHANT_MAX = "enchant-max";
     public static final String ENCHANT_BONUS = "enchant-bonus";
 
-    /** Share of the use time rank 1 eats or drinks in. Balancing knob. */
-    public static final double EAT_FIRST_RANK_SHARE = 0.80;
-    /** Each rank past the first keeps this share of the last rank's time. Balancing knob. */
-    public static final double EAT_PER_RANK_KEEP = 0.88;
     /** Share of the recipe time rank 1 cooks in. Balancing knob. */
     public static final double COOK_FIRST_RANK_SHARE = 0.80;
     /** Each rank past the first keeps this share of the last rank's time. Balancing knob. */
@@ -74,11 +62,10 @@ public final class CrafterPerks {
 
     /** Marks the built Crafter perks and registers their menu stats. */
     public static void declare() {
-        BuiltPerks.markBuilt(ENCHANT_COST, EATING_SPEED, COOK_TIME, RE_ENCHANT, ENCHANT_MAX, ENCHANT_BONUS);
+        BuiltPerks.markBuilt(ENCHANT_COST, COOK_TIME, RE_ENCHANT, ENCHANT_MAX, ENCHANT_BONUS);
         PerkStats.registerStepped(RE_ENCHANT, "reenchants", r -> PerkStats.num(reenchantsAllowed(Math.max(1, r)), Unit.PLAIN));
         PerkStats.register(RE_ENCHANT, "extra_cost", r -> PerkStats.plus(Math.round(reenchantExtra(Math.max(1, r)) * 100.0), Unit.PERCENT));
         PerkStats.register(ENCHANT_COST, "level_cost", r -> PerkStats.num(-Math.max(0, r), Unit.PLAIN));
-        PerkStats.register(EATING_SPEED, "eat_time", r -> PerkStats.num(eatShare(r) * 100.0, Unit.PERCENT));
         PerkStats.register(COOK_TIME, "cook_time", r -> PerkStats.num(cookShare(r) * 100.0, Unit.PERCENT));
         PerkStats.registerStepped(ENCHANT_MAX, "past_max", r -> PerkStats.plus(topLevel(r), Unit.PLAIN));
         PerkStats.register(ENCHANT_MAX, "works_on", r -> new PerkStats.Text(worksOn(r)));
@@ -126,18 +113,6 @@ public final class CrafterPerks {
      */
     public static boolean liftsTooExpensive(int vanillaCost, int rank) {
         return rank > 0 && vanillaCost >= ANVIL_CAP && reducedCost(vanillaCost, rank) < ANVIL_CAP;
-    }
-
-    /** Eating Speed: share of the use time eating or drinking takes at {@code rank}; 1 at rank 0. */
-    public static double eatShare(int rank) {
-        if (rank <= 0) return 1.0;
-        return EAT_FIRST_RANK_SHARE * Math.pow(EAT_PER_RANK_KEEP, rank - 1);
-    }
-
-    /** Eating Speed: ticks an eat or drink takes at {@code rank}; never below 1. */
-    public static int eatTicks(int baseTicks, int rank) {
-        if (baseTicks <= 0 || rank <= 0) return baseTicks;
-        return Math.max(1, (int) Math.round(baseTicks * eatShare(rank)));
     }
 
     /** Cooking Time: share of the recipe time a {@code rank} cook takes; 1 at rank 0. */
