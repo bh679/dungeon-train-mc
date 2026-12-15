@@ -753,6 +753,7 @@ public final class PerksScreen extends Screen {
         else card.render(g, now);
         g.flush();
         super.render(g, rawX, rawY, partialTick);
+        HoverBox.flush(g);
 
         if (deathPage()) return;
         if (zoomHover >= 0) g.renderTooltip(font, zoomControl.tooltip(zoomHover), mouseX, mouseY);

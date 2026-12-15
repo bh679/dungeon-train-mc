@@ -16,6 +16,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 /**
  * Draws the details bar's stat chips. A chip is its label, its value at the perk's points, and, while a
@@ -40,14 +42,18 @@ final class StatChips {
 
     private enum Icon { HEART, HALF_HEART, ARMOUR, HALF_ARMOUR, EMERALD }
 
-    /** One run of a chip: text, or a sprite. */
-    private record Piece(String text, Icon icon) {
+    /** One run of a chip: text, a sprite, or an item. */
+    private record Piece(String text, Icon icon, ItemStack item) {
         static Piece of(String text) {
-            return new Piece(text, null);
+            return new Piece(text, null, null);
         }
 
         static Piece of(Icon icon) {
-            return new Piece(null, icon);
+            return new Piece(null, icon, null);
+        }
+
+        static Piece of(ItemStack item) {
+            return new Piece(null, null, item);
         }
     }
 
@@ -88,6 +94,26 @@ final class StatChips {
     }
 
     private static Bounds lastIconChip;
+    /** Where each icon of the opened icon chip was last drawn, in order; empty while it shows one at a time. */
+    private static List<Bounds> lastIcons = List.of();
+    /** Where each stat chip was last drawn, by stat id. */
+    private static Map<String, Bounds> lastChips = Map.of();
+
+    /** Which of the opened icon chip's icons is at {@code mx, my}, or -1. */
+    static int iconAt(double mx, double my) {
+        for (int i = 0; i < lastIcons.size(); i++) if (lastIcons.get(i).contains(mx, my)) return i;
+        return -1;
+    }
+
+    static Bounds iconBounds(int i) {
+        return lastIcons.get(i);
+    }
+
+    /** The stat whose chip is at {@code mx, my}, or null. */
+    static Map.Entry<String, Bounds> chipAt(double mx, double my) {
+        for (Map.Entry<String, Bounds> e : lastChips.entrySet()) if (e.getValue().contains(mx, my)) return e;
+        return null;
+    }
 
     /** The icon chip's bounds from the last {@link #render}, or null. */
     static Bounds lastIconChip() {
@@ -102,19 +128,21 @@ final class StatChips {
      */
     static int render(GuiGraphics g, Font font, List<PerkStats.Stat> stats, int points, int preview,
                       int x, int y, int right, int chipH, int pad, int gap, int bg, int fg, int gold, int a) {
-        return render(g, font, stats, List.of(), false, 0L, points, preview, x, y, right, chipH, pad, gap, bg, fg, gold, a);
+        return render(g, font, null, stats, List.of(), false, 0L, points, preview, x, y, right, chipH, pad, gap, bg, fg, gold, a);
     }
 
     /**
      * As above, led by the perk's icon chip when it has {@code icons}: one icon at a time, or all of them
      * when {@code expanded} ({@link #iconsShown}). Its on-screen bounds are kept for {@link #lastIconChip}.
+     * Labels with an icon for {@code perkId} ({@link PerkStats#statIcon}) are drawn as it; null spells all out.
      */
-    static int render(GuiGraphics g, Font font, List<PerkStats.Stat> stats, List<ItemStack> icons, boolean expanded,
+    static int render(GuiGraphics g, Font font, String perkId, List<PerkStats.Stat> stats, List<ItemStack> icons, boolean expanded,
                       long nowMs, int points, int preview,
                       int x, int y, int right, int chipH, int pad, int gap, int bg, int fg, int gold, int a) {
         int[] shown = iconsShown(icons.size(), expanded, nowMs);
         int iconsW = iconsWidth(shown.length, pad, gap);
-        Row row = row(stats, points, preview);
+        Row row = row(perkId, stats, points, preview);
+        List<String> ids = row.ids();
         List<List<Piece>> now = row.now(), then = row.then();
         List<Boolean> onlyThen = row.onlyThen();
         int room = right - x - iconsW;
@@ -123,7 +151,7 @@ final class StatChips {
         if (!previews) {
             // a chip that only the hovered point adds is a preview: it goes with the others
             for (int i = onlyThen.size() - 1; i >= 0; i--) {
-                if (onlyThen.get(i)) { now.remove(i); then.remove(i); onlyThen.remove(i); }
+                if (onlyThen.get(i)) { now.remove(i); then.remove(i); onlyThen.remove(i); ids.remove(i); }
             }
         }
         int width = rowWidth(font, now, then, previews, pad, gap);
@@ -133,12 +161,16 @@ final class StatChips {
         g.pose().scale(scale, scale, 1F);
         int cx = 0;
         lastIconChip = null;
+        List<Bounds> iconSpots = new ArrayList<>();
+        Map<String, Bounds> chipSpots = new LinkedHashMap<>();
+        float chipTop = y + chipH * (1F - scale);
         if (shown.length > 0) {
             int w = iconsW - gap;
             g.fill(cx, 0, cx + w, chipH, ((int) (a * 0.9) << 24) | (bg & 0xFFFFFF));
             int ix = cx + pad, iy = (chipH - ICON) / 2;
             for (int i : shown) {
                 item(g, icons.get(i), ix, iy);
+                if (expanded) iconSpots.add(spot(x, chipTop, scale, ix, ix + ICON + ICON_GAP, chipH));
                 ix += ICON + ICON_GAP;
             }
             lastIconChip = new Bounds(x, Math.round(y + chipH * (1F - scale)),
@@ -153,23 +185,32 @@ final class StatChips {
             int iy = (chipH - ICON) / 2;
             int tx = draw(g, font, now.get(i), cx + pad, ty, iy, (a << 24) | (fg & 0xFFFFFF));
             draw(g, font, t, tx, ty, iy, (a << 24) | (gold & 0xFFFFFF));
+            chipSpots.put(ids.get(i), spot(x, chipTop, scale, cx, cx + w, chipH));
             cx += w + gap;
         }
         g.pose().popPose();
+        lastIcons = List.copyOf(iconSpots);
+        lastChips = chipSpots;
         // where the row ends on screen, for anything drawn after it
         return x + Math.round(cx * scale);
     }
 
-    /** The chips' texts at {@code points}, and what a hovered {@code preview} adds to each. */
-    private record Row(List<List<Piece>> now, List<List<Piece>> then, List<Boolean> onlyThen) {}
+    /** Where something from {@code x0} to {@code x1} in a row drawn at {@code x, top} by {@code scale} is on screen. */
+    private static Bounds spot(int x, float top, float scale, int x0, int x1, int chipH) {
+        return new Bounds(x + Math.round(x0 * scale), Math.round(top), x + Math.round(x1 * scale), Math.round(top + chipH * scale));
+    }
+
+    /** The chips' stat ids, their texts at {@code points}, and what a hovered {@code preview} adds to each. */
+    private record Row(List<String> ids, List<List<Piece>> now, List<List<Piece>> then, List<Boolean> onlyThen) {}
 
     private static int iconsWidth(int shown, int pad, int gap) {
         return shown == 0 ? 0 : pad * 2 + shown * (ICON + ICON_GAP) - ICON_GAP + gap;
     }
 
-    private static Row row(List<PerkStats.Stat> stats, int points, int preview) {
+    private static Row row(String perkId, List<PerkStats.Stat> stats, int points, int preview) {
         List<List<Piece>> now = new ArrayList<>(), then = new ArrayList<>();
         List<Boolean> onlyThen = new ArrayList<>();
+        List<String> ids = new ArrayList<>();
         boolean previewing = preview >= 0 && preview != points;
         for (PerkStats.Stat s : stats) {
             PerkStats.Value v = s.valueAt(points);
@@ -178,11 +219,13 @@ final class StatChips {
                 // hidden at these points: a chip the hovered point would add shows whole, in gold
                 if (p == null) continue;
                 now.add(List.of());
-                then.add(chip(s, preview, p));
+                then.add(chip(perkId, s, preview, p));
+                ids.add(s.id());
                 onlyThen.add(true);
                 continue;
             }
-            now.add(chip(s, points, v));
+            now.add(chip(perkId, s, points, v));
+            ids.add(s.id());
             List<Piece> t = new ArrayList<>();
             // a stat the hovered point doesn't change (a Strength level within its band) shows no arrow,
             // nor one the hovered point relabels or hides (another chip carries that change)
@@ -198,16 +241,16 @@ final class StatChips {
             then.add(t);
             onlyThen.add(false);
         }
-        return new Row(now, then, onlyThen);
+        return new Row(ids, now, then, onlyThen);
     }
 
     /**
      * How wide {@link #render} would draw this row at full size, previews and icon chip included: the
      * room it needs to draw unshrunk. 0 when it draws nothing.
      */
-    static int fullWidth(Font font, List<PerkStats.Stat> stats, int iconCount, boolean expanded, long nowMs,
+    static int fullWidth(Font font, String perkId, List<PerkStats.Stat> stats, int iconCount, boolean expanded, long nowMs,
                          int points, int preview, int pad, int gap) {
-        Row r = row(stats, points, preview);
+        Row r = row(perkId, stats, points, preview);
         int iconsW = iconsWidth(iconsShown(iconCount, expanded, nowMs).length, pad, gap);
         if (r.now().isEmpty()) return Math.max(0, iconsW - gap);
         return iconsW + rowWidth(font, r.now(), r.then(), true, pad, gap);
@@ -217,9 +260,9 @@ final class StatChips {
      * The narrowest {@link #render} draws this row: previews dropped and shrunk to {@value #MIN_SCALE}.
      * Below this it overruns its {@code right}.
      */
-    static int minWidth(Font font, List<PerkStats.Stat> stats, int iconCount, boolean expanded, long nowMs,
+    static int minWidth(Font font, String perkId, List<PerkStats.Stat> stats, int iconCount, boolean expanded, long nowMs,
                         int points, int pad, int gap) {
-        return (int) Math.ceil(fullWidth(font, stats, iconCount, expanded, nowMs, points, -1, pad, gap) * MIN_SCALE);
+        return (int) Math.ceil(fullWidth(font, perkId, stats, iconCount, expanded, nowMs, points, -1, pad, gap) * MIN_SCALE);
     }
 
     /** How wide {@link #render} draws {@code stats} at {@code points} with no preview, unscaled; 0 for none. */
@@ -227,7 +270,7 @@ final class StatChips {
         List<List<Piece>> now = new ArrayList<>();
         for (PerkStats.Stat s : stats) {
             PerkStats.Value v = s.valueAt(points);
-            if (v != null) now.add(chip(s, points, v));
+            if (v != null) now.add(chip(null, s, points, v));
         }
         return now.isEmpty() ? 0 : rowWidth(font, now, now, false, pad, gap);
     }
@@ -260,14 +303,27 @@ final class StatChips {
     }
 
     /** A chip's pieces: its label at {@code points}, then its value (none for a label-only chip). */
-    private static List<Piece> chip(PerkStats.Stat s, int points, PerkStats.Value v) {
-        List<Piece> out = new ArrayList<>(label(s.id(), s.labelArgsAt(points)));
+    private static List<Piece> chip(String perkId, PerkStats.Stat s, int points, PerkStats.Value v) {
         List<Piece> value = value(v);
+        ItemStack icon = statIcon(perkId, s.id());
+        if (icon != null) {
+            List<Piece> out = new ArrayList<>(List.of(Piece.of(icon)));
+            out.addAll(value);
+            return out;
+        }
+        List<Piece> out = new ArrayList<>(label(s.id(), s.labelArgsAt(points)));
         if (!value.isEmpty()) {
             out.add(Piece.of(" "));
             out.addAll(value);
         }
         return out;
+    }
+
+    /** The item drawn for a stat's label on {@code perkId}'s card, or null to spell the label out. */
+    private static ItemStack statIcon(String perkId, String statId) {
+        ResourceLocation id = perkId == null ? null : PerkStats.statIcon(perkId, statId);
+        Item item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+        return item == null ? null : new ItemStack(item);
     }
 
     /** The stat's label, with its arguments filled in and any sprite tokens turned into sprites. */
@@ -386,18 +442,19 @@ final class StatChips {
 
     private static int width(Font font, List<Piece> pieces) {
         int w = 0;
-        for (Piece p : pieces) w += p.icon() != null ? ICON + ICON_GAP : font.width(p.text());
+        for (Piece p : pieces) w += p.text() == null ? ICON + ICON_GAP : font.width(p.text());
         return w;
     }
 
     private static int draw(GuiGraphics g, Font font, List<Piece> pieces, int x, int ty, int iy, int colour) {
         for (Piece p : pieces) {
-            if (p.icon() == null) {
+            if (p.text() != null) {
                 g.drawString(font, p.text(), x, ty, colour, false);
                 x += font.width(p.text());
                 continue;
             }
-            icon(g, p.icon(), x, iy);
+            if (p.item() != null) item(g, p.item(), x, iy);
+            else icon(g, p.icon(), x, iy);
             x += ICON + ICON_GAP;
         }
         return x;

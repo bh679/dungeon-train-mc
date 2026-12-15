@@ -30,6 +30,9 @@ final class ThrowablesPaneTest {
         assertEquals(1.5, at(ThrowKind.FIRE_CHARGE, 3), 1e-6);
         assertEquals(24.0, at(ThrowKind.EGG, 3), 1e-6);
         assertEquals(1.0, at(ThrowKind.WIND_CHARGE, 3), 1e-6);
+        assertEquals(3.5, at(ThrowKind.CLAY_BALL, 3), 1e-6);
+        assertEquals(3.5, at(ThrowKind.NETHER_BRICK, 3), 1e-6);
+        assertEquals(1.5, at(ThrowKind.WITHER_SKULL, 3), 1e-6);
     }
 
     @Test
@@ -51,5 +54,30 @@ final class ThrowablesPaneTest {
             assertTrue(lang.has("gui.dungeontrain.perks.throws." + kind.name().toLowerCase(Locale.ROOT)), kind.name());
         }
         assertTrue(lang.has("gui.dungeontrain.perks.throws." + ThrowablesPane.PEARL));
+    }
+
+    @Test
+    @DisplayName("the card's icons are the screen's throws, in its order, so pointing at one explains that one")
+    void iconsMatchThrows() {
+        assertEquals(PerkStats.icons("throwables").stream().map(Object::toString).toList(),
+            ThrowablesPane.items().stream().map(i -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).toString()).toList());
+    }
+
+    @Test
+    @DisplayName("every throw's details use words that exist, at any points")
+    void details() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(Path.of(System.getProperty("dungeontrain.test.repoDir", "."))
+            .resolve("src/main/resources/assets/dungeontrain/lang/en_us.json"))).getAsJsonObject();
+        for (ThrowKind kind : ThrowKind.values()) {
+            for (int points : new int[]{1, 3, 10, 100}) {
+                var lines = new java.util.ArrayList<>(ThrowablesPane.details(kind, points));
+                lines.addAll(ThrowablesPane.pearlDetails(points));
+                assertTrue(!lines.isEmpty(), kind.name());
+                for (var line : lines) {
+                    String key = ((net.minecraft.network.chat.contents.TranslatableContents) line.getContents()).getKey();
+                    assertTrue(lang.has(key), key);
+                }
+            }
+        }
     }
 }
