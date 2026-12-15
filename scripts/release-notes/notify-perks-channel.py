@@ -6,7 +6,9 @@ held backlog `.github/release-notes/held/perks/` (one JSON per change). Value Ad
 this posts those real notes to a Discord channel only they can see, with every release.
 
 "Shipped in this release" = held perk files ADDED between the previous release tag and this one
-(git diff --diff-filter=A). No state is written back, so it never races the mark-released push.
+(git diff --diff-filter=A), read as they were at that commit. release.yml passes --until with the
+commit it built: its checkout has moved on to later main by then, and PRs merged mid-run have not
+shipped yet. No state is written back, so it never races the mark-released push.
 A release with no new held perk entries posts nothing.
 
 Env:
@@ -17,6 +19,7 @@ Env:
 Usage:
   python3 scripts/release-notes/notify-perks-channel.py --tag v0.2095.0
   python3 scripts/release-notes/notify-perks-channel.py --tag v0.2095.0 --since v0.2090.0
+  python3 scripts/release-notes/notify-perks-channel.py --tag v0.2095.0 --until <built commit>
   python3 scripts/release-notes/notify-perks-channel.py --all     # the whole backlog (seed the channel)
 """
 import argparse
@@ -68,6 +71,19 @@ def _ref_exists(ref: str) -> bool:
                           capture_output=True, cwd=REPO_ROOT).returncode == 0
 
 
+def ensure_ref(ref: str) -> None:
+    """Make `ref` usable, fetching it if it is a release tag this clone lacks. Never falls back to
+    HEAD: that silently widens the range to changes that haven't shipped."""
+    if _ref_exists(ref):
+        return
+    if _version(ref):
+        subprocess.run(["git", "fetch", "--quiet", "--no-tags", "origin", f"refs/tags/{ref}:refs/tags/{ref}"],
+                       capture_output=True, cwd=REPO_ROOT)
+        if _ref_exists(ref):
+            return
+    raise SystemExit(f"::error::{ref} is not a known commit or tag; perks channel not posted.")
+
+
 def held_files(paths: list[str]) -> list[str]:
     """Held perk entry files from a path list: JSON directly in HELD_DIR, minus batch.json, sorted."""
     keep = []
@@ -88,11 +104,15 @@ def all_held() -> list[str]:
     return held_files([f"{HELD_DIR}/{name}" for name in os.listdir(folder)])
 
 
-def load_entry(path: str) -> dict | None:
+def load_entry(path: str, ref: str | None = None) -> dict | None:
+    """The entry at commit `ref`, or the working tree's when `ref` is None."""
     try:
-        with open(os.path.join(REPO_ROOT, path), encoding="utf-8") as f:
-            entry = json.load(f)
-    except (OSError, ValueError) as err:
+        if ref:
+            entry = json.loads(_git("show", f"{ref}:{path}"))
+        else:
+            with open(os.path.join(REPO_ROOT, path), encoding="utf-8") as f:
+                entry = json.load(f)
+    except (OSError, ValueError, subprocess.CalledProcessError) as err:
         print(f"::warning::couldn't read {path} ({err}); left out of the perks post.")
         return None
     if not isinstance(entry, dict) or not str(entry.get("title") or "").strip():
@@ -144,25 +164,28 @@ def post(webhook: str, content: str) -> None:
         resp.read()
 
 
-def pick_files(args) -> tuple[list[str], str]:
-    """(held files to post, message heading)."""
+def pick_files(args) -> tuple[list[str], str, str | None]:
+    """(held files to post, message heading, commit to read them at; None = working tree)."""
     if args.all:
-        return all_held(), "Perks changelog so far"
+        return all_held(), "Perks changelog so far", None
     if not args.tag:
         raise SystemExit("--tag is required (or --all).")
     since = args.since or previous_tag(args.tag, list_release_tags())
     if not since:
         print(f"No release before {args.tag}; nothing to compare against. Use --since or --all.")
-        return [], ""
-    until = args.tag if _ref_exists(args.tag) else "HEAD"
+        return [], "", None
+    until = args.until or args.tag
+    ensure_ref(since)
+    ensure_ref(until)
     print(f"Held perk entries added {since}..{until}:")
-    return added_between(since, until), f"Perks in {args.tag}"
+    return added_between(since, until), f"Perks in {args.tag}", until
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tag", help="The release being shipped, e.g. v0.2095.0")
     ap.add_argument("--since", help="Compare against this tag instead of the previous release")
+    ap.add_argument("--until", help="The commit the release was built from (default: the release's tag)")
     ap.add_argument("--all", action="store_true", help="Post the whole held perks backlog")
     args = ap.parse_args()
 
@@ -172,8 +195,8 @@ def main() -> int:
         print("::warning::DISCORD_PERKS_WEBHOOK_URL is not set; perks channel not posted.")
         return 0
 
-    files, heading = pick_files(args)
-    entries = sorted((e for e in (load_entry(p) for p in files) if e),
+    files, heading, ref = pick_files(args)
+    entries = sorted((e for e in (load_entry(p, ref) for p in files) if e),
                      key=lambda e: (str(e.get("date") or ""), str(e.get("id") or "")))
     for p in files:
         print(f"  {p}")

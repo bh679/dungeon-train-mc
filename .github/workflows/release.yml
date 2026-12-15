@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to create + release (e.g. v0.142.0). Will be created from main HEAD — must NOT already exist."
+        description: "Tag to create + release (e.g. v0.142.0). Created at the start of the run, on the main commit the jar is built from — must NOT already exist."
         required: true
         type: string
       auto:
@@ -58,17 +58,11 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      # The commit this release is built from. "Mark changelog entries released" reads the
-      # shipped entries from its ledger (changelog.json + unreleased/), since main has usually moved on by then.
+      # The commit this release is built from. main usually moves on during the run (parallel merges),
+      # so everything that describes THIS release uses RELEASE_SHA, never main or HEAD: the tag, the
+      # generated notes, the changelog entries marked released, the perk notes and the relay syncs.
       - name: Record release commit
         run: echo "RELEASE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - uses: gradle/actions/setup-gradle@v5
 
       - name: Verify input tag matches mod_version on main
         run: |
@@ -88,6 +82,22 @@ jobs:
             exit 1
           fi
 
+      # Tag the commit NOW, seconds after checkout, not when the GitHub Release is created ~12 min
+      # later: with no tag, GitHub puts the release's tag on whatever main is by then (v0.2419.0 and
+      # v0.2420.0 were both tagged on a later merge than their jar). Passing `target_commitish` to the
+      # release step instead is not safe: GITHUB_TOKEN can get a 403 creating a tag on a commit that is
+      # no longer main's newest (softprops/action-gh-release#411), which would fail the whole release.
+      # "Remove the tag if nothing was released" below deletes it again when the build fails.
+      - name: Tag the release commit
+        id: tag_commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+            -f ref="refs/tags/${RELEASE_TAG}" -f sha="$RELEASE_SHA" --jq '.ref + " -> " + .object.sha'
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
       # Feeds both mc-publish's `version-type:` and the GitHub Release `prerelease:` flag.
       # The rule (test → alpha, pre-1.0 → beta, 1.0+ → release) lives in ONE place —
       # scripts/release/release-type.sh — shared with reupload-curseforge.yml and both modpack
@@ -103,6 +113,13 @@ jobs:
           else
             scripts/release/release-type.sh "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
           fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
 
       - run: ./gradlew build --no-daemon
 
@@ -142,7 +159,7 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               "repos/$REPO/releases/generate-notes" \
               -f tag_name="$TAG" \
-              -f target_commitish=main \
+              -f target_commitish="$RELEASE_SHA" \
               --jq .body > release-notes.md
             if [ ! -s release-notes.md ]; then
               echo "Initial release — no prior tag to diff against." > release-notes.md
@@ -210,6 +227,27 @@ jobs:
             ${{ steps.jars.outputs.curseforge }}
           fail_on_unmatched_files: true
           prerelease: ${{ steps.release_type.outputs.prerelease == 'true' }}
+
+      # A tag exists only for a shipped release (CLAUDE.md "Tag discipline"), and a leftover one blocks
+      # re-dispatching the same version. Only removes the tag THIS run made, and only when GitHub says
+      # there is no release on it: the step above can fail after creating the release (an asset upload
+      # error), and deleting the tag under a live release would turn it into a draft.
+      - name: Remove the tag if nothing was released
+        if: ${{ always() && steps.tag_commit.outputs.created == 'true' && steps.gh_release.outcome != 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          DELETE="gh api -X DELETE repos/${GITHUB_REPOSITORY}/git/refs/tags/${RELEASE_TAG}"
+          if OUT=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" 2>&1); then
+            echo "::warning::A GitHub Release for $RELEASE_TAG exists, so its tag stays. Check the release by hand."
+          elif ! grep -q "HTTP 404" <<<"$OUT"; then
+            echo "::warning::Could not tell whether $RELEASE_TAG was released, so its tag stays. If it was not: $DELETE"
+          elif $DELETE; then
+            echo "Removed tag $RELEASE_TAG: nothing was released."
+          else
+            echo "::warning::Could not remove tag $RELEASE_TAG. Before re-dispatching, run: $DELETE"
+          fi
 
       - name: Check wiki publish prerequisites
         id: wiki_check
@@ -645,7 +683,8 @@ jobs:
         run: python3 scripts/release-notes/notify-highlights.py --tag "$RELEASE_TAG"
 
       # The real perk notes this release shipped (held/perks/ entries added since the previous
-      # release) go to the private Value Adders perks channel. Publicly they ship as "something
+      # release, up to RELEASE_SHA: the checkout is on later main by now, and HEAD posted the notes of
+      # PRs merged mid-run) go to the private Value Adders perks channel. Publicly they ship as "something
       # secret". Every release, cascade ticks included, so NOT gated on notify_discord (the channel is
       # private; a tick with no new perk entries posts nothing). Skips (green) when the secret is unset.
       # Preview or seed by hand:
@@ -657,7 +696,7 @@ jobs:
           DISCORD_PERKS_WEBHOOK_URL: ${{ secrets.DISCORD_PERKS_WEBHOOK_URL }}
           RELEASE_TAG: ${{ env.RELEASE_TAG }}
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/release-notes/notify-perks-channel.py --tag "$RELEASE_TAG"
+        run: python3 scripts/release-notes/notify-perks-channel.py --tag "$RELEASE_TAG" --until "$RELEASE_SHA"
 
       # Keep the relay's copy of that webhook current (its number milestones post to #highlights
       # too), so a rotated secret reaches it without anyone remembering. Same gate; never blocks.
@@ -693,6 +732,13 @@ jobs:
             || echo "::warning::release not announced in the live chat — see the log; re-send it by hand."
 
       # ---- Nothing below here is player-facing: it runs AFTER every publish so it can't delay one.
+
+      # "Mark changelog entries released" left the checkout on later main, and the steps above needed
+      # that (they read the stamped ledger). The relay syncs below describe the jar that shipped, so
+      # go back to its commit. Untracked files (build/, rendered notes) stay.
+      - name: Return to the release commit
+        if: ${{ always() && steps.gh_release.outcome == 'success' }}
+        run: git checkout --quiet -f --detach "$RELEASE_SHA"
 
       # Teach the relay which builds are unmodified copies of the templates this release ships, so
       # the builder search and profile counts leave them out (relay: bundled_fingerprints). The set is
@@ -804,3 +850,20 @@ jobs:
           gh workflow run verify-curseforge-upload.yml \
             -f tag="$RELEASE_TAG" \
             -f file_id="$CF_FILE_ID"
+
+      # The Modrinth half of the same guard. mc-publish's `fail-mode: warn` hid two Modrinth 500s on
+      # v0.2420.0: green run, no Modrinth version, modpack dispatch skipped. No listing poll is needed
+      # (a Modrinth version is live the moment it uploads), so a missing id is the whole check. Last
+      # and always(), so it turns the run red without holding anything up.
+      - name: Check the Modrinth upload
+        if: ${{ always() && steps.publish_check.outputs.modrinth == 'true' }}
+        env:
+          MODRINTH_VERSION: ${{ steps.mcpublish.outputs.modrinth-version }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MODRINTH_VERSION" ]; then
+            echo "::error::Modrinth upload produced no version id — the upload failed and the Modrinth modpack was skipped. Recover with:"
+            echo "::error::  gh workflow run reupload-modrinth.yml -f tag=$RELEASE_TAG"
+            exit 1
+          fi
+          echo "Modrinth version for $RELEASE_TAG: $MODRINTH_VERSION"
