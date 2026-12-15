@@ -187,6 +187,7 @@
     3365,
     3366,
     3367,
+    3368,
     3370
   ],
   "entries": [
@@ -374,6 +375,7 @@
     "throwables-clay-brick-skull",
     "convert-mob-no-teleport",
     "tribute-room-always-both-chests",
+    "throwables-screen-ender-pearl",
     "summon-mob-perk"
   ]
 }

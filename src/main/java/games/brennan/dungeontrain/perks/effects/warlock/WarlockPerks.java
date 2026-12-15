@@ -76,7 +76,8 @@ public final class WarlockPerks {
         PerkStats.register(THROWABLES, "throw_range", r -> PerkStats.plus(throwRangeBonus(r) * 100.0, Unit.PERCENT));
         // the order the Throws screen shows them in (client/perks/ThrowablesPane)
         PerkStats.registerIcons(THROWABLES, item("snowball"), item("egg"), item("wind_charge"), item("slime_ball"),
-            item("clay_ball"), item("nether_brick"), item("fire_charge"), item("magma_cream"), item("wither_skeleton_skull"));
+            item("clay_ball"), item("nether_brick"), item("fire_charge"), item("magma_cream"), item("wither_skeleton_skull"),
+            item("ender_pearl"));
         PerkStats.registerStatIcon(THROWABLES, "damage", item("iron_sword"));
         PerkStats.registerStatIcon(THROWABLES, "duration", item("clock"));
         PerkStats.registerStatIcon(THROWABLES, "blast", item("tnt"));

@@ -225,7 +225,7 @@ made to ignore you.
   (`tags/entity_type/persuade_never_targets`).
 - Second screen (`client/perks/PerkPane`): the Gifts button on the card's stat row swaps the details for a face
   per gift group; pointing at a face shows the items it takes (`PersuadeGiftsPane`, `MobFaces`). A new group
-  needs a face there. Throwables has one too (`ThrowablesPane`); list any other perk's in `PerkPane`.
+  needs a face there. Throwables has one too (`ThrowablesPane`), ender pearls last with the most health a swap allows; list any other perk's in `PerkPane`.
 - **Who likes what:** tag pairs `dungeontrain:persuade/<group>`, mobs under `tags/entity_type`, gifts
   under `tags/item`; the group list is `PersuadeGifts`. Brennan's: zombies any meat (raw, cooked,
   rotten), pillagers emeralds, Deep Dark mobs anything that makes noise.
@@ -485,7 +485,7 @@ Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksT
 - Chips: `Damage` (HEARTS, stepped: "→ 1♥ at 3 points") and `Duration` (SECONDS).
 - Chips, last two: `Pearl swap ≤` (HEARTS) and `Throw range` (PERCENT).
 - **Icons for words (2026-12-15):** the chips' labels are items (`PerkStats.registerStatIcon`); pointing at a
-  chip names it. All nine throws lead the row as small icons. Pointing at one, there or on the Throws screen,
+  chip names it. All nine throws and the ender pearl lead the row as small icons. Pointing at one, there or on the Throws screen,
   opens its details (`ThrowablesPane#details`, `HoverBox`).
 
 **Build notes**
