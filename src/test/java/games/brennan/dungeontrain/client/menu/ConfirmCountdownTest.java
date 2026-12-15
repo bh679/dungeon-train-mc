@@ -125,16 +125,24 @@ class ConfirmCountdownTest {
     void withNothingKeptOnlyATrifleSkipsTheWait() {
         assertEquals(0, ConfirmCountdown.tributeLeaveWaitMs(true, 15, 0));
         assertEquals(7_000, ConfirmCountdown.tributeLeaveWaitMs(true, 16, 0));
-        assertEquals(20_000, ConfirmCountdown.tributeLeaveWaitMs(true, 1_600, 0));
+        assertEquals(20_000, ConfirmCountdown.tributeLeaveWaitMs(true, 8_000, 0));
     }
 
     @Test
     void losingUnderAHundredEmeraldsNeverWaitsPastSevenSeconds() {
         assertEquals(7_000, ConfirmCountdown.tributeLeaveWaitMs(true, 1_599, 1));
         assertEquals(7_000, ConfirmCountdown.tributeLeaveWaitMs(true, 1_599, 1_000));
-        assertEquals(20_000, ConfirmCountdown.tributeLeaveWaitMs(true, 1_600, 1));
+        assertEquals(10_000, ConfirmCountdown.tributeLeaveWaitMs(true, 1_600, 1));
         assertEquals(10_000, ConfirmCountdown.tributeLeaveWaitMs(true, 1_600, 1_000));
         assertEquals(3_000, ConfirmCountdown.tributeLeaveWaitMs(true, 100, 1_000), "a shorter wait stays");
+    }
+
+    @Test
+    void losingUnderFiveHundredEmeraldsNeverWaitsPastTenSeconds() {
+        assertEquals(10_000, ConfirmCountdown.tributeLeaveWaitMs(true, 7_999, 0));
+        assertEquals(10_000, ConfirmCountdown.tributeLeaveWaitMs(true, 7_999, 1));
+        assertEquals(20_000, ConfirmCountdown.tributeLeaveWaitMs(true, 8_000, 1));
+        assertEquals(7_000, ConfirmCountdown.tributeLeaveWaitMs(true, 7_999, 8_000), "a shorter wait stays");
     }
 
     @Test
