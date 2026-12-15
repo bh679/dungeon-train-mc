@@ -175,7 +175,8 @@
     3338,
     3341,
     3342,
-    3348
+    3348,
+    3351
   ],
   "entries": [
     "alchemist-perks",
@@ -349,6 +350,7 @@
     "convert-cooldown-curve-spare-drops",
     "village-hero-discount-curve",
     "perks-sky-closes-sooner",
-    "tribute-ender-hopper-faster"
+    "tribute-ender-hopper-faster",
+    "tribute-vaults-pay-double"
   ]
 }
