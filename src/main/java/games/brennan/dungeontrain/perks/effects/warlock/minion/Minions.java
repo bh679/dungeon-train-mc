@@ -59,7 +59,7 @@ public final class Minions {
     }
 
     /** Both fight for the same player. */
-    static boolean sameSide(@Nullable Entity a, @Nullable Entity b) {
+    public static boolean sameSide(@Nullable Entity a, @Nullable Entity b) {
         return sameSide(sideOf(a), sideOf(b));
     }
 

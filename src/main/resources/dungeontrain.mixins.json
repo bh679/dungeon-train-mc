@@ -96,6 +96,7 @@
     "ChunkMapSpawnRangeInvoker",
     "ServerGamePacketListenerFloatAccessor",
     "ProjectileOwnerAccessor",
+    "ProjectileThrowRangeMixin",
     "MobBucketItemAccessor",
     "ChunkMapMixin",
     "ChunkMapTwinSpaceSkipMixin",

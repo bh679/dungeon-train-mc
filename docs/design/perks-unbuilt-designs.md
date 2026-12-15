@@ -469,11 +469,24 @@ Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksT
   chicks still hatch.
 - **Damage:** ½♥ at 1 point, ½♥ more at 3, 6, 10, 15, 21 … (triangular numbers).
 - **Effect time:** 2·√r seconds, to one decimal (2.0, 2.8, 3.5, 4.0 … 6.3 at 10).
+- **Pearl swap (2026-12-15):** an ender pearl that hits a mob with 2♥ × points or less left swaps the
+  two: the player teleports as vanilla, the mob goes where they stood. Health is the only
+  rule: bosses swap too.
+- **Clay ball (2026-12-15):** Mining Fatigue II for the effect time.
+- **Nether brick, the item (2026-12-15):** Blindness for the effect time. A blinded mob lets go of, and can't
+  pick, a target more than 3 blocks from its body, then takes the chase up again. Never a boss (`BlindedMobs`).
+- **Wither skeleton skull (2026-12-15):** the fire charge's blast, and Wither II for 10 s on everything it
+  reaches, the thrower included, but nothing wholly behind a wall (`BlastReach`). Used on a block it is placed.
+- **Throw range (2026-12-15):** +10% a point, no cap, for every thrown item and wind charges (not tridents).
 
 **Details card**
 - Description: "Snowballs and other thrown things hurt or slow what they hit, and more things can
-  be thrown."
+  be thrown. Pearls trade places with weakened mobs, and everything flies further."
 - Chips: `Damage` (HEARTS, stepped: "→ 1♥ at 3 points") and `Duration` (SECONDS).
+- Chips, last two: `Pearl swap ≤` (HEARTS) and `Throw range` (PERCENT).
+- **Icons for words (2026-12-15):** the chips' labels are items (`PerkStats.registerStatIcon`); pointing at a
+  chip names it. All nine throws lead the row as small icons. Pointing at one, there or on the Throws screen,
+  opens its details (`ThrowablesPane#details`, `HoverBox`).
 
 **Build notes**
 - `ThrowablesEvents`: `ProjectileImpactEvent` adds the damage and effect. Slimeballs and fire

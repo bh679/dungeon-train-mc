@@ -70,15 +70,53 @@ class WarlockPerksTest {
     }
 
     @Test
+    void pearlSwapsMobsWithTwoHeartsAPointOrLess() {
+        assertEquals(4f, WarlockPerks.pearlSwapHealth(1));
+        assertEquals(8f, WarlockPerks.pearlSwapHealth(2));
+        assertEquals(40f, WarlockPerks.pearlSwapHealth(10));
+        assertTrue(WarlockPerks.pearlSwaps(1, 4f));
+        assertTrue(!WarlockPerks.pearlSwaps(1, 4.5f));
+        assertTrue(WarlockPerks.pearlSwaps(2, 8f));
+        assertTrue(!WarlockPerks.pearlSwaps(0, 1f));
+        assertTrue(!WarlockPerks.pearlSwaps(5, 0f)); // already dead
+    }
+
+    @Test
+    void throwsGoATenthFurtherAPoint() {
+        assertEquals(0.0, WarlockPerks.throwRangeBonus(0));
+        assertEquals(0.1, WarlockPerks.throwRangeBonus(1), 1e-9);
+        assertEquals(1.0, WarlockPerks.throwRangeBonus(10), 1e-9);
+        assertEquals(1.0f, WarlockPerks.throwSpeedFactor(0));
+        double vanilla = flight(1.5);
+        for (int r : new int[] {1, 5, 10, 20}) {
+            double further = flight(1.5 * WarlockPerks.throwSpeedFactor(r)) / vanilla;
+            assertEquals(1.0 + WarlockPerks.throwRangeBonus(r), further, 0.1, "rank " + r);
+        }
+    }
+
+    /** How far a thrown item goes at {@code speed}, 40 degrees up from eye height, by vanilla's drag and gravity. */
+    private static double flight(double speed) {
+        double x = 0, y = 1.5;
+        double vx = speed * Math.cos(Math.toRadians(40)), vy = speed * Math.sin(Math.toRadians(40));
+        while (y > 0) {
+            x += vx;
+            y += vy;
+            vx *= 0.99;
+            vy = vy * 0.99 - 0.03;
+        }
+        return x;
+    }
+
+    @Test
     void eachThrowDoesItsOwnThing() {
         int r = 10;
         var snow = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.SNOWBALL, r);
         assertEquals(WarlockPerks.ThrowEffect.FREEZE, snow.effect());
-        assertEquals(1, snow.slowness());
+        assertEquals(1, snow.level());
         assertEquals(WarlockPerks.throwEffectTicks(r), snow.ticks());
         var slime = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.SLIMEBALL, r);
         assertEquals(WarlockPerks.ThrowEffect.SLOW, slime.effect());
-        assertEquals(2, slime.slowness());
+        assertEquals(2, slime.level());
         var magma = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.MAGMA_CREAM, r);
         assertEquals(WarlockPerks.ThrowEffect.IGNITE, magma.effect());
         assertEquals(WarlockPerks.throwEffectTicks(r), magma.ticks());
@@ -89,9 +127,28 @@ class WarlockPerksTest {
         assertEquals(WarlockPerks.ThrowEffect.CHICKEN, egg.effect());
         assertEquals(WarlockPerks.throwEffectTicks(3), egg.ticks());
         assertEquals(WarlockPerks.ThrowEffect.PUSH, WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.WIND_CHARGE, r).effect());
+        var clay = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.CLAY_BALL, r);
+        assertEquals(WarlockPerks.ThrowEffect.FATIGUE, clay.effect());
+        assertEquals(2, clay.level());
+        assertEquals(WarlockPerks.throwEffectTicks(r), clay.ticks());
+        var brick = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.NETHER_BRICK, r);
+        assertEquals(WarlockPerks.ThrowEffect.BLIND, brick.effect());
+        assertEquals(WarlockPerks.throwEffectTicks(r), brick.ticks());
+        var skull = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.WITHER_SKULL, r);
+        assertEquals(WarlockPerks.ThrowEffect.WITHER_BLAST, skull.effect());
+        assertEquals(2, skull.level());
+        assertEquals(200, skull.ticks()); // 10 s at any points
+        assertEquals(fire.blastPower(), skull.blastPower());
         for (var kind : WarlockPerks.ThrowKind.values()) {
             assertEquals(WarlockPerks.throwDamage(r), WarlockPerks.throwOutcome(kind, r).damageHp(), kind.name());
         }
+    }
+
+    @Test
+    void blindedMobOnlyGoesAfterWhatIsWithinThreeBlocks() {
+        assertTrue(WarlockPerks.blindCanTarget(0));
+        assertTrue(WarlockPerks.blindCanTarget(3.0 * 3.0));
+        assertTrue(!WarlockPerks.blindCanTarget(3.1 * 3.1));
     }
 
     @Test

@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.perks;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -97,6 +98,7 @@ public final class PerkStats {
     public static final int LOOK_AHEAD = 100;
 
     private static final Map<String, List<Stat>> STATS = Collections.synchronizedMap(new LinkedHashMap<>());
+    private static final Map<String, ResourceLocation> STAT_ICONS = Collections.synchronizedMap(new LinkedHashMap<>());
     private static final Map<String, List<ResourceLocation>> ICONS = Collections.synchronizedMap(new LinkedHashMap<>());
 
     private PerkStats() {}
@@ -140,6 +142,21 @@ public final class PerkStats {
      */
     public static void registerIcons(String perkId, ResourceLocation... itemIds) {
         ICONS.put(perkId, List.of(itemIds));
+    }
+
+    /**
+     * The item that stands for a stat's label on the perk's card, where pointing at the chip still names it.
+     * For a card with too many stats to spell out.
+     */
+    public static void registerStatIcon(String perkId, String statId, ResourceLocation itemId) {
+        STAT_ICONS.put(perkId + "/" + statId, itemId);
+    }
+
+    /** The item standing for a stat's label on the card, or null to spell it out. */
+    @Nullable
+    public static ResourceLocation statIcon(String perkId, String statId) {
+        BuiltPerks.bootstrap();
+        return STAT_ICONS.get(perkId + "/" + statId);
     }
 
     /** A perk's icon items in order; empty when it has none. */

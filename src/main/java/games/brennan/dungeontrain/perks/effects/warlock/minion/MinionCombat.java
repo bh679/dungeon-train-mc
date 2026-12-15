@@ -12,9 +12,11 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.AbstractGolem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -106,6 +108,16 @@ public final class MinionCombat {
         boolean byMinion = Minions.isMinion(attacker);
         if (!byMinion && !Minions.isMinion(victim)) return;
         if (Minions.sameSide(attacker, victim) || byMinion && isBystander(attacker, victim)) event.setCanceled(true);
+    }
+
+    /** An arrow or a throw flies on through its thrower's own side, so it can't slow, burn or change a minion either. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onProjectile(ProjectileImpactEvent event) {
+        Entity thrower = event.getProjectile().getOwner();
+        if (thrower == null || !(event.getRayTraceResult() instanceof EntityHitResult hit)) return;
+        Entity struck = hit.getEntity();
+        if (thrower == struck || !Minions.isMinion(thrower) && !Minions.isMinion(struck)) return;
+        if (Minions.sameSide(thrower, struck)) event.setCanceled(true);
     }
 
     /** A player the minion isn't fighting: a stray arrow passes them by. */
