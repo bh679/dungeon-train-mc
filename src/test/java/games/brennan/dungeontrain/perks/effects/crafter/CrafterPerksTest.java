@@ -38,21 +38,6 @@ class CrafterPerksTest {
     }
 
     @Test
-    @DisplayName("Eating Speed: 80% at rank 1, each rank keeps 88% of the last, no floor, never below one tick")
-    void eatTicks() {
-        assertEquals(200, CrafterPerks.eatTicks(200, 0));
-        assertEquals(160, CrafterPerks.eatTicks(200, 1));
-        assertEquals(141, CrafterPerks.eatTicks(200, 2));  // 70.4%
-        assertEquals(124, CrafterPerks.eatTicks(200, 3));  // 62%
-        assertEquals(50, CrafterPerks.eatTicks(200, 10), 1); // about 25%
-        assertTrue(CrafterPerks.eatTicks(200, 20) < CrafterPerks.eatTicks(200, 10), "keeps shrinking");
-        assertEquals(1, CrafterPerks.eatTicks(1, 3));
-        assertEquals(0, CrafterPerks.eatTicks(0, 3));
-        for (int r = 2; r < 60; r++) assertTrue(CrafterPerks.eatShare(r) < CrafterPerks.eatShare(r - 1));
-        assertTrue(CrafterPerks.eatShare(200) > 0);
-    }
-
-    @Test
     @DisplayName("Cooking Time: 80% at rank 1, each rank keeps 88% of the last, no floor, never below one tick")
     void cookTicks() {
         assertEquals(200, CrafterPerks.cookTicks(200, 0));

@@ -9,7 +9,13 @@ Brennan first asked for a food class, Chef: Eating Speed (tier 1) and Eating Eff
 effect per food item, with fish giving every water effect), with Cooking Time moved in. He then dropped
 the class and Eating Effect: **Eating Speed replaces Cooking Time** (2026-12-14).
 
-## Tree
+2026-12-15: **Eating Speed replaces Sprint Hunger.** It moves from Crafter to Sprint Hunger's star
+(Speedster `c8`, tier 2), with the same id and numbers. Sprint Hunger is removed and its points are
+refunded (`PerkRetired`). The Tree section below is the older Crafter placement; today's links are solid
+to Speed, Sprint Speed, Sprint Jump, Stack Stew and Cooking Time, and dashed to Healing. The code lives in
+`perks/effects/speedster/` (`EatingSpeed`, `SpeedsterPerks.eatShare`).
+
+## Tree (2026-12-14, superseded)
 
 - Same star as Cooking Time: Crafter (`c6`), tier 2, same position and links. It **keeps the id
   `cooking-time`** so points already spent there carry over (as Stack Stew kept `hunger`).

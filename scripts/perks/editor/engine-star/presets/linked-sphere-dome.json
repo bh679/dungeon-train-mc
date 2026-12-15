@@ -151,12 +151,6 @@
    "lift": 36,
    "at3d": null
   },
-  "cooking-time": {
-   "x": 321,
-   "y": 616,
-   "lift": 102.7,
-   "at3d": null
-  },
   "enchant-cost": {
    "x": 383,
    "y": 552.3,
@@ -229,10 +223,10 @@
    "lift": -196.1,
    "at3d": null
   },
-  "sprint-hunger": {
-   "x": 288.8,
-   "y": 539.4,
-   "lift": -42.3,
+  "cooking-time": {
+   "x": 284.3,
+   "y": 545,
+   "lift": -53.2,
    "at3d": null
   },
   "sprint-speed": {

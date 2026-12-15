@@ -186,6 +186,21 @@ class PerkTreeTest {
     }
 
     @Test
+    @DisplayName("Eating Speed sits on Sprint Hunger's old star: Speedster tier 2, opened by Speed, leading to both sprint perks")
+    void bundledEatingSpeed() {
+        PerkTree t = PerkTreeLoader.get();
+        PerkRegistry.bootstrap();
+        assertFalse(PerkRegistry.isKnown("sprint-hunger"));
+        assertTrue(PerkRegistry.isBuilt("cooking-time"));
+        PerkTree.Perk eating = t.perk("cooking-time").orElseThrow();
+        assertEquals("c8", eating.cls());
+        assertEquals(2, eating.tier());
+        assertTrue(t.reachableNow("cooking-time", Set.of("speed")::contains));
+        assertTrue(t.reachableNow("sprint-speed", Set.of("speed", "cooking-time")::contains));
+        assertTrue(t.reachableNow("sprint-jump", Set.of("speed", "cooking-time")::contains));
+    }
+
+    @Test
     @DisplayName("Cooking Time is built and opens from Eating Speed or Craft Level Stats along a solid line")
     void bundledCookingTime() {
         PerkTree t = PerkTreeLoader.get();

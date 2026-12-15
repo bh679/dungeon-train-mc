@@ -17,7 +17,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * Event hooks for the Speedster perks whose effect is a plain event tweak: Haste (break speed), Sprint Speed
  * (a transient movement-speed modifier held only while sprinting) and Sprint Jump (extra impulse on a sprint
- * jump). Sprint Hunger is a mixin ({@code PlayerSprintHungerMixin}) and Wind Resistance sits in
+ * jump). Eating Speed is {@link EatingSpeed} and Wind Resistance sits in
  * {@code wind/WindPush}. All three run on both sides where the vanilla code does; they read the same synced
  * rank, so client prediction and server truth agree. Every handler is a no-op at rank 0.
  */

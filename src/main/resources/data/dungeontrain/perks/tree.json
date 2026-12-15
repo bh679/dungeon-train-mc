@@ -468,10 +468,10 @@
    "tier": 3
   },
   {
-   "id": "sprint-hunger",
+   "id": "cooking-time",
    "cls": "c8",
-   "name": "Sprint Hunger",
-   "desc": "Sprinting costs 10% less hunger per rank, compounding (65% less at rank 10).",
+   "name": "Eating Speed",
+   "desc": "Eating and drinking (food, potions, milk) take 80% of the time at rank 1, 25% at rank 10.",
    "x": 267.5,
    "y": 532.4,
    "at3d": [
@@ -690,20 +690,6 @@
     -135.0
    ],
    "tier": 3
-  },
-  {
-   "id": "cooking-time",
-   "cls": "c6",
-   "name": "Eating Speed",
-   "desc": "Eating and drinking (food, potions, milk) take 80% of the time at rank 1, 25% at rank 10.",
-   "x": 446.0,
-   "y": 639.8,
-   "at3d": [
-    121.1,
-    -0.1,
-    -87.1
-   ],
-   "tier": 2
   },
   {
    "id": "cook-time",
@@ -1000,7 +986,7 @@
    "oneWay": false
   },
   {
-   "a": "sprint-hunger",
+   "a": "cooking-time",
    "b": "sprint-speed",
    "kind": "req",
    "oneWay": false
@@ -1027,12 +1013,6 @@
    "a": "wind-resistance",
    "b": "haste",
    "kind": "req",
-   "oneWay": false
-  },
-  {
-   "a": "hunger",
-   "b": "sprint-hunger",
-   "kind": "cross",
    "oneWay": false
   },
   {
@@ -1235,13 +1215,13 @@
   },
   {
    "a": "speed",
-   "b": "sprint-hunger",
+   "b": "cooking-time",
    "kind": "req",
    "oneWay": true
   },
   {
    "a": "sprint-jump",
-   "b": "sprint-hunger",
+   "b": "cooking-time",
    "kind": "req",
    "oneWay": true
   },
@@ -1458,12 +1438,6 @@
   {
    "a": "live-eye-armour",
    "b": "armour",
-   "kind": "cross",
-   "oneWay": false
-  },
-  {
-   "a": "cooking-time",
-   "b": "sprint-hunger",
    "kind": "cross",
    "oneWay": false
   },
