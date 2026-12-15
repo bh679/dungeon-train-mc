@@ -524,6 +524,12 @@ public final class PortalCarriageEvents {
         return null;
     }
 
+    /** World X of {@code pairKey}'s standing structure, where its carriage is; NaN when none stands. */
+    public static double portalStructureX(int pairKey) {
+        PortalStructure structure = STRUCTURES.get(pairKey);
+        return structure == null ? Double.NaN : structure.origin().getX();
+    }
+
     /**
      * The pair whose room <b>body</b> contains {@code (x, y, z)}, or {@code null} for anywhere else.
      *
