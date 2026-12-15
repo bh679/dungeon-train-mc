@@ -1,0 +1,178 @@
+package games.brennan.dungeontrain.portal.tribute;
+
+import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.data.PlayerDataPaths;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+/**
+ * The {@link TributeVisitRecord} of each visit that has not ended cleanly:
+ * {@code <gameDir>/dungeontrain/tribute-visits/<uuid>.<key>.nbt}. Outside the world, which a
+ * singleplayer death throws away.
+ *
+ * <p>A record that was put back is kept as {@code .restored} only until the world it came from is gone,
+ * so that world is never reopened with a second copy of the items. One that cannot be used is moved to
+ * {@code .unused} and never deleted.</p>
+ */
+public final class TributeVisitRecordStore {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final String SUB_DIR = "tribute-visits";
+    private static final String SUFFIX = ".nbt";
+    private static final String RESTORED = ".restored";
+    private static final String UNUSED = ".unused";
+
+    public static final TributeVisitRecordStore DEFAULT = new TributeVisitRecordStore(null);
+
+    @Nullable private final Path fixedDir;
+
+    /** @param dir the folder to use, or null for the player-data one; a test passes a temp dir. */
+    TributeVisitRecordStore(@Nullable Path dir) {
+        this.fixedDir = dir;
+    }
+
+    private Path dir() {
+        return fixedDir != null ? fixedDir : PlayerDataPaths.dir(SUB_DIR);
+    }
+
+    private Path file(UUID player, String key) {
+        return dir().resolve(player + "." + key + SUFFIX);
+    }
+
+    /**
+     * Write {@code record} now, on the calling thread: the Ender Chest's own file is written next, and must
+     * never get ahead of this one. Atomic, so a crash mid-write leaves the record before it.
+     */
+    boolean write(TributeVisitRecord record) {
+        if (!TributeRoomKeys.isKey(record.key())) return false;
+        Path file = file(record.player(), record.key());
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        try {
+            Files.createDirectories(file.getParent());
+            NbtIo.writeCompressed(record.tag(), tmp);
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            return true;
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] tribute visit: could not write {}: {}", file, e.toString());
+            return false;
+        }
+    }
+
+    /** Whether {@code player} has any record waiting. */
+    boolean hasAny(UUID player) {
+        return list().stream().anyMatch(f -> name(f).startsWith(player + ".") && name(f).endsWith(SUFFIX));
+    }
+
+    /** Whether a record, waiting or already put back, holds what {@code player} carried in {@code world}. */
+    boolean holdsItemsFrom(UUID player, String world) {
+        return list().stream().filter(f -> name(f).endsWith(SUFFIX) || name(f).endsWith(RESTORED))
+            .flatMap(f -> readFile(f).stream())
+            .anyMatch(r -> r.player().equals(player) && r.visit().world().equals(world));
+    }
+
+    /** {@code player}'s record under {@code key}. One that does not read is moved aside. */
+    Optional<TributeVisitRecord> read(UUID player, String key) {
+        Path file = file(player, key);
+        if (!TributeRoomKeys.isKey(key) || !Files.isRegularFile(file)) return Optional.empty();
+        Optional<TributeVisitRecord> record = readFile(file).filter(r -> r.player().equals(player) && r.key().equals(key));
+        if (record.isEmpty()) setAside(player, key, "it does not read");
+        return record;
+    }
+
+    /** The visit ended cleanly: nothing is left to put back. */
+    void delete(UUID player, String key) {
+        try {
+            Files.deleteIfExists(file(player, key));
+        } catch (IOException e) {
+            LOGGER.warn("[DungeonTrain] tribute visit: could not delete {}: {}", file(player, key), e.toString());
+        }
+    }
+
+    /** {@code record} was put back into another world. False when it could not be marked so. */
+    boolean markRestored(TributeVisitRecord record) {
+        Path file = file(record.player(), record.key());
+        try {
+            if (record.visit().levelId().isEmpty()) Files.deleteIfExists(file);
+            else Files.move(file, dir().resolve(record.id() + RESTORED), StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } catch (IOException e) {
+            LOGGER.warn("[DungeonTrain] tribute visit: could not mark {} as restored: {}", file, e.toString());
+            return false;
+        }
+    }
+
+    /** Keep the record, but never put it back. */
+    void setAside(UUID player, String key, String why) {
+        Path file = file(player, key);
+        Path to = file.resolveSibling(player + "." + key + "." + System.currentTimeMillis() + UNUSED);
+        LOGGER.warn("[DungeonTrain] tribute visit: not restoring {} ({}); kept as {}", file.getFileName(), why, to.getFileName());
+        try {
+            Files.move(file, to);
+        } catch (IOException e) {
+            LOGGER.warn("[DungeonTrain] tribute visit: could not move {} aside: {}", file, e.toString());
+        }
+    }
+
+    /**
+     * The save folders of singleplayer worlds that crashed mid-visit. What was in the room is in the record
+     * (or already put back), so opening one again would hold it all a second time.
+     */
+    public Set<String> crashedLevelIds() {
+        Set<String> out = new HashSet<>();
+        for (Path file : list()) {
+            if (!name(file).endsWith(SUFFIX) && !name(file).endsWith(RESTORED)) continue;
+            readFile(file).map(r -> r.visit().levelId()).filter(id -> !id.isEmpty()).ifPresent(out::add);
+        }
+        return out;
+    }
+
+    /** Drop every {@code .restored} record whose world is no longer under {@code savesDir}. */
+    public void forgetGoneWorlds(Path savesDir) {
+        for (Path file : list()) {
+            if (!name(file).endsWith(RESTORED)) continue;
+            String level = readFile(file).map(r -> r.visit().levelId()).orElse("");
+            if (level.isEmpty() || Files.exists(savesDir.resolve(level))) continue;
+            try {
+                Files.deleteIfExists(file);
+            } catch (IOException e) {
+                LOGGER.warn("[DungeonTrain] tribute visit: could not delete {}: {}", file, e.toString());
+            }
+        }
+    }
+
+    private static Optional<TributeVisitRecord> readFile(Path file) {
+        try {
+            return Optional.ofNullable(TributeVisitRecord.decode(NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap())));
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] tribute visit: could not read {}: {}", file, e.toString());
+            return Optional.empty();
+        }
+    }
+
+    private List<Path> list() {
+        if (!Files.isDirectory(dir())) return List.of();
+        try (Stream<Path> files = Files.list(dir())) {
+            return files.filter(Files::isRegularFile).toList();
+        } catch (IOException e) {
+            LOGGER.warn("[DungeonTrain] tribute visit: could not list {}: {}", dir(), e.toString());
+            return List.of();
+        }
+    }
+
+    private static String name(Path file) {
+        return file.getFileName().toString();
+    }
+}

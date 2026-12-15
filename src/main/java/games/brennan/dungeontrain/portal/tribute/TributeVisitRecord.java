@@ -1,0 +1,142 @@
+package games.brennan.dungeontrain.portal.tribute;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Everything a crash in the tribute room could pull apart, as it stood at one moment: what the player
+ * carries, their Ender Chest, their Tribute Chest and the room. Each of those reaches disk on its own
+ * schedule, so after a crash they can disagree, and an item is lost or doubled. Putting all four back
+ * from one record cannot do either.
+ *
+ * <p>Immutable. The room is stored as what differs from the saved room ({@link TributeRoomDelta}), or
+ * whole when it was never saved. {@link #chestBefore} is what the Ender Chest file held before this
+ * record: a crash between the two writes leaves it there, and any other contents mean the chest was used
+ * somewhere else since ({@link #knowsChest}).</p>
+ */
+public record TributeVisitRecord(CompoundTag tag) {
+
+    static final int VERSION = 1;
+
+    /** What tells two records of the same state apart, and so does not make a new one worth writing. */
+    private static final List<String> NOT_CONTENT = List.of("id", "chestBefore", "target");
+
+    /** Where and how the visit began, for a visit stood again in the same world. */
+    public record Visit(String world, String levelId, String deathDim, double x, double y, double z, int gameMode) {}
+
+    public static TributeVisitRecord of(UUID player, String key, String slot, Visit visit, CompoundTag carried,
+                                        ListTag kit, ListTag chest, ListTag chestBefore, ListTag tributeChest,
+                                        CompoundTag room) {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("v", VERSION);
+        tag.putString("id", UUID.randomUUID().toString());
+        tag.putUUID("player", player);
+        tag.putString("key", key);
+        tag.putString("slot", slot);
+        CompoundTag at = new CompoundTag();
+        at.putString("world", visit.world());
+        at.putString("level", visit.levelId());
+        at.putString("dim", visit.deathDim());
+        at.putDouble("x", visit.x());
+        at.putDouble("y", visit.y());
+        at.putDouble("z", visit.z());
+        at.putInt("mode", visit.gameMode());
+        tag.put("visit", at);
+        tag.put("carried", carried.copy());
+        tag.put("kit", kit.copy());
+        tag.put("chest", chest.copy());
+        tag.put("chestBefore", chestBefore.copy());
+        tag.put("tribute", tributeChest.copy());
+        tag.put("room", room.copy());
+        return new TributeVisitRecord(tag);
+    }
+
+    /** Null for a tag that is not a record this build reads. */
+    @Nullable
+    public static TributeVisitRecord decode(CompoundTag tag) {
+        if (tag.getInt("v") != VERSION || !tag.hasUUID("player") || tag.getString("id").isEmpty()) return null;
+        for (String part : List.of("visit", "carried", "room")) {
+            if (!tag.contains(part, Tag.TAG_COMPOUND)) return null;
+        }
+        for (String part : List.of("kit", "chest", "chestBefore", "tribute")) {
+            if (!tag.contains(part, Tag.TAG_LIST)) return null;
+        }
+        return new TributeVisitRecord(tag);
+    }
+
+    public String id() {
+        return tag.getString("id");
+    }
+
+    public UUID player() {
+        return tag.getUUID("player");
+    }
+
+    /** The tribute room key ({@link TributeRoomKeys}) the visit was under. */
+    public String key() {
+        return tag.getString("key");
+    }
+
+    /** The Ender Chest slot the live chest stood for. */
+    public String slot() {
+        return tag.getString("slot");
+    }
+
+    public Visit visit() {
+        CompoundTag at = tag.getCompound("visit");
+        return new Visit(at.getString("world"), at.getString("level"), at.getString("dim"),
+            at.getDouble("x"), at.getDouble("y"), at.getDouble("z"), at.getInt("mode"));
+    }
+
+    public CompoundTag carried() {
+        return tag.getCompound("carried").copy();
+    }
+
+    /** The copies of their drops the room handed them: never theirs to keep past the visit. */
+    public ListTag kit() {
+        return tag.getList("kit", Tag.TAG_COMPOUND).copy();
+    }
+
+    public ListTag chest() {
+        return tag.getList("chest", Tag.TAG_COMPOUND).copy();
+    }
+
+    public ListTag tributeChest() {
+        return tag.getList("tribute", Tag.TAG_COMPOUND).copy();
+    }
+
+    /** See {@link TributeVisitRoom}. */
+    public CompoundTag room() {
+        return tag.getCompound("room").copy();
+    }
+
+    /** This record, noting the Ender Chest a restore is about to write, so one cut short can be told and finished. */
+    public TributeVisitRecord withTarget(ListTag target) {
+        CompoundTag next = tag.copy();
+        next.put("target", target.copy());
+        return new TributeVisitRecord(next);
+    }
+
+    /** Whether {@code onDisk} is a state this visit left the Ender Chest file in, so it may be written over. */
+    public boolean knowsChest(ListTag onDisk) {
+        return onDisk.equals(tag.getList("chest", Tag.TAG_COMPOUND))
+            || onDisk.equals(tag.getList("chestBefore", Tag.TAG_COMPOUND))
+            || tag.contains("target", Tag.TAG_LIST) && onDisk.equals(tag.getList("target", Tag.TAG_COMPOUND));
+    }
+
+    /** Whether {@code other} holds exactly the same state, so writing it again would save nothing. */
+    public boolean sameState(@Nullable TributeVisitRecord other) {
+        return other != null && content(tag).equals(content(other.tag));
+    }
+
+    private static CompoundTag content(CompoundTag tag) {
+        CompoundTag out = tag.copy();
+        NOT_CONTENT.forEach(out::remove);
+        return out;
+    }
+}
