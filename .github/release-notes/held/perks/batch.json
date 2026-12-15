@@ -187,7 +187,8 @@
     3365,
     3366,
     3367,
-    3368
+    3368,
+    3371
   ],
   "entries": [
     "alchemist-perks",
@@ -374,6 +375,7 @@
     "throwables-clay-brick-skull",
     "convert-mob-no-teleport",
     "tribute-room-always-both-chests",
-    "throwables-screen-ender-pearl"
+    "throwables-screen-ender-pearl",
+    "eating-speed-replaces-sprint-hunger"
   ]
 }
