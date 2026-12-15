@@ -6917,6 +6917,7 @@
   "gui.dungeontrain.perks.classes": "Classes",
   "gui.dungeontrain.perks.classes.hide": "Ocultar classe",
   "gui.dungeontrain.perks.classes.hide_all": "Ocultar todas as classes",
+  "gui.dungeontrain.perks.classes.show_all": "Mostrar todas as classes",
   "gui.dungeontrain.perks.card.start": "Início",
   "gui.dungeontrain.perks.card.always_active": "Sempre ativa.",
   "gui.dungeontrain.perks.card.locked": "Bloqueada. Nível %s. Desbloquear custa %s.",
