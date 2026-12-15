@@ -514,7 +514,7 @@ final class PerkDetailsBar {
         PerkPane pane = comingSoon ? null : PerkPane.of(p.id());
         if (pane != null && paneShown()) {
             panes.render(g, font, pane, text.name(p), colour, PAD + STRIPE, width - PAD, top, CHIP_H, CHIP_PAD,
-                unlockOnly ? snap.unlockLevel(p.id()) : snap.points(p.id()), a, mouseX, mouseY);
+                unlockOnly ? snap.unlockLevel(p.id()) : snap.points(p.id()), !unlockOnly, a, mouseX, mouseY);
             return;
         }
         // top row: the name, the points graph across the row, then the class and tier
@@ -560,9 +560,10 @@ final class PerkDetailsBar {
         FootRowLayout.Placement foot = footPlacement(p, snap, stats, icons, aura, statPoints, x, footRight);
         boolean refused = refusalKey != null && p.id().equals(refusedFor) && net.minecraft.Util.getMillis() - refusedAt < REFUSAL_MS;
         int room = refused || foot.reasonAbove() ? max - 1 : max;
-        int shown = 0;
+        int shown = 0, lastLineW = 0;
         for (FormattedCharSequence l : font.split(Component.literal(text.descText(p)), mw)) {
             if (shown >= room) break;
+            lastLineW = font.width(l);
             g.drawString(font, l, x, dy + shown++ * LINE, (a << 24) | (SkyPalette.FG & 0xFFFFFF), false);
         }
         if (!p.point().isEmpty()) {
@@ -571,9 +572,15 @@ final class PerkDetailsBar {
                 g.drawString(font, l, x, dy + shown++ * LINE, (a << 24) | (SkyPalette.MUTED & 0xFFFFFF), false);
             }
         }
-        if (aura != null && !unlockOnly && AuraChips.hasDraws(aura) && shown < room) {
-            String hint = font.plainSubstrByWidth(AuraChips.hint(aura).getString(), mw);
-            g.drawString(font, hint, x, dy + shown++ * LINE, (a << 24) | (SkyPalette.MUTED & 0xFFFFFF), false);
+        if (aura != null && !unlockOnly && AuraChips.hasDraws(aura)) {
+            String hint = AuraChips.hint(aura).getString();
+            int hintColour = (a << 24) | (SkyPalette.MUTED & 0xFFFFFF), after = x + lastLineW + CHIP_GAP * 2;
+            if (shown < room) {
+                g.drawString(font, font.plainSubstrByWidth(hint, mw), x, dy + shown++ * LINE, hintColour, false);
+            } else if (shown > 0 && after + font.width(hint) <= contentRight) {
+                // no row of its own: after the description, where that leaves room
+                g.drawString(font, hint, after, dy + (shown - 1) * LINE, hintColour, false);
+            }
         }
         if (refused) {
             String why = font.plainSubstrByWidth(Component.translatable(refusalKey).getString(), mw);
@@ -643,7 +650,9 @@ final class PerkDetailsBar {
         }
         if (aura != null) {
             full = Math.max(full, AuraChips.fullWidth(font, aura, points, preview, !unlockOnly, CHIP_PAD, CHIP_GAP));
-            min = Math.max(min, AuraChips.minWidth(font, aura, points, !unlockOnly, CHIP_PAD, CHIP_GAP));
+            // the chips are also its switches, so the line goes above them rather than squeeze them small
+            min = Math.max(Math.max(min, AuraChips.minWidth(font, aura, points, !unlockOnly, CHIP_PAD, CHIP_GAP)),
+                (int) (full * AuraChips.PREFER_SCALE));
         }
         return FootRowLayout.place(x, right, width, full, Math.min(min, full), reasonW, CHIP_GAP);
     }

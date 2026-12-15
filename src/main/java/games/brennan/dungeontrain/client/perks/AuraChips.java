@@ -34,7 +34,7 @@ final class AuraChips {
     private static final int OFF = 0x7A7A86, SUB = 0x9AA0B8;
     private static final float MIN_SCALE = 0.5F;
     /** Shrinking below this first switches the chips to their short form. */
-    private static final float PREFER_SCALE = 0.85F;
+    static final float PREFER_SCALE = 0.85F;
 
     /** Where each chip was last drawn, for clicks. */
     private record Hit(float x0, float y0, float x1, float y1, ResourceLocation effect) {}
@@ -182,7 +182,7 @@ final class AuraChips {
         return lowest == Integer.MAX_VALUE ? 2 : lowest + 1;
     }
 
-    private static String name(ResourceLocation id, int level, AuraDef def) {
+    static String name(ResourceLocation id, int level, AuraDef def) {
         MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(id);
         String base = effect == null ? id.getPath() : Component.translatable(effect.getDescriptionId()).getString();
         if (level <= 1 || def.noLevels().contains(id)) return base;

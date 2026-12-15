@@ -1,5 +1,8 @@
 package games.brennan.dungeontrain.client.perks;
 
+import games.brennan.dungeontrain.perks.effects.crafter.CrafterPerks;
+import games.brennan.dungeontrain.perks.effects.knight.DebuffAura;
+import games.brennan.dungeontrain.perks.effects.lover.LoverPerkIds;
 import games.brennan.dungeontrain.perks.effects.trader.PersuadeEnemy;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks;
 import net.minecraft.client.gui.Font;
@@ -14,8 +17,9 @@ import java.util.Map;
  */
 interface PerkPane {
 
-    /** The space a screen draws in: between {@code x} and {@code right}, below {@code top}, with Back starting at {@code backX}. */
-    record Area(int x, int right, int top, int backX) {}
+    /** The space a screen draws in: between {@code x} and {@code right}, below {@code top}, with Back starting at {@code backX}.
+     *  {@code thisLife} is false on the death menu, whose points are the next life's. */
+    record Area(int x, int right, int top, int backX, boolean thisLife) {}
 
     /** The word on the card's button. */
     Component label();
@@ -34,7 +38,12 @@ interface PerkPane {
     final class Panes {
         private static final Map<String, PerkPane> BY_PERK = Map.of(
             PersuadeEnemy.ID, new PersuadeGiftsPane(),
-            WarlockPerks.THROWABLES, new ThrowablesPane());
+            WarlockPerks.THROWABLES, new ThrowablesPane(),
+            CrafterPerks.ENCHANT_MAX, new EnchantGroupsPane(true),
+            CrafterPerks.ENCHANT_BONUS, new EnchantGroupsPane(false),
+            LoverPerkIds.GOOD_GIFTER, new GoodGifterPane(),
+            LoverPerkIds.AURA, new AuraPane(LoverPerkIds.AURA, "buffs"),
+            DebuffAura.ID, new AuraPane(DebuffAura.ID, "debuffs"));
 
         private Panes() {}
     }

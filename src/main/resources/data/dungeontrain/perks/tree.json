@@ -345,7 +345,7 @@
    "id": "enchant-max",
    "cls": "c6",
    "name": "Enchant Max",
-   "desc": "Enchantments can roll past their max: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, each step opening more enchantment groups.",
+   "desc": "Enchantments can roll past their max: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, each rank in between raising more enchantment groups.",
    "x": 323.3,
    "y": 682.7,
    "at3d": [
@@ -359,7 +359,7 @@
    "id": "enchant-bonus",
    "cls": "c6",
    "name": "Enchant Bonus",
-   "desc": "Worn and held gear acts higher on enchantments it has: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, across more enchantment groups.",
+   "desc": "Worn and held gear acts higher on enchantments it has: +1 at rank 1, +2 at rank 2, +3 at rank 4, +4 at rank 7, each rank in between raising more enchantment groups.",
    "x": 470.6,
    "y": 685.8,
    "at3d": [

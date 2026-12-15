@@ -9,7 +9,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.List;
@@ -40,7 +39,7 @@ final class ThrowablesPane implements PerkPane {
 
     @Override
     public void icon(GuiGraphics g, int x, int y, int size, long nowMs, int a) {
-        item(g, THROWS.get((int) (nowMs / CYCLE_MS % THROWS.size())).item(), x, y, size);
+        PaneCells.item(THROWS.get((int) (nowMs / CYCLE_MS % THROWS.size())).item()).draw(g, x, y, size, true, a);
     }
 
     /** What a throw does beyond its damage, as one number at {@code points}. */
@@ -70,7 +69,7 @@ final class ThrowablesPane implements PerkPane {
         for (int i = 0; i < THROWS.size(); i++) {
             Throw t = THROWS.get(i);
             int cx = left + cell * i + cell / 2;
-            item(g, t.item(), cx - size / 2, top + 2 + (ICON - size) / 2, size);
+            PaneCells.item(t.item()).draw(g, cx - size / 2, top + 2 + (ICON - size) / 2, size, true, a);
             Component does = Component.translatable(KEY + "." + t.kind().name().toLowerCase(java.util.Locale.ROOT));
             fitted(g, cx, top + 35, cell - COLUMN_GAP, font.width(does), () -> g.drawString(font, does, 0, 0, fg, false));
             PerkStats.Value amount = amount(t.kind(), at);
@@ -82,18 +81,6 @@ final class ThrowablesPane implements PerkPane {
     /** Draws {@code w} wide content centred on {@code cx}, shrunk when it is wider than {@code room}. */
     private static void fitted(GuiGraphics g, int cx, int y, int room, int w, Runnable content) {
         float scale = w <= room ? 1F : Math.max(0.1F, room / (float) w);
-        g.pose().pushPose();
-        g.pose().translate(cx - w * scale / 2F, y + 4 * (1F - scale), 0);
-        g.pose().scale(scale, scale, 1F);
-        content.run();
-        g.pose().popPose();
-    }
-
-    private static void item(GuiGraphics g, Item item, int x, int y, int size) {
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        g.pose().scale(size / 16F, size / 16F, 1F);
-        g.renderItem(new ItemStack(item), 0, 0);
-        g.pose().popPose();
+        PaneCells.fit(g, cx - w * scale / 2F, y + 4 * (1F - scale), scale, content);
     }
 }
