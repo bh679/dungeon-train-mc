@@ -184,10 +184,10 @@
    "lift": -139.5,
    "at3d": null
   },
-  "sprint-hunger": {
+  "cooking-time": {
    "x": 267.5,
    "y": 532.4,
-   "lift": -79.8,
+   "lift": -86.1,
    "at3d": null
   },
   "wind-resistance": {
@@ -278,12 +278,6 @@
    "x": 601,
    "y": 582.6,
    "lift": 162.6,
-   "at3d": null
-  },
-  "cooking-time": {
-   "x": 420.9,
-   "y": 588.1,
-   "lift": 93.4,
    "at3d": null
   },
   "cook-time": {

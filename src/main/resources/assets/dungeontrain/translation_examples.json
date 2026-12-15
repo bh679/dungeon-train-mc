@@ -18820,6 +18820,60 @@
       ]
     }
   },
+  "tooltip.dungeontrain.throw.ender_pearl": {
+    "1": {
+      "label": "the most health a mob can have left for the pearl to swap with it, with its heart",
+      "examples": [
+        "2 ♥",
+        "20 ♥"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.snowball": {
+    "1": {
+      "label": "how long the snowball freezes what it hits, with its unit",
+      "examples": [
+        "2s",
+        "3.5s"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.slimeball": {
+    "1": {
+      "label": "how long the slimeball slows what it hits, with its unit",
+      "examples": [
+        "2s",
+        "3.5s"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.magma_cream": {
+    "1": {
+      "label": "how long the magma cream sets fire to what it hits, with its unit",
+      "examples": [
+        "2s",
+        "3.5s"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.fire_charge": {
+    "1": {
+      "label": "how strong the explosion is (a block of TNT is 4)",
+      "examples": [
+        "1",
+        "2.5"
+      ]
+    }
+  },
+  "tooltip.dungeontrain.throw.egg": {
+    "1": {
+      "label": "the chance, in percent, that the egg turns a zombie into a chicken",
+      "examples": [
+        "20",
+        "38"
+      ]
+    }
+  },
   "tooltip.dungeontrain.perk_damage": {
     "1": {
       "label": "the extra attack damage the player's perks add to every hit",
@@ -19499,6 +19553,14 @@
       "examples": [
         "1.5",
         "4"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.swap": {
+    "1": {
+      "label": "a number of hearts",
+      "examples": [
+        "6"
       ]
     }
   },
