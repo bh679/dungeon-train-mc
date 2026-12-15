@@ -1,11 +1,9 @@
 package games.brennan.dungeontrain.client.perks;
 
-import games.brennan.dungeontrain.perks.effects.trader.PersuadeEnemy;
 import games.brennan.dungeontrain.perks.effects.trader.PersuadeGifts;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -14,10 +12,9 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * Persuade Enemy's gifts menu: opened by the card's Gifts button, it takes the details' place in the bar
- * ({@link PerkDetailsBar}) with a face for each kind of enemy. Pointing at a face shows the items it takes.
+ * Persuade Enemy's second screen: a face for each kind of enemy. Pointing at a face shows the items it takes.
  */
-final class PersuadeGiftsPane {
+final class PersuadeGiftsPane implements PerkPane {
 
     static final int FACE = 16, CELL = 18;
     private static final int TOP_ROW = 17, ITEM = 18, TIP_PAD = 3;
@@ -26,42 +23,16 @@ final class PersuadeGiftsPane {
     private static final long PAGE_MS = 2000;
     private static final int MARK_BG = 0x3C4378, TIP_BG = 0x140A20, TIP_EDGE = 0x4A2A86;
 
-    private boolean open;
-    private FollowingChip.Hit buttonHit, backHit;
+    private static final long CYCLE_MS = 1000;
 
-    static boolean shows(String perkId) {
-        return PersuadeEnemy.ID.equals(perkId);
+    @Override
+    public Component label() {
+        return Component.translatable("gui.dungeontrain.perks.gifts");
     }
 
-    boolean isOpen() {
-        return open;
-    }
-
-    /** Back to the details. Returns whether the menu was open. */
-    boolean close() {
-        boolean was = open;
-        open = false;
-        backHit = null;
-        return was;
-    }
-
-    /** The card's Gifts button, where it fits before {@code right}. */
-    void renderButton(GuiGraphics g, Font font, int x, int y, int right, int h, int pad, int a, double mx, double my) {
-        buttonHit = FollowingChip.draw(g, font, Component.translatable("gui.dungeontrain.perks.gifts"), x, y, right, h, pad, a, mx, my);
-    }
-
-    /** The button was not drawn this frame, so nothing there takes a click. */
-    void hideButton() {
-        buttonHit = null;
-    }
-
-    /** A click on Gifts or Back. Returns true when it acted. */
-    boolean click(double mx, double my) {
-        FollowingChip.Hit hit = open ? backHit : buttonHit;
-        if (hit == null || !hit.contains(mx, my)) return false;
-        if (!close()) open = true;
-        buttonHit = null;
-        return true;
+    @Override
+    public void icon(GuiGraphics g, int x, int y, int size, long nowMs, int a) {
+        MobFaces.draw(g, MobFaces.ALL.get((int) (nowMs / CYCLE_MS % MobFaces.ALL.size())), x, y, size, a / 255F);
     }
 
     /** Faces in each row across {@code room}: all of them, else split into even rows. */
@@ -71,12 +42,10 @@ final class PersuadeGiftsPane {
         return (count + rows - 1) / rows;
     }
 
-    /** The menu in the bar whose top is {@code top}, its content between {@code x} and {@code right}. */
-    void render(GuiGraphics g, Font font, String name, int colour, int x, int right, int top, int chipH, int pad, int a, double mx, double my) {
+    @Override
+    public void render(GuiGraphics g, Font font, String name, int colour, Area area, int points, int a, double mx, double my) {
+        int x = area.x(), right = area.right(), top = area.top();
         g.drawString(font, name, x, top + 5, (a << 24) | (colour & 0xFFFFFF), true);
-        Component back = CommonComponents.GUI_BACK;
-        int backX = right - font.width(back) - pad * 2;
-        backHit = FollowingChip.draw(g, font, back, backX, top + 3, right, chipH, pad, a, mx, my);
 
         List<MobFaces.Face> faces = MobFaces.ALL;
         int columns = columns(faces.size(), right - x);
