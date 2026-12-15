@@ -186,6 +186,7 @@
     3357,
     3365,
     3366,
+    3367,
     3369
   ],
   "entries": [
@@ -372,6 +373,7 @@
     "throwables-pearl-swap-range",
     "throwables-clay-brick-skull",
     "convert-mob-no-teleport",
+    "tribute-room-always-both-chests",
     "perks-more-second-screens"
   ]
 }
