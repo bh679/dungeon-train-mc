@@ -748,10 +748,10 @@
    "tier": 1
   },
   {
-   "id": "teleport-player",
+   "id": "summon-mob",
    "cls": "cwarlock",
-   "name": "Teleport Player",
-   "desc": "Call an online player (they accept) or a PlayerMob you met this life to you. Cooldown 5 min, 10% shorter per rank.",
+   "name": "Summon Mob",
+   "desc": "Place a mob or player head to summon it as your minion. One at once per rank.",
    "x": 581.1,
    "y": 365.0,
    "at3d": [
@@ -1301,7 +1301,7 @@
   },
   {
    "a": "throwables",
-   "b": "teleport-player",
+   "b": "summon-mob",
    "kind": "req",
    "oneWay": false
   },
@@ -1312,7 +1312,7 @@
    "oneWay": true
   },
   {
-   "a": "teleport-player",
+   "a": "summon-mob",
    "b": "friendliness",
    "kind": "req",
    "oneWay": true
@@ -1324,7 +1324,7 @@
    "oneWay": false
   },
   {
-   "a": "teleport-player",
+   "a": "summon-mob",
    "b": "convert-mob",
    "kind": "req",
    "oneWay": true

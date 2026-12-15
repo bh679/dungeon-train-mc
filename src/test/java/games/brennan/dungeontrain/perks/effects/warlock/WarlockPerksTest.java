@@ -14,7 +14,7 @@ class WarlockPerksTest {
         assertEquals(0, WarlockPerks.throwEffectTicks(0));
         assertEquals(0f, WarlockPerks.throwBlastPower(0));
         assertEquals(0.0, WarlockPerks.eggChancePercent(0, 20f));
-        assertEquals(0, WarlockPerks.teleportCooldownTicks(0));
+        assertEquals(0, WarlockPerks.minionLimit(0));
         assertEquals(0f, WarlockPerks.lightningDamage(0));
         assertEquals(0f, WarlockPerks.lightningCost(0));
         assertEquals(0, WarlockPerks.convertTicks(0));
@@ -109,23 +109,9 @@ class WarlockPerksTest {
     }
 
     @Test
-    void teleportCooldownFallsTenPercentAPointAndNeverReachesZero() {
-        assertEquals(300 * 20, WarlockPerks.teleportCooldownTicks(1));
-        assertEquals(270 * 20, WarlockPerks.teleportCooldownTicks(2));
-        assertEquals(243 * 20, WarlockPerks.teleportCooldownTicks(3));
-        assertEquals(197 * 20, WarlockPerks.teleportCooldownTicks(5));
-        assertEquals(116 * 20, WarlockPerks.teleportCooldownTicks(10));
-        assertEquals(41 * 20, WarlockPerks.teleportCooldownTicks(20));
-        assertEquals(20, WarlockPerks.teleportCooldownTicks(1000));
-    }
-
-    @Test
-    void playerMobsComeWhenTheyLikeYouOtherwiseByFriendliness() {
-        assertEquals(100, WarlockPerks.playerMobAcceptPercent(true, 0));
-        assertEquals(0, WarlockPerks.playerMobAcceptPercent(false, 0));
-        assertEquals(40, WarlockPerks.playerMobAcceptPercent(false, 4));
-        assertEquals(100, WarlockPerks.playerMobAcceptPercent(false, 10));
-        assertEquals(100, WarlockPerks.playerMobAcceptPercent(false, 99));
+    void oneMinionAPoint() {
+        for (int r = 1; r <= 100; r++) assertEquals(r, WarlockPerks.minionLimit(r));
+        assertEquals(0, WarlockPerks.minionLimit(-1));
     }
 
     @Test

@@ -80,7 +80,7 @@ public final class PerkEffectIcons {
         m.put("drift-gift-repaid", "minecraft:hopper");
         // Warlock
         m.put("throwables", "minecraft:snowball");
-        m.put("teleport-player", "minecraft:ender_pearl");
+        m.put("summon-mob", "minecraft:zombie_head");
         m.put("summon-lightning", "minecraft:lightning_rod");
         m.put("convert-mob", "minecraft:creeper_head");
         // Alchemist

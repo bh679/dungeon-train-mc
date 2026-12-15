@@ -13,8 +13,8 @@ public final class WarlockPerks {
 
     /** Tier 1: thrown snowballs, eggs, wind charges, slimeballs, magma cream and fire charges hurt and hinder. */
     public static final String THROWABLES = "throwables";
-    /** Tier 2: call a player or a PlayerMob met this life to you. */
-    public static final String TELEPORT_PLAYER = "teleport-player";
+    /** Tier 2: place a mob or player head to summon it as a minion that follows and fights for you. */
+    public static final String SUMMON_MOB = "summon-mob";
     /** Tier 3, "Sacrificial Lightning": look at a mob and attack with an empty hand to strike it with lightning, paid in health. */
     public static final String SUMMON_LIGHTNING = "summon-lightning";
     /** Tier 3: sneak and right-click a hostile mob with an empty hand to turn it to your side for a while. */
@@ -29,7 +29,6 @@ public final class WarlockPerks {
     static final double EGG_CHANCE_PER_POINT = 0.1;
     /** The health the menu's chicken chance is shown against: a full zombie. */
     public static final float EGG_CHANCE_SHOWN_HEALTH = 20f;
-    static final int TELEPORT_COOLDOWN_SECONDS = 300;
     static final double COOLDOWN_FALLOFF = 0.9;
     static final double CONVERT_SECONDS = 15.0;
     static final double CONVERT_COOLDOWN_SECONDS = 120.0;
@@ -60,13 +59,13 @@ public final class WarlockPerks {
 
     /** Marks the built Warlock perks and registers their menu stats. */
     public static void declare() {
-        BuiltPerks.markBuilt(THROWABLES, TELEPORT_PLAYER, SUMMON_LIGHTNING, CONVERT_MOB);
+        BuiltPerks.markBuilt(THROWABLES, SUMMON_MOB, SUMMON_LIGHTNING, CONVERT_MOB);
         PerkStats.registerStepped(THROWABLES, "damage", r -> PerkStats.num(throwDamage(r), Unit.HEARTS));
         PerkStats.register(THROWABLES, "duration", r -> PerkStats.num(throwEffectTicks(r) / 20.0, Unit.SECONDS));
         PerkStats.registerStepped(THROWABLES, "blast", r -> PerkStats.num(throwBlastPower(r), Unit.PLAIN));
         PerkStats.register(THROWABLES, "egg_chance",
             r -> PerkStats.num(eggChancePercent(r, EGG_CHANCE_SHOWN_HEALTH), Unit.PERCENT));
-        PerkStats.register(TELEPORT_PLAYER, "cooldown", r -> PerkStats.num(teleportCooldownTicks(r) / 20.0, Unit.SECONDS));
+        PerkStats.register(SUMMON_MOB, "mobs", r -> PerkStats.num(minionLimit(r), Unit.PLAIN));
         PerkStats.register(SUMMON_LIGHTNING, "damage", r -> PerkStats.num(lightningDamage(r), Unit.HEARTS));
         PerkStats.registerStepped(SUMMON_LIGHTNING, "cost", r -> PerkStats.num(lightningCost(r), Unit.HEARTS));
         PerkStats.registerStepped(SUMMON_LIGHTNING, "cost_chance", r -> lightningCostPercent(r) >= 100.0 ? null
@@ -158,22 +157,11 @@ public final class WarlockPerks {
         };
     }
 
-    // ---- Teleport Player ------------------------------------------------------------------------
+    // ---- Summon Mob -----------------------------------------------------------------------------
 
-    /** Cooldown after a call, in ticks: 300 s, 10% less a point, whole seconds, never under 1 s. */
-    public static int teleportCooldownTicks(int rank) {
-        if (rank <= 0) return 0;
-        long seconds = Math.round(TELEPORT_COOLDOWN_SECONDS * Math.pow(COOLDOWN_FALLOFF, rank - 1));
-        return (int) Math.max(1, seconds) * 20;
-    }
-
-    /**
-     * The chance, in percent, that a PlayerMob answers a call: always when it likes you (its reaction to
-     * you is a greeting), otherwise 10% per point of its friendliness trait (0 to 10).
-     */
-    public static int playerMobAcceptPercent(boolean likesYou, int friendliness) {
-        if (likesYou) return 100;
-        return Math.max(0, Math.min(10, friendliness)) * 10;
+    /** How many minions a player can have at once: one per point. */
+    public static int minionLimit(int rank) {
+        return Math.max(0, rank);
     }
 
     // ---- Summon Lightning -----------------------------------------------------------------------

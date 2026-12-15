@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.train;
 
 import com.mojang.logging.LogUtils;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import games.brennan.dungeontrain.perks.effects.warlock.minion.Minions;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.sable.SableEntityCarry;
 import games.brennan.dungeontrain.world.PendingPets;
@@ -80,10 +81,11 @@ public final class CarriagePets {
 
     // ---- entity reads ----
 
-    /** The owner of a tamed entity, or null for anything wild or unownable. */
+    /** The owner of a tamed entity or a summoned minion, or null for anything wild or unownable. */
     @Nullable
     public static UUID ownerOf(Entity entity) {
-        return entity instanceof OwnableEntity pet ? pet.getOwnerUUID() : null;
+        if (entity instanceof OwnableEntity pet) return pet.getOwnerUUID();
+        return Minions.ownerOf(entity);
     }
 
     /**
@@ -92,7 +94,7 @@ public final class CarriagePets {
      * teleports them, so neither does a carriage unloading under them.
      */
     public static boolean isSitting(Entity entity) {
-        return staysPut(ownerOf(entity) != null, entity instanceof TamableAnimal,
+        return staysPut(ownerOf(entity) != null, entity instanceof TamableAnimal || Minions.isMinion(entity),
                 entity instanceof TamableAnimal tamable && tamable.isOrderedToSit());
     }
 
@@ -102,9 +104,9 @@ public final class CarriagePets {
         return owned;
     }
 
-    /** An owned pet that follows its owner when not sitting (dogs, cats, parrots), not a horse. */
+    /** An owned pet that follows its owner when not sitting (dogs, cats, parrots) or a minion, not a horse. */
     public static boolean followsOwner(Entity entity) {
-        return entity instanceof TamableAnimal && ownerOf(entity) != null;
+        return Minions.isMinion(entity) || entity instanceof TamableAnimal && ownerOf(entity) != null;
     }
 
     /** An owned pet ordered to sit — it stays with its carriage. */
@@ -274,8 +276,18 @@ public final class CarriagePets {
     }
 
     /** Standing on a carriage deck: their feet are on something a main-level block scan can't see. */
-    static boolean ridingDeck(ServerPlayer owner) {
+    public static boolean ridingDeck(ServerPlayer owner) {
         return !owner.isSpectator() && SableEntityCarry.carrier(owner) != null;
+    }
+
+    /** Moves a follower to {@code owner}, across dimensions too. For the routine catching-up of a minion, so unlogged. */
+    public static boolean bringTo(Entity follower, ServerPlayer owner) {
+        SableEntityCarry.shed(follower);
+        follower.setDeltaMovement(Vec3.ZERO);
+        follower.resetFallDistance();
+        if (follower instanceof Mob mob) mob.getNavigation().stop();
+        Vec3 at = landingNear(owner);
+        return follower.teleportTo(owner.serverLevel(), at.x, at.y, at.z, Set.of(), follower.getYRot(), follower.getXRot());
     }
 
     static void sendHome(Entity pet, ServerPlayer owner, String from) {
@@ -312,7 +324,7 @@ public final class CarriagePets {
      * Where a pet lands beside {@code owner}: at their feet when they stand on something, otherwise on
      * the first ground below them. A pet dropped at a flying owner's position falls to its death.
      */
-    static Vec3 landingNear(ServerPlayer owner) {
+    public static Vec3 landingNear(ServerPlayer owner) {
         if (owner.onGround() && !owner.isSpectator()) return owner.position();
         // A carriage deck is not a world block, so the scan below would fall straight through it to
         // the track bed. An owner riding one is standing on it: put the pet at their feet.

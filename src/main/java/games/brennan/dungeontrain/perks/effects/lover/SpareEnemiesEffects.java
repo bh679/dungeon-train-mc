@@ -78,7 +78,7 @@ public final class SpareEnemiesEffects {
     /** Hostile, not a boss, not a PlayerMob or Echo, not already spared. */
     static boolean canSpare(Mob mob) {
         if (!(mob instanceof Enemy) || !mob.isAlive()) return false;
-        if (mob instanceof PlayerMobEntity) return false;
+        if (mob instanceof PlayerMobEntity || games.brennan.dungeontrain.perks.effects.warlock.minion.Minions.isMinion(mob)) return false;
         if (mob.getType().is(Tags.EntityTypes.BOSSES) || mob.getType() == EntityType.WARDEN
             || mob.getType() == EntityType.ELDER_GUARDIAN) return false;
         return !isSpared(mob);

@@ -337,7 +337,7 @@
    "lift": 138.6,
    "at3d": null
   },
-  "teleport-player": {
+  "summon-mob": {
    "x": 670.7,
    "y": 401.4,
    "lift": 268.5,

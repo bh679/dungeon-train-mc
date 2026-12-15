@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.PerkAttributeModifiers;
 import games.brennan.dungeontrain.perks.Perks;
+import games.brennan.dungeontrain.perks.effects.warlock.minion.Minions;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -108,7 +109,7 @@ public final class ConvertMobEvents {
             && Perks.rank(player, WarlockPerks.CONVERT_MOB) > 0;
     }
 
-    /** Not a boss, a boss-bar mob, a raid captain, a PlayerMob or someone's pet. */
+    /** Not a boss, a boss-bar mob, a raid captain, a PlayerMob or someone's pet or minion. */
     static boolean convertible(Mob mob) {
         if (mob.getType().is(Tags.EntityTypes.BOSSES)) return false;
         if (BossBarMobs.hasBossBar(mob)) return false;
@@ -116,7 +117,7 @@ public final class ConvertMobEvents {
             return false;
         }
         if (mob instanceof Raider raider && raider.isCaptain()) return false;
-        if (mob instanceof PlayerMobEntity) return false;
+        if (mob instanceof PlayerMobEntity || Minions.isMinion(mob)) return false;
         return !(mob instanceof OwnableEntity owned && owned.getOwnerUUID() != null);
     }
 
@@ -180,6 +181,13 @@ public final class ConvertMobEvents {
         if (after != before) mob.setHealth(Math.min(after, Math.max(Float.MIN_VALUE, fraction * after)));
     }
 
+    /** The player {@code entity} is converted to right now, or null. */
+    public static UUID ownerOf(Entity entity) {
+        if (entity.getServer() == null || !isConverted(entity, entity.getServer().overworld().getGameTime())) return null;
+        CompoundTag tag = entity.getPersistentData().getCompound(TAG);
+        return tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+    }
+
     /** True while {@code entity} fights for someone. */
     static boolean isConverted(Entity entity, long now) {
         CompoundTag tag = entity.getPersistentData().getCompound(TAG);
@@ -239,7 +247,7 @@ public final class ConvertMobEvents {
         LivingEntity best = null;
         double bestDist = Double.MAX_VALUE;
         for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range),
-                o -> o != mob && o.isAlive() && o instanceof Enemy && !isConverted(o, now))) {
+                o -> o != mob && o.isAlive() && o instanceof Enemy && !isConverted(o, now) && !Minions.isMinion(o))) {
             double d = mob.distanceToSqr(other);
             if (d < bestDist && d <= range * range) {
                 bestDist = d;
