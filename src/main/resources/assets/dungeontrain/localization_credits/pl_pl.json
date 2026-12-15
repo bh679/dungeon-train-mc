@@ -2,8 +2,8 @@
   "locale": "pl_pl",
   "name": "SI bez ludzkiej weryfikacji",
   "human_reviewed": false,
-  "total_keys": 7379,
-  "ai_authored": 7379,
-  "ai_unreviewed": 7379,
-  "counted_keys": 5294
+  "total_keys": 7376,
+  "ai_authored": 7376,
+  "ai_unreviewed": 7376,
+  "counted_keys": 5291
 }

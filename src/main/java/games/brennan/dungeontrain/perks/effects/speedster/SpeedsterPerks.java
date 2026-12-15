@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 /**
  * The Speedster class's tier 2/3 perks: ids and the pure maths behind each effect. Every function takes the
  * perk's rank (active points, 0 when the perk is not active) and returns a multiplier or impulse; rank 0 is
- * always vanilla. The hooks live in {@link SpeedsterEvents}, {@code mixin/PlayerSprintHungerMixin} and
+ * always vanilla. The hooks live in {@link SpeedsterEvents}, {@link EatingSpeed} and
  * {@code wind/WindPush} (and {@code wind/EndFrostbite}, where Wind Resistance also slows the End's frost).
  *
  * <p>Tuning constants are collected here so balancing is a one-file change.</p>
@@ -17,15 +17,18 @@ import net.minecraft.world.entity.player.Player;
 public final class SpeedsterPerks {
 
     public static final String HASTE = "haste";
-    public static final String SPRINT_HUNGER = "sprint-hunger";
+    /** Eating Speed. It keeps the id of Cooking Time, the Crafter perk it first replaced, so points carry over. */
+    public static final String EATING_SPEED = "cooking-time";
     public static final String SPRINT_SPEED = "sprint-speed";
     public static final String SPRINT_JUMP = "sprint-jump";
     public static final String WIND_RESISTANCE = "wind-resistance";
 
     /** Haste: extra mining speed per rank (vanilla Haste I is +20%). */
     public static final double HASTE_PER_RANK = 0.20;
-    /** Sprint Hunger: sprint exhaustion is multiplied by this once per rank (never free). */
-    public static final double SPRINT_HUNGER_KEEP_PER_RANK = 0.90;
+    /** Eating Speed: share of the use time rank 1 eats or drinks in. */
+    public static final double EAT_FIRST_RANK_SHARE = 0.80;
+    /** Eating Speed: each rank past the first keeps this share of the last rank's time. */
+    public static final double EAT_PER_RANK_KEEP = 0.88;
     /** Sprint Speed: extra sprint speed per rank, on top of vanilla's +30% sprint modifier. */
     public static final double SPRINT_SPEED_PER_RANK = 0.05;
     /** Sprint Jump: extra distance per rank, in blocks. */
@@ -43,9 +46,9 @@ public final class SpeedsterPerks {
 
     /** Marks the built Speedster perks and registers their menu stats. */
     public static void declare() {
-        BuiltPerks.markBuilt(HASTE, SPRINT_HUNGER, SPRINT_SPEED, SPRINT_JUMP, WIND_RESISTANCE);
+        BuiltPerks.markBuilt(HASTE, EATING_SPEED, SPRINT_SPEED, SPRINT_JUMP, WIND_RESISTANCE);
         PerkStats.register(HASTE, "mining", r -> PerkStats.num(hasteMultiplier(r), Unit.MULTIPLIER));
-        PerkStats.register(SPRINT_HUNGER, "sprint_hunger", r -> PerkStats.num(-(1.0 - sprintHungerFactor(r)) * 100, Unit.PERCENT));
+        PerkStats.register(EATING_SPEED, "eat_time", r -> PerkStats.num(eatShare(r) * 100.0, Unit.PERCENT));
         PerkStats.register(SPRINT_SPEED, "sprint_speed", r -> PerkStats.plus(sprintSpeedBonus(r) * 100, Unit.PERCENT));
         PerkStats.register(SPRINT_JUMP, "jump_distance", r -> PerkStats.plus(sprintJumpBlocks(r), Unit.BLOCKS));
         PerkStats.register(WIND_RESISTANCE, "wind_push", r -> PerkStats.num(-(1.0 - windFactor(r)) * 100, Unit.PERCENT));
@@ -59,9 +62,19 @@ public final class SpeedsterPerks {
         return 1.0 + HASTE_PER_RANK * clampRank(rank);
     }
 
-    /** Multiplier on the hunger sprinting costs: 0.9^rank (0.9, 0.81, … 0.35 at rank 10), never free. */
-    public static double sprintHungerFactor(int rank) {
-        return Math.pow(SPRINT_HUNGER_KEEP_PER_RANK, clampRank(rank));
+    /**
+     * Eating Speed: share of the use time eating or drinking takes at {@code rank}; 1 at rank 0,
+     * then 80, 70, 62, 55, 48 ... 25% at rank 10. No floor, and it never reaches 0.
+     */
+    public static double eatShare(int rank) {
+        if (rank <= 0) return 1.0;
+        return EAT_FIRST_RANK_SHARE * Math.pow(EAT_PER_RANK_KEEP, rank - 1);
+    }
+
+    /** Eating Speed: ticks an eat or drink takes at {@code rank}; never below 1. */
+    public static int eatTicks(int baseTicks, int rank) {
+        if (baseTicks <= 0 || rank <= 0) return baseTicks;
+        return Math.max(1, (int) Math.round(baseTicks * eatShare(rank)));
     }
 
     /** Extra sprint speed as an ADD_MULTIPLIED_TOTAL amount: 0 at rank 0, 0.05 per rank. */
@@ -94,10 +107,6 @@ public final class SpeedsterPerks {
         return hasteMultiplier(Perks.rank(p, HASTE));
     }
 
-    public static double sprintHungerFactor(Player p) {
-        return sprintHungerFactor(Perks.rank(p, SPRINT_HUNGER));
-    }
-
     public static double sprintSpeedBonus(Player p) {
         return sprintSpeedBonus(Perks.rank(p, SPRINT_SPEED));
     }
@@ -108,11 +117,5 @@ public final class SpeedsterPerks {
 
     public static double windFactor(Player p) {
         return windFactor(Perks.rank(p, WIND_RESISTANCE));
-    }
-
-    /** The exhaustion {@code p} should be charged for a movement cost: scaled only while sprinting. */
-    public static float scaleSprintExhaustion(Player p, float exhaustion) {
-        if (!p.isSprinting() || exhaustion <= 0.0f) return exhaustion;
-        return (float) (exhaustion * sprintHungerFactor(p));
     }
 }

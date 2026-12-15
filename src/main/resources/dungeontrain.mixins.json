@@ -53,8 +53,6 @@
     "PlayerFudgeSpawnMixin",
     "SignalGetterMuteMixin",
     "LivingEntitySprintFlyMixin",
-    "PlayerSprintHungerMixin",
-    "ServerPlayerSprintHungerMixin",
     "LivingEntityLootingPerkMixin",
     "TamableAnimalTameMixin",
     "TamableAnimalFollowTeleportMixin",

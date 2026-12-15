@@ -29,7 +29,6 @@ public final class PerkEffectIcons {
         m.put("speed", "minecraft:sugar");
         m.put("sprint-speed", "minecraft:leather_boots");
         m.put("sprint-jump", "minecraft:feather");
-        m.put("sprint-hunger", "minecraft:cooked_beef");
         m.put("wind-resistance", "minecraft:wind_charge");
         m.put("haste", "minecraft:golden_pickaxe");
         // Knight
