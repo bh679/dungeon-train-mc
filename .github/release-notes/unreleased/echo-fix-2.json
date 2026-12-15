@@ -1,12 +1,12 @@
 {
-  "id": "advancement-fix-2",
-  "version": "0.2429.0",
+  "id": "echo-fix-2",
+  "version": "0.2433.0",
   "type": "fix",
   "tags": [
     "fix"
   ],
-  "title": "Advancement fix",
-  "summary": "A small advancement fix.",
+  "title": "Echo fix",
+  "summary": "A small echo fix.",
   "highlights": [],
   "date": "2026-12-15",
   "released": false,

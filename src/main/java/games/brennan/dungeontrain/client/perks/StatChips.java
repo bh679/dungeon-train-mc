@@ -305,6 +305,16 @@ final class StatChips {
         };
     }
 
+    /** How wide {@link #drawValue} draws {@code v}. */
+    static int valueWidth(Font font, PerkStats.Value v) {
+        return width(font, value(v));
+    }
+
+    /** A stat's value alone, as its chip would show it, on a text line at {@code y}. */
+    static void drawValue(GuiGraphics g, Font font, PerkStats.Value v, int x, int y, int colour) {
+        draw(g, font, value(v), x, y, y - 1, colour);
+    }
+
     /** A value as text and sprites. */
     private static List<Piece> value(PerkStats.Value v) {
         if (v instanceof PerkStats.Text t) {
