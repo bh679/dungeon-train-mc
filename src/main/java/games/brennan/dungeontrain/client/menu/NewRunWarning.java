@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.menu;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.player.LoseAllOnDeath;
+import games.brennan.dungeontrain.tribute.TributeStakes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.MinecraftServer;
@@ -14,6 +15,8 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.LongConsumer;
+import java.util.stream.Stream;
 
 /**
  * The gate in front of every way a new singleplayer run starts (Board anew, the tribute room's reboard,
@@ -66,8 +69,11 @@ public final class NewRunWarning {
         confirm(parent, leaving, false, proceed, onBack);
     }
 
-    /** @param askTwice follow the first confirmation with {@link TributeLeaveConfirmScreen}, unless ticked away */
-    private static void confirm(Screen parent, boolean leaving, boolean askTwice, Runnable proceed, Runnable onBack) {
+    /**
+     * @param fromTribute leaving the tribute room: the countdown goes by what is lost, and
+     *                    {@link TributeLeaveConfirmScreen} follows the first confirmation, unless ticked away
+     */
+    private static void confirm(Screen parent, boolean leaving, boolean fromTribute, Runnable proceed, Runnable onBack) {
         Minecraft mc = Minecraft.getInstance();
         ServerPlayer owner = owner(mc.getSingleplayerServer());
         if (owner == null) {
@@ -94,13 +100,38 @@ public final class NewRunWarning {
         List<ItemStack> carriedItems = carried;
         List<ItemStack> enderItems = enderChest;
         Runnable confirmed = () -> {
-            if (askTwice && !ClientDisplayConfig.isTributeLeaveConfirmOptedOut()) {
+            if (fromTribute && !ClientDisplayConfig.isTributeLeaveConfirmOptedOut()) {
                 mc.setScreen(new TributeLeaveConfirmScreen(parent, carriedItems, enderItems, proceed, onBack));
             } else {
                 proceed.run();
             }
         };
-        mc.setScreen(new NewRunConfirmScreen(parent, leaving, carriedItems, enderItems, confirmed, onBack));
+        LongConsumer ask = waitMs -> mc.setScreen(
+                new NewRunConfirmScreen(parent, leaving, carriedItems, enderItems, waitMs, confirmed, onBack));
+        boolean countdowns = ClientDisplayConfig.isConfirmCountdowns();
+        if (!fromTribute || !countdowns) {
+            ask.accept(ConfirmCountdown.newRunWaitMs(countdowns));
+            return;
+        }
+        askByStakes(mc, owner, Stream.concat(carriedItems.stream(), enderItems.stream()).toList(), ask);
+    }
+
+    /**
+     * Out of the tribute room the wait depends on how much is lost next to what is kept. The chests that keep
+     * it are the server thread's to read, so {@code ask} runs a moment later, once it has (a paused game still
+     * runs server tasks). If they can't be read the usual wait applies.
+     */
+    private static void askByStakes(Minecraft mc, ServerPlayer owner, List<ItemStack> losing, LongConsumer ask) {
+        MinecraftServer server = owner.getServer();
+        server.submit(() -> TributeStakes.of(owner, losing)).whenCompleteAsync((stakes, error) -> {
+            if (mc.getSingleplayerServer() != server) return;
+            if (error != null) {
+                LOGGER.warn("[DungeonTrain] new-run warning: could not weigh what leaving the tribute room loses", error);
+                ask.accept(ConfirmCountdown.newRunWaitMs(true));
+                return;
+            }
+            ask.accept(ConfirmCountdown.tributeLeaveWaitMs(true, stakes.lost(), stakes.kept()));
+        }, mc);
     }
 
     private static ServerPlayer owner(MinecraftServer server) {

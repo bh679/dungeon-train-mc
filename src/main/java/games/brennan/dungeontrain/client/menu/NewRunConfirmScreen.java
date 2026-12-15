@@ -51,7 +51,6 @@ public final class NewRunConfirmScreen extends Screen {
     private static final int WASH_RGB = 0xB00000;
     private static final int WASH_MAX_ALPHA = 0x90;
     private static final float WASH_FADE_MS = 400F;
-    private static final long WAIT_MS = 10_000L;
 
     private static final Component KEEP = Component.translatable("gui.dungeontrain.new_run_confirm.keep");
     private static final Component KEEP_BODY = Component.translatable("gui.dungeontrain.new_run_confirm.keep_body");
@@ -64,8 +63,7 @@ public final class NewRunConfirmScreen extends Screen {
     private final List<ItemStack> enderChest;
     private final Runnable proceed;
     /** Here, not on the button: a resize rebuilds the buttons and must not restart the wait. */
-    private final ConfirmCountdown countdown = new ConfirmCountdown(Util.getMillis(),
-            ClientDisplayConfig.isConfirmCountdowns() ? WAIT_MS : 0L);
+    private final ConfirmCountdown countdown;
     private final Runnable onBack;
     /** Leaving a finished run (Main Menu, Quit) rather than boarding the next one. */
     private final boolean leaving;
@@ -81,17 +79,19 @@ public final class NewRunConfirmScreen extends Screen {
      * @param leaving    worded for leaving a finished run (Main Menu, Quit) instead of boarding the next
      * @param carried    what the player carries
      * @param enderChest what is in their Ender Chest
+     * @param waitMs     how long the red button counts down first; 0 for no wait
      * @param proceed    the new run itself, run once confirmed, with {@code lastScreen} back up first
      * @param onBack     run when the player backs out, after {@code lastScreen} is back up
      */
     public NewRunConfirmScreen(Screen lastScreen, boolean leaving, List<ItemStack> carried, List<ItemStack> enderChest,
-                               Runnable proceed, Runnable onBack) {
+                               long waitMs, Runnable proceed, Runnable onBack) {
         super(Component.translatable(leaving ? "gui.dungeontrain.new_run_confirm.title_leave"
                 : "gui.dungeontrain.new_run_confirm.title"));
         this.leaving = leaving;
         this.lastScreen = lastScreen;
         this.carried = List.copyOf(carried);
         this.enderChest = List.copyOf(enderChest);
+        this.countdown = new ConfirmCountdown(Util.getMillis(), waitMs);
         this.proceed = proceed;
         this.onBack = onBack;
     }

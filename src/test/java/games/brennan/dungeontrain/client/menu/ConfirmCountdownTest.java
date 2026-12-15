@@ -110,4 +110,27 @@ class ConfirmCountdownTest {
         press(c, 5, T0 + 9_500);
         assertTrue(c.isReady(T0 + 10_000));
     }
+
+    @Test
+    void leavingTheTributeRoomWaitsByWhatIsLostNextToWhatIsKept() {
+        long[][] lostAndWait = {
+            {0, 0}, {50, 0}, {51, 3_000}, {150, 3_000}, {151, 5_000}, {300, 5_000}, {301, 7_000},
+            {1_000, 7_000}, {1_001, 10_000}, {4_999, 10_000}, {5_000, 20_000}, {900_000, 20_000}};
+        for (long[] row : lostAndWait) {
+            assertEquals(row[1], ConfirmCountdown.tributeLeaveWaitMs(true, row[0], 1_000), "lost " + row[0]);
+        }
+    }
+
+    @Test
+    void withNothingKeptOnlyATrifleSkipsTheWait() {
+        assertEquals(0, ConfirmCountdown.tributeLeaveWaitMs(true, 15, 0));
+        assertEquals(20_000, ConfirmCountdown.tributeLeaveWaitMs(true, 16, 0));
+    }
+
+    @Test
+    void turnedOffLosingItemsNeverWaits() {
+        assertEquals(0, ConfirmCountdown.tributeLeaveWaitMs(false, 900_000, 1));
+        assertEquals(0, ConfirmCountdown.newRunWaitMs(false));
+        assertEquals(10_000, ConfirmCountdown.newRunWaitMs(true));
+    }
 }

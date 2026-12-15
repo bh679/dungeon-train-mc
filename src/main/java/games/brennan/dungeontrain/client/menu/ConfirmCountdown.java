@@ -23,6 +23,11 @@ final class ConfirmCountdown {
     static final long STEP_OFF_LONG_WAIT_MS = 5_000L;
     static final long STEP_OFF_VERY_LONG_WAIT_MS = 10_000L;
 
+    /** Boarding a new run outside the tribute room, and out of it when what is at stake can't be read. */
+    static final long NEW_RUN_WAIT_MS = 10_000L;
+    /** Sixteenths of an emerald: with nothing kept to compare against, less than one emerald is no loss. */
+    static final long TRIFLE_VALUE = 16L;
+
     private final boolean waited;
     private long readyAtMs;
     private int presses;
@@ -45,6 +50,30 @@ final class ConfirmCountdown {
         if (aliveSec < SHORT_RUN_SEC) return 0L;
         if (aliveSec < LONG_RUN_SEC) return STEP_OFF_WAIT_MS;
         return aliveSec < VERY_LONG_RUN_SEC ? STEP_OFF_LONG_WAIT_MS : STEP_OFF_VERY_LONG_WAIT_MS;
+    }
+
+    /** How long "Lose it all" waits when it is not judged by what is lost. */
+    static long newRunWaitMs(boolean countdownsOn) {
+        return countdownsOn ? NEW_RUN_WAIT_MS : 0L;
+    }
+
+    /**
+     * How long leaving the tribute room waits: the more is lost next to what is kept, the longer. Up to 5%
+     * of it none, then 3 seconds to 15%, 5 to 30%, 7 to 100%, 10 below 500% and 20 from there.
+     *
+     * @param countdownsOn the player's Confirm Countdowns setting; off means never a wait
+     * @param lost         worth of everything about to be lost, in sixteenths of an emerald
+     * @param kept         worth of what stays in the Dungeon Chest and the Tribute Chest, the same way
+     */
+    static long tributeLeaveWaitMs(boolean countdownsOn, long lost, long kept) {
+        if (!countdownsOn) return 0L;
+        if (kept <= 0L) return lost < TRIFLE_VALUE ? 0L : 20_000L;
+        double percent = 100.0 * lost / kept;
+        if (percent <= 5) return 0L;
+        if (percent <= 15) return 3_000L;
+        if (percent <= 30) return 5_000L;
+        if (percent <= 100) return 7_000L;
+        return percent < 500 ? 10_000L : 20_000L;
     }
 
     /** Whether the screen opened with a wait at all, run out since or not. */
