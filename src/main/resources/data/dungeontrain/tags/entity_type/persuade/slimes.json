@@ -1,0 +1,14 @@
+{
+  "values": [
+    "minecraft:slime",
+    "minecraft:magma_cube",
+    {
+      "id": "betterend:end_slime",
+      "required": false
+    },
+    {
+      "id": "minecraft:sulfur_cube",
+      "required": false
+    }
+  ]
+}

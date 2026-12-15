@@ -28,7 +28,7 @@ public final class WarlockPerks {
     /** ...and each point past the first adds this much of it. */
     static final double EGG_CHANCE_PER_POINT = 0.1;
     /** The health the menu's chicken chance is shown against: a full zombie. */
-    static final float EGG_CHANCE_SHOWN_HEALTH = 20f;
+    public static final float EGG_CHANCE_SHOWN_HEALTH = 20f;
     static final int TELEPORT_COOLDOWN_SECONDS = 300;
     static final double COOLDOWN_FALLOFF = 0.9;
     static final double CONVERT_SECONDS = 15.0;
@@ -66,10 +66,6 @@ public final class WarlockPerks {
         PerkStats.registerStepped(THROWABLES, "blast", r -> PerkStats.num(throwBlastPower(r), Unit.PLAIN));
         PerkStats.register(THROWABLES, "egg_chance",
             r -> PerkStats.num(eggChancePercent(r, EGG_CHANCE_SHOWN_HEALTH), Unit.PERCENT));
-        PerkStats.registerIcons(THROWABLES, java.util.stream.Stream.of(
-                "snowball", "egg", "wind_charge", "slime_ball", "fire_charge", "magma_cream")
-            .map(net.minecraft.resources.ResourceLocation::withDefaultNamespace)
-            .toArray(net.minecraft.resources.ResourceLocation[]::new));
         PerkStats.register(TELEPORT_PLAYER, "cooldown", r -> PerkStats.num(teleportCooldownTicks(r) / 20.0, Unit.SECONDS));
         PerkStats.register(SUMMON_LIGHTNING, "damage", r -> PerkStats.num(lightningDamage(r), Unit.HEARTS));
         PerkStats.registerStepped(SUMMON_LIGHTNING, "cost", r -> PerkStats.num(lightningCost(r), Unit.HEARTS));
@@ -79,6 +75,9 @@ public final class WarlockPerks {
         PerkStats.register(CONVERT_MOB, "health", r -> PerkStats.plus(convertHealthBonus(r) * 100.0, Unit.PERCENT));
         PerkStats.register(CONVERT_MOB, "cooldown", r -> PerkStats.num(convertCooldownTicks(r) / 20.0, Unit.SECONDS));
     }
+
+    /** Vanilla's own damage for a player's wind charge, in hit points, on top of {@link #throwDamage}. */
+    public static final float WIND_CHARGE_DAMAGE = 1.0f;
 
     // ---- Throwables -----------------------------------------------------------------------------
 

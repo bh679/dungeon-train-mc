@@ -9,6 +9,7 @@ import games.brennan.dungeontrain.perks.effects.tank.TankPerks;
 import games.brennan.dungeontrain.perks.effects.crafter.CrafterPerks;
 import games.brennan.dungeontrain.perks.effects.knight.KnightPerks;
 import games.brennan.dungeontrain.perks.effects.lover.LoverPerkIds;
+import games.brennan.dungeontrain.perks.effects.trader.PersuadeEnemy;
 import games.brennan.dungeontrain.perks.effects.trader.VillageHero;
 import games.brennan.dungeontrain.perks.effects.trader.RestockVillager;
 import games.brennan.dungeontrain.perks.tier1.TierOneEffects;
@@ -61,6 +62,7 @@ public final class BuiltPerks {
             LoverPerkIds.declare();
             VillageHero.declare();
             RestockVillager.declare();
+            PersuadeEnemy.declare();
             TierOneEffects.declare();
             TankPerks.declare();
             SpeedsterPerks.declare();
