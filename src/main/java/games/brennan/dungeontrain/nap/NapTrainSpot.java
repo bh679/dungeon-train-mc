@@ -59,11 +59,25 @@ record NapTrainSpot(boolean onTrain, double worldX, @Nullable Integer carriage) 
     }
 
     private static NapTrainSpot roomAt(ServerLevel level, BlockPos pos) {
-        if (level.dimension() != Level.OVERWORLD) return OFF_TRAIN;
+        Integer pairKey = roomKeyAt(level, pos);
+        BlockPos origin = pairKey == null ? null : PortalCarriageEvents.portalStructureOrigin(pairKey);
+        return inRoom(pairKey, origin == null ? Double.NaN : origin.getX());
+    }
+
+    @Nullable
+    private static Integer roomKeyAt(ServerLevel level, BlockPos pos) {
+        if (level.dimension() != Level.OVERWORLD) return null;
         CarriageDims dims = DungeonTrainWorldData.get(level).dims();
-        Integer pairKey = PortalCarriageEvents.portalStructurePairKey(
+        return PortalCarriageEvents.portalStructurePairKey(
             dims, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-        return pairKey == null ? OFF_TRAIN : inRoom(pairKey, PortalCarriageEvents.portalStructureX(pairKey));
+    }
+
+    /** Where the carriage of the dimensional carriage holding {@code pos} rides, or null for anywhere else. */
+    @Nullable
+    static BlockPos carriageOfRoomAt(ServerLevel level, BlockPos pos) {
+        Integer pairKey = roomKeyAt(level, pos);
+        BlockPos origin = pairKey == null ? null : PortalCarriageEvents.portalStructureOrigin(pairKey);
+        return origin == null ? null : origin.atY(DungeonTrainWorldData.get(level).getTrainY());
     }
 
     /** World X of plot position {@code pos} as its carriage stands now, NaN when the pose can't be read. */

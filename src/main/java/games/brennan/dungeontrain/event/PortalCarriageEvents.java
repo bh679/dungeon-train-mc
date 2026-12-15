@@ -524,10 +524,11 @@ public final class PortalCarriageEvents {
         return null;
     }
 
-    /** World X of {@code pairKey}'s standing structure, where its carriage is; NaN when none stands. */
-    public static double portalStructureX(int pairKey) {
+    /** Origin of {@code pairKey}'s standing structure, whose X and Z are its carriage's; null when none stands. */
+    @Nullable
+    public static BlockPos portalStructureOrigin(int pairKey) {
         PortalStructure structure = STRUCTURES.get(pairKey);
-        return structure == null ? Double.NaN : structure.origin().getX();
+        return structure == null ? null : structure.origin();
     }
 
     /**
