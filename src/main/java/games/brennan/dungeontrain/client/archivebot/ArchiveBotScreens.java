@@ -28,6 +28,12 @@ public final class ArchiveBotScreens {
         if (screen != null) screen.accept(state);
     }
 
+    /** Every row of one leaderboard, for the archive open on the bot {@code entityId}. */
+    public static void updateBoard(int entityId, ArchiveState.Board board) {
+        ArchiveBotScreen screen = current(entityId);
+        if (screen != null) screen.acceptBoard(board);
+    }
+
     private static ArchiveBotScreen current(int entityId) {
         return Minecraft.getInstance().screen instanceof ArchiveBotScreen s && s.entityId() == entityId ? s : null;
     }

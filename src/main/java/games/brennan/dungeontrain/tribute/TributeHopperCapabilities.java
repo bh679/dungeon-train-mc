@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -58,6 +59,13 @@ public final class TributeHopperCapabilities {
         ServerPlayer visitor = visitorAt(level, pos);
         if (visitor == null) return null;
         return new TributeChestHopperInput(visitor, TributeRoomKeys.keyFor((ServerLevel) level, visitor));
+    }
+
+    /** Whether {@code pos} is an Ender Chest that hoppers can pull a death visitor's items from. */
+    static boolean isVisitedEnderChest(Level level, BlockPos pos) {
+        return !TributeRoomVisitSessions.isEmpty()
+            && level.getBlockState(pos).is(Blocks.ENDER_CHEST)
+            && visitorAt(level, pos) != null;
     }
 
     /** The player whose death visit's room holds {@code pos}, when they are here in the same level. */

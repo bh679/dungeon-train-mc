@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "minecraft:resin_clump",
+      "required": false
+    },
+    {
+      "id": "minecraft:resin_block",
+      "required": false
+    },
+    {
+      "id": "minecraft:resin_brick",
+      "required": false
+    }
+  ]
+}

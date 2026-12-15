@@ -54,8 +54,6 @@ public final class ThrowablesEvents {
 
     private static final float THROW_VELOCITY = 1.5f;
     private static final float THROW_INACCURACY = 1.0f;
-    /** Vanilla's damage for a player's wind charge. */
-    private static final float WIND_CHARGE_DAMAGE = 1.0f;
 
     private ThrowablesEvents() {}
 
@@ -128,7 +126,7 @@ public final class ThrowablesEvents {
 
         float damage = outcome.damageHp();
         // this hit lands first and its hurt immunity would swallow the wind charge's own ½♥: carry it
-        if (kind == ThrowKind.WIND_CHARGE) damage += WIND_CHARGE_DAMAGE;
+        if (kind == ThrowKind.WIND_CHARGE) damage += WarlockPerks.WIND_CHARGE_DAMAGE;
         hurt(living, thrower, projectile, damage);
         if (!living.isAlive()) return;
         int ticks = outcome.ticks();

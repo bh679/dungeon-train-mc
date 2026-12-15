@@ -33,7 +33,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "251"; // 251: the Dungeon Chest menu lost its Tribute Key slot (13 -> 12)
+    public static final String PROTOCOL_VERSION = "252"; // 252: Archive Bot leaderboards: row places, and one board in full on request
 
     private DungeonTrainNet() {}
 
@@ -57,6 +57,8 @@ public final class DungeonTrainNet {
         registrar.playToServer(ArchiveStateRequestPacket.TYPE, ArchiveStateRequestPacket.STREAM_CODEC, ArchiveStateRequestPacket::handle);
         registrar.playToServer(ArchiveSortPacket.TYPE, ArchiveSortPacket.STREAM_CODEC, ArchiveSortPacket::handle);
         registrar.playToServer(ArchivePrintPacket.TYPE, ArchivePrintPacket.STREAM_CODEC, ArchivePrintPacket::handle);
+        registrar.playToServer(ArchiveBoardRequestPacket.TYPE, ArchiveBoardRequestPacket.STREAM_CODEC, ArchiveBoardRequestPacket::handle);
+        registrar.playToClient(ArchiveBoardPacket.TYPE, ArchiveBoardPacket.STREAM_CODEC, ArchiveBoardPacket::handle);
         registrar.playToClient(ArchiveStatePacket.TYPE, ArchiveStatePacket.STREAM_CODEC, ArchiveStatePacket::handle);
         registrar.playToClient(DeathScenePacket.TYPE, DeathScenePacket.STREAM_CODEC, DeathScenePacket::handle);
 

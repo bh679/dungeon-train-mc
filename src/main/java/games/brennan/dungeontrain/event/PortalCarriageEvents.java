@@ -524,6 +524,13 @@ public final class PortalCarriageEvents {
         return null;
     }
 
+    /** Origin of {@code pairKey}'s standing structure, whose X and Z are its carriage's; null when none stands. */
+    @Nullable
+    public static BlockPos portalStructureOrigin(int pairKey) {
+        PortalStructure structure = STRUCTURES.get(pairKey);
+        return structure == null ? null : structure.origin();
+    }
+
     /**
      * The pair whose room <b>body</b> contains {@code (x, y, z)}, or {@code null} for anywhere else.
      *

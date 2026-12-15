@@ -17,6 +17,9 @@ import java.util.function.BooleanSupplier;
  * Stops hoppers in (or reaching into) a tribute room on the live train: see {@link TributeRoomHoppers}.
  * {@code tryMoveItems} is the one way a hopper block moves anything, from its own tick and from items
  * landing on it alike, so cancelling it here stops both.
+ *
+ * <p>Also shortens the wait after a move for the hopper under a death visitor's Ender Chest
+ * ({@link TributeRoomHoppers#fast}); every other hopper keeps vanilla's.</p>
  */
 @Mixin(HopperBlockEntity.class)
 public abstract class HopperTributeRoomMixin {
@@ -26,5 +29,13 @@ public abstract class HopperTributeRoomMixin {
             HopperBlockEntity hopper, BooleanSupplier validator, CallbackInfoReturnable<Boolean> cir) {
         if (!state.hasProperty(HopperBlock.FACING)) return;
         if (TributeRoomHoppers.frozen(level, pos, state.getValue(HopperBlock.FACING))) cir.setReturnValue(false);
+    }
+
+    @Inject(method = "tryMoveItems", at = @At("RETURN"))
+    private static void dungeontrain$fastUnderVisitedEnderChest(Level level, BlockPos pos, BlockState state,
+            HopperBlockEntity hopper, BooleanSupplier validator, CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValueZ() && TributeRoomHoppers.fast(level, pos)) {
+            hopper.setCooldown(TributeRoomHoppers.FAST_COOLDOWN_TICKS);
+        }
     }
 }

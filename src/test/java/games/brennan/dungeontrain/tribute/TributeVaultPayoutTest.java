@@ -21,13 +21,13 @@ class TributeVaultPayoutTest {
     }
 
     @Test
-    void capIsTwentyFivePlusOnePerFiveCarriagesDoubledByTheKey() {
-        assertEquals(25 * 16, TributeVaultPayout.capSixteenths(0, false));
-        assertEquals(25 * 16, TributeVaultPayout.capSixteenths(4, false));
-        assertEquals(26 * 16, TributeVaultPayout.capSixteenths(5, false));
-        assertEquals(225 * 16, TributeVaultPayout.capSixteenths(1000, false));
-        assertEquals(2 * 225 * 16, TributeVaultPayout.capSixteenths(1000, true));
-        assertEquals(25 * 16, TributeVaultPayout.capSixteenths(-50, false));
+    void capIsFiftyPlusTwoPerFiveCarriagesDoubledByTheKey() {
+        assertEquals(50 * 16, TributeVaultPayout.capSixteenths(0, false));
+        assertEquals(50 * 16, TributeVaultPayout.capSixteenths(4, false));
+        assertEquals(52 * 16, TributeVaultPayout.capSixteenths(5, false));
+        assertEquals(450 * 16, TributeVaultPayout.capSixteenths(1000, false));
+        assertEquals(2 * 450 * 16, TributeVaultPayout.capSixteenths(1000, true));
+        assertEquals(50 * 16, TributeVaultPayout.capSixteenths(-50, false));
     }
 
     @Test
@@ -54,7 +54,7 @@ class TributeVaultPayoutTest {
 
     @Test
     void nothingFitsMeansNothingPaid() {
-        List<TributeVaultPayout.Slot> slots = List.of(new TributeVaultPayout.Slot(0, 1, 26 * 16));
+        List<TributeVaultPayout.Slot> slots = List.of(new TributeVaultPayout.Slot(0, 1, 51 * 16));
         long plain = TributeVaultPayout.capSixteenths(0, false);
         long keyed = TributeVaultPayout.capSixteenths(0, true);
         assertTrue(TributeVaultPayout.draw(slots, plain, 1).isEmpty());

@@ -81,6 +81,7 @@
     "PlayerAdvancementsDeadGateMixin",
     "AdvancementRewardsReplayMixin",
     "PlayerAdvancementsMultiplayerGateMixin",
+    "PlayerAdvancementsRoomPlaceGateMixin",
     "ServerAdvancementManagerRequirementsMixin",
     "BedBlockMixin",
     "RespawnAnchorBlockMixin",
