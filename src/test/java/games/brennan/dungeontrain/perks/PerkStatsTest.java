@@ -44,9 +44,17 @@ class PerkStatsTest {
         assertEquals(9, bonus.size());
         assertEquals("minecraft:diamond_helmet", bonus.get(0));
         assertTrue(bonus.contains("minecraft:diamond_hoe"));
-        // its items are on its second screen's button instead (client/perks/ThrowablesPane)
-        assertTrue(PerkStats.icons("throwables").isEmpty());
+        assertEquals(10, PerkStats.icons("throwables").size());
         assertTrue(PerkStats.icons("test-no-such-perk").isEmpty());
+    }
+
+    @Test
+    @DisplayName("every Throwables stat has an icon for its label; other perks spell theirs out")
+    void statIcons() {
+        for (PerkStats.Stat s : PerkStats.of("throwables")) {
+            assertTrue(PerkStats.statIcon("throwables", s.id()) != null, s.id());
+        }
+        assertTrue(PerkStats.statIcon("convert-mob", "duration") == null);
     }
 
     @Test

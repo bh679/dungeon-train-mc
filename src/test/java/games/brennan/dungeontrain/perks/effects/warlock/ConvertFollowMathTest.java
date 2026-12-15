@@ -13,44 +13,24 @@ class ConvertFollowMathTest {
     }
 
     @Test
-    @DisplayName("idle: stays under 10 blocks, walks from 10, teleports from 12")
+    @DisplayName("idle: stays under 10 blocks, walks from 10 at any distance")
     void idle() {
         assertFalse(ConvertFollowMath.startsWalking(sqr(9.9), false));
         assertTrue(ConvertFollowMath.startsWalking(sqr(10), false));
-        assertFalse(ConvertFollowMath.teleports(sqr(11.9), false));
-        assertTrue(ConvertFollowMath.teleports(sqr(12), false));
+        assertTrue(ConvertFollowMath.startsWalking(sqr(40), false));
     }
 
     @Test
-    @DisplayName("walking goes on until 2 blocks away, or a fight starts")
+    @DisplayName("walking goes on until 2 blocks away")
     void walking() {
         assertTrue(ConvertFollowMath.keepsWalking(sqr(5), false));
         assertFalse(ConvertFollowMath.keepsWalking(sqr(2), false));
-        assertFalse(ConvertFollowMath.keepsWalking(sqr(5), true));
     }
 
     @Test
-    @DisplayName("fighting: holds its fight to 24 blocks, then teleports")
+    @DisplayName("fighting: never walks off from its fight")
     void fighting() {
-        assertFalse(ConvertFollowMath.startsWalking(sqr(20), true));
-        assertFalse(ConvertFollowMath.teleports(sqr(24), true));
-        assertTrue(ConvertFollowMath.teleports(sqr(24.1), true));
-    }
-
-    @Test
-    @DisplayName("idle and below the deck off its player's train: comes back, however near")
-    void fellOffTrain() {
-        assertTrue(ConvertFollowMath.fellOffTrain(77, 79, true, false, false));
-        assertFalse(ConvertFollowMath.fellOffTrain(77, 79, true, true, false), "a lower deck");
-        assertFalse(ConvertFollowMath.fellOffTrain(78.5, 79, true, false, false), "stepping across");
-        assertFalse(ConvertFollowMath.fellOffTrain(77, 79, false, false, false), "player on the ground");
-        assertFalse(ConvertFollowMath.fellOffTrain(77, 79, true, false, true), "still fighting");
-    }
-
-    @Test
-    @DisplayName("picks no fight beyond the distance it would be pulled back from")
-    void targets() {
-        assertTrue(ConvertFollowMath.mayFightAt(sqr(24)));
-        assertFalse(ConvertFollowMath.mayFightAt(sqr(24.1)));
+        assertFalse(ConvertFollowMath.startsWalking(sqr(40), true));
+        assertFalse(ConvertFollowMath.keepsWalking(sqr(5), true));
     }
 }

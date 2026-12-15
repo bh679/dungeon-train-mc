@@ -723,7 +723,7 @@
    "id": "throwables",
    "cls": "cwarlock",
    "name": "Throwables",
-   "desc": "Snowballs, eggs and wind charges hurt; slimeballs, magma cream and fire charges can be thrown. Snowballs freeze, slimeballs slow, magma cream burns, fire charges explode, eggs can turn mobs into chickens. 2 hearts at rank 1, 8 hearts at rank 10. A pearl that hits a mob with 2 hearts or less per point swaps you with it. Throws go 10% further per point.",
+   "desc": "Snowballs, eggs and wind charges hurt; slimeballs, magma cream, fire charges, clay balls, nether bricks and wither skeleton skulls can be thrown. Snowballs freeze, slimeballs slow, magma cream burns, fire charges explode, eggs can turn mobs into chickens, clay gives Mining Fatigue, nether bricks blind, skulls explode and wither. 2 hearts at rank 1, 8 hearts at rank 10. A pearl that hits a mob with 2 hearts or less per point swaps you with it. Throws go 10% further per point.",
    "x": 504.9,
    "y": 405.1,
    "at3d": [

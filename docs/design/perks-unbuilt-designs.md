@@ -225,7 +225,7 @@ made to ignore you.
   (`tags/entity_type/persuade_never_targets`).
 - Second screen (`client/perks/PerkPane`): the Gifts button on the card's stat row swaps the details for a face
   per gift group; pointing at a face shows the items it takes (`PersuadeGiftsPane`, `MobFaces`). A new group
-  needs a face there. Throwables has one too (`ThrowablesPane`); list any other perk's in `PerkPane`.
+  needs a face there. Throwables has one too (`ThrowablesPane`), ender pearls last with the most health a swap allows; list any other perk's in `PerkPane`.
 - **Who likes what:** tag pairs `dungeontrain:persuade/<group>`, mobs under `tags/entity_type`, gifts
   under `tags/item`; the group list is `PersuadeGifts`. Brennan's: zombies any meat (raw, cooked,
   rotten), pillagers emeralds, Deep Dark mobs anything that makes noise.
@@ -472,6 +472,11 @@ Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksT
 - **Pearl swap (2026-12-15):** an ender pearl that hits a mob with 2♥ × points or less left swaps the
   two: the player teleports as vanilla, the mob goes where they stood. Health is the only
   rule: bosses swap too.
+- **Clay ball (2026-12-15):** Mining Fatigue II for the effect time.
+- **Nether brick, the item (2026-12-15):** Blindness for the effect time. A blinded mob lets go of, and can't
+  pick, a target more than 3 blocks from its body, then takes the chase up again. Never a boss (`BlindedMobs`).
+- **Wither skeleton skull (2026-12-15):** the fire charge's blast, and Wither II for 10 s on everything it
+  reaches, the thrower included, but nothing wholly behind a wall (`BlastReach`). Used on a block it is placed.
 - **Throw range (2026-12-15):** +10% a point, no cap, for every thrown item and wind charges (not tridents).
 
 **Details card**
@@ -479,6 +484,9 @@ Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksT
   be thrown. Pearls trade places with weakened mobs, and everything flies further."
 - Chips: `Damage` (HEARTS, stepped: "→ 1♥ at 3 points") and `Duration` (SECONDS).
 - Chips, last two: `Pearl swap ≤` (HEARTS) and `Throw range` (PERCENT).
+- **Icons for words (2026-12-15):** the chips' labels are items (`PerkStats.registerStatIcon`); pointing at a
+  chip names it. All nine throws and the ender pearl lead the row as small icons. Pointing at one, there or on the Throws screen,
+  opens its details (`ThrowablesPane#details`, `HoverBox`).
 
 **Build notes**
 - `ThrowablesEvents`: `ProjectileImpactEvent` adds the damage and effect. Slimeballs and fire
@@ -560,10 +568,8 @@ Renamed from Summon Lightning (Brennan, 2026-11-26); the perk id stays `summon-l
 **How it works**
 - Sneak and use an empty hand on a hostile mob. It fights hostile mobs within 16 blocks and never
   targets a player, wearing purple sparks, then turns back. One at a time: a new one releases the last.
-- It keeps to you like a pet (2026-12-15): idle, it walks after you from 10 blocks and teleports from 12
-  (the wolf's numbers); fighting, it holds its fight up to 24 blocks from you, then drops it and teleports.
-  Idle and fallen off the train you ride, it comes straight back.
-  Shulkers stay put, guardians only teleport into water, and none follow to another dimension.
+- With nothing to fight it walks after you from 10 blocks away (the wolf's distance). It never teleports
+  (removed 2026-12-15, at Brennan's request), so one left behind stays there. Shulkers stay put.
 - Not bosses (Wither, Ender Dragon, Warden, Elder Guardian, `c:bosses`), raid captains, PlayerMobs
   (Echoes included) or tamed mobs: "X won't be turned."
 - **Duration:** 15·√r seconds, one decimal (15, 21.2, 26 … 33.5 at 5, 47.4 at 10).
