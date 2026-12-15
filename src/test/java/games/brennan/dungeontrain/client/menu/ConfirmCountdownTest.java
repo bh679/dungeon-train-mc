@@ -33,6 +33,39 @@ class ConfirmCountdownTest {
     }
 
     @Test
+    void steppingOffWaitsLongerTheLongerTheRun() {
+        long minute = 60L;
+        long hour = 60L * minute;
+        assertEquals(0L, ConfirmCountdown.stepOffWaitMs(true, 0L));
+        assertEquals(0L, ConfirmCountdown.stepOffWaitMs(true, 15L * minute - 1L));
+        assertEquals(3_000L, ConfirmCountdown.stepOffWaitMs(true, 15L * minute));
+        assertEquals(3_000L, ConfirmCountdown.stepOffWaitMs(true, hour - 1L));
+        assertEquals(5_000L, ConfirmCountdown.stepOffWaitMs(true, hour));
+        assertEquals(5_000L, ConfirmCountdown.stepOffWaitMs(true, 10L * hour - 1L));
+        assertEquals(10_000L, ConfirmCountdown.stepOffWaitMs(true, 10L * hour));
+    }
+
+    @Test
+    void anUnknownRunLengthStillWaits() {
+        assertEquals(3_000L, ConfirmCountdown.stepOffWaitMs(true, -1L));
+    }
+
+    @Test
+    void countdownsOffNeverWaits() {
+        for (long aliveSec : new long[] {-1L, 0L, 3_600L, 360_000L}) {
+            assertEquals(0L, ConfirmCountdown.stepOffWaitMs(false, aliveSec));
+        }
+    }
+
+    @Test
+    void hadWaitRemembersHowTheScreenOpened() {
+        ConfirmCountdown c = new ConfirmCountdown(T0, 3_000L);
+        assertTrue(c.isReady(T0 + 3_000));
+        assertTrue(c.hadWait());
+        assertFalse(new ConfirmCountdown(T0, 0L).hadWait());
+    }
+
+    @Test
     void noWaitConfirmsOnTheFirstPress() {
         ConfirmCountdown c = new ConfirmCountdown(T0, 0L);
         assertEquals(0, c.secondsLeft(T0));

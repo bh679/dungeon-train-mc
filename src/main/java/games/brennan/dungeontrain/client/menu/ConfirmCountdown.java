@@ -13,12 +13,43 @@ final class ConfirmCountdown {
     static final int SKIP_PRESSES = 5;
     static final long SKIP_TO_MS = 1_000L;
 
+    private static final long MINUTE_SEC = 60L;
+    private static final long HOUR_SEC = 60L * MINUTE_SEC;
+    /** A run shorter than this has little to lose: stepping off it has no wait. */
+    static final long SHORT_RUN_SEC = 15L * MINUTE_SEC;
+    static final long LONG_RUN_SEC = HOUR_SEC;
+    static final long VERY_LONG_RUN_SEC = 10L * HOUR_SEC;
+    static final long STEP_OFF_WAIT_MS = 3_000L;
+    static final long STEP_OFF_LONG_WAIT_MS = 5_000L;
+    static final long STEP_OFF_VERY_LONG_WAIT_MS = 10_000L;
+
+    private final boolean waited;
     private long readyAtMs;
     private int presses;
 
     /** @param waitMs how long the screen makes the player wait, counted from {@code nowMs} */
     ConfirmCountdown(long nowMs, long waitMs) {
+        this.waited = waitMs > 0L;
         this.readyAtMs = nowMs + waitMs;
+    }
+
+    /**
+     * How long "Step off and die" waits: the longer the run, the more a misclick costs.
+     *
+     * @param countdownsOn the player's Confirm Countdowns setting; off means never a wait
+     * @param aliveSec     seconds alive this run, negative when unknown (the shortest wait then applies)
+     */
+    static long stepOffWaitMs(boolean countdownsOn, long aliveSec) {
+        if (!countdownsOn) return 0L;
+        if (aliveSec < 0L) return STEP_OFF_WAIT_MS;
+        if (aliveSec < SHORT_RUN_SEC) return 0L;
+        if (aliveSec < LONG_RUN_SEC) return STEP_OFF_WAIT_MS;
+        return aliveSec < VERY_LONG_RUN_SEC ? STEP_OFF_LONG_WAIT_MS : STEP_OFF_VERY_LONG_WAIT_MS;
+    }
+
+    /** Whether the screen opened with a wait at all, run out since or not. */
+    boolean hadWait() {
+        return waited;
     }
 
     boolean isReady(long nowMs) {

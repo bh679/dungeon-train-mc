@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.client.menu;
 
-import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
@@ -12,8 +11,8 @@ import net.neoforged.api.distmarker.OnlyIn;
 /**
  * The red button of a confirmation that loses items: dim, with the seconds left after its label, until
  * its {@link ConfirmCountdown} runs out. It stays {@code active} throughout, because an inactive button
- * would swallow the presses the countdown counts. While the countdowns are on, hovering it says where to
- * turn them off.
+ * would swallow the presses the countdown counts. When there was a wait, hovering it says where to
+ * turn the countdowns off.
  */
 @OnlyIn(Dist.CLIENT)
 final class ConfirmCountdownButton extends ColorTintedButton {
@@ -30,7 +29,7 @@ final class ConfirmCountdownButton extends ColorTintedButton {
         super(x, y, width, height, label, 1.0F, 0.30F, 0.30F, b -> onConfirm.run());
         this.label = label;
         this.countdown = countdown;
-        if (ClientDisplayConfig.isConfirmCountdowns()) setTooltip(Tooltip.create(TURN_OFF_TIP));
+        if (countdown.hadWait()) setTooltip(Tooltip.create(TURN_OFF_TIP));
         refreshLabel();
     }
 
