@@ -18,7 +18,6 @@ import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3d;
 
 /**
  * Whether a bed or respawn anchor offers a nap: save the player, quit, and delete the world
@@ -26,7 +25,7 @@ import org.joml.Vector3d;
  *
  * <p>Singleplayer only for now: the integrated server's owner, alone on it (no LAN guests), in a
  * real run world (one that starts with a train, not the Train Builder or Editor). The spot must be
- * part of the train ({@link #trainSubLevelAt}): a bed out in the world, in a village, or an anchor or
+ * part of the train, a dimensional carriage included ({@link NapTrainSpot}): a bed out in the world, in a village, or an anchor or
  * obelisk off the train sleeps the vanilla way and offers nothing. On the train any one works, the
  * train's own or one a player placed, as long as it works where it stands now
  * ({@link HostileBandBeds}): a bed that would explode, in a Nether or End core, never offers a nap,
@@ -54,7 +53,7 @@ public final class NapEligibility {
      * and not one that would explode here (an exploding bed, an anchor outside the Nether).
      */
     public static boolean spotWorks(ServerLevel level, BlockPos pos) {
-        if (trainSubLevelAt(level, pos) == null) return false;
+        if (!NapTrainSpot.at(level, pos).onTrain()) return false;
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof BedBlock) return !HostileBandBeds.bedExplodes(level, pos);
         if (state.getBlock() instanceof RespawnAnchorBlock) return HostileBandBeds.anchorWorks(level, pos);
@@ -95,21 +94,6 @@ public final class NapEligibility {
     /** The rule alone: in some sub-level's plot, and that sub-level is a DT carriage group. */
     static boolean isTrainCarriage(boolean inSubLevel, boolean dungeonTrainManaged) {
         return inSubLevel && dungeonTrainManaged;
-    }
-
-    /**
-     * World X of the train bed at plot position {@code pos} as the carriage stands now, or
-     * {@code fallback} when it is not on the train or the pose can't be read.
-     */
-    public static double trainWorldX(ServerLevel level, BlockPos pos, double fallback) {
-        ServerSubLevel sub = trainSubLevelAt(level, pos);
-        if (sub == null) return fallback;
-        try {
-            Vector3d w = sub.logicalPose().transformPosition(new Vector3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
-            return Double.isFinite(w.x) ? w.x : fallback;
-        } catch (RuntimeException e) {
-            return fallback;
-        }
     }
 
     private static boolean isBuilderWorld(ServerLevel level) {

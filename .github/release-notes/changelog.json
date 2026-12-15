@@ -46486,6 +46486,22 @@
       "released": true,
       "released_in": "v0.2419.0",
       "released_at": "2026-12-15T06:55:17Z"
+    },
+    {
+      "id": "something-secret-3341",
+      "version": "0.2420.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Around the bend",
+      "summary": "Something secret now bends where it used to run straight.",
+      "highlights": [],
+      "pr": 3341,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2420.0",
+      "released_at": "2026-12-15T08:46:24Z"
     }
   ]
 }
