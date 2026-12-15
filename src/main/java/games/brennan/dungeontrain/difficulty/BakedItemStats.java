@@ -36,10 +36,9 @@ import java.util.Optional;
  * <p>The item is rolled again at the tier it should have had, so it comes out indistinguishable from
  * ordinary loot rather than as a capped freak or a stripped vanilla item.</p>
  *
- * <p><b>The clear on line one is load-bearing.</b> {@code StatsModifier.applyStats} reads the stack's
- * existing {@link DataComponents#ATTRIBUTE_MODIFIERS} as the base it scales from, and only falls back
- * to {@code Item.getDefaultAttributeModifiers()} when that component is empty. Rerolling without
- * clearing first would scale <i>from four million</i> and produce another impossible number.</p>
+ * <p><b>Resetting the stats first is load-bearing.</b> {@code StatsModifier.applyStats} reads the stack's
+ * existing {@link DataComponents#ATTRIBUTE_MODIFIERS} as the base it scales from. Rerolling without
+ * resetting first would scale <i>from four million</i> and produce another impossible number.</p>
  *
  * <h2>A function of where, never of when</h2>
  * <p>The tier is {@link DifficultyProgression#levelAtWorldX} — position-derived, the same frame
@@ -180,13 +179,13 @@ public final class BakedItemStats {
     /**
      * One stack, rolled again at {@code tier}.
      *
-     * <p>The clear is what makes this a reroll rather than a re-inflation — see the class note. If the
+     * <p>The reset is what makes this a reroll rather than a re-inflation — see the class note. If the
      * stack will not deserialise (an item from a mod that is no longer present, say), the corrupt
      * modifiers are dropped rather than trusted: an item nobody can identify is not one to hand a
      * player four million armour on.</p>
      */
-    private static CompoundTag reroll(CompoundTag itemTag, HolderLookup.Provider registries,
-                                      long worldSeed, BlockPos pos, int tier) {
+    static CompoundTag reroll(CompoundTag itemTag, HolderLookup.Provider registries,
+                              long worldSeed, BlockPos pos, int tier) {
         Optional<ItemStack> parsed = ItemStack.parse(registries, itemTag);
         if (parsed.isEmpty()) {
             CompoundTag stripped = itemTag.copy();
@@ -194,10 +193,11 @@ public final class BakedItemStats {
             return stripped;
         }
         ItemStack stack = parsed.get();
-        // Back to the item's own defaults, so applyStats scales from a sane base.
-        stack.remove(DataComponents.ATTRIBUTE_MODIFIERS);
-        // Same for max durability, which the same bad tier would have inflated. Set back to the item's
-        // own value: removing the component would leave the item with no durability at all.
+        // Back to the item's own values, so the rolls below start from a sane base. Set, never removed:
+        // removing a component also hides the item's default, which would leave a weapon with no
+        // damage or speed and any item with no durability.
+        stack.set(DataComponents.ATTRIBUTE_MODIFIERS,
+            stack.getItem().components().get(DataComponents.ATTRIBUTE_MODIFIERS));
         stack.set(DataComponents.MAX_DAMAGE, stack.getItem().components().get(DataComponents.MAX_DAMAGE));
         RandomSource rng = RandomSource.create(seedFor(worldSeed, pos, itemTag));
         StatsModifier.applyStats(stack, rng, ItemStatLevelScaling.primaryStatBonus(stack, tier));
