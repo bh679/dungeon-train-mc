@@ -221,6 +221,8 @@ made to ignore you.
 - Hurting the mob ends it. Another gift starts the time again, it never adds up. Other players are
   not covered, but can each distract the same mob.
 - A mob that is not after you is left to vanilla (piglins barter, wolves tame).
+- The BetterNether flying skull never picks a target, so it always counts as after you
+  (`tags/entity_type/persuade_never_targets`).
 - **Who likes what:** tag pairs `dungeontrain:persuade/<group>`, mobs under `tags/entity_type`, gifts
   under `tags/item`; the group list is `PersuadeGifts`. Brennan's: zombies any meat (raw, cooked,
   rotten), pillagers emeralds, Deep Dark mobs anything that makes noise.

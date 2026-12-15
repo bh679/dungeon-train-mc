@@ -16,6 +16,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
@@ -126,7 +127,7 @@ public final class PersuadeEnemyEvents {
 
     /** Whether {@code mob} has picked {@code player} as its target or is angry at them. */
     private static boolean isAfter(Mob mob, ServerPlayer player) {
-        if (mob.getTarget() == player) return true;
+        if (mob.getTarget() == player || PersuadeGifts.neverTargets(mob.getType())) return true;
         Brain<?> brain = mob.getBrain();
         if (remembers(brain, MemoryModuleType.ATTACK_TARGET, player)) return true;
         if (remembers(brain, MemoryModuleType.ANGRY_AT, player.getUUID())) return true;
@@ -152,6 +153,8 @@ public final class PersuadeEnemyEvents {
         boolean targeted = mob.getTarget() == player;
         if (remembers(brain, MemoryModuleType.ATTACK_TARGET, player)) brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
         if (mob.getLastHurtByMob() == player) mob.setLastHurtByMob(null);
+        // a lit creeper's swell goal keeps its own copy of the target: put the fuse out by hand
+        if (mob instanceof Creeper creeper && (targeted || mob.getTarget() == null)) creeper.setSwellDir(-1);
         if (!targeted) return;
         mob.setTarget(null);
         mob.setAggressive(false);
