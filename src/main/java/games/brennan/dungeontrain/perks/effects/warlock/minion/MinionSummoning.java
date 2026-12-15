@@ -42,6 +42,7 @@ import net.neoforged.neoforge.event.entity.player.UseItemOnBlockEvent;
 import org.slf4j.Logger;
 
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * Summon Mob ({@link WarlockPerks#SUMMON_MOB}): placing a mob or player head, without sneaking, spends
@@ -56,6 +57,8 @@ public final class MinionSummoning {
     private static final int REUSE_TICKS = 20;
     /** Steve's place in PlayerMob's bundled skins: the face a plain player head wears. */
     private static final int STEVE_SKIN = 6;
+    private static final int NAME_TRIES = 8;
+    private static final Pattern TRANSLATION_KEY = Pattern.compile("[a-z_]+(\\.[a-z0-9_]+){2,}");
     private static final ResourceLocation MOB_NAMES = ResourceLocation.fromNamespaceAndPath("adventureitemnames", "mob_name");
     private static final ResourceLocation PLAYER_NAMES = ResourceLocation.fromNamespaceAndPath("adventureitemnames", "playermob_name");
 
@@ -170,12 +173,19 @@ public final class MinionSummoning {
     /** A made-up name from Adventure Item Names; the mob's own kind if that fails. */
     private static String rollName(Mob mob, ResourceLocation chain) {
         try {
-            String name = NameComposer.composeChainPreview(chain, mob.getRandom());
-            if (name != null && !name.isBlank()) return name.strip();
+            for (int i = 0; i < NAME_TRIES; i++) {
+                String name = NameComposer.composeChainPreview(chain, mob.getRandom());
+                if (isName(name)) return name.strip();
+            }
         } catch (RuntimeException | LinkageError e) {
             LOGGER.warn("[DT-Perks] summon-mob: no name from {}: {}", chain, e.toString());
         }
         return mob.getType().getDescription().getString();
+    }
+
+    /** Some name lists borrow item names, and an item this version lacks comes out as its bare translation key. */
+    static boolean isName(String name) {
+        return name != null && !name.isBlank() && !TRANSLATION_KEY.matcher(name).find();
     }
 
     /** The middle of the block's floor in the world; a block on a carriage is stored far from where it is seen. */

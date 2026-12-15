@@ -847,8 +847,9 @@ public final class RunStatsEvents {
         }
     }
 
+    /** A PlayerMob met on the way; one the player summoned as a minion is nobody new. */
     private static boolean isPlayerMob(Entity entity) {
-        return entity != null
+        return entity != null && !games.brennan.dungeontrain.perks.effects.warlock.minion.Minions.isMinion(entity)
             && PLAYERMOB_NAMESPACE.equals(EntityType.getKey(entity.getType()).getNamespace());
     }
 }

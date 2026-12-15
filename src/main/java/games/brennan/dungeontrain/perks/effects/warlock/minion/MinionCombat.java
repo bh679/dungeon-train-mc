@@ -90,7 +90,7 @@ public final class MinionCombat {
 
     // ---- friendly fire ----
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onAttack(AttackEntityEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         if (Minions.isMinion(event.getTarget()) && Minions.sameSide(event.getEntity(), event.getTarget())) event.setCanceled(true);

@@ -14,6 +14,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -48,7 +49,13 @@ public final class MinionKeeper {
     /** Teleports past this when idle, and past the second figure even mid-fight. */
     private static final double FAR = 12.0, FAR_FIGHTING = 24.0;
 
-    /** Minions not found in the world, and since when (server ticks). */
+    /**
+     * Each minion's mob, from the moment it joins a level. Kept here rather than looked up by id: a level
+     * only finds mobs in chunks that have finished loading, so for a while after a long jump a lookup
+     * misses minions that are there, and rebuilding those would double them.
+     */
+    private static final Map<UUID, Mob> LIVE = new ConcurrentHashMap<>();
+    /** Minions with no mob, and since when (server ticks). */
     private static final Map<UUID, Integer> MISSING = new ConcurrentHashMap<>();
 
     private MinionKeeper() {}
@@ -60,7 +67,7 @@ public final class MinionKeeper {
     }
 
     static void strike(ServerPlayer owner, UUID id) {
-        MISSING.remove(id);
+        forget(id);
         MinionRoster.of(owner).without(id).store(owner);
     }
 
@@ -74,8 +81,8 @@ public final class MinionKeeper {
         if (roster.over(limit).isEmpty()) return;
         roster.keeping(limit).store(owner);
         for (MinionRoster.Entry e : roster.over(limit)) {
-            MISSING.remove(e.id());
-            Mob mob = find(owner, e.id());
+            Mob mob = find(e.id());
+            forget(e.id());
             if (mob != null) vanish(mob);
         }
     }
@@ -89,13 +96,18 @@ public final class MinionKeeper {
         mob.discard();
     }
 
+    /** The minion's mob, or null when it has been unloaded or removed. */
     @Nullable
-    private static Mob find(ServerPlayer owner, UUID id) {
-        if (owner.serverLevel().getEntity(id) instanceof Mob mob && !mob.isRemoved()) return mob;
-        for (ServerLevel level : owner.server.getAllLevels()) {
-            if (level.getEntity(id) instanceof Mob mob && !mob.isRemoved()) return mob;
-        }
+    private static Mob find(UUID id) {
+        Mob mob = LIVE.get(id);
+        if (mob == null || !mob.isRemoved()) return mob;
+        LIVE.remove(id, mob);
         return null;
+    }
+
+    private static void forget(UUID id) {
+        LIVE.remove(id);
+        MISSING.remove(id);
     }
 
     private static CompoundTag save(Mob mob) {
@@ -114,7 +126,7 @@ public final class MinionKeeper {
         if (MinionRoster.of(owner).isEmpty()) return;
         trim(owner);
         for (MinionRoster.Entry e : MinionRoster.of(owner).entries()) {
-            Mob mob = find(owner, e.id());
+            Mob mob = find(e.id());
             if (mob == null) {
                 restoreIfLost(owner, e);
                 continue;
@@ -154,7 +166,7 @@ public final class MinionKeeper {
         if (since == null || now - since < MISSING_TICKS) return;
         // Peaceful removes them; they wait on the list until it is over
         if (!settled(owner) || owner.level().getDifficulty() == Difficulty.PEACEFUL) return;
-        MISSING.remove(entry.id());
+        forget(entry.id());
         Entity made = EntityType.create(entry.mob().copy(), owner.level()).orElse(null);
         if (!(made instanceof Mob mob)) {
             LOGGER.warn("[DT-Perks] summon-mob: a minion of {} could not be rebuilt", owner.getScoreboardName());
@@ -163,9 +175,9 @@ public final class MinionKeeper {
         }
         mob.setUUID(UUID.randomUUID());
         Minions.mark(mob, owner.getUUID());
-        net.minecraft.world.phys.Vec3 at = CarriagePets.landingNear(owner);
+        Vec3 at = CarriagePets.landingAmong(owner);
         mob.moveTo(at.x, at.y, at.z, owner.getYRot(), 0f);
-        mob.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        mob.setDeltaMovement(Vec3.ZERO);
         mob.resetFallDistance();
         MinionRoster.of(owner).replacing(entry.id(), mob.getUUID(), entry.mob()).store(owner);
         owner.serverLevel().addFreshEntity(mob);
@@ -182,6 +194,7 @@ public final class MinionKeeper {
             event.setCanceled(true);
             return;
         }
+        LIVE.put(mob.getUUID(), mob);
         MinionBrain.install(mob);
     }
 
@@ -199,14 +212,15 @@ public final class MinionKeeper {
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
+        LIVE.clear();
         MISSING.clear();
     }
 
     /** Saves every minion into its owner and takes it out of the world. */
     private static void stash(ServerPlayer owner) {
         for (MinionRoster.Entry e : MinionRoster.of(owner).entries()) {
-            MISSING.remove(e.id());
-            Mob mob = find(owner, e.id());
+            Mob mob = find(e.id());
+            forget(e.id());
             if (mob == null) continue;
             MinionRoster.of(owner).replacing(e.id(), e.id(), save(mob)).store(owner);
             mob.discard();

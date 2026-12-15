@@ -70,4 +70,14 @@ class MinionRulesTest {
         assertFalse(Minions.sameSide(a, b));
         assertFalse(Minions.sameSide((UUID) null, (UUID) null), "two wild mobs are on no side");
     }
+
+    @Test
+    void aBareTranslationKeyIsNotAName() {
+        assertFalse(MinionSummoning.isName("item.minecraft.lime_harness"));
+        assertFalse(MinionSummoning.isName("Sir block.minecraft.dried_ghast"));
+        assertFalse(MinionSummoning.isName("  "));
+        assertFalse(MinionSummoning.isName(null));
+        assertTrue(MinionSummoning.isName("Dultball"));
+        assertTrue(MinionSummoning.isName("Mr. Crumbs, the Brave"));
+    }
 }

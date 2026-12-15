@@ -79,6 +79,8 @@ public final class CarriagePets {
         return !owned || sitting;
     }
 
+    private static final double LANDING_NUDGE = 0.1;
+
     // ---- entity reads ----
 
     /** The owner of a tamed entity or a summoned minion, or null for anything wild or unownable. */
@@ -280,13 +282,22 @@ public final class CarriagePets {
         return !owner.isSpectator() && SableEntityCarry.carrier(owner) != null;
     }
 
+    /**
+     * {@link #landingNear} nudged a hair to a random side, so several followers landing at once push each
+     * other apart. At exactly the same point they would stand inside one another.
+     */
+    public static Vec3 landingAmong(ServerPlayer owner) {
+        double angle = owner.getRandom().nextDouble() * Math.TAU;
+        return landingNear(owner).add(Math.cos(angle) * LANDING_NUDGE, 0.0, Math.sin(angle) * LANDING_NUDGE);
+    }
+
     /** Moves a follower to {@code owner}, across dimensions too. For the routine catching-up of a minion, so unlogged. */
     public static boolean bringTo(Entity follower, ServerPlayer owner) {
         SableEntityCarry.shed(follower);
         follower.setDeltaMovement(Vec3.ZERO);
         follower.resetFallDistance();
         if (follower instanceof Mob mob) mob.getNavigation().stop();
-        Vec3 at = landingNear(owner);
+        Vec3 at = landingAmong(owner);
         return follower.teleportTo(owner.serverLevel(), at.x, at.y, at.z, Set.of(), follower.getYRot(), follower.getXRot());
     }
 
