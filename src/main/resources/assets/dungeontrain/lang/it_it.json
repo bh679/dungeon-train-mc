@@ -1604,7 +1604,7 @@
   "gui.dungeontrain.new_run_confirm.back": "Indietro",
   "gui.dungeontrain.new_run_confirm.yes": "Perdi tutto e sali",
   "gui.dungeontrain.new_run_confirm.yes_leave": "Perdi tutto ed esci",
-  "gui.dungeontrain.confirm_countdown.tip": "Puoi disattivare questo conto alla rovescia in Opzioni di Dungeon Train, sotto Generale.",
+  "gui.dungeontrain.confirm_countdown.tip": "Disattiva il conto alla rovescia in Opzioni / Dungeon Train / Generale",
   "gui.dungeontrain.tribute_leave_confirm.title": "Vuoi davvero farlo?",
   "gui.dungeontrain.tribute_leave_confirm.body": "Questi oggetti andranno persi per sempre.",
   "gui.dungeontrain.tribute_leave_confirm.yes": "Sì, perdi tutto",

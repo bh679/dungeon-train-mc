@@ -1560,7 +1560,7 @@
   "gui.dungeontrain.new_run_confirm.back": "返回",
   "gui.dungeontrain.new_run_confirm.yes": "全部失去并上车",
   "gui.dungeontrain.new_run_confirm.yes_leave": "全部失去并离开",
-  "gui.dungeontrain.confirm_countdown.tip": "你可以在“地牢列车选项”的“通用”中关闭此倒计时。",
+  "gui.dungeontrain.confirm_countdown.tip": "在 选项 / 地牢列车 / 通用 中关闭倒计时",
   "gui.dungeontrain.tribute_leave_confirm.title": "确定吗？",
   "gui.dungeontrain.tribute_leave_confirm.body": "这些物品将永远消失。",
   "gui.dungeontrain.tribute_leave_confirm.yes": "是的，全部失去",

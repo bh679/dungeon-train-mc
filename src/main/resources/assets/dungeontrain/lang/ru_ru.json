@@ -1653,7 +1653,7 @@
   "gui.dungeontrain.new_run_confirm.back": "Назад",
   "gui.dungeontrain.new_run_confirm.yes": "Потерять всё и сесть",
   "gui.dungeontrain.new_run_confirm.yes_leave": "Потерять всё и уйти",
-  "gui.dungeontrain.confirm_countdown.tip": "Этот отсчёт можно отключить в настройках Dungeon Train, на вкладке «Основные».",
+  "gui.dungeontrain.confirm_countdown.tip": "Отключить отсчёт: Настройки / Dungeon Train / Основные",
   "gui.dungeontrain.tribute_leave_confirm.title": "Вы уверены?",
   "gui.dungeontrain.tribute_leave_confirm.body": "Эти предметы пропадут навсегда.",
   "gui.dungeontrain.tribute_leave_confirm.yes": "Да, потерять всё",

@@ -1560,7 +1560,7 @@
   "gui.dungeontrain.new_run_confirm.back": "กลับไป",
   "gui.dungeontrain.new_run_confirm.yes": "เสียทุกอย่างแล้วขึ้นรถ",
   "gui.dungeontrain.new_run_confirm.yes_leave": "เสียทุกอย่างแล้วออก",
-  "gui.dungeontrain.confirm_countdown.tip": "คุณปิดการนับถอยหลังนี้ได้ในตัวเลือก Dungeon Train ที่แท็บทั่วไป",
+  "gui.dungeontrain.confirm_countdown.tip": "ปิดการนับถอยหลังได้ที่ ตัวเลือก / Dungeon Train / ทั่วไป",
   "gui.dungeontrain.tribute_leave_confirm.title": "แน่ใจไหม?",
   "gui.dungeontrain.tribute_leave_confirm.body": "ของเหล่านี้จะหายไปตลอดกาล",
   "gui.dungeontrain.tribute_leave_confirm.yes": "ใช่ ยอมเสียทุกอย่าง",

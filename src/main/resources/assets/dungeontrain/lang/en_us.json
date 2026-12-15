@@ -1803,7 +1803,7 @@
   "gui.dungeontrain.new_run_confirm.back": "Go back",
   "gui.dungeontrain.new_run_confirm.yes": "Lose it all and board",
   "gui.dungeontrain.new_run_confirm.yes_leave": "Lose it all and leave",
-  "gui.dungeontrain.confirm_countdown.tip": "You can turn this countdown off in Dungeon Train Options, under General.",
+  "gui.dungeontrain.confirm_countdown.tip": "Turn countdown off in Options / Dungeon Train / General",
   "gui.dungeontrain.tribute_leave_confirm.title": "Are you sure?",
   "gui.dungeontrain.tribute_leave_confirm.body": "These items will be gone for good.",
   "gui.dungeontrain.tribute_leave_confirm.yes": "Yes, lose it all",

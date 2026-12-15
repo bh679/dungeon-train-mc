@@ -1604,7 +1604,7 @@
   "gui.dungeontrain.new_run_confirm.back": "Zurück",
   "gui.dungeontrain.new_run_confirm.yes": "Alles verlieren und einsteigen",
   "gui.dungeontrain.new_run_confirm.yes_leave": "Alles verlieren und gehen",
-  "gui.dungeontrain.confirm_countdown.tip": "Du kannst diesen Countdown in den Dungeon-Train-Optionen unter „Allgemein“ ausschalten.",
+  "gui.dungeontrain.confirm_countdown.tip": "Countdown ausschalten: Optionen / Dungeon Train / Allgemein",
   "gui.dungeontrain.tribute_leave_confirm.title": "Bist du sicher?",
   "gui.dungeontrain.tribute_leave_confirm.body": "Diese Gegenstände sind dann für immer weg.",
   "gui.dungeontrain.tribute_leave_confirm.yes": "Ja, alles verlieren",

@@ -1604,7 +1604,7 @@
   "gui.dungeontrain.new_run_confirm.back": "Regresar",
   "gui.dungeontrain.new_run_confirm.yes": "Perderlo todo y subir",
   "gui.dungeontrain.new_run_confirm.yes_leave": "Perderlo todo y salir",
-  "gui.dungeontrain.confirm_countdown.tip": "Puedes desactivar esta cuenta regresiva en Opciones de Dungeon Train, en General.",
+  "gui.dungeontrain.confirm_countdown.tip": "Desactiva la cuenta regresiva en Opciones / Dungeon Train / General",
   "gui.dungeontrain.tribute_leave_confirm.title": "¿Seguro?",
   "gui.dungeontrain.tribute_leave_confirm.body": "Estos objetos desaparecerán para siempre.",
   "gui.dungeontrain.tribute_leave_confirm.yes": "Sí, perderlo todo",

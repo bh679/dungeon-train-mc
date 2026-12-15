@@ -1560,7 +1560,7 @@
   "gui.dungeontrain.new_run_confirm.back": "Kembali",
   "gui.dungeontrain.new_run_confirm.yes": "Hilang semua dan naik",
   "gui.dungeontrain.new_run_confirm.yes_leave": "Hilang semua dan pergi",
-  "gui.dungeontrain.confirm_countdown.tip": "Anda boleh matikan kiraan detik ini di Pilihan Dungeon Train, di bawah Umum.",
+  "gui.dungeontrain.confirm_countdown.tip": "Matikan kiraan detik di Pilihan / Dungeon Train / Umum",
   "gui.dungeontrain.tribute_leave_confirm.title": "Anda pasti?",
   "gui.dungeontrain.tribute_leave_confirm.body": "Barang-barang ini akan hilang selama-lamanya.",
   "gui.dungeontrain.tribute_leave_confirm.yes": "Ya, hilang semua",

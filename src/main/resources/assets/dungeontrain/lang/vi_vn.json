@@ -1560,7 +1560,7 @@
   "gui.dungeontrain.new_run_confirm.back": "Quay lại",
   "gui.dungeontrain.new_run_confirm.yes": "Mất hết và lên tàu",
   "gui.dungeontrain.new_run_confirm.yes_leave": "Mất hết và rời đi",
-  "gui.dungeontrain.confirm_countdown.tip": "Bạn có thể tắt đếm ngược này trong Tùy chọn Dungeon Train, ở mục Chung.",
+  "gui.dungeontrain.confirm_countdown.tip": "Tắt đếm ngược trong Tùy chọn / Dungeon Train / Chung",
   "gui.dungeontrain.tribute_leave_confirm.title": "Bạn chắc chứ?",
   "gui.dungeontrain.tribute_leave_confirm.body": "Những vật phẩm này sẽ mất vĩnh viễn.",
   "gui.dungeontrain.tribute_leave_confirm.yes": "Có, mất hết",

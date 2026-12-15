@@ -1853,7 +1853,7 @@
   "gui.dungeontrain.new_run_confirm.back": "Înapoi",
   "gui.dungeontrain.new_run_confirm.yes": "Pierde tot și urcă",
   "gui.dungeontrain.new_run_confirm.yes_leave": "Pierde tot și pleacă",
-  "gui.dungeontrain.confirm_countdown.tip": "Poți opri această numărătoare inversă din Opțiuni Dungeon Train, la General.",
+  "gui.dungeontrain.confirm_countdown.tip": "Oprește numărătoarea inversă din Opțiuni / Dungeon Train / General",
   "gui.dungeontrain.tribute_leave_confirm.title": "Sigur vrei asta?",
   "gui.dungeontrain.tribute_leave_confirm.body": "Aceste obiecte vor dispărea pentru totdeauna.",
   "gui.dungeontrain.tribute_leave_confirm.yes": "Da, pierde tot",

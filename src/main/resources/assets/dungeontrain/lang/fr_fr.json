@@ -1604,7 +1604,7 @@
   "gui.dungeontrain.new_run_confirm.back": "Retour",
   "gui.dungeontrain.new_run_confirm.yes": "Tout perdre et monter",
   "gui.dungeontrain.new_run_confirm.yes_leave": "Tout perdre et partir",
-  "gui.dungeontrain.confirm_countdown.tip": "Tu peux désactiver ce compte à rebours dans les Options de Dungeon Train, sous Général.",
+  "gui.dungeontrain.confirm_countdown.tip": "Désactive le compte à rebours dans Options / Dungeon Train / Général",
   "gui.dungeontrain.tribute_leave_confirm.title": "Tu en es sûr ?",
   "gui.dungeontrain.tribute_leave_confirm.body": "Ces objets seront perdus pour de bon.",
   "gui.dungeontrain.tribute_leave_confirm.yes": "Oui, tout perdre",

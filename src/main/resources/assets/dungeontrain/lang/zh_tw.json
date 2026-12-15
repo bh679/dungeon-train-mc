@@ -1560,7 +1560,7 @@
   "gui.dungeontrain.new_run_confirm.back": "返回",
   "gui.dungeontrain.new_run_confirm.yes": "全部失去並上車",
   "gui.dungeontrain.new_run_confirm.yes_leave": "全部失去並離開",
-  "gui.dungeontrain.confirm_countdown.tip": "你可以在「地牢列車選項」的「一般」中關閉此倒數。",
+  "gui.dungeontrain.confirm_countdown.tip": "在 選項 / 地牢列車 / 一般 中關閉倒數",
   "gui.dungeontrain.tribute_leave_confirm.title": "確定嗎？",
   "gui.dungeontrain.tribute_leave_confirm.body": "這些物品將永遠消失。",
   "gui.dungeontrain.tribute_leave_confirm.yes": "是的，全部失去",

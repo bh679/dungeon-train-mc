@@ -1604,7 +1604,7 @@
   "gui.dungeontrain.new_run_confirm.back": "Terug",
   "gui.dungeontrain.new_run_confirm.yes": "Alles kwijt en instappen",
   "gui.dungeontrain.new_run_confirm.yes_leave": "Alles kwijt en vertrekken",
-  "gui.dungeontrain.confirm_countdown.tip": "Je kunt dit aftellen uitzetten in Dungeon Train-opties, onder Algemeen.",
+  "gui.dungeontrain.confirm_countdown.tip": "Zet het aftellen uit in Opties / Dungeon Train / Algemeen",
   "gui.dungeontrain.tribute_leave_confirm.title": "Weet je het zeker?",
   "gui.dungeontrain.tribute_leave_confirm.body": "Deze voorwerpen ben je voorgoed kwijt.",
   "gui.dungeontrain.tribute_leave_confirm.yes": "Ja, alles kwijt",

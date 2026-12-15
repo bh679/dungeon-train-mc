@@ -1648,7 +1648,7 @@
   "gui.dungeontrain.new_run_confirm.back": "Wróć",
   "gui.dungeontrain.new_run_confirm.yes": "Stracić wszystko i wsiąść",
   "gui.dungeontrain.new_run_confirm.yes_leave": "Stracić wszystko i wyjść",
-  "gui.dungeontrain.confirm_countdown.tip": "Możesz wyłączyć to odliczanie w Opcjach Dungeon Train, w zakładce Ogólne.",
+  "gui.dungeontrain.confirm_countdown.tip": "Wyłącz odliczanie w Opcje / Dungeon Train / Ogólne",
   "gui.dungeontrain.tribute_leave_confirm.title": "Na pewno?",
   "gui.dungeontrain.tribute_leave_confirm.body": "Te przedmioty przepadną na zawsze.",
   "gui.dungeontrain.tribute_leave_confirm.yes": "Tak, stracić wszystko",
