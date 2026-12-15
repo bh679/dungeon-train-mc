@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.menu;
 
+import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.registry.ModBlocks;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -23,7 +24,8 @@ import java.util.List;
  *   <li><b>right, red</b>: the new run starts empty, with what is carried and what is in the Ender Chest
  *       laid out below, most valuable first. Its button goes on.</li>
  * </ul>
- * The red button takes ten seconds to arm ({@link ConfirmCountdown}). Hovering it washes the screen red
+ * The red button takes ten seconds to arm ({@link ConfirmCountdown}), unless the player turned the
+ * countdowns off ({@link ClientDisplayConfig#isConfirmCountdowns}). Hovering it washes the screen red
  * and sets the items alight. Opened only when there is something to lose ({@link NewRunWarning}).
  */
 @OnlyIn(Dist.CLIENT)
@@ -62,7 +64,8 @@ public final class NewRunConfirmScreen extends Screen {
     private final List<ItemStack> enderChest;
     private final Runnable proceed;
     /** Here, not on the button: a resize rebuilds the buttons and must not restart the wait. */
-    private final ConfirmCountdown countdown = new ConfirmCountdown(Util.getMillis(), WAIT_MS);
+    private final ConfirmCountdown countdown = new ConfirmCountdown(Util.getMillis(),
+            ClientDisplayConfig.isConfirmCountdowns() ? WAIT_MS : 0L);
     private final Runnable onBack;
     /** Leaving a finished run (Main Menu, Quit) rather than boarding the next one. */
     private final boolean leaving;

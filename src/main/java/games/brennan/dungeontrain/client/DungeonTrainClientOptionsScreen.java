@@ -1140,6 +1140,10 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
             case PROTECT_OWN_PETS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isProtectOwnPetsEnabled(),
                     ClientDisplayConfig::setProtectOwnPets), key + ".tip");
 
+            // The wait before "Step off and die" and "Lose it all and board" work.
+            case CONFIRM_COUNTDOWNS -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isConfirmCountdowns(),
+                    ClientDisplayConfig::setConfirmCountdowns), key + ".tip");
+
             // "Dungeon Train X is out" when a real release lands mid-session.
             case UPDATE_NOTICE_CHAT -> Setting.of(onOff(Component.translatable(key), ClientDisplayConfig.isUpdateNoticeChatEnabled(),
                     ClientDisplayConfig::setUpdateNoticeChat), key + ".tip");

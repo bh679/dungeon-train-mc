@@ -165,6 +165,7 @@ final class ClientOptionsTabTest {
                         ClientOptionsTab.Row.UPDATE_NOTICE_CHAT,
                         ClientOptionsTab.Row.EVENT_REMINDERS,
                         ClientOptionsTab.Row.PROTECT_OWN_PETS,
+                        ClientOptionsTab.Row.CONFIRM_COUNTDOWNS,
                         ClientOptionsTab.Row.MENU_BACKDROP,
                         ClientOptionsTab.Row.DEATH_RECORDING,
                         ClientOptionsTab.Row.CINEMATIC_HOTKEY,
