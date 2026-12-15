@@ -26,7 +26,7 @@ final class ConstellationGaze {
     /** At or past this size the sky counts as fully open: stars can be picked. */
     static final float FULL = 0.98f;
     /** The last point spent: the sky closes this long after, like the server's views ({@code PerkViewsCloser}). */
-    static final long CLOSE_AFTER_LAST_MS = 1500L;
+    static final long CLOSE_AFTER_LAST_MS = 500L;
     /**
      * Fresh from an apple the sky waits for the player: it neither shrinks nor closes on a click until
      * they have looked into it once, or turned this far (degrees) from its middle.
