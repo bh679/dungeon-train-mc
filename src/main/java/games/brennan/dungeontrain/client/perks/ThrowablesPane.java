@@ -62,10 +62,10 @@ final class ThrowablesPane implements PerkPane {
     }
 
     @Override
-    public void iconDetails(GuiGraphics g, Font font, int index, int points, int cx, int bottom, int screenW, int a) {
+    public void iconDetails(Font font, int index, int points, int cx, int bottom, int screenW, int a) {
         Throw t = THROWS.get(index);
         int at = Math.max(1, points);
-        HoverBox.draw(g, font, new ItemStack(t.item()).getHoverName(), PerkStats.num(WarlockPerks.throwDamage(at), Unit.HEARTS),
+        HoverBox.show(font, new ItemStack(t.item()).getHoverName(), PerkStats.num(WarlockPerks.throwDamage(at), Unit.HEARTS),
             details(t.kind(), at), cx, bottom, screenW, a);
     }
 
@@ -137,7 +137,7 @@ final class ThrowablesPane implements PerkPane {
             fitted(g, cx, top + 44, cell - COLUMN_GAP, StatChips.valueWidth(font, amount),
                 () -> StatChips.drawValue(g, font, amount, 0, 0, muted));
         }
-        if (pointed >= 0) iconDetails(g, font, pointed, points, left + cell * pointed + cell / 2, top, area.right(), a);
+        if (pointed >= 0) iconDetails(font, pointed, points, left + cell * pointed + cell / 2, top, area.right(), a);
     }
 
     /** Draws {@code w} wide content centred on {@code cx}, shrunk when it is wider than {@code room}. */

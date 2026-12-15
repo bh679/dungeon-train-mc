@@ -600,20 +600,20 @@ final class PerkDetailsBar {
             AuraChips.render(g, font, aura, statPoints, previewPoints(unlockPreview(p, snap)), x, chipY, chipRight,
                 CHIP_H, CHIP_PAD, CHIP_GAP, CHIP_BG, SkyPalette.GOLD, a, !unlockOnly);
         }
-        if (!stats.isEmpty() || !icons.isEmpty()) renderHover(g, p, pane, statPoints, chipY - 2, a);
+        if (!stats.isEmpty() || !icons.isEmpty()) renderHover(p, pane, statPoints, chipY - 2, a);
     }
 
     /** What the icon or stat chip under the mouse is: an icon's details, or the word a chip's icon stands for. */
-    private void renderHover(GuiGraphics g, PerkTree.Perk p, PerkPane pane, int points, int bottom, int a) {
+    private void renderHover(PerkTree.Perk p, PerkPane pane, int points, int bottom, int a) {
         int icon = pane != null && pane.detailsIcons() ? StatChips.iconAt(mouseX, mouseY) : -1;
         if (icon >= 0) {
             StatChips.Bounds at = StatChips.iconBounds(icon);
-            pane.iconDetails(g, font, icon, points, (at.x0() + at.x1()) / 2, bottom, width, a);
+            pane.iconDetails(font, icon, points, (at.x0() + at.x1()) / 2, bottom, width, a);
             return;
         }
         Map.Entry<String, StatChips.Bounds> chip = StatChips.chipAt(mouseX, mouseY);
         if (chip == null || PerkStats.statIcon(p.id(), chip.getKey()) == null) return;
-        HoverBox.draw(g, font, Component.translatable("gui.dungeontrain.perks.stat." + chip.getKey()), null, List.of(),
+        HoverBox.show(font, Component.translatable("gui.dungeontrain.perks.stat." + chip.getKey()), null, List.of(),
             (chip.getValue().x0() + chip.getValue().x1()) / 2, bottom, width, a);
     }
 

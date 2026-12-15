@@ -32,7 +32,7 @@ interface PerkPane {
     }
 
     /** The details of the card's icon {@code index} ({@code PerkStats#icons}), in a box over {@code cx} ending at {@code bottom}. */
-    default void iconDetails(GuiGraphics g, Font font, int index, int points, int cx, int bottom, int screenW, int a) {}
+    default void iconDetails(Font font, int index, int points, int cx, int bottom, int screenW, int a) {}
 
     /** The perk's second screen, or null when it has none. */
     static PerkPane of(String perkId) {
