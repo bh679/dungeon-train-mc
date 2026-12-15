@@ -11,7 +11,7 @@ import net.minecraft.world.item.trading.MerchantOffers;
 /**
  * Trader tier 2 perk "Village Hero" (it took Reduced Reduction's star and id, so spent points carry
  * over): the first {@code rank} trades in each villager's list are cheaper, by a share that grows with
- * the points: 10%, 15%, 17.5%, 19.5%, 21%, then 1% more a point, up to {@link #MAX_DISCOUNT}.
+ * the points: 10% at the first, then each one closes 4% of the gap left to {@link #DISCOUNT_LIMIT}.
  *
  * <p>Applied like vanilla's Hero of the Village, through the offer's special price, when trading
  * starts ({@code mixin/VillagerVillageHeroMixin}); vanilla clears special prices when trading stops,
@@ -21,12 +21,12 @@ public final class VillageHero {
 
     public static final String ID = "reduced-reduction";
 
-    /** Discount at points 1 to 5, as Brennan set them. */
-    private static final double[] LADDER = {0.10, 0.15, 0.175, 0.195, 0.21};
-    /** Each point past the ladder adds this much. */
-    static final double STEP_AFTER_LADDER = 0.01;
-    /** The discount never goes past this. */
-    static final double MAX_DISCOUNT = 0.50;
+    /** Discount at 1 point. */
+    static final double FIRST_DISCOUNT = 0.10;
+    /** The discount eases towards this with points. */
+    static final double DISCOUNT_LIMIT = 0.80;
+    /** Share of the gap to {@link #DISCOUNT_LIMIT} that each further point leaves. Balancing knob. */
+    static final double GAP_KEPT_PER_POINT = 0.96;
 
     private VillageHero() {}
 
@@ -40,9 +40,7 @@ public final class VillageHero {
     /** Share off each covered trade at {@code rank}; 0 at rank 0. */
     public static double discount(int rank) {
         if (rank <= 0) return 0.0;
-        if (rank <= LADDER.length) return LADDER[rank - 1];
-        double share = LADDER[LADDER.length - 1] + STEP_AFTER_LADDER * (rank - LADDER.length);
-        return Math.min(MAX_DISCOUNT, share);
+        return DISCOUNT_LIMIT - (DISCOUNT_LIMIT - FIRST_DISCOUNT) * Math.pow(GAP_KEPT_PER_POINT, rank - 1);
     }
 
     /** How many of a villager's trades are discounted: one a point. */
