@@ -225,7 +225,7 @@ made to ignore you.
   (`tags/entity_type/persuade_never_targets`).
 - Second screen (`client/perks/PerkPane`): the Gifts button on the card's stat row swaps the details for a face
   per gift group; pointing at a face shows the items it takes (`PersuadeGiftsPane`, `MobFaces`). A new group
-  needs a face there. Throwables has one too (`ThrowablesPane`); list any other perk's in `PerkPane`.
+  needs a face there. Throwables has one too (`ThrowablesPane`), ender pearls last with the most health a swap allows; list any other perk's in `PerkPane`.
 - **Who likes what:** tag pairs `dungeontrain:persuade/<group>`, mobs under `tags/entity_type`, gifts
   under `tags/item`; the group list is `PersuadeGifts`. Brennan's: zombies any meat (raw, cooked,
   rotten), pillagers emeralds, Deep Dark mobs anything that makes noise.
