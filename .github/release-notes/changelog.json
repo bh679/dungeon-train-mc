@@ -46714,6 +46714,36 @@
       "released": true,
       "released_in": "v0.2433.0",
       "released_at": "2026-12-15T12:13:38Z"
+    },
+    {
+      "id": "second-thoughts-3356",
+      "version": "0.2434.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Second thoughts welcome",
+      "summary": "Somewhere, the developer left a door open behind you.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2434.0",
+      "released_at": "2026-12-15T12:35:11Z"
+    },
+    {
+      "id": "something-secret-3358",
+      "version": "0.2435.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "All or nothing",
+      "summary": "Something secret now answers all together when you call it by name.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2434.0",
+      "released_at": "2026-12-15T12:35:11Z"
     }
   ]
 }

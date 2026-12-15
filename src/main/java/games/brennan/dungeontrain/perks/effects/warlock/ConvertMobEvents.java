@@ -5,6 +5,8 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.PerkAttributeModifiers;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.effects.warlock.minion.Minions;
+import games.brennan.dungeontrain.ship.sable.SableEntityCarry;
+import games.brennan.dungeontrain.train.CarriagePets;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -18,11 +20,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.raid.Raider;
@@ -34,8 +38,10 @@ import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -49,6 +55,11 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>While converted it has {@link WarlockPerks#convertHealthBonus} more max health, its health raised
  * in step; turning back takes the bonus away again.</p>
+ *
+ * <p>It keeps to its player like a pet: with nothing to fight it walks after them
+ * ({@link ConvertFollowGoal}), and out of range it teleports to them, dropping a fight it was drawn too
+ * far into ({@link ConvertFollowMath}). As with a pet, not while it rides something or is leashed, nor
+ * to a player who is dead, spectating or in another dimension.</p>
  *
  * <p>Bosses, mobs with a boss bar ({@link BossBarMobs}), raid captains, PlayerMobs (Echoes included) and
  * tamed mobs can't be converted. The mob
@@ -69,9 +80,13 @@ public final class ConvertMobEvents {
     static final String KEY_IMMUNE = "gui.dungeontrain.warlock.convert.immune";
     static final String KEY_DONE = "gui.dungeontrain.warlock.convert.done";
     private static final int RETARGET_EVERY = 20;
+    private static final int TELEPORT_CHECK_EVERY = 10;
 
-    /** Converted mob UUID to its level, for the retarget pass. */
-    private static final Map<UUID, ServerLevel> ACTIVE = new ConcurrentHashMap<>();
+    /**
+     * Converted mobs in memory, for the tick passes. The mob itself, not its level: a level can't look
+     * up a mob whose chunk has stopped ticking, which is just the one left behind by the train.
+     */
+    private static final Map<UUID, Mob> ACTIVE = new ConcurrentHashMap<>();
 
     private ConvertMobEvents() {}
 
@@ -136,18 +151,19 @@ public final class ConvertMobEvents {
 
     private static void convert(ServerPlayer player, Mob mob, int rank, long now) {
         CompoundTag data = player.getPersistentData();
-        if (data.hasUUID(LAST_KEY)) release(player.server, data.getUUID(LAST_KEY));
+        if (data.hasUUID(LAST_KEY)) release(data.getUUID(LAST_KEY));
         CompoundTag tag = new CompoundTag();
         tag.putUUID("owner", player.getUUID());
         tag.putLong("until", now + WarlockPerks.convertTicks(rank));
         mob.getPersistentData().put(TAG, tag);
-        ACTIVE.put(mob.getUUID(), (ServerLevel) mob.level());
+        ACTIVE.put(mob.getUUID(), mob);
         data.putUUID(LAST_KEY, mob.getUUID());
         data.putLong(COOLDOWN_KEY, now + WarlockPerks.convertCooldownTicks(rank));
         setHealthBonus(mob, WarlockPerks.convertHealthBonus(rank));
         games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects.sync(player);
         mob.setTarget(null);
         mob.setLastHurtByMob(null);
+        addFollowGoal(mob);
         sparks(mob, 20);
         player.displayClientMessage(Component.translatable(KEY_DONE, mob.getDisplayName()), true);
         LOGGER.debug("[DT-Perks] convert-mob rank {} by {}: {} for {} t", rank, player.getScoreboardName(),
@@ -155,16 +171,16 @@ public final class ConvertMobEvents {
     }
 
     /** Turns a converted mob back now, wherever it is loaded. */
-    private static void release(net.minecraft.server.MinecraftServer server, UUID id) {
-        ServerLevel level = ACTIVE.remove(id);
-        if (level == null) return;
-        if (level.getEntity(id) instanceof Mob mob) turnBack(mob);
+    private static void release(UUID id) {
+        Mob mob = ACTIVE.remove(id);
+        if (mob != null && !mob.isRemoved()) turnBack(mob);
     }
 
     private static void turnBack(Mob mob) {
         setHealthBonus(mob, 0.0);
         mob.getPersistentData().remove(TAG);
         ACTIVE.remove(mob.getUUID());
+        removeFollowGoal(mob);
         mob.setTarget(null);
     }
 
@@ -188,7 +204,69 @@ public final class ConvertMobEvents {
         return tag.hasUUID("owner") ? tag.getUUID("owner") : null;
     }
 
+    /** Goals aren't saved, so this also runs when a converted mob loads. */
+    private static void addFollowGoal(Mob mob) {
+        removeFollowGoal(mob);
+        mob.goalSelector.addGoal(ConvertFollowGoal.PRIORITY, new ConvertFollowGoal(mob));
+    }
+
+    private static void removeFollowGoal(Mob mob) {
+        mob.goalSelector.removeAllGoals(goal -> goal instanceof ConvertFollowGoal);
+    }
+
+    /** The player a converted mob should keep to now, or null when it can't or shouldn't follow. */
+    @Nullable
+    static ServerPlayer followed(Mob mob) {
+        CompoundTag tag = mob.getPersistentData().getCompound(TAG);
+        if (mob instanceof Shulker) return null; // fixed to its block
+        if (!tag.hasUUID("owner") || mob.isPassenger() || mob.isLeashed()) return null;
+        ServerPlayer player = mob.getServer().getPlayerList().getPlayer(tag.getUUID("owner"));
+        if (player == null || !player.isAlive() || player.isSpectator() || player.level() != mob.level()) return null;
+        return player;
+    }
+
+    /** Brings a converted mob that is out of range, or fell off its player's train, to its player. */
+    private static void teleportIfFar(Mob mob) {
+        ServerPlayer player = followed(mob);
+        if (player == null) return;
+        boolean fighting = isFighting(mob);
+        if (ConvertFollowMath.teleports(mob.distanceToSqr(player), fighting)
+                || ConvertFollowMath.fellOffTrain(mob.getY(), player.getY(), SableEntityCarry.carrier(player) != null,
+                    SableEntityCarry.carrier(mob) != null, fighting)) {
+            bring(mob, player);
+        }
+    }
+
+    /**
+     * Brings a converted mob to its player from wherever it is, as a pet stuck under a carriage floor is.
+     *
+     * @return false when it isn't converted, or can't be brought now
+     */
+    public static boolean bringBack(Entity entity) {
+        if (!(entity instanceof Mob mob) || !isConverted(mob)) return false;
+        ServerPlayer player = followed(mob);
+        return player != null && bring(mob, player);
+    }
+
+    private static boolean bring(Mob mob, ServerPlayer player) {
+        // a guardian on dry land only flops
+        if (mob.getNavigation() instanceof WaterBoundPathNavigation && !player.isInWater()) return false;
+        if (!CarriagePets.bringTo(mob, player)) return false;
+        mob.setTarget(null);
+        mob.setLastHurtByMob(null);
+        return true;
+    }
+
+    private static boolean isFighting(Mob mob) {
+        LivingEntity target = mob.getTarget();
+        return target != null && target.isAlive();
+    }
+
     /** True while {@code entity} fights for someone. */
+    public static boolean isConverted(Entity entity) {
+        return entity.getServer() != null && isConverted(entity, entity.getServer().overworld().getGameTime());
+    }
+
     static boolean isConverted(Entity entity, long now) {
         CompoundTag tag = entity.getPersistentData().getCompound(TAG);
         return !tag.isEmpty() && tag.getLong("until") > now;
@@ -209,10 +287,13 @@ public final class ConvertMobEvents {
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Mob mob)) return;
-        if (mob.getPersistentData().contains(TAG)) ACTIVE.put(mob.getUUID(), (ServerLevel) event.getLevel());
+        if (mob.getPersistentData().contains(TAG)) {
+            ACTIVE.put(mob.getUUID(), mob);
+            addFollowGoal(mob);
+        }
     }
 
-    /** Holds levels: let a closed world (singleplayer) go. */
+    /** Holds mobs, and so their levels: let a closed world (singleplayer) go. */
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         ACTIVE.clear();
@@ -222,32 +303,39 @@ public final class ConvertMobEvents {
     public static void onServerTick(ServerTickEvent.Post event) {
         if (ACTIVE.isEmpty()) return;
         long now = event.getServer().overworld().getGameTime();
-        if (now % RETARGET_EVERY != 0) return;
-        for (Map.Entry<UUID, ServerLevel> e : Map.copyOf(ACTIVE).entrySet()) {
-            Entity entity = e.getValue().getEntity(e.getKey());
-            if (!(entity instanceof Mob mob) || !mob.isAlive()) {
+        if (now % TELEPORT_CHECK_EVERY != 0) return;
+        boolean retargets = now % RETARGET_EVERY == 0;
+        for (Mob mob : List.copyOf(ACTIVE.values())) {
+            if (!mob.isAlive()) {
                 // unloaded keeps its tag and rejoins on load; dead is done
-                ACTIVE.remove(e.getKey());
+                ACTIVE.remove(mob.getUUID(), mob);
                 continue;
             }
             if (!isConverted(mob, now)) {
                 turnBack(mob);
                 continue;
             }
+            teleportIfFar(mob);
+            if (!retargets) continue;
             retarget(mob, now);
             sparks(mob, 3);
         }
     }
 
-    /** Keeps a converted mob on the nearest hostile in range, never on a player or a fellow convert. */
+    /**
+     * Keeps a converted mob on the nearest hostile in range, never on a player or a fellow convert, nor
+     * on anything so far from its player that going after it would only bring it teleporting back.
+     */
     private static void retarget(Mob mob, long now) {
         LivingEntity current = mob.getTarget();
         if (current != null && current.isAlive() && !(current instanceof Player) && !isConverted(current, now)) return;
         double range = WarlockPerks.CONVERT_FIGHT_RANGE;
+        ServerPlayer player = followed(mob);
         LivingEntity best = null;
         double bestDist = Double.MAX_VALUE;
         for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range),
-                o -> o != mob && o.isAlive() && o instanceof Enemy && !isConverted(o, now) && !Minions.isMinion(o))) {
+                o -> o != mob && o.isAlive() && o instanceof Enemy && !isConverted(o, now) && !Minions.isMinion(o)
+                    && (player == null || ConvertFollowMath.mayFightAt(o.distanceToSqr(player))))) {
             double d = mob.distanceToSqr(other);
             if (d < bestDist && d <= range * range) {
                 bestDist = d;

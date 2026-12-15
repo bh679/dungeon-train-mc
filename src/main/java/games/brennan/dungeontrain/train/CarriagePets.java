@@ -291,16 +291,6 @@ public final class CarriagePets {
         return landingNear(owner).add(Math.cos(angle) * LANDING_NUDGE, 0.0, Math.sin(angle) * LANDING_NUDGE);
     }
 
-    /** Moves a follower to {@code owner}, across dimensions too. For the routine catching-up of a minion, so unlogged. */
-    public static boolean bringTo(Entity follower, ServerPlayer owner) {
-        SableEntityCarry.shed(follower);
-        follower.setDeltaMovement(Vec3.ZERO);
-        follower.resetFallDistance();
-        if (follower instanceof Mob mob) mob.getNavigation().stop();
-        Vec3 at = landingAmong(owner);
-        return follower.teleportTo(owner.serverLevel(), at.x, at.y, at.z, Set.of(), follower.getYRot(), follower.getXRot());
-    }
-
     static void sendHome(Entity pet, ServerPlayer owner, String from) {
         SableEntityCarry.shed(pet);
         pet.setDeltaMovement(Vec3.ZERO);
@@ -322,6 +312,32 @@ public final class CarriagePets {
             LOGGER.warn("[DungeonTrain] Pet {} could not be sent to owner {} from {}",
                     typeId(pet), owner.getGameProfile().getName(), from);
         }
+    }
+
+    /**
+     * Brings a mob that keeps to a player without being tamed (a Convert Mob convert, a summoned minion) to a safe spot
+     * beside them. Unlike {@link #sendHome} it is routine, so it isn't logged.
+     *
+     * @return false when the mob could not be moved, or the spot would put it in a wall
+     */
+    public static boolean bringTo(Mob mob, ServerPlayer player) {
+        Vec3 at = landingAmong(player);
+        // one already choking where it is loses nothing by coming; from another dimension the spot can't be tried
+        if (mob.level() == player.level() && !mob.isInWall() && chokesAt(mob, at)) return false;
+        SableEntityCarry.shed(mob);
+        mob.setDeltaMovement(Vec3.ZERO);
+        mob.resetFallDistance();
+        mob.getNavigation().stop();
+        return mob.teleportTo(player.serverLevel(), at.x, at.y, at.z, Set.of(), mob.getYRot(), mob.getXRot());
+    }
+
+    /** Whether {@code mob} would take in-wall damage at {@code at}. Carriage walls never deal it. */
+    private static boolean chokesAt(Mob mob, Vec3 at) {
+        Vec3 from = mob.position();
+        mob.setPos(at);
+        boolean chokes = mob.isInWall();
+        mob.setPos(from);
+        return chokes;
     }
 
     private static void logSentHome(String type, ServerPlayer owner, String from) {

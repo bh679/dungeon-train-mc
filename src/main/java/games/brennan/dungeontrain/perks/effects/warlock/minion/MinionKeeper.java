@@ -3,7 +3,9 @@ package games.brennan.dungeontrain.perks.effects.warlock.minion;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.Perks;
+import games.brennan.dungeontrain.perks.effects.warlock.ConvertFollowMath;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks;
+import games.brennan.dungeontrain.ship.sable.SableEntityCarry;
 import games.brennan.dungeontrain.train.CarriagePets;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -46,8 +48,6 @@ public final class MinionKeeper {
     /** A player entity this young may not have its perks back yet. */
     private static final int SETTLE_TICKS = 40;
     private static final int MISSING_TICKS = 40;
-    /** Teleports past this when idle, and past the second figure even mid-fight. */
-    private static final double FAR = 12.0, FAR_FIGHTING = 24.0;
 
     /**
      * Each minion's mob, from the moment it joins a level. Kept here rather than looked up by id: a level
@@ -145,8 +145,10 @@ public final class MinionKeeper {
 
     private static boolean tooFar(ServerPlayer owner, Mob mob) {
         if (mob.level() != owner.level()) return true;
-        double limit = mob.getTarget() == null ? FAR : FAR_FIGHTING;
-        return mob.distanceToSqr(owner) > limit * limit;
+        boolean fighting = mob.getTarget() != null;
+        return ConvertFollowMath.teleports(mob.distanceToSqr(owner), fighting)
+            || ConvertFollowMath.fellOffTrain(mob.getY(), owner.getY(), CarriagePets.ridingDeck(owner),
+                SableEntityCarry.carrier(mob) != null, fighting);
     }
 
     /** Somewhere a minion can stand: not mid-air, gliding or spectating. */

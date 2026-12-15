@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.perks.effects.warlock.minion;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perks.effects.warlock.ConvertFollowMath;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -35,7 +36,6 @@ public final class MinionCombat {
     static final String KEY_FALLEN = "gui.dungeontrain.warlock.minion.fallen";
     /** How long a blow given or taken counts as being in combat. */
     private static final int COMBAT_TICKS = 100;
-    private static final double FIGHT_RANGE = 24.0;
     private static final byte DEATH_SOUND_EVENT = 3;
 
     private MinionCombat() {}
@@ -66,7 +66,7 @@ public final class MinionCombat {
     }
 
     private static boolean fairGame(ServerPlayer owner, Mob minion, LivingEntity foe) {
-        if (!foe.isAlive() || foe.level() != minion.level() || foe.distanceToSqr(owner) > FIGHT_RANGE * FIGHT_RANGE) return false;
+        if (!foe.isAlive() || foe.level() != minion.level() || !ConvertFollowMath.mayFightAt(foe.distanceToSqr(owner))) return false;
         if (Minions.sameSide(owner, foe)) return false;
         if (foe instanceof Player player) return !player.isCreative() && !player.isSpectator() && owner.canHarmPlayer(player);
         return foe instanceof Mob;

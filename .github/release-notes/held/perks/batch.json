@@ -179,7 +179,10 @@
     3351,
     3353,
     3354,
-    3356
+    3356,
+    3358,
+    3360,
+    3364
   ],
   "entries": [
     "alchemist-perks",
@@ -358,6 +361,9 @@
     "tribute-room-leave-asks-twice",
     "persuade-enemy-perk",
     "throwables-second-screen",
-    "first-death-page-back-to-perks"
+    "first-death-page-back-to-perks",
+    "perks-classes-heading-toggles-all",
+    "tribute-room-settings-advancement",
+    "convert-mob-follows-you"
   ]
 }

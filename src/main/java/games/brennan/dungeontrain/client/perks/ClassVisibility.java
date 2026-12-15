@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.perks.PerkTree;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -177,6 +178,22 @@ public record ClassVisibility(PerkTree tree, Set<String> off, String preview, Ma
         List<PerkTree.PerkClass> sorted = new ArrayList<>(all);
         sorted.sort(Comparator.comparingDouble(c -> (((a0 - meanAngle(tree, c.id())) % tau) + tau) % tau));
         return sorted;
+    }
+
+    /** Some of the {@code listed} classes are hidden: the list's heading shows them all, else it hides them all. */
+    public static boolean anyOff(Set<String> off, Set<String> listed) {
+        return listed.stream().anyMatch(off::contains);
+    }
+
+    /**
+     * The hidden classes after a click on the Classes list's heading: every listed class shown if any was
+     * hidden, else every one hidden. A class not listed (not yet revealed) keeps the choice saved for it.
+     */
+    public static Set<String> toggleAll(Set<String> off, Set<String> listed) {
+        Set<String> next = new HashSet<>(off);
+        if (anyOff(off, listed)) next.removeAll(listed);
+        else next.addAll(listed);
+        return Set.copyOf(next);
     }
 
     /** Circular mean of the class's perk angles round the Engine. */
