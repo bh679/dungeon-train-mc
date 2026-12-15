@@ -183,6 +183,7 @@
     3358,
     3360,
     3364,
+    3357,
     3362
   ],
   "entries": [
@@ -366,6 +367,7 @@
     "perks-classes-heading-toggles-all",
     "tribute-room-settings-advancement",
     "convert-mob-follows-you",
+    "throwables-pearl-swap-range",
     "throwables-outline-hover"
   ]
 }
