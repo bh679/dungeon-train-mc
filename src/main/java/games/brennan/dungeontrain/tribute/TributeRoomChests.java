@@ -134,7 +134,9 @@ public final class TributeRoomChests {
         Set<BlockPos> fronts = new HashSet<>();
         for (Home home : homes.values()) {
             places.add(home.pos());
-            fronts.add(home.pos().relative(home.state().getValue(BlockStateProperties.HORIZONTAL_FACING)));
+            // At the chest and over it: the way to open one whose front is already built up.
+            BlockPos front = home.pos().relative(home.state().getValue(BlockStateProperties.HORIZONTAL_FACING));
+            fronts.addAll(List.of(front, front.above(), home.pos().above()));
         }
         AABB arrival = arrivalBody(TributeRoomVisitService.arrivalPose(level, room));
         return new TributeRoomSpot.Cells(

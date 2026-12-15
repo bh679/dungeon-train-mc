@@ -45,6 +45,17 @@ class TributeRoomSpotTest {
     }
 
     @Test
+    void neverGoesOnTopOfTheChestWhileThereIsAFloorElsewhere() {
+        fill(0, 2);
+        solid.add(PLACE); // the block being moved, still there while its spot is looked for
+        inTheWay.add(PLACE.north());
+        solid.add(PLACE.west());
+        solid.add(PLACE.east());
+        assertEquals(2.0, find(TributeRoomSpot.SINGLE).orElseThrow().distSqr(PLACE));
+        assertTrue(find(TributeRoomSpot.SINGLE).orElseThrow().getX() != PLACE.getX());
+    }
+
+    @Test
     void goesWhereItHoldsOn() {
         fill(0, 2);
         BlockPos soil = new BlockPos(2, 3, 4);

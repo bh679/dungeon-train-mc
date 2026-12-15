@@ -42,7 +42,7 @@ final class TributeRoomSpot {
         // The outermost layer is the walls and the doorways through them.
         BoundingBox inside = room.inflatedBy(-1);
         return nearest(inside, goal, shape, p -> free(cells, p) && !cells.inTheWay().test(p),
-                p -> cells.stays().test(p) && cells.sturdyTop().test(p.below()) && reachable(cells, p))
+                p -> cells.stays().test(p) && floor(cells, p.below()) && reachable(cells, p))
             .or(() -> nearest(inside, goal, shape, p -> free(cells, p), cells.stays()))
             .or(() -> nearest(inside, goal, shape, p -> free(cells, p), p -> true))
             .or(() -> nearest(room, goal, shape, p -> free(cells, p), p -> true));
@@ -50,6 +50,11 @@ final class TributeRoomSpot {
 
     private static boolean free(Cells cells, BlockPos pos) {
         return cells.empty().test(pos) && !cells.never().test(pos);
+    }
+
+    /** A chest's own place is no floor, whatever stands there now: a chest is about to. */
+    private static boolean floor(Cells cells, BlockPos pos) {
+        return cells.sturdyTop().test(pos) && !cells.never().test(pos);
     }
 
     private static boolean reachable(Cells cells, BlockPos pos) {
