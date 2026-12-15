@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.menu;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.player.LoseAllOnDeath;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,7 +19,8 @@ import java.util.List;
  * The gate in front of every way a new singleplayer run starts (Board anew, the tribute room's reboard,
  * a fresh run after a salvage, {@code /newworld}, a difficulty restart). Where perks are on the new run
  * starts empty and wipes the Ender Chest, so when the player or their Ender Chest holds anything,
- * {@link NewRunConfirmScreen} asks first; otherwise the run starts straight away.
+ * {@link NewRunConfirmScreen} asks first; otherwise the run starts straight away. Out of the tribute room
+ * {@link TributeLeaveConfirmScreen} then asks once more, until the player ticks it away.
  *
  * <p>Singleplayer only: the run is a new world there, and the integrated server is in this process, so
  * the owner's Ender Chest is read from it directly (copies, on the client thread: the player is dead or
@@ -50,7 +52,37 @@ public final class NewRunWarning {
         confirm(parent, true, proceed, () -> {});
     }
 
+    /** {@link #confirmThen(Screen, Runnable, Runnable)} out of the tribute room, which asks a second time. */
+    public static void confirmTributeThen(Screen parent, Runnable proceed, Runnable onBack) {
+        confirm(parent, false, askAgain(parent, proceed, onBack), proceed, onBack);
+    }
+
+    /** {@link #confirmLeaveThen} out of the tribute room, which asks a second time. */
+    public static void confirmTributeLeaveThen(Screen parent, Runnable proceed) {
+        Runnable onBack = () -> {};
+        confirm(parent, true, askAgain(parent, proceed, onBack), proceed, onBack);
+    }
+
+    /** {@link TributeLeaveConfirmScreen} in front of {@code proceed}, unless the player ticked it away. */
+    private static Runnable askAgain(Screen parent, Runnable proceed, Runnable onBack) {
+        return () -> {
+            if (ClientDisplayConfig.isTributeLeaveConfirmOptedOut()) {
+                proceed.run();
+            } else {
+                Minecraft.getInstance().setScreen(new TributeLeaveConfirmScreen(parent, proceed, onBack));
+            }
+        };
+    }
+
     private static void confirm(Screen parent, boolean leaving, Runnable proceed, Runnable onBack) {
+        confirm(parent, leaving, proceed, proceed, onBack);
+    }
+
+    /**
+     * @param confirmed run once the player has confirmed the loss
+     * @param proceed   run straight away when there is nothing to lose or nothing to ask
+     */
+    private static void confirm(Screen parent, boolean leaving, Runnable confirmed, Runnable proceed, Runnable onBack) {
         Minecraft mc = Minecraft.getInstance();
         ServerPlayer owner = owner(mc.getSingleplayerServer());
         if (owner == null) {
@@ -74,7 +106,7 @@ public final class NewRunWarning {
             proceed.run();
             return;
         }
-        mc.setScreen(new NewRunConfirmScreen(parent, leaving, carried, enderChest, proceed, onBack));
+        mc.setScreen(new NewRunConfirmScreen(parent, leaving, carried, enderChest, confirmed, onBack));
     }
 
     private static ServerPlayer owner(MinecraftServer server) {

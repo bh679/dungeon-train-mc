@@ -49,6 +49,7 @@ public final class NewRunConfirmScreen extends Screen {
     private static final int WASH_RGB = 0xB00000;
     private static final int WASH_MAX_ALPHA = 0x90;
     private static final float WASH_FADE_MS = 400F;
+    private static final long WAIT_MS = 10_000L;
 
     private static final Component KEEP = Component.translatable("gui.dungeontrain.new_run_confirm.keep");
     private static final Component KEEP_BODY = Component.translatable("gui.dungeontrain.new_run_confirm.keep_body");
@@ -61,7 +62,7 @@ public final class NewRunConfirmScreen extends Screen {
     private final List<ItemStack> enderChest;
     private final Runnable proceed;
     /** Here, not on the button: a resize rebuilds the buttons and must not restart the wait. */
-    private final ConfirmCountdown countdown = new ConfirmCountdown(Util.getMillis());
+    private final ConfirmCountdown countdown = new ConfirmCountdown(Util.getMillis(), WAIT_MS);
     private final Runnable onBack;
     /** Leaving a finished run (Main Menu, Quit) rather than boarding the next one. */
     private final boolean leaving;

@@ -25,7 +25,7 @@ import net.neoforged.api.distmarker.OnlyIn;
  *       valuable first ({@link AbandonInventoryGrid}). Its button is the death.</li>
  * </ul>
  *
- * <p><i>Step off and die</i> takes ten seconds to arm ({@link ConfirmCountdown}). Hovering it washes
+ * <p><i>Step off and die</i> takes five seconds to arm ({@link ConfirmCountdown}). Hovering it washes
  * the screen red and sets the carried items alight (vanilla's animated fire). Escape falls back to the
  * pause menu. On a screen too narrow for two cards they stack, the gold one first. What "continue"
  * means is the caller's: {@code proceed} runs only once the player has said yes.</p>
@@ -54,6 +54,7 @@ public final class AbandonConfirmScreen extends Screen {
     private static final int WASH_RGB = 0xB00000;
     private static final int WASH_MAX_ALPHA = 0x90;
     private static final float WASH_FADE_MS = 400F;
+    private static final long WAIT_MS = 5_000L;
 
     private static final Component SAVE_TITLE = Component.translatable("gui.dungeontrain.abandon_confirm.save_title");
     private static final Component SAVE_BODY = Component.translatable("gui.dungeontrain.abandon_confirm.save_body");
@@ -65,7 +66,7 @@ public final class AbandonConfirmScreen extends Screen {
     private final Screen lastScreen;
     private final Runnable proceed;
     /** Here, not on the button: a resize rebuilds the buttons and must not restart the wait. */
-    private final ConfirmCountdown countdown = new ConfirmCountdown(Util.getMillis());
+    private final ConfirmCountdown countdown = new ConfirmCountdown(Util.getMillis(), WAIT_MS);
     private AbandonTextBox titleBox;
     private AbandonCard keep;
     private AbandonCard fatal;
