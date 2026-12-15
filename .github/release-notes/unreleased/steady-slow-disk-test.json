@@ -1,0 +1,15 @@
+{
+  "id": "steady-slow-disk-test",
+  "version": "0.2455.0",
+  "type": "test",
+  "tags": [
+    "internal"
+  ],
+  "title": "Steadier build check",
+  "summary": "A behind-the-scenes check that could fail on a busy machine now gives the same result every time.",
+  "highlights": [],
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
