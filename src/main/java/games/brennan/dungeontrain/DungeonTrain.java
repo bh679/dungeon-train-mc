@@ -372,6 +372,7 @@ public class DungeonTrain {
         // Global achievements (advancements) — custom criterion triggers
         // + per-player run-state attachment.
         ModAdvancementTriggers.register(modBus);
+        games.brennan.dungeontrain.advancement.InNetherBandCondition.register(modBus);
         ModDataAttachments.register(modBus);
         // Item data components: the hand-held TV's on/off switch (compat/vista/TvItems).
         ModDataComponents.register(modBus);
