@@ -178,7 +178,8 @@
     3348,
     3351,
     3353,
-    3354
+    3354,
+    3356
   ],
   "entries": [
     "alchemist-perks",
@@ -356,6 +357,7 @@
     "tribute-vaults-pay-double",
     "tribute-room-leave-asks-twice",
     "persuade-enemy-perk",
-    "throwables-second-screen"
+    "throwables-second-screen",
+    "first-death-page-back-to-perks"
   ]
 }
