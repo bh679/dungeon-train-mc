@@ -10,7 +10,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.GatherEffectScreenTooltipsEvent;
 
 /**
- * Hover tooltip for a perk cooldown effect (compact effect layout; vanilla shows none in the wide one).
+ * Hover tooltip for a perk cooldown effect.
  * While the perk recharges: vanilla's name and time left, plus the {@code .description} line saying what
  * the end of the cooldown brings back. Once ready: "Totem Ready" and the {@code .ready.description} line.
  */
