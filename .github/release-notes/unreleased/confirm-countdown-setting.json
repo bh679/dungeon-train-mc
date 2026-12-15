@@ -6,8 +6,8 @@
     "feature",
     "ui"
   ],
-  "title": "Step off sooner",
-  "summary": "Stepping off the train now counts down from 3 seconds instead of 5, and you can turn the countdown off.",
+  "title": "Countdowns you can turn off",
+  "summary": "You can now turn off the countdown on stepping off the train.",
   "highlights": [
     "Turn off Confirm Countdowns in Dungeon Train Options, under General, to step off right away"
   ],
