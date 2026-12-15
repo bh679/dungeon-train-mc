@@ -1,0 +1,18 @@
+{
+  "id": "undead-enemy-room-3",
+  "version": "0.2418.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "train",
+    "mobs"
+  ],
+  "title": "More undead on board",
+  "summary": "There's a new undead room to fight through on the train, and a couple of the old ones have been touched up.",
+  "highlights": [],
+  "pr": 3339,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
