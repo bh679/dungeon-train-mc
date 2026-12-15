@@ -176,7 +176,8 @@
     3341,
     3342,
     3348,
-    3351
+    3351,
+    3354
   ],
   "entries": [
     "alchemist-perks",
@@ -351,6 +352,8 @@
     "village-hero-discount-curve",
     "perks-sky-closes-sooner",
     "tribute-ender-hopper-faster",
-    "tribute-vaults-pay-double"
+    "tribute-vaults-pay-double",
+    "persuade-enemy-perk",
+    "throwables-second-screen"
   ]
 }
