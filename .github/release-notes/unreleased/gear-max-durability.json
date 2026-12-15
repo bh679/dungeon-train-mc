@@ -1,0 +1,17 @@
+{
+  "id": "gear-max-durability",
+  "version": "0.2437.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Found gear can last longer",
+  "summary": "Gear you find on the train now has its own random max durability. It is never less than normal, and it can get much higher the further you travel. Armour and shields gain the most.",
+  "highlights": [],
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
