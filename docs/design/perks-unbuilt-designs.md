@@ -470,7 +470,8 @@ Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksT
 - **Damage:** ½♥ at 1 point, ½♥ more at 3, 6, 10, 15, 21 … (triangular numbers).
 - **Effect time:** 2·√r seconds, to one decimal (2.0, 2.8, 3.5, 4.0 … 6.3 at 10).
 - **Pearl swap (2026-12-15):** an ender pearl that hits a mob with 2♥ × points or less left swaps the
-  two: the player teleports as vanilla, the mob goes where they stood. Never a boss.
+  two: the player teleports as vanilla, the mob goes where they stood. Health is the only
+  rule: bosses swap too.
 - **Clay ball (2026-12-15):** Mining Fatigue II for the effect time.
 - **Nether brick, the item (2026-12-15):** Blindness for the effect time. A blinded mob lets go of, and can't
   pick, a target more than 3 blocks from its body, then takes the chase up again. Never a boss (`BlindedMobs`).

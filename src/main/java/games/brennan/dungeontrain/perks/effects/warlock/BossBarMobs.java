@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Whether a mob's class shows a boss bar: it, or a superclass below {@link Mob}, holds a
  * {@link ServerBossEvent} field. That catches vanilla's bar bosses and modded ones that skip the
  * {@code c:bosses} tag. Answered once per class and cached; only asked on a Convert Mob attempt or a
- * pearl swap.
+ * nether brick throw.
  */
 final class BossBarMobs {
 

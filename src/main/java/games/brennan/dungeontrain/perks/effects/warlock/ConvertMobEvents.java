@@ -18,11 +18,16 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.raid.Raider;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -105,7 +110,11 @@ public final class ConvertMobEvents {
 
     /** Not a boss, a boss-bar mob, a raid captain, a PlayerMob or someone's pet. */
     static boolean convertible(Mob mob) {
-        if (BossBarMobs.isBoss(mob)) return false;
+        if (mob.getType().is(Tags.EntityTypes.BOSSES)) return false;
+        if (BossBarMobs.hasBossBar(mob)) return false;
+        if (mob instanceof WitherBoss || mob instanceof EnderDragon || mob instanceof Warden || mob instanceof ElderGuardian) {
+            return false;
+        }
         if (mob instanceof Raider raider && raider.isCaptain()) return false;
         if (mob instanceof PlayerMobEntity) return false;
         return !(mob instanceof OwnableEntity owned && owned.getOwnerUUID() != null);
