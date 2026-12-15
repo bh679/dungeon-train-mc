@@ -14,11 +14,11 @@ public final class WarlockPerks {
 
     /** Tier 1: thrown snowballs, eggs, wind charges and the items {@link ThrowKind} adds hurt and hinder. */
     public static final String THROWABLES = "throwables";
-    /** Tier 2: place a mob or player head to summon it as a minion that follows and fights for you. */
+    /** Tier 3: place a mob or player head to summon it as a minion that follows and fights for you. */
     public static final String SUMMON_MOB = "summon-mob";
     /** Tier 3, "Sacrificial Lightning": look at a mob and attack with an empty hand to strike it with lightning, paid in health. */
     public static final String SUMMON_LIGHTNING = "summon-lightning";
-    /** Tier 3: sneak and right-click a hostile mob with an empty hand to turn it to your side for a while. */
+    /** Tier 2: sneak and right-click a hostile mob with an empty hand to turn it to your side for a while. */
     public static final String CONVERT_MOB = "convert-mob";
 
     static final double THROW_EFFECT_SECONDS = 2.0;

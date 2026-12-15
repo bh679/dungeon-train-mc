@@ -455,7 +455,7 @@ Chance, which became tier 2 (still Coming soon). The ladder below is unchanged.
 ## Warlock
 
 Settled 2026-11-26. Standless Brewing left Warlock for the new Alchemist class (`perks-alchemist.md`),
-so Warlock's path is Throwables → Sacrificial Lightning, with Summon Mob and Convert Mob beside it.
+so Warlock's path is Throwables → Sacrificial Lightning, with Convert Mob then Summon Mob beside it.
 Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksTest`).
 
 ### Throwables (tier 1) — CONFIRMED 2026-11-26
@@ -492,7 +492,7 @@ Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksT
 - `ThrowablesEvents`: `ProjectileImpactEvent` adds the damage and effect. Slimeballs and fire
   charges fly as a vanilla `Snowball` with `setItem`, so there is no new entity.
 
-### Summon Mob (tier 2, id `summon-mob`) — CONFIRMED 2026-12-15 (replaces Teleport Player)
+### Summon Mob (tier 3, id `summon-mob`) — CONFIRMED 2026-12-15 (replaces Teleport Player)
 
 **How it works**
 - Place a zombie, skeleton, wither skeleton, creeper, piglin or player head without sneaking: the head
@@ -501,7 +501,8 @@ Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksT
 - A player head summons a PlayerMob with that skin and name; a plain one gets the default skin and a
   made-up name. Every other minion gets a made-up name too.
 - **Gear:** a carriage mob's roll at the train's level, with no potion effects.
-- **How many:** one per point. Past that the oldest goes. Death or Free Play: all go. No cooldown.
+- **How many:** one per point. Past that the oldest goes. Death: all go. Free Play keeps them. One second
+  between summons.
 - **They** follow, teleport to you past 12 blocks, and fight what you hit and what hits you. Nothing on
   your side hurts anything else on it. Creepers blow up on enemies, break nothing and are used up.
 - **Dying:** a puff of smoke and "<name> has fallen". No gear, loot, XP, kill credit or echo.
@@ -553,7 +554,7 @@ Renamed from Summon Lightning (Brennan, 2026-11-26); the perk id stays `summon-l
   `SummonLightning.cast` re-checks range, line of sight, PvP and health; `client/warlock/SacrificialBoltClient`
   draws the bolts (vanilla's bolt shape, width scaled) and plays the thunder.
 
-### Convert Mob (tier 3) — CONFIRMED 2026-11-26
+### Convert Mob (tier 2) — CONFIRMED 2026-11-26
 
 **How it works**
 - Sneak and use an empty hand on a hostile mob. It fights hostile mobs within 16 blocks and never
