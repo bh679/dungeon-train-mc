@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
@@ -33,9 +34,10 @@ final class ContentsSnapshotWriterRecoveryTest {
     @AfterEach
     void reset() {
         ContentsSnapshotWriter.setDiskHook(null);
+        // Before the flush: on a test's short limit it could give up with a write still running in the temp folder.
+        ContentsSnapshotWriter.resetTimingsForTests();
         ContentsSnapshotWriter.flush();
         ContentsSnapshotWriter.forgetSession();
-        ContentsSnapshotWriter.resetTimingsForTests();
     }
 
     private static ContentsEntitySnapshot snapshot(UUID id, boolean pet) {
@@ -53,25 +55,73 @@ final class ContentsSnapshotWriterRecoveryTest {
         }
     }
 
+    /**
+     * A clock only the test moves, in step with the flush: {@link #advanceAndAwaitRead} returns once the
+     * flush has seen the new time, so two steps can never look like one long silence, however slow the
+     * machine is.
+     */
+    private static final class SteppedClock {
+        private long now;
+        private long lastRead = -1L;
+        private boolean released;
+
+        /** What the flush reads. */
+        synchronized long read() {
+            lastRead = now;
+            notifyAll();
+            return now;
+        }
+
+        /** The time, without counting as a read by the flush. */
+        synchronized long peek() {
+            return now;
+        }
+
+        synchronized void advanceAndAwaitRead(long ms) throws IOException {
+            now += ms;
+            long deadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(1);
+            try {
+                while (!released && lastRead < now) {
+                    if (System.nanoTime() > deadline) throw new IOException("the flush never read the clock");
+                    wait(1_000L);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("interrupted", e);
+            }
+        }
+
+        /** Stop holding writes back, e.g. once the flush has returned. */
+        synchronized void release() {
+            released = true;
+            notifyAll();
+        }
+    }
+
     @Test
     @DisplayName("A slow disk at stop is waited for as long as it keeps writing, past the no-progress limit in total")
     void slowDiskIsWaitedFor(@TempDir Path dir) {
-        ContentsSnapshotWriter.setTimingsForTests(600_000L, 600_000L, 300L, 3);
-        ContentsSnapshotWriter.setDiskHook(f -> {
-            try {
-                Thread.sleep(150);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        });
-        for (int i = 0; i < 6; i++) {
+        long limitMs = 300L;
+        long writeMs = 200L;
+        int writes = 6;
+        ContentsSnapshotWriter.setTimingsForTests(600_000L, 600_000L, limitMs, 3);
+        SteppedClock clock = new SteppedClock();
+        ContentsSnapshotWriter.setFlushClockForTests(clock::read);
+        ContentsSnapshotWriter.setDiskHook(f -> clock.advanceAndAwaitRead(writeMs));
+        for (int i = 0; i < writes; i++) {
             ContentsSnapshotWriter.write(dir.resolve(i + ".nbt"), snapshot(UUID.randomUUID(), true));
         }
 
-        long started = System.currentTimeMillis();
-        assertTrue(ContentsSnapshotWriter.flush(), "every write lands");
-        assertTrue(System.currentTimeMillis() - started >= 600, "longer than the no-progress limit");
-        for (int i = 0; i < 6; i++) assertTrue(Files.exists(dir.resolve(i + ".nbt")));
+        long started = clock.peek();
+        try {
+            assertTrue(ContentsSnapshotWriter.flush(), "every write lands");
+            // The first write may have moved the clock before the flush began; the rest wait for the flush.
+            assertTrue(clock.peek() - started >= (writes - 1) * writeMs, "waited through every write");
+            assertTrue(clock.peek() - started > limitMs, "longer than the no-progress limit");
+        } finally {
+            clock.release();
+        }
+        for (int i = 0; i < writes; i++) assertTrue(Files.exists(dir.resolve(i + ".nbt")));
     }
 
     @Test

@@ -21,6 +21,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongSupplier;
 
 /**
  * Puts {@link ContentsSnapshotStore}'s files on disk, off the server thread.
@@ -79,6 +80,8 @@ final class ContentsSnapshotWriter {
     private static volatile long noProgressLimitMs = DEFAULT_NO_PROGRESS_LIMIT_MS;
     /** Extra rounds {@link #flush} gives operations that keep failing. */
     private static volatile int flushRetries = DEFAULT_FLUSH_RETRIES;
+    /** What {@link #drain} measures its patience by, in ms. Only tests replace it. */
+    private static volatile LongSupplier flushClock = System::currentTimeMillis;
 
     /**
      * Makes a queue entry and its index entry one step: the reader thread's {@link #deleteIfIdle} and the
@@ -269,7 +272,7 @@ final class ContentsSnapshotWriter {
     private static boolean drain() {
         Future<?> barrier = WRITER.submit(() -> {});
         long lastCount = FINISHED.get();
-        long lastProgress = System.currentTimeMillis();
+        long lastProgress = flushClock.getAsLong();
         long lastLog = lastProgress;
         while (true) {
             try {
@@ -285,7 +288,7 @@ final class ContentsSnapshotWriter {
                 LOGGER.warn("[DungeonTrain] Contents-despawn snapshots: flush failed: {}", e.toString());
                 return false;
             }
-            long now = System.currentTimeMillis();
+            long now = flushClock.getAsLong();
             long count = FINISHED.get();
             if (count != lastCount) {
                 lastCount = count;
@@ -360,8 +363,14 @@ final class ContentsSnapshotWriter {
         flushRetries = retries;
     }
 
-    /** Tests only: back to the shipped timings. */
+    /** Tests only: the clock the flush's patience runs on, so a test is not at the mercy of a slow machine. */
+    static void setFlushClockForTests(LongSupplier clock) {
+        flushClock = clock;
+    }
+
+    /** Tests only: back to the shipped timings and the system clock. */
     static void resetTimingsForTests() {
+        setFlushClockForTests(System::currentTimeMillis);
         setTimingsForTests(DEFAULT_RETRY_BASE_MS, DEFAULT_RETRY_MAX_MS, DEFAULT_NO_PROGRESS_LIMIT_MS, DEFAULT_FLUSH_RETRIES);
     }
 
