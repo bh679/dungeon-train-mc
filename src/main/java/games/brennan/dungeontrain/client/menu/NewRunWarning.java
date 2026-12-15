@@ -15,6 +15,7 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.function.LongConsumer;
 import java.util.stream.Stream;
 
@@ -34,6 +35,9 @@ import java.util.stream.Stream;
 public final class NewRunWarning {
 
     private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** Longest the question may be held up by working out its countdown. */
+    private static final long STAKES_TIMEOUT_MS = 1_000L;
 
     private NewRunWarning() {}
 
@@ -119,11 +123,13 @@ public final class NewRunWarning {
     /**
      * Out of the tribute room the wait depends on how much is lost next to what is kept. The chests that keep
      * it are the server thread's to read, so {@code ask} runs a moment later, once it has (a paused game still
-     * runs server tasks). If they can't be read the usual wait applies.
+     * runs server tasks). If they can't be read, or a busy server
+     * takes longer than {@link #STAKES_TIMEOUT_MS}, the usual wait applies.
      */
     private static void askByStakes(Minecraft mc, ServerPlayer owner, List<ItemStack> losing, LongConsumer ask) {
         MinecraftServer server = owner.getServer();
-        server.submit(() -> TributeStakes.of(owner, losing)).whenCompleteAsync((stakes, error) -> {
+        server.submit(() -> TributeStakes.of(owner, losing))
+                .orTimeout(STAKES_TIMEOUT_MS, TimeUnit.MILLISECONDS).whenCompleteAsync((stakes, error) -> {
             if (mc.getSingleplayerServer() != server) return;
             if (error != null) {
                 LOGGER.warn("[DungeonTrain] new-run warning: could not weigh what leaving the tribute room loses", error);

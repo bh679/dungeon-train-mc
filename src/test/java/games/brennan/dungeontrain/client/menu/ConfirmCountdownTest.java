@@ -114,17 +114,27 @@ class ConfirmCountdownTest {
     @Test
     void leavingTheTributeRoomWaitsByWhatIsLostNextToWhatIsKept() {
         long[][] lostAndWait = {
-            {0, 0}, {50, 0}, {51, 3_000}, {150, 3_000}, {151, 5_000}, {300, 5_000}, {301, 7_000},
-            {1_000, 7_000}, {1_001, 10_000}, {4_999, 10_000}, {5_000, 20_000}, {900_000, 20_000}};
+            {0, 0}, {5_000, 0}, {5_001, 3_000}, {15_000, 3_000}, {15_001, 5_000}, {30_000, 5_000}, {30_001, 7_000},
+            {100_000, 7_000}, {100_001, 10_000}, {499_999, 10_000}, {500_000, 20_000}, {90_000_000, 20_000}};
         for (long[] row : lostAndWait) {
-            assertEquals(row[1], ConfirmCountdown.tributeLeaveWaitMs(true, row[0], 1_000), "lost " + row[0]);
+            assertEquals(row[1], ConfirmCountdown.tributeLeaveWaitMs(true, row[0], 100_000), "lost " + row[0]);
         }
     }
 
     @Test
     void withNothingKeptOnlyATrifleSkipsTheWait() {
         assertEquals(0, ConfirmCountdown.tributeLeaveWaitMs(true, 15, 0));
-        assertEquals(20_000, ConfirmCountdown.tributeLeaveWaitMs(true, 16, 0));
+        assertEquals(7_000, ConfirmCountdown.tributeLeaveWaitMs(true, 16, 0));
+        assertEquals(20_000, ConfirmCountdown.tributeLeaveWaitMs(true, 1_600, 0));
+    }
+
+    @Test
+    void losingUnderAHundredEmeraldsNeverWaitsPastSevenSeconds() {
+        assertEquals(7_000, ConfirmCountdown.tributeLeaveWaitMs(true, 1_599, 1));
+        assertEquals(7_000, ConfirmCountdown.tributeLeaveWaitMs(true, 1_599, 1_000));
+        assertEquals(20_000, ConfirmCountdown.tributeLeaveWaitMs(true, 1_600, 1));
+        assertEquals(10_000, ConfirmCountdown.tributeLeaveWaitMs(true, 1_600, 1_000));
+        assertEquals(3_000, ConfirmCountdown.tributeLeaveWaitMs(true, 100, 1_000), "a shorter wait stays");
     }
 
     @Test

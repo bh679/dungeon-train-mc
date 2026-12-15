@@ -27,6 +27,9 @@ final class ConfirmCountdown {
     static final long NEW_RUN_WAIT_MS = 10_000L;
     /** Sixteenths of an emerald: with nothing kept to compare against, less than one emerald is no loss. */
     static final long TRIFLE_VALUE = 16L;
+    /** 100 emeralds, in sixteenths: losing less than this never waits longer than {@link #SMALL_LOSS_MAX_WAIT_MS}. */
+    static final long SMALL_LOSS_VALUE = 1_600L;
+    static final long SMALL_LOSS_MAX_WAIT_MS = 7_000L;
 
     private final boolean waited;
     private long readyAtMs;
@@ -59,7 +62,8 @@ final class ConfirmCountdown {
 
     /**
      * How long leaving the tribute room waits: the more is lost next to what is kept, the longer. Up to 5%
-     * of it none, then 3 seconds to 15%, 5 to 30%, 7 to 100%, 10 below 500% and 20 from there.
+     * of it none, then 3 seconds to 15%, 5 to 30%, 7 to 100%, 10 below 500% and 20 from there. A loss
+     * under {@link #SMALL_LOSS_VALUE} never waits longer than {@link #SMALL_LOSS_MAX_WAIT_MS}.
      *
      * @param countdownsOn the player's Confirm Countdowns setting; off means never a wait
      * @param lost         worth of everything about to be lost, in sixteenths of an emerald
@@ -67,6 +71,11 @@ final class ConfirmCountdown {
      */
     static long tributeLeaveWaitMs(boolean countdownsOn, long lost, long kept) {
         if (!countdownsOn) return 0L;
+        long wait = waitByShareLost(lost, kept);
+        return lost < SMALL_LOSS_VALUE ? Math.min(wait, SMALL_LOSS_MAX_WAIT_MS) : wait;
+    }
+
+    private static long waitByShareLost(long lost, long kept) {
         if (kept <= 0L) return lost < TRIFLE_VALUE ? 0L : 20_000L;
         double percent = 100.0 * lost / kept;
         if (percent <= 5) return 0L;
