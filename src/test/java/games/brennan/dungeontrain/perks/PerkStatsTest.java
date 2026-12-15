@@ -44,7 +44,7 @@ class PerkStatsTest {
         assertEquals(9, bonus.size());
         assertEquals("minecraft:diamond_helmet", bonus.get(0));
         assertTrue(bonus.contains("minecraft:diamond_hoe"));
-        assertEquals(9, PerkStats.icons("throwables").size());
+        assertEquals(10, PerkStats.icons("throwables").size());
         assertTrue(PerkStats.icons("test-no-such-perk").isEmpty());
     }
 
