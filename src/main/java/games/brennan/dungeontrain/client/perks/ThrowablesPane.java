@@ -16,12 +16,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.function.IntFunction;
 
 /**
  * Throwables' second screen: each thing that can be thrown, large, over what it does and how much at the
  * points held; pointing at one, here or among the card's icons, says it in full ({@link #details}). The
- * damage they all share is under the perk's name. Numbers come from
- * {@link WarlockPerks#throwOutcome}, as the throws' do.
+ * damage they share is under the perk's name; an ender pearl deals none of it, it only swaps places.
+ * Numbers come from {@link WarlockPerks}, as the throws' do.
  */
 final class ThrowablesPane implements PerkPane {
 
@@ -32,14 +34,28 @@ final class ThrowablesPane implements PerkPane {
 
     private static final int MARK_BG = 0x3C4378;
 
-    private record Throw(ThrowKind kind, Item item) {}
+    /**
+     * One column: the item, its word's key under {@link #KEY}, whether it deals the shared damage, and its
+     * number and its details at some points.
+     */
+    private record Throw(Item item, String word, boolean hurts, IntFunction<PerkStats.Value> amount,
+                         IntFunction<List<Component>> details) {
+        static Throw of(ThrowKind kind, Item item) {
+            return new Throw(item, kind.name().toLowerCase(Locale.ROOT), true,
+                points -> ThrowablesPane.amount(kind, points), points -> ThrowablesPane.details(kind, points));
+        }
+    }
+
+    /** The ender pearl's word. It is no {@link ThrowKind}: it hurts nothing it hits. */
+    static final String PEARL = "ender_pearl";
 
     private static final List<Throw> THROWS = List.of(
-        new Throw(ThrowKind.SNOWBALL, Items.SNOWBALL), new Throw(ThrowKind.EGG, Items.EGG),
-        new Throw(ThrowKind.WIND_CHARGE, Items.WIND_CHARGE), new Throw(ThrowKind.SLIMEBALL, Items.SLIME_BALL),
-        new Throw(ThrowKind.CLAY_BALL, Items.CLAY_BALL), new Throw(ThrowKind.NETHER_BRICK, Items.NETHER_BRICK),
-        new Throw(ThrowKind.FIRE_CHARGE, Items.FIRE_CHARGE), new Throw(ThrowKind.MAGMA_CREAM, Items.MAGMA_CREAM),
-        new Throw(ThrowKind.WITHER_SKULL, Items.WITHER_SKELETON_SKULL));
+        Throw.of(ThrowKind.SNOWBALL, Items.SNOWBALL), Throw.of(ThrowKind.EGG, Items.EGG),
+        Throw.of(ThrowKind.WIND_CHARGE, Items.WIND_CHARGE), Throw.of(ThrowKind.SLIMEBALL, Items.SLIME_BALL),
+        Throw.of(ThrowKind.CLAY_BALL, Items.CLAY_BALL), Throw.of(ThrowKind.NETHER_BRICK, Items.NETHER_BRICK),
+        Throw.of(ThrowKind.FIRE_CHARGE, Items.FIRE_CHARGE), Throw.of(ThrowKind.MAGMA_CREAM, Items.MAGMA_CREAM),
+        Throw.of(ThrowKind.WITHER_SKULL, Items.WITHER_SKELETON_SKULL),
+        new Throw(Items.ENDER_PEARL, PEARL, false, ThrowablesPane::pearlAmount, ThrowablesPane::pearlDetails));
 
     @Override
     public Component label() {
@@ -65,8 +81,8 @@ final class ThrowablesPane implements PerkPane {
     public void iconDetails(Font font, int index, int points, int cx, int bottom, int screenW, int a) {
         Throw t = THROWS.get(index);
         int at = Math.max(1, points);
-        HoverBox.show(font, new ItemStack(t.item()).getHoverName(), PerkStats.num(WarlockPerks.throwDamage(at), Unit.HEARTS),
-            details(t.kind(), at), cx, bottom, screenW, a);
+        HoverBox.show(font, new ItemStack(t.item()).getHoverName(),
+            t.hurts() ? PerkStats.num(WarlockPerks.throwDamage(at), Unit.HEARTS) : null, t.details().apply(at), cx, bottom, screenW, a);
     }
 
     /** Everything a throw does beyond its damage, in words, at {@code points}. */
@@ -109,6 +125,15 @@ final class ThrowablesPane implements PerkPane {
         };
     }
 
+    /** The most health a mob can have left for a pearl to swap it, at {@code points}. */
+    static PerkStats.Value pearlAmount(int points) {
+        return PerkStats.num(WarlockPerks.pearlSwapHealth(points), Unit.HEARTS);
+    }
+
+    static List<Component> pearlDetails(int points) {
+        return List.of(tip("swap", StatChips.number(WarlockPerks.pearlSwapHealth(points) / 2.0)));
+    }
+
     @Override
     public void render(GuiGraphics g, Font font, String name, int colour, Area area, int points, int a, double mx, double my) {
         int at = Math.max(1, points); // nothing in it yet: what the first point gives
@@ -131,9 +156,9 @@ final class ThrowablesPane implements PerkPane {
                 g.fill(left + cell * i, top + 1, left + cell * (i + 1), top + PerkDetailsBar.HEIGHT, (a / 2 << 24) | MARK_BG);
             }
             item(g, t.item(), cx - size / 2, top + 2 + (ICON - size) / 2, size);
-            Component does = Component.translatable(KEY + "." + t.kind().name().toLowerCase(java.util.Locale.ROOT));
+            Component does = Component.translatable(KEY + "." + t.word());
             fitted(g, cx, top + 35, cell - COLUMN_GAP, font.width(does), () -> g.drawString(font, does, 0, 0, fg, false));
-            PerkStats.Value amount = amount(t.kind(), at);
+            PerkStats.Value amount = t.amount().apply(at);
             fitted(g, cx, top + 44, cell - COLUMN_GAP, StatChips.valueWidth(font, amount),
                 () -> StatChips.drawValue(g, font, amount, 0, 0, muted));
         }
