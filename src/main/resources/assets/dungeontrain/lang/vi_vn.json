@@ -6841,6 +6841,7 @@
   "gui.dungeontrain.perks.classes": "Lớp",
   "gui.dungeontrain.perks.classes.hide": "Ẩn lớp",
   "gui.dungeontrain.perks.classes.hide_all": "Ẩn tất cả các lớp",
+  "gui.dungeontrain.perks.classes.show_all": "Hiện tất cả các lớp",
   "gui.dungeontrain.perks.card.start": "Khởi đầu",
   "gui.dungeontrain.perks.card.always_active": "Luôn kích hoạt.",
   "gui.dungeontrain.perks.card.locked": "Đã khóa. Bậc %s. Mở khóa tốn %s.",

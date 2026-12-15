@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.perks;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.EffectCardTooltip;
 import games.brennan.dungeontrain.perks.PerkStats;
 import games.brennan.dungeontrain.perks.Perks;
 import games.brennan.dungeontrain.perks.PerksEffectLines;
@@ -54,10 +55,6 @@ public final class PerksEffectClient {
     private static final int TEXT_X = 28;
     private static final int TEXT_Y = 12;
     private static final int WHITE = 0xFFFFFF;
-    /** Vanilla's effect rows: 120 wide (32 when compact), 32 tall; under 32 of room there is no list. */
-    private static final int WIDE_MIN = 120;
-    private static final int COMPACT_WIDTH = 32;
-    private static final int ROW_HEIGHT = 32;
     /** The perks menu's details-bar chips ({@code PerkDetailsBar}). */
     private static final int CHIP_H = 11, CHIP_PAD = 4, CHIP_GAP = 4, CHIP_BG = 0x1B1F36;
     private static final int ROW_GAP = 2;
@@ -211,27 +208,19 @@ public final class PerksEffectClient {
         if (mc.player == null) return;
         int left = screen.getGuiLeft() + screen.getXSize() + 2;
         int room = screen.width - left;
-        if (room < COMPACT_WIDTH) return;
-        int rowWidth = room >= WIDE_MIN ? WIDE_MIN : COMPACT_WIDTH;
+        if (room < EffectCardTooltip.COMPACT_WIDTH) return; // vanilla shows no list
+        int rowWidth = room >= EffectCardTooltip.WIDE_WIDTH
+            ? EffectCardTooltip.WIDE_WIDTH : EffectCardTooltip.COMPACT_WIDTH;
         List<MobEffectInstance> shown = Ordering.natural().sortedCopy(
             mc.player.getActiveEffects().stream().filter(ClientHooks::shouldRenderEffect).toList());
-        int row = rowAt(shown, rowWidth, event.getMouseX() - left, event.getMouseY() - screen.getGuiTop());
+        int row = EffectCardTooltip.rowAt(shown.size(), EffectCardTooltip.step(mc.player.getActiveEffects().size()),
+            rowWidth, event.getMouseX() - left, event.getMouseY() - screen.getGuiTop());
         if (row < 0 || !isPerksEffect(shown.get(row))) return;
         MobEffectInstance hovered = shown.get(row);
         String perkId = perkOf(hovered);
         Component title = perkId == null ? hovered.getEffect().value().getDisplayName() : singleName(hovered, perkId);
         drawPanel(event.getGuiGraphics(), mc.font, screen.width, screen.height, title, perkId,
             event.getMouseX(), event.getMouseY());
-    }
-
-    /** The effect-list row under a point relative to the list's top left, as vanilla lays it out; -1 for none. */
-    static int rowAt(List<?> shown, int rowWidth, int x, int y) {
-        if (shown.isEmpty() || x < 0 || x >= rowWidth || y < 0) return -1;
-        int step = shown.size() > 5 ? 132 / (shown.size() - 1) : 33;
-        for (int i = shown.size() - 1; i >= 0; i--) {
-            if (y >= i * step && y < i * step + ROW_HEIGHT) return i;
-        }
-        return -1;
     }
 
     private record Effects(List<List<PerkStats.Stat>> stats, List<Integer> ranks, int more) {}

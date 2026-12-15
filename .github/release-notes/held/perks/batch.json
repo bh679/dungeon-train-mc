@@ -180,6 +180,8 @@
     3353,
     3354,
     3356,
+    3358,
+    3360,
     3357
   ],
   "entries": [
@@ -360,6 +362,8 @@
     "persuade-enemy-perk",
     "throwables-second-screen",
     "first-death-page-back-to-perks",
+    "perks-classes-heading-toggles-all",
+    "tribute-room-settings-advancement",
     "throwables-pearl-swap-range"
   ]
 }

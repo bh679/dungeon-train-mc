@@ -1,0 +1,17 @@
+{
+  "id": "tribute-room-settings-advancement",
+  "version": "0.2435.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "advancements"
+  ],
+  "title": "One advancement you can earn in your tribute room",
+  "summary": "An advancement for changing a setting can now be earned while you are in your tribute room. All the others still wait until you are back on the train.",
+  "highlights": [],
+  "pr": 3360,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

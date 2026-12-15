@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.advancement;
 
+import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,7 +29,8 @@ import java.util.function.Predicate;
  *
  * <p><b>The tribute room counts as death.</b> The visit after death respawns the player into their room, so
  * they are alive there, but it is still the time between lives: nothing is earned in it either, with the same two
- * exceptions ({@link #isAfterDeath}). Tracking pauses there too ({@link LifeDisqualification#isPaused}).</p>
+ * exceptions ({@link #isAfterDeath}) and one of its own, {@link #ALLOWED_IN_TRIBUTE_ROOM}. Tracking pauses
+ * there too ({@link LifeDisqualification#isPaused}).</p>
  *
  * <p>A refused award is lost, not deferred, as for a criterion already granted: a kill landing after the
  * player died does not count, and state criteria (location, inventory, counters) fire again after respawn
@@ -38,6 +40,13 @@ public final class DeadPlayerAdvancementGate {
 
     /** Advancements a dead player may still earn by their own action. */
     static final Set<ResourceLocation> ALLOWED_WHILE_DEAD = Set.of(SurveyAdvancement.ID);
+
+    /**
+     * Advancements also earned on the tribute room visit, though not on the death screen: Sound Check, which
+     * is a settings change and asks nothing of the life being lived.
+     */
+    static final Set<ResourceLocation> ALLOWED_IN_TRIBUTE_ROOM = Set.of(
+        ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "dungeon_train/changed_engine_volume"));
 
     private DeadPlayerAdvancementGate() {}
 
@@ -56,8 +65,22 @@ public final class DeadPlayerAdvancementGate {
         return onDeathScreen || visitingTributeRoom;
     }
 
+    /** Is {@code player} on their tribute room visit, and {@code advancementId} one that is earned there? */
+    public static boolean isEarnedOnVisit(ServerPlayer player, ResourceLocation advancementId) {
+        return isEarnedOnVisit(isOnDeathScreen(player), TributeRoomVisitSessions.isVisiting(player.getUUID()),
+            advancementId);
+    }
+
+    /** Pure form of {@link #isEarnedOnVisit(ServerPlayer, ResourceLocation)}. */
+    static boolean isEarnedOnVisit(boolean onDeathScreen, boolean visitingTributeRoom,
+                                   ResourceLocation advancementId) {
+        return visitingTributeRoom && !onDeathScreen && advancementId != null
+            && ALLOWED_IN_TRIBUTE_ROOM.contains(advancementId);
+    }
+
     /** Should an award of {@code advancementId} to {@code player} be refused now? */
     public static boolean refuses(ServerPlayer player, ResourceLocation advancementId) {
+        if (isEarnedOnVisit(player, advancementId)) return false;
         return refuses(isAfterDeath(player), advancementId, DeadPlayerAdvancementGate::grantedByOthers);
     }
 

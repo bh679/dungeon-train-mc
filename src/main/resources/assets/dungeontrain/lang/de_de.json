@@ -6911,6 +6911,7 @@
   "gui.dungeontrain.perks.classes": "Klassen",
   "gui.dungeontrain.perks.classes.hide": "Klasse ausblenden",
   "gui.dungeontrain.perks.classes.hide_all": "Alle Klassen ausblenden",
+  "gui.dungeontrain.perks.classes.show_all": "Alle Klassen einblenden",
   "gui.dungeontrain.perks.card.start": "Start",
   "gui.dungeontrain.perks.card.always_active": "Immer aktiv.",
   "gui.dungeontrain.perks.card.locked": "Gesperrt. Stufe %s. Freischalten kostet %s.",
