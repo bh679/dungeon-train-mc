@@ -95,7 +95,11 @@ public final class TributeRoomVisitService {
     /** Rooms still being stood up, a step a tick ({@link TributeRoomStandJob}). */
     private static final Map<UUID, TributeRoomStandJob> JOBS = new ConcurrentHashMap<>();
     /** Players whose visit was cut short, waiting alive for their room to stand again ({@link #resume}). */
-    private static final Map<UUID, TributeVisitRecord> RESUMING = new ConcurrentHashMap<>();
+    private static final Map<UUID, Resuming> RESUMING = new ConcurrentHashMap<>();
+
+    /** @param spot where they are held meanwhile: inside where the room is going to stand. */
+    private record Resuming(TributeVisitRecord record, Vec3 spot) {}
+
     private static final List<Sweep> SWEEPS = java.util.Collections.synchronizedList(new ArrayList<>());
     /**
      * Bumped when the server stops. The statics outlive a singleplayer world, so a file read that lands
@@ -371,15 +375,16 @@ public final class TributeRoomVisitService {
         if (!job.beginRequested) return;
         ServerPlayer player = server.getPlayerList().getPlayer(job.player);
         if (player == null) return;
-        TributeVisitRecord resuming = RESUMING.remove(job.player);
-        if (resuming != null) endUnstood(player, resuming);
+        Resuming resuming = RESUMING.remove(job.player);
+        if (resuming != null) endUnstood(player, resuming.record());
         DungeonTrainNet.sendTo(player, TributeRoomVisitStatePacket.none());
     }
 
     /**
      * Stand {@code player}'s room again and put them back in it: their visit in this world was cut short
      * ({@link TributeVisitRestore}, which has already given them back what they carried). They are alive,
-     * and held where they joined until the room stands.
+     * and held where the room is going to be until it stands: never on the train, where they could hand
+     * things on and come back to the record's copies.
      */
     static void resume(ServerPlayer player, TributeVisitRecord record) {
         MinecraftServer server = player.getServer();
@@ -388,14 +393,17 @@ public final class TributeRoomVisitService {
         ResourceKey<Level> deathDim = dim == null ? Level.OVERWORLD
             : ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dim);
         if (server.getLevel(deathDim) == null) deathDim = Level.OVERWORLD;
-        RESUMING.put(player.getUUID(), record);
         TributeRoomStandJob job = startJob(server, player, deathDim, new Vec3(visit.x(), visit.y(), visit.z()));
-        if (job != null) {
-            job.requestBegin(System.currentTimeMillis());
-        } else {
-            RESUMING.remove(player.getUUID());
+        if (job == null) {
             endUnstood(player, record);
+            return;
         }
+        Vec3 spot = new Vec3(job.roomOrigin.getX() + job.roomSize.getX() / 2.0, job.roomOrigin.getY() + 1.0,
+            job.roomOrigin.getZ() + job.roomSize.getZ() / 2.0);
+        RESUMING.put(player.getUUID(), new Resuming(record, spot));
+        player.stopRiding();
+        player.teleportTo(server.overworld(), spot.x, spot.y, spot.z, player.getYRot(), player.getXRot());
+        job.requestBegin(System.currentTimeMillis());
     }
 
     /** No room can stand for a visit to go back to: it ends as Board anew would have ended it. */
@@ -408,12 +416,13 @@ public final class TributeRoomVisitService {
 
     /** Nothing stands under someone waiting for their room: they neither fall nor are hurt by it. */
     private static void holdResuming(MinecraftServer server) {
-        for (UUID id : RESUMING.keySet()) {
-            ServerPlayer player = server.getPlayerList().getPlayer(id);
+        for (Map.Entry<UUID, Resuming> e : RESUMING.entrySet()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(e.getKey());
             if (player == null || player.isDeadOrDying()) continue;
             player.setDeltaMovement(Vec3.ZERO);
             player.resetFallDistance();
-            player.teleportTo(player.xo, player.yo, player.zo);
+            Vec3 spot = e.getValue().spot();
+            player.teleportTo(spot.x, spot.y, spot.z);
         }
     }
 
@@ -497,7 +506,8 @@ public final class TributeRoomVisitService {
         boolean loseAll = games.brennan.dungeontrain.player.LoseAllOnDeath.applies(dead);
         List<TributeRoomDeathKit.Entry> kit = TributeRoomDeathKit.take(dead.getUUID(), keepInventory || loseAll);
         // Back after a crash: they carry what they did then, so the kit is only noted, never handed out again.
-        TributeVisitRecord resumed = RESUMING.remove(dead.getUUID());
+        Resuming resuming = RESUMING.remove(dead.getUUID());
+        TributeVisitRecord resumed = resuming == null ? null : resuming.record();
         net.minecraft.nbt.ListTag kitTag = resumed != null ? resumed.kit()
             : TributeVisitCarried.save(kit.stream().map(TributeRoomDeathKit.Entry::stack).toList(), dead.registryAccess());
         GameType previous = resumed != null ? GameType.byId(resumed.visit().gameMode()) : dead.gameMode.getGameModeForPlayer();
