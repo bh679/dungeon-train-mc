@@ -1,7 +1,9 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.block.engine.EngineFuelTracker;
 import games.brennan.dungeontrain.registry.ModMobEffects;
+import games.brennan.dungeontrain.train.SharedBuild;
 import games.brennan.dungeontrain.train.SharedCarriageLookup;
 import games.brennan.dungeontrain.train.SharedCarriageRegistry;
 import games.brennan.dungeontrain.train.SharedRoomRegistry;
@@ -21,10 +23,11 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Keeps the {@link games.brennan.dungeontrain.registry.effect.DriftingEffect "Drifting"} marker on
  * a player for as long as they are inside a drifting carriage (standing on it) or a drifting room
- * (inside its box). Polled on the same coarse cadence as {@link SharedCarriageEnterEvents}.
+ * (inside its box) that has fuel: with none it goes nowhere, so the effect comes on when its engine is
+ * fed and off when the coal is gone. Polled on the same coarse cadence as {@link SharedCarriageEnterEvents}.
  *
  * <p>The effect is indefinite while inside — no countdown, and no end-of-effect blinking on the HUD
- * icon — and is removed once the player has been outside for {@link #OFF_GRACE_POLLS} polls in a
+ * icon — and is removed once the player has been outside, or the fuel gone, for {@link #OFF_GRACE_POLLS} polls in a
  * row.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
@@ -81,8 +84,17 @@ public final class DriftingEffectEvents {
 
     private static boolean isDrifting(ServerLevel level, ServerPlayer player) {
         SharedCarriageRegistry.Instance carriage = SharedCarriageLookup.byEntity(level, player);
-        if (carriage != null && !carriage.isCulled()) return true;
+        if (carriage != null && travels(level, carriage)) return true;
         SharedRoomRegistry.Instance room = SharedRoomRegistry.byWorldPos(level, player.blockPosition());
-        return room != null && !room.isCulled();
+        return room != null && travels(level, room);
+    }
+
+    private static boolean travels(ServerLevel level, SharedBuild build) {
+        return !build.isCulled() && hasFuel(EngineFuelTracker.fuelOf(level, build));
+    }
+
+    /** Only a known zero is unfuelled; an unknown count (-1) is not held against the build. */
+    static boolean hasFuel(int fuel) {
+        return fuel != 0;
     }
 }
