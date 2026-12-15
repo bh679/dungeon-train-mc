@@ -555,6 +555,10 @@ Renamed from Summon Lightning (Brennan, 2026-11-26); the perk id stays `summon-l
 **How it works**
 - Sneak and use an empty hand on a hostile mob. It fights hostile mobs within 16 blocks and never
   targets a player, wearing purple sparks, then turns back. One at a time: a new one releases the last.
+- It keeps to you like a pet (2026-12-15): idle, it walks after you from 10 blocks and teleports from 12
+  (the wolf's numbers); fighting, it holds its fight up to 24 blocks from you, then drops it and teleports.
+  Idle and fallen off the train you ride, it comes straight back.
+  Shulkers stay put, guardians only teleport into water, and none follow to another dimension.
 - Not bosses (Wither, Ender Dragon, Warden, Elder Guardian, `c:bosses`), raid captains, PlayerMobs
   (Echoes included) or tamed mobs: "X won't be turned."
 - **Duration:** 15·√r seconds, one decimal (15, 21.2, 26 … 33.5 at 5, 47.4 at 10).
