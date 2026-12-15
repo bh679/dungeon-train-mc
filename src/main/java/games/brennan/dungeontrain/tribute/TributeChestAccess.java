@@ -15,6 +15,9 @@ import java.util.Optional;
  * the player on their own death visit, or the owner of the room standing on the train. Anyone else gets
  * nothing.
  *
+ * <p>While alive, in their room on the train, the owner can only put items in: what is stored comes back
+ * through tribute vaults ({@link TributeVaultOpen}), never by hand.</p>
+ *
  * <p>On a death visit with a kit (keepInventory off) the hands are a copy of the drops and are cleared on
  * the way out, so nothing may come out of the chest. In a world thrown away on death (singleplayer) the
  * copy may go in; in one that stays (a server, or a world opened to LAN) the real drops are still out
@@ -31,9 +34,14 @@ public final class TributeChestAccess {
         }
         TributeRoomRegistry.Standing standing = TributeRoomRegistry.at(level.dimension(), pos);
         if (standing != null && TributeRoomLiveEdits.isOwner(level, player, standing)) {
-            return Optional.of(TributeChestMenu.Mode.FULL);
+            return Optional.of(aliveMode());
         }
         return Optional.empty();
+    }
+
+    /** Pure: a living owner's mode, in their room on the train. */
+    static TributeChestMenu.Mode aliveMode() {
+        return TributeChestMenu.Mode.DEPOSIT;
     }
 
     /** Pure: the death visit's mode. */
