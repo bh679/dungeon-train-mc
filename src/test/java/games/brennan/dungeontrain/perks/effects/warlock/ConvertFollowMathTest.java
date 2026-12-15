@@ -38,6 +38,16 @@ class ConvertFollowMathTest {
     }
 
     @Test
+    @DisplayName("idle and below the deck off its player's train: comes back, however near")
+    void fellOffTrain() {
+        assertTrue(ConvertFollowMath.fellOffTrain(77, 79, true, false, false));
+        assertFalse(ConvertFollowMath.fellOffTrain(77, 79, true, true, false), "a lower deck");
+        assertFalse(ConvertFollowMath.fellOffTrain(78.5, 79, true, false, false), "stepping across");
+        assertFalse(ConvertFollowMath.fellOffTrain(77, 79, false, false, false), "player on the ground");
+        assertFalse(ConvertFollowMath.fellOffTrain(77, 79, true, false, true), "still fighting");
+    }
+
+    @Test
     @DisplayName("picks no fight beyond the distance it would be pulled back from")
     void targets() {
         assertTrue(ConvertFollowMath.mayFightAt(sqr(24)));

@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.PerkAttributeModifiers;
 import games.brennan.dungeontrain.perks.Perks;
+import games.brennan.dungeontrain.ship.sable.SableEntityCarry;
 import games.brennan.dungeontrain.train.CarriagePets;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.core.particles.ParticleTypes;
@@ -39,6 +40,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -79,8 +81,11 @@ public final class ConvertMobEvents {
     private static final int RETARGET_EVERY = 20;
     private static final int TELEPORT_CHECK_EVERY = 10;
 
-    /** Converted mob UUID to its level, for the retarget pass. */
-    private static final Map<UUID, ServerLevel> ACTIVE = new ConcurrentHashMap<>();
+    /**
+     * Converted mobs in memory, for the tick passes. The mob itself, not its level: a level can't look
+     * up a mob whose chunk has stopped ticking, which is just the one left behind by the train.
+     */
+    private static final Map<UUID, Mob> ACTIVE = new ConcurrentHashMap<>();
 
     private ConvertMobEvents() {}
 
@@ -145,12 +150,12 @@ public final class ConvertMobEvents {
 
     private static void convert(ServerPlayer player, Mob mob, int rank, long now) {
         CompoundTag data = player.getPersistentData();
-        if (data.hasUUID(LAST_KEY)) release(player.server, data.getUUID(LAST_KEY));
+        if (data.hasUUID(LAST_KEY)) release(data.getUUID(LAST_KEY));
         CompoundTag tag = new CompoundTag();
         tag.putUUID("owner", player.getUUID());
         tag.putLong("until", now + WarlockPerks.convertTicks(rank));
         mob.getPersistentData().put(TAG, tag);
-        ACTIVE.put(mob.getUUID(), (ServerLevel) mob.level());
+        ACTIVE.put(mob.getUUID(), mob);
         data.putUUID(LAST_KEY, mob.getUUID());
         data.putLong(COOLDOWN_KEY, now + WarlockPerks.convertCooldownTicks(rank));
         setHealthBonus(mob, WarlockPerks.convertHealthBonus(rank));
@@ -165,10 +170,9 @@ public final class ConvertMobEvents {
     }
 
     /** Turns a converted mob back now, wherever it is loaded. */
-    private static void release(net.minecraft.server.MinecraftServer server, UUID id) {
-        ServerLevel level = ACTIVE.remove(id);
-        if (level == null) return;
-        if (level.getEntity(id) instanceof Mob mob) turnBack(mob);
+    private static void release(UUID id) {
+        Mob mob = ACTIVE.remove(id);
+        if (mob != null && !mob.isRemoved()) turnBack(mob);
     }
 
     private static void turnBack(Mob mob) {
@@ -206,22 +210,43 @@ public final class ConvertMobEvents {
     @Nullable
     static ServerPlayer followed(Mob mob) {
         CompoundTag tag = mob.getPersistentData().getCompound(TAG);
+        if (mob instanceof Shulker) return null; // fixed to its block
         if (!tag.hasUUID("owner") || mob.isPassenger() || mob.isLeashed()) return null;
         ServerPlayer player = mob.getServer().getPlayerList().getPlayer(tag.getUUID("owner"));
         if (player == null || !player.isAlive() || player.isSpectator() || player.level() != mob.level()) return null;
         return player;
     }
 
-    /** Brings a converted mob that is out of range to its player, off whatever it was fighting. */
+    /** Brings a converted mob that is out of range, or fell off its player's train, to its player. */
     private static void teleportIfFar(Mob mob) {
-        if (mob instanceof Shulker) return; // fixed to its block
         ServerPlayer player = followed(mob);
-        if (player == null || !ConvertFollowMath.teleports(mob.distanceToSqr(player), isFighting(mob))) return;
+        if (player == null) return;
+        boolean fighting = isFighting(mob);
+        if (ConvertFollowMath.teleports(mob.distanceToSqr(player), fighting)
+                || ConvertFollowMath.fellOffTrain(mob.getY(), player.getY(), SableEntityCarry.carrier(player) != null,
+                    SableEntityCarry.carrier(mob) != null, fighting)) {
+            bring(mob, player);
+        }
+    }
+
+    /**
+     * Brings a converted mob to its player from wherever it is, as a pet stuck under a carriage floor is.
+     *
+     * @return false when it isn't converted, or can't be brought now
+     */
+    public static boolean bringBack(Entity entity) {
+        if (!(entity instanceof Mob mob) || !isConverted(mob)) return false;
+        ServerPlayer player = followed(mob);
+        return player != null && bring(mob, player);
+    }
+
+    private static boolean bring(Mob mob, ServerPlayer player) {
         // a guardian on dry land only flops
-        if (mob.getNavigation() instanceof WaterBoundPathNavigation && !player.isInWater()) return;
-        if (!CarriagePets.bringTo(mob, player)) return;
+        if (mob.getNavigation() instanceof WaterBoundPathNavigation && !player.isInWater()) return false;
+        if (!CarriagePets.bringTo(mob, player)) return false;
         mob.setTarget(null);
         mob.setLastHurtByMob(null);
+        return true;
     }
 
     private static boolean isFighting(Mob mob) {
@@ -255,12 +280,12 @@ public final class ConvertMobEvents {
     public static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Mob mob)) return;
         if (mob.getPersistentData().contains(TAG)) {
-            ACTIVE.put(mob.getUUID(), (ServerLevel) event.getLevel());
+            ACTIVE.put(mob.getUUID(), mob);
             addFollowGoal(mob);
         }
     }
 
-    /** Holds levels: let a closed world (singleplayer) go. */
+    /** Holds mobs, and so their levels: let a closed world (singleplayer) go. */
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         ACTIVE.clear();
@@ -272,11 +297,10 @@ public final class ConvertMobEvents {
         long now = event.getServer().overworld().getGameTime();
         if (now % TELEPORT_CHECK_EVERY != 0) return;
         boolean retargets = now % RETARGET_EVERY == 0;
-        for (Map.Entry<UUID, ServerLevel> e : Map.copyOf(ACTIVE).entrySet()) {
-            Entity entity = e.getValue().getEntity(e.getKey());
-            if (!(entity instanceof Mob mob) || !mob.isAlive()) {
+        for (Mob mob : List.copyOf(ACTIVE.values())) {
+            if (!mob.isAlive()) {
                 // unloaded keeps its tag and rejoins on load; dead is done
-                ACTIVE.remove(e.getKey());
+                ACTIVE.remove(mob.getUUID(), mob);
                 continue;
             }
             if (!isConverted(mob, now)) {
