@@ -47,4 +47,11 @@ final class PerkRetiredTest {
         assertFalse(r.changed());
         assertTrue(r.kept().isEmpty());
     }
+
+    @Test
+    void sprintHungerComesBackAndEatingSpeedIsKept() {
+        PerkRetired.Result r = PerkRetired.retire(Map.of("sprint-hunger", 3, "cooking-time", 2));
+        assertEquals(Map.of("cooking-time", 2), r.kept());
+        assertEquals(PerkRankCost.totalCost(5) - PerkRankCost.totalCost(2), r.refund());
+    }
 }

@@ -7,7 +7,7 @@
   "notes": [
    "Trader lobe shrunk to 95% to fit the map",
    "Speedster lobe shrunk to 70% to fit the map",
-   "siblings spread 175%",
+   "siblings spread 130%",
    "steps 120% long"
   ],
   "problems": [],
@@ -19,8 +19,7 @@
   "title": "Ring 33°: petals",
   "description": "Tier 1 on an 85-unit ring tilted 33°. The lobes fan out in the plane, each tipped a little above or below it in turn, like the petals of a flower: neighbours separate at a glance.",
   "notes": [
-   "Warlock lobe shrunk to 90% to fit the map",
-   "steps 120% long"
+   "siblings spread 175%"
   ],
   "problems": [],
   "choice": "petals"
@@ -31,11 +30,8 @@
   "title": "Sphere: perfectly even",
   "description": "Tier 1 spread perfectly evenly over an 85-unit sphere (11 points as far apart as they can be), the whole sphere turned to the angle that keeps the flat map roomiest. Each lobe fans straight out, flat to the ground.",
   "notes": [
-   "Speedster lobe shrunk to 70% to fit the map",
-   "Knight lobe shrunk to 95% to fit the map",
-   "Warlock lobe shrunk to 81% to fit the map",
    "siblings spread 175%",
-   "steps 140% long"
+   "steps 120% long"
   ],
   "problems": [],
   "choice": "even"

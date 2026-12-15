@@ -44,7 +44,7 @@ class PerkStatsTest {
         assertEquals(9, bonus.size());
         assertEquals("minecraft:diamond_helmet", bonus.get(0));
         assertTrue(bonus.contains("minecraft:diamond_hoe"));
-        assertEquals(9, PerkStats.icons("throwables").size());
+        assertEquals(10, PerkStats.icons("throwables").size());
         assertTrue(PerkStats.icons("test-no-such-perk").isEmpty());
     }
 
@@ -84,8 +84,6 @@ class PerkStatsTest {
         assertEquals(0.9, at("healing", "every", 30), 0.05);
         assertEquals(27.9, at("totem", "cooldown", 1), 1e-9);
         assertEquals(1.2, at("haste", "mining", 1), 1e-9);
-        assertEquals(-10.0, at("sprint-hunger", "sprint_hunger", 1), 1e-9);
-        assertEquals(-19.0, at("sprint-hunger", "sprint_hunger", 2), 1e-9);
         assertEquals(5.0, at("sprint-speed", "sprint_speed", 1), 1e-9);
         assertEquals(0.1, at("sprint-jump", "jump_distance", 1), 1e-9);
         assertEquals(-19.0, at("wind-resistance", "wind_push", 2), 1e-9);
