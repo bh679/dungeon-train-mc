@@ -231,4 +231,41 @@ class PoolSelectionTest {
             hung.put(id, t);
         }
     }
+
+    private static List<Integer> photoIds(List<PoolPhoto> photos) { return photos.stream().map(PoolPhoto::id).toList(); }
+
+    @Test
+    @DisplayName("frames hang pool photos first, and unopened chest photos only once the pool is empty")
+    void hangablePrefersPool() {
+        List<PoolPhoto> pool = heldPool(2);
+        List<PoolPhoto> chest = List.of(held(row(7), 0L, "a"));
+        assertSame(pool, PoolSelection.hangable(pool, chest));
+        assertSame(chest, PoolSelection.hangable(List.of(), chest));
+        assertTrue(PoolSelection.hangable(List.of(), List.of()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("chest photos are remembered newest last, the oldest dropped over the cap, none twice")
+    void remembersChestPhotosUpToCap() {
+        List<PoolPhoto> kept = List.of();
+        for (int id = 1; id <= 5; id++) kept = PoolSelection.remember(kept, held(row(id), 0L, "a"), 3);
+        assertEquals(List.of(3, 4, 5), photoIds(kept));
+        assertEquals(List.of(4, 5, 3), photoIds(PoolSelection.remember(kept, held(row(3), 1L, "a"), 3)));
+    }
+
+    @Test
+    @DisplayName("a photographer's own tributed photo is never remembered for frames")
+    void neverRemembersOwed() {
+        List<PoolPhoto> kept = heldPool(1);
+        assertSame(kept, PoolSelection.remember(kept, held(row(9, "Someone", 1), 0L, "a"), 3));
+    }
+
+    @Test
+    @DisplayName("unopened chest photos go when opened, when stale, and when a newcomer was never checked")
+    void unopenedChestPhotosArePruned() {
+        List<PoolPhoto> kept = List.of(held(row(1), 0L, "a", "b"), held(row(2), HOUR, "a", "b"), held(row(3), HOUR, "a"));
+        assertEquals(List.of(1, 3), photoIds(PoolSelection.without(kept, Set.of(2))));
+        assertEquals(List.of(2, 3), photoIds(PoolSelection.prune(kept, HOUR + 1, HOUR, Set.of("a"), List.of())));
+        assertEquals(List.of(2), photoIds(PoolSelection.prune(kept, HOUR + 1, HOUR, Set.of("a", "b"), List.of())));
+    }
 }

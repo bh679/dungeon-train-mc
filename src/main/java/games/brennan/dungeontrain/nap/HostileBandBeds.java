@@ -61,9 +61,15 @@ public final class HostileBandBeds {
         return cycle.endSegmentInfluence(worldX) && cycle.endMiddleRamp(worldX) > 0.0;
     }
 
-    /** A respawn anchor here works as in the Nether; anywhere else a charged one explodes. */
+    /**
+     * A respawn anchor here works as in the Nether; anywhere else a charged one explodes. One in a
+     * dimensional carriage also works while its carriage rides through the Nether core: the core's biome
+     * stops at sea level, so the room itself never reads as Nether.
+     */
     public static boolean anchorWorks(ServerLevel level, BlockPos pos) {
-        return coreAt(level, pos) == Core.NETHER;
+        if (coreAt(level, pos) == Core.NETHER) return true;
+        BlockPos carriage = NapTrainSpot.carriageOfRoomAt(level, pos);
+        return carriage != null && coreAt(level, carriage) == Core.NETHER;
     }
 
     /**

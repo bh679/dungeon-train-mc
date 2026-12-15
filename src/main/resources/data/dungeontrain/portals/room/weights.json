@@ -265,6 +265,11 @@
     "mode": "endless_repetition/dynamic"
   },
   "dreamcore": 1,
+  "dropper": {
+    "weight": 2,
+    "minLevel": 2,
+    "mode": "void/exact/off/off/off/none/sealed/0/57/0/0"
+  },
   "end": {
     "weight": 1,
     "mode": "void",

@@ -231,47 +231,6 @@ final class ArchiveViews {
         }
     }
 
-    // ---- LEADERBOARDS ---------------------------------------------------------------------------
-
-    static int boardsPerPage(int w) {
-        return columns(w, 110, 3) * 2;
-    }
-
-    static void boards(ArchiveCanvas c, int x, int y, int w, int h, List<ArchiveState.Board> boards, int page) {
-        if (boards.isEmpty()) {
-            c.centredFit(ArchiveCanvas.tr(K + "boards.none"), x + w / 2, y + h / 2 - 4, 1f, w - 4, ArchiveCanvas.MID);
-            return;
-        }
-        int cols = columns(w, 110, 3);
-        int rows = 2;
-        int bw = (w - GAP * (cols - 1)) / cols;
-        int bh = (h - GAP * (rows - 1)) / rows;
-        int perPage = cols * rows;
-        for (int i = 0; i < perPage; i++) {
-            int idx = page * perPage + i;
-            if (idx >= boards.size()) break;
-            ArchiveState.Board b = boards.get(idx);
-            int bx = x + (i % cols) * (bw + GAP);
-            int by = y + (i / cols) * (bh + GAP);
-            c.box(bx, by, bw, bh, ArchiveCanvas.SHADOW);
-            String title = ArchiveCanvas.tr(b.headerKey())
-                + (b.scopeKey().isEmpty() ? "" : " " + ArchiveCanvas.tr(b.scopeKey()));
-            c.fitted(title, bx + 3, by + 3, 0.75f, bw - 6, ArchiveCanvas.MID);
-            int ry = by + 13;
-            for (int r = 0; r < b.top().size() && ry + 8 < by + bh - 10; r++) {
-                ArchiveState.Row row = b.top().get(r);
-                String score = row.score();
-                int sw = c.width(score, 0.7f);
-                c.fitted((r + 1) + ". " + row.name(), bx + 3, ry, 0.7f, bw - 10 - sw, ArchiveCanvas.AMBER);
-                c.text(score, bx + bw - 3 - sw, ry, 0.7f, ArchiveCanvas.AMBER);
-                ry += 8;
-            }
-            String you = b.yourRank() > 0 ? ArchiveCanvas.tr(K + "boards.you", b.yourRank(), b.yourScore())
-                : ArchiveCanvas.tr(K + "boards.you_none");
-            c.fitted(you, bx + 3, by + bh - 9, 0.65f, bw - 6, ArchiveCanvas.DIM);
-        }
-    }
-
     // ---- MY READS -------------------------------------------------------------------------------
 
     /** Rows of My Reads that fit {@code h}, under the header and above the footer. */
