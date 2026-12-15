@@ -30,7 +30,10 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
     /** Most My Reads rows sent to the screen. */
     public static final int MAX_READS = 200;
 
-    private static final int MAX_LIST = 64;
+    /** Most rows of one leaderboard sent to the screen. */
+    public static final int MAX_BOARD_ROWS = 100;
+
+    static final int MAX_LIST = 64;
     public static final int MAX_STRING = 256;
 
     /** How a number reads: a count, a duration in seconds, or blocks. */
@@ -38,9 +41,44 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
 
     public record Stat(String id, long value, Unit unit) {}
 
-    public record Row(String name, String score) {}
+    /** A leaderboard row: {@code place} is shared by equal scores, {@code you} marks the reader's own. */
+    public record Row(int place, String name, String score, boolean you) {}
 
-    public record Board(String headerKey, String scopeKey, List<Row> top, int yourRank, String yourScore) {}
+    /** A leaderboard, best row first: the first few in the state, all of them once opened. */
+    public record Board(String id, String headerKey, String scopeKey, List<Row> top, int yourRank, String yourScore) {
+
+        public Board {
+            top = List.copyOf(top.size() > MAX_BOARD_ROWS ? top.subList(0, MAX_BOARD_ROWS) : top);
+        }
+
+        public void write(FriendlyByteBuf buf) {
+            buf.writeUtf(id, MAX_STRING);
+            buf.writeUtf(headerKey, MAX_STRING);
+            buf.writeUtf(scopeKey, MAX_STRING);
+            buf.writeVarInt(top.size());
+            for (Row r : top) {
+                buf.writeVarInt(r.place());
+                buf.writeUtf(r.name(), MAX_STRING);
+                buf.writeUtf(r.score(), MAX_STRING);
+                buf.writeBoolean(r.you());
+            }
+            buf.writeVarInt(yourRank);
+            buf.writeUtf(yourScore, MAX_STRING);
+        }
+
+        public static Board read(FriendlyByteBuf buf) {
+            String id = buf.readUtf(MAX_STRING);
+            String header = buf.readUtf(MAX_STRING);
+            String scope = buf.readUtf(MAX_STRING);
+            int n = buf.readVarInt();
+            if (n < 0 || n > MAX_BOARD_ROWS) throw new IllegalArgumentException("archive board too long: " + n);
+            List<Row> top = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                top.add(new Row(buf.readVarInt(), buf.readUtf(MAX_STRING), buf.readUtf(MAX_STRING), buf.readBoolean()));
+            }
+            return new Board(id, header, scope, top, buf.readVarInt(), buf.readUtf(MAX_STRING));
+        }
+    }
 
     /** A My Reads row: {@code up} is its up-votes, or -1 when unknown. */
     public record Read(String key, String title, String author, int up, boolean printable) {}
@@ -64,7 +102,7 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
         buf.writeVarInt(sortedCount);
         writeList(buf, life, ArchiveState::writeStat);
         writeList(buf, lifetime, ArchiveState::writeStat);
-        writeList(buf, boards, ArchiveState::writeBoard);
+        writeList(buf, boards, (b, board) -> board.write(b));
         buf.writeUtf(justUnlocked, MAX_STRING);
         buf.writeUtf(sortKey, MAX_STRING);
         buf.writeUtf(sortTitle, MAX_STRING);
@@ -87,7 +125,7 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
         int sorted = buf.readVarInt();
         List<Stat> life = readList(buf, ArchiveState::readStat);
         List<Stat> lifetime = readList(buf, ArchiveState::readStat);
-        List<Board> boards = readList(buf, ArchiveState::readBoard);
+        List<Board> boards = readList(buf, Board::read);
         String justUnlocked = buf.readUtf(MAX_STRING);
         String sortKey = buf.readUtf(MAX_STRING);
         String sortTitle = buf.readUtf(MAX_STRING);
@@ -112,24 +150,6 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
 
     private static Stat readStat(FriendlyByteBuf buf) {
         return new Stat(buf.readUtf(MAX_STRING), buf.readVarLong(), buf.readEnum(Unit.class));
-    }
-
-    private static void writeBoard(FriendlyByteBuf buf, Board b) {
-        buf.writeUtf(b.headerKey(), MAX_STRING);
-        buf.writeUtf(b.scopeKey(), MAX_STRING);
-        writeList(buf, b.top(), (x, r) -> {
-            x.writeUtf(r.name(), MAX_STRING);
-            x.writeUtf(r.score(), MAX_STRING);
-        });
-        buf.writeVarInt(b.yourRank());
-        buf.writeUtf(b.yourScore(), MAX_STRING);
-    }
-
-    private static Board readBoard(FriendlyByteBuf buf) {
-        String header = buf.readUtf(MAX_STRING);
-        String scope = buf.readUtf(MAX_STRING);
-        List<Row> top = readList(buf, x -> new Row(x.readUtf(MAX_STRING), x.readUtf(MAX_STRING)));
-        return new Board(header, scope, top, buf.readVarInt(), buf.readUtf(MAX_STRING));
     }
 
     private static <T> void writeList(FriendlyByteBuf buf, List<T> list, java.util.function.BiConsumer<FriendlyByteBuf, T> w) {

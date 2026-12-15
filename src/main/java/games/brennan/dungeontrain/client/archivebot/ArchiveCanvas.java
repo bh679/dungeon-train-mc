@@ -97,6 +97,11 @@ final class ArchiveCanvas {
         return use;
     }
 
+    /** How many lines {@code s} wraps to at {@code scale} in {@code maxW}. */
+    int lines(String s, float scale, int maxW) {
+        return font.split(Component.literal(s), Math.max(1, Math.round(maxW / scale))).size();
+    }
+
     /** Wrap {@code s} to {@code maxW} and draw up to {@code maxLines}. Returns the height used. */
     int wrapped(String s, int x, int y, float scale, int maxW, int maxLines, int colour) {
         List<FormattedCharSequence> lines = font.split(Component.literal(s), Math.max(1, Math.round(maxW / scale)));

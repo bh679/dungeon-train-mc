@@ -6,11 +6,13 @@ import games.brennan.dungeontrain.archivebot.ArchiveBotEntity;
 import games.brennan.dungeontrain.event.SharedBookReadMirror;
 import games.brennan.dungeontrain.narrative.BookReadMarkerTag;
 import games.brennan.dungeontrain.narrative.LeaderboardBookTag;
+import games.brennan.dungeontrain.narrative.LeaderboardCategory;
 import games.brennan.dungeontrain.narrative.NarrativeBookTag;
 import games.brennan.dungeontrain.narrative.PlayerWrittenBookTag;
 import games.brennan.dungeontrain.narrative.RandomBookTag;
 import games.brennan.dungeontrain.narrative.RunStatBookTag;
 import games.brennan.dungeontrain.narrative.SharedBookReadTag;
+import games.brennan.dungeontrain.net.ArchiveBoardPacket;
 import games.brennan.dungeontrain.net.ArchiveStatePacket;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
@@ -185,6 +187,13 @@ public final class ArchiveBotBookEvents {
         games.brennan.dungeontrain.market.MarketGive.give(player, copy.get());
         ArchiveAdvancements.grantPrints(player, printed.printed());
         send(player, bot, "", PENDING_SORT.get(id));
+    }
+
+    /** Send every row of the leaderboard {@code boardId}; nothing for an unknown board or a locked program. */
+    public static void sendBoard(ServerPlayer player, ArchiveBotEntity bot, String boardId) {
+        if (!ArchiveStore.read(player.getUUID()).programs().contains(ArchiveProgram.LEADERBOARDS)) return;
+        LeaderboardCategory.byId(boardId).ifPresent(category -> PacketDistributor.sendToPlayer(player,
+            new ArchiveBoardPacket(bot.getId(), ArchiveStateBuilder.board(player, category, ArchiveState.MAX_BOARD_ROWS))));
     }
 
     private static void send(ServerPlayer player, ArchiveBotEntity bot, String justUnlocked, Pending pending) {

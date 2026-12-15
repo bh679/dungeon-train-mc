@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.archivebot.archive.ArchiveNote;
 import games.brennan.dungeontrain.archivebot.archive.ArchiveProgram;
 import games.brennan.dungeontrain.archivebot.archive.ArchivePurpose;
 import games.brennan.dungeontrain.archivebot.archive.ArchiveState;
+import games.brennan.dungeontrain.net.ArchiveBoardRequestPacket;
 import games.brennan.dungeontrain.net.ArchiveClosedPacket;
 import games.brennan.dungeontrain.net.ArchivePrintPacket;
 import games.brennan.dungeontrain.net.ArchiveSortPacket;
@@ -42,6 +43,9 @@ public final class ArchiveBotScreen extends Screen {
     /** Typing an "Other" answer on the sort page: null when not, else the words so far. */
     private String otherText;
     private int boardPage;
+    /** The leaderboard opened from the grid (its first rows until the rest arrive); null on the grid. */
+    private ArchiveState.Board openBoard;
+    private int rowPage;
     private int readsPage;
     private int bodyHeight = 1;
     private int bodyWidth = 1;
@@ -87,6 +91,28 @@ public final class ArchiveBotScreen extends Screen {
         if (page != Page.UNLOCKED && hasSortPrompt()) page = Page.SORT;
     }
 
+    /** Every row of the opened board; ignored if the player has left it. */
+    void acceptBoard(ArchiveState.Board board) {
+        if (openBoard != null && openBoard.id().equals(board.id())) openBoard = board;
+    }
+
+    private void openBoard(ArchiveState.Board board) {
+        openBoard = board;
+        rowPage = 0;
+        PacketDistributor.sendToServer(new ArchiveBoardRequestPacket(entityId, board.id()));
+    }
+
+    /** Turn {@code by} pages on the grid or the opened board, wrapping round. */
+    private void turnBoards(int by) {
+        if (openBoard == null) {
+            boardPage = Math.floorMod(boardPage + by,
+                ArchiveBoardViews.pages(state.boards().size(), ArchiveBoardViews.boardsPerPage(bodyWidth)));
+        } else {
+            rowPage = Math.floorMod(rowPage + by,
+                ArchiveBoardViews.pages(openBoard.top().size(), ArchiveBoardViews.rowsPerPage(bodyHeight)));
+        }
+    }
+
     private boolean hasSortPrompt() {
         return state != null && !state.sortKey().isEmpty() && !state.sortKey().equals(answeredSortKey);
     }
@@ -98,8 +124,13 @@ public final class ArchiveBotScreen extends Screen {
     private void pick(ArchiveProgram p) {
         program = p;
         boardPage = 0;
+        openBoard = null;
         readsPage = 0;
         page = ArchiveLadder.state(p, unlocked()) == ArchiveLadder.State.OPEN ? Page.PROGRAM : Page.DENIED;
+        // Opening the bot set the server fetching any boards it lacked; by now they have usually landed.
+        if (page == Page.PROGRAM && p == ArchiveProgram.LEADERBOARDS) {
+            PacketDistributor.sendToServer(new ArchiveStateRequestPacket(entityId));
+        }
     }
 
     private void home() {
@@ -197,7 +228,10 @@ public final class ArchiveBotScreen extends Screen {
         switch (program) {
             case LIFE_STATS -> ArchiveViews.stats(c, x, y, w, h, state.life());
             case MY_STATS -> ArchiveViews.stats(c, x, y, w, h, state.lifetime());
-            case LEADERBOARDS -> ArchiveViews.boards(c, x, y, w, h, state.boards(), boardPage);
+            case LEADERBOARDS -> {
+                if (openBoard == null) ArchiveBoardViews.grid(c, x, y, w, h, state.boards(), boardPage, this::turnBoards, this::openBoard);
+                else ArchiveBoardViews.list(c, x, y, w, h, openBoard, rowPage, this::turnBoards, () -> openBoard = null);
+            }
             case MY_READS -> ArchiveViews.reads(c, x, y, w, h, state, readsPage, this::print);
             default -> ArchiveViews.comingSoon(c, x, y, w, h, program);
         }
@@ -271,9 +305,7 @@ public final class ArchiveBotScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (page == Page.PROGRAM && program == ArchiveProgram.LEADERBOARDS && state != null) {
-            int per = ArchiveViews.boardsPerPage(bodyWidth);
-            int pages = Math.max(1, (state.boards().size() + per - 1) / per);
-            boardPage = Math.floorMod(boardPage + (scrollY < 0 ? 1 : -1), pages);
+            turnBoards(scrollY < 0 ? 1 : -1);
             return true;
         }
         if (page == Page.PROGRAM && program == ArchiveProgram.MY_READS && state != null && !state.reads().isEmpty()) {
