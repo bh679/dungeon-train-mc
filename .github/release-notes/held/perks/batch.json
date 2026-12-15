@@ -184,7 +184,8 @@
     3360,
     3364,
     3357,
-    3365
+    3365,
+    3367
   ],
   "entries": [
     "alchemist-perks",
@@ -368,6 +369,7 @@
     "tribute-room-settings-advancement",
     "convert-mob-follows-you",
     "throwables-pearl-swap-range",
-    "throwables-clay-brick-skull"
+    "throwables-clay-brick-skull",
+    "tribute-room-always-both-chests"
   ]
 }
