@@ -21,6 +21,7 @@ import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.train.Trains;
 import games.brennan.dungeontrain.ship.Shipyards;
 import games.brennan.dungeontrain.ship.sable.ColliderBatch;
+import games.brennan.dungeontrain.ship.sable.TracksideColliderFilter;
 import games.brennan.dungeontrain.ship.sable.PhysicsFreezeController;
 import games.brennan.dungeontrain.perf.TickPhaseClock;
 import games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner;
@@ -122,6 +123,13 @@ public final class DebugCommand {
                 .then(Commands.literal("on").executes(ctx -> setColliderBatch(ctx.getSource(), true)))
                 .then(Commands.literal("off").executes(ctx -> setColliderBatch(ctx.getSource(), false)))
                 .then(Commands.literal("status").executes(ctx -> colliderBatchStatus(ctx.getSource()))))
+            // /dungeontrain debug trackside <on|off|status> — toggles TracksideColliderFilter, which keeps
+            // the world blocks touching the train's sides out of Sable's physics. Switching re-uploads the
+            // sections beside the track. A/B: park the train in a forest and compare [mspt] physMs=.
+            .then(Commands.literal("trackside")
+                .then(Commands.literal("on").executes(ctx -> setTrackside(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> setTrackside(ctx.getSource(), false)))
+                .then(Commands.literal("status").executes(ctx -> tracksideStatus(ctx.getSource()))))
             // /dungeontrain debug substep-tuner <on|off|status> — toggles the adaptive Sable
             // substepsPerTick tuner (2→1 on a real train, see PhysicsSubstepTuner). `off` restores
             // Sable's baseline next reconcile. Drives the Gate 2 matched-toggle A/B: same ride,
@@ -639,6 +647,21 @@ public final class DebugCommand {
     private static int colliderBatchStatus(CommandSourceStack source) {
         source.sendSuccess(() -> Component.literal(
             "[DungeonTrain] Collider-batch " + (ColliderBatch.ENABLED ? "ON" : "OFF")), false);
+        return 1;
+    }
+
+    private static int setTrackside(CommandSourceStack source, boolean on) {
+        TracksideColliderFilter.ENABLED = on;
+        int sections = TracksideColliderFilter.reupload(source.getServer().overworld());
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Trackside filter " + (on ? "ON" : "OFF") + " — " + sections + " section(s) uploaded again"
+        ).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        return 1;
+    }
+
+    private static int tracksideStatus(CommandSourceStack source) {
+        source.sendSuccess(() -> Component.literal(
+            "[DungeonTrain] Trackside filter " + (TracksideColliderFilter.ENABLED ? "ON" : "OFF")), false);
         return 1;
     }
 

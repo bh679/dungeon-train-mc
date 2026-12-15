@@ -17,11 +17,11 @@ import java.util.List;
 final class PersuadeGiftsPane implements PerkPane {
 
     static final int FACE = 16, CELL = 18;
-    private static final int TOP_ROW = 17, ITEM = 18, TIP_PAD = 3;
+    private static final int TOP_ROW = 17, ITEM = 18, TIP_PAD = PaneCells.TIP_PAD;
     /** A long list of gifts shows this many at a time and cycles through the rest. */
     static final int PER_ROW = 9, PER_PAGE = PER_ROW * 3;
     private static final long PAGE_MS = 2000;
-    private static final int MARK_BG = 0x3C4378, TIP_BG = 0x140A20, TIP_EDGE = 0x4A2A86;
+    private static final int MARK_BG = 0x3C4378;
 
     private static final long CYCLE_MS = 1000;
 
@@ -76,14 +76,10 @@ final class PersuadeGiftsPane implements PerkPane {
         // sized by the fullest page, so it holds still while it cycles
         int widest = Math.min(all.size(), PER_PAGE);
         int w = Math.min(widest, PER_ROW) * ITEM + TIP_PAD * 2, h = (widest + PER_ROW - 1) / PER_ROW * ITEM + TIP_PAD * 2;
-        int x = Math.max(2, Math.min(fx - TIP_PAD, right - w)), y = facesTop - 3 - h;
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 300);
-        g.fill(x, y, x + w, y + h, ((int) (a * 0.96) << 24) | TIP_BG);
-        g.renderOutline(x, y, w, h, (a << 24) | TIP_EDGE);
-        for (int i = 0; i < shown.size(); i++) {
-            g.renderItem(new ItemStack(shown.get(i)), x + TIP_PAD + 1 + i % PER_ROW * ITEM, y + TIP_PAD + 1 + i / PER_ROW * ITEM);
-        }
-        g.pose().popPose();
+        PaneCells.box(g, fx - TIP_PAD, facesTop - 3, right, w, h, a, (x, y) -> {
+            for (int i = 0; i < shown.size(); i++) {
+                g.renderItem(new ItemStack(shown.get(i)), x + 1 + i % PER_ROW * ITEM, y + 1 + i / PER_ROW * ITEM);
+            }
+        });
     }
 }
