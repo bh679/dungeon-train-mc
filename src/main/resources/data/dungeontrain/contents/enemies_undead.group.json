@@ -4,7 +4,7 @@
   "variants": [
     {
       "id": "enemies",
-      "weight": 6
+      "weight": 5
     },
     {
       "id": "cagedzombie",
@@ -255,7 +255,11 @@
     },
     {
       "id": "enemies2",
-      "weight": 4
+      "weight": 3
+    },
+    {
+      "id": "enemies3",
+      "weight": 3
     }
   ]
 }
