@@ -1,0 +1,17 @@
+{
+  "id": "abandon-confirm-wait",
+  "version": "0.2431.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "A moment before you step off",
+  "summary": "Stepping off the train now gives you a few seconds to think before you can confirm. In a hurry? Keep clicking.",
+  "highlights": [],
+  "pr": 3353,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
