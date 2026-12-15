@@ -26,6 +26,14 @@ interface PerkPane {
     /** The screen, all but its Back button. {@code points} are the perk's, 0 before any. */
     void render(GuiGraphics g, Font font, String name, int colour, Area area, int points, int a, double mx, double my);
 
+    /** Whether the card's icon chip always shows all its icons, each with {@link #iconDetails} when pointed at. */
+    default boolean detailsIcons() {
+        return false;
+    }
+
+    /** The details of the card's icon {@code index} ({@code PerkStats#icons}), in a box over {@code cx} ending at {@code bottom}. */
+    default void iconDetails(Font font, int index, int points, int cx, int bottom, int screenW, int a) {}
+
     /** The perk's second screen, or null when it has none. */
     static PerkPane of(String perkId) {
         return Panes.BY_PERK.get(perkId);

@@ -301,6 +301,32 @@ public final class CarriagePets {
         }
     }
 
+    /**
+     * Brings a mob that keeps to a player without being tamed (a Convert Mob convert) to a safe spot
+     * beside them. Unlike {@link #sendHome} it is routine, so it isn't logged.
+     *
+     * @return false when the mob could not be moved, or the spot would put it in a wall
+     */
+    public static boolean bringTo(Mob mob, ServerPlayer player) {
+        Vec3 at = landingNear(player);
+        // one already choking where it is loses nothing by coming
+        if (!mob.isInWall() && chokesAt(mob, at)) return false;
+        SableEntityCarry.shed(mob);
+        mob.setDeltaMovement(Vec3.ZERO);
+        mob.resetFallDistance();
+        mob.getNavigation().stop();
+        return mob.teleportTo(player.serverLevel(), at.x, at.y, at.z, Set.of(), mob.getYRot(), mob.getXRot());
+    }
+
+    /** Whether {@code mob} would take in-wall damage at {@code at}. Carriage walls never deal it. */
+    private static boolean chokesAt(Mob mob, Vec3 at) {
+        Vec3 from = mob.position();
+        mob.setPos(at);
+        boolean chokes = mob.isInWall();
+        mob.setPos(from);
+        return chokes;
+    }
+
     private static void logSentHome(String type, ServerPlayer owner, String from) {
         LOGGER.info("[DungeonTrain] Pet {} sent to owner {} from {}", type, owner.getGameProfile().getName(), from);
     }

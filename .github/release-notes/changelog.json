@@ -46714,6 +46714,149 @@
       "released": true,
       "released_in": "v0.2433.0",
       "released_at": "2026-12-15T12:13:38Z"
+    },
+    {
+      "id": "second-thoughts-3356",
+      "version": "0.2434.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Second thoughts welcome",
+      "summary": "Somewhere, the developer left a door open behind you.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2434.0",
+      "released_at": "2026-12-15T12:35:11Z"
+    },
+    {
+      "id": "something-secret-3358",
+      "version": "0.2435.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "All or nothing",
+      "summary": "Something secret now answers all together when you call it by name.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2434.0",
+      "released_at": "2026-12-15T12:35:11Z"
+    },
+    {
+      "id": "advancement-fix-3",
+      "version": "0.2436.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Advancement fix",
+      "summary": "A small advancement fix.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2442.0",
+      "released_at": "2026-12-15T14:01:42Z"
+    },
+    {
+      "id": "dungeon-chest-slot-labels",
+      "version": "0.2440.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Dungeon Chest slot labels",
+      "summary": "Hover an empty slot in your Dungeon Chest to see what goes there.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2442.0",
+      "released_at": "2026-12-15T14:01:42Z"
+    },
+    {
+      "id": "effect-card-descriptions",
+      "version": "0.2437.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Effect descriptions are back",
+      "summary": "Hovering one of Dungeon Train's effects in your inventory now shows what it does at any window size, such as Slow Healing for Warmth Of The Fire.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2442.0",
+      "released_at": "2026-12-15T14:01:42Z"
+    },
+    {
+      "id": "gear-max-durability",
+      "version": "0.2439.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Found gear can last longer",
+      "summary": "Gear you find on the train now has its own random max durability. It is never less than normal, and it can get much higher the further you travel. Armour and shields gain the most.",
+      "highlights": [],
+      "pr": 3363,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2442.0",
+      "released_at": "2026-12-15T14:01:42Z"
+    },
+    {
+      "id": "something-secret-3357",
+      "version": "0.2442.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "A little further out",
+      "summary": "Something secret now carries further than it used to.",
+      "highlights": [],
+      "pr": 3357,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2442.0",
+      "released_at": "2026-12-15T14:01:42Z"
+    },
+    {
+      "id": "something-secret-3360",
+      "version": "0.2438.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Within earshot",
+      "summary": "Even after the last stop, something still listens.",
+      "highlights": [],
+      "pr": 3360,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2442.0",
+      "released_at": "2026-12-15T14:01:42Z"
+    },
+    {
+      "id": "something-secret-3364",
+      "version": "0.2441.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Never far behind",
+      "summary": "Something secret would rather not be left on its own.",
+      "highlights": [],
+      "pr": 3364,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2442.0",
+      "released_at": "2026-12-15T14:01:42Z"
     }
   ]
 }
