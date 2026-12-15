@@ -11,8 +11,7 @@ import net.neoforged.neoforge.client.event.GatherEffectScreenTooltipsEvent;
 import java.util.List;
 
 /**
- * Hover tooltip for the {@link UntimedEffectClient#isUntimed untimed} effects (compact effect layout
- * only — vanilla shows none in the wide one): drops vanilla's duration line, which for an effect that
+ * Hover tooltip for the {@link UntimedEffectClient#isUntimed untimed} effects: drops vanilla's duration line, which for an effect that
  * lasts exactly as long as its condition would only read "∞", and adds the effect's
  * {@code .description} lang line.
  */

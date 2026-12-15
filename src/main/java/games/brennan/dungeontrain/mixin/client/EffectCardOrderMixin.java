@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.mixin.client;
 
+import games.brennan.dungeontrain.client.EffectCardTooltip;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;
@@ -12,6 +13,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -20,6 +22,9 @@ import java.util.List;
  * label, so each card's name and time showed through the cards stacked over it. Here each card's
  * background, icon and label are drawn before the next card covers it; vanilla's own per-card
  * drawing (and every mod's effect renderer) is used unchanged, at the same positions.
+ *
+ * <p>The full-size cards also get our effects' hover tooltips, which vanilla leaves out there
+ * ({@link EffectCardTooltip}).</p>
  */
 @Mixin(EffectRenderingInventoryScreen.class)
 public abstract class EffectCardOrderMixin extends AbstractContainerScreen<AbstractContainerMenu> {
@@ -46,6 +51,11 @@ public abstract class EffectCardOrderMixin extends AbstractContainerScreen<Abstr
     @Shadow
     private void renderLabels(GuiGraphics graphics, int x, int step,
                                          Iterable<MobEffectInstance> effects) {
+        throw new AssertionError();
+    }
+
+    @Shadow
+    private Component getEffectName(MobEffectInstance effect) {
         throw new AssertionError();
     }
 
@@ -83,7 +93,12 @@ public abstract class EffectCardOrderMixin extends AbstractContainerScreen<Abstr
     @Redirect(method = "renderEffects",
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen;renderLabels(Lnet/minecraft/client/gui/GuiGraphics;IILjava/lang/Iterable;)V"))
-    private void dungeontrain$labelsAlreadyDrawn(EffectRenderingInventoryScreen<?> self, GuiGraphics graphics, int x,
-                                                 int step, Iterable<MobEffectInstance> effects) {
+    private void dungeontrain$tooltipInsteadOfLabels(EffectRenderingInventoryScreen<?> self, GuiGraphics graphics,
+                                                     int x, int step, Iterable<MobEffectInstance> effects,
+                                                     GuiGraphics screenGraphics, int mouseX, int mouseY) {
+        // Labels are already drawn, card by card. Vanilla reaches this call only for full-size cards.
+        List<MobEffectInstance> shown = new ArrayList<>();
+        effects.forEach(shown::add);
+        EffectCardTooltip.renderWide(self, graphics, x, this.topPos, step, shown, this::getEffectName, mouseX, mouseY);
     }
 }
