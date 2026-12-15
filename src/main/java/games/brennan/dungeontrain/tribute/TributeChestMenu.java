@@ -22,9 +22,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * The Tribute Chest's screen: vanilla's 3-row chest ({@link MenuType#GENERIC_9x3}, so the client needs no
  * screen of its own) over the owner's stored chest, saved after every change.
  *
- * <p>{@link Mode} limits it on a death visit, server side: the client may draw a move for a moment before
- * the server puts it back. {@link Mode#DEPOSIT} only lets items in (what is taken out would be cleared when
- * the visit ends); {@link Mode#LOOK} lets nothing move (the drops it would copy are still out there).</p>
+ * <p>{@link Mode} limits it, server side: the client may draw a move for a moment before the server puts it
+ * back. {@link Mode#DEPOSIT} only lets items in (while alive, where only tribute vaults pay out; and on a
+ * death visit, where what is taken out would be cleared when the visit ends); {@link Mode#LOOK} lets nothing
+ * move (the drops it would copy are still out there).</p>
  */
 public final class TributeChestMenu extends ChestMenu {
 
