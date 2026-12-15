@@ -11,8 +11,7 @@ import java.util.EnumSet;
 
 /**
  * A converted mob with nothing to fight walks after its player, as a tamed wolf does: vanilla's
- * {@code FollowOwnerGoal} rules for a mob that isn't a {@code TamableAnimal}. It only walks;
- * {@link ConvertMobEvents} does the teleporting, which must work where the mob's goals don't tick.
+ * {@code FollowOwnerGoal} rules for a mob that isn't a {@code TamableAnimal}, without its teleport.
  */
 final class ConvertFollowGoal extends Goal {
 
