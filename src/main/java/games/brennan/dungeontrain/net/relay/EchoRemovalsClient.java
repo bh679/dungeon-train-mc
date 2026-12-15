@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.util.StrictBase64;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
@@ -18,7 +19,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -97,7 +97,7 @@ public final class EchoRemovalsClient {
 
     /** A pool snapshot back to NBT: base64 of gzip, as Discord Presence uploads it. */
     private static CompoundTag decode(String snapshot) throws IOException {
-        return NbtIo.readCompressed(new ByteArrayInputStream(Base64.getDecoder().decode(snapshot)),
+        return NbtIo.readCompressed(new ByteArrayInputStream(StrictBase64.decode(snapshot)),
                 NbtAccounter.create(MAX_LIFE_BYTES));
     }
 }
