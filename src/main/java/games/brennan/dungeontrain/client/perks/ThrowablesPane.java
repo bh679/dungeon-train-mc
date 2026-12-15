@@ -64,7 +64,7 @@ final class ThrowablesPane implements PerkPane {
 
     @Override
     public void icon(GuiGraphics g, int x, int y, int size, long nowMs, int a) {
-        item(g, THROWS.get((int) (nowMs / CYCLE_MS % THROWS.size())).item(), x, y, size);
+        PaneCells.item(THROWS.get((int) (nowMs / CYCLE_MS % THROWS.size())).item()).draw(g, x, y, size, true, a);
     }
 
     /** The items thrown, in order: the same as the card's icons. */
@@ -155,7 +155,7 @@ final class ThrowablesPane implements PerkPane {
                 pointed = i;
                 g.fill(left + cell * i, top + 1, left + cell * (i + 1), top + PerkDetailsBar.HEIGHT, (a / 2 << 24) | MARK_BG);
             }
-            item(g, t.item(), cx - size / 2, top + 2 + (ICON - size) / 2, size);
+            PaneCells.item(t.item()).draw(g, cx - size / 2, top + 2 + (ICON - size) / 2, size, true, a);
             Component does = Component.translatable(KEY + "." + t.word());
             fitted(g, cx, top + 35, cell - COLUMN_GAP, font.width(does), () -> g.drawString(font, does, 0, 0, fg, false));
             PerkStats.Value amount = t.amount().apply(at);
@@ -168,18 +168,6 @@ final class ThrowablesPane implements PerkPane {
     /** Draws {@code w} wide content centred on {@code cx}, shrunk when it is wider than {@code room}. */
     private static void fitted(GuiGraphics g, int cx, int y, int room, int w, Runnable content) {
         float scale = w <= room ? 1F : Math.max(0.1F, room / (float) w);
-        g.pose().pushPose();
-        g.pose().translate(cx - w * scale / 2F, y + 4 * (1F - scale), 0);
-        g.pose().scale(scale, scale, 1F);
-        content.run();
-        g.pose().popPose();
-    }
-
-    private static void item(GuiGraphics g, Item item, int x, int y, int size) {
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        g.pose().scale(size / 16F, size / 16F, 1F);
-        g.renderItem(new ItemStack(item), 0, 0);
-        g.pose().popPose();
+        PaneCells.fit(g, cx - w * scale / 2F, y + 4 * (1F - scale), scale, content);
     }
 }

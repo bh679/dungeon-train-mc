@@ -190,6 +190,7 @@
     3367,
     3368,
     3371,
+    3369,
     3370
   ],
   "entries": [
@@ -380,6 +381,7 @@
     "tribute-room-always-both-chests",
     "throwables-screen-ender-pearl",
     "eating-speed-replaces-sprint-hunger",
+    "perks-more-second-screens",
     "summon-mob-perk"
   ]
 }
