@@ -19556,6 +19556,14 @@
       ]
     }
   },
+  "gui.dungeontrain.perks.throws.tip.swap": {
+    "1": {
+      "label": "a number of hearts",
+      "examples": [
+        "6"
+      ]
+    }
+  },
   "gui.dungeontrain.perks.throws.tip.wither": {
     "1": {
       "label": "an effect and its level",
