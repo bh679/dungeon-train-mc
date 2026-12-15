@@ -40,10 +40,10 @@ final class SpeedsterPerksTest {
     }
 
     @Test
-    @DisplayName("Sprint Speed: +5% per rank as a total multiplier")
+    @DisplayName("Sprint Speed: +6% per rank as a total multiplier")
     void sprintSpeed() {
-        assertEquals(0.05, SpeedsterPerks.sprintSpeedBonus(1), EPS);
-        assertEquals(0.15, SpeedsterPerks.sprintSpeedBonus(3), EPS);
+        assertEquals(0.06, SpeedsterPerks.sprintSpeedBonus(1), EPS);
+        assertEquals(0.18, SpeedsterPerks.sprintSpeedBonus(3), EPS);
     }
 
     @Test

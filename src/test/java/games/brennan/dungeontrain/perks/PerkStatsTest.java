@@ -78,7 +78,7 @@ class PerkStatsTest {
         assertEquals(1.2, at("haste", "mining", 1), 1e-9);
         assertEquals(-10.0, at("sprint-hunger", "sprint_hunger", 1), 1e-9);
         assertEquals(-19.0, at("sprint-hunger", "sprint_hunger", 2), 1e-9);
-        assertEquals(5.0, at("sprint-speed", "sprint_speed", 1), 1e-9);
+        assertEquals(6.0, at("sprint-speed", "sprint_speed", 1), 1e-9);
         assertEquals(0.1, at("sprint-jump", "jump_distance", 1), 1e-9);
         assertEquals(-19.0, at("wind-resistance", "wind_push", 2), 1e-9);
         assertEquals(35.0, at("drift-gift-repaid", "repaid", 1), 1e-9);
