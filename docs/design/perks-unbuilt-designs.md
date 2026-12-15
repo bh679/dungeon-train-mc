@@ -209,12 +209,27 @@ gives its own buffs, each with **its own range**.
 
 ## Trader
 
-### Persuade Enemy (tier 2) — SKIPPED 2026-10-28
+### Persuade Enemy (tier 2): BUILT 2026-12-15
 
-Too complicated for this pass (a per-mob table of anger sources and gift items). Stays "Coming
-soon". The draft that was set aside: point 1 stops every neutral mob starting on you; gifts
-(gold, flower, meat, bamboo, iron, chorus fruit, wheat) calm an angry neutral mob with a Calm
-chance easing toward 100% and spread to its pack within a growing range.
+Skipped on 2026-10-28, then settled with Brennan on 2026-12-15 as gifts only: neutral mobs are not
+made to ignore you.
+
+**How it works**
+- Use something a mob likes on it while it is after you: one is spent, and it can't target or hurt you
+  until the time runs out. The right gift always works; a wrong one does nothing and is not used.
+- **Time:** (10 + 5r) seconds x sqrt(10 / hearts the mob has left). Wearing a mob down first pays.
+- Hurting the mob ends it. Another gift starts the time again, it never adds up. Other players are
+  not covered, but can each distract the same mob.
+- A mob that is not after you is left to vanilla (piglins barter, wolves tame).
+- **Who likes what:** tag pairs `dungeontrain:persuade/<group>`, mobs under `tags/entity_type`, gifts
+  under `tags/item`; the group list is `PersuadeGifts`. Brennan's: zombies any meat (raw, cooked,
+  rotten), pillagers emeralds, Deep Dark mobs anything that makes noise.
+- In no group, so never: Ender Dragon, Wither, PlayerMobs and Echoes. Goats too (their ram picks no
+  target).
+
+**Details card**
+- Description: "Give an enemy something it likes to distract it." It doesn't say what they like.
+- Chips: `10 heart mob 25s`, `50 heart mob 11s` (at 3 points).
 
 ### Reroll Trades (tier 3) — CONFIRMED 2026-10-28
 

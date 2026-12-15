@@ -1,0 +1,48 @@
+package games.brennan.dungeontrain.perks.effects.trader;
+
+import games.brennan.dungeontrain.DungeonTrain;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
+
+/**
+ * What each kind of mob likes, for {@link PersuadeEnemy}. A group is a pair of tags with the same name,
+ * {@code dungeontrain:persuade/<group>}: the mobs in it (entity type tag) and the gifts they take (item
+ * tag). A mob in two groups takes either group's gifts; a mob in none can't be persuaded, which is how
+ * bosses and PlayerMobs are left out.
+ */
+public final class PersuadeGifts {
+
+    /** Tag folder, and the group names within it. */
+    static final String FOLDER = "persuade/";
+    static final List<String> GROUP_NAMES = List.of(
+        "zombies", "zombified_piglins", "crimson_walkers", "illagers", "deep_dark", "skeletons", "creepers",
+        "spiders", "piglins", "hoglins", "ender", "slimes", "fire", "breezes", "guardians", "phantoms",
+        "silverfish", "creakings", "nether_oddities", "wolves", "fish_eaters", "pandas", "bees", "llamas",
+        "iron_golems");
+
+    private record Group(TagKey<EntityType<?>> mobs, TagKey<Item> gifts) {}
+
+    private static final List<Group> GROUPS = GROUP_NAMES.stream().map(PersuadeGifts::group).toList();
+
+    private PersuadeGifts() {}
+
+    private static Group group(String name) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, FOLDER + name);
+        return new Group(TagKey.create(Registries.ENTITY_TYPE, id), TagKey.create(Registries.ITEM, id));
+    }
+
+    /** Whether {@code stack} is something this kind of mob likes. */
+    public static boolean likes(EntityType<?> type, ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        for (Group group : GROUPS) {
+            if (type.is(group.mobs()) && stack.is(group.gifts())) return true;
+        }
+        return false;
+    }
+}
