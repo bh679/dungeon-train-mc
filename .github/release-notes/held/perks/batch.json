@@ -179,6 +179,7 @@
     3351,
     3353,
     3354,
+    3356,
     3357
   ],
   "entries": [
@@ -358,6 +359,7 @@
     "tribute-room-leave-asks-twice",
     "persuade-enemy-perk",
     "throwables-second-screen",
+    "first-death-page-back-to-perks",
     "throwables-pearl-swap-range"
   ]
 }
