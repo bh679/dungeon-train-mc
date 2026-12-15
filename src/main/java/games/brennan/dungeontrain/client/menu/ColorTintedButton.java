@@ -20,7 +20,7 @@ import net.neoforged.api.distmarker.OnlyIn;
  * the mouse.
  */
 @OnlyIn(Dist.CLIENT)
-public final class ColorTintedButton extends Button {
+public class ColorTintedButton extends Button {
 
     private static final WidgetSprites SPRITES = new WidgetSprites(
             ResourceLocation.withDefaultNamespace("widget/button"),
@@ -29,6 +29,7 @@ public final class ColorTintedButton extends Button {
     );
 
     private static final float HOVER_BOOST = 1.15F;
+    private static final float DIM = 0.45F;
 
     private final float red;
     private final float green;
@@ -42,17 +43,23 @@ public final class ColorTintedButton extends Button {
         this.blue = blue;
     }
 
+    /** Drawn dark with a grey label while still taking clicks ({@link ConfirmCountdownButton}). */
+    protected boolean isDimmed() {
+        return false;
+    }
+
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
-        float boost = this.isHoveredOrFocused() ? HOVER_BOOST : 1.0F;
+        boolean dimmed = isDimmed();
+        float boost = (this.isHoveredOrFocused() ? HOVER_BOOST : 1.0F) * (dimmed ? DIM : 1.0F);
         g.setColor(Math.min(1.0F, red * boost), Math.min(1.0F, green * boost), Math.min(1.0F, blue * boost), this.alpha);
         RenderSystem.enableBlend();
         RenderSystem.enableDepthTest();
         g.blitSprite(SPRITES.get(this.active, this.isHoveredOrFocused()),
                 this.getX(), this.getY(), this.getWidth(), this.getHeight());
         g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-        int textColor = this.active ? 0xFFFFFF : 0xA0A0A0;
+        int textColor = this.active && !dimmed ? 0xFFFFFF : 0xA0A0A0;
         this.renderString(g, mc.font, textColor | Mth.ceil(this.alpha * 255.0F) << 24);
     }
 }
