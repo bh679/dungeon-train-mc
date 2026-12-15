@@ -178,7 +178,13 @@
     3348,
     3351,
     3353,
-    3354
+    3354,
+    3356,
+    3358,
+    3360,
+    3364,
+    3357,
+    3365
   ],
   "entries": [
     "alchemist-perks",
@@ -356,6 +362,12 @@
     "tribute-vaults-pay-double",
     "tribute-room-leave-asks-twice",
     "persuade-enemy-perk",
-    "throwables-second-screen"
+    "throwables-second-screen",
+    "first-death-page-back-to-perks",
+    "perks-classes-heading-toggles-all",
+    "tribute-room-settings-advancement",
+    "convert-mob-follows-you",
+    "throwables-pearl-swap-range",
+    "throwables-clay-brick-skull"
   ]
 }

@@ -105,7 +105,7 @@ final class AuraChips {
         if (pointed == null) return;
         List<Component> tip = new ArrayList<>(List.of(Component.literal(pointed.name()), Component.literal(pointed.range())));
         if (pointed.effect() != null) tip.add(Component.translatable(KEY + def.langGroup() + ".hint"));
-        PaneCells.renderTip(g, font, tip, Math.round(px), Math.round(bottom - size * scale) - TIP_GAP, right, a);
+        PaneCells.renderTip(font, tip, Math.round(px), Math.round(bottom - size * scale) - TIP_GAP, right, a);
     }
 
     /** A click on an effect's icon switches it; true when it hit one. */

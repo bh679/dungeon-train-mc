@@ -145,4 +145,24 @@ final class VaultStatBoostTest {
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath("dungeontrain", "test_" + path);
     }
+
+    @Test
+    @DisplayName("only the max durability rolled above vanilla is boosted")
+    void maxDurabilityBoostsTheRolledPart() {
+        assertEquals(1561, VaultStatBoost.boostedMaxDurability(1561, 1561, 1.25));
+        assertEquals(1561 + 500, VaultStatBoost.boostedMaxDurability(1561, 1961, 1.25));
+        assertEquals(0, VaultStatBoost.boostedMaxDurability(0, 0, 1.25));
+    }
+
+    @Test
+    @DisplayName("an item with durability but no combat stats is boosted too, at the same wear")
+    void shieldDurabilityIsBoosted() {
+        ItemStack shield = new ItemStack(Items.SHIELD); // vanilla 336
+        shield.set(DataComponents.MAX_DAMAGE, 736);
+        shield.setDamageValue(368);
+        ItemStack boosted = VaultStatBoost.boosted(shield, Tier.OMINOUS);
+        assertEquals(836, boosted.getMaxDamage());
+        assertEquals(418, boosted.getDamageValue());
+        assertEquals(736, shield.getMaxDamage());
+    }
 }

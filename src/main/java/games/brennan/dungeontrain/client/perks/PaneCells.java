@@ -30,7 +30,7 @@ final class PaneCells {
     private static final int GREY = 0x5A5A6E;
     private static final int ROW_TOP = 17, ROW = 18, ICON = 16, TEXT_GAP = 3;
     static final int TIP_PAD = 3;
-    private static final int TIP_BG = 0x140A20, TIP_EDGE = 0x4A2A86, TIP_W = 210, MARK_BG = 0x2A2F55;
+    private static final int TIP_BG = 0x140A20, TIP_EDGE = 0x4A2A86, MARK_BG = 0x2A2F55;
     private static final float DARK = 0.3F;
 
     private PaneCells() {}
@@ -67,7 +67,7 @@ final class PaneCells {
             if (names) text(g, font, c.name(), tx, y, room, SMALL, false, nameColour(c, a), c.struck());
             text(g, font, c.value(), tx, names ? y + 8 : y + 4, room, SMALL, false, valueColour(c, colour, a), false);
         }
-        if (pointed != null) renderTip(g, font, tip(pointed, names), px, area.top() + ROW_TOP - TIP_PAD, area.right(), a);
+        if (pointed != null) renderTip(font, tip(pointed, names), px, area.top() + ROW_TOP - TIP_PAD, area.right(), a);
     }
 
     /** One column a cell between {@code left} and {@code right}: a large icon over its name and value. */
@@ -88,14 +88,15 @@ final class PaneCells {
             if (names) text(g, font, c.name(), cx, nameY, room, SMALL, true, nameColour(c, a), c.struck());
             text(g, font, c.value(), cx, names ? nameY + 8 : nameY + 4, room, SMALL, true, valueColour(c, colour, a), false);
         }
-        if (pointed != null) renderTip(g, font, tip(pointed, names), px, area.top() - TIP_PAD, area.right(), a);
+        if (pointed != null) renderTip(font, tip(pointed, names), px, area.top() - TIP_PAD, area.right(), a);
     }
 
     private static List<Component> tip(Cell c, boolean names) {
-        if (names) return c.tip();
+        if (names && c.tip().isEmpty()) return List.of();
         List<Component> out = new ArrayList<>();
         out.add(c.name());
-        out.addAll(c.tip());
+        // a group of one enchantment of the same name needs saying once
+        if (c.tip().size() != 1 || !c.tip().get(0).getString().equals(c.name().getString())) out.addAll(c.tip());
         return out;
     }
 
@@ -142,15 +143,9 @@ final class PaneCells {
         void draw(int x, int y);
     }
 
-    static void renderTip(GuiGraphics g, Font font, List<Component> lines, int x, int bottom, int right, int a) {
+    /** The box over the icon whose left edge is {@code x}: the first line bright, the rest under it. */
+    static void renderTip(Font font, List<Component> lines, int x, int bottom, int right, int a) {
         if (lines.isEmpty()) return;
-        var wrapped = lines.stream().flatMap(l -> font.split(l, TIP_W).stream()).toList();
-        int w = wrapped.stream().mapToInt(font::width).max().orElse(0) + TIP_PAD * 2 + 2;
-        int h = wrapped.size() * (font.lineHeight + 1) + TIP_PAD * 2;
-        box(g, x, bottom, right, w, h, a, (tx, ty) -> {
-            for (int i = 0; i < wrapped.size(); i++) {
-                g.drawString(font, wrapped.get(i), tx + 1, ty + 1 + i * (font.lineHeight + 1), (a << 24) | (SkyPalette.FG & 0xFFFFFF), false);
-            }
-        });
+        HoverBox.show(font, lines.get(0), null, lines.subList(1, lines.size()), x + ICON / 2, bottom, right, a);
     }
 }
