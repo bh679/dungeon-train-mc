@@ -7,7 +7,6 @@ import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.data.PlayerDataPaths;
 import games.brennan.dungeontrain.perks.PerksGate;
-import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.ThrowKind;
 import net.minecraft.Util;
 import org.slf4j.Logger;
 
@@ -39,7 +38,7 @@ public final class GlobalThrowsSeen {
     private static final String KEY = "throws";
 
     /** Each cached player's throws, as an immutable set replaced whole on every addition. */
-    private static final Map<UUID, Set<ThrowKind>> CACHE = new ConcurrentHashMap<>();
+    private static final Map<UUID, Set<PerkThrow>> CACHE = new ConcurrentHashMap<>();
     /** Players whose last write failed: the next throw writes again, new or not. */
     private static final Set<UUID> UNSAVED = ConcurrentHashMap.newKeySet();
 
@@ -55,7 +54,7 @@ public final class GlobalThrowsSeen {
     }
 
     /** Every kind {@code uuid} has thrown, as far as read so far. */
-    public static Set<ThrowKind> get(UUID uuid) {
+    public static Set<PerkThrow> get(UUID uuid) {
         return CACHE.getOrDefault(uuid, Set.of());
     }
 
@@ -64,7 +63,7 @@ public final class GlobalThrowsSeen {
         Path path = file(uuid);
         Util.ioPool().execute(() -> {
             try {
-                Set<ThrowKind> onDisk = read(path);
+                Set<PerkThrow> onDisk = read(path);
                 CACHE.merge(uuid, onDisk, GlobalThrowsSeen::union);
             } catch (IOException | RuntimeException e) {
                 LOGGER.error("[DungeonTrain] GlobalThrowsSeen: couldn't read {}'s throws: {}", uuid, e.toString());
@@ -78,10 +77,10 @@ public final class GlobalThrowsSeen {
      *
      * @return whether it was new
      */
-    static boolean add(UUID uuid, ThrowKind kind) {
+    static boolean add(UUID uuid, PerkThrow kind) {
         boolean known = get(uuid).contains(kind);
         if (known && !UNSAVED.contains(uuid)) return false;
-        Set<ThrowKind> grown = CACHE.merge(uuid, Set.of(kind), GlobalThrowsSeen::union);
+        Set<PerkThrow> grown = CACHE.merge(uuid, Set.of(kind), GlobalThrowsSeen::union);
         Path path = file(uuid);
         Util.ioPool().execute(() -> {
             if (save(path, grown)) UNSAVED.remove(uuid);
@@ -96,8 +95,8 @@ public final class GlobalThrowsSeen {
         UNSAVED.remove(uuid);
     }
 
-    static Set<ThrowKind> union(Set<ThrowKind> a, Set<ThrowKind> b) {
-        Set<ThrowKind> all = EnumSet.noneOf(ThrowKind.class);
+    static Set<PerkThrow> union(Set<PerkThrow> a, Set<PerkThrow> b) {
+        Set<PerkThrow> all = EnumSet.noneOf(PerkThrow.class);
         all.addAll(a);
         all.addAll(b);
         return Set.copyOf(all);
@@ -109,12 +108,12 @@ public final class GlobalThrowsSeen {
      * @throws IOException the file couldn't be read
      * @throws RuntimeException the file isn't what this class writes
      */
-    static Set<ThrowKind> read(Path path) throws IOException {
+    static Set<PerkThrow> read(Path path) throws IOException {
         if (!Files.isRegularFile(path)) return Set.of();
-        Set<ThrowKind> out = EnumSet.noneOf(ThrowKind.class);
+        Set<PerkThrow> out = EnumSet.noneOf(PerkThrow.class);
         for (JsonElement e : JsonParser.parseString(Files.readString(path)).getAsJsonObject().getAsJsonArray(KEY)) {
             String name = e.getAsString();
-            for (ThrowKind kind : ThrowKind.values()) if (name(kind).equals(name)) out.add(kind);
+            for (PerkThrow kind : PerkThrow.values()) if (name(kind).equals(name)) out.add(kind);
         }
         return Set.copyOf(out);
     }
@@ -125,9 +124,9 @@ public final class GlobalThrowsSeen {
      *
      * @return whether it was written
      */
-    static synchronized boolean save(Path path, Set<ThrowKind> throwsSeen) {
+    static synchronized boolean save(Path path, Set<PerkThrow> throwsSeen) {
         try {
-            Set<ThrowKind> onDisk;
+            Set<PerkThrow> onDisk;
             try {
                 onDisk = read(path);
             } catch (RuntimeException unparseable) {
@@ -155,7 +154,7 @@ public final class GlobalThrowsSeen {
         }
     }
 
-    private static String name(ThrowKind kind) {
+    private static String name(PerkThrow kind) {
         return kind.name().toLowerCase(Locale.ROOT);
     }
 }

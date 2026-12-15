@@ -18820,6 +18820,15 @@
       ]
     }
   },
+  "tooltip.dungeontrain.throw.ender_pearl": {
+    "1": {
+      "label": "the most health a mob can have left for the pearl to swap with it, with its heart",
+      "examples": [
+        "2 ♥",
+        "20 ♥"
+      ]
+    }
+  },
   "tooltip.dungeontrain.throw.snowball": {
     "1": {
       "label": "how long the snowball freezes what it hits, with its unit",
@@ -19462,6 +19471,104 @@
       "examples": [
         "2",
         "5"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.freeze": {
+    "1": {
+      "label": "a length of time",
+      "examples": [
+        "3.5s",
+        "10s"
+      ]
+    },
+    "2": {
+      "label": "an effect and its level",
+      "examples": [
+        "Slowness II",
+        "Wither II"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.effect": {
+    "1": {
+      "label": "an effect and its level",
+      "examples": [
+        "Slowness II",
+        "Wither II"
+      ]
+    },
+    "2": {
+      "label": "a length of time",
+      "examples": [
+        "3.5s",
+        "10s"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.blind": {
+    "1": {
+      "label": "a length of time",
+      "examples": [
+        "3.5s",
+        "10s"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.blind_mobs": {
+    "1": {
+      "label": "a number of blocks",
+      "examples": [
+        "3"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.chicken": {
+    "1": {
+      "label": "a percentage",
+      "examples": [
+        "24%"
+      ]
+    },
+    "2": {
+      "label": "a length of time",
+      "examples": [
+        "3.5s",
+        "10s"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.burn": {
+    "1": {
+      "label": "a length of time",
+      "examples": [
+        "3.5s",
+        "10s"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.blast": {
+    "1": {
+      "label": "the size of the explosion",
+      "examples": [
+        "1.5",
+        "4"
+      ]
+    }
+  },
+  "gui.dungeontrain.perks.throws.tip.wither": {
+    "1": {
+      "label": "an effect and its level",
+      "examples": [
+        "Slowness II",
+        "Wither II"
+      ]
+    },
+    "2": {
+      "label": "a length of time",
+      "examples": [
+        "3.5s",
+        "10s"
       ]
     }
   },

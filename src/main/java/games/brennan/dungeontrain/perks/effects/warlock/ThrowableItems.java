@@ -1,27 +1,30 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
-import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.ThrowKind;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.Map;
 
-/** Which item is which {@link ThrowKind}. */
+/** Which item is which {@link PerkThrow}. */
 public final class ThrowableItems {
 
-    private static final Map<Item, ThrowKind> KINDS = Map.of(
-        Items.SNOWBALL, ThrowKind.SNOWBALL,
-        Items.SLIME_BALL, ThrowKind.SLIMEBALL,
-        Items.MAGMA_CREAM, ThrowKind.MAGMA_CREAM,
-        Items.FIRE_CHARGE, ThrowKind.FIRE_CHARGE,
-        Items.EGG, ThrowKind.EGG,
-        Items.WIND_CHARGE, ThrowKind.WIND_CHARGE);
+    private static final Map<Item, PerkThrow> THROWS = Map.of(
+        Items.SNOWBALL, PerkThrow.SNOWBALL,
+        Items.SLIME_BALL, PerkThrow.SLIMEBALL,
+        Items.MAGMA_CREAM, PerkThrow.MAGMA_CREAM,
+        Items.FIRE_CHARGE, PerkThrow.FIRE_CHARGE,
+        Items.EGG, PerkThrow.EGG,
+        Items.WIND_CHARGE, PerkThrow.WIND_CHARGE,
+        Items.CLAY_BALL, PerkThrow.CLAY_BALL,
+        Items.NETHER_BRICK, PerkThrow.NETHER_BRICK,
+        Items.WITHER_SKELETON_SKULL, PerkThrow.WITHER_SKULL,
+        Items.ENDER_PEARL, PerkThrow.ENDER_PEARL);
 
     private ThrowableItems() {}
 
     /** What {@code stack} is thrown as with the Throwables perk, or null when it isn't one of them. */
-    public static ThrowKind kindOf(ItemStack stack) {
-        return stack.isEmpty() ? null : KINDS.get(stack.getItem());
+    public static PerkThrow of(ItemStack stack) {
+        return stack.isEmpty() ? null : THROWS.get(stack.getItem());
     }
 }

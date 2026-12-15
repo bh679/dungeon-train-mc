@@ -1,7 +1,6 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
 import games.brennan.dungeontrain.net.ThrowsSeenSyncPacket;
-import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.ThrowKind;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import org.junit.jupiter.api.DisplayName;
@@ -32,9 +31,9 @@ final class GlobalThrowsSeenTest {
     @DisplayName("a write adds to what the file holds")
     void grows() throws IOException {
         Path file = dir.resolve("stats/a.json");
-        assertTrue(GlobalThrowsSeen.save(file, Set.of(ThrowKind.EGG, ThrowKind.SNOWBALL)));
-        assertTrue(GlobalThrowsSeen.save(file, Set.of(ThrowKind.WIND_CHARGE)));
-        assertEquals(Set.of(ThrowKind.EGG, ThrowKind.SNOWBALL, ThrowKind.WIND_CHARGE), GlobalThrowsSeen.read(file));
+        assertTrue(GlobalThrowsSeen.save(file, Set.of(PerkThrow.EGG, PerkThrow.SNOWBALL)));
+        assertTrue(GlobalThrowsSeen.save(file, Set.of(PerkThrow.WIND_CHARGE)));
+        assertEquals(Set.of(PerkThrow.EGG, PerkThrow.SNOWBALL, PerkThrow.WIND_CHARGE), GlobalThrowsSeen.read(file));
     }
 
     @Test
@@ -42,8 +41,8 @@ final class GlobalThrowsSeenTest {
     void unreadable() throws IOException {
         Path file = dir.resolve("a.json");
         Files.writeString(file, "not json");
-        assertTrue(GlobalThrowsSeen.save(file, Set.of(ThrowKind.EGG)));
-        assertEquals(Set.of(ThrowKind.EGG), GlobalThrowsSeen.read(file));
+        assertTrue(GlobalThrowsSeen.save(file, Set.of(PerkThrow.EGG)));
+        assertEquals(Set.of(PerkThrow.EGG), GlobalThrowsSeen.read(file));
         try (var files = Files.list(dir)) {
             assertEquals(1, files.filter(p -> p.getFileName().toString().contains(".unreadable-")).count());
         }
@@ -54,7 +53,7 @@ final class GlobalThrowsSeenTest {
     void unknownName() throws IOException {
         Path file = dir.resolve("a.json");
         Files.writeString(file, "{\"throws\":[\"egg\",\"anvil\"]}");
-        assertEquals(Set.of(ThrowKind.EGG), GlobalThrowsSeen.read(file));
+        assertEquals(Set.of(PerkThrow.EGG), GlobalThrowsSeen.read(file));
     }
 
     @Test
@@ -68,7 +67,7 @@ final class GlobalThrowsSeenTest {
     @Test
     @DisplayName("the packet carries every combination")
     void packet() {
-        for (Set<ThrowKind> seen : java.util.List.of(Set.<ThrowKind>of(), Set.of(ThrowKind.FIRE_CHARGE), Set.of(ThrowKind.values()))) {
+        for (Set<PerkThrow> seen : java.util.List.of(Set.<PerkThrow>of(), Set.of(PerkThrow.FIRE_CHARGE), Set.of(PerkThrow.values()))) {
             FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
             ThrowsSeenSyncPacket.STREAM_CODEC.encode(buf, new ThrowsSeenSyncPacket(seen));
             assertEquals(seen, ThrowsSeenSyncPacket.STREAM_CODEC.decode(buf).seen());

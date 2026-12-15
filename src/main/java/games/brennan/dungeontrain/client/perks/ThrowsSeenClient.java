@@ -1,7 +1,7 @@
 package games.brennan.dungeontrain.client.perks;
 
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.ThrowKind;
+import games.brennan.dungeontrain.perks.effects.warlock.PerkThrow;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -16,15 +16,15 @@ import java.util.Set;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class ThrowsSeenClient {
 
-    private static volatile Set<ThrowKind> seen = Set.of();
+    private static volatile Set<PerkThrow> seen = Set.of();
 
     private ThrowsSeenClient() {}
 
-    public static void set(Set<ThrowKind> kinds) {
+    public static void set(Set<PerkThrow> kinds) {
         seen = Set.copyOf(kinds);
     }
 
-    static boolean has(ThrowKind kind) {
+    static boolean has(PerkThrow kind) {
         return seen.contains(kind);
     }
 

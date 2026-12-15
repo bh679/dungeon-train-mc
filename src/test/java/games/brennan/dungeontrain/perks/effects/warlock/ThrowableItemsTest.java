@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.perks.effects.warlock;
 
-import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.ThrowKind;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.Bootstrap;
@@ -29,18 +28,25 @@ final class ThrowableItemsTest {
     @Test
     @DisplayName("every kind of throw has its item, so none goes without an outline")
     void everyKind() {
-        Set<ThrowKind> found = EnumSet.noneOf(ThrowKind.class);
+        Set<PerkThrow> found = EnumSet.noneOf(PerkThrow.class);
         for (Item item : BuiltInRegistries.ITEM) {
-            ThrowKind kind = ThrowableItems.kindOf(new ItemStack(item));
+            PerkThrow kind = ThrowableItems.of(new ItemStack(item));
             if (kind != null) found.add(kind);
         }
-        assertEquals(EnumSet.allOf(ThrowKind.class), found);
+        assertEquals(EnumSet.allOf(PerkThrow.class), found);
+    }
+
+    @Test
+    @DisplayName("every hit the perk adds to has its outline and text, under the name already saved")
+    void everyHit() {
+        for (WarlockPerks.ThrowKind kind : WarlockPerks.ThrowKind.values()) assertEquals(kind.name(), PerkThrow.of(kind).name());
+        assertNull(PerkThrow.of(null));
     }
 
     @Test
     @DisplayName("anything else, and an empty slot, is not a throwable")
     void others() {
-        assertNull(ThrowableItems.kindOf(new ItemStack(Items.IRON_INGOT)));
-        assertNull(ThrowableItems.kindOf(ItemStack.EMPTY));
+        assertNull(ThrowableItems.of(new ItemStack(Items.IRON_INGOT)));
+        assertNull(ThrowableItems.of(ItemStack.EMPTY));
     }
 }

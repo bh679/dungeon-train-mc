@@ -33,7 +33,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DungeonTrainNet {
 
-    public static final String PROTOCOL_VERSION = "253"; // 253: Throwables thrown in any life, for their hover text
+    public static final String PROTOCOL_VERSION = "254"; // 254: pearls and the newer Throwables in the throws seen
 
     private DungeonTrainNet() {}
 

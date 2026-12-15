@@ -16,6 +16,7 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -31,7 +32,8 @@ import java.util.Optional;
 /**
  * While the Throwables perk is active, the items it lets you throw have a Warlock purple outline that fades
  * outward, in the hotbar and every inventory. Each item's glow is worked out from its own texture as loaded,
- * so it follows a resource pack, and is built once per resource reload. Drawn before the item, under it.
+ * so it follows a resource pack, and is built once per resource reload; a skull has none, so its is
+ * {@link SkullShape}'s. Drawn before the item, under it.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class ThrowableOutline {
@@ -58,7 +60,7 @@ public final class ThrowableOutline {
 
     /** Draws the glow for {@code stack}, whose icon goes at (x, y); nothing unless the perk makes it throwable. */
     public static void draw(GuiGraphics g, ItemStack stack, int x, int y) {
-        if (ThrowableItems.kindOf(stack) == null) return;
+        if (ThrowableItems.of(stack) == null) return;
         Player player = Minecraft.getInstance().player;
         if (player == null || Perks.rank(player, WarlockPerks.THROWABLES) <= 0) return;
         Glow glow = BUILT.computeIfAbsent(stack.getItem(), ThrowableOutline::build).orElse(null);
@@ -73,6 +75,7 @@ public final class ThrowableOutline {
 
     private static Optional<Glow> build(Item item) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+        if (item == Items.WITHER_SKELETON_SKULL) return Optional.of(glow(id, SkullShape.shape(ITEM * MAX_SCALE), MAX_SCALE));
         ResourceLocation source = id.withPath(path -> "textures/item/" + path + ".png");
         try (InputStream in = Minecraft.getInstance().getResourceManager().open(source);
              NativeImage image = NativeImage.read(in)) {
@@ -84,19 +87,25 @@ public final class ThrowableOutline {
                 int argb = image.getPixelRGBA(i % size * frame / size, i / size * frame / size);
                 shape[i] = argb >>> 24 >= SOLID_ALPHA;
             }
-            int side = size + 2 * OutlineGlow.THICKNESS * scale;
-            NativeImage glow = new NativeImage(side, side, true);
-            float[] alphas = OutlineGlow.alphas(shape, size, scale);
-            for (int i = 0; i < alphas.length; i++) {
-                glow.setPixelRGBA(i % side, i / side, Math.round(alphas[i] * 255f) << 24 | PURPLE_BGR);
-            }
-            ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "dynamic/throwable_outline/" + id.getPath());
-            Minecraft.getInstance().getTextureManager().register(texture, new DynamicTexture(glow));
-            return Optional.of(new Glow(texture, side));
+            return Optional.of(glow(id, shape, scale));
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Throwables outline for {} could not be built from {}", id, source, e);
             return Optional.empty();
         }
+    }
+
+    /** Uploads the glow around {@code shape}, which has {@code scale} pixels to a GUI pixel. */
+    private static Glow glow(ResourceLocation id, boolean[] shape, int scale) {
+        int size = ITEM * scale;
+        int side = size + 2 * OutlineGlow.THICKNESS * scale;
+        NativeImage glow = new NativeImage(side, side, true);
+        float[] alphas = OutlineGlow.alphas(shape, size, scale);
+        for (int i = 0; i < alphas.length; i++) {
+            glow.setPixelRGBA(i % side, i / side, Math.round(alphas[i] * 255f) << 24 | PURPLE_BGR);
+        }
+        ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "dynamic/throwable_outline/" + id.getPath());
+        Minecraft.getInstance().getTextureManager().register(texture, new DynamicTexture(glow));
+        return new Glow(texture, side);
     }
 
     private static void clear() {

@@ -4,10 +4,10 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.ThrowsSeenSyncPacket;
 import games.brennan.dungeontrain.perks.Perks;
-import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks.ThrowKind;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -21,15 +21,16 @@ public final class ThrowsSeenEvents {
 
     private ThrowsSeenEvents() {}
 
-    /** A throw leaving the hand: the one moment all six kinds share. */
+    /** A throw leaving the hand: the one moment every kind shares. */
     @SubscribeEvent
     public static void onThrown(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || event.loadedFromDisk()) return;
         if (!(event.getEntity() instanceof Projectile projectile)) return;
-        ThrowKind kind = ThrowablesEvents.kindOf(projectile);
-        if (kind == null || !(projectile.getOwner() instanceof ServerPlayer player)) return;
+        PerkThrow thrown = projectile instanceof ThrownEnderpearl
+            ? PerkThrow.ENDER_PEARL : PerkThrow.of(ThrowablesEvents.kindOf(projectile));
+        if (thrown == null || !(projectile.getOwner() instanceof ServerPlayer player)) return;
         if (Perks.rank(player, WarlockPerks.THROWABLES) <= 0) return;
-        if (GlobalThrowsSeen.add(player.getUUID(), kind)) sync(player);
+        if (GlobalThrowsSeen.add(player.getUUID(), thrown)) sync(player);
     }
 
     @SubscribeEvent
