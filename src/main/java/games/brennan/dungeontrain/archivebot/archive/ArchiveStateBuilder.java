@@ -8,7 +8,6 @@ import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.player.PlayerRunState;
 import net.minecraft.server.level.ServerPlayer;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,15 +15,15 @@ import java.util.UUID;
 /** Builds the {@link ArchiveState} the screen shows from the server's own records. */
 final class ArchiveStateBuilder {
 
-    private static final int TOP_ROWS = 3;
-    private static final int MAX_BOARDS = 12;
+    /** Rows per board sent with the state: as many as the tallest grid box shows. */
+    private static final int PREVIEW_ROWS = 16;
 
     private ArchiveStateBuilder() {}
 
     static ArchiveState build(ServerPlayer player, ArchiveRecord record, String justUnlocked,
                               String sortKey, String sortTitle) {
         return new ArchiveState(List.copyOf(record.unlocks()), record.sortedCount(), life(player),
-            lifetime(player.getUUID()), boards(player.getUUID()), justUnlocked, sortKey, sortTitle,
+            lifetime(player.getUUID()), boards(player), justUnlocked, sortKey, sortTitle,
             record.printPoints(), record.request(), reads(ArchiveReadsStore.read(player.getUUID())));
     }
 
@@ -70,21 +69,29 @@ final class ArchiveStateBuilder {
             stat("echoes", GlobalPlayerStats.totalEchos(id), ArchiveState.Unit.COUNT));
     }
 
-    private static List<ArchiveState.Board> boards(UUID id) {
+    private static List<ArchiveState.Board> boards(ServerPlayer player) {
         LeaderboardPool.noteWanted();
-        List<ArchiveState.Board> out = new ArrayList<>();
-        for (LeaderboardCategory category : LeaderboardPool.populated()) {
-            if (out.size() >= MAX_BOARDS) break;
-            LeaderboardPool.Board board = LeaderboardPool.board(category);
-            List<ArchiveState.Row> top = board.entries().stream().limit(TOP_ROWS)
-                .map(e -> new ArchiveState.Row(e.name(), category.render(e.score()))).toList();
-            Optional<LeaderboardPool.Standing> you = LeaderboardPool.standing(id, category);
-            out.add(new ArchiveState.Board(category.headerKey(),
-                category.scopeKey() == null ? "" : category.scopeKey(), top,
-                you.map(LeaderboardPool.Standing::rank).orElse(0),
-                you.map(s -> category.render(s.score())).orElse("")));
-        }
-        return out;
+        // All of them now, rather than waiting on the one-at-a-time rotation; each is throttled to its TTL.
+        for (LeaderboardCategory category : LeaderboardCategory.values()) LeaderboardPool.refresh(category);
+        return LeaderboardPool.populated().stream().map(c -> board(player, c, PREVIEW_ROWS)).toList();
+    }
+
+    /**
+     * {@code category}'s first {@code limit} rows with this player's place. A player on the cached board
+     * gets the place and score of their own row, so the list and the "You" line cannot disagree; anyone
+     * further down gets the relay's rank.
+     */
+    static ArchiveState.Board board(ServerPlayer player, LeaderboardCategory category, int limit) {
+        List<ArchiveState.Row> rows = ArchivePlaces.rows(LeaderboardPool.board(category).entries(),
+            category::render, player.getGameProfile().getName());
+        Optional<ArchiveState.Row> row = ArchivePlaces.yours(rows);
+        Optional<LeaderboardPool.Standing> standing = LeaderboardPool.standing(player.getUUID(), category);
+        int rank = row.map(ArchiveState.Row::place).or(() -> standing.map(LeaderboardPool.Standing::rank)).orElse(0);
+        String score = row.map(ArchiveState.Row::score)
+            .or(() -> standing.map(s -> category.render(s.score()))).orElse("");
+        return new ArchiveState.Board(category.id(), category.headerKey(),
+            category.scopeKey() == null ? "" : category.scopeKey(),
+            rows.subList(0, Math.min(limit, rows.size())), rank, score);
     }
 
     private static ArchiveState.Stat stat(String id, long value, ArchiveState.Unit unit) {
