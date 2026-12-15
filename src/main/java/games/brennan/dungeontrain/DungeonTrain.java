@@ -342,6 +342,12 @@ public class DungeonTrain {
         // exist before the first ServerStartingEvent, which is why it is here and not in setup.
         games.brennan.dungeontrain.data.DungeonTrainBackup.register();
 
+        // A modpack made from a played game brings that player's "yes" to the internet question along. Take it out
+        // here, before NeoForge loads any settings, so nothing ever reads it. Needs the registration above.
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            games.brennan.dungeontrain.client.CopiedFolderReset.runAtStartup(modBus);
+        }
+
         // First DeferredRegister in the project — wires the variant
         // clipboard item produced by the block-variant menu's Copy button.
         ModItems.register(modBus);
@@ -945,6 +951,14 @@ public class DungeonTrain {
     /** The Options Content row is about to open the consent card over itself. */
     public static void markConsentCardReopened() {
         consentCardReopened = true;
+    }
+
+    /**
+     * The card is about to be asked again of a player who had answered {@code answeredVersion} of it, so their
+     * switches start where they left them. An older answer never covered every switch: those start at the defaults.
+     */
+    public static void openConsentCardOnOwnChoices(int answeredVersion) {
+        if (answeredVersion >= CONSENT_VERSION) consentCardReopened = true;
     }
 
     /** Where the card's Livestreaming switch starts (and lands, if untouched) for {@code shown}. */
