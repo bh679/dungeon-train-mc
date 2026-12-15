@@ -65,7 +65,6 @@ public final class DungeonTrainClient {
         games.brennan.dungeontrain.client.hack.HackReportPrompt.registerClicks();
         BugResponseChatNotifier.registerClicks();
         LowMemoryNotice.registerClicks();
-        games.brennan.dungeontrain.client.warlock.TeleportCallClient.registerClicks();
         FfmpegHint.registerClicks();
         KnownFeatureChatHint.registerClicks();
 

@@ -20310,21 +20310,8 @@
   "gui.dungeontrain.warlock.convert.immune": {
     "1": { "label": "a mob's name", "examples": ["Wither", "Steve"] }
   },
-  "gui.dungeontrain.warlock.call.playermob": {
-    "1": { "label": "a PlayerMob's name", "examples": ["Alex", "Notch"] }
-  },
-  "gui.dungeontrain.warlock.call.request": {
-    "1": { "label": "the calling player's name", "examples": ["Brennan", "Alex"] },
-    "2": { "label": "the clickable [Accept] button", "examples": ["[Accept]"] }
-  },
-  "gui.dungeontrain.warlock.call.sent": {
-    "1": { "label": "a player's name", "examples": ["Brennan", "Alex"] }
-  },
-  "gui.dungeontrain.warlock.call.arrived": {
-    "1": { "label": "a player's or PlayerMob's name", "examples": ["Brennan", "Alex"] }
-  },
-  "gui.dungeontrain.warlock.call.refused": {
-    "1": { "label": "a PlayerMob's name", "examples": ["Alex", "Notch"] }
+  "gui.dungeontrain.warlock.minion.fallen": {
+    "1": { "label": "a summoned mob's name", "examples": ["Alex", "Grimjaw"] }
   },
   "gui.dungeontrain.broker.offers.many": {"1": {"label": "how many offers a listing has (2 or more)", "examples": ["2", "7"]}},
   "gui.dungeontrain.broker.offer.detail.for": {"1": {"label": "the item you listed, which the offer is for", "examples": ["Diamond Sword", "Red Shulker Box"]}},

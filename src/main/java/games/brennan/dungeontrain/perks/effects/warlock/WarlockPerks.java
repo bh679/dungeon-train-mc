@@ -14,11 +14,11 @@ public final class WarlockPerks {
 
     /** Tier 1: thrown snowballs, eggs, wind charges and the items {@link ThrowKind} adds hurt and hinder. */
     public static final String THROWABLES = "throwables";
-    /** Tier 2: call a player or a PlayerMob met this life to you. */
-    public static final String TELEPORT_PLAYER = "teleport-player";
+    /** Tier 3: place a mob or player head to summon it as a minion that follows and fights for you. */
+    public static final String SUMMON_MOB = "summon-mob";
     /** Tier 3, "Sacrificial Lightning": look at a mob and attack with an empty hand to strike it with lightning, paid in health. */
     public static final String SUMMON_LIGHTNING = "summon-lightning";
-    /** Tier 3: sneak and right-click a hostile mob with an empty hand to turn it to your side for a while. */
+    /** Tier 2: sneak and right-click a hostile mob with an empty hand to turn it to your side for a while. */
     public static final String CONVERT_MOB = "convert-mob";
 
     static final double THROW_EFFECT_SECONDS = 2.0;
@@ -36,7 +36,6 @@ public final class WarlockPerks {
     static final double THROW_RANGE_PER_POINT = 0.1;
     /** Throw speed for a distance, under a thrown item's gravity and drag: speed = distance to this power. */
     static final double THROW_SPEED_EXPONENT = 0.65;
-    static final int TELEPORT_COOLDOWN_SECONDS = 300;
     static final double COOLDOWN_FALLOFF = 0.9;
     static final double CONVERT_SECONDS = 15.0;
     static final double CONVERT_COOLDOWN_SECONDS = 120.0;
@@ -67,7 +66,7 @@ public final class WarlockPerks {
 
     /** Marks the built Warlock perks and registers their menu stats. */
     public static void declare() {
-        BuiltPerks.markBuilt(THROWABLES, TELEPORT_PLAYER, SUMMON_LIGHTNING, CONVERT_MOB);
+        BuiltPerks.markBuilt(THROWABLES, SUMMON_MOB, SUMMON_LIGHTNING, CONVERT_MOB);
         PerkStats.registerStepped(THROWABLES, "damage", r -> PerkStats.num(throwDamage(r), Unit.HEARTS));
         PerkStats.register(THROWABLES, "duration", r -> PerkStats.num(throwEffectTicks(r) / 20.0, Unit.SECONDS));
         PerkStats.registerStepped(THROWABLES, "blast", r -> PerkStats.num(throwBlastPower(r), Unit.PLAIN));
@@ -85,7 +84,7 @@ public final class WarlockPerks {
         PerkStats.registerStatIcon(THROWABLES, "egg_chance", item("egg"));
         PerkStats.registerStatIcon(THROWABLES, "pearl_swap", item("ender_pearl"));
         PerkStats.registerStatIcon(THROWABLES, "throw_range", item("arrow"));
-        PerkStats.register(TELEPORT_PLAYER, "cooldown", r -> PerkStats.num(teleportCooldownTicks(r) / 20.0, Unit.SECONDS));
+        PerkStats.register(SUMMON_MOB, "mobs", r -> PerkStats.num(minionLimit(r), Unit.PLAIN));
         PerkStats.register(SUMMON_LIGHTNING, "damage", r -> PerkStats.num(lightningDamage(r), Unit.HEARTS));
         PerkStats.registerStepped(SUMMON_LIGHTNING, "cost", r -> PerkStats.num(lightningCost(r), Unit.HEARTS));
         PerkStats.registerStepped(SUMMON_LIGHTNING, "cost_chance", r -> lightningCostPercent(r) >= 100.0 ? null
@@ -221,22 +220,11 @@ public final class WarlockPerks {
         };
     }
 
-    // ---- Teleport Player ------------------------------------------------------------------------
+    // ---- Summon Mob -----------------------------------------------------------------------------
 
-    /** Cooldown after a call, in ticks: 300 s, 10% less a point, whole seconds, never under 1 s. */
-    public static int teleportCooldownTicks(int rank) {
-        if (rank <= 0) return 0;
-        long seconds = Math.round(TELEPORT_COOLDOWN_SECONDS * Math.pow(COOLDOWN_FALLOFF, rank - 1));
-        return (int) Math.max(1, seconds) * 20;
-    }
-
-    /**
-     * The chance, in percent, that a PlayerMob answers a call: always when it likes you (its reaction to
-     * you is a greeting), otherwise 10% per point of its friendliness trait (0 to 10).
-     */
-    public static int playerMobAcceptPercent(boolean likesYou, int friendliness) {
-        if (likesYou) return 100;
-        return Math.max(0, Math.min(10, friendliness)) * 10;
+    /** How many minions a player can have at once: one per point. */
+    public static int minionLimit(int rank) {
+        return Math.max(0, rank);
     }
 
     // ---- Summon Lightning -----------------------------------------------------------------------

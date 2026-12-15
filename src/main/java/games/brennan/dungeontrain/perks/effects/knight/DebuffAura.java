@@ -99,7 +99,7 @@ public final class DebuffAura {
      */
     static boolean isTarget(ServerPlayer owner, LivingEntity e) {
         if (e == owner || !e.isAlive() || e.isSpectator() || e instanceof Player) return false;
-        if (isBoss(e.getType())) return false;
+        if (isBoss(e.getType()) || games.brennan.dungeontrain.perks.effects.warlock.minion.Minions.isMinion(e)) return false;
         if (e instanceof OwnableEntity pet && pet.getOwnerUUID() != null) return false;
         if (e instanceof PlayerMobEntity || e instanceof NeutralMob || NATURALLY_NEUTRAL.contains(e.getType())) {
             return isAggressiveToward(e, owner);

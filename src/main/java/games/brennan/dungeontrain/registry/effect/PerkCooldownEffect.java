@@ -8,7 +8,7 @@ import net.neoforged.neoforge.common.EffectCure;
 import java.util.Set;
 
 /**
- * A perk's cooldown shown as an effect ("Totem Cooldown", "Teleport Cooldown", …): its time left is the
+ * A perk's cooldown shown as an effect ("Totem Cooldown", "Convert Cooldown", …): its time left is the
  * perk's own time left, kept in step by {@link games.brennan.dungeontrain.perks.cooldown.PerkCooldownEffects}.
  * Purely a display: no tick, no attributes, and nothing cures it, since clearing it would not end the
  * cooldown it shows.

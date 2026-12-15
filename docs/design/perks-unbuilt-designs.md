@@ -455,7 +455,7 @@ Chance, which became tier 2 (still Coming soon). The ladder below is unchanged.
 ## Warlock
 
 Settled 2026-11-26. Standless Brewing left Warlock for the new Alchemist class (`perks-alchemist.md`),
-so Warlock's path is Throwables → Sacrificial Lightning, with Teleport Player and Convert Mob beside it.
+so Warlock's path is Throwables → Sacrificial Lightning, with Convert Mob then Summon Mob beside it.
 Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksTest`).
 
 ### Throwables (tier 1) — CONFIRMED 2026-11-26
@@ -492,34 +492,25 @@ Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksT
 - `ThrowablesEvents`: `ProjectileImpactEvent` adds the damage and effect. Slimeballs and fire
   charges fly as a vanilla `Snowball` with `setItem`, so there is no new entity.
 
-### Teleport Player (tier 2) — CONFIRMED 2026-11-26
+### Summon Mob (tier 3, id `summon-mob`) — CONFIRMED 2026-12-15 (replaces Teleport Player)
 
 **How it works**
-- **Call a player** button on the details card (in play, with points). It opens a list: online
-  players first, then the PlayerMobs met this life, newest first, scrolling. With no one to call
-  the button greys out: "No one to call."
-- **Players:** the target gets "X wants to bring you to them. [Accept]" for 60 s. The cooldown
-  starts when they accept. Called to someone on the train, they land on the deck the way `/dtp`
-  lands a player.
-- **PlayerMobs** answer at once. One whose reaction to you is a greeting (likes you) always comes;
-  any other comes with chance friendliness × 10%. A refusal still starts the cooldown.
-- **Met** = within 16 blocks of you, or hit by you, this life. The list rides the player's
-  persistent data, so it resets each life and travels through naps. Each entry keeps a snapshot
-  (name, skin, feelings, gear), refreshed while you are near. A loaded mob is moved; an unloaded one,
-  or one from an earlier run in another world, is rebuilt from its snapshot, and the copy left in
-  its chunk vanishes when that chunk loads. Dead ones drop off.
-- **Cooldown:** 300 × 0.9^(r−1) seconds, whole seconds: 300, 270, 243 … 197 at 5, 116 at 10, 41 at
-  20. Never 0.
-
-**Details card**
-- Description: "Bring another player, or a PlayerMob you met this life, to you."
-- Chips: `Cooldown` (SECONDS). The Call a player button sits at the right of the bar.
+- Place a zombie, skeleton, wither skeleton, creeper, piglin or player head without sneaking: the head
+  is used up and its mob stands there as your minion. Sneak to place the head as a block. Dragon heads
+  always place. So does a wither skull on soul sand or soul soil, and any head in Peaceful.
+- A player head summons a PlayerMob with that skin and name; a plain one gets the default skin and a
+  made-up name. Every other minion gets a made-up name too.
+- **Gear:** a carriage mob's roll at the train's level, with no potion effects.
+- **How many:** one per point. Past that the oldest goes. Death: all go. Free Play keeps them. One second
+  between summons.
+- **They** follow, teleport to you past 12 blocks, and fight what you hit and what hits you. Nothing on
+  your side hurts anything else on it. Creepers blow up on enemies, break nothing and are used up.
+- **Dying:** a puff of smoke and "<name> has fallen". No gear, loot, XP, kill credit or echo.
 
 **Build notes**
-- `TeleportCalls`, `MetPlayerMobs`, `WarlockCallData` (dead and called-away ids), packets
-  `TeleportCallPacket` (list, call, accept) and `TeleportListPacket`. Accept is a `ChatClick`
-  action, not a command. The client side is in `client/warlock/`.
-- The list keeps its newest 32 PlayerMobs. That is a storage bound, not a perk limit.
+- `perks/effects/warlock/minion/`: `MinionSummoning` (placing), `MinionRoster` (the list, in the player's
+  persistent data; it says which minions are real), `MinionKeeper` (limit, following, logout),
+  `MinionBrain` (goals), `MinionCombat` (targets, friendly fire, death). `Minions` answers who owns what.
 
 ### Sacrificial Lightning (tier 3, id `summon-lightning`) — CONFIRMED 2026-11-26 (replaces the melee-proc version of the same day)
 
@@ -563,7 +554,7 @@ Renamed from Summon Lightning (Brennan, 2026-11-26); the perk id stays `summon-l
   `SummonLightning.cast` re-checks range, line of sight, PvP and health; `client/warlock/SacrificialBoltClient`
   draws the bolts (vanilla's bolt shape, width scaled) and plays the thunder.
 
-### Convert Mob (tier 3) — CONFIRMED 2026-11-26
+### Convert Mob (tier 2) — CONFIRMED 2026-11-26
 
 **How it works**
 - Sneak and use an empty hand on a hostile mob. It fights hostile mobs within 16 blocks and never

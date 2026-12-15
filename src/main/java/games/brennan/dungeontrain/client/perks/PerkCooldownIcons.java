@@ -30,7 +30,7 @@ import java.util.Map;
 /**
  * Draws the perk cooldown effects' icons from Minecraft's own textures, read from the loaded resource
  * packs and composed once per resource reload: the Totem of Undying; two vanilla hearts turned pink, a
- * small one behind; the creeper's face and the ender pearl in the Warlock purple; the chest's front. Each comes in colour,
+ * small one behind; the creeper's face in the Warlock purple; the chest's front. Each comes in colour,
  * for a ready perk, and in greyscale while it recharges. A ready perk's row shows
  * "Totem Ready" and no timer. Nothing of
  * Minecraft's is copied into the mod, and a resource pack's versions are what get drawn.
@@ -50,7 +50,7 @@ public final class PerkCooldownIcons {
     static final double FADE_TO_GREY = 1.0;
     static final double FADE_ALPHA = 0.8;
 
-    enum Icon { TOTEM, SAVE_ALLY, TELEPORT, CONVERT, CHEST_SENSE }
+    enum Icon { TOTEM, SAVE_ALLY, CONVERT, CHEST_SENSE }
 
     /** Vanilla's label inset from the row's left edge (past the icon), and the centre line of the 32-pixel row. */
     private static final int TEXT_X = 28;
@@ -68,7 +68,6 @@ public final class PerkCooldownIcons {
     public static void onRegisterClientExtensions(RegisterClientExtensionsEvent event) {
         register(event, ModMobEffects.TOTEM_COOLDOWN.get(), Icon.TOTEM);
         register(event, ModMobEffects.SAVE_ALLY_COOLDOWN.get(), Icon.SAVE_ALLY);
-        register(event, ModMobEffects.TELEPORT_COOLDOWN.get(), Icon.TELEPORT);
         register(event, ModMobEffects.CONVERT_COOLDOWN.get(), Icon.CONVERT);
         register(event, ModMobEffects.CHEST_SENSE_COOLDOWN.get(), Icon.CHEST_SENSE);
     }
@@ -167,11 +166,6 @@ public final class PerkCooldownIcons {
                 try (NativeImage creeper = read(resources, "textures/entity/creeper/creeper.png")) {
                     int unit = creeper.getWidth() / 64; // the face is 8x8 at (8, 8) on a 64-wide skin
                     paste(canvas, creeper, 8 * unit, 8 * unit, 8 * unit, 8 * unit, 4, 4, 64, Tint.TINT, WARLOCK_PURPLE);
-                }
-            }
-            case TELEPORT -> {
-                try (NativeImage pearl = read(resources, "textures/item/ender_pearl.png")) {
-                    paste(canvas, pearl, 0, 0, pearl.getWidth(), pearl.getHeight(), 4, 4, 64, Tint.TINT, WARLOCK_PURPLE);
                 }
             }
             case CHEST_SENSE -> {

@@ -10,7 +10,6 @@ import games.brennan.dungeontrain.perks.effects.lover.SaveAllyEffects;
 import games.brennan.dungeontrain.perks.effects.tank.TankPerks;
 import games.brennan.dungeontrain.perks.effects.tank.TankTotemPerk;
 import games.brennan.dungeontrain.perks.effects.warlock.ConvertMobEvents;
-import games.brennan.dungeontrain.perks.effects.warlock.TeleportCalls;
 import games.brennan.dungeontrain.perks.effects.warlock.WarlockPerks;
 import games.brennan.dungeontrain.registry.ModMobEffects;
 import net.minecraft.core.Holder;
@@ -56,7 +55,6 @@ public final class PerkCooldownEffects {
     private static final List<Entry> ENTRIES = List.of(
         new Entry(ModMobEffects.TOTEM_COOLDOWN, TankPerks.TOTEM, TankTotemPerk::ticksLeft, ReadyShows.OUTSIDE_FREE_PLAY),
         new Entry(ModMobEffects.SAVE_ALLY_COOLDOWN, LoverPerkIds.SAVE_ALLY, SaveAllyEffects::ticksLeft, ReadyShows.OUTSIDE_FREE_PLAY),
-        new Entry(ModMobEffects.TELEPORT_COOLDOWN, WarlockPerks.TELEPORT_PLAYER, TeleportCalls::cooldownLeft, ReadyShows.ALWAYS),
         new Entry(ModMobEffects.CONVERT_COOLDOWN, WarlockPerks.CONVERT_MOB, ConvertMobEvents::cooldownLeft, ReadyShows.ALWAYS),
         // Chest Sense pulses by itself; while it glows the Chest Sense effect shows instead
         new Entry(ModMobEffects.CHEST_SENSE_COOLDOWN, ChestSense.ID, ChestSenseEvents::cooldownLeft, ReadyShows.NEVER));

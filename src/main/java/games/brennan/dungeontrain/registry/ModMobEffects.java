@@ -56,8 +56,6 @@ public final class ModMobEffects {
         MOB_EFFECTS.register("totem_cooldown", () -> new PerkCooldownEffect(0xE8956A));
     public static final DeferredHolder<MobEffect, PerkCooldownEffect> SAVE_ALLY_COOLDOWN =
         MOB_EFFECTS.register("save_ally_cooldown", () -> new PerkCooldownEffect(0xF08AA8));
-    public static final DeferredHolder<MobEffect, PerkCooldownEffect> TELEPORT_COOLDOWN =
-        MOB_EFFECTS.register("teleport_cooldown", () -> new PerkCooldownEffect(0xA07CFF));
     public static final DeferredHolder<MobEffect, PerkCooldownEffect> CONVERT_COOLDOWN =
         MOB_EFFECTS.register("convert_cooldown", () -> new PerkCooldownEffect(0xA07CFF));
     public static final DeferredHolder<MobEffect, PerkCooldownEffect> CHEST_SENSE_COOLDOWN =
