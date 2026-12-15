@@ -54,35 +54,20 @@ public final class NewRunWarning {
 
     /** {@link #confirmThen(Screen, Runnable, Runnable)} out of the tribute room, which asks a second time. */
     public static void confirmTributeThen(Screen parent, Runnable proceed, Runnable onBack) {
-        confirm(parent, false, askAgain(parent, proceed, onBack), proceed, onBack);
+        confirm(parent, false, true, proceed, onBack);
     }
 
     /** {@link #confirmLeaveThen} out of the tribute room, which asks a second time. */
     public static void confirmTributeLeaveThen(Screen parent, Runnable proceed) {
-        Runnable onBack = () -> {};
-        confirm(parent, true, askAgain(parent, proceed, onBack), proceed, onBack);
-    }
-
-    /** {@link TributeLeaveConfirmScreen} in front of {@code proceed}, unless the player ticked it away. */
-    private static Runnable askAgain(Screen parent, Runnable proceed, Runnable onBack) {
-        return () -> {
-            if (ClientDisplayConfig.isTributeLeaveConfirmOptedOut()) {
-                proceed.run();
-            } else {
-                Minecraft.getInstance().setScreen(new TributeLeaveConfirmScreen(parent, proceed, onBack));
-            }
-        };
+        confirm(parent, true, true, proceed, () -> {});
     }
 
     private static void confirm(Screen parent, boolean leaving, Runnable proceed, Runnable onBack) {
-        confirm(parent, leaving, proceed, proceed, onBack);
+        confirm(parent, leaving, false, proceed, onBack);
     }
 
-    /**
-     * @param confirmed run once the player has confirmed the loss
-     * @param proceed   run straight away when there is nothing to lose or nothing to ask
-     */
-    private static void confirm(Screen parent, boolean leaving, Runnable confirmed, Runnable proceed, Runnable onBack) {
+    /** @param askTwice follow the first confirmation with {@link TributeLeaveConfirmScreen}, unless ticked away */
+    private static void confirm(Screen parent, boolean leaving, boolean askTwice, Runnable proceed, Runnable onBack) {
         Minecraft mc = Minecraft.getInstance();
         ServerPlayer owner = owner(mc.getSingleplayerServer());
         if (owner == null) {
@@ -106,7 +91,16 @@ public final class NewRunWarning {
             proceed.run();
             return;
         }
-        mc.setScreen(new NewRunConfirmScreen(parent, leaving, carried, enderChest, confirmed, onBack));
+        List<ItemStack> carriedItems = carried;
+        List<ItemStack> enderItems = enderChest;
+        Runnable confirmed = () -> {
+            if (askTwice && !ClientDisplayConfig.isTributeLeaveConfirmOptedOut()) {
+                mc.setScreen(new TributeLeaveConfirmScreen(parent, carriedItems, enderItems, proceed, onBack));
+            } else {
+                proceed.run();
+            }
+        };
+        mc.setScreen(new NewRunConfirmScreen(parent, leaving, carriedItems, enderItems, confirmed, onBack));
     }
 
     private static ServerPlayer owner(MinecraftServer server) {
