@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.portal.tribute;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -15,6 +16,9 @@ final class TributeVisitRoom {
     private static final String BLOB = "blob";
     private static final String DELTA = "delta";
 
+    /** Counted up by the blocks themselves (the TV's clip position, a hopper's wait): nobody changed anything. */
+    private static final List<String> TIMERS = List.of("VideoPlaybackTicks", "TransferCooldown");
+
     private TributeVisitRoom() {}
 
     /** @param base the room as loaded for the visit; @param now what its next save would be */
@@ -22,13 +26,25 @@ final class TributeVisitRoom {
         CompoundTag blob = now.encode();
         // When it was captured is not a change to the room.
         blob.putLong(TributeRoomBlob.TAG_SAVED_AT, 0L);
+        CompoundTag still = withoutTimers(now.snapshot());
         CompoundTag out = new CompoundTag();
-        if (!base.isDefault()) {
-            out.put(DELTA, TributeRoomDelta.between(base.snapshot(), now.snapshot()));
+        if (base.isDefault()) {
+            blob.put(TributeRoomBlob.TAG_SNAPSHOT, still);
+        } else {
+            out.put(DELTA, TributeRoomDelta.between(withoutTimers(base.snapshot()), still));
             blob.put(TributeRoomBlob.TAG_SNAPSHOT, new CompoundTag());
         }
         out.putInt(BASE, base.revision());
         out.put(BLOB, blob);
+        return out;
+    }
+
+    private static CompoundTag withoutTimers(CompoundTag snapshot) {
+        CompoundTag out = snapshot.copy();
+        for (Tag cell : out.getList("cells", Tag.TAG_COMPOUND)) {
+            // The live tag, not getCompound: that hands back a throwaway one when there is no block entity.
+            if (((CompoundTag) cell).get("b") instanceof CompoundTag blockEntity) TIMERS.forEach(blockEntity::remove);
+        }
         return out;
     }
 

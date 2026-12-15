@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
+import games.brennan.dungeontrain.event.PlayerJoinEvents;
 import games.brennan.dungeontrain.event.RespawnDimensionEvents;
 import games.brennan.dungeontrain.market.MarketSave;
 import games.brennan.dungeontrain.tribute.TributeChestContents;
@@ -53,16 +54,24 @@ public final class TributeVisitRestore {
     /** On the player, in their own save: the last record whose overflow they were handed. */
     private static final String HANDED = "dungeontrain:tribute_visit_restored";
 
-    /** The Ender Chest file as each player logged in to it, before anything could write it. */
-    private static final Map<UUID, Optional<CompoundTag>> WAITING = new ConcurrentHashMap<>();
+    /** Each player as they logged in, before any login handler moved them or wrote to their chest. */
+    private static final Map<UUID, Arrival> WAITING = new ConcurrentHashMap<>();
+
+    /**
+     * @param chestFile their Ender Chest's file
+     * @param inVisit   whether they were last saved standing in a visit. Joining puts everyone on the train,
+     *                  so this cannot be asked later.
+     */
+    private record Arrival(Optional<CompoundTag> chestFile, boolean inVisit) {}
 
     private TributeVisitRestore() {}
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (TributeVisitRecordStore.DEFAULT.hasAny(player.getUUID()) || strandedAtSite(player)) {
-            WAITING.put(player.getUUID(), TributeVisitChest.file(player.getUUID()));
+        boolean inVisit = strandedAtSite(player);
+        if (inVisit || TributeVisitRecordStore.DEFAULT.hasAny(player.getUUID())) {
+            WAITING.put(player.getUUID(), new Arrival(TributeVisitChest.file(player.getUUID()), inVisit));
         }
     }
 
@@ -83,9 +92,11 @@ public final class TributeVisitRestore {
         for (UUID id : List.copyOf(WAITING.keySet())) {
             ServerPlayer player = event.getServer().getPlayerList().getPlayer(id);
             if (player == null) continue;
-            Optional<CompoundTag> chestFile = WAITING.remove(id);
+            Arrival arrival = WAITING.remove(id);
             try {
-                if (!restore(event.getServer(), player, chestFile)) putOnTrainIfStranded(player);
+                if (restore(event.getServer(), player, arrival)) continue;
+                if (arrival.inVisit()) takeSecondCopy(event.getServer(), player);
+                putOnTrainIfStranded(player);
             } catch (RuntimeException e) {
                 LOGGER.error("[DungeonTrain] tribute visit: restoring {} failed; the record is kept", player.getName().getString(), e);
                 putOnTrainIfStranded(player);
@@ -94,7 +105,7 @@ public final class TributeVisitRestore {
     }
 
     /** True when the player is (or is about to be) back in their room. */
-    private static boolean restore(MinecraftServer server, ServerPlayer player, Optional<CompoundTag> chestFile) {
+    private static boolean restore(MinecraftServer server, ServerPlayer player, Arrival arrival) {
         String who = player.getName().getString();
         String key = TributeRoomKeys.keyFor(server.overworld(), player);
         TributeVisitRecord record = TributeVisitRecordStore.DEFAULT.read(player.getUUID(), key).orElse(null);
@@ -104,15 +115,16 @@ public final class TributeVisitRestore {
             LOGGER.info("[DungeonTrain] tribute visit: {}'s record waits for Ender Chest slot '{}', this is '{}'", who, record.slot(), slot);
             return false;
         }
-        if (chestFile.isEmpty()) return false;
-        ListTag onDisk = TributeVisitChest.slotOf(chestFile.get(), slot);
+        if (arrival.chestFile().isEmpty()) return false;
+        ListTag onDisk = TributeVisitChest.slotOf(arrival.chestFile().get(), slot);
         if (!record.knowsChest(onDisk)) {
             TributeVisitRecordStore.DEFAULT.setAside(player.getUUID(), key, "their Ender Chest has changed since");
             return false;
         }
         if (!restoreRoom(player, record)) return false;
-        boolean sameWorld = record.visit().world().equals(WorldIds.of(server));
-        if (sameWorld) {
+        // In the same world but no longer in the visit: they have lived on, so it must not replace what they carry.
+        if (arrival.inVisit() && record.visit().world().equals(WorldIds.of(server))) {
+            PlayerJoinEvents.cancelPlacement(player.getUUID());
             restoreTributeChest(player, record);
             setChest(player, record.chest());
             TributeVisitCarried.putBack(player, record.carried());
@@ -159,6 +171,17 @@ public final class TributeVisitRestore {
         TributeVisitRecordStore.DEFAULT.markRestored(record);
         LOGGER.info("[DungeonTrain] tribute visit: {}'s last visit was cut short; put back its room, {} carried stack(s) ({} past the Ender Chest) and both chests",
             player.getName().getString(), owned.size(), filled.overflow().size());
+    }
+
+    /**
+     * A world reopened after its crashed visit's items went into another run, or with its record still
+     * waiting for one: what they carry here is the record's, so it stays only there.
+     */
+    private static void takeSecondCopy(MinecraftServer server, ServerPlayer player) {
+        if (!TributeVisitRecordStore.DEFAULT.holdsItemsFrom(player.getUUID(), WorldIds.of(server))) return;
+        TributeVisitCarried.takeAway(player);
+        LOGGER.info("[DungeonTrain] tribute visit: {} reopened a world whose last visit was put back elsewhere; what they carried went with it",
+            player.getName().getString());
     }
 
     /** Saved inside a visit site, which is swept: with no visit to stand there is nothing under them. */

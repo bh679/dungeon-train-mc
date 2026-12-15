@@ -147,6 +147,30 @@ class TributeVisitRecordTest {
             TributeVisitRoom.encode(base, base.saved(snapshot(), "B", 99L, "hard")));
     }
 
+    private static CompoundTag hopper(int cooldown, int items) {
+        CompoundTag cell = cell(0, 0, 0, "hopper");
+        CompoundTag be = new CompoundTag();
+        be.putInt("TransferCooldown", cooldown);
+        be.putInt("VideoPlaybackTicks", cooldown);
+        be.putInt("items", items);
+        cell.put("b", be);
+        return cell;
+    }
+
+    @Test
+    void timersThatRunByThemselvesAreNotAChange() {
+        for (int revision : new int[]{0, 4}) {
+            TributeRoomBlob base = new TributeRoomBlob("abc", "B", snapshot(hopper(1, 0)), revision, 10L, "hard");
+            TributeRoomBlob later = base.saved(snapshot(hopper(7, 0)), "B", 20L, "hard");
+            TributeRoomBlob moved = base.saved(snapshot(hopper(7, 3)), "B", 20L, "hard");
+            assertEquals(TributeVisitRoom.encode(base, base.saved(snapshot(hopper(1, 0)), "B", 20L, "hard")),
+                TributeVisitRoom.encode(base, later));
+            assertNotEquals(TributeVisitRoom.encode(base, later), TributeVisitRoom.encode(base, moved));
+            assertEquals(7, later.snapshot().getList("cells", Tag.TAG_COMPOUND).getCompound(0)
+                .getCompound("b").getInt("TransferCooldown"), "the room itself is not touched");
+        }
+    }
+
     // ---- the record ----
 
     @Test
@@ -195,11 +219,16 @@ class TributeVisitRecordTest {
         TributeVisitRecordStore store = new TributeVisitRecordStore(dir);
         TributeVisitRecord record = record("World 1", new ListTag(), new ListTag());
         store.write(record);
+        store.forgetGoneWorlds(saves);
+        assertTrue(store.hasAny(PLAYER), "a record still waiting outlives its world");
+        assertTrue(store.holdsItemsFrom(PLAYER, "world"));
         Files.createDirectory(saves.resolve("World 1"));
         assertTrue(store.markRestored(record));
         assertTrue(store.read(PLAYER, "hard").isEmpty());
         store.forgetGoneWorlds(saves);
         assertEquals(Set.of("World 1"), store.crashedLevelIds());
+        assertTrue(store.holdsItemsFrom(PLAYER, "world"));
+        assertFalse(store.holdsItemsFrom(PLAYER, "another world"));
         Files.delete(saves.resolve("World 1"));
         store.forgetGoneWorlds(saves);
         assertTrue(store.crashedLevelIds().isEmpty());

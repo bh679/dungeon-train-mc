@@ -34,6 +34,12 @@ final class TributeVisitCarried {
 
     private TributeVisitCarried() {}
 
+    /** Take what {@code player} carries: a record holds it, so this is a second copy. */
+    static void takeAway(ServerPlayer player) {
+        putBack(player, new CompoundTag());
+        player.removeData(ModDataAttachments.POCKET_BREWING.get());
+    }
+
     static CompoundTag capture(ServerPlayer player) {
         HolderLookup.Provider registries = player.registryAccess();
         CompoundTag out = new CompoundTag();

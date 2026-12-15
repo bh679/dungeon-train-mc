@@ -76,6 +76,13 @@ public final class TributeVisitRecordStore {
         return list().stream().anyMatch(f -> name(f).startsWith(player + ".") && name(f).endsWith(SUFFIX));
     }
 
+    /** Whether a record, waiting or already put back, holds what {@code player} carried in {@code world}. */
+    boolean holdsItemsFrom(UUID player, String world) {
+        return list().stream().filter(f -> name(f).endsWith(SUFFIX) || name(f).endsWith(RESTORED))
+            .flatMap(f -> readFile(f).stream())
+            .anyMatch(r -> r.player().equals(player) && r.visit().world().equals(world));
+    }
+
     /** {@code player}'s record under {@code key}. One that does not read is moved aside. */
     Optional<TributeVisitRecord> read(UUID player, String key) {
         Path file = file(player, key);
