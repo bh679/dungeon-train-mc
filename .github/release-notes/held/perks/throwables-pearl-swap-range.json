@@ -1,0 +1,18 @@
+{
+  "id": "throwables-pearl-swap-range",
+  "version": "0.2434.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "balance"
+  ],
+  "title": "Throwables: pearls swap places, throws go further",
+  "summary": "An ender pearl that hits a weakened mob now swaps you with it: you land where it was, and it lands where you stood. It works on mobs with 2 hearts or less left per point in Throwables, bosses included. Everything you throw also flies about 10% further with each point: snowballs, eggs, pearls, slimeballs, magma cream, fire charges, potions and bottles o' enchanting. Wind charges fly faster.",
+  "highlights": [],
+  "pr": 3357,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
