@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.dungeonchest;
 
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.dungeonchest.DungeonChestMenu;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestSlots;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -42,6 +43,22 @@ public class DungeonChestScreen extends AbstractContainerScreen<DungeonChestMenu
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    /** An item's own tooltip, or on an empty chest slot a short label of what goes there. */
+    @Override
+    protected void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        super.renderTooltip(graphics, mouseX, mouseY);
+        if (hoveredSlot == null || hoveredSlot.hasItem() || !menu.getCarried().isEmpty()) return;
+        String label = emptySlotLabel(hoveredSlot);
+        if (label != null) graphics.renderTooltip(font, Component.translatable(label), mouseX, mouseY);
+    }
+
+    /** The label's lang key for a chest slot, or null for the player's own slots. */
+    @Nullable
+    private static String emptySlotLabel(Slot slot) {
+        if (DungeonChestMenu.isEmeraldSlot(slot)) return DungeonChestSlots.EMERALD_LABEL_KEY;
+        return slot.index < DungeonChestSlots.SIZE ? DungeonChestSlots.labelKey(DungeonChestSlots.kind(slot.index)) : null;
     }
 
     /** The count as it fits on a slot: 999, then 1.2k, 12k, 1.2M. */

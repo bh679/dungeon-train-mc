@@ -24,6 +24,7 @@ import net.minecraft.world.item.TridentItem;
 import net.neoforged.neoforge.common.ItemAbilities;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * What each of the Dungeon Chest's twelve slots holds, in screen order: helmet, chestplate, leggings,
@@ -57,7 +58,16 @@ public final class DungeonChestSlots {
     public static final List<String> KEY_IDS = List.of(
         ContainerContentsPool.DEFAULT_VAULT_KEY, VaultLoot.OMINOUS_KEY, VaultLoot.GREEN_KEY);
 
+    private static final String LABEL_PREFIX = "gui.dungeontrain.dungeon_chest.slot.";
+    /** The emerald slot's hover label while nothing is banked. */
+    public static final String EMERALD_LABEL_KEY = LABEL_PREFIX + "emeralds";
+
     private DungeonChestSlots() {}
+
+    /** The lang key of the short label an empty slot of {@code kind} shows on hover. */
+    public static String labelKey(Kind kind) {
+        return LABEL_PREFIX + kind.name().toLowerCase(Locale.ROOT);
+    }
 
     /** The kind of slot {@code index}. */
     public static Kind kind(int index) {
