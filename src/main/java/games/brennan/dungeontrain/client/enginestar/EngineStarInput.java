@@ -85,7 +85,7 @@ public final class EngineStarInput {
         if (EngineStarIndex.isEmpty()) return;
         EngineStarDetails.refused(perkId, reasonKey);
         if (PathDenial.isPathKey(reasonKey)) {
-            PathDenial.deny(PerkTreeLoader.get(), PerkMenuSnapshot.current(), perkId, PathDenial.isActiveKey(reasonKey),
+            PathDenial.deny(PerkTreeLoader.get(), PerkMenuSnapshot.current(), perkId, true,
                 Util.getMillis());
         }
     }

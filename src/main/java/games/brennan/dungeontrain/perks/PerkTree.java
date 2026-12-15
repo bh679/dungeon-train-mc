@@ -22,7 +22,8 @@ import java.util.function.Predicate;
  * active point goes in along a path of solid or dashed lines through perks holding active points this
  * life ({@link #activeReachable}). Perks not built yet ("Coming soon") count as holding points on
  * both, but only along solid lines: a dashed line touching a Coming soon star carries nothing, so a run
- * of unbuilt stars never opens a perk that has no held path of its own. Lines count either way round.</p>
+ * of unbuilt stars never opens a perk that has no held path of its own. Lines count either way round.
+ * On top of the path, the tier below must hold a perk up as it fills: {@link PerkSupport}.</p>
  *
  * <p>A class whose tier 1 perk hangs off the Engine by a <b>dashed</b> line only ({@link #gatedT1}) is
  * hidden until it is revealed ({@link #classRevealed}): until a tier 1 perk joined to that one by a line

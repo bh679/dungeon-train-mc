@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.client.enginestar;
 
+import games.brennan.dungeontrain.client.perks.PathDenial;
 import games.brennan.dungeontrain.client.perks.PerkMenuSnapshot;
+import games.brennan.dungeontrain.perks.PerkSupport;
 import games.brennan.dungeontrain.perks.PerkTree;
 
 /**
@@ -22,7 +24,9 @@ public final class EngineStarSpendCheck {
         int level = s.unlockLevel(p.id());
         if (level <= 0) return LOCKED;
         if (s.points(p.id()) >= level) return FULL;
-        if (!tree.activeReachable(p.id(), other -> s.points(other) > 0)) return NEEDS_PATH;
+        PerkSupport.Block block = PerkSupport.activeBlock(tree, p.id(), s::points);
+        if (block == PerkSupport.Block.PATH) return NEEDS_PATH;
+        if (block == PerkSupport.Block.SUPPORT) return PathDenial.SUPPORT_KEY;
         if (!s.canAffordRank()) return NO_ACTIVE;
         return null;
     }

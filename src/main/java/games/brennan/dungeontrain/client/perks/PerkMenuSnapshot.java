@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.perks;
 import games.brennan.dungeontrain.client.PerkClientBalances;
 import games.brennan.dungeontrain.client.PerkClientState;
 import games.brennan.dungeontrain.perks.PerkState;
+import games.brennan.dungeontrain.perks.PerkSupport;
 import games.brennan.dungeontrain.perks.PerkTree;
 import net.minecraft.client.Minecraft;
 
@@ -92,6 +93,6 @@ public record PerkMenuSnapshot(Map<String, Integer> unlocks, Map<String, Integer
         if (PerkTree.ROOT.equals(id)) return StarState.ACTIVE;
         if (unlocks.containsKey(id)) return points(id) > 0 ? StarState.ACTIVE : StarState.UNLOCKED;
         if (!games.brennan.dungeontrain.perks.PerkRegistry.isBuilt(id)) return StarState.LOCKED; // Coming soon
-        return tree.reachableNow(id, this::isUnlocked) ? StarState.REACHABLE : StarState.LOCKED;
+        return PerkSupport.unlockBlock(tree, id, this::unlockLevel) == PerkSupport.Block.NONE ? StarState.REACHABLE : StarState.LOCKED;
     }
 }

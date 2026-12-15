@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.enginestar;
 
+import games.brennan.dungeontrain.client.perks.PathDenial;
 import games.brennan.dungeontrain.client.perks.PerkMenuSnapshot;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkTreeLoader;
@@ -47,5 +48,13 @@ class EngineStarSpendCheckTest {
         PerkTree.Perk p = firstStep();
         PerkMenuSnapshot s = new PerkMenuSnapshot(Map.of(p.id(), 1), Map.of(), 0, 10);
         assertNull(EngineStarSpendCheck.refusal(tree, s, p));
+    }
+
+    @Test
+    void tooLittleInTheTierBelowIsRefused() {
+        PerkTree.Perk p = tree.perk("live-eye-armour").orElseThrow();
+        Map<String, Integer> active = Map.of("stackable-book-quill", 1, "fav-author", 1, p.id(), 5);
+        PerkMenuSnapshot s = new PerkMenuSnapshot(Map.of(p.id(), 6), active, 0, 10);
+        assertEquals(PathDenial.SUPPORT_KEY, EngineStarSpendCheck.refusal(tree, s, p));
     }
 }

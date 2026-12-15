@@ -19194,6 +19194,36 @@
       ]
     }
   },
+  "gui.dungeontrain.perks.card.needs_support": {
+    "1": {
+      "label": "the point being bought",
+      "examples": [
+        "1",
+        "6"
+      ]
+    },
+    "2": {
+      "label": "points needed in total across the linked perks one tier down",
+      "examples": [
+        "1",
+        "2"
+      ]
+    },
+    "3": {
+      "label": "the tier those linked perks are",
+      "examples": [
+        "1",
+        "2"
+      ]
+    },
+    "4": {
+      "label": "points they hold between them now",
+      "examples": [
+        "0",
+        "1"
+      ]
+    }
+  },
   "gui.dungeontrain.perks.card.gate": {
     "1": {
       "label": "a number of Advancement Points, already worded (\"1 Advancement Point\", \"5 Advancement Points\")",

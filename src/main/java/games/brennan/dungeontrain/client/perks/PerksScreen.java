@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.PerkSpendPacket;
 import games.brennan.dungeontrain.net.PerkUnlockPacket;
 import games.brennan.dungeontrain.perks.PerkRegistry;
+import games.brennan.dungeontrain.perks.PerkSupport;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkTreeLoader;
 import games.brennan.dungeontrain.perks.PerkUnlocks;
@@ -554,7 +555,8 @@ public final class PerksScreen extends Screen {
             counters.shake(PerkCounters.Kind.UNLOCK, now);
         }
         // a shut path: the stars it still needs flash, the way back goes red, and a "no"
-        if (PathDenial.isPathKey(reasonKey)) PathDenial.deny(tree, last, perkId, PathDenial.isActiveKey(reasonKey), now);
+        boolean active = PathDenial.isActiveKey(reasonKey) || (PathDenial.isSupportKey(reasonKey) && death == null);
+        if (PathDenial.isPathKey(reasonKey)) PathDenial.deny(tree, last, perkId, active, now);
         else play(SoundEvents.UI_BUTTON_CLICK.value(), 0.5F, 0.6F);
     }
 
@@ -583,8 +585,9 @@ public final class PerksScreen extends Screen {
             return;
         }
         int level = s.unlockLevel(p.id());
-        if (!tree.reachableNow(p.id(), s::isUnlocked)) {
-            refused(p.id(), "gui.dungeontrain.perks.card.needs_path");
+        PerkSupport.Block block = PerkSupport.unlockBlock(tree, p.id(), s::unlockLevel);
+        if (block != PerkSupport.Block.NONE) {
+            refused(p.id(), block == PerkSupport.Block.PATH ? "gui.dungeontrain.perks.card.needs_path" : PathDenial.SUPPORT_KEY);
             return;
         }
         if (!PerkUnlocks.allowed(level + 1, s.unlockSpent(tree))) {
@@ -604,8 +607,9 @@ public final class PerksScreen extends Screen {
         PerkMenuSnapshot s = last;
         int level = s.unlockLevel(p.id());
         if (level <= 0 || s.points(p.id()) >= level) return;
-        if (!tree.activeReachable(p.id(), other -> s.points(other) > 0)) {
-            refused(p.id(), "gui.dungeontrain.perks.card.needs_active_path");
+        PerkSupport.Block block = PerkSupport.activeBlock(tree, p.id(), s::points);
+        if (block != PerkSupport.Block.NONE) {
+            refused(p.id(), block == PerkSupport.Block.PATH ? "gui.dungeontrain.perks.card.needs_active_path" : PathDenial.SUPPORT_KEY);
             return;
         }
         if (!s.canAffordRank()) {

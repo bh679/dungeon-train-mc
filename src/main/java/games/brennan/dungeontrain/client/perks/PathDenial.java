@@ -35,6 +35,9 @@ public record PathDenial(PerkBlockingPath path, long at) {
     /** A class colour this close to {@link #RED} in hue (degrees), and this saturated, flashes {@link #ALT}. */
     static final float REDDISH_HUE_DEG = 12F, REDDISH_MIN_SAT = 0.45F;
 
+    /** Too few points in the linked perks one tier down ({@link games.brennan.dungeontrain.perks.PerkSupport}). */
+    public static final String SUPPORT_KEY = "gui.dungeontrain.perks.refused.support";
+
     private static volatile PathDenial latest;
 
     /** The refusal showing now, or null when none is. */
@@ -44,7 +47,7 @@ public record PathDenial(PerkBlockingPath path, long at) {
     }
 
     /**
-     * Turn down a point into {@code perkId} for want of a path: work out what is missing (unlock points walk
+     * Turn down a point into {@code perkId} for want of a path, or of points one tier down: work out what is missing (unlock points walk
      * solid lines through unlocked perks; active points also dashed ones, through perks holding points),
      * show it, and say no.
      */
@@ -54,6 +57,11 @@ public record PathDenial(PerkBlockingPath path, long at) {
         PerkBlockingPath path = active
             ? PerkBlockingPath.forActive(tree, perkId, other -> snap.points(other) > 0, comingSoon)
             : PerkBlockingPath.forUnlock(tree, perkId, snap::isUnlocked, comingSoon);
+        boolean needsPath = active || !snap.isUnlocked(perkId);
+        if (path.isEmpty() || !needsPath) {
+            path = PerkBlockingPath.forSupport(tree, perkId, active ? snap::points : snap::unlockLevel,
+                other -> tree.perk(other).map(p -> tree.classRevealed(p.cls(), snap::isUnlocked)).orElse(false));
+        }
         PathDenial was = latest;
         latest = new PathDenial(path, now);
         // one refusal can reach two views at once (the sky copy and an Engine Star): one "no"
@@ -66,9 +74,15 @@ public record PathDenial(PerkBlockingPath path, long at) {
         return d == null ? java.util.List.of() : d.path.path();
     }
 
-    /** Whether a refusal's lang key means the path is shut, for unlock or active points. */
+    /** Whether a refusal's lang key is one the stars show: a shut path, or too few points one tier down. */
     public static boolean isPathKey(String reasonKey) {
-        return reasonKey != null && (reasonKey.endsWith(".needs_path") || reasonKey.endsWith(".needs_active_path"));
+        return reasonKey != null && (reasonKey.endsWith(".needs_path") || reasonKey.endsWith(".needs_active_path")
+            || isSupportKey(reasonKey));
+    }
+
+    /** Whether the refusal is for too few points one tier down; the key doesn't say which kind of point. */
+    public static boolean isSupportKey(String reasonKey) {
+        return SUPPORT_KEY.equals(reasonKey);
     }
 
     /** Whether a path refusal's key is about active points (dashed lines count) rather than unlocking. */

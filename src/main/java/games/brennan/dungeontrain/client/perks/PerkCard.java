@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.perks;
 
 import games.brennan.dungeontrain.narrative.PluralRules;
 import games.brennan.dungeontrain.perks.PerkRegistry;
+import games.brennan.dungeontrain.perks.PerkSupport;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkUnlocks;
 import net.minecraft.client.Minecraft;
@@ -16,6 +17,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.ToIntFunction;
 
 /**
  * The card beside the hovered (or keyboard-selected) star, as the web page's test mode shows it:
@@ -156,6 +158,26 @@ final class PerkCard {
         activeOnly = on;
     }
 
+    private Component blocked(PerkTree.Perk p, PerkMenuSnapshot snap, boolean active) {
+        return blocked(tree, p, snap, active);
+    }
+
+    /**
+     * What the tree itself asks for before {@code p} takes another point ({@code active}) or unlock: a path,
+     * or more points one tier down. Null when it asks for nothing.
+     */
+    static Component blocked(PerkTree tree, PerkTree.Perk p, PerkMenuSnapshot snap, boolean active) {
+        ToIntFunction<String> points = active ? snap::points : snap::unlockLevel;
+        return switch (active ? PerkSupport.activeBlock(tree, p.id(), points) : PerkSupport.unlockBlock(tree, p.id(), points)) {
+            case NONE -> null;
+            case PATH -> Component.translatable(KEY + (active ? "needs_active_path" : "needs_path"));
+            case SUPPORT -> {
+                PerkSupport s = PerkSupport.next(tree, p.id(), points);
+                yield Component.translatable(KEY + "needs_support", s.point(), s.needed(), s.tier(), s.held());
+            }
+        };
+    }
+
     /** Where the perk stands and what a click does (web {@code testControls}). Hints carry no colour. */
     List<Component> testLines(PerkTree.Perk p, PerkMenuSnapshot snap) {
         // in play unlock points are hidden: no cost or what-a-click-unlocks lines (they are spent after death)
@@ -171,7 +193,7 @@ final class PerkCard {
             out.add(state(Component.translatable(KEY + "locked", p.tier(), ap(cost))));
             if (!PerkRegistry.isBuilt(p.id())) out.add(Component.translatable("gui.dungeontrain.perks.not_built"));
             else if (activeOnly) return out;
-            else if (!tree.reachableNow(p.id(), snap::isUnlocked)) out.add(Component.translatable(KEY + "needs_path"));
+            else if (blocked(p, snap, false) != null) out.add(blocked(p, snap, false));
             else if (snap.unlockPoints() < cost) out.add(Component.translatable(KEY + "you_hold", snap.unlockPoints()));
             else out.add(Component.translatable(KEY + "click_unlock"));
             return out;
@@ -179,7 +201,8 @@ final class PerkCard {
         out.add(state(Component.translatable(KEY + "points", pts, level)));
         if (pts < level) {
             int next = snap.nextRankCost();
-            if (!tree.activeReachable(p.id(), other -> snap.points(other) > 0)) out.add(Component.translatable(KEY + "needs_active_path"));
+            Component why = blocked(p, snap, true);
+            if (why != null) out.add(why);
             else out.add(snap.activePoints() < next
                 ? Component.translatable(KEY + "next_cost", next, snap.activePoints())
                 : Component.translatable(KEY + "click_add", next));
@@ -187,8 +210,9 @@ final class PerkCard {
         }
         if (activeOnly) return out;
         int spent = snap.unlockSpent(tree);
-        if (!tree.reachableNow(p.id(), snap::isUnlocked)) {
-            out.add(Component.translatable(KEY + "needs_path"));
+        Component why = blocked(p, snap, false);
+        if (why != null) {
+            out.add(why);
         } else if (!PerkUnlocks.allowed(level + 1, spent)) {
             out.add(Component.translatable(KEY + "gate", ap(PerkUnlocks.spentNeeded(level + 1) - spent), PerkUnlocks.levelLimit(spent)));
         } else if (snap.unlockPoints() < cost) {

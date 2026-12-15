@@ -35,6 +35,18 @@ unlock allows 1 point, the fifth allows 5. There is no hard cap, but a perk can 
 (limit = 5 x (1 + spent / 50)). A perk already past its limit (from before the step was 10 per 100)
 keeps its level; it just can't be raised again until the spend catches up.
 
+### The tier below holds a perk up
+
+Every 5 points in a perk need 1 more point **in total** across the perks one tier down that a line joins
+to it (`perks/PerkSupport`): points 1 to 5 need 1, 6 to 10 need 2, 11 to 15 need 3. Tier 3 looks only at
+tier 2, tier 2 only at tier 1, and tier 1 needs nothing. Solid and dashed lines both count, in any class.
+Unlock levels are held up by unlock levels, active points by active points. Only a perk's first unlock
+also needs a solid path from the Engine.
+
+Coming soon perks can't hold points, so they are left out. Aura and Cooking Time are tier 2 with no line to
+a tier 1, so the rule skips them until one is drawn. Points and levels already past the rule stay; only
+the next one is turned down, flashing the linked perks that could take the missing points.
+
 In the menu and on the Engine Star, a star's levels draw as a ring of up to five segments (a fifth of
 the loop each) with a gold moon outside it for every full five before them (`perks/PerkRing`). Ten moons
 at most: past that, every ten before the last ten merge into one gold star of 50. Points fill the stars

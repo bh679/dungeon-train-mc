@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.perks;
 
 import games.brennan.dungeontrain.perks.PerkRegistry;
 import games.brennan.dungeontrain.perks.PerkStats;
+import games.brennan.dungeontrain.perks.PerkSupport;
 import games.brennan.dungeontrain.perks.PerkTree;
 import games.brennan.dungeontrain.perks.PerkUnlocks;
 import net.minecraft.ChatFormatting;
@@ -177,7 +178,7 @@ final class PerkDetailsBar {
 
     /**
      * Under the mouse, the greyed tab (Unlock on death, Activate in play) or the greyed Activate button,
-     * greyed because its perk's path is shut: the perk and which rule, so the click can say why on the stars
+     * greyed because its perk's path is shut or the tier below holds too little: the perk and which rule, so the click can say why on the stars
      * ({@link PathDenial}). Null for anything else, which a greyed control still swallows silently.
      */
     ShutPath shutPathAt(double mx, double my, PerkMenuSnapshot snap) {
@@ -188,10 +189,17 @@ final class PerkDetailsBar {
         boolean activate = onButton || activeOnly;
         PerkRegistry.bootstrap();
         if (!PerkRegistry.isBuilt(p.id())) return null;
-        if (!activate) return tree.reachableNow(p.id(), snap::isUnlocked) ? null : new ShutPath(p, false);
+        if (!activate) return PerkCard.blocked(tree, p, snap, false) == null ? null : new ShutPath(p, false);
         int level = snap.unlockLevel(p.id());
         if (level <= 0 || snap.points(p.id()) >= level) return null;
-        return tree.activeReachable(p.id(), other -> snap.points(other) > 0) ? null : new ShutPath(p, true);
+        return PerkCard.blocked(tree, p, snap, true) == null ? null : new ShutPath(p, true);
+    }
+
+    /** What the rest of the tree says about {@code p}'s next point and unlock, so the buttons follow points put in elsewhere. */
+    private String shutKey(PerkTree.Perk p, PerkMenuSnapshot snap) {
+        if (p == null || p.isRoot()) return "";
+        return PerkSupport.unlockBlock(tree, p.id(), snap::unlockLevel) + ":" + PerkSupport.next(tree, p.id(), snap::unlockLevel).held()
+            + "|" + PerkSupport.activeBlock(tree, p.id(), snap::points) + ":" + PerkSupport.next(tree, p.id(), snap::points).held();
     }
 
     private static boolean greyedUnder(Button b, double mx, double my) {
@@ -218,7 +226,7 @@ final class PerkDetailsBar {
         if (shown == null || isLocked) panes.keptPerk(shown == null ? null : shown.id());
         String key = shown == null ? "" : shown.id() + "|" + isLocked + "|" + snap.unlockLevel(shown.id()) + "|" + snap.points(shown.id())
             + "|" + snap.unlockPoints() + "|" + snap.activePoints() + "|" + screenW + "x" + screenH;
-        key += "|" + callKey(shown, snap) + "|" + paneShown();
+        key += "|" + callKey(shown, snap) + "|" + paneShown() + "|" + shutKey(shown, snap);
         if (key.equals(builtFor)) return false;
         builtFor = key;
         callButton = callButton(shown, snap);
@@ -302,7 +310,8 @@ final class PerkDetailsBar {
         PerkRegistry.bootstrap();
         if (!PerkRegistry.isBuilt(p.id())) return Component.translatable("gui.dungeontrain.perks.not_built");
         int level = s.unlockLevel(p.id());
-        if (!tree.reachableNow(p.id(), s::isUnlocked)) return Component.translatable("gui.dungeontrain.perks.card.needs_path");
+        Component shut = PerkCard.blocked(tree, p, s, false);
+        if (shut != null) return shut;
         int spent = s.unlockSpent(tree);
         if (level > 0 && !PerkUnlocks.allowed(level + 1, spent)) {
             return Component.translatable("gui.dungeontrain.perks.card.gate", PerkCard.ap(PerkUnlocks.spentNeeded(level + 1) - spent),
@@ -319,9 +328,8 @@ final class PerkDetailsBar {
         int level = s.unlockLevel(p.id());
         if (level <= 0) return Component.translatable("gui.dungeontrain.perks.refused.locked");
         if (s.points(p.id()) >= level) return Component.translatable(KEY + "full");
-        if (!tree.activeReachable(p.id(), other -> s.points(other) > 0)) {
-            return Component.translatable("gui.dungeontrain.perks.card.needs_active_path");
-        }
+        Component shut = PerkCard.blocked(tree, p, s, true);
+        if (shut != null) return shut;
         if (!s.canAffordRank()) return Component.translatable("gui.dungeontrain.perks.card.next_cost", s.nextRankCost(), s.activePoints());
         return null;
     }

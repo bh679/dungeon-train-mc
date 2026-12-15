@@ -58,6 +58,8 @@ class PathDenialTest {
         assertFalse(PathDenial.isActiveKey("gui.dungeontrain.perks.card.needs_path"));
         assertFalse(PathDenial.isPathKey("gui.dungeontrain.perks.refused.points"));
         assertFalse(PathDenial.isPathKey(null));
+        assertTrue(PathDenial.isPathKey(PathDenial.SUPPORT_KEY), "too little support shows on the stars too");
+        assertFalse(PathDenial.isActiveKey(PathDenial.SUPPORT_KEY), "it doesn't say which kind of point");
     }
 
     @Test
