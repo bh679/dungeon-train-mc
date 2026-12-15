@@ -562,8 +562,9 @@ final class PerkDetailsBar {
         boolean refused = refusalKey != null && p.id().equals(refusedFor) && net.minecraft.Util.getMillis() - refusedAt < REFUSAL_MS;
         int auraIcon = AURA_ICON;
         FootRowLayout.Placement foot = footPlacement(p, snap, stats, icons, aura, auraIcon, statPoints, x, footRight);
-        if (aura != null && (refused || foot.reasonAbove() || !p.point().isEmpty() || font.width(text.descText(p)) > mw)) {
-            // something needs the row above the effects: they keep to the foot row
+        if (aura != null && (refused || foot.reasonAbove() || !p.point().isEmpty() || font.width(text.descText(p)) > mw
+            || AuraChips.fullWidth(font, aura, statPoints, !unlockOnly, auraIcon, CHIP_PAD, CHIP_GAP) > footRight - x)) {
+            // something needs the row above the effects, or they are too many to draw large: they keep to the foot row
             auraIcon = CHIP_H;
             foot = footPlacement(p, snap, stats, icons, aura, auraIcon, statPoints, x, footRight);
         }
@@ -603,7 +604,7 @@ final class PerkDetailsBar {
         panes.renderButton(g, font, pane, contentRight, chipY, CHIP_H, CHIP_PAD, a, mouseX, mouseY);
         if (aura != null) {
             AuraChips.render(g, font, aura, statPoints, previewPoints(unlockPreview(p, snap)), x, chipY + CHIP_H, chipRight,
-                auraIcon, CHIP_H, CHIP_PAD, CHIP_GAP, SkyPalette.GOLD, a, !unlockOnly, mouseX, mouseY);
+                auraIcon, CHIP_H, CHIP_PAD, CHIP_GAP, colour, SkyPalette.GOLD, a, !unlockOnly, mouseX, mouseY);
         }
     }
 

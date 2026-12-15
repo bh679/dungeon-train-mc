@@ -21,7 +21,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * An aura perk's effects on its card: an icon each, oldest first; switched-off ones dark with a line through.
+ * An aura perk's effects on its card: an icon each with its level beside it (none on effects that never gain
+ * levels), oldest first; switched-off ones dark with a line through.
  * Pointing at one opens a box with its name, level and range. A hovered point previews in gold: an arrow
  * beside the one range it grows, or a last dashed chip saying what it does. Clicking an icon asks the server
  * to switch that effect off or on ({@link AuraTogglePacket}).
@@ -31,7 +32,7 @@ final class AuraChips {
 
     private static final String KEY = "gui.dungeontrain.perks.aura.";
     private static final String STAT = "gui.dungeontrain.perks.stat.";
-    private static final int OFF = 0xC9C9D4, UNKNOWN = 0x9AA0B8, TIP_GAP = 3;
+    private static final int OFF = 0xC9C9D4, UNKNOWN = 0x9AA0B8, TIP_GAP = 3, NEXT_GAP = 3;
     private static final float MIN_SCALE = 0.4F;
 
     /** Where each icon was last drawn, for clicks. */
@@ -41,8 +42,8 @@ final class AuraChips {
         }
     }
 
-    /** One effect ({@code effect} null before it is drawn), or the {@code dashed} words of a previewed point. */
-    private record Chip(ResourceLocation effect, String name, String range, String next, boolean off, String dashed) {}
+    /** One effect ({@code effect} null before it is drawn; {@code level} empty when it has none), or the {@code dashed} words of a previewed point. */
+    private record Chip(ResourceLocation effect, String name, String level, String range, String next, boolean off, String dashed) {}
 
     private static final List<Hit> HITS = new ArrayList<>();
     private static String hitsFor;
@@ -51,7 +52,7 @@ final class AuraChips {
 
     /** The row from {@code x}, its foot at {@code bottom}, each icon {@code size} square. */
     static void render(GuiGraphics g, Font font, AuraDef def, int points, int preview, int x, int bottom, int right,
-                       int size, int chipH, int pad, int gap, int gold, int a, boolean thisLife, double mx, double my) {
+                       int size, int chipH, int pad, int gap, int colour, int gold, int a, boolean thisLife, double mx, double my) {
         HITS.clear();
         hitsFor = def.perkId();
         List<Chip> chips = chips(def, points, preview, thisLife);
@@ -91,7 +92,12 @@ final class AuraChips {
                     g.renderOutline(cx, 0, size, size, (a << 24) | UNKNOWN);
                     g.drawString(font, "?", cx + (size - font.width("?") + 1) / 2, ty, (a << 24) | UNKNOWN, false);
                 }
-                if (!c.next().isEmpty()) g.drawString(font, c.next(), cx + size + 1, ty, (a << 24) | (gold & 0xFFFFFF), false);
+                int lx = cx + size + 1;
+                if (!c.level().isEmpty()) {
+                    g.drawString(font, c.level(), lx, ty, (a << 24) | (c.off() ? UNKNOWN : colour & 0xFFFFFF), false);
+                    lx += font.width(c.level()) + NEXT_GAP;
+                }
+                if (!c.next().isEmpty()) g.drawString(font, c.next(), lx, ty, (a << 24) | (gold & 0xFFFFFF), false);
             }
             cx += w + gap;
         }
@@ -130,12 +136,15 @@ final class AuraChips {
         List<Chip> out = new ArrayList<>();
         for (int i = 0; i < now.count(); i++) {
             ResourceLocation id = i < draws.effects().size() ? draws.effects().get(i) : null;
+            int at = id == null ? 1 : draws.level(i, now.levelUps());
+            String level = id == null || def.noLevels().contains(id) ? "" : Integer.toString(at);
             String name = id == null ? Component.translatable(KEY + def.langGroup() + ".unknown").getString()
-                : name(id, draws.level(i, now.levelUps()), def);
+                : name(id, at, def);
             String range = Component.translatable(STAT + "unit.blocks", StatChips.number(now.range(i))).getString();
             String next = change.kind() == AuraPreview.Kind.ONE_RANGE && change.index() == i
-                ? "→ " + StatChips.number(then.range(i)) : "";
-            out.add(new Chip(id, name, range, next, id != null && off.contains(id), null));
+                
+                ? "→ " + Component.translatable(STAT + "unit.blocks", StatChips.number(then.range(i))).getString() : "";
+            out.add(new Chip(id, name, level, range, next, id != null && off.contains(id), null));
         }
         String dashed = switch (change.kind()) {
             case NEW -> Component.translatable(KEY + def.langGroup() + ".new").getString();
@@ -145,7 +154,7 @@ final class AuraChips {
                 Component.translatable("enchantment.level." + nextLevel(def, draws, now, off))).getString();
             default -> null;
         };
-        if (dashed != null) out.add(new Chip(null, "", "", "", false, "→ " + dashed));
+        if (dashed != null) out.add(new Chip(null, "", "", "", "", false, "→ " + dashed));
         return out;
     }
 
@@ -175,7 +184,10 @@ final class AuraChips {
 
     private static int chipWidth(Font font, Chip c, int size, int pad) {
         if (c.dashed() != null) return pad * 2 + font.width(c.dashed());
-        return size + (c.next().isEmpty() ? 0 : 1 + font.width(c.next()));
+        int w = size;
+        if (!c.level().isEmpty()) w += 1 + font.width(c.level());
+        if (!c.next().isEmpty()) w += (c.level().isEmpty() ? 1 : 1 + NEXT_GAP) + font.width(c.next());
+        return w;
     }
 
     private static void outline(GuiGraphics g, int x, int w, int h, int colour, boolean dashed) {
