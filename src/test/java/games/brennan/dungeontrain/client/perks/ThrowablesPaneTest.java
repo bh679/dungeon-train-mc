@@ -30,6 +30,9 @@ final class ThrowablesPaneTest {
         assertEquals(1.5, at(ThrowKind.FIRE_CHARGE, 3), 1e-6);
         assertEquals(24.0, at(ThrowKind.EGG, 3), 1e-6);
         assertEquals(1.0, at(ThrowKind.WIND_CHARGE, 3), 1e-6);
+        assertEquals(3.5, at(ThrowKind.CLAY_BALL, 3), 1e-6);
+        assertEquals(3.5, at(ThrowKind.NETHER_BRICK, 3), 1e-6);
+        assertEquals(1.5, at(ThrowKind.WITHER_SKULL, 3), 1e-6);
     }
 
     @Test

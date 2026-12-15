@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.perks.effects.trader;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.perks.Perks;
+import games.brennan.dungeontrain.perks.effects.MobTargets;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -16,7 +17,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
@@ -34,7 +34,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -129,16 +128,10 @@ public final class PersuadeEnemyEvents {
     private static boolean isAfter(Mob mob, ServerPlayer player) {
         if (mob.getTarget() == player || PersuadeGifts.neverTargets(mob.getType())) return true;
         Brain<?> brain = mob.getBrain();
-        if (remembers(brain, MemoryModuleType.ATTACK_TARGET, player)) return true;
-        if (remembers(brain, MemoryModuleType.ANGRY_AT, player.getUUID())) return true;
+        if (MobTargets.remembers(brain, MemoryModuleType.ATTACK_TARGET, player)) return true;
+        if (MobTargets.remembers(brain, MemoryModuleType.ANGRY_AT, player.getUUID())) return true;
         if (mob instanceof Warden warden && warden.getEntityAngryAt().filter(e -> e == player).isPresent()) return true;
         return mob instanceof NeutralMob neutral && neutral.isAngryAt(player);
-    }
-
-    private static <T> boolean remembers(Brain<?> brain, MemoryModuleType<? extends T> type, T value) {
-        if (!brain.hasMemoryValue(type)) return false;
-        Optional<? extends T> memory = brain.getMemory(type);
-        return memory.isPresent() && memory.get().equals(value);
     }
 
     /** Makes the mob let go of {@code player}, however it holds its targets; other targets stay. */
@@ -148,17 +141,10 @@ public final class PersuadeEnemyEvents {
         if (mob instanceof NeutralMob neutral && player.getUUID().equals(neutral.getPersistentAngerTarget())) {
             neutral.stopBeingAngry();
         }
-        if (remembers(brain, MemoryModuleType.ANGRY_AT, player.getUUID())) brain.eraseMemory(MemoryModuleType.ANGRY_AT);
-        if (remembers(brain, MemoryModuleType.ROAR_TARGET, player)) brain.eraseMemory(MemoryModuleType.ROAR_TARGET);
-        boolean targeted = mob.getTarget() == player;
-        if (remembers(brain, MemoryModuleType.ATTACK_TARGET, player)) brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
+        if (MobTargets.remembers(brain, MemoryModuleType.ANGRY_AT, player.getUUID())) brain.eraseMemory(MemoryModuleType.ANGRY_AT);
+        if (MobTargets.remembers(brain, MemoryModuleType.ROAR_TARGET, player)) brain.eraseMemory(MemoryModuleType.ROAR_TARGET);
         if (mob.getLastHurtByMob() == player) mob.setLastHurtByMob(null);
-        // a lit creeper's swell goal keeps its own copy of the target: put the fuse out by hand
-        if (mob instanceof Creeper creeper && (targeted || mob.getTarget() == null)) creeper.setSwellDir(-1);
-        if (!targeted) return;
-        mob.setTarget(null);
-        mob.setAggressive(false);
-        mob.getNavigation().stop();
+        MobTargets.letGo(mob, player);
     }
 
     // ---------------- while distracted ----------------

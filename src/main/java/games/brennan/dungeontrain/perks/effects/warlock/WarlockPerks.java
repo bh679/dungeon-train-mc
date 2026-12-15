@@ -11,7 +11,7 @@ import games.brennan.dungeontrain.perks.PerkStats.Unit;
  */
 public final class WarlockPerks {
 
-    /** Tier 1: thrown snowballs, eggs, wind charges, slimeballs, magma cream and fire charges hurt and hinder. */
+    /** Tier 1: thrown snowballs, eggs, wind charges and the items {@link ThrowKind} adds hurt and hinder. */
     public static final String THROWABLES = "throwables";
     /** Tier 2: call a player or a PlayerMob met this life to you. */
     public static final String TELEPORT_PLAYER = "teleport-player";
@@ -148,8 +148,19 @@ public final class WarlockPerks {
         return (float) Math.pow(1.0 + throwRangeBonus(rank), THROW_SPEED_EXPONENT);
     }
 
-    /** What a thrower with the perk can throw. Slimeballs, magma cream and fire charges are new throws. */
-    public enum ThrowKind { SNOWBALL, SLIMEBALL, MAGMA_CREAM, FIRE_CHARGE, EGG, WIND_CHARGE }
+    /** How long a thrown wither skeleton skull withers, in ticks: as the Wither's own skulls on Normal. */
+    static final int SKULL_WITHER_TICKS = 200;
+
+    /** How near, in blocks, something must be for a blinded mob to go after it. */
+    static final double BLIND_REACH = 3.0;
+
+    /** Whether a blinded mob can go after something {@code distanceSqr} (blocks, squared) from its body. */
+    static boolean blindCanTarget(double distanceSqr) {
+        return distanceSqr <= BLIND_REACH * BLIND_REACH;
+    }
+
+    /** What a thrower with the perk can throw. All but snowballs, eggs and wind charges are new throws. */
+    public enum ThrowKind { SNOWBALL, SLIMEBALL, MAGMA_CREAM, FIRE_CHARGE, EGG, WIND_CHARGE, CLAY_BALL, NETHER_BRICK, WITHER_SKULL }
 
     /** What a throw does to what it hits, on top of {@link #throwDamage}. */
     public enum ThrowEffect {
@@ -164,14 +175,20 @@ public final class WarlockPerks {
         /** On a chance from the health left: a mob becomes a baby chicken, a player a chicken, for the time. */
         CHICKEN,
         /** Vanilla's push only. */
-        PUSH
+        PUSH,
+        /** Mining Fatigue II for the time. */
+        FATIGUE,
+        /** Blindness for the time; a mob can't go after anything beyond {@link #BLIND_REACH}. */
+        BLIND,
+        /** {@link #EXPLODE}, and Wither II on everything the blast reaches. */
+        WITHER_BLAST
     }
 
     /**
      * Everything a throw of {@code kind} does at {@code rank} points, in one place: the effect, its time
-     * in ticks (0 when it has none), its Slowness level (0 none, 1 is I) and blast power.
+     * in ticks (0 when it has none), its potion effect's level (0 none, 1 is I) and blast power.
      */
-    public record ThrowOutcome(ThrowEffect effect, float damageHp, int ticks, int slowness, float blastPower) {}
+    public record ThrowOutcome(ThrowEffect effect, float damageHp, int ticks, int level, float blastPower) {}
 
     public static ThrowOutcome throwOutcome(ThrowKind kind, int rank) {
         float damage = throwDamage(rank);
@@ -183,6 +200,9 @@ public final class WarlockPerks {
             case FIRE_CHARGE -> new ThrowOutcome(ThrowEffect.EXPLODE, damage, 0, 0, throwBlastPower(rank));
             case EGG -> new ThrowOutcome(ThrowEffect.CHICKEN, damage, ticks, 0, 0f);
             case WIND_CHARGE -> new ThrowOutcome(ThrowEffect.PUSH, damage, 0, 0, 0f);
+            case CLAY_BALL -> new ThrowOutcome(ThrowEffect.FATIGUE, damage, ticks, 2, 0f);
+            case NETHER_BRICK -> new ThrowOutcome(ThrowEffect.BLIND, damage, ticks, 1, 0f);
+            case WITHER_SKULL -> new ThrowOutcome(ThrowEffect.WITHER_BLAST, damage, SKULL_WITHER_TICKS, 2, throwBlastPower(rank));
         };
     }
 

@@ -31,7 +31,9 @@ final class ThrowablesPane implements PerkPane {
     private static final List<Throw> THROWS = List.of(
         new Throw(ThrowKind.SNOWBALL, Items.SNOWBALL), new Throw(ThrowKind.EGG, Items.EGG),
         new Throw(ThrowKind.WIND_CHARGE, Items.WIND_CHARGE), new Throw(ThrowKind.SLIMEBALL, Items.SLIME_BALL),
-        new Throw(ThrowKind.FIRE_CHARGE, Items.FIRE_CHARGE), new Throw(ThrowKind.MAGMA_CREAM, Items.MAGMA_CREAM));
+        new Throw(ThrowKind.CLAY_BALL, Items.CLAY_BALL), new Throw(ThrowKind.NETHER_BRICK, Items.NETHER_BRICK),
+        new Throw(ThrowKind.FIRE_CHARGE, Items.FIRE_CHARGE), new Throw(ThrowKind.MAGMA_CREAM, Items.MAGMA_CREAM),
+        new Throw(ThrowKind.WITHER_SKULL, Items.WITHER_SKELETON_SKULL));
 
     @Override
     public Component label() {
@@ -47,8 +49,8 @@ final class ThrowablesPane implements PerkPane {
     static PerkStats.Value amount(ThrowKind kind, int points) {
         ThrowOutcome outcome = WarlockPerks.throwOutcome(kind, points);
         return switch (kind) {
-            case SNOWBALL, SLIMEBALL, MAGMA_CREAM -> PerkStats.num(outcome.ticks() / 20.0, Unit.SECONDS);
-            case FIRE_CHARGE -> PerkStats.num(outcome.blastPower(), Unit.PLAIN);
+            case SNOWBALL, SLIMEBALL, MAGMA_CREAM, CLAY_BALL, NETHER_BRICK -> PerkStats.num(outcome.ticks() / 20.0, Unit.SECONDS);
+            case FIRE_CHARGE, WITHER_SKULL -> PerkStats.num(outcome.blastPower(), Unit.PLAIN);
             case EGG -> PerkStats.num(WarlockPerks.eggChancePercent(points, WarlockPerks.EGG_CHANCE_SHOWN_HEALTH), Unit.PERCENT);
             case WIND_CHARGE -> PerkStats.plus(WarlockPerks.WIND_CHARGE_DAMAGE, Unit.HEARTS);
         };
