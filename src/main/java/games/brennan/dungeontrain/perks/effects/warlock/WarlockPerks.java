@@ -29,6 +29,12 @@ public final class WarlockPerks {
     static final double EGG_CHANCE_PER_POINT = 0.1;
     /** The health the menu's chicken chance is shown against: a full zombie. */
     static final float EGG_CHANCE_SHOWN_HEALTH = 20f;
+    /** Health left, in hit points, per point at which a pearl swaps its thrower with the mob it hit: 2♥. */
+    static final float PEARL_SWAP_HEALTH_PER_POINT = 4f;
+    /** How much further a throw goes per point, as a share of its vanilla distance. */
+    static final double THROW_RANGE_PER_POINT = 0.1;
+    /** Throw speed for a distance, under a thrown item's gravity and drag: speed = distance to this power. */
+    static final double THROW_SPEED_EXPONENT = 0.65;
     static final int TELEPORT_COOLDOWN_SECONDS = 300;
     static final double COOLDOWN_FALLOFF = 0.9;
     static final double CONVERT_SECONDS = 15.0;
@@ -66,6 +72,8 @@ public final class WarlockPerks {
         PerkStats.registerStepped(THROWABLES, "blast", r -> PerkStats.num(throwBlastPower(r), Unit.PLAIN));
         PerkStats.register(THROWABLES, "egg_chance",
             r -> PerkStats.num(eggChancePercent(r, EGG_CHANCE_SHOWN_HEALTH), Unit.PERCENT));
+        PerkStats.register(THROWABLES, "pearl_swap", r -> PerkStats.num(pearlSwapHealth(r), Unit.HEARTS));
+        PerkStats.register(THROWABLES, "throw_range", r -> PerkStats.plus(throwRangeBonus(r) * 100.0, Unit.PERCENT));
         PerkStats.registerIcons(THROWABLES, java.util.stream.Stream.of(
                 "snowball", "egg", "wind_charge", "slime_ball", "fire_charge", "magma_cream")
             .map(net.minecraft.resources.ResourceLocation::withDefaultNamespace)
@@ -119,6 +127,26 @@ public final class WarlockPerks {
         if (healthLeft <= 0f) return 100.0;
         double chance = EGG_CHANCE_HEALTH / healthLeft * (1.0 + EGG_CHANCE_PER_POINT * (rank - 1));
         return Math.min(100.0, chance);
+    }
+
+    /** The most health, in hit points, a mob can have left for a pearl to swap places with it: 2♥ a point. */
+    public static float pearlSwapHealth(int rank) {
+        return rank <= 0 ? 0f : PEARL_SWAP_HEALTH_PER_POINT * rank;
+    }
+
+    /** Whether a pearl swaps its thrower with a mob that has {@code health} hit points left. */
+    static boolean pearlSwaps(int rank, float health) {
+        return rank > 0 && health > 0f && health <= pearlSwapHealth(rank);
+    }
+
+    /** How much further throws go, as a share of their vanilla distance: a tenth a point. */
+    public static double throwRangeBonus(int rank) {
+        return rank <= 0 ? 0.0 : THROW_RANGE_PER_POINT * rank;
+    }
+
+    /** What to multiply a throw's speed by to reach {@link #throwRangeBonus} further. */
+    public static float throwSpeedFactor(int rank) {
+        return (float) Math.pow(1.0 + throwRangeBonus(rank), THROW_SPEED_EXPONENT);
     }
 
     /** What a thrower with the perk can throw. Slimeballs, magma cream and fire charges are new throws. */

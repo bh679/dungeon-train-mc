@@ -70,6 +70,44 @@ class WarlockPerksTest {
     }
 
     @Test
+    void pearlSwapsMobsWithTwoHeartsAPointOrLess() {
+        assertEquals(4f, WarlockPerks.pearlSwapHealth(1));
+        assertEquals(8f, WarlockPerks.pearlSwapHealth(2));
+        assertEquals(40f, WarlockPerks.pearlSwapHealth(10));
+        assertTrue(WarlockPerks.pearlSwaps(1, 4f));
+        assertTrue(!WarlockPerks.pearlSwaps(1, 4.5f));
+        assertTrue(WarlockPerks.pearlSwaps(2, 8f));
+        assertTrue(!WarlockPerks.pearlSwaps(0, 1f));
+        assertTrue(!WarlockPerks.pearlSwaps(5, 0f)); // already dead
+    }
+
+    @Test
+    void throwsGoATenthFurtherAPoint() {
+        assertEquals(0.0, WarlockPerks.throwRangeBonus(0));
+        assertEquals(0.1, WarlockPerks.throwRangeBonus(1), 1e-9);
+        assertEquals(1.0, WarlockPerks.throwRangeBonus(10), 1e-9);
+        assertEquals(1.0f, WarlockPerks.throwSpeedFactor(0));
+        double vanilla = flight(1.5);
+        for (int r : new int[] {1, 5, 10, 20}) {
+            double further = flight(1.5 * WarlockPerks.throwSpeedFactor(r)) / vanilla;
+            assertEquals(1.0 + WarlockPerks.throwRangeBonus(r), further, 0.1, "rank " + r);
+        }
+    }
+
+    /** How far a thrown item goes at {@code speed}, 40 degrees up from eye height, by vanilla's drag and gravity. */
+    private static double flight(double speed) {
+        double x = 0, y = 1.5;
+        double vx = speed * Math.cos(Math.toRadians(40)), vy = speed * Math.sin(Math.toRadians(40));
+        while (y > 0) {
+            x += vx;
+            y += vy;
+            vx *= 0.99;
+            vy = vy * 0.99 - 0.03;
+        }
+        return x;
+    }
+
+    @Test
     void eachThrowDoesItsOwnThing() {
         int r = 10;
         var snow = WarlockPerks.throwOutcome(WarlockPerks.ThrowKind.SNOWBALL, r);

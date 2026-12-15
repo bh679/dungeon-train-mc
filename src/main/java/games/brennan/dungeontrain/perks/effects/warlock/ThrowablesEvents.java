@@ -19,6 +19,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.entity.projectile.ThrownEgg;
 import net.minecraft.world.entity.projectile.windcharge.WindCharge;
 import net.minecraft.world.item.ItemStack;
@@ -44,6 +45,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * <p>Slimeballs, magma cream and fire charges fly as a vanilla {@link Snowball} showing that item, so no
  * new entity exists. Used on a block a fire charge still does what vanilla does there (lights it); only
  * a throw into the air is new.</p>
+ *
+ * <p>Every thrown item also flies further with points ({@link #throwSpeedFactor}), and a pearl can swap its
+ * thrower with a weakened mob ({@link PearlSwapEvents}).</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class ThrowablesEvents {
@@ -54,6 +58,16 @@ public final class ThrowablesEvents {
     private static final float WIND_CHARGE_DAMAGE = 1.0f;
 
     private ThrowablesEvents() {}
+
+    /**
+     * What to multiply the speed of {@code projectile}, thrown by {@code thrower}, by: more with points for
+     * a thrown item (snowball, egg, pearl, potion, experience bottle) or a wind charge, 1 for anything else.
+     */
+    public static float throwSpeedFactor(Projectile projectile, Entity thrower) {
+        if (!(thrower instanceof ServerPlayer player)) return 1.0f;
+        if (!(projectile instanceof ThrowableItemProjectile) && !(projectile instanceof WindCharge)) return 1.0f;
+        return WarlockPerks.throwSpeedFactor(Perks.rank(player, WarlockPerks.THROWABLES));
+    }
 
     /** Items the perk adds as throws, carried by a snowball. */
     private static boolean isNewThrow(ItemStack stack) {

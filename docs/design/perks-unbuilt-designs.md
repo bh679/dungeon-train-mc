@@ -449,11 +449,15 @@ Code: `perks/effects/warlock/` (maths in `WarlockPerks`, tests in `WarlockPerksT
   chicks still hatch.
 - **Damage:** ½♥ at 1 point, ½♥ more at 3, 6, 10, 15, 21 … (triangular numbers).
 - **Effect time:** 2·√r seconds, to one decimal (2.0, 2.8, 3.5, 4.0 … 6.3 at 10).
+- **Pearl swap (2026-12-15):** an ender pearl that hits a mob with 2♥ × points or less left swaps the
+  two: the player teleports as vanilla, the mob goes where they stood. Never a boss.
+- **Throw range (2026-12-15):** +10% a point, no cap, for every thrown item and wind charges (not tridents).
 
 **Details card**
 - Description: "Snowballs and other thrown things hurt or slow what they hit, and more things can
-  be thrown."
+  be thrown. Pearls trade places with weakened mobs, and everything flies further."
 - Chips: `Damage` (HEARTS, stepped: "→ 1♥ at 3 points") and `Duration` (SECONDS).
+- Chips, last two: `Pearl swap ≤` (HEARTS) and `Throw range` (PERCENT).
 
 **Build notes**
 - `ThrowablesEvents`: `ProjectileImpactEvent` adds the damage and effect. Slimeballs and fire

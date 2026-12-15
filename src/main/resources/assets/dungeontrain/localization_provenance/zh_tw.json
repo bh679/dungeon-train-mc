@@ -6886,6 +6886,8 @@
       "gui.dungeontrain.perks.stat.duration",
       "gui.dungeontrain.perks.stat.blast",
       "gui.dungeontrain.perks.stat.egg_chance",
+      "gui.dungeontrain.perks.stat.pearl_swap",
+      "gui.dungeontrain.perks.stat.throw_range",
       "gui.dungeontrain.perks.stat.heal_chance",
       "gui.dungeontrain.perks.stat.pet_health",
       "gui.dungeontrain.perks.stat.gift_strength",
