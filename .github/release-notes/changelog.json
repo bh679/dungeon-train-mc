@@ -47033,6 +47033,71 @@
       "released": true,
       "released_in": "v0.2453.0",
       "released_at": "2026-12-15T17:09:52Z"
+    },
+    {
+      "id": "confirm-countdown-setting",
+      "version": "0.2454.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Step off sooner",
+      "summary": "Stepping off the train now counts down from 3 seconds instead of 5, and you can turn the countdown off.",
+      "highlights": [
+        "Turn off Confirm Countdowns in Dungeon Train Options, under General, to step off right away"
+      ],
+      "pr": 3373,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2457.0",
+      "released_at": "2026-12-15T17:47:12Z"
+    },
+    {
+      "id": "echo-fix-1215",
+      "version": "0.2456.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Echo fix",
+      "summary": "Another small echo fix.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2457.0",
+      "released_at": "2026-12-15T17:47:12Z"
+    },
+    {
+      "id": "melon-diet-timer-keeps-running",
+      "version": "0.2457.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "balance"
+      ],
+      "title": "Melon Diet's timer keeps running",
+      "summary": "Eating something else on the Melon Diet no longer starts its timer over. It still leaves you on half a heart.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2457.0",
+      "released_at": "2026-12-15T17:47:12Z"
+    },
+    {
+      "id": "steady-slow-disk-test",
+      "version": "0.2455.0",
+      "type": "test",
+      "tags": [
+        "internal"
+      ],
+      "title": "Steadier build check",
+      "summary": "A behind-the-scenes check that could fail on a busy machine now gives the same result every time.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2457.0",
+      "released_at": "2026-12-15T17:47:12Z"
     }
   ]
 }
