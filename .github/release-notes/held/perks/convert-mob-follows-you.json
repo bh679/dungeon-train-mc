@@ -7,7 +7,7 @@
     "mobs"
   ],
   "title": "Converted mobs follow you like a pet",
-  "summary": "A mob you turn with Convert Mob now walks after you, and teleports to you when you get too far ahead, on the ground or along the train. It will finish a fight nearby, but leaves it if you move on. If it falls off the train while you're aboard, it comes straight back.",
+  "summary": "A mob you turn with Convert Mob now walks after you once it has nothing left to fight. Keep an eye on it along the train: if it falls behind, it stays behind.",
   "highlights": [],
   "date": "2026-12-15",
   "released": false,
