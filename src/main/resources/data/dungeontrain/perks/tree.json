@@ -318,8 +318,8 @@
    "cls": "c6",
    "name": "Enchant Cost",
    "desc": "Enchanting and anvil work cost 1 level less per rank (minimum 1), and can bring an anvil job under Too Expensive.",
-   "x": 370.7,
-   "y": 606.4,
+   "x": 367.2,
+   "y": 620.5,
    "at3d": [
     52.1,
     17.5,
@@ -388,8 +388,8 @@
    "cls": "c7",
    "name": "Armour",
    "desc": "+2 armour per rank.",
-   "x": 501.4,
-   "y": 596.2,
+   "x": 501.6,
+   "y": 614.1,
    "at3d": [
     -86.6,
     -77.3,
@@ -402,8 +402,8 @@
    "cls": "c7",
    "name": "Totem",
    "desc": "Totem of Undying save without the item. Cooldown 28 min at rank 1, 21 at rank 5, 14.5 at rank 10.",
-   "x": 541.4,
-   "y": 639.0,
+   "x": 559.8,
+   "y": 628.5,
    "at3d": [
     -144.1,
     -81.2,
@@ -444,8 +444,8 @@
    "cls": "c8",
    "name": "Sprint Speed",
    "desc": "Sprinting is 5% faster per rank",
-   "x": 215.4,
-   "y": 646.1,
+   "x": 241.7,
+   "y": 640.0,
    "at3d": [
     131.1,
     -145.8,
@@ -468,12 +468,12 @@
    "tier": 3
   },
   {
-   "id": "sprint-hunger",
+   "id": "cooking-time",
    "cls": "c8",
-   "name": "Sprint Hunger",
-   "desc": "Sprinting costs 10% less hunger per rank, compounding (65% less at rank 10).",
-   "x": 267.5,
-   "y": 532.4,
+   "name": "Eating Speed",
+   "desc": "Eating and drinking (food, potions, milk) take 80% of the time at rank 1, 25% at rank 10.",
+   "x": 273.6,
+   "y": 529.2,
    "at3d": [
     87.6,
     -103.6,
@@ -486,8 +486,8 @@
    "cls": "c8",
    "name": "Wind Resistance",
    "desc": "Wind pushes you 10% less per rank, compounding, and the End's cold freezes you 10% less per rank.",
-   "x": 298.6,
-   "y": 652.2,
+   "x": 296.7,
+   "y": 596.6,
    "at3d": [
     182.3,
     -47.7,
@@ -500,8 +500,8 @@
    "cls": "c8",
    "name": "Haste",
    "desc": "+20% mining speed per rank.",
-   "x": 327.2,
-   "y": 557.5,
+   "x": 353.8,
+   "y": 565.0,
    "at3d": [
     121.3,
     -63.0,
@@ -682,8 +682,8 @@
    "cls": "c7",
    "name": "Healing",
    "desc": "Heal half a heart every 1 min at rank 1, every 5 s at rank 10 and every second at rank 20. Past that, 7.5% faster each rank, and once that reaches half a second the heal doubles instead.",
-   "x": 601.0,
-   "y": 582.6,
+   "x": 597.6,
+   "y": 576.8,
    "at3d": [
     -41.6,
     -175.6,
@@ -692,26 +692,12 @@
    "tier": 3
   },
   {
-   "id": "cooking-time",
-   "cls": "c6",
-   "name": "Eating Speed",
-   "desc": "Eating and drinking (food, potions, milk) take 80% of the time at rank 1, 25% at rank 10.",
-   "x": 446.0,
-   "y": 639.8,
-   "at3d": [
-    121.1,
-    -0.1,
-    -87.1
-   ],
-   "tier": 2
-  },
-  {
    "id": "cook-time",
    "cls": "c6",
    "name": "Cooking Time",
    "desc": "Furnaces, smokers, blast furnaces and campfires you use cook in 80% of the time at rank 1, 25% at rank 10.",
-   "x": 431.5,
-   "y": 576.1,
+   "x": 429.9,
+   "y": 603.8,
    "at3d": [
     126.0,
     -0.1,
@@ -1000,7 +986,7 @@
    "oneWay": false
   },
   {
-   "a": "sprint-hunger",
+   "a": "cooking-time",
    "b": "sprint-speed",
    "kind": "req",
    "oneWay": false
@@ -1027,12 +1013,6 @@
    "a": "wind-resistance",
    "b": "haste",
    "kind": "req",
-   "oneWay": false
-  },
-  {
-   "a": "hunger",
-   "b": "sprint-hunger",
-   "kind": "cross",
    "oneWay": false
   },
   {
@@ -1204,12 +1184,6 @@
    "oneWay": true
   },
   {
-   "a": "hunger",
-   "b": "cooking-time",
-   "kind": "req",
-   "oneWay": true
-  },
-  {
    "a": "aura",
    "b": "share-hearts",
    "kind": "req",
@@ -1235,13 +1209,13 @@
   },
   {
    "a": "speed",
-   "b": "sprint-hunger",
+   "b": "cooking-time",
    "kind": "req",
    "oneWay": true
   },
   {
    "a": "sprint-jump",
-   "b": "sprint-hunger",
+   "b": "cooking-time",
    "kind": "req",
    "oneWay": true
   },
@@ -1462,12 +1436,6 @@
    "oneWay": false
   },
   {
-   "a": "cooking-time",
-   "b": "sprint-hunger",
-   "kind": "cross",
-   "oneWay": false
-  },
-  {
    "a": "healing",
    "b": "cooking-time",
    "kind": "cross",
@@ -1486,12 +1454,6 @@
    "oneWay": true
   },
   {
-   "a": "cook-time",
-   "b": "haste",
-   "kind": "cross",
-   "oneWay": false
-  },
-  {
    "a": "health",
    "b": "cook-time",
    "kind": "cross",
@@ -1506,6 +1468,12 @@
   {
    "a": "cook-time",
    "b": "cooking-time",
+   "kind": "cross",
+   "oneWay": true
+  },
+  {
+   "a": "healing",
+   "b": "cook-time",
    "kind": "req",
    "oneWay": true
   }

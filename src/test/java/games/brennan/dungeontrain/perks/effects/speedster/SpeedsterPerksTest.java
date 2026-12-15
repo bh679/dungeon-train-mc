@@ -16,7 +16,7 @@ final class SpeedsterPerksTest {
     void rankZeroIsVanilla() {
         for (int r : new int[] {0, -1, -7}) {
             assertEquals(1.0, SpeedsterPerks.hasteMultiplier(r), EPS);
-            assertEquals(1.0, SpeedsterPerks.sprintHungerFactor(r), EPS);
+            assertEquals(1.0, SpeedsterPerks.eatShare(r), EPS);
             assertEquals(0.0, SpeedsterPerks.sprintSpeedBonus(r), EPS);
             assertEquals(0.0, SpeedsterPerks.sprintJumpImpulse(r), EPS);
             assertEquals(1.0, SpeedsterPerks.windFactor(r), EPS);
@@ -28,15 +28,6 @@ final class SpeedsterPerksTest {
     void haste() {
         assertEquals(1.2, SpeedsterPerks.hasteMultiplier(1), EPS);
         assertEquals(1.6, SpeedsterPerks.hasteMultiplier(3), EPS);
-    }
-
-    @Test
-    @DisplayName("Sprint Hunger: x0.9 per rank, never free")
-    void sprintHunger() {
-        assertEquals(0.90, SpeedsterPerks.sprintHungerFactor(1), EPS);
-        assertEquals(0.81, SpeedsterPerks.sprintHungerFactor(2), EPS);
-        assertEquals(0.729, SpeedsterPerks.sprintHungerFactor(3), EPS);
-        assertTrue(SpeedsterPerks.sprintHungerFactor(50) > 0.0);
     }
 
     @Test
@@ -64,5 +55,20 @@ final class SpeedsterPerksTest {
         assertEquals(0.81, SpeedsterPerks.windFactor(2), EPS);
         assertEquals(Math.pow(0.9, 10), SpeedsterPerks.windFactor(10), EPS);
         assertTrue(SpeedsterPerks.windFactor(40) > 0.0);
+    }
+
+    @Test
+    @DisplayName("Eating Speed: 80% at rank 1, each rank keeps 88% of the last, no floor, never below one tick")
+    void eatTicks() {
+        assertEquals(200, SpeedsterPerks.eatTicks(200, 0));
+        assertEquals(160, SpeedsterPerks.eatTicks(200, 1));
+        assertEquals(141, SpeedsterPerks.eatTicks(200, 2));  // 70.4%
+        assertEquals(124, SpeedsterPerks.eatTicks(200, 3));  // 62%
+        assertEquals(50, SpeedsterPerks.eatTicks(200, 10), 1); // about 25%
+        assertTrue(SpeedsterPerks.eatTicks(200, 20) < SpeedsterPerks.eatTicks(200, 10), "keeps shrinking");
+        assertEquals(1, SpeedsterPerks.eatTicks(1, 3));
+        assertEquals(0, SpeedsterPerks.eatTicks(0, 3));
+        for (int r = 2; r < 60; r++) assertTrue(SpeedsterPerks.eatShare(r) < SpeedsterPerks.eatShare(r - 1));
+        assertTrue(SpeedsterPerks.eatShare(200) > 0);
     }
 }

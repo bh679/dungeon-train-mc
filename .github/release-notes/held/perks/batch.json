@@ -179,6 +179,7 @@
     3351,
     3353,
     3354,
+    3362,
     3356,
     3358,
     3360,
@@ -187,7 +188,8 @@
     3365,
     3366,
     3367,
-    3368
+    3368,
+    3371
   ],
   "entries": [
     "alchemist-perks",
@@ -366,6 +368,7 @@
     "tribute-room-leave-asks-twice",
     "persuade-enemy-perk",
     "throwables-second-screen",
+    "throwables-outline-hover",
     "first-death-page-back-to-perks",
     "perks-classes-heading-toggles-all",
     "tribute-room-settings-advancement",
@@ -374,6 +377,7 @@
     "throwables-clay-brick-skull",
     "convert-mob-no-teleport",
     "tribute-room-always-both-chests",
-    "throwables-screen-ender-pearl"
+    "throwables-screen-ender-pearl",
+    "eating-speed-replaces-sprint-hunger"
   ]
 }
