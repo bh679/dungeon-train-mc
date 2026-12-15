@@ -172,7 +172,8 @@
     3334,
     3335,
     3337,
-    3338
+    3338,
+    3341
   ],
   "entries": [
     "alchemist-perks",
@@ -343,6 +344,7 @@
     "cooking-time-returns",
     "perks-hint-says-unlock",
     "perk-balance-pass",
-    "convert-cooldown-curve-spare-drops"
+    "convert-cooldown-curve-spare-drops",
+    "village-hero-discount-curve"
   ]
 }

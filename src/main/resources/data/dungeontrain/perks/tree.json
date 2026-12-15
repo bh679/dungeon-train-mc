@@ -667,7 +667,7 @@
    "id": "reduced-reduction",
    "cls": "c4",
    "name": "Village Hero",
-   "desc": "One trade per rank at each villager is cheaper: 10% off at rank 1, 15% at 2, 17.5% at 3, 19.5% at 4, 21% at 5, then 1% more per rank, up to 50%.",
+   "desc": "One trade per rank at each villager is cheaper: 10% off at rank 1, 20% at 5, 31% at 10, easing towards 80%.",
    "x": 235.1,
    "y": 293.9,
    "at3d": [

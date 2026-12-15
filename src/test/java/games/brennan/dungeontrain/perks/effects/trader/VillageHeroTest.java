@@ -3,25 +3,29 @@ package games.brennan.dungeontrain.perks.effects.trader;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class VillageHeroTest {
 
     @Test
-    void discountFollowsBrennansLadderThenClimbsAPercentAPoint() {
+    void discountStartsAtTenPercentAndCurves() {
         assertEquals(0.0, VillageHero.discount(0));
-        assertEquals(0.10, VillageHero.discount(1), 1e-9);
-        assertEquals(0.15, VillageHero.discount(2), 1e-9);
-        assertEquals(0.175, VillageHero.discount(3), 1e-9);
-        assertEquals(0.195, VillageHero.discount(4), 1e-9);
-        assertEquals(0.21, VillageHero.discount(5), 1e-9);
-        assertEquals(0.22, VillageHero.discount(6), 1e-9);
-        assertEquals(0.26, VillageHero.discount(10), 1e-9);
+        assertEquals(0.100, VillageHero.discount(1), 5e-4);
+        assertEquals(0.128, VillageHero.discount(2), 5e-4);
+        assertEquals(0.155, VillageHero.discount(3), 5e-4);
+        assertEquals(0.205, VillageHero.discount(5), 5e-4);
+        assertEquals(0.315, VillageHero.discount(10), 5e-4);
+        assertEquals(0.478, VillageHero.discount(20), 5e-4);
+        assertEquals(0.705, VillageHero.discount(50), 5e-4);
+        assertEquals(0.788, VillageHero.discount(100), 5e-4);
     }
 
     @Test
-    void discountStopsAtHalf() {
-        assertEquals(0.50, VillageHero.discount(34), 1e-9);
-        assertEquals(0.50, VillageHero.discount(500), 1e-9);
+    void discountAlwaysRisesAndStaysUnderEightyPercent() {
+        for (int r = 1; r <= 300; r++) {
+            assertTrue(VillageHero.discount(r + 1) > VillageHero.discount(r), "rank " + r);
+            assertTrue(VillageHero.discount(r) < VillageHero.DISCOUNT_LIMIT, "rank " + r);
+        }
     }
 
     @Test
