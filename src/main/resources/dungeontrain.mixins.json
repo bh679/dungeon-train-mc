@@ -416,6 +416,8 @@
     "client.ChatComponentAccessor",
     "client.BookEditScreenInvoker",
     "client.GuiHalfHeartContainerMixin",
+    "client.GuiThrowableOutlineMixin",
+    "client.AbstractContainerScreenThrowableOutlineMixin",
     "client.ClientLevelForcedAirMarkerMixin"
   ],
   "server": [
