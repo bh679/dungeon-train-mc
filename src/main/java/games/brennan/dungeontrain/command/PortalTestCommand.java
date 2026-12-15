@@ -467,8 +467,10 @@ public final class PortalTestCommand {
                 }
                 if (tributeRoom) {
                     games.brennan.dungeontrain.portal.tribute.TributeRoomFloor.lay(overworld, roomOrigin, roomSize);
-                    games.brennan.dungeontrain.portal.tribute.TributeTvButton.place(overworld,
-                        net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(roomOrigin, roomOrigin.offset(roomSize.getX() - 1, roomSize.getY() - 1, roomSize.getZ() - 1)));
+                    net.minecraft.world.level.levelgen.structure.BoundingBox room = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(
+                        roomOrigin, roomOrigin.offset(roomSize.getX() - 1, roomSize.getY() - 1, roomSize.getZ() - 1));
+                    games.brennan.dungeontrain.portal.tribute.TributeTvButton.place(overworld, room);
+                    games.brennan.dungeontrain.tribute.TributeRoomChests.ensure(overworld, room, dims);
                 }
                 if (tributeBlob != null) {
                     games.brennan.dungeontrain.portal.tribute.TributeRoomHeads.dress(
