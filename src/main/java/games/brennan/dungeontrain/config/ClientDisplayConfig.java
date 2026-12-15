@@ -348,6 +348,8 @@ public final class ClientDisplayConfig {
     public static final ModConfigSpec.BooleanValue BOOK_COPY_BUTTON;
     /** Your own pets can't be hurt by you — see {@code OwnPetProtectionEvents}. */
     public static final ModConfigSpec.BooleanValue PROTECT_OWN_PETS;
+    /** The wait on the red buttons that end a run or lose items. See {@link #isConfirmCountdowns()}. */
+    public static final ModConfigSpec.BooleanValue CONFIRM_COUNTDOWNS;
     /** Chat line when a new Dungeon Train release lands mid-session — see {@code LiveUpdateNotice}. */
     public static final ModConfigSpec.BooleanValue UPDATE_NOTICE_CHAT;
     public static final ModConfigSpec.BooleanValue EVENT_REMINDERS;
@@ -535,6 +537,7 @@ public final class ClientDisplayConfig {
         BOOK_AUTHOR_BURN_CHAT = pair.getLeft().bookAuthorBurnChat;
         BOOK_COPY_BUTTON = pair.getLeft().bookCopyButton;
         PROTECT_OWN_PETS = pair.getLeft().protectOwnPets;
+        CONFIRM_COUNTDOWNS = pair.getLeft().confirmCountdowns;
         UPDATE_NOTICE_CHAT = pair.getLeft().updateNoticeChat;
         EVENT_REMINDERS = pair.getLeft().eventReminders;
         LOW_MEMORY_NOTICE_CHAT = pair.getLeft().lowMemoryNoticeChat;
@@ -1039,6 +1042,13 @@ public final class ClientDisplayConfig {
                 .define("protectOwnPets", true);
         b.pop();
 
+        b.push("confirmations");
+        ModConfigSpec.BooleanValue confirmCountdowns = b
+                .comment("Make the red buttons that end your run or lose your items (Step off and die, Lose it all and board)",
+                         "count down before they work. Toggle in-game via Options > Dungeon Train > General. On by default.")
+                .define("countdowns", true);
+        b.pop();
+
         b.push("updates");
         ModConfigSpec.BooleanValue updateNoticeChat = b
                 .comment("Print a chat line when a new Dungeon Train version is released while you are playing,",
@@ -1145,7 +1155,7 @@ public final class ClientDisplayConfig {
                 npsRecommendedHigh, motyNominated, motyVoted, motyModNominated, motyModVoted,
                 politicalFilter, contentMode, devChatEnabled, publicPosts, customContentPreference,
                 customContentLastAnswer,
-                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, updateNoticeChat, eventReminders,
+                configDeviationAcknowledged, dpiBypassWarningOptedOut, bookAuthorBurnChat, bookCopyButton, protectOwnPets, confirmCountdowns, updateNoticeChat, eventReminders,
                 lowMemoryNoticeChat, javaRceWarningDismissedFor, discordRichPresence, devHud, hideOtherAdvancementTabs, hideOtherAdvancementCards,
                 starLayout, perkEffects, perkEffectsEach,
                 commandMenuSpace, templateBlocksMenuSpace, containerContentsMenuSpace, lootPercentMode,
@@ -1640,6 +1650,20 @@ public final class ClientDisplayConfig {
         PROTECT_OWN_PETS.set(value);
         PROTECT_OWN_PETS.save();
         PetProtectionSyncClient.syncNow();
+    }
+
+    /**
+     * Do the red buttons of the "Step off the train?" and "Board a new train?" screens count down before
+     * they work? On by default. Toggled from Options &gt; Dungeon Train &gt; General.
+     */
+    public static boolean isConfirmCountdowns() {
+        return !isLoaded() || CONFIRM_COUNTDOWNS.get();
+    }
+
+    public static void setConfirmCountdowns(boolean value) {
+        if (!isLoaded()) return;
+        CONFIRM_COUNTDOWNS.set(value);
+        CONFIRM_COUNTDOWNS.save();
     }
 
     public static boolean isUpdateNoticeChatEnabled() {
@@ -2710,6 +2734,7 @@ public final class ClientDisplayConfig {
             ModConfigSpec.BooleanValue bookAuthorBurnChat,
             ModConfigSpec.BooleanValue bookCopyButton,
             ModConfigSpec.BooleanValue protectOwnPets,
+            ModConfigSpec.BooleanValue confirmCountdowns,
             ModConfigSpec.BooleanValue updateNoticeChat,
             ModConfigSpec.BooleanValue eventReminders,
             ModConfigSpec.BooleanValue lowMemoryNoticeChat,

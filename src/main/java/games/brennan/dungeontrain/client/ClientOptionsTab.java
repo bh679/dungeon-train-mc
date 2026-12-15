@@ -121,6 +121,8 @@ public enum ClientOptionsTab {
         BOOK_AUTHOR_CHAT("gui.dungeontrain.options.book_author_chat"),
         /** Your own pets can't be hurt by you — see {@code OwnPetProtectionEvents}. */
         PROTECT_OWN_PETS("gui.dungeontrain.options.protect_own_pets"),
+        /** The wait on the red buttons that end a run or lose items. */
+        CONFIRM_COUNTDOWNS("gui.dungeontrain.options.confirm_countdowns"),
         /** "Dungeon Train X is out" chat line when a release lands mid-session. */
         UPDATE_NOTICE_CHAT("gui.dungeontrain.options.update_notice_chat"),
         /** Chat countdown before community events — see {@code EventCountdownTicker}. Synced to the server. */
@@ -445,6 +447,7 @@ public enum ClientOptionsTab {
                 rows.add(Row.UPDATE_NOTICE_CHAT);
                 rows.add(Row.EVENT_REMINDERS);
                 rows.add(Row.PROTECT_OWN_PETS);
+                rows.add(Row.CONFIRM_COUNTDOWNS);
                 rows.add(Row.MENU_BACKDROP);
                 // Beside the other cinematic switch: saving the death cinematic as a video (opt-in).
                 // Before it, so the dev-only Dev HUD keeps following the cinematic hotkey.

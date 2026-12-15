@@ -57,6 +57,7 @@ final class ClientOptionsIcons {
             case POLITICAL_FILTER -> Icon.item(Items.BARRIER);
             case BOOK_AUTHOR_CHAT -> Icon.item(Items.BOOK);
             case PROTECT_OWN_PETS -> Icon.item(Items.BONE);
+            case CONFIRM_COUNTDOWNS -> Icon.item(Items.LEATHER_BOOTS);
             case UPDATE_NOTICE_CHAT -> NEWS;
             case EVENT_REMINDERS -> Icon.item(Items.BELL);
             case LOW_MEMORY_NOTICE_CHAT -> Icon.item(Items.REDSTONE);

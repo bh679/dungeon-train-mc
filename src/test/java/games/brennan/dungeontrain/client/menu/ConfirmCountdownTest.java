@@ -26,15 +26,22 @@ class ConfirmCountdownTest {
 
     @Test
     void theWaitIsTheScreensToSet() {
-        ConfirmCountdown c = new ConfirmCountdown(T0, 5_000L);
-        assertEquals(5, c.secondsLeft(T0));
-        assertFalse(c.press(T0 + 4_999));
-        assertTrue(c.press(T0 + 5_000));
+        ConfirmCountdown c = new ConfirmCountdown(T0, 3_000L);
+        assertEquals(3, c.secondsLeft(T0));
+        assertFalse(c.press(T0 + 2_999));
+        assertTrue(c.press(T0 + 3_000));
     }
 
     @Test
-    void fivePressesAlsoShortenAFiveSecondWait() {
-        ConfirmCountdown c = new ConfirmCountdown(T0, 5_000L);
+    void noWaitConfirmsOnTheFirstPress() {
+        ConfirmCountdown c = new ConfirmCountdown(T0, 0L);
+        assertEquals(0, c.secondsLeft(T0));
+        assertTrue(c.press(T0));
+    }
+
+    @Test
+    void fivePressesAlsoShortenAThreeSecondWait() {
+        ConfirmCountdown c = new ConfirmCountdown(T0, 3_000L);
         press(c, 5, T0 + 500);
         assertFalse(c.isReady(T0 + 1_499));
         assertTrue(c.isReady(T0 + 1_500));
