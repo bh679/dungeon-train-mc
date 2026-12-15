@@ -1,0 +1,17 @@
+{
+  "id": "rest-in-dimensional-carriages",
+  "version": "0.2421.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train"
+  ],
+  "title": "Rest in dimensional carriages",
+  "summary": "Beds and respawn anchors in dimensional carriages now let you save and quit, then pick up your run later, just like those on the rest of the train.",
+  "highlights": [],
+  "pr": 3345,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
