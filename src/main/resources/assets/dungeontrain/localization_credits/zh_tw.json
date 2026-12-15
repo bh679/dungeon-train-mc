@@ -2,8 +2,8 @@
   "locale": "zh_tw",
   "name": "AI 未經人工審閱",
   "human_reviewed": false,
-  "total_keys": 7216,
-  "ai_authored": 7205,
-  "ai_unreviewed": 7202,
-  "counted_keys": 5141
+  "total_keys": 7229,
+  "ai_authored": 7218,
+  "ai_unreviewed": 7215,
+  "counted_keys": 5154
 }

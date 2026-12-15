@@ -233,7 +233,7 @@
    "id": "persuade-enemy",
    "cls": "c4",
    "name": "Persuade Enemy",
-   "desc": "Neutral mobs (piglins, endermen, zombie piglins) ignore you unless attacked.\n\nMobs can be persuaded to stop attacking with gifts",
+   "desc": "Give an enemy something it likes to distract it.",
    "x": 292.7,
    "y": 244.0,
    "at3d": [
