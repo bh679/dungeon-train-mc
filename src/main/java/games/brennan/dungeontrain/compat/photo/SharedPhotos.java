@@ -71,6 +71,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.IntConsumer;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -155,6 +156,8 @@ public final class SharedPhotos {
     static final long HELD_MAX_AGE_MS = 60 * 60 * 1000L;
     static final int POOL_FETCH_LIMIT = 10;
     private static final int POOL_MAX = 40;
+    /** Unopened chest photos kept for frames; each holds its decoded image, so as many as the pool. */
+    private static final int UNOPENED_MAX = POOL_MAX;
     /** How many handed-out or opened photo ids this server remembers, so it never asks for them again. */
     private static final int SPENT_MAX = 300;
     static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
@@ -181,7 +184,14 @@ public final class SharedPhotos {
     private static final List<Integer> spent = new ArrayList<>();
     /** Found photos a player has already been greeted for, by relay id. Server thread only. */
     private static final Map<UUID, Set<Integer>> greeted = new HashMap<>();
-    /** When each pool photo was last hung in a frame, as a {@link #hangCount} stamp. Server thread only. */
+    /**
+     * Photos chest loot took from the pool that nobody has opened yet, oldest first. Frames hang these
+     * while the pool is empty: the relay hands a game few photos per window and a chest takes one as it
+     * is stamped, looked in or not. Written only under {@link #UNOPENED_LOCK}.
+     */
+    private static volatile List<PoolPhoto> unopened = List.of();
+    private static final Object UNOPENED_LOCK = new Object();
+    /** When each photo was last hung in a frame, as a {@link #hangCount} stamp. Server thread only. */
     private static final Map<Integer, Long> hungAt = new HashMap<>();
     private static long hangCount;
     private static final AtomicBoolean fetchInFlight = new AtomicBoolean();
@@ -561,6 +571,7 @@ public final class SharedPhotos {
     private static void recordView(ServerPlayer player, int photoId) {
         ModAdvancementTriggers.GAMEPLAY_ACTION.get().trigger(player, EnchiridionAdvancements.VIEWED_FOUND_PHOTO);
         markSpent(photoId);
+        updateUnopened(photos -> PoolSelection.without(photos, Set.of(photoId)));
         player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).incrementPhotosViewed();
         RelayOutbox.get().enqueue(VIEW_PATH, action(player, photoId).toString(), player.getUUID());
     }
@@ -713,6 +724,16 @@ public final class SharedPhotos {
         pool = pool.stream().filter(photo -> photo.id() != photoId).toList();
     }
 
+    private static void updateUnopened(UnaryOperator<List<PoolPhoto>> change) {
+        synchronized (UNOPENED_LOCK) { unopened = change.apply(unopened); }
+    }
+
+    /** Drop unopened chest photos grown stale, or never checked against someone now {@code online}. */
+    private static void pruneUnopened(long now, Set<String> online) {
+        // No spent ids: every one of these is spent already, which is why it is here.
+        updateUnopened(photos -> PoolSelection.prune(photos, now, HELD_MAX_AGE_MS, online, List.of()));
+    }
+
     private static List<Integer> spentIds() {
         synchronized (spent) { return List.copyOf(spent); }
     }
@@ -745,6 +766,7 @@ public final class SharedPhotos {
         Set<String> online = new HashSet<>(onlineUuids(player.getServer()));
         online.add(bare(player.getUUID()));
         pool = PoolSelection.prune(pool, System.currentTimeMillis(), HELD_MAX_AGE_MS, online, spentIds());
+        pruneUnopened(System.currentTimeMillis(), online);
         ticksUntilRefresh = Math.min(ticksUntilRefresh, JOIN_REFRESH_DELAY_TICKS);
     }
 
@@ -757,6 +779,7 @@ public final class SharedPhotos {
     public static void onServerStopped(ServerStoppedEvent event) {
         pendingUploads = List.of();
         pool = List.of();
+        updateUnopened(photos -> List.of());
         relayTotal = -1;
         greeted.clear();
         synchronized (spent) { spent.clear(); }
@@ -772,6 +795,7 @@ public final class SharedPhotos {
         Set<String> online = onlineUuids(server);
         List<PoolPhoto> held = PoolSelection.prune(pool, now, HELD_MAX_AGE_MS, online, spentIds());
         pool = held;
+        pruneUnopened(now, online);
         String base = DungeonTrain.relayBaseUrl();
         StringBuilder url = new StringBuilder(base).append("/photos/pool?limit=").append(POOL_FETCH_LIMIT);
         // Who is here, so the relay can skip what they have already opened and lead with their own tributed photos.
@@ -813,6 +837,8 @@ public final class SharedPhotos {
                         if (!drop.isEmpty()) LOGGER.debug("[DungeonTrain] Dropping {} photo(s) no longer kid-safe.", drop.size());
                         pool = PoolSelection.merge(PoolSelection.without(pool, drop), PoolSelection.without(vetted, drop),
                                 spentIds(), POOL_MAX, needCosts);
+                        // The relay judges these too: they are spent, so they went out in `exclude`.
+                        updateUnopened(photos -> PoolSelection.without(photos, drop));
                     });
                 });
     }
@@ -927,11 +953,11 @@ public final class SharedPhotos {
      * A pool photo picked by {@code seed} alone, left in the pool: no spend, no Favourite Author, and
      * no tributed-first preference. For a dimensional room's tiled copies, which re-stamp as the
      * window slides; spending there would drain the pool, and the tributed-first rule would hang the
-     * same photo in every copy frame.
+     * same photo in every copy frame. With the pool empty, an unopened chest photo ({@link #unopened}).
      */
     public static ItemStack pickFound(long seed) {
         if (!SharedBookGate.canDiscover()) return ItemStack.EMPTY;
-        List<PoolPhoto> photos = pool;
+        List<PoolPhoto> photos = PoolSelection.hangable(pool, unopened);
         if (photos.isEmpty()) return ItemStack.EMPTY;
         return stackFor(photos.get(pickIndex(seed, photos.size())), DungeonTrain.relayBaseUrl(), true);
     }
@@ -957,6 +983,7 @@ public final class SharedPhotos {
     private static ItemStack rollFoundFor(long seed, boolean spend, ServerPlayer near) {
         if (!SharedBookGate.canDiscover()) return ItemStack.EMPTY;
         PoolPhoto photo = near == null ? null : followedPick(seed, near);
+        boolean followed = photo != null;
         if (photo == null) {
             List<PoolPhoto> photos = pool;
             if (photos.isEmpty()) return ItemStack.EMPTY;
@@ -966,6 +993,10 @@ public final class SharedPhotos {
         ItemStack stack = stackFor(photo, DungeonTrain.relayBaseUrl(), true);
         if (spend && !stack.isEmpty()) {
             markSpent(photo.id());
+            if (!followed) {
+                PoolPhoto taken = photo;
+                updateUnopened(photos -> PoolSelection.remember(photos, taken, UNOPENED_MAX));
+            }
             if (near != null) FollowService.recordFound(near, photo.authorToken(), photo.author());
         }
         return stack;
@@ -973,13 +1004,16 @@ public final class SharedPhotos {
 
     /**
      * A found photo for a {@code random_playerphoto} frame resolved near {@code near} (null: nobody
-     * near), or {@link ItemStack#EMPTY} when the pool is empty.
+     * near), or {@link ItemStack#EMPTY} when there is none to show.
      *
      * <p>Unlike {@link #rollFound(long, ServerPlayer)} the pool's photo is <b>not</b> spent: a frame is
      * stamped ahead of the train whether or not anyone looks at it, and the relay hands a game only a
      * few photos per window, so spending one per frame emptied the pool within minutes and left every
      * later frame blank. The photo is spent when a player opens it ({@link #recordView}). Frames take
      * the photo hung longest ago ({@link PoolSelection#leastRecentlyHung}), so neighbours differ.</p>
+     *
+     * <p>With the pool empty (chest loot still spends from it), frames hang the photos chests took that
+     * nobody has opened yet ({@link #unopened}), so a frame waits only until the first photo arrives.</p>
      *
      * <p>Spent as before: a Favourite Author pick (its own source) and an owed tributed photo, which
      * the relay returns once and would otherwise hang in every frame.</p>
@@ -988,12 +1022,15 @@ public final class SharedPhotos {
         if (!SharedBookGate.canDiscover()) return ItemStack.EMPTY;
         PoolPhoto followed = near == null ? null : followedPick(seed, near);
         if (followed != null) return spendFor(followed, near);
-        List<PoolPhoto> photos = pool;
+        List<PoolPhoto> pooled = pool;
+        List<PoolPhoto> fromChests = unopened;
+        List<PoolPhoto> photos = PoolSelection.hangable(pooled, fromChests);
         if (photos.isEmpty()) return ItemStack.EMPTY;
         Optional<PoolPhoto> owed = photos.stream().filter(p -> !p.tributedBy().isBlank()).findFirst();
         if (owed.isPresent()) return spendFor(owed.get(), near);
         List<Integer> ids = photos.stream().map(PoolPhoto::id).toList();
-        hungAt.keySet().retainAll(new HashSet<>(ids));
+        hungAt.keySet().retainAll(Stream.concat(pooled.stream(), fromChests.stream())
+                .map(PoolPhoto::id).collect(Collectors.toSet()));
         PoolPhoto photo = photos.get(PoolSelection.leastRecentlyHung(ids, hungAt, seed));
         ItemStack stack = stackFor(photo, DungeonTrain.relayBaseUrl(), true);
         if (!stack.isEmpty()) {

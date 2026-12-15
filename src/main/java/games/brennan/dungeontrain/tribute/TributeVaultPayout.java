@@ -9,15 +9,18 @@ import java.util.Random;
  * next one would take the total trade value over the cap. Pure: stacks are described by their slot,
  * count and the value of one item, so the rule is unit-tested without a Minecraft bootstrap.
  *
- * <p>The cap is {@value #BASE_EMERALDS} emeralds plus one per {@value #CARRIAGES_PER_EMERALD}
- * carriages from spawn, doubled with a Trial Key (Brennan, 2026-12-09; the Tribute Key it replaced was removed 2026-12-14).</p>
+ * <p>The cap is {@value #BASE_EMERALDS} emeralds plus {@value #EMERALDS_PER_STEP} per
+ * {@value #CARRIAGES_PER_STEP} carriages from spawn (twice the first version, Brennan, 2026-12-15),
+ * doubled with a Trial Key (the Tribute Key it replaced was removed 2026-12-14).</p>
  */
 public final class TributeVaultPayout {
 
     /** The cap at spawn, in emeralds. */
-    static final int BASE_EMERALDS = 25;
-    /** One more emerald of cap for every this many carriages from spawn. */
-    static final int CARRIAGES_PER_EMERALD = 5;
+    static final int BASE_EMERALDS = 50;
+    /** The cap grows once for every this many carriages from spawn. */
+    static final int CARRIAGES_PER_STEP = 5;
+    /** How many emeralds each of those steps adds. */
+    static final int EMERALDS_PER_STEP = 2;
     /** A Trial Key multiplies the cap by this. */
     static final int KEY_MULTIPLIER = 2;
     /** Trade values are counted in sixteenths of an emerald. */
@@ -38,7 +41,7 @@ public final class TributeVaultPayout {
 
     /** The cap in sixteenths of an emerald for a vault {@code depth} carriages from spawn. */
     public static long capSixteenths(int depth, boolean keyed) {
-        long emeralds = BASE_EMERALDS + Math.max(0, depth) / CARRIAGES_PER_EMERALD;
+        long emeralds = BASE_EMERALDS + (long) (Math.max(0, depth) / CARRIAGES_PER_STEP) * EMERALDS_PER_STEP;
         return emeralds * SIXTEENTHS_PER_EMERALD * (keyed ? KEY_MULTIPLIER : 1);
     }
 

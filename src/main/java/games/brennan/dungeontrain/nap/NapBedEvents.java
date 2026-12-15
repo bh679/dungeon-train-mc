@@ -37,7 +37,7 @@ import java.util.UUID;
  *       ({@link Player#isSleepingLongEnough}), once per sleep.</li>
  * </ul>
  *
- * <p>Any bed on the train works, the train's own or one a player placed. Anchors offer their nap from
+ * <p>Any bed on the train works, in a dimensional carriage too, the train's own or one a player placed. Anchors offer their nap from
  * {@code RespawnAnchorBlockMixin}, Respawn Obelisks from {@link #onObeliskUse}.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
@@ -81,7 +81,7 @@ public final class NapBedEvents {
         if (!HostileBandBeds.obeliskWorks(level, pos)) {
             RespawnObelisks.explode(level, pos, state);
             result = InteractionResult.SUCCESS;
-        } else if (NapEligibility.trainSubLevelAt(level, pos) != null) {
+        } else if (NapTrainSpot.at(level, pos).onTrain()) {
             // Naps are train-only: off the train an obelisk takes no gems and offers nothing.
             result = useObelisk(event, level, player, pos, state);
         }

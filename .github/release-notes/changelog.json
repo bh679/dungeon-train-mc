@@ -46486,6 +46486,103 @@
       "released": true,
       "released_in": "v0.2419.0",
       "released_at": "2026-12-15T06:55:17Z"
+    },
+    {
+      "id": "something-secret-3341",
+      "version": "0.2420.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Around the bend",
+      "summary": "Something secret now bends where it used to run straight.",
+      "highlights": [],
+      "pr": 3341,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2420.0",
+      "released_at": "2026-12-15T08:46:24Z"
+    },
+    {
+      "id": "new-drop-dimensional-carriage",
+      "version": "0.2425.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train"
+      ],
+      "title": "New dimensional carriage",
+      "summary": "There's a new dimensional carriage to find, deep into your ride. Watch your step.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2425.0",
+      "released_at": "2026-12-15T09:37:05Z"
+    },
+    {
+      "id": "photo-frames-reuse-chest-photos",
+      "version": "0.2423.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community"
+      ],
+      "title": "Photo frame fix",
+      "summary": "Photo frames on the train no longer sit empty when there are no new photos to show.",
+      "highlights": [],
+      "pr": 3344,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2425.0",
+      "released_at": "2026-12-15T09:37:05Z"
+    },
+    {
+      "id": "rest-in-dimensional-carriages",
+      "version": "0.2424.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Rest in dimensional carriages",
+      "summary": "Beds and respawn anchors in dimensional carriages now let you save and quit, then pick up your run later, just like those on the rest of the train.",
+      "highlights": [],
+      "pr": 3345,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2425.0",
+      "released_at": "2026-12-15T09:37:05Z"
+    },
+    {
+      "id": "small-chest-fix",
+      "version": "0.2421.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Chest fix",
+      "summary": "A small chest fix.",
+      "highlights": [],
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2425.0",
+      "released_at": "2026-12-15T09:37:05Z"
+    },
+    {
+      "id": "something-secret-3342",
+      "version": "0.2422.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "No long goodbyes",
+      "summary": "Something secret now knows when it is time to leave.",
+      "highlights": [],
+      "pr": 3342,
+      "date": "2026-12-15",
+      "released": true,
+      "released_in": "v0.2425.0",
+      "released_at": "2026-12-15T09:37:05Z"
     }
   ]
 }

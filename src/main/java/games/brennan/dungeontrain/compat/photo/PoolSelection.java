@@ -258,6 +258,21 @@ final class PoolSelection {
 
     // ---- frames ---------------------------------------------------------------
 
+    /** What a frame may hang: the pool, or with that empty the {@code unopened} photos chests took from it. */
+    static List<PoolPhoto> hangable(List<PoolPhoto> pool, List<PoolPhoto> unopened) {
+        return pool.isEmpty() ? unopened : pool;
+    }
+
+    /**
+     * {@code unopened} with {@code taken} added last, the oldest giving way over {@code max}. An owed
+     * photo is never added: the relay returns it once, for its photographer to find once.
+     */
+    static List<PoolPhoto> remember(List<PoolPhoto> unopened, PoolPhoto taken, int max) {
+        if (taken.owed()) return unopened;
+        List<PoolPhoto> kept = Stream.concat(without(unopened, Set.of(taken.id())).stream(), Stream.of(taken)).toList();
+        return kept.size() <= max ? kept : List.copyOf(kept.subList(kept.size() - max, kept.size()));
+    }
+
     /**
      * Which of the pool's photos a frame hangs next: the one hung longest ago, a never-hung photo
      * first, ties picked by {@code seed}. Frames show pool photos without spending them, so this keeps
