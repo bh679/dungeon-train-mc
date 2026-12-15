@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.train;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.perks.effects.warlock.ConvertMobEvents;
 import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.sable.SableManagedShip;
 import games.brennan.dungeontrain.template.TemplateDecor;
@@ -53,7 +54,8 @@ import java.util.stream.Stream;
  *   <li><b>Bosses</b> — a wither posted into the community pool is a weapon, not a build.</li>
  *   <li><b>Passengers</b> as roots: a passenger is already written inside its vehicle's tag.</li>
  *   <li><b>Pets that are not sitting</b>: a standing pet belongs with its owner, not with the build.
- *       A pet told to sit stays in the carriage and drifts with it ({@link CarriagePets}).</li>
+ *       A pet told to sit stays in the carriage and drifts with it ({@link CarriagePets}). A mob
+ *       turned by Convert Mob follows its player too, so it is left out the same way.</li>
  * </ul>
  *
  * <h2>Identity</h2>
@@ -181,6 +183,7 @@ public final class CarriageEntitySnapshot {
         if (entity.isPassenger()) return false; // written inside its vehicle's tag instead
         if (EXCLUDED_TYPES.contains(typeId(entity))) return false;
         if (CarriagePets.isStandingPet(entity)) return false;
+        if (ConvertMobEvents.isConverted(entity)) return false; // following its player, not part of the build
         for (Entity part : entity.getSelfAndPassengers().toList()) {
             // A boat or minecart a player is sitting in takes the player with it if captured whole.
             if (part instanceof Player) return false;

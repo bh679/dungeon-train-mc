@@ -1,0 +1,16 @@
+{
+  "id": "dungeon-chest-slot-labels",
+  "version": "0.2440.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Dungeon Chest slot labels",
+  "summary": "Hover an empty slot in your Dungeon Chest to see what goes there.",
+  "highlights": [],
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
