@@ -185,6 +185,7 @@
     3364,
     3357,
     3365,
+    3366,
     3362
   ],
   "entries": [
@@ -370,6 +371,7 @@
     "convert-mob-follows-you",
     "throwables-pearl-swap-range",
     "throwables-clay-brick-skull",
+    "convert-mob-no-teleport",
     "throwables-outline-hover"
   ]
 }
