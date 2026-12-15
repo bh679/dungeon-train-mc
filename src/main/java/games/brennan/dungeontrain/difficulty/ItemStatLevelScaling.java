@@ -1,7 +1,9 @@
 package games.brennan.dungeontrain.difficulty;
 
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
 
 /**
  * Difficulty-driven flat bonus added to an item's <em>primary</em> AIS stat (attack
@@ -27,6 +29,9 @@ public final class ItemStatLevelScaling {
     /** How much of an item's vanilla max durability each tier adds to the highest max it can roll. */
     static final double MAX_DURABILITY_PER_LEVEL = 0.02;
 
+    /** The same for armour and shields: double. */
+    static final double MAX_DURABILITY_PER_LEVEL_PROTECTIVE = 2.0 * MAX_DURABILITY_PER_LEVEL;
+
     private ItemStatLevelScaling() {}
 
     /** Per-tier bonus rate for an item, by whether it is an axe. Pure. */
@@ -40,12 +45,20 @@ public final class ItemStatLevelScaling {
     }
 
     /**
-     * Highest max durability gear can roll at {@code difficultyTier}, as a multiple of vanilla — pass
-     * to {@code StatsModifier.applyMaxDurability(stack, rng, factor)}, which rolls uniformly between
-     * vanilla and it. Takes the same tier as {@link #primaryStatBonus}; {@code 1.0} at tier ≤ 0. Pure.
+     * Highest max durability {@code stack} can roll at {@code difficultyTier}, as a multiple of
+     * vanilla — pass to {@code StatsModifier.applyMaxDurability(stack, rng, factor)}, which rolls
+     * uniformly between vanilla and it. Takes the same tier as {@link #primaryStatBonus}. Armour and
+     * shields grow twice as fast as everything else.
      */
-    public static double maxDurabilityFactor(int difficultyTier) {
-        return 1.0 + MAX_DURABILITY_PER_LEVEL * Math.max(0, difficultyTier);
+    public static double maxDurabilityFactor(ItemStack stack, int difficultyTier) {
+        boolean protective = stack.getItem() instanceof ArmorItem || stack.getItem() instanceof ShieldItem;
+        return maxDurabilityFactor(protective, difficultyTier);
+    }
+
+    /** As above, by whether the item is armour or a shield; {@code 1.0} at tier ≤ 0. Pure. */
+    static double maxDurabilityFactor(boolean protective, int difficultyTier) {
+        double rate = protective ? MAX_DURABILITY_PER_LEVEL_PROTECTIVE : MAX_DURABILITY_PER_LEVEL;
+        return 1.0 + rate * Math.max(0, difficultyTier);
     }
 
     /**

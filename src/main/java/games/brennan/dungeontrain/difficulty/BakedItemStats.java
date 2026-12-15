@@ -201,7 +201,7 @@ public final class BakedItemStats {
         stack.set(DataComponents.MAX_DAMAGE, stack.getItem().components().get(DataComponents.MAX_DAMAGE));
         RandomSource rng = RandomSource.create(seedFor(worldSeed, pos, itemTag));
         StatsModifier.applyStats(stack, rng, ItemStatLevelScaling.primaryStatBonus(stack, tier));
-        StatsModifier.applyMaxDurability(stack, rng, ItemStatLevelScaling.maxDurabilityFactor(tier));
+        StatsModifier.applyMaxDurability(stack, rng, ItemStatLevelScaling.maxDurabilityFactor(stack, tier));
         Tag saved = stack.save(registries);
         return saved instanceof CompoundTag compound ? compound : itemTag;
     }

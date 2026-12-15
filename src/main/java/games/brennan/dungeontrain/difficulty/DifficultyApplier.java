@@ -347,7 +347,7 @@ public final class DifficultyApplier {
     private static void rollMaxDurability(ItemStack stack, RandomSource rng, int statTier,
                                           int tierIndex, boolean lucky) {
         StatsModifier.applyMaxDurability(stack, rng,
-            ItemStatLevelScaling.maxDurabilityFactor(lucky ? tierIndex : statTier));
+            ItemStatLevelScaling.maxDurabilityFactor(stack, lucky ? tierIndex : statTier));
     }
 
     private static float dropChance(boolean lucky) {

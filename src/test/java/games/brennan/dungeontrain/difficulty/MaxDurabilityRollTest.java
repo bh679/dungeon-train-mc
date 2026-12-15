@@ -31,7 +31,7 @@ final class MaxDurabilityRollTest {
     }
 
     private static void roll(ItemStack stack, RandomSource rng, int level) {
-        StatsModifier.applyMaxDurability(stack, rng, ItemStatLevelScaling.maxDurabilityFactor(level));
+        StatsModifier.applyMaxDurability(stack, rng, ItemStatLevelScaling.maxDurabilityFactor(stack, level));
     }
 
     @ParameterizedTest(name = "level {0}")
@@ -42,7 +42,7 @@ final class MaxDurabilityRollTest {
         for (Item item : List.of(Items.DIAMOND_SWORD, Items.IRON_CHESTPLATE, Items.BOW, Items.SHIELD,
                 Items.ELYTRA, Items.FISHING_ROD)) {
             int vanilla = new ItemStack(item).getMaxDamage();
-            int top = (int) Math.round(vanilla * ItemStatLevelScaling.maxDurabilityFactor(level));
+            int top = (int) Math.round(vanilla * ItemStatLevelScaling.maxDurabilityFactor(new ItemStack(item), level));
             int min = Integer.MAX_VALUE, max = 0;
             for (int i = 0; i < 4000; i++) {
                 ItemStack stack = new ItemStack(item);
@@ -53,6 +53,18 @@ final class MaxDurabilityRollTest {
             }
             assertTrue(min <= vanilla + (top - vanilla) / 20 + 1, item + " min " + min);
             assertTrue(max >= top - (top - vanilla) / 20 - 1, item + " max " + max);
+        }
+    }
+
+    @Test
+    @DisplayName("every armour piece and the shield use the double rate; weapons, tools and elytra don't")
+    void armourAndShieldsGrowTwiceAsFast() {
+        for (Item item : List.of(Items.LEATHER_HELMET, Items.IRON_CHESTPLATE, Items.DIAMOND_LEGGINGS,
+                Items.NETHERITE_BOOTS, Items.TURTLE_HELMET, Items.SHIELD)) {
+            assertEquals(3.0, ItemStatLevelScaling.maxDurabilityFactor(new ItemStack(item), 50), 1.0e-9, item.toString());
+        }
+        for (Item item : List.of(Items.DIAMOND_SWORD, Items.IRON_PICKAXE, Items.BOW, Items.ELYTRA, Items.FISHING_ROD)) {
+            assertEquals(2.0, ItemStatLevelScaling.maxDurabilityFactor(new ItemStack(item), 50), 1.0e-9, item.toString());
         }
     }
 

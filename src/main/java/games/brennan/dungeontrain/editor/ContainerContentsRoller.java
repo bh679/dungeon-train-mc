@@ -1407,7 +1407,7 @@ public final class ContainerContentsRoller {
         // After the random-durability roll above: AIS keeps that wear's percentage of the new max.
         StatsModifier.applyMaxDurability(stack,
             RandomSource.create(mix(localPos, worldSeed, carriageIndex, slot, SALT_MAX_DURABILITY)),
-            ItemStatLevelScaling.maxDurabilityFactor(diffTier));
+            ItemStatLevelScaling.maxDurabilityFactor(stack, diffTier));
 
         RandomSource dyeChanceRng = RandomSource.create(
             mix(localPos, worldSeed, carriageIndex, slot, SALT_DYE_CHANCE));
