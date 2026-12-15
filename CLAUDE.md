@@ -338,7 +338,8 @@ dev-only changes, minor cosmetic fixes. When in doubt, ask the user.
 
 ### Tag discipline
 
-Tags are created exclusively by `release.yml`. **Never run `git tag` or
+Tags are created exclusively by `release.yml`, at the start of the run, on the commit the jar is built
+from (removed again if no release follows). Merges that land mid-run aren't in the release. **Never run `git tag` or
 `git push origin v<x>` manually.** Orphan tags on the remote (tags without a
 corresponding GitHub release) are ignored — they exist for historical reasons
 and won't trigger anything.
@@ -489,6 +490,9 @@ loads (Advancement Plaques needs Iceberg).
   or "UNKNOWN" warning is NOT a rejection, so don't re-upload. A rejection after the 300 min goes
   unnoticed. (Until Oct 2026 `release.yml` polled for
   30 min itself, which was ~30 of every release's ~34 minutes.)
+- **Modrinth mod upload failed?** `release.yml` goes red at its last step ("Check the Modrinth upload").
+  Recover with `gh workflow run reupload-modrinth.yml -f tag=v<version>`, `-f dry_run=true` first: it uploads
+  the release's jar to Modrinth only, pins its dependencies and publishes the Modrinth modpack.
 - Both publish scripts retry transient 5xx/transport failures via
   `scripts/modpack/lib/upload-retry.sh` (never 4xx — a bad payload stays bad).
 - Manual test: `gh workflow run release-modpack.yml --ref <branch> -f tag=v<ver>
