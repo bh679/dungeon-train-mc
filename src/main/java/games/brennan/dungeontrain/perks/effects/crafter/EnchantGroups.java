@@ -31,6 +31,14 @@ public final class EnchantGroups {
 
     private EnchantGroups() {}
 
+    /** The enchantments in {@code group} (0 = first) that this game has, in the tag's order. */
+    public static List<Holder<Enchantment>> members(RegistryAccess access, int group) {
+        return access.registry(Registries.ENCHANTMENT)
+            .flatMap(r -> r.getTag(TAGS.get(group)))
+            .map(set -> set.stream().toList())
+            .orElse(List.of());
+    }
+
     /** The group (0 = first) the enchantment is in, or -1 when it is in none. */
     public static int indexOf(Holder<Enchantment> enchantment) {
         for (int i = 0; i < TAGS.size(); i++) {

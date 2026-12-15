@@ -224,6 +224,7 @@
     "AbstractArrowFlameMixin",
     "RapierPipelineNoSyncLoadMixin",
     "RapierPipelineBlockChangeNoLoadMixin",
+    "RapierPipelineTracksideFilterMixin",
     "RapierNativeLockedDllMixin",
     "FluidInteractionNoLoadMixin",
     "SableBlockChangeGuardMixin",

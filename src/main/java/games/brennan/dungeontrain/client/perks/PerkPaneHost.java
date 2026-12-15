@@ -62,9 +62,9 @@ final class PerkPaneHost {
 
     /** The open screen with its Back button, in the bar whose top is {@code top}. */
     void render(GuiGraphics g, Font font, PerkPane pane, String name, int colour, int x, int right, int top, int chipH, int pad,
-                int points, int a, double mx, double my) {
+                int points, boolean thisLife, int a, double mx, double my) {
         int backX = right - font.width(CommonComponents.GUI_BACK) - pad * 2;
         backHit = FollowingChip.draw(g, font, CommonComponents.GUI_BACK, backX, top + 3, right, chipH, pad, a, mx, my);
-        pane.render(g, font, name, colour, new PerkPane.Area(x, right, top, backX), points, a, mx, my);
+        pane.render(g, font, name, colour, new PerkPane.Area(x, right, top, backX, thisLife), points, a, mx, my);
     }
 }

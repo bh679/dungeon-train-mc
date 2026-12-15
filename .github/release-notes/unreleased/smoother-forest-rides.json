@@ -1,0 +1,19 @@
+{
+  "id": "smoother-forest-rides",
+  "version": "0.2449.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Smoother rides through forests",
+  "summary": "The train runs more smoothly where trees and hills crowd the track.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 3374,
+  "date": "2026-12-15",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
