@@ -27,7 +27,7 @@ public final class SpeedsterPerks {
     /** Sprint Hunger: sprint exhaustion is multiplied by this once per rank (never free). */
     public static final double SPRINT_HUNGER_KEEP_PER_RANK = 0.90;
     /** Sprint Speed: extra sprint speed per rank, on top of vanilla's +30% sprint modifier. */
-    public static final double SPRINT_SPEED_PER_RANK = 0.06;
+    public static final double SPRINT_SPEED_PER_RANK = 0.05;
     /** Sprint Jump: extra distance per rank, in blocks. */
     public static final double SPRINT_JUMP_BLOCKS_PER_RANK = 0.1;
     /**
@@ -64,7 +64,7 @@ public final class SpeedsterPerks {
         return Math.pow(SPRINT_HUNGER_KEEP_PER_RANK, clampRank(rank));
     }
 
-    /** Extra sprint speed as an ADD_MULTIPLIED_TOTAL amount: 0 at rank 0, 0.06 per rank. */
+    /** Extra sprint speed as an ADD_MULTIPLIED_TOTAL amount: 0 at rank 0, 0.05 per rank. */
     public static double sprintSpeedBonus(int rank) {
         return SPRINT_SPEED_PER_RANK * clampRank(rank);
     }

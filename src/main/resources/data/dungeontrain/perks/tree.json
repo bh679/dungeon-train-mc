@@ -443,7 +443,7 @@
    "id": "sprint-speed",
    "cls": "c8",
    "name": "Sprint Speed",
-   "desc": "Sprinting is 6% faster per rank",
+   "desc": "Sprinting is 5% faster per rank",
    "x": 215.4,
    "y": 646.1,
    "at3d": [
