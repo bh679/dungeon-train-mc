@@ -1,0 +1,15 @@
+{
+  "id": "fuller-world-reports",
+  "version": "0.2472.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Better world reports",
+  "summary": "Reports about how a world is set up now say a little more, which helps us find and fix problems.",
+  "highlights": [],
+  "date": "2026-12-16",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
