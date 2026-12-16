@@ -1,0 +1,15 @@
+{
+  "id": "keeps-its-word-3404",
+  "version": "0.2482.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "A secret that keeps its word",
+  "summary": "Something secret no longer changes more than you asked it to.",
+  "highlights": [],
+  "date": "2026-12-16",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
