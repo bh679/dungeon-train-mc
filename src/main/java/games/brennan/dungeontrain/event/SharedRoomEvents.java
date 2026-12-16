@@ -107,6 +107,10 @@ public final class SharedRoomEvents {
             SharedUploadFlow.saveFull(inst, captureOf(inst));
             return;
         }
+        if (inst.isDetached()) {
+            inst.drainPending(); // as a carriage: the relay still has its own copy
+            return;
+        }
         if (inst.hasPending()) {
             if (inst.isOnRelay()) {
                 SharedUploadFlow.flushDelta(inst, captureOf(inst), inst.drainPending(), false);
@@ -142,7 +146,8 @@ public final class SharedRoomEvents {
         SharedUploadFlow.submitFresh(inst, captureOf(inst),
                 new SharedUploadFlow.SubmitSpec(PoolLease.KIND_PORTAL_ROOM, inst.roomName,
                         inst.size.getX(), inst.size.getY(), inst.size.getZ()),
-                covered, ownerUuid, ownerName, inst.stageId(), mode);
+                covered, ownerUuid, ownerName, inst.stageId(), mode,
+                id -> SharedCarriageEvents.rememberUploaded(inst.level, id));
     }
 
     /**
