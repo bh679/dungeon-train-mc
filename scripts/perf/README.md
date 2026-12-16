@@ -81,7 +81,7 @@ previous line.
 | `avgTickMs` | server's mean tick time (vanilla's 100-tick average, all dimensions) |
 | `carriages` / `near` / `trains` | resident carriages, carriages near a player, trains |
 | `physMs` | mean native Rapier step per tick over the window (`PhysicsStepTimer`) |
-| `substeps` | live Sable substep setting (`PhysicsSubstepTuner`) |
+| `substeps` | Sable substeps this window ran with (`PhysicsSubstepTuner`). Up to v0.2461 it was the setting for the *next* window, so in older logs the window a switch landed in is mislabelled |
 | `blockChanges` | carriage-block edits that hit the voxel collider in the window |
 | `activeTracked` / `activeEntity` / `activeSettling` / `frozen` | why resident carriages are stepped, and how many are parked (`PhysicsFreezeController`, 0.1003.1+) |
 | `maxBodyLag` / `reparks` / `reanchors` | parked-body lag (blocks), re-parks and re-anchors in the window |
