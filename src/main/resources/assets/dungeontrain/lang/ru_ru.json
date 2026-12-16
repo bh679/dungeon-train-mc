@@ -1761,6 +1761,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "Сохранённый отчёт об ошибке отправлен.",
   "chat.dungeontrain.public_posts.death": "Ваша смерть в вагоне №%s попала в нашу историю в %s!",
   "chat.dungeontrain.public_posts.death.plain": "Ваша смерть попала в нашу историю в %s!",
+  "chat.dungeontrain.public_posts.reel": "Ваш стрим попал в наш ролик дня! Смотрите на: %s",
   "chat.dungeontrain.public_posts.photo": "Ваше фото «%s» попало в нашу историю в %s!",
   "chat.dungeontrain.public_posts.photo.plain": "Ваше фото попало в нашу историю в %s!",
   "chat.dungeontrain.public_posts.death.two": "Ваша смерть в вагоне №%s попала в наши истории в %s и %s!",

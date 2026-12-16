@@ -32,7 +32,7 @@ import java.util.concurrent.CompletableFuture;
  *       to Discord, which also covers someone else tributing their photo while they are offline. Sent on
  *       every login as well as on a change, so the relay always holds this player's real setting even if
  *       someone else wrote to it.</li>
- *   <li>{@code GET /public-posts/featured?uuid=} lists this player's stories that posted and that they
+ *   <li>{@code GET /public-posts/featured?reels=1&uuid=} lists this player's stories and Daily Reels that posted and that they
  *       have not been told about; {@code POST /public-posts/featured/ack {uuid, ids}} marks them told.</li>
  * </ul>
  *
@@ -65,6 +65,11 @@ public final class PublicPostsRelay {
         public boolean isDeath() {
             return "death".equals(kind);
         }
+
+        /** A Daily Reel with this player's stream in it. */
+        public boolean isReel() {
+            return "reel".equals(kind);
+        }
     }
 
     private PublicPostsRelay() {}
@@ -84,7 +89,7 @@ public final class PublicPostsRelay {
         String uuid = ownUuid();
         if (uuid == null || !ClientDisplayConfig.isPublicPosts()) return CompletableFuture.completedFuture(List.of());
         try {
-            HttpRequest req = HttpRequest.newBuilder(URI.create(RelayTarget.live() + FEATURED_PATH + "?uuid=" + uuid))
+            HttpRequest req = HttpRequest.newBuilder(URI.create(RelayTarget.live() + FEATURED_PATH + "?reels=1&uuid=" + uuid))
                 .timeout(REQUEST_TIMEOUT)
                 .GET()
                 .build();

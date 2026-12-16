@@ -1662,6 +1662,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "保存していたバグ報告を送信しました。",
   "chat.dungeontrain.public_posts.death": "%s号車での君の死が、私たちの%sストーリーに載ったよ！",
   "chat.dungeontrain.public_posts.death.plain": "君の死が私たちの%sストーリーに載ったよ！",
+  "chat.dungeontrain.public_posts.reel": "君の配信が今日のリールに登場したよ！ここで見られるよ：%s",
   "chat.dungeontrain.public_posts.photo": "君の写真「%s」が私たちの%sストーリーに載ったよ！",
   "chat.dungeontrain.public_posts.photo.plain": "君の写真が私たちの%sストーリーに載ったよ！",
   "chat.dungeontrain.public_posts.death.two": "%s号車での君の死が、私たちの%sと%sのストーリーに載ったよ！",

@@ -1961,6 +1961,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "Raportul tău de eroare salvat a fost trimis.",
   "chat.dungeontrain.public_posts.death": "Moartea ta la vagonul %s e în story-ul nostru de pe %s!",
   "chat.dungeontrain.public_posts.death.plain": "Moartea ta e în story-ul nostru de pe %s!",
+  "chat.dungeontrain.public_posts.reel": "Stream-ul tău e în Reel-ul nostru zilnic! Vezi-l pe: %s",
   "chat.dungeontrain.public_posts.photo": "Poza ta „%s” e în story-ul nostru de pe %s!",
   "chat.dungeontrain.public_posts.photo.plain": "Poza ta e în story-ul nostru de pe %s!",
   "chat.dungeontrain.public_posts.death.two": "Moartea ta la vagonul %s e în story-urile noastre de pe %s și %s!",
