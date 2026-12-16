@@ -131,7 +131,7 @@ public final class DebugCommand {
                 .then(Commands.literal("off").executes(ctx -> setTrackside(ctx.getSource(), false)))
                 .then(Commands.literal("status").executes(ctx -> tracksideStatus(ctx.getSource()))))
             // /dungeontrain debug substep-tuner <on|off|status> — toggles the adaptive Sable
-            // substepsPerTick tuner (2→1 on a real train, see PhysicsSubstepTuner). `off` restores
+            // substepsPerTick tuner (2→1 on a long or slow train, see PhysicsSubstepTuner). `off` restores
             // Sable's baseline next reconcile. Drives the Gate 2 matched-toggle A/B: same ride,
             // compare [mspt] physMs= and avgTickMs= at equal carriages= with it on vs off.
             // /dungeontrain debug ticktimers <on|off|status> — toggles TickPhaseClock, the per-phase
@@ -697,9 +697,10 @@ public final class DebugCommand {
 
     private static int substepTunerStatus(CommandSourceStack source) {
         source.sendSuccess(() -> Component.literal(String.format(
-            "[DungeonTrain] Substep-tuner %s — residents=%d substeps=%d (live overworld=%d)",
+            "[DungeonTrain] Substep-tuner %s — residents=%d physMs=%.1f substeps=%d reason=%s (live overworld=%d)",
             PhysicsSubstepTuner.ENABLED ? "ON" : "OFF",
-            PhysicsSubstepTuner.lastResidents(), PhysicsSubstepTuner.lastSubsteps(),
+            PhysicsSubstepTuner.lastResidents(), PhysicsSubstepTuner.lastPhysMs(),
+            PhysicsSubstepTuner.lastSubsteps(), PhysicsSubstepTuner.lastReason().name().toLowerCase(java.util.Locale.ROOT),
             PhysicsSubstepTuner.currentSubsteps(source.getServer().overworld()))), false);
         return 1;
     }

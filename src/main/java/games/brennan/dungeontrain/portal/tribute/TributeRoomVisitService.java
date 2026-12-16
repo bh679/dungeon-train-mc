@@ -107,6 +107,11 @@ public final class TributeRoomVisitService {
      */
     private static volatile int epoch;
 
+    /** Whether {@code player} logged back in to a visit whose room is not standing yet. */
+    public static boolean isResuming(UUID player) {
+        return RESUMING.containsKey(player);
+    }
+
     /**
      * Start standing {@code dead}'s room now, in the background, so the visit that follows the perks
      * menu opens at once. Idempotent per death. False when no room can stand (then {@link #begin} fails too).

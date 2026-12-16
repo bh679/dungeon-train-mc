@@ -9,7 +9,9 @@ import games.brennan.dungeontrain.train.SharedCarriagePool;
 import net.minecraft.core.BlockPos;
 import org.slf4j.Logger;
 
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.IntConsumer;
 
 /**
  * The relay round-trips a shared build makes, and what each answer does to the build's state —
@@ -66,11 +68,12 @@ public final class SharedUploadFlow {
      * Upload a fresh, changed build for the first time — one full submit. {@code drained} is the set
      * of pending positions the caller already took off the outbox (the full capture folds them in);
      * it is re-queued on a transport failure so nothing is lost. Deduped-without-a-token means the
-     * relay already holds an identical build leased elsewhere, and this one stays local.
+     * relay already holds an identical build leased elsewhere, and this one stays local. {@code onUploaded}
+     * is told the relay id, on the async callback thread.
      */
     public static void submitFresh(SharedBuild build, Capture capture, SubmitSpec spec,
                                    Set<BlockPos> drained, String ownerUuid, String ownerName,
-                                   String stage, String mode) {
+                                   String stage, String mode, IntConsumer onUploaded) {
         CapturedBlob blob = capture.full();
         if (blob == null) { build.reenqueue(drained); return; }
         if (blob.base64().length() > MAX_BLOB_CHARS) {
@@ -84,23 +87,37 @@ public final class SharedUploadFlow {
                         blob.text(), stage, mode, spec.kind(), spec.subKind(), build.nameId(), blob.photos())
                 .whenComplete((result, err) -> {
                     try {
-                        if (err == null && result != null && result.isPresent() && result.get().token() != null) {
-                            SharedCarriageClient.LeaseResult r = result.get();
-                            build.onRelayLease(r.id(), r.token()); // baseSeq=0 on the fresh row; first delta seq 1
-                            build.stampContact(now);
-                            build.setEntitySig(blob.entitySig());
-                            LOGGER.info("[DungeonTrain] Uploaded fresh shared build {} → relay id={} (leased).",
-                                    build.describe(), r.id());
-                        } else if (err == null && result != null && result.isPresent()) {
-                            LOGGER.debug("[DungeonTrain] fresh shared build {} deduped to a held relay build — local only.",
-                                    build.describe());
-                        } else {
-                            build.reenqueue(drained); // transport failure → retry the submit next flush
-                        }
+                        applySubmitAnswer(build, result, err, drained, blob.entitySig(), now, onUploaded);
                     } finally {
                         build.setCallInFlight(false);
                     }
                 });
+    }
+
+    /**
+     * What the relay's answer to a first upload does to the build. {@code onUploaded} is told the row's id
+     * whenever there is one, leased or not: the relay now holds this build, so this world must not be
+     * handed it back.
+     */
+    static void applySubmitAnswer(SharedBuild build, Optional<SharedCarriageClient.LeaseResult> result,
+                                  Throwable err, Set<BlockPos> drained, long entitySig, long now,
+                                  IntConsumer onUploaded) {
+        if (err != null || result == null || result.isEmpty()) {
+            build.reenqueue(drained); // transport failure → retry the submit next flush
+            return;
+        }
+        SharedCarriageClient.LeaseResult r = result.get();
+        if (r.token() != null) {
+            build.onRelayLease(r.id(), r.token()); // baseSeq=0 on the fresh row; first delta seq 1
+            build.stampContact(now);
+            build.setEntitySig(entitySig);
+            LOGGER.info("[DungeonTrain] Uploaded fresh shared build {} → relay id={} (leased).",
+                    build.describe(), r.id());
+        } else {
+            LOGGER.debug("[DungeonTrain] fresh shared build {} deduped to a held relay build — local only.",
+                    build.describe());
+        }
+        onUploaded.accept(r.id());
     }
 
     /**

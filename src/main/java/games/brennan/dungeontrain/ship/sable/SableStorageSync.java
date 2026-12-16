@@ -42,6 +42,7 @@ public final class SableStorageSync {
     private static final AtomicInteger FORCED = new AtomicInteger();
     private static final AtomicInteger SKIPPED = new AtomicInteger();
     private static final AtomicInteger DEFERRED = new AtomicInteger();
+    private static final AtomicInteger BACKGROUND_CLOSES = new AtomicInteger();
     private static final AtomicLong SERIALISE_NANOS = new AtomicLong();
     private static final AtomicLong WRITE_NANOS = new AtomicLong();
     private static final AtomicLong SYNC_NANOS = new AtomicLong();
@@ -143,6 +144,11 @@ public final class SableStorageSync {
         DEFERRED.incrementAndGet();
     }
 
+    /** An empty storage file's sync and close went to {@link SableFileCloser}. */
+    public static void recordBackgroundClose() {
+        BACKGROUND_CLOSES.incrementAndGet();
+    }
+
     /** Time spent in Sable's {@code SubLevelSerializer.toData} (live sub-level to NBT). */
     public static void addSerialiseNanos(long nanos) {
         SERIALISE_NANOS.addAndGet(nanos);
@@ -208,6 +214,7 @@ public final class SableStorageSync {
         FORCED.set(0);
         SKIPPED.set(0);
         DEFERRED.set(0);
+        BACKGROUND_CLOSES.set(0);
         SERIALISE_NANOS.set(0);
         WRITE_NANOS.set(0);
         SYNC_NANOS.set(0);
@@ -224,6 +231,10 @@ public final class SableStorageSync {
 
     public static int deferredSinceBegin() {
         return DEFERRED.get();
+    }
+
+    public static int backgroundClosesSinceBegin() {
+        return BACKGROUND_CLOSES.get();
     }
 
     public static long serialiseMsSinceBegin() {

@@ -74,6 +74,8 @@ public final class SharedRoomRegistry {
         /** The name id; see {@link SharedBuild#nameId}. */
         private volatile String nameId = "";
         private volatile boolean rebaseline;
+        /** Set once a held lease is gone; see {@link SharedBuild#isDetached}. */
+        private volatile boolean detached;
         private volatile boolean callInFlight;
         private volatile long lastContactMs;
         private volatile boolean blockEditedThisSession;
@@ -147,7 +149,14 @@ public final class SharedRoomRegistry {
         @Override public String leaseToken() { return leaseToken; }
         @Override public boolean isOnRelay() { return relayId != null && leaseToken != null; }
         @Override public void onRelayLease(int id, String token) { this.relayId = id; this.leaseToken = token; }
-        @Override public void clearRelayLease() { this.relayId = null; this.leaseToken = null; }
+        @Override
+        public void clearRelayLease() {
+            this.detached = true; // first, so the flusher never sees "not on the relay" without it
+            this.relayId = null;
+            this.leaseToken = null;
+        }
+
+        @Override public boolean isDetached() { return detached; }
         @Override public int nextSeq() { return seq.incrementAndGet(); }
         @Override public int currentSeq() { return seq.get(); }
         @Override public boolean hasPending() { return !outbox.isEmpty(); }
