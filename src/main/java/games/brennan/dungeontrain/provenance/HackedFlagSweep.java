@@ -81,9 +81,9 @@ public final class HackedFlagSweep {
 
     /**
      * {@link HackedItem#recognise} {@code stack} and every item inside it (shulker boxes, bundles, backpacks,
-     * nested ones included; changed copies are written back). True when a flag came or went.
+     * nested ones included; changed copies are written back). True when a flag came or went. Public for the dev self-test.
      */
-    static boolean recogniseDeep(ItemStack stack, UUID player) {
+    public static boolean recogniseDeep(ItemStack stack, UUID player) {
         return HackContainerCheck.checkDeep(stack, s -> HackedItem.flag(s).isPresent(), s -> HackedItem.recognise(s, player));
     }
 

@@ -140,9 +140,11 @@ public final class UnverifiedFileRecheck {
         }
         var approved = ApprovedModList.approvedHashes();
         var packages = ApprovedModList.knownPackages();
-        List<ModFileFingerprint> sameAsLaunch = DtModVerifyBridge.current(0).stream().filter(LaunchFileRecord::unchanged).toList();
-        return pick(sameAsLaunch, f -> UnapprovedModIntegrity.tierOf(f, approved, packages),
-            MAX_ROUND_BYTES);
+        // The disk is asked last, and only about the few files that are plausible.
+        List<ModFileFingerprint> plausible = DtModVerifyBridge.current(0).stream()
+            .filter(f -> UnapprovedModIntegrity.tierOf(f, approved, packages) == UnapprovedModIntegrity.Tier.PLAUSIBLE)
+            .filter(LaunchFileRecord::unchanged).toList();
+        return pick(plausible, f -> UnapprovedModIntegrity.Tier.PLAUSIBLE, MAX_ROUND_BYTES);
     }
 
     /**

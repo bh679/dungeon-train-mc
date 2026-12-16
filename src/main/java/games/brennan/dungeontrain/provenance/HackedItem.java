@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import org.slf4j.Logger;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
@@ -128,7 +129,7 @@ public final class HackedItem {
         }
     }
 
-    /** The content id this stack would get if flagged now. Pure. */
+    /** The content id this stack would get if flagged now with no player around (see {@link #markHacked(ItemStack, String, UUID)}). Pure. */
     public static String contentId(ItemStack stack) {
         try {
             return HackedFingerprint.contentId(stack, ItemProvenance.firstHolder(stack));
@@ -248,8 +249,10 @@ public final class HackedItem {
                     write(output, source.copy());
                     copyVerified(input, output);
                 } else {
-                    CompoundTag flag = fresh(output, WHY_TAINTED, null);
-                    flag.putString(KEY_FROM, source.getString(KEY_ID));
+                    // No holder yet: two hacked inputs make two items, however alike the results are.
+                    String from = source.getString(KEY_ID);
+                    CompoundTag flag = fresh(output, WHY_TAINTED, UUID.nameUUIDFromBytes(from.getBytes(StandardCharsets.UTF_8)));
+                    flag.putString(KEY_FROM, from);
                     write(output, flag);
                 }
                 return;
@@ -280,7 +283,7 @@ public final class HackedItem {
     }
 
     /**
-     * A new flag. With no recorded holder the id is {@code finder}'s own; otherwise it is the registry's when
+     * A new flag. With no recorded holder the id is made with {@code finder} (or what stands in for one); otherwise it is the registry's when
      * this fingerprint is already registered, so copies of one item share it.
      */
     private static CompoundTag fresh(ItemStack stack, String why, UUID finder) {

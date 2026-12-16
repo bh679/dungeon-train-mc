@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.LaunchFileRecord;
 import games.brennan.dungeontrain.compat.DisposableCamera;
 import games.brennan.dungeontrain.hack.HackReports;
 import games.brennan.dungeontrain.hack.HackVerified;
@@ -10,6 +11,7 @@ import games.brennan.dungeontrain.provenance.HackCheck;
 import games.brennan.dungeontrain.provenance.HackRule;
 import games.brennan.dungeontrain.provenance.HackSweep;
 import games.brennan.dungeontrain.provenance.HackedFlagSink;
+import games.brennan.dungeontrain.provenance.HackedFlagSweep;
 import games.brennan.dungeontrain.provenance.HackedItem;
 import games.brennan.dungeontrain.provenance.HackedItemDetectedEvent;
 import games.brennan.dungeontrain.provenance.PerkEnchantAllowance;
@@ -96,6 +98,7 @@ final class HackCheckDebug {
         failures += disabledItems(source, level);
         failures += flagChecks(source, fake);
         failures += trades(source, level, perkSword);
+        failures += expect(source, "mod files scanned but not noted at launch", String.join(", ", LaunchFileRecord.unnoted()), "");
 
         failures += sweepCheck(source, fake, godChestplate(level));
         failures += deepChecks(source, fake, level);
@@ -155,11 +158,15 @@ final class HackCheckDebug {
         int failures = 0;
         ItemStack mirror = item("vista:mirror");
         HackedItem.markHacked(mirror, "not_in_game", finder.getUUID());
-        HackedItem.clearOutdated(mirror);
+        ItemStack box = shulker(mirror.copy());
+        HackedFlagSweep.recogniseDeep(mirror, finder.getUUID());
+        HackedFlagSweep.recogniseDeep(box, finder.getUUID());
         failures += expect(source, "mirror flagged before: flag comes off", HackedItem.isHacked(mirror) ? "flagged" : "clean", "clean");
+        failures += expect(source, "mirror flagged before, in a shulker box: flag comes off",
+            HackedItem.isHacked(boxItems(box).get(0)) ? "flagged" : "clean", "clean");
         ItemStack gear = item("betterend:aeternium_sword");
         HackedItem.markHacked(gear, "not_in_game", finder.getUUID());
-        HackedItem.clearOutdated(gear);
+        HackedFlagSweep.recogniseDeep(gear, finder.getUUID());
         failures += expect(source, "Aeternium sword: flag stays", HackedItem.isHacked(gear) ? "flagged" : "clean", "flagged");
 
         ItemStack mine = item("betterend:thallasium_ingot");

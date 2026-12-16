@@ -4,13 +4,13 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.compat.DtModVerifyBridge;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforgespi.locating.IModFile;
 import org.slf4j.Logger;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -43,16 +43,33 @@ public final class LaunchFileRecord {
     /** Note every loaded mod file and every jar in the mods folder. Once, as early as DT's code runs. No-throw. */
     public static void takeAtLaunch() {
         try {
-            List<Path> jars = new ArrayList<>();
-            for (var info : ModList.get().getModFiles()) jars.add(DtModVerifyBridge.outermostPath(info.getFile()));
+            for (var info : ModList.get().getModFiles()) take(info.getFile());
             // Shells that only carry other mods are not in the mod list.
             try (Stream<Path> files = Files.list(FMLPaths.MODSDIR.get())) {
-                files.filter(p -> p.getFileName().toString().endsWith(".jar")).forEach(jars::add);
+                take(files.filter(p -> p.getFileName().toString().endsWith(".jar")).toList());
             }
-            take(jars);
         } catch (Throwable t) {
-            LOGGER.warn("[DungeonTrain] Could not note the mod files at launch; unnoted ones are not read again: {}", t.toString());
+            warn(t);
         }
+    }
+
+    /** One odd file must not cost the others their record. */
+    private static void take(IModFile file) {
+        try {
+            take(List.of(DtModVerifyBridge.outermostPath(file)));
+        } catch (Throwable t) {
+            warn(t);
+        }
+    }
+
+    private static void warn(Throwable t) {
+        LOGGER.warn("[DungeonTrain] Could not note every mod file at launch; unnoted ones are not read again: {}", t.toString());
+    }
+
+    /** Of the files the engine scanned, those with no record: should be none. For {@code /dungeontrain debug hack-check}. */
+    public static List<String> unnoted() {
+        return DtModVerifyBridge.current(0).stream().map(ModFileFingerprint::fileName)
+            .filter(name -> !AT_LAUNCH.containsKey(name)).toList();
     }
 
     /** Note {@code jars} as they are now; the first file of a name counts. */

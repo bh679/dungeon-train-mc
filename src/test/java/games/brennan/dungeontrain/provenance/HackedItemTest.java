@@ -164,6 +164,20 @@ final class HackedItemTest {
     }
 
     @Test
+    @DisplayName("Taint: the same thing made from two players' items is two items")
+    void taintKeepsPlayersApart() {
+        ItemStack mine = new ItemStack(Items.STICK);
+        ItemStack theirs = new ItemStack(Items.STICK);
+        HackedItem.markHacked(mine, "not_in_game", STEVE);
+        HackedItem.markHacked(theirs, "not_in_game", UUID.fromString("00000000-0000-0000-0000-00000000cafe"));
+        ItemStack a = new ItemStack(Items.LADDER);
+        ItemStack b = new ItemStack(Items.LADDER);
+        HackedItem.taint(a, List.of(mine));
+        HackedItem.taint(b, List.of(theirs));
+        assertNotEquals(HackedItem.hackedId(a), HackedItem.hackedId(b));
+    }
+
+    @Test
     @DisplayName("Taint does nothing when no input is hacked")
     void taintClean() {
         ItemStack out = new ItemStack(Items.DIAMOND_SWORD);
