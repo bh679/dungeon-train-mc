@@ -9,6 +9,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.VersionInfo;
 import games.brennan.dungeontrain.compat.EnderChestResetBridge;
 import games.brennan.dungeontrain.compat.EnderChestResetBridge.EcpDirs;
+import games.brennan.dungeontrain.data.owner.CopiedFolderCheck;
 import games.brennan.dungeontrain.editor.UserContentMigration;
 import games.brennan.dungeontrain.template.TemplateStores;
 import org.slf4j.Logger;
@@ -76,6 +77,9 @@ public final class DungeonTrainBackup {
             .excludeTopLevel(PlayerDataPaths.BACKUPS)
             // A credential, not progress: kept out of archives people hand over for help.
             .excludeTopLevel(PlayerDataPaths.REPORT_KEY)
+            // Whose folder this is, and what a copied folder brought: restoring either could swap the owner.
+            .excludeTopLevel(CopiedFolderCheck.MARK)
+            .excludeTopLevel(CopiedFolderCheck.SET_ASIDE)
             // Videos, not progress: several MB each, and a backup is taken on every death.
             .excludeTopLevel(PlayerDataPaths.DEATH_VIDEOS)
             // A player's saved packages are their builds too, and they live outside the data root.
