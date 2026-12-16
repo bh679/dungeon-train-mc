@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** PlayerMob's log of past deaths ({@code playermob/lives.dat}), read from disk before any world is open. */
-final class PastLivesFile {
+public final class PastLivesFile {
 
     static final String FILE = "lives.dat";
     static final String SET_ASIDE = "set-aside";
@@ -56,11 +56,17 @@ final class PastLivesFile {
             log.put(name, own);
         }
         if (removed == 0) return 0;
-        Files.copy(file, OwnerFiles.free(file.resolveSibling(SET_ASIDE), FILE));
+        copyAside(file.getParent());
         Path tmp = file.resolveSibling(FILE + ".own.tmp");
         NbtIo.writeCompressed(log, tmp);
         OwnerFiles.replace(tmp, file);
         return removed;
+    }
+
+    /** Keeps a copy of the whole log in {@code playermob/set-aside/}, before anything is taken out of it. */
+    public static void copyAside(Path playermob) throws IOException {
+        Path log = playermob.resolve(FILE);
+        if (Files.isRegularFile(log)) Files.copy(log, OwnerFiles.free(playermob.resolve(SET_ASIDE), FILE));
     }
 
     private CompoundTag read() throws IOException {

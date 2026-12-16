@@ -81,8 +81,8 @@ public final class ResumeWatchdog {
     /** nanoTime at the end of the previous server tick; {@code 0} before the first tick / after a stop. */
     private static long lastTickEndNanos = 0L;
 
-    /** Did the integrated server run {@code tickPaused()} since the previous tick ended? Server thread only. */
-    private static boolean pausedSinceTickEnd = false;
+    /** Did the integrated server run {@code tickPaused()} since the previous tick ended? Written by the server thread only. */
+    private static volatile boolean pausedSinceTickEnd = false;
 
     /** What an idle gap between two ticks was. */
     enum GapKind {
@@ -102,6 +102,11 @@ public final class ResumeWatchdog {
      */
     public static void notePausedTick() {
         pausedSinceTickEnd = true;
+    }
+
+    /** Whether the integrated server is in its pause loop: it ran it since the last real tick. Any thread. */
+    public static boolean isPaused() {
+        return pausedSinceTickEnd;
     }
 
     /**

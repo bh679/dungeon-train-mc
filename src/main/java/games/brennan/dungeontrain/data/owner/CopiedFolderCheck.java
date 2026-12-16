@@ -21,6 +21,9 @@ import java.util.UUID;
  * left alone when this player has played in it. A mark is written only once its folder is clean, so a failed clear
  * is tried again at the next start.</p>
  *
+ * <p>Waiting death reports are also checked one by one, in every folder. {@code compat.StrangerLivesSweep} does the
+ * same for the saved deaths once a world has loaded them.</p>
+ *
  * <p>Runs before any settings are loaded ({@code client.CopiedFolderReset}). Never on a dedicated server.</p>
  */
 public final class CopiedFolderCheck {
@@ -30,7 +33,8 @@ public final class CopiedFolderCheck {
     static final String CONFIG_MARK = "dungeontrain-owner.json";
     public static final String MARK = ".owner.json";
     public static final String SET_ASIDE = "set-aside";
-    private static final List<String> OUTBOXES = List.of("relay-outbox.json", "chat-outbox.json", "translation-outbox.json");
+    private static final String RELAY_OUTBOX = "relay-outbox.json";
+    private static final List<String> OUTBOXES = List.of(RELAY_OUTBOX, "chat-outbox.json", "translation-outbox.json");
     private static final List<String> SPOOLS = List.of("backup-spool", "nap-backup-spool");
 
     /**
@@ -76,6 +80,7 @@ public final class CopiedFolderCheck {
             if (gone > 0) LOGGER.info("[DungeonTrain] Set aside {} past deaths that aren't this player's", gone);
         });
         check(data.resolve(MARK), "waiting posts", this::clearData);
+        clearWaitingDeaths();
         boolean own = settings == Verdict.UNMARKED && played;
         return new Outcome(answered[0] != CopiedSettings.NO_ANSWER, own ? answered[0] : CopiedSettings.NO_ANSWER, !clean);
     }
@@ -118,6 +123,21 @@ public final class CopiedFolderCheck {
         }
         computer.rememberWebhooks(settings.webhooks());
         return answered;
+    }
+
+    /** A folder marked as this player's may still have been given another's files since, so each report is checked. */
+    private void clearWaitingDeaths() {
+        OwnerMark mark = OwnerMark.read(playermob.resolve(MARK));
+        if (mark == null || mark.guests() == null) return;
+        try {
+            int gone = WaitingDeaths.keepKnownReports(data.resolve(PlayerDataPaths.OUTBOX).resolve(RELAY_OUTBOX),
+                data.resolve(SET_ASIDE), mark::hasPlayed)
+                + WaitingDeaths.keepKnownEchoes(config.resolve(CopiedSettings.DEATHS_SENT),
+                config.resolve(CopiedSettings.SET_ASIDE), mark::hasPlayed);
+            if (gone > 0) LOGGER.info("[DungeonTrain] Set aside {} waiting death reports by players who never played here", gone);
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("[DungeonTrain] Could not check the waiting death reports; trying again next start", e);
+        }
     }
 
     private void clearData(Verdict verdict) throws IOException {
