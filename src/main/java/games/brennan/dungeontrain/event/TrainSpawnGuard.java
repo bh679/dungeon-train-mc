@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perf.SpawnCounters;
 import games.brennan.dungeontrain.train.CarriageSpace;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
@@ -39,6 +40,7 @@ public final class TrainSpawnGuard {
             .makeBoundingBox(event.getX(), event.getY(), event.getZ());
         if (CarriageSpace.overlapsAnyCarriage(level, box)) {
             event.setSpawnCancelled(true);
+            if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_TRAIN);
         }
     }
 }

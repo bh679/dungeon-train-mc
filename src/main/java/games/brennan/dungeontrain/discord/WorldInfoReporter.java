@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.discord;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.event.ContentModeMirror;
 import games.brennan.dungeontrain.event.MultiplayerState;
@@ -25,7 +26,9 @@ import java.util.UUID;
  *   <li>the world seed ({@code ServerLevel#getSeed}) and the train generation seed plus its regen inputs
  *       (mode, group size, carriage dims, train Y, starting dimension),</li>
  *   <li>the Dungeon Train version + launcher, and</li>
- *   <li>the full installed-mods list as structured {@code {modId, version}} objects.</li>
+ *   <li>the full installed-mods list as structured {@code {modId, version}} objects, and</li>
+ *   <li>the data packs added on top ({@link DataPackReport}), with whether the player was already in
+ *       Free Play, so we can see how many players use packs before deciding what they should mean.</li>
  * </ul>
  *
  * <p>Unlike {@link WorldJoinReport} — which formats the same facts as a truncated, spoiler-collapsed
@@ -108,7 +111,9 @@ public final class WorldInfoReporter {
                     // The joining player's own content tier, from the per-player mirror their client
                     // syncs on login. Per-player rather than host-scoped: on a shared server this
                     // records what THIS session was actually served.
-                    ContentModeMirror.get(player).name().toLowerCase(java.util.Locale.ROOT));
+                    ContentModeMirror.get(player).name().toLowerCase(java.util.Locale.ROOT),
+                    DataPackReport.collect(server),
+                    RunIntegrity.isCheated(player));
             post(uuid, payload.toString());
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] world-info relay report failed: {}", t.toString());
@@ -128,13 +133,18 @@ public final class WorldInfoReporter {
      * <p>{@code contentMode} ("adult"/"kid") is the tier this session ran under, and is likewise part of
      * the relay's dedupe identity — switching mode mid-run stores a new record rather than deduping the
      * change away, which is the only evidence the switch happened.</p>
+     *
+     * <p>{@code dataPacks} is left out when null (they could not be read): the relay takes a missing
+     * list as "didn't say" and an empty one as "has none".</p>
      */
     static JsonObject buildPayload(String uuid, String player, long worldSeed, long trainSeed,
                                    String mode, int groupSize, int length, int width, int height,
                                    int trainY, String startingDimension, String dtVersion,
                                    String launcher, List<ModEntry> mods, String language,
                                    boolean multiplayer,
-                                   String contentMode) {
+                                   String contentMode,
+                                   List<DataPackReport.PackEntry> dataPacks,
+                                   boolean freePlay) {
         JsonObject body = new JsonObject();
         body.addProperty("uuid", uuid);
         body.addProperty("player", player);
@@ -168,11 +178,30 @@ public final class WorldInfoReporter {
             modsArr.add(mo);
         }
         body.add("mods", modsArr);
+        if (dataPacks != null) body.add("dataPacks", packsJson(dataPacks));
+        body.addProperty("freePlay", freePlay);
         // Emitted only when known — the relay coerces a missing value to "" anyway.
         if (language != null && !language.isEmpty()) {
             body.addProperty("language", language);
         }
         return body;
+    }
+
+    private static JsonArray packsJson(List<DataPackReport.PackEntry> packs) {
+        JsonArray out = new JsonArray();
+        for (DataPackReport.PackEntry p : packs) {
+            JsonObject po = new JsonObject();
+            po.addProperty("id", p.id());
+            po.addProperty("added", p.added());
+            if (p.details() != null) {
+                if (p.details().sha1() != null) po.addProperty("sha1", p.details().sha1());
+                JsonArray kinds = new JsonArray();
+                p.details().kinds().forEach(kinds::add);
+                po.add("kinds", kinds);
+            }
+            out.add(po);
+        }
+        return out;
     }
 
     /**

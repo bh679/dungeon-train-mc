@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.event;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.perf.SpawnCounters;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import net.minecraft.server.level.ServerLevel;
@@ -41,6 +42,7 @@ public final class PortalRoomSpawnGuard {
         CarriageDims dims = DungeonTrainWorldData.get(level).dims();
         if (PortalCarriageEvents.isInsidePortalStructure(dims, event.getX(), event.getY(), event.getZ())) {
             event.setSpawnCancelled(true);
+            if (type == MobSpawnType.NATURAL) SpawnCounters.count(SpawnCounters.Step.REFUSED_PORTAL);
         }
     }
 }

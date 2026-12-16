@@ -120,6 +120,13 @@ public final class AmbientDensity {
         return COUNTS.getOrDefault(nearest.getUUID(), 0);
     }
 
+    /** The fullest player's count at the last refresh, for the log; 0 with nobody counted or the cap off. */
+    public static int highestCount() {
+        int most = 0;
+        for (int count : COUNTS.values()) most = Math.max(most, count);
+        return most;
+    }
+
     /** Drop everything remembered — server stopping, or a player leaving. */
     public static void forget(UUID playerId) {
         COUNTS.remove(playerId);

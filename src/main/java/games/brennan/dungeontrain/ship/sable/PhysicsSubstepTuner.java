@@ -2,20 +2,24 @@ package games.brennan.dungeontrain.ship.sable;
 
 import dev.ryanhcode.sable.physics.config.PhysicsConfigData;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
+import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.compat.RagdollBridge;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * Adaptively lowers Sable's per-level physics {@code substepsPerTick} on long
- * trains to keep server-tick cost under budget.
+ * Adaptively lowers Sable's per-level physics {@code substepsPerTick} on long trains, and on any
+ * train whose physics is measurably slow, to keep server-tick cost under budget.
  *
  * <p><b>Why (issue #642, memory {@code project_sable_physics_shared_scene_resident_scaling}).</b>
  * Sable runs one Rapier scene per {@link ServerLevel} and steps every resident
@@ -26,14 +30,13 @@ import java.util.Set;
  * the native {@code physicsTick()} ({@code Rapier3D.step}) — that many times.
  * Dropping 2→1 therefore halves the whole physics cost, native and Java alike.</p>
  *
- * <p><b>Why adaptive.</b> Substeps only matter to Rapier's solver, and DT's scene has
- * nothing for it to solve: every carriage is a kinematic body teleported once per tick
- * from {@code SableManagedShip.applyTickOutput}, with no constraints, ropes, boxes or
- * dynamic bodies, and riders/mobs/loot meet the deck through Sable's own entity
- * collision, which reads the pose rather than solver output. A single substep is
- * therefore free of gameplay cost for a real train; the tuner still keeps Sable's
- * baseline for a tiny train (a handful of sub-levels costs nothing either way) and a
- * hysteresis band avoids flapping at the boundary.</p>
+ * <p><b>Why adaptive.</b> Substeps only matter to Rapier's solver, and a train gives it nothing to
+ * solve: every carriage is a kinematic body teleported once per tick from
+ * {@code SableManagedShip.applyTickOutput}, and riders/mobs/loot meet the deck through Sable's own
+ * entity collision, which reads the pose rather than solver output. The bodies that are solved are
+ * ragdolls ({@link DeathBodyRagdoll}, and any a player makes): jointed, dynamic, and stepped at 50 ms
+ * instead of 25 ms on a single substep. So Sable's baseline is kept wherever physics is cheap, and
+ * hysteresis avoids flapping at the boundaries.</p>
  *
  * <p><b>Why the band sits at 12/8.</b> The original 24/18 was set for dedicated servers
  * and never engaged in single-player, whose integrated-server view distance caps the
@@ -43,6 +46,20 @@ import java.util.Set;
  * because {@code ServerPlayerGameMode} counts break time in <em>server</em> ticks.
  * Twelve engages for any real train while leaving the 3–8 sub-level spawn-up phase
  * alone.</p>
+ *
+ * <p><b>Why measured time as well.</b> Length says little about cost on a slow or busy CPU: player logs
+ * of 9-16 Dec 2026 held 742 two-second windows over 25 ms of physics at 2 substeps, on trains the band
+ * above never touches. So physics at or over {@link #SLOW_MS} for {@link #SLOW_WINDOWS} windows running
+ * lowers the substeps at any length. Lowering them shrinks the very number being watched (to 0.4-0.75
+ * of it, measured), so the way back is far below the way in: {@link #QUIET_MS} at one substep is 10 ms
+ * at most at two. Two windows, not one, because {@link PhysicsStepTimer} is not drained while no train
+ * exists and its first window after that can read high.</p>
+ *
+ * <p><b>Why a ragdoll body keeps a short train at baseline.</b> At one substep a body landing at
+ * 20 blocks a second drives its parts 0.4 of a block into solid deck, and some pass through it; at two
+ * it never did (measured, Dec 2026). So while any body is in the level the time trigger stands aside,
+ * and {@link #restoreForBody} brings the substeps back the tick one appears: a window is 2 s, longer
+ * than the fall. Long trains keep their single substep either way, as they have since #648.</p>
  *
  * <p><b>Why this is safe (and not the #642 freeze that crashes).</b> This only
  * mutates a per-level config field via public Sable API — it never removes a body
@@ -56,21 +73,30 @@ import java.util.Set;
  * is a separate DT-side mixin follow-up; substeps only halves the per-body cost, it
  * does not stop the O(bodies) climb.</p>
  */
+@EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class PhysicsSubstepTuner {
 
     private static final Logger JITTER_LOGGER =
         LoggerFactory.getLogger("games.brennan.dungeontrain.jitter");
 
     /**
-     * Drop to {@link #LOW_SUBSTEPS} at or above this resident sub-level count, and
-     * restore the captured baseline at or below {@link #LOW_WATER}; the gap between
-     * them is hysteresis. Read the live {@code [mspt]} line's {@code physMs=} field to
+     * Drop to {@link #LOW_SUBSTEPS} at or above this resident sub-level count. The captured
+     * baseline can return at or below {@link #LOW_WATER}, once physics is quiet too; the gap
+     * between them is hysteresis. Read the live {@code [mspt]} line's {@code physMs=} field to
      * re-tune: it is the per-tick cost of the substep block this class halves.
      * Package-private so the pure-logic test tracks them.
      */
     static final int HIGH_WATER = 12;
     static final int LOW_WATER = 8;
-    /** The reduced substep count applied on long trains. */
+    /** Physics this slow (mean native step, ms per tick over one window) counts towards dropping. */
+    static final double SLOW_MS = 15.0;
+    /** Slow windows in a row before dropping. A window is 40 ticks. */
+    static final int SLOW_WINDOWS = 2;
+    /** Physics this cheap, measured at {@link #LOW_SUBSTEPS}, counts towards restoring. */
+    static final double QUIET_MS = 4.0;
+    /** Quiet windows in a row, all at or below {@link #LOW_WATER}, before restoring. */
+    static final int QUIET_WINDOWS = 5;
+    /** The reduced substep count applied on long or slow trains. */
     static final int LOW_SUBSTEPS = 1;
 
     /**
@@ -85,48 +111,104 @@ public final class PhysicsSubstepTuner {
     // Last reconcile snapshot, for the status command.
     private static volatile int lastResidents;
     private static volatile int lastSubsteps;
+    private static volatile double lastPhysMs;
+    private static volatile Reason lastReason = Reason.NONE;
 
     /**
      * The level's original {@code substepsPerTick}, captured once (before we ever
      * lower it) so we restore Sable's genuine default rather than assuming 2.
      */
     private static final Map<ResourceKey<Level>, Integer> BASELINE_BY_LEVEL = new HashMap<>();
-    /** Levels currently held below baseline — the set we may need to restore. */
-    private static final Set<ResourceKey<Level>> LOWERED_LEVELS = new HashSet<>();
+    /** Each tuned level's mode: whether it is held below baseline, and the streaks towards changing that. */
+    private static final Map<ResourceKey<Level>, Mode> MODE_BY_LEVEL = new HashMap<>();
 
     private PhysicsSubstepTuner() {}
 
+    /** What put a level on {@link #LOW_SUBSTEPS}. */
+    public enum Reason { NONE, LENGTH, TIME }
+
     /**
-     * Pure decision core (no Minecraft/Sable types, so unit-testable — mirrors the
-     * {@code TrainTickEvents.isTrainPassengerId} pattern). Returns the
-     * {@code substepsPerTick} to run given the resident sub-level count, the level's
-     * captured {@code baseline}, and whether the level is currently held below it:
+     * One level's state between windows. {@code reason} is {@link Reason#NONE} at baseline;
+     * {@code streak} counts slow windows there, and quiet windows while lowered.
+     */
+    record Mode(Reason reason, int streak) {
+        static final Mode BASELINE = new Mode(Reason.NONE, 0);
+
+        boolean lowered() {
+            return reason != Reason.NONE;
+        }
+
+        int substeps(int baseline) {
+            return lowered() ? LOW_SUBSTEPS : baseline;
+        }
+    }
+
+    /**
+     * Pure decision core (no Minecraft/Sable types, so unit-testable). The mode after a window that
+     * averaged {@code physMs} of native step per tick with {@code residentCount} sub-levels resident:
      * <ul>
-     *   <li>{@code count >= HIGH_WATER} → {@link #LOW_SUBSTEPS};</li>
-     *   <li>{@code count <= LOW_WATER} → {@code baseline};</li>
-     *   <li>inside the band → hold the current mode (hysteresis).</li>
+     *   <li>at baseline, {@code count >= HIGH_WATER} lowers at once, and {@link #SLOW_WINDOWS} slow
+     *       windows running lower at any length;</li>
+     *   <li>lowered, {@link #QUIET_WINDOWS} windows running that are both short
+     *       ({@code count <= LOW_WATER}) and quiet restore the baseline;</li>
+     *   <li>while a ragdoll {@code body} is in the level, a train that is not long keeps or regains
+     *       the baseline ({@link #bodyNeedsBaseline});</li>
+     *   <li>anything else holds.</li>
      * </ul>
      * If {@code baseline <= LOW_SUBSTEPS} there is nothing to reduce.
      */
-    static int decideSubsteps(int residentCount, int baseline, boolean currentlyLowered) {
-        if (baseline <= LOW_SUBSTEPS) return baseline;
-        if (residentCount >= HIGH_WATER) return LOW_SUBSTEPS;
-        if (residentCount <= LOW_WATER) return baseline;
-        return currentlyLowered ? LOW_SUBSTEPS : baseline;
+    static Mode next(Mode mode, int residentCount, double physMs, int baseline, boolean body) {
+        if (baseline <= LOW_SUBSTEPS) return Mode.BASELINE;
+        if (body && bodyNeedsBaseline(mode, residentCount)) return Mode.BASELINE;
+        if (mode.lowered()) {
+            boolean quiet = residentCount <= LOW_WATER && physMs <= QUIET_MS;
+            int streak = quiet ? mode.streak() + 1 : 0;
+            return streak >= QUIET_WINDOWS ? Mode.BASELINE : new Mode(mode.reason(), streak);
+        }
+        if (residentCount >= HIGH_WATER) return new Mode(Reason.LENGTH, 0);
+        int streak = physMs >= SLOW_MS && !body ? mode.streak() + 1 : 0;
+        return streak >= SLOW_WINDOWS ? new Mode(Reason.TIME, 0) : new Mode(Reason.NONE, streak);
+    }
+
+    /**
+     * Whether a level in {@code mode} must go back to its baseline now that a ragdoll body is there:
+     * lowered, and not for a train that is still long.
+     */
+    static boolean bodyNeedsBaseline(Mode mode, int residentCount) {
+        return switch (mode.reason()) {
+            case NONE -> false;
+            case TIME -> residentCount < HIGH_WATER;
+            case LENGTH -> residentCount <= LOW_WATER;
+        };
+    }
+
+    /**
+     * Give {@code level} its baseline back at once if a ragdoll body is in it and the train is not
+     * long. Called every tick; costs one map lookup unless a train that is not long is lowered.
+     */
+    public static void restoreForBody(ServerLevel level, int residentCount) {
+        Mode mode = MODE_BY_LEVEL.get(level.dimension());
+        if (mode == null || !bodyNeedsBaseline(mode, residentCount) || !RagdollBridge.hasRagdoll(level)) return;
+        restoreIfTuned(level);
+        lastSubsteps = currentSubsteps(level);
+        lastReason = Reason.NONE;
     }
 
     /**
      * Reconcile {@code level}'s Sable {@code substepsPerTick} against its current
-     * resident sub-level count. Idempotent and self-healing (re-applies if Sable
-     * resets the field); a no-op when the level has no Sable physics system yet.
+     * resident sub-level count and {@code physMs}, the mean native step time per tick over the
+     * window just ended (the caller drains {@link PhysicsStepTimer}; this never does). Idempotent
+     * and self-healing (re-applies if Sable resets the field); a no-op when the level has no Sable physics system yet.
      * Called on a modest cadence from {@code TrainTickEvents} only for levels that
      * currently hold trains, so it never touches unrelated dimensions.
      */
-    public static void reconcile(ServerLevel level, int residentCount) {
+    public static void reconcile(ServerLevel level, int residentCount, double physMs) {
         lastResidents = residentCount;
+        lastPhysMs = physMs;
         if (!ENABLED) {
             restoreIfTuned(level);
             lastSubsteps = currentSubsteps(level);
+            lastReason = Reason.NONE;
             return;
         }
         SubLevelPhysicsSystem system = SubLevelPhysicsSystem.get(level);
@@ -147,28 +229,29 @@ public final class PhysicsSubstepTuner {
         }
 
         int current = config.substepsPerTick;
-        int desired = decideSubsteps(residentCount, baseline, LOWERED_LEVELS.contains(key));
+        Mode mode = next(MODE_BY_LEVEL.getOrDefault(key, Mode.BASELINE), residentCount, physMs, baseline,
+            residentCount < HIGH_WATER && RagdollBridge.hasRagdoll(level));
+        MODE_BY_LEVEL.put(key, mode);
+        lastReason = mode.reason();
+        int desired = mode.substeps(baseline);
         if (desired == current) return;
 
         config.substepsPerTick = desired; // read live by tickPipelinePhysics; effective next tick
         lastSubsteps = desired;
-        if (desired < baseline) {
-            LOWERED_LEVELS.add(key);
-        } else {
-            LOWERED_LEVELS.remove(key);
-        }
-        JITTER_LOGGER.debug("[substep-tuner] dim={} residents={} baseline={} {}->{}",
-            key.location(), residentCount, baseline, current, desired);
+        JITTER_LOGGER.debug("[substep-tuner] dim={} residents={} physMs={} reason={} baseline={} {}->{}",
+            key.location(), residentCount, String.format(Locale.ROOT, "%.2f", physMs), mode.reason(),
+            baseline, current, desired);
     }
 
     /**
-     * Restore {@code level}'s captured baseline substeps if we previously lowered
-     * it — for the no-trains path, so a level we tuned returns to full fidelity when
-     * its train despawns. A no-op for levels we never lowered.
+     * Forget {@code level}'s mode, streaks included, and restore its captured baseline
+     * substeps if we had lowered it — for the switched-off path, for a ragdoll body, and for the no-trains path, so a
+     * level we tuned returns to full fidelity when its train despawns.
      */
     public static void restoreIfTuned(ServerLevel level) {
         ResourceKey<Level> key = level.dimension();
-        if (!LOWERED_LEVELS.remove(key)) return;
+        Mode mode = MODE_BY_LEVEL.remove(key);
+        if (mode == null || !mode.lowered()) return;
         SubLevelPhysicsSystem system = SubLevelPhysicsSystem.get(level);
         if (system == null) return;
         PhysicsConfigData config = system.getConfig();
@@ -176,8 +259,20 @@ public final class PhysicsSubstepTuner {
         if (config == null || baseline == null || config.substepsPerTick == baseline) return;
         int prev = config.substepsPerTick;
         config.substepsPerTick = baseline;
-        JITTER_LOGGER.debug("[substep-tuner] dim={} train gone — restore {}->{}",
+        JITTER_LOGGER.debug("[substep-tuner] dim={} tuner off, train gone or ragdoll present — restore {}->{}",
             key.location(), prev, baseline);
+    }
+
+    /** A later world must not inherit this one's baseline or mode (single player keeps the JVM). */
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        reset();
+    }
+
+    private static void reset() {
+        BASELINE_BY_LEVEL.clear();
+        MODE_BY_LEVEL.clear();
+        lastReason = Reason.NONE;
     }
 
     /**
@@ -195,4 +290,6 @@ public final class PhysicsSubstepTuner {
     /** Snapshot from the last {@link #reconcile} — for {@code /dungeontrain debug substep-tuner status}. */
     public static int lastResidents() { return lastResidents; }
     public static int lastSubsteps() { return lastSubsteps; }
+    public static double lastPhysMs() { return lastPhysMs; }
+    public static Reason lastReason() { return lastReason; }
 }

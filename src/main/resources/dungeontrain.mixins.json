@@ -8,6 +8,7 @@
   "mixins": [
     "LivingEntityDeadHealthGuardMixin",
     "MinionSunlightMixin",
+    "LootModifierManagerOrderMixin",
     "MinionRestMixin",
     "ChunkGeneratorSearchBudgetMixin",
     "HopperTributeRoomMixin",
@@ -211,6 +212,8 @@
     "RapierPipelineTimingMixin",
     "ServerChunkCacheWaitTimingMixin",
     "ServerChunkCacheTickPhasesMixin",
+    "NaturalSpawnerTryMixin",
+    "NaturalSpawnerStateCountMixin",
     "ServerLevelTickPhasesMixin",
     "MinecraftServerTickPhasesMixin",
     "RapierPipelineRotationLockMixin",
