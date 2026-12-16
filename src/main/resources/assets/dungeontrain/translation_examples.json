@@ -198,6 +198,9 @@
       ]
     }
   },
+  "chat.dungeontrain.public_posts.reel": {
+    "1": { "label": "the social platforms' names, never translated; each shown as a link", "examples": ["Instagram, Facebook, YouTube, Threads, Bluesky"] }
+  },
   "chat.dungeontrain.public_posts.death.plain": {
     "1": {
       "label": "the social platform's name, never translated",

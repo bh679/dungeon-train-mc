@@ -7,9 +7,11 @@ import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
 import games.brennan.dungeontrain.event.PlayerJoinEvents;
 import games.brennan.dungeontrain.event.RespawnDimensionEvents;
 import games.brennan.dungeontrain.market.MarketSave;
+import games.brennan.dungeontrain.player.DungeonChestStore;
 import games.brennan.dungeontrain.tribute.TributeChestContents;
 import games.brennan.dungeontrain.tribute.TributeChests;
 import games.brennan.dungeontrain.util.WorldIds;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.MinecraftServer;
@@ -24,6 +26,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,8 +38,11 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <ul>
  *   <li><b>Another world</b> (singleplayer, whose run ended with the crash): the room, the Tribute Chest
- *       and the Ender Chest go back to how the record has them, and what was carried goes into the Ender
- *       Chest, then the inventory. The run it happened in is over; nobody is put on its train.</li>
+ *       the Dungeon Chest and the Ender Chest go back to how the record has them, and what was carried goes
+ *       into the Ender Chest, then the inventory. Where leaving the room takes everything
+ *       ({@link TributeVisitRecord#loseAll}), what was carried and what the Ender Chest held go into the
+ *       Tribute Chest instead, and only what does not fit there goes on as above. The run it happened in is
+ *       over; nobody is put on its train.</li>
  *   <li><b>The same world</b> (a server): the player is stood in the room again with what they carried
  *       ({@link TributeRoomVisitService#resume}), and leaves it by Board anew as ever.</li>
  * </ul>
@@ -126,6 +132,7 @@ public final class TributeVisitRestore {
         if (arrival.inVisit() && record.visit().world().equals(WorldIds.of(server))) {
             PlayerJoinEvents.cancelPlacement(player.getUUID());
             restoreTributeChest(player, record);
+            restoreDungeonChest(player, record);
             setChest(player, record.chest());
             TributeVisitCarried.putBack(player, record.carried());
             CarriedPhotos.lend(player);
@@ -149,6 +156,36 @@ public final class TributeVisitRestore {
             TributeChestContents.parse(record.tributeChest(), player.registryAccess()), player.registryAccess());
     }
 
+    /** A Dungeon Chest used since is left alone: its file is ahead of the record. False when it could not be written. */
+    private static boolean restoreDungeonChest(ServerPlayer player, TributeVisitRecord record) {
+        String profile = record.dungeonProfile();
+        if (profile.isEmpty()) return true;
+        DungeonChestStore store = DungeonChestStore.DEFAULT;
+        CompoundTag onDisk = store.tag(player.getUUID(), profile, true);
+        if (onDisk.equals(record.dungeonChest())) return true;
+        if (!record.knowsDungeonChest(onDisk, player.registryAccess())) {
+            LOGGER.info("[DungeonTrain] tribute visit: {}'s Dungeon Chest has changed since; left as it is", player.getName().getString());
+            return true;
+        }
+        return store.replace(player.getUUID(), profile, record.dungeonChest());
+    }
+
+    /** What a restore puts where: the two chests' contents, and what fits in neither. */
+    record Placed(TributeChestContents tribute, TributeVisitChest.Filled ender) {}
+
+    /**
+     * Where {@code owned}, what the player carried, goes in their next run. Pure: the same record always gives
+     * the same answer, so a restore cut short can run again.
+     */
+    static Placed place(TributeVisitRecord record, List<ItemStack> owned, int enderSize, HolderLookup.Provider registries) {
+        TributeChestContents tribute = TributeChestContents.parse(record.tributeChest(), registries);
+        if (!record.loseAll()) return new Placed(tribute, TributeVisitChest.add(record.chest(), enderSize, owned, registries));
+        List<ItemStack> all = new ArrayList<>(owned);
+        all.addAll(TributeVisitChest.stacks(record.chest(), registries));
+        List<ItemStack> rest = tribute.addAll(all);
+        return new Placed(tribute, TributeVisitChest.add(new ListTag(), enderSize, rest, registries));
+    }
+
     private static void setChest(ServerPlayer player, ListTag chest) {
         player.getEnderChestInventory().fromTag(chest, player.registryAccess());
         TributeVisitChest.checkpoint(player);
@@ -156,11 +193,13 @@ public final class TributeVisitRestore {
 
     private static void intoNextRun(ServerPlayer player, TributeVisitRecord record) {
         List<ItemStack> owned = TributeVisitCarried.owned(record.carried(), record.kit(), player.registryAccess());
-        TributeVisitChest.Filled filled = TributeVisitChest.add(record.chest(),
-            player.getEnderChestInventory().getContainerSize(), owned, player.registryAccess());
+        Placed placed = place(record, owned, player.getEnderChestInventory().getContainerSize(), player.registryAccess());
+        TributeVisitChest.Filled filled = placed.ender();
         // Noted first: cut short after the chest is written, the next login still knows its contents.
         if (!TributeVisitRecordStore.DEFAULT.write(record.withTarget(filled.chest()))) return;
-        restoreTributeChest(player, record);
+        // Not written: the Ender Chest still holds what it did, and the next login tries again.
+        if (!TributeChests.save(player.getUUID(), record.key(), placed.tribute(), player.registryAccess())) return;
+        if (!restoreDungeonChest(player, record)) return;
         setChest(player, filled.chest());
         if (!record.id().equals(player.getPersistentData().getString(HANDED))) {
             for (ItemStack stack : filled.overflow()) player.getInventory().placeItemBackInInventory(stack.copy());
@@ -169,7 +208,7 @@ public final class TributeVisitRestore {
         CarriedPhotos.lend(player);
         MarketSave.now(player);
         TributeVisitRecordStore.DEFAULT.markRestored(record);
-        LOGGER.info("[DungeonTrain] tribute visit: {}'s last visit was cut short; put back its room, {} carried stack(s) ({} past the Ender Chest) and both chests",
+        LOGGER.info("[DungeonTrain] tribute visit: {}'s last visit was cut short; put back its room, {} carried stack(s) ({} past the chests) and the chests",
             player.getName().getString(), owned.size(), filled.overflow().size());
     }
 

@@ -65,6 +65,15 @@ final class TributeVisitChest {
         }
     }
 
+    /** The stacks {@code chest} holds. */
+    static List<ItemStack> stacks(ListTag chest, HolderLookup.Provider registries) {
+        List<ItemStack> out = new ArrayList<>();
+        for (int i = 0; i < chest.size(); i++) {
+            ItemStack.parse(registries, chest.getCompound(i)).filter(s -> !s.isEmpty()).ifPresent(out::add);
+        }
+        return out;
+    }
+
     /** {@code chest} of {@code size} slots with {@code stacks} put into it, stacking first. Pure. */
     static Filled add(ListTag chest, int size, List<ItemStack> stacks, HolderLookup.Provider registries) {
         SimpleContainer box = new SimpleContainer(size);

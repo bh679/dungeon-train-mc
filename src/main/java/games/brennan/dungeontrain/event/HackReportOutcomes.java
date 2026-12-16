@@ -10,6 +10,8 @@ import games.brennan.dungeontrain.hack.HackPolicyLink;
 import games.brennan.dungeontrain.hack.HackReplyLine;
 import games.brennan.dungeontrain.hack.HackReports;
 import games.brennan.dungeontrain.net.relay.RelayOutbox;
+import games.brennan.dungeontrain.net.relay.RequestProof;
+import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -92,19 +94,28 @@ public final class HackReportOutcomes {
         MinecraftServer server = player.getServer();
         if (server == null) return;
         UUID uuid = player.getUUID();
+        String base = DungeonTrain.relayBaseUrl();
+        RequestProof.obtain(uuid, base).thenAccept(proof -> poll(server, uuid, base, proof));
+    }
+
+    /** The GET for one player's undelivered outcomes. */
+    static HttpRequest request(UUID uuid, String base, SharedCarriageClient.OwnerProof proof) {
+        String url = base + OUTCOMES_PATH + "?uuid="
+            + URLEncoder.encode(uuid.toString().replace("-", ""), StandardCharsets.UTF_8)
+            // This mod shows reply-only outcomes; the relay holds them back from mods that can't.
+            + "&replies=1"
+            // ...and outcomes for items only detected on the player (applied silently); held back from older mods.
+            + "&detected=1";
+        return RequestProof.addTo(HttpRequest.newBuilder(URI.create(url)), proof)
+            .timeout(Duration.ofSeconds(10))
+            .header("Accept", "application/json")
+            .GET()
+            .build();
+    }
+
+    private static void poll(MinecraftServer server, UUID uuid, String base, SharedCarriageClient.OwnerProof proof) {
         try {
-            String url = DungeonTrain.relayBaseUrl() + OUTCOMES_PATH + "?uuid="
-                + URLEncoder.encode(uuid.toString().replace("-", ""), StandardCharsets.UTF_8)
-                // This mod shows reply-only outcomes; the relay holds them back from mods that can't.
-                + "&replies=1"
-                // ...and outcomes for items only detected on the player (applied silently); held back from older mods.
-                + "&detected=1";
-            HttpRequest req = HttpRequest.newBuilder(URI.create(url))
-                .timeout(Duration.ofSeconds(10))
-                .header("Accept", "application/json")
-                .GET()
-                .build();
-            HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> {
+            HTTP.sendAsync(request(uuid, base, proof), HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> {
                 if (err != null || resp == null || resp.statusCode() / 100 != 2) return;
                 List<HackOutcome> outcomes;
                 try {

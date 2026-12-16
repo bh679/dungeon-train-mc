@@ -1756,6 +1756,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "Twoje zapisane zgłoszenie błędu zostało wysłane.",
   "chat.dungeontrain.public_posts.death": "Twoja śmierć w wagonie %s jest w naszej relacji na %s!",
   "chat.dungeontrain.public_posts.death.plain": "Twoja śmierć jest w naszej relacji na %s!",
+  "chat.dungeontrain.public_posts.reel": "Twój stream jest w naszej rolce dnia! Obejrzyj na: %s",
   "chat.dungeontrain.public_posts.photo": "Twoje zdjęcie „%s” jest w naszej relacji na %s!",
   "chat.dungeontrain.public_posts.photo.plain": "Twoje zdjęcie jest w naszej relacji na %s!",
   "chat.dungeontrain.public_posts.death.two": "Twoja śmierć w wagonie %s jest w naszych relacjach na %s i %s!",

@@ -3,10 +3,16 @@ package games.brennan.dungeontrain.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.LaunchFileRecord;
 import games.brennan.dungeontrain.compat.DisposableCamera;
+import games.brennan.dungeontrain.hack.HackReports;
+import games.brennan.dungeontrain.hack.HackVerified;
 import games.brennan.dungeontrain.provenance.HackCheck;
 import games.brennan.dungeontrain.provenance.HackRule;
 import games.brennan.dungeontrain.provenance.HackSweep;
+import games.brennan.dungeontrain.provenance.HackedFlagSink;
+import games.brennan.dungeontrain.provenance.HackedFlagSweep;
+import games.brennan.dungeontrain.provenance.HackedItem;
 import games.brennan.dungeontrain.provenance.HackedItemDetectedEvent;
 import games.brennan.dungeontrain.provenance.PerkEnchantAllowance;
 import net.minecraft.ChatFormatting;
@@ -43,6 +49,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -89,6 +96,9 @@ final class HackCheckDebug {
         failures += expect(source, "enchanting table hook woven", woven(EnchantmentMenu.class) ? "yes" : "no", "yes");
 
         failures += disabledItems(source, level);
+        failures += flagChecks(source, fake);
+        failures += trades(source, level, perkSword);
+        failures += expect(source, "mod files scanned but not noted at launch", String.join(", ", LaunchFileRecord.unnoted()), "");
 
         failures += sweepCheck(source, fake, godChestplate(level));
         failures += deepChecks(source, fake, level);
@@ -131,6 +141,8 @@ final class HackCheckDebug {
         failures += expect(source, "BetterEnd Aeternium helmet", judged("betterend:aeternium_helmet"), "hacked");
         failures += expect(source, "BetterNether Cincinnasite sword (never flagged)", judged("betternether:cincinnasite_sword"), "clean");
         failures += expect(source, "Respawn Obelisk (obelisk rooms)", judged("betterend:respawn_obelisk"), "clean");
+        failures += expect(source, "Vista mirror (once in loot)", judged("vista:mirror"), "clean");
+        failures += expect(source, "Infusion Pedestal (once craftable)", judged("betterend:infusion_pedestal"), "clean");
         failures += expect(source, "BetterNether Cincinnasite ingot (kept)", judged("betternether:cincinnasite_ingot"), "clean");
         failures += expect(source, "Deeper Darker Warden helmet", judged("deeperdarker:warden_helmet"), "hacked");
         failures += expect(source, "plain instant camera", judged("exposure_polaroid:instant_camera"), "hacked");
@@ -139,6 +151,55 @@ final class HackCheckDebug {
         failures += expect(source, "disposable camera", hacked(DisposableCamera.create()), "clean");
         failures += expect(source, "Sharpness 5 Aeternium sword", swordOf(level, "betterend:aeternium_sword"), "hacked");
         return failures;
+    }
+
+    /** A flag an item no longer deserves comes off; an item nobody holds yet is its finder's own. */
+    private static int flagChecks(CommandSourceStack source, ServerPlayer finder) {
+        int failures = 0;
+        ItemStack mirror = item("vista:mirror");
+        HackedItem.markHacked(mirror, "not_in_game", finder.getUUID());
+        ItemStack box = shulker(mirror.copy());
+        HackedFlagSweep.recogniseDeep(mirror, finder.getUUID());
+        HackedFlagSweep.recogniseDeep(box, finder.getUUID());
+        failures += expect(source, "mirror flagged before: flag comes off", HackedItem.isHacked(mirror) ? "flagged" : "clean", "clean");
+        failures += expect(source, "mirror flagged before, in a shulker box: flag comes off",
+            HackedItem.isHacked(boxItems(box).get(0)) ? "flagged" : "clean", "clean");
+        ItemStack gear = item("betterend:aeternium_sword");
+        HackedItem.markHacked(gear, "not_in_game", finder.getUUID());
+        HackedFlagSweep.recogniseDeep(gear, finder.getUUID());
+        failures += expect(source, "Aeternium sword: flag stays", HackedItem.isHacked(gear) ? "flagged" : "clean", "flagged");
+
+        ItemStack mine = item("betterend:thallasium_ingot");
+        HackedFlagSink.INSTANCE.markHacked(mine, "not_in_game", finder.getUUID());
+        ItemStack theirs = item("betterend:thallasium_ingot");
+        HackedFlagSink.INSTANCE.markHacked(theirs, "not_in_game", new UUID(0, 1));
+        failures += expect(source, "same item on two players", HackReports.incidentKey(mine).equals(HackReports.incidentKey(theirs))
+            ? "one case" : "two cases", "two cases");
+        return failures;
+    }
+
+    /** A villager buys clean, perk-made and verified gear, and refuses hacked gear, boxed gear included. */
+    private static int trades(CommandSourceStack source, ServerLevel level, ItemStack perkSword) {
+        int failures = 0;
+        ItemStack flagged = new ItemStack(Items.DIAMOND_SWORD);
+        HackedItem.markHacked(flagged, "manual");
+        ItemStack verified = flagged.copy();
+        HackVerified.mark(verified, 1);
+        failures += trade(source, level, "clean diamond sword", new ItemStack(Items.DIAMOND_SWORD), true);
+        failures += trade(source, level, "flagged diamond sword", flagged, false);
+        failures += trade(source, level, "verified diamond sword", verified, true);
+        failures += trade(source, level, "perk Sharpness 9 sword", perkSword, true);
+        failures += trade(source, level, "Sharpness 15 sword, not flagged yet", sword(level, Enchantments.SHARPNESS, 15), false);
+        failures += trade(source, level, "shulker box", new ItemStack(Items.SHULKER_BOX), true);
+        failures += trade(source, level, "shulker box holding a flagged sword", shulker(flagged), false);
+        failures += trade(source, level, "mirror", item("vista:mirror"), true);
+        return failures;
+    }
+
+    private static int trade(CommandSourceStack source, ServerLevel level, String what, ItemStack stack, boolean buys) {
+        String got = HackTradeDebug.offered(level, stack);
+        boolean refused = "refused".equals(got);
+        return expect(source, "villager, " + what + " (" + got + ")", refused ? "refused" : "bought", buys ? "bought" : "refused");
     }
 
     /** The verdict on one {@code id}, or "missing" when no such item is installed. */

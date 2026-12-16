@@ -16,8 +16,8 @@ package games.brennan.dungeontrain.client.live;
  *       draws, as the Options preview does ({@link #previewPoint}) — after the GUI with chat on,
  *       before the chat layer with it off.</li>
  *   <li>GUI off: before the GUI — the world and the hand only, never a HUD or a menu.</li>
- *   <li>A listed screen (inventories, the pause menu, advancements, books, photos) with chat off: the finished
- *       frame, with the chat layer skipped that frame — those screens dim the HUD rather than
+ *   <li>A listed screen (inventories, the pause menu, advancements, books, photos, the Archive
+ *       Bot's menu) with chat off: the finished frame, with the chat layer skipped that frame — those screens dim the HUD rather than
  *       cover it, so the chat lines would show through.</li>
  *   <li>Chat off: just before the chat layer — the HUD and the popups (drawn early for it,
  *       {@link LiveStreamController#onGuiLayer}), but no chat lines or tab list.</li>

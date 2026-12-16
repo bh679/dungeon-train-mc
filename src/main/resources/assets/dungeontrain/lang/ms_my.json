@@ -1662,6 +1662,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "Laporan pepijat anda yang disimpan telah dihantar.",
   "chat.dungeontrain.public_posts.death": "Kematian anda di gerabak %s ada dalam story %s kami!",
   "chat.dungeontrain.public_posts.death.plain": "Kematian anda ada dalam story %s kami!",
+  "chat.dungeontrain.public_posts.reel": "Strim anda ada dalam Reel Harian kami! Tonton di: %s",
   "chat.dungeontrain.public_posts.photo": "Foto anda \"%s\" ada dalam story %s kami!",
   "chat.dungeontrain.public_posts.photo.plain": "Foto anda ada dalam story %s kami!",
   "chat.dungeontrain.public_posts.death.two": "Kematian anda di gerabak %s ada dalam story %s dan %s kami!",

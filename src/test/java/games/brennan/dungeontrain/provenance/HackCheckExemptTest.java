@@ -23,10 +23,17 @@ class HackCheckExemptTest {
     }
 
     @Test
+    void itemsPlayersOnceGotFairlyAreExempt() {
+        assertTrue(HackCheck.exempt(ResourceLocation.parse("vista:mirror")));
+        assertTrue(HackCheck.exempt(ResourceLocation.parse("betterend:infusion_pedestal")));
+        assertFalse(HackCheck.exempt(ResourceLocation.parse("vista:viewfinder")));
+    }
+
+    @Test
     void betterEndGearAndOtherDisabledContentStillCount() {
         assertFalse(HackCheck.exempt(ResourceLocation.parse("betterend:aeternium_sword")));
         assertFalse(HackCheck.exempt(ResourceLocation.parse("betterend:aeternium_helmet")));
-        assertFalse(HackCheck.exempt(ResourceLocation.parse("betterend:infusion_pedestal")));
+        assertFalse(HackCheck.exempt(ResourceLocation.parse("betterend:thallasium_anvil")));
         assertFalse(HackCheck.exempt(ResourceLocation.parse("deeperdarker:warden_helmet")));
         assertFalse(HackCheck.exempt(null));
     }

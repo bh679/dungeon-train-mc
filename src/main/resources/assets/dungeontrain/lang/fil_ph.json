@@ -1662,6 +1662,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "Naipadala na ang iyong naka-save na bug report.",
   "chat.dungeontrain.public_posts.death": "Ang pagkamatay mo sa bagon %s ay nasa aming %s story!",
   "chat.dungeontrain.public_posts.death.plain": "Ang pagkamatay mo ay nasa aming %s story!",
+  "chat.dungeontrain.public_posts.reel": "Kasama ang stream mo sa aming Daily Reel! Panoorin sa: %s",
   "chat.dungeontrain.public_posts.photo": "Ang litrato mong \"%s\" ay nasa aming %s story!",
   "chat.dungeontrain.public_posts.photo.plain": "Ang litrato mo ay nasa aming %s story!",
   "chat.dungeontrain.public_posts.death.two": "Ang pagkamatay mo sa bagon %s ay nasa aming %s at %s stories!",

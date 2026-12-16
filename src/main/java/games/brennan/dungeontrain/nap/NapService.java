@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.nap;
 import com.mojang.logging.LogUtils;
 import games.brennan.discordpresence.survey.SurveyManager;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.block.dungeonchest.DungeonChestCommit;
 import games.brennan.dungeontrain.backup.NapBackupUpload;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.compat.photo.album.CarriedPhotos;
@@ -122,6 +123,11 @@ public final class NapService {
         }
         if (NapGuests.othersConnected(player.getServer())) {
             refuse(player, "another player is connecting");
+            return;
+        }
+        // The nap carries the player off in a file of its own, so their Dungeon Chest is written first.
+        if (!DungeonChestCommit.now(player)) {
+            refuse(player, "the player could not be saved");
             return;
         }
         NapSnapshot nap = capture(player, levelId, offer.bedPos());

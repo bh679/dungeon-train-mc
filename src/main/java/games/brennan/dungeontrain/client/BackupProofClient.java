@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.discordpresence.config.DiscordPresenceClientConfig;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
@@ -23,6 +24,22 @@ public final class BackupProofClient {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private BackupProofClient() {}
+
+    /**
+     * The signed-in account's name when this client may prove {@code uuid}: its own Microsoft account, with
+     * network consent given. Else null. Local checks only; never throws.
+     */
+    public static String provableName(UUID uuid) {
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            User user = mc == null ? null : mc.getUser();
+            if (user == null || user.getType() != User.Type.MSA || !user.getProfileId().equals(uuid)) return null;
+            return DiscordPresenceClientConfig.isGranted() ? user.getName() : null;
+        } catch (Throwable t) {
+            LOGGER.debug("[DungeonTrain] Account check for a relay proof failed: {}", t.toString());
+            return null;
+        }
+    }
 
     /** A proof for {@code uuid32} at {@code baseUrl}, or null. Blocking; never throws. */
     public static SharedCarriageClient.OwnerProof prove(String uuid32, String baseUrl) {
