@@ -131,6 +131,10 @@
     {
       "id": "craft6",
       "weight": 4
+    },
+    {
+      "id": "craft7",
+      "weight": 2
     }
   ]
 }
