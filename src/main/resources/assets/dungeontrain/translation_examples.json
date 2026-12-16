@@ -18777,19 +18777,48 @@
       ]
     }
   },
-  "chat.dungeontrain.live_honour.hint": {
+  "chat.dungeontrain.live_honour.hint.0": {
     "1": {
       "label": "the line telling of a death in the stream's chat",
       "examples": [
         "[Live] Steve drowned while watching the stream",
         "[Live] Alex fell from a high place while watching the stream"
       ]
-    },
-    "2": {
-      "label": "why, from the first five \"to honour %s\" lines",
+    }
+  },
+  "chat.dungeontrain.live_honour.hint.1": {
+    "1": {
+      "label": "the line telling of a death in the stream's chat",
       "examples": [
-        "to honour Steve",
-        "to acknowledge Alex"
+        "[Live] Steve drowned while watching the stream",
+        "[Live] Alex fell from a high place while watching the stream"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.hint.2": {
+    "1": {
+      "label": "the line telling of a death in the stream's chat",
+      "examples": [
+        "[Live] Steve drowned while watching the stream",
+        "[Live] Alex fell from a high place while watching the stream"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.hint.3": {
+    "1": {
+      "label": "the line telling of a death in the stream's chat",
+      "examples": [
+        "[Live] Steve drowned while watching the stream",
+        "[Live] Alex fell from a high place while watching the stream"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.hint.4": {
+    "1": {
+      "label": "the line telling of a death in the stream's chat",
+      "examples": [
+        "[Live] Steve drowned while watching the stream",
+        "[Live] Alex fell from a high place while watching the stream"
       ]
     }
   },

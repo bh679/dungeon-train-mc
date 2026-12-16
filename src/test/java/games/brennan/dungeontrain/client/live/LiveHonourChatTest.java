@@ -72,7 +72,7 @@ class LiveHonourChatTest {
     }
 
     @Test
-    @DisplayName("a death line ends in an invitation, five ways in every language, each naming them once")
+    @DisplayName("a death line ends in an invitation, five ways in every language")
     void hints() throws IOException {
         List<Path> files;
         try (var s = Files.list(LANG)) {
@@ -81,18 +81,17 @@ class LiveHonourChatTest {
         for (Path file : files) {
             JsonObject lang = lang(file);
             Set<String> seen = new HashSet<>();
-            for (int i = 0; i < LiveHonourChat.HINT_PHRASES; i++) {
-                String s = render(lang, LiveHonourChat.withHint(Component.literal("DIED"), "Steve", i));
-                assertEquals(2, s.split("Steve", -1).length, file + ": " + s);
+            for (int i = 0; i < LiveHonourChat.HINTS; i++) {
+                String s = render(lang, LiveHonourChat.withHint(Component.literal("DIED"), i));
                 assertEquals(0, s.indexOf("DIED"), file + ": " + s);
                 assertFalse(s.contains("%"), s);
                 seen.add(s);
             }
-            assertEquals(LiveHonourChat.HINT_PHRASES, seen.size(), file.toString());
+            assertEquals(LiveHonourChat.HINTS, seen.size(), file.toString());
         }
         JsonObject en = lang(LANG.resolve("en_us.json"));
-        assertEquals("DIED. Plant a flower to pay respects to Steve", render(en, LiveHonourChat.withHint(Component.literal("DIED"), "Steve", 2)));
-        assertEquals("DIED. Plant a flower to acknowledge Steve", render(en, LiveHonourChat.withHint(Component.literal("DIED"), "Steve", -1)));
+        assertEquals("DIED. Plant a flower to pay respects to them", render(en, LiveHonourChat.withHint(Component.literal("DIED"), 2)));
+        assertEquals("DIED. Plant a flower to acknowledge them", render(en, LiveHonourChat.withHint(Component.literal("DIED"), -1)));
     }
 
     @Test

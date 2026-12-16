@@ -449,8 +449,8 @@ public final class LiveChatBridge {
                 LiveHonourChat.onDeath(line.seq(), line.death().name()); // a flower may be planted for them
                 // A TV watcher died (LiveDeathAnnounce): printed in this reader's language.
                 if (LiveChatRules.showDeath(line.death(), myName, names)) {
-                    int ending = ThreadLocalRandom.current().nextInt(LiveHonourChat.HINT_PHRASES);
-                    chat.addMessage(LiveHonourChat.withHint(LiveDeathAnnounce.line(mc, line), line.death().name(), ending),
+                    int wording = ThreadLocalRandom.current().nextInt(LiveHonourChat.HINTS);
+                    chat.addMessage(LiveHonourChat.withHint(LiveDeathAnnounce.line(mc, line), wording),
                         signatures.sign(line.seq()), tag);
                 }
                 continue;

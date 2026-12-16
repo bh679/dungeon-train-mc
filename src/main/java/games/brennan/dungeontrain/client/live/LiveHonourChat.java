@@ -43,8 +43,8 @@ public final class LiveHonourChat {
     /** How many of each the lang files hold; the relay picks one of each ({@code live-chat-honour.js}, same order). */
     static final int VERBS = 3;
     static final int PHRASES = 7;
-    /** The endings a {@link #withHint} may take: the first so many of {@link #PHRASES} ("send love", "safe passage" are not). */
-    static final int HINT_PHRASES = 5;
+    /** How many ways a death line can invite a flower ({@link #withHint}). */
+    static final int HINTS = 5;
 
     private static final LiveRecentDeaths DEATHS = new LiveRecentDeaths();
     /** Signs the question so it can be found in chat again; never a relay line's. */
@@ -170,12 +170,11 @@ public final class LiveHonourChat {
     }
 
     /**
-     * {@code death}, {@code name}'s death line, with the invitation after it: "... while watching the stream. Plant a
-     * flower to pay respects to Steve". {@code pick} (any number) chooses the ending.
+     * A death line with the invitation after it: "Steve drowned while watching the stream. Plant a flower to honour
+     * them". {@code pick} (any number) chooses the wording, each its own lang line.
      */
-    static Component withHint(Component death, String name, int pick) {
-        return Component.translatable(KEY + "hint", death,
-            Component.translatable(KEY + "phrase." + Math.floorMod(pick, HINT_PHRASES), name)).withStyle(ChatFormatting.GRAY);
+    static Component withHint(Component death, int pick) {
+        return Component.translatable(KEY + "hint." + Math.floorMod(pick, HINTS), death).withStyle(ChatFormatting.GRAY);
     }
 
     /** "Alice planted a Poppy to honour Steve": the opening holds the flower and the ending, each its own lang line. */
