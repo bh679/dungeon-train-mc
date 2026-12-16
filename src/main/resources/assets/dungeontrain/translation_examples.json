@@ -18779,6 +18779,13 @@
   },
   "chat.dungeontrain.live_honour.hint": {
     "1": {
+      "label": "the line telling of a death in the stream's chat",
+      "examples": [
+        "[Live] Steve drowned while watching the stream",
+        "[Live] Alex fell from a high place while watching the stream"
+      ]
+    },
+    "2": {
       "label": "why, from the first five \"to honour %s\" lines",
       "examples": [
         "to honour Steve",

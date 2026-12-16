@@ -802,7 +802,7 @@
   "chat.dungeontrain.live.viewer_died": "%s（配信を視聴中）",
   "chat.dungeontrain.live_honour.prompt": "この花を誰に捧げますか？",
   "chat.dungeontrain.live_honour.hover": "%sのためにこの花を植える",
-  "chat.dungeontrain.live_honour.hint": "%s花を植えよう",
+  "chat.dungeontrain.live_honour.hint": "%1$s。%2$s花を植えよう",
   "chat.dungeontrain.live_honour.failed": "追悼を送信できませんでした。",
   "chat.dungeontrain.live_honour.flower.a": "%s",
   "chat.dungeontrain.live_honour.flower.an": "%s",

@@ -956,7 +956,7 @@
   "chat.dungeontrain.live.viewer_died": "%s під час перегляду трансляції",
   "chat.dungeontrain.live_honour.prompt": "Для кого ви садите цю квітку?",
   "chat.dungeontrain.live_honour.hover": "Посадити цю квітку для %s",
-  "chat.dungeontrain.live_honour.hint": "Посадіть квітку, %s",
+  "chat.dungeontrain.live_honour.hint": "%1$s. Посадіть квітку, %2$s",
   "chat.dungeontrain.live_honour.failed": "Не вдалося надіслати вашу шану.",
   "chat.dungeontrain.live_honour.flower.a": "%s",
   "chat.dungeontrain.live_honour.flower.an": "%s",

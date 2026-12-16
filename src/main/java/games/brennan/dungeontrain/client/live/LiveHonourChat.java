@@ -43,10 +43,8 @@ public final class LiveHonourChat {
     /** How many of each the lang files hold; the relay picks one of each ({@code live-chat-honour.js}, same order). */
     static final int VERBS = 3;
     static final int PHRASES = 7;
-    /** The endings a {@link #hint} may take: the first so many of {@link #PHRASES} ("send love", "safe passage" are not). */
+    /** The endings a {@link #withHint} may take: the first so many of {@link #PHRASES} ("send love", "safe passage" are not). */
     static final int HINT_PHRASES = 5;
-    /** Sets a hint under its death line's words rather than its "[Live]". */
-    private static final String HINT_INDENT = "       ";
 
     private static final LiveRecentDeaths DEATHS = new LiveRecentDeaths();
     /** Signs the question so it can be found in chat again; never a relay line's. */
@@ -171,10 +169,13 @@ public final class LiveHonourChat {
         return LiveChatRules.systemLine((body != null ? body : Component.literal(line.content())).withStyle(ChatFormatting.GRAY));
     }
 
-    /** "Plant a flower to pay respects to Steve", under his death line; {@code pick} (any number) chooses the ending. */
-    static Component hint(String name, int pick) {
-        return Component.literal(HINT_INDENT).append(Component.translatable(KEY + "hint",
-            Component.translatable(KEY + "phrase." + Math.floorMod(pick, HINT_PHRASES), name))).withStyle(ChatFormatting.GRAY);
+    /**
+     * {@code death}, {@code name}'s death line, with the invitation after it: "... while watching the stream. Plant a
+     * flower to pay respects to Steve". {@code pick} (any number) chooses the ending.
+     */
+    static Component withHint(Component death, String name, int pick) {
+        return Component.translatable(KEY + "hint", death,
+            Component.translatable(KEY + "phrase." + Math.floorMod(pick, HINT_PHRASES), name)).withStyle(ChatFormatting.GRAY);
     }
 
     /** "Alice planted a Poppy to honour Steve": the opening holds the flower and the ending, each its own lang line. */

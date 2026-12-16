@@ -922,7 +922,7 @@
   "chat.dungeontrain.live.viewer_died": "%s while watching the stream",
   "chat.dungeontrain.live_honour.prompt": "Who do you plant this for?",
   "chat.dungeontrain.live_honour.hover": "Plant this flower for %s",
-  "chat.dungeontrain.live_honour.hint": "Plant a flower %s",
+  "chat.dungeontrain.live_honour.hint": "%1$s. Plant a flower %2$s",
   "chat.dungeontrain.live_honour.failed": "Your tribute could not be sent.",
   "chat.dungeontrain.live_honour.flower.a": "a %s",
   "chat.dungeontrain.live_honour.flower.an": "an %s",

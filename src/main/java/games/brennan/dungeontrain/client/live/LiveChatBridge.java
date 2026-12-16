@@ -449,10 +449,9 @@ public final class LiveChatBridge {
                 LiveHonourChat.onDeath(line.seq(), line.death().name()); // a flower may be planted for them
                 // A TV watcher died (LiveDeathAnnounce): printed in this reader's language.
                 if (LiveChatRules.showDeath(line.death(), myName, names)) {
-                    chat.addMessage(LiveDeathAnnounce.line(mc, line), signatures.sign(line.seq()), tag);
-                    // A part of the same line, so a moderator's delete takes both.
-                    chat.addMessage(LiveHonourChat.hint(line.death().name(), ThreadLocalRandom.current().nextInt(LiveHonourChat.HINT_PHRASES)),
-                        signatures.signPart(line.seq(), 1), tag);
+                    int ending = ThreadLocalRandom.current().nextInt(LiveHonourChat.HINT_PHRASES);
+                    chat.addMessage(LiveHonourChat.withHint(LiveDeathAnnounce.line(mc, line), line.death().name(), ending),
+                        signatures.sign(line.seq()), tag);
                 }
                 continue;
             }

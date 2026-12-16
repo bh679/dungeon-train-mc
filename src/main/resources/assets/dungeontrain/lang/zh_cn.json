@@ -802,7 +802,7 @@
   "chat.dungeontrain.live.viewer_died": "%s（正在观看直播）",
   "chat.dungeontrain.live_honour.prompt": "这朵花为谁而种？",
   "chat.dungeontrain.live_honour.hover": "为%s种下这朵花",
-  "chat.dungeontrain.live_honour.hint": "种下一朵花，%s",
+  "chat.dungeontrain.live_honour.hint": "%1$s。种下一朵花，%2$s",
   "chat.dungeontrain.live_honour.failed": "你的悼念未能送出。",
   "chat.dungeontrain.live_honour.flower.a": "%s",
   "chat.dungeontrain.live_honour.flower.an": "%s",

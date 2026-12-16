@@ -802,7 +802,7 @@
   "chat.dungeontrain.live.viewer_died": "%s habang nanonood ng stream",
   "chat.dungeontrain.live_honour.prompt": "Para kanino mo ito itinatanim?",
   "chat.dungeontrain.live_honour.hover": "Itanim ang bulaklak na ito para kay %s",
-  "chat.dungeontrain.live_honour.hint": "Magtanim ng bulaklak %s",
+  "chat.dungeontrain.live_honour.hint": "%1$s. Magtanim ng bulaklak %2$s",
   "chat.dungeontrain.live_honour.failed": "Hindi naipadala ang iyong pagpupugay.",
   "chat.dungeontrain.live_honour.flower.a": "%s",
   "chat.dungeontrain.live_honour.flower.an": "%s",

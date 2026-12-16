@@ -836,7 +836,7 @@
   "chat.dungeontrain.live.viewer_died": "%s tijdens het kijken naar de stream",
   "chat.dungeontrain.live_honour.prompt": "Voor wie plant je deze bloem?",
   "chat.dungeontrain.live_honour.hover": "Plant deze bloem voor %s",
-  "chat.dungeontrain.live_honour.hint": "Plant een bloem %s",
+  "chat.dungeontrain.live_honour.hint": "%1$s. Plant een bloem %2$s",
   "chat.dungeontrain.live_honour.failed": "Je eerbetoon kon niet worden verstuurd.",
   "chat.dungeontrain.live_honour.flower.a": "%s",
   "chat.dungeontrain.live_honour.flower.an": "%s",

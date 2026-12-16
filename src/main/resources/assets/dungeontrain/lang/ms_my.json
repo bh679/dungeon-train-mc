@@ -802,7 +802,7 @@
   "chat.dungeontrain.live.viewer_died": "%s semasa menonton siaran",
   "chat.dungeontrain.live_honour.prompt": "Untuk siapa anda menanam ini?",
   "chat.dungeontrain.live_honour.hover": "Tanam bunga ini untuk %s",
-  "chat.dungeontrain.live_honour.hint": "Tanam sekuntum bunga %s",
+  "chat.dungeontrain.live_honour.hint": "%1$s. Tanam sekuntum bunga %2$s",
   "chat.dungeontrain.live_honour.failed": "Penghormatan anda tidak dapat dihantar.",
   "chat.dungeontrain.live_honour.flower.a": "%s",
   "chat.dungeontrain.live_honour.flower.an": "%s",

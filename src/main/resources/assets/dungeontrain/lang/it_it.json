@@ -836,7 +836,7 @@
   "chat.dungeontrain.live.viewer_died": "%s mentre guardava la diretta",
   "chat.dungeontrain.live_honour.prompt": "Per chi pianti questo fiore?",
   "chat.dungeontrain.live_honour.hover": "Pianta questo fiore per %s",
-  "chat.dungeontrain.live_honour.hint": "Pianta un fiore %s",
+  "chat.dungeontrain.live_honour.hint": "%1$s. Pianta un fiore %2$s",
   "chat.dungeontrain.live_honour.failed": "Non è stato possibile inviare il tuo omaggio.",
   "chat.dungeontrain.live_honour.flower.a": "%s",
   "chat.dungeontrain.live_honour.flower.an": "%s",

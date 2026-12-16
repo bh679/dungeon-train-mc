@@ -802,7 +802,7 @@
   "chat.dungeontrain.live.viewer_died": "%s khi đang xem buổi phát trực tiếp",
   "chat.dungeontrain.live_honour.prompt": "Bạn trồng bông hoa này cho ai?",
   "chat.dungeontrain.live_honour.hover": "Trồng bông hoa này cho %s",
-  "chat.dungeontrain.live_honour.hint": "Trồng một bông hoa %s",
+  "chat.dungeontrain.live_honour.hint": "%1$s. Trồng một bông hoa %2$s",
   "chat.dungeontrain.live_honour.failed": "Không thể gửi lời tưởng nhớ của bạn.",
   "chat.dungeontrain.live_honour.flower.a": "%s",
   "chat.dungeontrain.live_honour.flower.an": "%s",
