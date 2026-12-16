@@ -11,6 +11,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.EventPriority;
@@ -24,8 +25,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * A singleplayer world whose last session never finished saving (the game was force-closed, or the power
@@ -55,6 +54,8 @@ public final class UncleanWorld {
     static final String RECORD = "dungeontrain_reopened.dat";
     private static final String TAG_SINCE = "since";
     private static final String TAG_PLAYERS = "players";
+    /** The host's list ({@link #listOf}); everyone else's goes by uuid. */
+    static final String HOST = "host";
 
     /** Dev builds only: {@code -Ddungeontrain.uncleanWorld=false} leaves killed test worlds alone. */
     private static final String SWITCH = "dungeontrain.uncleanWorld";
@@ -90,9 +91,12 @@ public final class UncleanWorld {
         MinecraftServer server = event.getServer();
         if (server.isDedicatedServer() || isBuilderWorld(server) || switchedOff()) return;
         Path dir = server.getWorldPath(LevelResource.ROOT).resolve(DATA_DIR);
+        boolean first = !wasReopened(dir.getParent());
         record = open(dir, System.currentTimeMillis());
         dataDir = dir;
-        if (record != null) LOGGER.info("[DungeonTrain] This world was reopened without a finished save, Free Play.");
+        if (record == null) return;
+        LOGGER.info("[DungeonTrain] This world was reopened without a finished save, Free Play.");
+        if (first) ReopenedEnderChest.listCarried(server);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -125,8 +129,8 @@ public final class UncleanWorld {
         if (marked || Files.exists(file)) {
             tag = read(file);
             if (tag == null) {
-                // First time, or an unreadable record: nobody is owed anything until they log in, and the
-                // world stays marked whatever is left of the file.
+                // First time (the lists are added next), or an unreadable record: then nobody may stash
+                // anything more, and the world stays marked whatever is left of the file.
                 tag = new CompoundTag();
                 tag.putLong(TAG_SINCE, nowMs);
                 write(file, tag);
@@ -167,7 +171,7 @@ public final class UncleanWorld {
         return Files.exists(levelDir.resolve(DATA_DIR).resolve(RECORD));
     }
 
-    private static CompoundTag read(Path file) {
+    static CompoundTag read(Path file) {
         if (!Files.isRegularFile(file)) return null;
         try {
             return NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
@@ -190,24 +194,29 @@ public final class UncleanWorld {
 
     // ---- allowances --------------------------------------------------------------------------------
 
-    /** What {@code player} may still stash, empty when this world has never recorded it. Server thread. */
-    static Optional<CarriedAllowance> allowance(UUID player, HolderLookup.Provider registries) {
-        CompoundTag r = record;
-        if (r == null) return Optional.empty();
-        CompoundTag players = r.getCompound(TAG_PLAYERS);
-        return players.contains(player.toString(), Tag.TAG_LIST)
-            ? Optional.of(CarriedAllowance.load(players.getList(player.toString(), Tag.TAG_COMPOUND), registries))
-            : Optional.empty();
+    /**
+     * Whose list {@code player} uses. The host's inventory is the world's, not the account's: whoever opens
+     * the world is handed it, so there is one host list, however many accounts take turns.
+     */
+    static String listOf(ServerPlayer player) {
+        return player.server.isSingleplayerOwner(player.getGameProfile()) ? HOST : player.getUUID().toString();
     }
 
-    /** Record what {@code player} may still stash, on disk before this returns. Server thread. */
-    static void setAllowance(UUID player, CarriedAllowance allowance, HolderLookup.Provider registries) {
+    /** What may still be stashed from {@code list}; nothing when the world has no such list. Server thread. */
+    static CarriedAllowance allowance(String list, HolderLookup.Provider registries) {
+        CompoundTag r = record;
+        return r == null ? CarriedAllowance.EMPTY
+            : CarriedAllowance.load(r.getCompound(TAG_PLAYERS).getList(list, Tag.TAG_COMPOUND), registries);
+    }
+
+    /** Record what may still be stashed from {@code list}, on disk before this returns. Server thread. */
+    static void setAllowance(String list, CarriedAllowance allowance, HolderLookup.Provider registries) {
         CompoundTag r = record;
         Path dir = dataDir;
         if (r == null || dir == null) return;
         CompoundTag next = r.copy();
         CompoundTag players = next.getCompound(TAG_PLAYERS);
-        players.put(player.toString(), allowance.save(registries));
+        players.put(list, allowance.save(registries));
         next.put(TAG_PLAYERS, players);
         record = next;
         write(dir.resolve(RECORD), next);

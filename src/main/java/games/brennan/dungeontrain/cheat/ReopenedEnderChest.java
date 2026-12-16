@@ -8,10 +8,9 @@ import games.brennan.dungeontrain.market.MarketGive;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.item.ItemStack;
@@ -25,6 +24,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -37,7 +38,7 @@ import java.util.UUID;
  * In a world that never finished saving ({@link UncleanWorld}), lets a player's own Ender Chest take what
  * they were carrying and nothing else the world holds. What doesn't belong goes back to the player.
  *
- * <p>The list of what they carried is made once, at their first login after the world was reopened, and
+ * <p>The list of what they carried is made once, from the saved files as the world is first reopened, and
  * kept with the world ({@link CarriedAllowance}). The chest is checked whenever a menu closes and right
  * before EnderChestPersistence writes it outside the world; the list is written only at that second
  * moment, so the two files on disk always describe the same chest.</p>
@@ -59,20 +60,6 @@ public final class ReopenedEnderChest {
 
     // ---- events ------------------------------------------------------------------------------------
 
-    /** Before anything can be picked up: write down what they logged in with, once per world. */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !UncleanWorld.isWorldFreePlay()) return;
-        HolderLookup.Provider registries = player.registryAccess();
-        if (UncleanWorld.allowance(player.getUUID(), registries).isPresent()) return;
-        CarriedAllowance carried = CarriedAllowance.of(carried(player));
-        // The host is loaded from level.dat, the last file a save writes. Their own player file can be
-        // newer, and something that had already left their hands by then isn't carried any more.
-        List<ItemStack> inFile = savedCarried(player);
-        if (inFile != null) carried = carried.common(CarriedAllowance.of(inFile));
-        UncleanWorld.setAllowance(player.getUUID(), carried, registries);
-    }
-
     /** A check at HIGHEST, so EnderChestPersistence (NORMAL) only ever writes a chest that passed it. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onSave(PlayerEvent.SaveToFile event) {
@@ -82,7 +69,9 @@ public final class ReopenedEnderChest {
     /** Logout writes the chest before the player is saved. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) commit(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        commit(player);
+        STATES.remove(player.getUUID());
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -126,7 +115,7 @@ public final class ReopenedEnderChest {
         }
         State had = STATES.get(player.getUUID());
         CarriedAllowance left = had != null ? had.left
-            : UncleanWorld.allowance(player.getUUID(), player.registryAccess()).orElse(CarriedAllowance.EMPTY);
+            : UncleanWorld.allowance(UncleanWorld.listOf(player), player.registryAccess());
         STATES.put(player.getUUID(), new State(stacks(player), left, EnderChestLockBridge.slotKey(player, mode)));
     }
 
@@ -146,8 +135,8 @@ public final class ReopenedEnderChest {
             return;
         }
         HolderLookup.Provider registries = player.registryAccess();
-        UncleanWorld.setAllowance(player.getUUID(),
-            UncleanWorld.allowance(player.getUUID(), registries).orElse(CarriedAllowance.EMPTY).plus(back), registries);
+        String list = UncleanWorld.listOf(player);
+        UncleanWorld.setAllowance(list, UncleanWorld.allowance(list, registries).plus(back), registries);
     }
 
     // ---- the check ---------------------------------------------------------------------------------
@@ -158,9 +147,8 @@ public final class ReopenedEnderChest {
         State s = STATES.get(player.getUUID());
         if (s == null) return;
         HolderLookup.Provider registries = player.registryAccess();
-        if (UncleanWorld.allowance(player.getUUID(), registries).filter(s.left::equals).isEmpty()) {
-            UncleanWorld.setAllowance(player.getUUID(), s.left, registries);
-        }
+        String list = UncleanWorld.listOf(player);
+        if (!UncleanWorld.allowance(list, registries).equals(s.left)) UncleanWorld.setAllowance(list, s.left, registries);
     }
 
     private static void check(ServerPlayer player) {
@@ -186,28 +174,48 @@ public final class ReopenedEnderChest {
         return player.getEnderChestInventory().getItems().stream().map(ItemStack::copy).toList();
     }
 
-    /** Inventory, armour, offhand and backpack. */
-    private static List<ItemStack> carried(ServerPlayer player) {
-        List<ItemStack> out = new ArrayList<>();
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) out.add(player.getInventory().getItem(i));
-        out.addAll(BackpackContents.stacks(player));
-        return out;
+    // ---- what they were carrying -------------------------------------------------------------------
+
+    /**
+     * Write down what every player saved in this world was carrying, from its files, before anyone can
+     * join. Once per world: anyone who turns up later brought nothing with them.
+     */
+    static void listCarried(MinecraftServer server) {
+        HolderLookup.Provider registries = server.registryAccess();
+        Path players = server.getWorldPath(LevelResource.PLAYER_DATA_DIR);
+        CompoundTag host = server.getWorldData().getLoadedPlayerTag();
+        String hostFile = host != null && host.hasUUID("UUID") ? host.getUUID("UUID") + ".dat" : "";
+        if (host != null) {
+            // The host is loaded from level.dat, the last file a save writes. Their own player file can be
+            // newer, and something that had already left their hands by then isn't carried any more.
+            CarriedAllowance carried = carried(host, registries);
+            CompoundTag newer = UncleanWorld.read(players.resolve(hostFile.isEmpty() ? "none" : hostFile));
+            UncleanWorld.setAllowance(UncleanWorld.HOST,
+                newer == null ? carried : carried.common(carried(newer, registries)), registries);
+        }
+        if (!Files.isDirectory(players)) return;
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(players, "*.dat")) {
+            for (Path file : files) {
+                String name = file.getFileName().toString();
+                // The host's own file is the same belongings again.
+                if (name.equals(hostFile)) continue;
+                CompoundTag tag = UncleanWorld.read(file);
+                if (tag != null) {
+                    UncleanWorld.setAllowance(name.substring(0, name.length() - ".dat".length()),
+                        carried(tag, registries), registries);
+                }
+            }
+        } catch (IOException e) {
+            LOGGER.warn("[DungeonTrain] Couldn't list {}: {}", players, e.toString());
+        }
     }
 
-    /** {@link #carried} as the player's own file has it, or null when there is none to read. */
-    private static List<ItemStack> savedCarried(ServerPlayer player) {
-        Path file = player.server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(player.getUUID() + ".dat");
-        if (!Files.isRegularFile(file)) return null;
-        try {
-            CompoundTag tag = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
-            List<ItemStack> out = new ArrayList<>(BackpackContents.savedStacks(tag, player.registryAccess()));
-            for (Tag t : tag.getList("Inventory", Tag.TAG_COMPOUND)) {
-                out.add(ItemStack.parseOptional(player.registryAccess(), (CompoundTag) t));
-            }
-            return out;
-        } catch (Exception e) {
-            LOGGER.warn("[DungeonTrain] Couldn't read {}: {}", file, e.toString());
-            return null;
+    /** Inventory, armour, offhand and backpack of a saved player. */
+    static CarriedAllowance carried(CompoundTag playerTag, HolderLookup.Provider registries) {
+        List<ItemStack> out = new ArrayList<>(BackpackContents.savedStacks(playerTag, registries));
+        for (Tag t : playerTag.getList("Inventory", Tag.TAG_COMPOUND)) {
+            out.add(ItemStack.parseOptional(registries, (CompoundTag) t));
         }
+        return CarriedAllowance.of(out);
     }
 }
