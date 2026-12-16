@@ -18,6 +18,9 @@ import java.util.List;
  */
 public final class BackpackContents {
 
+    /** Where a player file keeps the backpack. */
+    private static final String KEY = "ediblebackpacks:backpack";
+
     private BackpackContents() {}
 
     /** Copies of every non-empty stack in the unlocked backpack slots, in slot order. */
@@ -29,6 +32,18 @@ public final class BackpackContents {
         for (int slot = 0; slot < usable; slot++) {
             ItemStack stack = items.getStackInSlot(slot);
             if (!stack.isEmpty()) out.add(stack.copy());
+        }
+        return List.copyOf(out);
+    }
+
+    /** {@link #stacks} from a player file that isn't loaded. Locked slots can't hold anything. */
+    public static List<ItemStack> savedStacks(CompoundTag playerTag, HolderLookup.Provider registries) {
+        CompoundTag saved = playerTag.getCompound("neoforge:attachments").getCompound(KEY);
+        ItemStackHandler items = new ItemStackHandler();
+        items.deserializeNBT(registries, saved.getCompound("items"));
+        List<ItemStack> out = new ArrayList<>();
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            if (!items.getStackInSlot(slot).isEmpty()) out.add(items.getStackInSlot(slot));
         }
         return List.copyOf(out);
     }
