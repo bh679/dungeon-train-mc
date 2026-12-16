@@ -19,6 +19,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
@@ -34,6 +35,9 @@ import java.util.Set;
  * The line keeps its own translation key and style, so every locale keeps its wording; only the
  * number argument changes. Combining two of the same item shows what the combine can give instead
  * ({@link CraftLevelStats#combineRanges}). Anywhere else the tooltip is untouched.
+ *
+ * <p>The Durability Tooltip mod's number gets the same treatment ({@code Durability: 250 → 305}) when
+ * that mod is there and set to numbers. Its line is found by translation key, so nothing here needs it.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class CraftLevelStatsTooltip {
@@ -41,6 +45,8 @@ public final class CraftLevelStatsTooltip {
     /** Vanilla's and NeoForge's attribute line keys: argument 0 is the number, 1 the attribute name. */
     private static final Set<String> STAT_LINE_KEYS = Set.of(
         "attribute.modifier.equals.0", "attribute.modifier.plus.0", "neoforge.modifier.plus");
+    /** Durability Tooltip's number for an unworn item; argument 0 is the number. */
+    static final String FULL_DURABILITY_KEY = "durabilitytooltip.info.numbers.full_durability";
     private static final String ARROW = " → ";
 
     private CraftLevelStatsTooltip() {}
@@ -65,6 +71,49 @@ public final class CraftLevelStatsTooltip {
             Component rewritten = rewrite(lines.get(i), byName);
             if (rewritten != null) lines.set(i, rewritten);
         }
+    }
+
+    /** Max durability, at LOWEST because Durability Tooltip adds its line at LOW. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDurabilityTooltip(ItemTooltipEvent event) {
+        ItemStack stack = event.getItemStack();
+        if (!stack.isDamageableItem() || !isHoveredResult(stack)) return;
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return;
+        int rank = Perks.rank(player, TierOnePerks.CRAFT_LEVEL_STATS);
+        if (rank <= 0 || CraftLevelStats.reworksInput(hoveredGrid(), stack)) return;
+        StatRange range = CraftLevelStats.maxDurabilityRange(stack, CraftLevelTierClient.levelTier(), rank);
+        if (range == null) return;
+        String text = (int) range.min() + ARROW + (int) range.max();
+        List<Component> lines = event.getToolTip();
+        for (int i = 0; i < lines.size(); i++) {
+            Component rewritten = rewriteDurability(lines.get(i), text);
+            if (rewritten != null) lines.set(i, rewritten);
+        }
+    }
+
+    /**
+     * A copy of {@code line} with Durability Tooltip's number replaced, or null when it has none. The
+     * number is the whole line or, with the mod's "Durability:" hint on, an argument of it.
+     */
+    static Component rewriteDurability(Component line, String text) {
+        if (!(line.getContents() instanceof TranslatableContents tc)) return null;
+        Object[] args = tc.getArgs().clone();
+        boolean changed = false;
+        for (int i = 0; i < args.length; i++) {
+            if (!(args[i] instanceof Component arg)) continue;
+            Component replacement = tc.getKey().equals(FULL_DURABILITY_KEY)
+                ? Component.literal(text).setStyle(arg.getStyle())
+                : rewriteDurability(arg, text);
+            if (replacement == null) continue;
+            args[i] = replacement;
+            changed = true;
+        }
+        if (!changed) return null;
+        MutableComponent out = MutableComponent.create(new TranslatableContents(tc.getKey(), tc.getFallback(), args));
+        out.setStyle(line.getStyle());
+        line.getSiblings().forEach(out::append);
+        return out;
     }
 
     /** {@code "6 → 10.1"} in vanilla's own number format; a single number when the range is flat. */
