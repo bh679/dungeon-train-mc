@@ -37,11 +37,21 @@ public final class FlowerTributeEvents {
 
     private FlowerTributeEvents() {}
 
-    /** LOWEST, so a handler that cancels the placement has already run. A tall flower is one (multi-place) event. */
+    /**
+     * LOWEST, so a handler that cancels the placement has already run. A tall flower is one (multi-place) event. Bone
+     * meal on grass fires this too for the flowers it grows, so the flower must be the item in hand (NeoForge puts the
+     * placed item back in the stack for the event).
+     */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
         if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel)) return;
-        if (event.getEntity() instanceof ServerPlayer player) planted(player, event.getPlacedBlock());
+        if (event.getEntity() instanceof ServerPlayer player && holds(player, event.getPlacedBlock())) {
+            planted(player, event.getPlacedBlock());
+        }
+    }
+
+    private static boolean holds(ServerPlayer player, BlockState state) {
+        return player.isHolding(stack -> stack.getItem() instanceof BlockItem item && item.getBlock() == state.getBlock());
     }
 
     /** Potting a plant places no block item; vanilla awards this stat for it, with the plant still in hand. */
