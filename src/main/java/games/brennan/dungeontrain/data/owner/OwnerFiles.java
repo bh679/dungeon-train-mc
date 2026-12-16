@@ -2,6 +2,8 @@ package games.brennan.dungeontrain.data.owner;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -45,6 +47,17 @@ final class OwnerFiles {
     /** Moves {@code file} (or folder) into {@code dir}; nothing to do when it isn't there. */
     static void setAside(Path file, Path dir) throws IOException {
         if (Files.exists(file)) Files.move(file, free(dir, file.getFileName().toString()));
+    }
+
+    /** The object in {@code file}, or null when it is missing or damaged (its owner reads that as empty). */
+    @Nullable
+    static JsonObject json(Path file) throws IOException {
+        if (!Files.isRegularFile(file)) return null;
+        try {
+            return JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     static Set<String> strings(@Nullable JsonElement el) {

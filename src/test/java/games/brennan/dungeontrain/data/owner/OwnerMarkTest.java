@@ -69,6 +69,32 @@ class OwnerMarkTest {
     }
 
     @Test
+    void aGuestHasPlayedHereButItIsNotTheirFolder() throws IOException {
+        UUID guest = UUID.randomUUID();
+        OwnerMark mark = OwnerMark.of("pc-a", A).withGuests(java.util.List.of(guest, A)).with("pc-b", A);
+        assertTrue(mark.hasPlayed(A));
+        assertTrue(mark.hasPlayed(guest));
+        assertFalse(mark.hasPlayed(B));
+        assertEquals(1, mark.guests().size(), "the owner is no guest");
+        assertEquals(Verdict.FOREIGN, OwnerMark.judge(mark, "pc-g", guest));
+        Path file = dir.resolve("mark.json");
+        mark.write(file);
+        assertEquals(mark, OwnerMark.read(file));
+        assertFalse(Files.readString(file).contains(guest.toString()));
+    }
+
+    @Test
+    void aMarkFromBeforeGuestsSaysSoUntilTheyAreNoted() throws IOException {
+        Path file = Files.writeString(dir.resolve("old"), "{\"computers\":[\"pc-a\"],\"players\":[\"" + OwnerMark.scramble(A) + "\"]}");
+        OwnerMark old = OwnerMark.read(file);
+        assertNull(old.guests());
+        assertNull(old.with("pc-b", B).guests());
+        assertTrue(old.hasPlayed(A));
+        OwnerMark noted = old.withGuests(java.util.List.of(A));
+        assertEquals(java.util.Set.of(), noted.guests());
+    }
+
+    @Test
     void theComputerKeepsOneIdOutsideTheGame() throws IOException {
         Path game = dir.resolve("game");
         Optional<Path> home = Optional.of(dir.resolve("home"));

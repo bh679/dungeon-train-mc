@@ -4,12 +4,10 @@ import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import com.electronwill.nightconfig.core.io.WritingMode;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import games.brennan.dungeontrain.discord.TributeWebhook;
 import games.brennan.dungeontrain.discord.WebhookSettings;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -110,7 +108,7 @@ final class CopiedSettings {
         OwnerFiles.setAside(config.resolve(RESEND_QUEUE), aside);
         // The list of deaths already sent stays: without it this player's own would all be sent again.
         Path deaths = config.resolve(DEATHS_SENT);
-        JsonObject sent = json(deaths);
+        JsonObject sent = OwnerFiles.json(deaths);
         if (sent != null && sent.has("queue") && sent.get("queue").isJsonArray() && !sent.getAsJsonArray("queue").isEmpty()) {
             Files.copy(deaths, OwnerFiles.free(aside, DEATHS_SENT));
             sent.add("queue", new JsonArray());
@@ -119,23 +117,13 @@ final class CopiedSettings {
     }
 
     private static void keepOnly(Path file, UUID player, Path aside) throws IOException {
-        JsonObject all = json(file);
+        JsonObject all = OwnerFiles.json(file);
         if (all == null) return;
         JsonObject own = new JsonObject();
         if (all.has(player.toString())) own.add(player.toString(), all.get(player.toString()));
         if (own.size() == all.size()) return;
         Files.copy(file, OwnerFiles.free(aside, file.getFileName().toString()));
         OwnerFiles.writeAtomically(file, own.toString());
-    }
-
-    /** The object in {@code file}, or null when it is missing or damaged (its owner reads that as empty). */
-    private static JsonObject json(Path file) throws IOException {
-        if (!Files.isRegularFile(file)) return null;
-        try {
-            return JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
-        } catch (RuntimeException e) {
-            return null;
-        }
     }
 
     private static void setPresent(Path file, Map<String, Object> values) throws IOException {
