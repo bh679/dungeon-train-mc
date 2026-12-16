@@ -46801,14 +46801,26 @@
         "loot",
         "balance"
       ],
-      "title": "Found gear can last longer",
-      "summary": "Gear you find on the train now has its own random max durability. It is never less than normal, and it can get much higher the further you travel. Armour and shields gain the most.",
+      "title": "Increase Max Durability",
+      "summary": "Further down the line, find items with high levels of max durability. The deeper you go, the higher the max.",
       "highlights": [],
       "pr": 3363,
       "date": "2026-12-15",
       "released": true,
       "released_in": "v0.2442.0",
-      "released_at": "2026-12-15T14:01:42Z"
+      "released_at": "2026-12-15T14:01:42Z",
+      "major": true,
+      "notable": true,
+      "description": "Further down the line, find items with high levels of max durability. The deeper you go, the higher the max.",
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/increase-max-durability.gif",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/increase-max-durability.mp4",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/increase-max-durability.loop.mp4",
+      "video_cover": 8.5,
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/increase-max-durability-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/increase-max-durability-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/increase-max-durability-story.mp4"
+      }
     },
     {
       "id": "something-secret-3357",
