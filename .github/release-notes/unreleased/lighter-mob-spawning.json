@@ -1,6 +1,6 @@
 {
   "id": "lighter-mob-spawning",
-  "version": "0.2471.0",
+  "version": "0.2474.0",
   "type": "perf",
   "tags": [
     "performance"
