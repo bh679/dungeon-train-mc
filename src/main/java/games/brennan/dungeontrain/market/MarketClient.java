@@ -72,8 +72,23 @@ public final class MarketClient {
     private record Attempt(Reply reply, Throwable error) {
     }
 
-    /** A relay answer. {@code status} 0 = never reached the relay (retry later). */
+    /**
+     * A relay answer. {@code status} 0 = never reached the relay (retry later); {@link #UNASKED} = this game
+     * refused it without asking the relay.
+     */
     public record Reply(int status, JsonObject json) {
+        static final int UNASKED = -1;
+
+        /** A refusal made here, with nothing sent. */
+        static Reply unasked(String code) {
+            return new Reply(UNASKED, MarketClient.error(code));
+        }
+
+        /** False for a refusal made here ({@link #unasked}). */
+        boolean asked() {
+            return status != UNASKED;
+        }
+
         public boolean ok() {
             return status == 200 && json != null && !json.has("error");
         }
@@ -83,7 +98,7 @@ public final class MarketClient {
          * the request itself (400, 409, 413) settles it; anything else leaves it to be tried again.
          */
         public boolean retryable() {
-            return status != 200 && status != 400 && status != 409 && status != 413;
+            return asked() && status != 200 && status != 400 && status != 409 && status != 413;
         }
 
         /** The relay no longer accepts the sign-in proof this call carried; a fresh one would be. */
@@ -221,7 +236,7 @@ public final class MarketClient {
         // written (a disk error, or the market stopping under a queued send) is "no answer": the escrow is
         // kept and sent again later, never refunded while an earlier send may have reached the relay.
         if (counter < 0) {
-            return new Attempt(ledger.isClosed() ? new Reply(200, error("world_closed")) : new Reply(0, null), null);
+            return new Attempt(ledger.isClosed() ? Reply.unasked("world_closed") : new Reply(0, null), null);
         }
         JsonObject b = body.deepCopy();
         JsonObject world = new JsonObject();
