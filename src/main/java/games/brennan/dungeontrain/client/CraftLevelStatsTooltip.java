@@ -60,6 +60,8 @@ public final class CraftLevelStatsTooltip {
         int rank = Perks.rank(player, TierOnePerks.CRAFT_LEVEL_STATS);
         if (rank <= 0) return;
         CraftLevelStats.CombineInputs combine = CraftLevelStats.combineInputs(hoveredGrid(), stack);
+        // Dyeing and the like keep the item's own stats, so its plain tooltip is already right.
+        if (combine == null && CraftLevelStats.reworksInput(hoveredGrid(), stack)) return;
         Map<Holder<Attribute>, StatRange> ranges = combine != null
             ? CraftLevelStats.combineRanges(combine)
             : CraftLevelStats.statRanges(stack, CraftLevelTierClient.levelTier(), rank);

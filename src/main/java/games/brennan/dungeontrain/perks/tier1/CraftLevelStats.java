@@ -418,23 +418,26 @@ public final class CraftLevelStats {
         if (!isAffected(stack)) return;
         int rank = Perks.rank(player, TierOnePerks.CRAFT_LEVEL_STATS);
         if (rank <= 0) return;
+        int levelTier = levelTierFor(player);
+        applyTo(stack, grid, levelTier, rank, player.getRandom());
+        LOGGER.debug("[DungeonTrain] Craft Level Stats rank {}: {} at level tier {}, max durability {} for {}",
+            rank, BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(), levelTier, stack.getMaxDamage(),
+            player.getScoreboardName());
+    }
+
+    /**
+     * What the perk does to a craft: a combine merges the two items' stats, a fresh craft rolls stats
+     * and max durability, and anything else ({@link #reworksInput}, such as dyeing) keeps the item as it was.
+     */
+    static void applyTo(ItemStack stack, Container grid, int levelTier, int rank, RandomSource rng) {
         CombineInputs combine = combineInputs(grid, stack);
         if (combine != null) {
-            if (!isGear(stack)) return;
-            stack.set(DataComponents.ATTRIBUTE_MODIFIERS, mergeCombined(combine, player.getRandom()));
-            LOGGER.debug("[DungeonTrain] Craft Level Stats: combined {} for {}",
-                BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(), player.getScoreboardName());
+            if (isGear(stack)) stack.set(DataComponents.ATTRIBUTE_MODIFIERS, mergeCombined(combine, rng));
             return;
         }
-        int levelTier = levelTierFor(player);
-        if (levelTier <= 0) return;
-        RandomSource rng = player.getRandom();
+        if (levelTier <= 0 || reworksInput(grid, stack)) return;
         int tier = rolledTier(levelTier, qualityRoll(rank, rng), rank);
-        int applied = stamp(stack, tier, rng);
-        if (!reworksInput(grid, stack)) rollMaxDurability(stack, tier, rng);
-        LOGGER.debug("[DungeonTrain] Craft Level Stats rank {}: {} at level tier {} -> rolled tier {}, stamped {},"
-                + " max durability {} for {}",
-            rank, BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(), levelTier, tier, applied,
-            stack.getMaxDamage(), player.getScoreboardName());
+        stamp(stack, tier, rng);
+        rollMaxDurability(stack, tier, rng);
     }
 }
