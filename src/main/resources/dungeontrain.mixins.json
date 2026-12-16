@@ -241,6 +241,7 @@
     "SubLevelHoldingChunkMapLoadMixin",
     "SubLevelHoldingChunkMapSaveTimingMixin",
     "SubLevelStorageFileNoDsyncMixin",
+    "SubLevelStoragePruneMixin",
     "SubLevelSerializerTimingMixin",
     "ServerSubLevelContainerReloadBiomeMixin",
     "SubLevelTrackingOrderedSnapshotMixin",

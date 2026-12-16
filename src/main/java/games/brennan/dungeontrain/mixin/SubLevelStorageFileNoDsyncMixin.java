@@ -3,16 +3,23 @@ package games.brennan.dungeontrain.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.ryanhcode.sable.sublevel.storage.region.SubLevelStorageFile;
+import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.ship.sable.DeferredCloseFile;
+import games.brennan.dungeontrain.ship.sable.SableFileCloser;
 import games.brennan.dungeontrain.ship.sable.SableStorageSync;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.OpenOption;
+import java.nio.file.Path;
 
 /**
  * Stops Sable's sub-level save from waiting on the disk for every single write (#1508).
@@ -52,9 +59,33 @@ import java.nio.file.OpenOption;
  *
  * <p>The clean flag is cleared before the sync and restored on failure, so a write racing the
  * flush re-marks the file dirty rather than being lost from the next flush.</p>
+ *
+ * <p>{@link #dungeontrain$closeInBackground} is {@code close()} with the sync and the channel close
+ * handed to {@link SableFileCloser}; only the autosave's prune uses it, see
+ * {@link SubLevelStoragePruneMixin}. {@code close()} itself still syncs where it is called.</p>
  */
 @Mixin(value = SubLevelStorageFile.class, remap = false)
-public abstract class SubLevelStorageFileNoDsyncMixin {
+public abstract class SubLevelStorageFileNoDsyncMixin implements DeferredCloseFile {
+
+    /** Dev builds only: every sync of a Sable storage file sleeps this long first, to stand in for a slow disk. */
+    @Unique
+    private static final String DUNGEONTRAIN$DEV_DELAY_PROPERTY = "dungeontrain.debug.sableSyncDelayMs";
+
+    @Unique
+    private static volatile long dungeontrain$devDelayMs = -1;
+
+    @Shadow
+    @Final
+    private FileChannel file;
+
+    @Shadow
+    @Final
+    private Path path;
+
+    @Shadow
+    private void padOrTruncateToFullSector() throws IOException {
+        throw new AssertionError("shadow");
+    }
 
     /** No writes since the last successful flush. Starts false, so a fresh file always syncs. */
     @Unique
@@ -120,6 +151,7 @@ public abstract class SubLevelStorageFileNoDsyncMixin {
         long start = System.nanoTime();
         try {
             // force() throws IOException through Operation.call undeclared, hence finally.
+            dungeontrain$devSyncDelay();
             original.call(channel, metaData);
             synced = true;
         } finally {
@@ -127,5 +159,54 @@ public abstract class SubLevelStorageFileNoDsyncMixin {
             if (!synced) dungeontrain$clean = false;
         }
         SableStorageSync.recordForced();
+    }
+
+    /** {@code close()} always syncs; this only adds the dev builds' pretend slow disk. */
+    @WrapOperation(
+        method = "close",
+        at = @At(value = "INVOKE", target = "Ljava/nio/channels/FileChannel;force(Z)V")
+    )
+    private void dungeontrain$forceOnClose(FileChannel channel, boolean metaData, Operation<Void> original) {
+        dungeontrain$devSyncDelay();
+        original.call(channel, metaData);
+    }
+
+    @Override
+    public boolean dungeontrain$closeInBackground(SableFileCloser closer) throws IOException {
+        FileChannel channel = file;
+        boolean queued;
+        try {
+            // The only part of close() that changes the file, so it must not run once the path can be reopened.
+            padOrTruncateToFullSector();
+        } finally {
+            queued = closer.submit(path.toString(), () -> {
+                dungeontrain$devSyncDelay();
+                channel.force(true);
+            }, channel::close);
+            if (!queued) {
+                try {
+                    dungeontrain$devSyncDelay();
+                    channel.force(true);
+                } finally {
+                    channel.close();
+                }
+            }
+        }
+        return queued;
+    }
+
+    @Unique
+    private static void dungeontrain$devSyncDelay() {
+        long ms = dungeontrain$devDelayMs;
+        if (ms < 0) {
+            ms = DungeonTrain.isDevBuild() ? Math.max(0L, Long.getLong(DUNGEONTRAIN$DEV_DELAY_PROPERTY, 0L)) : 0L;
+            dungeontrain$devDelayMs = ms;
+        }
+        if (ms == 0) return;
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }
