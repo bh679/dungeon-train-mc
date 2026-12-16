@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.compat.DisposableCamera;
+import games.brennan.dungeontrain.hack.HackVerified;
 import games.brennan.dungeontrain.provenance.HackCheck;
 import games.brennan.dungeontrain.provenance.HackRule;
 import games.brennan.dungeontrain.provenance.HackSweep;
@@ -91,6 +92,7 @@ final class HackCheckDebug {
 
         failures += disabledItems(source, level);
         failures += flagChecks(source);
+        failures += trades(source, level, perkSword);
 
         failures += sweepCheck(source, fake, godChestplate(level));
         failures += deepChecks(source, fake, level);
@@ -157,6 +159,30 @@ final class HackCheckDebug {
         HackedItem.clearOutdated(gear);
         failures += expect(source, "Aeternium sword: flag stays", HackedItem.isHacked(gear) ? "flagged" : "clean", "flagged");
         return failures;
+    }
+
+    /** A villager buys clean, perk-made and verified gear, and refuses hacked gear, boxed gear included. */
+    private static int trades(CommandSourceStack source, ServerLevel level, ItemStack perkSword) {
+        int failures = 0;
+        ItemStack flagged = new ItemStack(Items.DIAMOND_SWORD);
+        HackedItem.markHacked(flagged, "manual");
+        ItemStack verified = flagged.copy();
+        HackVerified.mark(verified, 1);
+        failures += trade(source, level, "clean diamond sword", new ItemStack(Items.DIAMOND_SWORD), true);
+        failures += trade(source, level, "flagged diamond sword", flagged, false);
+        failures += trade(source, level, "verified diamond sword", verified, true);
+        failures += trade(source, level, "perk Sharpness 9 sword", perkSword, true);
+        failures += trade(source, level, "Sharpness 15 sword, not flagged yet", sword(level, Enchantments.SHARPNESS, 15), false);
+        failures += trade(source, level, "shulker box", new ItemStack(Items.SHULKER_BOX), true);
+        failures += trade(source, level, "shulker box holding a flagged sword", shulker(flagged), false);
+        failures += trade(source, level, "mirror", item("vista:mirror"), true);
+        return failures;
+    }
+
+    private static int trade(CommandSourceStack source, ServerLevel level, String what, ItemStack stack, boolean buys) {
+        String got = HackTradeDebug.offered(level, stack);
+        boolean refused = "refused".equals(got);
+        return expect(source, "villager, " + what + " (" + got + ")", refused ? "refused" : "bought", buys ? "bought" : "refused");
     }
 
     /** The verdict on one {@code id}, or "missing" when no such item is installed. */
