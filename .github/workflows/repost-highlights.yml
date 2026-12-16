@@ -5,6 +5,7 @@ name: Repost to #highlights
 # with released_in == tag and posted nothing (v0.1309.0, 2026-10-16). Needs the entry already
 # marked released on main (the bookkeeping repair PR), then: gh workflow run repost-highlights.yml
 # -f tag=vX.Y.Z [-f entry=<id>]. There is no dedupe: it posts again every time it runs.
+# With -f message_id=<id> (and entry) it rewrites that post's text instead, after a description changed.
 
 on:
   workflow_dispatch:
@@ -15,6 +16,11 @@ on:
         type: string
       entry:
         description: Post only this changelog entry id (default — every major the tag shipped)
+        required: false
+        type: string
+        default: ''
+      message_id:
+        description: Edit this #highlights message instead of posting again (needs entry)
         required: false
         type: string
         default: ''
@@ -34,9 +40,11 @@ jobs:
         env:
           DISCORD_HIGHLIGHTS_WEBHOOK_URL: ${{ secrets.DISCORD_HIGHLIGHTS_WEBHOOK_URL }}
           DUNGEONTRAIN_RELAY_ADMIN_BASE: ${{ secrets.RELAY_ADMIN_BASE }}
+          TAG: ${{ inputs.tag }}
+          ENTRY: ${{ inputs.entry }}
+          MESSAGE_ID: ${{ inputs.message_id }}
         run: |
-          if [ -n "${{ inputs.entry }}" ]; then
-            python3 scripts/release-notes/notify-highlights.py --tag "${{ inputs.tag }}" --entry "${{ inputs.entry }}"
-          else
-            python3 scripts/release-notes/notify-highlights.py --tag "${{ inputs.tag }}"
-          fi
+          args=(--tag "$TAG")
+          if [ -n "$ENTRY" ]; then args+=(--entry "$ENTRY"); fi
+          if [ -n "$MESSAGE_ID" ]; then args+=(--edit "$MESSAGE_ID"); fi
+          python3 scripts/release-notes/notify-highlights.py "${args[@]}"
