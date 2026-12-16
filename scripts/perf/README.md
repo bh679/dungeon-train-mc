@@ -156,6 +156,27 @@ itself woke during the stall, and GC pause time over it (`util/PauseEvidence`).
 | `watchdogLateMs` near the stall length | every thread stopped: GC if `gcMs` is about as large, otherwise the OS (swap, suspend, lid) |
 | `process paused ~N ms` | a wake 500 ms or more late, logged whether or not a stall was (20 an hour) |
 | `stalled ~N ms, no stack dump (dump budget spent); it was in X` | a real stall after the 10-dumps-an-hour budget ran out (60 an hour) |
+| `paused=true` | the server thread was stuck while the game was paused: real, but the player was in a menu or book |
+
+**Logs from before #3386:** a stall's length can include a whole singleplayer pause. Look for `Saving and
+pausing game...` just before the dump and `Resume after Nms pause` at the end before trusting it.
+
+## Slow chunk starts: `[DT-ChunkPromotion]`
+
+INFO in `latest.log`, at most 20 an hour. One line per server loop in which starting new chunks
+(`LevelChunk.postProcessGeneration`) took 250 ms in total, or 100 ms for one chunk:
+
+```
+[DT-ChunkPromotion] chunks= nested= totalMs= fluidTicked= fluidSkipped= shapeUpdates= worstMs= worstChunk=x,z worstDim= worstFluidTicked= worstFluidSkipped= worstShapeUpdates= paused=
+```
+
+| field | meaning |
+|---|---|
+| `chunks` / `totalMs` | chunks started in that loop and their time together. `worstMs` near `totalMs` = one slow chunk; far below = many at once |
+| `nested` | chunks started from inside another chunk's work (it waited on a chunk load); their time is inside the outer chunk's |
+| `fluidTicked` / `fluidSkipped` | marked fluids ticked, and skipped as unable to move (`InertFluidSource`) |
+| `shapeUpdates` | marked non-liquid blocks refitted to their neighbours (fences, walls, vines) |
+| `worst*` | the same for the slowest chunk, with its chunk position and dimension |
 
 `gcMs`, `chunkWait*` and `physMs` are process-wide counters drained by whichever `[mspt]` line
 fires first; with trains in two dimensions they split between the lines. Reading a slow window:
