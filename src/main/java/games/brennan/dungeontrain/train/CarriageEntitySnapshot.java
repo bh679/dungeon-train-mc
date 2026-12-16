@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.ship.sable.SableManagedShip;
 import games.brennan.dungeontrain.template.TemplateDecor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
@@ -14,10 +15,12 @@ import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
@@ -87,8 +90,11 @@ public final class CarriageEntitySnapshot {
 
     private CarriageEntitySnapshot() {}
 
-    /** A capture's outputs: the blob's {@code ents} list, and the authored text it carries for moderation. */
-    public record Captured(ListTag ents, String text) {}
+    /**
+     * A capture's outputs: the blob's {@code ents} list, the authored text it carries for moderation, and
+     * the owned pets in it.
+     */
+    public record Captured(ListTag ents, String text, List<PetRoster.Ref> pets) {}
 
     // ---- capture ----
 
@@ -106,6 +112,58 @@ public final class CarriageEntitySnapshot {
     }
 
     /**
+     * The same capture, of just these {@code mobs}: the ones an unload is about to take out of the level
+     * ({@link ContentsEntitySnapshot#captureAndDiscard}).
+     */
+    public static Captured captureOnly(ManagedShip ship, List<Entity> mobs, BlockPos origin,
+                                       CarriageDims dims, int maxEntities) {
+        return captureFrom(mobs, entity -> footprintOffset(ship, origin, dims, entity), origin, maxEntities);
+    }
+
+    /** The owned pets an upload of this carriage would carry right now; a read, not a capture. */
+    public static PetRoster livePets(ManagedShip ship, ServerLevel level, BlockPos origin, CarriageDims dims,
+                                     int maxEntities) {
+        if (maxEntities <= 0) return PetRoster.EMPTY;
+        List<PetRoster.Ref> pets = new ArrayList<>();
+        for (Entity entity : candidates(level, ship)) {
+            if (!hasOwnedPart(entity) || !isCapturable(entity)) continue;
+            if (footprintOffset(ship, origin, dims, entity) == null) continue;
+            addPets(entity, 0, pets);
+        }
+        return PetRoster.of(pets, 1);
+    }
+
+    private static boolean hasOwnedPart(Entity entity) {
+        return entity.getSelfAndPassengers().anyMatch(part -> CarriagePets.ownerOf(part) != null);
+    }
+
+    private static void addPets(Entity root, int entry, List<PetRoster.Ref> pets) {
+        root.getSelfAndPassengers().forEach(part -> {
+            UUID owner = CarriagePets.ownerOf(part);
+            if (owner != null) pets.add(PetRoster.Ref.of(part.getUUID(), typeId(part), owner, entry));
+        });
+    }
+
+    /**
+     * Whether the entities aboard can be read at all. A ship can be live while the world chunks round it
+     * are not, and then its carriage reads as empty although nobody left it.
+     */
+    public static boolean entitiesReadable(ServerLevel level, ManagedShip ship) {
+        if (!ship.isResident()) return false;
+        var b = ship.worldAABB();
+        for (int cx = chunk(b.minX() - 1); cx <= chunk(b.maxX() + 1); cx++) {
+            for (int cz = chunk(b.minZ() - 1); cz <= chunk(b.maxZ() + 1); cz++) {
+                if (!level.hasChunk(cx, cz) || !level.areEntitiesLoaded(ChunkPos.asLong(cx, cz))) return false;
+            }
+        }
+        return true;
+    }
+
+    private static int chunk(double blockCoord) {
+        return SectionPos.blockToSectionCoord(Mth.floor(blockCoord));
+    }
+
+    /**
      * The same capture for a build that has no ship — the Train Builder's and the Train Editor's plots,
      * which hold their blocks at ordinary world coordinates. The sibling of
      * {@link CarriageBlockSnapshot#captureLevel}, and its counterpart in every way that matters: the
@@ -120,7 +178,7 @@ public final class CarriageEntitySnapshot {
      * @param maxEntities hard cap; anything past it is dropped with a warning rather than uploaded
      */
     public static Captured captureLevel(ServerLevel level, BlockPos origin, Vec3i size, int maxEntities) {
-        if (level == null || origin == null || size == null) return new Captured(new ListTag(), "");
+        if (level == null || origin == null || size == null) return new Captured(new ListTag(), "", List.of());
         return captureFrom(levelCandidates(level, origin, size),
                 entity -> levelOffset(origin, size, entity), origin, maxEntities);
     }
@@ -140,15 +198,17 @@ public final class CarriageEntitySnapshot {
                                         BlockPos origin, int maxEntities) {
         ListTag out = new ListTag();
         StringBuilder text = new StringBuilder();
-        if (maxEntities <= 0) return new Captured(out, "");
+        List<PetRoster.Ref> pets = new ArrayList<>();
+        if (maxEntities <= 0) return new Captured(out, "", List.of());
 
         int skippedForCap = 0;
         for (Entity entity : candidates) {
             if (!isCapturable(entity)) continue;
             double[] offset = offsetOf.apply(entity);
             if (offset == null) continue; // in the swept box, but not in THIS build
+            CompoundTag entry = out.size() < maxEntities ? encodeEntity(entity, offset) : null;
+            addPets(entity, entry == null ? -1 : out.size(), pets);
             if (out.size() >= maxEntities) { skippedForCap++; continue; }
-            CompoundTag entry = encodeEntity(entity, offset);
             if (entry == null) continue;
             out.add(entry);
             CarriageTextScan.appendEntity(entity, text);
@@ -157,7 +217,7 @@ public final class CarriageEntitySnapshot {
             LOGGER.warn("[DungeonTrain] shared carriage at {} holds more entities than the cap ({}) — {} not captured.",
                     origin, maxEntities, skippedForCap);
         }
-        return new Captured(out, text.toString());
+        return new Captured(out, text.toString(), List.copyOf(pets));
     }
 
     /** Entities anywhere aboard the ship — the same inflated box {@link ContentsEntitySnapshot} sweeps. */
@@ -208,16 +268,6 @@ public final class CarriageEntitySnapshot {
         double dz = ship_.z - origin.getZ();
         if (outside(dx, dims.length()) || outside(dy, dims.height()) || outside(dz, dims.width())) return null;
         return new double[]{dx, dy, dz};
-    }
-
-    /** Whether {@code entity} stands in the carriage footprint {@code [origin, origin+dims)} of {@code ship}. */
-    static boolean inFootprint(ManagedShip ship, BlockPos origin, CarriageDims dims, Entity entity) {
-        return footprintOffset(ship, origin, dims, entity) != null;
-    }
-
-    /** The same footprint test on an offset already in the carriage's frame (a snapshot's ship position). */
-    static boolean inFootprint(BlockPos origin, CarriageDims dims, double dx, double dy, double dz) {
-        return !(outside(dx, dims.length()) || outside(dy, dims.height()) || outside(dz, dims.width()));
     }
 
     /**

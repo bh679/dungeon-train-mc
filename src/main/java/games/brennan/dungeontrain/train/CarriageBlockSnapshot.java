@@ -72,9 +72,10 @@ public final class CarriageBlockSnapshot {
      * A capture's two outputs: the portable {@link #tag} (blocks + block-entities, encoded for the
      * relay via {@link #encode}) and the {@link #text} — the player-authored, human-readable text
      * scraped from the block-entities ({@link CarriageTextScan}) for moderation. {@code text} is empty
-     * when the carriage carries no sign/book/named-item text.
+     * when the carriage carries no sign/book/named-item text. {@link #entities} is the entity half as it
+     * was read, {@code ents} list included.
      */
-    public record Captured(CompoundTag tag, String text) {}
+    public record Captured(CompoundTag tag, String text, CarriageEntitySnapshot.Captured entities) {}
 
     /**
      * The plot a capture reads from. Captures run on live ships resolved from {@code findAll()} that
@@ -137,7 +138,7 @@ public final class CarriageBlockSnapshot {
         root.put("cells", cells);
         root.put("ents", entities.ents());
         if (!entities.text().isEmpty()) text.append(text.length() > 0 ? "\n" : "").append(entities.text());
-        return new Captured(root, text.toString());
+        return new Captured(root, text.toString(), entities);
     }
 
     /**
@@ -198,7 +199,7 @@ public final class CarriageBlockSnapshot {
         root.put("cells", cells);
         root.put("ents", entities.ents());
         if (!entities.text().isEmpty()) text.append(text.length() > 0 ? "\n" : "").append(entities.text());
-        return new Captured(root, text.toString());
+        return new Captured(root, text.toString(), entities);
     }
 
     /**
@@ -361,7 +362,7 @@ public final class CarriageBlockSnapshot {
         root.put("del", del);
         root.put("ents", entities.ents());
         if (!entities.text().isEmpty()) text.append(text.length() > 0 ? "\n" : "").append(entities.text());
-        return new Captured(root, text.toString());
+        return new Captured(root, text.toString(), entities);
     }
 
     /**
@@ -416,7 +417,7 @@ public final class CarriageBlockSnapshot {
         root.put("del", del);
         root.put("ents", entities.ents());
         if (!entities.text().isEmpty()) text.append(text.length() > 0 ? "\n" : "").append(entities.text());
-        return new Captured(root, text.toString());
+        return new Captured(root, text.toString(), entities);
     }
 
     /**

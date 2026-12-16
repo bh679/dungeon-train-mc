@@ -1,0 +1,16 @@
+{
+  "id": "room-floor-fix-1216",
+  "version": "0.2480.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train"
+  ],
+  "title": "Room fix",
+  "summary": "Some rooms no longer lose their floor after they appear.",
+  "highlights": [],
+  "date": "2026-12-16",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

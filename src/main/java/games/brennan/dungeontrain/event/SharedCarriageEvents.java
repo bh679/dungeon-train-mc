@@ -11,6 +11,7 @@ import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.train.CarriageEntitySnapshot;
 import games.brennan.dungeontrain.train.CarriagePets;
+import games.brennan.dungeontrain.train.ContentsSnapshotStore;
 import games.brennan.dungeontrain.train.SharedCarriagePool;
 import games.brennan.dungeontrain.train.SharedGroupPool;
 import games.brennan.dungeontrain.train.SharedCarriageRegistry;
@@ -285,10 +286,11 @@ public final class SharedCarriageEvents {
      */
     private static boolean entitiesChanged(SharedCarriageRegistry.Instance inst) {
         SableManagedShip ship = liveShip(inst.level, inst);
-        if (ship == null) return false;
+        if (ship == null || !CarriageEntitySnapshot.entitiesReadable(inst.level, ship)) return false;
         // The lease's entities are still waiting on the deferred spawn, so the carriage stands empty and
         // a fingerprint now would be adopted as the baseline — or worse, read as "emptied". Wait for them.
         if (inst.isHoldingRelayEnts()) return false;
+        if (petsChanged(inst, ship)) return true;
         long live = CarriageEntitySnapshot.liveDecorFingerprint(ship, inst.level, inst.shipyardOrigin, inst.dims);
         if (!inst.hasEntitySigBaseline()) {
             // A leased carriage was placed from the relay's own copy, so what stands in it now IS the
@@ -302,12 +304,22 @@ public final class SharedCarriageEvents {
         return live != inst.entitySig();
     }
 
+    /**
+     * Whether the pets aboard differ from the ones the relay's copy has. False while any are stored by an
+     * unload: nobody is near, and the live carriage is missing them.
+     */
+    private static boolean petsChanged(SharedCarriageRegistry.Instance inst, SableManagedShip ship) {
+        return !inst.isHoldingRelayEnts() && !inst.isHoldingSwept()
+                && inst.petsDiffer(CarriageEntitySnapshot.livePets(ship, inst.level, inst.shipyardOrigin,
+                        inst.dims, DungeonTrainConfig.getSharedCarriageMaxEntities()));
+    }
+
     /** Upload a fresh, changed carriage for the first time (full submit, gated on a consenting player). */
     private static void submitFresh(SharedCarriageRegistry.Instance inst) {
         ServerPlayer contributor = firstConsentingPlayer(inst.level);
         if (contributor == null) return; // no consenting player present → try later, edits stay queued
         SableManagedShip ship = liveShip(inst.level, inst);
-        if (ship == null) return;        // sub-level not resident → try later
+        if (ship == null || !CarriageEntitySnapshot.entitiesReadable(inst.level, ship)) return; // try later
         // The full capture folds in every queued edit, so drain them (re-queued on failure). Same-thread
         // as the block-change hook, so nothing new arrives between this drain and the capture.
         Set<BlockPos> covered = inst.drainPending();
@@ -333,7 +345,8 @@ public final class SharedCarriageEvents {
      */
     private static void flushDelta(SharedCarriageRegistry.Instance inst, boolean entitiesOnly) {
         SableManagedShip ship = liveShip(inst.level, inst);
-        if (ship == null) return; // sub-level not resident → leave queued, retry later
+        // Not readable → leave queued, retry later: an upload now would say the carriage had emptied.
+        if (ship == null || !CarriageEntitySnapshot.entitiesReadable(inst.level, ship)) return;
         Set<BlockPos> drained = inst.drainPending();
         SharedUploadFlow.flushDelta(inst, captureOf(ship, inst), drained, entitiesOnly);
     }
@@ -341,7 +354,7 @@ public final class SharedCarriageEvents {
     /** Full save of a leased carriage — re-baselines the relay (clears its delta log, advances baseSeq). */
     private static void saveFull(SharedCarriageRegistry.Instance inst) {
         SableManagedShip ship = liveShip(inst.level, inst);
-        if (ship == null) return;
+        if (ship == null || !CarriageEntitySnapshot.entitiesReadable(inst.level, ship)) return;
         SharedUploadFlow.saveFull(inst, captureOf(ship, inst));
     }
 
@@ -366,9 +379,12 @@ public final class SharedCarriageEvents {
         // full capture below carries it.
         inst.releaseParked(pos -> StorageContents.read(inst.level, pos));
         SableManagedShip ship = liveShip(inst.level, inst);
-        // No ship → nothing readable; the flow then does a bare return (allowCapture is moot).
+        boolean readable = ship != null && CarriageEntitySnapshot.entitiesReadable(inst.level, ship);
+        // A pet sat down or taken away since the last upload changes no block, so nothing is queued for it.
+        if (readable && inst.isOnRelay() && petsChanged(inst, ship)) inst.enqueue(inst.shipyardOrigin);
+        // Not readable → the flow does a bare return (allowCapture is moot).
         return SharedUploadFlow.finalFlushAndReturn(inst,
-                ship == null ? NO_CAPTURE : captureOf(ship, inst), allowCapture && ship != null);
+                readable ? captureOf(ship, inst) : NO_CAPTURE, allowCapture && readable);
     }
 
     /** A capture for a carriage whose plot is gone — every read answers "not readable". */
@@ -394,10 +410,7 @@ public final class SharedCarriageEvents {
                     // The fingerprint of what this upload actually carries — recorded only once the POST
                     // lands, so a failed upload is re-tried rather than mistaken for "the relay already
                     // has these entities".
-                    net.minecraft.nbt.ListTag ents = uploadEnts(inst, cap);
-                    long sig = CarriageEntitySnapshot.decorFingerprint(ents);
-                    return new SharedUploadFlow.CapturedBlob(CarriageBlockSnapshot.encode(cap.tag()), cap.text(), sig,
-                            photosOf(ship, inst, ents));
+                    return blobOf(ship, inst, cap);
                 } catch (Throwable tErr) {
                     LOGGER.debug("[DungeonTrain] shared-carriage delta capture failed for pIdx={}: {}", inst.pIdx, tErr.toString());
                     return null;
@@ -412,10 +425,7 @@ public final class SharedCarriageEvents {
             CarriageBlockSnapshot.Captured cap =
                     CarriageBlockSnapshot.capture(ship, inst.level, inst.shipyardOrigin, inst.dims,
                             DungeonTrainConfig.getSharedCarriageMaxEntities());
-            net.minecraft.nbt.ListTag ents = uploadEnts(inst, cap);
-            long sig = CarriageEntitySnapshot.decorFingerprint(ents);
-            return new SharedUploadFlow.CapturedBlob(CarriageBlockSnapshot.encode(cap.tag()), cap.text(), sig,
-                    photosOf(ship, inst, ents));
+            return blobOf(ship, inst, cap);
         } catch (Throwable t) {
             LOGGER.debug("[DungeonTrain] shared-carriage full capture failed for pIdx={}: {}", inst.pIdx, t.toString());
             return null;
@@ -431,16 +441,20 @@ public final class SharedCarriageEvents {
     }
 
     /**
-     * Settle the entity list {@code cap} uploads and return it. Normally that is what was just read live;
-     * while a leased carriage's own entities still wait on the deferred spawn it is the lease's list
-     * instead, because the carriage stands empty and every upload replaces the relay's whole list.
+     * {@code cap} as one upload, its entity list settled first. Every upload replaces the relay's whole
+     * list, so mobs the live read cannot see are put back in: a lease's own still waiting on the deferred
+     * spawn, or the ones stored while nobody is near
+     * ({@link SharedCarriageRegistry.Instance#mergeForUpload}).
      */
-    private static net.minecraft.nbt.ListTag uploadEnts(SharedCarriageRegistry.Instance inst,
-                                                        CarriageBlockSnapshot.Captured cap) {
-        net.minecraft.nbt.ListTag ents = inst.entsForUpload(
-                cap.tag().getList("ents", net.minecraft.nbt.Tag.TAG_COMPOUND));
-        cap.tag().put("ents", ents);
-        return ents;
+    private static SharedUploadFlow.CapturedBlob blobOf(SableManagedShip ship, SharedCarriageRegistry.Instance inst,
+                                                        CarriageBlockSnapshot.Captured cap) throws java.io.IOException {
+        SharedCarriageRegistry.UploadEnts up = inst.mergeForUpload(cap.entities(),
+                DungeonTrainConfig.getSharedCarriageMaxEntities());
+        cap.tag().put("ents", up.ents());
+        String text = up.heldText().isEmpty() ? cap.text()
+                : cap.text().isEmpty() ? up.heldText() : cap.text() + "\n" + up.heldText();
+        return new SharedUploadFlow.CapturedBlob(CarriageBlockSnapshot.encode(cap.tag()), text,
+                CarriageEntitySnapshot.decorFingerprint(up.ents()), photosOf(ship, inst, up.ents()), up.pets());
     }
 
     private static ServerPlayer firstConsentingPlayer(ServerLevel level) {
@@ -469,14 +483,9 @@ public final class SharedCarriageEvents {
         // anything that doesn't land.
         for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.all()) {
             try {
-                // A pet sat down since the last upload changes no block, so nothing is queued for it:
-                // ask the pet rule first, or the carriage drifts off without it (the cull path does this
-                // too, in TrainCarriageAppender.tearDownShip).
-                SableManagedShip ship = liveShip(inst.level, inst);
-                List<net.minecraft.world.entity.Entity> drifters = ship == null ? List.of()
-                        : CarriagePets.sittingDrifters(inst.level, ship, inst);
                 // shutdown is one-time → always allow the final capture
-                if (finalFlushAndReturn(inst, true)) leaveWithCarriage(drifters);
+                finalFlushAndReturn(inst, true);
+                leaveWithCarriage(inst);
             } catch (Throwable th) {
                 LOGGER.debug("[DungeonTrain] shared-carriage final return error for pIdx={}: {}", inst.pIdx, th.toString());
             }
@@ -486,14 +495,21 @@ public final class SharedCarriageEvents {
     }
 
     /**
-     * Sitting pets that just uploaded with their carriage are gone from this world: a copy left here would
-     * be a second one of the same pet. Only these — a standing pet stays where it is, as before.
+     * Sitting pets that uploaded with their carriage are gone from this world: a copy left here, live or
+     * stored by an unload, would be a second one of the same pet (the next start hands stored pets to
+     * their owner). Only these — a standing pet stays where it is.
      */
-    private static void leaveWithCarriage(List<net.minecraft.world.entity.Entity> drifters) {
-        for (net.minecraft.world.entity.Entity pet : drifters) {
-            pet.discard();
-            LOGGER.info("[DungeonTrain] Sitting pet {} left with its drifting carriage on shutdown",
-                    pet.getType().toShortString());
+    private static void leaveWithCarriage(SharedCarriageRegistry.Instance inst) {
+        Set<java.util.UUID> sent = inst.uploadedPetIds();
+        if (sent.isEmpty()) return;
+        SableManagedShip ship = liveShip(inst.level, inst);
+        List<net.minecraft.world.entity.Entity> live = ship == null ? List.of()
+                : CarriagePets.driftedAboard(inst.level, ship, sent);
+        live.forEach(net.minecraft.world.entity.Entity::discard);
+        int stored = ContentsSnapshotStore.removePets(inst.level, inst.subLevelId, sent);
+        if (live.size() + stored > 0) {
+            LOGGER.info("[DungeonTrain] {} sitting pet(s) left with drifting carriage pIdx={} on shutdown ({} stored)",
+                    live.size() + stored, inst.pIdx, stored);
         }
     }
 

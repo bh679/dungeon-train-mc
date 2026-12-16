@@ -1272,10 +1272,10 @@ public final class TrainCarriageAppender {
      * those have no contents and are skipped without a log line.</p>
      */
     private static void firePendingContentsEntitySpawns(ServerLevel level, TrainTransformProvider provider,
-                                                        UUID subLevelId) {
+                                                        ManagedShip ship) {
         long tDeferred = System.nanoTime();
         try {
-            fireAllPendingEntitySpawns(level, provider, subLevelId);
+            fireAllPendingEntitySpawns(level, provider, ship);
         } finally {
             AppenderPhases.add(AppenderPhases.Phase.DEFERRED_ENTITIES, tDeferred);
         }
@@ -1283,8 +1283,8 @@ public final class TrainCarriageAppender {
 
     /** {@link #firePendingContentsEntitySpawns}' body, timed there for {@code [stuck.appender]}. */
     private static void fireAllPendingEntitySpawns(ServerLevel level, TrainTransformProvider provider,
-                                                   UUID subLevelId) {
-        firePendingRelayEntitySpawns(level, provider, subLevelId); // leased builds' own entities, same settle point
+                                                   ManagedShip ship) {
+        firePendingRelayEntitySpawns(level, provider, ship); // leased builds' own entities, same settle point
         firePendingWholeDecorSpawns(level, provider);   // whole rooms'/groups' own decor, likewise
         PendingContentsEntitySpawn[] pending = provider.takePendingContentsEntitySpawns();
         if (pending == null) return;
@@ -1321,7 +1321,7 @@ public final class TrainCarriageAppender {
      * item frame is a far better outcome than a group that never finishes spawning.</p>
      */
     private static void firePendingRelayEntitySpawns(ServerLevel level, TrainTransformProvider provider,
-                                                     UUID subLevelId) {
+                                                     ManagedShip ship) {
         PendingRelayEntitySpawn[] pending = provider.takePendingRelayEntitySpawns();
         if (pending == null) return;
         int spawned = 0;
@@ -1336,8 +1336,11 @@ public final class TrainCarriageAppender {
                 // relay's copy stays the truth rather than being overwritten by a carriage left empty.
                 BlockPos o = p.shipyardOrigin();
                 SharedCarriageRegistry.Instance inst =
-                    SharedCarriageRegistry.resolve(subLevelId, o.getX(), o.getY(), o.getZ());
-                if (inst != null) inst.releaseRelayEnts();
+                    SharedCarriageRegistry.resolve(ship.subLevelId(), o.getX(), o.getY(), o.getZ());
+                if (inst != null) {
+                    inst.releaseRelayEnts();
+                    CarriagePets.onLeasePetsSpawned(level, ship, inst);
+                }
             } catch (Throwable t) {
                 LOGGER.warn("[DungeonTrain] Deferred relay-entity spawn failed for pIdx={} origin={}: {}",
                     p.carriagePIdx(), p.shipyardOrigin(), t.toString());
@@ -2177,7 +2180,7 @@ public final class TrainCarriageAppender {
                 if (inRange) {
                     LOGGER.info("[DungeonTrain] Distance gate: pIdx={} player within {} blocks — firing deferred contents-entity spawn",
                         provider.getPIdx(), SPAWN_RADIUS_BLOCKS);
-                    firePendingContentsEntitySpawns(level, provider, carriage.ship().subLevelId());
+                    firePendingContentsEntitySpawns(level, provider, carriage.ship());
                     // One group per tick, per level on purpose: the tick is the level's, and two groups'
                     // entities in one tick stacked into one hitch. Any other group in range, near this
                     // player or another, fires next tick, with its player still up to 48 blocks away.
@@ -4156,30 +4159,26 @@ public final class TrainCarriageAppender {
         // synchronous on the server thread (reading the still-live plot); only the return POST is
         // async. This plugs the SharedCarriageRegistry leak (removeSubLevel finally has a caller)
         // and frees the lease promptly instead of at the ~1h TTL.
-        Set<Entity> driftedPets = new HashSet<>();
-        List<CarriagePets.DriftFootprint> driftFootprints = new ArrayList<>();
+        Set<UUID> sentPets = new HashSet<>();
         if (SharedCarriageRegistry.hasSubLevel(shipId)) {
             for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.bySubLevel(shipId)) {
                 boolean allowCapture = sharedCaptured < captureBudget;
-                CarriagePets.DriftFootprint footprint = CarriagePets.DriftFootprint.of(inst);
-                if (footprint != null) driftFootprints.add(footprint);
-                List<Entity> drifters = CarriagePets.sittingDrifters(level, ship, inst);
                 if (games.brennan.dungeontrain.event.SharedCarriageEvents.finalFlushAndReturn(inst, allowCapture)) {
                     sharedCaptured++;
-                    driftedPets.addAll(drifters);
                 } else if (!allowCapture && inst.hasPending()) {
                     sharedDeferred++;
                 }
+                sentPets.addAll(inst.uploadedPetIds()); // after the final upload, which may add to them
             }
             SharedCarriageRegistry.removeSubLevel(shipId);
         }
-        // Sitting pets that just uploaded with their drifting carriage go with it; every other pet
+        // Sitting pets that uploaded with their drifting carriage go with it; every other pet
         // aboard goes to its owner rather than being stranded where the carriage was.
-        CarriagePets.settleBeforeRemoval(level, ship, driftedPets);
+        CarriagePets.settleBeforeRemoval(level, ship, sentPets);
         // Drop any despawn snapshot this group was holding. The group is about to stop
         // existing, so its swept mobs have nowhere to come back to — leaving the file would
         // strand it on disk until the next train wipe. Pets frozen in it go to their owner first.
-        CarriagePets.rescueFromSnapshot(level, shipId, driftFootprints);
+        CarriagePets.rescueFromSnapshot(level, shipId, sentPets);
         ContentsSnapshotStore.delete(level, shipId);
         // Tear down any force-load ticket on this anchor (mirror + Sable
         // ticket together) before deleting it.

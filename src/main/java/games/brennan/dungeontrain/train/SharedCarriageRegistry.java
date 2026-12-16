@@ -403,6 +403,60 @@ public final class SharedCarriageRegistry {
             return held != null ? held.copy() : live;
         }
 
+        /**
+         * The mobs an unload has taken out of the level (see {@link ContentsEntitySnapshot}), null while
+         * none are stored. They are still part of the build, but a live read no longer sees them, so
+         * without this an upload told the relay they were gone. A slot of its own beside
+         * {@link #heldRelayEnts}: a lease can be unloaded before its own mobs have spawned.
+         */
+        private volatile CarriageEntitySnapshot.Captured sweptEnts;
+
+        public void holdSwept(CarriageEntitySnapshot.Captured swept) {
+            this.sweptEnts = swept == null || swept.ents().isEmpty() ? null : swept;
+        }
+
+        /** The stored mobs are standing in the world again. */
+        public void releaseSwept() { this.sweptEnts = null; }
+
+        public boolean isHoldingSwept() { return sweptEnts != null; }
+
+        /**
+         * The entity list one upload carries: the held lease list while there is one, else what stands
+         * live plus the mobs an unload has stored.
+         *
+         * @param live        the entities just read from the level
+         * @param maxEntities the cap on one build's entities
+         */
+        public UploadEnts mergeForUpload(CarriageEntitySnapshot.Captured live, int maxEntities) {
+            if (heldRelayEnts != null) return new UploadEnts(entsForUpload(live.ents()), "", null);
+            PetRoster livePets = PetRoster.of(live.pets(), Integer.MAX_VALUE);
+            CarriageEntitySnapshot.Captured swept = sweptEnts;
+            if (swept == null) return new UploadEnts(live.ents(), "", livePets);
+            ListTag all = live.ents().copy();
+            int room = Math.max(0, Math.min(swept.ents().size(), maxEntities - all.size()));
+            for (int i = 0; i < room; i++) all.add(swept.ents().getCompound(i).copy());
+            return new UploadEnts(all, swept.text(), livePets.plus(PetRoster.of(swept.pets(), room)));
+        }
+
+        /** The pets in the relay's copy, as of the last upload that landed. */
+        private volatile PetRoster uploadedPets = PetRoster.EMPTY;
+
+        /** Null says nothing about pets and changes nothing. */
+        @Override public void petsUploaded(PetRoster pets) {
+            if (pets != null) this.uploadedPets = pets;
+        }
+
+        private volatile boolean relayFailing;
+
+        @Override public boolean isRelayFailing() { return relayFailing; }
+        @Override public void setRelayFailing(boolean failing) { this.relayFailing = failing; }
+
+        /** Ids of the pets known to have travelled with this build: only these may be removed here. */
+        public Set<UUID> uploadedPetIds() { return uploadedPets.ids(); }
+
+        /** Whether {@code now} differs from the pets the relay's copy has. */
+        public boolean petsDiffer(PetRoster now) { return now.signature() != uploadedPets.signature(); }
+
         public boolean needsRebaseline() { return rebaseline; }
         /** Ask the flusher to re-baseline (full save) — the relay's delta log is near/at full. */
         public void markRebaseline() { this.rebaseline = true; }
@@ -419,10 +473,19 @@ public final class SharedCarriageRegistry {
             this.detached = true; // first, so the flusher never sees "not on the relay" without it
             this.relayId = null;
             this.leaseToken = null;
+            this.uploadedPets = PetRoster.EMPTY;
         }
 
         @Override public boolean isDetached() { return detached; }
     }
+
+    /**
+     * What one upload says about a carriage's entities.
+     *
+     * @param heldText moderation text of stored mobs, which the live read could not scrape
+     * @param pets     the pets in {@code ents}, or null when that is not known
+     */
+    public record UploadEnts(ListTag ents, String heldText, PetRoster pets) {}
 
     /**
      * Register a freshly-placed shared carriage. {@code seqSeed} is the delta-sequence floor tied to the
