@@ -156,18 +156,18 @@ public final class TributeVisitRestore {
             TributeChestContents.parse(record.tributeChest(), player.registryAccess()), player.registryAccess());
     }
 
-    /** A Dungeon Chest used since is left alone: its file is ahead of the record. */
-    private static void restoreDungeonChest(ServerPlayer player, TributeVisitRecord record) {
+    /** A Dungeon Chest used since is left alone: its file is ahead of the record. False when it could not be written. */
+    private static boolean restoreDungeonChest(ServerPlayer player, TributeVisitRecord record) {
         String profile = record.dungeonProfile();
-        if (profile.isEmpty()) return;
+        if (profile.isEmpty()) return true;
         DungeonChestStore store = DungeonChestStore.DEFAULT;
         CompoundTag onDisk = store.tag(player.getUUID(), profile, true);
-        if (onDisk.equals(record.dungeonChest())) return;
+        if (onDisk.equals(record.dungeonChest())) return true;
         if (!record.knowsDungeonChest(onDisk, player.registryAccess())) {
             LOGGER.info("[DungeonTrain] tribute visit: {}'s Dungeon Chest has changed since; left as it is", player.getName().getString());
-            return;
+            return true;
         }
-        store.replace(player.getUUID(), profile, record.dungeonChest());
+        return store.replace(player.getUUID(), profile, record.dungeonChest());
     }
 
     /** What a restore puts where: the two chests' contents, and what fits in neither. */
@@ -199,7 +199,7 @@ public final class TributeVisitRestore {
         if (!TributeVisitRecordStore.DEFAULT.write(record.withTarget(filled.chest()))) return;
         // Not written: the Ender Chest still holds what it did, and the next login tries again.
         if (!TributeChests.save(player.getUUID(), record.key(), placed.tribute(), player.registryAccess())) return;
-        restoreDungeonChest(player, record);
+        if (!restoreDungeonChest(player, record)) return;
         setChest(player, filled.chest());
         if (!record.id().equals(player.getPersistentData().getString(HANDED))) {
             for (ItemStack stack : filled.overflow()) player.getInventory().placeItemBackInInventory(stack.copy());

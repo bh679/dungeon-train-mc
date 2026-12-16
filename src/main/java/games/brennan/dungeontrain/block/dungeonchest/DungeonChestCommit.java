@@ -4,6 +4,8 @@ import games.brennan.dungeontrain.market.MarketSave;
 import games.brennan.dungeontrain.mixin.MinecraftServerStorageAccessor;
 import games.brennan.dungeontrain.player.DungeonChestStore;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
+import games.brennan.dungeontrain.portal.tribute.TributeVisitCheckpoints;
+import games.brennan.dungeontrain.world.LevelDataWriter;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -63,10 +65,14 @@ public final class DungeonChestCommit {
         }
     }
 
-    /** On a visit its record is written first and knows both states of the chest, so there is nothing to take out early. */
+    /**
+     * On a visit its record goes first instead, as it knows both states of the chest; without it the chest
+     * waits. (A no-op when the record already stands as things are.)
+     */
     private static boolean removals(ServerPlayer player) {
         return TributeRoomVisitSessions.isVisiting(player.getUUID())
-            || DungeonChestStore.DEFAULT.flushRemovals(player.getUUID(), player.registryAccess());
+            ? TributeVisitCheckpoints.write(player, "dungeon chest")
+            : DungeonChestStore.DEFAULT.flushRemovals(player.getUUID(), player.registryAccess());
     }
 
     /** Each step only once the one before it is on disk. Pure ordering seam. */
@@ -79,6 +85,7 @@ public final class DungeonChestCommit {
         if (server == null || !server.isSingleplayerOwner(player.getGameProfile())) return true;
         ((MinecraftServerStorageAccessor) server).dungeontrain$storageSource().saveDataTag(
             server.registryAccess(), server.getWorldData(), server.getPlayerList().getSingleplayerData());
-        return true;
+        // The periodic autosave hands that write to a background thread: the chest waits for it.
+        return LevelDataWriter.shared().drain();
     }
 }

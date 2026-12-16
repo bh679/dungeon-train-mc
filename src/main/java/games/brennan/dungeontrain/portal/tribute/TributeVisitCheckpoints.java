@@ -61,7 +61,7 @@ public final class TributeVisitCheckpoints {
     }
 
     /** True when the record on disk is how things stand now. */
-    static boolean write(ServerPlayer player, String why) {
+    public static boolean write(ServerPlayer player, String why) {
         TributeRoomVisitSessions.Session session = TributeRoomVisitSessions.get(player.getUUID());
         if (session == null || player.getServer() == null) return false;
         long t0 = System.nanoTime();
