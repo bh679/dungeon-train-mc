@@ -1908,6 +1908,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "Your saved bug report has been sent.",
   "chat.dungeontrain.public_posts.death": "Your death at carriage %s is on our %s story!",
   "chat.dungeontrain.public_posts.death.plain": "Your death is on our %s story!",
+  "chat.dungeontrain.public_posts.reel": "Your stream is in our Daily Reel! Watch it on: %s",
   "chat.dungeontrain.public_posts.photo": "Your photo \"%s\" is on our %s story!",
   "chat.dungeontrain.public_posts.photo.plain": "Your photo is on our %s story!",
   "chat.dungeontrain.public_posts.death.two": "Your death at carriage %s is on our %s and %s stories!",

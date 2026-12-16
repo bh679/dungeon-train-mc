@@ -1709,6 +1709,7 @@
   "chat.dungeontrain.bug_report.queued_sent": "Dein gespeicherter Fehlerbericht wurde gesendet.",
   "chat.dungeontrain.public_posts.death": "Dein Tod in Waggon %s ist in unserer %s-Story!",
   "chat.dungeontrain.public_posts.death.plain": "Dein Tod ist in unserer %s-Story!",
+  "chat.dungeontrain.public_posts.reel": "Dein Stream ist in unserem Tages-Reel! Schau es dir an auf: %s",
   "chat.dungeontrain.public_posts.photo": "Dein Foto „%s“ ist in unserer %s-Story!",
   "chat.dungeontrain.public_posts.photo.plain": "Dein Foto ist in unserer %s-Story!",
   "chat.dungeontrain.public_posts.death.two": "Dein Tod in Waggon %s ist in unseren %s- und %s-Storys!",
