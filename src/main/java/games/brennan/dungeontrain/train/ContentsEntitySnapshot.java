@@ -156,6 +156,9 @@ public record ContentsEntitySnapshot(
                 String.format("%.2f", (System.nanoTime() - capturedNanos) / 1_000_000.0));
         }
 
+        // Still part of any drifting carriage they stand in, so its uploads must go on carrying them.
+        CarriagePets.holdForUploads(ship, roots);
+
         for (Entity root : roots) {
             // discard(), not kill(): no drops, no death event, no XP, no death report. This is a
             // move, not a death.
@@ -257,6 +260,9 @@ public record ContentsEntitySnapshot(
         }
 
         ContentsSnapshotStore.delete(level, ship.subLevelId());
+        for (SharedCarriageRegistry.Instance inst : SharedCarriageRegistry.bySubLevel(ship.subLevelId())) {
+            inst.releaseSwept();
+        }
         provider.setContentsSnapshotSize(0);
         return restored;
     }

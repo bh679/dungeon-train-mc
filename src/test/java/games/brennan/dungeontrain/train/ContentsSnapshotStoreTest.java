@@ -159,4 +159,44 @@ final class ContentsSnapshotStoreTest {
             assertEquals(List.of(), files.toList(), "the in-flight writes must not land after the clear");
         }
     }
+
+    private static CompoundTag pet(UUID id) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("id", "minecraft:wolf");
+        tag.putUUID("UUID", id);
+        tag.putUUID("Owner", new UUID(9, 9));
+        return tag;
+    }
+
+    @Test
+    @DisplayName("Pets that drifted leave the snapshot; the others stay for their owner")
+    void removePetsKeepsTheRest(@TempDir Path dim) {
+        UUID id = UUID.randomUUID();
+        UUID drifted = new UUID(1, 1);
+        UUID kept = new UUID(1, 2);
+        Path file = ContentsSnapshotStore.fileIn(dim, id);
+        ContentsSnapshotWriter.write(file, new ContentsEntitySnapshot(id, null, 3, 99L, List.of(pet(drifted), pet(kept))));
+
+        ContentsSnapshotStore.removePets(file, id, java.util.Set.of(drifted));
+        land();
+        ContentsEntitySnapshot left = ContentsSnapshotStore.readFile(file);
+        assertNotNull(left);
+        assertEquals(1, left.entities().size());
+        assertEquals(kept, left.entities().get(0).getUUID("UUID"));
+
+        ContentsSnapshotStore.removePets(file, id, java.util.Set.of(kept));
+        land();
+        assertNull(ContentsSnapshotStore.readFile(file));
+    }
+
+    @Test
+    @DisplayName("A snapshot none of whose pets drifted is left alone")
+    void removePetsLeavesOthersAlone(@TempDir Path dim) {
+        UUID id = UUID.randomUUID();
+        Path file = ContentsSnapshotStore.fileIn(dim, id);
+        ContentsSnapshotWriter.write(file, snapshot(id, "Rex"));
+        ContentsSnapshotStore.removePets(file, id, java.util.Set.of(new UUID(1, 1)));
+        land();
+        assertNotNull(ContentsSnapshotStore.readFile(file));
+    }
 }
