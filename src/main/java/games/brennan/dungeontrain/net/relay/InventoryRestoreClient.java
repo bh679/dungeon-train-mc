@@ -44,6 +44,7 @@ import java.util.function.Consumer;
  *   200 { "ok": true, "first": false, "reason": "claimed" }
  *   The one-time go-ahead, asked for right before applying with a fresh nonce: the relay says yes to
  *   one claim only, so a restore can't be applied twice even if its ack never arrives.
+ * All three carry the player's proof when there is one ({@link RequestProof}).
  * </pre>
  *
  * <p>Restores are queued by hand on the relay's admin explorer, only after Brennan has seen a bug
@@ -111,9 +112,14 @@ public final class InventoryRestoreClient {
      * only when the relay names a usable restore. The caller hops to the server thread. No-throw.
      */
     public static void fetch(UUID player, Consumer<Restore> callback) {
+        String base = DungeonTrain.relayBaseUrl();
+        RequestProof.obtain(player, base).thenAccept(proof -> fetch(player, base, proof, callback));
+    }
+
+    static void fetch(UUID player, String base, SharedCarriageClient.OwnerProof proof, Consumer<Restore> callback) {
         try {
-            String url = DungeonTrain.relayBaseUrl() + "/restore/pending?uuid=" + noDashes(player) + "&ec=1&claim=1";
-            HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+            String url = base + "/restore/pending?uuid=" + noDashes(player) + "&ec=1&claim=1";
+            HttpRequest req = RequestProof.addTo(HttpRequest.newBuilder(URI.create(url)), proof)
                     .timeout(REQUEST_TIMEOUT)
                     .header("Accept", "application/json")
                     .GET()
@@ -171,16 +177,33 @@ public final class InventoryRestoreClient {
     }
 
     private static void sendClaim(JsonObject body, int attempt, Consumer<Boolean> callback) {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(DungeonTrain.relayBaseUrl() + CLAIM_PATH))
+        String base = DungeonTrain.relayBaseUrl();
+        UUID player = RequestProof.uuidOf(body.toString());
+        RequestProof.obtain(player, base).thenAccept(proof -> {
+            try {
+                sendClaim(body, attempt, callback, base, player, proof);
+            } catch (Throwable t) {
+                LOGGER.info("[DungeonTrain] restore claim failed to start: {}", t.toString());
+                callback.accept(false);
+            }
+        });
+    }
+
+    /** One attempt. {@code proof} (may be null) goes on a copy: {@code body} is what the answer is checked against. */
+    static void sendClaim(JsonObject body, int attempt, Consumer<Boolean> callback, String base, UUID player,
+                          SharedCarriageClient.OwnerProof proof) {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(base + CLAIM_PATH))
                 .timeout(REQUEST_TIMEOUT)
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), java.nio.charset.StandardCharsets.UTF_8))
+                .POST(HttpRequest.BodyPublishers.ofString(RequestProof.addTo(body.toString(), proof), java.nio.charset.StandardCharsets.UTF_8))
                 .build();
         HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> {
             boolean yes = false;
             try {
-                boolean retryable = err != null || resp.statusCode() == 429 || resp.statusCode() >= 500;
+                boolean wantsProof = err == null && RequestProof.wantsProof(resp.body());
+                if (wantsProof) RequestProof.refused(player, base, proof);
+                boolean retryable = err != null || wantsProof || resp.statusCode() == 429 || resp.statusCode() >= 500;
                 if (retryable && attempt < CLAIM_RETRY_DELAYS_SECONDS.length) {
                     java.util.concurrent.CompletableFuture
                         .delayedExecutor(CLAIM_RETRY_DELAYS_SECONDS[attempt], java.util.concurrent.TimeUnit.SECONDS)
