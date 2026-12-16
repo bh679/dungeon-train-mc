@@ -16,6 +16,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Finds hacked items ({@link HackRule}) the moment they are in a fair-play player's possession: once a
@@ -46,6 +47,11 @@ public final class HackSweep {
 
         /** Flag {@code stack}; idempotent. Returns its hacked id (32 hex), or empty when it could not be flagged. */
         Optional<String> markHacked(ItemStack stack, String reason);
+
+        /** {@link #markHacked(ItemStack, String)}, told who it was found on: an item with no recorded holder is theirs. */
+        default Optional<String> markHacked(ItemStack stack, String reason, UUID finder) {
+            return markHacked(stack, reason);
+        }
     }
 
     private static volatile FlagSink sink;
@@ -113,7 +119,7 @@ public final class HackSweep {
         if (!HackCheck.worthChecking(stack) || flags.isHacked(stack)) return;
         Optional<HackRule.Verdict> verdict = HackCheck.verdict(stack);
         if (verdict.isEmpty()) return;
-        Optional<String> id = flags.markHacked(stack, verdict.get().reason().code());
+        Optional<String> id = flags.markHacked(stack, verdict.get().reason().code(), holder.getUUID());
         if (id.isEmpty()) return;
         LOGGER.info("[DungeonTrain] hacked item found on {}: {} ({}{})", holder.getGameProfile().getName(),
             stack.getItem(), verdict.get().detail(), verdict.get().absurd() ? ", absurd" : "");

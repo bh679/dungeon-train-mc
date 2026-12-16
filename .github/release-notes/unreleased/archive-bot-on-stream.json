@@ -1,0 +1,17 @@
+{
+  "id": "archive-bot-on-stream",
+  "version": "0.2486.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community",
+    "ui"
+  ],
+  "title": "Archive Bots on stream",
+  "summary": "Live Eye viewers can now see the Archive Bot's screen when you use it. What you type into it stays off the stream.",
+  "highlights": [],
+  "date": "2026-12-16",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

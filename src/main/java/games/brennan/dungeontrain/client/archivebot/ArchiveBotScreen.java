@@ -268,6 +268,14 @@ public final class ArchiveBotScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    /**
+     * The player is typing an "Other" answer. It is this screen's own text, not an {@code EditBox}, so
+     * the Live Eye stream asks here before showing the menu ({@code client.live.StreamableScreens}).
+     */
+    public boolean typing() {
+        return otherText != null;
+    }
+
     private static boolean caretOn() {
         return (System.currentTimeMillis() / 500) % 2 == 0;
     }
