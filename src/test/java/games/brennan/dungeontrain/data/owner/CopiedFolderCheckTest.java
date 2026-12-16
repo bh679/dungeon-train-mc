@@ -209,6 +209,46 @@ class CopiedFolderCheckTest {
         assertFalse(exists("playermob/.owner.json"));
     }
 
+    @Test
+    void waitingDeathReportsStayOnlyForPlayersWhoPlayedHere() throws IOException {
+        UUID guest = UUID.randomUUID();
+        check("pc-a", A);
+        Path mark = game.resolve("playermob/.owner.json");
+        OwnerMark.read(mark).withGuests(List.of(guest)).write(mark);
+        String mine = report("/telemetry/death", A);
+        String friends = report("/telemetry/run-summary", guest);
+        String book = report("/telemetry/book-read", B);
+        String odd = "{\"path\":\"/telemetry/death\",\"body\":\"not json\"}";
+        write("dungeontrain/outbox/relay-outbox.json", "{\"pending\":[" + String.join(",", mine, friends, book, odd,
+            report("/telemetry/death-detail", B), report("/telemetry/run-summary", B)) + "]}");
+        write("config/discordpresence-reincarnation.json", "{\"posted\":[\"k\"],\"queue\":[{\"key\":\"1\",\"playerId\":\""
+            + A + "\"},{\"key\":\"2\",\"playerId\":\"" + B + "\"},{\"key\":\"3\"}]}");
+        check("pc-a", A);
+
+        assertEquals("{\"pending\":[" + String.join(",", mine, friends, book, odd) + "]}",
+            read("dungeontrain/outbox/relay-outbox.json"));
+        assertEquals("{\"posted\":[\"k\"],\"queue\":[{\"key\":\"1\",\"playerId\":\"" + A + "\"},{\"key\":\"3\"}]}",
+            read("config/discordpresence-reincarnation.json"));
+        assertTrue(exists("dungeontrain/set-aside/relay-outbox.json"));
+        assertTrue(exists("config/dungeontrain-set-aside/discordpresence-reincarnation.json"));
+    }
+
+    @Test
+    void waitingReportsAreLeftAloneUntilGuestsAreNoted() throws IOException {
+        check("pc-a", A);
+        Path mark = game.resolve("playermob/.owner.json");
+        OwnerMark now = OwnerMark.read(mark);
+        new OwnerMark(now.computers(), now.players(), null).write(mark);
+        String waiting = "{\"pending\":[" + report("/telemetry/death", B) + "]}";
+        write("dungeontrain/outbox/relay-outbox.json", waiting);
+        check("pc-a", A);
+        assertEquals(waiting, read("dungeontrain/outbox/relay-outbox.json"));
+    }
+
+    private static String report(String path, UUID player) {
+        return "{\"path\":\"" + path + "\",\"body\":\"{\\\"uuid\\\":\\\"" + player + "\\\"}\"}";
+    }
+
     private Outcome check(String home, UUID player) {
         return CopiedFolderCheck.run(game, config, ComputerMark.open(Optional.of(dir.resolve(home)), game), player);
     }
