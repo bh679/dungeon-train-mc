@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.compat;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.cheat.ReopenedEnderChest;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.player.DifficultyPartition;
@@ -103,7 +104,21 @@ public final class EnderChestLockBridge {
      * restore (player-backups on the relay).
      */
     public static String effectiveSlotKey(ServerPlayer player) {
-        String mode = player.gameMode.getGameModeForPlayer().getSerializedName();
+        return slotKey(player, player.gameMode.getGameModeForPlayer());
+    }
+
+    /**
+     * Is {@code player} locked onto the Free Play Ender Chest? True for every cause of Free Play but one: in
+     * a world that never finished saving they keep their own chest, which then takes only what they were
+     * carrying ({@link ReopenedEnderChest}).
+     */
+    public static boolean usesFreePlayChest(ServerPlayer player) {
+        return RunIntegrity.isFreePlayApartFromUncleanWorld(player);
+    }
+
+    /** {@link #effectiveSlotKey} as it would be in game mode {@code gameMode}. */
+    public static String slotKey(ServerPlayer player, GameType gameMode) {
+        String mode = gameMode.getSerializedName();
         if (!active) return mode;
         String override = overrideSlotKey(player, mode);
         return override != null ? override : mode;
@@ -111,7 +126,7 @@ public final class EnderChestLockBridge {
 
     /** DT's slot-key override, or null to keep {@code defaultKey}. See {@link #install()}. */
     private static String overrideSlotKey(ServerPlayer player, String defaultKey) {
-        if (RunIntegrity.isCheated(player)) {
+        if (usesFreePlayChest(player)) {
             return FREE_PLAY_SLOT;
         }
         if (games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
@@ -139,7 +154,9 @@ public final class EnderChestLockBridge {
                 player.getName().getString());
             return;
         }
+        ReopenedEnderChest.beforeSwap(player);
         EnderChestStore.refreshSlot(player);
+        ReopenedEnderChest.rebase(player);
     }
 
     /**
@@ -217,7 +234,7 @@ public final class EnderChestLockBridge {
         if (!active) {
             return Optional.empty();
         }
-        boolean cheated = RunIntegrity.isCheated(player);
+        boolean cheated = usesFreePlayChest(player);
         if (!cheated && games.brennan.dungeontrain.perks.PerksGate.isTestWorld()) {
             return EnderChestLabel.testModeTitle(baseTitle);
         }

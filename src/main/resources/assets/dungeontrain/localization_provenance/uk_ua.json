@@ -223,6 +223,8 @@
       "chat.dungeontrain.free_play.ais_fix",
       "chat.dungeontrain.free_play.cause.portal_rate",
       "chat.dungeontrain.free_play.cause.keep_inventory",
+      "chat.dungeontrain.free_play.cause.unfinished_save",
+      "chat.dungeontrain.unfinished_save.ender_chest_refused",
       "chat.dungeontrain.free_play.cause.server_command",
       "chat.dungeontrain.free_play.cause.world_setting",
       "chat.dungeontrain.free_play.cause.profile_tampered",

@@ -15,6 +15,7 @@ import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.cheat.ServerCommandIntegrity;
 import games.brennan.dungeontrain.cheat.WorldSettingsIntegrity;
 import games.brennan.dungeontrain.cheat.UnapprovedModIntegrity;
+import games.brennan.dungeontrain.cheat.UncleanWorld;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.ShowFreePlayConfirmPacket;
@@ -383,6 +384,11 @@ public final class CheatDetectionEvents {
                 Component.translatable("chat.dungeontrain.free_play.cause.keep_inventory"));
             player.sendSystemMessage(Component.translatable("chat.dungeontrain.free_play.keep_inventory_on")
                 .withStyle(ChatFormatting.GRAY));
+        }
+        if (UncleanWorld.isWorldFreePlay()) {
+            // World-level: the game was closed without saving this world. Permanent, and no fix to offer.
+            RunIntegrity.applyFreePlayEffect(player);
+            RunIntegrity.sendFreePlayNotice(player, UncleanWorld.cause());
         }
         if (ServerCommandIntegrity.isWorldFreePlay()) {
             // World-level: a cheat command was run from the server side (console, RCON, command

@@ -101,6 +101,15 @@ public final class RunIntegrity {
      * Free Play behaviour.
      */
     public static boolean isCheated(ServerPlayer player) {
+        return UncleanWorld.isWorldFreePlay() || isFreePlayApartFromUncleanWorld(player);
+    }
+
+    /**
+     * Free Play for any reason other than a world that never finished saving ({@link UncleanWorld}). That
+     * one leaves the player's own Ender Chest in place, so everything deciding which Ender Chest they have
+     * asks this ({@code EnderChestLockBridge#usesFreePlayChest}); everything else asks {@link #isCheated}.
+     */
+    public static boolean isFreePlayApartFromUncleanWorld(ServerPlayer player) {
         return AisDataIntegrity.isSessionFreePlay()
             || DtConfigIntegrity.isSessionFreePlay()
             || CheatModIntegrity.isSessionFreePlay()
@@ -177,6 +186,7 @@ public final class RunIntegrity {
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
+            || UncleanWorld.isWorldFreePlay()
             || ServerCommandIntegrity.isWorldFreePlay()
             || WorldSettingsIntegrity.isWorldFreePlay()
             || PlayerFreePlayIntegrity.isWorldFreePlay()
@@ -204,6 +214,7 @@ public final class RunIntegrity {
             || OperatorIntegrity.isSessionFreePlay()
             || PortalTuningIntegrity.isWorldFreePlay()
             || KeepInventoryIntegrity.isWorldFreePlay()
+            || UncleanWorld.isWorldFreePlay()
             || ServerCommandIntegrity.isWorldFreePlay()
             || WorldSettingsIntegrity.isWorldFreePlay()
             || PlayerFreePlayIntegrity.isWorldFreePlay();
@@ -386,6 +397,9 @@ public final class RunIntegrity {
         }
         if (KeepInventoryIntegrity.isWorldFreePlay()) {
             causes.add(sessionCause("keep_inventory", List.of()));
+        }
+        if (UncleanWorld.isWorldFreePlay()) {
+            causes.add(new FreePlayCause(UncleanWorld.cause(), null));
         }
         if (ServerCommandIntegrity.isWorldFreePlay()) {
             causes.add(new FreePlayCause(ServerCommandIntegrity.cause(), null));

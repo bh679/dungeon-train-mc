@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.nap;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.cheat.UncleanWorld;
 import games.brennan.dungeontrain.data.SaveFreePlayProbe;
 import games.brennan.dungeontrain.data.SavedDataFile;
 import games.brennan.dungeontrain.difficulty.BoardingProgressData;
@@ -103,7 +104,7 @@ public final class CrashNapBuilder {
         double x = trainX(gate, player);
         if (Double.isNaN(x)) return new Refused("no train X");
 
-        boolean freePlay = SaveFreePlayProbe.wasFreePlay(levelDir, owner);
+        boolean freePlay = SaveFreePlayProbe.wasFreePlay(levelDir, owner) || UncleanWorld.wasReopened(levelDir);
         boolean testWorld = world.getBoolean(TAG_PERKS_TEST);
         Difficulty difficulty = Difficulty.byId(levelData.getByte(TAG_DIFFICULTY));
         String slot = NapSlot.keyFor(freePlay, difficulty, testWorld);
