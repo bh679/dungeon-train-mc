@@ -6,6 +6,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.worldgen.ReverseSlide;
 import games.brennan.dungeontrain.worldgen.WorldGenCycle;
 import games.brennan.dungeontrain.difficulty.DifficultyOffset;
+import games.brennan.dungeontrain.market.MarketHandOver;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.player.PlayerRunState;
 import games.brennan.dungeontrain.player.RunRestore;
@@ -60,7 +61,7 @@ public final class NapWake {
         "SpawnX", "SpawnY", "SpawnZ", "SpawnDimension", "SpawnAngle", "SpawnForced",
         "SleepingX", "SleepingY", "SleepingZ");
 
-    private record Plan(UUID owner, String slot, NapSnapshot nap) {}
+    private record Plan(UUID owner, String slot, NapSnapshot nap, boolean tampered) {}
 
     /** The nap this server start will wake, if any. Server thread. */
     private static Plan planned;
@@ -165,7 +166,7 @@ public final class NapWake {
             TAMPERED_WAKE.put(owner, ProfileIntegrity.markTampered(owner, "The rest file " + slot));
         }
         NapSnapshot nap = napped.withX(wakeX(server, napped));
-        planned = new Plan(owner, slot, nap);
+        planned = new Plan(owner, slot, nap, tampered);
         RunRestore.raiseWorldProgress(server.overworld(), nap.worldDepth());
         carryDifficultyOffset(server, nap);
         carryPreviousLife(server, owner, nap);
@@ -212,6 +213,26 @@ public final class NapWake {
         } catch (RuntimeException e) {
             return true; // can't tell: leave it to its own world
         }
+    }
+
+    /** The market record the planned nap carries into this world, before its player logs in. */
+    public static Optional<MarketHandOver.Carried> carriedMarket() {
+        Plan plan = planned;
+        return plan == null ? Optional.empty() : carriedMarket(plan.owner(), plan.nap(), plan.tampered());
+    }
+
+    /** A nap changed outside the game wakes with the market closed. One with no record starts this world's own. */
+    static Optional<MarketHandOver.Carried> carriedMarket(UUID owner, NapSnapshot nap, boolean tampered) {
+        MarketHandOver market = tampered ? MarketHandOver.SHUT : nap.market();
+        return Optional.ofNullable(market).map(m -> new MarketHandOver.Carried(owner, m));
+    }
+
+    /**
+     * Whether {@code player} woke here and isn't saved here yet ({@link #finishLoading}): the nap may still wake
+     * again with its record as it was, so nothing may move the market on until then.
+     */
+    public static boolean isWaking(UUID player) {
+        return LOADING.containsKey(player);
     }
 
     /** Where the seed train goes in {@code level}: the planned nap's X in the overworld, else 0. */
