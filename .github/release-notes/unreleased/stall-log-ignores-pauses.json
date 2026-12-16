@@ -1,0 +1,15 @@
+{
+  "id": "stall-log-ignores-pauses",
+  "version": "0.2463.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Better lag reports",
+  "summary": "Lag reports now leave out time spent paused and say more about slow moments while new areas load, so real freezes are easier to find and fix.",
+  "highlights": [],
+  "date": "2026-12-16",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
