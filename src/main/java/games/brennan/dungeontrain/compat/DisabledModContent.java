@@ -121,7 +121,7 @@ public final class DisabledModContent {
      * DT is the Live Feed, which it tunes to by itself. Hiding the two cassettes also strips Vista's own chest and
      * creeper tape drops ({@code vista:inject/*}), which arrive through the same loot tables. Vista's Mirror is
      * out of the game too: no bundled template or DT loot pool places one, and a mirror a player already holds is
-     * kept. The music disc is left as Vista ships it; Picture Tape is too, except that it can't be crafted
+     * kept, and never counts as hacked ({@code provenance.HackCheck#PLACED_BY_DT}). The music disc is left as Vista ships it; Picture Tape is too, except that it can't be crafted
      * ({@link #DISABLED_RECIPES}).</p>
      *
      * <p>And Deeper Darker's Sonorous Staff and Sculk Transmitters (plain and all sixteen dyed): disabled for now.

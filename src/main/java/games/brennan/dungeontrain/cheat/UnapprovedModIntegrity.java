@@ -340,10 +340,12 @@ public final class UnapprovedModIntegrity {
      *       declared id's known set: code that is not the mod it claims to be. Free Play.</li>
      * </ul>
      * A resource-only mod (no classes) is known as an empty set: a jar with classes claiming it
-     * is suspect, one without is plausible.
+     * is suspect, one without is plausible. A file that changed on disk since launch
+     * ({@link LaunchFileRecord}) is never verified by its hash, only plausible.
      */
     static Tier tierOf(ModFileFingerprint f, Set<String> approvedSha1s, Map<String, Set<String>> knownPackages) {
-        return DtModVerifyBridge.tierOf(f, approvedSha1s, knownPackages, EXEMPT_IDS);
+        Tier tier = DtModVerifyBridge.tierOf(f, approvedSha1s, knownPackages, EXEMPT_IDS);
+        return tier == Tier.VERIFIED && LaunchFileRecord.isDistrusted(f.fileName()) ? Tier.PLAUSIBLE : tier;
     }
 
     /**

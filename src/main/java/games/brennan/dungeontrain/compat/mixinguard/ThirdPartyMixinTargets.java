@@ -14,7 +14,7 @@ import static games.brennan.dungeontrain.compat.mixinguard.MixinTargetRequiremen
 
 /**
  * What each DT mixin into a third-party library's <b>internals</b> needs to find there. These libraries
- * (WorldWeaver, BCLib, BetterEnd, BetterNether, TerraBlender, Deeper Darker) are declared with open-ended {@code [floor,)} ranges, so a
+ * (WorldWeaver, BCLib, BetterEnd, BetterNether, TerraBlender, Deeper Darker, Moonlight) are declared with open-ended {@code [floor,)} ranges, so a
  * player can load a newer build that renamed one of those internals. {@code ThirdPartyMixinPlugin} checks
  * every entry here before the mixin applies, and skips a mixin whose targets moved instead of crashing the
  * game. The feature then falls back as {@link Spec#degradesTo} says.
@@ -51,6 +51,11 @@ public final class ThirdPartyMixinTargets {
 
     private static final String BE = "org.betterx.betterend.world.";
     private static final String DD = "com.kyanite.deeperdarker.";
+    private static final String MOONLIGHT_MODEL_DATA =
+            "net.mehvahdjukaar.moonlight.api.client.model.platform.ExtraModelDataImpl";
+    private static final String ARRAY_MAP = "it/unimi/dsi/fastutil/objects/Object2ObjectArrayMap";
+    private static final String PAINTING_RACE =
+            "drawing paintings on several threads at once can, rarely, crash the client (Moonlight's own behaviour)";
     private static final String DIRECTIONS = "[Lnet/minecraft/core/Direction;";
     private static final String OTHERSIDE_REAL =
             "Otherside portals on the ride lead to Deeper Darker's real Otherside, not to a Deeper Dark core along the track";
@@ -260,7 +265,20 @@ public final class ThirdPartyMixinTargets {
             OTHERSIDE_REAL, false)),
         Map.entry(MIXIN_PACKAGE + "deeperdarker.SculkSnapperNoMendingMixin", new Spec(
             Map.of(DD + "content.entities.SculkSnapper", List.of(method("tick", "()V"))),
-            Map.of(), "tamed sculk snappers can drop Mending books", false))
+            Map.of(), "tamed sculk snappers can drop Mending books", false)),
+
+        // ── Moonlight ────────────────────────────────────────────────────────────────────────────
+        Map.entry(MIXIN_PACKAGE + "moonlight.ExtraModelDataBuilderMixin", new Spec(
+            Map.of(MOONLIGHT_MODEL_DATA + "$Builder", List.of(
+                invokes("with", ARRAY_MAP, "computeIfAbsent", "(Ljava/lang/Object;"
+                        + "Lit/unimi/dsi/fastutil/objects/Object2ObjectFunction;)Ljava/lang/Object;"))),
+            Map.of(), PAINTING_RACE, false)),
+        Map.entry(MIXIN_PACKAGE + "moonlight.ExtraModelDataImplMixin", new Spec(
+            Map.of(MOONLIGHT_MODEL_DATA, List.of(
+                invokes("get", ARRAY_MAP, "get", "(Ljava/lang/Object;)Ljava/lang/Object;"),
+                invokes("values", "com/google/common/collect/ImmutableMap", "copyOf",
+                        "(Ljava/util/Map;)Lcom/google/common/collect/ImmutableMap;"))),
+            Map.of(), PAINTING_RACE, false))
     );
 
     /** Mod id by package prefix, for every class a {@link Spec} checks. */
@@ -270,7 +288,8 @@ public final class ThirdPartyMixinTargets {
             "org.betterx.betterend.", "betterend",
             "org.betterx.betternether.", "betternether",
             "terrablender.", "terrablender",
-            "com.kyanite.deeperdarker.", "deeperdarker");
+            "com.kyanite.deeperdarker.", "deeperdarker",
+            "net.mehvahdjukaar.moonlight.", "moonlight");
 
     private ThirdPartyMixinTargets() {}
 
