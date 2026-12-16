@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Gates {@code dungeontrain.nemo.mixins.json} so its mixin applies <em>only</em> when Nemo's Inventory Sorting is
+ * Gates {@code dungeontrain.nemo.mixins.json} so its mixins apply <em>only</em> when Nemo's Inventory Sorting is
  * installed. It is a modpack companion, not a dependency, so its classes are absent from many
  * installs; there {@link #shouldApplyMixin} is a clean no-op. Mirrors {@link JourneyMapMixinPlugin}.
  */
@@ -63,6 +63,6 @@ public final class NemoMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-        LOGGER.info("[DungeonTrain] Nemo buttons clear-of-Brew layout applied to {}", targetClassName);
+        LOGGER.info("[DungeonTrain] {} applied to {}", mixinClassName, targetClassName);
     }
 }
