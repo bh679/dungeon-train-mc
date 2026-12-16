@@ -69,11 +69,6 @@ public record MarketPlayerData(List<Escrow> escrows, List<Tag> rawEscrows, List<
             this(idem, account, kind, items, List.of(), fee, request, ts);
         }
 
-        /** This escrow bound to the account it is sent as (empty {@code account} = not sent yet). */
-        public Escrow withAccount(String key) {
-            return new Escrow(idem, key, kind, items, unreadable, fee, request, ts);
-        }
-
         /** Every stack reads in this game, so it may be sent or handed back. */
         public boolean readable() {
             return unreadable.isEmpty();
@@ -140,6 +135,12 @@ public record MarketPlayerData(List<Escrow> escrows, List<Tag> rawEscrows, List<
 
     public boolean hasDelivered(String token) {
         return delivered.stream().anyMatch(d -> d.token().equals(token));
+    }
+
+    /** Every escrow that names no account, now under {@code account}. */
+    MarketPlayerData withOwnerNamed(String account) {
+        return withEscrows(escrows.stream().map(e -> !e.account().isEmpty() ? e
+            : new Escrow(e.idem(), account, e.kind(), e.items(), e.unreadable(), e.fee(), e.request(), e.ts())).toList());
     }
 
     /**
