@@ -402,6 +402,12 @@ public final class TrainTickEvents {
         PhysicsFreezeController.reconcile(level, trainsById,
             player -> games.brennan.dungeontrain.portal.PortalTrainFreeze.isSecluded(level, player));
 
+        // A ragdoll needs Sable's full substeps or it lands inside the deck, and it lands within the 2 s
+        // the tuner's own window takes, so a short train gets them back the tick a body appears.
+        int residents = 0;
+        for (List<Trains.Carriage> t : trainsById.values()) residents += t.size();
+        PhysicsSubstepTuner.restoreForBody(level, residents);
+
         // Distance gate for DESPAWNING carriage contents mobs — the mirror of the spawn gate in
         // TrainCarriageAppender. Sweeps the mobs of any carriage group no player has been near for a
         // few seconds into an on-disk snapshot and restores them when a player comes back, so AI cost
@@ -439,8 +445,7 @@ public final class TrainTickEvents {
         // server-wide (dominated by the train dimension's physics). See
         // project_sable_physics_shared_scene_resident_scaling.
         if (level.getGameTime() % MSPT_LOG_PERIOD_TICKS == 0) {
-            int carriages = 0;
-            for (List<Trains.Carriage> t : trainsById.values()) carriages += t.size();
+            int carriages = residents;
 
             // Drained unconditionally, so the window never spans more than one period. Before the
             // tuner, which reads this window's time; substeps= is likewise what the window ran with,

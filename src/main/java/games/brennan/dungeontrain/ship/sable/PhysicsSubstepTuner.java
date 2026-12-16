@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.ship.sable;
 import dev.ryanhcode.sable.physics.config.PhysicsConfigData;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.compat.RagdollBridge;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -53,6 +54,12 @@ import java.util.Map;
  * of it, measured), so the way back is far below the way in: {@link #QUIET_MS} at one substep is 10 ms
  * at most at two. Two windows, not one, because {@link PhysicsStepTimer} is not drained while no train
  * exists and its first window after that can read high.</p>
+ *
+ * <p><b>Why a ragdoll body keeps a short train at baseline.</b> At one substep a body landing at
+ * 20 blocks a second drives its parts 0.4 of a block into solid deck, and some pass through it; at two
+ * it never did (measured, Dec 2026). So while any body is in the level the time trigger stands aside,
+ * and {@link #restoreForBody} brings the substeps back the tick one appears: a window is 2 s, longer
+ * than the fall. Long trains keep their single substep either way, as they have since #648.</p>
  *
  * <p><b>Why this is safe (and not the #642 freeze that crashes).</b> This only
  * mutates a per-level config field via public Sable API — it never removes a body
@@ -144,20 +151,47 @@ public final class PhysicsSubstepTuner {
      *       windows running lower at any length;</li>
      *   <li>lowered, {@link #QUIET_WINDOWS} windows running that are both short
      *       ({@code count <= LOW_WATER}) and quiet restore the baseline;</li>
+     *   <li>while a ragdoll {@code body} is in the level, a train that is not long keeps or regains
+     *       the baseline ({@link #bodyNeedsBaseline});</li>
      *   <li>anything else holds.</li>
      * </ul>
      * If {@code baseline <= LOW_SUBSTEPS} there is nothing to reduce.
      */
-    static Mode next(Mode mode, int residentCount, double physMs, int baseline) {
+    static Mode next(Mode mode, int residentCount, double physMs, int baseline, boolean body) {
         if (baseline <= LOW_SUBSTEPS) return Mode.BASELINE;
+        if (body && bodyNeedsBaseline(mode, residentCount)) return Mode.BASELINE;
         if (mode.lowered()) {
             boolean quiet = residentCount <= LOW_WATER && physMs <= QUIET_MS;
             int streak = quiet ? mode.streak() + 1 : 0;
             return streak >= QUIET_WINDOWS ? Mode.BASELINE : new Mode(mode.reason(), streak);
         }
         if (residentCount >= HIGH_WATER) return new Mode(Reason.LENGTH, 0);
-        int streak = physMs >= SLOW_MS ? mode.streak() + 1 : 0;
+        int streak = physMs >= SLOW_MS && !body ? mode.streak() + 1 : 0;
         return streak >= SLOW_WINDOWS ? new Mode(Reason.TIME, 0) : new Mode(Reason.NONE, streak);
+    }
+
+    /**
+     * Whether a level in {@code mode} must go back to its baseline now that a ragdoll body is there:
+     * lowered, and not for a train that is still long.
+     */
+    static boolean bodyNeedsBaseline(Mode mode, int residentCount) {
+        return switch (mode.reason()) {
+            case NONE -> false;
+            case TIME -> residentCount < HIGH_WATER;
+            case LENGTH -> residentCount <= LOW_WATER;
+        };
+    }
+
+    /**
+     * Give {@code level} its baseline back at once if a ragdoll body is in it and the train is not
+     * long. Called every tick; costs one map lookup unless a train that is not long is lowered.
+     */
+    public static void restoreForBody(ServerLevel level, int residentCount) {
+        Mode mode = MODE_BY_LEVEL.get(level.dimension());
+        if (mode == null || !bodyNeedsBaseline(mode, residentCount) || !RagdollBridge.hasRagdoll(level)) return;
+        restoreIfTuned(level);
+        lastSubsteps = currentSubsteps(level);
+        lastReason = Reason.NONE;
     }
 
     /**
@@ -195,7 +229,8 @@ public final class PhysicsSubstepTuner {
         }
 
         int current = config.substepsPerTick;
-        Mode mode = next(MODE_BY_LEVEL.getOrDefault(key, Mode.BASELINE), residentCount, physMs, baseline);
+        Mode mode = next(MODE_BY_LEVEL.getOrDefault(key, Mode.BASELINE), residentCount, physMs, baseline,
+            residentCount < HIGH_WATER && RagdollBridge.hasRagdoll(level));
         MODE_BY_LEVEL.put(key, mode);
         lastReason = mode.reason();
         int desired = mode.substeps(baseline);
@@ -210,7 +245,7 @@ public final class PhysicsSubstepTuner {
 
     /**
      * Forget {@code level}'s mode, streaks included, and restore its captured baseline
-     * substeps if we had lowered it — for the switched-off path, and for the no-trains path, so a
+     * substeps if we had lowered it — for the switched-off path, for a ragdoll body, and for the no-trains path, so a
      * level we tuned returns to full fidelity when its train despawns.
      */
     public static void restoreIfTuned(ServerLevel level) {
@@ -224,7 +259,7 @@ public final class PhysicsSubstepTuner {
         if (config == null || baseline == null || config.substepsPerTick == baseline) return;
         int prev = config.substepsPerTick;
         config.substepsPerTick = baseline;
-        JITTER_LOGGER.debug("[substep-tuner] dim={} tuner off or train gone — restore {}->{}",
+        JITTER_LOGGER.debug("[substep-tuner] dim={} tuner off, train gone or ragdoll present — restore {}->{}",
             key.location(), prev, baseline);
     }
 
