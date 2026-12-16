@@ -212,6 +212,8 @@
     "RapierPipelineTimingMixin",
     "ServerChunkCacheWaitTimingMixin",
     "ServerChunkCacheTickPhasesMixin",
+    "NaturalSpawnerTryMixin",
+    "NaturalSpawnerStateCountMixin",
     "ServerLevelTickPhasesMixin",
     "MinecraftServerTickPhasesMixin",
     "RapierPipelineRotationLockMixin",

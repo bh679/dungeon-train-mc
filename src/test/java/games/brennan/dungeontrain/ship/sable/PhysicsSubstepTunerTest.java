@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.ship.sable;
 
+import games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner.Landing;
 import games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner.Mode;
 import games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner.Reason;
 import org.junit.jupiter.api.DisplayName;
@@ -7,13 +8,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Set;
+import java.util.UUID;
+
 import static games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner.HIGH_WATER;
+import static games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner.LANDING_TICKS;
 import static games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner.LOW_SUBSTEPS;
 import static games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner.LOW_WATER;
 import static games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner.QUIET_MS;
 import static games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner.QUIET_WINDOWS;
 import static games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner.SLOW_MS;
 import static games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner.SLOW_WINDOWS;
+import static games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner.desired;
 import static games.brennan.dungeontrain.ship.sable.PhysicsSubstepTuner.next;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -33,15 +39,10 @@ final class PhysicsSubstepTunerTest {
     private static final Mode LONG = new Mode(Reason.LENGTH, 0);
     private static final Mode SLOW = new Mode(Reason.TIME, 0);
 
-    /** One window with no ragdoll body about. */
-    private static Mode step(Mode mode, int count, double physMs, int baseline) {
-        return next(mode, count, physMs, baseline, false);
-    }
-
     /** The mode after {@code windows} identical windows at a baseline of 2. */
     private static Mode run(Mode mode, int windows, int count, double physMs) {
         Mode m = mode;
-        for (int i = 0; i < windows; i++) m = step(m, count, physMs, 2);
+        for (int i = 0; i < windows; i++) m = next(m, count, physMs, 2);
         return m;
     }
 
@@ -57,10 +58,10 @@ final class PhysicsSubstepTunerTest {
     @Test
     @DisplayName("a long train drops at once, however cheap its physics")
     void longTrain_drops() {
-        assertEquals(LONG, step(Mode.BASELINE, HIGH_WATER, 0, 2));
-        assertEquals(LONG, step(Mode.BASELINE, 18, 0, 2), "single-player steady-state train");
-        assertFalse(step(Mode.BASELINE, HIGH_WATER - 1, 0, 2).lowered());
-        assertFalse(step(Mode.BASELINE, 6, 0, 2).lowered(), "spawn-up phase keeps Sable's baseline");
+        assertEquals(LONG, next(Mode.BASELINE, HIGH_WATER, 0, 2));
+        assertEquals(LONG, next(Mode.BASELINE, 18, 0, 2), "single-player steady-state train");
+        assertFalse(next(Mode.BASELINE, HIGH_WATER - 1, 0, 2).lowered());
+        assertFalse(next(Mode.BASELINE, 6, 0, 2).lowered(), "spawn-up phase keeps Sable's baseline");
     }
 
     @Test
@@ -82,7 +83,7 @@ final class PhysicsSubstepTunerTest {
     @DisplayName("a normal window between slow ones starts the count again")
     void slowStreak_resets() {
         Mode m = run(Mode.BASELINE, SLOW_WINDOWS - 1, SHORT, 100);
-        m = step(m, SHORT, NORMAL_MS, 2);
+        m = next(m, SHORT, NORMAL_MS, 2);
         assertEquals(Mode.BASELINE, m);
         assertFalse(run(m, SLOW_WINDOWS - 1, SHORT, 100).lowered());
     }
@@ -103,7 +104,7 @@ final class PhysicsSubstepTunerTest {
         assertEquals(Mode.BASELINE, run(SLOW, QUIET_WINDOWS, LOW_WATER, 1));
         assertEquals(Mode.BASELINE, run(LONG, QUIET_WINDOWS, LOW_WATER, 1), "a shrunk long train too");
 
-        Mode broken = step(run(SLOW, QUIET_WINDOWS - 1, SHORT, 1), SHORT, NORMAL_MS, 2);
+        Mode broken = next(run(SLOW, QUIET_WINDOWS - 1, SHORT, 1), SHORT, NORMAL_MS, 2);
         assertTrue(run(broken, QUIET_WINDOWS - 1, SHORT, 1).lowered(), "a busier window starts the count again");
     }
 
@@ -112,7 +113,7 @@ final class PhysicsSubstepTunerTest {
     void restore_needsShortTrain() {
         assertTrue(run(SLOW, QUIET_WINDOWS * 3, IN_BAND, 0).lowered());
         Mode inBand = run(SLOW, QUIET_WINDOWS * 3, IN_BAND, 0);
-        assertTrue(step(inBand, SHORT, 0, 2).lowered(), "quiet windows in the band don't count");
+        assertTrue(next(inBand, SHORT, 0, 2).lowered(), "quiet windows in the band don't count");
     }
 
     @Test
@@ -131,7 +132,7 @@ final class PhysicsSubstepTunerTest {
             Mode m = Mode.BASELINE;
             int switches = 0;
             for (int w = 0; w < 200; w++) {
-                Mode after = step(m, SHORT, m.lowered() ? fullMs * ratio : fullMs, 2);
+                Mode after = next(m, SHORT, m.lowered() ? fullMs * ratio : fullMs, 2);
                 if (after.lowered() != m.lowered()) switches++;
                 m = after;
             }
@@ -140,28 +141,48 @@ final class PhysicsSubstepTunerTest {
         }
     }
 
-    @Test
-    @DisplayName("slow physics never lowers a short train while a ragdoll body is there")
-    void body_blocksTimeTrigger() {
-        Mode m = Mode.BASELINE;
-        for (int i = 0; i < SLOW_WINDOWS * 5; i++) {
-            m = next(m, HIGH_WATER - 1, 100, 2, true);
-            assertEquals(Mode.BASELINE, m);
-        }
-        assertFalse(run(m, SLOW_WINDOWS - 1, SHORT, 100).lowered(), "the count starts once the body is gone");
-        assertTrue(run(m, SLOW_WINDOWS, SHORT, 100).lowered());
+    private static final Set<UUID> BODY = Set.of(new UUID(0, 1), new UUID(0, 2));
+    private static final Set<UUID> TWO_BODIES = Set.of(new UUID(0, 1), new UUID(0, 2), new UUID(0, 3));
+
+    /** The landing spell after {@code ticks} ticks with the same ragdoll parts about. */
+    private static Landing land(Landing landing, int ticks, Set<UUID> parts) {
+        Landing l = landing;
+        for (int i = 0; i < ticks; i++) l = l.next(parts);
+        return l;
     }
 
     @Test
-    @DisplayName("a body gives a short train its baseline back at once, and leaves a long one alone")
-    void body_restoresShortTrain() {
-        assertEquals(Mode.BASELINE, next(SLOW, SHORT, 100, 2, true));
-        assertEquals(Mode.BASELINE, next(SLOW, IN_BAND, 100, 2, true));
-        assertEquals(Mode.BASELINE, next(LONG, LOW_WATER, 100, 2, true), "a long train that shrank");
-        assertTrue(next(SLOW, HIGH_WATER, 100, 2, true).lowered(), "grew long since");
-        assertTrue(next(LONG, HIGH_WATER, 0, 2, true).lowered());
-        assertTrue(next(LONG, IN_BAND, 0, 2, true).lowered(), "still inside the length band");
-        assertEquals(LONG, next(Mode.BASELINE, HIGH_WATER, 0, 2, true));
+    @DisplayName("a new ragdoll brings the baseline back at once, on long and slow trains alike")
+    void newBody_startsLanding() {
+        assertFalse(land(Landing.NONE, 5, Set.of()).running(), "no ragdoll, no landing");
+        Landing landing = Landing.NONE.next(BODY);
+        assertEquals(LANDING_TICKS, landing.ticksLeft());
+        assertEquals(2, desired(LONG, landing, 2));
+        assertEquals(2, desired(SLOW, landing, 2));
+        assertEquals(3, desired(LONG, landing, 3));
+    }
+
+    @Test
+    @DisplayName("the landing ends on time though the body still lies there, and one substep returns")
+    void landing_ends() {
+        Landing landing = Landing.NONE.next(BODY);
+        assertTrue(land(landing, LANDING_TICKS - 1, BODY).running());
+        Landing over = land(landing, LANDING_TICKS, BODY);
+        assertFalse(over.running());
+        assertEquals(LOW_SUBSTEPS, desired(LONG, over, 2));
+        assertEquals(LOW_SUBSTEPS, desired(SLOW, over, 2));
+        assertFalse(land(over, LANDING_TICKS * 3, BODY).running(), "a body at rest never starts it again");
+    }
+
+    @Test
+    @DisplayName("a second body starts the landing again; a body going does not")
+    void landing_restartsForNewBodyOnly() {
+        Landing half = land(Landing.NONE.next(BODY), LANDING_TICKS / 2, BODY);
+        assertEquals(LANDING_TICKS, half.next(TWO_BODIES).ticksLeft());
+        assertEquals(half.ticksLeft() - 1, half.next(Set.of()).ticksLeft());
+        Landing over = land(Landing.NONE.next(TWO_BODIES), LANDING_TICKS, TWO_BODIES);
+        assertFalse(over.next(BODY).running());
+        assertTrue(over.next(Set.of()).next(BODY).running(), "gone and back counts as new");
     }
 
     @Test
@@ -175,8 +196,8 @@ final class PhysicsSubstepTunerTest {
     @Test
     @DisplayName("baseline already at/below LOW_SUBSTEPS → nothing to reduce, ever")
     void baselineAtFloor_noOp() {
-        assertEquals(Mode.BASELINE, step(Mode.BASELINE, HIGH_WATER + 100, 100, LOW_SUBSTEPS));
-        assertEquals(Mode.BASELINE, step(LONG, HIGH_WATER + 100, 100, LOW_SUBSTEPS));
-        assertEquals(0, step(Mode.BASELINE, HIGH_WATER + 100, 100, 0).substeps(0));
+        assertEquals(Mode.BASELINE, next(Mode.BASELINE, HIGH_WATER + 100, 100, LOW_SUBSTEPS));
+        assertEquals(Mode.BASELINE, next(LONG, HIGH_WATER + 100, 100, LOW_SUBSTEPS));
+        assertEquals(0, next(Mode.BASELINE, HIGH_WATER + 100, 100, 0).substeps(0));
     }
 }

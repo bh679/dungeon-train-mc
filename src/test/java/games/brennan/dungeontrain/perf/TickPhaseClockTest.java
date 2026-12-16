@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.perf;
 
+import games.brennan.dungeontrain.perf.TickPhaseClock.ChunkPart;
 import games.brennan.dungeontrain.perf.TickPhaseClock.EntityGroup;
 import games.brennan.dungeontrain.perf.TickPhaseClock.Phase;
 import org.junit.jupiter.api.DisplayName;
@@ -122,6 +123,47 @@ final class TickPhaseClockTest {
         assertEquals(0, w.ticks(), "a level that never ticked has no window");
         assertEquals(10_000_000L, w.server()[Phase.SAVE.ordinal()]);
         assertEquals(0L, w.server()[Phase.CHUNK_UNLOAD.ordinal()]);
+    }
+
+    @Test
+    @DisplayName("chunk parts add up to chunk ticking, without nested work")
+    void chunkParts() {
+        clock.start();
+        clock.enter(level);
+        clock.switchChunkPart(ChunkPart.SPAWN); // not chunk ticking yet: ignored
+        ms(1);
+        clock.switchTo(Phase.CHUNK_TICKETS);
+        ms(2);
+        clock.switchChunk(Phase.CHUNK_TICK);
+        ms(1);
+        for (int chunk = 0; chunk < 3; chunk++) {
+            clock.switchChunkPart(ChunkPart.SPAWN);
+            ms(4);
+            Phase outer = clock.pushPhase(Phase.CHUNK_WAIT);
+            ms(50);
+            clock.popPhase(outer);
+            ms(1);
+            clock.switchChunkPart(ChunkPart.BLOCKS);
+            ms(2);
+            clock.switchChunkPart(ChunkPart.REST);
+            ms(1);
+        }
+        clock.switchChunkPart(ChunkPart.TRACK);
+        ms(7);
+        clock.switchChunk(Phase.CHUNK_UNLOAD);
+        ms(9);
+        clock.exit();
+        clock.end();
+        TickPhaseClock.Window w = clock.drainWindow(level);
+        assertEquals(15.0, w.chunkPartMs(ChunkPart.SPAWN), 1e-9);
+        assertEquals(6.0, w.chunkPartMs(ChunkPart.BLOCKS), 1e-9);
+        assertEquals(7.0, w.chunkPartMs(ChunkPart.TRACK), 1e-9);
+        assertEquals(4.0, w.chunkPartMs(ChunkPart.REST), 1e-9);
+        assertEquals(150.0, w.levelMs(Phase.CHUNK_WAIT), 1e-9);
+        double parts = 0;
+        for (ChunkPart part : ChunkPart.values()) parts += w.chunkPartMs(part);
+        assertEquals(w.levelMs(Phase.CHUNK_TICK), parts, 1e-9);
+        assertEquals(194.0, w.totalMs(), 1e-9, "parts are not added to the total again");
     }
 
     @Test

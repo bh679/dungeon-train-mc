@@ -186,7 +186,7 @@ public final class CommandAllowlist {
         // Rolls loot off-world on far carriage indices and reports the Live Eye share.
         "live-eye-boost status", "live-eye-boost sample #", "live-eye-boost sample # #",
         // Switches that only change what goes to the server log (or set a flag to its own value).
-        "ticktimers status", "ticktimers on", "ticktimers off", "gen-timing on", "gen-timing off",
+        "ticktimers status", "ticktimers on", "ticktimers off", "ticktimers all", "ticktimers slow", "gen-timing on", "gen-timing off",
         "loot-rolls on", "loot-rolls off", "seamgap-trace on", "seamgap-trace off",
         "trains-trace on", "trains-trace off", "contents-entities on", "contents-entities off",
         // Asks for the caller's editor scan; needs a player, so it fails from the console.
