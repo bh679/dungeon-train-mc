@@ -94,6 +94,11 @@ public interface SharedBuild {
     /** An upload carrying these pets has landed (or is this build's last). Only carriages keep track. */
     default void petsUploaded(PetRoster pets) {}
 
+    /** Whether this build's last answered relay call failed. A last upload sent now may well be lost. */
+    default boolean isRelayFailing() { return false; }
+
+    default void setRelayFailing(boolean failing) {}
+
     /** True at most once per {@code intervalMs}; stamps as it answers. */
     boolean dueForEntityScan(long nowMs, long intervalMs);
 

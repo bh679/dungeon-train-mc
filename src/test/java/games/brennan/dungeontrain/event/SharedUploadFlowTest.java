@@ -86,8 +86,10 @@ class SharedUploadFlowTest {
     @Test
     void aPetCountsAsSentOnlyWhenTheUploadLands() {
         var inst = carriage();
+        inst.setRelayFailing(true);
         SharedUploadFlow.recordLanded(inst, blobWithDog(), 1000L);
         assertEquals(Set.of(DOG), inst.uploadedPetIds());
+        assertFalse(inst.isRelayFailing());
         games.brennan.dungeontrain.train.SharedCarriageRegistry.clear();
     }
 }

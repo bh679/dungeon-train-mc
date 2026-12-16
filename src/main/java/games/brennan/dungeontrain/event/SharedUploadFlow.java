@@ -156,6 +156,7 @@ public final class SharedUploadFlow {
                     try {
                         if (err != null || res == null) {
                             build.reenqueue(drained);                 // transport error → retry these cells
+                            build.setRelayFailing(true);
                         } else if (res.status() == CallStatus.OK) {
                             recordLanded(build, blob, now);
                             if (res.compactNeeded()) build.markRebaseline(); // proactive re-baseline
@@ -166,6 +167,7 @@ public final class SharedUploadFlow {
                             build.clearRelayLease();                  // lost/gone lease → stop; edits stay local
                         } else {
                             build.reenqueue(drained);                 // other error → retry
+                            build.setRelayFailing(true);
                         }
                     } finally {
                         build.setCallInFlight(false);
@@ -197,7 +199,7 @@ public final class SharedUploadFlow {
                             build.clearRelayLease();
                             build.clearRebaseline();
                         }
-                        // ERROR → keep rebaseline set, retry next flush
+                        else build.setRelayFailing(true); // keep rebaseline set, retry next flush
                     } finally {
                         build.setCallInFlight(false);
                     }
@@ -209,6 +211,7 @@ public final class SharedUploadFlow {
         build.stampContact(now);
         build.setEntitySig(blob.entitySig());
         build.petsUploaded(blob.pets());
+        build.setRelayFailing(false);
     }
 
     /** Keep an idle lease alive, attributed to the world's host. */
@@ -219,6 +222,7 @@ public final class SharedUploadFlow {
                         SharedCarriagePool.hostUuid(), SharedCarriagePool.hostName(), build.fuel(), build.nameId())
                 .whenComplete((status, err) -> {
                     try {
+                        build.setRelayFailing(status != CallStatus.OK);
                         if (status == CallStatus.OK) build.stampContact(now);
                         else if (status == CallStatus.FORBIDDEN || status == CallStatus.UNKNOWN) build.clearRelayLease();
                     } finally {
@@ -249,7 +253,9 @@ public final class SharedUploadFlow {
                 blocks = blob.base64();
                 text = blob.text();
                 photos = blob.photos();
-                build.petsUploaded(blob.pets()); // no answer is waited for: this is the build's last call
+                // No answer is waited for, this being the build's last call. So the pets in it count as sent
+                // only while the relay has been answering; otherwise they stay here with their owner.
+                if (!build.isRelayFailing()) build.petsUploaded(blob.pets());
                 captured = true;
             }
         }

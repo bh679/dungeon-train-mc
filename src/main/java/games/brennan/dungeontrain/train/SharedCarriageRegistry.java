@@ -446,6 +446,11 @@ public final class SharedCarriageRegistry {
             if (pets != null) this.uploadedPets = pets;
         }
 
+        private volatile boolean relayFailing;
+
+        @Override public boolean isRelayFailing() { return relayFailing; }
+        @Override public void setRelayFailing(boolean failing) { this.relayFailing = failing; }
+
         /** Ids of the pets known to have travelled with this build: only these may be removed here. */
         public Set<UUID> uploadedPetIds() { return uploadedPets.ids(); }
 
