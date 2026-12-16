@@ -47261,6 +47261,138 @@
       "released": true,
       "released_in": "v0.2466.0",
       "released_at": "2026-12-16T05:40:49Z"
+    },
+    {
+      "id": "another-crafting-room-1216",
+      "version": "0.2470.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train"
+      ],
+      "title": "Another crafting room",
+      "summary": "There's one more new crafting room to find on the train, and the cosy one has been tidied up a little.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2474.0",
+      "released_at": "2026-12-16T07:30:54Z"
+    },
+    {
+      "id": "drifting-carriage-manners",
+      "version": "0.2469.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Drifting carriage fix",
+      "summary": "Drifting carriages are a little better behaved.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2474.0",
+      "released_at": "2026-12-16T07:30:54Z"
+    },
+    {
+      "id": "fair-play-finds",
+      "version": "0.2472.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play fix",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2474.0",
+      "released_at": "2026-12-16T07:30:54Z"
+    },
+    {
+      "id": "fuller-world-reports",
+      "version": "0.2473.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Better world reports",
+      "summary": "Reports about how a world is set up now say a little more, which helps us find and fix problems.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2474.0",
+      "released_at": "2026-12-16T07:30:54Z"
+    },
+    {
+      "id": "lighter-mob-spawning",
+      "version": "0.2474.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Less lag from mob spawning",
+      "summary": "The game does far less work deciding where mobs can appear, so rides should run more smoothly, most of all at night. The same mobs still show up.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2474.0",
+      "released_at": "2026-12-16T07:30:54Z"
+    },
+    {
+      "id": "smoother-autosaves-slow-drives-2",
+      "version": "0.2468.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother autosaves",
+      "summary": "On slow drives, the game no longer pauses for a second or two when it autosaves on the train.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3391,
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2474.0",
+      "released_at": "2026-12-16T07:30:54Z"
+    },
+    {
+      "id": "smoother-short-trains",
+      "version": "0.2471.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother short trains",
+      "summary": "Short trains run more smoothly on computers that were struggling to keep up.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2474.0",
+      "released_at": "2026-12-16T07:30:54Z"
+    },
+    {
+      "id": "something-secret-3389",
+      "version": "0.2467.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "House rules",
+      "summary": "Something secret now has a couple of rules for its guests.",
+      "highlights": [],
+      "pr": 3389,
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2474.0",
+      "released_at": "2026-12-16T07:30:54Z"
     }
   ]
 }

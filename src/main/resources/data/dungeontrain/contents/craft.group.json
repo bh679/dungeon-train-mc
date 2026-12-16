@@ -126,11 +126,15 @@
     },
     {
       "id": "cosycraft",
-      "weight": 3
+      "weight": 4
     },
     {
       "id": "craft6",
-      "weight": 1
+      "weight": 4
+    },
+    {
+      "id": "craft7",
+      "weight": 2
     }
   ]
 }
