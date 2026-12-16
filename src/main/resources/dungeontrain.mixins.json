@@ -285,6 +285,7 @@
   "client": [
     "client.AlbumScreenCreditMixin",
     "client.AlbumScreenPageAccessor",
+    "client.LevelChunkModelDataMixin",
     "client.LevelRendererEntityTargetAccessor",
     "client.EffectCardOrderMixin",
     "client.MinecraftEmergencyCrashMixin",
