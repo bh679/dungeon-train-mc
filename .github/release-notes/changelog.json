@@ -47467,6 +47467,54 @@
       "released": true,
       "released_in": "v0.2479.0",
       "released_at": "2026-12-16T08:57:40Z"
+    },
+    {
+      "id": "keeps-its-word-3404",
+      "version": "0.2483.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "A secret that keeps its word",
+      "summary": "Something secret no longer changes more than you asked it to.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2483.0",
+      "released_at": "2026-12-16T10:46:20Z"
+    },
+    {
+      "id": "room-floor-fix-1216",
+      "version": "0.2480.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "Room fix",
+      "summary": "Some rooms no longer lose their floor after they appear.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2483.0",
+      "released_at": "2026-12-16T10:46:20Z"
+    },
+    {
+      "id": "sitting-pets-stay-put-1216",
+      "version": "0.2481.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train",
+        "mobs"
+      ],
+      "title": "Sitting pets stay put",
+      "summary": "Pets you leave sitting in a drifting carriage now stay with it.",
+      "highlights": [],
+      "date": "2026-12-16",
+      "released": true,
+      "released_in": "v0.2483.0",
+      "released_at": "2026-12-16T10:46:20Z"
     }
   ]
 }
