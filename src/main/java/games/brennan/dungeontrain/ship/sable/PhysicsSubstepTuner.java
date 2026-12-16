@@ -16,6 +16,8 @@ import org.slf4j.LoggerFactory;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Adaptively lowers Sable's per-level physics {@code substepsPerTick} on long trains, and on any
@@ -55,11 +57,12 @@ import java.util.Map;
  * at most at two. Two windows, not one, because {@link PhysicsStepTimer} is not drained while no train
  * exists and its first window after that can read high.</p>
  *
- * <p><b>Why a ragdoll body keeps a short train at baseline.</b> At one substep a body landing at
- * 20 blocks a second drives its parts 0.4 of a block into solid deck, and some pass through it; at two
- * it never did (measured, Dec 2026). So while any body is in the level the time trigger stands aside,
- * and {@link #restoreForBody} brings the substeps back the tick one appears: a window is 2 s, longer
- * than the fall. Long trains keep their single substep either way, as they have since #648.</p>
+ * <p><b>Why a ragdoll gets the baseline while it lands.</b> At one substep a hard landing can drive a
+ * body's parts into solid deck and leave them there (2 of 24 varied falls on a long train, 0 of 24 at
+ * two; measured, Dec 2026). So a new ragdoll gives any lowered level its baseline back for
+ * {@link #LANDING_TICKS}, from the tick it appears: a window is 2 s, longer than the fall. Only while it
+ * lands, because a body lies there until its player respawns, up to 15 minutes, and one at rest is fine
+ * at one substep. {@link #tickLanding} lays this over the mode, which carries on underneath.</p>
  *
  * <p><b>Why this is safe (and not the #642 freeze that crashes).</b> This only
  * mutates a per-level config field via public Sable API — it never removes a body
@@ -98,6 +101,8 @@ public final class PhysicsSubstepTuner {
     static final int QUIET_WINDOWS = 5;
     /** The reduced substep count applied on long or slow trains. */
     static final int LOW_SUBSTEPS = 1;
+    /** How long a new ragdoll holds the baseline: 10 s, room for a long fall and for the body to settle. */
+    static final int LANDING_TICKS = 200;
 
     /**
      * Master switch. {@code /dungeontrain debug substep-tuner <on|off>} drives the Gate 2
@@ -121,6 +126,9 @@ public final class PhysicsSubstepTuner {
     private static final Map<ResourceKey<Level>, Integer> BASELINE_BY_LEVEL = new HashMap<>();
     /** Each tuned level's mode: whether it is held below baseline, and the streaks towards changing that. */
     private static final Map<ResourceKey<Level>, Mode> MODE_BY_LEVEL = new HashMap<>();
+
+    /** Each level's ragdoll landing spell. */
+    private static final Map<ResourceKey<Level>, Landing> LANDING_BY_LEVEL = new HashMap<>();
 
     private PhysicsSubstepTuner() {}
 
@@ -151,47 +159,68 @@ public final class PhysicsSubstepTuner {
      *       windows running lower at any length;</li>
      *   <li>lowered, {@link #QUIET_WINDOWS} windows running that are both short
      *       ({@code count <= LOW_WATER}) and quiet restore the baseline;</li>
-     *   <li>while a ragdoll {@code body} is in the level, a train that is not long keeps or regains
-     *       the baseline ({@link #bodyNeedsBaseline});</li>
      *   <li>anything else holds.</li>
      * </ul>
      * If {@code baseline <= LOW_SUBSTEPS} there is nothing to reduce.
      */
-    static Mode next(Mode mode, int residentCount, double physMs, int baseline, boolean body) {
+    static Mode next(Mode mode, int residentCount, double physMs, int baseline) {
         if (baseline <= LOW_SUBSTEPS) return Mode.BASELINE;
-        if (body && bodyNeedsBaseline(mode, residentCount)) return Mode.BASELINE;
         if (mode.lowered()) {
             boolean quiet = residentCount <= LOW_WATER && physMs <= QUIET_MS;
             int streak = quiet ? mode.streak() + 1 : 0;
             return streak >= QUIET_WINDOWS ? Mode.BASELINE : new Mode(mode.reason(), streak);
         }
         if (residentCount >= HIGH_WATER) return new Mode(Reason.LENGTH, 0);
-        int streak = physMs >= SLOW_MS && !body ? mode.streak() + 1 : 0;
+        int streak = physMs >= SLOW_MS ? mode.streak() + 1 : 0;
         return streak >= SLOW_WINDOWS ? new Mode(Reason.TIME, 0) : new Mode(Reason.NONE, streak);
     }
 
     /**
-     * Whether a level in {@code mode} must go back to its baseline now that a ragdoll body is there:
-     * lowered, and not for a train that is still long.
+     * The spell at baseline a level gets when a ragdoll appears: the ragdoll parts already {@code seen},
+     * and the ticks left, 0 when none is running.
      */
-    static boolean bodyNeedsBaseline(Mode mode, int residentCount) {
-        return switch (mode.reason()) {
-            case NONE -> false;
-            case TIME -> residentCount < HIGH_WATER;
-            case LENGTH -> residentCount <= LOW_WATER;
-        };
+    record Landing(Set<UUID> seen, int ticksLeft) {
+        static final Landing NONE = new Landing(Set.of(), 0);
+
+        boolean running() {
+            return ticksLeft > 0;
+        }
+
+        /** The spell a tick later, with {@code parts} in the level: a part not seen before starts it afresh. */
+        Landing next(Set<UUID> parts) {
+            boolean fresh = !seen.containsAll(parts);
+            return new Landing(Set.copyOf(parts), fresh ? LANDING_TICKS : Math.max(0, ticksLeft - 1));
+        }
+    }
+
+    /** The substeps to run: the {@code baseline} while a ragdoll lands, else what {@code mode} asks for. */
+    static int desired(Mode mode, Landing landing, int baseline) {
+        return landing.running() ? baseline : mode.substeps(baseline);
     }
 
     /**
-     * Give {@code level} its baseline back at once if a ragdoll body is in it and the train is not
-     * long. Called every tick; costs one map lookup unless a train that is not long is lowered.
+     * Give a lowered {@code level} its baseline while a new ragdoll lands, and take it away again after.
+     * Called every tick; looks for ragdolls only while the level is lowered or a landing is running.
      */
-    public static void restoreForBody(ServerLevel level, int residentCount) {
-        Mode mode = MODE_BY_LEVEL.get(level.dimension());
-        if (mode == null || !bodyNeedsBaseline(mode, residentCount) || !RagdollBridge.hasRagdoll(level)) return;
-        restoreIfTuned(level);
-        lastSubsteps = currentSubsteps(level);
-        lastReason = Reason.NONE;
+    public static void tickLanding(ServerLevel level) {
+        if (!ENABLED) return;
+        ResourceKey<Level> key = level.dimension();
+        Mode mode = MODE_BY_LEVEL.get(key);
+        Integer baseline = BASELINE_BY_LEVEL.get(key);
+        if (mode == null || baseline == null) return;
+        Landing before = LANDING_BY_LEVEL.getOrDefault(key, Landing.NONE);
+        if (!mode.lowered() && !before.running()) return;
+
+        Landing landing = before.next(RagdollBridge.ragdollParts(level));
+        LANDING_BY_LEVEL.put(key, landing);
+        SubLevelPhysicsSystem system = SubLevelPhysicsSystem.get(level);
+        PhysicsConfigData config = system == null ? null : system.getConfig();
+        int desired = desired(mode, landing, baseline);
+        if (config == null || config.substepsPerTick == desired) return;
+        JITTER_LOGGER.debug("[substep-tuner] dim={} ragdoll {} reason={} baseline={} {}->{}", key.location(),
+            landing.running() ? "landing" : "landed", mode.reason(), baseline, config.substepsPerTick, desired);
+        config.substepsPerTick = desired;
+        lastSubsteps = desired;
     }
 
     /**
@@ -229,11 +258,10 @@ public final class PhysicsSubstepTuner {
         }
 
         int current = config.substepsPerTick;
-        Mode mode = next(MODE_BY_LEVEL.getOrDefault(key, Mode.BASELINE), residentCount, physMs, baseline,
-            residentCount < HIGH_WATER && RagdollBridge.hasRagdoll(level));
+        Mode mode = next(MODE_BY_LEVEL.getOrDefault(key, Mode.BASELINE), residentCount, physMs, baseline);
         MODE_BY_LEVEL.put(key, mode);
         lastReason = mode.reason();
-        int desired = mode.substeps(baseline);
+        int desired = desired(mode, LANDING_BY_LEVEL.getOrDefault(key, Landing.NONE), baseline);
         if (desired == current) return;
 
         config.substepsPerTick = desired; // read live by tickPipelinePhysics; effective next tick
@@ -245,12 +273,13 @@ public final class PhysicsSubstepTuner {
 
     /**
      * Forget {@code level}'s mode, streaks included, and restore its captured baseline
-     * substeps if we had lowered it — for the switched-off path, for a ragdoll body, and for the no-trains path, so a
+     * substeps if we had lowered it — for the switched-off path and for the no-trains path, so a
      * level we tuned returns to full fidelity when its train despawns.
      */
     public static void restoreIfTuned(ServerLevel level) {
         ResourceKey<Level> key = level.dimension();
         Mode mode = MODE_BY_LEVEL.remove(key);
+        LANDING_BY_LEVEL.remove(key);
         if (mode == null || !mode.lowered()) return;
         SubLevelPhysicsSystem system = SubLevelPhysicsSystem.get(level);
         if (system == null) return;
@@ -259,7 +288,7 @@ public final class PhysicsSubstepTuner {
         if (config == null || baseline == null || config.substepsPerTick == baseline) return;
         int prev = config.substepsPerTick;
         config.substepsPerTick = baseline;
-        JITTER_LOGGER.debug("[substep-tuner] dim={} tuner off, train gone or ragdoll present — restore {}->{}",
+        JITTER_LOGGER.debug("[substep-tuner] dim={} tuner off or train gone — restore {}->{}",
             key.location(), prev, baseline);
     }
 
@@ -272,6 +301,7 @@ public final class PhysicsSubstepTuner {
     private static void reset() {
         BASELINE_BY_LEVEL.clear();
         MODE_BY_LEVEL.clear();
+        LANDING_BY_LEVEL.clear();
         lastReason = Reason.NONE;
     }
 
@@ -292,4 +322,8 @@ public final class PhysicsSubstepTuner {
     public static int lastSubsteps() { return lastSubsteps; }
     public static double lastPhysMs() { return lastPhysMs; }
     public static Reason lastReason() { return lastReason; }
+    /** Ticks left of {@code level}'s ragdoll landing spell; 0 when none is running. Server thread only. */
+    public static int landingTicks(ServerLevel level) {
+        return LANDING_BY_LEVEL.getOrDefault(level.dimension(), Landing.NONE).ticksLeft();
+    }
 }

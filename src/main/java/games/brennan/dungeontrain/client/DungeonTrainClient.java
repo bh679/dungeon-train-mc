@@ -54,6 +54,7 @@ public final class DungeonTrainClient {
         AdvancementRevealClient.registerClicks();
         LiveTakeoverChat.registerClicks();
         LiveGiftClient.registerClicks();
+        games.brennan.dungeontrain.client.live.LiveHonourChat.registerClicks();
         LiveChatFlip.registerClicks();
         LiveBotReport.registerClicks();
         LiveStreamerDelete.registerClicks();

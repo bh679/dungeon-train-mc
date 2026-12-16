@@ -94,17 +94,6 @@ public final class RagdollBridge {
         }
     }
 
-    /** Is any ragdoll body, a death body or a player's own, in {@code level} right now? False when the mod is off. */
-    public static boolean hasRagdoll(ServerLevel level) {
-        if (!present) return false;
-        try {
-            return Api.hasRagdoll(level);
-        } catch (Error e) {
-            disable(e);
-            return false;
-        }
-    }
-
     /** The ids of every Sable: Ragdolls sub-level in {@code level} right now; empty when the mod is off. */
     public static Set<UUID> ragdollParts(ServerLevel level) {
         if (!present) return Set.of();
@@ -237,15 +226,6 @@ public final class RagdollBridge {
             RagdollAPI.copyEquipmentFrom(level, id, equipmentFrom);
             RagdollAPI.setGrabDisabled(level, id, true);
             return id;
-        }
-
-        static boolean hasRagdoll(ServerLevel level) {
-            ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
-            if (container == null) return false;
-            for (SubLevel sub : container.getAllSubLevels()) {
-                if (!sub.isRemoved() && RagdollAPI.isRagdollSubLevel(sub)) return true;
-            }
-            return false;
         }
 
         static Set<UUID> ragdollParts(ServerLevel level) {

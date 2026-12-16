@@ -25,11 +25,13 @@ public final class SeenOnceMarker {
     static final String DEATH_PERKS_STORY_FILE = "death-perks-story-seen.json";
     static final String PERKS_WORLD_FILE = "perks-world-seen.json";
     static final String FIRST_PERK_ACTIVATION_FILE = "first-perk-activation.json";
+    static final String TRIBUTE_CHEST_HELP_FILE = "tribute-chest-help-read.json";
 
     private static SeenOnceMarker deathCutscene;
     private static SeenOnceMarker deathPerksStory;
     private static SeenOnceMarker perksWorld;
     private static SeenOnceMarker firstPerkActivation;
+    private static SeenOnceMarker tributeChestHelp;
 
     private final Path file;
     private boolean seenThisSession;
@@ -68,6 +70,14 @@ public final class SeenOnceMarker {
             firstPerkActivation = new SeenOnceMarker(PlayerDataPaths.root().resolve(FIRST_PERK_ACTIVATION_FILE));
         }
         return firstPerkActivation;
+    }
+
+    /** Whether this player has ever read the Tribute Chest's "?" tip: it is green until they have. */
+    public static SeenOnceMarker tributeChestHelp() {
+        if (tributeChestHelp == null) {
+            tributeChestHelp = new SeenOnceMarker(PlayerDataPaths.root().resolve(TRIBUTE_CHEST_HELP_FILE));
+        }
+        return tributeChestHelp;
     }
 
     /** True until it has once played to its end. */

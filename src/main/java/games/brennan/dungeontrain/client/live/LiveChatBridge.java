@@ -49,6 +49,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -304,6 +305,7 @@ public final class LiveChatBridge {
         ChatReactionTracker.forgetLive();
         LiveChatFlip.forget();
         LiveBotReport.forget();
+        LiveHonourChat.forget();
         LiveStreamerDelete.forget();
         if (pick != null) mc.gui.getChat().addMessage(withReport(roomLine(pick), pick));
         channelLink.reset();
@@ -365,6 +367,7 @@ public final class LiveChatBridge {
         ChatReactionTracker.forgetLive();
         LiveChatFlip.forget();
         LiveBotReport.forget();
+        LiveHonourChat.forget();
         LiveStreamerDelete.forget();
         LiveChatTranslatedPill.reset();
     }
@@ -398,6 +401,7 @@ public final class LiveChatBridge {
             ChatReactionTracker.forgetLive();
             LiveChatFlip.forget();
             LiveBotReport.forget();
+            LiveHonourChat.forget();
             LiveStreamerDelete.forget();
             if (joinedViaTv) join(mc); // the restart forgot this viewer was in the room
             if (LiveRelayRestart.inWindow(System.currentTimeMillis())) {
@@ -442,10 +446,18 @@ public final class LiveChatBridge {
                 continue;
             }
             if (line.death() != null) {
+                LiveHonourChat.onDeath(line.seq(), line.death().name()); // a flower may be planted for them
                 // A TV watcher died (LiveDeathAnnounce): printed in this reader's language.
                 if (LiveChatRules.showDeath(line.death(), myName, names)) {
-                    chat.addMessage(LiveDeathAnnounce.line(mc, line), signatures.sign(line.seq()), tag);
+                    int wording = ThreadLocalRandom.current().nextInt(LiveHonourChat.HINTS);
+                    chat.addMessage(LiveHonourChat.withHint(LiveDeathAnnounce.line(mc, line), wording),
+                        signatures.sign(line.seq()), tag);
                 }
+                continue;
+            }
+            if (line.honour() != null) {
+                // Someone planted a flower for one of them: for everyone, the planter too.
+                chat.addMessage(LiveHonourChat.line(line), signatures.sign(line.seq()), tag);
                 continue;
             }
             if (line.channel() != null) {
@@ -482,6 +494,7 @@ public final class LiveChatBridge {
         for (long seq : page.deleted()) {
             for (MessageSignature sig : signatures.takeAll(seq)) chat.deleteMessage(sig);
             printed.remove(seq);
+            LiveHonourChat.onDeleted(seq);
         }
         for (LineTranslations t : page.translations()) {
             Printed p = printed.get(t.line());
