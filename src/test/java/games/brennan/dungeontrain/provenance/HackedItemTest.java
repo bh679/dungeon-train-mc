@@ -243,6 +243,45 @@ final class HackedItemTest {
         assertFalse(HackedItem.clearOutdated(new ItemStack(Items.STICK)));
     }
 
+    private static final UUID ALEX = UUID.fromString("00000000-0000-0000-0000-00000000cafe");
+
+    @Test
+    @DisplayName("The same item found on two players is two items when nobody is recorded as its holder")
+    void finderSeparatesUnheldItems() {
+        ItemStack steves = new ItemStack(Items.STICK);
+        ItemStack alexs = new ItemStack(Items.STICK);
+        String a = HackedItem.markHacked(steves, "not_in_game", STEVE);
+        String b = HackedItem.markHacked(alexs, "not_in_game", ALEX);
+        assertNotEquals(a, b);
+        assertTrue(a.matches("[0-9a-f]{32}"), "the relay takes 32 hex");
+        assertEquals(a, HackedItem.markHacked(new ItemStack(Items.STICK), "not_in_game", STEVE));
+        assertEquals(a, HackedItem.markHacked(steves, "not_in_game", ALEX), "the id stays when the item changes hands");
+    }
+
+    @Test
+    @DisplayName("A registered copy with no recorded holder is its finder's own, and left to the sweep that opens a case")
+    void finderBeforeRegistryId() {
+        String fp = HackedItem.fingerprint(book(15)).orElseThrow();
+        String shared = "fedcba9876543210fedcba9876543210";
+        HackedRegistry.accept(new HackedRegistry.Snapshot(Map.of(fp, shared), Set.of(), Set.of()));
+        assertNotEquals(shared, HackedItem.markHacked(book(15), "enchant_over_max", STEVE));
+        ItemStack found = book(15);
+        assertEquals(Optional.empty(), HackedItem.recognise(found, STEVE));
+        assertFalse(HackedItem.isHacked(found));
+        assertEquals(Optional.of(shared), HackedItem.recognise(found), "no player around: the registry decides");
+        assertEquals(Optional.of(shared), HackedItem.recognise(found, ALEX), "already flagged: its id stays");
+    }
+
+    @Test
+    @DisplayName("A recorded holder still decides the id, whoever it is found on")
+    void recordedHolderWins() {
+        ItemStack held = new ItemStack(Items.NETHERITE_SWORD);
+        ItemProvenance.markFresh(held, java.util.OptionalInt.empty());
+        ItemProvenance.claim(held, STEVE, "Steve", 20000, Optional.empty(), 0);
+        String want = HackedItem.contentId(held);
+        assertEquals(want, HackedItem.markHacked(held, "not_in_game", ALEX));
+    }
+
     @Test
     @DisplayName("Label: reported by name, verified wins")
     void label() {

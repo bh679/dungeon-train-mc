@@ -17,6 +17,8 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
+import java.util.UUID;
+
 /**
  * Keeps held items in line with the relay's hacked-item registry ({@link HackedItem#recognise}): once a
  * second over every fair-play player's inventory, cursor and ender chest, and over a container's slots
@@ -46,9 +48,9 @@ public final class HackedFlagSweep {
         try {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (!fairPlay(player)) continue;
-                recogniseAll(player.getInventory());
-                recogniseAll(player.getEnderChestInventory());
-                recogniseDeep(player.containerMenu.getCarried());
+                recogniseAll(player.getInventory(), player.getUUID());
+                recogniseAll(player.getEnderChestInventory(), player.getUUID());
+                recogniseDeep(player.containerMenu.getCarried(), player.getUUID());
             }
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] hacked flag sweep failed: {}", t.toString());
@@ -63,7 +65,7 @@ public final class HackedFlagSweep {
             for (Slot slot : event.getContainer().slots) {
                 if (slot.container == player.getInventory()) continue;
                 // The stack was edited in place: mark the container dirty so it saves and syncs.
-                if (recogniseDeep(slot.getItem())) slot.setChanged();
+                if (recogniseDeep(slot.getItem(), player.getUUID())) slot.setChanged();
             }
         } catch (Throwable t) {
             LOGGER.warn("[DungeonTrain] hacked flag container check failed: {}", t.toString());
@@ -71,9 +73,9 @@ public final class HackedFlagSweep {
     }
 
     /** Every stack in {@code container}, deep; marks it changed when a flag came or went. */
-    private static void recogniseAll(Container container) {
+    private static void recogniseAll(Container container, UUID player) {
         boolean changed = false;
-        for (int i = 0; i < container.getContainerSize(); i++) changed |= recogniseDeep(container.getItem(i));
+        for (int i = 0; i < container.getContainerSize(); i++) changed |= recogniseDeep(container.getItem(i), player);
         if (changed) container.setChanged();
     }
 
@@ -81,8 +83,8 @@ public final class HackedFlagSweep {
      * {@link HackedItem#recognise} {@code stack} and every item inside it (shulker boxes, bundles, backpacks,
      * nested ones included; changed copies are written back). True when a flag came or went.
      */
-    static boolean recogniseDeep(ItemStack stack) {
-        return HackContainerCheck.checkDeep(stack, s -> HackedItem.flag(s).isPresent(), HackedItem::recognise);
+    static boolean recogniseDeep(ItemStack stack, UUID player) {
+        return HackContainerCheck.checkDeep(stack, s -> HackedItem.flag(s).isPresent(), s -> HackedItem.recognise(s, player));
     }
 
     private static boolean fairPlay(ServerPlayer player) {

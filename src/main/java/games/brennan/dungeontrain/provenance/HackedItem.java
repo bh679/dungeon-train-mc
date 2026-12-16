@@ -11,6 +11,7 @@ import net.minecraft.world.item.component.CustomData;
 import org.slf4j.Logger;
 
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -63,11 +64,19 @@ public final class HackedItem {
      * @return the item's id, or {@code null} when the stack is empty or an admin cleared it
      */
     public static String markHacked(ItemStack stack, String reason) {
+        return markHacked(stack, reason, null);
+    }
+
+    /**
+     * {@link #markHacked(ItemStack, String)}, told who the item was found on. When the item records no first
+     * holder, {@code finder} takes that place in its id, so the same item found on two players is two items.
+     */
+    public static String markHacked(ItemStack stack, String reason, UUID finder) {
         try {
             if (stack == null || stack.isEmpty() || isCleared(stack)) return null;
             CompoundTag tag = read(stack);
             if (tag == null) {
-                tag = fresh(stack, reason == null ? "manual" : reason);
+                tag = fresh(stack, reason == null ? "manual" : reason, finder);
                 write(stack, tag);
             }
             reportOnce(stack, tag);
@@ -179,6 +188,16 @@ public final class HackedItem {
     }
 
     /**
+     * {@link #recognise(ItemStack)} for an item {@code finder} has in hand or in view. An unflagged one with no
+     * recorded holder is left to {@link HackSweep}, which flags it as the finder's own and opens its case: taking
+     * the registry's id here would join separate players in one case, without a word.
+     */
+    static Optional<String> recognise(ItemStack stack, UUID finder) {
+        if (finder != null && read(stack) == null && ItemProvenance.firstHolder(stack).isEmpty()) return Optional.empty();
+        return recognise(stack);
+    }
+
+    /**
      * Take the flag off an item that was only ever flagged for being out of the game and no longer counts as
      * that ({@link HackCheck#PLACED_BY_DT}). True when it came off.
      */
@@ -229,7 +248,7 @@ public final class HackedItem {
                     write(output, source.copy());
                     copyVerified(input, output);
                 } else {
-                    CompoundTag flag = fresh(output, WHY_TAINTED);
+                    CompoundTag flag = fresh(output, WHY_TAINTED, null);
                     flag.putString(KEY_FROM, source.getString(KEY_ID));
                     write(output, flag);
                 }
@@ -260,11 +279,16 @@ public final class HackedItem {
         return Optional.ofNullable(read(stack));
     }
 
-    /** A new flag; the id is the registry's when this fingerprint is already registered, so copies share it. */
-    private static CompoundTag fresh(ItemStack stack, String why) {
+    /**
+     * A new flag. With no recorded holder the id is {@code finder}'s own; otherwise it is the registry's when
+     * this fingerprint is already registered, so copies of one item share it.
+     */
+    private static CompoundTag fresh(ItemStack stack, String why, UUID finder) {
         CompoundTag tag = new CompoundTag();
         Optional<String> fp = HackedFingerprint.fingerprint(stack);
-        tag.putString(KEY_ID, fp.flatMap(HackedRegistry::idFor).orElseGet(() -> contentId(stack)));
+        boolean findersOwn = finder != null && ItemProvenance.firstHolder(stack).isEmpty();
+        tag.putString(KEY_ID, findersOwn ? HackedFingerprint.contentId(stack, Optional.of(finder))
+            : fp.flatMap(HackedRegistry::idFor).orElseGet(() -> contentId(stack)));
         fp.ifPresent(f -> tag.putString(KEY_FP, f));
         tag.putString(KEY_WHY, why);
         tag.putLong(KEY_AT, System.currentTimeMillis());

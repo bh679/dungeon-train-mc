@@ -4,10 +4,12 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.compat.DisposableCamera;
+import games.brennan.dungeontrain.hack.HackReports;
 import games.brennan.dungeontrain.hack.HackVerified;
 import games.brennan.dungeontrain.provenance.HackCheck;
 import games.brennan.dungeontrain.provenance.HackRule;
 import games.brennan.dungeontrain.provenance.HackSweep;
+import games.brennan.dungeontrain.provenance.HackedFlagSink;
 import games.brennan.dungeontrain.provenance.HackedItem;
 import games.brennan.dungeontrain.provenance.HackedItemDetectedEvent;
 import games.brennan.dungeontrain.provenance.PerkEnchantAllowance;
@@ -45,6 +47,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -91,7 +94,7 @@ final class HackCheckDebug {
         failures += expect(source, "enchanting table hook woven", woven(EnchantmentMenu.class) ? "yes" : "no", "yes");
 
         failures += disabledItems(source, level);
-        failures += flagChecks(source);
+        failures += flagChecks(source, fake);
         failures += trades(source, level, perkSword);
 
         failures += sweepCheck(source, fake, godChestplate(level));
@@ -147,17 +150,24 @@ final class HackCheckDebug {
         return failures;
     }
 
-    /** A flag an item no longer deserves comes off; every other one stays. */
-    private static int flagChecks(CommandSourceStack source) {
+    /** A flag an item no longer deserves comes off; an item nobody holds yet is its finder's own. */
+    private static int flagChecks(CommandSourceStack source, ServerPlayer finder) {
         int failures = 0;
         ItemStack mirror = item("vista:mirror");
-        HackedItem.markHacked(mirror, "not_in_game");
+        HackedItem.markHacked(mirror, "not_in_game", finder.getUUID());
         HackedItem.clearOutdated(mirror);
         failures += expect(source, "mirror flagged before: flag comes off", HackedItem.isHacked(mirror) ? "flagged" : "clean", "clean");
         ItemStack gear = item("betterend:aeternium_sword");
-        HackedItem.markHacked(gear, "not_in_game");
+        HackedItem.markHacked(gear, "not_in_game", finder.getUUID());
         HackedItem.clearOutdated(gear);
         failures += expect(source, "Aeternium sword: flag stays", HackedItem.isHacked(gear) ? "flagged" : "clean", "flagged");
+
+        ItemStack mine = item("betterend:thallasium_ingot");
+        HackedFlagSink.INSTANCE.markHacked(mine, "not_in_game", finder.getUUID());
+        ItemStack theirs = item("betterend:thallasium_ingot");
+        HackedFlagSink.INSTANCE.markHacked(theirs, "not_in_game", new UUID(0, 1));
+        failures += expect(source, "same item on two players", HackReports.incidentKey(mine).equals(HackReports.incidentKey(theirs))
+            ? "one case" : "two cases", "two cases");
         return failures;
     }
 
