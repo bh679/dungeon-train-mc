@@ -325,6 +325,9 @@ public class DungeonTrain {
     public DungeonTrain(IEventBus modBus, ModContainer modContainer) {
         modBus.addListener(this::commonSetup);
 
+        // Before anything else can change them: which mod files this session was loaded from.
+        games.brennan.dungeontrain.cheat.LaunchFileRecord.takeAtLaunch();
+
         // Farmers' Delight: switch its stackable soups off once, before NeoForge loads any COMMON
         // config, and ask before a menu switches it back on. No-op without the mod; fails open.
         games.brennan.dungeontrain.cheat.FarmersDelightSoupStacking.init(
