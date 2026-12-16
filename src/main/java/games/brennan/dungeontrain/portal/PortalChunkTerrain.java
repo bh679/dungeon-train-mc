@@ -376,8 +376,9 @@ public final class PortalChunkTerrain {
             if (sameRoom(ready.roomName(), roomName) && ready.roll() == rollOf(pairKey)) {
                 return ready.slice();
             }
-            // A different room under the same key, or a re-roll — only the test rig does either. Its
-            // cube is not the ground being asked for, so it goes, and that is sampled in its place.
+            // A different room under the same key, or a re-roll: the test rig does either, and in play
+            // a pair prefetched as one room can be planned as another. Its cube is not the ground being
+            // asked for, so it goes, and that is sampled in its place.
             READY.remove(pairKey, ready);
         }
         request(level, pairKey, roomName);
@@ -555,6 +556,12 @@ public final class PortalChunkTerrain {
     static PortalChunkSlice peek(int pairKey) {
         Cached cached = READY.peek(pairKey);
         return cached == null ? null : cached.slice();
+    }
+
+    /** The room this pair's held cube was sampled for, or {@code null} with no cube held. */
+    static String heldRoom(int pairKey) {
+        Cached cached = READY.peek(pairKey);
+        return cached == null ? null : cached.roomName();
     }
 
     /** Whether {@code slice} is this pair's held cube and has had its decoration pass. */

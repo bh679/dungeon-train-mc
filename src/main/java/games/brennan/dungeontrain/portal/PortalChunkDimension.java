@@ -186,6 +186,15 @@ public final class PortalChunkDimension {
             // Not stamped yet — normal, since a cube is usually decorated before the pair that asked
             // for it has been planned. It stays pending and is written when the room exists.
             if (structure == null) continue;
+            String sampledFor = PortalChunkTerrain.heldRoom(pairKey);
+            if (isLeftover(sampledFor, structure.roomName())) {
+                // Prefetched as one room and planned as another: written here it would bury the bottom
+                // of a room that never asked for terrain.
+                LOGGER.info("[DungeonTrain] Chunk dimension pair {} dropped the terrain sampled for '{}': "
+                    + "'{}' stands there", pairKey, sampledFor, structure.roomName());
+                PortalChunkTerrain.forget(pairKey);
+                continue;
+            }
             PortalChunkSlice slice = PortalChunkTerrain.peek(pairKey);
             // A room laid from a captured blob already stands as it was left — decorated, mined and
             // with whatever lived there — so the pass would only undo that.
@@ -209,6 +218,16 @@ public final class PortalChunkDimension {
         long tickStart = System.nanoTime();
         drainPours(level, dims, live);
         drainFramings(level, dims, live, tickStart);
+    }
+
+    /**
+     * Whether a cube sampled for {@code sampledFor} is left over from another room than the
+     * {@code standing} one, and so must not be written into it. A prefetch only guesses at the room
+     * ({@link PortalChunkPrefetch}), so the pair may since have been planned as any other. No cube
+     * held ({@code null}) is nothing left over.
+     */
+    static boolean isLeftover(String sampledFor, String standing) {
+        return sampledFor != null && !PortalChunkTerrain.sameRoom(sampledFor, standing);
     }
 
     /**
