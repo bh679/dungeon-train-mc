@@ -33,8 +33,17 @@ public interface SharedBuild {
     /** Record that this build now lives on the relay under {@code id} with lease {@code token}. */
     void onRelayLease(int id, String token);
 
-    /** Forget the relay row and lease — the build stays standing and playable, it just stops uploading. */
+    /**
+     * Forget the relay row and lease — the build stays standing and playable, it just stops uploading,
+     * for good: see {@link #isDetached}.
+     */
     void clearRelayLease();
+
+    /**
+     * True once the build has been on the relay and lost its lease. It must never be submitted again: the
+     * relay still holds the row it came from, so a second submit would put two copies in the pool.
+     */
+    boolean isDetached();
 
     /** Allocate the next strictly-increasing delta sequence (tied to the relay row). */
     int nextSeq();
