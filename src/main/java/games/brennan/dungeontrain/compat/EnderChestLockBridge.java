@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.cheat.ReopenedEnderChest;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.player.DifficultyPartition;
+import games.brennan.dungeontrain.player.EnderChestCommit;
 import games.brennan.dungeontrain.player.EnderChestLabel;
 import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.nbt.CompoundTag;
@@ -155,7 +156,9 @@ public final class EnderChestLockBridge {
             return;
         }
         ReopenedEnderChest.beforeSwap(player);
+        EnderChestCommit.beforeSwap(player);
         EnderChestStore.refreshSlot(player);
+        EnderChestCommit.settled(player);
         ReopenedEnderChest.rebase(player);
     }
 

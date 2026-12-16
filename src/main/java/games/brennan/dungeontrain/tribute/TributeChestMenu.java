@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.tribute;
 
 import games.brennan.dungeontrain.market.MarketSave;
+import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +18,8 @@ import javax.annotation.Nullable;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 
 /**
  * The Tribute Chest's screen: vanilla's 3-row chest ({@link MenuType#GENERIC_9x3}, so the client needs no
@@ -83,33 +86,45 @@ public final class TributeChestMenu extends ChestMenu {
             for (int slot = 0; slot < TributeChestStore.SIZE; slot++) contents.set(slot, chest.getItem(slot).copy());
             TributeChests.save(player.getUUID(), key, contents, player.registryAccess());
         };
-        menu.saver = () -> {
-            menu.storeChest.run();
-            // The chest is on disk now; put the inventory the items came from there too, so a crash
-            // before the next autosave can't leave a moved item in both.
-            MarketSave.now(player);
-        };
+        menu.saver = closing -> save(TributeRoomVisitSessions.isVisiting(player.getUUID()), closing,
+            () -> MarketSave.now(player), menu.storeChest);
         chest.addListener(changed -> menu.dirty = true);
         menu.openKey = openKey(player.getUUID(), key);
         OPEN.put(menu.openKey, menu);
         return menu;
     }
 
-    private Runnable saver = () -> {};
+    /** Takes whether the menu is closing; answers whether the chest was stored. */
+    private Predicate<Boolean> saver = closing -> true;
     private Runnable storeChest = () -> {};
     private boolean dirty;
 
     /** Write a click's changes once, when it is done. */
-    private void flush() {
-        if (!dirty) return;
-        dirty = false;
-        saver.run();
+    private void flush(boolean closing) {
+        if (dirty) dirty = !saver.test(closing);
+    }
+
+    /**
+     * Save the player and store the chest. The player goes first: alive, items only ever go in, so the
+     * inventory on disk has to be without them before the chest holds them. If it can't be saved the chest
+     * waits for the next click, or is stored anyway as the menu closes. On a visit the record that the player
+     * save writes must find the chest stored, so there it is the other way round. Pure ordering seam.
+     */
+    static boolean save(boolean visiting, boolean closing, BooleanSupplier player, Runnable chest) {
+        if (visiting) {
+            chest.run();
+            player.getAsBoolean();
+            return true;
+        }
+        if (!player.getAsBoolean() && !closing) return false;
+        chest.run();
+        return true;
     }
 
     @Override
     public void removed(Player player) {
         super.removed(player);
-        flush();
+        flush(true);
         OPEN.remove(openKey, this);
     }
 
@@ -134,7 +149,7 @@ public final class TributeChestMenu extends ChestMenu {
             return;
         }
         super.clicked(slotId, button, clickType, player);
-        flush();
+        flush(false);
     }
 
     private boolean allowed(int slotId, int button, ClickType clickType) {

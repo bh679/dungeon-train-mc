@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.block.dungeonchest;
 
+import games.brennan.dungeontrain.world.OwnerSave;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
@@ -33,7 +34,7 @@ class DungeonChestCommitTest {
     void eachStepWaitsForTheOneBefore() {
         for (int fails = 0; fails <= 3; fails++) {
             List<String> ran = new ArrayList<>();
-            boolean done = DungeonChestCommit.inOrder(step(ran, "out", fails != 0), step(ran, "player", fails != 1),
+            boolean done = OwnerSave.inOrder(step(ran, "out", fails != 0), step(ran, "player", fails != 1),
                 step(ran, "chest", fails != 2));
             assertEquals(fails == 3, done);
             assertEquals(List.of("out", "player", "chest").subList(0, Math.min(3, fails + 1)), ran);
