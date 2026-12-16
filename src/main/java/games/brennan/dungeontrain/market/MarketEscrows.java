@@ -50,7 +50,8 @@ public final class MarketEscrows {
 
     /**
      * Record {@code items} (already taken from the player) and the {@code fee} emeralds as in escrow
-     * under {@code accountKey}, and save the player now so the inventory and the record land together.
+     * under {@code accountKey} (the account it is about to be sent as, {@link MarketAccount#keyFor}: on disk
+     * before the request leaves, so a retry after a crash can only go as that one), and save the player now so the inventory and the record land together.
      * Empty when the save failed: the record is dropped again and the caller hands everything back,
      * because sending a request the save can't back would risk a copy after a crash. Server thread.
      */
@@ -69,7 +70,7 @@ public final class MarketEscrows {
                                                            MarketPlayerData.Escrow e, HolderLookup.Provider registries) {
         Optional<JsonObject> body = body(account, e, registries);
         if (body.isEmpty()) {
-            return CompletableFuture.completedFuture(new MarketClient.Reply(400, MarketClient.error(MarketService.TOO_BIG)));
+            return CompletableFuture.completedFuture(MarketClient.Reply.unasked(MarketService.TOO_BIG));
         }
         return client.mutate(ROUTES.get(e.kind()), body.get());
     }
@@ -94,30 +95,53 @@ public final class MarketEscrows {
         return Optional.of(b);
     }
 
+    /** What one answer means for the items held under an escrow. */
+    enum Verdict { DROP, KEEP, REFUND }
+
     /**
-     * Apply the relay's answer to one escrow, on the server thread. Returns the result the caller
-     * reports. A player who logged off keeps the record; the next login retries it.
+     * What {@code reply} settles. Confirmed: drop the record. Unreachable: keep it. Refused: hand the items
+     * back, but only when that refusal means the request never ran. The relay looks up a repeated key under
+     * both forms of the player's account before it refuses anything, so its own refusal always does. A
+     * refusal this game made without asking ({@link MarketClient.Reply#asked}) does only on the first send
+     * ({@code resend} false); on a later one the first may have gone through. Pure.
      */
-    public static MarketResult settle(MinecraftServer server, UUID playerId, MarketPlayerData.Escrow e, MarketClient.Reply reply) {
-        ServerPlayer player = server.getPlayerList().getPlayer(playerId);
-        if (reply.ok()) {
-            if (player != null) setData(player, data(player).withoutEscrow(e.idem()));
-            return MarketResult.success(reply.json());
-        }
-        if (reply.retryable()) return MarketResult.failure("pending");
-        if (player == null) return MarketResult.failure(reply.error());
-        // A retry and the original call can both come back refused; only the first may refund.
-        if (!holds(player, e.idem()) || !e.readable()) return MarketResult.failure(reply.error());
-        refund(player, e);
-        return MarketResult.failure(reply.error());
+    static Verdict verdict(MarketClient.Reply reply, boolean resend) {
+        if (reply.ok()) return Verdict.DROP;
+        if (reply.retryable() || (resend && !reply.asked())) return Verdict.KEEP;
+        return Verdict.REFUND;
     }
 
-    /** Record the account an escrow is sent as (first send only). */
-    public static MarketPlayerData.Escrow bind(ServerPlayer player, MarketPlayerData.Escrow e, String accountKey) {
-        if (!e.account().isEmpty()) return e;
-        MarketPlayerData.Escrow bound = e.withAccount(accountKey);
-        if (holds(player, e.idem())) setData(player, data(player).withEscrow(bound));
-        return bound;
+    /**
+     * Apply the answer to one escrow ({@link #verdict}), on the server thread. Returns the result the
+     * caller reports. A player who logged off keeps the record; the next login retries it.
+     */
+    public static MarketResult settle(MinecraftServer server, UUID playerId, MarketPlayerData.Escrow e,
+                                      MarketClient.Reply reply, boolean resend) {
+        ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+        switch (verdict(reply, resend)) {
+            case DROP -> {
+                if (player != null) setData(player, data(player).withoutEscrow(e.idem()));
+                return MarketResult.success(reply.json());
+            }
+            case KEEP -> {
+                return MarketResult.failure("pending");
+            }
+            default -> {
+                // A retry and the original call can both come back refused; only the first may refund.
+                if (player != null && holds(player, e.idem()) && e.readable()) refund(player, e);
+                return MarketResult.failure(reply.error());
+            }
+        }
+    }
+
+    /**
+     * Whether an escrow may be sent again as {@code accountKey}: only as the account it was first sent as.
+     * A blank account is a record from an older version, which did not save it: the relay recognises the
+     * request under either form of the account, so it may go as this one. Nothing is written down for it,
+     * since this form may not be the one that traded. Pure.
+     */
+    static boolean mayResendAs(MarketPlayerData.Escrow e, String accountKey) {
+        return e.account().isEmpty() || e.account().equals(accountKey);
     }
 
     static boolean holds(ServerPlayer player, String idem) {
@@ -156,11 +180,9 @@ public final class MarketEscrows {
         MarketAccount.resolve(player, baseUrl).thenAcceptAsync(acc -> {
             if (acc.isEmpty()) return;
             for (MarketPlayerData.Escrow e : due) {
-                // Only ever retried as the account it first went as; one never sent adopts this one.
-                if (!e.account().isEmpty() && !e.account().equals(acc.get().key())) continue;
-                MarketPlayerData.Escrow bound = bind(player, e, acc.get().key());
-                send(client, acc.get(), bound, registries)
-                    .thenAcceptAsync(r -> settle(server, id, bound, r), server);
+                if (!mayResendAs(e, acc.get().key())) continue;
+                send(client, acc.get(), e, registries)
+                    .thenAcceptAsync(r -> settle(server, id, e, r, true), server);
             }
         }, server);
     }

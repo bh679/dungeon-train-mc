@@ -69,11 +69,6 @@ public record MarketPlayerData(List<Escrow> escrows, List<Tag> rawEscrows, List<
             this(idem, account, kind, items, List.of(), fee, request, ts);
         }
 
-        /** This escrow bound to the account it is sent as (empty {@code account} = not sent yet). */
-        public Escrow withAccount(String key) {
-            return new Escrow(idem, key, kind, items, unreadable, fee, request, ts);
-        }
-
         /** Every stack reads in this game, so it may be sent or handed back. */
         public boolean readable() {
             return unreadable.isEmpty();

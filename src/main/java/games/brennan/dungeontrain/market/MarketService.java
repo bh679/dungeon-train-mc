@@ -621,7 +621,7 @@ public final class MarketService {
                                                           int fee, JsonObject req) {
         MinecraftServer server = player.getServer();
         UUID id = player.getUUID();
-        Optional<MarketPlayerData.Escrow> opened = MarketEscrows.open(player, "", kind, items, fee, req);
+        Optional<MarketPlayerData.Escrow> opened = MarketEscrows.open(player, MarketAccount.keyFor(player), kind, items, fee, req);
         if (opened.isEmpty()) {
             MarketEscrows.giveBack(player, items, fee);
             return CompletableFuture.completedFuture(MarketResult.failure("save_failed"));
@@ -629,10 +629,12 @@ public final class MarketService {
         MarketClient c = client;
         return MarketAccount.resolve(player, baseUrl()).thenComposeAsync(acc -> {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
-            if (acc.isEmpty() || p == null) return CompletableFuture.completedFuture(MarketResult.failure("pending"));
-            MarketPlayerData.Escrow e = MarketEscrows.bind(p, opened.get(), acc.get().key());
+            MarketPlayerData.Escrow e = opened.get();
+            if (acc.isEmpty() || p == null || !MarketEscrows.mayResendAs(e, acc.get().key())) {
+                return CompletableFuture.completedFuture(MarketResult.failure("pending"));
+            }
             return MarketEscrows.send(c, acc.get(), e, server.registryAccess())
-                .thenApplyAsync(r -> MarketEscrows.settle(server, id, e, r), server);
+                .thenApplyAsync(r -> MarketEscrows.settle(server, id, e, r, false), server);
         }, server);
     }
 

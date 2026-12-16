@@ -36,7 +36,7 @@ public final class MarketAccount {
 
         /** The relay's account key, as it appears in a signed claim. */
         public String key() {
-            return (proven() ? "proven:" : "unproven:") + uuid32;
+            return keyOf(uuid32, proven());
         }
 
         /**
@@ -56,6 +56,19 @@ public final class MarketAccount {
     }
 
     private MarketAccount() {}
+
+    /** A uuid's account key, signed in ({@code proven}) or not. Pure. */
+    static String keyOf(String uuid32, boolean proven) {
+        return (proven ? "proven:" : "unproven:") + uuid32;
+    }
+
+    /**
+     * The key of the account {@link #resolve} gives this player, known at once: the proof itself may still
+     * have to be fetched, but whether one is needed is not in doubt. Server thread.
+     */
+    static String keyFor(ServerPlayer player) {
+        return keyOf(player.getUUID().toString().replace("-", ""), mustProve(player));
+    }
 
     /** Resolve on the server thread; completes off it. Empty = market unavailable right now. */
     public static CompletableFuture<Optional<Account>> resolve(ServerPlayer player, String baseUrl) {
